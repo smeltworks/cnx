@@ -15,20 +15,22 @@
 import Installation from "../cnx/PARSE/1-Discover/Installation";
 import TargetCatalogParser from "../cnx/PARSE/2-Parse/TargetCatalogParser";
 import TargetDescriptions from "../cnx/PARSE/2-Parse/TargetDescriptions";
+import BuildMachine from "../cnx/utils/BuildMachine";
 import type ITargetDescription from "../cnx/types/ITargetDescription";
 import type IFileSystem from "../cnx/types/IFileSystem";
 
 class TargetCatalogFile {
   /**
-   * Every target name, aliases included, to the description it denotes.
-   * The catalog is an installation file, so a port that models the filesystem
-   * models the installation too.
+   * Every target name, aliases included, to the description it denotes, and
+   * `host` to this machine's row. The catalog is an installation file, so a
+   * port that models the filesystem models the installation too.
    */
   static targets(fs: IFileSystem): ReadonlyMap<string, ITargetDescription> {
     const path = TargetCatalogFile.locate(fs);
     return TargetDescriptions.catalog(
       TargetCatalogParser.parse(fs.readFile(path)),
       path,
+      BuildMachine.platform(),
     );
   }
 

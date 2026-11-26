@@ -15,6 +15,12 @@ type TRunTarget =
       /** Where the target came from, highest rung first */
       readonly source: "pragma" | "option" | "platformio";
       readonly description: ITargetDescription;
+      /**
+       * The description is the catalog row `host` names: this machine's,
+       * settled by 1.4 from the catalog, so it is compiled by the machine's
+       * own gcc whatever name chose it (ADR-049)
+       */
+      readonly buildMachine: boolean;
     }
   | {
       readonly kind: "rejected";

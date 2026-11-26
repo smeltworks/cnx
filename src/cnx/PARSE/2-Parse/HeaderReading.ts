@@ -84,7 +84,11 @@ class HeaderReading {
     // with, and 1.4 reports why it has none
     const compiler =
       target.kind === "resolved"
-        ? HeaderCompiler.of(target.description, graph.anchor.configuredCompiler)
+        ? HeaderCompiler.of(
+            target.description,
+            target.buildMachine,
+            graph.anchor.configuredCompiler,
+          )
         : null;
     const offered =
       compiler === null || typeof compiler === "string"
@@ -117,6 +121,7 @@ class HeaderReading {
       const disagreement = await HeaderCompiler.disagreement(
         preprocessor,
         target.description,
+        target.name,
       );
       if (disagreement !== null) {
         reading._disagrees(graph, target, configured, disagreement);

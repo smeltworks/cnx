@@ -24,6 +24,7 @@ describe("ProgramChecks.runTarget — whether the run goes on (#1922 review)", (
         name: "host",
         source: "option",
         description: {} as ITargetDescription,
+        buildMachine: true,
       }),
       false,
       "main.cnx",

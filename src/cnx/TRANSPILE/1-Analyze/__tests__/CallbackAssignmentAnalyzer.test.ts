@@ -35,6 +35,7 @@ function analyze(body: string) {
       name: "cortex-m7",
       source: "pragma",
       description: { pointer_bits: 32, int_bits: 32 } as ITargetDescription,
+      buildMachine: false,
     },
   );
   const context = testAnalysisContext(state);

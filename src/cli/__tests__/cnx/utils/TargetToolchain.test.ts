@@ -23,7 +23,7 @@ describe("TargetToolchain.gccFor", () => {
   ])(
     "compiles %s with the ARM cross GCC and the CMSIS intrinsics",
     (name, archFlags) => {
-      expect(TargetToolchain.gccFor(row(name))).toEqual({
+      expect(TargetToolchain.gccFor(row(name), false)).toEqual({
         driverPrefix: "arm-none-eabi-",
         archFlags,
         cmsisCore: true,
@@ -34,7 +34,7 @@ describe("TargetToolchain.gccFor", () => {
   it.each(["atmega328p", "avr", "arduino-uno"])(
     "compiles %s with avr-gcc for the ATmega328P",
     (name) => {
-      expect(TargetToolchain.gccFor(row(name))).toEqual({
+      expect(TargetToolchain.gccFor(row(name), false)).toEqual({
         driverPrefix: "avr-",
         archFlags: ["-mmcu=atmega328p"],
         cmsisCore: false,
@@ -42,16 +42,27 @@ describe("TargetToolchain.gccFor", () => {
     },
   );
 
-  it("compiles the host with the build machine's own gcc", () => {
-    expect(TargetToolchain.gccFor(row("host"))).toEqual({
+  it("compiles the build machine's row with the machine's own gcc", () => {
+    expect(TargetToolchain.gccFor(row("host"), true)).toEqual({
       driverPrefix: "",
       archFlags: [],
       cmsisCore: false,
     });
   });
 
+  // ADR-049: only the row `host` names here is the build machine. Another
+  // machine's row names a triple but no cpu, so it has no cross toolchain
+  it.each(["linux-x86_64", "linux-aarch64"])(
+    "gives %s no toolchain when it is not this machine",
+    (name) => {
+      expect(TargetToolchain.gccFor(row(name), false)).toBe(
+        `target '${name}' names no toolchain`,
+      );
+    },
+  );
+
   it("says why a row that names no toolchain has none", () => {
-    expect(TargetToolchain.gccFor(row("esp32"))).toBe(
+    expect(TargetToolchain.gccFor(row("esp32"), false)).toBe(
       "target 'esp32' names no toolchain",
     );
   });
@@ -63,7 +74,7 @@ describe("TargetToolchain.gccFor", () => {
       toolchain_triple: "riscv32-unknown-elf",
       toolchain_cpu: "rv32imac",
     };
-    expect(TargetToolchain.gccFor(riscv)).toBe(
+    expect(TargetToolchain.gccFor(riscv, false)).toBe(
       "no GCC toolchain for 'riscv32-unknown-elf' (target 'riscv-part'; see #1761)",
     );
   });

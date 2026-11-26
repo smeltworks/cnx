@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`host` names the catalog row for the machine you build on** (ADR-049, schema version 3).
+  The catalog describes build machines as ordinary rows, `linux-x86_64` and `linux-aarch64`,
+  each with a `host_platform`, and `host` names the one matching the running machine. It was
+  one row describing x86-64 Linux, so on AArch64 Linux, where plain `char` is unsigned, it
+  stated a false fact and the target matrix's probe refused to run. On a machine no row
+  describes, `host` is E0510, naming the machine's platform. A diagnostic names the target as
+  the program did, so it reads `host` on every machine.
 - **ADR-111 (Safe Hardware Abstraction) is now ADR-072**: its target release moved from v2 to v1,
   so it left the `1xx` band. Every reference, including older entries in this changelog, now uses
   the new number, and `111` may be reused (owner's ruling, 2026-11-18).

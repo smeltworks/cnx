@@ -11,11 +11,15 @@
 //   - Every value is a literal: an unsigned decimal integer, true or false, or
 //     a string. No expression and no reference to another constant.
 //   - Every field is given, except toolchain_triple and toolchain_cpu, which
-//     only select a compiler to check generated code against.
+//     only select a compiler to check generated code against, and
+//     host_platform, which only says which build machine a row describes.
 //   - Names are unique, and an alias names a description, never another alias.
 //   - Names match exactly, with no case folding.
+//   - "host" is reserved: it names the row whose host_platform is the build
+//     machine's, so no row or alias may claim it, and no two rows may give one
+//     host_platform.
 
-u8 TARGET_SCHEMA_VERSION <- 2;
+u8 TARGET_SCHEMA_VERSION <- 3;
 
 struct TargetDescription {
     string<24> name;
@@ -40,6 +44,7 @@ struct TargetDescription {
     u16 internal_identifier_chars;
     string<32> toolchain_triple;
     string<16> toolchain_cpu;
+    string<16> host_platform;
 }
 
 struct TargetAlias {
@@ -236,9 +241,14 @@ TargetDescription ESP32 <- {
     internal_identifier_chars: 63
 };
 
-// The build machine: x86-64 Linux, LP64
-TargetDescription HOST <- {
-    name: "host",
+// Build machines. The name "host" denotes the row below whose host_platform is
+// the running machine's (ADR-049), and that row is compiled by the machine's own
+// gcc. A machine with no row here has no "host".
+
+// x86-64 Linux, LP64. Plain char is signed (System V x86-64 psABI); long
+// double is the 80-bit x87 format in 16 bytes.
+TargetDescription LINUX_X86_64 <- {
+    name: "linux-x86_64",
     word_size: 64,
     ldrex_strex: false,
     basepri: false,
@@ -258,5 +268,33 @@ TargetDescription HOST <- {
     short_enums: false,
     external_identifier_chars: 31,
     internal_identifier_chars: 63,
-    toolchain_triple: "x86_64-pc-linux-gnu"
+    toolchain_triple: "x86_64-pc-linux-gnu",
+    host_platform: "linux-x64"
+};
+
+// AArch64 Linux, LP64. Plain char is unsigned (AAPCS64); long double is IEEE
+// binary128.
+TargetDescription LINUX_AARCH64 <- {
+    name: "linux-aarch64",
+    word_size: 64,
+    ldrex_strex: false,
+    basepri: false,
+    interrupt_mask: false,
+    char_bits: 8,
+    char_signed: false,
+    short_bits: 16,
+    int_bits: 32,
+    long_bits: 64,
+    long_long_bits: 64,
+    size_t_bits: 64,
+    pointer_bits: 64,
+    float_bits: 32,
+    double_bits: 64,
+    long_double_bits: 128,
+    big_endian: false,
+    short_enums: false,
+    external_identifier_chars: 31,
+    internal_identifier_chars: 63,
+    toolchain_triple: "aarch64-unknown-linux-gnu",
+    host_platform: "linux-arm64"
 };

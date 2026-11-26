@@ -9,6 +9,8 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import TargetMatrix from "../TargetMatrix";
 import TestUtils from "../test-utils";
+import TargetResolver from "../../src/cli/TargetResolver";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 
 const gccAvailable = spawnSync("gcc", ["--version"]).status === 0;
@@ -124,7 +126,10 @@ describe("TargetMatrix.preflight", () => {
 describe("TargetMatrix.catalogRows", () => {
   it("lists each row with a toolchain once, and skips one without", () => {
     const names = TargetMatrix.catalogRows().map((row) => row.name);
-    expect(names).toContain("host");
+    // The build machine's row, under its own name (ADR-049)
+    expect(names).toContain(
+      TargetResolver.byName("host", NodeFileSystem.instance)!.name,
+    );
     expect(names).toContain("cortex-m0+");
     expect(names).toContain("atmega328p");
     // `avr` and `arduino-uno` are aliases of the atmega328p row
@@ -152,7 +157,10 @@ describe.skipIf(!gccAvailable)("TargetMatrix.modelProbeSource", () => {
     }
   }
 
-  const host = TargetMatrix.catalogRows().find((row) => row.name === "host");
+  const host = TargetResolver.byName(
+    TargetMatrix.HOST,
+    NodeFileSystem.instance,
+  );
 
   it("compiles for the host row, whose facts are this machine's", () => {
     expect(compilesOnHost(TargetMatrix.modelProbeSource(host!))).toBe(true);

@@ -95,7 +95,9 @@ class Parse {
       catalog: TargetDescriptions.catalog(
         TargetCatalogParser.parse(graph.targetCatalog.text),
         graph.targetCatalog.path,
+        graph.targetCatalog.buildMachine,
       ),
+      buildMachine: graph.targetCatalog.buildMachine,
       // ADR-049's build-system rung, read once by 1.1 (#1444, owner ruling 3)
       platformio: graph.anchor.platformio,
       files: sources.map(({ file, syntax }) => ({

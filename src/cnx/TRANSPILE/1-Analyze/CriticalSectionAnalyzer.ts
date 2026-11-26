@@ -35,7 +35,7 @@
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
 import type TStatement from "../../types/syntax/TStatement";
-import type ITargetDescription from "../../types/ITargetDescription";
+import type TRunTarget from "../../types/TRunTarget";
 import StatementChildren from "../../utils/StatementChildren";
 import ICriticalSectionError from "./types/ICriticalSectionError";
 import ResolvedTarget from "../../utils/ResolvedTarget";
@@ -47,8 +47,13 @@ class CriticalSectionAnalyzer {
 
   private readonly found: ICriticalSectionError[] = [];
 
-  /** The run's target, or null where 1.4 rejected it and said why */
-  constructor(private readonly target: ITargetDescription | null) {}
+  /**
+   * The run's target as 1.4 settled it. E0916 names it as the program did
+   * (`host`, not the row `host` resolved to on this machine), so the
+   * diagnostic is the same on every build machine. A rejected target is 1.4's
+   * to report, and no rule here applies.
+   */
+  constructor(private readonly target: TRunTarget | null | undefined) {}
 
   public analyze(program: IProgramSyntax): ICriticalSectionError[] {
     for (const member of program.members) {
@@ -72,10 +77,12 @@ class CriticalSectionAnalyzer {
 
   /** `inCritical`: some enclosing statement is a `critical` block */
   private statement(statement: TStatement, inCritical: boolean): void {
+    const description = ResolvedTarget.of(this.target);
     if (
       statement.kind === "critical" &&
-      this.target !== null &&
-      !ResolvedTarget.masksInterrupts(this.target)
+      this.target?.kind === "resolved" &&
+      description !== null &&
+      !ResolvedTarget.masksInterrupts(description)
     ) {
       this.found.push({
         code: "E0916",
