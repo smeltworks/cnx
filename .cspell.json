@@ -573,6 +573,7 @@
     "symtab",
     "sysenv",
     "Taskfile",
+    "tdmi",
     "Tedds",
     "teensy",
     "Teensyduino",
