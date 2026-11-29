@@ -1,0 +1,25 @@
+// test-execution
+// #1741: a C header's function-pointer variable is called like a C function,
+// whether its type is a typedef or written inline, the same as a struct field
+// of that type (ADR-029).
+#include "getters.h"
+
+f32 scaled(u32 i) {
+    return (f32)i * h_getter();
+}
+
+u32 main() {
+    f32 scaled_value <- scaled(4);
+    if (scaled_value != 2.0) {
+        return 1;
+    }
+    f32 inline_value <- h_inline();
+    if (inline_value != 2.0) {
+        return 2;
+    }
+    f32 field_value <- h_ops.get();
+    if (field_value != 0.5) {
+        return 3;
+    }
+    return 0;
+}

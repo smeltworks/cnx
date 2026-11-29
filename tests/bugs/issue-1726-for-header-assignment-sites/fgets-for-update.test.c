@@ -30,7 +30,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 char buffer[65] = "";
 
 int main(void) {
-    char* c_line = fgets(buffer, 65, stdin);
+    const char* c_line = fgets(buffer, 65, stdin);
     uint32_t lines = 0U;
     for (; c_line != NULL; c_line = fgets(buffer, 65, stdin)) {
         lines = cnx_clamp_add_u32(lines, 1U);

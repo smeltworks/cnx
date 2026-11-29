@@ -76,7 +76,14 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // blocks; an entry written before has none.
 // 29: #2510 review -- a C++ class records its bases, whose constants its
 // fields read; an entry written before has none.
-const CACHE_VERSION = 29;
+// 30: #2348 review -- a C pointer variable's type spells its pointee's
+// `const`, a function-pointer parameter records that it is one, and a
+// function-pointer variable is a variable, not a function, which decide where
+// a cstring may land; an entry written before has none of them.
+// 31: #2348 review -- a function-pointer parameter list keeps its words
+// apart (`char const* text`), where `charconst*text` read the same as a type
+// named `charconst`.
+const CACHE_VERSION = 31;
 
 const TRANSPILER_VERSION = packageJson.version;
 
