@@ -1,0 +1,8 @@
+// test-error
+// #1741 control: a name no header or file declares is still E0422.
+#include "getters.h"
+
+void main() {
+    f32 declared <- h_getter();
+    f32 missing <- h_missing();
+}
