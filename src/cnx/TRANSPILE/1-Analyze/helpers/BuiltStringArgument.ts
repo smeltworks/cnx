@@ -54,8 +54,7 @@ class BuiltStringArgument {
     value: TExpression,
     context: IAnalysisContext,
   ): boolean {
-    const form = StringValueForm.of(value, context);
-    return form.kind === "concat" || form.kind === "substring";
+    return StringValueForm.builds(StringValueForm.of(value, context));
   }
 }
 

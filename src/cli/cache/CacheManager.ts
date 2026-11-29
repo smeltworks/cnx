@@ -68,14 +68,22 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // calls are not judged; an entry written before has none.
 // 25: #2473 review -- a member template records the arguments it takes, so
 // a call it cannot take is judged; an entry written before has names alone.
-// 26: #2348 review -- a C pointer variable's type spells its pointee's
+// 26: #2510 review -- an enum defined inside a C struct records its
+// constants, which C gives file scope; an entry written before has none.
+// 27: #2510 review -- a C++ header records its unscoped enums' constants,
+// those of an enum inside a class scoped to it; an entry written before has none.
+// 28: #2064 -- a C++ header records the declarations of its `extern "C"`
+// blocks; an entry written before has none.
+// 29: #2510 review -- a C++ class records its bases, whose constants its
+// fields read; an entry written before has none.
+// 30: #2348 review -- a C pointer variable's type spells its pointee's
 // `const`, a function-pointer parameter records that it is one, and a
 // function-pointer variable is a variable, not a function, which decide where
 // a cstring may land; an entry written before has none of them.
-// 27: #2348 review -- a function-pointer parameter list keeps its words
+// 31: #2348 review -- a function-pointer parameter list keeps its words
 // apart (`char const* text`), where `charconst*text` read the same as a type
 // named `charconst`.
-const CACHE_VERSION = 27;
+const CACHE_VERSION = 31;
 
 const TRANSPILER_VERSION = packageJson.version;
 

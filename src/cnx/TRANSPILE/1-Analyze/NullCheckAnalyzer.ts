@@ -23,6 +23,7 @@ import type IFunctionDeclarationSyntax from "../../types/syntax/IFunctionDeclara
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
 import type TExpression from "../../types/syntax/TExpression";
+import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type TStatement from "../../types/syntax/TStatement";
 import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 
@@ -318,9 +319,7 @@ class NullCheckWalk {
         this.inVariableDeclarationWithNullable = false;
         return;
       case "assignment":
-        this.assignment(statement);
-        this.ownParts(statement);
-        this.inVariableDeclarationWithNullable = false;
+        this.assignmentSite(statement);
         return;
       case "if":
         this.ifStatement(statement);
@@ -329,6 +328,8 @@ class NullCheckWalk {
         this.whileStatement(statement);
         return;
       case "for":
+        this.forStatement(statement);
+        return;
       case "forever":
       case "switch":
         // A loop may stop, and a switch take another case, before a guard
@@ -527,10 +528,42 @@ class NullCheckWalk {
   private whileStatement(
     statement: Extract<TStatement, { kind: "while" }>,
   ): void {
-    this.expression(statement.condition);
-    this.withNarrowed(NullCheckWalk.narrowedBy(statement.condition, true), () =>
-      this.statement(statement.body),
-    );
+    this.loop(statement.condition, () => this.statement(statement.body));
+  }
+
+  /**
+   * A loop's body has what its condition proves checked, and no guard inside
+   * it holds past it (#2348 review). ADR-026 has no `break`, so the loop
+   * leaves only when its condition is false: past the loop what a true one
+   * proved is unchecked, whatever it was before
+   */
+  private loop(condition: TExpression | null, body: () => void): void {
+    if (condition !== null) this.expression(condition);
+    const narrowed =
+      condition === null ? [] : NullCheckWalk.narrowedBy(condition, true);
+    this.withNarrowed(narrowed, body);
+    for (const name of narrowed) {
+      this.updateVariableState(name, NullCheckState.Unchecked);
+    }
+  }
+
+  /**
+   * A `for` is a `while` with an init before it and an update after its
+   * body: each header assignment is the assignment a statement is (#1726)
+   */
+  private forStatement(loop: Extract<TStatement, { kind: "for" }>): void {
+    if (loop.init !== null) this.statement(loop.init);
+    this.loop(loop.condition, () => {
+      this.statement(loop.body);
+      if (loop.update !== null) this.assignmentSite(loop.update);
+    });
+  }
+
+  private assignmentSite(assignment: IAssignmentSyntax): void {
+    this.assignment(assignment);
+    this.expression(assignment.target);
+    this.expression(assignment.value);
+    this.inVariableDeclarationWithNullable = false;
   }
 
   // ========================================================================
@@ -696,9 +729,7 @@ class NullCheckWalk {
     }
   }
 
-  private assignment(
-    statement: Extract<TStatement, { kind: "assignment" }>,
-  ): void {
+  private assignment(statement: IAssignmentSyntax): void {
     const funcName = NullCheckWalk.nullableCallIn(statement.value);
     if (funcName === null) return;
     const varName = statement.target.written;
