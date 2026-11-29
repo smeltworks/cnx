@@ -238,8 +238,10 @@ TargetDescription ESP32 <- {
 
 // ESP32-C5: one RV32IMAC core, ILP32. From riscv32-esp-elf-gcc 14.2.0's
 // predefined macros. It differs from esp32 only in long double, which RISC-V
-// ILP32 makes 128 bits. No compiler in the test matrix checks it, so it names
-// no toolchain.
+// ILP32 makes 128 bits. interrupt_mask is false although there is one core:
+// the ADR-050 IRQ wrappers have no RISC-V arm, so true would end the generated
+// C at their #error. No compiler in the test matrix checks it, so it names no
+// toolchain.
 TargetDescription ESP32C5 <- {
     name: "esp32c5",
     word_size: 32,
