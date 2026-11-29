@@ -37,3 +37,18 @@ void runCheckedFor() {
         i32 r <- puts(c_line);
     }
 }
+
+// Control for null-check-after-compound-loop: a body that reassigns the
+// variable leaves it unchecked past a compound condition too.
+void runCompound() {
+    mut cstring c_line <- fgets(buffer, buffer.size, stdin);
+    if (c_line = NULL) {
+        return;
+    }
+    mut u32 remaining <- 3;
+    while (c_line != NULL && remaining > 0) {
+        c_line <- fgets(buffer, buffer.size, stdin);
+        remaining -<- 1;
+    }
+    i32 r <- puts(c_line);
+}

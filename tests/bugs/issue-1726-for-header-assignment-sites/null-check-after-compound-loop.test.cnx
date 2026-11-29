@@ -1,0 +1,22 @@
+// #2348 review: a loop whose condition is a check and more leaves when either
+// is false, so it says nothing of its variable past the loop: a check made
+// before still holds when the body does not reassign the variable.
+#include <stdio.h>
+
+mut string<64> buffer;
+
+void run() {
+    cstring c_line <- fgets(buffer, buffer.size, stdin);
+    if (c_line = NULL) {
+        return;
+    }
+    mut u32 remaining <- 3;
+    while (c_line != NULL && remaining > 0) {
+        remaining -<- 1;
+    }
+    i32 r <- puts(c_line);
+}
+
+void main() {
+    run();
+}

@@ -534,16 +534,20 @@ class NullCheckWalk {
   /**
    * A loop's body has what its condition proves checked, and no guard inside
    * it holds past it (#2348 review). ADR-026 has no `break`, so the loop
-   * leaves only when its condition is false: past the loop what a true one
-   * proved is unchecked, whatever it was before
+   * leaves only when its condition is false: past a condition that is the
+   * check alone its variable is unchecked, whatever it was before. One that
+   * is a check and more can be false with the variable set, so the variable
+   * is past the loop what it was before or what the body made it.
    */
   private loop(condition: TExpression | null, body: () => void): void {
     if (condition !== null) this.expression(condition);
     const narrowed =
       condition === null ? [] : NullCheckWalk.narrowedBy(condition, true);
     this.withNarrowed(narrowed, body);
-    for (const name of narrowed) {
-      this.updateVariableState(name, NullCheckState.Unchecked);
+    const check =
+      condition === null ? null : NullCheckWalk.nullCheckIn(condition);
+    if (check?.isNotNull) {
+      this.updateVariableState(check.varName, NullCheckState.Unchecked);
     }
   }
 
