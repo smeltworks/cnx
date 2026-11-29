@@ -369,6 +369,26 @@ a callback type because some struct declares a field of it, and that stays true
 in a file that imports the struct. The alternative would make the same
 assignment legal or illegal depending on the include graph.
 
+### Calling a C Header's Function-Pointer Variable (#1741)
+
+A variable a C header declares as a function pointer is called like a C
+function, whether a typedef spells its type (`getter_t h_getter`) or it is
+written inline (`float (*h_inline)(void)`), the same as a struct field of that
+type (`h_ops.get()`). An element of an array of them takes one subscript per
+dimension (`g_ops[1](4)`); any other count is E0422. Each call is checked
+against the C signature the way a call to a C function is: a `cstring` passed
+where C may write is E0900, and a discarded non-void result is E0708. A name
+no header or file declares is still E0422. Until #2509 the typedef'd form was
+E0422 "called before definition", and only the inline form was callable,
+because the header reader happened to collect it as a function. Owner ruling
+on #1741, 2026-11-29.
+
+None of these calls checks for NULL: an unset one compiles and the program
+crashes, as through a struct field. Whether a call through a C function pointer
+needs a NULL check first is #2559. Asserted by
+`tests/bugs/issue-1741-c-fp-variable-call/` and
+`tests/bugs/issue-2311-mut-cstring-const/inline-callback-*.test.cnx`.
+
 ## Scope-Context Matrix (#1219)
 
 Severity follows the eslint model: `off` records that a cell **cannot exist**,
