@@ -294,8 +294,8 @@ update step: an `--update` inside it could not fail on a mismatch. `npm run test
 regenerates every snapshot, `tests/bugs/` included (#1142); `npm run test:bugs:update` narrows
 it to the regression fixtures.
 
-**`test:all` is four checks of thirty-eight — run `npm run test:gate` before pushing.**
-`test:all` is `build && unit && test:q && validate:c`. CI runs thirty-four more with no local
+**`test:all` is four checks of thirty-nine — run `npm run test:gate` before pushing.**
+`test:all` is `build && unit && test:q && validate:c`. CI runs thirty-five more with no local
 alias: the whole **`Static Analysis`** job (`prettier:check`, `plugin:test`, `test:hooks`,
 `cspell:check`, `oxlint:check`, `knip`, `depcruise`, `lint:test-location`,
 `analyze:duplication`, `docs:toolchain:check`, `docs:misra-guards:check`, `coverage:matrix:check`,
@@ -304,6 +304,7 @@ alias: the whole **`Static Analysis`** job (`prettier:check`, `plugin:test`, `te
 `typedef-const:parity:check`, `layout:check`, `plan-render-state:check`,
 `gate:roster:check`), plus `typecheck`, `typecheck` for
 `prettier-plugin`, `typecheck` for `scripts` (`typecheck:scripts`), `test:cli`, `cli smoke`,
+`test:fresh-bundle`,
 `coverage:grammar:check`, `format:fidelity`, `headers:standalone:check`, `re-run warm`, and the
 `working tree clean` check that `Verify Clean` performs.
 

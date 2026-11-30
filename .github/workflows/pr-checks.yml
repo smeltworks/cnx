@@ -681,6 +681,13 @@ jobs:
           # committed example is caught here, where it is regenerated.
           git diff --exit-code examples/teensy4/
 
+      # #2563: every job downloads dist/, so none ran the harness from a
+      # checkout with no bundle, which is where that issue lived. This step
+      # deletes dist/ and requires the harness to build it before its
+      # workers fork. Kept in step with scripts/gate.sh's "test:fresh-bundle".
+      - name: Run the harness from a checkout with no bundle
+        run: npm run test:fresh-bundle
+
   grammar-coverage:
     name: Grammar Coverage
     runs-on: ${{ (github.event_name == 'push' || !github.event.pull_request.head.repo.fork) && 'self-hosted' || 'ubuntu-24.04' }}
