@@ -226,6 +226,13 @@ function runAnalyzers(
       run: () => new DefineDirectiveAnalyzer().analyze(parsed.program),
     },
     {
+      // #2559: before any step reads a value. Every later step reads both
+      // spellings as C's null, so a NULL they reject (an enum value, E0909)
+      // would otherwise be reported without naming C_NULL.
+      label: "C_NULL spelling (ADR-046, E0949)",
+      run: () => new NullSpellingAnalyzer().analyze(parsed.program),
+    },
+    {
       // #1322: a C++ class initializer that has nowhere to put its
       // assignments. Reads only the run's mode and the symbol table, both
       // settled before this pass.
@@ -304,11 +311,6 @@ function runAnalyzers(
     {
       label: "call analysis (ADR-030: define-before-use)",
       run: () => new FunctionCallAnalyzer(context).analyze(parsed.program),
-    },
-    {
-      // #2559: before the NULL checks, which read both spellings as C's null
-      label: "C_NULL spelling (ADR-046, E0949)",
-      run: () => new NullSpellingAnalyzer().analyze(parsed.program),
     },
     {
       label: "NULL checks (ADR-046: C library interop)",

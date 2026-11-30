@@ -1,9 +1,14 @@
 // test-error
 // #2559: C's null pointer is written C_NULL, so a cnx reader sees it is for C
-// interop only. NULL is E0949 in every position C_NULL is accepted.
+// interop only. NULL is E0949 wherever it is written, even where C_NULL is also
+// rejected (an enum value), so the error always names C_NULL.
 #include <string.h>
 
 string<16> haystack <- "hello";
+
+enum Marker {
+    FIRST <- NULL
+}
 
 void main() {
     cstring c_pos <- strstr(haystack, "l");
