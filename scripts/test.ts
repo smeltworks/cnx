@@ -689,6 +689,15 @@ async function main(): Promise<void> {
 
   const filterPath = pathArgs[0];
 
+  // #2563: build the transpiler bundle before any worker forks. A worker never
+  // builds, so a missing bundle has to be built here or the run stops.
+  try {
+    TestUtils.ensureTranspilerBundle();
+  } catch (error) {
+    console.error(chalk.red((error as Error).message));
+    process.exit(1);
+  }
+
   // Determine test path (file or directory)
   let testPath = join(rootDir, "tests");
   if (filterPath) {
