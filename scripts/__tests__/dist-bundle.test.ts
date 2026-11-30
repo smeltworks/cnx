@@ -7,6 +7,8 @@ import {
   mkdirSync,
   writeFileSync,
   existsSync,
+  readFileSync,
+  readdirSync,
   rmSync,
   utimesSync,
 } from "node:fs";
@@ -126,23 +128,119 @@ describe("DistBundle.ensure", () => {
     expect(existsSync(join(root, "dist", "index.js"))).toBe(false);
   });
 
-  it("does not rebuild a bundle newer than every source file", () => {
-    root = project("echo must-not-run && exit 9");
-    mkdirSync(join(root, "dist"));
-    writeFileSync(join(root, "dist", "index.js"), "");
-    const past = new Date(Date.now() - 60_000);
-    utimesSync(join(root, "src", "index.ts"), past, past);
+  /**
+   * A built bundle whose sourcemap lists `src/index.ts` and `package.json`, as
+   * the real one does, with every input an hour older than the bundle.
+   */
+  function builtProject(buildScript: string): string {
+    const dir = project(buildScript);
+    writeFileSync(join(dir, "tsconfig.json"), "{}\n");
+    mkdirSync(join(dir, "scripts"));
+    writeFileSync(join(dir, "scripts", "build.ts"), "\n");
+    mkdirSync(join(dir, "dist"));
+    writeFileSync(join(dir, "dist", "index.js"), "");
+    writeFileSync(
+      join(dir, "dist", "index.js.map"),
+      JSON.stringify({ sources: ["../src/index.ts", "../package.json"] }),
+    );
+    const past = new Date(Date.now() - 3_600_000);
+    for (const input of [
+      "src/index.ts",
+      "package.json",
+      "tsconfig.json",
+      "scripts/build.ts",
+    ]) {
+      utimesSync(join(dir, input), past, past);
+    }
+    return dir;
+  }
+
+  /** Makes `file` under `root` newer than the bundle. */
+  function touch(file: string): void {
+    const later = new Date(Date.now() + 60_000);
+    utimesSync(join(root, file), later, later);
+  }
+
+  it("does not rebuild a bundle newer than every input", () => {
+    root = builtProject("echo must-not-run && exit 9");
 
     expect(DistBundle.ensure(root, false)).toBe(join(root, "dist", "index.js"));
   });
 
-  it("rebuilds a bundle older than a source file", () => {
-    root = project("echo rebuilt-stale && exit 4");
-    mkdirSync(join(root, "dist"));
-    writeFileSync(join(root, "dist", "index.js"), "");
-    const past = new Date(Date.now() - 60_000);
-    utimesSync(join(root, "dist", "index.js"), past, past);
+  it.each([
+    ["a source file", "src/index.ts"],
+    ["package.json, which the bundle embeds", "package.json"],
+    ["the build script", "scripts/build.ts"],
+    ["tsconfig.json", "tsconfig.json"],
+  ])("rebuilds a bundle older than %s", (_name, file) => {
+    root = builtProject("echo rebuilt-stale && exit 4");
+    touch(file);
 
     expect(() => DistBundle.ensure(root, false)).toThrow(/rebuilt-stale/);
+  });
+
+  it("rebuilds a bundle that has no sourcemap to list its inputs", () => {
+    root = builtProject("echo rebuilt-no-map && exit 4");
+    rmSync(join(root, "dist", "index.js.map"));
+
+    expect(() => DistBundle.ensure(root, false)).toThrow(/rebuilt-no-map/);
+  });
+
+  it("rebuilds a bundle whose listed source no longer exists", () => {
+    root = builtProject("echo rebuilt-gone && exit 4");
+    rmSync(join(root, "src", "index.ts"));
+
+    expect(() => DistBundle.ensure(root, false)).toThrow(/rebuilt-gone/);
+  });
+
+  it("names the cause when npm cannot be started", () => {
+    root = project(writesBundle);
+    const savedPath = process.env.PATH;
+    process.env.PATH = join(root, "no-such-directory");
+    try {
+      expect(() => DistBundle.ensure(root, false)).toThrow(
+        /npm run build failed \(could not start: .*ENOENT/,
+      );
+    } finally {
+      process.env.PATH = savedPath;
+    }
+  });
+});
+
+describe("DistBundle.publish", () => {
+  let dir: string;
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("replaces each file whole and leaves no temporary file", () => {
+    dir = mkdtempSync(join(tmpdir(), "cnx-dist-publish-"));
+    const bundle = join(dir, "dist", "index.js");
+    mkdirSync(join(dir, "dist"));
+    writeFileSync(bundle, "old");
+
+    DistBundle.publish([
+      { path: bundle, contents: new TextEncoder().encode("new bundle") },
+      { path: `${bundle}.map`, contents: new TextEncoder().encode("{}") },
+    ]);
+
+    expect(readFileSync(bundle, "utf-8")).toBe("new bundle");
+    expect(readFileSync(`${bundle}.map`, "utf-8")).toBe("{}");
+    expect(readdirSync(join(dir, "dist")).sort()).toEqual([
+      "index.js",
+      "index.js.map",
+    ]);
+  });
+
+  it("publishes the sourcemap before the bundle that names it", () => {
+    dir = mkdtempSync(join(tmpdir(), "cnx-dist-publish-"));
+
+    const order = DistBundle.publicationOrder([
+      { path: "dist/index.js" },
+      { path: "dist/index.js.map" },
+    ]).map((file) => file.path);
+
+    expect(order).toEqual(["dist/index.js.map", "dist/index.js"]);
   });
 });
