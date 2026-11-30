@@ -18,7 +18,7 @@ const char haystack[17] = "hello";
 
 int main(void) {
     const char* c_pos = strstr(haystack, "l");
-    if (c_pos == C_NULL) {
+    if (c_pos == NULL) {
         return 1U;
     }
     const uint64_t tail = strlen(c_pos);
@@ -26,14 +26,14 @@ int main(void) {
         return 2U;
     }
     const char* c_none = strstr(haystack, "z");
-    if (c_none != C_NULL) {
+    if (c_none != NULL) {
         return 3U;
     }
-    const bool hasText = c_pos != C_NULL && strlen(c_pos) > 0;
+    const bool hasText = c_pos != NULL && strlen(c_pos) > 0;
     if (hasText == false) {
         return 4U;
     }
-    const uint64_t length = (c_none == C_NULL) ? 0ULL : strlen(c_none);
+    const uint64_t length = (c_none == NULL) ? 0ULL : strlen(c_none);
     if (length != 0) {
         return 5U;
     }

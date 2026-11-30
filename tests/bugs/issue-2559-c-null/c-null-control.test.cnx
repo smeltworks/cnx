@@ -1,6 +1,6 @@
 // test-execution
 // #2559 control: C_NULL is C's null pointer. It checks a c_ pointer in an if,
-// a guard, both sides of && and a ternary, and emits C_NULL (nullptr in C++).
+// a guard, both sides of && and a ternary, and emits NULL (nullptr in C++).
 #include <string.h>
 
 string<16> haystack <- "hello";

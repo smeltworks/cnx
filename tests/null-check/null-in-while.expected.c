@@ -28,7 +28,7 @@ void readAllLines(void) {
 void readUntilEmpty(void) {
     const char* c_result = fgets(buffer, 65, stdin);
     while (c_result == NULL) {
-        (void)printf("Got C_NULL\n");
+        (void)printf("Got NULL\n");
         c_result = fgets(buffer, 65, stdin);
     }
 }
