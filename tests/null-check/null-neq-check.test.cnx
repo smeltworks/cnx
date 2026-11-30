@@ -1,6 +1,6 @@
 // test-error
-// ADR-047: NULL check with != operator
-// Tests: checking for non-NULL before using result
+// ADR-047: C_NULL check with != operator
+// Tests: checking for non-C_NULL before using result
 #include <stdio.h>
 
 void processFile() {
@@ -8,7 +8,7 @@ void processFile() {
     buffer[0] <- 0; // Initialize
 
     u8 result <- fgets(buffer, buffer.type_element_count, stdin);
-    if (result != NULL) {
+    if (result != C_NULL) {
         // Process the valid result
         u8 first <- buffer[0];
     }

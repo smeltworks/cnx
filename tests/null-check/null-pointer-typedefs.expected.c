@@ -8,7 +8,7 @@
 // test-no-warnings
 // Tests: a C typedef that names a pointer type zeroes to the null pointer (#1610)
 // `void *`, `int *` and a function pointer are pointers spelled with no `*`, so
-// their zero is NULL / nullptr (MISRA C:2012 Rule 11.9) at every declaration site,
+// their zero is C_NULL / nullptr (MISRA C:2012 Rule 11.9) at every declaration site,
 // as is a typedef of one (`vh2_t`), whose own declared type has no `*` either.
 #include "user-pointer-typedefs.h"
 

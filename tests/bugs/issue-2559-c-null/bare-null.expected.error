@@ -1,0 +1,6 @@
+10:17 error[E0949]: 'NULL' is not cnx: C's null pointer is written 'C_NULL'
+       help: Write C_NULL (ADR-046). Only a C pointer can be null, and the C_ says so; the generated C still writes NULL.
+13:16 error[E0949]: 'NULL' is not cnx: C's null pointer is written 'C_NULL'
+       help: Write C_NULL (ADR-046). Only a C pointer can be null, and the C_ says so; the generated C still writes NULL.
+16:22 error[E0949]: 'NULL' is not cnx: C's null pointer is written 'C_NULL'
+       help: Write C_NULL (ADR-046). Only a C pointer can be null, and the C_ says so; the generated C still writes NULL.

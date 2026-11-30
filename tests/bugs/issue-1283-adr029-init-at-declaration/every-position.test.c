@@ -11,7 +11,7 @@
 // function. There is no null state." Every declaration below has no
 // initializer, so each callback must already hold its default function.
 // Before the fix every one of them was zero-filled ({0}): the C compiled
-// cleanly and each call jumped through a NULL function pointer.
+// cleanly and each call jumped through a C_NULL function pointer.
 #include "lib/remote-callback.h"
 
 #include <stdint.h>

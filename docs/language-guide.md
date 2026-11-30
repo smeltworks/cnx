@@ -533,7 +533,7 @@ mut string<64> buffer;
 
 void readInput() {
     // NULL check is REQUIRED - compiler enforces it
-    if (fgets(buffer, buffer.size, stdin) != NULL) {
+    if (fgets(buffer, buffer.size, stdin) != C_NULL) {
         printf("Got: %s", buffer);
     }
 }

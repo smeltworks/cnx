@@ -957,7 +957,7 @@ void readData() {
     // Nullable C return → requires c_ prefix. mut, because fclose takes a
     // non-const FILE*: a read-only c_file is E0900
     mut FILE c_file <- fopen("data.txt", "r");
-    if (c_file != NULL) {
+    if (c_file != C_NULL) {
         // use c_file
         (void)fclose(c_file);
     }
@@ -973,7 +973,7 @@ void readData() {
 - `c_` prefix REQUIRED for variables holding nullable C pointer returns
 - You must **capture** a NULL-returning C call's result — calling it bare and ignoring the return is `E0901` ("can return NULL - must check result")
 - `c_` prefix FORBIDDEN on non-nullable types (error E0906)
-- A `c_` variable must be **NULL-checked before use** — using it unguarded is `E0908` (`mut FILE c_file <- fopen(...); (void)fclose(c_file);` ✗ → wrap in `if (c_file != NULL) { … }`)
+- A `c_` variable must be **NULL-checked before use** — using it unguarded is `E0908` (`mut FILE c_file <- fopen(...); (void)fclose(c_file);` ✗ → wrap in `if (c_file != C_NULL) { … }`)
 - A `c_` handle passed to a C function whose pointer parameter is not `const` (as `fclose`'s is not) must be `mut` (E0900)
 - NULL comparison only allowed on `c_`-prefixed variables
 - `malloc`/`calloc`/`realloc`/`free` FORBIDDEN (ADR-003)

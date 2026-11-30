@@ -7,7 +7,7 @@ string<32> haystack <- "hello hello";
 
 void main() {
     mut cstring c_pos <- strstr(haystack, "lo");
-    if (c_pos != NULL) {
+    if (c_pos != C_NULL) {
         i32 after <- strcmp(c_pos + 1, "lo");
         i32 before <- strcmp(1 + c_pos, "lo");
         i32 back <- strcmp(c_pos - 1, "lo");

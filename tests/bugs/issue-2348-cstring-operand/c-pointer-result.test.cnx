@@ -34,7 +34,7 @@ void main() {
     cstring c_whole <- strstr(s, "b");
     // Control: a FILE* cannot point into the built name
     mut FILE c_file <- fopen(s + ".txt", "r");
-    if (c_file != NULL) {
+    if (c_file != C_NULL) {
         (void)fclose(c_file);
     }
     // ASSERTION -- for header

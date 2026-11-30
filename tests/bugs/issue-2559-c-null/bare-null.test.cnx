@@ -1,0 +1,17 @@
+// test-error
+// #2559: C's null pointer is written C_NULL, so a cnx reader sees it is for C
+// interop only. NULL is E0949 in every position C_NULL is accepted.
+#include <string.h>
+
+string<16> haystack <- "hello";
+
+void main() {
+    cstring c_pos <- strstr(haystack, "l");
+    if (c_pos != NULL) {
+        u64 a <- strlen(c_pos);
+    }
+    if (c_pos = NULL) {
+        return;
+    }
+    u64 n <- (c_pos = NULL) ? 0 : strlen(c_pos);
+}

@@ -5,7 +5,7 @@
 
 u32 main() {
     cstring c_text <- texts_name();
-    if (c_text = NULL) {
+    if (c_text = C_NULL) {
         return 1;
     }
     u32 put <- g_put(c_text);

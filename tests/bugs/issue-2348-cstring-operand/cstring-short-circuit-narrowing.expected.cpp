@@ -8,9 +8,9 @@
 #include <string.h>
 
 // test-execution
-// #2348 review: a NULL check narrows a C string where C evaluates only once
-// it held: the right side of '&&' after 'c_x != NULL', of '||' after
-// 'c_x = NULL', each branch of a ternary, the body of an if whose
+// #2348 review: a C_NULL check narrows a C string where C evaluates only once
+// it held: the right side of '&&' after 'c_x != C_NULL', of '||' after
+// 'c_x = C_NULL', each branch of a ternary, the body of an if whose
 // '&&' checks several, and the code after a guard clause whose '||' does,
 // each with the condition spelled 'x = false' as E0701 asks for '!x'.
 

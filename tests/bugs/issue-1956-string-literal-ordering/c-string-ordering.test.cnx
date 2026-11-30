@@ -8,8 +8,8 @@ i32 main() {
     string<8> hay <- "zebra";
     cstring c_whole <- strstr(hay, "zebra");
     cstring c_tail <- strstr(hay, "bra");
-    if (c_whole != NULL) {
-        if (c_tail != NULL) {
+    if (c_whole != C_NULL) {
+        if (c_tail != C_NULL) {
             if ((c_whole > c_tail) != true) {
                 return 1;
             }

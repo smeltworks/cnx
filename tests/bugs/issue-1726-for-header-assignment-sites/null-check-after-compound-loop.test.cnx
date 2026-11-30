@@ -7,11 +7,11 @@ mut string<64> buffer;
 
 void run() {
     cstring c_line <- fgets(buffer, buffer.size, stdin);
-    if (c_line = NULL) {
+    if (c_line = C_NULL) {
         return;
     }
     mut u32 remaining <- 3;
-    while (c_line != NULL && remaining > 0) {
+    while (c_line != C_NULL && remaining > 0) {
         remaining -<- 1;
     }
     i32 r <- puts(c_line);

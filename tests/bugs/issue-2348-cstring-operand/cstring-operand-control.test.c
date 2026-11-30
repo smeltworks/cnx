@@ -5,7 +5,7 @@
 
 #include "cstring-operand-control.test.h"
 
-// #2348 control: a cstring is checked against NULL, compared and ordered by
+// #2348 control: a cstring is checked against C_NULL, compared and ordered by
 // content (ADR-045), passed whole and reassigned from a call (ADR-046)
 #include <string.h>
 

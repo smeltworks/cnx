@@ -18,7 +18,7 @@ However, ADR-047's approach to C library interop was too restrictive:
 
 - Could not store nullable returns in variables (E0904)
 - Functions like `fopen`, `getenv` were forbidden (E0902)
-- Required awkward inline-only patterns: `if (fgets(...) != NULL)`
+- Required awkward inline-only patterns: `if (fgets(...) != C_NULL)`
 - Created conflicts with MISRA Rule 13.5 (E0702) requiring special exemptions
 
 ## Decision
@@ -41,15 +41,15 @@ The `c_` prefix signals to both compiler and reader: "this variable holds a C po
 
 // Nullable C return - requires c_ prefix
 FILE c_file <- fopen("data.txt", "r");
-if (c_file != NULL) {
+if (c_file != C_NULL) {
     string<256> line;
-    while (fgets(line, line.size, c_file) != NULL) {
+    while (fgets(line, line.size, c_file) != C_NULL) {
         printf("%s", line);
     }
     fclose(c_file);
 }
 
-// Non-nullable cnx variable - no prefix, no NULL
+// Non-nullable cnx variable - no prefix, never null
 string<64> buffer;  // Always valid, zero-initialized
 ```
 
@@ -71,8 +71,8 @@ The `c_` prefix goes on the variable, not member access:
 // C header: typedef struct { char* name; int id; } Customer;
 Customer c_customer <- get_customer(42);
 
-if (c_customer != NULL) {
-    if (c_customer.name != NULL) {  // Member access is normal
+if (c_customer != C_NULL) {
+    if (c_customer.name != C_NULL) {  // Member access is normal
         printf("Name: %s", c_customer.name);
     }
 }
@@ -84,9 +84,9 @@ A NULL check holds where its condition decided control reached (#2348
 review). Two shapes still hold it further, and are open: a check made before
 a loop, in a later pass after the body reassigns the variable (#2524), and a
 guard clause on an inner `c_` local, for an outer one of the same name
-(#2525). `c_x != NULL` holds in the body of an `if` or `while` it
+(#2525). `c_x != C_NULL` holds in the body of an `if` or `while` it
 is the condition of, on the right of an `&&` it is the left of, and in the
-first branch of a ternary. `c_x = NULL` holds the other way round: on the
+first branch of a ternary. `c_x = C_NULL` holds the other way round: on the
 right of an `||`, in an `else`, in a ternary's second branch, and, as a guard
 clause, after an `if` with no `else` whose body returns on every path: a
 `return` inside a loop may never run, so it makes no guard clause. A guard
@@ -101,15 +101,15 @@ do `x = false` and `x != true`, E0701's spelling of `!x`, while `x = true` and
 ```cnx
 cstring c_a <- strstr(haystack, "lo");
 cstring c_b <- strstr(haystack, "he");
-bool hasText <- c_a != NULL && strlen(c_a) > 0;        // OK
-u64 length <- (c_a = NULL) ? 0 : strlen(c_a);         // OK
-if (c_a != NULL && c_b != NULL) {
+bool hasText <- c_a != C_NULL && strlen(c_a) > 0;        // OK
+u64 length <- (c_a = C_NULL) ? 0 : strlen(c_a);         // OK
+if (c_a != C_NULL && c_b != C_NULL) {
     n <- strlen(c_a) + strlen(c_b);                    // OK: both checked
 } else {
     n <- strlen(c_a);                                  // ERROR E0908
 }
 n <- strlen(c_a);                                      // ERROR E0908
-if (c_a = NULL || c_b = NULL) {
+if (c_a = C_NULL || c_b = C_NULL) {
     return;
 }
 n <- strlen(c_a) + strlen(c_b);                        // OK: guard clause
@@ -118,6 +118,28 @@ n <- strlen(c_a) + strlen(c_b);                        // OK: guard clause
 Until then only a whole `if` or `while` condition of exactly `c_x != NULL`
 or `c_x = NULL` checked anything, `c_a != NULL && strlen(c_a) > 0` was E0908,
 and an `if (c_a != NULL)` left `c_a` checked in its `else` and after it.
+
+### Spelling C's Null Pointer: `C_NULL`
+
+C's null pointer is written `C_NULL`, so a reader sees that it is for C
+interop only: a cnx value is never null (ADR-039), and only a C pointer, a
+`c_` variable or a C library return compared in place, can be. `C_NULL` is a
+reserved word. C's own spelling `NULL` is E0949, wherever a `C_NULL` could be
+written, and the help names `C_NULL`. The generated C still writes `NULL`, the
+one null pointer constant MISRA C:2012 Rule 11.9 allows, and C++ writes
+`nullptr`. Owner ruling on #2559, 2026-11-30.
+
+```cnx
+cstring c_pos <- strstr(haystack, "l");
+if (c_pos != C_NULL) {      // OK: if (c_pos != NULL) in C
+    n <- strlen(c_pos);
+}
+if (c_pos != NULL) {        // ERROR E0949: write C_NULL
+}
+```
+
+Until #2559 cnx spelled it `NULL` (ADR-047), the same as C. Asserted by
+`tests/bugs/issue-2559-c-null/`.
 
 ### Operators on a C String
 
@@ -131,7 +153,7 @@ passed whole to a C function, and reassigned from a call:
 
 ```cnx
 mut cstring c_pos <- strstr(haystack, "lo");
-if (c_pos != NULL) {
+if (c_pos != C_NULL) {
     i32 order <- strcmp(c_pos, "lo");   // OK: passed whole
     u32 next <- (u32)(c_pos + 1);       // ERROR E0925: '+' is not valid on a C string
     c_pos +<- 1;                        // ERROR E0925
@@ -181,6 +203,7 @@ failed to compile under `-Werror` while the transpiler exited 0.
 | E0906 | Invalid `c_` prefix on non-nullable type          |
 | E0907 | NULL comparison on non-nullable variable          |
 | E0908 | Missing NULL check before use                     |
+| E0949 | `NULL` written where cnx spells it `C_NULL`       |
 
 ### Retired Error Codes
 
@@ -240,7 +263,7 @@ The compiler determines nullability via:
 - E0702's exemption for stream functions is no longer needed and goes away: the
   rule becomes one that applies everywhere rather than one with a carve-out, which
   is the point of the change
-- Existing code using `if (fgets(...) != NULL)` still works
+- Existing code using `if (fgets(...) != NULL)` still worked; since #2559 it is written `C_NULL`
 - New code can store results: `cstring c_result <- fgets(...)`
 
 ## Related ADRs

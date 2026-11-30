@@ -7,13 +7,13 @@ mut string<64> buffer;
 
 void run() {
     mut cstring c_line <- fgets(buffer, buffer.size, stdin);
-    for (mut u32 i <- 0; c_line != NULL; i +<- 1) {}
+    for (mut u32 i <- 0; c_line != C_NULL; i +<- 1) {}
     i32 r <- puts(c_line);
 }
 
 void runWhile() {
     mut cstring c_line <- fgets(buffer, buffer.size, stdin);
-    while (c_line != NULL) {}
+    while (c_line != C_NULL) {}
     i32 r <- puts(c_line);
 }
 
@@ -21,10 +21,10 @@ void runWhile() {
 // when the variable is null.
 void runChecked() {
     mut cstring c_line <- fgets(buffer, buffer.size, stdin);
-    if (c_line = NULL) {
+    if (c_line = C_NULL) {
         return;
     }
-    while (c_line != NULL) {
+    while (c_line != C_NULL) {
         c_line <- fgets(buffer, buffer.size, stdin);
     }
     i32 r <- puts(c_line);
@@ -32,8 +32,8 @@ void runChecked() {
 
 void runCheckedFor() {
     mut cstring c_line <- fgets(buffer, buffer.size, stdin);
-    if (c_line != NULL) {
-        for (; c_line != NULL; c_line <- fgets(buffer, buffer.size, stdin)) {}
+    if (c_line != C_NULL) {
+        for (; c_line != C_NULL; c_line <- fgets(buffer, buffer.size, stdin)) {}
         i32 r <- puts(c_line);
     }
 }
@@ -42,11 +42,11 @@ void runCheckedFor() {
 // variable leaves it unchecked past a compound condition too.
 void runCompound() {
     mut cstring c_line <- fgets(buffer, buffer.size, stdin);
-    if (c_line = NULL) {
+    if (c_line = C_NULL) {
         return;
     }
     mut u32 remaining <- 3;
-    while (c_line != NULL && remaining > 0) {
+    while (c_line != C_NULL && remaining > 0) {
         c_line <- fgets(buffer, buffer.size, stdin);
         remaining -<- 1;
     }

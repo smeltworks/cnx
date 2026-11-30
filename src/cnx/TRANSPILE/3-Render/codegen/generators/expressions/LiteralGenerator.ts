@@ -128,6 +128,11 @@ const generateLiteral = (
     return { code: literalText, effects };
   }
 
+  // ADR-046 (#2559): cnx spells C's null pointer `C_NULL`; C spells it `NULL`
+  if (literalText === "C_NULL") {
+    return { code: "NULL", effects };
+  }
+
   // MISRA 10.3: Character literals have type int in C
   // When assigning to narrower types (u8, i8, u16, i16), add explicit cast
   if (literalText.startsWith("'")) {

@@ -6,7 +6,7 @@
 #include "null-in-while.test.h"
 
 // test-coverage: 28-null-in-while
-// Tests: NULL check in while loop condition using c_ prefix pattern
+// Tests: C_NULL check in while loop condition using c_ prefix pattern
 // cppcheck-suppress misra-c2012-21.6
 #include <stdio.h>
 
@@ -15,7 +15,7 @@
 
 char buffer[65] = "";
 
-// Read lines until fgets returns NULL (EOF)
+// Read lines until fgets returns C_NULL (EOF)
 void readAllLines(void) {
     const char* c_result = fgets(buffer, 65, stdin);
     while (c_result != NULL) {
@@ -24,11 +24,11 @@ void readAllLines(void) {
     }
 }
 
-// Alternative pattern with = NULL check
+// Alternative pattern with = C_NULL check
 void readUntilEmpty(void) {
     const char* c_result = fgets(buffer, 65, stdin);
     while (c_result == NULL) {
-        (void)printf("Got NULL\n");
+        (void)printf("Got C_NULL\n");
         c_result = fgets(buffer, 65, stdin);
     }
 }

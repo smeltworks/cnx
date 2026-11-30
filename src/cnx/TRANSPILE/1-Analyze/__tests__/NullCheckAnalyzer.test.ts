@@ -66,15 +66,15 @@ describe("NullCheckAnalyzer", () => {
     });
 
     it("checks NULL outside any function, in an enum value", () => {
-      expect(found(`enum E { A <- NULL }`)).toEqual([["E0903", "NULL", 1]]);
+      expect(found(`enum E { A <- C_NULL }`)).toEqual([["E0903", "C_NULL", 1]]);
     });
 
     it("checks NULL in an else branch", () => {
       expect(
         found(
-          `void main() {\n  if (true) {\n  } else {\n    u32 x <- NULL;\n  }\n}`,
+          `void main() {\n  if (true) {\n  } else {\n    u32 x <- C_NULL;\n  }\n}`,
         ),
-      ).toEqual([["E0903", "NULL", 4]]);
+      ).toEqual([["E0903", "C_NULL", 4]]);
     });
   });
 
@@ -154,7 +154,7 @@ describe("NullCheckAnalyzer", () => {
       const code = `
         void main() {
           cstring str <- "hello";
-          if (strchr(str, 'x') != NULL) {
+          if (strchr(str, 'x') != C_NULL) {
             // valid
           }
         }
@@ -199,7 +199,7 @@ describe("NullCheckAnalyzer", () => {
     it("should detect NULL in assignment", () => {
       const code = `
         void main() {
-          cstring c_ptr <- NULL;
+          cstring c_ptr <- C_NULL;
         }
       `;
       const tree = parse(code);
@@ -215,7 +215,7 @@ describe("NullCheckAnalyzer", () => {
       const code = `
         void main() {
           cstring c_ptr <- strchr("test", 't');
-          if (c_ptr != NULL) {
+          if (c_ptr != C_NULL) {
             // valid
           }
         }
@@ -231,7 +231,7 @@ describe("NullCheckAnalyzer", () => {
       const code = `
         void main() {
           cstring c_ptr <- strchr("test", 't');
-          if (c_ptr = NULL) {
+          if (c_ptr = C_NULL) {
             // valid - checking if NULL
           }
         }
@@ -402,7 +402,7 @@ describe("NullCheckAnalyzer", () => {
       const code = `
         void main() {
           cstring str <- "hello";
-          if (str = NULL) {
+          if (str = C_NULL) {
             // invalid
           }
         }
@@ -420,7 +420,7 @@ describe("NullCheckAnalyzer", () => {
       const code = `
         void main() {
           cstring c_str <- strchr("hello", 'x');
-          if (c_str = NULL) {
+          if (c_str = C_NULL) {
             // valid
           }
         }
@@ -455,12 +455,12 @@ describe("NullCheckAnalyzer", () => {
       expect(errors[0].message).toContain("without NULL check");
     });
 
-    it("should not flag c_ variable after != NULL check", () => {
+    it("should not flag c_ variable after != C_NULL check", () => {
       const code = `
         void process(cstring s) { }
         void main() {
           cstring c_result <- strchr("test", 't');
-          if (c_result != NULL) {
+          if (c_result != C_NULL) {
             process(c_result);
           }
         }
@@ -477,7 +477,7 @@ describe("NullCheckAnalyzer", () => {
         void process(cstring s) { }
         u32 main() {
           cstring c_result <- strchr("test", 't');
-          if (c_result = NULL) {
+          if (c_result = C_NULL) {
             return 1;
           }
           process(c_result);
@@ -566,7 +566,7 @@ describe("NullCheckAnalyzer", () => {
           void main() {
             u8[100] buf;
             FILE c_file <- fopen("test.txt", "r");
-            if (c_file != NULL) {
+            if (c_file != C_NULL) {
               ${func.name}${func.args};
             }
           }
@@ -647,12 +647,12 @@ describe("NullCheckAnalyzer", () => {
   // ========================================================================
 
   describe("while-loop flow analysis", () => {
-    it("should not flag c_ variable in while (c_var != NULL) body", () => {
+    it("should not flag c_ variable in while (c_var != C_NULL) body", () => {
       const code = `
         void process(cstring s) { }
         void main() {
           cstring c_line <- fgets(buf, 100, c_file);
-          while (c_line != NULL) {
+          while (c_line != C_NULL) {
             process(c_line);
             c_line <- fgets(buf, 100, c_file);
           }
@@ -674,7 +674,7 @@ describe("NullCheckAnalyzer", () => {
         void process(cstring s) { }
         void main() {
           cstring c_line <- fgets(buf, 100, c_file);
-          while (c_line != NULL) {
+          while (c_line != C_NULL) {
             c_line <- fgets(buf, 100, c_file);
           }
           process(c_line);
@@ -712,9 +712,9 @@ describe("NullCheckAnalyzer", () => {
         void process(cstring s) { }
         void main() {
           cstring c_outer <- strchr("abc", 'a');
-          while (c_outer != NULL) {
+          while (c_outer != C_NULL) {
             cstring c_inner <- strchr("xyz", 'x');
-            while (c_inner != NULL) {
+            while (c_inner != C_NULL) {
               process(c_inner);
               c_inner <- strchr("xyz", 'y');
             }
@@ -743,7 +743,7 @@ describe("NullCheckAnalyzer", () => {
         void process(cstring s) { }
         u32 main() {
           cstring c_result <- strchr("test", 't');
-          if (c_result = NULL) {
+          if (c_result = C_NULL) {
             return 1;
           } else {
             return 2;
@@ -769,7 +769,7 @@ describe("NullCheckAnalyzer", () => {
         void process(cstring s) { }
         void main() {
           cstring c_result <- strchr("test", 't');
-          if (c_result = NULL) {
+          if (c_result = C_NULL) {
             error_handler();
           }
           process(c_result);
@@ -790,10 +790,10 @@ describe("NullCheckAnalyzer", () => {
         u32 main() {
           cstring c_a <- strchr("test", 't');
           cstring c_b <- strstr("hello", "ll");
-          if (c_a = NULL) {
+          if (c_a = C_NULL) {
             return 1;
           }
-          if (c_b = NULL) {
+          if (c_b = C_NULL) {
             return 2;
           }
           process(c_a, c_b);
@@ -840,7 +840,7 @@ describe("NullCheckAnalyzer", () => {
           cstring c_result <- strchr("test", 't');
           u32 flag <- 1;
           if (flag > 0) {
-            if (c_result != NULL) {
+            if (c_result != C_NULL) {
               process(c_result);
             }
           }
@@ -862,7 +862,7 @@ describe("NullCheckAnalyzer", () => {
           cstring c_result <- strchr("test", 't');
           u32 flag <- 1;
           if (flag > 0) {
-            if (c_result != NULL) {
+            if (c_result != C_NULL) {
               process(c_result);
             }
           }
@@ -888,7 +888,7 @@ describe("NullCheckAnalyzer", () => {
         void process(cstring s) { }
         void main() {
           cstring c_result <- strchr("test", 't');
-          if (c_result != NULL) {
+          if (c_result != C_NULL) {
             process(c_result);
             c_result <- strchr("test", 'x');
             process(c_result);
@@ -909,15 +909,15 @@ describe("NullCheckAnalyzer", () => {
         void process(cstring s) { }
         u32 main() {
           cstring c_result <- strchr("test", 'a');
-          if (c_result = NULL) { return 1; }
+          if (c_result = C_NULL) { return 1; }
           process(c_result);
 
           c_result <- strchr("test", 'b');
-          if (c_result = NULL) { return 2; }
+          if (c_result = C_NULL) { return 2; }
           process(c_result);
 
           c_result <- strchr("test", 'c');
-          if (c_result = NULL) { return 3; }
+          if (c_result = C_NULL) { return 3; }
           process(c_result);
 
           return 0;
@@ -944,7 +944,7 @@ describe("NullCheckAnalyzer", () => {
 
         void func1() {
           cstring c_a <- strchr("test", 't');
-          if (c_a != NULL) {
+          if (c_a != C_NULL) {
             process(c_a);
           }
         }
@@ -970,14 +970,14 @@ describe("NullCheckAnalyzer", () => {
 
         void func1() {
           cstring c_ptr <- strchr("a", 'a');
-          if (c_ptr != NULL) {
+          if (c_ptr != C_NULL) {
             process(c_ptr);
           }
         }
 
         void func2() {
           cstring c_ptr <- strchr("b", 'b');
-          if (c_ptr != NULL) {
+          if (c_ptr != C_NULL) {
             process(c_ptr);
           }
         }
@@ -1035,7 +1035,7 @@ describe("NullCheckAnalyzer", () => {
       const code = `
         void main() {
           cstring a <- "test";
-          if (strchr(a, 't') != NULL && strstr(a, "es") != NULL) {
+          if (strchr(a, 't') != C_NULL && strstr(a, "es") != C_NULL) {
             // both checked
           }
         }
@@ -1058,7 +1058,7 @@ describe("NullCheckAnalyzer", () => {
       const code = `
         void main() {
           cstring c_ptr <- strchr("test", 't');
-          if (c_ptr + 1 != NULL) {
+          if (c_ptr + 1 != C_NULL) {
             // pointer arithmetic in comparison
           }
         }
@@ -1194,7 +1194,7 @@ describe("NullCheckAnalyzer", () => {
       const analyzer = new NullCheckAnalyzer();
       const errors = analyzer.analyze(lowered(tree));
 
-      expect(errors[0].helpText).toContain("!= NULL");
+      expect(errors[0].helpText).toContain("!= C_NULL");
     });
   });
 
@@ -1210,7 +1210,7 @@ describe("NullCheckAnalyzer", () => {
           cstring c_ptr <- strchr("test", 't');
           u32 flag <- 1;
           if (flag > 0) {
-            if (c_ptr != NULL) {
+            if (c_ptr != C_NULL) {
               process(c_ptr);
             }
           }
@@ -1268,7 +1268,7 @@ describe("NullCheckAnalyzer", () => {
         void process(cstring s) { }
         u32 main() {
           cstring c_ptr <- strchr("test", 't');
-          if (c_ptr != NULL) {
+          if (c_ptr != C_NULL) {
             c_ptr <- strchr("test", 'x');
             process(c_ptr);
           }
@@ -1295,7 +1295,7 @@ describe("NullCheckAnalyzer", () => {
         void process(cstring s) { }
         void main() {
           cstring c_result <- strchr("test", 't');
-          if (c_result != NULL) {
+          if (c_result != C_NULL) {
             u32 x <- 5;
             if (x > 3) {
               process(c_result);
@@ -1323,7 +1323,7 @@ describe("NullCheckAnalyzer", () => {
         void process(cstring s) { }
         void main() {
           cstring c_ptr <- strchr("test", 't');
-          while (c_ptr != NULL) {
+          while (c_ptr != C_NULL) {
             u32 count <- 0;
             while (count < 5) {
               count <- count + 1;
@@ -1387,25 +1387,25 @@ ${body}
     it("narrows the right side of && and of ||", () => {
       expect(
         e0908Lines(`
-          b <- c_a != NULL && strlen(c_a) > 0;
-          b <- c_a = NULL || strlen(c_a) = 0;
-          b <- !(c_a = NULL) && strlen(c_a) > 0;`),
+          b <- c_a != C_NULL && strlen(c_a) > 0;
+          b <- c_a = C_NULL || strlen(c_a) = 0;
+          b <- !(c_a = C_NULL) && strlen(c_a) > 0;`),
       ).toEqual([]);
     });
 
     it("narrows each branch of a ternary by its own outcome", () => {
       expect(
         e0908Lines(`
-          n <- (c_a != NULL) ? strlen(c_a) : 0;
-          n <- (c_a = NULL) ? 0 : strlen(c_a);`),
+          n <- (c_a != C_NULL) ? strlen(c_a) : 0;
+          n <- (c_a = C_NULL) ? 0 : strlen(c_a);`),
       ).toEqual([]);
     });
 
     it("narrows an if body and a guard clause by every && or || check", () => {
       expect(
         e0908Lines(`
-          if (c_a != NULL && c_b != NULL) { n <- strlen(c_a) + strlen(c_b); }
-          if (c_a = NULL || c_b = NULL) { return; }
+          if (c_a != C_NULL && c_b != C_NULL) { n <- strlen(c_a) + strlen(c_b); }
+          if (c_a = C_NULL || c_b = C_NULL) { return; }
           n <- strlen(c_a) + strlen(c_b);`),
       ).toEqual([]);
     });
@@ -1413,11 +1413,11 @@ ${body}
     it("does not narrow where the check did not hold", () => {
       expect(
         e0908Lines(`
-          b <- c_a != NULL || strlen(c_a) > 0;
-          b <- c_a = NULL && strlen(c_a) > 0;
-          n <- (c_a != NULL) ? 0 : strlen(c_a);
-          if (c_a != NULL || n > 0) { n <- strlen(c_a); }
-          if (c_b != NULL) { n <- 0; } else { n <- strlen(c_b); }
+          b <- c_a != C_NULL || strlen(c_a) > 0;
+          b <- c_a = C_NULL && strlen(c_a) > 0;
+          n <- (c_a != C_NULL) ? 0 : strlen(c_a);
+          if (c_a != C_NULL || n > 0) { n <- strlen(c_a); }
+          if (c_b != C_NULL) { n <- 0; } else { n <- strlen(c_b); }
           n <- strlen(c_b);`),
       ).toEqual([9, 10, 11, 12, 13, 14]);
     });

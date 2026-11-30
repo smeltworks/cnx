@@ -390,16 +390,16 @@ base: bare, `this.` and `global.`.
 
 ## E09xx — NULL Safety (ADR-046)
 
-| Code  | Message                                                | Help                                                      | Source                                        |
-| ----- | ------------------------------------------------------ | --------------------------------------------------------- | --------------------------------------------- |
-| E0901 | C library function can return NULL — must check result | Use: `if (func(...) != NULL) { ... }`                     | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
-| E0902 | Importing a dynamic memory function from C/C++         | Keep it in your C or C++ code (ADR-003)                   | `TRANSPILE/1-Analyze/FunctionCallAnalyzer.ts` |
-| E0903 | NULL can only be used in comparison context            | Use: `if (func(...) != NULL)` or `== NULL`                | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
-| E0904 | Cannot store C function pointer return in variable     | Use direct comparison: `if (func(...) != NULL)`           | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
-| E0905 | Missing `c_` prefix for nullable C type                | Use: `TypeName c_varName <- func(...)`                    | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
-| E0906 | Invalid `c_` prefix on non-nullable type               | Remove `c_` — only for nullable C pointer types           | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
-| E0907 | NULL comparison on non-nullable variable               | Only `c_` variables can be compared to NULL               | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
-| E0908 | Nullable variable used without NULL check              | Check for NULL before use: `if (varName != NULL) { ... }` | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
+| Code  | Message                                                | Help                                                        | Source                                        |
+| ----- | ------------------------------------------------------ | ----------------------------------------------------------- | --------------------------------------------- |
+| E0901 | C library function can return NULL — must check result | Use: `if (func(...) != NULL) { ... }`                       | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
+| E0902 | Importing a dynamic memory function from C/C++         | Keep it in your C or C++ code (ADR-003)                     | `TRANSPILE/1-Analyze/FunctionCallAnalyzer.ts` |
+| E0903 | C_NULL can only be used in comparison context          | Use: `if (func(...) != C_NULL)` or `= C_NULL`               | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
+| E0904 | Cannot store C function pointer return in variable     | Use direct comparison: `if (func(...) != NULL)`             | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
+| E0905 | Missing `c_` prefix for nullable C type                | Use: `TypeName c_varName <- func(...)`                      | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
+| E0906 | Invalid `c_` prefix on non-nullable type               | Remove `c_` — only for nullable C pointer types             | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
+| E0907 | NULL comparison on non-nullable variable               | Only `c_` variables can be compared to C_NULL               | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
+| E0908 | Nullable variable used without NULL check              | Check for NULL before use: `if (varName != C_NULL) { ... }` | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
 
 ## E0909-E0911 — Values Fixed at Compile Time (ADR-017, ADR-023, ADR-044)
 
@@ -571,6 +571,12 @@ base: bare, `this.` and `global.`.
 | Code  | Message                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Help                                                      | Source                                            |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------- |
 | E0948 | A concatenation or a substring is passed to a C parameter that points to `char` of a function that returns a pointer that can point at characters -- to `char`, `signed char`, `unsigned char` or `void`, or a typedef of one -- such as `strstr` or `strchr`, and on every overload the call reaches. A `FILE*` cannot. The argument is built into a temporary that does not outlive its block, and the returned pointer may point into it (#2348 review) | Copy the argument into a `string<N>` first, and pass that | `TRANSPILE/1-Analyze/CPointerArgumentAnalyzer.ts` |
+
+## E0949 — C's Null Pointer Is Spelled `C_NULL` (ADR-046)
+
+| Code  | Message                                                                                                                                                                              | Fix            | Source                                        |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | --------------------------------------------- |
+| E0949 | `NULL` is written. cnx spells C's null pointer `C_NULL`, so a reader sees it is for C interop only: a cnx value is never null (ADR-039). The generated C still writes `NULL` (#2559) | Write `C_NULL` | `TRANSPILE/1-Analyze/NullSpellingAnalyzer.ts` |
 
 ## Adding New Error Codes
 

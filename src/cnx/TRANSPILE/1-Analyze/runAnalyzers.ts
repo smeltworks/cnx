@@ -62,6 +62,7 @@ import CPointerArgumentAnalyzer from "./CPointerArgumentAnalyzer";
 import BitAccessAnalyzer from "./BitAccessAnalyzer";
 import DeclarationModifierAnalyzer from "./DeclarationModifierAnalyzer";
 import SizeofAnalyzer from "./SizeofAnalyzer";
+import NullSpellingAnalyzer from "./NullSpellingAnalyzer";
 import StructLiteralAnalyzer from "./StructLiteralAnalyzer";
 import WholeArrayValueAnalyzer from "./WholeArrayValueAnalyzer";
 import ConstAssignmentAnalyzer from "./ConstAssignmentAnalyzer";
@@ -305,7 +306,12 @@ function runAnalyzers(
       run: () => new FunctionCallAnalyzer(context).analyze(parsed.program),
     },
     {
-      label: "NULL checks (ADR-047: C library interop)",
+      // #2559: before the NULL checks, which read both spellings as C's null
+      label: "C_NULL spelling (ADR-046, E0949)",
+      run: () => new NullSpellingAnalyzer().analyze(parsed.program),
+    },
+    {
+      label: "NULL checks (ADR-046: C library interop)",
       run: () => new NullCheckAnalyzer().analyze(parsed.program),
     },
     {

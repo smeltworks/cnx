@@ -514,7 +514,10 @@ class SyntaxLowering {
     if (ctx.CHAR_LITERAL()) return "char";
     if (ctx.TRUE()) return "true";
     if (ctx.FALSE()) return "false";
-    invariant(ctx.C_NULL(), "a literal is one of the grammar's literal tokens");
+    invariant(
+      ctx.C_NULL() ?? ctx.BARE_NULL(),
+      "a literal is one of the grammar's literal tokens",
+    );
     return "null";
   }
 

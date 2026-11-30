@@ -801,7 +801,7 @@ class NullCheckAnalyzer {
       functionName: funcName,
       span,
       message: `C library function '${funcName}' can return NULL - must check result`,
-      helpText: `Use: if (${funcName}(...) != NULL) { ... }`,
+      helpText: `Use: if (${funcName}(...) != C_NULL) { ... }`,
     });
   }
 
@@ -811,10 +811,10 @@ class NullCheckAnalyzer {
   public reportInvalidNullUsage(span: ISourceSpan): void {
     this.errors.push({
       code: "E0903",
-      functionName: "NULL",
+      functionName: "C_NULL",
       span,
-      message: "NULL can only be used in comparison context",
-      helpText: "Use: if (func(...) != NULL) or if (func(...) = NULL)",
+      message: "C_NULL can only be used in comparison context",
+      helpText: "Use: if (func(...) != C_NULL) or if (func(...) = C_NULL)",
     });
   }
 
@@ -831,7 +831,7 @@ class NullCheckAnalyzer {
       functionName: funcName,
       span,
       message: `Cannot store '${funcName}' return value in variable '${varName}'`,
-      helpText: `C library pointer returns cannot be stored. Use direct comparison: if (${funcName}(...) != NULL)`,
+      helpText: `C library pointer returns cannot be stored. Use direct comparison: if (${funcName}(...) != C_NULL)`,
     });
   }
 
@@ -882,7 +882,7 @@ class NullCheckAnalyzer {
       functionName: varName,
       span,
       message: `NULL comparison on non-nullable variable '${varName}'`,
-      helpText: `Only variables with 'c_' prefix can be compared to NULL. cnx variables are never null.`,
+      helpText: `Only variables with 'c_' prefix can be compared to C_NULL. cnx variables are never null.`,
     });
   }
 
@@ -898,7 +898,7 @@ class NullCheckAnalyzer {
       functionName: varName,
       span,
       message: `Nullable variable '${varName}' used without NULL check`,
-      helpText: `Check for NULL before use: if (${varName} != NULL) { ... }`,
+      helpText: `Check for NULL before use: if (${varName} != C_NULL) { ... }`,
     });
   }
 

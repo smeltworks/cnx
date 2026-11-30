@@ -1,2 +1,2 @@
 9:4 error[E0901]: C library function 'fopen' can return NULL - must check result
-       help: Use: if (fopen(...) != NULL) { ... }
+       help: Use: if (fopen(...) != C_NULL) { ... }

@@ -1,15 +1,15 @@
 // test-error
-// E0908: Reassignment resets NULL check state
+// E0908: Reassignment resets C_NULL check state
 #include <stdio.h>
 
 string<256> line;
 
 void testReassignment() {
     FILE c_file <- fopen("first.txt", "r");
-    if (c_file != NULL) {
+    if (c_file != C_NULL) {
         // Inside check - OK to use
         cstring c_result <- fgets(line, line.size, c_file);
-        if (c_result != NULL) {
+        if (c_result != C_NULL) {
             // OK
         }
         // Reassign - resets state to unchecked
