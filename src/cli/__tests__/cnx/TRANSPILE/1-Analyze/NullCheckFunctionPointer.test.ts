@@ -243,6 +243,24 @@ describe("NullCheckAnalyzer: a call through a C function pointer (#2559)", () =>
   });
 });
 
+  it("reads the enclosing index in the initializer of one shadowing it", () => {
+    expect(
+      e0908(
+        [
+          "void t() {",
+          "    u32 i <- 0;",
+          "    if (h_counts[i] != C_NULL) {",
+          "        if (i = 0) {",
+          "            u32 i <- h_counts[i]();",
+          "            u32 j <- h_counts[i]();",
+          "        }",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_counts[i]@6"]);
+  });
+
 describe("NullCheckAnalyzer: a c_ global (#2569)", () => {
   it("is unchecked as global.c_x when a C header declares it", () => {
     expect(

@@ -514,8 +514,9 @@ class NullCheckWalk {
 
   private statement(statement: TStatement): void {
     switch (statement.kind) {
-      case "variableDeclaration":
-        this.variableDeclaration(statement);
+      case "variableDeclaration": {
+        const binding = ++this.lastBinding;
+        this.variableDeclaration(statement, binding);
         this.ownParts(statement);
         this.inVariableDeclarationWithNullable = false;
         return;
@@ -525,8 +526,11 @@ class NullCheckWalk {
       case "if":
         this.ifStatement(statement);
         return;
+        // #2559: the initializer reads the enclosing `i` (it is emitted under another name), so `i` binds here after it
+        this.currentScope?.declared.set(statement.name, binding);
       case "while":
         this.whileStatement(statement);
+      }
         return;
       case "for":
         this.forStatement(statement);
@@ -981,6 +985,7 @@ class NullCheckWalk {
       return;
     }
     const initializer = statement.initializer;
+    binding: number,
     this.currentScope.variables.set(statement.name, {
       name: statement.name,
       declarationLine: statement.nameSpan.line,
@@ -989,7 +994,7 @@ class NullCheckWalk {
         initializer !== null && this.namesFunction(initializer)
           ? NullCheckState.CheckedNotNull
           : NullCheckState.Unchecked,
-      reads: [this.bindingOf(statement.name)],
+      reads: [`${statement.name}#${binding}`],
     });
   }
 
@@ -1003,14 +1008,13 @@ class NullCheckWalk {
       ...statement.nameSpan,
       column: statement.nameSpan.column + 1,
     };
+    binding: number,
 
-    // #2559: a name declared again is another value, so a place reading it is another place
-    this.currentScope?.declared.set(varName, ++this.lastBinding);
     // E0908: Register c_ prefixed variables for flow tracking
     if (NullCheckAnalyzer.hasNullablePrefix(varName)) {
       this.registerNullableVariable(varName, typeName, span.line);
     }
-    this.functionPointerDeclaration(statement);
+    this.functionPointerDeclaration(statement, binding);
     if (!statement.initializer) return;
 
     const funcName = NullCheckWalk.nullableCallIn(statement.initializer);
