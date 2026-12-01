@@ -47,6 +47,7 @@ function headers(): SymbolTable {
   variable("c_cb", "getter_t");
   variable("h_arr", "getter_t", [2]);
   variable("h_counts", "count_t", [2]);
+  variable("c_text", "const char*");
   return table;
 }
 
@@ -131,6 +132,43 @@ describe("NullCheckAnalyzer: a call through a C function pointer (#2559)", () =>
     ).toEqual([]);
   });
 
+  it("takes a for loop's index as another index", () => {
+    expect(
+      e0908(
+        [
+          "void t() {",
+          "    u32 i <- 0;",
+          "    if (h_arr[i] != C_NULL) {",
+          "        for (u32 i <- 1; i < 2; i +<- 1) {",
+          "            f32 a <- h_arr[i]();",
+          "        }",
+          "        f32 b <- h_arr[i]();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_arr[i]@5"]);
+  });
+
+  it("ends a check reading global.i when global.i is written", () => {
+    expect(
+      e0908(
+        [
+          "mut u32 i <- 0;",
+          "void t() {",
+          "    mut u32 i <- 1;",
+          "    if (h_arr[global.i] != C_NULL) {",
+          "        i <- 0;",
+          "        f32 a <- h_arr[global.i]();",
+          "        global.i <- 1;",
+          "        f32 b <- h_arr[global.i]();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_arr[global.i]@8"]);
+  });
+
   it("ends a check only for the index an assignment writes", () => {
     expect(
       e0908(
@@ -206,6 +244,42 @@ describe("NullCheckAnalyzer: a call through a C function pointer (#2559)", () =>
 });
 
 describe("NullCheckAnalyzer: a c_ global (#2569)", () => {
+  it("is unchecked as global.c_x when a C header declares it", () => {
+    expect(
+      e0908(
+        [
+          "#include <string.h>",
+          "void t() {",
+          "    u64 a <- strlen(global.c_text);",
+          "    if (global.c_text != C_NULL) {",
+          "        u64 b <- strlen(global.c_text);",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["global.c_text@3"]);
+  });
+
+  it("keeps a global's check inside a branch on a parameter of its name", () => {
+    expect(
+      e0908(
+        [
+          "#include <string.h>",
+          '#include "globals.cnx"',
+          "void u(cstring c_shared) {",
+          "    if (c_shared != C_NULL) {",
+          "        if (global.c_shared = C_NULL) {",
+          "            return;",
+          "        }",
+          "    }",
+          "    u64 a <- strlen(global.c_shared);",
+          "}",
+        ].join("\n"),
+        { "globals.cnx": "mut cstring c_shared;" },
+      ),
+    ).toEqual(["global.c_shared@9"]);
+  });
+
   it("is unchecked as global.c_x and when another file declares it", () => {
     expect(
       e0908(

@@ -181,8 +181,8 @@ interface INullableVariableState {
   state: NullCheckState;
   /**
    * #2559: for a C function pointer tracked as written (`h_ops[i]`), the
-   * names it reads; an assignment to any of them ends its check. Null for a
-   * `c_` variable.
+   * declarations the names it reads bind to (`i#3`, `h_ops#global`); an
+   * assignment to any of them ends its check. Null for a `c_` variable.
    */
   reads: readonly string[] | null;
 }
@@ -194,8 +194,8 @@ interface INullableVariableState {
 interface INullCheckScope {
   /** Map of variable name to state within this scope */
   variables: Map<string, INullableVariableState>;
-  /** #2559: every name declared in this scope, nullable or not */
-  declared: Set<string>;
+  /** #2559: every name declared in this scope, nullable or not, and its binding */
+  declared: Map<string, number>;
   /** Parent scope (null for function-level scope) */
   parent: INullCheckScope | null;
   /** If this scope is from an if-statement, tracks if it's a guard clause */
@@ -254,6 +254,9 @@ class NullCheckWalk {
   /** Current scope for tracking nullable variable states (E0908) */
   private currentScope: INullCheckScope | null = null;
 
+  /** #2559: the id the last declaration's binding took */
+  private lastBinding = 0;
+
   constructor(analyzer: NullCheckAnalyzer, context: IAnalysisContext) {
     this.analyzer = analyzer;
     this.context = context;
@@ -266,7 +269,7 @@ class NullCheckWalk {
   private pushScope(): INullCheckScope {
     this.currentScope = {
       variables: new Map(),
-      declared: new Set(),
+      declared: new Map(),
       parent: this.currentScope,
       isGuardClause: false,
       guardVariable: null,
@@ -335,15 +338,16 @@ class NullCheckWalk {
     const global = this.globalName(expr);
     if (global !== null) return this.trackGlobal(global, expr);
     if (
+      expr.kind === "identifier" &&
+      this.lookupVariable(expr.name)?.reads?.[0] === this.bindingOf(expr.name)
+    ) {
+      return expr.name;
+    }
+    if (
       (expr.kind === "identifier" || expr.kind === "postfix") &&
       CCallee.isFunctionPointer(expr, this.context)
     ) {
-      return this.trackFromHere(
-        expr.written,
-        expr,
-        "C function pointer",
-        expr.written.match(/[A-Za-z_]\w*/g) ?? [],
-      );
+      return this.trackFromHere(expr.written, expr, "C function pointer");
     }
     // #2569: a `c_` global another file declares
     if (
@@ -367,7 +371,9 @@ class NullCheckWalk {
     return head.root === "global" &&
       name !== undefined &&
       (this.functionScope?.variables.has(`global.${name}`) === true ||
-        this.isGlobalVariable(name))
+        this.isGlobalVariable(name) ||
+        (NULLABLE_NAME.test(name) &&
+          this.context.symbolTable.getCSymbol(name)?.kind === "variable"))
       ? name
       : null;
   }
@@ -403,12 +409,13 @@ class NullCheckWalk {
     return key;
   }
 
-  /** The innermost scope declaring a name of `reads`, or the function's */
-  private placeScope(reads: readonly string[]): INullCheckScope | null {
-    for (let scope = this.currentScope; scope; scope = scope.parent) {
-      if (reads.some((name) => scope.declared.has(name))) return scope;
-    }
-    return this.functionScope;
+  /** The declaration `name` names here, as `name#id`; `name#global` for none */
+  private bindingOf(name: string): string {
+    const id = NullCheckWalk.declaringScope(
+      this.currentScope,
+      name,
+    )?.declared.get(name);
+    return `${name}#${id ?? "global"}`;
   }
 
   /** The scope `name` is declared in, seen from `from`; null for a global */
@@ -423,19 +430,27 @@ class NullCheckWalk {
   }
 
   /**
-   * Track `key` from here, unchecked, if it is not yet, in the scope of the
-   * innermost name it reads: `h_arr[i]` under an inner `i` is another place
+   * Track the place `written` from here, unchecked, if it is not yet, keyed
+   * by the declarations the names it reads bind to: `h_arr[i]` under an
+   * inner `i` is another place, and so is `h_arr[i]` once `i` is declared again
    */
   private trackFromHere(
-    key: string,
+    written: string,
     expr: TExpression,
     typeName: string,
-    reads: readonly string[],
   ): string {
-    const scope = this.placeScope(reads);
+    const reads = Array.from(
+      written.matchAll(/\b(?:(global|this)\.)?([A-Za-z_]\w*)/g),
+      (match) =>
+        match[1] === undefined
+          ? this.bindingOf(match[2])
+          : `${match[2]}#${match[1]}`,
+    );
+    const key = `${written}|${reads.join(",")}`;
+    const scope = this.functionScope;
     if (scope !== null && !scope.variables.has(key)) {
       scope.variables.set(key, {
-        name: key,
+        name: written,
         declarationLine: expr.span.line,
         typeName,
         state: NullCheckState.Unchecked,
@@ -443,6 +458,12 @@ class NullCheckWalk {
       });
     }
     return key;
+  }
+
+  /** The place `key` tracks, as the error names it */
+  private shown(key: string): string {
+    const state = this.lookupVariable(key);
+    return state?.reads == null ? key : state.name;
   }
 
   // ========================================================================
@@ -471,7 +492,9 @@ class NullCheckWalk {
     this.parameterNames = new Set(
       (fn.parameters ?? []).map((parameter) => parameter.name),
     );
-    for (const name of this.parameterNames) scope.declared.add(name);
+    for (const name of this.parameterNames) {
+      scope.declared.set(name, ++this.lastBinding);
+    }
     for (const global of this.fileScopeNullable) {
       this.registerNullableVariable(global.name, global.typeName, global.line);
       const state = scope.variables.get(global.name);
@@ -648,8 +671,8 @@ class NullCheckWalk {
         .map((state) => [state, state.state]),
     );
     const known = new Set(this.visibleVariables());
-    for (const name of names) {
-      const state = this.lookupVariable(name);
+    const narrowed = new Set(names.map((name) => this.lookupVariable(name)));
+    for (const state of narrowed) {
       if (state?.state === NullCheckState.Unchecked) {
         state.state = NullCheckState.CheckedNotNull;
       }
@@ -660,7 +683,7 @@ class NullCheckWalk {
     }
     // A place first tracked inside was unchecked before it
     for (const state of this.visibleVariables()) {
-      if (!known.has(state) && !names.includes(state.name)) {
+      if (!known.has(state) && !narrowed.has(state)) {
         state.state = NullCheckState.Unchecked;
       }
     }
@@ -740,11 +763,13 @@ class NullCheckWalk {
    * body: each header assignment is the assignment a statement is (#1726)
    */
   private forStatement(loop: Extract<TStatement, { kind: "for" }>): void {
+    this.pushScope();
     if (loop.init !== null) this.statement(loop.init);
     this.loop(loop.condition, () => {
       this.statement(loop.body);
       if (loop.update !== null) this.assignmentSite(loop.update);
     });
+    this.popScope();
   }
 
   private assignmentSite(assignment: IAssignmentSyntax): void {
@@ -884,9 +909,12 @@ class NullCheckWalk {
       const key = this.trackedPlace(callee);
       if (key === null) return;
       if (NullCheckWalk.readsCall(callee)) {
-        this.analyzer.reportCallThroughResult(key, callee.span);
+        this.analyzer.reportCallThroughResult(this.shown(key), callee.span);
       } else if (this.lookupVariable(key)?.state === NullCheckState.Unchecked) {
-        this.analyzer.reportMissingNullCheckBeforeUse(key, callee.span);
+        this.analyzer.reportMissingNullCheckBeforeUse(
+          this.shown(key),
+          callee.span,
+        );
       }
     });
   }
@@ -907,7 +935,10 @@ class NullCheckWalk {
           key !== null &&
           this.lookupVariable(key)?.state === NullCheckState.Unchecked
         ) {
-          this.analyzer.reportMissingNullCheckBeforeUse(key, arg.span);
+          this.analyzer.reportMissingNullCheckBeforeUse(
+            this.shown(key),
+            arg.span,
+          );
         }
       }
     }
@@ -957,7 +988,7 @@ class NullCheckWalk {
         initializer !== null && this.namesFunction(initializer)
           ? NullCheckState.CheckedNotNull
           : NullCheckState.Unchecked,
-      reads: [statement.name],
+      reads: [this.bindingOf(statement.name)],
     });
   }
 
@@ -973,7 +1004,7 @@ class NullCheckWalk {
     };
 
     // #2559: a name declared again is another value, so a place reading it is another place
-    this.currentScope?.declared.add(varName);
+    this.currentScope?.declared.set(varName, ++this.lastBinding);
     // E0908: Register c_ prefixed variables for flow tracking
     if (NullCheckAnalyzer.hasNullablePrefix(varName)) {
       this.registerNullableVariable(varName, typeName, span.line);
@@ -1001,19 +1032,16 @@ class NullCheckWalk {
 
   /** #2559: an assignment to a name a checked C function pointer reads ends its check */
   private endChecksReading(target: TExpression): void {
-    const written = ExpressionShape.headOf(target).identifier?.name;
-    if (written !== undefined) this.endChecksOn(written);
-  }
-
-  /** End the checks of the places that read the `written` visible here */
-  private endChecksOn(written: string): void {
-    const binding = NullCheckWalk.declaringScope(this.currentScope, written);
-    for (let scope = this.currentScope; scope; scope = scope.parent) {
-      if (NullCheckWalk.declaringScope(scope, written) !== binding) continue;
-      for (const state of scope.variables.values()) {
-        if (state.reads?.includes(written) === true) {
-          state.state = NullCheckState.Unchecked;
-        }
+    const head = ExpressionShape.headOf(target);
+    const written = head.identifier?.name;
+    if (written === undefined) return;
+    const binding =
+      head.root === "global" || head.root === "this"
+        ? `${written}#${head.root}`
+        : this.bindingOf(written);
+    for (const state of this.visibleVariables()) {
+      if (state.reads?.includes(binding) === true) {
+        state.state = NullCheckState.Unchecked;
       }
     }
   }
