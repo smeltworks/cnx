@@ -390,6 +390,7 @@ class NullCheckWalk {
       symbol?.kind === "variable" &&
       (symbol.arrayDimensions?.length ?? 0) === 0 &&
       (NullCheckAnalyzer.isNullableCType(symbol.type) ||
+        symbol.type.includes("(*)") ||
         this.context.symbolTable.isCPointerTypedef(
           symbol.type.replaceAll(/\b(?:const|volatile)\b/g, "").trim(),
         ))

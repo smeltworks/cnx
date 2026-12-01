@@ -56,6 +56,15 @@ function headers(): SymbolTable {
     type: "const char*",
   });
   variable("c_named", "const text_t");
+  table.addCSymbol({
+    ...common,
+    name: "names_t",
+    kind: "type",
+    type: "const char*",
+    arrayDimensions: [2],
+  });
+  variable("c_names", "names_t");
+  variable("c_inline", "float (*)(void)");
   return table;
 }
 
@@ -398,5 +407,35 @@ describe("NullCheckAnalyzer: a c_ global (#2569)", () => {
         ].join("\n"),
       ),
     ).toEqual(["global.c_named@3"]);
+  });
+
+  it("holds a check through global.c_x for an inline C function pointer", () => {
+    expect(
+      e0908(
+        [
+          "void t() {",
+          "    if (global.c_inline != C_NULL) {",
+          "        f32 a <- c_inline();",
+          "    }",
+          "    f32 b <- c_inline();",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["c_inline@5"]);
+  });
+
+  it("is not NULL when a C header declares it as an array of pointers", () => {
+    expect(
+      e0908(
+        [
+          "void use(cstring[2] names) {",
+          "}",
+          "void t() {",
+          "    use(global.c_names);",
+          "    use(c_names);",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual([]);
   });
 });
