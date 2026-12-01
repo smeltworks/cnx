@@ -424,6 +424,25 @@ describe("NullCheckAnalyzer: a c_ global (#2569)", () => {
     ).toEqual(["c_inline@5"]);
   });
 
+  it("ends a check through global.c_x when the pointer is assigned", () => {
+    expect(
+      e0908(
+        [
+          "void t(getter_t f) {",
+          "    if (global.c_inline != C_NULL) {",
+          "        c_inline <- f;",
+          "        f32 a <- c_inline();",
+          "    }",
+          "    if (c_inline != C_NULL) {",
+          "        global.c_inline <- f;",
+          "        f32 b <- c_inline();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["c_inline@4", "c_inline@8"]);
+  });
+
   it("is not NULL when a C header declares it as an array of pointers", () => {
     expect(
       e0908(

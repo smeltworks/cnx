@@ -411,7 +411,8 @@ class NullCheckWalk {
       declarationLine: expr.span.line,
       typeName: "",
       state: NullCheckState.Unchecked,
-      reads: null,
+      // `c_x <- f` or `global.c_x <- f` ends a check through either name
+      reads: [`${name}#global`],
     };
     scope.variables.set(key, state);
     if (!scope.variables.has(name) && !scope.declared.has(name)) {
@@ -472,10 +473,9 @@ class NullCheckWalk {
     return key;
   }
 
-  /** The place `key` tracks, as the error names it */
+  /** The place `key` tracks, as the error names it: a tracked place's key holds its reads after `|` */
   private shown(key: string): string {
-    const state = this.lookupVariable(key);
-    return state?.reads == null ? key : state.name;
+    return key.includes("|") ? (this.lookupVariable(key)?.name ?? key) : key;
   }
 
   // ========================================================================
