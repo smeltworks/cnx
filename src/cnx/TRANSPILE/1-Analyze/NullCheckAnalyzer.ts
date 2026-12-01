@@ -390,7 +390,9 @@ class NullCheckWalk {
       symbol?.kind === "variable" &&
       (symbol.arrayDimensions?.length ?? 0) === 0 &&
       (NullCheckAnalyzer.isNullableCType(symbol.type) ||
-        CCallee.functionPointerType(symbol.type, this.context) !== null)
+        this.context.symbolTable.isCPointerTypedef(
+          symbol.type.replaceAll(/\b(?:const|volatile)\b/g, "").trim(),
+        ))
     );
   }
 

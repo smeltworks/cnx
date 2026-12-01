@@ -49,6 +49,13 @@ function headers(): SymbolTable {
   variable("h_counts", "count_t", [2]);
   variable("c_text", "const char*");
   variable("c_u", "uint32_t");
+  table.addCSymbol({
+    ...common,
+    name: "text_t",
+    kind: "type",
+    type: "const char*",
+  });
+  variable("c_named", "const text_t");
   return table;
 }
 
@@ -375,5 +382,21 @@ describe("NullCheckAnalyzer: a c_ global (#2569)", () => {
         ].join("\n"),
       ),
     ).toEqual(["c_text@3"]);
+  });
+
+  it("is unchecked when a C header declares it through a pointer typedef", () => {
+    expect(
+      e0908(
+        [
+          "#include <string.h>",
+          "void t() {",
+          "    u64 a <- strlen(global.c_named);",
+          "    if (c_named != C_NULL) {",
+          "        u64 b <- strlen(global.c_named);",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["global.c_named@3"]);
   });
 });
