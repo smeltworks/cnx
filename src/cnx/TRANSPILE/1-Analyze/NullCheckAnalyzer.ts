@@ -440,7 +440,8 @@ class NullCheckWalk {
     typeName: string,
   ): string {
     const reads = Array.from(
-      written.matchAll(/\b(?:(global|this)\.)?([A-Za-z_]\w*)/g),
+      // a name after `.` is a field, not a read: `h_ops.get` reads `h_ops`
+      written.matchAll(/(?<![.\w])(?:(global|this)\.)?([A-Za-z_]\w*)/g),
       (match) =>
         match[1] === undefined
           ? this.bindingOf(match[2])

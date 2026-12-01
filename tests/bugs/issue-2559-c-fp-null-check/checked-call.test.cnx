@@ -37,6 +37,14 @@ u32 main() {
     if (c != 0.5) {
         return 4;
     }
+    if (h_ops.get != C_NULL) {
+        // A local named like the field is not the field
+        f32 get <- 2.0;
+        f32 c2 <- h_ops.get() * get;
+        if (c2 != 1.0) {
+            return 11;
+        }
+    }
     u32 i <- 1;
     f32 d <- (h_arr[i] != C_NULL) ? h_arr[i]() : 0.0;
     if (d != 2.0) {

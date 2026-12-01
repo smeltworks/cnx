@@ -47,6 +47,13 @@ int main(void) {
     if (c != 0.5) {
         return 4U;
     }
+    if (h_ops.get != nullptr) {
+        const float get = 2.0;
+        const float c2 = h_ops.get() * get;
+        if (c2 != 1.0) {
+            return 11U;
+        }
+    }
     const uint32_t i = 1U;
     const float d = (h_arr[i] != nullptr) ? h_arr[i]() : 0.0;
     if (d != 2.0) {
