@@ -1138,6 +1138,21 @@ describe("SymbolTable", () => {
       expect(table.isCPointerTypedef("nope_t")).toBe(false);
       expect(table.isCPointerTypedef("loop_a")).toBe(false);
     });
+
+    it("is false for an array of pointers", () => {
+      const table = new SymbolTable();
+      table.addCSymbol({
+        name: "names_t",
+        kind: "type",
+        sourceLanguage: ESourceLanguage.C,
+        sourceFile: "types.h",
+        span: TestSourceSpan.at(2),
+        visibility: "public",
+        type: "char *",
+        arrayDimensions: [4],
+      });
+      expect(table.isCPointerTypedef("names_t")).toBe(false);
+    });
   });
   describe("settleArrayDimensions (#2510)", () => {
     const variable = (

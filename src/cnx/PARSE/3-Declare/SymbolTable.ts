@@ -665,6 +665,8 @@ class SymbolTable implements IResolvedSymbols {
       const sym = this.getCSymbol(name);
       if (sym?.kind !== "type") return false;
       if (!("type" in sym) || typeof sym.type !== "string") return false;
+      // `typedef char *names_t[4]` is an array of pointers, not a pointer
+      if ((sym.arrayDimensions?.length ?? 0) > 0) return false;
       const type = sym.type.trimEnd();
       if (type.endsWith("*") || type.includes("(*)")) return true;
       name = type.replaceAll(/\b(?:const|volatile)\b/g, "").trim();
