@@ -443,6 +443,63 @@ describe("NullCheckAnalyzer: a c_ global (#2569)", () => {
     ).toEqual(["c_inline@4", "c_inline@8"]);
   });
 
+  it("takes a scope member named like a function as the member", () => {
+    expect(
+      e0908(
+        [
+          "f32 helper() { return 1.0; }",
+          "scope S {",
+          "    getter_t helper;",
+          "    void m() {",
+          "        global.c_inline <- helper;",
+          "        f32 a <- c_inline();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["c_inline@6"]);
+  });
+
+  it("keeps the check in the branch that does not assign it", () => {
+    expect(
+      e0908(
+        [
+          "void t(getter_t f, bool b) {",
+          "    if (global.c_inline != C_NULL) {",
+          "        if (b) {",
+          "            c_inline <- f;",
+          "        } else {",
+          "            f32 a <- c_inline();",
+          "        }",
+          "        f32 c <- c_inline();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["c_inline@8"]);
+  });
+
+  it("keeps the global's check when a scope member of its name is assigned", () => {
+    expect(
+      e0908(
+        [
+          "scope S {",
+          "    getter_t c_inline;",
+          "    void m(getter_t f) {",
+          "        if (global.c_inline != C_NULL) {",
+          "            c_inline <- f;",
+          "            f32 a <- global.c_inline();",
+          "        }",
+          "        if (c_inline != C_NULL) {",
+          "            f32 b <- global.c_inline();",
+          "        }",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["global.c_inline@9"]);
+  });
+
   it("is not NULL when a C header declares it as an array of pointers", () => {
     expect(
       e0908(

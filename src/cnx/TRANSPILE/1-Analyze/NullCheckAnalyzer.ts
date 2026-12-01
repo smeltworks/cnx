@@ -240,13 +240,18 @@ class NullCheckWalk {
     name: string;
     typeName: string;
     line: number;
+    /** The scope declaring it, or null for a global */
+    scope: string | null;
   }[] = [];
+
+  /** The scope of the declaration being walked, or null at file level */
+  private memberScope: string | null = null;
+
+  /** The function being walked, where a bare name is bound */
+  private functionAt: ISourceSpan | null = null;
 
   /** The scope of the function being walked, where a C function pointer is tracked */
   private functionScope: INullCheckScope | null = null;
-
-  /** The parameters of the function being walked, which shadow a function of that name */
-  private parameterNames: ReadonlySet<string> = new Set();
 
   /** Whether we're currently inside a declaration or assignment that stores a nullable call */
   private inVariableDeclarationWithNullable = false;
@@ -308,7 +313,12 @@ class NullCheckWalk {
     line: number,
   ): void {
     if (!this.currentScope) {
-      this.fileScopeNullable.push({ name, typeName, line });
+      this.fileScopeNullable.push({
+        name,
+        typeName,
+        line,
+        scope: this.memberScope,
+      });
       return;
     }
     this.currentScope.variables.set(name, {
@@ -336,7 +346,7 @@ class NullCheckWalk {
       return expr.name;
     }
     const global = this.globalName(expr);
-    if (global !== null) return this.trackGlobal(global, expr);
+    if (global !== null) return this.trackGlobal(global, expr.span.line);
     if (
       expr.kind === "identifier" &&
       this.lookupVariable(expr.name)?.reads?.[0] === this.bindingOf(expr.name)
@@ -352,10 +362,10 @@ class NullCheckWalk {
     // #2569: a `c_` global another file declares
     if (
       expr.kind === "identifier" &&
-      NullCheckWalk.declaringScope(this.currentScope, expr.name) === null &&
+      this.bindingOf(expr.name) === `${expr.name}#global` &&
       this.isGlobalVariable(expr.name)
     ) {
-      this.trackGlobal(expr.name, expr);
+      this.trackGlobal(expr.name, expr.span.line);
       return expr.name;
     }
     return expr.kind === "identifier" && NULLABLE_NAME.test(expr.name)
@@ -402,32 +412,50 @@ class NullCheckWalk {
    * `global.c_x` and, unless a parameter or local takes it, `c_x`: both name
    * the one pointer, so a check through either holds for both
    */
-  private trackGlobal(name: string, expr: TExpression): string {
+  private trackGlobal(name: string, line: number, typeName = ""): string {
     const scope = this.functionScope;
     const key = `global.${name}`;
     if (scope === null) return key;
     const state = scope.variables.get(key) ?? {
       name,
-      declarationLine: expr.span.line,
-      typeName: "",
+      declarationLine: line,
+      typeName,
       state: NullCheckState.Unchecked,
       // `c_x <- f` or `global.c_x <- f` ends a check through either name
       reads: [`${name}#global`],
     };
     scope.variables.set(key, state);
-    if (!scope.variables.has(name) && !scope.declared.has(name)) {
+    if (
+      !scope.variables.has(name) &&
+      this.bindingOf(name) === `${name}#global`
+    ) {
       scope.variables.set(name, state);
     }
     return key;
   }
 
-  /** The declaration `name` names here, as `name#id`; `name#global` for none */
+  /**
+   * The declaration `name` names here, as `name#id` for a local, `name#this`
+   * for the scope's member (ADR-057) and `name#global` for anything else
+   */
   private bindingOf(name: string): string {
     const id = NullCheckWalk.declaringScope(
       this.currentScope,
       name,
     )?.declared.get(name);
-    return `${name}#${id ?? "global"}`;
+    if (id !== undefined) return `${name}#${id}`;
+    const binding =
+      this.functionAt === null
+        ? null
+        : this.context.program.bindValue(
+            this.context.sourceFile,
+            null,
+            name,
+            this.functionAt,
+          );
+    return binding?.kind === "variable" && binding.symbol.scopePath !== ""
+      ? `${name}#this`
+      : `${name}#global`;
   }
 
   /** The scope `name` is declared in, seen from `from`; null for a global */
@@ -482,7 +510,8 @@ class NullCheckWalk {
   // Declarations and statements
   // ========================================================================
 
-  declaration(declaration: TMemberDeclaration): void {
+  declaration(declaration: TMemberDeclaration, scope: string | null): void {
+    this.memberScope = scope;
     switch (declaration.kind) {
       case "function":
         this.function(declaration);
@@ -501,26 +530,34 @@ class NullCheckWalk {
   private function(fn: IFunctionDeclarationSyntax): void {
     const scope = this.pushScope();
     this.functionScope = scope;
-    this.parameterNames = new Set(
-      (fn.parameters ?? []).map((parameter) => parameter.name),
-    );
-    for (const name of this.parameterNames) {
+    for (const name of (fn.parameters ?? []).map((p) => p.name)) {
       scope.declared.set(name, ++this.lastBinding);
     }
+    this.functionAt = fn.span;
     for (const global of this.fileScopeNullable) {
-      this.registerNullableVariable(global.name, global.typeName, global.line);
-      const state = scope.variables.get(global.name);
-      if (state) scope.variables.set(`global.${global.name}`, state);
+      if (global.scope === null) {
+        this.trackGlobal(global.name, global.line, global.typeName);
+      } else if (
+        !scope.declared.has(global.name) &&
+        this.bindingOf(global.name) === `${global.name}#this`
+      ) {
+        // ADR-057: a bare name reaches the scope's member before the global
+        scope.variables.set(global.name, {
+          name: global.name,
+          declarationLine: global.line,
+          typeName: global.typeName,
+          state: NullCheckState.Unchecked,
+          reads: [`${global.name}#this`],
+        });
+      }
     }
-    // A parameter hides the global of its name, which global.c_x still reaches
-    for (const name of this.parameterNames) scope.variables.delete(name);
     for (const part of DeclarationParts.signature(fn)) this.part(part);
     for (const statement of fn.body.statements) {
       this.statement(statement);
     }
     this.popScope();
     this.functionScope = null;
-    this.parameterNames = new Set();
+    this.functionAt = null;
   }
 
   private statement(statement: TStatement): void {
@@ -732,14 +769,32 @@ class NullCheckWalk {
   private ifStatement(statement: Extract<TStatement, { kind: "if" }>): void {
     const condition = statement.condition;
     this.expression(condition);
+    const before = new Map(
+      this.visibleVariables().map((state) => [state, state.state]),
+    );
     this.withNarrowed(this.narrowedBy(condition, true), () =>
       this.statement(statement.whenTrue),
     );
+    const afterTrue = new Map(
+      Array.from(before.keys(), (state) => [state, state.state]),
+    );
+    for (const [state, was] of before) state.state = was;
     const whenFalse = statement.whenFalse;
     if (whenFalse !== null) {
       this.withNarrowed(this.narrowedBy(condition, false), () =>
         this.statement(whenFalse),
       );
+    }
+    // Past the `if`, a place is checked when each branch that runs past it
+    // left it checked: one branch's assignment does not reach the other
+    const trueReturns = NullCheckWalk.alwaysReturns(statement.whenTrue);
+    const falseReturns =
+      whenFalse !== null && NullCheckWalk.alwaysReturns(whenFalse);
+    for (const [state, left] of afterTrue) {
+      if (falseReturns) state.state = left;
+      else if (!trueReturns && left !== state.state) {
+        state.state = NullCheckState.Unchecked;
+      }
     }
     // Guard clause: after `if (c_var = NULL) { return; }`, with no else, what
     // a false condition proves holds for the rest of the block
@@ -902,9 +957,12 @@ class NullCheckWalk {
   private namesFunction(value: TExpression): boolean {
     return (
       value.kind === "identifier" &&
-      !this.parameterNames.has(value.name) &&
-      this.lookupVariable(value.name) === null &&
-      this.context.program.symbolByCName(value.name)?.kind === "function"
+      this.context.program.bindValue(
+        this.context.sourceFile,
+        null,
+        value.name,
+        value.span,
+      )?.kind === "function"
     );
   }
 
@@ -1122,7 +1180,7 @@ class NullCheckAnalyzer {
     this.errors = [];
     const walk = new NullCheckWalk(this, this.context);
     for (const member of program.members) {
-      walk.declaration(member.declaration);
+      walk.declaration(member.declaration, member.scope);
     }
     return this.errors;
   }
