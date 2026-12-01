@@ -14,6 +14,7 @@
 // `int` width (ADR-044, #2409), so the output is pinned to one target
 
 #include <stdint.h>
+#include <stddef.h>
 
 // ADR-044: Overflow helper functions
 #include <limits.h>
@@ -47,7 +48,9 @@ int main(void) {
     handler_sum = 0;
     const PointHandler handler = { .on_point = my_point_handler };
     const Point p2 = { .x = 5, .y = 15 };
-    handler.on_point(p2);
+    if (handler.on_point != NULL) {
+        handler.on_point(p2);
+    }
     if (handler_sum != 20) {
         return 2;
     }
