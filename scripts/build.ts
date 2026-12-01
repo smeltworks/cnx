@@ -15,7 +15,12 @@ import { existsSync } from "node:fs";
 
 import { build } from "esbuild";
 
-await build({
+import DistBundle from "./DistBundle";
+
+// #2563: esbuild writes nothing itself. DistBundle.publish renames each file
+// into place, so a harness reading dist/index.js while another process builds
+// it never loads a partial bundle.
+const bundle = await build({
   entryPoints: ["src/cli/index.ts"],
   bundle: true,
   platform: "node",
@@ -27,7 +32,9 @@ await build({
   // uses require("fs") internally). Our TypeScript source code is still
   // compiled and bundled — the main win is eliminating tsx JIT compilation.
   packages: "external",
+  write: false,
 });
+DistBundle.publish(bundle.outputFiles);
 
 // Issue #1364: the Prettier plugin is built here too.
 //

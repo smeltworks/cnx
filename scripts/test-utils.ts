@@ -8,14 +8,7 @@
  * (e.g., validateMisra missing -I flag in one file but not the other).
  */
 
-import {
-  readFileSync,
-  writeFileSync,
-  existsSync,
-  unlinkSync,
-  statSync,
-  readdirSync,
-} from "node:fs";
+import { readFileSync, writeFileSync, existsSync, unlinkSync } from "node:fs";
 import { join, dirname, basename, relative } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -39,72 +32,10 @@ import type ITargetCell from "./types/ITargetCell";
 import type ITargetXfail from "./types/ITargetXfail";
 import type ITranspileCell from "./types/ITranspileCell";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import DistBundle from "./DistBundle";
 
 // Project root for CLI invocation (this file is in /workspace/scripts/)
 const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-
-// Use pre-built bundle when available (eliminates tsx/npx overhead per test)
-const DIST_ENTRY = join(PROJECT_ROOT, "dist", "index.js");
-const SRC_DIR = join(PROJECT_ROOT, "src");
-
-/**
- * Check if dist/index.js is fresh (newer than all source files in src/).
- * Short-circuits on the first stale file found.
- */
-function isDistFresh(): boolean {
-  if (!existsSync(DIST_ENTRY)) return false;
-
-  const distMtime = statSync(DIST_ENTRY).mtimeMs;
-
-  function hasNewerSource(dir: string): boolean {
-    const entries = readdirSync(dir, { withFileTypes: true });
-    for (const entry of entries) {
-      if (entry.name === "node_modules" || entry.name === ".git") continue;
-      const fullPath = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (hasNewerSource(fullPath)) return true;
-      } else if (entry.name.endsWith(".ts")) {
-        if (statSync(fullPath).mtimeMs > distMtime) return true;
-      }
-    }
-    return false;
-  }
-
-  return !hasNewerSource(SRC_DIR);
-}
-
-// Auto-rebuild on module load to ensure tests always use fresh bundle.
-// Only the main process should rebuild — workers (created via fork()) have
-// process.send, so we skip the build check in them to avoid 24 concurrent builds.
-//
-// CNX_SKIP_DIST_REBUILD is the same exemption for a child that is NOT a fork
-// and so has no process.send: a test that spawns this harness to observe how it
-// REPORTS would otherwise make its own suite build the project as a side effect,
-// and a concurrent `npm test` would have dist/index.js rewritten underneath it
-// (the #1488 shape). Such a child accepts a stale bundle deliberately -- it is
-// not asserting on transpiler output -- and every gate builds before it runs.
-if (
-  !process.send &&
-  !process.env.CNX_SKIP_DIST_REBUILD &&
-  existsSync(DIST_ENTRY) &&
-  !isDistFresh()
-) {
-  console.warn("Warning: dist/index.js is stale. Rebuilding...");
-  const buildResult = spawnSync("npm", ["run", "build"], {
-    cwd: PROJECT_ROOT,
-    encoding: "utf-8",
-    stdio: "inherit",
-  });
-  if (buildResult.status !== 0) {
-    console.error("Build failed. Falling back to tsx for transpilation.");
-    try {
-      unlinkSync(DIST_ENTRY);
-    } catch {
-      /* ignore */
-    }
-  }
-}
-const USE_BUILT = existsSync(DIST_ENTRY);
 
 /**
  * Result from CLI transpilation
@@ -221,24 +152,16 @@ function transpileViaCli(
   const cleanEnv = { ...process.env };
   delete cleanEnv.VITEST;
 
-  // Use pre-built bundle when available (fast), fall back to npx tsx for dev
-  const result = USE_BUILT
-    ? spawnSync(process.execPath, [DIST_ENTRY, ...cliArgs], {
-        cwd: cell?.root ?? PROJECT_ROOT,
-        encoding: "utf-8",
-        timeout: 30000,
-        env: cleanEnv,
-      })
-    : spawnSync(
-        "npx",
-        ["tsx", join(PROJECT_ROOT, "src/cli/index.ts"), ...cliArgs],
-        {
-          cwd: cell?.root ?? PROJECT_ROOT,
-          encoding: "utf-8",
-          timeout: 30000,
-          env: cleanEnv,
-        },
-      );
+  const result = spawnSync(
+    process.execPath,
+    [TestUtils.ensureTranspilerBundle(), ...cliArgs],
+    {
+      cwd: cell?.root ?? PROJECT_ROOT,
+      encoding: "utf-8",
+      timeout: 30000,
+      env: cleanEnv,
+    },
+  );
 
   // Parse errors from stderr
   // CLI format: "Error: /path/file.cnx:line:column message" followed by optional indented continuation lines
@@ -385,6 +308,23 @@ const C_TYPES =
   "void|int|char|float|double|long|short|unsigned|signed|bool|enum|struct|union|static|extern|const|volatile|inline|u?int\\d+_t|size_t";
 
 class TestUtils {
+  private static transpilerBundle: string | undefined;
+
+  /**
+   * The transpiler bundle every fixture runs through, built first when
+   * DistBundle says so (#2563). It is looked up on the first transpile, not
+   * when this module loads, because many modules import this one without
+   * transpiling anything. scripts/test.ts calls it before it forks, so its
+   * workers find the bundle built.
+   */
+  static ensureTranspilerBundle(): string {
+    TestUtils.transpilerBundle ??= DistBundle.ensure(
+      PROJECT_ROOT,
+      Boolean(process.send),
+    );
+    return TestUtils.transpilerBundle;
+  }
+
   /**
    * The target option every fixture-driven transpile passes (#1668).
    *
