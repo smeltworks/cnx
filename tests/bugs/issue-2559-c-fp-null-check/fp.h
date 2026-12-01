@@ -1,6 +1,8 @@
 #ifndef FP_H
 #define FP_H
 
+#include <stdint.h>
+
 typedef float (*getter_t)(void);
 typedef struct { getter_t get; } Ops;
 
@@ -13,5 +15,11 @@ static float (*h_inline)(void) = two;
 static Ops h_ops = { half };
 static getter_t h_arr[2] = { half, two };
 static inline Ops make_ops(void) { return h_ops; }
+
+/* A C name that happens to start with c_, and one that returns an index */
+static getter_t c_cb = half;
+typedef uint32_t (*count_t)(void);
+static inline uint32_t one(void) { return 1u; }
+static count_t h_counts[2] = { one, one };
 
 #endif

@@ -1,0 +1,189 @@
+import { describe, expect, it } from "vitest";
+import NullCheckAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/NullCheckAnalyzer";
+import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
+import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
+import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
+import testAnalysisContextFor from "./testAnalysisContextFor";
+
+/**
+ * #2559, #2569: a call through a C function pointer needs a C_NULL check
+ * first, under ADR-046's rules for where a check holds, and so does a use of
+ * a `c_` global wherever it is declared
+ */
+const HEADER = "fp.h";
+
+const common = {
+  sourceLanguage: ESourceLanguage.C as const,
+  sourceFile: HEADER,
+  span: TestSourceSpan.at(1),
+  visibility: "public" as const,
+};
+
+function headers(): SymbolTable {
+  const table = new SymbolTable();
+  const variable = (name: string, type: string, dimensions: number[] = []) =>
+    table.addCSymbol({
+      ...common,
+      name,
+      kind: "variable",
+      type,
+      isArray: dimensions.length > 0,
+      ...(dimensions.length > 0 && { arrayDimensions: dimensions }),
+      isExtern: false,
+    });
+  table.addCSymbol({
+    ...common,
+    name: "getter_t",
+    kind: "type",
+    type: "float (*)(void)",
+  });
+  table.addCSymbol({
+    ...common,
+    name: "count_t",
+    kind: "type",
+    type: "uint32_t (*)(void)",
+  });
+  variable("h_getter", "getter_t");
+  variable("c_cb", "getter_t");
+  variable("h_arr", "getter_t", [2]);
+  variable("h_counts", "count_t", [2]);
+  return table;
+}
+
+function e0908(source: string, helpers?: Record<string, string>): string[] {
+  const { syntax, context } = testAnalysisContextFor(source, {
+    symbolTable: headers(),
+    helpers,
+    cppMode: false,
+  });
+  return new NullCheckAnalyzer(context)
+    .analyze(syntax)
+    .filter((error) => error.code === "E0908")
+    .map((error) => `${error.functionName}@${error.span.line}`);
+}
+
+describe("NullCheckAnalyzer: a call through a C function pointer (#2559)", () => {
+  it("needs a check, and has one inside it", () => {
+    expect(
+      e0908(
+        [
+          "void t() {",
+          "    f32 a <- h_getter();",
+          "    if (h_getter != C_NULL) {",
+          "        f32 b <- h_getter();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_getter@2"]);
+  });
+
+  it("keeps a guard inside a branch to that branch", () => {
+    expect(
+      e0908(
+        [
+          "f32 t(u32 n) {",
+          "    if (n = 1) {",
+          "        if (h_getter = C_NULL) {",
+          "            return 0.0;",
+          "        }",
+          "    }",
+          "    return h_getter();",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_getter@7"]);
+  });
+
+  it("ends a check on an index declared again", () => {
+    expect(
+      e0908(
+        [
+          "void t() {",
+          "    u32 i <- 0;",
+          "    if (h_arr[i] != C_NULL) {",
+          "        if (i = 0) {",
+          "            u32 i <- 1;",
+          "            f32 a <- h_arr[i]();",
+          "        }",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_arr[i]@6"]);
+  });
+
+  it("tracks a C name spelled with c_, and one in parentheses", () => {
+    expect(
+      e0908(
+        [
+          "void t() {",
+          "    f32 a <- c_cb();",
+          "    f32 b <- (h_getter)();",
+          "    if ((h_getter) != C_NULL) {",
+          "        f32 c <- (h_getter)();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["c_cb@2", "h_getter@3"]);
+  });
+
+  it("takes a parameter named like a function as the parameter", () => {
+    expect(
+      e0908(
+        [
+          "f32 quarter() {",
+          "    return 0.25;",
+          "}",
+          "f32 t(getter_t quarter) {",
+          "    getter_t f <- quarter;",
+          "    return f();",
+          "}",
+          "f32 u() {",
+          "    getter_t f <- quarter;",
+          "    return f();",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["f@6"]);
+  });
+
+  it("calls with the index read before the assignment writes it", () => {
+    expect(
+      e0908(
+        [
+          "void t() {",
+          "    mut u32 i <- 0;",
+          "    if (h_counts[i] != C_NULL) {",
+          "        i <- h_counts[i]();",
+          "        u32 j <- h_counts[i]();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_counts[i]@5"]);
+  });
+});
+
+describe("NullCheckAnalyzer: a c_ global (#2569)", () => {
+  it("is unchecked as global.c_x and when another file declares it", () => {
+    expect(
+      e0908(
+        [
+          "#include <string.h>",
+          '#include "globals.cnx"',
+          "mut cstring c_mine;",
+          "void t() {",
+          "    u64 a <- strlen(c_shared);",
+          "    u64 b <- strlen(global.c_mine);",
+          "    if (global.c_mine != C_NULL) {",
+          "        u64 c <- strlen(global.c_mine);",
+          "    }",
+          "}",
+        ].join("\n"),
+        { "globals.cnx": "mut cstring c_shared;" },
+      ),
+    ).toEqual(["c_shared@5", "global.c_mine@6"]);
+  });
+});

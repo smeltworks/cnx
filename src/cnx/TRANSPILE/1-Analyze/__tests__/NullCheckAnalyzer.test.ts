@@ -719,7 +719,10 @@ describe("NullCheckAnalyzer", () => {
       const errors = analyzer.analyze(lowered(tree));
 
       // Should not have E0908 for c_line inside while body
-      const e0908Errors = errors.filter((e) => e.code === "E0908");
+      // #2569: c_file is a c_ global used unchecked too; this test is about c_line
+      const e0908Errors = errors.filter(
+        (e) => e.code === "E0908" && e.functionName === "c_line",
+      );
       expect(e0908Errors).toHaveLength(0);
     });
 
@@ -741,7 +744,9 @@ describe("NullCheckAnalyzer", () => {
       const errors = analyzer.analyze(lowered(tree));
 
       // After while exits, c_line could be NULL (loop terminated), should flag
-      const e0908Errors = errors.filter((e) => e.code === "E0908");
+      const e0908Errors = errors.filter(
+        (e) => e.code === "E0908" && e.functionName === "c_line",
+      );
       expect(e0908Errors).toHaveLength(1);
     });
 

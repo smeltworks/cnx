@@ -56,6 +56,21 @@ int main(void) {
     if (e != 0.5) {
         return 6U;
     }
+    if (c_cb != nullptr) {
+        if ((h_getter) != nullptr) {
+            const float h = c_cb() + (h_getter)();
+            if (h != 1.0) {
+                return 9U;
+            }
+        }
+    }
+    uint32_t k = 0U;
+    if (h_counts[k] != nullptr) {
+        k = h_counts[k]();
+    }
+    if (k != 1) {
+        return 10U;
+    }
     const Ops ops = make_ops();
     if (ops.get != nullptr) {
         const float g = ops.get();

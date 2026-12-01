@@ -1,8 +1,10 @@
 // test-error
 // #2569: a c_ variable declared at file scope needs a C_NULL check in each
 // function before it is used there, and a check in one function does not hold
-// in another (ADR-046).
+// in another (ADR-046). So does one another file declares, and one reached
+// as global.c_glob.
 #include <string.h>
+#include "nullable-globals.cnx"
 
 string<16> haystack <- "hello";
 mut cstring c_glob;
@@ -17,5 +19,7 @@ void find() {
 u32 main() {
     find();
     u64 m <- strlen(c_glob);
+    u64 s <- strlen(c_shared);
+    u64 g <- strlen(global.c_glob);
     return 0;
 }

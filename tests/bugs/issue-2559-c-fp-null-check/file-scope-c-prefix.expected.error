@@ -1,2 +1,6 @@
-19:20 error[E0908]: Nullable variable 'c_glob' used without NULL check
+21:20 error[E0908]: Nullable variable 'c_glob' used without NULL check
        help: Check for NULL before use: if (c_glob != C_NULL) { ... }
+22:20 error[E0908]: Nullable variable 'c_shared' used without NULL check
+       help: Check for NULL before use: if (c_shared != C_NULL) { ... }
+23:20 error[E0908]: Nullable variable 'global.c_glob' used without NULL check
+       help: Check for NULL before use: if (global.c_glob != C_NULL) { ... }

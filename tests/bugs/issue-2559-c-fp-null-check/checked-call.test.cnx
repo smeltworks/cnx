@@ -46,6 +46,22 @@ u32 main() {
     if (e != 0.5) {
         return 6;
     }
+    if (c_cb != C_NULL) {
+        if ((h_getter) != C_NULL) {
+            f32 h <- c_cb() + (h_getter)();
+            if (h != 1.0) {
+                return 9;
+            }
+        }
+    }
+    mut u32 k <- 0;
+    if (h_counts[k] != C_NULL) {
+        // The call reads k before the assignment writes it
+        k <- h_counts[k]();
+    }
+    if (k != 1) {
+        return 10;
+    }
     Ops ops <- make_ops();
     if (ops.get != C_NULL) {
         f32 g <- ops.get();

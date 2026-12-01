@@ -3,7 +3,9 @@
 // a typedef'd or inline header variable, a struct field, an array element, and
 // a parameter of the typedef. A header that sets the pointer does not count,
 // a local set to a C pointer is unchecked again, and a field of a call's
-// result is a new value at each call, so no check holds for it.
+// result is a new value at each call, so no check holds for it. A C name
+// spelled with c_ or in parentheses is the same pointer, and a name declared
+// again is another value.
 #include "fp.h"
 
 f32 through(getter_t g) {
@@ -15,6 +17,22 @@ f32 quarter() {
 }
 
 f32 elsewhere() {
+    return h_getter();
+}
+
+// A parameter named like a function is the parameter, which can be NULL
+f32 shadowed(getter_t quarter) {
+    getter_t f <- quarter;
+    return f();
+}
+
+// A guard inside a branch holds only in that branch
+f32 guarded_in_branch(u32 n) {
+    if (n = 1) {
+        if (h_getter = C_NULL) {
+            return 0.0;
+        }
+    }
     return h_getter();
 }
 
@@ -39,6 +57,15 @@ u32 main() {
     f32 k <- local();
     if (make_ops().get != C_NULL) {
         f32 m <- make_ops().get();
+    }
+    f32 n <- c_cb();
+    f32 o <- (h_getter)();
+    u32 j <- 0;
+    if (h_arr[j] != C_NULL) {
+        if (j = 0) {
+            u32 j <- 1;
+            f32 p <- h_arr[j]();
+        }
     }
     return 0;
 }
