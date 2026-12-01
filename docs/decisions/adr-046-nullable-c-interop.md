@@ -143,9 +143,11 @@ if (h_getter != C_NULL) {
 }
 ```
 
-A `c_` variable declared at file scope follows the same rules (#2569): each
-function checks it before its first use there, and a check in one function
-does not hold in another. A global can still be set back to `NULL` after the
+A `c_` variable declared at file scope follows the same rules (#2569),
+whether a cnx file declares it or a C header does (a header's only when its C
+type is a pointer: `extern uint32_t c_u;` is never `NULL`). Each function
+checks it before its first use there, under `c_x` or `global.c_x`, which name
+the one pointer, and a check in one function does not hold in another. A global can still be set back to `NULL` after the
 check, by an ISR or by C code the check's body calls; what ends a check on a
 global is #2568. Asserted by `tests/bugs/issue-2559-c-fp-null-check/`.
 
