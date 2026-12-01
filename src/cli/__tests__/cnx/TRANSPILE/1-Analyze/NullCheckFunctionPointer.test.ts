@@ -113,6 +113,45 @@ describe("NullCheckAnalyzer: a call through a C function pointer (#2559)", () =>
     ).toEqual(["h_arr[i]@6"]);
   });
 
+  it("keeps the outer index's check after an inner one shadows it", () => {
+    expect(
+      e0908(
+        [
+          "void t() {",
+          "    u32 i <- 0;",
+          "    if (h_arr[i] != C_NULL) {",
+          "        {",
+          "            u32 i <- 1;",
+          "        }",
+          "        f32 a <- h_arr[i]();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("ends a check only for the index an assignment writes", () => {
+    expect(
+      e0908(
+        [
+          "void t() {",
+          "    mut u32 i <- 0;",
+          "    if (h_arr[i] != C_NULL) {",
+          "        {",
+          "            mut u32 i <- 1;",
+          "            i <- 0;",
+          "        }",
+          "        f32 a <- h_arr[i]();",
+          "        i <- 1;",
+          "        f32 b <- h_arr[i]();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_arr[i]@10"]);
+  });
+
   it("tracks a C name spelled with c_, and one in parentheses", () => {
     expect(
       e0908(
@@ -185,5 +224,31 @@ describe("NullCheckAnalyzer: a c_ global (#2569)", () => {
         { "globals.cnx": "mut cstring c_shared;" },
       ),
     ).toEqual(["c_shared@5", "global.c_mine@6"]);
+  });
+
+  it("holds a check through c_x for global.c_x, and the other way", () => {
+    expect(
+      e0908(
+        [
+          "#include <string.h>",
+          '#include "globals.cnx"',
+          "mut cstring c_mine;",
+          "void t() {",
+          "    if (c_mine != C_NULL) {",
+          "        u64 a <- strlen(global.c_mine);",
+          "    }",
+          "    if (global.c_shared != C_NULL) {",
+          "        u64 b <- strlen(c_shared);",
+          "    }",
+          "}",
+          "void u(cstring c_mine) {",
+          "    if (c_mine != C_NULL) {",
+          "        u64 c <- strlen(global.c_mine);",
+          "    }",
+          "}",
+        ].join("\n"),
+        { "globals.cnx": "mut cstring c_shared;" },
+      ),
+    ).toEqual(["global.c_mine@14"]);
   });
 });
