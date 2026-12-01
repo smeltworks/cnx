@@ -619,3 +619,91 @@ describe("NullCheckAnalyzer: where a C function pointer's check holds (#2559 rev
     ).toEqual(["h_arr[i]@11", "ops.get@15"]);
   });
 });
+
+describe("NullCheckAnalyzer: what ends a C function pointer's check (#2559 review 2)", () => {
+  it("ends a check on an index a cast or ternary reads", () => {
+    expect(
+      e0908(
+        [
+          "void t(bool b) {",
+          "    mut u32 i <- 0;",
+          "    if (h_arr[(u32)i] != C_NULL) {",
+          "        i <- 1;",
+          "        f32 a <- h_arr[(u32)i]();",
+          "    }",
+          "    if (h_arr[(b) ? i : 0] != C_NULL) {",
+          "        i <- 0;",
+          "        f32 c <- h_arr[(b) ? i : 0]();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_arr[(u32)i]@5", "h_arr[(b) ? i : 0]@9"]);
+  });
+
+  it("drops what an && operand proved once a later one writes it", () => {
+    expect(
+      e0908(
+        [
+          "bool bump(mut u32 k) { k <- 1; return true; }",
+          "void t() {",
+          "    mut u32 i <- 0;",
+          "    bool ok <- h_arr[i] != C_NULL && bump(i) && h_arr[i]() > 0.0;",
+          "    if (h_arr[i] != C_NULL && bump(i)) {",
+          "        f32 a <- h_arr[i]();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_arr[i]@4", "h_arr[i]@6"]);
+  });
+
+  it("ends a check on what this., global. and (x) arguments write", () => {
+    expect(
+      e0908(
+        [
+          "void bump(mut u32 k) { k <- 1; }",
+          "scope Svc {",
+          "    void inc(mut u32 k) { k <- 1; }",
+          "    void run() {",
+          "        mut u32 i <- 0;",
+          "        if (h_arr[i] != C_NULL) {",
+          "            this.inc(i);",
+          "            f32 a <- h_arr[i]();",
+          "        }",
+          "        if (h_arr[i] != C_NULL) {",
+          "            global.bump(i);",
+          "            f32 b <- h_arr[i]();",
+          "        }",
+          "        if (h_arr[i] != C_NULL) {",
+          "            bump((i));",
+          "            f32 c <- h_arr[i]();",
+          "        }",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_arr[i]@8", "h_arr[i]@12", "h_arr[i]@16"]);
+  });
+
+  it("reads a call's arguments before it writes them, and one ternary arm at a time", () => {
+    expect(
+      e0908(
+        [
+          "void record(f32 v, mut u32 k) { k <- 1; }",
+          "f32 take(mut u32 k) { k <- 1; return 0.0; }",
+          "void t(bool b) {",
+          "    mut u32 i <- 0;",
+          "    if (h_arr[i] != C_NULL) {",
+          "        record(h_arr[i](), i);",
+          "    }",
+          "    if (h_arr[i] != C_NULL) {",
+          "        f32 v <- (b) ? take(i) : h_arr[i]();",
+          "        f32 w <- h_arr[i]();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_arr[i]@10"]);
+  });
+});

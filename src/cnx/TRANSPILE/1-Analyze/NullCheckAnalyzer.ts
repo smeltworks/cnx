@@ -18,6 +18,7 @@ import type ISourceSpan from "../../types/ISourceSpan";
 import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import ExpressionShape from "../../utils/ExpressionShape";
+import ExpressionChildren from "../../utils/ExpressionChildren";
 import StatementChildren from "../../utils/StatementChildren";
 import type IFunctionDeclarationSyntax from "../../types/syntax/IFunctionDeclarationSyntax";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
@@ -258,6 +259,19 @@ class NullCheckWalk {
 
   /** Whether we're currently inside a declaration or assignment that stores a nullable call */
   private inVariableDeclarationWithNullable = false;
+
+  /** The places a check on ended while `collectingWrites` walks, or null */
+  private writes: Set<INullableVariableState> | null = null;
+
+  /**
+   * #2559 review: for each operand of an `&&` or `||`, the places the operands
+   * after it ended a check on, so what it proves does not outlive them:
+   * `h_arr[i] != C_NULL && bump(i)` proves nothing about `h_arr[i]`
+   */
+  private readonly writtenAfter = new WeakMap<
+    TExpression,
+    ReadonlySet<INullableVariableState>
+  >();
 
   /** Current scope for tracking nullable variable states (E0908) */
   private currentScope: INullCheckScope | null = null;
@@ -520,6 +534,10 @@ class NullCheckWalk {
       case "postfix":
         return this.chainPlace(expr, reads);
       default:
+        // A cast or a ternary reads what is inside it (#2559 review)
+        for (const child of ExpressionChildren.of(expr)) {
+          this.placeOf(child, reads);
+        }
         return expr.written.replaceAll(/\s+/g, "");
     }
   }
@@ -764,7 +782,9 @@ class NullCheckWalk {
       condition.level === (outcome ? "and" : "or")
     ) {
       return condition.operands.flatMap((operand) =>
-        this.narrowedBy(operand, outcome),
+        this.holding(this.narrowedBy(operand, outcome), [
+          this.writtenAfter.get(operand) ?? new Set(),
+        ]),
       );
     }
     return [];
@@ -991,6 +1011,8 @@ class NullCheckWalk {
       this.nullLiteral(expr);
     }
     for (const read of ProgramExpressions.readsIn(expr)) this.expression(read);
+    // A call writes its arguments after it reads them: `record(cbs[i](), i)`
+    if (expr.kind === "postfix") this.endChecksWrittenBy(expr);
     if (isComparison) {
       this.inEqualityComparison = false;
       this.equalityComparisonOperands = [];
@@ -1005,12 +1027,18 @@ class NullCheckWalk {
   private narrowingExpression(expr: TExpression): boolean {
     if (expr.kind === "ternary") {
       this.expression(expr.condition);
-      this.withNarrowed(this.narrowedBy(expr.condition, true), () =>
-        this.expression(expr.whenTrue),
+      // One arm runs, so each starts where the condition left off
+      const before = this.snapshot();
+      const endTrue = this.withNarrowed(
+        this.narrowedBy(expr.condition, true),
+        () => this.expression(expr.whenTrue),
       );
-      this.withNarrowed(this.narrowedBy(expr.condition, false), () =>
-        this.expression(expr.whenFalse),
+      this.restore(before);
+      const endFalse = this.withNarrowed(
+        this.narrowedBy(expr.condition, false),
+        () => this.expression(expr.whenFalse),
       );
+      this.join([endTrue, endFalse]);
       return true;
     }
     if (
@@ -1020,11 +1048,24 @@ class NullCheckWalk {
       return false;
     }
     const reached = expr.level === "and";
+    const writes: Set<INullableVariableState>[] = [];
     expr.operands.forEach((operand, index) => {
       const before = expr.operands
         .slice(0, index)
-        .flatMap((earlier) => this.narrowedBy(earlier, reached));
-      this.withNarrowed(before, () => this.expression(operand));
+        .flatMap((earlier, at) =>
+          this.holding(this.narrowedBy(earlier, reached), writes.slice(at + 1)),
+        );
+      writes.push(
+        this.collectingWrites(() =>
+          this.withNarrowed(before, () => this.expression(operand)),
+        ),
+      );
+    });
+    expr.operands.forEach((operand, at) => {
+      this.writtenAfter.set(
+        operand,
+        new Set(writes.slice(at + 1).flatMap((written) => [...written])),
+      );
     });
     return true;
   }
@@ -1053,7 +1094,6 @@ class NullCheckWalk {
     }
 
     this.checkFunctionArgumentsForUncheckedVariables(expr.ops);
-    this.endChecksWrittenBy(expr);
   }
 
   /**
@@ -1249,6 +1289,10 @@ class NullCheckWalk {
 
   /** #2559: an assignment to a name a checked C function pointer reads ends its check */
   private endChecksReading(target: TExpression): void {
+    if (target.kind === "parenthesized") {
+      this.endChecksReading(target.expression);
+      return;
+    }
     const head = ExpressionShape.headOf(target);
     const written = head.identifier?.name;
     if (written === undefined) return;
@@ -1259,8 +1303,31 @@ class NullCheckWalk {
     for (const state of this.visibleVariables()) {
       if (state.reads?.includes(binding) === true) {
         state.state = NullCheckState.Unchecked;
+        this.writes?.add(state);
       }
     }
+  }
+
+  /** The places a check on ended while `walk` ran */
+  private collectingWrites(walk: () => void): Set<INullableVariableState> {
+    const outer = this.writes;
+    const writes = new Set<INullableVariableState>();
+    this.writes = writes;
+    walk();
+    this.writes = outer;
+    for (const state of writes) outer?.add(state);
+    return writes;
+  }
+
+  /** `names` less those a check on ended in one of `writes` */
+  private holding(
+    names: readonly string[],
+    writes: readonly ReadonlySet<INullableVariableState>[],
+  ): string[] {
+    return names.filter((name) => {
+      const state = this.lookupVariable(name);
+      return state === null || !writes.some((written) => written.has(state));
+    });
   }
 
   private assignment(statement: IAssignmentSyntax): void {
