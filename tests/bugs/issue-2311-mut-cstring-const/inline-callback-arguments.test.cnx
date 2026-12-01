@@ -8,6 +8,9 @@ u32 main() {
     if (c_text = C_NULL) {
         return 1;
     }
+    if (g_put = C_NULL || g_puts[1] = C_NULL || g_macro = C_NULL || g_show = C_NULL || g_east = C_NULL || t_east = C_NULL || g_done = C_NULL) {
+        return 2;
+    }
     u32 put <- g_put(c_text);
     u32 element <- g_puts[1](c_text);
     u32 macro <- g_macro(c_text);

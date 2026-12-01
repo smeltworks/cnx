@@ -11,6 +11,9 @@
 #include <stdint.h>
 
 int main(void) {
+    if (g_op == nullptr || g_ops[1U] == nullptr || t_ops[0U] == nullptr || g_ops[0U] == nullptr) {
+        return 4U;
+    }
     const uint32_t direct = g_op(4U);
     if (direct != 8) {
         return 1U;

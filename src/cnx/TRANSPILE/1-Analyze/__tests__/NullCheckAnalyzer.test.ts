@@ -8,6 +8,10 @@ import { CnxLexer } from "../../../PARSE/2-Parse/grammar/CnxLexer";
 import { CnxParser } from "../../../PARSE/2-Parse/grammar/CnxParser";
 import NullCheckAnalyzer from "../NullCheckAnalyzer";
 import ProgramLowering from "../../../PARSE/2-Parse/ProgramLowering";
+import TranspileState from "../../TranspileState";
+import testAnalysisContext from "./testAnalysisContext";
+import settleSource from "./settleSource";
+import type ITargetDescription from "../../../types/ITargetDescription";
 
 /**
  * Helper to parse cnx code and return the AST
@@ -17,7 +21,23 @@ function parse(source: string) {
   const lexer = new CnxLexer(charStream);
   const tokenStream = new CommonTokenStream(lexer);
   const parser = new CnxParser(tokenStream);
-  return parser.program();
+  const tree = parser.program();
+  sources.set(tree, source);
+  return tree;
+}
+
+const sources = new WeakMap<object, string>();
+
+/** #2559: the analysis context of the parsed source, with its symbols resolved */
+function contextOf(tree: ReturnType<typeof parse>) {
+  const state = new TranspileState();
+  settleSource(sources.get(tree) ?? "", state, {
+    kind: "resolved",
+    name: "host",
+    source: "pragma",
+    description: { pointer_bits: 64, int_bits: 32 } as ITargetDescription,
+  });
+  return testAnalysisContext(state);
 }
 
 /** The program as 1.2 returns it, which is all runAnalyzers passes */
@@ -30,10 +50,40 @@ describe("NullCheckAnalyzer", () => {
   // joined text it was found in took any name ending in one for it.
   // #1991: each place the walk of 1.2's syntax reaches, and what each
   // statement leaves behind for the next
+  // #2569: a c_ variable declared at file scope was never registered, so an
+  // unchecked use of it compiled and crashed
+  describe("a c_ variable at file scope", () => {
+    function e0908Lines(code: string) {
+      const tree = parse(code);
+      return new NullCheckAnalyzer(contextOf(tree))
+        .analyze(lowered(tree))
+        .filter((e) => e.code === "E0908")
+        .map((e) => e.span.line);
+    }
+
+    it("is unchecked in each function, whatever another one checked", () => {
+      const code = [
+        "#include <stdio.h>",
+        "mut FILE c_f;",
+        "void open() {",
+        '  c_f <- fopen("a", "r");',
+        "  if (c_f != C_NULL) {",
+        "    (void)fclose(c_f);",
+        "  }",
+        "}",
+        "void close() {",
+        "  (void)fclose(c_f);",
+        "}",
+      ].join("\n");
+      expect(e0908Lines(code)).toEqual([10]);
+    });
+  });
+
   describe("every position 1.2 records", () => {
     function found(code: string) {
-      return new NullCheckAnalyzer()
-        .analyze(lowered(parse(code)))
+      const tree = parse(code);
+      return new NullCheckAnalyzer(contextOf(tree))
+        .analyze(lowered(tree))
         .map((e) => [e.code, e.functionName, e.span.line]);
     }
 
@@ -83,14 +133,18 @@ describe("NullCheckAnalyzer", () => {
       const tree = parse(
         `u32 my_fgets() { return 0; }\nvoid main() {\n  u32 n <- my_fgets();\n}`,
       );
-      expect(new NullCheckAnalyzer().analyze(lowered(tree))).toEqual([]);
+      expect(
+        new NullCheckAnalyzer(contextOf(tree)).analyze(lowered(tree)),
+      ).toEqual([]);
     });
 
     it("takes global.fgets() for fgets()", () => {
       const tree = parse(
         `void main() {\n  cstring line <- global.fgets(buf, 10, c_f);\n}`,
       );
-      const errors = new NullCheckAnalyzer().analyze(lowered(tree));
+      const errors = new NullCheckAnalyzer(contextOf(tree)).analyze(
+        lowered(tree),
+      );
       expect(errors.map((e) => [e.code, e.functionName, e.span.line])).toEqual([
         ["E0905", "fgets", 2],
       ]);
@@ -110,7 +164,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -127,7 +181,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -142,7 +196,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -160,7 +214,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -174,7 +228,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -203,7 +257,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -221,7 +275,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -237,7 +291,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -257,7 +311,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // First declaration should get E0905 (missing c_ prefix)
@@ -275,7 +329,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -294,7 +348,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -309,7 +363,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -325,7 +379,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -344,7 +398,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -359,7 +413,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -373,7 +427,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -386,7 +440,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -408,7 +462,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -426,7 +480,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -447,7 +501,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -466,7 +520,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -485,7 +539,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -572,7 +626,7 @@ describe("NullCheckAnalyzer", () => {
           }
         `;
         const tree = parse(code);
-        const analyzer = new NullCheckAnalyzer();
+        const analyzer = new NullCheckAnalyzer(contextOf(tree));
         const errors = analyzer.analyze(lowered(tree));
 
         // fopen is properly stored with c_ prefix, so we should only get E0901 for unchecked func
@@ -593,7 +647,7 @@ describe("NullCheckAnalyzer", () => {
     it("should handle empty program", () => {
       const code = ``;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -607,7 +661,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -622,7 +676,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(3);
@@ -634,7 +688,7 @@ describe("NullCheckAnalyzer", () => {
   strchr("test", 't');
 }`;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -661,7 +715,7 @@ describe("NullCheckAnalyzer", () => {
         FILE c_file <- fopen("test.txt", "r");
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // Should not have E0908 for c_line inside while body
@@ -683,7 +737,7 @@ describe("NullCheckAnalyzer", () => {
         FILE c_file <- fopen("test.txt", "r");
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // After while exits, c_line could be NULL (loop terminated), should flag
@@ -701,7 +755,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -724,7 +778,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // Both variables should be checked within their respective while bodies
@@ -753,7 +807,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // With else branch, guard clause doesn't guarantee variable is checked after
@@ -776,7 +830,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // Without return in guard clause, variable is NOT marked as checked
@@ -801,7 +855,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // Both variables should be checked after their respective guard clauses
@@ -827,7 +881,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -847,7 +901,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // c_result is checked in the inner if, so no E0908
@@ -869,7 +923,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // c_result is checked in nested if body, so no error there
@@ -896,7 +950,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // After reassignment, c_result is unchecked again
@@ -924,7 +978,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // Each reassignment is followed by a guard clause, so all are safe
@@ -955,7 +1009,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // func1's c_a is checked, func2's c_b is not
@@ -983,7 +1037,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // Both functions properly check their c_ptr
@@ -1006,7 +1060,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // Both strchr and strstr results are not checked or stored
@@ -1023,7 +1077,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // strstr called without storing/checking result
@@ -1041,7 +1095,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // Both are in comparison context
@@ -1064,7 +1118,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // This should still work, though c_ptr+1 isn't a simple identifier
@@ -1083,7 +1137,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -1102,7 +1156,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // cstring with c_ prefix storing nullable function result is valid
@@ -1116,7 +1170,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -1130,7 +1184,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(1);
@@ -1150,7 +1204,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors[0].helpText).toContain("strchr");
@@ -1163,7 +1217,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors[0].helpText).toContain("c_result");
@@ -1176,7 +1230,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors[0].helpText).toContain("count");
@@ -1191,7 +1245,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors[0].helpText).toContain("!= C_NULL");
@@ -1218,7 +1272,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // c_ptr declared in outer scope, null-checked in deeply nested if
@@ -1236,7 +1290,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // Regular string assignment, no nullable function
@@ -1251,7 +1305,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       expect(errors).toHaveLength(0);
@@ -1276,7 +1330,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // c_ptr is reassigned to unchecked, then used without new check
@@ -1304,7 +1358,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // c_result is checked in outer if, inner if is not a null check
@@ -1334,7 +1388,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // process(c_ptr) inside outer null-checked while should not flag
@@ -1355,7 +1409,7 @@ describe("NullCheckAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new NullCheckAnalyzer();
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       const errors = analyzer.analyze(lowered(tree));
 
       // cstring is a nullable C type, so c_ prefix is valid even without nullable function
@@ -1377,9 +1431,10 @@ describe("NullCheckAnalyzer", () => {
 ${body}
         }
       `;
-      const analyzer = new NullCheckAnalyzer();
+      const tree = parse(code);
+      const analyzer = new NullCheckAnalyzer(contextOf(tree));
       return analyzer
-        .analyze(lowered(parse(code)))
+        .analyze(lowered(tree))
         .filter((e) => e.code === "E0908")
         .map((e) => e.span.line);
     };

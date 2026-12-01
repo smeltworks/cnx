@@ -8,12 +8,15 @@
 // test-execution
 // #1741: a C header's function-pointer variable is called like a C function,
 // whether its type is a typedef or written inline, the same as a struct field
-// of that type (ADR-029).
+// of that type (ADR-029). Each call is after its C_NULL check (#2559).
 #include "getters.h"
 
 #include <stdint.h>
 
 float scaled(const uint32_t i) {
+    if (h_getter == nullptr) {
+        return 0.0;
+    }
     return static_cast<float>(i) * h_getter();
 }
 
@@ -21,6 +24,9 @@ int main(void) {
     const float scaled_value = scaled(4U);
     if (scaled_value != 2.0) {
         return 1U;
+    }
+    if (h_inline == nullptr || h_ops.get == nullptr) {
+        return 4U;
     }
     const float inline_value = h_inline();
     if (inline_value != 2.0) {

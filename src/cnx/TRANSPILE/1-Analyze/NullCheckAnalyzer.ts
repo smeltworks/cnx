@@ -26,6 +26,8 @@ import type TExpression from "../../types/syntax/TExpression";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type TStatement from "../../types/syntax/TStatement";
 import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
+import type IAnalysisContext from "./types/IAnalysisContext";
+import CCallee from "./helpers/CCallee";
 
 /**
  * Metadata for C library functions that can return NULL
@@ -177,6 +179,12 @@ interface INullableVariableState {
   typeName: string;
   /** Current NULL check state */
   state: NullCheckState;
+  /**
+   * #2559: for a C function pointer tracked as written (`h_ops[i]`), the
+   * names it reads; an assignment to any of them ends its check. Null for a
+   * `c_` variable.
+   */
+  reads: readonly string[] | null;
 }
 
 /**
@@ -214,11 +222,26 @@ interface INullCheckCondition {
 class NullCheckWalk {
   private readonly analyzer: NullCheckAnalyzer;
 
+  private readonly context: IAnalysisContext;
+
   /** Whether we're currently inside an equality comparison (= or !=) */
   private inEqualityComparison = false;
 
-  /** Track variable names in the current equality comparison */
-  private equalityComparisonVarNames: string[] = [];
+  /** The bare names compared in the current equality comparison */
+  private equalityComparisonOperands: Extract<
+    TExpression,
+    { kind: "identifier" }
+  >[] = [];
+
+  /** #2569: the `c_` variables declared at file scope, unchecked in each function */
+  private readonly fileScopeNullable: {
+    name: string;
+    typeName: string;
+    line: number;
+  }[] = [];
+
+  /** The scope of the function being walked, where a C function pointer is tracked */
+  private functionScope: INullCheckScope | null = null;
 
   /** Whether we're currently inside a declaration or assignment that stores a nullable call */
   private inVariableDeclarationWithNullable = false;
@@ -226,8 +249,9 @@ class NullCheckWalk {
   /** Current scope for tracking nullable variable states (E0908) */
   private currentScope: INullCheckScope | null = null;
 
-  constructor(analyzer: NullCheckAnalyzer) {
+  constructor(analyzer: NullCheckAnalyzer, context: IAnalysisContext) {
     this.analyzer = analyzer;
+    this.context = context;
   }
 
   // ========================================================================
@@ -273,13 +297,45 @@ class NullCheckWalk {
     typeName: string,
     line: number,
   ): void {
-    if (!this.currentScope) return;
+    if (!this.currentScope) {
+      this.fileScopeNullable.push({ name, typeName, line });
+      return;
+    }
     this.currentScope.variables.set(name, {
       name,
       declarationLine: line,
       typeName,
       state: NullCheckState.Unchecked,
+      reads: null,
     });
+  }
+
+  /**
+   * The name a NULL check and E0908 track `expr` by, or null: a bare `c_`
+   * name, or a C function pointer as written (#2559), tracked from its first
+   * mention in the function, unchecked until then
+   */
+  private trackedPlace(expr: TExpression): string | null {
+    if (expr.kind === "identifier" && NULLABLE_NAME.test(expr.name)) {
+      return expr.name;
+    }
+    if (
+      (expr.kind !== "identifier" && expr.kind !== "postfix") ||
+      !CCallee.isFunctionPointer(expr, this.context)
+    ) {
+      return null;
+    }
+    const key = expr.written;
+    if (this.functionScope !== null && this.lookupVariable(key) === null) {
+      this.functionScope.variables.set(key, {
+        name: key,
+        declarationLine: expr.span.line,
+        typeName: "C function pointer",
+        state: NullCheckState.Unchecked,
+        reads: key.match(/[A-Za-z_]\w*/g) ?? [],
+      });
+    }
+    return key;
   }
 
   // ========================================================================
@@ -304,11 +360,16 @@ class NullCheckWalk {
 
   private function(fn: IFunctionDeclarationSyntax): void {
     this.pushScope();
+    this.functionScope = this.currentScope;
+    for (const global of this.fileScopeNullable) {
+      this.registerNullableVariable(global.name, global.typeName, global.line);
+    }
     for (const part of DeclarationParts.signature(fn)) this.part(part);
     for (const statement of fn.body.statements) {
       this.statement(statement);
     }
     this.popScope();
+    this.functionScope = null;
   }
 
   private statement(statement: TStatement): void {
@@ -361,9 +422,7 @@ class NullCheckWalk {
   // ========================================================================
 
   /** `c_var != NULL` or `c_var = NULL`, exactly; anything else checks nothing */
-  private static nullCheckIn(
-    condition: TExpression,
-  ): INullCheckCondition | null {
+  private nullCheckIn(condition: TExpression): INullCheckCondition | null {
     if (condition.kind !== "binary" || condition.operands.length !== 2) {
       return null;
     }
@@ -372,14 +431,13 @@ class NullCheckWalk {
     const nullLiteral = condition.operands[1];
     if (
       (operator !== "=" && operator !== "!=") ||
-      variable.kind !== "identifier" ||
-      !NULLABLE_NAME.test(variable.name) ||
       nullLiteral.kind !== "literal" ||
       nullLiteral.literalKind !== "null"
     ) {
       return null;
     }
-    return { varName: variable.name, isNotNull: operator === "!=" };
+    const varName = this.trackedPlace(variable);
+    return varName === null ? null : { varName, isNotNull: operator === "!=" };
   }
 
   /**
@@ -390,24 +448,24 @@ class NullCheckWalk {
    * spelling of `!x`; `x = true` and `x != false` are `x`. Anything else
    * proves nothing.
    */
-  private static narrowedBy(
+  private narrowedBy(
     condition: TExpression,
     outcome: boolean,
   ): readonly string[] {
     if (condition.kind === "parenthesized") {
-      return NullCheckWalk.narrowedBy(condition.expression, outcome);
+      return this.narrowedBy(condition.expression, outcome);
     }
     if (condition.kind === "unary" && condition.operator === "!") {
-      return NullCheckWalk.narrowedBy(condition.operand, !outcome);
+      return this.narrowedBy(condition.operand, !outcome);
     }
     const compared = NullCheckWalk.comparedWithBool(condition);
     if (compared !== null) {
-      return NullCheckWalk.narrowedBy(
+      return this.narrowedBy(
         compared.operand,
         compared.same ? outcome : !outcome,
       );
     }
-    const check = NullCheckWalk.nullCheckIn(condition);
+    const check = this.nullCheckIn(condition);
     if (check !== null) {
       return check.isNotNull === outcome ? [check.varName] : [];
     }
@@ -416,7 +474,7 @@ class NullCheckWalk {
       condition.level === (outcome ? "and" : "or")
     ) {
       return condition.operands.flatMap((operand) =>
-        NullCheckWalk.narrowedBy(operand, outcome),
+        this.narrowedBy(operand, outcome),
       );
     }
     return [];
@@ -507,19 +565,19 @@ class NullCheckWalk {
   private ifStatement(statement: Extract<TStatement, { kind: "if" }>): void {
     const condition = statement.condition;
     this.expression(condition);
-    this.withNarrowed(NullCheckWalk.narrowedBy(condition, true), () =>
+    this.withNarrowed(this.narrowedBy(condition, true), () =>
       this.statement(statement.whenTrue),
     );
     const whenFalse = statement.whenFalse;
     if (whenFalse !== null) {
-      this.withNarrowed(NullCheckWalk.narrowedBy(condition, false), () =>
+      this.withNarrowed(this.narrowedBy(condition, false), () =>
         this.statement(whenFalse),
       );
     }
     // Guard clause: after `if (c_var = NULL) { return; }`, with no else, what
     // a false condition proves holds for the rest of the block
     if (whenFalse === null && NullCheckWalk.alwaysReturns(statement.whenTrue)) {
-      for (const name of NullCheckWalk.narrowedBy(condition, false)) {
+      for (const name of this.narrowedBy(condition, false)) {
         this.updateVariableState(name, NullCheckState.CheckedNotNull);
       }
     }
@@ -541,11 +599,9 @@ class NullCheckWalk {
    */
   private loop(condition: TExpression | null, body: () => void): void {
     if (condition !== null) this.expression(condition);
-    const narrowed =
-      condition === null ? [] : NullCheckWalk.narrowedBy(condition, true);
+    const narrowed = condition === null ? [] : this.narrowedBy(condition, true);
     this.withNarrowed(narrowed, body);
-    const check =
-      condition === null ? null : NullCheckWalk.nullCheckIn(condition);
+    const check = condition === null ? null : this.nullCheckIn(condition);
     if (check?.isNotNull) {
       this.updateVariableState(check.varName, NullCheckState.Unchecked);
     }
@@ -565,6 +621,12 @@ class NullCheckWalk {
 
   private assignmentSite(assignment: IAssignmentSyntax): void {
     this.assignment(assignment);
+    this.endChecksReading(assignment.target);
+    const key = this.trackedPlace(assignment.target);
+    const state = key === null ? null : this.lookupVariable(key);
+    if (state?.reads != null && this.namesFunction(assignment.value)) {
+      state.state = NullCheckState.CheckedNotNull;
+    }
     this.expression(assignment.target);
     this.expression(assignment.value);
     this.inVariableDeclarationWithNullable = false;
@@ -585,8 +647,8 @@ class NullCheckWalk {
       expr.operators.some((op) => op === "=" || op === "!=");
     if (isComparison) {
       this.inEqualityComparison = true;
-      this.equalityComparisonVarNames = expr.operands.flatMap((operand) =>
-        operand.kind === "identifier" ? [operand.name] : [],
+      this.equalityComparisonOperands = expr.operands.flatMap((operand) =>
+        operand.kind === "identifier" ? [operand] : [],
       );
     }
     if (expr.kind === "postfix") {
@@ -598,7 +660,7 @@ class NullCheckWalk {
     for (const read of ProgramExpressions.readsIn(expr)) this.expression(read);
     if (isComparison) {
       this.inEqualityComparison = false;
-      this.equalityComparisonVarNames = [];
+      this.equalityComparisonOperands = [];
     }
   }
 
@@ -610,10 +672,10 @@ class NullCheckWalk {
   private narrowingExpression(expr: TExpression): boolean {
     if (expr.kind === "ternary") {
       this.expression(expr.condition);
-      this.withNarrowed(NullCheckWalk.narrowedBy(expr.condition, true), () =>
+      this.withNarrowed(this.narrowedBy(expr.condition, true), () =>
         this.expression(expr.whenTrue),
       );
-      this.withNarrowed(NullCheckWalk.narrowedBy(expr.condition, false), () =>
+      this.withNarrowed(this.narrowedBy(expr.condition, false), () =>
         this.expression(expr.whenFalse),
       );
       return true;
@@ -628,13 +690,14 @@ class NullCheckWalk {
     expr.operands.forEach((operand, index) => {
       const before = expr.operands
         .slice(0, index)
-        .flatMap((earlier) => NullCheckWalk.narrowedBy(earlier, reached));
+        .flatMap((earlier) => this.narrowedBy(earlier, reached));
       this.withNarrowed(before, () => this.expression(operand));
     });
     return true;
   }
 
   private postfix(expr: Extract<TExpression, { kind: "postfix" }>): void {
+    this.callsThroughPointers(expr);
     if (expr.primary.kind !== "identifier") return;
     const funcName = expr.primary.name;
     if (!expr.ops.some((op) => op.kind === "call")) return;
@@ -657,6 +720,45 @@ class NullCheckWalk {
     }
 
     this.checkFunctionArgumentsForUncheckedVariables(expr.ops);
+  }
+
+  /** A place read from a call's result is a new value each time, so no check holds for it */
+  private static readsCall(place: TExpression): boolean {
+    return (
+      place.kind === "postfix" && place.ops.some((op) => op.kind === "call")
+    );
+  }
+
+  /** #2559: a C function pointer known not to be NULL: a cnx function, named */
+  private namesFunction(value: TExpression): boolean {
+    return (
+      value.kind === "identifier" &&
+      this.context.program.symbolByCName(value.name)?.kind === "function"
+    );
+  }
+
+  /** E0908: a call through a C function pointer before it is checked (#2559) */
+  private callsThroughPointers(
+    expr: Extract<TExpression, { kind: "postfix" }>,
+  ): void {
+    expr.ops.forEach((op, index) => {
+      if (op.kind !== "call") return;
+      const callee: TExpression =
+        index === 0
+          ? expr.primary
+          : {
+              ...expr,
+              ops: expr.ops.slice(0, index),
+              written: ExpressionShape.writtenThrough(expr, index),
+            };
+      const key = this.trackedPlace(callee);
+      if (key === null) return;
+      if (NullCheckWalk.readsCall(callee)) {
+        this.analyzer.reportCallThroughResult(key, callee.span);
+      } else if (this.lookupVariable(key)?.state === NullCheckState.Unchecked) {
+        this.analyzer.reportMissingNullCheckBeforeUse(key, callee.span);
+      }
+    });
   }
 
   /** E0908: a `c_` variable passed to a call before it is checked */
@@ -684,12 +786,13 @@ class NullCheckWalk {
       return;
     }
     // NULL in a comparison is for c_ prefixed variables or nullable functions
-    for (const varName of this.equalityComparisonVarNames) {
+    for (const operand of this.equalityComparisonOperands) {
       if (
-        !NullCheckAnalyzer.hasNullablePrefix(varName) &&
-        !NULLABLE_C_FUNCTIONS.has(varName)
+        !NullCheckAnalyzer.hasNullablePrefix(operand.name) &&
+        !NULLABLE_C_FUNCTIONS.has(operand.name) &&
+        this.trackedPlace(operand) === null
       ) {
-        this.analyzer.reportNullComparisonOnNonNullable(varName, span);
+        this.analyzer.reportNullComparisonOnNonNullable(operand.name, span);
       }
     }
   }
@@ -697,6 +800,32 @@ class NullCheckWalk {
   // ========================================================================
   // Storing a nullable call's result
   // ========================================================================
+
+  /**
+   * #2559: a local of a C function-pointer type, tracked in its own scope; one
+   * set to a cnx function is not NULL until it is assigned again
+   */
+  private functionPointerDeclaration(
+    statement: Extract<TStatement, { kind: "variableDeclaration" }>,
+  ): void {
+    if (this.currentScope === null) return;
+    if (
+      CCallee.functionPointerType(statement.type.text, this.context) === null
+    ) {
+      return;
+    }
+    const initializer = statement.initializer;
+    this.currentScope.variables.set(statement.name, {
+      name: statement.name,
+      declarationLine: statement.nameSpan.line,
+      typeName: statement.type.text,
+      state:
+        initializer !== null && this.namesFunction(initializer)
+          ? NullCheckState.CheckedNotNull
+          : NullCheckState.Unchecked,
+      reads: [statement.name],
+    });
+  }
 
   private variableDeclaration(
     statement: Extract<TStatement, { kind: "variableDeclaration" }>,
@@ -713,6 +842,7 @@ class NullCheckWalk {
     if (NullCheckAnalyzer.hasNullablePrefix(varName)) {
       this.registerNullableVariable(varName, typeName, span.line);
     }
+    this.functionPointerDeclaration(statement);
     if (!statement.initializer) return;
 
     const funcName = NullCheckWalk.nullableCallIn(statement.initializer);
@@ -730,6 +860,17 @@ class NullCheckWalk {
       !NullCheckAnalyzer.isNullableCType(typeName)
     ) {
       this.analyzer.reportInvalidCPrefix(varName, typeName, span);
+    }
+  }
+
+  /** #2559: an assignment to a name a checked C function pointer reads ends its check */
+  private endChecksReading(target: TExpression): void {
+    const written = ExpressionShape.headOf(target).identifier?.name;
+    if (written === undefined) return;
+    for (const state of this.visibleVariables()) {
+      if (state.reads?.includes(written) === true) {
+        state.state = NullCheckState.Unchecked;
+      }
     }
   }
 
@@ -782,10 +923,16 @@ class NullCheckWalk {
 class NullCheckAnalyzer {
   private errors: INullCheckError[] = [];
 
+  private readonly context: IAnalysisContext;
+
+  constructor(context: IAnalysisContext) {
+    this.context = context;
+  }
+
   /** Analyze 1.2's syntax for NULL safety errors */
   public analyze(program: IProgramSyntax): INullCheckError[] {
     this.errors = [];
-    const walk = new NullCheckWalk(this);
+    const walk = new NullCheckWalk(this, this.context);
     for (const member of program.members) {
       walk.declaration(member.declaration);
     }
@@ -882,13 +1029,24 @@ class NullCheckAnalyzer {
       functionName: varName,
       span,
       message: `NULL comparison on non-nullable variable '${varName}'`,
-      helpText: `Only variables with 'c_' prefix can be compared to C_NULL. cnx variables are never null.`,
+      helpText: `Only a 'c_' variable or a C function pointer can be compared to C_NULL. cnx variables are never null.`,
     });
   }
 
   /**
    * Report error: c_ variable used without prior NULL check (E0908)
    */
+  /** E0908 (#2559): a call through a C function pointer read from a call's result */
+  public reportCallThroughResult(place: string, span: ISourceSpan): void {
+    this.errors.push({
+      code: "E0908",
+      functionName: place,
+      span,
+      message: `C function pointer '${place}' is called without a C_NULL check`,
+      helpText: `It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).`,
+    });
+  }
+
   public reportMissingNullCheckBeforeUse(
     varName: string,
     span: ISourceSpan,

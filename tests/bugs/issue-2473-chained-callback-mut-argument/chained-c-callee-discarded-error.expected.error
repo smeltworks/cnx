@@ -1,4 +1,12 @@
-11:4 error[E0708]: Return value of non-void function 'make_ops(seed).r' is discarded
-       help: Use the value, or discard it explicitly: (void) make_ops(seed).r(...);
-14:4 error[E0708]: Return value of non-void function 'make_ops(seed).u' is discarded
-       help: Use the value, or discard it explicitly: (void) make_ops(seed).u(...);
+13:4 error[E0908]: C function pointer 'make_ops(seed).r' is called without a C_NULL check
+       help: It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).
+14:10 error[E0908]: C function pointer 'make_ops(seed).r' is called without a C_NULL check
+       help: It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).
+15:4 error[E0908]: C function pointer 'make_ops(seed).w' is called without a C_NULL check
+       help: It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).
+16:4 error[E0908]: C function pointer 'make_ops(seed).u' is called without a C_NULL check
+       help: It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).
+17:10 error[E0908]: C function pointer 'make_ops(seed).u' is called without a C_NULL check
+       help: It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).
+19:4 error[E0908]: C function pointer 'make_vops().cb' is called without a C_NULL check
+       help: It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).

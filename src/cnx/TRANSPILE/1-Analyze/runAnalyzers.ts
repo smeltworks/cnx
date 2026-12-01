@@ -314,7 +314,7 @@ function runAnalyzers(
     },
     {
       label: "NULL checks (ADR-046: C library interop)",
-      run: () => new NullCheckAnalyzer().analyze(parsed.program),
+      run: () => new NullCheckAnalyzer(context).analyze(parsed.program),
     },
     {
       // #1175: before anything that reads a dimension's size -- a slice's

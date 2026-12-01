@@ -1,4 +1,6 @@
-24:9 error[E0900]: cannot pass read-only 'rdonly' to `mut` parameter 'm' of function 'make'
-       help: The callee writes through that parameter, so the argument must be declared `mut` (ADR-071).
-25:12 error[E0899]: 'never' is never written; remove `mut`
-       help: A binding is declared `mut` only when something writes it (ADR-071).
+23:4 error[E0908]: C function pointer 'make(m).w' is called without a C_NULL check
+       help: It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).
+26:4 error[E0908]: C function pointer 'make(rdonly).w' is called without a C_NULL check
+       help: It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).
+28:15 error[E0908]: C function pointer 'make(m).r' is called without a C_NULL check
+       help: It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).

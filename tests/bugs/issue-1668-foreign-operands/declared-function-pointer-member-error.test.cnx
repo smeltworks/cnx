@@ -7,6 +7,9 @@
 u32 a <- 3;
 
 void f() {
+    if (cops.getf = C_NULL) {
+        return;
+    }
     u32 out <- cops.getf() * a;
     // Control: the call is a float, so a float operand beside it is fine
     f32 ok <- cops.getf() * 2.0;

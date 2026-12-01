@@ -383,9 +383,10 @@ E0422 "called before definition", and only the inline form was callable,
 because the header reader happened to collect it as a function. Owner ruling
 on #1741, 2026-11-29.
 
-None of these calls checks for NULL: an unset one compiles and the program
-crashes, as through a struct field. Whether a call through a C function pointer
-needs a NULL check first is #2559. Asserted by
+Each of these can be NULL, so since #2559 a call through one needs a
+`C_NULL` check first, or it is E0908 (ADR-046, _Calling Through a C Function
+Pointer_). Until then none was checked, and an unset one compiled and the
+program crashed. Asserted by `tests/bugs/issue-2559-c-fp-null-check/`,
 `tests/bugs/issue-1741-c-fp-variable-call/` and
 `tests/bugs/issue-2311-mut-cstring-const/inline-callback-*.test.cnx`.
 

@@ -30,7 +30,8 @@ The `c_` prefix signals to both compiler and reader: "this variable holds a C po
 ### Core Rules
 
 1. Variables storing nullable C pointer returns must use the `c_` prefix
-2. NULL comparisons are allowed only for `c_` prefixed variables
+2. NULL comparisons are allowed only for `c_` prefixed variables and C function
+   pointers (#2559)
 3. cnx native types (`string`, `u32`, arrays, structs) remain non-nullable
 4. Compiler enforces correct prefix usage and NULL checks before use
 
@@ -118,6 +119,35 @@ n <- strlen(c_a) + strlen(c_b);                        // OK: guard clause
 Until then only a whole `if` or `while` condition of exactly `c_x != NULL`
 or `c_x = NULL` checked anything, `c_a != NULL && strlen(c_a) > 0` was E0908,
 and an `if (c_a != NULL)` left `c_a` checked in its `else` and after it.
+
+### Calling Through a C Function Pointer
+
+A value of a C function-pointer type can be NULL, so a call through one needs
+a `C_NULL` check first, under the rules above for where a check holds. That is
+a header variable, whether a typedef spells its type (`getter_t h_getter`) or
+it is written inline (`float (*h_inline)(void)`), an element of an array of
+them (`h_ops[1]`), a C struct field (`h_ops.get`), and a cnx variable or
+parameter of a C function-pointer typedef. It is compared with `C_NULL` as it
+is written, with no `c_` prefix, since C named it; a call before the check is
+E0908. A check holds for the place as written: `h_ops[1] != C_NULL` checks
+`h_ops[1]()`, not `h_ops[i]()`, and an assignment to any name the place reads
+(`h_ops`, `i`) ends it. A pointer a header initializes (`= half`) still needs
+the check, because C can set it back to `NULL`. A cnx callback is never null
+(ADR-029), so calling one needs no check. Owner ruling on #2559, 2026-11-30.
+
+```cnx
+// C header: typedef float (*getter_t)(void); extern getter_t h_getter;
+f32 a <- h_getter();               // ERROR E0908: no C_NULL check
+if (h_getter != C_NULL) {
+    f32 b <- h_getter();           // OK
+}
+```
+
+A `c_` variable declared at file scope follows the same rules (#2569): each
+function checks it before its first use there, and a check in one function
+does not hold in another. A global can still be set back to `NULL` after the
+check, by an ISR or by C code the check's body calls; what ends a check on a
+global is #2568. Asserted by `tests/bugs/issue-2559-c-fp-null-check/`.
 
 ### Spelling C's Null Pointer: `C_NULL`
 

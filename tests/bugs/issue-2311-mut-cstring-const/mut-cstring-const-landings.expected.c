@@ -13,6 +13,7 @@
 
 #include <stdint.h>
 #include <string.h>
+#include <stddef.h>
 
 char stored[9] = "abc";
 
@@ -27,6 +28,9 @@ const_text_ptr give(void) {
 }
 
 int main(void) {
+    if (g_op == NULL || g_top == NULL) {
+        return 9U;
+    }
     const char* text = stored;
     g_label = text;
     g_labels[0] = text;

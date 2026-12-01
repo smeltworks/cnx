@@ -1,0 +1,44 @@
+// test-error
+// #2559: a call through a C function pointer before a C_NULL check is E0908:
+// a typedef'd or inline header variable, a struct field, an array element, and
+// a parameter of the typedef. A header that sets the pointer does not count,
+// a local set to a C pointer is unchecked again, and a field of a call's
+// result is a new value at each call, so no check holds for it.
+#include "fp.h"
+
+f32 through(getter_t g) {
+    return g();
+}
+
+f32 quarter() {
+    return 0.25;
+}
+
+f32 elsewhere() {
+    return h_getter();
+}
+
+u32 main() {
+    f32 a <- h_getter();
+    f32 b <- h_inline();
+    f32 c <- h_ops.get();
+    f32 d <- h_arr[1]();
+    if (h_arr[1] != C_NULL) {
+        f32 e <- h_arr[0]();
+    }
+    mut u32 i <- 1;
+    if (h_arr[i] != C_NULL) {
+        i <- 0;
+        f32 f <- h_arr[i]();
+    }
+    if (h_getter = C_NULL) {
+        f32 g <- h_getter();
+    }
+    mut getter_t local <- quarter;
+    local <- h_getter;
+    f32 k <- local();
+    if (make_ops().get != C_NULL) {
+        f32 m <- make_ops().get();
+    }
+    return 0;
+}

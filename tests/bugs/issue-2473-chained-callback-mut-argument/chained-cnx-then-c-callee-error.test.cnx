@@ -3,6 +3,8 @@
 // parameter and whose second is a C callback, each call is judged by its own
 // callee (#2473 review): `make` by its `mut m`, `w` and `r` by their C
 // typedefs.
+// #2559: a call through a field of a call's result is E0908 first, since no
+// C_NULL check can hold for a new value each time.
 #pragma target cortex-m7
 #include "lib/c-ops.h"
 

@@ -4,6 +4,9 @@
 #include "lib/callbacks.h"
 
 u32 main() {
+    if (g_op = C_NULL || g_ops[1] = C_NULL || t_ops[0] = C_NULL || g_ops[0] = C_NULL) {
+        return 4;
+    }
     u32 direct <- g_op(4);
     if (direct != 8) {
         return 1;

@@ -1,0 +1,22 @@
+10:11 error[E0908]: Nullable variable 'g' used without NULL check
+       help: Check for NULL before use: if (g != C_NULL) { ... }
+18:11 error[E0908]: Nullable variable 'h_getter' used without NULL check
+       help: Check for NULL before use: if (h_getter != C_NULL) { ... }
+22:13 error[E0908]: Nullable variable 'h_getter' used without NULL check
+       help: Check for NULL before use: if (h_getter != C_NULL) { ... }
+23:13 error[E0908]: Nullable variable 'h_inline' used without NULL check
+       help: Check for NULL before use: if (h_inline != C_NULL) { ... }
+24:13 error[E0908]: Nullable variable 'h_ops.get' used without NULL check
+       help: Check for NULL before use: if (h_ops.get != C_NULL) { ... }
+25:13 error[E0908]: Nullable variable 'h_arr[1]' used without NULL check
+       help: Check for NULL before use: if (h_arr[1] != C_NULL) { ... }
+27:17 error[E0908]: Nullable variable 'h_arr[0]' used without NULL check
+       help: Check for NULL before use: if (h_arr[0] != C_NULL) { ... }
+32:17 error[E0908]: Nullable variable 'h_arr[i]' used without NULL check
+       help: Check for NULL before use: if (h_arr[i] != C_NULL) { ... }
+35:17 error[E0908]: Nullable variable 'h_getter' used without NULL check
+       help: Check for NULL before use: if (h_getter != C_NULL) { ... }
+39:13 error[E0908]: Nullable variable 'local' used without NULL check
+       help: Check for NULL before use: if (local != C_NULL) { ... }
+41:17 error[E0908]: C function pointer 'make_ops().get' is called without a C_NULL check
+       help: It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).
