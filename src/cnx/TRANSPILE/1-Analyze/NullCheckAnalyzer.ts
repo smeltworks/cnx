@@ -371,18 +371,26 @@ class NullCheckWalk {
     return head.root === "global" &&
       name !== undefined &&
       (this.functionScope?.variables.has(`global.${name}`) === true ||
-        this.isGlobalVariable(name) ||
-        (NULLABLE_NAME.test(name) &&
-          this.context.symbolTable.getCSymbol(name)?.kind === "variable"))
+        this.isGlobalVariable(name))
       ? name
       : null;
   }
 
-  /** A `c_` variable some file declares, not a function of that name */
+  /**
+   * A `c_` variable some file declares, not a function of that name; from a
+   * C header, only a pointer one: `c_u` declared `uint32_t` cannot be NULL
+   */
   private isGlobalVariable(name: string): boolean {
+    if (!NULLABLE_NAME.test(name)) return false;
+    if (this.context.program.symbolByCName(name)?.kind === "variable") {
+      return true;
+    }
+    const symbol = this.context.symbolTable.getCSymbol(name);
     return (
-      NULLABLE_NAME.test(name) &&
-      this.context.program.symbolByCName(name)?.kind === "variable"
+      symbol?.kind === "variable" &&
+      (symbol.arrayDimensions?.length ?? 0) === 0 &&
+      (NullCheckAnalyzer.isNullableCType(symbol.type) ||
+        CCallee.functionPointerType(symbol.type, this.context) !== null)
     );
   }
 
@@ -518,19 +526,19 @@ class NullCheckWalk {
         const binding = ++this.lastBinding;
         this.variableDeclaration(statement, binding);
         this.ownParts(statement);
+        // #2559: the initializer reads the enclosing `i` (it is emitted under another name), so `i` binds here after it
+        this.currentScope?.declared.set(statement.name, binding);
         this.inVariableDeclarationWithNullable = false;
         return;
+      }
       case "assignment":
         this.assignmentSite(statement);
         return;
       case "if":
         this.ifStatement(statement);
         return;
-        // #2559: the initializer reads the enclosing `i` (it is emitted under another name), so `i` binds here after it
-        this.currentScope?.declared.set(statement.name, binding);
       case "while":
         this.whileStatement(statement);
-      }
         return;
       case "for":
         this.forStatement(statement);
@@ -977,6 +985,7 @@ class NullCheckWalk {
    */
   private functionPointerDeclaration(
     statement: Extract<TStatement, { kind: "variableDeclaration" }>,
+    binding: number,
   ): void {
     if (this.currentScope === null) return;
     if (
@@ -985,7 +994,6 @@ class NullCheckWalk {
       return;
     }
     const initializer = statement.initializer;
-    binding: number,
     this.currentScope.variables.set(statement.name, {
       name: statement.name,
       declarationLine: statement.nameSpan.line,
@@ -1000,6 +1008,7 @@ class NullCheckWalk {
 
   private variableDeclaration(
     statement: Extract<TStatement, { kind: "variableDeclaration" }>,
+    binding: number,
   ): void {
     const varName = statement.name;
     const typeName = statement.type.text;
@@ -1008,7 +1017,6 @@ class NullCheckWalk {
       ...statement.nameSpan,
       column: statement.nameSpan.column + 1,
     };
-    binding: number,
 
     // E0908: Register c_ prefixed variables for flow tracking
     if (NullCheckAnalyzer.hasNullablePrefix(varName)) {

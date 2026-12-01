@@ -48,6 +48,7 @@ function headers(): SymbolTable {
   variable("h_arr", "getter_t", [2]);
   variable("h_counts", "count_t", [2]);
   variable("c_text", "const char*");
+  variable("c_u", "uint32_t");
   return table;
 }
 
@@ -241,7 +242,6 @@ describe("NullCheckAnalyzer: a call through a C function pointer (#2559)", () =>
       ),
     ).toEqual(["h_counts[i]@5"]);
   });
-});
 
   it("reads the enclosing index in the initializer of one shadowing it", () => {
     expect(
@@ -260,6 +260,7 @@ describe("NullCheckAnalyzer: a call through a C function pointer (#2559)", () =>
       ),
     ).toEqual(["h_counts[i]@6"]);
   });
+});
 
 describe("NullCheckAnalyzer: a c_ global (#2569)", () => {
   it("is unchecked as global.c_x when a C header declares it", () => {
@@ -342,5 +343,37 @@ describe("NullCheckAnalyzer: a c_ global (#2569)", () => {
         { "globals.cnx": "mut cstring c_shared;" },
       ),
     ).toEqual(["global.c_mine@14"]);
+  });
+
+  it("is not NULL when a C header declares it as a number", () => {
+    expect(
+      e0908(
+        [
+          "void use(u32 n) {",
+          "}",
+          "void t() {",
+          "    use(global.c_u);",
+          "    use(c_u);",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("holds a check through c_x for global.c_x when a C header declares it", () => {
+    expect(
+      e0908(
+        [
+          "#include <string.h>",
+          "void t() {",
+          "    u64 a <- strlen(c_text);",
+          "    if (c_text != C_NULL) {",
+          "        u64 b <- strlen(global.c_text);",
+          "        u64 c <- strlen(c_text);",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["c_text@3"]);
   });
 });
