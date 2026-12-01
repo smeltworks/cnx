@@ -658,20 +658,36 @@ class SymbolTable implements IResolvedSymbols {
    * followed, qualifiers stripped, until a declared type spells the pointer.
    */
   isCPointerTypedef(typeName: string): boolean {
-    const seen = new Set<string>();
-    let name = typeName;
-    while (!seen.has(name)) {
-      seen.add(name);
-      const sym = this.getCSymbol(name);
-      if (sym?.kind !== "type") return false;
-      if (!("type" in sym) || typeof sym.type !== "string") return false;
-      // `typedef char *names_t[4]` is an array of pointers, not a pointer
-      if ((sym.arrayDimensions?.length ?? 0) > 0) return false;
-      const type = sym.type.trimEnd();
-      if (type.endsWith("*") || type.includes("(*)")) return true;
-      name = type.replaceAll(/\b(?:const|volatile)\b/g, "").trim();
-    }
-    return false;
+    return this.namesCPointer(typeName, new Set<string>());
+  }
+
+  /**
+   * #2559 review: whether a C declared type is a pointer -- it spells `*` or
+   * `(*)` itself, or names a pointer typedef (`isCPointerTypedef`). The one
+   * pointer decision for a variable's type and a typedef's.
+   */
+  isCPointerType(typeText: string): boolean {
+    return this.spellsCPointer(typeText, new Set<string>());
+  }
+
+  private spellsCPointer(typeText: string, seen: Set<string>): boolean {
+    const type = typeText.trimEnd();
+    if (type.endsWith("*") || type.includes("(*)")) return true;
+    return this.namesCPointer(
+      type.replaceAll(/\b(?:const|volatile)\b/g, "").trim(),
+      seen,
+    );
+  }
+
+  private namesCPointer(name: string, seen: Set<string>): boolean {
+    if (seen.has(name)) return false;
+    seen.add(name);
+    const sym = this.getCSymbol(name);
+    if (sym?.kind !== "type") return false;
+    if (!("type" in sym) || typeof sym.type !== "string") return false;
+    // `typedef char *names_t[4]` is an array of pointers, not a pointer
+    if ((sym.arrayDimensions?.length ?? 0) > 0) return false;
+    return this.spellsCPointer(sym.type, seen);
   }
 
   /**

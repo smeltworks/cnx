@@ -1,0 +1,61 @@
+// test-error
+// #2559 review: a check ends where the place may change. A call in an index
+// is a new index each time, a mut argument writes the index or the struct
+// holding the checked field, and an assignment in only one branch, a loop
+// body or a switch case does not hold after it.
+#include "fp.h"
+
+struct Ops2 {
+    getter_t get;
+}
+
+u32 idx() {
+    return 1;
+}
+
+void bump(mut u32 k) {
+    k <- 0;
+}
+
+void clear(mut Ops2 o) {
+    o.get <- h_getter;
+}
+
+f32 quarter() {
+    return 0.25;
+}
+
+u32 main() {
+    bool ok <- h_arr[idx()] != C_NULL && h_arr[idx()]() > 0.0;
+    mut u32 i <- 1;
+    if (h_arr[i] != C_NULL) {
+        bump(i);
+        f32 a <- h_arr[i]();
+    }
+    mut Ops2 ops <- { get: quarter };
+    if (ops.get != C_NULL) {
+        clear(ops);
+        f32 b <- ops.get();
+    }
+    mut getter_t fp <- h_getter;
+    if (i = 1) {
+        fp <- quarter;
+    }
+    f32 c <- fp();
+    mut getter_t w <- h_getter;
+    while (i > 5) {
+        w <- quarter;
+    }
+    f32 d <- w();
+    mut getter_t s <- h_getter;
+    switch (i) {
+        case 1 {
+            s <- quarter;
+        }
+        default {
+            i <- 2;
+        }
+    }
+    f32 e <- s();
+    return 0;
+}

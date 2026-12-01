@@ -23,7 +23,7 @@
 57:13 error[E0908]: Nullable variable 'local' used without NULL check
        help: Check for NULL before use: if (local != C_NULL) { ... }
 59:17 error[E0908]: C function pointer 'make_ops().get' is called without a C_NULL check
-       help: It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).
+       help: It holds a call -- a call's result, or an index a call gives -- so it can be another pointer each time it is read and no check holds for it: store it in a variable and check that for C_NULL first (ADR-046).
 61:13 error[E0908]: Nullable variable 'c_cb' used without NULL check
        help: Check for NULL before use: if (c_cb != C_NULL) { ... }
 62:13 error[E0908]: Nullable variable 'h_getter' used without NULL check

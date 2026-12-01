@@ -37,7 +37,7 @@ import ExpressionNodes from "../../utils/ExpressionNodes";
 import StatementNodes from "../../utils/StatementNodes";
 import FunctionReference from "./helpers/FunctionReference";
 import CCallee from "./helpers/CCallee";
-import CArgumentWrite from "./helpers/CArgumentWrite";
+import ArgumentWrite from "./helpers/ArgumentWrite";
 import type ICCallee from "./types/ICCallee";
 import type IChainCall from "./types/IChainCall";
 import BoundDeclaration from "./helpers/BoundDeclaration";
@@ -231,10 +231,9 @@ class ConstAssignmentCheck {
       scopePath,
       this.context,
     )) {
-      const cCallee = chainCall.cCallee;
-      if (cCallee !== null) {
+      if (chainCall.cCallee !== null) {
         // Its read-only arguments are E0900's too, which CPointerArgumentAnalyzer reports
-        this.noteCPointerWrites(cCallee);
+        this.noteCPointerWrites(chainCall, chainCall.cCallee);
         continue;
       }
       this.checkCallArguments(chainCall);
@@ -248,18 +247,23 @@ class ConstAssignmentCheck {
       // A function no header the transpiler read declares may write any
       // argument, so none of
       // their `mut`s is unused (Decision 6). The C compiler checks the rest.
-      for (const arg of args) {
+      args.forEach((arg, index) => {
+        if (!ArgumentWrite.writes(chainCall, index, this.context)) return;
         this.noteWrite(
           WrittenBinding.ofExpression(arg, this.context)?.binding ?? null,
         );
-      }
+      });
       return;
     }
-    if (callee.sourceLanguage !== ESourceLanguage.Cnx) return;
     const calledAs = chainCall.calledAs;
     args.forEach((arg, index) => {
       const param = callee.parameters[index];
-      if (param === undefined || param.isConst) return;
+      if (
+        param === undefined ||
+        !ArgumentWrite.writes(chainCall, index, this.context)
+      ) {
+        return;
+      }
       const target = WrittenBinding.ofExpression(arg, this.context);
       if (!MutArgument.isWritable(arg, this.context)) {
         this.reportNotWritable(
@@ -485,10 +489,10 @@ class ConstAssignmentCheck {
     });
   }
 
-  /** What a C callee may write through, it may write (CArgumentWrite) */
-  private noteCPointerWrites(callee: ICCallee): void {
+  /** What a C callee may write through, it may write (ArgumentWrite) */
+  private noteCPointerWrites(chainCall: IChainCall, callee: ICCallee): void {
     callee.arguments.forEach((arg, index) => {
-      if (!CArgumentWrite.mayWrite(callee, index, this.context)) return;
+      if (!ArgumentWrite.writes(chainCall, index, this.context)) return;
       const target = WrittenBinding.ofExpression(arg, this.context);
       this.noteWrite(target?.binding ?? null);
     });

@@ -12,6 +12,7 @@ import type TPlannedNarrowing from "../../../../2-Plan/types/TPlannedNarrowing";
 import IGeneratorOutput from "../IGeneratorOutput";
 import TGeneratorEffect from "../TGeneratorEffect";
 import IGeneratorState from "../IGeneratorState";
+import CppModeHelper from "../../../../2-Plan/CppModeHelper";
 import NarrowingCastHelper from "../../../../2-Plan/NarrowingCastHelper";
 import LiteralUtils from "../../../../../utils/LiteralUtils";
 import type TranspileState from "../../../../TranspileState";
@@ -128,9 +129,10 @@ const generateLiteral = (
     return { code: literalText, effects };
   }
 
-  // ADR-046 (#2559): cnx spells C's null pointer `C_NULL`; C spells it `NULL`
+  // ADR-046 (#2559): cnx spells C's null pointer `C_NULL`; C spells it
+  // `NULL` and C++ `nullptr` (#304/#644)
   if (literalText === "C_NULL") {
-    return { code: "NULL", effects };
+    return { code: CppModeHelper.nullLiteral(transpileState), effects };
   }
 
   // MISRA 10.3: Character literals have type int in C

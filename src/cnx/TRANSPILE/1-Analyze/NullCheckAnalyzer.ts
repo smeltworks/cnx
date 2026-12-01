@@ -28,6 +28,9 @@ import type TStatement from "../../types/syntax/TStatement";
 import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import CCallee from "./helpers/CCallee";
+import ArgumentWrite from "./helpers/ArgumentWrite";
+import FunctionReference from "./helpers/FunctionReference";
+import OperandTyper from "../../utils/OperandTyper";
 
 /**
  * Metadata for C library functions that can return NULL
@@ -357,7 +360,7 @@ class NullCheckWalk {
       (expr.kind === "identifier" || expr.kind === "postfix") &&
       CCallee.isFunctionPointer(expr, this.context)
     ) {
-      return this.trackFromHere(expr.written, expr, "C function pointer");
+      return this.trackFromHere(expr, "C function pointer");
     }
     // #2569: a `c_` global another file declares
     if (
@@ -400,10 +403,7 @@ class NullCheckWalk {
       symbol?.kind === "variable" &&
       (symbol.arrayDimensions?.length ?? 0) === 0 &&
       (NullCheckAnalyzer.isNullableCType(symbol.type) ||
-        symbol.type.includes("(*)") ||
-        this.context.symbolTable.isCPointerTypedef(
-          symbol.type.replaceAll(/\b(?:const|volatile)\b/g, "").trim(),
-        ))
+        this.context.symbolTable.isCPointerType(symbol.type))
     );
   }
 
@@ -470,28 +470,19 @@ class NullCheckWalk {
   }
 
   /**
-   * Track the place `written` from here, unchecked, if it is not yet, keyed
-   * by the declarations the names it reads bind to: `h_arr[i]` under an
-   * inner `i` is another place, and so is `h_arr[i]` once `i` is declared again
+   * Track the place `expr` names from here, unchecked, if it is not yet,
+   * keyed by its syntax with each name it reads replaced by the declaration
+   * that name binds to (#2559 review): `this.cb` and a bare `cb` ADR-057 binds
+   * to it are one place, and so are `h_arr[i]` and `h_arr[ i ]`; `h_arr[i]`
+   * under an inner `i` is another
    */
-  private trackFromHere(
-    written: string,
-    expr: TExpression,
-    typeName: string,
-  ): string {
-    const reads = Array.from(
-      // a name after `.` is a field, not a read: `h_ops.get` reads `h_ops`
-      written.matchAll(/(?<![.\w])(?:(global|this)\.)?([A-Za-z_]\w*)/g),
-      (match) =>
-        match[1] === undefined
-          ? this.bindingOf(match[2])
-          : `${match[2]}#${match[1]}`,
-    );
-    const key = `${written}|${reads.join(",")}`;
+  private trackFromHere(expr: TExpression, typeName: string): string {
+    const reads: string[] = [];
+    const key = `${this.placeOf(expr, reads)}|`;
     const scope = this.functionScope;
     if (scope !== null && !scope.variables.has(key)) {
       scope.variables.set(key, {
-        name: written,
+        name: expr.written,
         declarationLine: expr.span.line,
         typeName,
         state: NullCheckState.Unchecked,
@@ -501,9 +492,76 @@ class NullCheckWalk {
     return key;
   }
 
-  /** The place `key` tracks, as the error names it: a tracked place's key holds its reads after `|` */
-  private shown(key: string): string {
-    return key.includes("|") ? (this.lookupVariable(key)?.name ?? key) : key;
+  /**
+   * `expr` as a place: its syntax, each name in it the binding it resolves
+   * to, which `reads` collects. A name after `.` is a field, not a read:
+   * `h_ops.get` reads `h_ops`.
+   */
+  private placeOf(expr: TExpression, reads: string[]): string {
+    switch (expr.kind) {
+      case "parenthesized":
+        return this.placeOf(expr.expression, reads);
+      case "identifier": {
+        const binding = this.bindingOf(expr.name);
+        reads.push(binding);
+        return binding;
+      }
+      case "literal":
+        return expr.text;
+      case "unary":
+        return `${expr.operator}(${this.placeOf(expr.operand, reads)})`;
+      case "binary":
+        return `(${expr.operands
+          .map(
+            (operand, index) =>
+              `${index === 0 ? "" : expr.operators[index - 1]}${this.placeOf(operand, reads)}`,
+          )
+          .join("")})`;
+      case "postfix":
+        return this.chainPlace(expr, reads);
+      default:
+        return expr.written.replaceAll(/\s+/g, "");
+    }
+  }
+
+  private chainPlace(
+    expr: Extract<TExpression, { kind: "postfix" }>,
+    reads: string[],
+  ): string {
+    const head = ExpressionShape.headOf(expr);
+    let place: string;
+    let ops = expr.ops;
+    if (head.root !== null && head.identifier !== null) {
+      place = `${head.identifier.name}#${head.root}`;
+      reads.push(place);
+      ops = ops.slice(head.opsConsumed);
+    } else {
+      place = this.placeOf(expr.primary, reads);
+    }
+    for (const op of ops) {
+      switch (op.kind) {
+        case "member":
+          place += `.${op.name}`;
+          break;
+        case "subscript":
+          place += `[${this.placeOf(op.start, reads)},${this.placeOf(op.length, reads)}]`;
+          break;
+        case "call":
+          place += `(${op.arguments.map((arg) => this.placeOf(arg, reads)).join(",")})`;
+          break;
+        default:
+          place += "?";
+      }
+    }
+    return place;
+  }
+
+  /** The place `key` tracks, as `expr` spells it where the error is: a tracked place's key ends in `|` */
+  private shown(key: string, expr: TExpression): string {
+    if (!key.endsWith("|")) return key;
+    return expr.kind === "parenthesized"
+      ? this.shown(key, expr.expression)
+      : expr.written;
   }
 
   // ========================================================================
@@ -589,16 +647,21 @@ class NullCheckWalk {
         this.popScope();
         return;
       case "forever":
-      case "switch":
-        // A loop may stop, and a switch take another case, before a guard
-        // inside it runs, so what one proves stays inside (#2348 review). A
-        // do-while body runs at least once, so its guards hold after it.
+        // A loop may stop before a guard inside it runs, so what one proves
+        // stays inside (#2348 review)
         this.ownParts(statement);
-        this.withNarrowed([], () => {
-          for (const child of StatementChildren.of(statement)) {
-            this.statement(child);
-          }
-        });
+        this.join([
+          this.snapshot(),
+          this.withNarrowed([], () => {
+            for (const child of StatementChildren.of(statement)) {
+              this.statement(child);
+            }
+          }),
+        ]);
+        return;
+      case "switch":
+        this.ownParts(statement);
+        this.switchStatement(statement);
         return;
       default:
         this.ownParts(statement);
@@ -606,6 +669,36 @@ class NullCheckWalk {
           this.statement(child);
         }
     }
+  }
+
+  /**
+   * Each case runs from the state before the switch, and none may run, so
+   * past it a place is checked when it was before and each case that runs
+   * past it left it checked (#2559 review)
+   */
+  private switchStatement(
+    statement: Extract<TStatement, { kind: "switch" }>,
+  ): void {
+    const before = this.snapshot();
+    const ends = [before];
+    const cases = [
+      ...statement.cases.map((switchCase) => switchCase.body),
+      ...(statement.defaultCase === null ? [] : [statement.defaultCase.body]),
+    ];
+    for (const body of cases) {
+      this.restore(before);
+      const end = this.withNarrowed([], () => {
+        this.pushScope();
+        for (const child of body.statements) this.statement(child);
+        this.popScope();
+      });
+      const returns = body.statements.some((child) =>
+        NullCheckWalk.alwaysReturns(child),
+      );
+      if (!returns) ends.push(end);
+    }
+    this.restore(before);
+    this.join(ends);
   }
 
   private ownParts(statement: TStatement): void {
@@ -714,31 +807,57 @@ class NullCheckWalk {
   /**
    * Walk `walk` with `names` checked, then as before: a NULL check holds only
    * where its condition decided control reached, and so does a guard clause
-   * nested inside (#2348 review). One reassigned inside keeps the state its
-   * assignment gave it.
+   * nested inside (#2348 review). Returns each place's state where `walk`
+   * ended, assignments included, for the join after a branch (#2559 review).
+   * The narrowing is undone after, so it is in what is returned too.
    */
-  private withNarrowed(names: readonly string[], walk: () => void): void {
-    const before = new Map(
-      this.visibleVariables()
-        .filter((state) => state.state !== NullCheckState.CheckedNotNull)
-        .map((state) => [state, state.state]),
-    );
-    const known = new Set(this.visibleVariables());
-    const narrowed = new Set(names.map((name) => this.lookupVariable(name)));
-    for (const state of narrowed) {
-      if (state?.state === NullCheckState.Unchecked) {
-        state.state = NullCheckState.CheckedNotNull;
-      }
+  private withNarrowed(
+    names: readonly string[],
+    walk: () => void,
+  ): Map<INullableVariableState, NullCheckState> {
+    const before = this.snapshot();
+    for (const name of names) {
+      const state = this.lookupVariable(name);
+      if (state !== null) state.state = NullCheckState.CheckedNotNull;
     }
     walk();
-    for (const [state, was] of before) {
+    const end = this.snapshot();
+    for (const state of this.visibleVariables()) {
+      // A place first tracked inside was unchecked before it
+      const was = before.get(state) ?? NullCheckState.Unchecked;
       if (state.state === NullCheckState.CheckedNotNull) state.state = was;
     }
-    // A place first tracked inside was unchecked before it
+    return end;
+  }
+
+  /**
+   * After paths that each ended in `ends`, a place is checked when every one
+   * left it checked (#2559 review): `if (b) { fp <- f; } else { fp <- g; }`
+   */
+  private join(
+    ends: readonly Map<INullableVariableState, NullCheckState>[],
+  ): void {
+    if (ends.length === 0) return;
     for (const state of this.visibleVariables()) {
-      if (!known.has(state) && !narrowed.has(state)) {
-        state.state = NullCheckState.Unchecked;
-      }
+      state.state = ends.every(
+        (end) => end.get(state) === NullCheckState.CheckedNotNull,
+      )
+        ? NullCheckState.CheckedNotNull
+        : NullCheckState.Unchecked;
+    }
+  }
+
+  /** Each place's state here */
+  private snapshot(): Map<INullableVariableState, NullCheckState> {
+    return new Map(
+      this.visibleVariables().map((state) => [state, state.state]),
+    );
+  }
+
+  /** Set each place back to `states`, and one first tracked since to unchecked */
+  private restore(states: Map<INullableVariableState, NullCheckState>): void {
+    for (const state of this.visibleVariables()) {
+      state.state = states.get(state) ?? NullCheckState.Unchecked;
     }
   }
 
@@ -769,40 +888,28 @@ class NullCheckWalk {
   private ifStatement(statement: Extract<TStatement, { kind: "if" }>): void {
     const condition = statement.condition;
     this.expression(condition);
-    const before = new Map(
-      this.visibleVariables().map((state) => [state, state.state]),
-    );
-    this.withNarrowed(this.narrowedBy(condition, true), () =>
+    const before = this.snapshot();
+    const endTrue = this.withNarrowed(this.narrowedBy(condition, true), () =>
       this.statement(statement.whenTrue),
     );
-    const afterTrue = new Map(
-      Array.from(before.keys(), (state) => [state, state.state]),
-    );
-    for (const [state, was] of before) state.state = was;
+    this.restore(before);
     const whenFalse = statement.whenFalse;
-    if (whenFalse !== null) {
-      this.withNarrowed(this.narrowedBy(condition, false), () =>
-        this.statement(whenFalse),
-      );
-    }
+    // With no else, the false path is the condition alone: after
+    // `if (c_var = C_NULL) { return; }` what a false condition proves holds
+    const endFalse = this.withNarrowed(
+      this.narrowedBy(condition, false),
+      () => {
+        if (whenFalse !== null) this.statement(whenFalse);
+      },
+    );
     // Past the `if`, a place is checked when each branch that runs past it
     // left it checked: one branch's assignment does not reach the other
-    const trueReturns = NullCheckWalk.alwaysReturns(statement.whenTrue);
-    const falseReturns =
-      whenFalse !== null && NullCheckWalk.alwaysReturns(whenFalse);
-    for (const [state, left] of afterTrue) {
-      if (falseReturns) state.state = left;
-      else if (!trueReturns && left !== state.state) {
-        state.state = NullCheckState.Unchecked;
-      }
-    }
-    // Guard clause: after `if (c_var = NULL) { return; }`, with no else, what
-    // a false condition proves holds for the rest of the block
-    if (whenFalse === null && NullCheckWalk.alwaysReturns(statement.whenTrue)) {
-      for (const name of this.narrowedBy(condition, false)) {
-        this.updateVariableState(name, NullCheckState.CheckedNotNull);
-      }
-    }
+    this.join([
+      ...(NullCheckWalk.alwaysReturns(statement.whenTrue) ? [] : [endTrue]),
+      ...(whenFalse !== null && NullCheckWalk.alwaysReturns(whenFalse)
+        ? []
+        : [endFalse]),
+    ]);
   }
 
   private whileStatement(
@@ -822,7 +929,9 @@ class NullCheckWalk {
   private loop(condition: TExpression | null, body: () => void): void {
     if (condition !== null) this.expression(condition);
     const narrowed = condition === null ? [] : this.narrowedBy(condition, true);
-    this.withNarrowed(narrowed, body);
+    const before = this.snapshot();
+    // The body may run no times
+    this.join([before, this.withNarrowed(narrowed, body)]);
     const check = condition === null ? null : this.nullCheckIn(condition);
     if (check?.isNotNull) {
       this.updateVariableState(check.varName, NullCheckState.Unchecked);
@@ -944,12 +1053,43 @@ class NullCheckWalk {
     }
 
     this.checkFunctionArgumentsForUncheckedVariables(expr.ops);
+    this.endChecksWrittenBy(expr);
   }
 
-  /** A place read from a call's result is a new value each time, so no check holds for it */
+  /**
+   * #2559 review: an argument a call may write is assigned there, so a check
+   * on a place that reads it ends (ArgumentWrite): `bump(i)` for `h_tab[i]`,
+   * `clear(ops)` for `ops.get`. Only a cnx `mut` parameter takes a C pointer
+   * by reference; C takes it by value, so C cannot set the pointer itself.
+   */
+  private endChecksWrittenBy(
+    expr: Extract<TExpression, { kind: "postfix" }>,
+  ): void {
+    const scopePath = OperandTyper.scopePathAt(expr.span, this.context);
+    for (const chainCall of FunctionReference.callsIn(
+      expr,
+      scopePath,
+      this.context,
+    )) {
+      chainCall.call.arguments.forEach((arg, index) => {
+        if (!ArgumentWrite.writes(chainCall, index, this.context)) return;
+        const cnxCallee =
+          chainCall.cCallee === null && chainCall.callee !== null;
+        if (!cnxCallee && this.trackedPlace(arg) !== null) return;
+        this.endChecksReading(arg);
+      });
+    }
+  }
+
+  /**
+   * A place that holds a call is a new value each time, so no check holds
+   * for it: a call's result, `make_ops().get`, and an index a call gives,
+   * `h_tab[idx()]` (#2559 review)
+   */
   private static readsCall(place: TExpression): boolean {
-    return (
-      place.kind === "postfix" && place.ops.some((op) => op.kind === "call")
+    return ExpressionNodes.direct(place).some(
+      (node) =>
+        node.kind === "postfix" && node.ops.some((op) => op.kind === "call"),
     );
   }
 
@@ -983,10 +1123,13 @@ class NullCheckWalk {
       const key = this.trackedPlace(callee);
       if (key === null) return;
       if (NullCheckWalk.readsCall(callee)) {
-        this.analyzer.reportCallThroughResult(this.shown(key), callee.span);
+        this.analyzer.reportCallThroughResult(
+          this.shown(key, callee),
+          callee.span,
+        );
       } else if (this.lookupVariable(key)?.state === NullCheckState.Unchecked) {
         this.analyzer.reportMissingNullCheckBeforeUse(
-          this.shown(key),
+          this.shown(key, callee),
           callee.span,
         );
       }
@@ -1010,7 +1153,7 @@ class NullCheckWalk {
           this.lookupVariable(key)?.state === NullCheckState.Unchecked
         ) {
           this.analyzer.reportMissingNullCheckBeforeUse(
-            this.shown(key),
+            this.shown(key, arg),
             arg.span,
           );
         }
@@ -1289,7 +1432,7 @@ class NullCheckAnalyzer {
       functionName: place,
       span,
       message: `C function pointer '${place}' is called without a C_NULL check`,
-      helpText: `It is read from a call's result, so no check holds where it is called: store the result in a variable and check the pointer for C_NULL first (ADR-046).`,
+      helpText: `It holds a call -- a call's result, or an index a call gives -- so it can be another pointer each time it is read and no check holds for it: store it in a variable and check that for C_NULL first (ADR-046).`,
     });
   }
 

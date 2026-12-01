@@ -515,3 +515,107 @@ describe("NullCheckAnalyzer: a c_ global (#2569)", () => {
     ).toEqual([]);
   });
 });
+
+describe("NullCheckAnalyzer: where a C function pointer's check holds (#2559 review)", () => {
+  it("keeps a check each branch's assignment makes", () => {
+    expect(
+      e0908(
+        [
+          "f32 quarter() { return 0.25; }",
+          "void t(u32 n) {",
+          "    mut getter_t fp <- h_getter;",
+          "    if (n = 1) { fp <- quarter; } else { fp <- quarter; }",
+          "    f32 a <- fp();",
+          "    mut getter_t lazy <- h_getter;",
+          "    if (lazy = C_NULL) { lazy <- quarter; }",
+          "    f32 b <- lazy();",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("drops a check one branch's assignment makes", () => {
+    expect(
+      e0908(
+        [
+          "f32 quarter() { return 0.25; }",
+          "void t(u32 n) {",
+          "    mut getter_t fp <- h_getter;",
+          "    if (n = 1) { fp <- quarter; }",
+          "    f32 a <- fp();",
+          "    mut getter_t w <- h_getter;",
+          "    while (n > 0) { w <- quarter; }",
+          "    f32 b <- w();",
+          "    mut getter_t s <- h_getter;",
+          "    switch (n) {",
+          "        case 1 { s <- quarter; }",
+          "        case 2 { f32 c <- s(); }",
+          "    }",
+          "    f32 d <- s();",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["fp@5", "w@8", "s@12", "s@14"]);
+  });
+
+  it("holds no check for a place a call indexes", () => {
+    expect(
+      e0908(
+        [
+          "u32 idx() { return 1; }",
+          "void t() {",
+          "    bool ok <- h_arr[idx()] != C_NULL && h_arr[idx()]() > 0.0;",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_arr[idx()]@3"]);
+  });
+
+  it("takes one place however it is spelled", () => {
+    expect(
+      e0908(
+        [
+          "scope Svc {",
+          "    getter_t cb;",
+          "    f32 run(u32 i) {",
+          "        if (this.cb != C_NULL) {",
+          "            f32 a <- cb();",
+          "        }",
+          "        if (h_arr[i] != C_NULL) {",
+          "            f32 b <- h_arr[ i ]();",
+          "        }",
+          "        return 0.0;",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("ends a check on what a mut argument writes", () => {
+    expect(
+      e0908(
+        [
+          "struct Ops2 { getter_t get; }",
+          "void bump(mut u32 k) { k <- 1; }",
+          "void clear(mut Ops2 o) { o.get <- h_getter; }",
+          "void keep(u32 k) { }",
+          "void t(mut Ops2 ops) {",
+          "    mut u32 i <- 0;",
+          "    if (h_arr[i] != C_NULL) {",
+          "        keep(i);",
+          "        f32 a <- h_arr[i]();",
+          "        bump(i);",
+          "        f32 b <- h_arr[i]();",
+          "    }",
+          "    if (ops.get != C_NULL) {",
+          "        clear(ops);",
+          "        f32 c <- ops.get();",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["h_arr[i]@11", "ops.get@15"]);
+  });
+});

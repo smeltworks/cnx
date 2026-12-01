@@ -392,10 +392,10 @@ base: bare, `this.` and `global.`.
 
 | Code  | Message                                                | Help                                                                  | Source                                        |
 | ----- | ------------------------------------------------------ | --------------------------------------------------------------------- | --------------------------------------------- |
-| E0901 | C library function can return NULL — must check result | Use: `if (func(...) != NULL) { ... }`                                 | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
+| E0901 | C library function can return NULL — must check result | Use: `if (func(...) != C_NULL) { ... }`                               | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
 | E0902 | Importing a dynamic memory function from C/C++         | Keep it in your C or C++ code (ADR-003)                               | `TRANSPILE/1-Analyze/FunctionCallAnalyzer.ts` |
 | E0903 | C_NULL can only be used in comparison context          | Use: `if (func(...) != C_NULL)` or `= C_NULL`                         | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
-| E0904 | Cannot store C function pointer return in variable     | Use direct comparison: `if (func(...) != NULL)`                       | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
+| E0904 | Cannot store C function pointer return in variable     | Use direct comparison: `if (func(...) != C_NULL)`                     | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
 | E0905 | Missing `c_` prefix for nullable C type                | Use: `TypeName c_varName <- func(...)`                                | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
 | E0906 | Invalid `c_` prefix on non-nullable type               | Remove `c_` — only for nullable C pointer types                       | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
 | E0907 | NULL comparison on non-nullable variable               | Only `c_` variables and C function pointers can be compared to C_NULL | `TRANSPILE/1-Analyze/NullCheckAnalyzer.ts`    |
