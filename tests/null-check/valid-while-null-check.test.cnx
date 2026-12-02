@@ -13,7 +13,7 @@ void testWhileNullCheck() {
         // OK: c_file is C_NULL-checked by while condition
         (void)fclose(c_file); // OK - checked by while condition
         (void)printf("File was open\n");
-        // Re-assign to exit loop (when file doesn't exist, fopen returns C_NULL)
+        // Re-assign to exit loop (when file doesn't exist, fopen returns NULL)
         c_file <- fopen("nonexistent.txt", "r");
     }
 }

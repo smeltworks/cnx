@@ -30,6 +30,8 @@ import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import CCallee from "./helpers/CCallee";
 import ArgumentWrite from "./helpers/ArgumentWrite";
+import CPointerParameter from "../../utils/CPointerParameter";
+import type IChainCall from "./types/IChainCall";
 import FunctionReference from "./helpers/FunctionReference";
 import OperandTyper from "../../utils/OperandTyper";
 
@@ -690,15 +692,16 @@ class NullCheckWalk {
   }
 
   /**
-   * Each case runs from the state before the switch, and none may run, so
-   * past it a place is checked when it was before and each case that runs
-   * past it left it checked (#2559 review)
+   * Each case runs from the state before the switch. Past it a place is
+   * checked when each case that runs past it left it checked, and, unless a
+   * `default` makes one case always run (ADR-067), when it was before: as
+   * past an `if` with and without its `else` (#2559 review)
    */
   private switchStatement(
     statement: Extract<TStatement, { kind: "switch" }>,
   ): void {
     const before = this.snapshot();
-    const ends = [before];
+    const ends = statement.defaultCase === null ? [before] : [];
     const cases = [
       ...statement.cases.map((switchCase) => switchCase.body),
       ...(statement.defaultCase === null ? [] : [statement.defaultCase.body]),
@@ -1099,8 +1102,10 @@ class NullCheckWalk {
   /**
    * #2559 review: an argument a call may write is assigned there, so a check
    * on a place that reads it ends (ArgumentWrite): `bump(i)` for `h_tab[i]`,
-   * `clear(ops)` for `ops.get`. Only a cnx `mut` parameter takes a C pointer
-   * by reference; C takes it by value, so C cannot set the pointer itself.
+   * `clear(ops)` for `ops.get`. A cnx `mut` parameter takes a C pointer by
+   * reference, and so does a C parameter 2.2 passes its address to:
+   * `unset(&fp)` for a `getter_t*`. Passed as written, C has a copy of the
+   * pointer and cannot set the pointer itself.
    */
   private endChecksWrittenBy(
     expr: Extract<TExpression, { kind: "postfix" }>,
@@ -1112,13 +1117,55 @@ class NullCheckWalk {
       this.context,
     )) {
       chainCall.call.arguments.forEach((arg, index) => {
-        if (!ArgumentWrite.writes(chainCall, index, this.context)) return;
         const cnxCallee =
           chainCall.cCallee === null && chainCall.callee !== null;
-        if (!cnxCallee && this.trackedPlace(arg) !== null) return;
+        const place = cnxCallee ? null : this.trackedPlace(arg);
+        if (place !== null) {
+          if (!this.passesAddress(chainCall, index, arg, place)) return;
+          this.endCheckOn(place);
+        } else if (!ArgumentWrite.writes(chainCall, index, this.context)) {
+          return;
+        }
         this.endChecksReading(arg);
       });
     }
+  }
+
+  /**
+   * Whether a C callee's parameter takes the tracked place `arg` by its
+   * address, as 2.2 writes the call (`CPointerParameter.takesAddressOf`), and
+   * may store through it: `unset(&fp)` for a `getter_t*`, `close(&c_f)` for a
+   * `FILE**`. A `c_` pointer is already one pointer deep, or as deep as its
+   * type spells it; a C function pointer is a value of its typedef.
+   */
+  private passesAddress(
+    chainCall: IChainCall,
+    index: number,
+    arg: TExpression,
+    place: string,
+  ): boolean {
+    const callee = chainCall.cCallee;
+    if (callee === null) return false;
+    const pointerName = CCallee.functionPointerTypeName(arg, this.context);
+    const typeName = pointerName ?? this.lookupVariable(place)?.typeName ?? "";
+    const depth =
+      pointerName === null ? Math.max(typeName.split("*").length - 1, 1) : 0;
+    return CCallee.reachable(callee).some((signature) => {
+      const parameter = signature.parameters[index];
+      return (
+        parameter !== undefined &&
+        CPointerParameter.takesAddressOf(parameter.type, typeName, depth) &&
+        !CPointerParameter.pointsToConstPointer(parameter.type)
+      );
+    });
+  }
+
+  /** `place` may hold something else now, so no check on it holds */
+  private endCheckOn(place: string): void {
+    const state = this.lookupVariable(place);
+    if (state === null) return;
+    state.state = NullCheckState.Unchecked;
+    this.writes?.add(state);
   }
 
   /**

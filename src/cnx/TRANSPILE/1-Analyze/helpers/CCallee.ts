@@ -274,6 +274,18 @@ class CCallee {
     place: TExpression,
     context: IAnalysisContext,
   ): boolean {
+    return CCallee.functionPointerTypeName(place, context) !== null;
+  }
+
+  /**
+   * The C type a value of a C function-pointer type is declared with: its
+   * typedef's name (`getter_t`), or the place as written for an inline type.
+   * Null for a place that is not one.
+   */
+  static functionPointerTypeName(
+    place: TExpression,
+    context: IAnalysisContext,
+  ): string | null {
     const call: TPostfixOpSyntax = {
       kind: "call",
       arguments: [],
@@ -290,7 +302,7 @@ class CCallee {
             span: place.span,
             written: `${place.written}()`,
           };
-    return CCallee.typedefSignature(chain, context) !== null;
+    return CCallee.typedefSignature(chain, context)?.name ?? null;
   }
 
   /** A call through a value whose type is a C function pointer */

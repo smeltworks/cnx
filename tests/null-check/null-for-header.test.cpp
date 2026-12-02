@@ -8,7 +8,7 @@
 // test-no-warnings
 // Tests: a `for` header's pointer declaration plans no null (#1610 review 7)
 // The header is written without ADR-015's zero (#2334 decides whether it gets
-// one), so this file writes no C_NULL and must not include <stddef.h> for one.
+// one), so this file writes no NULL and must not include <stddef.h> for one.
 #include "user-pointer-typedefs.h"
 
 #include <stdint.h>

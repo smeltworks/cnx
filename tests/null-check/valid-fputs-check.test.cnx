@@ -4,7 +4,7 @@
 string<32> message <- "Hello, World!";
 
 void writeOutput() {
-    // fputs returns EOF (not C_NULL) on error, but pattern is similar
+    // fputs returns EOF (not NULL) on error, but pattern is similar
     i32 c_result <- fputs(message, stdout);
     if (c_result != EOF) {
         // Write succeeded

@@ -1,6 +1,7 @@
 #ifndef FP_H
 #define FP_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 typedef float (*getter_t)(void);
@@ -21,5 +22,9 @@ static getter_t c_cb = half;
 typedef uint32_t (*count_t)(void);
 static inline uint32_t one(void) { return 1u; }
 static count_t h_counts[2] = { one, one };
+
+/* One C callee takes a callback as a copy, one by its address */
+static inline void keep(getter_t g) { (void)g; }
+static inline void unset(getter_t *out) { *out = NULL; }
 
 #endif

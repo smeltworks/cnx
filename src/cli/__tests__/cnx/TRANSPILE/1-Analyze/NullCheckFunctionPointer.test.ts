@@ -65,6 +65,20 @@ function headers(): SymbolTable {
   });
   variable("c_names", "names_t");
   variable("c_inline", "float (*)(void)");
+  const takes = (name: string, type: string) =>
+    table.addCSymbol({
+      ...common,
+      name,
+      kind: "function",
+      type: "void",
+      parameters: [{ name: "p", type, isConst: false, isArray: false }],
+    });
+  takes("unset", "getter_t *");
+  takes("use_cb", "getter_t");
+  takes("peek_cb", "const getter_t *");
+  takes("reset_text", "const char **");
+  takes("use_text", "const char *");
+  takes("peek_text", "const char * const *");
   return table;
 }
 
@@ -529,6 +543,12 @@ describe("NullCheckAnalyzer: where a C function pointer's check holds (#2559 rev
           "    mut getter_t lazy <- h_getter;",
           "    if (lazy = C_NULL) { lazy <- quarter; }",
           "    f32 b <- lazy();",
+          "    mut getter_t s <- h_getter;",
+          "    switch (n) {",
+          "        case 1 { s <- quarter; }",
+          "        default { s <- quarter; }",
+          "    }",
+          "    f32 c <- s();",
           "}",
         ].join("\n"),
       ),
@@ -705,5 +725,30 @@ describe("NullCheckAnalyzer: what ends a C function pointer's check (#2559 revie
         ].join("\n"),
       ),
     ).toEqual(["h_arr[i]@10"]);
+  });
+
+  it("ends a check on a pointer a C callee is passed the address of", () => {
+    expect(
+      e0908(
+        [
+          "f32 quarter() { return 0.25; }",
+          "void t() {",
+          "    mut getter_t fp <- quarter;",
+          "    use_cb(fp);",
+          "    peek_cb(fp);",
+          "    f32 a <- fp();",
+          "    unset(fp);",
+          "    f32 b <- fp();",
+          "    if (c_text != C_NULL) {",
+          "        use_text(c_text);",
+          "        peek_text(c_text);",
+          "        use_text(c_text);",
+          "        reset_text(c_text);",
+          "        use_text(c_text);",
+          "    }",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["fp@8", "c_text@14"]);
   });
 });

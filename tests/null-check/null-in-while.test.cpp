@@ -14,7 +14,7 @@
 
 char buffer[65] = "";
 
-// Read lines until fgets returns C_NULL (EOF)
+// Read lines until fgets returns NULL (EOF)
 void readAllLines(void) {
     const char* c_result = fgets(buffer, 65, stdin);
     while (c_result != nullptr) {

@@ -21,6 +21,38 @@ class CPointerParameter {
       .join(" ");
   }
 
+  /**
+   * Whether a pointer parameter takes the address of a value `valueDepth`
+   * pointers deep whose C type is `argType`: a `Dev*` handle for a `Dev**`
+   * (#895), a `handle_t` for a `handle_t*` (#832). 2.2's `&` and the end of a
+   * C_NULL check (#2559 review) read this one answer.
+   */
+  static takesAddressOf(
+    paramType: string,
+    argType: string,
+    valueDepth: number,
+  ): boolean {
+    if (valueDepth > 0) {
+      return paramType.split("*").length - 1 === valueDepth + 1;
+    }
+    // indexOf/slice instead of a regex, which SonarCloud S5852 flags
+    const star = paramType.indexOf("*");
+    return star >= 0 && paramType.slice(0, star).trim() === argType;
+  }
+
+  /**
+   * Whether what a pointer parameter's last `*` points to is const, so the
+   * callee cannot store through it: `const getter_t*`, `FILE* const*`
+   */
+  static pointsToConstPointer(type: string): boolean {
+    const last = type.lastIndexOf("*");
+    const previous = last > 0 ? type.lastIndexOf("*", last - 1) : -1;
+    return type
+      .slice(previous + 1, Math.max(last, 0))
+      .split(/\s+/)
+      .includes("const");
+  }
+
   /** Whether the parameter points to const: the C function will not write through it */
   static pointsToConst(parameter: ICParameterInfo): boolean {
     const star = parameter.type.indexOf("*");

@@ -1,7 +1,8 @@
 // test-error
 // #2559 review: a check ends where the place may change. A call in an index
 // is a new index each time, a mut argument writes the index or the struct
-// holding the checked field, and an assignment in only one branch, a loop
+// holding the checked field, a C callee passed its address can set it to
+// NULL, and an assignment in only one branch, a loop
 // body or a switch case does not hold after it.
 #include "fp.h"
 
@@ -57,5 +58,10 @@ u32 main() {
         }
     }
     f32 e <- s();
+    mut getter_t u <- quarter;
+    keep(u);
+    f32 g <- u();
+    unset(u);
+    f32 h <- u();
     return 0;
 }

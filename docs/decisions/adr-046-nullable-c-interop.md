@@ -143,6 +143,37 @@ if (h_getter != C_NULL) {
 }
 ```
 
+Three more rules decide where such a check holds (#2559 review):
+
+1. **A cnx function assigned is a check.** A place assigned a cnx function
+   counts as checked until it is assigned again, since a cnx function is never
+   null (ADR-029). After an `if` or a `switch`, it is checked only if every
+   path that reaches past it assigned it or checked it. An `if` with no `else`
+   and a `switch` with no `default` have a path that runs no branch (ADR-067),
+   so the state before them is one of those paths.
+2. **A call that may write an argument ends the check on what it writes.**
+   Passing a name to a cnx `mut` parameter, which takes it by reference
+   (ADR-071), ends every check on a place that reads that name: `bump(i)` ends
+   the check on `h_ops[i]`. A C callee ends a check on a place it is passed the
+   address of and can store through: `unset(fp)` for a `getter_t *` parameter
+   is `unset(&fp)` in C, and `close(c_f)` for a `FILE **` is `close(&c_f)`. A
+   C pointer passed to C as written is a copy, so C cannot set the pointer
+   itself and the check holds. A call's arguments are read before it writes
+   any, so `record(h_ops[i](), i)` checks `h_ops[i]` before `i` changes.
+3. **A call's result never holds a check.** A place that holds a call is a new
+   value each time it is evaluated: a call's result's field
+   (`make_ops().get()`) and an element a call indexes (`h_ops[idx()]()`) are
+   E0908 even after a check written the same way; the help says to store the
+   value first. A field of a call's result therefore cannot reach the argument
+   checks E0896, E0899 and E0900 (`tests/bugs/issue-2473-*`).
+
+```cnx
+mut getter_t fp <- quarter;       // a cnx function: checked
+use(fp);                          // C takes a copy: still checked
+unset(fp);                        // C stores through &fp: unchecked
+f32 v <- fp();                    // ERROR E0908
+```
+
 A `c_` variable declared at file scope follows the same rules (#2569),
 whether a cnx file declares it or a C header does (a header's only when its C
 type is a pointer: `extern uint32_t c_u;` is never `NULL`). Each function
