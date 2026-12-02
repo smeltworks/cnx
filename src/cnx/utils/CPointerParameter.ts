@@ -41,14 +41,18 @@ class CPointerParameter {
   }
 
   /**
-   * Whether what a pointer parameter's last `*` points to is const, so the
-   * callee cannot store through it: `const getter_t*`, `FILE* const*`
+   * Whether a callee may store through a pointer parameter's last `*`: not
+   * through `const getter_t *`, whose `const` a header's parameter records
+   * on `isConst`, nor `FILE * const *`. `isConst` is the innermost pointee's,
+   * so for `const char **` the callee may still store a `char *`.
    */
-  static pointsToConstPointer(type: string): boolean {
+  static storesThroughLast(parameter: ICParameterInfo): boolean {
+    const type = parameter.type;
     const last = type.lastIndexOf("*");
     const previous = last > 0 ? type.lastIndexOf("*", last - 1) : -1;
-    return type
-      .slice(previous + 1, Math.max(last, 0))
+    if (previous < 0) return !CPointerParameter.pointsToConst(parameter);
+    return !type
+      .slice(previous + 1, last)
       .split(/\s+/)
       .includes("const");
   }

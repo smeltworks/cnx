@@ -23,8 +23,9 @@ typedef uint32_t (*count_t)(void);
 static inline uint32_t one(void) { return 1u; }
 static count_t h_counts[2] = { one, one };
 
-/* One C callee takes a callback as a copy, one by its address */
+/* C callees taking a callback as a copy, by a const address, by its address */
 static inline void keep(getter_t g) { (void)g; }
+static inline float peek(const getter_t *g) { return (*g)(); }
 static inline void unset(getter_t *out) { *out = NULL; }
 
 #endif

@@ -65,19 +65,20 @@ function headers(): SymbolTable {
   });
   variable("c_names", "names_t");
   variable("c_inline", "float (*)(void)");
-  const takes = (name: string, type: string) =>
+  // A header's `const T *p` lowers to type `T *` with `isConst`
+  const takes = (name: string, type: string, isConst = false) =>
     table.addCSymbol({
       ...common,
       name,
       kind: "function",
       type: "void",
-      parameters: [{ name: "p", type, isConst: false, isArray: false }],
+      parameters: [{ name: "p", type, isConst, isArray: false }],
     });
   takes("unset", "getter_t *");
   takes("use_cb", "getter_t");
-  takes("peek_cb", "const getter_t *");
-  takes("reset_text", "const char **");
-  takes("use_text", "const char *");
+  takes("peek_cb", "getter_t *", true);
+  takes("reset_text", "char **", true);
+  takes("use_text", "char *", true);
   takes("peek_text", "const char * const *");
   return table;
 }

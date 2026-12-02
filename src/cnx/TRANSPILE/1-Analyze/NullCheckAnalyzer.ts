@@ -1155,7 +1155,7 @@ class NullCheckWalk {
       return (
         parameter !== undefined &&
         CPointerParameter.takesAddressOf(parameter.type, typeName, depth) &&
-        !CPointerParameter.pointsToConstPointer(parameter.type)
+        CPointerParameter.storesThroughLast(parameter)
       );
     });
   }

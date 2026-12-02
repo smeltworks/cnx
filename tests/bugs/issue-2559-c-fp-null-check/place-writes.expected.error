@@ -10,5 +10,5 @@
        help: Check for NULL before use: if (w != C_NULL) { ... }
 60:13 error[E0908]: Nullable variable 's' used without NULL check
        help: Check for NULL before use: if (s != C_NULL) { ... }
-65:13 error[E0908]: Nullable variable 'u' used without NULL check
+66:13 error[E0908]: Nullable variable 'u' used without NULL check
        help: Check for NULL before use: if (u != C_NULL) { ... }

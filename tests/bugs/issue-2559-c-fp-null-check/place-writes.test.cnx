@@ -60,6 +60,7 @@ u32 main() {
     f32 e <- s();
     mut getter_t u <- quarter;
     keep(u);
+    f32 k <- peek(u);
     f32 g <- u();
     unset(u);
     f32 h <- u();
