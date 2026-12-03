@@ -9,8 +9,12 @@
 #include "lib/callbacks.h"
 
 #include <stdint.h>
+#include <stddef.h>
 
 int main(void) {
+    if (g_op == NULL || g_ops[1U] == NULL || t_ops[0U] == NULL || g_ops[0U] == NULL) {
+        return 4U;
+    }
     const uint32_t direct = g_op(4U);
     if (direct != 8) {
         return 1U;

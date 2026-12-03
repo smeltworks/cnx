@@ -6,6 +6,9 @@
 #include "fo.h"
 
 void f(u32 i) {
+    if (c_ops.get = C_NULL) {
+        return;
+    }
     f32 r <- i * c_ops.get();
     // NEGATIVE CONTROL: the same call in floating arithmetic
     f32 ok <- c_ops.get() * 2.0;

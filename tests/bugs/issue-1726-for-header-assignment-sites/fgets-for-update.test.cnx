@@ -7,7 +7,7 @@ mut string<64> buffer;
 u32 main() {
     mut cstring c_line <- fgets(buffer, buffer.size, stdin);
     mut u32 lines <- 0;
-    for (; c_line != NULL; c_line <- fgets(buffer, buffer.size, stdin)) {
+    for (; c_line != C_NULL; c_line <- fgets(buffer, buffer.size, stdin)) {
         lines +<- 1;
     }
     return 0;

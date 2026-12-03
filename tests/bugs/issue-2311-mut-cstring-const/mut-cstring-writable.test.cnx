@@ -7,7 +7,7 @@
 
 u32 main() {
     mut cstring c_text <- texts_get();
-    if (c_text = NULL) {
+    if (c_text = C_NULL) {
         return 1;
     }
     texts_upper(c_text);

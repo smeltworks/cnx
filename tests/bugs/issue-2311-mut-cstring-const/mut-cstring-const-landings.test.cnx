@@ -17,6 +17,9 @@ const_text_ptr give() {
 }
 
 u32 main() {
+    if (g_op = C_NULL || g_top = C_NULL) {
+        return 9;
+    }
     cstring text <- stored;
     g_label <- text;
     g_labels[0] <- text;

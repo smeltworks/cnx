@@ -5,6 +5,7 @@ import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
 import TypedefParamParser from "../../../utils/TypedefParamParser";
 import WrittenBinding from "./WrittenBinding";
 import type TExpression from "../../../types/syntax/TExpression";
+import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type ICCallee from "../types/ICCallee";
 import type ICCalleeSignature from "../types/ICCalleeSignature";
@@ -261,6 +262,47 @@ class CCallee {
       context.symbolTable.isCFunctionPointerTypedef(typeName)
       ? typedef.type
       : null;
+  }
+
+  /**
+   * #2559: whether `place` is a value of a C function-pointer type, so C can
+   * leave it NULL: a header variable (`h_getter`), an element of an array of
+   * them (`g_ops[1]`), a C struct field (`h_ops.get`), or a cnx value of a C
+   * function-pointer typedef. A cnx callback is never null (ADR-029).
+   */
+  static isFunctionPointer(
+    place: TExpression,
+    context: IAnalysisContext,
+  ): boolean {
+    return CCallee.functionPointerTypeName(place, context) !== null;
+  }
+
+  /**
+   * The C type a value of a C function-pointer type is declared with: its
+   * typedef's name (`getter_t`), or the place as written for an inline type.
+   * Null for a place that is not one.
+   */
+  static functionPointerTypeName(
+    place: TExpression,
+    context: IAnalysisContext,
+  ): string | null {
+    const call: TPostfixOpSyntax = {
+      kind: "call",
+      arguments: [],
+      span: place.span,
+      written: "()",
+    };
+    const chain: TPostfix =
+      place.kind === "postfix"
+        ? { ...place, ops: [...place.ops, call], written: `${place.written}()` }
+        : {
+            kind: "postfix",
+            primary: place,
+            ops: [call],
+            span: place.span,
+            written: `${place.written}()`,
+          };
+    return CCallee.typedefSignature(chain, context)?.name ?? null;
   }
 
   /** A call through a value whose type is a C function pointer */

@@ -1,5 +1,5 @@
 // test-error
-// ADR-047: NULL outside comparison context is an error
+// ADR-047: C_NULL outside comparison context is an error
 void badUsage() {
-    u32 x <- NULL; // ERROR: NULL only valid in comparison
+    u32 x <- C_NULL; // ERROR: C_NULL only valid in comparison
 }

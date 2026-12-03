@@ -8,6 +8,9 @@
 Holder h;
 
 void run() {
+    if (h.peek = C_NULL || h.fill = C_NULL) {
+        return;
+    }
     u8[4] b4 <- [0, 0, 0, 0];
     h.peek(b4);
     h.fill(b4);

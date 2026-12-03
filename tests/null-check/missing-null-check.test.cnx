@@ -1,10 +1,10 @@
 // test-error
-// ADR-047: Missing NULL check should be an error
+// ADR-047: Missing C_NULL check should be an error
 #include <stdio.h>
 
 string<64> buffer;
 
 void readInput() {
-    fgets(buffer, buffer.size, stdin); // ERROR: must check NULL
+    fgets(buffer, buffer.size, stdin); // ERROR: must check C_NULL
     printf("Got: %s", buffer);
 }

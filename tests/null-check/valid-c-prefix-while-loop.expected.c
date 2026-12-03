@@ -7,7 +7,7 @@
 
 // ADR-046: Valid c_ prefix with while loop pattern
 // Tests that c_ prefixed variables work correctly in while loops.
-// The while condition provides the NULL check, and reassignment is allowed.
+// The while condition provides the C_NULL check, and reassignment is allowed.
 // cppcheck-suppress misra-c2012-21.6
 #include <stdio.h>
 

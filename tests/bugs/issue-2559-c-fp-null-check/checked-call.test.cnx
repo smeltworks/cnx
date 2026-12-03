@@ -1,0 +1,81 @@
+// test-execution
+// #2559: a call through a C function pointer compiles once a C_NULL check
+// holds, under ADR-046's rules for where a check holds.
+#include "fp.h"
+
+f32 through(getter_t g) {
+    if (g = C_NULL) {
+        return 0.0;
+    }
+    return g();
+}
+
+f32 quarter() {
+    return 0.25;
+}
+
+u32 main() {
+    getter_t local <- quarter;
+    f32 q <- local();
+    if (q != 0.25) {
+        return 7;
+    }
+    if (h_getter != C_NULL) {
+        f32 a <- h_getter();
+        if (a != 0.5) {
+            return 1;
+        }
+    }
+    bool inline_ok <- h_inline != C_NULL && h_inline() = 2.0;
+    if (inline_ok = false) {
+        return 2;
+    }
+    if (h_ops.get = C_NULL) {
+        return 3;
+    }
+    f32 c <- h_ops.get();
+    if (c != 0.5) {
+        return 4;
+    }
+    if (h_ops.get != C_NULL) {
+        // A local named like the field is not the field
+        f32 get <- 2.0;
+        f32 c2 <- h_ops.get() * get;
+        if (c2 != 1.0) {
+            return 11;
+        }
+    }
+    u32 i <- 1;
+    f32 d <- (h_arr[i] != C_NULL) ? h_arr[i]() : 0.0;
+    if (d != 2.0) {
+        return 5;
+    }
+    f32 e <- through(h_getter);
+    if (e != 0.5) {
+        return 6;
+    }
+    if (c_cb != C_NULL) {
+        if ((h_getter) != C_NULL) {
+            f32 h <- c_cb() + (h_getter)();
+            if (h != 1.0) {
+                return 9;
+            }
+        }
+    }
+    mut u32 k <- 0;
+    if (h_counts[k] != C_NULL) {
+        // The call reads k before the assignment writes it
+        k <- h_counts[k]();
+    }
+    if (k != 1) {
+        return 10;
+    }
+    Ops ops <- make_ops();
+    if (ops.get != C_NULL) {
+        f32 g <- ops.get();
+        if (g != 0.5) {
+            return 8;
+        }
+    }
+    return 0;
+}

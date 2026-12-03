@@ -21,7 +21,7 @@ scope Board {
     }
 
     public u64 nameLength() {
-        if (this.name = NULL) {
+        if (this.name = C_NULL) {
             return 0;
         }
         return strlen(this.name);
@@ -36,7 +36,7 @@ u32 main() {
     }
 
     mut cstring c_found <- strstr(haystack, "world");
-    if (c_found = NULL) {
+    if (c_found = C_NULL) {
         return 2;
     }
     u64 foundLength <- strlen(c_found);
@@ -45,7 +45,7 @@ u32 main() {
     }
 
     c_found <- strstr(haystack, "lo");
-    if (c_found = NULL) {
+    if (c_found = C_NULL) {
         return 4;
     }
     u64 tailLength <- strlen(c_found);
@@ -54,7 +54,7 @@ u32 main() {
     }
 
     cstring c_fixed <- strstr(haystack, "hello");
-    if (c_fixed = NULL) {
+    if (c_fixed = C_NULL) {
         return 6;
     }
     i32 order <- strcmp(c_fixed, haystack);

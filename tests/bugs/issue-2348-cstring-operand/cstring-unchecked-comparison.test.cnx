@@ -1,6 +1,6 @@
 // test-error
-// #2348: a cstring passed whole to a C call is checked against NULL first
-// (E0908), inside an '=' or '!=' comparison too; only the NULL comparison
+// #2348: a cstring passed whole to a C call is checked against C_NULL first
+// (E0908), inside an '=' or '!=' comparison too; only the C_NULL comparison
 // itself reads it unchecked.
 #include <string.h>
 
@@ -12,8 +12,8 @@ void main() {
     cstring c_pos <- strstr(haystack, "lo");
     found <- strcmp(c_pos, "lo") = 0;
     same <- strcmp(c_pos, "lo") != 0;
-    // Negative control: the NULL comparison itself, and a checked call
-    if (c_pos != NULL) {
+    // Negative control: the C_NULL comparison itself, and a checked call
+    if (c_pos != C_NULL) {
         found <- strcmp(c_pos, "lo") = 0;
     }
 }

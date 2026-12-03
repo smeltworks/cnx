@@ -1,8 +1,8 @@
 // test-error
-// E0908: Nullable variable used without NULL check
+// E0908: Nullable variable used without C_NULL check
 #include <stdio.h>
 
 void testBasic() {
     FILE c_file <- fopen("test.txt", "r");
-    fclose(c_file); // ERROR: c_file not checked for NULL
+    fclose(c_file); // ERROR: c_file not checked for C_NULL
 }

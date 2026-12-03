@@ -1,10 +1,10 @@
 11:18 error[E0908]: Nullable variable 'c_line' used without NULL check
-       help: Check for NULL before use: if (c_line != NULL) { ... }
+       help: Check for NULL before use: if (c_line != C_NULL) { ... }
 17:18 error[E0908]: Nullable variable 'c_line' used without NULL check
-       help: Check for NULL before use: if (c_line != NULL) { ... }
+       help: Check for NULL before use: if (c_line != C_NULL) { ... }
 30:18 error[E0908]: Nullable variable 'c_line' used without NULL check
-       help: Check for NULL before use: if (c_line != NULL) { ... }
+       help: Check for NULL before use: if (c_line != C_NULL) { ... }
 37:22 error[E0908]: Nullable variable 'c_line' used without NULL check
-       help: Check for NULL before use: if (c_line != NULL) { ... }
+       help: Check for NULL before use: if (c_line != C_NULL) { ... }
 53:18 error[E0908]: Nullable variable 'c_line' used without NULL check
-       help: Check for NULL before use: if (c_line != NULL) { ... }
+       help: Check for NULL before use: if (c_line != C_NULL) { ... }

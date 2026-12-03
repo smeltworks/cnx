@@ -1,13 +1,13 @@
-// E0908: Nested if blocks with NULL checks
+// E0908: Nested if blocks with C_NULL checks
 #include <stdio.h>
 
 mut string<256> buffer;
 
 void testNested() {
     mut FILE c_file <- fopen("test.txt", "r");
-    if (c_file != NULL) {
+    if (c_file != C_NULL) {
         cstring c_line <- fgets(buffer, buffer.size, c_file);
-        if (c_line != NULL) {
+        if (c_line != C_NULL) {
             // Both checked - OK
             (void)printf("%s", c_line);
         }

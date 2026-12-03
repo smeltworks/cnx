@@ -4496,11 +4496,6 @@ class CodeGenWalker {
     );
     this.host.applyEffects(result.effects);
 
-    // Issue #304/#644: Transform NULL → nullptr in C++ mode
-    if (result.code === "NULL") {
-      return CppModeHelper.nullLiteral(this.host.state);
-    }
-
     return result.code;
   }
 

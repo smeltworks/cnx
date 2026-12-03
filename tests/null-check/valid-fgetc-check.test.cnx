@@ -1,5 +1,5 @@
 // test-error
-// ADR-047: Valid NULL check pattern for fgetc
+// ADR-047: Valid C_NULL check pattern for fgetc
 #include <stdio.h>
 
 i32 readChar() {

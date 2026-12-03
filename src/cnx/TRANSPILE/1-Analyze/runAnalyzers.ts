@@ -62,6 +62,7 @@ import CPointerArgumentAnalyzer from "./CPointerArgumentAnalyzer";
 import BitAccessAnalyzer from "./BitAccessAnalyzer";
 import DeclarationModifierAnalyzer from "./DeclarationModifierAnalyzer";
 import SizeofAnalyzer from "./SizeofAnalyzer";
+import NullSpellingAnalyzer from "./NullSpellingAnalyzer";
 import StructLiteralAnalyzer from "./StructLiteralAnalyzer";
 import WholeArrayValueAnalyzer from "./WholeArrayValueAnalyzer";
 import ConstAssignmentAnalyzer from "./ConstAssignmentAnalyzer";
@@ -225,6 +226,13 @@ function runAnalyzers(
       run: () => new DefineDirectiveAnalyzer().analyze(parsed.program),
     },
     {
+      // #2559: before any step reads a value. Every later step reads both
+      // spellings as C's null, so a NULL they reject (an enum value, E0909)
+      // would otherwise be reported without naming C_NULL.
+      label: "C_NULL spelling (ADR-046, E0949)",
+      run: () => new NullSpellingAnalyzer().analyze(parsed.program),
+    },
+    {
       // #1322: a C++ class initializer that has nowhere to put its
       // assignments. Reads only the run's mode and the symbol table, both
       // settled before this pass.
@@ -305,8 +313,8 @@ function runAnalyzers(
       run: () => new FunctionCallAnalyzer(context).analyze(parsed.program),
     },
     {
-      label: "NULL checks (ADR-047: C library interop)",
-      run: () => new NullCheckAnalyzer().analyze(parsed.program),
+      label: "NULL checks (ADR-046: C library interop)",
+      run: () => new NullCheckAnalyzer(context).analyze(parsed.program),
     },
     {
       // #1175: before anything that reads a dimension's size -- a slice's

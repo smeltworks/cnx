@@ -1,5 +1,7 @@
 // test-error
 // Tests: a value passed by value to a C callback later in a chain is not written (#2473)
+// #2559: a call through a field of a call's result is E0908 first, since no
+// C_NULL check can hold for a new value each time.
 #pragma target cortex-m7
 #include "lib/c-ops.h"
 

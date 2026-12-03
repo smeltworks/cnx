@@ -1,9 +1,9 @@
-// E0908: Valid NULL check before use (no error)
+// E0908: Valid C_NULL check before use (no error)
 #include <stdio.h>
 
 void testValidCheck() {
     mut FILE c_file <- fopen("test.txt", "r");
-    if (c_file != NULL) {
-        (void)fclose(c_file); // OK: inside NULL check
+    if (c_file != C_NULL) {
+        (void)fclose(c_file); // OK: inside C_NULL check
     }
 }
