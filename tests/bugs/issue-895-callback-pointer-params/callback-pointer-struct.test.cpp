@@ -36,7 +36,7 @@ uint32_t sumOf(const CPt& q) {
 }
 
 uint32_t phandler(const CPt* p) {
-    return sumOf(p);
+    return sumOf((*p));
 }
 
 void reset(CPt* p) {
@@ -45,7 +45,7 @@ void reset(CPt* p) {
 }
 
 uint32_t forward(const CPt& r) {
-    return phandler(r);
+    return phandler(&r);
 }
 
 int main(void) {

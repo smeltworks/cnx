@@ -84,7 +84,7 @@ class CallArgumentPassing {
     return {
       param: resolved.param,
       mode: passing.argument,
-      pointer: !orchestrator.isCppMode() || passing.typedefPointer,
+      pointer: !orchestrator.isCppMode() || passing.cppPointer,
     };
   }
 }

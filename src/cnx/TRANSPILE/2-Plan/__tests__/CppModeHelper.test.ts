@@ -19,11 +19,6 @@ describe("CppModeHelper", () => {
       state.cppMode = false;
     });
 
-    it("maybeAddressOf adds & prefix", () => {
-      expect(CppModeHelper.maybeAddressOf("expr", state)).toBe("&expr");
-      expect(CppModeHelper.maybeAddressOf("foo.bar", state)).toBe("&foo.bar");
-    });
-
     it("maybeDereference wraps in (*...)", () => {
       expect(CppModeHelper.maybeDereference("ptr", state)).toBe("(*ptr)");
       expect(CppModeHelper.maybeDereference("param", state)).toBe("(*param)");
@@ -79,11 +74,6 @@ describe("CppModeHelper", () => {
       state.cppMode = true;
     });
 
-    it("maybeAddressOf returns expr unchanged", () => {
-      expect(CppModeHelper.maybeAddressOf("expr", state)).toBe("expr");
-      expect(CppModeHelper.maybeAddressOf("foo.bar", state)).toBe("foo.bar");
-    });
-
     it("maybeDereference returns expr unchanged", () => {
       expect(CppModeHelper.maybeDereference("ptr", state)).toBe("ptr");
       expect(CppModeHelper.maybeDereference("param", state)).toBe("param");
@@ -118,18 +108,12 @@ describe("CppModeHelper", () => {
     it("handles expressions with special characters in C mode", () => {
       state.cppMode = false;
 
-      // Parenthesized expressions
-      expect(CppModeHelper.maybeAddressOf("(a + b)", state)).toBe("&(a + b)");
-
       // Array access
       expect(CppModeHelper.maybeDereference("arr[0]", state)).toBe("(*arr[0])");
     });
 
     it("handles expressions with special characters in C++ mode", () => {
       state.cppMode = true;
-
-      // Parenthesized expressions
-      expect(CppModeHelper.maybeAddressOf("(a + b)", state)).toBe("(a + b)");
 
       // Array access
       expect(CppModeHelper.maybeDereference("arr[0]", state)).toBe("arr[0]");

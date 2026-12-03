@@ -188,6 +188,7 @@ function wholeParamValue(
 }
 
 export default {
+  isPointer,
   getStructParamSeparator,
   wholeParamValue,
   rootHolding,

@@ -23,6 +23,7 @@ import type TParameterInfo from "../../../../types/TParameterInfo";
 import invariant from "../../../../utils/invariant";
 import ArrayInitHelper from "./ArrayInitHelper";
 import StringUtils from "../../../../utils/StringUtils";
+import memberAccessChain from "../memberAccessChain";
 import type TRenderedStringPart from "../../../../types/TRenderedStringPart";
 
 /**
@@ -101,8 +102,10 @@ class ArgumentGenerator {
     ) {
       return emitted;
     }
-    const holdsPointer =
-      !state.cppMode || parameter.forcePointerSemantics === true;
+    const holdsPointer = memberAccessChain.isPointer({
+      cppMode: state.cppMode,
+      forcePointerSemantics: parameter.forcePointerSemantics ?? false,
+    });
     if (holdsPointer === address) return emitted;
     return address ? `&${emitted}` : `(*${emitted})`;
   }
