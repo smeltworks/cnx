@@ -61,7 +61,9 @@ class CallArgumentPassing {
     isDirectCall: boolean,
     argumentCount: number,
   ): IArgumentPassing {
-    if (signatureName === null) return { param: undefined, mode: "c" };
+    if (signatureName === null) {
+      return { param: undefined, mode: "c", pointer: false };
+    }
     const resolved = CallExprUtils.resolveTargetParam(
       input.functionSignatures.get(signatureName),
       index,
@@ -70,13 +72,19 @@ class CallArgumentPassing {
       argumentCount,
     );
     if (!orchestrator.isCnxFunction(signatureName)) {
-      return { param: resolved.param, mode: "c" };
+      return { param: resolved.param, mode: "c", pointer: false };
     }
     // #1639: the callee's signature is written from this same answer
+    const passing = ParameterPassing.of(
+      signatureName,
+      index,
+      input,
+      isDirectCall,
+    );
     return {
       param: resolved.param,
-      mode: ParameterPassing.of(signatureName, index, input, isDirectCall)
-        .argument,
+      mode: passing.argument,
+      pointer: !orchestrator.isCppMode() || passing.typedefPointer,
     };
   }
 }

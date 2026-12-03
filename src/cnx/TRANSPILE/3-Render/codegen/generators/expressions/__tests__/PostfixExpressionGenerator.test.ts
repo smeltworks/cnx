@@ -334,7 +334,7 @@ function createMockPostfixOp(options?: {
         render: () => expression.getText(),
         renderByReference: () => `&${expression.getText()}`,
         planned: options?.plannedArgument ?? {
-          passing: { param: undefined, mode: "c" as const },
+          passing: { param: undefined, mode: "c" as const, pointer: false },
           form: null,
           cForm: "as-written" as const,
           enumCast: null,
@@ -1735,8 +1735,9 @@ describe("PostfixExpressionGenerator", () => {
                     ? undefined
                     : { baseType: "Point", isConst: true },
                 mode,
+                pointer: mode !== "c",
               },
-              form: mode === "c" ? null : { kind: "identifier" },
+              form: mode === "c" ? null : { kind: "identifier", address: true },
               cForm: mode === "c" ? "as-written" : null,
               enumCast: null,
             },

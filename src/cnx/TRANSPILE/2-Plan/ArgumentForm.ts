@@ -1,4 +1,5 @@
 import TYPE_MAP from "./types/TYPE_MAP";
+import CallExprUtils from "./CallExprUtils";
 import type TArgumentForm from "./types/TArgumentForm";
 import type TArgumentShape from "./types/TArgumentShape";
 
@@ -12,7 +13,9 @@ const NOT_CAST_TO = new Set(["float", "double", "bool", "void"]);
 class ArgumentForm {
   /**
    * How an argument passed by reference is written (#1991): the one decision
-   * 2.3 writes it by and 2.2 plans its C type from.
+   * 2.3 writes it by and 2.2 plans its C type from. `pointer` is whether the
+   * parameter is a pointer, the answer the callee's signature is written from
+   * (#2140): a C++ reference parameter binds the argument as it stands.
    */
   static of(
     isIdentifier: boolean,
@@ -20,8 +23,9 @@ class ArgumentForm {
     shape: TArgumentShape,
     cppMode: boolean,
     paramIsConst: boolean,
+    pointer: boolean,
   ): TArgumentForm {
-    if (isIdentifier) return { kind: "identifier" };
+    if (isIdentifier) return { kind: "identifier", address: pointer };
 
     const lvalueType = shape.getLvalueType();
     if (lvalueType === null) {
@@ -30,10 +34,11 @@ class ArgumentForm {
         shape,
         cppMode,
         paramIsConst,
+        pointer,
       );
     }
     if (lvalueType === "member") {
-      return ArgumentForm.member(targetParamBaseType, shape);
+      return ArgumentForm.member(targetParamBaseType, shape, pointer);
     }
 
     // A string's element goes to an integer pointer parameter cast
@@ -44,23 +49,33 @@ class ArgumentForm {
     return {
       kind: "lvalue",
       cast: cType && !NOT_CAST_TO.has(cType) ? cType : null,
+      address: pointer,
     };
   }
 
   /**
-   * C++: an rvalue binds to `const T&`; C takes a compound literal's address,
-   * which a struct literal already is (#1530) -- that arm only for a parameter
-   * the callee does not write, since a write to a `mut` one would land in the
-   * temporary. A scalar still gets `&(T){v}` for a `mut` one (#1203). A
-   * read-only parameter a C callback typedef takes by value never reaches
-   * here: it is passed by value (#895)
+   * C++: an rvalue binds to `const T&`, and a pointer parameter a C callback
+   * typedef asks for takes the address of the temporary that binds (#2140);
+   * the parameter is read-only, as a const pointer's must be (E0879). C takes a
+   * compound literal's address, which a struct literal already is (#1530) --
+   * that arm only for a parameter the callee does not write, since a write to
+   * a `mut` one would land in the temporary. A scalar still gets `&(T){v}`
+   * for a `mut` one (#1203). A read-only parameter a C callback typedef takes
+   * by value never reaches here: it is passed by value (#895)
    */
   private static rvalue(
     targetParamBaseType: string | undefined,
     shape: TArgumentShape,
     cppMode: boolean,
     paramIsConst: boolean,
+    pointer: boolean,
   ): TArgumentForm {
+    if (cppMode && pointer && targetParamBaseType) {
+      return {
+        kind: "rvalue-address",
+        cType: CallExprUtils.mapTypeToCType(targetParamBaseType),
+      };
+    }
     if (!cppMode && paramIsConst && shape.isCompoundLiteral()) {
       return { kind: "literal-address" };
     }
@@ -77,6 +92,7 @@ class ArgumentForm {
   private static member(
     targetParamBaseType: string | undefined,
     shape: TArgumentShape,
+    pointer: boolean,
   ): TArgumentForm {
     const arrayStatus = shape.getMemberAccessArrayStatus();
     if (arrayStatus === "array") return { kind: "array" };
@@ -88,15 +104,17 @@ class ArgumentForm {
       return {
         kind: "member-temp",
         cType: TYPE_MAP[targetParamBaseType] || "uint8_t",
+        address: pointer,
       };
     }
-    return { kind: "lvalue", cast: null };
+    return { kind: "lvalue", cast: null, address: pointer };
   }
 
   /** The C type `form` writes, or null */
   static cTypeOf(form: TArgumentForm): string | null {
     switch (form.kind) {
       case "member-temp":
+      case "rvalue-address":
         return form.cType;
       case "lvalue":
         return form.cast;

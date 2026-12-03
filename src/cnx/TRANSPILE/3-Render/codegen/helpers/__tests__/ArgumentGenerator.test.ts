@@ -62,9 +62,71 @@ describe("ArgumentGenerator", () => {
           "cfg",
           state.currentParameters.get("cfg"),
           declared.get("cfg"),
+          !state.cppMode,
           state,
         );
         expect(result).toBe("cfg");
+      });
+    });
+
+    // #2140: a parameter passed on goes as the callee's parameter takes it
+    describe("parameters in C++", () => {
+      it.each([
+        [
+          "a reference to a pointer parameter, by its address",
+          false,
+          true,
+          "&cfg",
+        ],
+        [
+          "a pointer to a reference parameter, by its value",
+          true,
+          false,
+          "(*cfg)",
+        ],
+        ["a pointer to a pointer parameter, as it stands", true, true, "cfg"],
+        [
+          "a reference to a reference parameter, as it stands",
+          false,
+          false,
+          "cfg",
+        ],
+      ])("passes %s", (_label, holdsPointer, address, expected) => {
+        state.cppMode = true;
+        const parameter = {
+          name: "cfg",
+          baseType: "Config",
+          isArray: false,
+          isStruct: true,
+          isConst: true,
+          isCallback: false,
+          isString: false,
+          forcePointerSemantics: holdsPointer,
+        };
+        expect(
+          ArgumentGenerator.handleIdentifierArg(
+            "cfg",
+            parameter,
+            undefined,
+            address,
+            state,
+          ),
+        ).toBe(expected);
+      });
+    });
+
+    describe("local variables for a C++ pointer parameter", () => {
+      it("adds & where a C callback typedef makes the parameter a pointer (#2140)", () => {
+        state.cppMode = true;
+        expect(
+          ArgumentGenerator.handleIdentifierArg(
+            "value",
+            undefined,
+            undefined,
+            true,
+            state,
+          ),
+        ).toBe("&value");
       });
     });
 
@@ -81,6 +143,7 @@ describe("ArgumentGenerator", () => {
           "buffer",
           state.currentParameters.get("buffer"),
           declared.get("buffer"),
+          !state.cppMode,
           state,
         );
         expect(result).toBe("buffer");
@@ -100,6 +163,7 @@ describe("ArgumentGenerator", () => {
           "globalArr",
           state.currentParameters.get("globalArr"),
           declared.get("globalArr"),
+          !state.cppMode,
           state,
         );
         expect(result).toBe("globalArr");
@@ -125,6 +189,7 @@ describe("ArgumentGenerator", () => {
           "name",
           state.currentParameters.get("name"),
           declared.get("name"),
+          !state.cppMode,
           state,
         );
         expect(result).toBe("name");
@@ -141,6 +206,7 @@ describe("ArgumentGenerator", () => {
           "LED__brightness",
           state.currentParameters.get("brightness"),
           declared.get("brightness"),
+          !state.cppMode,
           state,
         );
         expect(result).toBe("&LED__brightness");
@@ -153,6 +219,7 @@ describe("ArgumentGenerator", () => {
           "LED__brightness",
           state.currentParameters.get("brightness"),
           declared.get("brightness"),
+          !state.cppMode,
           state,
         );
         expect(result).toBe("LED__brightness");
@@ -167,6 +234,7 @@ describe("ArgumentGenerator", () => {
           "g__x",
           state.currentParameters.get("x"),
           declared.get("x"),
+          !state.cppMode,
           state,
         );
         expect(result).toBe("&g__x");
@@ -184,6 +252,7 @@ describe("ArgumentGenerator", () => {
           "main__buf",
           state.currentParameters.get("buf"),
           declared.get("buf"),
+          !state.cppMode,
           state,
         );
         expect(result).toBe("main__buf");
@@ -198,6 +267,7 @@ describe("ArgumentGenerator", () => {
           "value",
           state.currentParameters.get("value"),
           declared.get("value"),
+          !state.cppMode,
           state,
         );
         expect(result).toBe("&value");
@@ -210,6 +280,7 @@ describe("ArgumentGenerator", () => {
           "value",
           state.currentParameters.get("value"),
           declared.get("value"),
+          !state.cppMode,
           state,
         );
         expect(result).toBe("value");
@@ -220,8 +291,8 @@ describe("ArgumentGenerator", () => {
   describe("formOf", () => {
     it("is identifier for a bare name", () => {
       expect(
-        ArgumentForm.of(true, "u8", createMockCallbacks(), false, true),
-      ).toEqual({ kind: "identifier" });
+        ArgumentForm.of(true, "u8", createMockCallbacks(), false, true, true),
+      ).toEqual({ kind: "identifier", address: true });
     });
 
     it.each([
@@ -232,7 +303,14 @@ describe("ArgumentGenerator", () => {
       ["C, an i32 parameter", "i32", false, "int32_t"],
     ])("rvalue: %s", (_label, target, cppMode, compoundLiteral) => {
       expect(
-        ArgumentForm.of(false, target, createMockCallbacks(), cppMode, true),
+        ArgumentForm.of(
+          false,
+          target,
+          createMockCallbacks(),
+          cppMode,
+          true,
+          !cppMode,
+        ),
       ).toEqual({ kind: "rvalue", compoundLiteral });
     });
 
@@ -258,16 +336,36 @@ describe("ArgumentGenerator", () => {
     ] as const)("struct literal: %s", (_label, cppMode, paramIsConst, form) => {
       const shape = createMockCallbacks({ isCompoundLiteral: () => true });
       expect(
-        ArgumentForm.of(false, "Point", shape, cppMode, paramIsConst),
+        ArgumentForm.of(false, "Point", shape, cppMode, paramIsConst, !cppMode),
       ).toEqual(form);
     });
+
+    it.each([
+      ["a value", false],
+      ["a struct literal", true],
+    ])(
+      "C++ pointer parameter: %s by the address of its const temporary (#2140)",
+      (_label, isCompoundLiteral) => {
+        const shape = createMockCallbacks({
+          isCompoundLiteral: () => isCompoundLiteral,
+        });
+        expect(ArgumentForm.of(false, "CPt", shape, true, true, true)).toEqual({
+          kind: "rvalue-address",
+          cType: "CPt",
+        });
+        expect(ArgumentForm.of(false, "u32", shape, true, true, true)).toEqual({
+          kind: "rvalue-address",
+          cType: "uint32_t",
+        });
+      },
+    );
 
     it("is array for a member that is an array", () => {
       const shape = createMockCallbacks({
         getLvalueType: () => "member",
         getMemberAccessArrayStatus: () => "array",
       });
-      expect(ArgumentForm.of(false, "u8", shape, false, true)).toEqual({
+      expect(ArgumentForm.of(false, "u8", shape, false, true, true)).toEqual({
         kind: "array",
       });
     });
@@ -284,10 +382,12 @@ describe("ArgumentGenerator", () => {
           getMemberAccessArrayStatus: () => arrayStatus,
           isCppMemberConversionRequired: () => converts,
         });
-        expect(ArgumentForm.of(false, target, shape, true, true)).toEqual(
+        expect(
+          ArgumentForm.of(false, target, shape, true, true, false),
+        ).toEqual(
           kind === "member-temp"
-            ? { kind, cType: "int16_t" }
-            : { kind, cast: null },
+            ? { kind, cType: "int16_t", address: false }
+            : { kind, cast: null, address: false },
         );
       },
     );
@@ -303,20 +403,22 @@ describe("ArgumentGenerator", () => {
         getLvalueType: () => "array",
         isStringSubscriptAccess: () => isString,
       });
-      expect(ArgumentForm.of(false, target, shape, false, true)).toEqual({
+      expect(ArgumentForm.of(false, target, shape, false, true, true)).toEqual({
         kind: "lvalue",
         cast,
+        address: true,
       });
     });
   });
 
   describe("cTypeOf", () => {
     it.each([
-      [{ kind: "identifier" }, null],
+      [{ kind: "identifier", address: true }, null],
       [{ kind: "array" }, null],
-      [{ kind: "member-temp", cType: "uint8_t" }, "uint8_t"],
-      [{ kind: "lvalue", cast: "uint16_t" }, "uint16_t"],
-      [{ kind: "lvalue", cast: null }, null],
+      [{ kind: "member-temp", cType: "uint8_t", address: false }, "uint8_t"],
+      [{ kind: "lvalue", cast: "uint16_t", address: true }, "uint16_t"],
+      [{ kind: "lvalue", cast: null, address: true }, null],
+      [{ kind: "rvalue-address", cType: "CPt" }, "CPt"],
       [{ kind: "rvalue", compoundLiteral: "int32_t" }, "int32_t"],
       [{ kind: "rvalue", compoundLiteral: null }, null],
       [{ kind: "literal-address" }, null],
@@ -341,6 +443,16 @@ describe("ArgumentGenerator", () => {
     });
   });
 
+  describe("rvalueAddress", () => {
+    it("takes the address of the const temporary the value binds (#2140)", () => {
+      const callbacks = createMockCallbacks({ generateExpression: () => "5U" });
+      expect(ArgumentGenerator.rvalueAddress("uint32_t", callbacks)).toBe(
+        "&static_cast<const uint32_t&>(5U)",
+      );
+      expect(state.pendingTempDeclarations).toEqual([]);
+    });
+  });
+
   describe("createCppMemberConversionTemp", () => {
     it("creates temp variable with static_cast in C++ mode", () => {
       state.cppMode = true;
@@ -350,6 +462,7 @@ describe("ArgumentGenerator", () => {
 
       const result = ArgumentGenerator.createCppMemberConversionTemp(
         "uint8_t",
+        false,
         callbacks,
         state,
       );
@@ -370,6 +483,7 @@ describe("ArgumentGenerator", () => {
 
       const result = ArgumentGenerator.createCppMemberConversionTemp(
         "int16_t",
+        false,
         callbacks,
         state,
       );
@@ -394,9 +508,9 @@ describe("ArgumentGenerator", () => {
       const callbacks = createMockCallbacks({
         generateExpression: () => "buf[0]",
       });
-      expect(ArgumentGenerator.handleLvalueArg(cast, callbacks, state)).toBe(
-        expected,
-      );
+      expect(
+        ArgumentGenerator.handleLvalueArg(cast, !cppMode, callbacks, state),
+      ).toBe(expected);
     });
   });
 
@@ -413,7 +527,7 @@ describe("ArgumentGenerator", () => {
           parameter: state.currentParameters.get("value"),
         },
         declared.get("value"),
-        { kind: "identifier" },
+        { kind: "identifier", address: true },
         callbacks,
         state,
       );
@@ -440,7 +554,7 @@ describe("ArgumentGenerator", () => {
           parameter: state.currentParameters.get("cfg"),
         },
         declared.get("cfg"),
-        { kind: "identifier" },
+        { kind: "identifier", address: true },
         callbacks,
         state,
       );
@@ -460,7 +574,7 @@ describe("ArgumentGenerator", () => {
         null,
         undefined,
         // no simple identifier
-        { kind: "lvalue", cast: null },
+        { kind: "lvalue", cast: null, address: true },
         callbacks,
         state,
       );

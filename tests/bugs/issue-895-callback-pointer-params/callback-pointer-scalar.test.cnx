@@ -1,10 +1,10 @@
 // test-execution
-// test-target-xfail: host cortex-m7 atmega328p cpp #2140 "invalid conversion from"
 // Issue #895 (#1530 review): a read-only scalar parameter of a function used
 // as a C callback whose typedef takes it by pointer is a pointer in C, so a
 // call passes the argument by address -- a variable as `&n`, a literal as
 // `&(uint32_t){5U}`.
-// C++ still passes these by value against the pointer parameter (#2140).
+// C++ passes them by address too, and a value by the address of the const
+// temporary it binds where it stands (#2140).
 
 #include "scalar-cb.h"
 
@@ -26,6 +26,12 @@ u32 main() {
     u32 s <- twice(5);
     if (s != 10) {
         return 2;
+    }
+
+    // A computed value
+    u32 t <- twice(n + 1);
+    if (t != 44) {
+        return 3;
     }
 
     return 0;

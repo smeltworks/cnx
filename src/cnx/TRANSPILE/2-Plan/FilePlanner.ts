@@ -2243,6 +2243,7 @@ class FilePlanner {
       this.argumentShape(object, structInitializers),
       this.state.cppMode,
       passing.param?.isConst ?? false,
+      passing.pointer,
     );
     invariant(
       passing.param?.isConst !== false ||

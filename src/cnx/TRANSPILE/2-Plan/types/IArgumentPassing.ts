@@ -14,6 +14,12 @@ interface IArgumentPassing {
     | undefined;
   /** To a C function, by value, or by reference */
   readonly mode: "c" | "value" | "reference";
+  /**
+   * A by-reference argument goes to a pointer parameter, so it is passed by
+   * its address: always in C, and in C++ where a C callback typedef takes it
+   * through one (#895, #2140). Otherwise C++ binds it to a reference.
+   */
+  readonly pointer: boolean;
 }
 
 export default IArgumentPassing;

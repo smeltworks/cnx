@@ -45,12 +45,20 @@ class ArgumentGenerator {
     emitted: string,
     parameter: TParameterInfo | undefined,
     declared: TTypeInfo | undefined,
+    address: boolean,
     state: TranspileState,
   ): string {
-    // Parameters are already pointers (#1969: the parameter the name binds to
-    // where it is passed, not a block-local that shadows it)
+    // A parameter passed on is passed as it holds the argument (#1969: the
+    // parameter the name binds to where it is passed, not a block-local that
+    // shadows it): a pointer in C, and in C++ where a C callback typedef made
+    // it one (#895); a C++ reference parameter is the object itself (#2140)
     if (parameter) {
-      return emitted;
+      return ArgumentGenerator.passParameter(
+        emitted,
+        parameter,
+        address,
+        state,
+      );
     }
 
     // Arrays decay to pointers, local or not, strings included (#1668: the
@@ -70,8 +78,33 @@ class ArgumentGenerator {
       return emitted;
     }
 
-    // A variable - add & (except in C++ mode)
-    return CppModeHelper.maybeAddressOf(emitted, state);
+    // A variable: by its address for a pointer parameter (#2140)
+    return address ? `&${emitted}` : emitted;
+  }
+
+  /**
+   * A by-reference parameter passed on: as it stands where it holds the
+   * argument the way the callee takes it, else by its address (a C++
+   * reference to a pointer parameter) or its value (a pointer to a C++
+   * reference parameter)
+   */
+  private static passParameter(
+    emitted: string,
+    parameter: TParameterInfo,
+    address: boolean,
+    state: TranspileState,
+  ): string {
+    if (
+      parameter.isArray ||
+      parameter.isString ||
+      parameter.isPassByValue === true
+    ) {
+      return emitted;
+    }
+    const holdsPointer =
+      !state.cppMode || parameter.forcePointerSemantics === true;
+    if (holdsPointer === address) return emitted;
+    return address ? `&${emitted}` : `(*${emitted})`;
   }
 
   /** A value: in C, a compound literal the pointer parameter can point at */
@@ -86,6 +119,7 @@ class ArgumentGenerator {
   /** C++: a member converted to the parameter's type through a temporary */
   static createCppMemberConversionTemp(
     cType: string,
+    address: boolean,
     callbacks: Pick<IArgumentGeneratorCallbacks, "generateExpression">,
     state: TranspileState,
   ): string {
@@ -97,19 +131,31 @@ class ArgumentGenerator {
     const tempName = state.getNextTempVarName();
     const castExpr = CppModeHelper.cast(cType, value, state);
     state.pendingTempDeclarations.push(`${cType} ${tempName} = ${castExpr};`);
-    return CppModeHelper.maybeAddressOf(tempName, state);
+    return address ? `&${tempName}` : tempName;
   }
 
-  /** An lvalue by address, cast to `cast*` when `cast` is not null */
+  /**
+   * C++: a value for a pointer parameter, by the address of the temporary a
+   * const reference binds it to. The temporary lasts to the end of the full
+   * expression, so through the call, and the value is evaluated where it
+   * stands -- a hoisted one would run in a ternary arm not taken (#2140)
+   */
+  static rvalueAddress(
+    cType: string,
+    callbacks: Pick<IArgumentGeneratorCallbacks, "generateExpression">,
+  ): string {
+    return `&static_cast<const ${cType}&>(${callbacks.generateExpression()})`;
+  }
+
+  /** An lvalue, by its address when `address`, cast to `cast*` when `cast` is not null */
   static handleLvalueArg(
     cast: string | null,
+    address: boolean,
     callbacks: Pick<IArgumentGeneratorCallbacks, "generateExpression">,
     state: TranspileState,
   ): string {
-    const expr = CppModeHelper.maybeAddressOf(
-      callbacks.generateExpression(),
-      state,
-    );
+    const value = callbacks.generateExpression();
+    const expr = address ? `&${value}` : value;
     if (cast === null) return expr;
     return CppModeHelper.reinterpretCast(`${cast}*`, expr, state);
   }
@@ -133,6 +179,7 @@ class ArgumentGenerator {
           simpleId.emitted,
           simpleId.parameter,
           declared,
+          form.address,
           state,
         );
       case "array":
@@ -140,11 +187,19 @@ class ArgumentGenerator {
       case "member-temp":
         return ArgumentGenerator.createCppMemberConversionTemp(
           form.cType,
+          form.address,
           callbacks,
           state,
         );
       case "lvalue":
-        return ArgumentGenerator.handleLvalueArg(form.cast, callbacks, state);
+        return ArgumentGenerator.handleLvalueArg(
+          form.cast,
+          form.address,
+          callbacks,
+          state,
+        );
+      case "rvalue-address":
+        return ArgumentGenerator.rvalueAddress(form.cType, callbacks);
       case "literal-address":
         return `&${callbacks.generateExpression()}`;
       case "register":
