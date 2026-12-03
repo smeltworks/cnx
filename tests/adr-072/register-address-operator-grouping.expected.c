@@ -28,7 +28,7 @@ int main(void) {
     *((volatile uint8_t*)(0x40000025U)) = (1U);
     *((volatile uint8_t*)(0x40000025U)) = (2U);
     *((volatile uint8_t*)(0x40000019U)) = (3U);
-    *((volatile uint8_t*)(0x40000019U)) = (4U);
+    *((volatile uint8_t*)(0x100019U)) = (4U);
     *((volatile uint8_t*)(0x40000029U)) = (5U);
     *((volatile uint8_t*)(0x40000125U)) = (6U);
 }

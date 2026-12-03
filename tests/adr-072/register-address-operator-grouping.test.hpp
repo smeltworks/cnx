@@ -25,9 +25,9 @@ extern "C" {
 #define AND_PORT__DATA (*(volatile uint32_t*)(0x40000014U))
 #define AND_PORT__TX (*(volatile uint32_t*)(0x40000018U))
 
-/* Register: SHIFT_LEFT_PORT @ 0x40000010U */
-#define SHIFT_LEFT_PORT__DATA (*(volatile uint32_t*)(0x40000014U))
-#define SHIFT_LEFT_PORT__TX (*(volatile uint32_t*)(0x40000018U))
+/* Register: SHIFT_LEFT_PORT @ 0x100010U */
+#define SHIFT_LEFT_PORT__DATA (*(volatile uint32_t*)(0x100014U))
+#define SHIFT_LEFT_PORT__TX (*(volatile uint32_t*)(0x100018U))
 
 /* Register: SHIFT_RIGHT_PORT @ 0x40000020U */
 #define SHIFT_RIGHT_PORT__DATA (*(volatile uint32_t*)(0x40000024U))
