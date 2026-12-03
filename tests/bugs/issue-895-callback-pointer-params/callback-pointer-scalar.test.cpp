@@ -40,7 +40,7 @@ uint32_t twice(const uint32_t* v) {
 }
 
 uint32_t outer(const uint32_t k) {
-    return twice(k);
+    return twice(&k);
 }
 
 int main(void) {

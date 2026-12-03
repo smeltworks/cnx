@@ -44,7 +44,7 @@ int main(void) {
         return 1U;
     }
     const uint8_t m[2][4] = {{1U, 2U, 3U, 4U}, {5U, 6U, 7U, 8U}};
-    const uint32_t b = firstByte(&m[1U]);
+    const uint32_t b = firstByte(m[1U]);
     if (b != 5) {
         return 2U;
     }
