@@ -38,7 +38,12 @@ class ArgumentForm {
       );
     }
     if (lvalueType === "member") {
-      return ArgumentForm.member(targetParamBaseType, shape, pointer);
+      return ArgumentForm.member(
+        targetParamBaseType,
+        shape,
+        paramIsConst,
+        pointer,
+      );
     }
 
     // A string's element goes to an integer pointer parameter cast
@@ -88,10 +93,16 @@ class ArgumentForm {
     };
   }
 
-  /** A struct member: a whole array, a C++ conversion temporary, or itself */
+  /**
+   * A struct member: a whole array, a C++ conversion temporary, or itself. A
+   * read-only pointer parameter takes the converted value's address where it
+   * stands, as an rvalue does: a temporary hoisted ahead of the statement would
+   * read the member in a ternary arm not taken (#2140)
+   */
   private static member(
     targetParamBaseType: string | undefined,
     shape: TArgumentShape,
+    paramIsConst: boolean,
     pointer: boolean,
   ): TArgumentForm {
     const arrayStatus = shape.getMemberAccessArrayStatus();
@@ -101,6 +112,12 @@ class ArgumentForm {
       targetParamBaseType &&
       shape.isCppMemberConversionRequired(targetParamBaseType)
     ) {
+      if (pointer && paramIsConst) {
+        return {
+          kind: "rvalue-address",
+          cType: CallExprUtils.mapTypeToCType(targetParamBaseType),
+        };
+      }
       return {
         kind: "member-temp",
         cType: TYPE_MAP[targetParamBaseType] || "uint8_t",

@@ -392,6 +392,18 @@ describe("ArgumentGenerator", () => {
       },
     );
 
+    it("C++ read-only pointer parameter: converted member in place as rvalue-address (#2140)", () => {
+      const shape = createMockCallbacks({
+        getLvalueType: () => "member",
+        getMemberAccessArrayStatus: () => "not-array",
+        isCppMemberConversionRequired: () => true,
+      });
+      expect(ArgumentForm.of(false, "u8", shape, true, true, true)).toEqual({
+        kind: "rvalue-address",
+        cType: "uint8_t",
+      });
+    });
+
     it.each([
       ["a string's element to a u8 pointer", true, "u8", "uint8_t"],
       ["no target type", true, undefined, null],
