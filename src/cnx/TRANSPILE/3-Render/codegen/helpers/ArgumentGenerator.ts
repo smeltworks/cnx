@@ -95,12 +95,12 @@ class ArgumentGenerator {
     address: boolean,
     state: TranspileState,
   ): string {
-    if (
-      parameter.isArray ||
-      parameter.isString ||
-      parameter.isPassByValue === true
-    ) {
+    if (parameter.isArray || parameter.isString) {
       return emitted;
+    }
+    // A by-value parameter holds the value, as a local does (#2575)
+    if (parameter.isPassByValue === true) {
+      return address ? `&${emitted}` : emitted;
     }
     const holdsPointer = memberAccessChain.isPointer({
       cppMode: state.cppMode,
@@ -122,7 +122,6 @@ class ArgumentGenerator {
   /** C++: a member converted to the parameter's type through a temporary */
   static createCppMemberConversionTemp(
     cType: string,
-    address: boolean,
     callbacks: Pick<IArgumentGeneratorCallbacks, "generateExpression">,
     state: TranspileState,
   ): string {
@@ -134,7 +133,7 @@ class ArgumentGenerator {
     const tempName = state.getNextTempVarName();
     const castExpr = CppModeHelper.cast(cType, value, state);
     state.pendingTempDeclarations.push(`${cType} ${tempName} = ${castExpr};`);
-    return address ? `&${tempName}` : tempName;
+    return tempName;
   }
 
   /**
@@ -190,7 +189,6 @@ class ArgumentGenerator {
       case "member-temp":
         return ArgumentGenerator.createCppMemberConversionTemp(
           form.cType,
-          form.address,
           callbacks,
           state,
         );

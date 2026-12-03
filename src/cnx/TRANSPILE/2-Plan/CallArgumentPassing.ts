@@ -86,15 +86,15 @@ class CallArgumentPassing {
       param: resolved.param,
       mode: passing.argument,
       pointer:
-        !orchestrator.isCppMode() ||
-        (passing.cppPointer && !CallArgumentPassing.decays(resolved.param)),
+        !CallArgumentPassing.decays(resolved.param) &&
+        (!orchestrator.isCppMode() || passing.cppPointer),
     };
   }
 
   /**
    * An array or string parameter is the pointer its argument decays to
-   * (ADR-045), so C++ passes the argument as it stands, never its address
-   * (#2140 review): `&m[1U]` is a pointer to the row, not to its bytes
+   * (ADR-045), so C and C++ pass the argument as it stands, never its address
+   * (#2140 review, #2574): `&m[1U]` is a pointer to the row, not to its bytes
    */
   private static decays(param: IArgumentPassing["param"]): boolean {
     return (

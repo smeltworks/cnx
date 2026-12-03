@@ -11,7 +11,8 @@
 // call passes the argument by address -- a variable as `&n`, a literal as
 // `&(uint32_t){5U}`.
 // C++ passes them by address too, and a value by the address of the const
-// temporary it binds where it stands (#2140).
+// temporary it binds where it stands (#2140). A by-value parameter passed on
+// goes by its address too, as a local does (#2575).
 #include "scalar-cb.h"
 
 #include <stdint.h>
@@ -38,6 +39,10 @@ uint32_t twice(const uint32_t* v) {
     return cnx_clamp_mul_u32((*v), 2U);
 }
 
+uint32_t outer(const uint32_t k) {
+    return twice(&k);
+}
+
 int main(void) {
     set_ucb(twice);
     const uint32_t n = 21U;
@@ -52,6 +57,10 @@ int main(void) {
     const uint32_t t = twice(&static_cast<const uint32_t&>(cnx_clamp_add_u32(n, 1U)));
     if (t != 44) {
         return 3U;
+    }
+    const uint32_t o = outer(7U);
+    if (o != 14) {
+        return 4U;
     }
     return 0U;
 }

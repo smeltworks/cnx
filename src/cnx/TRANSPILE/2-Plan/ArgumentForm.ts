@@ -95,9 +95,10 @@ class ArgumentForm {
 
   /**
    * A struct member: a whole array, a C++ conversion temporary, or itself. A
-   * read-only pointer parameter takes the converted value's address where it
-   * stands, as an rvalue does: a temporary hoisted ahead of the statement would
-   * read the member in a ternary arm not taken (#2140)
+   * pointer parameter never takes a hoisted temporary (#2140): a read-only one
+   * takes the converted value's address where it stands, as an rvalue does, so
+   * a ternary arm not taken does not read the member; a `mut` one takes the
+   * member's own address, so the callee's write reaches it
    */
   private static member(
     targetParamBaseType: string | undefined,
@@ -112,17 +113,9 @@ class ArgumentForm {
       targetParamBaseType &&
       shape.isCppMemberConversionRequired(targetParamBaseType)
     ) {
-      if (pointer && paramIsConst) {
-        return {
-          kind: "rvalue-address",
-          cType: CallExprUtils.mapTypeToCType(targetParamBaseType),
-        };
-      }
-      return {
-        kind: "member-temp",
-        cType: TYPE_MAP[targetParamBaseType] || "uint8_t",
-        address: pointer,
-      };
+      const cType = CallExprUtils.mapTypeToCType(targetParamBaseType);
+      if (!pointer) return { kind: "member-temp", cType };
+      if (paramIsConst) return { kind: "rvalue-address", cType };
     }
     return { kind: "lvalue", cast: null, address: pointer };
   }

@@ -113,6 +113,35 @@ describe("ArgumentGenerator", () => {
           ),
         ).toBe(expected);
       });
+
+      it.each([
+        ["to a pointer parameter, by its address", true, "&n"],
+        ["to a reference parameter, as it stands", false, "n"],
+      ])(
+        "passes a by-value parameter %s (#2575)",
+        (_label, address, expected) => {
+          state.cppMode = true;
+          const parameter = {
+            name: "n",
+            baseType: "u32",
+            isArray: false,
+            isStruct: false,
+            isConst: true,
+            isCallback: false,
+            isString: false,
+            isPassByValue: true,
+          };
+          expect(
+            ArgumentGenerator.handleIdentifierArg(
+              "n",
+              parameter,
+              undefined,
+              address,
+              state,
+            ),
+          ).toBe(expected);
+        },
+      );
     });
 
     describe("local variables for a C++ pointer parameter", () => {
@@ -386,7 +415,7 @@ describe("ArgumentGenerator", () => {
           ArgumentForm.of(false, target, shape, true, true, false),
         ).toEqual(
           kind === "member-temp"
-            ? { kind, cType: "int16_t", address: false }
+            ? { kind, cType: "int16_t" }
             : { kind, cast: null, address: false },
         );
       },
@@ -401,6 +430,19 @@ describe("ArgumentGenerator", () => {
       expect(ArgumentForm.of(false, "u8", shape, true, true, true)).toEqual({
         kind: "rvalue-address",
         cType: "uint8_t",
+      });
+    });
+
+    it("C++ mut pointer parameter: converted member by its own address, never a copy (#2140)", () => {
+      const shape = createMockCallbacks({
+        getLvalueType: () => "member",
+        getMemberAccessArrayStatus: () => "not-array",
+        isCppMemberConversionRequired: () => true,
+      });
+      expect(ArgumentForm.of(false, "u8", shape, true, false, true)).toEqual({
+        kind: "lvalue",
+        cast: null,
+        address: true,
       });
     });
 
@@ -427,7 +469,7 @@ describe("ArgumentGenerator", () => {
     it.each([
       [{ kind: "identifier", address: true }, null],
       [{ kind: "array" }, null],
-      [{ kind: "member-temp", cType: "uint8_t", address: false }, "uint8_t"],
+      [{ kind: "member-temp", cType: "uint8_t" }, "uint8_t"],
       [{ kind: "lvalue", cast: "uint16_t", address: true }, "uint16_t"],
       [{ kind: "lvalue", cast: null, address: true }, null],
       [{ kind: "rvalue-address", cType: "CPt" }, "CPt"],
@@ -474,7 +516,6 @@ describe("ArgumentGenerator", () => {
 
       const result = ArgumentGenerator.createCppMemberConversionTemp(
         "uint8_t",
-        false,
         callbacks,
         state,
       );
@@ -495,7 +536,6 @@ describe("ArgumentGenerator", () => {
 
       const result = ArgumentGenerator.createCppMemberConversionTemp(
         "int16_t",
-        false,
         callbacks,
         state,
       );

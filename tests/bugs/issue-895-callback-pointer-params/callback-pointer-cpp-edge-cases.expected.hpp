@@ -22,8 +22,6 @@ extern uint32_t boxCalls;
 
 /* Function prototypes */
 ByteBox makeBox(void);
-uint32_t firstByte(const uint8_t b[4]);
-uint32_t stringTag(const char* s);
 uint32_t readByte(const uint8_t* v);
 
 #ifdef __cplusplus

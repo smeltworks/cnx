@@ -13,12 +13,11 @@ type TArgumentForm =
   | { readonly kind: "identifier"; readonly address: boolean }
   /** An array, which decays without `&`: a member, or a ternary of arrays */
   | { readonly kind: "array" }
-  /** C++: a member converted through a `cType` temporary (#256) */
-  | {
-      readonly kind: "member-temp";
-      readonly cType: string;
-      readonly address: boolean;
-    }
+  /**
+   * C++: a member converted through a `cType` temporary (#256), for a
+   * reference parameter
+   */
+  | { readonly kind: "member-temp"; readonly cType: string }
   /**
    * An lvalue, by its address when `address`; a string's element cast to
    * `cast*` (#246)

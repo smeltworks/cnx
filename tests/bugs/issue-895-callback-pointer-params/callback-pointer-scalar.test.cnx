@@ -4,12 +4,17 @@
 // call passes the argument by address -- a variable as `&n`, a literal as
 // `&(uint32_t){5U}`.
 // C++ passes them by address too, and a value by the address of the const
-// temporary it binds where it stands (#2140).
+// temporary it binds where it stands (#2140). A by-value parameter passed on
+// goes by its address too, as a local does (#2575).
 
 #include "scalar-cb.h"
 
 u32 twice(u32 v) {
     return v * 2;
+}
+
+u32 outer(u32 k) {
+    return twice(k);
 }
 
 u32 main() {
@@ -32,6 +37,12 @@ u32 main() {
     u32 t <- twice(n + 1);
     if (t != 44) {
         return 3;
+    }
+
+    // A by-value parameter passed on
+    u32 o <- outer(7);
+    if (o != 14) {
+        return 4;
     }
 
     return 0;

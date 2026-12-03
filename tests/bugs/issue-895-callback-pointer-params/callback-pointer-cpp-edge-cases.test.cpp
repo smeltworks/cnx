@@ -9,15 +9,14 @@
 
 // test-cpp-only
 // test-execution
-// Issue #2140 review: in C++, a callback taking a string or array decays as it
-// stands (never `&` or `static_cast<const string<N>&>`), and a converted member
-// argument for a read-only pointer callback is evaluated in place so an untaken
-// ternary arm does not run the getter.
+// Issue #2140 review: in C++, a converted member argument for a read-only
+// pointer callback is evaluated in place, so an untaken ternary arm does not
+// run the getter. C++ only: C passes `&makeBox().val`, the address of an
+// rvalue (#2577).
 #include "decay-cb.h"
 
 #include <stdint.h>
 #include <stdbool.h>
-#include <string.h>
 
 // ADR-044: Overflow helper functions
 #include <limits.h>
@@ -40,40 +39,21 @@ ByteBox makeBox(void) {
     return b;
 }
 
-uint32_t firstByte(const uint8_t b[4]) {
-    return b[0U];
-}
-
-uint32_t stringTag(const char* s) {
-    return (uint32_t) strlen(s);
-}
-
 uint32_t readByte(const uint8_t* v) {
     return (*v);
 }
 
 int main(void) {
-    set_scb(stringTag);
-    set_bcb(firstByte);
     set_u8cb(readByte);
-    const uint32_t n = stringTag("abc");
-    if (n != 3) {
-        return 1U;
-    }
-    const uint8_t m[2][4] = {{1U, 2U, 3U, 4U}, {5U, 6U, 7U, 8U}};
-    const uint32_t b = firstByte(m[1U]);
-    if (b != 5) {
-        return 2U;
-    }
     const bool cond = false;
     const uint32_t skipped = (cond == true) ? readByte(&static_cast<const uint8_t&>(makeBox().val)) : 9U;
     if (skipped != 9 || boxCalls != 0) {
-        return 3U;
+        return 1U;
     }
     const bool taken = true;
     const uint32_t got = (taken == true) ? readByte(&static_cast<const uint8_t&>(makeBox().val)) : 9U;
     if (got != 7 || boxCalls != 1) {
-        return 4U;
+        return 2U;
     }
     return 0U;
 }

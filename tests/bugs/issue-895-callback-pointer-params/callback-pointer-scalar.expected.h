@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 uint32_t twice(const uint32_t* v);
+uint32_t outer(const uint32_t k);
 
 #ifdef __cplusplus
 }
