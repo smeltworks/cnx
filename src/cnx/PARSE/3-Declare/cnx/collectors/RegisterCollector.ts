@@ -72,6 +72,7 @@ class RegisterCollector {
         }),
         offset,
         offsetValue: null,
+        address: null,
         type,
         access: accessMod,
         group: member.group,

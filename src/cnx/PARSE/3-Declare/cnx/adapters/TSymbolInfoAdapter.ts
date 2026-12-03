@@ -30,8 +30,7 @@ interface IRegisterMaps {
   knownRegisters: Set<string>;
   scopedRegisters: Map<string, bigint>;
   registerMemberAccess: Map<string, string>;
-  registerBaseAddresses: Map<string, bigint>;
-  registerMemberOffsets: Map<string, bigint>;
+  registerMemberAddresses: Map<string, bigint>;
   knownRegisterTypes: Set<string>;
   registerMemberCTypes: Map<string, string>;
   memberCNames: Map<string, Map<string, string>>;
@@ -84,8 +83,7 @@ class TSymbolInfoAdapter {
     // === Register Information ===
     const scopedRegisters = new Map<string, bigint>();
     const registerMemberAccess = new Map<string, string>();
-    const registerBaseAddresses = new Map<string, bigint>();
-    const registerMemberOffsets = new Map<string, bigint>();
+    const registerMemberAddresses = new Map<string, bigint>();
     const knownRegisterTypes = new Set<string>();
     const registerMemberCTypes = new Map<string, string>();
 
@@ -139,8 +137,7 @@ class TSymbolInfoAdapter {
             knownRegisters,
             scopedRegisters,
             registerMemberAccess,
-            registerBaseAddresses,
-            registerMemberOffsets,
+            registerMemberAddresses,
             knownRegisterTypes,
             registerMemberCTypes,
             memberCNames,
@@ -190,8 +187,7 @@ class TSymbolInfoAdapter {
       // Register info
       scopedRegisters,
       registerMemberAccess,
-      registerBaseAddresses,
-      registerMemberOffsets,
+      registerMemberAddresses,
       knownRegisterTypes,
       registerMemberCTypes,
 
@@ -363,8 +359,10 @@ class TSymbolInfoAdapter {
       const fullName = memberInfo.fullyQualifiedCName;
 
       maps.registerMemberAccess.set(fullName, memberInfo.access);
-      if (memberInfo.offsetValue !== null) {
-        maps.registerMemberOffsets.set(fullName, memberInfo.offsetValue);
+      // #2022: an instance member's address, settled whole by 1.4; a
+      // register type's member has none
+      if (memberInfo.address !== null) {
+        maps.registerMemberAddresses.set(fullName, memberInfo.address);
       }
       // #1514: a bitmap member's C type IS the bitmap's C name, which is
       // what `knownBitmaps` is keyed by -- so whether the member is a bitmap
@@ -384,7 +382,6 @@ class TSymbolInfoAdapter {
     maps.knownRegisters.add(cName);
     const baseAddress = register.baseAddress;
     if (baseAddress === null) return;
-    maps.registerBaseAddresses.set(cName, baseAddress);
     maps.memberCNames.set(
       cName,
       TSymbolInfoAdapter.memberCNamesOf(register.members.values()),

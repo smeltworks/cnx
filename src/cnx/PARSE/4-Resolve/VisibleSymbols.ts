@@ -47,8 +47,7 @@ interface IMergeAccumulator {
   readonly knownRegisters: Set<string>;
   readonly scopedRegisters: Map<string, bigint>;
   readonly registerMemberAccess: Map<string, string>;
-  readonly registerBaseAddresses: Map<string, bigint>;
-  readonly registerMemberOffsets: Map<string, bigint>;
+  readonly registerMemberAddresses: Map<string, bigint>;
   readonly registerMemberCTypes: Map<string, string>;
   readonly bitmapBitWidth: Map<string, number>;
   readonly structFields: Map<string, Map<string, string>>;
@@ -104,8 +103,7 @@ class VisibleSymbols {
     const mergedKnownRegisters = new Set(base.knownRegisters);
     const mergedScopedRegisters = new Map(base.scopedRegisters);
     const mergedRegisterMemberAccess = new Map(base.registerMemberAccess);
-    const mergedRegisterBaseAddresses = new Map(base.registerBaseAddresses);
-    const mergedRegisterMemberOffsets = new Map(base.registerMemberOffsets);
+    const mergedRegisterMemberAddresses = new Map(base.registerMemberAddresses);
     const mergedRegisterMemberCTypes = new Map(base.registerMemberCTypes);
     const mergedStructFields = VisibleSymbols._copyNestedMap(base.structFields);
     const mergedStructFieldArrays = new Map(
@@ -142,8 +140,7 @@ class VisibleSymbols {
         knownRegisters: mergedKnownRegisters,
         scopedRegisters: mergedScopedRegisters,
         registerMemberAccess: mergedRegisterMemberAccess,
-        registerBaseAddresses: mergedRegisterBaseAddresses,
-        registerMemberOffsets: mergedRegisterMemberOffsets,
+        registerMemberAddresses: mergedRegisterMemberAddresses,
         registerMemberCTypes: mergedRegisterMemberCTypes,
         structFields: mergedStructFields,
         structFieldArrays: mergedStructFieldArrays,
@@ -170,8 +167,7 @@ class VisibleSymbols {
       knownRegisters: mergedKnownRegisters,
       scopedRegisters: mergedScopedRegisters,
       registerMemberAccess: mergedRegisterMemberAccess,
-      registerBaseAddresses: mergedRegisterBaseAddresses,
-      registerMemberOffsets: mergedRegisterMemberOffsets,
+      registerMemberAddresses: mergedRegisterMemberAddresses,
       registerMemberCTypes: mergedRegisterMemberCTypes,
       structFields: mergedStructFields,
       structFieldArrays: mergedStructFieldArrays,
@@ -285,12 +281,8 @@ class VisibleSymbols {
       into.registerMemberAccess,
     );
     VisibleSymbols._mergePreferringLocal(
-      external.registerBaseAddresses,
-      into.registerBaseAddresses,
-    );
-    VisibleSymbols._mergePreferringLocal(
-      external.registerMemberOffsets,
-      into.registerMemberOffsets,
+      external.registerMemberAddresses,
+      into.registerMemberAddresses,
     );
     VisibleSymbols._mergePreferringLocal(
       external.registerMemberCTypes,

@@ -119,11 +119,13 @@ class TestMembers {
         | "layoutField"
         | "layoutUnion"
         | "bytes"
+        | "address"
       > & {
         readonly group?: number | null;
         readonly layoutField?: string;
         readonly layoutUnion?: string | null;
         readonly bytes?: bigint | null;
+        readonly address?: bigint | null;
       }
     >,
   ): Map<string, IRegisterMemberSymbol> {
@@ -137,6 +139,7 @@ class TestMembers {
         layoutField: name,
         layoutUnion: null,
         bytes: null,
+        address: null,
         ...rest,
         kind: "register_member",
       });

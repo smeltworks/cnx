@@ -3,13 +3,8 @@
  * Tests shared utilities for register assignment handlers.
  */
 
-import RegisterMmio from "../../../../../2-Plan/RegisterMmio";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import RegisterUtils from "../RegisterUtils";
-import TranspileState from "../../../../../TranspileState";
-import HandlerTestUtils from "./handlerTestUtils";
-
-let state = new TranspileState();
 
 describe("RegisterUtils", () => {
   describe("isWriteOnlyRegister", () => {
@@ -42,163 +37,40 @@ describe("RegisterUtils", () => {
     });
   });
 
+  // Which ranges are one access is RegisterMmio's, tested beside it in 2.2
   describe("tryGenerateMMIO", () => {
-    beforeEach(() => {
-      state = new TranspileState();
-      HandlerTestUtils.setupMockSymbols(state, {
-        registerBaseAddresses: new Map([["GPIO7", 0x401b8000n]]),
-        registerMemberOffsets: new Map([["GPIO7_DR", 0n]]),
-      });
+    it("renders nothing when 2.2 planned no single access", () => {
+      expect(RegisterUtils.tryGenerateMMIO(null, "0xFF").success).toBe(false);
     });
 
-    it("returns success:false when start is not constant", () => {
-      HandlerTestUtils.setupMockGenerator(state, {
-        tryEvaluateConstant: vi.fn().mockReturnValue(undefined),
-      });
-
-      const result = RegisterUtils.tryGenerateMMIO(
-        "GPIO7_DR",
-        "GPIO7",
-        RegisterMmio.accessType(undefined, undefined),
-        undefined,
+    // #2022: the address is 2.2's, read whole -- nothing is added to it here
+    it.each([
+      [
+        "uint8_t",
+        0x401b8000n,
         "0xFF",
-        state,
-      );
-
-      expect(result.success).toBe(false);
-    });
-
-    it("returns success:false when start is not byte-aligned", () => {
-      HandlerTestUtils.setupMockGenerator(state, {
-        tryEvaluateConstant: vi
-          .fn()
-          .mockReturnValueOnce(3) // start = 3 (not byte-aligned)
-          .mockReturnValueOnce(8), // width = 8
-      });
-
-      const result = RegisterUtils.tryGenerateMMIO(
-        "GPIO7_DR",
-        "GPIO7",
-        RegisterMmio.accessType(3, 8),
-        3,
-        "0xFF",
-        state,
-      );
-
-      expect(result.success).toBe(false);
-    });
-
-    it("returns success:false when width is not standard (8, 16, 32)", () => {
-      HandlerTestUtils.setupMockGenerator(state, {
-        tryEvaluateConstant: vi
-          .fn()
-          .mockReturnValueOnce(0) // start = 0
-          .mockReturnValueOnce(12), // width = 12 (non-standard)
-      });
-
-      const result = RegisterUtils.tryGenerateMMIO(
-        "GPIO7_DR",
-        "GPIO7",
-        RegisterMmio.accessType(0, 12),
-        0,
-        "0xFF",
-        state,
-      );
-
-      expect(result.success).toBe(false);
-    });
-
-    it("returns success:false when base address not found", () => {
-      HandlerTestUtils.setupMockGenerator(state, {
-        tryEvaluateConstant: vi
-          .fn()
-          .mockReturnValueOnce(0)
-          .mockReturnValueOnce(8),
-      });
-      HandlerTestUtils.setupMockSymbols(state, {
-        registerBaseAddresses: new Map(), // No base address
-        registerMemberOffsets: new Map([["GPIO7_DR", 0n]]),
-      });
-
-      const result = RegisterUtils.tryGenerateMMIO(
-        "GPIO7_DR",
-        "GPIO7",
-        RegisterMmio.accessType(0, 8),
-        0,
-        "0xFF",
-        state,
-      );
-
-      expect(result.success).toBe(false);
-    });
-
-    it("generates MMIO for byte-aligned 8-bit write at offset 0", () => {
-      HandlerTestUtils.setupMockGenerator(state, {
-        tryEvaluateConstant: vi
-          .fn()
-          .mockReturnValueOnce(0) // start = 0
-          .mockReturnValueOnce(8), // width = 8
-      });
-
-      const result = RegisterUtils.tryGenerateMMIO(
-        "GPIO7_DR",
-        "GPIO7",
-        RegisterMmio.accessType(0, 8),
-        0,
-        "0xFF",
-        state,
-      );
-
-      expect(result.success).toBe(true);
-      expect(result.statement).toBe(
         "*((volatile uint8_t*)(0x401B8000U)) = (0xFF);",
-      );
-    });
-
-    it("generates MMIO for byte-aligned 16-bit write with byte offset", () => {
-      HandlerTestUtils.setupMockGenerator(state, {
-        tryEvaluateConstant: vi
-          .fn()
-          .mockReturnValueOnce(8) // start = 8 (1 byte offset)
-          .mockReturnValueOnce(16), // width = 16
-      });
-
-      const result = RegisterUtils.tryGenerateMMIO(
-        "GPIO7_DR",
-        "GPIO7",
-        RegisterMmio.accessType(8, 16),
-        8,
+      ],
+      [
+        "uint16_t",
+        0x401b8001n,
         "0xABCD",
-        state,
-      );
-
-      expect(result.success).toBe(true);
-      expect(result.statement).toBe(
         "*((volatile uint16_t*)(0x401B8001U)) = (0xABCD);",
-      );
-    });
-
-    it("generates MMIO for 32-bit write", () => {
-      HandlerTestUtils.setupMockGenerator(state, {
-        tryEvaluateConstant: vi
-          .fn()
-          .mockReturnValueOnce(0) // start = 0
-          .mockReturnValueOnce(32), // width = 32
-      });
-
-      const result = RegisterUtils.tryGenerateMMIO(
-        "GPIO7_DR",
-        "GPIO7",
-        RegisterMmio.accessType(0, 32),
-        0,
+      ],
+      [
+        "uint32_t",
+        0x401b8000n,
         "0xDEADBEEF",
-        state,
-      );
-
-      expect(result.success).toBe(true);
-      expect(result.statement).toBe(
         "*((volatile uint32_t*)(0x401B8000U)) = (0xDEADBEEF);",
-      );
-    });
+      ],
+    ])(
+      "writes through %s at the planned address %s",
+      (cType, address, value, statement) => {
+        const result = RegisterUtils.tryGenerateMMIO({ cType, address }, value);
+
+        expect(result.success).toBe(true);
+        expect(result.statement).toBe(statement);
+      },
+    );
   });
 });

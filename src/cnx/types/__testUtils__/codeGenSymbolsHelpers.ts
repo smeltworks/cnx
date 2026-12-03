@@ -54,8 +54,7 @@ function createMockSymbols(
     // Register information
     scopedRegisters: new Map(),
     registerMemberAccess: new Map(),
-    registerBaseAddresses: new Map(),
-    registerMemberOffsets: new Map(),
+    registerMemberAddresses: new Map(),
     registerMemberCTypes: new Map(),
 
     // Function return types
