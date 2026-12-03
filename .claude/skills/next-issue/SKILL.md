@@ -11,12 +11,12 @@ Pick the next issue to work on in smeltworks/cnx and start it. The release being
 
 ## What's Needed From the User
 
-- Nothing to begin with. Optional: a release to use instead of the detected one (e.g. "use V0.4.1").
+- Nothing to begin with.
 - One choice during the run: which issue to start.
 
 ## Procedure
 
-1. Find the active release: `git fetch --tags && npm run -s release:preparing` prints it. This is the same rule `issue-check` Phase 2 uses (`ReleaseWindows.preparing`, #1912); do not re-derive it from the milestone list, which still holds shipped releases. If the user named a release, use that one.
+1. Find the active release: `git fetch --tags && npm run -s release:preparing` prints it. This is the same rule `issue-check` Phase 2 uses (`ReleaseWindows.preparing`, #1912); do not re-derive it from the milestone list, which still holds shipped releases.
 2. Invoke the `issue-check` skill (`.claude/skills/issue-check/SKILL.md`) for that release. Run every phase through Phase 4, including the Phase 3.5 startability gate.
 3. Present the results to the user in one question with selectable options:
    - Release used, and a one-line "not recommended yet" summary (blocked / not startable / grooming, with the reason for each).
@@ -42,4 +42,4 @@ Pick the next issue to work on in smeltworks/cnx and start it. The release being
 
 - Do not re-implement scoring or start-work steps here; invoke the skills.
 - Do not start, assign, or branch anything before the user picks an issue.
-- Do not widen past the active release unless the user asks (`issue-check --all`).
+- Do not recommend from any other release. There is no override (owner ruling on #1918): a higher release is pre-planning.
