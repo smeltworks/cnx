@@ -12,7 +12,9 @@
 
 Port OR_PORT(0x40000010 | 0x0C);
 Port XOR_PORT(0x40000010 ^ 0x0C);
-Port AND_PORT(0x40000010 & 0xFFFFFFF0);
+// Every ungrouped reading below stays under 0x7FFFFFFF, so a regression to it
+// emits a wrong address rather than tripping #2578 first
+Port AND_PORT(0x40000013 & 0x4FFFFFF0);
 Port SHIFT_LEFT_PORT(0x00010001 << 4);
 Port SHIFT_RIGHT_PORT(0x80000040 >> 1);
 

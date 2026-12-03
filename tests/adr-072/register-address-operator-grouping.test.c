@@ -18,6 +18,8 @@
 
 #include <stdint.h>
 
+// Every ungrouped reading below stays under 0x7FFFFFFF, so a regression to it
+// emits a wrong address rather than tripping #2578 first
 int main(void) {
     OR_PORT__DATA = 1U;
     XOR_PORT__DATA = 2U;
