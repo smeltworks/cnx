@@ -25,7 +25,7 @@
  * single module outside the layers is not. See the negative control below.
  */
 
-import { execFileSync } from "node:child_process";
+import TrackedFiles from "../utils/TrackedFiles";
 import { join } from "node:path";
 
 const CONFIG_PATH = join(__dirname, "..", "..", ".dependency-cruiser.cjs");
@@ -334,12 +334,7 @@ describe("dependency-cruiser layer rules (#1297)", () => {
    * alternation over non-paths.
    */
   const trackedFiles = (): string[] =>
-    execFileSync("git", ["ls-files"], {
-      cwd: join(__dirname, "..", ".."),
-      encoding: "utf8",
-    })
-      .split("\n")
-      .filter(Boolean);
+    TrackedFiles.list(join(__dirname, "..", ".."));
 
   it("every forward reference is still ahead of the tree", () => {
     // A forward reference that now matches a file is an exemption nobody

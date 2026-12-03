@@ -17,18 +17,15 @@
 import { execFileSync } from "node:child_process";
 import { join, relative, sep } from "node:path";
 
+import TrackedFiles from "../utils/TrackedFiles";
+
 const repoRoot = join(__dirname, "..", "..");
 
 // Tracked under scripts/ but not source, so no program needs to include it.
 const NOT_SOURCE = /\.(sh|txt)$/;
 
 function trackedScripts(): string[] {
-  return execFileSync("git", ["ls-files", "-z", "scripts"], {
-    cwd: repoRoot,
-    encoding: "utf8",
-  })
-    .split("\0")
-    .filter((path) => path !== "");
+  return TrackedFiles.list(repoRoot, ["scripts"]);
 }
 
 /** The repo-relative scripts/ files in the program `typecheck:scripts` builds. */

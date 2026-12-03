@@ -11,7 +11,6 @@
  * checks the skills' reads of "Blocked by".
  */
 
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import ProjectBoard from "../utils/ProjectBoard";
+import TrackedFiles from "../utils/TrackedFiles";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -54,14 +54,10 @@ function read(path: string): string {
 }
 
 function tracked(): string[] {
-  return execFileSync("git", ["ls-files"], { cwd: repoRoot, encoding: "utf8" })
-    .split("\n")
-    .filter(
-      (path) =>
-        /\.(ts|md|ya?ml|sh)$/.test(path) &&
-        path !== SELF &&
-        !HISTORY.test(path),
-    );
+  return TrackedFiles.list(repoRoot).filter(
+    (path) =>
+      /\.(ts|md|ya?ml|sh)$/.test(path) && path !== SELF && !HISTORY.test(path),
+  );
 }
 
 describe("the spellings this file recognizes", () => {
