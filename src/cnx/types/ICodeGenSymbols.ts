@@ -113,8 +113,8 @@ interface ICodeGenSymbols {
 
   // === Register Information (ADR-004) ===
 
-  /** Scoped registers: "scopeName.registerName" -> address expression */
-  readonly scopedRegisters: ReadonlyMap<string, bigint>;
+  /** The C names of the registers declared inside a scope (`Motor__GPIO7`) */
+  readonly scopedRegisters: ReadonlySet<string>;
 
   /** Register member access patterns: "scope.reg.field" -> access code */
   readonly registerMemberAccess: ReadonlyMap<string, string>;

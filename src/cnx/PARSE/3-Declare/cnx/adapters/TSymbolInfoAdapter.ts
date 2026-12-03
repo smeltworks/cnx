@@ -28,7 +28,7 @@ import ScopeUtils from "../../../../utils/ScopeUtils";
  */
 interface IRegisterMaps {
   knownRegisters: Set<string>;
-  scopedRegisters: Map<string, bigint>;
+  scopedRegisters: Set<string>;
   registerMemberAccess: Map<string, string>;
   registerMemberAddresses: Map<string, bigint>;
   knownRegisterTypes: Set<string>;
@@ -81,7 +81,7 @@ class TSymbolInfoAdapter {
     const bitmapBitWidth = new Map<string, number>();
 
     // === Register Information ===
-    const scopedRegisters = new Map<string, bigint>();
+    const scopedRegisters = new Set<string>();
     const registerMemberAccess = new Map<string, string>();
     const registerMemberAddresses = new Map<string, bigint>();
     const knownRegisterTypes = new Set<string>();
@@ -380,8 +380,8 @@ class TSymbolInfoAdapter {
       return;
     }
     maps.knownRegisters.add(cName);
-    const baseAddress = register.baseAddress;
-    if (baseAddress === null) return;
+    // An instance whose address did not fold has no members to emit (E0931)
+    if (register.baseAddress === null) return;
     maps.memberCNames.set(
       cName,
       TSymbolInfoAdapter.memberCNamesOf(register.members.values()),
@@ -390,7 +390,7 @@ class TSymbolInfoAdapter {
     // Check if this is a scoped register (has non-global scope)
     const isScoped = !ScopeUtils.isGlobalScopePath(register.scopePath);
     if (isScoped) {
-      maps.scopedRegisters.set(cName, baseAddress);
+      maps.scopedRegisters.add(cName);
     }
   }
 

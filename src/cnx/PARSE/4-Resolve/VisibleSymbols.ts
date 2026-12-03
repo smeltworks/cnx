@@ -45,7 +45,7 @@ interface IMergeAccumulator {
   readonly bitmapFields: Map<string, Map<string, IBitmapFieldLayout>>;
   readonly bitmapBackingType: Map<string, string>;
   readonly knownRegisters: Set<string>;
-  readonly scopedRegisters: Map<string, bigint>;
+  readonly scopedRegisters: Set<string>;
   readonly registerMemberAccess: Map<string, string>;
   readonly registerMemberAddresses: Map<string, bigint>;
   readonly registerMemberCTypes: Map<string, string>;
@@ -101,7 +101,7 @@ class VisibleSymbols {
       base.scopeMemberVisibility,
     );
     const mergedKnownRegisters = new Set(base.knownRegisters);
-    const mergedScopedRegisters = new Map(base.scopedRegisters);
+    const mergedScopedRegisters = new Set(base.scopedRegisters);
     const mergedRegisterMemberAccess = new Map(base.registerMemberAccess);
     const mergedRegisterMemberAddresses = new Map(base.registerMemberAddresses);
     const mergedRegisterMemberCTypes = new Map(base.registerMemberCTypes);
@@ -269,13 +269,10 @@ class VisibleSymbols {
     // file including it is ADR-004's whole use case, and the importer reported
     // `'HW' is not defined` (E0427) because nothing carried the name across.
     // Its detail travels with it, as the bitmap maps do: the access modifiers
-    // are what E0870-E0872 read, and the offsets, C types and base addresses
-    // are what codegen spells the access with.
+    // are what E0870-E0872 read, and the member addresses and C types are
+    // what codegen spells the access with.
     VisibleSymbols._mergeNames(external.knownRegisters, into.knownRegisters);
-    VisibleSymbols._mergePreferringLocal(
-      external.scopedRegisters,
-      into.scopedRegisters,
-    );
+    VisibleSymbols._mergeNames(external.scopedRegisters, into.scopedRegisters);
     VisibleSymbols._mergePreferringLocal(
       external.registerMemberAccess,
       into.registerMemberAccess,
