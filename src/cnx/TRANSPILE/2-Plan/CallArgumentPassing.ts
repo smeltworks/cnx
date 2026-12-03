@@ -2,6 +2,7 @@ import type ICallArgumentFacts from "./types/ICallArgumentFacts";
 import type IPlanQueries from "./types/IPlanQueries";
 import CallExprUtils from "./CallExprUtils";
 import ParameterPassing from "./ParameterPassing";
+import ParameterByValue from "../../utils/ParameterByValue";
 import type IArgumentPassing from "./types/IArgumentPassing";
 
 /**
@@ -61,7 +62,9 @@ class CallArgumentPassing {
     isDirectCall: boolean,
     argumentCount: number,
   ): IArgumentPassing {
-    if (signatureName === null) return { param: undefined, mode: "c" };
+    if (signatureName === null) {
+      return { param: undefined, mode: "c", pointer: false };
+    }
     const resolved = CallExprUtils.resolveTargetParam(
       input.functionSignatures.get(signatureName),
       index,
@@ -70,14 +73,34 @@ class CallArgumentPassing {
       argumentCount,
     );
     if (!orchestrator.isCnxFunction(signatureName)) {
-      return { param: resolved.param, mode: "c" };
+      return { param: resolved.param, mode: "c", pointer: false };
     }
     // #1639: the callee's signature is written from this same answer
+    const passing = ParameterPassing.of(
+      signatureName,
+      index,
+      input,
+      isDirectCall,
+    );
     return {
       param: resolved.param,
-      mode: ParameterPassing.of(signatureName, index, input, isDirectCall)
-        .argument,
+      mode: passing.argument,
+      pointer:
+        !CallArgumentPassing.decays(resolved.param) &&
+        (!orchestrator.isCppMode() || passing.cppPointer),
     };
+  }
+
+  /**
+   * An array or string parameter is the pointer its argument decays to
+   * (ADR-045), so C and C++ pass the argument as it stands, never its address
+   * (#2140 review, #2574): `&m[1U]` is a pointer to the row, not to its bytes
+   */
+  private static decays(param: IArgumentPassing["param"]): boolean {
+    return (
+      param !== undefined &&
+      (param.isArray === true || ParameterByValue.isStringType(param.baseType))
+    );
   }
 }
 

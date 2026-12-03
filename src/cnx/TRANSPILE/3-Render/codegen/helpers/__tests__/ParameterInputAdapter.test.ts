@@ -75,6 +75,7 @@ function passing(
     byValue,
     typedefPointer,
     typedefConst,
+    cppPointer: typedefPointer,
     argument: byValue ? "value" : "reference",
   };
 }
