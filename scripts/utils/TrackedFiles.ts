@@ -18,11 +18,11 @@ class TrackedFiles {
 
   /**
    * The tracked paths under `rootDir`, relative to it, narrowed by
-   * `pathspecs` when any are given (`git ls-files -- <pathspecs>`).
+   * `patterns` when any are given (`git ls-files -- <patterns>`).
    * NUL-separated, so a path that contains a newline stays one path.
    */
-  static list(rootDir: string, pathspecs: readonly string[] = []): string[] {
-    return execFileSync("git", ["ls-files", "-z", "--", ...pathspecs], {
+  static list(rootDir: string, patterns: readonly string[] = []): string[] {
+    return execFileSync("git", ["ls-files", "-z", "--", ...patterns], {
       cwd: rootDir,
       encoding: "utf8",
       maxBuffer: TrackedFiles.MAX_BUFFER,

@@ -50,7 +50,7 @@ describe("TrackedFiles (#2580)", () => {
     expect(listed.at(-1)).toBe(pathAt(PATH_COUNT - 1));
   });
 
-  it("narrows to the pathspecs it is given", () => {
+  it("narrows to the patterns it is given", () => {
     const listed = TrackedFiles.list(repoRoot, ["scripts/utils/*.ts"]);
 
     expect(listed).toContain("scripts/utils/Repo.ts");
@@ -59,7 +59,7 @@ describe("TrackedFiles (#2580)", () => {
     );
   });
 
-  it("lists every tracked file when given no pathspec (control)", () => {
+  it("lists every tracked file when given no pattern (control)", () => {
     const listed = TrackedFiles.list(repoRoot);
 
     expect(listed).toContain("package.json");
