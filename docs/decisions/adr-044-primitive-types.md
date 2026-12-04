@@ -828,7 +828,7 @@ chances for them to disagree.
 
 ## Proposal: Bounded `clamp` and `wrap` (#2602)
 
-> **Proposal, with every question answered.** This section does not change this
+> **Proposal, with its own questions answered.** This section does not change this
 > ADR's Status or Decision. The owner ruled the syntax on #2602 on 2026-12-04, and
 > then the questions listed under [Owner's rulings](#owners-rulings-2602). The other
 > answers are [derived from the cnx way](#answers-derived-from-the-cnx-way), and are
@@ -915,7 +915,8 @@ bounded place. With `mut clamp(0, 100) u8 p` at 100 and a run-time `n` of 200,
 
 **A read follows the same `clamp` and `wrap`.** A place every store narrows never
 holds a value outside its bounds. A place that something outside cnx writes can: a
-bitmap field in a register, which the hardware or another bus master sets. A read
+bitmap field in a register, or a register member (#2608), which the hardware or
+another bus master sets. A read
 of such a place is narrowed by the place's own modifier, as a store would be
 ([owner ruling](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7425677852)). Hardware that leaves 0 in a
 `clamp(1, 15)` field reads as 1, and in a `wrap(1, 15)` field reads as 15, because 0
@@ -957,7 +958,10 @@ without an initializer holds its type's default (ADR-015). For a bounded place
 whose bounds exclude 0, that default is `low`, not 0. Bounds that include 0 keep 0.
 The owner's words: _"it should be initialized to it's minimum value instead of 0"_.
 Define-before-use is unchanged: a local read before it is assigned is still E0381,
-whatever its bounds.
+whatever its bounds. An initializer defines a place and sets its starting value; a
+place without one starts at `low` and is not defined. A bitmap field takes the same
+rule with an initializer of its own
+([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7425846266), ADR-034's proposal).
 
 ```cnx
 mut wrap(10, 20) u8 circle;                      // a global: starts at 10
@@ -1119,8 +1123,10 @@ asked in the review of this proposal
    bitmap8 Timing { clamp(1, 15) SETUP[4], wrap(1, 15) HOLD[4] }
    register Bus { 0x00 rw Timing T, }
    Bus BUS(0x40000000);
-   u8 setup <- BUS.T.SETUP;   // hardware left 0: reads as 1
-   u8 hold <- BUS.T.HOLD;     // hardware left 0: reads as 15
+   void main() {
+       u8 setup <- BUS.T.SETUP;   // hardware left 0: reads as 1
+       u8 hold <- BUS.T.HOLD;     // hardware left 0: reads as 15
+   }
    ```
 
 2. **A bound is any compile-time constant** (rule 5,
