@@ -93,6 +93,16 @@ class BitUtils {
     return BitUtils.boolAs(expr, folded, "1U", "0U");
   }
 
+  /**
+   * The bit a constant stores when it is written to one bit: C's truth of
+   * it, 0 for zero and 1 for anything else. The one truth rule, for the bit
+   * `boolToInt` emits and the bit E0872 judges
+   * (`RegisterAccessMode.isIgnoredValue`).
+   */
+  static truthBit(value: number): 0 | 1 {
+    return value === 0 ? 0 : 1;
+  }
+
   /** `boolToInt`, with the true and false values given */
   private static boolAs(
     expr: string,
@@ -102,7 +112,9 @@ class BitUtils {
   ): string {
     // A constant is folded: `(1 ? 1U : 0U)` is a controlling expression that
     // is invariant, MISRA C:2012 Rule 14.3, and one branch of it is dead code
-    if (folded !== undefined) return folded === 0 ? whenFalse : whenTrue;
+    if (folded !== undefined) {
+      return BitUtils.truthBit(folded) === 1 ? whenTrue : whenFalse;
+    }
     if (expr === "true") return whenTrue;
     if (expr === "false") return whenFalse;
     // One operand of `?:`: a ternary or a lower-precedence value would bind

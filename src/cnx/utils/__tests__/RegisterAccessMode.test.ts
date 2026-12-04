@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import BitUtils from "../BitUtils";
 import RegisterAccessMode from "../RegisterAccessMode";
 
 /**
@@ -58,6 +59,23 @@ describe("RegisterAccessMode", () => {
       expect(RegisterAccessMode.isIgnoredValue(1, 2, 1)).toBe(true);
       expect(RegisterAccessMode.isIgnoredValue(1, 3, 1)).toBe(true);
       expect(RegisterAccessMode.isIgnoredValue(0, 2, 1)).toBe(false);
+    });
+
+    it("judges one bit by the same truth rule that emits it", () => {
+      // One rule, `BitUtils.truthBit`: the bit E0872 judges is the bit
+      // `boolToInt` and the w0c single-bit store write, so the diagnostic
+      // and the emitted code cannot disagree on any value
+      for (const value of [0, 1, 2, 3, 0xff, -1, 0x80000000]) {
+        const stored =
+          BitUtils.boolToInt(String(value), value) === "1U" ? 1 : 0;
+        expect(BitUtils.truthBit(value)).toBe(stored);
+        expect(RegisterAccessMode.isIgnoredValue(1, value, 1)).toBe(
+          stored === 1,
+        );
+        expect(RegisterAccessMode.isIgnoredValue(0, value, 1)).toBe(
+          stored === 0,
+        );
+      }
     });
 
     it("decides nothing it cannot know exactly", () => {
