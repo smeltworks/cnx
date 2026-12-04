@@ -425,9 +425,9 @@ A field without a type is unchanged: a one-bit field is a bool, and a wider one
 an unsigned integer (ADR-024). The type is a name, so `u8 Mode[3]` is a parse
 error, as it was. The name must denote a cnx enum the file can see, declared in
 it or in a file it includes, and is resolved as every type name is (ADR-016,
-ADR-057). A name that denotes nothing is E0426. One that denotes a struct, a
-bitmap, a register or a type a C or C++ header declares, a C enum included, is
-E0950.
+ADR-057). A name that denotes nothing is E0426, and a register type is
+ADR-072's E0936, as wherever a type is written. One that denotes a struct, a
+bitmap or a type a C or C++ header declares, a C enum included, is E0950.
 
 1. **Write.** A field takes a value of its enum, and the write is the masked
    write the same integer gets. With `GpioModePair pair`,
@@ -502,8 +502,10 @@ One helper serves every enum: it is emitted once, in the `.c` or `.cpp` of a
 file that reads a field clamped, and works in `uint32_t` rather than the
 enum, so it needs no enum declared above it.
 
-C++ spells each conversion `static_cast<GpioMode>(…)`, as it spells its other
-casts.
+C++ spells each conversion to the enum, and the clamp helper's operand,
+`static_cast<…>(…)`, as it spells its other casts. A write's conversion of an
+enum value to `uint32_t` is written `(uint32_t)` in both, as the masked write's
+other widening casts are.
 
 ### C Header Bit-Fields
 

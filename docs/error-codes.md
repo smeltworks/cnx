@@ -580,9 +580,9 @@ base: bare, `this.` and `global.`.
 
 ## E0950 — A Bitmap Field Typed by Something Other Than an Enum (ADR-034)
 
-| Code  | Message                                                                                                                                                                                                                             | Fix                                                                 | Source                                           |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------ |
-| E0950 | A bitmap field's type names a type that is not a cnx enum: a struct, a bitmap, a register, or a type a C or C++ header declares, a C enum included (#2583). A field may hold only a cnx enum or, written without a type, an integer | Name a cnx enum the file can see, or write the field without a type | `TRANSPILE/1-Analyze/TypeDeclarationAnalyzer.ts` |
+| Code  | Message                                                                                                                                                                                                                                           | Fix                                                                 | Source                                           |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------ |
+| E0950 | A bitmap field's type names a type that is not a cnx enum: a struct, a bitmap, or a type a C or C++ header declares, a C enum included (#2583); a register type is E0936. A field may hold only a cnx enum or, written without a type, an integer | Name a cnx enum the file can see, or write the field without a type | `TRANSPILE/1-Analyze/TypeDeclarationAnalyzer.ts` |
 
 ## E0951 — A Bitmap Field Too Narrow for Its Enum (ADR-034)
 
