@@ -25,10 +25,27 @@ class TrackedFiles {
     return execFileSync("git", ["ls-files", "-z", "--", ...patterns], {
       cwd: rootDir,
       encoding: "utf8",
+      env: TrackedFiles.gitEnvironment(),
       maxBuffer: TrackedFiles.MAX_BUFFER,
     })
       .split("\0")
       .filter((path) => path !== "");
+  }
+
+  /**
+   * This process's environment without git's `GIT_*` variables, so the
+   * directory a git command runs in decides which repository it reads.
+   *
+   * A git hook exports `GIT_DIR` (and may export `GIT_INDEX_FILE`), and every
+   * git command a hook starts obeys it over its working directory. Under the
+   * pre-push hook, a listing of another directory silently listed this
+   * repository instead -- and the scratch repository this module's test
+   * builds was written into this repository's index and config.
+   */
+  static gitEnvironment(): NodeJS.ProcessEnv {
+    return Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
+    );
   }
 }
 
