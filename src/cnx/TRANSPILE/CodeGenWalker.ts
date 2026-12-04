@@ -2499,16 +2499,15 @@ class CodeGenWalker {
       members: [...instance.members.values()].map((member) => {
         const cType = cTypes.get(member.fullyQualifiedCName);
         invariant(
-          cType !== undefined && member.offsetValue !== null,
-          "1.4 settles every register member's C type and offset",
+          cType !== undefined && member.address !== null,
+          "1.4 settles every register instance member's C type and address",
         );
         return {
           cName: member.fullyQualifiedCName,
           cType,
           access: member.access,
-          address: RegisterAddress.render(
-            instance.baseAddress! + member.offsetValue,
-          ),
+          // #2022: the address 1.4 settled whole, read and never re-added here
+          address: RegisterAddress.render(member.address),
         };
       }),
     };

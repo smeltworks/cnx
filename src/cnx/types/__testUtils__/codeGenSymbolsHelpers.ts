@@ -52,10 +52,9 @@ function createMockSymbols(
     bitmapBitWidth: new Map(),
 
     // Register information
-    scopedRegisters: new Map(),
+    scopedRegisters: new Set(),
     registerMemberAccess: new Map(),
-    registerBaseAddresses: new Map(),
-    registerMemberOffsets: new Map(),
+    registerMemberAddresses: new Map(),
     registerMemberCTypes: new Map(),
 
     // Function return types

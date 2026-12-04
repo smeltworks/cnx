@@ -210,10 +210,16 @@ class RegisterInstances {
     env: IConstantEnvironment,
   ): IRegisterSymbol {
     const addressExpr = variable.constructedAddress!;
+    const baseAddress = RegisterInstances.fold(addressExpr, env);
     const members = new Map<string, IRegisterMemberSymbol>();
     for (const [name, member] of type.members) {
       members.set(name, {
         ...member,
+        // #2022: the whole base plus the offset, decided here and only here
+        address:
+          baseAddress === null || member.offsetValue === null
+            ? null
+            : baseAddress + member.offsetValue,
         ...MemberSymbolBase.of({
           kind: "register_member" as const,
           name,
@@ -238,7 +244,7 @@ class RegisterInstances {
       isParameterLayout: false,
       isHardwareLayout: false,
       addressExpr,
-      baseAddress: RegisterInstances.fold(addressExpr, env),
+      baseAddress,
       members,
     };
   }

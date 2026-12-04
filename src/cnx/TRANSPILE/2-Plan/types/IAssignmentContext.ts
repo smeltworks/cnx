@@ -9,6 +9,7 @@ import type ISourceSite from "../../../types/ISourceSite";
 import type IPlannedOverflowHelper from "../../../types/IPlannedOverflowHelper";
 import type TRenderedStringPart from "../../../types/TRenderedStringPart";
 import type IPlannedFloatBits from "./IPlannedFloatBits";
+import type IPlannedRegisterAccess from "./IPlannedRegisterAccess";
 import type IPlannedSliceSource from "./IPlannedSliceSource";
 import type IPlannedAtomic from "../../types/IPlannedAtomic";
 import type IBitmapFieldTarget from "../../../types/IBitmapFieldTarget";
@@ -100,8 +101,8 @@ interface IAssignmentContext {
   readonly plannedWholeArray: IPlannedWholeArrayWrite | null;
   /** 2.2's decision: the C type a narrow compound write is cast to, or null */
   readonly plannedCompoundCast: string | null;
-  /** 2.2's decision: the `uintN_t` a write-only register range is written through, or null */
-  readonly plannedRegisterAccess: string | null;
+  /** 2.2's decision: the `uintN_t` and address a write-only register range is written through, or null */
+  readonly plannedRegisterAccess: IPlannedRegisterAccess | null;
   /** #2483: 2.2's decision: what a bit write knows of its value's bits, or null */
   readonly plannedBitValue: TPlannedBitValue | null;
 
