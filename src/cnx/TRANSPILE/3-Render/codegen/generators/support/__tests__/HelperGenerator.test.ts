@@ -427,7 +427,7 @@ describe("generateCastHelpers", () => {
 });
 
 describe("HelperGenerator - generateEnumClampHelper (#2583)", () => {
-  it("emits nothing when no field is read clamped", () => {
+  it("emits nothing when no field typed by an enum is read", () => {
     expect(generateEnumClampHelper(false)).toEqual([]);
   });
 
@@ -438,5 +438,14 @@ describe("HelperGenerator - generateEnumClampHelper (#2583)", () => {
       "static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {",
     );
     expect(lines).toContain("    return (bits > highest) ? highest : bits;");
+  });
+
+  it("records the Rule 10.5 deviation of the conversion each read makes", () => {
+    const comment = generateEnumClampHelper(true).slice(0, 5).join(" ");
+    expect(comment).toContain("MISRA C:2012 Rule 10.5 deviation");
+    expect(comment).toContain(
+      "every value this returns is a member of the enum",
+    );
+    expect(comment).not.toMatch(/\/\*.*\/\*/);
   });
 });

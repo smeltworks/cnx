@@ -74,7 +74,8 @@ class ReservedCnxName {
   }
 
   /**
-   * ADR-034 (#2583): the clamped read of a bitmap field wider than its enum.
+   * ADR-034 (#2583): the read of a bitmap field typed by an enum, clamped to
+   * the enum's highest value.
    * An ADR-044 helper is `cnx_clamp_<operation>_<type>`, and no operation is
    * `enum` with no type after it, so the two `cnx_clamp_` names cannot meet.
    */

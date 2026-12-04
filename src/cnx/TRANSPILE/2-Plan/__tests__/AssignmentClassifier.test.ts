@@ -337,8 +337,8 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
       [
         "StatusFlags",
         new Map([
-          ["Running", { offset: 0, width: 1, typeName: null }],
-          ["Mode", { offset: 4, width: 4, typeName: null }],
+          ["Running", { offset: 0, width: 1, typeName: null, enumType: null }],
+          ["Mode", { offset: 4, width: 4, typeName: null, enumType: null }],
         ]),
       ],
     ]);
@@ -356,7 +356,12 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
       bitmapFields: new Map([
         [
           "StatusFlags",
-          new Map([["Running", { offset: 0, width: 1, typeName: null }]]),
+          new Map([
+            [
+              "Running",
+              { offset: 0, width: 1, typeName: null, enumType: null },
+            ],
+          ]),
         ],
       ]),
     });
@@ -372,7 +377,12 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
       bitmapFields: new Map([
         [
           "StatusFlags",
-          new Map([["Running", { offset: 0, width: 1, typeName: null }]]),
+          new Map([
+            [
+              "Running",
+              { offset: 0, width: 1, typeName: null, enumType: null },
+            ],
+          ]),
         ],
       ]),
     });
@@ -387,7 +397,12 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
       bitmapFields: new Map([
         [
           "StatusFlags",
-          new Map([["Running", { offset: 0, width: 1, typeName: null }]]),
+          new Map([
+            [
+              "Running",
+              { offset: 0, width: 1, typeName: null, enumType: null },
+            ],
+          ]),
         ],
       ]),
     });
@@ -402,7 +417,12 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
       bitmapFields: new Map([
         [
           "StatusFlags",
-          new Map([["Running", { offset: 0, width: 1, typeName: null }]]),
+          new Map([
+            [
+              "Running",
+              { offset: 0, width: 1, typeName: null, enumType: null },
+            ],
+          ]),
         ],
       ]),
     });
@@ -459,7 +479,9 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   const controlBits = new Map([
     [
       "ControlBits",
-      new Map([["Enable", { offset: 0, width: 1, typeName: null }]]),
+      new Map([
+        ["Enable", { offset: 0, width: 1, typeName: null, enumType: null }],
+      ]),
     ],
   ]);
 
@@ -502,7 +524,9 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
       bitmapFields: new Map([
         [
           "ControlBits",
-          new Map([["Enable", { offset: 0, width: 1, typeName: null }]]),
+          new Map([
+            ["Enable", { offset: 0, width: 1, typeName: null, enumType: null }],
+          ]),
         ],
       ]),
       knownBitmaps: new Set(["ControlBits"]),

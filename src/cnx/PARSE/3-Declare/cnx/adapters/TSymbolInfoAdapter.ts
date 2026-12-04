@@ -21,6 +21,8 @@ import IRegisterSymbol from "../../../../types/symbols/IRegisterSymbol";
 import IScopeSymbol from "../../../../types/symbols/IScopeSymbol";
 import IVariableSymbol from "../../../../types/symbols/IVariableSymbol";
 import TypeResolver from "../../../../utils/TypeResolver";
+import DeclaredTypeFacts from "../../../../utils/DeclaredTypeFacts";
+import LengthProperty from "../../../../utils/LengthProperty";
 import ScopeUtils from "../../../../utils/ScopeUtils";
 
 /**
@@ -183,8 +185,11 @@ class TSymbolInfoAdapter {
       enumValueRanges,
       memberCNames,
 
-      // Bitmap info
-      bitmapFields,
+      // Bitmap info: each field's enum resolved against this file's own
+      // enums, once every enum is known (#2583)
+      bitmapFields: DeclaredTypeFacts.resolveFieldEnums(bitmapFields, {
+        knownEnums,
+      }),
       bitmapBackingType,
       bitmapBitWidth,
 
@@ -292,7 +297,11 @@ class TSymbolInfoAdapter {
     const distinct = new Set(values);
     if (distinct.size === 0) return null;
     const highest = Math.max(...distinct);
-    return { highest, complete: distinct.size === highest + 1 };
+    return {
+      highest,
+      complete: distinct.size === highest + 1,
+      bits: LengthProperty.enumBits(distinct),
+    };
   }
 
   /** Each member's name to the C name 3-Declare gave it (#2116) */
@@ -322,12 +331,13 @@ class TSymbolInfoAdapter {
         offset: fieldInfo.offset,
         width: fieldInfo.width,
         // #2583: the name 1.4 settled the field's type to, as a register
-        // member's C type is recorded; whether it is an enum is asked of the
-        // names the file sees (`DeclaredTypeFacts.bitmapFieldEnum`)
+        // member's C type is recorded. The enum it names is resolved once
+        // every enum is known (`DeclaredTypeFacts.resolveFieldEnums`)
         typeName:
           fieldInfo.type === null
             ? null
             : TypeResolver.getTypeName(fieldInfo.type),
+        enumType: null,
       });
     }
     bitmapFields.set(cName, fields);

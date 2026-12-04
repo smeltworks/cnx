@@ -8,8 +8,11 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-/* ADR-034 / Issue #2583: a bitmap field wider than its enum reads back clamped to the
-   enum's highest value, and its bits are read once, as the parameter. */
+/* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
+   bits through here, read once, as the parameter. A field wider than its enum reads back
+   clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
+   converted to the enum at the read. The enum's values run from 0 to `highest` with no
+   gap (E0952), so every value this returns is a member of the enum. */
 static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
@@ -33,7 +36,7 @@ int main(void) {
     pins = (uint8_t)((pins & ~(0x3U << 0)) | (2U << 0));
     pins = (uint8_t)((pins & ~(0x3U << 2)) | (1U << 2));
     uint32_t seen = 0U;
-    switch (static_cast<GpioMode>(((pins >> 0) & 0x3))) {
+    switch (static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(pins) >> 0) & 0x3U), 3U))) {
         case GpioMode__Alternate: {
             seen = 1U;
             break;
@@ -46,29 +49,29 @@ int main(void) {
     if (seen != 1) {
         return 1U;
     }
-    const GpioMode passed = identity(static_cast<GpioMode>(((pins >> 0) & 0x3)));
+    const GpioMode passed = identity(static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(pins) >> 0) & 0x3U), 3U)));
     if (passed != GpioMode__Alternate) {
         return 2U;
     }
     const bool wanted = true;
-    const GpioMode chosen = (wanted == true) ? static_cast<GpioMode>(((pins >> 0) & 0x3)) : GpioMode__Input;
+    const GpioMode chosen = (wanted == true) ? static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(pins) >> 0) & 0x3U), 3U)) : GpioMode__Input;
     if (chosen != GpioMode__Alternate) {
         return 3U;
     }
     Device device = {};
     device.pins = (uint8_t)((device.pins & ~(0x3U << 0)) | (1U << 0));
-    if (static_cast<GpioMode>(((device.pins >> 0) & 0x3)) != GpioMode__Output) {
+    if (static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(device.pins) >> 0) & 0x3U), 3U)) != GpioMode__Output) {
         return 4U;
     }
     Pins bank[2] = {};
     bank[1] = (uint8_t)((bank[1] & ~(0x3U << 0)) | (3U << 0));
-    const GpioMode fromBank = static_cast<GpioMode>(((bank[1U] >> 0) & 0x3));
+    const GpioMode fromBank = static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(bank[1U]) >> 0) & 0x3U), 3U));
     if (fromBank != GpioMode__Analog) {
         return 5U;
     }
     pins = (uint8_t)((pins & ~(0x3U << 2)) | (0U << 2));
     pins = 0x0C;
-    const Speed speed = passSpeed(static_cast<Speed>(cnx_clamp_enum(static_cast<uint32_t>(((pins >> 2) & 0x3)), 1U)));
+    const Speed speed = passSpeed(static_cast<Speed>(cnx_clamp_enum(((static_cast<uint32_t>(pins) >> 2) & 0x3U), 1U)));
     if (speed != Speed__Fast) {
         return 6U;
     }

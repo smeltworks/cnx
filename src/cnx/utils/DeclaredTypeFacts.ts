@@ -103,19 +103,35 @@ class DeclaredTypeFacts {
   }
 
   /**
-   * The cnx enum a bitmap field holds, or null for an integer field (#2583):
-   * the name its type settled to, asked of the enums this file sees, so one
-   * declared in an included file counts. A type that names no cnx enum is
-   * E0950, so no later pass reads one as anything but an integer field.
+   * Each bitmap field with the cnx enum it holds resolved (#2583): the name
+   * its type settled to, asked of the enums `sets` holds. 1.3 resolves a
+   * file's own view, and 1.4 again once the enums of the files it includes
+   * are merged in, so one declared in an included file counts. The answer is
+   * the field's `enumType`, which every later pass reads; a type that names
+   * no cnx enum resolves to null, and is E0950.
    */
-  static bitmapFieldEnum(
-    sets: IDeclaredTypeSets | null,
-    field: Pick<IBitmapFieldProjection, "typeName">,
-  ): string | null {
-    const typeName = field.typeName;
-    return typeName !== null && DeclaredTypeFacts.isEnum(sets, typeName)
-      ? typeName
-      : null;
+  static resolveFieldEnums(
+    bitmapFields: ReadonlyMap<
+      string,
+      ReadonlyMap<string, IBitmapFieldProjection>
+    >,
+    sets: Pick<IDeclaredTypeSets, "knownEnums">,
+  ): Map<string, Map<string, IBitmapFieldProjection>> {
+    const resolved = new Map<string, Map<string, IBitmapFieldProjection>>();
+    for (const [bitmap, fields] of bitmapFields) {
+      const each = new Map<string, IBitmapFieldProjection>();
+      for (const [name, field] of fields) {
+        const typeName = field.typeName;
+        const enumType =
+          typeName !== null && sets.knownEnums.has(typeName) ? typeName : null;
+        each.set(
+          name,
+          enumType === field.enumType ? field : { ...field, enumType },
+        );
+      }
+      resolved.set(bitmap, each);
+    }
+    return resolved;
   }
 
   /** @see isEnum */

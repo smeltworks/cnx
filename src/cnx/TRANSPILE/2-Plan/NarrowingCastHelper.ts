@@ -83,9 +83,10 @@ class NarrowingCastHelper {
   ): string {
     if (narrowing === null) return expr;
     if (narrowing.kind === "compare") return `((${expr}) != 0U)`;
-    if (narrowing.kind === "enum" && narrowing.clampAt !== null) {
-      const bits = CppModeHelper.cast("uint32_t", expr, state);
-      const clamped = `${ReservedCnxName.ENUM_CLAMP_HELPER}(${bits}, ${narrowing.clampAt}U)`;
+    if (narrowing.kind === "enum") {
+      // `expr` is the field's bits, already read as `uint32_t`
+      // (`generateBitmapFieldAccess`)
+      const clamped = `${ReservedCnxName.ENUM_CLAMP_HELPER}(${expr}, ${narrowing.clampAt}U)`;
       return CppModeHelper.cast(narrowing.cType, clamped, state);
     }
     return CppModeHelper.cast(narrowing.cType, expr, state);

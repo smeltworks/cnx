@@ -13,8 +13,11 @@
 
 #include <stdint.h>
 
-/* ADR-034 / Issue #2583: a bitmap field wider than its enum reads back clamped to the
-   enum's highest value, and its bits are read once, as the parameter. */
+/* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
+   bits through here, read once, as the parameter. A field wider than its enum reads back
+   clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
+   converted to the enum at the read. The enum's values run from 0 to `highest` with no
+   gap (E0952), so every value this returns is a member of the enum. */
 static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
@@ -29,15 +32,15 @@ int main(void) {
     if (port != 0x70) {
         return 1U;
     }
-    const GpioMode mode = (GpioMode)((port >> 3) & 0x3);
+    const GpioMode mode = (GpioMode)cnx_clamp_enum((((uint32_t)port >> 3) & 0x3U), 3U);
     if (mode != GpioMode__Alternate) {
         return 2U;
     }
-    if ((Pins__Level)((port >> 5) & 1) != Pins__Level__High) {
+    if ((Pins__Level)cnx_clamp_enum((((uint32_t)port >> 5) & 0x1U), 1U) != Pins__Level__High) {
         return 3U;
     }
     port = 0x07;
-    const Pins__Level wide = (Pins__Level)cnx_clamp_enum((uint32_t)((port >> 0) & 0x7), 1U);
+    const Pins__Level wide = (Pins__Level)cnx_clamp_enum((((uint32_t)port >> 0) & 0x7U), 1U);
     if (wide != Pins__Level__High) {
         return 4U;
     }

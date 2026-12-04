@@ -7,8 +7,11 @@
 
 #include <stdint.h>
 
-/* ADR-034 / Issue #2583: a bitmap field wider than its enum reads back clamped to the
-   enum's highest value, and its bits are read once, as the parameter. */
+/* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
+   bits through here, read once, as the parameter. A field wider than its enum reads back
+   clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
+   converted to the enum at the read. The enum's values run from 0 to `highest` with no
+   gap (E0952), so every value this returns is a member of the enum. */
 static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
@@ -22,19 +25,19 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
 int main(void) {
     Lines lines = 0;
     lines = 0b000;
-    if (static_cast<Polarity>(cnx_clamp_enum(static_cast<uint32_t>(((lines >> 1) & 0x3)), 1U)) != Polarity__Low) {
+    if (static_cast<Polarity>(cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 1) & 0x3U), 1U)) != Polarity__Low) {
         return 1;
     }
     lines = 0b010;
-    if (static_cast<Polarity>(cnx_clamp_enum(static_cast<uint32_t>(((lines >> 1) & 0x3)), 1U)) != Polarity__High) {
+    if (static_cast<Polarity>(cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 1) & 0x3U), 1U)) != Polarity__High) {
         return 2;
     }
     lines = 0b100;
-    if (static_cast<Polarity>(cnx_clamp_enum(static_cast<uint32_t>(((lines >> 1) & 0x3)), 1U)) != Polarity__High) {
+    if (static_cast<Polarity>(cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 1) & 0x3U), 1U)) != Polarity__High) {
         return 3;
     }
     lines = 0b110;
-    const Polarity two = static_cast<Polarity>(cnx_clamp_enum(static_cast<uint32_t>(((lines >> 1) & 0x3)), 1U));
+    const Polarity two = static_cast<Polarity>(cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 1) & 0x3U), 1U));
     if (two != Polarity__High) {
         return 4;
     }
@@ -43,12 +46,12 @@ int main(void) {
     if (lines != 0b001) {
         return 5;
     }
-    const Polarity one = static_cast<Polarity>(((lines >> 0) & 1));
+    const Polarity one = static_cast<Polarity>(cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 0) & 0x1U), 1U));
     if (one != Polarity__High) {
         return 6;
     }
     lines = (uint8_t)((lines & ~(0x1U << 0)) | (0U << 0));
-    if (static_cast<Polarity>(((lines >> 0) & 1)) != Polarity__Low) {
+    if (static_cast<Polarity>(cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 0) & 0x1U), 1U)) != Polarity__Low) {
         return 7;
     }
     return 0;

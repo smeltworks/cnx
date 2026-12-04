@@ -70,7 +70,7 @@ interface IEmissionFacts {
   readonly stringCopyHelper: boolean;
   /** #1668: single-evaluation saturating cast keys (`"f32_u8"`) */
   readonly castHelpers: ReadonlySet<string>;
-  /** ADR-034 (#2583): a bitmap field is read clamped to its enum */
+  /** ADR-034 (#2583): a bitmap field typed by an enum is read, through the clamp helper */
   readonly enumClampHelper: boolean;
   /** ADR-058: runtime integer length helpers (`"cnx_value_bit_length"`) */
   readonly lengthHelpers: ReadonlySet<string>;

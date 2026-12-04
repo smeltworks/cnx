@@ -2016,7 +2016,7 @@ class OperandTyper {
   ): TChainValue {
     const field = ctx.symbols.bitmapFields.get(bitmapTypeName)?.get(member);
     if (!field) return UNKNOWN;
-    const enumName = DeclaredTypeFacts.bitmapFieldEnum(ctx.symbols, field);
+    const enumName = field.enumType;
     if (enumName !== null) {
       return {
         k: "value",
@@ -2025,6 +2025,9 @@ class OperandTyper {
           ...OperandTyper.plain(enumName),
           category: "enum",
           enumTypeName: enumName,
+          // The field's own width, which a subscript of the read is measured
+          // against (E0856), as an integer field's is
+          bitWidth: field.width,
           hasSideEffect: t.hasSideEffect,
           volatileAccess: t.volatileAccess,
         },

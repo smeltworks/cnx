@@ -1,0 +1,2 @@
+19:16 error[E0952]: Cannot read field 'MODE': its enum 'Gappy' has a gap in its values, so the field can hold a pattern that is no 'Gappy'
+       help: A field whose enum's values run 0 through its highest value with no gap can be read (ADR-034). Give the enum a member for every value, or only write the field

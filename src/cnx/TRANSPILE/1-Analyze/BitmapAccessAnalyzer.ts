@@ -34,7 +34,6 @@ import OperandTyper from "../../utils/OperandTyper";
 import ExpressionShape from "../../utils/ExpressionShape";
 import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import BitmapFieldStep from "../../utils/BitmapFieldStep";
-import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import type IBitmapFieldTarget from "../../types/IBitmapFieldTarget";
 import type TExpressionOf from "../../types/syntax/TExpressionOf";
 import PROPERTY_NAMES from "../../utils/constants/PROPERTY_NAMES";
@@ -73,8 +72,11 @@ class BitmapAccessCheck {
 
   public checkExpression(expr: TExpression): void {
     if (expr.kind === "postfix") {
-      const field = this.checkChain(expr);
-      if (field !== null) this.checkEnumRead(expr, field);
+      const reported = this.found.length;
+      this.checkChain(expr);
+      // #2583: every field the read passes through is read, the last or one
+      // a subscript indexes (`s.MODE[0]`)
+      if (this.found.length === reported) this.checkEnumReads(expr);
     }
     if (expr.kind === "structInitializer") this.checkInitializer(expr);
   }
@@ -84,12 +86,20 @@ class BitmapAccessCheck {
    * a pattern no member has, so it reads as no value of the enum. Writing it
    * is fine, so a field only ever written -- a `wo` member's -- may have one.
    */
+  private checkEnumReads(node: TExpressionOf<"postfix">): void {
+    const bitmaps = this.context.symbols.bitmapFields;
+    for (const step of OperandTyper.chainOf(node, this.context).steps) {
+      const field = BitmapFieldStep.fieldOf(step, bitmaps);
+      if (field !== null) this.checkEnumRead(node, field);
+    }
+  }
+
   private checkEnumRead(
     node: TExpressionOf<"postfix">,
     field: IBitmapFieldTarget,
   ): void {
     const symbols = this.context.symbols;
-    const enumType = DeclaredTypeFacts.bitmapFieldEnum(symbols, field.layout);
+    const enumType = field.layout.enumType;
     if (enumType === null) return;
     if (symbols.enumValueRanges.get(enumType)?.complete !== false) return;
     this.found.push({
@@ -125,13 +135,7 @@ class BitmapAccessCheck {
     if (field !== null && field.layout.width === 1) return;
     // #2583: a field typed by an enum takes that enum's values, which E0428
     // judges and E0951 has made fit
-    if (
-      field !== null &&
-      DeclaredTypeFacts.bitmapFieldEnum(this.context.symbols, field.layout) !==
-        null
-    ) {
-      return;
-    }
+    if (field !== null && field.layout.enumType !== null) return;
     const bits =
       field === null
         ? this.headerBitField(site.target)

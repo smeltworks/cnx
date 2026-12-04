@@ -15,6 +15,7 @@ import type TPlannedNarrowing from "../../../../2-Plan/types/TPlannedNarrowing";
 import type IBitmapFieldLayout from "../../../../../types/IBitmapFieldLayout";
 import IGeneratorOutput from "../IGeneratorOutput";
 import NarrowingCastHelper from "../../../../2-Plan/NarrowingCastHelper";
+import CppModeHelper from "../../../../2-Plan/CppModeHelper";
 import invariant from "../../../../../utils/invariant";
 import type TranspileState from "../../../../TranspileState";
 
@@ -73,7 +74,14 @@ const generateBitmapFieldAccess = (
   state: TranspileState,
 ): IGeneratorOutput => {
   let expr: string;
-  if (fieldInfo.width === 1) {
+  if (narrowing?.kind === "enum") {
+    // ADR-034 (#2583): a field typed by an enum is read as unsigned 32-bit
+    // bits, the value widened before it is shifted, so no composite
+    // expression is cast wider (MISRA C:2012 Rule 10.8)
+    const mask = 2 ** fieldInfo.width - 1;
+    const whole = CppModeHelper.cast("uint32_t", result, state);
+    expr = `((${whole} >> ${fieldInfo.offset}) & 0x${mask.toString(16).toUpperCase()}U)`;
+  } else if (fieldInfo.width === 1) {
     // Single bit: ((value >> offset) & 1)
     expr = `((${result} >> ${fieldInfo.offset}) & 1)`;
   } else {

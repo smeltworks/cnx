@@ -469,12 +469,8 @@ const getNumericBitWidth = (typeName: string, input: IGeneratorInput): number =>
   // too; a C header type's width, from a table 1.4 may not read, is render's
   LengthProperty.elementBits(typeName, {
     enumBitWidth: (name) => input.symbolTable?.getEnumBitWidth(name) || null,
-    enumBits: (name) => {
-      const members = input.symbols?.enumMembers?.get(name);
-      return members === undefined
-        ? null
-        : LengthProperty.enumBits(members.values());
-    },
+    // #2583: the bits 1.3 measured the enum at, once (`IEnumValueRange`)
+    enumBits: (name) => input.symbols?.enumValueRanges.get(name)?.bits ?? null,
     bitmapBitWidth: (name) => input.symbols?.bitmapBitWidth?.get(name) || null,
   }) ??
   C_TYPE_WIDTH[typeName] ??

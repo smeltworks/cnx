@@ -12,6 +12,12 @@ interface IEnumValueRange {
    * `highest` needs, reads back clamped to it.
    */
   readonly complete: boolean;
+  /**
+   * The fewest bits that hold every member (`LengthProperty.enumBits`), at
+   * least one: what E0951 says a field needs, and what an enum's width is
+   * measured as. Null when a member is negative, which E0894 rejects.
+   */
+  readonly bits: number | null;
 }
 
 export default IEnumValueRange;

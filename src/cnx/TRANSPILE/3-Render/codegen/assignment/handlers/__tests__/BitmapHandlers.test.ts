@@ -154,7 +154,7 @@ describe("BitmapHandlers", () => {
             new Map(
               fields.map(([name, layout]) => [
                 name,
-                { ...layout, typeName: null },
+                { ...layout, typeName: null, enumType: null },
               ]),
             ),
           ],
@@ -275,7 +275,12 @@ describe("BitmapHandlers", () => {
       HandlerTestUtils.setupMockSymbols(state, {
         bitmapBackingType: new Map([["Bits", "uint8_t"]]),
         bitmapFields: new Map([
-          ["Bits", new Map([[field[0], { ...field[1], typeName: null }]])],
+          [
+            "Bits",
+            new Map([
+              [field[0], { ...field[1], typeName: null, enumType: null }],
+            ]),
+          ],
         ]),
         knownBitmaps: new Set(["Bits"]),
         registerMemberCTypes: new Map([[member, "Bits"]]),

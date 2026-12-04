@@ -272,10 +272,19 @@ describe("TSymbolInfoAdapter", () => {
       return TSymbolInfoAdapter.convert([enumSym]).enumValueRanges.get("Mode");
     };
 
+    it("measures a one-member enum at one bit, the fewest any enum takes", () => {
+      expect(rangeOf({ ONLY: 0 })?.bits).toBe(1);
+    });
+
+    it("measures an enum at the bits its highest value needs", () => {
+      expect(rangeOf({ A: 0, B: 4 })?.bits).toBe(3);
+    });
+
     it("is complete when the values run 0 through the highest", () => {
       expect(rangeOf({ A: 0, B: 1, C: 2, D: 3 })).toEqual({
         highest: 3,
         complete: true,
+        bits: 2,
       });
     });
 
@@ -283,6 +292,7 @@ describe("TSymbolInfoAdapter", () => {
       expect(rangeOf({ A: 0, B: 1, D: 3 })).toEqual({
         highest: 3,
         complete: false,
+        bits: 2,
       });
     });
 
@@ -290,6 +300,7 @@ describe("TSymbolInfoAdapter", () => {
       expect(rangeOf({ First: 1, Second: 2 })).toEqual({
         highest: 2,
         complete: false,
+        bits: 2,
       });
     });
 
@@ -297,6 +308,7 @@ describe("TSymbolInfoAdapter", () => {
       expect(rangeOf({ A: 0, Alias: 0, B: 1 })).toEqual({
         highest: 1,
         complete: true,
+        bits: 1,
       });
     });
 
@@ -389,16 +401,19 @@ describe("TSymbolInfoAdapter", () => {
         offset: 0,
         width: 1,
         typeName: null,
+        enumType: null,
       });
       expect(fields?.get("mode")).toEqual({
         offset: 1,
         width: 3,
         typeName: null,
+        enumType: null,
       });
       expect(fields?.get("reserved")).toEqual({
         offset: 4,
         width: 4,
         typeName: null,
+        enumType: null,
       });
     });
   });

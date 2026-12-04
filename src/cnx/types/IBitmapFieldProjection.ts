@@ -12,10 +12,19 @@ import type IBitmapFieldLayout from "./IBitmapFieldLayout";
 interface IBitmapFieldProjection extends IBitmapFieldLayout {
   /**
    * The settled C name of the type the field names, or null for a field
-   * written without one, which holds an integer. Whether that name is an
-   * enum the file sees is `DeclaredTypeFacts.bitmapFieldEnum`'s answer.
+   * written without one, which holds an integer. Only E0950's message and
+   * the resolution of `enumType` read it.
    */
   readonly typeName: string | null;
+
+  /**
+   * The cnx enum the field holds, resolved once against the enums the file
+   * sees (`DeclaredTypeFacts.resolveFieldEnums`), so one declared in an
+   * included file counts. Null for a field without a type, which holds an
+   * integer, and for a type that names no cnx enum, which is E0950. Every
+   * pass asks this, never `typeName`, whether a field holds an enum.
+   */
+  readonly enumType: string | null;
 }
 
 export default IBitmapFieldProjection;

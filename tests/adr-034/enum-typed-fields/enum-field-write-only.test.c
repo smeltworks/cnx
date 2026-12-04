@@ -14,9 +14,11 @@
 // named keys; a program can write only a named key, and reading a `wo`
 // member is E0870, so nothing ever reads one back. The same enum on a
 // readable field is E0952 at the read (enum-field-gap-read-error.test.cnx).
+// KR is a 16-bit member whose one field is the key, so the register has no
+// Reserved bits a store would have to keep (#2591).
 int main(void) {
-    IWDG1__KR = ((uint32_t)52428U << 0);
-    IWDG1__KR = ((uint32_t)21845U << 0);
+    IWDG1__KR = (uint16_t)(52428U << 0);
+    IWDG1__KR = (uint16_t)(21845U << 0);
     IWDG1__PR = 4U;
-    IWDG1__KR = ((uint32_t)43690U << 0);
+    IWDG1__KR = (uint16_t)(43690U << 0);
 }

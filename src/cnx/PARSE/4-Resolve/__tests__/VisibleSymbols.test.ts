@@ -111,6 +111,7 @@ describe("VisibleSymbols", () => {
         offset: 1,
         width: 3,
         typeName: null,
+        enumType: null,
       });
       expect(merged.bitmapBackingType.get("Flags")).toBe("uint8_t");
       expect(merged.bitmapBitWidth.get("Flags")).toBe(8);
@@ -132,8 +133,49 @@ describe("VisibleSymbols", () => {
         offset: 7,
         width: 1,
         typeName: null,
+        enumType: null,
       });
       expect(merged.bitmapFields.get("Flags")?.has("Mode")).toBe(false);
+    });
+
+    // #2583: a field's enum is resolved against every enum the file sees,
+    // so a bitmap typed by an enum an included file declares holds that enum
+    it("resolves a field's enum from an included file once it is merged", () => {
+      const own = TSymbolInfoAdapter.convert([]);
+      const base = {
+        ...own,
+        bitmapFields: new Map([
+          [
+            "Pins",
+            new Map([
+              [
+                "MODE",
+                { offset: 0, width: 2, typeName: "Mode", enumType: null },
+              ],
+            ]),
+          ],
+        ]),
+      };
+      const external = TSymbolInfoAdapter.convert([
+        {
+          ...TestSymbolUtils.base({
+            kind: "enum",
+            name: "Mode",
+            scopePath: "",
+            sourceFile: "other.cnx",
+            span: TestSourceSpan.at(1),
+            sourceLanguage: ESourceLanguage.Cnx,
+            visibility: "public",
+          }),
+          members: TestEnumMembers.of("Mode", { Off: 0, On: 1 }),
+        },
+      ]);
+
+      const merged = VisibleSymbols.mergeExternalSymbols(base, [external]);
+
+      expect(merged.bitmapFields.get("Pins")?.get("MODE")?.enumType).toBe(
+        "Mode",
+      );
     });
 
     // #2583: an enum-typed field's rules ask the enum's range of an enum an
@@ -162,6 +204,7 @@ describe("VisibleSymbols", () => {
       expect(merged.enumValueRanges.get("Mode")).toEqual({
         highest: 3,
         complete: false,
+        bits: 2,
       });
     });
 

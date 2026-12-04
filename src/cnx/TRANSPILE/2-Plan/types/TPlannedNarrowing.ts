@@ -9,14 +9,16 @@ type TPlannedNarrowing =
   | { readonly kind: "compare" }
   /**
    * ADR-034 (#2583): a bitmap field typed by an enum is read as the enum,
-   * converted to `cType`, whatever the read is written against. A field
-   * wider than the enum's highest value needs is first clamped at `clampAt`,
-   * that value; null for a field the enum fills.
+   * converted to `cType`, whatever the read is written against. Every such
+   * read passes its bits through `cnx_clamp_enum` at `clampAt`, the enum's
+   * highest value, so the conversion's operand is a call and never a
+   * composite expression (MISRA C:2012 Rule 10.8). For a field the enum
+   * fills, the clamp never changes the bits.
    */
   | {
       readonly kind: "enum";
       readonly cType: string;
-      readonly clampAt: number | null;
+      readonly clampAt: number;
     };
 
 export default TPlannedNarrowing;

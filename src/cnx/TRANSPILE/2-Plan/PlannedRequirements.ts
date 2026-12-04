@@ -78,7 +78,7 @@ class PlannedRequirements {
     this.plannedOverflowHelpers.set(helper.name, helper);
   }
 
-  /** ADR-034 (#2583): a bitmap field read clamped to its enum's highest value */
+  /** ADR-034 (#2583): a bitmap field typed by an enum is read, through the clamp helper */
   noteEnumClamp(): void {
     this.enumClampRead = true;
   }

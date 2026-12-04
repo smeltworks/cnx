@@ -7,8 +7,11 @@
 
 #include <stdint.h>
 
-/* ADR-034 / Issue #2583: a bitmap field wider than its enum reads back clamped to the
-   enum's highest value, and its bits are read once, as the parameter. */
+/* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
+   bits through here, read once, as the parameter. A field wider than its enum reads back
+   clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
+   converted to the enum at the read. The enum's values run from 0 to `highest` with no
+   gap (E0952), so every value this returns is a member of the enum. */
 static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
@@ -41,15 +44,15 @@ uint32_t Motor__run(void) {
     if (control != 0x21) {
         return 1U;
     }
-    const Motor__Direction direction = (Motor__Direction)((control >> 0) & 1);
+    const Motor__Direction direction = (Motor__Direction)cnx_clamp_enum((((uint32_t)control >> 0) & 0x1U), 1U);
     if (direction != Motor__Direction__Reverse) {
         return 2U;
     }
-    if ((Speed)((control >> 4) & 0x3) != Speed__Fast) {
+    if ((Speed)cnx_clamp_enum((((uint32_t)control >> 4) & 0x3U), 3U) != Speed__Fast) {
         return 3U;
     }
     control = 0x0C;
-    if ((Motor__Direction)cnx_clamp_enum((uint32_t)((control >> 2) & 0x3), 1U) != Motor__Direction__Reverse) {
+    if ((Motor__Direction)cnx_clamp_enum((((uint32_t)control >> 2) & 0x3U), 1U) != Motor__Direction__Reverse) {
         return 4U;
     }
     return 0U;

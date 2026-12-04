@@ -2432,24 +2432,42 @@ describe("CodeGenWalker enum-typed bitmap fields (#2583)", () => {
     expect(code).toContain("(((uint32_t)mode & 0x3U) << 0)");
   });
 
-  it("reads a field its enum fills as the enum, with no clamp", () => {
+  it("reads a field its enum fills through the helper, at its highest value", () => {
     const { code } = setupGenerator(source, { cppMode: false });
     expect(code).toContain(
-      "const GpioMode read = (GpioMode)((pins >> 0) & 0x3);",
+      "const GpioMode read = (GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), 3U);",
     );
   });
 
   it("reads a field wider than its enum clamped to the enum's highest value", () => {
     const { code } = setupGenerator(source, { cppMode: false });
     expect(code).toContain(
-      "(Polarity)cnx_clamp_enum((uint32_t)((pins >> 2) & 0x3), 1U)",
+      "(Polarity)cnx_clamp_enum((((uint32_t)pins >> 2) & 0x3U), 1U)",
     );
     expect(code).toContain("static inline uint32_t cnx_clamp_enum(");
   });
 
-  it("spells the read's conversion as a C++ cast in C++", () => {
+  it("spells the read's conversions as C++ casts in C++", () => {
     const { code } = setupGenerator(source, { cppMode: true });
-    expect(code).toContain("static_cast<GpioMode>(((pins >> 0) & 0x3))");
+    expect(code).toContain(
+      "static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(pins) >> 0) & 0x3U), 3U))",
+    );
+  });
+
+  it("reads a bit of a typed field out of the enum's clamped value", () => {
+    const { code } = setupGenerator(
+      `
+        enum Polarity { Low, High }
+        bitmap8 Lines { Polarity WIDE[2], Reserved[6] }
+        bool high(Lines lines) {
+          return lines.WIDE[1];
+        }
+      `,
+      { cppMode: false },
+    );
+    expect(code).toContain(
+      "(Polarity)cnx_clamp_enum((((uint32_t)(*lines) >> 0) & 0x3U), 1U) >> 1U",
+    );
   });
 
   it("settles a this-qualified field type to the scope's enum", () => {

@@ -56,7 +56,7 @@ class BitmapFieldStep {
     field: IBitmapFieldTarget | null,
   ): boolean {
     if (field !== null) {
-      return field.layout.width === 1 && field.layout.typeName === null;
+      return field.layout.width === 1 && field.layout.enumType === null;
     }
     const bits = step?.subscript === "bit_range" ? step.after?.form : null;
     return bits?.kind === "bitRange" && bits.width === 1;

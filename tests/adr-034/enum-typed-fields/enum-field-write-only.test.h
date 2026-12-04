@@ -22,9 +22,8 @@ typedef enum {
 /* Bitmaps */
 /* Bitmap: KeyRegister
  *   KEY: bits 0-15 (16 bits)
- *   Reserved: bits 16-31 (16 bits)
  */
-typedef uint32_t KeyRegister;
+typedef uint16_t KeyRegister;
 
 /* Registers (ADR-072) */
 /* Register: IWDG1 @ 0x58004800U */

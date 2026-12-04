@@ -3,7 +3,9 @@
 #pragma target cortex-m7
 // #2583: a field of a write-1 register member typed by an enum takes the
 // write-1 rule: a member whose value is 0 is E0872, as `0` is (ADR-072
-// Part 2). A member with a non-zero value is the negative control.
+// Part 2). A member with a non-zero value is the negative control. Every bit
+// of ICR is a named field, so the register has no Reserved bits a store would
+// have to keep (#2591).
 
 enum Clear {
     Nothing,
@@ -11,9 +13,14 @@ enum Clear {
     Framing
 }
 
-bitmap32 Status {
+bitmap8 Status {
     Clear CLEAR[2],
-    Reserved[30]
+    NOISE,
+    PARITY,
+    IDLE,
+    LINE_BREAK,
+    TIMEOUT,
+    CHARACTER_MATCH
 }
 
 register Uart {

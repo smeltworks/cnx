@@ -151,7 +151,6 @@ import FunctionCatalog from "./FunctionCatalog";
 import type TPlanInputs from "../types/TPlanInputs";
 import AdrProvenance from "../../instrumentation/AdrProvenance";
 import BitmapFieldStep from "../../utils/BitmapFieldStep";
-import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import type IBitmapFieldTarget from "../../types/IBitmapFieldTarget";
 import AtomicOwner from "../../utils/AtomicOwner";
 import AtomicOperandType from "./AtomicOperandType";
@@ -3388,19 +3387,15 @@ class FilePlanner {
     const symbols = this.state.symbols;
     if (symbols === null) return null;
     const field = BitmapFieldStep.fieldOf(step, symbols.bitmapFields);
-    const enumType =
-      field === null
-        ? null
-        : DeclaredTypeFacts.bitmapFieldEnum(symbols, field.layout);
+    const enumType = field?.layout.enumType ?? null;
     if (field === null || enumType === null) return null;
     const range = symbols.enumValueRanges.get(enumType);
     invariant(
       range?.complete === true,
       `2.1 reads no field whose enum has a gap ('${enumType}', E0952)`,
     );
-    if (range.highest === 2 ** field.layout.width - 1) {
-      return { kind: "enum", cType: enumType, clampAt: null };
-    }
+    // One read path whatever the fit (ADR-034): the clamp is the call the
+    // enum's conversion takes as its operand
     requirements.noteEnumClamp();
     return { kind: "enum", cType: enumType, clampAt: range.highest };
   }
@@ -3483,9 +3478,11 @@ class FilePlanner {
     }
     // ADR-034 (#2583): a field typed by an enum is read as the enum whatever
     // the read is written against, a cast's operand included, so this
-    // replaces a narrowing the read was given above. A write of it reads
-    // nothing: the reads are 2.1's (`ProgramAccesses.reads`), which judged
-    // each for E0952.
+    // replaces a narrowing the read was given above. It is the field's step
+    // that is read, wherever it stands in the chain: in `s.MODE[0]` the bit
+    // is indexed out of the enum, so out of the clamped value. A write of it
+    // reads nothing: the reads are 2.1's (`ProgramAccesses.reads`), which
+    // judged each for E0952.
     for (const expression of written) {
       if (
         expression.kind !== "postfix" ||
@@ -3494,11 +3491,13 @@ class FilePlanner {
         continue;
       }
       const steps = OperandTyper.chainOf(expression, typing).steps;
-      const read = this.planEnumFieldRead(steps.at(-1), requirements);
-      if (read === null) continue;
-      const planned = narrowings.get(expression) ?? new Map();
-      planned.set(steps.length - 1, read);
-      narrowings.set(expression, planned);
+      steps.forEach((step, index) => {
+        const read = this.planEnumFieldRead(step, requirements);
+        if (read === null) return;
+        const planned = narrowings.get(expression) ?? new Map();
+        planned.set(index, read);
+        narrowings.set(expression, planned);
+      });
     }
     for (const expression of written) {
       const read =
@@ -3708,7 +3707,7 @@ class FilePlanner {
 
   /** ADR-034 (#2583): a field typed by an enum, which 2.1 settled is one */
   private static enumTyped(field: IBitmapFieldTarget | null): boolean {
-    return field !== null && field.layout.typeName !== null;
+    return field !== null && field.layout.enumType !== null;
   }
 
   /** The bits a multi-bit write stores, when constant; null for any other write */
@@ -3891,8 +3890,7 @@ class FilePlanner {
     const step = this.targetDeclaration(site.target).last;
     // ADR-034 (#2583): a field typed by an enum holds the value as the enum,
     // converted where it is masked (`planBitWriteValues`)
-    const enumType =
-      bitmapField === null ? null : (bitmapField.layout.typeName ?? null);
+    const enumType = bitmapField?.layout.enumType ?? null;
     return {
       ...planned,
       operandCType:

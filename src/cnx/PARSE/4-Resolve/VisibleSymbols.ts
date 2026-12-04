@@ -21,6 +21,7 @@
 import type IBitmapFieldProjection from "../../types/IBitmapFieldProjection";
 import type IEnumValueRange from "../../types/IEnumValueRange";
 import type ICodeGenSymbols from "../../types/ICodeGenSymbols";
+import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 
 /**
  * The mutable collections mergeExternalSymbols accumulates into.
@@ -161,7 +162,11 @@ class VisibleSymbols {
       knownStructs: mergedKnownStructs,
       knownBitmaps: mergedKnownBitmaps,
       knownRegisterTypes: mergedKnownRegisterTypes,
-      bitmapFields: mergedBitmapFields,
+      // #2583: a field typed by an enum an included file declares is resolved
+      // again, against every enum the file now sees
+      bitmapFields: DeclaredTypeFacts.resolveFieldEnums(mergedBitmapFields, {
+        knownEnums: mergedKnownEnums,
+      }),
       bitmapBackingType: mergedBitmapBackingType,
       bitmapBitWidth: mergedBitmapBitWidth,
       enumMembers: mergedEnumMembers,
