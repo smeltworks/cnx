@@ -830,7 +830,8 @@ chances for them to disagree.
 
 > **Proposal awaiting the owner's answers to the questions at the end.** This section
 > does not change this ADR's Status or Decision. The syntax is the owner's ruling of
-> 2026-12-04 on #2602:
+> 2026-12-04 on #2602, and #2602's five questions are ruled (see
+> [Owner's rulings](#owners-rulings-on-2602s-questions)):
 >
 > > Current clamp only clamps to the min and max values that a type can hold, but
 > > there are times that a dev wants to clamp to arbitrary values, such as for a
@@ -840,9 +841,10 @@ chances for them to disagree.
 > > the same way, for example `wrap(10,20) u8 circle <- 10;` should wrap from 20 back
 > > to 10.
 >
-> The rules below are #2602's expected rules 1 to 5, set out in full. The answers to
-> [the questions](#questions-for-the-owner-bounded-clamp-and-wrap) are the owner's to
-> give. The same form on a bitmap field is ADR-034's proposal "Bounded `clamp` and
+> The rules below are #2602's expected rules 1 to 5, set out in full, with the
+> owner's rulings applied. The answers to
+> [the questions still open](#questions-for-the-owner-bounded-clamp-and-wrap) are the
+> owner's to give. The same form on a bitmap field is ADR-034's proposal "Bounded `clamp` and
 > `wrap` on Bitmap Fields" (#2592).
 
 ### The problem
@@ -868,7 +870,9 @@ overflow-modifier = ( "clamp" | "wrap" ) [ "(" constant "," constant ")" ] ;
 ```
 
 `clamp(low, high)` and `wrap(low, high)` go wherever `clamp` and `wrap` go today, in
-the same position, with the same modifier order (`atomic mut clamp(0, 100) u8`).
+the same position, with the same modifier order (`atomic mut clamp(0, 100) u8`). A
+function parameter takes them too, by the owner's ruling 4. `low` and `high` are any
+values fixed at compile time (ruling 2).
 There is one form, not one per place:
 
 ```cnx
@@ -877,6 +881,7 @@ struct Mixer { clamp(0, 100) u8 level; }                // a struct field
 wrap(0, 9) u8[4] digits;                                // an array: each element
 clamp(-40, 125) i16 readTemperature() { return raw; }   // a function's result
 u8 duty <- (clamp(0, 100) u8)request;                   // a cast
+void setDuty(clamp(0, 100) u8 percent) { }              // a parameter (ruling 4)
 ```
 
 A bitmap field takes it too (ADR-034's proposal). `low` and `high` are both included.
@@ -890,16 +895,20 @@ element, the function's result, or the cast's result. Every store into that plac
 narrowed into `low..high` (rule 3). That covers an initializer, an assignment, a
 compound assignment, an element or a field written through a chain, and the cast
 itself. Whether a `return` in a function with a bounded result is narrowed too is
-question 10. Whether a bounded place may be passed to a `mut` parameter, whose writes
-carry no bounds, is question 11.
+question 5. Whether a bounded place may be passed to a `mut` parameter, whose writes
+carry no bounds, is question 6.
 
 A read gives the value with its type's own modifier. Arithmetic on it happens at the
 type's width, as today, and the bounds act only when the result is stored into a
 bounded place. With `mut clamp(0, 100) u8 p` at 100 and a run-time `n` of 200,
-`u8 x <- p + n` clamps at 255, the `u8`'s limit, and `p <- p + n` stores 100.
+`u8 x <- p + n` clamps at 255, the `u8`'s limit, and `p <- p + n` stores 100. A
+bounded bitmap field is read by ruling 1: bits outside its bounds read as its default,
+or 0.
 
-A function parameter takes no modifier today. #2602 asks whether it takes a bounded
-one (question 4).
+**A parameter** (ruling 4). A constant argument outside a bounded parameter's bounds
+is a compile error at the call: `setDuty(150)` is rejected. A run-time argument is
+clamped or wrapped on entry, so `setDuty(reading)` with 150 gives `percent` 100. A
+bare `clamp` or `wrap` on a parameter is the type's own limits, as on a variable.
 
 ### Rule 2: compile time first
 
@@ -916,12 +925,12 @@ that judges a value against its target's range judges it against `low..high`:
   the literal must be below the bounds' span (`high - low + 1`). `p +<- 200` on
   `clamp(0, 100)` is rejected, because 200 is at least 101, and so it is past the
   bounds for every value `p` can hold. `p +<- 10` compiles and clamps at run time.
-  (Question 7.)
+  (Question 2.)
 - A cast of a constant is a constant: `(clamp(0, 100) u8)150` is rejected.
 
 A zero-initialized place is a constant 0 (ADR-015). A global with bounds that exclude
 0, such as `wrap(10, 20) u8 circle;`, holds 0 before anything stores into it.
-(Question 8.)
+(Question 3.)
 
 ### Rule 3: values known only at run time
 
@@ -945,12 +954,12 @@ operation happens at its operands' width, with their modifiers. So `circle +<- k
 and `circle <- circle + k` store the same value, as `+<-` and `+` do today. With
 `circle` at 20 and a run-time `wrap u8 k` of 250, the `u8` sum wraps to 14, which is
 inside the bounds and is stored. Wrapping the exact sum, 270, by 11 would give 17.
-That is question 9. A clamp gives the same answer either way, because clamping is
+That is question 4. A clamp gives the same answer either way, because clamping is
 monotonic.
 
 **`--debug`** panics wherever an unbounded `clamp` or `wrap` panics: on an arithmetic
 overflow. Whether it also panics when a store changes a value to fit the bounds, as in
-`percentage <- reading` with a run-time 150, is question 12. An unbounded store never
+`percentage <- reading` with a run-time 150, is question 7. An unbounded store never
 changes a value, so #2602's "where it does for unbounded" does not settle it.
 
 The generated C narrows at the store. The helper names here are illustrative:
@@ -968,7 +977,7 @@ The bounds narrow the range inside the type. They do not let a wider value in: w
 `mut clamp(0, 100) u8 p` and a `u32 big`, `p <- big` is still E0869 (ADR-024), and
 `p <- big[0, 8]` is the fix. #2602 leaves one case open: a bounded value read into a
 narrower place. That is `u8 small <- wide` with `clamp(0, 100) u16 wide`, or a bitmap
-field written from `(clamp(0, 19) u8)ch`. (Question 6.)
+field written from `(clamp(0, 19) u8)ch`. (Question 1.)
 
 ### Rule 5: declaration errors
 
@@ -979,9 +988,12 @@ A bounded modifier is checked where it is written:
    `clamp(0, 20) SQ1[4]` on a 4-bit bitmap field.
 3. The bounds are not the type's own limits. `clamp(0, 255) u8` is `clamp u8` written
    a second way, and cnx has one way to write each thing.
-4. The bounds are integers, and only on an integer type (question 5). A bool, a
-   float, an enum, a struct and a string take no bounds.
-5. Each bound is a value fixed at compile time (question 2).
+4. The bounds are integers, and only on an integer type. A bool, an enum, a struct
+   and a string take no bounds. Floating-point bounds are out of scope (ruling 5),
+   and are #2603.
+5. Each bound is a value fixed at compile time, as this ADR defines one (ruling 2): a
+   literal, a name without `mut`, or arithmetic over them. `clamp(0, COUNT - 1)` is
+   accepted, and a bound that reads a `mut` name is an error.
 
 ### Prior art
 
@@ -1002,10 +1014,10 @@ A bounded modifier is checked where it is written:
 The codes are assigned when the owner accepts the proposal, in `docs/error-codes.md`
 and this ADR's table, in the same change.
 
-| Code                   | Reported when                                                                                                                                                                             |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0xxx (to be assigned) | A bounded modifier's bounds are invalid: `low` above `high`, a bound that does not fit the type or field, or bounds equal to its own limits. The message names the cause, as E0946's does |
-| E0xxx (to be assigned) | A bounded modifier stands where bounds cannot apply: a type that is not an integer, or a place question 4 or ADR-034's proposal excludes                                                  |
+| Code                   | Reported when                                                                                                                                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0xxx (to be assigned) | A bounded modifier's bounds are invalid: `low` above `high`, a bound that does not fit the type or field, or bounds equal to its own limits. The message names the cause, as E0946's does                      |
+| E0xxx (to be assigned) | A bounded modifier stands where bounds cannot apply: a type that is not an integer (floating point is #2603), a bitmap field ADR-034's proposal excludes, or a bound that is not a value fixed at compile time |
 
 Recommended: a constant outside the bounds gets no new code. A literal would be
 E0868, a folded value E0910, and a value on a bitmap field E0881. Each code reports a
@@ -1026,60 +1038,60 @@ stay silent:
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | The reproduction, constant | `percentage <- 150` is a compile error                                                                                          |
 | The reproduction, run time | An execution test stores 100 for 150, and 100 for 100 (the negative control)                                                    |
-| `wrap(10, 20)` steps       | An execution test: 20 + 1 is 10, 10 - 1 is 20, a run-time 25 is 14, and a run-time `wrap u8` 250 added to 20 is 14 (question 9) |
+| `wrap(10, 20)` steps       | An execution test: 20 + 1 is 10, 10 - 1 is 20, a run-time 25 is 14, and a run-time `wrap u8` 250 added to 20 is 14 (question 4) |
 | Literal operands           | `p +<- 200` rejected, `p +<- 100` accepted, on `clamp(0, 100)`                                                                  |
 | Each declaration error     | `clamp(10, 5)`, `clamp(0, 300) u8`, `clamp(0, 255) u8`, and `clamp(0.0, 1.0) f32`                                               |
 | Each place of rule 1       | A variable, a struct field, an array element, a function's result and a cast, in C and in C++ output                            |
+| A parameter                | `setDuty(150)` is rejected at the call, and an execution test gives `percent` 100 for a run-time 150 (ruling 4)                 |
+| A named bound              | `clamp(0, COUNT - 1)` is accepted, and a bound reading a `mut` name is rejected (ruling 2)                                      |
 | Width                      | `p <- big` with a `u32 big` stays E0869, and `p <- big[0, 8]` clamps                                                            |
 | `--debug`                  | A bounded clamp and a bounded wrap each panic                                                                                   |
 | Contexts                   | The declaration codes from a scope member and through one and two includes                                                      |
 
+### Owner's rulings on #2602's questions
+
+The owner answered #2602's five questions on 2026-12-04
+([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7413681425)).
+They are rulings, and the rules above apply them:
+
+1. **Reading a bounded bitmap field that holds a value outside its bounds** does not
+   give the raw bits. It is taken as 0, or as the default the SVD lists. Where that
+   default is written in cnx, and what a read gives when 0 is itself outside the
+   bounds, are open. ADR-034's proposal asks both.
+2. **A bound is any compile-time constant**, as this ADR defines one (rule 5).
+3. **A bare `clamp` or `wrap` on a bitmap field** is allowed and uses the field's own
+   limits, as on a variable today. `+<-` on such a field becomes legal (ADR-034's
+   proposal).
+4. **Function parameters take bounded `clamp` and `wrap`.** A constant argument out
+   of range is an error at the call, and a run-time argument is clamped or wrapped on
+   entry (rule 1).
+5. **Floating-point bounds are out of scope.** They are #2603, which joins epic #2585
+   only if svd2cnx (#2582) needs it.
+
 ### Questions for the owner: bounded `clamp` and `wrap`
 
-Each needs a ruling beyond the syntax the owner gave. The recommendation is the one
-this proposal is written to. Questions 1 to 5 are #2602's own. Questions 6 to 12 are
-new, found while writing the rules out.
+These are still open. Each was found while writing the rules out, and each needs a
+ruling beyond the syntax. The recommendation is the one this proposal is written to.
 
-1. **Reading a bounded bitmap field** (#2602 question 1). Hardware can hold a value
-   outside the bounds, such as a reset state or a write by another bus master. Does a
-   read give the raw bits, or clamp them as #2583 rule 6 clamps an enum-typed field?
-   _Recommended: the raw bits. The bounds say what the program may write. An enum read
-   must be one of its values, and an integer read has no such need._ ADR-034's
-   proposal carries this question.
-2. **Bounds that are named constants** (#2602 question 2), as in
-   `clamp(0, CHANNEL_COUNT - 1)`, or literals only? _Recommended: any value fixed at
-   compile time, as this ADR defines one: a name without `mut`, and arithmetic over
-   it._
-3. **A bare `clamp` or `wrap` on a bitmap field** (#2602 question 3), and compound
-   assignment on a field. _Recommended: both are allowed, so a field behaves like a
-   variable of its width. A field with neither keeps today's rules (E0869, E0857)._
-   ADR-034's proposal carries this question.
-4. **Function parameters** (#2602 question 4), as in
-   `void setDuty(clamp(0, 100) u8 percent)`. _Recommended: allowed. A constant
-   argument out of range is a compile error at the call, and a run-time argument is
-   clamped on entry._
-5. **Floating point** (#2602 question 5), as in `clamp(0.0, 1.0) f32`.
-   _Recommended: out of scope. Integers only, since `clamp` and `wrap` are
-   integer-only today._
-6. **What range does a bounded value have when it is read into a narrower place?**
+1. **What range does a bounded value have when it is read into a narrower place?**
    With `clamp(0, 100) u16 wide`, is `u8 small <- wide` E0869 (16 bits into 8)?
    _Recommended: no. This relaxes ADR-072 ruling 17 ("a typed value is judged by its
    type") by reading a bounded type's range as its bounds. That holds only while every
-   store keeps a bounded place inside its bounds, so it depends on questions 8 and 11. Otherwise
+   store keeps a bounded place inside its bounds, so it depends on questions 3 and 6.
+   A bounded bitmap field's read is inside its bounds too, by ruling 1. Otherwise
    `ADC1.SQR1.SQ1 <- (clamp(0, 19) u8)ch` would be E0869, and a bitmap field could
    take a run-time value only through `ch[0, 5]`. That drops bits before clamping:
-   channel 40 would store 8. A bitmap field read is excluded, because it gives raw
-   bits (question 1)._
-7. **Literal operands against the bounds' span.** Is `p +<- 200` on `clamp(0, 100)`
+   channel 40 would store 8._
+2. **Literal operands against the bounds' span.** Is `p +<- 200` on `clamp(0, 100)`
    rejected because 200 is at least the span of 101? _Recommended: yes, as a second
    condition beside today's E0868 rule that the literal fits the type. For an
    unsigned type without bounds, the two conditions are the same. #2602 rule 2 names
    this very example._
-8. **A zero-initialized place whose bounds exclude 0**, as in `wrap(10, 20) u8 circle;`
+3. **A zero-initialized place whose bounds exclude 0**, as in `wrap(10, 20) u8 circle;`
    as a global, a struct field left out of an initializer, or `[0*]`. _Recommended: an
    error. The implicit 0 is a constant outside the bounds, so the declaration must
    give an initial value inside them._
-9. **Is a bounded `wrap` taken from the expression's value, or from the exact
+4. **Is a bounded `wrap` taken from the expression's value, or from the exact
    result?** With `circle` at 20 on `wrap(10, 20) u8` and a run-time `wrap u8 k` of
    250, `circle +<- k` stores 14 from the expression's value (the `u8` sum) and 17
    from the exact sum (270 wrapped by 11). _Recommended: the expression's value. It
@@ -1088,23 +1100,25 @@ new, found while writing the rules out.
    differ from `circle <- circle + k`, or make the arithmetic depend on where its
    result is stored. A large step can still overflow the type before the bounds
    apply, as `u16 wide <- a + b` overflows at `u8` today._
-10. **A bounded function result.** Today a result's modifier changes only the caller's
-    arithmetic, not the `return` expression (above). Does a bounded result narrow the
-    returned value at `return`? _Recommended: yes. `return` stores into the result,
-    so a constant out of range is a compile error there, and a run-time value is
-    narrowed. Otherwise a caller could read a value outside the bounds the function
-    declares._
-11. **A bounded place passed to a `mut` parameter.** A `mut` parameter is passed by
-    address, so the callee's writes reach the caller's place without its bounds.
-    Today `void bump(mut u8 x) { x <- 200; }` called as `bump(level)` compiles and
-    writes 200. The same happens to a C function taking a pointer that is not
-    `const`. _Recommended: an error, unless the parameter declares the same bounds
-    (if question 4 allows bounded parameters). Otherwise no store rule can keep a
-    bounded place inside its bounds._
-12. **`--debug` on a narrowing store.** Does `--debug` panic when a run-time store is
-    clamped or wrapped into the bounds, as it panics on an arithmetic overflow?
-    _Recommended: yes. `--debug` exists to surface the clamps and wraps a release
-    build hides, and a store narrowed into the bounds is one of them._
+5. **A bounded function result.** Today a result's modifier changes only the caller's
+   arithmetic, not the `return` expression (above). Does a bounded result narrow the
+   returned value at `return`? _Recommended: yes. `return` stores into the result,
+   so a constant out of range is a compile error there, and a run-time value is
+   narrowed. Otherwise a caller could read a value outside the bounds the function
+   declares._
+6. **A bounded place passed to a `mut` parameter.** A `mut` parameter is passed by
+   address, so the callee's writes reach the caller's place without its bounds.
+   Today `void bump(mut u8 x) { x <- 200; }` called as `bump(level)` compiles and
+   writes 200. The same happens to a C function taking a pointer that is not
+   `const`. _Recommended: an error, unless the parameter declares the same bounds,
+   which ruling 4 now allows. Otherwise no store rule can keep a bounded place inside
+   its bounds._
+7. **`--debug` on a narrowing store.** Does `--debug` panic when a run-time store is
+   clamped or wrapped into the bounds, as it panics on an arithmetic overflow? An
+   unbounded store never changes a value, so #2602's "where it does for unbounded"
+   does not settle it. _Recommended: yes. `--debug` exists to surface the clamps and
+   wraps a release build hides, and a store narrowed into the bounds is one of them.
+   The same holds for an argument narrowed on entry._
 
 ---
 
