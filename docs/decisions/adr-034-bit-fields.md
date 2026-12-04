@@ -315,7 +315,7 @@ Available sizes:
 - Fields with `[N]` are N bits wide
 - Compiler validates total bits equals the bitmap size
 - Each field of a bitmap has its own name; a name used more than once in one bitmap is E0953, reported at each repeat, which names the field, its first position and the repeat's. A gap that occurs more than once is spelled `Reserved1`, `Reserved2`, …, so no name needs to repeat (#2584). A name is unique within its bitmap only: two bitmaps may each have a `Reserved`
-- Field names compare case-sensitively, as every cnx identifier does: `En` and `EN` are two fields
+- Field names compare case-sensitively, as every cnx identifier does: `En` and `EN` are two fields (owner ruling, 2026-12-04, on [#2614](https://github.com/smeltworks/cnx/pull/2614#issuecomment-7427086061))
 
 ### Bit Ordering
 

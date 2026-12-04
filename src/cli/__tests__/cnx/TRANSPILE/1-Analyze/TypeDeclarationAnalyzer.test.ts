@@ -92,10 +92,10 @@ describe("TypeDeclarationAnalyzer", () => {
       ]);
     });
 
-    // #2584 re-review: SVD files spell a gap `RESERVED`. Recognising a gap
+    // #2584 re-review: SVD files spell a gap `RESERVED`. Recognizing a gap
     // ignores case -- a hint only, since field names still compare exactly --
     // and the numbering echoes the gap's own spelling.
-    it("recognises a gap whatever its case, and numbers it as spelled", () => {
+    it("recognizes a gap whatever its case, and numbers it as spelled", () => {
       const found = errors(
         "bitmap8 Upper { RESERVED[4], RESERVED[4] }\nbitmap8 Lower { reserved[4], reserved[4] }\n",
       );

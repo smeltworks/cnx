@@ -102,7 +102,7 @@ class TypeDeclarationAnalyzer {
    * Numbering is the fix for a gap only: ADR-034 spells a gap `Reserved`, and
    * a gap that occurs more than once as `Reserved1`, `Reserved2`. Any other
    * repeated name is two fields that each want a name of their own, not
-   * `Run1` and `Run2` (#2584 review). A gap is recognised whatever its case,
+   * `Run1` and `Run2` (#2584 review). A gap is recognized whatever its case,
    * since SVD files spell it `RESERVED` (#2584 re-review), and the numbering
    * keeps the spelling the source used. Only this hint ignores case: field
    * names themselves still compare exactly (ADR-034).
