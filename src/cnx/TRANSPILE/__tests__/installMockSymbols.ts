@@ -44,6 +44,7 @@ function installMockSymbols(
     kind: "bitmap",
     backingType: "uint8_t",
     bitWidth: 8,
+    repeatedFields: [],
     fields: new Map(),
   }));
 

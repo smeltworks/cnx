@@ -1,5 +1,5 @@
 /**
- * A declared type whose own shape is invalid: E0893 (ADR-034), and an enum
+ * A declared type whose own shape is invalid: E0893 and E0950 (ADR-034), and an enum
  * member's value that is negative (E0894), has no value (E0909), overflows
  * (E0910) or leaves `i32` (E0911) -- ADR-017 "Member Values", #1669.
  *
@@ -19,6 +19,7 @@
  */
 
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
+import type IBitmapFieldSymbol from "../../types/symbols/IBitmapFieldSymbol";
 import type IBitmapSymbol from "../../types/symbols/IBitmapSymbol";
 import type IEnumMemberSymbol from "../../types/symbols/IEnumMemberSymbol";
 import type IEnumSymbol from "../../types/symbols/IEnumSymbol";
@@ -26,6 +27,7 @@ import type TEnumMemberValue from "../../types/TEnumMemberValue";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type ITypeDeclarationError from "./types/ITypeDeclarationError";
 import SourceOrder from "../../utils/SourceOrder";
+import invariant from "../../utils/invariant";
 
 class TypeDeclarationAnalyzer {
   public constructor(private readonly context: IAnalysisContext) {}
@@ -37,7 +39,10 @@ class TypeDeclarationAnalyzer {
     );
     for (const symbol of declared) {
       if (symbol.kind === "bitmap") {
-        found.push(...TypeDeclarationAnalyzer.bitmapWidth(symbol));
+        found.push(
+          ...TypeDeclarationAnalyzer.bitmapWidth(symbol),
+          ...TypeDeclarationAnalyzer.repeatedFieldNames(symbol),
+        );
       } else if (symbol.kind === "enum") {
         found.push(...this.enumValues(symbol));
       }
@@ -47,8 +52,11 @@ class TypeDeclarationAnalyzer {
   }
 
   private static bitmapWidth(bitmap: IBitmapSymbol): ITypeDeclarationError[] {
+    // #2584: every field the source writes, a repeated name's included --
+    // the map holds one field per name, so summing it alone reported a
+    // bitmap whose fields fill it as short, and passed one that overflows.
     let totalBits = 0;
-    for (const field of bitmap.fields.values()) {
+    for (const field of [...bitmap.fields.values(), ...bitmap.repeatedFields]) {
       totalBits += field.width;
     }
     if (totalBits === bitmap.bitWidth) {
@@ -65,6 +73,41 @@ class TypeDeclarationAnalyzer {
           "A bitmap's field widths must add up to its size (ADR-034). Resize a field, or declare the bitmap with the size its fields add up to",
       },
     ];
+  }
+
+  /**
+   * E0950 (#2584): a field name used twice in one bitmap, reported at each
+   * repeat against the name's first field. 1.3 Declare recorded the repeats;
+   * a name is unique within its bitmap, so another bitmap's fields never count.
+   */
+  private static repeatedFieldNames(
+    bitmap: IBitmapSymbol,
+  ): ITypeDeclarationError[] {
+    return bitmap.repeatedFields.map((repeat) => {
+      const first = bitmap.fields.get(repeat.name);
+      invariant(
+        first !== undefined,
+        "1.3 records a repeated bitmap field only under a name its fields already hold",
+      );
+      return {
+        code: "E0950",
+        span: repeat.span,
+        aboutItsPosition: true,
+        message: `Bitmap '${bitmap.cnxScopedName}' names field '${repeat.name}' twice: at ${TypeDeclarationAnalyzer.fieldPosition(first)} and at ${TypeDeclarationAnalyzer.fieldPosition(repeat)}`,
+        helpText:
+          "Each field of a bitmap has its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2",
+      };
+    });
+  }
+
+  /** A field's source position and the bits it occupies: `18:17 (bits 1-3)`. */
+  private static fieldPosition(field: IBitmapFieldSymbol): string {
+    const last = field.offset + field.width - 1;
+    const bits =
+      field.width === 1
+        ? `bit ${field.offset}`
+        : `bits ${field.offset}-${last}`;
+    return `${field.span.line}:${field.span.column} (${bits})`;
   }
 
   /**

@@ -180,6 +180,54 @@ describe("BitmapCollector", () => {
         expect([...symbol.fields.values()].map((f) => f.width)).toEqual(widths);
       },
     );
+
+    // #2584: a repeated name used to replace its first field in the map, so
+    // the first field's bits vanished. 1.3 keeps the first and records each
+    // repeat beside it, with its own position and bits, for 2.1 to report.
+    it("keeps a name's first field, and records each repeat as written", () => {
+      const tree = parse(
+        "bitmap8 Cr {\n  EN,\n  Pad[2],\n  Pad[1],\n  MODE[2],\n  Pad[2]\n}",
+      );
+      const symbol = BitmapCollector.collect(
+        FirstDeclaration.bitmap(tree),
+        "test.cnx",
+        "",
+        "public",
+      );
+
+      expect(symbol.fields.get("Pad")).toMatchObject({
+        offset: 1,
+        width: 2,
+        span: { line: 3 },
+      });
+      expect([...symbol.fields.keys()]).toEqual(["EN", "Pad", "MODE"]);
+      expect(
+        symbol.repeatedFields.map((f) => [
+          f.name,
+          f.offset,
+          f.width,
+          f.span.line,
+        ]),
+      ).toEqual([
+        ["Pad", 3, 1, 4],
+        ["Pad", 6, 2, 6],
+      ]);
+    });
+
+    it("records no repeat when every name is distinct", () => {
+      const tree = parse(
+        "bitmap8 Cr { EN, Reserved1[3], MODE[2], Reserved2[2] }",
+      );
+      const symbol = BitmapCollector.collect(
+        FirstDeclaration.bitmap(tree),
+        "test.cnx",
+        "",
+        "public",
+      );
+
+      expect(symbol.fields.size).toBe(4);
+      expect(symbol.repeatedFields).toEqual([]);
+    });
   });
 
   describe("source line tracking", () => {

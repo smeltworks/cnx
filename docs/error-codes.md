@@ -578,6 +578,12 @@ base: bare, `this.` and `global.`.
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | --------------------------------------------- |
 | E0949 | `NULL` is written. cnx spells C's null pointer `C_NULL`, so a reader sees it is for C interop only: a cnx value is never null (ADR-039). The generated C still writes `NULL` (#2559) | Write `C_NULL` | `TRANSPILE/1-Analyze/NullSpellingAnalyzer.ts` |
 
+## E0950 — A Field Name Used Twice in One Bitmap (ADR-034)
+
+| Code  | Message                                                                                                                                                                                                                                                                                                   | Help                                                                                                   | Source                                           |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| E0950 | A bitmap declares two fields with one name. Reported at the repeat, naming the field and the position and bits of both declarations. The two used to merge, the second replacing the first, so the first field's bits vanished from the layout and E0893 counted a total the source does not have (#2584) | Give each field its own name, and number a gap that occurs more than once: `Reserved1`, `Reserved2`, … | `TRANSPILE/1-Analyze/TypeDeclarationAnalyzer.ts` |
+
 ## Adding New Error Codes
 
 1. Choose the next available code in the appropriate range

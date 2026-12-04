@@ -1,0 +1,8 @@
+// Issue #2584: a bitmap in an included file that names one field twice.
+
+bitmap8 LibFlags {
+    Ready,
+    Spare[3],
+    Fault,
+    Spare[3]
+}

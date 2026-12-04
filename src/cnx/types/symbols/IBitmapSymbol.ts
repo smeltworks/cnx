@@ -19,6 +19,16 @@ interface IBitmapSymbol extends IBaseSymbol {
    * Keyed by bare field name, which is how every consumer looks one up.
    */
   readonly fields: ReadonlyMap<string, IBitmapFieldSymbol>;
+
+  /**
+   * Each field declared under a name an earlier field of this bitmap already
+   * has, in source order (#2584). `fields` keeps the first declaration of a
+   * name, so a repeat has nowhere else to be recorded: it used to replace the
+   * first in the map, and the first field's bits vanished from the layout.
+   * Every one is an error (ADR-034), and its bits still count toward the
+   * bitmap's width, since the source declares them.
+   */
+  readonly repeatedFields: readonly IBitmapFieldSymbol[];
 }
 
 export default IBitmapSymbol;

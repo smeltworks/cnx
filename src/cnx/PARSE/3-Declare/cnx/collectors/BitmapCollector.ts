@@ -26,6 +26,8 @@ class BitmapCollector {
    * @returns The bitmap symbol with proper scope reference. Fields that do not
    *          fill its width are recorded as written: whether they must is
    *          ADR-034's rule, and 2.1 Analyze reports it as E0893 (#1531).
+   *          A field whose name an earlier one already has is recorded as
+   *          written too, in `repeatedFields`, and reported as E0950 (#2584).
    */
   static collect(
     syntax: Extract<TDeclarationSyntax, { kind: "bitmap" }>,
@@ -39,8 +41,11 @@ class BitmapCollector {
     const backingType = BITMAP_BACKING_TYPE[bitmapType];
     const span = syntax.span;
 
-    // Collect fields with running bit offset
+    // Collect fields with running bit offset. A name already declared keeps
+    // its first field; the repeat is recorded beside it, with its own span
+    // and bits, for 2.1 to report (#2584) -- never written over the first.
     const fields = new Map<string, IBitmapFieldSymbol>();
+    const repeatedFields: IBitmapFieldSymbol[] = [];
     // #1318: a field hangs off the BITMAP, so its identity is the bitmap's
     // source-spelled name plus its own -- an index key, never emitted C.
     const identity = ScopeUtils.identityOf({ name, scopePath });
@@ -52,7 +57,7 @@ class BitmapCollector {
       const width =
         member.width === null ? 1 : Number.parseInt(member.width, 10);
 
-      fields.set(fieldName, {
+      const field: IBitmapFieldSymbol = {
         ...MemberSymbolBase.of({
           kind: "bitmap_field" as const,
           name: fieldName,
@@ -63,7 +68,12 @@ class BitmapCollector {
         }),
         offset: totalBits,
         width,
-      });
+      };
+      if (fields.has(fieldName)) {
+        repeatedFields.push(field);
+      } else {
+        fields.set(fieldName, field);
+      }
       totalBits += width;
     }
 
@@ -84,6 +94,7 @@ class BitmapCollector {
       backingType,
       bitWidth: expectedBits,
       fields,
+      repeatedFields,
     };
   }
 }

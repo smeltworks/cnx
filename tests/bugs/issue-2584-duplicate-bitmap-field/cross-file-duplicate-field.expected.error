@@ -1,0 +1,2 @@
+tests/bugs/issue-2584-duplicate-bitmap-field/duplicate-field-lib.cnx:7:4 error[E0950]: Bitmap 'LibFlags' names field 'Spare' twice: at 5:4 (bits 1-3) and at 7:4 (bits 5-7)
+       help: Each field of a bitmap has its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2
