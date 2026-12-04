@@ -1,0 +1,22 @@
+// test-error
+// #2047: E0804 (ADR-024) fires on the compound form `%<-` as on `%`, when
+// the target or the value is floating, in a statement, a for initializer and
+// a for update. `f %<- 2.0` used to emit `f %= 2.0`, which gcc rejects.
+// NEGATIVE CONTROL: the integer `x %<- 3` stays silent.
+
+void main() {
+    mut f32 f <- 5.0;
+    mut f64 d <- 5.0;
+    mut u32 x <- 7;
+
+    x %<- 3;
+
+    f %<- 2.0;
+    d %<- 2.0;
+    f %<- 2;
+    x %<- 2.0;
+
+    for (f %<- 2.0; x < 9; d %<- 3.0) {
+        x +<- 1;
+    }
+}
