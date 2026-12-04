@@ -361,7 +361,7 @@ setPin(GPIO2, 0); // port.DR is GPIO2's DR
 This enables reusable HAL code without duplicating source code per instance.
 
 A register parameter is never `mut` (ruling 12, E0943). A member's own access mode
-(`rw`, `ro`, `wo`, `w1c`, `w1s`) decides whether it can be written, through a parameter
+(`rw`, `ro`, `wo`, `w1c`, `w0c`, `w1s`) decides whether it can be written, through a parameter
 as through a fixed instance:
 
 ```cnx
@@ -503,6 +503,62 @@ Assigning `false` to a `w1c` / `wo` / `w1s` bit is a **compile error**. In those
 registers a zero write is defined to have no effect, so the statement cannot do
 what it appears to do, and rejecting it is better than emitting a write the
 hardware ignores.
+
+#### `w0c`: Write-0-to-Clear
+
+Many status registers clear a flag when software writes **0** to it and ignore a
+written 1: every STM32 timer `SR`, WWDG `SR`, RNG `SR`, RTC `ISR` (CMSIS-SVD
+`modifiedWriteValues = zeroToClear`; ST's manuals call it `rc_w0`). `w0c` is the
+access mode for them, and it is the exact mirror of `w1c`: the bit value that acts
+and the bit value the hardware ignores trade places, and nothing else changes.
+
+```cnx
+bitmap32 TimStatus { UIF, CC1IF, CC2IF, CC3IF, ERR[4], Reserved[24] }
+
+register Tim {
+    0x10 w0c TimStatus SR,
+}
+
+Tim TIM2(0x40000000);
+```
+
+| cnx (`SR` declared `w0c`; `ERR` is bits 4-7) | Generated C                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| `TIM2.SR <- 0xFFFFFFFE`                      | `TIM2_SR = 0xFFFFFFFE;`                                                   |
+| `TIM2.SR.UIF <- false`                       | `TIM2_SR = ~(1 << 0);`                                                    |
+| `TIM2.SR[3] <- false`                        | `TIM2_SR = ~(1 << 3);`                                                    |
+| `TIM2.SR.ERR <- 0x5`                         | `TIM2_SR = ~(0xA << 4);` (`0x5` in the field, 1 in every other bit)       |
+| reading `TIM2.SR.UIF`                        | a normal read                                                             |
+| `TIM2.SR.UIF <- true`                        | **Compiler error**                                                        |
+| `TIM2.SR[3] <- true`                         | **Compiler error**                                                        |
+| `TIM2.SR.ERR <- 0xF`                         | **Compiler error** (every bit of the field is 1, which the field ignores) |
+
+The rules, each the mirror of the `w1c` rule above:
+
+- **A bit, bit-range or bitmap-field write is a direct store, never a
+  read-modify-write.** The written bits take the value; every bit outside them
+  is written as **1**, which the hardware ignores. A `w1c` direct write fills
+  the same bits with 0 for the same reason.
+- **The store is the whole member, every time.** Writing 1 to the bits outside
+  the write is what leaves them alone, so a `w0c` member is never written through
+  a narrower access, a byte-aligned bit range included.
+- **A whole-member write is a plain store** of the value, as for `w1c`
+  (`INT.STATUS <- 0x0F` above): each 0 in it clears that flag.
+- **Writing a value that is 1 in every bit written is a compile error** —
+  `true` to one bit, `0xF` to a 4-bit field. It has no effect, so the statement
+  cannot do what it appears to do. This is the same rule, and the same
+  diagnostic, as a zero written to a `w1c` bit: a bit write of the one value the
+  member's hardware ignores. A value known only at run time is written as it
+  is, as a runtime zero is to a `w1c` bit.
+- **A read is a normal read.** A status register is read to see which flags
+  are set, then written with 0s to clear them.
+
+The read-modify-write an `rw` field gets is wrong here, and the reason is the
+mirror of `w1c`'s. Reading `SR` and writing it back puts back the 0 the read
+saw in every other flag. If `CC1IF` sets between the read and the write, the
+write clears it, and the capture interrupt is lost. The generated C says so
+beside each `w0c` bit write, naming this Part, because the expression is not
+the one an `rw` field gets and an auditor must be able to tell why.
 
 ---
 
@@ -948,6 +1004,12 @@ Part 1 (register types and fixed instances):
 | E0941 | A function with a register parameter is used as a callback type (ADR-029)                                                                   | `tests/adr-072/register-callback-type-error.test.cnx`                                                                                                   |
 | E0942 | A register instance or register parameter is read, assigned or stored whole, where a value goes                                             | `tests/adr-072/register-as-value-error.test.cnx`                                                                                                        |
 | E0943 | A register parameter is declared `mut`; a member's access mode governs its writes (ruling 12)                                               | `tests/adr-072/register-mut-parameter-error.test.cnx`                                                                                                   |
+
+Part 2 (access modes):
+
+| Code  | Meaning                                                                                                                                                                                                                                                           | Asserted by                                                                                                                                              |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0872 | A bit, a bit range or a bitmap field of a register member is assigned a compile-time value its hardware ignores: 0 on a `wo` / `w1s` / `w1c` member, 1 in every bit written on a `w0c` member. Defined in ADR-004, whose table holds its matrix; `w0c` extends it | `tests/adr-004/register-wo-set-false-error.test.cnx`, `tests/bugs/issue-2027-register-field-zero`, `tests/adr-072/register-w0c-write-one-error.test.cnx` |
 
 <!-- MATRIX-SEVERITY code: E0931 -->
 

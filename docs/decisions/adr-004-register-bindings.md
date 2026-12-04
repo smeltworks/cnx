@@ -405,11 +405,11 @@ If done right, this could be cnx's standout feature:
 
 ## Diagnostics
 
-| Code  | Reported when                                                                                                    | Asserted by                                                                                       |
-| ----- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| E0870 | A `wo` member is read -- as an operand, an initializer, or the target of a compound assignment                   | `tests/adr-004/register-read-wo-error.test.cnx`                                                   |
-| E0871 | An `ro` member is written -- whole, a bit, a bit range, or through a compound assignment                         | `tests/adr-004/register-write-ro-error.test.cnx`                                                  |
-| E0872 | A bit range (`x[b]` is `x[b, 1]`) or a bitmap field of a `wo`/`w1s`/`w1c` member is assigned a compile-time zero | `tests/adr-004/register-wo-set-false-error.test.cnx`, `tests/bugs/issue-2027-register-field-zero` |
+| Code  | Reported when                                                                                                                                                                                 | Asserted by                                                                                       |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| E0870 | A `wo` member is read -- as an operand, an initializer, or the target of a compound assignment                                                                                                | `tests/adr-004/register-read-wo-error.test.cnx`                                                   |
+| E0871 | An `ro` member is written -- whole, a bit, a bit range, or through a compound assignment                                                                                                      | `tests/adr-004/register-write-ro-error.test.cnx`                                                  |
+| E0872 | A bit range (`x[b]` is `x[b, 1]`) or a bitmap field of a `wo`/`w1s`/`w1c` member is assigned a compile-time zero; ADR-072 Part 2 extends it to a `w0c` member assigned 1 in every bit written | `tests/adr-004/register-wo-set-false-error.test.cnx`, `tests/bugs/issue-2027-register-field-zero` |
 
 Each rule applies to every spelling of the member: `R.M`, `this.R.M`,
 `global.R.M`, `Scope.R.M` and `global.Scope.R.M` name the same hardware, so the
