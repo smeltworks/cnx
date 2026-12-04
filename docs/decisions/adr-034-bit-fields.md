@@ -429,6 +429,13 @@ ADR-057). A name that denotes nothing is E0426, and a register type is
 ADR-072's E0936, as wherever a type is written. One that denotes a struct, a
 bitmap or a type a C or C++ header declares, a C enum included, is E0950.
 
+A C or C++ header enum is rejected for now. Rules 4 to 6 need the enum's values,
+and cnx does not read a header enum's values, so the field's width, its gaps and
+its clamp could not be checked. A register description that svd2cnx converts
+declares cnx enums, so a register's fields do not need a header enum. ADR-017
+rejects a header name in an enum member's value for the same reason. Accepting a
+header enum later breaks no program.
+
 1. **Write.** A field takes a value of its enum, and the write is the masked
    write the same integer gets. With `GpioModePair pair`,
    `pair.MODE1 <- GpioMode.Output` and `pair.MODE1 <- 1` on an untyped twin of
