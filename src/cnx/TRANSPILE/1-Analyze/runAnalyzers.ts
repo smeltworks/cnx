@@ -293,6 +293,12 @@ function runAnalyzers(
       run: () => new UndeclaredTypeAnalyzer(context).analyze(parsed.program),
     },
     {
+      // #2583: after the undefined-type check, so every field type reaching
+      // here denotes something, and before anything reads or writes a field
+      label: "bitmap field types (ADR-034, E0950/E0951)",
+      run: () => new TypeDeclarationAnalyzer(context).analyzeFieldTypes(),
+    },
+    {
       // After the type check, so a file whose type is undefined reports the
       // type rather than every use of it.
       label: "undefined value references (#1353)",
@@ -524,7 +530,7 @@ function runAnalyzers(
         ),
     },
     {
-      label: "bitmap access (ADR-034, E0881-E0883)",
+      label: "bitmap access (ADR-034, E0881-E0883, E0952)",
       run: () =>
         new BitmapAccessAnalyzer(context).analyze(parsed.program, positions()),
     },

@@ -1,0 +1,55 @@
+// test-execution
+// test-adr: 034
+// #2583: a bitmap declared in a scope, its fields typed by the scope's own
+// enum -- bare (ADR-057) and through this. -- and by a file-level enum
+// through global.
+
+enum Speed {
+    Slow,
+    Medium,
+    Fast,
+    Fastest
+}
+
+scope Motor {
+    enum Direction {
+        Forward,
+        Reverse
+    }
+
+    bitmap8 Control {
+        Direction DIRECTION,
+        this.Direction BRAKE,
+        Direction SPARE[2],
+        global.Speed SPEED[2],
+        Reserved[2]
+    }
+
+    public u32 run() {
+        mut Control control <- 0;
+        control.DIRECTION <- Direction.Reverse;
+        control.BRAKE <- this.Direction.Forward;
+        control.SPEED <- global.Speed.Fast;
+        if (control != 0x21) {
+            return 1;
+        }
+        Direction direction <- control.DIRECTION;
+        if (direction != Direction.Reverse) {
+            return 2;
+        }
+        if (control.SPEED != global.Speed.Fast) {
+            return 3;
+        }
+        // SPARE holds a one-bit enum in two bits: 0b11 reads as Reverse
+        control <- 0x0C;
+        if (control.SPARE != Direction.Reverse) {
+            return 4;
+        }
+        return 0;
+    }
+}
+
+u32 main() {
+    u32 result <- Motor.run();
+    return result;
+}

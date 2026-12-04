@@ -1,0 +1,37 @@
+// test-execution
+// test-adr: 034
+// #2583: a bitmap field typed by an enum declared TWO include hops away, at file
+// level and in a scope. The write is the integer's, and the read is the enum.
+
+#include "enum-field-relay.cnx"
+
+bitmap8 Port {
+    GpioMode MODE[2],
+    Pins.Level LEVEL,
+    GpioMode SPARE[2],
+    Pins.Level WIDE[3]
+}
+
+u32 main() {
+    mut Port port <- 0;
+    port.MODE <- GpioMode.Alternate;
+    port.LEVEL <- Pins.Level.High;
+    port.SPARE <- GpioMode.Output;
+    if (port != 0x0E) {
+        return 1;
+    }
+    GpioMode mode <- port.MODE;
+    if (mode != GpioMode.Alternate) {
+        return 2;
+    }
+    if (port.LEVEL != Pins.Level.High) {
+        return 3;
+    }
+    // A three-bit field holding a one-bit enum reads 0b111 as High
+    port <- 0xE0;
+    Pins.Level wide <- port.WIDE;
+    if (wide != Pins.Level.High) {
+        return 4;
+    }
+    return 0;
+}

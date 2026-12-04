@@ -106,6 +106,7 @@ class EmissionPlan {
       panicOverflowHelpers: EmissionPlan.decidePanicOverflowHelpers(facts),
       safeDivOps: [...facts.safeDivOps.values()],
       castHelpers: [...facts.castHelpers].sort((a, b) => a.localeCompare(b)),
+      enumClampHelper: facts.enumClampHelper,
       lengthHelpers: [...facts.lengthHelpers].sort((a, b) =>
         a.localeCompare(b),
       ),

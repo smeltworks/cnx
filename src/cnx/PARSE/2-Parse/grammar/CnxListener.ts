@@ -27,6 +27,7 @@ import { EnumMemberContext } from "./CnxParser.js";
 import { BitmapDeclarationContext } from "./CnxParser.js";
 import { BitmapTypeContext } from "./CnxParser.js";
 import { BitmapMemberContext } from "./CnxParser.js";
+import { BitmapFieldTypeContext } from "./CnxParser.js";
 import { FunctionDeclarationContext } from "./CnxParser.js";
 import { ParameterListContext } from "./CnxParser.js";
 import { ParameterContext } from "./CnxParser.js";
@@ -344,6 +345,16 @@ export class CnxListener implements ParseTreeListener {
      * @param ctx the parse tree
      */
     exitBitmapMember?: (ctx: BitmapMemberContext) => void;
+    /**
+     * Enter a parse tree produced by `CnxParser.bitmapFieldType`.
+     * @param ctx the parse tree
+     */
+    enterBitmapFieldType?: (ctx: BitmapFieldTypeContext) => void;
+    /**
+     * Exit a parse tree produced by `CnxParser.bitmapFieldType`.
+     * @param ctx the parse tree
+     */
+    exitBitmapFieldType?: (ctx: BitmapFieldTypeContext) => void;
     /**
      * Enter a parse tree produced by `CnxParser.functionDeclaration`.
      * @param ctx the parse tree

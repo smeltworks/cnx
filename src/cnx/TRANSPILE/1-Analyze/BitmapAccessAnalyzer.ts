@@ -1,5 +1,6 @@
 /**
- * ADR-034 bitmap access: E0881, E0882, E0883.
+ * ADR-034 bitmap access: E0881, E0882, E0883, and a read of a field whose
+ * enum has a gap (E0952, #2583).
  *
  * #1322. Three throws in three files, each resolving "what bitmap is this?" its
  * own way and all reporting `1:0` -- the bracket-indexing one built a
@@ -33,6 +34,7 @@ import OperandTyper from "../../utils/OperandTyper";
 import ExpressionShape from "../../utils/ExpressionShape";
 import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import BitmapFieldStep from "../../utils/BitmapFieldStep";
+import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import type IBitmapFieldTarget from "../../types/IBitmapFieldTarget";
 import type TExpressionOf from "../../types/syntax/TExpressionOf";
 import PROPERTY_NAMES from "../../utils/constants/PROPERTY_NAMES";
@@ -70,8 +72,34 @@ class BitmapAccessCheck {
   }
 
   public checkExpression(expr: TExpression): void {
-    if (expr.kind === "postfix") this.checkChain(expr);
+    if (expr.kind === "postfix") {
+      const field = this.checkChain(expr);
+      if (field !== null) this.checkEnumRead(expr, field);
+    }
     if (expr.kind === "structInitializer") this.checkInitializer(expr);
+  }
+
+  /**
+   * E0952 (#2583): a field typed by an enum with a gap in its values may hold
+   * a pattern no member has, so it reads as no value of the enum. Writing it
+   * is fine, so a field only ever written -- a `wo` member's -- may have one.
+   */
+  private checkEnumRead(
+    node: TExpressionOf<"postfix">,
+    field: IBitmapFieldTarget,
+  ): void {
+    const symbols = this.context.symbols;
+    const enumType = DeclaredTypeFacts.bitmapFieldEnum(symbols, field.layout);
+    if (enumType === null) return;
+    if (symbols.enumValueRanges.get(enumType)?.complete !== false) return;
+    this.found.push({
+      code: "E0952",
+      span: node.span,
+      declaredAt: BindingSite.ofCName(enumType, this.context),
+      message: `Cannot read field '${field.fieldName}': its enum '${enumType}' has a gap in its values, so the field can hold a pattern that is no '${enumType}'`,
+      helpText:
+        "A field whose enum's values run 0 through its highest value with no gap can be read (ADR-034). Give the enum a member for every value, or only write the field",
+    });
   }
 
   /** A header struct's bit-field written by `{ field: value }`, as by `<-` */
@@ -95,6 +123,15 @@ class BitmapAccessCheck {
     const field = this.checkChain(site.target);
     // A one-bit bitmap field is a bool, so E0945 judges what it takes
     if (field !== null && field.layout.width === 1) return;
+    // #2583: a field typed by an enum takes that enum's values, which E0428
+    // judges and E0951 has made fit
+    if (
+      field !== null &&
+      DeclaredTypeFacts.bitmapFieldEnum(this.context.symbols, field.layout) !==
+        null
+    ) {
+      return;
+    }
     const bits =
       field === null
         ? this.headerBitField(site.target)

@@ -1,0 +1,2 @@
+27:12 error[E0945]: Cannot assign an enum value to u8 (MISRA C:2012 Rule 10.3): 'pair.MODE1'
+       help: Cast the enum value to say it is a number: (u8)value (ADR-024)

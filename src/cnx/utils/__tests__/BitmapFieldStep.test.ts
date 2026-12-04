@@ -2,9 +2,9 @@ import { describe, it, expect } from "vitest";
 import BitmapFieldStep from "../BitmapFieldStep";
 import type IChainStep from "../../types/IChainStep";
 import type IOperandType from "../../types/IOperandType";
-import type IBitmapFieldLayout from "../../types/IBitmapFieldLayout";
+import type IBitmapFieldProjection from "../../types/IBitmapFieldProjection";
 
-const layout = { offset: 2, width: 3 } as IBitmapFieldLayout;
+const layout: IBitmapFieldProjection = { offset: 2, width: 3, typeName: null };
 const bitmapFields = new Map([["Flags", new Map([["Mode", layout]])]]);
 
 function step(fields: Partial<IChainStep>): IChainStep {
@@ -76,7 +76,7 @@ describe("BitmapFieldStep.writesBits", () => {
 
 describe("BitmapFieldStep.writesOneBit", () => {
   it("is a subscript one bit long, or a one-bit field", () => {
-    const one = { offset: 0, width: 1 } as IBitmapFieldLayout;
+    const one: IBitmapFieldProjection = { offset: 0, width: 1, typeName: null };
     expect(
       BitmapFieldStep.writesOneBit(
         step({ subscript: "bit_range", after: oneBit }),

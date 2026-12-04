@@ -18,7 +18,8 @@
  * published. Composed once now, while the whole program is in hand.
  */
 
-import type IBitmapFieldLayout from "../../types/IBitmapFieldLayout";
+import type IBitmapFieldProjection from "../../types/IBitmapFieldProjection";
+import type IEnumValueRange from "../../types/IEnumValueRange";
 import type ICodeGenSymbols from "../../types/ICodeGenSymbols";
 
 /**
@@ -33,6 +34,7 @@ interface IMergeAccumulator {
   readonly knownEnums: Set<string>;
   readonly knownScopes: Set<string>;
   readonly enumMembers: Map<string, Map<string, number>>;
+  readonly enumValueRanges: Map<string, IEnumValueRange>;
   readonly memberCNames: Map<string, Map<string, string>>;
   readonly functionReturnTypes: Map<string, string>;
   readonly scopeMemberVisibility: Map<
@@ -42,7 +44,7 @@ interface IMergeAccumulator {
   readonly knownStructs: Set<string>;
   readonly knownBitmaps: Set<string>;
   readonly knownRegisterTypes: Set<string>;
-  readonly bitmapFields: Map<string, Map<string, IBitmapFieldLayout>>;
+  readonly bitmapFields: Map<string, Map<string, IBitmapFieldProjection>>;
   readonly bitmapBackingType: Map<string, string>;
   readonly knownRegisters: Set<string>;
   readonly scopedRegisters: Set<string>;
@@ -95,6 +97,7 @@ class VisibleSymbols {
     const mergedBitmapBackingType = new Map(base.bitmapBackingType);
     const mergedBitmapBitWidth = new Map(base.bitmapBitWidth);
     const mergedEnumMembers = VisibleSymbols._copyNestedMap(base.enumMembers);
+    const mergedEnumValueRanges = new Map(base.enumValueRanges);
     const mergedMemberCNames = VisibleSymbols._copyNestedMap(base.memberCNames);
     const mergedFunctionReturnTypes = new Map(base.functionReturnTypes);
     const mergedScopeMemberVisibility = VisibleSymbols._copyNestedMap(
@@ -128,6 +131,7 @@ class VisibleSymbols {
         knownEnums: mergedKnownEnums,
         knownScopes: mergedKnownScopes,
         enumMembers: mergedEnumMembers,
+        enumValueRanges: mergedEnumValueRanges,
         memberCNames: mergedMemberCNames,
         functionReturnTypes: mergedFunctionReturnTypes,
         scopeMemberVisibility: mergedScopeMemberVisibility,
@@ -161,6 +165,7 @@ class VisibleSymbols {
       bitmapBackingType: mergedBitmapBackingType,
       bitmapBitWidth: mergedBitmapBitWidth,
       enumMembers: mergedEnumMembers,
+      enumValueRanges: mergedEnumValueRanges,
       memberCNames: mergedMemberCNames,
       functionReturnTypes: mergedFunctionReturnTypes,
       scopeMemberVisibility: mergedScopeMemberVisibility,
@@ -211,6 +216,11 @@ class VisibleSymbols {
       external.enumMembers,
       into.enumMembers,
       cloneMap,
+    );
+    // #2583: an enum's value range travels with its members
+    VisibleSymbols._mergePreferringLocal(
+      external.enumValueRanges,
+      into.enumValueRanges,
     );
     VisibleSymbols._mergePreferringLocal(
       external.memberCNames,

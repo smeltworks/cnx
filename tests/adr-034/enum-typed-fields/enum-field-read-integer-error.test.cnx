@@ -1,0 +1,28 @@
+// test-error
+// test-adr: 034
+// #2583 rule 7: a read of an enum-typed field gives the enum, so assigning it
+// to an integer is ADR-024's E0945, as for any enum.
+
+enum GpioMode {
+    Input,
+    Output,
+    Alternate,
+    Analog
+}
+
+bitmap8 GpioModePair {
+    GpioMode MODE0[2],
+    GpioMode MODE1[2],
+    Reserved[4]
+}
+
+void main() {
+    mut GpioModePair pair <- 0;
+    pair.MODE1 <- GpioMode.Output;
+
+    // NEGATIVE CONTROLS: the enum, and the conversion said out loud
+    GpioMode mode <- pair.MODE1;
+    u8 converted <- (u8)pair.MODE1;
+
+    u8 n <- pair.MODE1;
+}

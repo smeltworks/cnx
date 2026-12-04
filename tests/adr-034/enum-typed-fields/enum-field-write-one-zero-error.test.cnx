@@ -1,0 +1,28 @@
+// test-error
+// test-adr: 034
+#pragma target cortex-m7
+// #2583: a field of a write-1 register member typed by an enum takes the
+// write-1 rule: a member whose value is 0 is E0872, as `0` is (ADR-072
+// Part 2). A member with a non-zero value is the negative control.
+
+enum Clear {
+    Nothing,
+    Overrun,
+    Framing
+}
+
+bitmap32 Status {
+    Clear CLEAR[2],
+    Reserved[30]
+}
+
+register Uart {
+    0x00 w1c Status ICR,
+}
+
+Uart UART1(0x40011000);
+
+void main() {
+    UART1.ICR.CLEAR <- Clear.Overrun;
+    UART1.ICR.CLEAR <- Clear.Nothing;
+}

@@ -2040,6 +2040,10 @@ class CodeGenWalker {
         this.host.isCppMode(),
       ),
     );
+
+    output.push(
+      ...helperGenerators.generateEnumClampHelper(plan.enumClampHelper),
+    );
   }
 
   /**

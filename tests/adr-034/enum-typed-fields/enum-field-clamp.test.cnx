@@ -1,0 +1,55 @@
+// test-execution
+// test-adr: 034
+// #2583 rule 6: a field wider than its enum reads back clamped to the enum's
+// highest value. Polarity's highest value is 1, so its [2] field reads 0b10
+// and 0b11 as 0b01. A one-bit field typed by the same enum holds the enum,
+// not a bool, and needs no clamp.
+
+enum Polarity {
+    Low,
+    High
+}
+
+bitmap8 Lines {
+    Polarity ONE,
+    Polarity TWO[2],
+    Reserved[5]
+}
+
+i32 main() {
+    mut Lines lines <- 0;
+
+    lines <- 0b000;
+    if (lines.TWO != Polarity.Low) {
+        return 1;
+    }
+    lines <- 0b010;
+    if (lines.TWO != Polarity.High) {
+        return 2;
+    }
+    lines <- 0b100;
+    if (lines.TWO != Polarity.High) {
+        return 3;
+    }
+    lines <- 0b110;
+    Polarity two <- lines.TWO;
+    if (two != Polarity.High) {
+        return 4;
+    }
+
+    // The one-bit field
+    lines <- 0;
+    lines.ONE <- Polarity.High;
+    if (lines != 0b001) {
+        return 5;
+    }
+    Polarity one <- lines.ONE;
+    if (one != Polarity.High) {
+        return 6;
+    }
+    lines.ONE <- Polarity.Low;
+    if (lines.ONE != Polarity.Low) {
+        return 7;
+    }
+    return 0;
+}

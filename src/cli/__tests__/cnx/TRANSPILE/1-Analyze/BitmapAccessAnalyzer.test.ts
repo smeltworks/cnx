@@ -136,6 +136,36 @@ describe("BitmapAccessAnalyzer (E0882)", () => {
   });
 });
 
+describe("BitmapAccessAnalyzer -- a field typed by an enum (#2583)", () => {
+  const CODES =
+    "enum Gappy { Zero, One, Three <- 3 }\nenum Whole { A, B, C, D }\n" +
+    "bitmap8 Codes { Gappy GAPPY[2], Whole WHOLE[2], Reserved[4] }";
+
+  it("rejects a read of a field whose enum has a gap (E0952)", () => {
+    const found = errors(
+      `${CODES}\nCodes c;\nvoid t() {\n    Gappy g <- c.GAPPY;\n}`,
+    );
+    expect(found.map((e) => [e.code, e.span.line])).toEqual([["E0952", 6]]);
+    expect(found[0].message).toBe(
+      "Cannot read field 'GAPPY': its enum 'Gappy' has a gap in its values, so the field can hold a pattern that is no 'Gappy'",
+    );
+  });
+
+  it("allows a write of it, and a read of a field whose enum has no gap", () => {
+    expect(
+      errors(
+        `${CODES}\nmut Codes c;\nvoid t() {\n    c.GAPPY <- Gappy.Three;\n    Whole w <- c.WHOLE;\n}`,
+      ),
+    ).toEqual([]);
+  });
+
+  it("leaves a member's value to E0428, not E0881", () => {
+    expect(
+      errors(`${CODES}\nmut Codes c;\nvoid t() {\n    c.WHOLE <- Whole.D;\n}`),
+    ).toEqual([]);
+  });
+});
+
 describe("BitmapAccessAnalyzer (E0883)", () => {
   it("rejects bracket indexing on a bitmap VARIABLE -- the route codegen could not see", () => {
     const [found] = errors(

@@ -6,6 +6,17 @@
  */
 type TPlannedNarrowing =
   | { readonly kind: "cast"; readonly cType: string }
-  | { readonly kind: "compare" };
+  | { readonly kind: "compare" }
+  /**
+   * ADR-034 (#2583): a bitmap field typed by an enum is read as the enum,
+   * converted to `cType`, whatever the read is written against. A field
+   * wider than the enum's highest value needs is first clamped at `clampAt`,
+   * that value; null for a field the enum fills.
+   */
+  | {
+      readonly kind: "enum";
+      readonly cType: string;
+      readonly clampAt: number | null;
+    };
 
 export default TPlannedNarrowing;

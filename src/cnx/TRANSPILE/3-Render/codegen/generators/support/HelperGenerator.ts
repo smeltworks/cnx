@@ -209,6 +209,25 @@ const generateCastHelpers = (
   return lines;
 };
 
+/**
+ * ADR-034 (#2583): the clamped read of a bitmap field wider than its enum.
+ * The field's bits arrive as the parameter, so a `volatile` register member is
+ * read once; a conditional over the read itself would read it twice. It works
+ * in `uint32_t`, not the enum, so it needs no enum declared above it -- one
+ * declared in the `.c` comes after the helpers -- and one serves every enum.
+ */
+const generateEnumClampHelper = (needed: boolean): string[] => {
+  if (!needed) return [];
+  return [
+    "/* ADR-034 / Issue #2583: a bitmap field wider than its enum reads back clamped to the",
+    "   enum's highest value, and its bits are read once, as the parameter. */",
+    `static inline uint32_t ${ReservedCnxName.ENUM_CLAMP_HELPER}(uint32_t bits, uint32_t highest) {`,
+    "    return (bits > highest) ? highest : bits;",
+    "}",
+    "",
+  ];
+};
+
 // Export as an object for consistent module pattern
 /**
  * ADR-058: the runtime integer lengths. Each is a loop over the value, not a
@@ -303,6 +322,7 @@ const helperGenerators = {
   generateOverflowHelpers,
   generateSafeDivHelpers,
   generateCastHelpers,
+  generateEnumClampHelper,
 };
 
 export default helperGenerators;

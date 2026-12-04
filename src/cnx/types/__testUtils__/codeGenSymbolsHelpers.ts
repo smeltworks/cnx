@@ -44,6 +44,7 @@ function createMockSymbols(
 
     // Enum information
     enumMembers: new Map(),
+    enumValueRanges: new Map(),
     memberCNames: new Map(),
 
     // Bitmap information

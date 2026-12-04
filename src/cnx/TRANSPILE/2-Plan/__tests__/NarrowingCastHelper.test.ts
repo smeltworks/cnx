@@ -83,6 +83,27 @@ describe("NarrowingCastHelper", () => {
       ).toBe("((((flags >> 0) & 1)) != 0U)");
     });
 
+    // #2583: a field typed by an enum reads as the enum
+    it("converts an enum field's read to the enum", () => {
+      expect(
+        NarrowingCastHelper.apply(
+          "((pair >> 2) & 0x3)",
+          { kind: "enum", cType: "GpioMode", clampAt: null },
+          state,
+        ),
+      ).toBe("(GpioMode)((pair >> 2) & 0x3)");
+    });
+
+    it("reads a field wider than its enum through the clamp helper", () => {
+      expect(
+        NarrowingCastHelper.apply(
+          "((lines >> 1) & 0x3)",
+          { kind: "enum", cType: "Polarity", clampAt: 1 },
+          state,
+        ),
+      ).toBe("(Polarity)cnx_clamp_enum((uint32_t)((lines >> 1) & 0x3), 1U)");
+    });
+
     it("adds cast for char literal to u8", () => {
       expect(
         NarrowingCastHelper.apply(

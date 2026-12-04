@@ -28,6 +28,7 @@ class PlannedRequirements {
     IPlannedOverflowHelper
   >();
   private readonly lengthHelperNames = new Set<string>();
+  private enumClampRead = false;
   private ldrexStrexLoop = false;
   private compareExchangeLoop = false;
   private wideCompareExchangeLoop = false;
@@ -77,6 +78,11 @@ class PlannedRequirements {
     this.plannedOverflowHelpers.set(helper.name, helper);
   }
 
+  /** ADR-034 (#2583): a bitmap field read clamped to its enum's highest value */
+  noteEnumClamp(): void {
+    this.enumClampRead = true;
+  }
+
   /** ADR-058: a runtime integer length's helper, `"cnx_value_bit_length"` */
   lengthHelper(name: string): void {
     this.lengthHelperNames.add(name);
@@ -104,6 +110,10 @@ class PlannedRequirements {
 
   get castHelpers(): ReadonlySet<string> {
     return this.castHelperKeys;
+  }
+
+  get emitsEnumClampHelper(): boolean {
+    return this.enumClampRead;
   }
 
   get lengthHelpers(): ReadonlySet<string> {

@@ -203,6 +203,7 @@ class ScopeCollector {
           sourceFile,
           scopePath,
           visibility,
+          typeFacts,
         );
       case "struct":
         return StructCollector.collect(

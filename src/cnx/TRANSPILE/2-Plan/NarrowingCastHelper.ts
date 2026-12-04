@@ -13,6 +13,7 @@ import type TranspileState from "../TranspileState";
 import CppModeHelper from "./CppModeHelper";
 import TYPE_MAP from "./types/TYPE_MAP";
 import CastRequirement from "./CastRequirement";
+import ReservedCnxName from "../../utils/ReservedCnxName";
 
 /**
  * Types that get promoted to int in C's integer promotion rules.
@@ -82,6 +83,11 @@ class NarrowingCastHelper {
   ): string {
     if (narrowing === null) return expr;
     if (narrowing.kind === "compare") return `((${expr}) != 0U)`;
+    if (narrowing.kind === "enum" && narrowing.clampAt !== null) {
+      const bits = CppModeHelper.cast("uint32_t", expr, state);
+      const clamped = `${ReservedCnxName.ENUM_CLAMP_HELPER}(${bits}, ${narrowing.clampAt}U)`;
+      return CppModeHelper.cast(narrowing.cType, clamped, state);
+    }
     return CppModeHelper.cast(narrowing.cType, expr, state);
   }
 

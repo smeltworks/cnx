@@ -118,3 +118,36 @@ describe("DeclaredTypeFacts.registerMemberBitmap", () => {
     ).toBeNull();
   });
 });
+
+describe("DeclaredTypeFacts.bitmapFieldEnum (#2583)", () => {
+  const view = (enums: string[]): IDeclaredTypeSets => ({
+    ...sets(),
+    knownEnums: new Set(enums),
+  });
+
+  it("names the enum a field is typed by when the file sees it", () => {
+    expect(
+      DeclaredTypeFacts.bitmapFieldEnum(view(["GpioMode"]), {
+        typeName: "GpioMode",
+      }),
+    ).toBe("GpioMode");
+  });
+
+  it("answers null for a field written without a type", () => {
+    expect(
+      DeclaredTypeFacts.bitmapFieldEnum(view(["GpioMode"]), { typeName: null }),
+    ).toBeNull();
+  });
+
+  it("answers null for a type that is no enum the file sees", () => {
+    expect(
+      DeclaredTypeFacts.bitmapFieldEnum(view([]), { typeName: "GpioMode" }),
+    ).toBeNull();
+  });
+
+  it("answers null without a view", () => {
+    expect(
+      DeclaredTypeFacts.bitmapFieldEnum(null, { typeName: "GpioMode" }),
+    ).toBeNull();
+  });
+});

@@ -73,6 +73,13 @@ class ReservedCnxName {
     return `${ReservedCnxName.PREFIX}${behavior}_${operation}_${cnxType}`;
   }
 
+  /**
+   * ADR-034 (#2583): the clamped read of a bitmap field wider than its enum.
+   * An ADR-044 helper is `cnx_clamp_<operation>_<type>`, and no operation is
+   * `enum` with no type after it, so the two `cnx_clamp_` names cannot meet.
+   */
+  static readonly ENUM_CLAMP_HELPER = `${ReservedCnxName.PREFIX}clamp_enum`;
+
   /** #1668: a single-evaluation saturating cast, `cnx_cast_sat_f32_u8` */
   static castHelper(sourceType: string, targetType: string): string {
     return `${ReservedCnxName.PREFIX}cast_sat_${sourceType}_${targetType}`;

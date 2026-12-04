@@ -1,5 +1,5 @@
 import type IChainStep from "../types/IChainStep";
-import type IBitmapFieldLayout from "../types/IBitmapFieldLayout";
+import type IBitmapFieldProjection from "../types/IBitmapFieldProjection";
 import type IBitmapFieldTarget from "../types/IBitmapFieldTarget";
 
 /**
@@ -14,7 +14,10 @@ class BitmapFieldStep {
   /** The bitmap field a final step names, or null when it names none */
   static fieldOf(
     step: IChainStep | undefined,
-    bitmapFields: ReadonlyMap<string, ReadonlyMap<string, IBitmapFieldLayout>>,
+    bitmapFields: ReadonlyMap<
+      string,
+      ReadonlyMap<string, IBitmapFieldProjection>
+    >,
   ): IBitmapFieldTarget | null {
     const fieldName = step?.member;
     if (!fieldName || step.property !== null) {
@@ -45,13 +48,16 @@ class BitmapFieldStep {
   /**
    * Whether a final step writing bits (`writesBits`) writes exactly one: a
    * subscript one bit long (ADR-007 §1), or a one-bit field. The one answer for the value's C type
-   * (`bool`), E0872's wording, and the rendered form.
+   * (`bool`), E0872's wording, and the rendered form. A one-bit field typed
+   * by an enum holds the enum, not a `bool` (ADR-034, #2583).
    */
   static writesOneBit(
     step: IChainStep | undefined,
     field: IBitmapFieldTarget | null,
   ): boolean {
-    if (field !== null) return field.layout.width === 1;
+    if (field !== null) {
+      return field.layout.width === 1 && field.layout.typeName === null;
+    }
     const bits = step?.subscript === "bit_range" ? step.after?.form : null;
     return bits?.kind === "bitRange" && bits.width === 1;
   }

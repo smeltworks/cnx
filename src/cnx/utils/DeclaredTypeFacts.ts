@@ -35,6 +35,7 @@
 import type IDeclaredTypeFacts from "./types/IDeclaredTypeFacts";
 import type IDeclaredTypeSets from "./types/IDeclaredTypeSets";
 import type IStructFieldLookup from "./types/IStructFieldLookup";
+import type IBitmapFieldProjection from "../types/IBitmapFieldProjection";
 
 class DeclaredTypeFacts {
   /**
@@ -98,6 +99,22 @@ class DeclaredTypeFacts {
     const cType = sets.registerMemberCTypes.get(memberCName);
     return cType !== undefined && DeclaredTypeFacts.isBitmap(sets, cType)
       ? cType
+      : null;
+  }
+
+  /**
+   * The cnx enum a bitmap field holds, or null for an integer field (#2583):
+   * the name its type settled to, asked of the enums this file sees, so one
+   * declared in an included file counts. A type that names no cnx enum is
+   * E0950, so no later pass reads one as anything but an integer field.
+   */
+  static bitmapFieldEnum(
+    sets: IDeclaredTypeSets | null,
+    field: Pick<IBitmapFieldProjection, "typeName">,
+  ): string | null {
+    const typeName = field.typeName;
+    return typeName !== null && DeclaredTypeFacts.isEnum(sets, typeName)
+      ? typeName
       : null;
   }
 
