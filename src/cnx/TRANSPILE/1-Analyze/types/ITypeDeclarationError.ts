@@ -4,7 +4,7 @@
  * Error codes:
  * - E0893: a bitmap's field widths do not add up to its size (ADR-034)
  * - E0894: an enum member's value is negative (ADR-017)
- * - E0953: a bitmap names one field twice (ADR-034)
+ * - E0953: a bitmap names one field more than once (ADR-034)
  */
 import IBaseAnalysisError from "./IBaseAnalysisError";
 

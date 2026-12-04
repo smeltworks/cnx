@@ -1,6 +1,6 @@
 // test-error
 // test-adr: 034
-// Issue #2584 / ADR-034: a field name used twice in one bitmap is E0953, at
+// Issue #2584 / ADR-034: a field name used again in one bitmap is E0953, at
 // the repeat, naming the field and both positions. The two fields used to
 // merge into one: the second replaced the first, so `Cr` below was reported as
 // E0893 "has 5 bits" although its fields add up to 1 + 3 + 2 + 2 = 8, and the
@@ -14,6 +14,8 @@
 // - `Numbered` spells its gaps `Reserved1`, `Reserved2`, as the ruling asks.
 // - `Other` reuses the name `Reserved` and `EN`: a name is unique within one
 //   bitmap, not across bitmaps.
+// - `Cased` declares `En` and `EN`: names compare case-sensitively, as every
+//   cnx identifier does, so they are two fields.
 #pragma target cortex-m7
 bitmap8 Cr {
     EN,
@@ -53,4 +55,10 @@ scope Motor {
 void main() {
     mut Cr c <- 0;
     c.MODE <- 2;
+}
+
+bitmap8 Cased {
+    En,
+    EN,
+    Z[6]
 }

@@ -1,8 +1,8 @@
 // test-error
 // test-adr: 034
 // Issue #2584 / ADR-034: the cross-file half of E0953. A bitmap in an INCLUDED
-// file that names one field twice is rejected at the included file's own
-// positions.
+// file that names one field more than once is rejected at the included
+// file's own positions.
 //
 // NEGATIVE CONTROL: EntryFlags reuses the included bitmap's field name
 // `Spare` once, and must stay silent: the name is unique per bitmap, and a

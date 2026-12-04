@@ -82,6 +82,7 @@ const bitmap = (
   ...base("bitmap", name, scopePath, visibility),
   backingType: "uint8_t",
   bitWidth: 8,
+  declaredFieldBits: 8,
   repeatedFields: [],
   fields: TestMembers.asBitmapFields(
     scopePath === "" ? name : `${scopePath}__${name}`,

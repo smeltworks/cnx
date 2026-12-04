@@ -457,6 +457,7 @@ describe("HeaderSymbolAdapter", () => {
         }),
         backingType: "u8",
         bitWidth: 8,
+        declaredFieldBits: 8,
         repeatedFields: [],
         fields: TestMembers.asBitmapFields(
           "Flags",
@@ -487,6 +488,7 @@ describe("HeaderSymbolAdapter", () => {
         }),
         backingType: "u16",
         bitWidth: 16,
+        declaredFieldBits: 16,
         repeatedFields: [],
         fields: new Map(),
       };

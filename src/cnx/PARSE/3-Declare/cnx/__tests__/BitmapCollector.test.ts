@@ -178,6 +178,9 @@ describe("BitmapCollector", () => {
 
         expect(symbol.bitWidth).toBe(8);
         expect([...symbol.fields.values()].map((f) => f.width)).toEqual(widths);
+        expect(symbol.declaredFieldBits).toBe(
+          widths.reduce((sum, width) => sum + width, 0),
+        );
       },
     );
 
@@ -202,16 +205,19 @@ describe("BitmapCollector", () => {
       });
       expect([...symbol.fields.keys()]).toEqual(["EN", "Pad", "MODE"]);
       expect(
-        symbol.repeatedFields.map((f) => [
-          f.name,
-          f.offset,
-          f.width,
-          f.span.line,
+        symbol.repeatedFields.map(({ field, first }) => [
+          field.name,
+          field.offset,
+          field.width,
+          field.span.line,
+          first,
         ]),
       ).toEqual([
-        ["Pad", 3, 1, 4],
-        ["Pad", 6, 2, 6],
+        ["Pad", 3, 1, 4, symbol.fields.get("Pad")],
+        ["Pad", 6, 2, 6, symbol.fields.get("Pad")],
       ]);
+      // 1 + 2 + 1 + 2 + 2: every field the source writes, repeats included
+      expect(symbol.declaredFieldBits).toBe(8);
     });
 
     it("records no repeat when every name is distinct", () => {
@@ -226,6 +232,21 @@ describe("BitmapCollector", () => {
       );
 
       expect(symbol.fields.size).toBe(4);
+      expect(symbol.repeatedFields).toEqual([]);
+    });
+
+    // #2584 review: cnx identifiers are case-sensitive, so `En` and `EN`
+    // are two names, each with a field of its own.
+    it("compares names case-sensitively", () => {
+      const tree = parse("bitmap8 Cased { En, EN, Z[6] }");
+      const symbol = BitmapCollector.collect(
+        FirstDeclaration.bitmap(tree),
+        "test.cnx",
+        "",
+        "public",
+      );
+
+      expect([...symbol.fields.keys()]).toEqual(["En", "EN", "Z"]);
       expect(symbol.repeatedFields).toEqual([]);
     });
   });

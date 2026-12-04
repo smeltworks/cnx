@@ -31,6 +31,14 @@ describe("TypeDeclarationAnalyzer", () => {
       );
     });
 
+    // #2584 review: E0893 is about the declaration it is reported at, so no
+    // other file supplies its subject -- the same fact E0953 states.
+    it("is about the declaration at its own position", () => {
+      const [found] = errors("bitmap8 Few {\n    a\n}\n");
+
+      expect(found).toMatchObject({ code: "E0893", aboutItsPosition: true });
+    });
+
     it("stays silent on a bitmap its fields fill exactly", () => {
       expect(errors("bitmap8 Exact {\n    a[4],\n    b[4]\n}\n")).toEqual([]);
     });
@@ -56,7 +64,7 @@ describe("TypeDeclarationAnalyzer", () => {
         ["E0953", 1, 39],
       ]);
       expect(found[0].message).toBe(
-        "Bitmap 'Cr' names field 'Reserved' twice: at 1:17 (bits 1-3) and at 1:39 (bits 6-7)",
+        "Bitmap 'Cr' names field 'Reserved' more than once: first at 1:17 (bits 1-3), again at 1:39 (bits 6-7)",
       );
     });
 
@@ -66,8 +74,21 @@ describe("TypeDeclarationAnalyzer", () => {
       );
 
       expect(found.map((e) => e.message)).toEqual([
-        "Bitmap 'Motor.Flags' names field 'Run' twice: at 3:8 (bit 0) and at 4:8 (bit 1)",
-        "Bitmap 'Motor.Flags' names field 'Run' twice: at 3:8 (bit 0) and at 6:8 (bit 7)",
+        "Bitmap 'Motor.Flags' names field 'Run' more than once: first at 3:8 (bit 0), again at 4:8 (bit 1)",
+        "Bitmap 'Motor.Flags' names field 'Run' more than once: first at 3:8 (bit 0), again at 6:8 (bit 7)",
+      ]);
+    });
+
+    // #2584 review: numbering is the fix for a repeated gap only. A field
+    // that is not a gap wants a name of its own, not `Run1`, `Run2`.
+    it("suggests numbering for a repeated gap, and a name of its own otherwise", () => {
+      const found = errors(
+        "bitmap8 Gap { EN, Reserved[3], MODE[2], Reserved[2] }\nbitmap8 Named { Run, Run, Mode[6] }\n",
+      );
+
+      expect(found.map((e) => e.helpText)).toEqual([
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2",
+        "Give each field of a bitmap its own name (ADR-034)",
       ]);
     });
 
@@ -87,6 +108,12 @@ describe("TypeDeclarationAnalyzer", () => {
           "bitmap8 A { EN, Reserved1[3], MODE[2], Reserved2[2] }\nbitmap8 B { EN, Reserved[7] }\nbitmap8 C { EN, Reserved[7] }\n",
         ),
       ).toEqual([]);
+    });
+
+    // #2584 review: cnx identifiers are case-sensitive everywhere, so names
+    // that differ only in case are different fields.
+    it("compares names case-sensitively", () => {
+      expect(errors("bitmap8 Cased { En, EN, Z[6] }\n")).toEqual([]);
     });
   });
 
