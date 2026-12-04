@@ -1,0 +1,101 @@
+// test-adr: 072
+#pragma target cortex-m7
+// ADR-072 Part 2 (#2588): a write-0-to-clear (`w0c`) member, the mirror of
+// `w1c`. Each bit write is a direct store of the whole member with 1 in every
+// bit outside the write, never a read-modify-write: reading SR and writing it
+// back would put back the 0 the read saw in a flag the hardware set since,
+// clearing it. Every such store carries the ADR-072 Part 2 note above it.
+
+bitmap32 TimStatus {
+    UIF,
+    CC1IF,
+    CC2IF,
+    CC3IF,
+    ERR[4],
+    Reserved[24]
+}
+
+bitmap8 SmallStatus {
+    READY,
+    FAULT,
+    CODE[3],
+    Reserved[3]
+}
+
+register Tim {
+    0x00 rw u32 CR1,
+    0x10 w0c TimStatus SR,
+    0x14 w0c u32 RAW,
+    0x18 w0c u16 HALF,
+    0x1A w0c u8 BYTE,
+    0x1B w0c SmallStatus SMALL,
+    0x1C w1c TimStatus ICR,
+    0x20 wo u32 DR,
+    0x24 {
+        w0c u32 GROUPED,
+        ro u32 GROUPED_READ,
+    },
+}
+
+Tim TIM2(0x40000000);
+
+scope Timer {
+    Tim TIM3(0x40000400);
+
+    public void clear() {
+        // A scope's own register, bare and through `this.`
+        TIM3.SR.UIF <- false;
+        this.TIM3.RAW[2] <- false;
+    }
+}
+
+// A register parameter: `t->SR`, the same store
+void clearThrough(Tim t, bool keep) {
+    t.SR.CC1IF <- false;
+    t.SR.CC2IF <- keep;
+    t.SR.ERR <- 0x5;
+}
+
+void main() {
+    // The issue's reproduction: `TIM2__SR = ~((uint32_t)1U << 0);`
+    TIM2.SR.UIF <- false;
+    // A bit index, the mirror of Part 2's `INT.STATUS[3] <- true` row
+    TIM2.RAW[3] <- false;
+    // A multi-bit field: its value at its position, 1 in every other bit
+    TIM2.SR.ERR <- 0x5;
+    TIM2.SR.ERR <- 0;
+    // A bit range, a byte-aligned one included: stored whole, never through
+    // a narrower access
+    TIM2.RAW[0, 4] <- 0x3;
+    TIM2.RAW[8, 8] <- 0x00;
+    // A runtime index, width and value: each evaluated once
+    u8 index <- 4;
+    u8 nibble <- 3;
+    bool flag <- TIM2.SR.UIF;
+    TIM2.RAW[index] <- flag;
+    TIM2.RAW[index, 4] <- nibble[0, 4];
+    // Members narrower than int, cast back to their type (MISRA C:2012 10.3)
+    TIM2.HALF[3] <- false;
+    TIM2.HALF[4, 4] <- 0x0;
+    TIM2.BYTE[1] <- false;
+    TIM2.SMALL.FAULT <- false;
+    TIM2.SMALL.CODE <- 0b010;
+    // A member of an offset group
+    TIM2.GROUPED[0] <- false;
+    // A whole-member write is a plain store; a read is a normal read
+    u32 all <- TIM2.SR;
+    TIM2.RAW <- all;
+    TIM2.SR <- 0xFFFFFFFE;
+    // In a for header the note goes above the `for`: a clause is one
+    // expression
+    for (mut u8 k <- 0; k < 2; TIM2.RAW[3] <- false) {
+        k +<- 1;
+    }
+    // NEGATIVE CONTROLS: a w1c member fills with 0, an rw member is
+    // read-modify-written, and a wo byte range is one narrower access (#187)
+    TIM2.ICR.UIF <- true;
+    TIM2.CR1[0] <- true;
+    TIM2.DR[8, 8] <- 0x12;
+    clearThrough(TIM2, flag);
+    Timer.clear();
+}

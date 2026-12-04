@@ -580,6 +580,41 @@ describe("ControlFlowGenerator", () => {
       );
     });
 
+    // ADR-072 Part 2: a `w0c` store carries its note above it. A clause is
+    // one expression, so the note goes above the `for`, the clause stays in
+    // the header.
+    it("hoists a clause's comment lines above the loop", () => {
+      const result = generateFor(
+        forPlan({
+          init: {
+            kind: "assignment",
+            plan: assignment({ render: () => "/* init note */\ni = 0" }),
+          },
+          update: assignment({
+            render: () => "/* update note */\nR = ~(1U << 3)",
+          }),
+        }),
+        INPUT,
+        STATE,
+        createMockOrchestrator(),
+      );
+
+      expect(result.code).toBe(
+        "/* init note */\n/* update note */\nfor (i = 0; i < 10; R = ~(1U << 3)) { body }",
+      );
+    });
+
+    it("refuses a clause that is more than one expression", () => {
+      expect(() =>
+        generateFor(
+          forPlan({ update: assignment({ render: () => "a = 1;\nb = 2" }) }),
+          INPUT,
+          STATE,
+          createMockOrchestrator(),
+        ),
+      ).toThrow("one expression under its comments");
+    });
+
     it("hoists every clause's temps in front of the loop", () => {
       const result = generateFor(
         forPlan(),

@@ -22,7 +22,7 @@ interface ISymbolInfo {
   parent?: string;
   /** Function signature (e.g., "void toggle()") */
   signature?: string;
-  /** Access modifier for register members (rw, ro, wo, w1c, w1s) */
+  /** Access modifier for register members (rw, ro, wo, w1c, w0c, w1s) */
   accessModifier?: string;
   /** Line number in source (1-based) */
   line: number;

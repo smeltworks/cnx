@@ -7,6 +7,11 @@
 import RegisterAccessMode from "../../../../../utils/RegisterAccessMode";
 import RegisterAddress from "../../../../../utils/RegisterAddress";
 import type IPlannedRegisterAccess from "../../../../2-Plan/types/IPlannedRegisterAccess";
+import BitUtils from "../../../../../utils/BitUtils";
+import invariant from "../../../../../utils/invariant";
+import type IBitWidth from "../../../../../types/IBitWidth";
+import type TPlannedBitValue from "../../../../../types/TPlannedBitValue";
+import type IAssignmentContext from "../../../../2-Plan/types/IAssignmentContext";
 
 /** Result from MMIO optimization attempt */
 interface IOptimizationResult {
@@ -38,16 +43,101 @@ class RegisterUtils {
       statement: `*((volatile ${planned.cType}*)(${address})) = (${value});`,
     };
   }
+
+  /** The value a direct store writes: its C, its fold, and 2.2's plan of it */
+  static writtenValue(ctx: IAssignmentContext): {
+    readonly text: string;
+    readonly folded: number | undefined;
+    readonly planned: TPlannedBitValue | null;
+  } {
+    return {
+      text: ctx.generatedValue,
+      folded: ctx.foldValue(),
+      planned: ctx.plannedBitValue,
+    };
+  }
+
   /**
-   * Check if register is write-only based on access modifier.
+   * A bit, a bit range or a bitmap field of a member stored without a read
+   * (`wo`, `w1s`, `w1c`, `w0c`): never a read-modify-write. Every bit outside
+   * the write is filled with the bit value the member's hardware ignores --
+   * 0 for a write-1 member, 1 for `w0c` (ADR-072 Part 2) -- so the one
+   * decision of how such a member is written is here, for all three targets.
    *
-   * Write-only registers include:
-   * - 'wo': Write-only
-   * - 'w1s': Write-1-to-set
-   * - 'w1c': Write-1-to-clear
+   * The value is never the one E0872 rejects in pass 2.1 (#1322): a single
+   * write-1 bit is emitted `REG = (1U << bit)`, so a zero reaching here would
+   * be emitted as a set. The assertion holds the emission to the rule by the
+   * value 2.2 folds for the write (`foldWrittenValue`), never its spelling;
+   * that fold leaves a read of a local unfolded, which 2.1 still rejects.
+   *
+   * @param access - The member's access mode
+   * @param bits - The target, its first bit, how many bits, and the bits as
+   *   written (`5`, `0, 8`), for the assertion's text
+   * @param value - The generated value, its fold, and what 2.2 planned of it
+   * @param storage - The target's C type, when known
    */
-  static isWriteOnlyRegister(accessMod: string | undefined): boolean {
-    return RegisterAccessMode.isWriteOne(accessMod);
+  static storeWithoutRead(
+    access: string | undefined,
+    bits: {
+      readonly target: string;
+      readonly offset: string | number;
+      readonly width: number | IBitWidth;
+      readonly written: string;
+    },
+    value: {
+      readonly text: string;
+      readonly folded: number | undefined;
+      readonly planned: TPlannedBitValue | null;
+    },
+    storage: string | undefined,
+  ): string {
+    const ignored = RegisterAccessMode.ignoredBit(access);
+    invariant(
+      ignored !== null,
+      "only a member stored without a read reaches the direct store",
+    );
+    const width =
+      typeof bits.width === "number" ? bits.width : (bits.width.folded ?? null);
+    invariant(
+      value.folded === undefined ||
+        !RegisterAccessMode.isIgnoredValue(ignored, value.folded, width),
+      `a register bit is never written the value its hardware ignores -- ` +
+        `E0872 rejects '${value.text}' on ${bits.target}[${bits.written}] in pass 2.1, before this runs`,
+    );
+    if (width === 1) {
+      return ignored === 0
+        ? BitUtils.writeOnlySingleBit(
+            bits.target,
+            bits.offset,
+            value.text,
+            storage,
+            value.folded,
+          )
+        : BitUtils.zeroToClearSingleBit(
+            bits.target,
+            bits.offset,
+            value.text,
+            storage,
+            value.folded,
+          );
+    }
+    return ignored === 0
+      ? BitUtils.writeOnlyMultiBit(
+          bits.target,
+          bits.offset,
+          bits.width,
+          value.text,
+          storage,
+          value.planned,
+        )
+      : BitUtils.zeroToClearMultiBit(
+          bits.target,
+          bits.offset,
+          bits.width,
+          value.text,
+          storage,
+          value.folded,
+        );
   }
 }
 

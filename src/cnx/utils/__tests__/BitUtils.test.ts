@@ -311,6 +311,87 @@ describe("BitUtils.writeOnlySingleBit", () => {
 });
 
 // ========================================================================
+// zeroToClearSingleBit / zeroToClearMultiBit (ADR-072 Part 2)
+// ========================================================================
+describe("BitUtils.zeroToClearSingleBit", () => {
+  const statementOf = (written: string): string => written.split("\n")[1];
+
+  it("clears the bit with 1 in every other bit, never reading the target", () => {
+    expect(
+      statementOf(
+        BitUtils.zeroToClearSingleBit("SR", 0, "false", "uint32_t", 0),
+      ),
+    ).toBe("SR = ~((uint32_t)1U << 0);");
+  });
+
+  it("puts the ADR-072 Part 2 note above the store", () => {
+    const [note] = BitUtils.zeroToClearSingleBit("SR", 0, "false").split("\n");
+    expect(note).toMatch(/^\/\* ADR-072 Part 2 \/ Issue #2588: .+ \*\/$/);
+    expect(note.slice(2, -2)).not.toContain("/*");
+  });
+
+  it("inverts a runtime value where it stands, evaluated once", () => {
+    expect(
+      statementOf(BitUtils.zeroToClearSingleBit("SR", "i", "on", "uint32_t")),
+    ).toBe("SR = ~((uint32_t)(on ? 0U : 1U) << i);");
+  });
+
+  it("casts storage narrower than 32 bits back to its type", () => {
+    expect(
+      statementOf(
+        BitUtils.zeroToClearSingleBit("FLAGS", 3, "false", "uint8_t", 0),
+      ),
+    ).toBe("FLAGS = (uint8_t)(~(1U << 3));");
+  });
+});
+
+describe("BitUtils.zeroToClearMultiBit", () => {
+  const statementOf = (written: string): string => written.split("\n")[1];
+
+  it("writes a constant's inverse as a literal, 1 in every bit outside it", () => {
+    expect(
+      statementOf(
+        BitUtils.zeroToClearMultiBit("SR", 4, 4, "0x5U", "uint32_t", 5),
+      ),
+    ).toBe("SR = ~((uint32_t)0xAU << 4);");
+    expect(
+      statementOf(
+        BitUtils.zeroToClearMultiBit("SR", 4, 4, "0U", "uint32_t", 0),
+      ),
+    ).toBe("SR = ~((uint32_t)0xFU << 4);");
+  });
+
+  it("inverts a runtime value under the field's mask, each operand once", () => {
+    expect(
+      statementOf(
+        BitUtils.zeroToClearMultiBit("SR", "i", 4, "a + b", "uint32_t"),
+      ),
+    ).toBe("SR = ~((~(uint32_t)(a + b) & (uint32_t)0xFU) << i);");
+  });
+
+  it("computes a run-time width's mask once", () => {
+    expect(
+      statementOf(
+        BitUtils.zeroToClearMultiBit(
+          "SR",
+          0,
+          { text: "n", folded: undefined },
+          "v",
+          "uint32_t",
+          3,
+        ),
+      ),
+    ).toBe("SR = ~((~(uint32_t)v & (((uint32_t)1U << n) - 1U)) << 0);");
+  });
+
+  it("casts storage narrower than 32 bits back to its type", () => {
+    expect(
+      statementOf(BitUtils.zeroToClearMultiBit("R", 2, 3, "2U", "uint8_t", 2)),
+    ).toBe("R = (uint8_t)(~(0x5U << 2));");
+  });
+});
+
+// ========================================================================
 // writeOnlyMultiBit
 // ========================================================================
 describe("BitUtils.writeOnlyMultiBit", () => {

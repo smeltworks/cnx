@@ -116,8 +116,8 @@ class BitAccessCheck {
 
   /**
    * The typer's last step, read as the classifier reads it (#1749 review): a
-   * bit, a bit range or a bitmap field, on anything but a
-   * write-1 register member.
+   * bit, a bit range or a bitmap field, on anything but a register member
+   * stored without a read (`wo`, `w1s`, `w1c`, `w0c`).
    */
   private isReadModifyWrite(steps: readonly IChainStep[]): boolean {
     const last = steps.at(-1);
@@ -128,7 +128,9 @@ class BitAccessCheck {
     const member = last.beforeRegisterMember;
     return (
       member === null ||
-      !RegisterAccessMode.isWriteOne(symbols.registerMemberAccess.get(member))
+      !RegisterAccessMode.isStoredWithoutRead(
+        symbols.registerMemberAccess.get(member),
+      )
     );
   }
 

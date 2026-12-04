@@ -51,9 +51,22 @@ class BitmapFieldStep {
     step: IChainStep | undefined,
     field: IBitmapFieldTarget | null,
   ): boolean {
-    if (field !== null) return field.layout.width === 1;
+    return BitmapFieldStep.writtenWidth(step, field) === 1;
+  }
+
+  /**
+   * How many bits a final step writing bits (`writesBits`) writes: a bitmap
+   * field's declared width, or a subscript's when it is a compile-time
+   * constant. Null for a width known only at run time, or a step that writes
+   * no bits. E0872 asks it for a `w0c` write of all ones (ADR-072 Part 2).
+   */
+  static writtenWidth(
+    step: IChainStep | undefined,
+    field: IBitmapFieldTarget | null,
+  ): number | null {
+    if (field !== null) return field.layout.width;
     const bits = step?.subscript === "bit_range" ? step.after?.form : null;
-    return bits?.kind === "bitRange" && bits.width === 1;
+    return bits?.kind === "bitRange" ? bits.width : null;
   }
 }
 

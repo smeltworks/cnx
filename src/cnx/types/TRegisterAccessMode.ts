@@ -7,11 +7,12 @@
  * hold would have type-checked at neither site until the value flowed between
  * them.
  *
- * The MEANING of these values is `utils/RegisterAccessMode`, which answers
- * whether a write composes its value instead of reading it back. The two are
- * deliberately apart: 1.3 Declare may not import a render-side helper, and a
- * type every layer holds cannot carry a predicate only two of them need.
+ * The MEANING of these values is `utils/RegisterAccessMode`, one row per
+ * value, which answers how a write of each is emitted (ADR-072 Part 2 adds
+ * `w0c`). Its table is keyed by this union, so a value added here without a
+ * row there fails to type-check. The two are deliberately apart: a type
+ * every layer holds carries no predicate only some of them need.
  */
-type TRegisterAccessMode = "rw" | "ro" | "wo" | "w1c" | "w1s";
+type TRegisterAccessMode = "rw" | "ro" | "wo" | "w1c" | "w0c" | "w1s";
 
 export default TRegisterAccessMode;

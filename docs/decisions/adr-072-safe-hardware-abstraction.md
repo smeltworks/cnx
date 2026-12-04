@@ -1007,9 +1007,43 @@ Part 1 (register types and fixed instances):
 
 Part 2 (access modes):
 
-| Code  | Meaning                                                                                                                                                                                                                                                           | Asserted by                                                                                                                                              |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0872 | A bit, a bit range or a bitmap field of a register member is assigned a compile-time value its hardware ignores: 0 on a `wo` / `w1s` / `w1c` member, 1 in every bit written on a `w0c` member. Defined in ADR-004, whose table holds its matrix; `w0c` extends it | `tests/adr-004/register-wo-set-false-error.test.cnx`, `tests/bugs/issue-2027-register-field-zero`, `tests/adr-072/register-w0c-write-one-error.test.cnx` |
+| Code  | Meaning                                                                                                                                                                                                                                                                                                | Asserted by                                                                                                                                                                               |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0872 | A bit, a bit range or a bitmap field of a register member is assigned a compile-time value its hardware ignores: 0 on a `wo` / `w1s` / `w1c` member, 1 in every bit written on a `w0c` member. ADR-004 defines it for the write-1 modes and holds their matrix; the table below is the `w0c` fixtures' | `tests/adr-072/register-w0c-write-one-error.test.cnx`, `register-w0c-imported-direct-error.test.cnx`, `register-w0c-imported-transitive-error.test.cnx`; for the write-1 modes, ADR-004's |
+
+<!-- MATRIX-SEVERITY code: E0872 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| scope member       | same file               | off      |
+| scope method       | same file               | error    |
+| global variable    | same file               | off      |
+| top-level function | same file               | error    |
+| for header         | same file               | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | error    |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | error    |
+| for header         | imported direct         | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | error    |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | error    |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | off      |
+
+off: an assignment is a statement, so it cannot stand in a global or scope member initializer or in a `for` header's declaration (`bool g <- (TIM2.SR.UIF <- true);` is a parse error); a `for` header's update written as an assignment, `for (...; ...; TIM2.SR.UIF <- true)`, is the enclosing function's.
+
+The same severities as ADR-004's table for the write-1 modes: the rule reads the member's access mode where the register is declared, so an imported register's `w0c` member is checked as a local one is.
 
 <!-- MATRIX-SEVERITY code: E0931 -->
 

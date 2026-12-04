@@ -90,14 +90,24 @@ class BitUtils {
    * @returns C code string representing the unsigned integer value
    */
   static boolToInt(expr: string, folded?: number): string {
+    return BitUtils.boolAs(expr, folded, "1U", "0U");
+  }
+
+  /** `boolToInt`, with the true and false values given */
+  private static boolAs(
+    expr: string,
+    folded: number | undefined,
+    whenTrue: string,
+    whenFalse: string,
+  ): string {
     // A constant is folded: `(1 ? 1U : 0U)` is a controlling expression that
     // is invariant, MISRA C:2012 Rule 14.3, and one branch of it is dead code
-    if (folded !== undefined) return folded === 0 ? "0U" : "1U";
-    if (expr === "true") return "1U";
-    if (expr === "false") return "0U";
+    if (folded !== undefined) return folded === 0 ? whenFalse : whenTrue;
+    if (expr === "true") return whenTrue;
+    if (expr === "false") return whenFalse;
     // One operand of `?:`: a ternary or a lower-precedence value would bind
     // the conversion to its last arm only (#2249)
-    return `(${CExpression.operand(expr)} ? 1U : 0U)`;
+    return `(${CExpression.operand(expr)} ? ${whenTrue} : ${whenFalse})`;
   }
 
   /**
@@ -125,8 +135,7 @@ class BitUtils {
    * @returns Hex mask string
    */
   static maskHex(width: number): string {
-    const ones = (1n << BigInt(width)) - 1n;
-    return `0x${ones.toString(16).toUpperCase()}U`;
+    return BitUtils.hexOf((1n << BigInt(width)) - 1n);
   }
 
   /**
@@ -255,6 +264,98 @@ class BitUtils {
     const cast = BitUtils.narrowCast(storage);
     const field = BitUtils.fieldBits(width, value, storage, written);
     return `${target} = ${cast}(${field.masked} << ${offset});`;
+  }
+
+  /**
+   * The comment above every `w0c` store: it is not the read-modify-write an
+   * `rw` field gets, and an auditor must be able to tell why (ADR-072 Part 2)
+   */
+  private static readonly ZERO_TO_CLEAR_NOTE =
+    "/* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */";
+
+  /**
+   * A write-0-to-clear (`w0c`) single-bit write (ADR-072 Part 2): the bit
+   * takes the value and every other bit is written 1, never read. The
+   * pattern is `target = ~(inverted << offset)`, so the offset and the value
+   * are each evaluated once: `~(1U << 3)` clears bit 3, and a runtime value
+   * is inverted where it stands.
+   *
+   * @param target - The register to write
+   * @param offset - Bit position (0-indexed)
+   * @param value - Value to write
+   * @param storage - The target's C type, when known
+   * @param folded - The value's compile-time value, when it has one
+   * @returns The comment and the C statement, a line each
+   */
+  static zeroToClearSingleBit(
+    target: string,
+    offset: string | number,
+    value: string,
+    storage?: string,
+    folded?: number,
+  ): string {
+    // The value's negation as `boolToInt` writes it: `1U` for a false
+    // constant, a runtime value's ternary with its arms swapped
+    const inverted = BitUtils.widen(
+      BitUtils.boolAs(value, folded, "0U", "1U"),
+      storage,
+    );
+    return BitUtils.zeroToClearStore(target, inverted, offset, storage);
+  }
+
+  /**
+   * A write-0-to-clear (`w0c`) multi-bit write (ADR-072 Part 2): the field
+   * takes the value and every bit outside it is written 1, never read.
+   * Pattern: `target = ~((~value & mask) << offset)`, each operand evaluated
+   * once; a constant value's inverse over a constant width is folded to a
+   * literal.
+   *
+   * @param target - The register to write
+   * @param offset - Starting bit position (0-indexed)
+   * @param width - Number of bits to write (see `multiBitWrite`)
+   * @param value - Value to write
+   * @param storage - The target's C type, when known
+   * @param folded - The value's compile-time value, when it has one
+   * @returns The comment and the C statement, a line each
+   */
+  static zeroToClearMultiBit(
+    target: string,
+    offset: string | number,
+    width: number | IBitWidth,
+    value: string,
+    storage?: string,
+    folded?: number,
+  ): string {
+    const bits = BitUtils.widthOf(width);
+    const constantWidth = CONSTANT_WIDTH.exec(String(bits));
+    const inverted =
+      constantWidth !== null &&
+      folded !== undefined &&
+      Number.isSafeInteger(folded)
+        ? BitUtils.widen(
+            BitUtils.hexOf(
+              BigInt.asUintN(Number(constantWidth[1]), ~BigInt(folded)),
+            ),
+            storage,
+          )
+        : `(~${BitUtils.widen(CExpression.operand(value), storage)} & ${BitUtils.shiftedMask(bits, storage)})`;
+    return BitUtils.zeroToClearStore(target, inverted, offset, storage);
+  }
+
+  /** `target = ~(inverted << offset)` under its note, cast as `narrowed` says */
+  private static zeroToClearStore(
+    target: string,
+    inverted: string,
+    offset: string | number,
+    storage: string | undefined,
+  ): string {
+    const stored = BitUtils.narrowed(`~(${inverted} << ${offset})`, storage);
+    return `${BitUtils.ZERO_TO_CLEAR_NOTE}\n${target} = ${stored};`;
+  }
+
+  /** A non-negative value as a hex literal, `U` per MISRA C:2012 Rule 7.2 */
+  private static hexOf(value: bigint): string {
+    return `0x${value.toString(16).toUpperCase()}U`;
   }
 
   /** A multi-bit field's mask, and the value it stores masked once (#2483) */

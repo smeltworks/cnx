@@ -35,6 +35,7 @@
  * costs what asking at render time cost.
  */
 import ReturnBuffer from "../../../../../utils/ReturnBuffer";
+import invariant from "../../../../../utils/invariant";
 import ComplianceAnnotations from "../../../../2-Plan/ComplianceAnnotations";
 import IGeneratorOutput from "../IGeneratorOutput";
 import TGeneratorEffect from "../TGeneratorEffect";
@@ -245,6 +246,24 @@ const generateForAssignment = (
 ): IGeneratorOutput => ({ code: plan.render(), effects: [] });
 
 /**
+ * A header clause, less the annotation lines its statement carries above it
+ * (ADR-072 Part 2: a `w0c` store's note). A clause is one C expression, so
+ * the lines go above the `for`, where a moved name's comments go.
+ */
+function headerClause(code: string): { above: string; clause: string } {
+  const lines = code.split("\n");
+  const above = lines.slice(0, -1);
+  invariant(
+    above.every((line) => line.startsWith("/*") && line.endsWith("*/")),
+    `a for-header clause is one expression under its comments, not '${code}'`,
+  );
+  return {
+    above: above.map((line) => `${line}\n`).join(""),
+    clause: lines.at(-1)!,
+  };
+}
+
+/**
  * Generate C code for a for statement.
  *
  * Note: Issue #250 - temps from condition/update are hoisted before the for loop.
@@ -265,12 +284,15 @@ const generateFor = (
   // is why `renderCondition` is not nullable.
 
   let init = "";
+  let above = "";
   if (plan.init) {
     const result =
       plan.init.kind === "varDecl"
         ? generateForVarDecl(plan.init.plan, input, state, orchestrator)
         : generateForAssignment(plan.init.plan, input, state, orchestrator);
-    init = result.code;
+    const header = headerClause(result.code);
+    init = header.clause;
+    above = header.above;
     effects.push(...result.effects);
   }
 
@@ -290,7 +312,9 @@ const generateFor = (
       state,
       orchestrator,
     );
-    update = result.code;
+    const header = headerClause(result.code);
+    update = header.clause;
+    above += header.above;
     effects.push(...result.effects);
   }
 
@@ -299,7 +323,7 @@ const generateFor = (
 
   const body = plan.renderBody();
 
-  let result = `for (${init}; ${condition}; ${update}) ${body}`;
+  let result = `${above}for (${init}; ${condition}; ${update}) ${body}`;
   if (plan.init?.kind === "varDecl") {
     result = plan.init.plan.nameMoveComments + result;
   }

@@ -5,35 +5,116 @@
 
 import { describe, expect, it } from "vitest";
 import RegisterUtils from "../RegisterUtils";
+import type IAssignmentContext from "../../../../../2-Plan/types/IAssignmentContext";
 
 describe("RegisterUtils", () => {
-  describe("isWriteOnlyRegister", () => {
-    it("returns true for 'wo' (write-only)", () => {
-      expect(RegisterUtils.isWriteOnlyRegister("wo")).toBe(true);
+  describe("storeWithoutRead", () => {
+    const bit = { target: "R", offset: 3, width: 1, written: "3" };
+    const field = { target: "R", offset: 4, width: 4, written: "ERR" };
+    const constant = (text: string, folded: number) => ({
+      text,
+      folded,
+      planned: null,
     });
 
-    it("returns true for 'w1s' (write-1-to-set)", () => {
-      expect(RegisterUtils.isWriteOnlyRegister("w1s")).toBe(true);
+    it("fills a write-1 member's other bits with 0", () => {
+      expect(
+        RegisterUtils.storeWithoutRead(
+          "w1c",
+          bit,
+          constant("true", 1),
+          "uint32_t",
+        ),
+      ).toBe("R = ((uint32_t)1U << 3);");
     });
 
-    it("returns true for 'w1c' (write-1-to-clear)", () => {
-      expect(RegisterUtils.isWriteOnlyRegister("w1c")).toBe(true);
+    it("fills a w0c member's other bits with 1, under its note (ADR-072 Part 2)", () => {
+      const written = RegisterUtils.storeWithoutRead(
+        "w0c",
+        bit,
+        constant("false", 0),
+        "uint32_t",
+      );
+      expect(written).toMatch(/^\/\* ADR-072 Part 2 .* \*\/\n/);
+      expect(written.split("\n")[1]).toBe("R = ~((uint32_t)1U << 3);");
     });
 
-    it("returns false for 'rw' (read-write)", () => {
-      expect(RegisterUtils.isWriteOnlyRegister("rw")).toBe(false);
+    it("writes a w0c field's value with 1 in every bit outside it", () => {
+      expect(
+        RegisterUtils.storeWithoutRead(
+          "w0c",
+          field,
+          constant("5U", 5),
+          "uint32_t",
+        ).split("\n")[1],
+      ).toBe("R = ~((uint32_t)0xAU << 4);");
     });
 
-    it("returns false for 'ro' (read-only)", () => {
-      expect(RegisterUtils.isWriteOnlyRegister("ro")).toBe(false);
+    it("asserts the value is not the one the member ignores: E0872 owns it", () => {
+      expect(() =>
+        RegisterUtils.storeWithoutRead(
+          "w1c",
+          bit,
+          constant("0x0", 0),
+          undefined,
+        ),
+      ).toThrow("E0872 rejects");
+      expect(() =>
+        RegisterUtils.storeWithoutRead(
+          "w0c",
+          bit,
+          constant("true", 1),
+          undefined,
+        ),
+      ).toThrow("E0872 rejects");
+      expect(() =>
+        RegisterUtils.storeWithoutRead(
+          "w0c",
+          field,
+          constant("0xF", 15),
+          undefined,
+        ),
+      ).toThrow("E0872 rejects");
     });
 
-    it("returns false for undefined", () => {
-      expect(RegisterUtils.isWriteOnlyRegister(undefined)).toBe(false);
+    it("writes a runtime value as it is, whatever the mode ignores (#1775)", () => {
+      const runtime = { text: "v", folded: undefined, planned: null };
+      expect(
+        RegisterUtils.storeWithoutRead("w1c", bit, runtime, "uint32_t"),
+      ).toBe("R = ((uint32_t)(v ? 1U : 0U) << 3);");
+      expect(
+        RegisterUtils.storeWithoutRead("w0c", bit, runtime, "uint32_t").split(
+          "\n",
+        )[1],
+      ).toBe("R = ~((uint32_t)(v ? 0U : 1U) << 3);");
     });
 
-    it("returns false for empty string", () => {
-      expect(RegisterUtils.isWriteOnlyRegister("")).toBe(false);
+    it("refuses a member that is read-modify-written", () => {
+      expect(() =>
+        RegisterUtils.storeWithoutRead(
+          "rw",
+          bit,
+          constant("true", 1),
+          undefined,
+        ),
+      ).toThrow("stored without a read");
+    });
+  });
+
+  describe("writtenValue", () => {
+    it("carries the value's C, its fold and 2.2's plan of it", () => {
+      const planned = { kind: "planned" };
+      const ctx = {
+        generatedValue: "flags",
+        foldValue: () => 5,
+        plannedBitValue: planned,
+      } as unknown as IAssignmentContext;
+
+      expect(RegisterUtils.writtenValue(ctx)).toEqual({
+        text: "flags",
+        folded: 5,
+        planned,
+      });
     });
   });
 

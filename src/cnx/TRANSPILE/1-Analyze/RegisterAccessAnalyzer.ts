@@ -1,5 +1,6 @@
 /**
- * ADR-004 register access modifiers: E0870, E0871, E0872.
+ * ADR-004 register access modifiers: E0870, E0871, E0872 (ADR-072 Part 2
+ * extends E0872 to `w0c`).
  *
  * #1322. Four throws in `output/` -- `MemberAccessValidator` for a read of a
  * `wo` member, `AssignmentValidator` for a write to an `ro` member, and two in
@@ -40,7 +41,9 @@
  * was. A write-only data or command register takes zero as a value; only the
  * bit forms mean "clear", and only those are rejected. `w1c`/`w1s` members
  * read freely (a status register is read, and written with 1s to clear), and
- * their bits reject zero as codegen's `isWriteOnlyRegister` set did.
+ * their bits reject zero. A `w0c` member is the mirror (ADR-072 Part 2): it
+ * reads freely, its whole-member write is a plain store, and its bits reject
+ * a value with every bit written 1.
  */
 
 import type ISourceSite from "../../types/ISourceSite";
@@ -52,7 +55,7 @@ import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import IRegisterMember from "./types/IRegisterMember";
 import IRegisterAccessError from "./types/IRegisterAccessError";
-import ZeroValue from "./helpers/ZeroValue";
+import ConstantExpression from "./helpers/ConstantExpression";
 import RegisterAccessMode from "../../utils/RegisterAccessMode";
 import BitmapFieldStep from "../../utils/BitmapFieldStep";
 import OperandTyper from "../../utils/OperandTyper";
@@ -80,7 +83,7 @@ class RegisterAccessCheck {
   /** A write, in a statement or a `for` header (#1726) */
   public checkSite(site: IAssignmentSyntax): void {
     const target = site.target;
-    if (site.operator === "<-") this.checkZeroBits(site);
+    if (site.operator === "<-") this.checkIgnoredBits(site);
     const found = this.memberOf(target);
     if (found === null) return;
     if (found.access === "ro") {
@@ -101,11 +104,13 @@ class RegisterAccessCheck {
   }
 
   /**
-   * E0872: a zero written to a bit, a bit range or a bitmap field of a
-   * write-1 register member (#2027). The typer's last step says what is
-   * written and which member it belongs to.
+   * E0872: a bit, a bit range or a bitmap field of a register member written
+   * with the one value its hardware ignores -- zero on a write-1 member
+   * (#2027), every bit 1 on a `w0c` one (ADR-072 Part 2). The typer's last
+   * step says what is written and which member it belongs to; the member's
+   * access mode says which value is ignored.
    */
-  private checkZeroBits(site: IAssignmentSyntax): void {
+  private checkIgnoredBits(site: IAssignmentSyntax): void {
     const step = OperandTyper.chainOf(site.target, this.context).steps.at(-1);
     const member = step?.beforeRegisterMember ?? null;
     if (step === undefined || member === null) return;
@@ -115,17 +120,45 @@ class RegisterAccessCheck {
     );
     if (!BitmapFieldStep.writesBits(step, field)) return;
     const access = this.context.symbols.registerMemberAccess.get(member);
-    if (!RegisterAccessMode.isWriteOne(access)) return;
-    if (!ZeroValue.of(site.value, this.context)) return;
-    const single = BitmapFieldStep.writesOneBit(step, field);
+    const ignored = RegisterAccessMode.ignoredBit(access);
+    if (ignored === null) return;
+    const value = ConstantExpression.valueAt(site.value, this.context);
+    const width = BitmapFieldStep.writtenWidth(step, field);
+    if (value === null) return;
+    if (!RegisterAccessMode.isIgnoredValue(ignored, value, width)) return;
+    const single = width === 1;
     this.found.push({
       code: "E0872",
       span: site.target.span,
-      message: `Cannot assign ${single ? "false" : "0"} to write-only register ${single ? "bit" : "bits"} ${site.target.written}`,
-      helpText:
-        "Writing 0 to a write-1 register (`wo`, `w1s`, `w1c`) does not clear the bit -- the hardware ignores zeros, and a spelled-out zero (`0x0`, a const) would have SET it. Use the corresponding CLEAR register to clear bits.",
+      ...(ignored === 0
+        ? RegisterAccessCheck.writeOneWording(single, site.target.written)
+        : RegisterAccessCheck.writeZeroWording(single, site.target.written)),
       declaredAt: this.declarationOf(step.beforeRegister, member),
     });
+  }
+
+  /** E0872 on a `wo`, `w1s` or `w1c` member: a zero */
+  private static writeOneWording(
+    single: boolean,
+    written: string,
+  ): { message: string; helpText: string } {
+    return {
+      message: `Cannot assign ${single ? "false" : "0"} to write-only register ${single ? "bit" : "bits"} ${written}`,
+      helpText:
+        "Writing 0 to a write-1 register (`wo`, `w1s`, `w1c`) does not clear the bit -- the hardware ignores zeros, and a spelled-out zero (`0x0`, a const) would have SET it. Use the corresponding CLEAR register to clear bits.",
+    };
+  }
+
+  /** E0872 on a `w0c` member: every bit written a 1 (ADR-072 Part 2) */
+  private static writeZeroWording(
+    single: boolean,
+    written: string,
+  ): { message: string; helpText: string } {
+    return {
+      message: `Cannot assign ${single ? "true" : "a value with every bit 1"} to write-0-to-clear register ${single ? "bit" : "bits"} ${written}`,
+      helpText:
+        "A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.",
+    };
   }
 
   // --- Resolution ---------------------------------------------------------

@@ -1,0 +1,69 @@
+// test-error
+// test-adr: 072
+#pragma target cortex-m7
+// ADR-072 Part 2 (#2588), E0872: a bit, a bit range or a bitmap field of a
+// write-0-to-clear (`w0c`) member written with 1 in every bit it writes. The
+// hardware ignores a 1, so the write changes nothing; it is the mirror of a
+// zero written to a `w1c` bit, and the same rule reports it. The rule is
+// about the value, not its spelling.
+
+bitmap32 TimStatus {
+    UIF,
+    CC1IF,
+    CC2IF,
+    CC3IF,
+    ERR[4],
+    Reserved[24]
+}
+
+register Tim {
+    0x10 w0c TimStatus SR,
+    0x14 w0c u32 RAW,
+    0x18 w1c u32 ICR,
+    0x1C rw u32 CR1,
+}
+
+Tim TIM2(0x40000000);
+
+u32 ON <- 1;
+
+// NEGATIVE CONTROL -- false and 0 clear, a value with a 0 in it, a runtime
+// value, a whole-member write of all ones (a plain store), a 1 to a w1c bit
+// and to an rw bit.
+void okWrites(bool keep, u32 all) {
+    TIM2.SR.UIF <- false;
+    TIM2.RAW[3] <- 0;
+    TIM2.SR.ERR <- 0x7;
+    TIM2.RAW[0, 4] <- 0xE;
+    TIM2.SR.CC1IF <- keep;
+    TIM2.RAW <- 0xFFFFFFFF;
+    TIM2.RAW <- all;
+    TIM2.ICR[3] <- true;
+    TIM2.CR1[3] <- true;
+}
+
+void clearThrough(Tim t) {
+    // ASSERTION 1 -- through a register parameter
+    t.SR.CC2IF <- true;
+}
+
+void main() {
+    // ASSERTION 2 -- the issue's case
+    TIM2.SR.UIF <- true;
+    // ASSERTIONS 3-5 -- a bit index, spelled true, 1 and a const
+    TIM2.RAW[3] <- true;
+    TIM2.RAW[3] <- 1;
+    TIM2.RAW[3] <- ON;
+    // ASSERTION 6 -- a multi-bit field
+    TIM2.SR.ERR <- 0xF;
+    // ASSERTIONS 7-8 -- a bit range, a byte-aligned one included
+    TIM2.RAW[0, 4] <- 15;
+    TIM2.RAW[8, 8] <- 0xFF;
+}
+
+scope Board {
+    // ASSERTION 9 -- a scope method
+    public void go() {
+        global.TIM2.SR.CC3IF <- true;
+    }
+}

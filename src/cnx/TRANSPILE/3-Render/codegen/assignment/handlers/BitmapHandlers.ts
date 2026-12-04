@@ -14,6 +14,7 @@ import BitUtils from "../../../../../utils/BitUtils";
 import BitmapFieldStep from "../../../../../utils/BitmapFieldStep";
 import AssignmentHandlerUtils from "../../../../2-Plan/AssignmentHandlerUtils";
 import TAssignmentHandler from "./TAssignmentHandler";
+import RegisterUtils from "./RegisterUtils";
 import RegisterAccessMode from "../../../../../utils/RegisterAccessMode";
 
 /**
@@ -29,69 +30,55 @@ function fieldOfTarget(ctx: IAssignmentContext): IBitmapFieldTarget {
 /**
  * A bitmap field write: the field's bits of the bitmap's backing scalar,
  * written by `BitUtils`, whose width decisions read the backing type (#1668).
- * A write-1 register member takes a plain write, never a read-modify-write:
- * the member cannot be read (#1776). A zero there is E0872 in pass 2.1, and
- * asserted here as the register bit's is, so the field form keeps the pair.
+ * A register member stored without a read (`access` is its mode) takes a
+ * direct store, never a read-modify-write (#1776, ADR-072 Part 2), decided
+ * where a register bit's and bit range's are.
  */
 function writeBitmapField(
   target: string,
   field: IBitmapFieldTarget,
   ctx: IAssignmentContext,
-  writeOnly: boolean,
+  access: string | undefined,
 ): string {
   const bitmapType = field.bitmapType;
   const layout = field.layout;
-  // The one answer 2.2 planned the value's C type from (#2155 review 9)
-  const oneBit = BitmapFieldStep.writesOneBit(ctx.target.last, field);
   const storage = ctx.state.symbols!.bitmapBackingType.get(bitmapType);
   invariant(
     storage,
     `a bitmap the resolver collected has a backing type ('${bitmapType}')`,
   );
-  const value = ctx.generatedValue;
-  if (writeOnly) {
-    const bits = oneBit
-      ? `${layout.offset}`
-      : `${layout.offset}, ${layout.width}`;
-    AssignmentHandlerUtils.validateWriteOnlyValue(
-      ctx.foldValue(),
-      value,
-      target,
-      bits,
+  if (RegisterAccessMode.isStoredWithoutRead(access)) {
+    return RegisterUtils.storeWithoutRead(
+      access,
+      {
+        target,
+        offset: layout.offset,
+        width: layout.width,
+        written:
+          layout.width === 1
+            ? `${layout.offset}`
+            : `${layout.offset}, ${layout.width}`,
+      },
+      RegisterUtils.writtenValue(ctx),
+      storage,
     );
   }
-  if (oneBit) {
-    return writeOnly
-      ? BitUtils.writeOnlySingleBit(
-          target,
-          layout.offset,
-          value,
-          storage,
-          ctx.foldValue(),
-        )
-      : AssignmentHandlerUtils.storeBits(ctx, target, (read, bit, folded) =>
-          BitUtils.singleBitValue(read, layout.offset, bit, storage, folded),
-        );
+  // The one answer 2.2 planned the value's C type from (#2155 review 9)
+  if (BitmapFieldStep.writesOneBit(ctx.target.last, field)) {
+    return AssignmentHandlerUtils.storeBits(ctx, target, (read, bit, folded) =>
+      BitUtils.singleBitValue(read, layout.offset, bit, storage, folded),
+    );
   }
-  return writeOnly
-    ? BitUtils.writeOnlyMultiBit(
-        target,
-        layout.offset,
-        layout.width,
-        value,
-        storage,
-        ctx.plannedBitValue,
-      )
-    : AssignmentHandlerUtils.storeBits(ctx, target, (read, bits) =>
-        BitUtils.multiBitValue(
-          read,
-          layout.offset,
-          layout.width,
-          bits,
-          storage,
-          ctx.plannedBitValue,
-        ),
-      );
+  return AssignmentHandlerUtils.storeBits(ctx, target, (read, bits) =>
+    BitUtils.multiBitValue(
+      read,
+      layout.offset,
+      layout.width,
+      bits,
+      storage,
+      ctx.plannedBitValue,
+    ),
+  );
 }
 
 /**
@@ -107,7 +94,7 @@ function handleBitmapField(ctx: IAssignmentContext): string {
     ctx.renderBitTarget(),
     fieldOfTarget(ctx),
     ctx,
-    false,
+    undefined,
   );
 }
 
@@ -120,12 +107,11 @@ function handleBitmapField(ctx: IAssignmentContext): string {
 function handleRegisterMemberBitmapField(ctx: IAssignmentContext): string {
   const member = ctx.target.last?.beforeRegisterMember;
   invariant(member, "the classifier routes a field of a register member here");
-  const access = ctx.state.symbols!.registerMemberAccess.get(member);
   return writeBitmapField(
     ctx.renderBitTarget(),
     fieldOfTarget(ctx),
     ctx,
-    RegisterAccessMode.isWriteOne(access),
+    ctx.state.symbols!.registerMemberAccess.get(member),
   );
 }
 

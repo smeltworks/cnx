@@ -1,48 +1,135 @@
+import type TRegisterAccessMode from "../types/TRegisterAccessMode";
+
 /**
- * RegisterAccessMode — what a register member's access modifier means.
+ * RegisterAccessMode — what a register member's access modifier means for a
+ * write.
  *
- * ADR-004 gives a register member one of `rw`, `ro`, `wo`, `w1c`, `w1s`. Three
- * of those — `wo`, `w1s`, `w1c` — share a property that decides how a write is
- * emitted and whether a zero-bit write means anything: the hardware cannot be
- * read back to build a read-modify-write, so the value must be composed from
- * nothing.
+ * ADR-004 gives a register member one of `rw`, `ro`, `wo`, `w1c`, `w1s`, and
+ * ADR-072 Part 2 adds `w0c`. Every rule that turns on a mode asks one of three
+ * questions, and `WRITES` answers all three, one row per mode:
  *
- * That membership was written out THREE times, in two passes that cannot import
- * each other:
+ * - Is a bit write a direct store, composed from nothing, never a
+ *   read-modify-write? 2.1 Analyze asks it (a subscript of a direct store is
+ *   evaluated once), and 2.3 Render emits the store.
+ * - Which bit value does the hardware ignore? A direct store writes it into
+ *   every bit outside the write, and E0872 rejects a write of nothing else.
+ * - May a byte-aligned bit range be written through a narrower access (#187)?
+ *   2.2 Plan decides the access.
  *
- *   1-Analyze/RegisterAccessAnalyzer   `new Set(["wo", "w1s", "w1c"])`
- *   3-Render/.../RegisterUtils          `=== "wo" || === "w1s" || === "w1c"`
- *   3-Render/.../BitmapHandlers         the same expression again
- *
- * 2.1 Analyze used it to decide a DIAGNOSTIC — a zero written to a write-1 bit
- * is meaningless — and 2.3 Render used it to decide WHICH C to emit. All three
- * agreed, which is the whole problem: nothing fails when they agree, and the
- * first edit that adds a fourth modifier has to find all three. `output/` may
- * not import `1-Analyze` (depcruise makes that an error), so the only home both
- * can reach is here, the same reason `CompositeType` lives in `utils/`
- * (#1450, #1668).
+ * The set of modes was once written out three times, in two passes that
+ * cannot import each other (#1450, #1668), and the parser kept a fourth list
+ * of the modifier spellings. `WRITES` is keyed by `TRegisterAccessMode`, so a
+ * mode the union gains without a row here fails to type-check, and
+ * `isAccessMode` reads the same keys, so the parser's list is this one.
+ * `output/` may not import `1-Analyze` (depcruise makes that an error), so the
+ * only home every pass can reach is here, the same reason `CompositeType`
+ * lives in `utils/`.
  */
 class RegisterAccessMode {
-  /**
-   * Modifiers whose bits are written rather than read-modify-written.
-   *
-   * `wo` cannot be read at all; `w1s` and `w1c` act on a 1 and ignore a 0, so
-   * a read-modify-write would be both wrong and pointless.
-   */
-  private static readonly WRITE_ONE: ReadonlySet<string> = new Set([
-    "wo",
-    "w1s",
-    "w1c",
-  ]);
+  private static readonly WRITES: Readonly<
+    Record<
+      TRegisterAccessMode,
+      {
+        /** A bit write stores without reading the member first */
+        readonly storedWithoutRead: boolean;
+        /**
+         * The bit value the hardware ignores in a direct store, or null for a
+         * mode whose bits are read-modify-written. `wo` cannot be read, and
+         * `w1s` and `w1c` act on a 1; all three fill with 0. `w0c` acts on a
+         * 0, so it fills with 1 (ADR-072 Part 2).
+         */
+        readonly ignoredBit: 0 | 1 | null;
+        /**
+         * A byte-aligned, standard-width bit range is one narrower memory
+         * access (#187: a data register's access width is the hardware's). A
+         * `w0c` member is always stored whole: the 1s outside the write are
+         * what leave its other flags alone (ADR-072 Part 2).
+         */
+        readonly narrowsByteAlignedRange: boolean;
+      }
+    >
+  > = {
+    rw: {
+      storedWithoutRead: false,
+      ignoredBit: null,
+      narrowsByteAlignedRange: false,
+    },
+    ro: {
+      storedWithoutRead: false,
+      ignoredBit: null,
+      narrowsByteAlignedRange: false,
+    },
+    wo: {
+      storedWithoutRead: true,
+      ignoredBit: 0,
+      narrowsByteAlignedRange: true,
+    },
+    w1s: {
+      storedWithoutRead: true,
+      ignoredBit: 0,
+      narrowsByteAlignedRange: true,
+    },
+    w1c: {
+      storedWithoutRead: true,
+      ignoredBit: 0,
+      narrowsByteAlignedRange: true,
+    },
+    w0c: {
+      storedWithoutRead: true,
+      ignoredBit: 1,
+      narrowsByteAlignedRange: false,
+    },
+  };
+
+  /** Whether a modifier's spelling is an access mode the language has */
+  static isAccessMode(text: string): text is TRegisterAccessMode {
+    return Object.hasOwn(RegisterAccessMode.WRITES, text);
+  }
 
   /**
-   * True when writing this member composes the value instead of reading it
-   * back first.
+   * True when writing a bit, a bit range or a bitmap field of this member
+   * composes the stored value instead of reading the member back first.
    */
-  static isWriteOne(accessMod: string | undefined): boolean {
+  static isStoredWithoutRead(accessMod: string | undefined): boolean {
+    return RegisterAccessMode.rowOf(accessMod)?.storedWithoutRead ?? false;
+  }
+
+  /**
+   * The bit value this member's hardware ignores in a direct store: what
+   * fills every bit outside the write, and the one value a write of it has
+   * no effect with (E0872). Null for a member that is read-modify-written.
+   */
+  static ignoredBit(accessMod: string | undefined): 0 | 1 | null {
+    return RegisterAccessMode.rowOf(accessMod)?.ignoredBit ?? null;
+  }
+
+  /** Whether a byte-aligned bit range of this member is a narrower access */
+  static narrowsByteAlignedRange(accessMod: string | undefined): boolean {
     return (
-      accessMod !== undefined && RegisterAccessMode.WRITE_ONE.has(accessMod)
+      RegisterAccessMode.rowOf(accessMod)?.narrowsByteAlignedRange ?? false
     );
+  }
+
+  /**
+   * Whether `value`, written to `width` bits of a member whose hardware
+   * ignores `ignoredBit`, is that bit in every one of them, so the write has
+   * no effect (E0872). A width known only at run time cannot be all ones,
+   * and a value past 2^53 is not exact as a number, so neither is decided.
+   */
+  static isIgnoredValue(
+    ignoredBit: 0 | 1,
+    value: number,
+    width: number | null,
+  ): boolean {
+    if (ignoredBit === 0) return value === 0;
+    if (width === null || !Number.isSafeInteger(value)) return false;
+    return BigInt(value) === (1n << BigInt(width)) - 1n;
+  }
+
+  private static rowOf(accessMod: string | undefined) {
+    return accessMod !== undefined && RegisterAccessMode.isAccessMode(accessMod)
+      ? RegisterAccessMode.WRITES[accessMod]
+      : undefined;
   }
 }
 

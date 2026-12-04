@@ -2455,7 +2455,9 @@ class FilePlanner {
       const memberAddress = symbols.registerMemberAddresses.get(member);
       if (
         memberAddress === undefined ||
-        !RegisterAccessMode.isWriteOne(symbols.registerMemberAccess.get(member))
+        !RegisterAccessMode.narrowsByteAlignedRange(
+          symbols.registerMemberAccess.get(member),
+        )
       ) {
         continue;
       }
