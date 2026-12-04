@@ -859,14 +859,15 @@ u8 currentMode <- status.flags[EMotorFlags.MODE_START, MODE_WIDTH];
 
 ## Proposal: Bounded `clamp` and `wrap` on Bitmap Fields (#2592, #2602)
 
-> **Proposal, ruled except for the questions at the end.** This section does not
+> **Proposal, answered except for the question at the end.** This section does not
 > change this ADR's Status or Decision. The syntax is the owner's ruling of
 > 2026-12-04 on #2602. A bitmap field takes `clamp(low, high)` and `wrap(low, high)`
 > exactly as a variable does: _"these should apply to bitmap fields identically (the
 > cnx way dictates that there is 1 and only 1 way to do everything)"_. The rules are
 > ADR-044's proposal "Bounded `clamp` and `wrap`". This section applies them to a
-> field and records what is particular to one. The owner's rulings of 2026-12-04 are
-> applied below and listed at the end. Enum-typed fields are #2583, and unwritable
+> field and records what is particular to one. The owner's rulings of 2026-12-04, and
+> the answers derived from the cnx way, are applied below and listed at the end.
+> Enum-typed fields are #2583, and unwritable
 > `Reserved` fields are #2591, whose rule 3 the rulings here supersede.
 
 ### The problem
@@ -944,7 +945,7 @@ the file writes it, with a field's `derivedFrom` resolved.
 - No narrower range is on a 1-bit field or on a field that also has an enumerated
   list. No `<register>` carries a `writeConstraint` of its own.
 
-**Registers that ruling 6 makes unwritable.** A register that is not read before a
+**Registers that ruling 5 makes unwritable.** A register that is not read before a
 write and has `Reserved` bits rejects every store, and svd2cnx reports each such
 register as a defect in the SVD, to be fixed upstream (stm32-rs for STM32). In the
 same file, counted per register layout, so that a peripheral derived from another
@@ -1028,7 +1029,7 @@ the choice of `clamp` or `wrap` is the program's.
 Hardware can hold one: a reset state, or a value another bus master wrote. A read
 whose bits lie outside the bounds gives the field's default, or 0 when it declares
 none. Under `--debug` such a read panics, because the substitution hides a hardware
-state (ruling 4).
+state (derived answer 1).
 
 ```cnx
 u8 channel <- ADC1.SQR1.SQ1;    // bits of 25 read as 0, inside 0 to 19
@@ -1048,9 +1049,9 @@ value. A bitmap variable declared without an initializer is zero-initialized
 (ADR-015), and a zero-initialized place is a constant 0 (ADR-044's proposal, rule
 2). Judged as a constant whole-value write (below), `FmcBtr timing;` puts `DATAST`
 and `ADDHLD` at 0, so it is an error, and the declaration must give a value inside
-every field's bounds.
+every field's bounds (derived answer 3).
 
-**Whole-value writes are judged field by field** (ruling 5). A write of the whole
+**Whole-value writes are judged field by field** (ruling 4). A write of the whole
 bitmap (`FMC.BTR1 <- value`) and arithmetic on the whole bitmap (`flags +<- 1`,
 #2245) set every field's bits at once. They are judged as if each field were written
 separately:
@@ -1063,7 +1064,7 @@ separately:
   so a carry into a bounded field is narrowed like any store into it.
 
 **No write changes a `Reserved` bit, and a write that would is a compile error**
-(ruling 6). The owner's words: _"reserved bits should be left alone and NEVER
+(ruling 5). The owner's words: _"reserved bits should be left alone and NEVER
 modified, they are reserved because we do NOT KNOW what they do and the cvd doesn't
 tell us, so modifying them in ANY way is NOT memory safe"_, and _"ANY write to a
 reserved value is a compile error, hard stop. If the dev needs to write to it, the
@@ -1102,7 +1103,7 @@ TIM2.SR.UIF <- false;                 // ERROR: the store would write SR's Reser
    bounded field (ruling 2). `SEQ[4] <- 3`, on a field with no bounds, is an error:
    no read of it is ever out of range, so the default is dead syntax.
 5. A 1-bit field, a field typed by an enum (#2583), and a `Reserved` or
-   `Reserved<N>` field take no bounds (ruling 7).
+   `Reserved<N>` field take no bounds (derived answer 2).
 
 A C header bit-field cannot be declared with bounds, so none of this applies to it.
 
@@ -1111,8 +1112,8 @@ and on every path a field write is reached by: a variable, a struct member, an a
 element, a scope member, a register member and a register parameter. That is the set
 E0881 covers. They apply to the field a write names, whatever the member's access
 (`rw`, `wo`, `w1c`, `w1s`, `w0c`, or a write view of #2586), when the write is not
-already an error under ruling 6. Register members that are not
-bitmap fields take `clamp` and `wrap` too (ruling 8, #2608).
+already an error under ruling 5. Register members that are not
+bitmap fields take `clamp` and `wrap` too (ruling 6, #2608).
 
 ### Diagnostics this would add
 
@@ -1192,12 +1193,11 @@ field:
 3. **A field with no modifier is `clamp`**, as a variable is. Every bitmap field takes
    compound assignment, and E0857 no longer fires on one (supersedes #2159 for
    fields).
-4. **`--debug` panics on an out-of-range read.**
-5. **A whole-value write is judged against its fields' bounds.** A constant that
+4. **A whole-value write is judged against its fields' bounds.** A constant that
    breaks one is a compile error, and a run-time value is clamped or wrapped field by
    field
    ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7416766586)).
-6. **Any write to a `Reserved` bit is a compile error.** A readable register keeps
+5. **Any write to a `Reserved` bit is a compile error.** A readable register keeps
    them as read, and the compiler never chooses their value. A constant whole-value
    write that sets one is a compile error. A store to a register that is not read
    before the write (`wo`, `w1c`, `w1s`, `w0c`) and has `Reserved` bits is a compile
@@ -1205,8 +1205,23 @@ field:
    ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7416828366),
    [comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7417912064)).
    This supersedes #2591 rule 3, which left whole-value writes unaffected.
-7. **No bounds on a 1-bit, an enum-typed or a `Reserved` field.**
-8. **Everything takes `clamp` and `wrap`**, register members included (#2608).
+6. **Everything takes `clamp` and `wrap`**, register members included (#2608).
+
+### Answers derived from the cnx way, as they bear on a field
+
+These answers are not owner rulings. They are derived from the cnx way and
+existing ADRs, and recorded with their basis on #2602
+([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7417802614)).
+The owner raised no objection, and they are accepted when this ADR is approved:
+
+1. **`--debug` panics on an out-of-range read**, because a silent substitution can
+   hide a bug.
+2. **No bounds on a 1-bit, an enum-typed or a `Reserved` field.** On a 1-bit field
+   they restate the type's limits, on an enum-typed field they are a second way to
+   restrict the values, and a `Reserved` field is never written.
+3. **A bitmap variable whose bounded field excludes 0 needs an initializer.**
+   `FmcBtr timing;` is a compile error, because its zero initialization is a
+   constant whole-value write that breaks the field's bounds (ruling 4).
 
 ### Questions for the owner: bounded bitmap fields
 

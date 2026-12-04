@@ -828,11 +828,12 @@ chances for them to disagree.
 
 ## Proposal: Bounded `clamp` and `wrap` (#2602)
 
-> **Proposal, with every question ruled.** This section does not change this ADR's
-> Status or Decision. The owner ruled the syntax on #2602 on 2026-12-04, and then
-> every question the proposal raised (see [Owner's rulings](#owners-rulings-2602)).
-> The one question still open is about C header bit-fields, and is in ADR-034's
-> proposal.
+> **Proposal, with every question answered.** This section does not change this
+> ADR's Status or Decision. The owner ruled the syntax on #2602 on 2026-12-04, and
+> then the questions listed under [Owner's rulings](#owners-rulings-2602). The other
+> answers are [derived from the cnx way](#answers-derived-from-the-cnx-way), and are
+> accepted when this ADR is approved. The one question still open is about C header
+> bit-fields, and is in ADR-034's proposal.
 > The syntax ruling reads:
 >
 > > Current clamp only clamps to the min and max values that a type can hold, but
@@ -1070,8 +1071,7 @@ stay silent:
 
 ### Owner's rulings (#2602)
 
-Every question this proposal raised is ruled. The owner gave each ruling on
-2026-12-04. The rulings recorded on #2602 are linked:
+The owner gave each ruling on 2026-12-04:
 
 1. A bounded bitmap field read outside its bounds gives the field's default, or 0
    ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7413681425),
@@ -1086,14 +1086,22 @@ Every question this proposal raised is ruled. The owner gave each ruling on
 6. Everything takes `clamp` and `wrap`, register members included (the form, #2608).
 7. Width is judged by type, and ADR-072 ruling 17 is unchanged (rule 4,
    [comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7416766586)).
-8. A literal operand must be below the bounds' span (rule 2).
-9. A place whose bounds exclude 0 must be given an initial value inside them (rule 2).
-10. A bounded `wrap` acts on the expression's value, so `x +<- k` and `x <- x + k`
-    agree (rule 3).
-11. A bounded result is narrowed at `return` (rule 1).
-12. A bounded place passed to a `mut` parameter or a non-`const` C pointer is an
-    error, unless the parameter declares the same bounds (rule 1).
-13. `--debug` panics at a store a bound narrows (rule 3).
+
+### Answers derived from the cnx way
+
+These answers are not owner rulings. They are derived from the cnx way and
+this ADR's existing rules, and recorded with their basis on #2602
+([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7417802614)).
+The owner raised no objection, and they are accepted when this ADR is approved:
+
+1. A literal operand must be below the bounds' span (rule 2).
+2. A place whose bounds exclude 0 must be given an initial value inside them (rule 2).
+3. A bounded `wrap` acts on the expression's value, so `x +<- k` and `x <- x + k`
+   agree (rule 3).
+4. A bounded result is narrowed at `return` (rule 1).
+5. A bounded place passed to a `mut` parameter or a non-`const` C pointer is an
+   error, unless the parameter declares the same bounds (rule 1).
+6. `--debug` panics at a store a bound narrows (rule 3).
 
 ---
 
