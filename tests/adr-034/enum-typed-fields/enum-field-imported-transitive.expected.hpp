@@ -15,10 +15,10 @@ extern "C" {
 
 /* Bitmaps */
 /* Bitmap: Port
- *   MODE: bits 0-1 (2 bits)
- *   LEVEL: bit 2
- *   SPARE: bits 3-4 (2 bits)
- *   WIDE: bits 5-7 (3 bits)
+ *   WIDE: bits 0-2 (3 bits)
+ *   MODE: bits 3-4 (2 bits)
+ *   LEVEL: bit 5
+ *   SPARE: bits 6-7 (2 bits)
  */
 typedef uint8_t Port;
 

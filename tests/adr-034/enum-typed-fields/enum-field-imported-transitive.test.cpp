@@ -19,23 +19,25 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
 
+// WIDE sits in the low bits so the whole-bitmap write below stays under 128
+// (#2601: a larger literal written to a bitmap has no U suffix)
 int main(void) {
     Port port = 0;
-    port = (uint8_t)((port & ~(0x3U << 0)) | (2U << 0));
-    port = (uint8_t)((port & ~(0x1U << 2)) | (1U << 2));
-    port = (uint8_t)((port & ~(0x3U << 3)) | (1U << 3));
-    if (port != 0x0E) {
+    port = (uint8_t)((port & ~(0x3U << 3)) | (2U << 3));
+    port = (uint8_t)((port & ~(0x1U << 5)) | (1U << 5));
+    port = (uint8_t)((port & ~(0x3U << 6)) | (1U << 6));
+    if (port != 0x70) {
         return 1U;
     }
-    const GpioMode mode = static_cast<GpioMode>(((port >> 0) & 0x3));
+    const GpioMode mode = static_cast<GpioMode>(((port >> 3) & 0x3));
     if (mode != GpioMode__Alternate) {
         return 2U;
     }
-    if (static_cast<Pins__Level>(((port >> 2) & 1)) != Pins__Level__High) {
+    if (static_cast<Pins__Level>(((port >> 5) & 1)) != Pins__Level__High) {
         return 3U;
     }
-    port = 0xE0;
-    const Pins__Level wide = static_cast<Pins__Level>(cnx_clamp_enum(static_cast<uint32_t>(((port >> 5) & 0x7)), 1U));
+    port = 0x07;
+    const Pins__Level wide = static_cast<Pins__Level>(cnx_clamp_enum(static_cast<uint32_t>(((port >> 0) & 0x7)), 1U));
     if (wide != Pins__Level__High) {
         return 4U;
     }

@@ -5,11 +5,13 @@
 
 #include "enum-field-declarations.cnx"
 
+// WIDE sits in the low bits so the whole-bitmap write below stays under 128
+// (#2601: a larger literal written to a bitmap has no U suffix)
 bitmap8 Port {
+    Pins.Level WIDE[3],
     GpioMode MODE[2],
     Pins.Level LEVEL,
-    GpioMode SPARE[2],
-    Pins.Level WIDE[3]
+    GpioMode SPARE[2]
 }
 
 u32 main() {
@@ -17,7 +19,7 @@ u32 main() {
     port.MODE <- GpioMode.Alternate;
     port.LEVEL <- Pins.Level.High;
     port.SPARE <- GpioMode.Output;
-    if (port != 0x0E) {
+    if (port != 0x70) {
         return 1;
     }
     GpioMode mode <- port.MODE;
@@ -28,7 +30,7 @@ u32 main() {
         return 3;
     }
     // A three-bit field holding a one-bit enum reads 0b111 as High
-    port <- 0xE0;
+    port <- 0x07;
     Pins.Level wide <- port.WIDE;
     if (wide != Pins.Level.High) {
         return 4;
