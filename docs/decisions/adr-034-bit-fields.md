@@ -988,9 +988,9 @@ the choice of `clamp` or `wrap` is the program's.
 
 1. A bound must fit the field's width, not the backing integer's:
    `clamp(0, 20) SQ1[4]` is an error, because a 4-bit field holds at most 15.
-2. A 1-bit field takes no bounds (question 4).
-3. A field typed by an enum (#2583) takes no bounds (question 5).
-4. A `Reserved` or `Reserved<N>` field takes no bounds (question 6).
+2. A 1-bit field takes no bounds (question 7).
+3. A field typed by an enum (#2583) takes no bounds (question 8).
+4. A `Reserved` or `Reserved<N>` field takes no bounds (question 9).
 
 A C header bit-field cannot be declared with bounds, so none of this applies to it.
 
@@ -1021,39 +1021,49 @@ stay silent:
 ### Questions for the owner: bounded bitmap fields
 
 Each needs a ruling beyond the syntax. The recommendation is the one this proposal is
-written to. Questions 1 to 3 come from #2602, and the rest came up while applying the
-ruling to fields. ADR-044's proposal lists the questions that are not particular to
-fields, including bounds as named constants, parameters, floats, the range of a
-bounded value read into a narrower place, and zero initialization.
+written to. Questions 1 to 5 are #2602's five, as they bear on a field. Questions 6 to
+10 came up while applying the ruling to fields. ADR-044's proposal carries #2602's
+five too, and its own new questions. Its question 6 (the range of a bounded value
+read into a narrower place), 8 (zero initialization) and 11 (a bounded place passed
+to a `mut` parameter) also bear on fields.
 
 1. **Reading a bounded field** (#2602 question 1). Does a read give the raw bits, or
    clamp them as #2583 rule 6 does for an enum-typed field? _Recommended: the raw
    bits. Hardware can hold a value the program may not write, such as a reset value
    or one set by another bus master. So a field read also gives no bounded range for
    ADR-044's question 6._
-2. **A bare `clamp` or `wrap` on a field, and compound assignment** (#2602 question
+2. **Bounds that are named constants** (#2602 question 2). _Recommended: any value
+   fixed at compile time, as on a variable. svd2cnx writes literals._
+3. **A bare `clamp` or `wrap` on a field, and compound assignment** (#2602 question
    3). _Recommended: both are allowed, so a field behaves like a variable of its
    width. `wrap ADDHLD[4]` steps 15 to 0, and `+<-` on a field with a modifier is no
    longer E0857. A field with neither keeps today's rules._
-3. **Whole-value writes.** A write of the whole bitmap (`FMC.BTR1 <- 0`) and
+4. **Function parameters** (#2602 question 4). A field is never a parameter, so this
+   bears on a field only through a bounded parameter's argument: `setDuty(r.flags.Duty)`.
+   _Recommended: allowed, as ADR-044's proposal recommends. The field read is raw bits
+   (question 1), so the argument is narrowed on entry like any run-time value._
+5. **Floating point** (#2602 question 5). A bitmap field is an integer, so this does
+   not arise on a field. _Recommended: out of scope, as ADR-044's proposal
+   recommends._
+6. **Whole-value writes.** A write of the whole bitmap (`FMC.BTR1 <- 0`) and
    arithmetic on the whole bitmap (#2245) set every field's bits at once. Are they
    judged against field bounds? _Recommended: no. They are the backing integer, as
    #2591 rule 3 leaves them for `Reserved` fields. Judging a constant one would reject
    `FMC.BTR1 <- 0` because `ADDHLD` starts at 1, and a register's reset value often
    lies outside its write bounds. This is a real gap and should stay named as one._
-4. **A 1-bit field.** _Recommended: no bounds. A 1-bit field is a bool (ADR-024, Rule
+7. **A 1-bit field.** _Recommended: no bounds. A 1-bit field is a bool (ADR-024, Rule
    10.3), and ADR-044's proposal gives a bool no bounds. The only narrowing bounds
    would leave one writable value. The H725 file has none._
-5. **An enum-typed field** (#2583). _Recommended: no bounds. The enum already lists
+8. **An enum-typed field** (#2583). _Recommended: no bounds. The enum already lists
    the values a write accepts, and SVD gives a field one `writeConstraint` kind,
    never both._
-6. **A `Reserved` field** (#2591). _Recommended: no bounds. #2591 makes it
+9. **A `Reserved` field** (#2591). _Recommended: no bounds. #2591 makes it
    unwritable, so bounds on it would constrain nothing._
-7. **Register members that are not bitmap fields** (`0x30 rw clamp(0, 9) u32 DR`).
-   A register member takes no `clamp` or `wrap` today, and SVD allows a
-   `writeConstraint` on a whole `<register>`. _Recommended: out of scope. The H725
-   file has none, so the importer can report one if a part has it, and a later
-   proposal can decide it._
+10. **Register members that are not bitmap fields** (`0x30 rw clamp(0, 9) u32 DR`).
+    A register member takes no `clamp` or `wrap` today, and SVD allows a
+    `writeConstraint` on a whole `<register>`. _Recommended: out of scope. The H725
+    file has none, so the importer can report one if a part has it, and a later
+    proposal can decide it._
 
 ## Resolved Design Questions
 
