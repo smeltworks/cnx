@@ -857,15 +857,16 @@ u8 currentMode <- status.flags[EMotorFlags.MODE_START, MODE_WIDTH];
 
 ---
 
-## Proposal: Range-Limited Fields (#2592)
+## Proposal: Bounded `clamp` and `wrap` on Bitmap Fields (#2592, #2602)
 
-> **Proposal awaiting the owner's choice of syntax.** Nothing in this section is
-> decided. It does not change this ADR's Status or Decision. The owner ruled on
-> #2589's review that a bitmap field can declare the values it accepts and that
-> the compiler enforces them. The syntax is the owner's to choose from the options
-> below, and so are the answers to [Questions for the owner](#questions-for-the-owner).
-> Enum-typed fields (#2583) amend this ADR in parallel. Their spelling,
-> `GpioMode MODE0[2]`, is cited here as pending, not as decided syntax.
+> **Proposal awaiting the owner's answers to the questions at the end.** This section
+> does not change this ADR's Status or Decision. The syntax is the owner's ruling of
+> 2026-12-04 on #2602. A bitmap field takes `clamp(low, high)` and `wrap(low, high)`
+> exactly as a variable does: _"these should apply to bitmap fields identically (the
+> cnx way dictates that there is 1 and only 1 way to do everything)"_. The rules are
+> ADR-044's proposal "Bounded `clamp` and `wrap`". This section applies them to a
+> field and records what is particular to one. Enum-typed fields (#2583) and
+> unwritable `Reserved` fields (#2591) are cited as pending.
 
 ### The problem
 
@@ -887,20 +888,39 @@ cnx 0.4.1 accepts it and stores channel 25:
 ADC1__SQR1 = (ADC1__SQR1 & ~((uint32_t)0x1FU << 6)) | ((uint32_t)25U << 6);
 ```
 
-### What CMSIS-SVD states
+### The form
+
+The modifier stands before the field, in the place a struct field puts it:
+
+```cnx
+bitmap32 AdcSqr1 { L[4], Reserved1[2], clamp(0, 19) SQ1[5], Reserved2[1], clamp(0, 19) SQ2[5], Reserved3[15] }
+bitmap32 FmcBtr { ADDSET[4], wrap(1, 15) ADDHLD[4], clamp(1, 255) DATAST[8], Reserved[16] } // abridged
+```
+
+```ebnf
+bitmap-member = [ overflow-modifier ] [ type-name ] member-name [ "[" integer "]" ] ;
+```
+
+`overflow-modifier` is ADR-044's production, and `type-name` is #2583's pending enum
+type. `clamp` and `wrap` are reserved words, but ruling 2 on #2449 lets a reserved
+word name a member. The next token tells the two apart. `clamp[2]`, `clamp,` and
+`clamp }` are a member named `clamp`. `clamp(` and `clamp Name` are the modifier.
+
+### What CMSIS-SVD states, and what svd2cnx emits
 
 A CMSIS-SVD `<field>` (or `<register>`) can carry one `<writeConstraint>`. Its
 schema makes it a choice of exactly one of three:
 
-| `writeConstraint` child               | Meaning                                                  | Where cnx represents it                                                 |
+| `writeConstraint` child               | Meaning                                                  | What svd2cnx (#2582) emits                                              |
 | ------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `<range><minimum>…<maximum>…</range>` | Only values from minimum to maximum, both included       | **This proposal**                                                       |
+| `<range><minimum>…<maximum>…</range>` | Only values from minimum to maximum, both included       | `clamp(min, max)` on the field, if narrower than the field (#2602)      |
 | `<useEnumeratedValues>true`           | Only the values the field's enumerated list names        | An enum typing the field (#2583)                                        |
 | `<writeAsRead>true`                   | Only the value last read, so a write leaves it unchanged | ADR-072 Part 3, as revised in #2589: the field is part of no write view |
 
-This proposal covers the range, and only a range narrower than the field. A range
-from 0 to the field's all-ones value is the vendor saying any value is fine, and it
-needs nothing. The bounds are inclusive in SVD, so they are inclusive here.
+A range from 0 to the field's all-ones value is the vendor saying any value is fine,
+so it gets no modifier (rule 5 of ADR-044's proposal would reject it). `clamp` is
+emitted because it is cnx's default overflow behavior. The SVD says which values a
+write may carry, not what to do with one outside them.
 
 Measured in the stm32-rs patched STM32H725 SVD (the file #2589 pins, sha256
 `d0aa6e07…`). Fields are counted as #2589's measurement counts them: per element as
@@ -909,386 +929,131 @@ the file writes it, with a field's `derivedFrom` resolved.
 - 36 fields carry a range narrower than the field. 30 state it, and 6 inherit it
   through `derivedFrom`. Another 356 state a range that covers the full width.
 - 13 of the 36 have a minimum above 0, for example FMC `BTR%s.DATAST` (8 bits, 1
-  to 255) and RCC `PLL1DIVR.DIVN1` (9 bits, 3 to 511). So the lower bound is needed
-  as well as the upper one.
+  to 255) and RCC `PLL1DIVR.DIVN1` (9 bits, 3 to 511).
 - No narrower range is on a 1-bit field or on a field that also has an enumerated
   list. No `<register>` carries a `writeConstraint` of its own.
 
-### Syntax options
+**svd2rust, for comparison**, reads the same constraint per field. A range covering
+the full width makes the writer safe. A narrower one gives a writer marked
+`RangeTo<MAX>`, `RangeFrom<MIN>` or `Range<MIN, MAX>`, whose `set` runs `assert!` on
+the value and panics at run time. The raw `bits` writer stays `unsafe`, and nothing
+is checked at compile time. cnx rejects the constant at compile time and clamps the
+run-time value, and under `--debug` it panics where svd2rust's assertion would.
 
-Each option is shown on the reproduction's field and on a field with both bounds.
-A and B write the range inside the member's width group, so a range needs an
-explicit `[N]`. That matters with #2583: a member with no width followed by a word
-(`Flag max`) would otherwise read as #2583's type and name (`GpioMode MODE0`). C
-uses the type position before the name, which #2583 takes for an enum type.
+### On a field
 
-#### Option A: a trailing `in` range (the issue's sketch)
+Every rule of ADR-044's proposal holds for a field as for a variable. These are the
+parts particular to a field.
 
-```cnx
-bitmap32 AdcSqr1 { L[4], Reserved1[2], SQ1[5] in 0..19, Reserved2[1], SQ2[5] in 0..19, Reserved3[15] }
-bitmap32 FmcBtr { ADDSET[4], ADDHLD[4] in 1..15, DATAST[8] in 1..255, Reserved[16] } // abridged
-```
-
-```ebnf
-bitmap-member = [ type-name ] member-name [ "[" integer "]" [ "in" integer ".." integer ] ] ;
-```
-
-- **Reads as:** "SQ1, 5 bits, in 0 to 19". It is short and reads well aloud.
-- **With #2583:** `GpioMode MODE0[2] in 0..2` would parse. It is rejected by the
-  semantics below, since the enum already lists what a write accepts.
-- **With `Reserved…`:** `Reserved1[2] in 0..1` would parse. It is rejected, since
-  #2591 makes a `Reserved…` field unwritable.
-- **Grammar risk:** two new lexical items.
-  - `..` is not a token today. `0..19` lexes as an integer, two dots and an
-    integer, and no valid program contains that sequence. So adding the token
-    changes the meaning of no existing program. A decimal literal needs a digit
-    after its point, so `0..` cannot lex as a float.
-  - `in` is not a reserved word. Reserving it would break every program with an
-    identifier `in`, a common C parameter name. So it must be a contextual word,
-    special only after a member's `]`, where today only `,` or `}` may follow.
-- **Ambiguity for readers:** the meaning of `a..b` depends on the reader's first
-  language. It includes `b` in Ada, Pascal and Kotlin. It excludes `b` in Rust
-  (`0..19` is 0 to 18, `0..=19` is 0 to 19) and in a Zig slice or `for`. ADR-007
-  chose `[start, width]` over Ada's `(4..7)` for "no confusion about
-  inclusive/exclusive". This ADR did not choose its own Option B (`bits[0..1]`).
-- **Precedent it sets:** ADR-008 (Research) floats an inclusive `for i in 0..9`. If
-  the owner means to add range loops, Option A fixes `..` as inclusive now, and the
-  loop would follow it. If not, Option A brings `..` into the language for one use.
-
-#### Option B: trailing `min` and `max` bounds (recommended)
+**A constant out of the bounds is a compile error at the write.** On a field the
+code is E0881, which reports a constant against a field's range today:
 
 ```cnx
-bitmap32 AdcSqr1 { L[4], Reserved1[2], SQ1[5] max 19, Reserved2[1], SQ2[5] max 19, Reserved3[15] }
-bitmap32 FmcBtr { ADDSET[4], ADDHLD[4] min 1, DATAST[8] min 1, Reserved[16] } // abridged
-bitmap32 FmcPmem { MEMSET[8], MEMWAIT[8] min 1 max 254, MEMHOLD[8] min 1 max 254, MEMHIZ[8] }
-```
-
-```ebnf
-bitmap-member = [ type-name ] member-name [ "[" integer "]" [ range-bounds ] ] ;
-range-bounds  = "min" integer [ "max" integer ] | "max" integer ;
-```
-
-- **Reads as:** "SQ1, 5 bits, at most 19". Each bound says which end it is, and
-  each is inclusive by its name. They are SVD's own `<minimum>` and `<maximum>`,
-  one to one.
-- **One-sided:** a bound that is the field's natural limit is left out. `max 19`
-  means 0 to 19, and `min 1` on an 8-bit field means 1 to 255. When both are
-  written, `min` comes first.
-- **With #2583:** `GpioMode MODE0[2] max 2` would parse and is rejected, as in A.
-  The type position stays #2583's alone.
-- **With `Reserved…`:** rejected, as in A.
-- **Grammar risk:** no new token. `min` and `max` are contextual words in the one
-  position, after a member's `]`, where today only `,` or `}` may follow. They stay legal as
-  identifiers and as field names everywhere, including a field named `max`
-  (`Count[4], max[4]`), because a comma separates members.
-- **Cost:** two words where A has one, and the order rule is something to learn.
-
-#### Option C: a named range type in the type position (Ada's subtype)
-
-```cnx
-range AdcChannel { max 19 }
-bitmap32 AdcSqr1 { L[4], Reserved1[2], AdcChannel SQ1[5], Reserved2[1], AdcChannel SQ2[5], Reserved3[15] }
-```
-
-```ebnf
-range-declaration = "range" identifier "{" [ "min" integer ] [ "max" integer ] "}" ;
-bitmap-member     = [ type-name ] member-name [ "[" integer "]" ] ;
-```
-
-The bounds inside the braces could use A's spelling instead.
-
-- **Reads as:** "SQ1 is an ADC channel". It states the meaning, not only the
-  numbers. One declaration covers all 16 `SQ` fields of the ADC.
-- **With #2583:** it uses #2583's type position, so a field has an enum type or a
-  range type, never both. That is the right exclusion, by grammar instead of by a
-  check, but the position now holds two kinds of type.
-- **Grammar risk:** a new declaration kind and the word `range`. Reserving `range`
-  breaks the many programs that name a variable `range`, so it would have to be
-  contextual at the top level too.
-- **Semantic cost:** a named type invites use as a type everywhere: a variable, a
-  parameter, arithmetic on it. That is Ada's subtype, and a much larger feature
-  than #2592 asks for. The owner's ruling that "a read has the field's declared
-  type" fits poorly with a field whose declared type is `AdcChannel`. ADR-019
-  rejected type aliases as "complexity without a compelling use case", and a
-  range type used only by bitmap fields is close to one.
-
-#### Prior art
-
-- **Ada:** `subtype Channel is Integer range 0 .. 19;` and a record component of
-  that subtype, placed by a representation clause. An out-of-range value raises
-  `Constraint_Error` at run time, and SPARK proves statically that it cannot.
-  Option C is this design.
-- **svd2rust:** reads `writeConstraint` per field. A range covering the full width
-  makes the writer safe. A narrower one gives a writer marked `RangeTo<MAX>`,
-  `RangeFrom<MIN>` or `Range<MIN, MAX>` whose `set` runs `assert!` on the value,
-  so the check happens and panics at run time. The raw `bits` writer stays
-  `unsafe`, and no range is checked at compile time.
-- **Zig:** a packed struct field has any width (`u5`) but no range. Ranged
-  integers are an open proposal (ziglang/zig#3806).
-- **Pascal:** subranges, `0..19`, inclusive. That is the origin of Option A's
-  spelling.
-
-#### Comparison
-
-| Concern                                  | A `SQ1[5] in 0..19`           | B `SQ1[5] max 19`       | C `AdcChannel SQ1[5]`                      |
-| ---------------------------------------- | ----------------------------- | ----------------------- | ------------------------------------------ |
-| New lexical items                        | `..` token, contextual `in`   | contextual `min`, `max` | contextual `range`, a new declaration kind |
-| Inclusive bounds clear to every reader   | no, depends on first language | yes, by name            | yes, by name                               |
-| Shares #2583's type position             | no                            | no                      | yes                                        |
-| A bound at the field's limit can be left | no, both bounds are written   | yes                     | yes                                        |
-| One declaration for many fields          | no                            | no                      | yes                                        |
-| Scope beyond bitmap fields               | none                          | none                    | invites ranged variables                   |
-
-**Recommendation: Option B.** It adds no token and no reserved word, its bounds
-cannot be misread as exclusive, and it maps SVD's `<minimum>` and `<maximum>` one to
-one, which is what svd2cnx writes. It leaves #2583's type position alone. It keeps
-the reasoning of ADR-007, which chose `[start, width]` over a dotted range. Option A
-is the better choice only if the owner wants `..` in the language for range loops as
-well, and then it should be decided as inclusive for both at once.
-
-### Semantics, whatever the syntax
-
-The examples use Option B's spelling. Every rule here holds for any option.
-
-#### The declaration
-
-A range is checked where the bitmap is declared, as E0893 checks the widths:
-
-1. Each bound is an integer literal: decimal, hex or binary, as the width is.
-2. The minimum is not above the maximum.
-3. The maximum fits the field's width. `SQ1[5] max 40` is an error, because a
-   5-bit field holds at most 31.
-4. The range narrows the field. `SQ1[5] max 31` or `min 0` states nothing, so it is
-   an error, as an unneeded `mut` is (E0899). (Question 6.)
-5. A 1-bit field takes no range. A 1-bit field is a bool (ADR-024, Rule 10.3), and
-   a bool has no numeric range. The only narrowing ranges would leave one writable
-   value. With the range inside the width group, `Flag max 0` does not parse, and
-   `Flag[1] max 0` parses and is this error. (Question 6.)
-6. A field typed by an enum (#2583) takes no range. The enum already lists the
-   values a write accepts, and SVD gives a field one `writeConstraint` kind, never
-   both.
-7. A `Reserved` or `Reserved<N>` field takes no range. #2591 makes it unwritable,
-   so a range on it constrains nothing.
-
-A C header bit-field has no way to declare a range, so none of this applies to it.
-
-#### A write of a constant
-
-A value the compiler folds that lies outside the range is a compile error at the
-write. That covers a literal, a read-only name, and arithmetic or a bit extraction
-over them (ADR-044, "Values fixed at compile time"). (Question 9.) The width rules run first and
-are unchanged: a value too wide for the field is E0881 (a literal) or E0869 (a
-typed value). The range check judges only a value that fits the width.
-
-```cnx
-bitmap32 AdcSqr1 { L[4], Reserved1[2], SQ1[5] max 19, Reserved2[1], SQ2[5] max 19, Reserved3[15] }
-
-ADC1.SQR1.SQ1 <- 19;           // OK
-ADC1.SQR1.SQ1 <- 25;           // ERROR (range): 25 is above SQ1's maximum of 19
-ADC1.SQR1.SQ1 <- 40;           // ERROR E0881: 40 exceeds the 5-bit maximum of 31
+ADC1.SQR1.SQ1 <- 19;            // OK
+ADC1.SQR1.SQ1 <- 25;            // ERROR E0881: 25 is outside SQ1's bounds 0 to 19
 u8 CHANNEL <- 25;
-ADC1.SQR1.SQ1 <- CHANNEL[0, 5]; // ERROR (range): folds to 25
+ADC1.SQR1.SQ1 <- CHANNEL[0, 5]; // ERROR E0881: folds to 25 (ADR-044)
+FMC.BTR1.ADDHLD <- 0;           // ERROR E0881: 0 is outside ADDHLD's bounds 1 to 15
 ```
 
-The last line compiles today, because `CHANNEL[0, 5]` is 5 bits wide.
+`CHANNEL[0, 5]` compiles today. A name without `mut` folds (ADR-044, "Values fixed at
+compile time"), so the write is judged by the folded value, 25.
 
-#### A write of a value known only at run time
-
-ADR-024 judges a value by what its type or its bits can hold, never by a guess
-about the value. A range keeps that rule. A value is in range when one of these
-proves it:
-
-1. **Its bits.** A bit extraction `[start, n]` holds 0 to 2ⁿ−1. If that lies inside
-   the range, the write is proved: `ADC1.SQR1.SQ1 <- ch[0, 4]` (0 to 15) is accepted
-   for a maximum of 19. `ch[0, 5]` (0 to 31) is not.
-2. **A range check on the place.** A comparison of the place with a constant proves
-   a bound where it holds. It holds in the same places, and ends at the same
-   assignments, as a `C_NULL` check does under ADR-046's "Where a NULL Check
-   Holds". That covers an `if` or `while` body, the right of an `&&`, a ternary's
-   first branch, and a guard clause. (Question 1.)
-   - **Which comparison proves which bound.** With `k` a constant, on either side:
-     `x <= k` proves a maximum of `k`, and `x < k` a maximum of `k − 1`. `x >= k`
-     proves a minimum of `k`, and `x > k` a minimum of `k + 1`. `x = k` proves
-     both. Where the condition is false (an `else`, a ternary's second branch, the
-     right of an `||`, or after a guard clause), each proves its opposite:
-     `x > 19` false is `x <= 19`. A `!` turns a comparison around, as in ADR-046.
-     `x != k` proves no bound.
-   - **Both bounds must be proved.** An unsigned place has 0 as its lower bound
-     from its type, so only a minimum above 0 needs a `>=` check. A signed place
-     has no lower bound from its type, so it always needs one, `x >= 0` at least.
-   - **What may be written.** The value written must be the checked place, or its
-     extraction `[0, n]` where 2ⁿ is above the proved maximum, so the extraction
-     drops no bit. A check proves nothing about arithmetic on the place: `ch + 1`
-     after `ch <= 18` is not proved, just as an ADR-046 check holds "for the place
-     as written".
-   - **A ternary.** Each arm is judged as its own value, with the condition proving
-     its bounds in the arm where it holds. `(ch <= 19) ? ch[0, 5] : 0` is proved.
+**A run-time value is narrowed at the write, before it is masked into the field.**
+The width rule does not change: a value whose type is wider than the field is still
+E0869 (ADR-072 ruling 17):
 
 ```cnx
 u8 ch <- readChannel();
-ADC1.SQR1.SQ1 <- ch[0, 5];             // ERROR (unproved): 0 to 31 is not inside 0 to 19
-if (ch <= 19) {
-    ADC1.SQR1.SQ1 <- ch[0, 5];         // OK: ch is at most 19, and [0, 5] drops no bit
-}
-if (ch > 19) {
-    return;
-}
-ADC1.SQR1.SQ1 <- ch[0, 5];             // OK: guard clause
-
-u8 hold <- readHoldTime();
-if (hold >= 1) {
-    FMC.BTR1.ADDHLD <- hold[0, 4];     // ERROR (unproved): hold is 1 to 255, and 16 would write 0
-}
-if (hold >= 1 && hold <= 15) {
-    FMC.BTR1.ADDHLD <- hold[0, 4];     // OK: 1 to 15
-}
-
-u8 dataTime <- readDataTime();
-if (dataTime >= 1) {
-    FMC.BTR1.DATAST <- dataTime;       // OK: 1 to 255, and a u8 fits the 8-bit field
-}
+ADC1.SQR1.SQ1 <- ch;              // ERROR E0869: u8 into a 5-bit field
+ADC1.SQR1.SQ1 <- ch[0, 5];        // OK: 0 to 31, clamped to 0 to 19
 ```
 
-The width rule is unchanged: inside the check, `ADC1.SQR1.SQ1 <- ch` is still
-E0869, a `u8` into a 5-bit field. (Question 2.)
+```c
+// ADC1.SQR1.SQ1 <- ch[0, 5];   (clamp(0, 19) SQ1[5])
+ADC1__SQR1 = (ADC1__SQR1 & ~((uint32_t)0x1FU << 6))
+           | ((uint32_t)cnx_clamp_bounds_u8((uint8_t)(ch & 0x1FU), 0U, 19U) << 6);
+```
 
-These were considered for the run-time case and are not proposed:
+`ch[0, 5]` drops `ch`'s high bits before the clamp, so channel 40 stores 8, not 19.
+ADR-044's question 6 asks whether `(clamp(0, 19) u8)ch` may be written to the field
+directly, which would clamp first.
 
-- **Clamp to the range at run time.** It would write channel 19 when the program
-  asked for 25, which is a wrong write, not a safe one. Ruling 17 on #2449 removed
-  the run-time clamp from field widths for the same reason. ADR-044 keeps `clamp`
-  for arithmetic, not for writes the program states.
-- **A run-time assertion,** as svd2rust's `set` does. cnx panics only under
-  `--debug` (ADR-044), so a release build would need a defined outcome anyway.
-- **A checked-write built-in,** in the style of ADR-051's `safe_div`: write the
-  value if it is in range, otherwise write a stated fallback and return `true`. It
-  needs no new check rule, but it adds a built-in and a fallback that a register
-  write rarely has. It is the alternative to rule 2 if the owner prefers no flow
-  rule. (Question 1.)
-- **Constants only.** A program would need a `switch` over literals to choose a
-  channel at run time. That is not usable.
+**A bound at the field's limit.** `wrap(1, 15) ADDHLD[4]` stores 1 for
+a run-time 16, but no `[0, 4]` extraction can yield 16. What the modifier changes is
+0, which wraps to 15. `clamp(1, 15)` would store 1. The SVD states only the range, and
+the choice of `clamp` or `wrap` is the program's.
 
-#### A read
+**Declaration errors particular to a field**, beyond ADR-044's rule 5:
 
-A read has the field's declared type, as today: `u8 n <- ADC1.SQR1.SQ1` reads the
-5 bits. The range constrains writes only, which is what SVD's `writeConstraint`
-describes. A read is therefore no proof for another write. Hardware may return a
-value the program may not write, such as a reset value. So
-`ADC1.SQR1.SQ2 <- ADC1.SQR1.SQ1`, which compiles today, needs a check once `SQ2`
-has a range. (Question 4.)
+1. A bound must fit the field's width, not the backing integer's:
+   `clamp(0, 20) SQ1[4]` is an error, because a 4-bit field holds at most 15.
+2. A 1-bit field takes no bounds (question 4).
+3. A field typed by an enum (#2583) takes no bounds (question 5).
+4. A `Reserved` or `Reserved<N>` field takes no bounds (question 6).
 
-#### Compound assignment, `clamp` and `wrap`
+A C header bit-field cannot be declared with bounds, so none of this applies to it.
 
-- A compound operator on a bitmap field is already E0857 (#2159), so `SQ1 +<- 1`
-  needs nothing new. If E0857 is ever lifted, its result needs the same proof as
-  any run-time value.
-- A bitmap field takes no `clamp` or `wrap` modifier, and a range never saturates
-  or wraps a value. ADR-044's "compile time first" holds: a constant out of range is
-  an error, never a clamp. Arithmetic inside the value written follows ADR-044 as
-  today. Its result is a run-time value, which needs a proof.
-
-#### Whole-value writes
-
-A write of the whole bitmap (`ADC1.SQR1 <- 0xFFFFFFFF`, `flags <- 0`) and
-arithmetic on the whole bitmap (#2245) are not judged against field ranges. This
-follows #2591's rule 3, which leaves whole-value writes unaffected by `Reserved`
-fields. It is a real gap, because `0xFFFFFFFF` writes 31 into `SQ1`. (Question 3.)
-
-#### Where it applies
-
-A range applies to every bitmap field, in a register or not, and through every
-path a field write is reached by: a variable, a struct member, an array element, a
-scope member, a register member and a register parameter. That is the set E0881
-covers. It applies to the field a write names, whatever the member's access
+**Where it applies.** The bounds apply to every bitmap field, in a register or not,
+and on every path a field write is reached by: a variable, a struct member, an array
+element, a scope member, a register member and a register parameter. That is the set
+E0881 covers. They apply to the field a write names, whatever the member's access
 (`rw`, `wo`, `w1c`, `w1s`, or a write view of #2586).
-
-The generated C does not change. A range is checked at compile time only, and the
-write emits the same masked store as today.
-
-### Diagnostics this would add
-
-The codes are assigned when the owner accepts the proposal, in `docs/error-codes.md`
-and this ADR's code table, in the same change.
-
-| Code                   | Reported when                                                                                                                                                                                                          | Proposed message                                                        |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| E0xxx (to be assigned) | A field's declared range is invalid: a bound past the width, minimum above maximum, a range that narrows nothing, or a range on a 1-bit, enum-typed or `Reserved…` field. The message names the cause, as E0946's does | `Range of field 'SQ1' does not fit its 5 bits: 40 is above 31`          |
-| E0xxx (to be assigned) | A constant written to a range-limited field is outside its range                                                                                                                                                       | `Value 25 is above field 'SQ1' maximum of 19`                           |
-| E0xxx (to be assigned) | A value known only at run time is written to a range-limited field with no proof that it is in range                                                                                                                   | `Cannot prove 'ch[0, 5]' (0 to 31) is within field 'SQ1' range 0 to 19` |
-
-The help for the third names the check that would prove it: `if (ch <= 19) { … }`.
-
-**Matrix.** The two write codes occur where E0881 does. A field write is a
-statement, so the function and scope-method cells are reachable and the
-global-variable, scope-member and for-header cells cannot exist. The declaration
-code fires at the bitmap's declaration, so every cell is `off`, as for E0893.
 
 ### Fixtures the implementation will need
 
-Each error fixture fails when its check is reverted, and each has a neighbor that
-must stay silent:
+Each error fixture fails when its check is reverted, and each has a neighbor that must
+stay silent:
 
-| Fixture                                            | Shows                                                                                                              |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| The reproduction, `<- 25`                          | The constant write is rejected                                                                                     |
-| The same field, `<- 19` and `<- 0`                 | Both ends of the range transpile to today's masked store (the negative control)                                    |
-| A folded constant, `CHANNEL[0, 5]`                 | A read-only name folds and is judged by its value                                                                  |
-| A minimum above 0, `min 1`                         | `<- 0` is rejected and `<- 1` accepted                                                                             |
-| An unproved run-time write                         | `ch[0, 5]` is rejected outside a check                                                                             |
-| Proved run-time writes                             | An `if` body, a guard clause, the right of `&&`, a ternary's first branch, and `ch[0, 4]` by its bits              |
-| A lower bound alone, `hold >= 1` then `hold[0, 4]` | Rejected, since 16 passes the check and writes 0                                                                   |
-| A signed place                                     | `i8 s`: `s <= 19` alone does not prove `s[0, 5]`, and `s >= 0 && s <= 19` does                                     |
-| A check ended                                      | An assignment to `ch` between the check and the write makes it unproved again                                      |
-| A read is no proof                                 | `SQ2 <- SQ1` is rejected                                                                                           |
-| Each declaration cause                             | Past the width, minimum above maximum, narrows nothing, 1-bit, enum-typed (after #2583), `Reserved…` (after #2591) |
-| Contexts                                           | The write codes from a scope method and from a bitmap declared one and two includes away                           |
-| A register member                                  | `ADC1.SQR1.SQ1` on a `register` instance and through a register parameter                                          |
-| C++ output                                         | The accepted writes, in `--cpp` mode                                                                               |
+| Fixture                            | Shows                                                                                                                            |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| The reproduction, `<- 25`          | E0881 on a register member's bounded field                                                                                       |
+| The same field, `<- 19` and `<- 0` | Both ends transpile to today's masked store (the negative control)                                                               |
+| A folded constant, `CHANNEL[0, 5]` | Judged by its folded value                                                                                                       |
+| A lower bound, `clamp(1, 255)`     | `<- 0` is E0881, and a run-time 0 stores 1 (an execution test)                                                                   |
+| A bounded wrap, `wrap(1, 15)`      | A run-time 0 stores 15 (an execution test)                                                                                       |
+| A run-time clamp                   | `ch[0, 5]` of 25 stores 19 (an execution test), and `ch` alone stays E0869                                                       |
+| Each declaration error             | Past the width (`clamp(0, 20) SQ1[4]`), `low` above `high`, bounds of 0 to 2ⁿ−1, and, as ruled, 1-bit, enum-typed and `Reserved` |
+| Grammar                            | A member named `clamp` (`clamp[2]`) beside a bounded member                                                                      |
+| Contexts                           | A scope method, a bitmap declared one and two includes away, and a register parameter                                            |
+| C++ output                         | The accepted writes, in `--cpp` mode                                                                                             |
 
-### Questions for the owner
+### Questions for the owner: bounded bitmap fields
 
-Each needs a ruling beyond syntax. The recommendation is the one this proposal is
-written to.
+Each needs a ruling beyond the syntax. The recommendation is the one this proposal is
+written to. Questions 1 to 3 come from #2602, and the rest came up while applying the
+ruling to fields. ADR-044's proposal lists the questions that are not particular to
+fields, including bounds as named constants, parameters, floats, the range of a
+bounded value read into a narrower place, and zero initialization.
 
-1. **What proves a run-time value is in range?** Recommended: its bits, or a range
-   check holding where an ADR-046 `C_NULL` check holds, as one shared rule, so a
-   change to where a check holds changes both. ADR-051 rejected flow analysis for
-   division as too complex, but ADR-046 has since built it for `C_NULL`. The
-   alternative is the `safe_div`-style checked write, with no flow rule.
-2. **Inside a check, is `ch[0, 5]` still required?** Recommended: yes. E0869 stays
-   one rule about width, and the check proves only the range. The alternative lets
-   the check prove the width too, which would make a range-limited field the one
-   place E0869 reads a value.
-3. **Do whole-value writes ignore field ranges?** Recommended: yes, following
-   #2591's rule 3. The alternative judges a constant whole-value write against each
-   field's range. That would reject `FMC.BTR1 <- 0`, because `ADDHLD` starts at 1.
-4. **Is a read of a range-limited field a proof?** Recommended: no, because a read
-   can return what a write may not store.
-5. **Are bounds literals only?** Recommended: yes, as the width is. svd2cnx writes
-   literals. A named constant would make the bound depend on code the bitmap
-   declaration does not hold.
-6. **Are a range that narrows nothing and a range on `Flag[1]` errors?** A range
-   needs an explicit width in options A and B, so `Flag max 0` does not parse.
-   Recommended: yes for both. Neither occurs in the H725 file, and each states
-   nothing a reader can use.
-7. **Is a range on a register member that is not a bitmap field in scope?**
-   Recommended: no. SVD allows a `writeConstraint` on a whole `<register>`, but the
-   H725 file has none. If a part needs one, the importer can report it and a later
-   proposal can decide it.
-8. **Does a `for` condition prove a range in its body?** Recommended: it does
-   whatever ADR-046 decides for a `C_NULL` check, which today lists `if` and
-   `while` and not `for`. The two must not differ.
-9. **Is a typed constant judged by its value or by its type?** ADR-072's ruling 17
-   judges a typed constant's width by its type: with `u8 CHANNEL <- 25`,
-   `SQ1 <- CHANNEL` is E0869 and `CHANNEL[0, 5]` is the fix. For the range, this
-   proposal judges `CHANNEL[0, 5]` by its folded value, 25, as ADR-044 folds a
-   read-only name. Recommended: by value. Judging it by type would make
-   `CHANNEL[0, 5]` a run-time value that needs a check even when `CHANNEL` is 7,
-   and a constant that is out of range would then be reported as unproved, not as
-   out of range. The two rules then answer different questions, width by type and
-   range by value.
-
----
+1. **Reading a bounded field** (#2602 question 1). Does a read give the raw bits, or
+   clamp them as #2583 rule 6 does for an enum-typed field? _Recommended: the raw
+   bits. Hardware can hold a value the program may not write, such as a reset value
+   or one set by another bus master. So a field read also gives no bounded range for
+   ADR-044's question 6._
+2. **A bare `clamp` or `wrap` on a field, and compound assignment** (#2602 question
+   3). _Recommended: both are allowed, so a field behaves like a variable of its
+   width. `wrap ADDHLD[4]` steps 15 to 0, and `+<-` on a field with a modifier is no
+   longer E0857. A field with neither keeps today's rules._
+3. **Whole-value writes.** A write of the whole bitmap (`FMC.BTR1 <- 0`) and
+   arithmetic on the whole bitmap (#2245) set every field's bits at once. Are they
+   judged against field bounds? _Recommended: no. They are the backing integer, as
+   #2591 rule 3 leaves them for `Reserved` fields. Judging a constant one would reject
+   `FMC.BTR1 <- 0` because `ADDHLD` starts at 1, and a register's reset value often
+   lies outside its write bounds. This is a real gap and should stay named as one._
+4. **A 1-bit field.** _Recommended: no bounds. A 1-bit field is a bool (ADR-024, Rule
+   10.3), and ADR-044's proposal gives a bool no bounds. The only narrowing bounds
+   would leave one writable value. The H725 file has none._
+5. **An enum-typed field** (#2583). _Recommended: no bounds. The enum already lists
+   the values a write accepts, and SVD gives a field one `writeConstraint` kind,
+   never both._
+6. **A `Reserved` field** (#2591). _Recommended: no bounds. #2591 makes it
+   unwritable, so bounds on it would constrain nothing._
+7. **Register members that are not bitmap fields** (`0x30 rw clamp(0, 9) u32 DR`).
+   A register member takes no `clamp` or `wrap` today, and SVD allows a
+   `writeConstraint` on a whole `<register>`. _Recommended: out of scope. The H725
+   file has none, so the importer can report one if a part has it, and a later
+   proposal can decide it._
 
 ## Resolved Design Questions
 
