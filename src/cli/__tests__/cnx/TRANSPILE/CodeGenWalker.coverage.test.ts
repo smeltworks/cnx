@@ -2390,3 +2390,70 @@ describe("CodeGenWalker Coverage Tests", () => {
     });
   });
 });
+
+// ADR-034 (#2583): a bitmap field typed by an enum -- the plan 2.2 makes for
+// its writes and reads, and the type 1.4 settles for a scoped field type
+describe("CodeGenWalker enum-typed bitmap fields (#2583)", () => {
+  const source = `
+    enum GpioMode { Input, Output, Alternate, Analog }
+    enum Polarity { Low, High }
+    bitmap8 Pins {
+      GpioMode MODE[2],
+      Polarity WIDE[2],
+      Reserved[4]
+    }
+    scope Motor {
+      enum Direction { Forward, Reverse }
+      bitmap8 Control {
+        this.Direction DIRECTION,
+        Reserved[7]
+      }
+      public void turn(Direction direction) {
+        mut Control control <- 0;
+        control.DIRECTION <- direction;
+      }
+    }
+    void main(GpioMode mode) {
+      mut Pins pins <- 0;
+      pins.MODE <- GpioMode.Output;
+      pins.MODE <- mode;
+      GpioMode read <- pins.MODE;
+      Polarity wide <- pins.WIDE;
+    }
+  `;
+
+  it("writes a member as its number, the integer write", () => {
+    const { code } = setupGenerator(source, { cppMode: false });
+    expect(code).toContain("(pins & ~(0x3U << 0)) | (1U << 0)");
+  });
+
+  it("converts any other value of the enum before it is masked", () => {
+    const { code } = setupGenerator(source, { cppMode: false });
+    expect(code).toContain("(((uint32_t)mode & 0x3U) << 0)");
+  });
+
+  it("reads a field its enum fills as the enum, with no clamp", () => {
+    const { code } = setupGenerator(source, { cppMode: false });
+    expect(code).toContain(
+      "const GpioMode read = (GpioMode)((pins >> 0) & 0x3);",
+    );
+  });
+
+  it("reads a field wider than its enum clamped to the enum's highest value", () => {
+    const { code } = setupGenerator(source, { cppMode: false });
+    expect(code).toContain(
+      "(Polarity)cnx_clamp_enum((uint32_t)((pins >> 2) & 0x3), 1U)",
+    );
+    expect(code).toContain("static inline uint32_t cnx_clamp_enum(");
+  });
+
+  it("spells the read's conversion as a C++ cast in C++", () => {
+    const { code } = setupGenerator(source, { cppMode: true });
+    expect(code).toContain("static_cast<GpioMode>(((pins >> 0) & 0x3))");
+  });
+
+  it("settles a this-qualified field type to the scope's enum", () => {
+    const { code } = setupGenerator(source, { cppMode: false });
+    expect(code).toContain("(((uint32_t)direction & 0x1U) << 0)");
+  });
+});
