@@ -113,18 +113,18 @@ interface ICodeGenSymbols {
 
   // === Register Information (ADR-004) ===
 
-  /** Scoped registers: "scopeName.registerName" -> address expression */
-  readonly scopedRegisters: ReadonlyMap<string, bigint>;
+  /** The C names of the registers declared inside a scope (`Motor__GPIO7`) */
+  readonly scopedRegisters: ReadonlySet<string>;
 
   /** Register member access patterns: "scope.reg.field" -> access code */
   readonly registerMemberAccess: ReadonlyMap<string, string>;
 
-  // Issue #187: Register address info for width-appropriate memory access
-  /** Register base addresses: registerName -> base address expression */
-  readonly registerBaseAddresses: ReadonlyMap<string, bigint>;
-
-  /** Register member offsets: "reg_member" -> offset expression */
-  readonly registerMemberOffsets: ReadonlyMap<string, bigint>;
+  /**
+   * Each register instance member's absolute address, by its C name
+   * (`GPIO1__DR`): the instance's whole base plus the member's offset, as 1.4
+   * settled it on the member (#2022). A register type's member has none.
+   */
+  readonly registerMemberAddresses: ReadonlyMap<string, bigint>;
 
   /** Register member C types: "reg_member" -> C type (e.g., "uint32_t") */
   readonly registerMemberCTypes: ReadonlyMap<string, string>;
