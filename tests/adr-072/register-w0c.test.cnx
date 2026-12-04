@@ -22,6 +22,13 @@ bitmap8 SmallStatus {
     Reserved[3]
 }
 
+bitmap32 WideStatus {
+    A,
+    B,
+    ERR[8],
+    Reserved[22]
+}
+
 register Tim {
     0x00 rw u32 CR1,
     0x10 w0c TimStatus SR,
@@ -35,6 +42,8 @@ register Tim {
         w0c u32 GROUPED,
         ro u32 GROUPED_READ,
     },
+    0x28 w0c u32 RAW2,
+    0x2C w0c WideStatus WIDE,
 }
 
 Tim TIM2(0x40000000);
@@ -54,6 +63,16 @@ void clearThrough(Tim t, bool keep) {
     t.SR.CC1IF <- false;
     t.SR.CC2IF <- keep;
     t.SR.ERR <- 0x5;
+}
+
+// A source narrower than the bits it is written to: the value is masked at
+// its own width, as 2.2 planned it (#2483), so the bits it does not have are
+// written 0, never the bits of `v` beyond it. With v = 0xF3 each field reads
+// 0x03, 0x04 and 0x03 (review of #2604).
+void narrowerSources(u8 v) {
+    TIM2.RAW[0, 8] <- v[0, 4];
+    TIM2.RAW2[4, 8] <- v[2, 3];
+    TIM2.WIDE.ERR <- v[0, 4];
 }
 
 void main() {
@@ -97,5 +116,6 @@ void main() {
     TIM2.CR1[0] <- true;
     TIM2.DR[8, 8] <- 0x12;
     clearThrough(TIM2, flag);
+    narrowerSources(nibble);
     Timer.clear();
 }

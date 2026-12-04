@@ -22,11 +22,6 @@ import type IAssignmentContext from "./types/IAssignmentContext";
 // where this was six throws with four message variants, and where this very
 // helper was defined a second time, verbatim, in `BitAccessHandlers`.
 
-// #2588: `validateWriteOnlyValue` moved to `RegisterUtils.storeWithoutRead`,
-// the one place a register bit stored without a read is written, so the
-// assertion follows the member's access mode (ADR-072 Part 2: a `w0c` bit
-// ignores a 1, not a 0).
-
 /**
  * The one bit write: the target without its final subscript, rendered by
  * the target renderer, and that subscript's bit or bit range (#1668 review).

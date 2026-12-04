@@ -347,16 +347,17 @@ describe("BitUtils.zeroToClearSingleBit", () => {
 
 describe("BitUtils.zeroToClearMultiBit", () => {
   const statementOf = (written: string): string => written.split("\n")[1];
+  const FITS = { kind: "fits" } as const;
 
   it("writes a constant's inverse as a literal, 1 in every bit outside it", () => {
     expect(
       statementOf(
-        BitUtils.zeroToClearMultiBit("SR", 4, 4, "0x5U", "uint32_t", 5),
+        BitUtils.zeroToClearMultiBit("SR", 4, 4, "0x5U", "uint32_t", FITS, 5),
       ),
     ).toBe("SR = ~((uint32_t)0xAU << 4);");
     expect(
       statementOf(
-        BitUtils.zeroToClearMultiBit("SR", 4, 4, "0U", "uint32_t", 0),
+        BitUtils.zeroToClearMultiBit("SR", 4, 4, "0U", "uint32_t", FITS, 0),
       ),
     ).toBe("SR = ~((uint32_t)0xFU << 4);");
   });
@@ -366,7 +367,7 @@ describe("BitUtils.zeroToClearMultiBit", () => {
       statementOf(
         BitUtils.zeroToClearMultiBit("SR", "i", 4, "a + b", "uint32_t"),
       ),
-    ).toBe("SR = ~((~(uint32_t)(a + b) & (uint32_t)0xFU) << i);");
+    ).toBe("SR = ~((~((a + b) & (uint32_t)0xFU) & (uint32_t)0xFU) << i);");
   });
 
   it("computes a run-time width's mask once", () => {
@@ -378,16 +379,42 @@ describe("BitUtils.zeroToClearMultiBit", () => {
           { text: "n", folded: undefined },
           "v",
           "uint32_t",
+          null,
           3,
         ),
       ),
-    ).toBe("SR = ~((~(uint32_t)v & (((uint32_t)1U << n) - 1U)) << 0);");
+    ).toBe(
+      "SR = ~((~(v & (((uint32_t)1U << n) - 1U)) & (((uint32_t)1U << n) - 1U)) << 0);",
+    );
   });
 
   it("casts storage narrower than 32 bits back to its type", () => {
     expect(
-      statementOf(BitUtils.zeroToClearMultiBit("R", 2, 3, "2U", "uint8_t", 2)),
+      statementOf(
+        BitUtils.zeroToClearMultiBit("R", 2, 3, "2U", "uint8_t", FITS, 2),
+      ),
     ).toBe("R = (uint8_t)(~(0x5U << 2));");
+  });
+
+  it("masks a narrower bit range at its own width, as 2.2 planned (#2483)", () => {
+    const range = {
+      kind: "range",
+      op: null,
+      width: 4,
+    } as unknown as Parameters<typeof BitUtils.zeroToClearMultiBit>[5];
+    expect(
+      statementOf(
+        BitUtils.zeroToClearMultiBit("SR", 0, 8, "v", "uint32_t", range),
+      ),
+    ).toBe("SR = ~((~(v & (uint32_t)0xFU) & (uint32_t)0xFFU) << 0);");
+  });
+
+  it("does not fold a constant 2.2 did not find fits: it is masked as written", () => {
+    expect(
+      statementOf(
+        BitUtils.zeroToClearMultiBit("SR", 4, 4, "FIVE", "uint32_t", null, 5),
+      ),
+    ).toBe("SR = ~((~(FIVE & (uint32_t)0xFU) & (uint32_t)0xFU) << 4);");
   });
 });
 

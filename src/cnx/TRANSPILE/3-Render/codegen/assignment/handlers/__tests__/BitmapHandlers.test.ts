@@ -47,6 +47,8 @@ function createMockContext(
     valueHasFloatingOperand: () => false,
     bitmapField: null,
     atomic: null,
+    // 2.2 plans a narrower access for a bit range only, never a field (#187)
+    plannedRegisterAccess: null,
     foldValue: () =>
       HandlerTestUtils.planner().tryEvaluateConstant(null as never),
     postfixOps: [],

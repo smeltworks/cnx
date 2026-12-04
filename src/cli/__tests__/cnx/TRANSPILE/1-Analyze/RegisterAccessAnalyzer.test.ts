@@ -264,12 +264,29 @@ describe("RegisterAccessAnalyzer", () => {
         ["E0872", 5],
       ]);
       expect(found[0].message).toBe(
-        "Cannot assign true to write-0-to-clear register bit TIM2.SR.UIF",
+        "Cannot assign true (any nonzero value) to write-0-to-clear register bit TIM2.SR.UIF",
       );
       expect(found[2].message).toBe(
         "Cannot assign a value with every bit 1 to write-0-to-clear register bits TIM2.SR.ERR",
       );
       expect(found[0].helpText).toContain("ADR-072 Part 2");
+    });
+
+    it("rejects any nonzero value on one bit, a const and a one-bit range included", () => {
+      // One bit stores C's truth of its value, so `2` stores 1 like `true`:
+      // the mirror of a write-1 bit's `== 0` is `!= 0` (review of #2604)
+      const found = errors(
+        STATUS +
+          "u8 TWO <- 2;\n" +
+          inMain(
+            "    TIM2.RAW[3] <- 2;\n    TIM2.RAW[3] <- TWO;\n    TIM2.RAW[3, 1] <- 3;",
+          ),
+      );
+      expect(found.map((e) => [e.code, e.span.line])).toEqual([
+        ["E0872", 3],
+        ["E0872", 4],
+        ["E0872", 5],
+      ]);
     });
 
     it("accepts a zero, a value with a 0 in it, a runtime value, and a whole-member write", () => {

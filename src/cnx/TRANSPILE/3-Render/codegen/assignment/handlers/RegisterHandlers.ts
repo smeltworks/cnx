@@ -16,6 +16,7 @@ import DeclaredTypeFacts from "../../../../../utils/DeclaredTypeFacts";
 import TAssignmentHandler from "./TAssignmentHandler";
 import RegisterUtils from "./RegisterUtils";
 import RegisterAccessMode from "../../../../../utils/RegisterAccessMode";
+import BitmapFieldStep from "../../../../../utils/BitmapFieldStep";
 import invariant from "../../../../../utils/invariant";
 
 /**
@@ -47,7 +48,15 @@ function writeRegisterBit(ctx: IAssignmentContext, memberName: string): string {
   if (RegisterAccessMode.isStoredWithoutRead(accessMod)) {
     return RegisterUtils.storeWithoutRead(
       accessMod,
-      { target, offset: bitIndex, width: 1, written: bitIndex },
+      {
+        target,
+        offset: bitIndex,
+        width: 1,
+        written: bitIndex,
+        // The classifier routed a one-bit write here, by this same answer
+        oneBit: BitmapFieldStep.writesOneBit(ctx.target.last, null),
+        memoryAccess: ctx.plannedRegisterAccess,
+      },
       RegisterUtils.writtenValue(ctx),
       storage,
     );
@@ -80,17 +89,16 @@ function writeRegisterBitRange(
   const target = ctx.renderBitTarget();
 
   if (RegisterAccessMode.isStoredWithoutRead(accessMod)) {
-    const mmio = RegisterUtils.tryGenerateMMIO(
-      ctx.plannedRegisterAccess,
-      ctx.generatedValue,
-    );
-    if (mmio.success) {
-      return mmio.statement!;
-    }
-
     return RegisterUtils.storeWithoutRead(
       accessMod,
-      { target, offset: start, width, written: `${start}, ${width.text}` },
+      {
+        target,
+        offset: start,
+        width,
+        written: `${start}, ${width.text}`,
+        oneBit: BitmapFieldStep.writesOneBit(ctx.target.last, null),
+        memoryAccess: ctx.plannedRegisterAccess,
+      },
       RegisterUtils.writtenValue(ctx),
       storage,
     );

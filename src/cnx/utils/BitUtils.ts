@@ -306,15 +306,18 @@ class BitUtils {
   /**
    * A write-0-to-clear (`w0c`) multi-bit write (ADR-072 Part 2): the field
    * takes the value and every bit outside it is written 1, never read.
-   * Pattern: `target = ~((~value & mask) << offset)`, each operand evaluated
-   * once; a constant value's inverse over a constant width is folded to a
-   * literal.
+   * Pattern: `target = ~((~masked & mask) << offset)`, each operand evaluated
+   * once. `masked` is the value as every multi-bit write masks it, from 2.2's
+   * plan (#2483): a bit range at its own width, so the bits it does not have
+   * are written 0 (review of #2604). A literal 2.2 found the field holds is
+   * folded to its inverse, the same bits as a literal.
    *
    * @param target - The register to write
    * @param offset - Starting bit position (0-indexed)
    * @param width - Number of bits to write (see `multiBitWrite`)
    * @param value - Value to write
    * @param storage - The target's C type, when known
+   * @param written - What 2.2 planned of the value's bits
    * @param folded - The value's compile-time value, when it has one
    * @returns The comment and the C statement, a line each
    */
@@ -324,21 +327,19 @@ class BitUtils {
     width: number | IBitWidth,
     value: string,
     storage?: string,
+    written: TPlannedBitValue | null = null,
     folded?: number,
   ): string {
-    const bits = BitUtils.widthOf(width);
-    const constantWidth = CONSTANT_WIDTH.exec(String(bits));
+    const field = BitUtils.fieldBits(width, value, storage, written);
+    // 2.2 plans `fits` only over a constant width
+    const bits = CONSTANT_WIDTH.exec(String(BitUtils.widthOf(width)));
     const inverted =
-      constantWidth !== null &&
-      folded !== undefined &&
-      Number.isSafeInteger(folded)
+      written?.kind === "fits" && bits !== null && folded !== undefined
         ? BitUtils.widen(
-            BitUtils.hexOf(
-              BigInt.asUintN(Number(constantWidth[1]), ~BigInt(folded)),
-            ),
+            BitUtils.hexOf(BigInt.asUintN(Number(bits[1]), ~BigInt(folded))),
             storage,
           )
-        : `(~${BitUtils.widen(CExpression.operand(value), storage)} & ${BitUtils.shiftedMask(bits, storage)})`;
+        : `(~${field.masked} & ${field.mask})`;
     return BitUtils.zeroToClearStore(target, inverted, offset, storage);
   }
 

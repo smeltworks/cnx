@@ -112,15 +112,23 @@ class RegisterAccessMode {
 
   /**
    * Whether `value`, written to `width` bits of a member whose hardware
-   * ignores `ignoredBit`, is that bit in every one of them, so the write has
-   * no effect (E0872). A width known only at run time cannot be all ones,
-   * and a value past 2^53 is not exact as a number, so neither is decided.
+   * ignores `ignoredBit`, writes that bit into every one of them, so the
+   * write has no effect (E0872). The one answer for 2.1's diagnostic and
+   * 2.3's assertion, judged on the bits the write stores:
+   *
+   * - One bit stores C's truth of the value, as `BitUtils.boolToInt` does:
+   *   0 for zero, 1 for anything else. So `w1c`'s `[3] <- 0` and `w0c`'s
+   *   `[3] <- 2` are both rejected (review of #2604).
+   * - Several bits store the value: 0 is ignored by a write-1 member, every
+   *   bit 1 by `w0c`. A width known only at run time cannot be all ones, and
+   *   a value past 2^53 is not exact as a number, so neither is decided.
    */
   static isIgnoredValue(
     ignoredBit: 0 | 1,
     value: number,
     width: number | null,
   ): boolean {
+    if (width === 1) return (value === 0 ? 0 : 1) === ignoredBit;
     if (ignoredBit === 0) return value === 0;
     if (width === null || !Number.isSafeInteger(value)) return false;
     return BigInt(value) === (1n << BigInt(width)) - 1n;

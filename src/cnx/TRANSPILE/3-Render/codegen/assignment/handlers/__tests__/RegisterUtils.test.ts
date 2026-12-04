@@ -6,16 +6,31 @@
 import { describe, expect, it } from "vitest";
 import RegisterUtils from "../RegisterUtils";
 import type IAssignmentContext from "../../../../../2-Plan/types/IAssignmentContext";
+import type TPlannedBitValue from "../../../../../../types/TPlannedBitValue";
 
 describe("RegisterUtils", () => {
   describe("storeWithoutRead", () => {
-    const bit = { target: "R", offset: 3, width: 1, written: "3" };
-    const field = { target: "R", offset: 4, width: 4, written: "ERR" };
-    const constant = (text: string, folded: number) => ({
-      text,
-      folded,
-      planned: null,
-    });
+    const bit = {
+      target: "R",
+      offset: 3,
+      width: 1,
+      written: "3",
+      oneBit: true,
+      memoryAccess: null,
+    };
+    const field = {
+      target: "R",
+      offset: 4,
+      width: 4,
+      written: "ERR",
+      oneBit: false,
+      memoryAccess: null,
+    };
+    const constant = (
+      text: string,
+      folded: number,
+      planned: TPlannedBitValue | null = null,
+    ) => ({ text, folded, planned });
 
     it("fills a write-1 member's other bits with 0", () => {
       expect(
@@ -44,10 +59,64 @@ describe("RegisterUtils", () => {
         RegisterUtils.storeWithoutRead(
           "w0c",
           field,
-          constant("5U", 5),
+          constant("5U", 5, { kind: "fits" }),
           "uint32_t",
         ).split("\n")[1],
       ).toBe("R = ~((uint32_t)0xAU << 4);");
+    });
+
+    it("masks a w0c field's value as 2.2 planned it: a narrower range at its own width", () => {
+      const narrower = {
+        text: "v",
+        folded: undefined,
+        planned: { kind: "range", op: null, width: 2 },
+      } as unknown as Parameters<typeof RegisterUtils.storeWithoutRead>[2];
+      expect(
+        RegisterUtils.storeWithoutRead(
+          "w0c",
+          field,
+          narrower,
+          "uint32_t",
+        ).split("\n")[1],
+      ).toBe("R = ~((~(v & (uint32_t)0x3U) & (uint32_t)0xFU) << 4);");
+    });
+
+    it("rejects any nonzero value on one w0c bit, as C's truth stores it", () => {
+      expect(() =>
+        RegisterUtils.storeWithoutRead(
+          "w0c",
+          bit,
+          constant("2U", 2),
+          undefined,
+        ),
+      ).toThrow("E0872 rejects");
+    });
+
+    it("asserts before the narrower memory access 2.2 planned (#187)", () => {
+      const byte = {
+        target: "B__DR",
+        offset: "8U",
+        width: 8,
+        written: "8, 8",
+        oneBit: false,
+        memoryAccess: { cType: "uint8_t", address: 0x40000001n },
+      };
+      expect(() =>
+        RegisterUtils.storeWithoutRead(
+          "wo",
+          byte,
+          constant("0x00U", 0, { kind: "fits" }),
+          "uint32_t",
+        ),
+      ).toThrow("E0872 rejects");
+      expect(
+        RegisterUtils.storeWithoutRead(
+          "wo",
+          byte,
+          constant("0x12U", 0x12, { kind: "fits" }),
+          "uint32_t",
+        ),
+      ).toBe("*((volatile uint8_t*)(0x40000001U)) = (0x12U);");
     });
 
     it("asserts the value is not the one the member ignores: E0872 owns it", () => {

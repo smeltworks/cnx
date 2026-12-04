@@ -18,12 +18,15 @@ import enterScope from "../../../../../__tests__/enterScope";
 function registerTarget(
   member: string,
   register: string,
+  oneBit = true,
 ): IAssignmentContext["target"] {
   return {
     last: {
       before: null,
-      subscript: null,
-      after: null,
+      // The bits written, as the typer types them: 2.2's `writesOneBit`
+      // reads the range's width off them
+      subscript: "bit_range",
+      after: oneBit ? HandlerTestUtils.oneBit() : null,
       property: null,
       callee: null,
       beforeNamesType: false,
@@ -104,6 +107,7 @@ function createMockContext(
     target: registerTarget(
       identifiers.join("__"),
       identifiers.slice(0, -1).join("__"),
+      (overrides.subscriptCount ?? 1) === 1,
     ),
     ...overrides,
   } as IAssignmentContext;
@@ -443,7 +447,7 @@ describe("RegisterHandlers", () => {
       });
       const ctx = createMockContext({
         identifiers: ["GPIO7", "ICR1"],
-        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7"),
+        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7", false),
         ...HandlerTestUtils.subscriptsOf([
           { mockValue: "6" } as never,
           { mockValue: "2" } as never,
@@ -472,7 +476,7 @@ describe("RegisterHandlers", () => {
       });
       const ctx = createMockContext({
         identifiers: ["GPIO7", "ICR1"],
-        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7"),
+        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7", false),
         ...HandlerTestUtils.subscriptsOf([
           { mockValue: "6" } as never,
           { mockValue: "2" } as never,
@@ -504,7 +508,7 @@ describe("RegisterHandlers", () => {
       });
       const ctx = createMockContext({
         identifiers: ["GPIO7", "ICR1"],
-        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7"),
+        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7", false),
         ...HandlerTestUtils.subscriptsOf([
           { mockValue: "0" } as never,
           { mockValue: "32" } as never,
@@ -540,7 +544,7 @@ describe("RegisterHandlers", () => {
       });
       const ctx = createMockContext({
         identifiers: ["GPIO7", "ICR1"],
-        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7"),
+        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7", false),
         ...HandlerTestUtils.subscriptsOf([
           { mockValue: "6" } as never,
           { mockValue: "2" } as never,

@@ -155,7 +155,7 @@ class RegisterAccessCheck {
     written: string,
   ): { message: string; helpText: string } {
     return {
-      message: `Cannot assign ${single ? "true" : "a value with every bit 1"} to write-0-to-clear register ${single ? "bit" : "bits"} ${written}`,
+      message: `Cannot assign ${single ? "true (any nonzero value)" : "a value with every bit 1"} to write-0-to-clear register ${single ? "bit" : "bits"} ${written}`,
       helpText:
         "A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.",
     };

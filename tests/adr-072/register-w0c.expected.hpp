@@ -30,6 +30,13 @@ typedef uint32_t TimStatus;
  *   Reserved: bits 5-7 (3 bits)
  */
 typedef uint8_t SmallStatus;
+/* Bitmap: WideStatus
+ *   A: bit 0
+ *   B: bit 1
+ *   ERR: bits 2-9 (8 bits)
+ *   Reserved: bits 10-31 (22 bits)
+ */
+typedef uint32_t WideStatus;
 
 /* Registers (ADR-072) */
 typedef struct Tim {
@@ -46,6 +53,8 @@ typedef struct Tim {
         volatile uint32_t GROUPED;
         volatile const uint32_t GROUPED_READ;
     } AT__0x24;
+    volatile uint32_t RAW2;
+    volatile WideStatus WIDE;
 } Tim;
 
 /* Register: TIM2 @ 0x40000000U */
@@ -59,10 +68,13 @@ typedef struct Tim {
 #define TIM2__DR (*(volatile uint32_t*)(0x40000020U))
 #define TIM2__GROUPED (*(volatile uint32_t*)(0x40000024U))
 #define TIM2__GROUPED_READ (*(volatile uint32_t const *)(0x40000024U))
+#define TIM2__RAW2 (*(volatile uint32_t*)(0x40000028U))
+#define TIM2__WIDE (*(volatile WideStatus*)(0x4000002CU))
 
 /* Function prototypes */
 void Timer__clear(void);
 void clearThrough(Tim* t, const bool keep);
+void narrowerSources(const uint8_t v);
 
 #ifdef __cplusplus
 }

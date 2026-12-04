@@ -530,14 +530,16 @@ Tim TIM2(0x40000000);
 | `TIM2.SR.ERR <- 0x5`                         | `TIM2_SR = ~(0xA << 4);` (`0x5` in the field, 1 in every other bit)       |
 | reading `TIM2.SR.UIF`                        | a normal read                                                             |
 | `TIM2.SR.UIF <- true`                        | **Compiler error**                                                        |
-| `TIM2.SR[3] <- true`                         | **Compiler error**                                                        |
+| `TIM2.SR[3] <- true` or `<- 2`               | **Compiler error** (one bit stores 1 for any nonzero value)               |
 | `TIM2.SR.ERR <- 0xF`                         | **Compiler error** (every bit of the field is 1, which the field ignores) |
 
 The rules, each the mirror of the `w1c` rule above:
 
 - **A bit, bit-range or bitmap-field write is a direct store, never a
-  read-modify-write.** The written bits take the value; every bit outside them
-  is written as **1**, which the hardware ignores. A `w1c` direct write fills
+  read-modify-write.** The written bits take the value, masked as any bit write
+  masks it (a narrower bit range at its own width, so the bits it does not have
+  are written 0); every bit outside them is written as **1**, which the
+  hardware ignores. A `w1c` direct write fills
   the same bits with 0 for the same reason.
 - **The store is the whole member, every time.** Writing 1 to the bits outside
   the write is what leaves them alone, so a `w0c` member is never written through
@@ -545,7 +547,8 @@ The rules, each the mirror of the `w1c` rule above:
 - **A whole-member write is a plain store** of the value, as for `w1c`
   (`INT.STATUS <- 0x0F` above): each 0 in it clears that flag.
 - **Writing a value that is 1 in every bit written is a compile error** —
-  `true` to one bit, `0xF` to a 4-bit field. It has no effect, so the statement
+  `true`, or any other nonzero value, to one bit (one bit stores C's truth of
+  its value, so `2` stores 1), `0xF` to a 4-bit field. It has no effect, so the statement
   cannot do what it appears to do. This is the same rule, and the same
   diagnostic, as a zero written to a `w1c` bit: a bit write of the one value the
   member's hardware ignores. A value known only at run time is written as it

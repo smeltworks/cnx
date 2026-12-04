@@ -52,6 +52,14 @@ describe("RegisterAccessMode", () => {
       expect(RegisterAccessMode.isIgnoredValue(1, 0x1f, 4)).toBe(false);
     });
 
+    it("judges one bit by C's truth of the value, the bit the write stores", () => {
+      // `[3] <- 2` stores 1, as `boolToInt` converts it: ignored by w0c, a
+      // set on w1c (review of #2604)
+      expect(RegisterAccessMode.isIgnoredValue(1, 2, 1)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(1, 3, 1)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(0, 2, 1)).toBe(false);
+    });
+
     it("decides nothing it cannot know exactly", () => {
       // A width known only at run time, and a value past 2^53, which a
       // number does not hold exactly

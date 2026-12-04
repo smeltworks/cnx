@@ -64,15 +64,19 @@ class RegisterUtils {
    * 0 for a write-1 member, 1 for `w0c` (ADR-072 Part 2) -- so the one
    * decision of how such a member is written is here, for all three targets.
    *
-   * The value is never the one E0872 rejects in pass 2.1 (#1322): a single
+   * The value is never one E0872 rejects in pass 2.1 (#1322): a single
    * write-1 bit is emitted `REG = (1U << bit)`, so a zero reaching here would
    * be emitted as a set. The assertion holds the emission to the rule by the
-   * value 2.2 folds for the write (`foldWrittenValue`), never its spelling;
-   * that fold leaves a read of a local unfolded, which 2.1 still rejects.
+   * value 2.2 folds for the write (`foldWrittenValue`), never its spelling,
+   * and asks `RegisterAccessMode.isIgnoredValue`, the answer 2.1 reports
+   * from. It runs before every form of the store, the narrower memory access
+   * 2.2 planned for a byte-aligned range included (review of #2604).
    *
    * @param access - The member's access mode
-   * @param bits - The target, its first bit, how many bits, and the bits as
-   *   written (`5`, `0, 8`), for the assertion's text
+   * @param bits - The target, its first bit, how many bits, the bits as
+   *   written (`5`, `0, 8`) for the assertion's text, whether they are one
+   *   bit (2.2's `BitmapFieldStep.writesOneBit`), and the narrower memory
+   *   access 2.2 planned for them, if any (#187)
    * @param value - The generated value, its fold, and what 2.2 planned of it
    * @param storage - The target's C type, when known
    */
@@ -83,6 +87,8 @@ class RegisterUtils {
       readonly offset: string | number;
       readonly width: number | IBitWidth;
       readonly written: string;
+      readonly oneBit: boolean;
+      readonly memoryAccess: IPlannedRegisterAccess | null;
     },
     value: {
       readonly text: string;
@@ -96,15 +102,25 @@ class RegisterUtils {
       ignored !== null,
       "only a member stored without a read reaches the direct store",
     );
-    const width =
-      typeof bits.width === "number" ? bits.width : (bits.width.folded ?? null);
+    let width: number | null = 1;
+    if (!bits.oneBit) {
+      width =
+        typeof bits.width === "number"
+          ? bits.width
+          : (bits.width.folded ?? null);
+    }
     invariant(
       value.folded === undefined ||
         !RegisterAccessMode.isIgnoredValue(ignored, value.folded, width),
       `a register bit is never written the value its hardware ignores -- ` +
         `E0872 rejects '${value.text}' on ${bits.target}[${bits.written}] in pass 2.1, before this runs`,
     );
-    if (width === 1) {
+    const narrower = RegisterUtils.tryGenerateMMIO(
+      bits.memoryAccess,
+      value.text,
+    );
+    if (narrower.success) return narrower.statement!;
+    if (bits.oneBit) {
       return ignored === 0
         ? BitUtils.writeOnlySingleBit(
             bits.target,
@@ -136,6 +152,7 @@ class RegisterUtils {
           bits.width,
           value.text,
           storage,
+          value.planned,
           value.folded,
         );
   }

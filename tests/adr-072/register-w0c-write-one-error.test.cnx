@@ -5,7 +5,8 @@
 // write-0-to-clear (`w0c`) member written with 1 in every bit it writes. The
 // hardware ignores a 1, so the write changes nothing; it is the mirror of a
 // zero written to a `w1c` bit, and the same rule reports it. The rule is
-// about the value, not its spelling.
+// about the value, not its spelling. One bit stores C's truth of its value,
+// so any nonzero value is the 1 it ignores (review of #2604).
 
 bitmap32 TimStatus {
     UIF,
@@ -26,6 +27,7 @@ register Tim {
 Tim TIM2(0x40000000);
 
 u32 ON <- 1;
+u8 TWO <- 2;
 
 // NEGATIVE CONTROL -- false and 0 clear, a value with a 0 in it, a runtime
 // value, a whole-member write of all ones (a plain store), a 1 to a w1c bit
@@ -59,10 +61,15 @@ void main() {
     // ASSERTIONS 7-8 -- a bit range, a byte-aligned one included
     TIM2.RAW[0, 4] <- 15;
     TIM2.RAW[8, 8] <- 0xFF;
+    // ASSERTIONS 10-12 -- one bit written a nonzero value other than 1, a
+    // const among them, and a one-bit range
+    TIM2.RAW[3] <- 2;
+    TIM2.RAW[3] <- TWO;
+    TIM2.RAW[3, 1] <- 3;
 }
 
 scope Board {
-    // ASSERTION 9 -- a scope method
+    // ASSERTION 13 -- a scope method
     public void go() {
         global.TIM2.SR.CC3IF <- true;
     }
