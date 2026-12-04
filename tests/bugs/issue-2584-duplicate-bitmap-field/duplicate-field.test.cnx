@@ -8,6 +8,8 @@
 // reproduction, and must report E0953 and nothing else.
 //
 // A field written three times is reported twice, each against the first.
+// `Upper` spells its gap `RESERVED`, as SVD files do, and gets the same
+// numbering hint as `Cr`: recognising a gap ignores case.
 // A bitmap declared inside a scope is checked the same way.
 //
 // NEGATIVE CONTROLS, all silent:
@@ -61,4 +63,9 @@ bitmap8 Cased {
     En,
     EN,
     Z[6]
+}
+
+bitmap8 Upper {
+    RESERVED[4],
+    RESERVED[4]
 }

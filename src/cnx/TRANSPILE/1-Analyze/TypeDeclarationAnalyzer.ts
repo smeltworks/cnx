@@ -102,13 +102,19 @@ class TypeDeclarationAnalyzer {
    * Numbering is the fix for a gap only: ADR-034 spells a gap `Reserved`, and
    * a gap that occurs more than once as `Reserved1`, `Reserved2`. Any other
    * repeated name is two fields that each want a name of their own, not
-   * `Run1` and `Run2` (#2584 review). Prefix and case as ADR-034 writes it.
+   * `Run1` and `Run2` (#2584 review). A gap is recognised whatever its case,
+   * since SVD files spell it `RESERVED` (#2584 re-review), and the numbering
+   * keeps the spelling the source used. Only this hint ignores case: field
+   * names themselves still compare exactly (ADR-034).
    */
   private static repeatedFieldHelp(name: string): string {
     const help = "Give each field of a bitmap its own name (ADR-034)";
-    return name.startsWith("Reserved")
-      ? `${help}. Number a gap that occurs more than once: Reserved1, Reserved2`
-      : help;
+    const gapPrefix = "reserved";
+    if (!name.toLowerCase().startsWith(gapPrefix)) {
+      return help;
+    }
+    const spelled = name.slice(0, gapPrefix.length);
+    return `${help}. Number a gap that occurs more than once: ${spelled}1, ${spelled}2`;
   }
 
   /** A field's source position and the bits it occupies: `18:17 (bits 1-3)`. */

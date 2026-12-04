@@ -92,6 +92,20 @@ describe("TypeDeclarationAnalyzer", () => {
       ]);
     });
 
+    // #2584 re-review: SVD files spell a gap `RESERVED`. Recognising a gap
+    // ignores case -- a hint only, since field names still compare exactly --
+    // and the numbering echoes the gap's own spelling.
+    it("recognises a gap whatever its case, and numbers it as spelled", () => {
+      const found = errors(
+        "bitmap8 Upper { RESERVED[4], RESERVED[4] }\nbitmap8 Lower { reserved[4], reserved[4] }\n",
+      );
+
+      expect(found.map((e) => e.helpText)).toEqual([
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: RESERVED1, RESERVED2",
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: reserved1, reserved2",
+      ]);
+    });
+
     it("counts a repeated field's bits toward the width", () => {
       // 1 + 2 + 5 + 2 = 10: summing one field per name gave exactly 8.
       const found = errors("bitmap8 Cr { EN, Pad[2], MODE[5], Pad[2] }\n");
