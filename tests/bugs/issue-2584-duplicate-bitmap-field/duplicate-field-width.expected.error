@@ -1,4 +1,4 @@
 12:0 error[E0893]: Bitmap 'Cr' has 10 bits but bitmap8 requires exactly 8 bits
        help: A bitmap's field widths must add up to its size (ADR-034). Resize a field, or declare the bitmap with the size its fields add up to
-12:34 error[E0950]: Bitmap 'Cr' names field 'Pad' twice: at 12:17 (bits 1-2) and at 12:34 (bits 8-9)
+16:4 error[E0950]: Bitmap 'Cr' names field 'Pad' twice: at 14:4 (bits 1-2) and at 16:4 (bits 8-9)
        help: Each field of a bitmap has its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2
