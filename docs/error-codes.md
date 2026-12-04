@@ -578,6 +578,24 @@ base: bare, `this.` and `global.`.
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | --------------------------------------------- |
 | E0949 | `NULL` is written. cnx spells C's null pointer `C_NULL`, so a reader sees it is for C interop only: a cnx value is never null (ADR-039). The generated C still writes `NULL` (#2559) | Write `C_NULL` | `TRANSPILE/1-Analyze/NullSpellingAnalyzer.ts` |
 
+## E0950 — A Bitmap Field Typed by Something Other Than an Enum (ADR-034)
+
+| Code  | Message                                                                                                                                                                                                                             | Fix                                                                 | Source                                           |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------ |
+| E0950 | A bitmap field's type names a type that is not a cnx enum: a struct, a bitmap, a register, or a type a C or C++ header declares, a C enum included (#2583). A field may hold only a cnx enum or, written without a type, an integer | Name a cnx enum the file can see, or write the field without a type | `TRANSPILE/1-Analyze/TypeDeclarationAnalyzer.ts` |
+
+## E0951 — A Bitmap Field Too Narrow for Its Enum (ADR-034)
+
+| Code  | Message                                                                                                                                                                                   | Fix                                                                | Source                                           |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------ |
+| E0951 | A bitmap field is typed by an enum whose highest value does not fit the field's width, so a member could not be written to it (#2583). Reported at the field, in the bitmap's declaration | Widen the field, or give the enum's members values the field holds | `TRANSPILE/1-Analyze/TypeDeclarationAnalyzer.ts` |
+
+## E0952 — A Read of a Field Whose Enum Has Gaps (ADR-034)
+
+| Code  | Message                                                                                                                                                                                                                                               | Fix                                                                                                             | Source                                        |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| E0952 | A bitmap field is read whose enum does not name every value from 0 to its highest one, so its bits could hold a value the enum has no member for (#2583). A field that is only written may use such an enum: a field of a `wo` register member is one | Name each value the field can hold, a value the hardware may return but the enum does not mean as `Reserved<N>` | `TRANSPILE/1-Analyze/BitmapAccessAnalyzer.ts` |
+
 ## Adding New Error Codes
 
 1. Choose the next available code in the appropriate range
