@@ -5,8 +5,9 @@
 // write-0-to-clear (`w0c`) member written with 1 in every bit it writes. The
 // hardware ignores a 1, so the write changes nothing; it is the mirror of a
 // zero written to a `w1c` bit, and the same rule reports it. The rule is
-// about the value, not its spelling. One bit stores C's truth of its value,
-// so any nonzero value is the 1 it ignores (review of #2604).
+// about the bits the write stores, not the value's spelling. One bit stores
+// C's truth of its value, so any nonzero value is the 1 it ignores; several
+// bits store the value's low bits (review of #2604).
 
 bitmap32 TimStatus {
     UIF,
@@ -66,6 +67,14 @@ void main() {
     TIM2.RAW[3] <- 2;
     TIM2.RAW[3] <- TWO;
     TIM2.RAW[3, 1] <- 3;
+    // ASSERTIONS 14-17 -- several bits are judged by the bits the write
+    // stores: `~0`, `-1` and `0x1F` written to 4 bits all store 0xF, every bit
+    // 1, and on the w1c member `0x10` stores 0x0 (review of #2604). A range
+    // error for a value too wide (#2609, #2615) will be reported ahead of these
+    TIM2.SR.ERR <- ~0;
+    TIM2.RAW[0, 4] <- -1;
+    TIM2.RAW[0, 4] <- 0x1F;
+    TIM2.ICR[0, 4] <- 0x10;
 }
 
 scope Board {

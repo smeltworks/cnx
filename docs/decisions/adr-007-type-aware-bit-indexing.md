@@ -620,8 +620,9 @@ arr[i][3] <- true;       // OK
 arr[idx()] <- 7;         // OK: a whole-element write evaluates its target once
 ```
 
-A write-1 register member (`wo`, `w1s`, `w1c`, ADR-004) is written without being
-read, so its bit writes are not restricted. A compound operator on a bit subscript is
+A member stored without a read (`wo`, `w1s`, `w1c`, `w0c`; ADR-004, ADR-072
+Part 2) is written without being read, and its store evaluates each subscript and
+the value once, so its bit writes are not restricted. A compound operator on a bit subscript is
 E0857 (§1).
 
 ## Scope-context matrix

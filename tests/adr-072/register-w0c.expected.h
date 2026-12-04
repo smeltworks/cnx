@@ -75,6 +75,8 @@ typedef struct Tim {
 void Timer__clear(void);
 void clearThrough(Tim* t, const bool keep);
 void narrowerSources(const uint8_t v);
+uint8_t fieldWidth(void);
+void runtimeWidths(const uint8_t v, const uint8_t width);
 
 #ifdef __cplusplus
 }

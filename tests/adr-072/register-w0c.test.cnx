@@ -75,6 +75,19 @@ void narrowerSources(u8 v) {
     TIM2.WIDE.ERR <- v[0, 4];
 }
 
+// A width known only at run time: the field's mask is named once, so a call
+// for the width runs once, as on `wo`, which is why E0890 does not restrict
+// a bit write of a member stored without a read (review of #2604)
+u8 fieldWidth() {
+    return 4;
+}
+
+void runtimeWidths(u8 v, u8 width) {
+    TIM2.RAW[0, width] <- v;
+    TIM2.RAW2[4, width] <- v[0, 3];
+    TIM2.RAW[8, fieldWidth()] <- v;
+}
+
 void main() {
     // The issue's reproduction: `TIM2__SR = ~((uint32_t)1U << 0);`
     TIM2.SR.UIF <- false;
@@ -87,7 +100,8 @@ void main() {
     // a narrower access
     TIM2.RAW[0, 4] <- 0x3;
     TIM2.RAW[8, 8] <- 0x00;
-    // A runtime index, width and value: each evaluated once
+    // A runtime index and value: each evaluated once (a runtime width is
+    // `runtimeWidths`)
     u8 index <- 4;
     u8 nibble <- 3;
     bool flag <- TIM2.SR.UIF;
@@ -117,5 +131,6 @@ void main() {
     TIM2.DR[8, 8] <- 0x12;
     clearThrough(TIM2, flag);
     narrowerSources(nibble);
+    runtimeWidths(nibble, index);
     Timer.clear();
 }

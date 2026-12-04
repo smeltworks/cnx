@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Part 2. Writing 1 to every bit written (`TIM2.SR.UIF <- true`) is E0872, the rule that already
   rejects a zero written to a `w1c` bit.
 
+### Changed
+
+- **`w0c` is a reserved word** (ADR-072 Part 2, Issue #2588; owner ruling on PR #2604,
+  comment 7425846651), as every access mode is. A program that names a variable, parameter,
+  function or scope `w0c` no longer parses; rename it.
+
 ## [0.4.1] - 2026-11-29
 
 ### Added

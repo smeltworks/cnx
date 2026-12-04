@@ -1,5 +1,6 @@
 import CompositeType from "./CompositeType";
 import CExpression from "./CExpression";
+import TruthBit from "./TruthBit";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import type IBitWidth from "../types/IBitWidth";
 import type TPlannedBitValue from "../types/TPlannedBitValue";
@@ -93,16 +94,6 @@ class BitUtils {
     return BitUtils.boolAs(expr, folded, "1U", "0U");
   }
 
-  /**
-   * The bit a constant stores when it is written to one bit: C's truth of
-   * it, 0 for zero and 1 for anything else. The one truth rule, for the bit
-   * `boolToInt` emits and the bit E0872 judges
-   * (`RegisterAccessMode.isIgnoredValue`).
-   */
-  static truthBit(value: number): 0 | 1 {
-    return value === 0 ? 0 : 1;
-  }
-
   /** `boolToInt`, with the true and false values given */
   private static boolAs(
     expr: string,
@@ -113,7 +104,7 @@ class BitUtils {
     // A constant is folded: `(1 ? 1U : 0U)` is a controlling expression that
     // is invariant, MISRA C:2012 Rule 14.3, and one branch of it is dead code
     if (folded !== undefined) {
-      return BitUtils.truthBit(folded) === 1 ? whenTrue : whenFalse;
+      return TruthBit.of(folded) === 1 ? whenTrue : whenFalse;
     }
     if (expr === "true") return whenTrue;
     if (expr === "false") return whenFalse;
@@ -318,11 +309,14 @@ class BitUtils {
   /**
    * A write-0-to-clear (`w0c`) multi-bit write (ADR-072 Part 2): the field
    * takes the value and every bit outside it is written 1, never read.
-   * Pattern: `target = ~((~masked & mask) << offset)`, each operand evaluated
-   * once. `masked` is the value as every multi-bit write masks it, from 2.2's
-   * plan (#2483): a bit range at its own width, so the bits it does not have
-   * are written 0 (review of #2604). A literal 2.2 found the field holds is
-   * folded to its inverse, the same bits as a literal.
+   * Pattern: `target = ~((~value & mask) << offset)`, each operand named
+   * once, so each is evaluated once: `BitAccessAnalyzer` exempts this store
+   * from E0890 on that promise (review of #2604). Since
+   * `~(v & mask) & mask` is `~v & mask`, the field's mask is the only mask a
+   * value 2.2 planned nothing of needs. A bit range 2.2 planned masked at its
+   * own width (#2483) is masked there first, so the bits it does not have are
+   * written 0: `~((~(v & ownMask) & mask) << offset)`. A literal 2.2 found
+   * the field holds is folded to its inverse, the same bits as a literal.
    *
    * @param target - The register to write
    * @param offset - Starting bit position (0-indexed)
@@ -342,17 +336,30 @@ class BitUtils {
     written: TPlannedBitValue | null = null,
     folded?: number,
   ): string {
-    const field = BitUtils.fieldBits(width, value, storage, written);
+    const fieldWidth = BitUtils.widthOf(width);
     // 2.2 plans `fits` only over a constant width
-    const bits = CONSTANT_WIDTH.exec(String(BitUtils.widthOf(width)));
-    const inverted =
-      written?.kind === "fits" && bits !== null && folded !== undefined
-        ? BitUtils.widen(
-            BitUtils.hexOf(BigInt.asUintN(Number(bits[1]), ~BigInt(folded))),
-            storage,
-          )
-        : `(~${field.masked} & ${field.mask})`;
-    return BitUtils.zeroToClearStore(target, inverted, offset, storage);
+    const bits = CONSTANT_WIDTH.exec(String(fieldWidth));
+    if (written?.kind === "fits" && bits !== null && folded !== undefined) {
+      const inverse = BigInt.asUintN(Number(bits[1]), ~BigInt(folded));
+      return BitUtils.zeroToClearStore(
+        target,
+        BitUtils.widen(BitUtils.hexOf(inverse), storage),
+        offset,
+        storage,
+      );
+    }
+    const own = BitUtils.ownMask(written, storage);
+    const source =
+      own === null
+        ? BitUtils.widen(CExpression.operand(value), storage)
+        : `(${CExpression.operand(value)} & ${own})`;
+    const mask = BitUtils.shiftedMask(fieldWidth, storage);
+    return BitUtils.zeroToClearStore(
+      target,
+      `(~${source} & ${mask})`,
+      offset,
+      storage,
+    );
   }
 
   /** `target = ~(inverted << offset)` under its note, cast as `narrowed` says */
@@ -397,11 +404,22 @@ class BitUtils {
     written: TPlannedBitValue | null,
   ): string {
     if (written?.kind === "fits") return BitUtils.widen(value, storage);
-    const own =
-      written?.kind === "range"
-        ? BitUtils.shiftedMask(written.width, storage)
-        : mask;
+    const own = BitUtils.ownMask(written, storage) ?? mask;
     return `(${CExpression.operand(value)} & ${own})`;
+  }
+
+  /**
+   * The mask 2.2 planned a value at, narrower than its field: a bit range's
+   * own width (#2483). Null when the field's mask is the value's: the one
+   * decision of how a written value is masked, for every writer.
+   */
+  private static ownMask(
+    written: TPlannedBitValue | null,
+    storage: string | undefined,
+  ): string | null {
+    return written?.kind === "range"
+      ? BitUtils.shiftedMask(written.width, storage)
+      : null;
   }
 
   /** A writer's width as C: a constant as it is, a written one folded */

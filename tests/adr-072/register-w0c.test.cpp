@@ -101,6 +101,22 @@ void narrowerSources(const uint8_t v) {
     TIM2__WIDE = ~((~((v) & (uint32_t)0xFU) & (uint32_t)0xFFU) << 2);
 }
 
+// A width known only at run time: the field's mask is named once, so a call
+// for the width runs once, as on `wo`, which is why E0890 does not restrict
+// a bit write of a member stored without a read (review of #2604)
+uint8_t fieldWidth(void) {
+    return 4U;
+}
+
+void runtimeWidths(const uint8_t v, const uint8_t width) {
+    /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    TIM2__RAW = ~((~(uint32_t)v & (((uint32_t)1U << width) - 1U)) << 0);
+    /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    TIM2__RAW2 = ~((~(uint32_t)((v) & 0x7U) & (((uint32_t)1U << width) - 1U)) << 4);
+    /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    TIM2__RAW = ~((~(uint32_t)v & (((uint32_t)1U << fieldWidth()) - 1U)) << 8);
+}
+
 int main(void) {
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
     TIM2__SR = ~((uint32_t)1U << 0);
@@ -145,5 +161,6 @@ int main(void) {
     *((volatile uint8_t*)(0x40000021U)) = (0x12U);
     clearThrough((Tim*)0x40000000U, flag);
     narrowerSources(nibble);
+    runtimeWidths(nibble, index);
     Timer__clear();
 }

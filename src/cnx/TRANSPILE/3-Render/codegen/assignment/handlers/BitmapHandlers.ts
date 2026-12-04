@@ -47,6 +47,9 @@ function writeBitmapField(
     storage,
     `a bitmap the resolver collected has a backing type ('${bitmapType}')`,
   );
+  // The one answer 2.2 planned the value's C type from (#2155 review 9), for
+  // the form of the write and the assertion's text alike (review of #2604)
+  const oneBit = BitmapFieldStep.writesOneBit(ctx.target.last, field);
   if (RegisterAccessMode.isStoredWithoutRead(access)) {
     return RegisterUtils.storeWithoutRead(
       access,
@@ -54,19 +57,17 @@ function writeBitmapField(
         target,
         offset: layout.offset,
         width: layout.width,
-        written:
-          layout.width === 1
-            ? `${layout.offset}`
-            : `${layout.offset}, ${layout.width}`,
-        oneBit: BitmapFieldStep.writesOneBit(ctx.target.last, field),
+        written: oneBit
+          ? `${layout.offset}`
+          : `${layout.offset}, ${layout.width}`,
+        oneBit,
         memoryAccess: ctx.plannedRegisterAccess,
       },
       RegisterUtils.writtenValue(ctx),
       storage,
     );
   }
-  // The one answer 2.2 planned the value's C type from (#2155 review 9)
-  if (BitmapFieldStep.writesOneBit(ctx.target.last, field)) {
+  if (oneBit) {
     return AssignmentHandlerUtils.storeBits(ctx, target, (read, bit, folded) =>
       BitUtils.singleBitValue(read, layout.offset, bit, storage, folded),
     );

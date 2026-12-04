@@ -426,8 +426,8 @@ Current implementation generates read-modify-write for bit-field assignments, wh
 
 ```cnx
 INT.STATUS[3] <- true;
-// Currently generates: INT_STATUS = (INT_STATUS & ~mask) | value;  // BUG!
-// Should generate:     INT_STATUS = (1 << 3);                      // Direct write
+// Currently generates: INT__STATUS = (INT__STATUS & ~mask) | value;  // BUG!
+// Should generate:     INT__STATUS = (1 << 3);                       // Direct write
 ```
 
 ### Fix
@@ -436,15 +436,15 @@ Bit-field and bitmap-field writes to w1c/wo/w1s registers must generate **direct
 
 #### Correct Codegen for w1c
 
-| cnx                        | Generated C              |
-| -------------------------- | ------------------------ |
-| `INT.STATUS <- 0x0F`       | `INT_STATUS = 0x0F;`     |
-| `INT.STATUS[3] <- true`    | `INT_STATUS = (1 << 3);` |
-| `INT.STATUS.Pin3 <- true`  | `INT_STATUS = (1 << 3);` |
-| `DMA.ERR.Chan0Err <- 0xF`  | `DMA_ERR = (0xF << 0);`  |
-| `INT.STATUS[3] <- false`   | **Compiler error**       |
-| `INT.STATUS.Pin3 <- false` | **Compiler error**       |
-| `DMA.ERR.Chan0Err <- 0`    | **Compiler error**       |
+| cnx                        | Generated C               |
+| -------------------------- | ------------------------- |
+| `INT.STATUS <- 0x0F`       | `INT__STATUS = 0x0F;`     |
+| `INT.STATUS[3] <- true`    | `INT__STATUS = (1 << 3);` |
+| `INT.STATUS.Pin3 <- true`  | `INT__STATUS = (1 << 3);` |
+| `DMA.ERR.Chan0Err <- 0xF`  | `DMA__ERR = (0xF << 0);`  |
+| `INT.STATUS[3] <- false`   | **Compiler error**        |
+| `INT.STATUS.Pin3 <- false` | **Compiler error**        |
+| `DMA.ERR.Chan0Err <- 0`    | **Compiler error**        |
 
 Writing `false` or `0` to a w1c field is an error — it has no effect (w1c bits are cleared by writing `1`, not `0`).
 
@@ -524,23 +524,23 @@ Tim TIM2(0x40000000);
 
 | cnx (`SR` declared `w0c`; `ERR` is bits 4-7) | Generated C                                                               |
 | -------------------------------------------- | ------------------------------------------------------------------------- |
-| `TIM2.SR <- 0xFFFFFFFE`                      | `TIM2_SR = 0xFFFFFFFE;`                                                   |
-| `TIM2.SR.UIF <- false`                       | `TIM2_SR = ~(1 << 0);`                                                    |
-| `TIM2.SR[3] <- false`                        | `TIM2_SR = ~(1 << 3);`                                                    |
-| `TIM2.SR.ERR <- 0x5`                         | `TIM2_SR = ~(0xA << 4);` (`0x5` in the field, 1 in every other bit)       |
+| `TIM2.SR <- 0xFFFFFFFE`                      | `TIM2__SR = 0xFFFFFFFE;`                                                  |
+| `TIM2.SR.UIF <- false`                       | `TIM2__SR = ~(1 << 0);`                                                   |
+| `TIM2.SR[3] <- false`                        | `TIM2__SR = ~(1 << 3);`                                                   |
+| `TIM2.SR.ERR <- 0x5`                         | `TIM2__SR = ~(0xA << 4);` (`0x5` in the field, 1 in every other bit)      |
 | reading `TIM2.SR.UIF`                        | a normal read                                                             |
 | `TIM2.SR.UIF <- true`                        | **Compiler error**                                                        |
 | `TIM2.SR[3] <- true` or `<- 2`               | **Compiler error** (one bit stores 1 for any nonzero value)               |
 | `TIM2.SR.ERR <- 0xF`                         | **Compiler error** (every bit of the field is 1, which the field ignores) |
+| `TIM2.SR.ERR <- ~0`                          | **Compiler error** (the field stores `0xF`, every bit 1)                  |
 
 The rules, each the mirror of the `w1c` rule above:
 
 - **A bit, bit-range or bitmap-field write is a direct store, never a
-  read-modify-write.** The written bits take the value, masked as any bit write
-  masks it (a narrower bit range at its own width, so the bits it does not have
-  are written 0); every bit outside them is written as **1**, which the
-  hardware ignores. A `w1c` direct write fills
-  the same bits with 0 for the same reason.
+  read-modify-write.** The written bits take the value; a source narrower than
+  the bits written is masked at its own width, so the bits it does not have are
+  written 0. Every bit outside them is written as **1**, which the hardware
+  ignores. A `w1c` direct write fills the same bits with 0 for the same reason.
 - **The store is the whole member, every time.** Writing 1 to the bits outside
   the write is what leaves them alone, so a `w0c` member is never written through
   a narrower access, a byte-aligned bit range included.
@@ -548,13 +548,18 @@ The rules, each the mirror of the `w1c` rule above:
   (`INT.STATUS <- 0x0F` above): each 0 in it clears that flag.
 - **Writing a value that is 1 in every bit written is a compile error** —
   `true`, or any other nonzero value, to one bit (one bit stores C's truth of
-  its value, so `2` stores 1), `0xF` to a 4-bit field. It has no effect, so the statement
+  its value, so `2` stores 1), `0xF` or `~0` to a 4-bit field (an untyped `~0`
+  takes the field's width, ADR-044). The bits the write stores are judged, not
+  the value's spelling. It has no effect, so the statement
   cannot do what it appears to do. This is the same rule, and the same
   diagnostic, as a zero written to a `w1c` bit: a bit write of the one value the
   member's hardware ignores. A value known only at run time is written as it
   is, as a runtime zero is to a `w1c` bit.
 - **A read is a normal read.** A status register is read to see which flags
   are set, then written with 0s to clear them.
+- **`w0c` is a reserved word**, as every access mode is, so a program can no
+  longer name a variable, parameter, function or scope `w0c` (owner ruling on
+  #2604, comment 7425846651).
 
 The read-modify-write an `rw` field gets is wrong here, and the reason is the
 mirror of `w1c`'s. Reading `SR` and writing it back puts back the 0 the read
@@ -896,12 +901,29 @@ normal memory gets the same typed ergonomics without the packed-struct hazards.
 ### Decision
 
 A register instantiated **without an address** is backed by normal memory instead of
-MMIO. Everything else about registers — typed fields, access modes, bitmap-typed fields,
-template-as-interface — is unchanged.
+MMIO. Typed fields, bitmap-typed fields and template-as-interface are unchanged.
 
 ```cnx
 GpioPort GPIO1(0x401B8000); // MMIO — address given
 GpioPort scratch; // data register — no address, normal memory
+```
+
+**A data register's members are `rw` or `ro` only** (owner ruling on #2616, comment
+7426011667). `wo`, `w1s`, `w1c` and `w0c` describe how hardware treats a write: Part 2
+stores the whole member and fills every bit outside the write with the bit the hardware
+ignores. Normal memory ignores nothing, so that fill would overwrite the other fields.
+Instantiating, without an address, a register that has a member of any other mode is a
+compile error; the same register instantiated at an address is MMIO and keeps its modes.
+
+```cnx
+register Status {
+    0x00 w0c u32 SR,
+    0x04 w1c u32 IC,
+    0x08 rw u32 CTRL,
+}
+
+Status live(0x40000010); // MMIO: SR and IC keep their modes
+Status saved; // ERROR: a data register's members may only be rw or ro (SR is w0c, IC is w1c)
 ```
 
 Bit-packed bytes use a bitmap field; byte-aligned scalars use a scalar type. Scaling a raw
@@ -985,7 +1007,7 @@ This ADR covers four features for safe hardware abstraction in cnx:
 
 3. **svd2cnx tool** — An importer that generates cnx register definitions from a vendor SVD (Part 3). It turns the part's own field layouts and named values into bitmaps and enums, names generated types from the part description alone, and reports the SVD's defects so they are fixed upstream.
 
-4. **Data registers** — A register instantiated without an address (`Name Instance;`) is backed by normal memory, giving typed field access to wire/buffer formats (CAN/J1939, packets) without ADR-033's packed-struct overlay hazards. The instance owns its bytes (ruling 7 on #2449) and is assigned whole from a `u8` array of its size (ruling 8). Its size is the end of its last field (ruling 9). Its multi-byte fields are little-endian (ruling 10); reversing a big-endian source is ADR-074.
+4. **Data registers** — A register instantiated without an address (`Name Instance;`) is backed by normal memory, giving typed field access to wire/buffer formats (CAN/J1939, packets) without ADR-033's packed-struct overlay hazards. The instance owns its bytes (ruling 7 on #2449) and is assigned whole from a `u8` array of its size (ruling 8). Its size is the end of its last field (ruling 9). Its multi-byte fields are little-endian (ruling 10); reversing a big-endian source is ADR-074. Its members are `rw` or `ro` only (owner ruling on #2616).
 
 ---
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import BitUtils from "../BitUtils";
 import RegisterAccessMode from "../RegisterAccessMode";
+import TruthBit from "../TruthBit";
 
 /**
  * What each access mode means for a write, one row per mode (ADR-004,
@@ -50,7 +51,20 @@ describe("RegisterAccessMode", () => {
       expect(RegisterAccessMode.isIgnoredValue(1, 0xffffffff, 32)).toBe(true);
       expect(RegisterAccessMode.isIgnoredValue(1, 0, 1)).toBe(false);
       expect(RegisterAccessMode.isIgnoredValue(1, 0x7, 4)).toBe(false);
-      expect(RegisterAccessMode.isIgnoredValue(1, 0x1f, 4)).toBe(false);
+    });
+
+    it("judges several bits by the bits the write stores, at their width", () => {
+      // `~0`, `-1` and `0x1F` written to 4 bits store 0xF, every bit 1, which
+      // w0c ignores; `0x10` and `-16` store 0x0, which w1c ignores. A range
+      // error for a value too wide (#2609, #2615) is reported ahead of this;
+      // until then E0872 reports what the write stores (review of #2604)
+      expect(RegisterAccessMode.isIgnoredValue(1, 0xffffffff, 4)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(1, -1, 4)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(1, 0x1f, 4)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(0, 0x10, 4)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(0, -16, 4)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(1, 0x17, 4)).toBe(false);
+      expect(RegisterAccessMode.isIgnoredValue(0, 0x11, 4)).toBe(false);
     });
 
     it("judges one bit by C's truth of the value, the bit the write stores", () => {
@@ -62,13 +76,13 @@ describe("RegisterAccessMode", () => {
     });
 
     it("judges one bit by the same truth rule that emits it", () => {
-      // One rule, `BitUtils.truthBit`: the bit E0872 judges is the bit
-      // `boolToInt` and the w0c single-bit store write, so the diagnostic
-      // and the emitted code cannot disagree on any value
+      // One rule, `TruthBit.of`: the bit E0872 judges is the bit `boolToInt`
+      // and the w0c single-bit store write, so the diagnostic and the
+      // emitted code cannot disagree on any value
       for (const value of [0, 1, 2, 3, 0xff, -1, 0x80000000]) {
         const stored =
           BitUtils.boolToInt(String(value), value) === "1U" ? 1 : 0;
-        expect(BitUtils.truthBit(value)).toBe(stored);
+        expect(TruthBit.of(value)).toBe(stored);
         expect(RegisterAccessMode.isIgnoredValue(1, value, 1)).toBe(
           stored === 1,
         );
@@ -80,8 +94,9 @@ describe("RegisterAccessMode", () => {
 
     it("decides nothing it cannot know exactly", () => {
       // A width known only at run time, and a value past 2^53, which a
-      // number does not hold exactly
+      // number does not hold exactly: only a zero is known to store zeros
       expect(RegisterAccessMode.isIgnoredValue(1, 0xf, null)).toBe(false);
+      expect(RegisterAccessMode.isIgnoredValue(0, 0x10, null)).toBe(false);
       expect(RegisterAccessMode.isIgnoredValue(1, 2 ** 60, 60)).toBe(false);
     });
   });

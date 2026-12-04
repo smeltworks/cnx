@@ -367,7 +367,7 @@ describe("BitUtils.zeroToClearMultiBit", () => {
       statementOf(
         BitUtils.zeroToClearMultiBit("SR", "i", 4, "a + b", "uint32_t"),
       ),
-    ).toBe("SR = ~((~((a + b) & (uint32_t)0xFU) & (uint32_t)0xFU) << i);");
+    ).toBe("SR = ~((~(uint32_t)(a + b) & (uint32_t)0xFU) << i);");
   });
 
   it("computes a run-time width's mask once", () => {
@@ -383,9 +383,7 @@ describe("BitUtils.zeroToClearMultiBit", () => {
           3,
         ),
       ),
-    ).toBe(
-      "SR = ~((~(v & (((uint32_t)1U << n) - 1U)) & (((uint32_t)1U << n) - 1U)) << 0);",
-    );
+    ).toBe("SR = ~((~(uint32_t)v & (((uint32_t)1U << n) - 1U)) << 0);");
   });
 
   it("casts storage narrower than 32 bits back to its type", () => {
@@ -414,8 +412,68 @@ describe("BitUtils.zeroToClearMultiBit", () => {
       statementOf(
         BitUtils.zeroToClearMultiBit("SR", 4, 4, "FIVE", "uint32_t", null, 5),
       ),
-    ).toBe("SR = ~((~(FIVE & (uint32_t)0xFU) & (uint32_t)0xFU) << 4);");
+    ).toBe("SR = ~((~(uint32_t)FIVE & (uint32_t)0xFU) << 4);");
   });
+});
+
+// ========================================================================
+// A direct store names each operand once (ADR-007, review of #2604)
+// ========================================================================
+describe("BitUtils stores without a read, naming each operand once", () => {
+  // `BitAccessAnalyzer` exempts these stores from E0890's evaluate-once
+  // restriction: each names the offset, the width and the value once, so a
+  // call in any of them runs once (`DirectStoreEvaluatesOnce` runs them)
+  const op = {} as TPostfixOpSyntax;
+  const width = { text: "WIDTH()", folded: undefined };
+  const plans = [null, { kind: "range", op, width: 3 } as const];
+  const countOf = (text: string, operand: string): number =>
+    text.split(operand).length - 1;
+  const expectOnce = (statement: string, operands: string[]): void => {
+    for (const operand of operands) {
+      expect(countOf(statement, operand), `${operand} in ${statement}`).toBe(1);
+    }
+  };
+
+  for (const storage of ["uint32_t", "uint8_t"]) {
+    it(`names each operand of a single bit once (${storage})`, () => {
+      expectOnce(
+        BitUtils.writeOnlySingleBit("R", "OFFSET()", "VALUE()", storage),
+        ["OFFSET()", "VALUE()"],
+      );
+      expectOnce(
+        BitUtils.zeroToClearSingleBit("R", "OFFSET()", "VALUE()", storage),
+        ["OFFSET()", "VALUE()"],
+      );
+    });
+
+    for (const plan of plans) {
+      it(`names each operand of a range once (${storage}, ${plan?.kind ?? "no plan"})`, () => {
+        const operands = ["OFFSET()", "WIDTH()", "VALUE()"];
+        expectOnce(
+          BitUtils.writeOnlyMultiBit(
+            "R",
+            "OFFSET()",
+            width,
+            "VALUE()",
+            storage,
+            plan,
+          ),
+          plan === null ? operands : ["OFFSET()", "VALUE()"],
+        );
+        expectOnce(
+          BitUtils.zeroToClearMultiBit(
+            "R",
+            "OFFSET()",
+            width,
+            "VALUE()",
+            storage,
+            plan,
+          ),
+          operands,
+        );
+      });
+    }
+  }
 });
 
 // ========================================================================

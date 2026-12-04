@@ -126,7 +126,7 @@ class RegisterAccessCheck {
     const width = BitmapFieldStep.writtenWidth(step, field);
     if (value === null) return;
     if (!RegisterAccessMode.isIgnoredValue(ignored, value, width)) return;
-    const single = width === 1;
+    const single = BitmapFieldStep.writesOneBit(step, field);
     this.found.push({
       code: "E0872",
       span: site.target.span,

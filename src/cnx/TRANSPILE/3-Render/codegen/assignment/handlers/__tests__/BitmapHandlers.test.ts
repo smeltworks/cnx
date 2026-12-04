@@ -3,9 +3,10 @@
  * Tests bitmap field assignment handler functions.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import bitmapHandlers from "../BitmapHandlers";
+import BitmapFieldStep from "../../../../../../utils/BitmapFieldStep";
 import AssignmentKind from "../../../../../../types/AssignmentKind";
 import type IBitmapFieldLayout from "../../../../../../types/IBitmapFieldLayout";
 import IAssignmentContext from "../../../../../2-Plan/types/IAssignmentContext";
@@ -360,5 +361,27 @@ describe("BitmapHandlers", () => {
         ).toThrow(`E0872 rejects '0U' on MOTOR__FLAGS[${bits}]`);
       },
     );
+
+    // Review of #2604: the assertion's text and the form of the write read
+    // one answer to "is this one bit?", 2.2's `writesOneBit`, never the
+    // layout's width beside it
+    it("names the bits as 2.2's one-bit answer says", () => {
+      declareMember("MOTOR__FLAGS", ["Field", { offset: 2, width: 3 }], "w1c");
+      const oneBit = vi
+        .spyOn(BitmapFieldStep, "writesOneBit")
+        .mockReturnValue(true);
+      try {
+        expect(() =>
+          write(
+            memberWrite("MOTOR__FLAGS", ["MOTOR", "FLAGS", "Field"], {
+              generatedValue: "0U",
+              foldValue: () => 0,
+            }),
+          ),
+        ).toThrow(`E0872 rejects '0U' on MOTOR__FLAGS[2] in`);
+      } finally {
+        oneBit.mockRestore();
+      }
+    });
   });
 });
