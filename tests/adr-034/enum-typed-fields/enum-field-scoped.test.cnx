@@ -22,7 +22,7 @@ scope Motor {
         this.Direction BRAKE,
         Direction SPARE[2],
         global.Speed SPEED[2],
-        Reserved[2]
+        REST[2]
     }
 
     public u32 run() {

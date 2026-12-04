@@ -13,7 +13,7 @@ enum Polarity {
 bitmap8 Lines {
     Polarity ONE,
     Polarity TWO[2],
-    Reserved[5]
+    REST[5]
 }
 
 i32 main() {

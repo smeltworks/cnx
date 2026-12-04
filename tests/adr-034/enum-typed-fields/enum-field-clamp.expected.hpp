@@ -22,7 +22,7 @@ typedef enum {
 /* Bitmap: Lines
  *   ONE: bit 0
  *   TWO: bits 1-2 (2 bits)
- *   Reserved: bits 3-7 (5 bits)
+ *   REST: bits 3-7 (5 bits)
  */
 typedef uint8_t Lines;
 

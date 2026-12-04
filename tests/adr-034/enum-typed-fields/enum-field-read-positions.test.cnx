@@ -19,7 +19,7 @@ enum Speed {
 bitmap8 Pins {
     GpioMode MODE[2],
     Speed SPEED[2],
-    Reserved[4]
+    REST[4]
 }
 
 struct Device {

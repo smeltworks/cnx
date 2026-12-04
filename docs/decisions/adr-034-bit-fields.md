@@ -464,7 +464,10 @@ header enum later breaks no program.
    to an integer is. `(u8)pair.MODE1` is the conversion, as for an enum variable.
 
 A one-bit field takes a type too, `Polarity POL`, and then holds the enum, not
-a bool. A subscript of a typed field is measured against the field's own
+a bool. A typed field's `.type_bit_length` is its declared width, not its
+enum's (ADR-058): with `enum Mode { M0, M1, M2, M3 }` and `Mode P[3]`,
+`s.P.type_bit_length` is 3, and `Mode`'s own is 2. A field has no memory of
+its own, so `s.P.memory_byte_length` is E0867, as on any field. A subscript of a typed field is measured against the field's own
 width, as an integer field's is, so `s.MODE[0]` on a `[2]` field is no E0856.
 The bit is indexed out of the enum the field reads as, as `m[0]` indexes a
 variable of the enum: out of the clamped value, and a read of a gapped field's

@@ -2474,4 +2474,23 @@ describe("CodeGenWalker enum-typed bitmap fields (#2583)", () => {
     const { code } = setupGenerator(source, { cppMode: false });
     expect(code).toContain("(((uint32_t)direction & 0x1U) << 0)");
   });
+
+  it("measures a typed field at its declared width, not its enum's", () => {
+    const { code } = setupGenerator(
+      `
+        enum Mode { M0, M1, M2, M3 }
+        bitmap8 Small { Mode P[3], U[5] }
+        u32 measure(Mode m, Small s) {
+          u32 field <- s.P.type_bit_length;
+          u32 value <- s.P.value_bit_length;
+          u32 own <- m.type_bit_length;
+          return field + value + own;
+        }
+      `,
+      { cppMode: false },
+    );
+    expect(code).toContain("const uint32_t field = 3;");
+    expect(code).toContain("const uint32_t value = 3;");
+    expect(code).toContain("const uint32_t own = 2;");
+  });
 });

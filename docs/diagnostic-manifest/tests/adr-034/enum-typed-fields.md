@@ -7,6 +7,7 @@
 - `tests/adr-034/enum-typed-fields/enum-field-gap-read-error.test.cnx`: E0952
 - `tests/adr-034/enum-typed-fields/enum-field-gap-read-imported-direct-error.test.cnx`: E0952
 - `tests/adr-034/enum-typed-fields/enum-field-gap-read-imported-transitive-error.test.cnx`: E0952
+- `tests/adr-034/enum-typed-fields/enum-field-memory-length-error.test.cnx`: E0867
 - `tests/adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`: E0950
 - `tests/adr-034/enum-typed-fields/enum-field-read-integer-error.test.cnx`: E0945
 - `tests/adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`: E0951

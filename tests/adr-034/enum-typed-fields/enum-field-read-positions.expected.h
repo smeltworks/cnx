@@ -28,7 +28,7 @@ typedef enum {
 /* Bitmap: Pins
  *   MODE: bits 0-1 (2 bits)
  *   SPEED: bits 2-3 (2 bits)
- *   Reserved: bits 4-7 (4 bits)
+ *   REST: bits 4-7 (4 bits)
  */
 typedef uint8_t Pins;
 

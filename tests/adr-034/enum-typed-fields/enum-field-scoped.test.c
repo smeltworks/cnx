@@ -32,7 +32,7 @@ typedef enum {
  *   BRAKE: bit 1
  *   SPARE: bits 2-3 (2 bits)
  *   SPEED: bits 4-5 (2 bits)
- *   Reserved: bits 6-7 (2 bits)
+ *   REST: bits 6-7 (2 bits)
  */
 typedef uint8_t Motor__Control;
 
