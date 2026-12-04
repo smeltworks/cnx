@@ -17,9 +17,9 @@ extern "C" {
 #define OR_PORT__DATA (*(volatile uint32_t*)(0x40000020U))
 #define OR_PORT__TX (*(volatile uint32_t*)(0x40000024U))
 
-/* Register: XOR_PORT @ 0x4000001CU */
-#define XOR_PORT__DATA (*(volatile uint32_t*)(0x40000020U))
-#define XOR_PORT__TX (*(volatile uint32_t*)(0x40000024U))
+/* Register: XOR_PORT @ 0x40000018U */
+#define XOR_PORT__DATA (*(volatile uint32_t*)(0x4000001CU))
+#define XOR_PORT__TX (*(volatile uint32_t*)(0x40000020U))
 
 /* Register: AND_PORT @ 0x40000010U */
 #define AND_PORT__DATA (*(volatile uint32_t*)(0x40000014U))

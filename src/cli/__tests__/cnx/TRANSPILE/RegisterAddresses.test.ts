@@ -58,7 +58,8 @@ describe("a register member's address is 1.4's, read whole (#2022)", () => {
   // [operator, base as written, the base taken whole, DATA read ungrouped]
   it.each([
     ["|", "0x40000010 | 0x0C", 0x40000010n | 0x0cn, 0x40000010n | (0x0cn + 4n)],
-    ["^", "0x40000010 ^ 0x0C", 0x40000010n ^ 0x0cn, 0x40000010n ^ (0x0cn + 4n)],
+    // Operands with a shared bit, so `^` and `|` name different bases
+    ["^", "0x40000014 ^ 0x0C", 0x40000014n ^ 0x0cn, 0x40000014n ^ (0x0cn + 4n)],
     [
       "&",
       "0x40000013 & 0x4FFFFFF0",
@@ -155,7 +156,7 @@ describe("a register member's address is 1.4's, read whole (#2022)", () => {
     expect(found.code.match(/\*\(\(volatile uint\d+_t\*\)/g)).toHaveLength(2);
   });
 
-  it("checks a member's range at that address, and skips a member with no address to check", async () => {
+  it("checks a member's range at that address, and skips a member whose offset is negative (E0932 reports it)", async () => {
     // DR's offset is negative (E0932), and that is the one thing reported
     // about it: its sum with the base, 0x100000000, is past the 32-bit range,
     // so a range check that did not skip it would add an E0931

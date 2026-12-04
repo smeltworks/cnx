@@ -11,7 +11,8 @@
 #include "lib/address-operator-ports.cnx"
 
 Port OR_PORT(0x40000010 | 0x0C);
-Port XOR_PORT(0x40000010 ^ 0x0C);
+// 0x14 and 0x0C share a bit, so `^` names a different base than `|` would
+Port XOR_PORT(0x40000014 ^ 0x0C);
 // Every ungrouped reading below stays under 0x7FFFFFFF, so a regression to it
 // emits a wrong address rather than tripping #2578 first
 Port AND_PORT(0x40000013 & 0x4FFFFFF0);
