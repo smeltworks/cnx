@@ -1,5 +1,5 @@
 /**
- * A declared type whose own shape is invalid: E0893 and E0950 (ADR-034), and an enum
+ * A declared type whose own shape is invalid: E0893 and E0953 (ADR-034), and an enum
  * member's value that is negative (E0894), has no value (E0909), overflows
  * (E0910) or leaves `i32` (E0911) -- ADR-017 "Member Values", #1669.
  *
@@ -76,7 +76,7 @@ class TypeDeclarationAnalyzer {
   }
 
   /**
-   * E0950 (#2584): a field name used twice in one bitmap, reported at each
+   * E0953 (#2584): a field name used twice in one bitmap, reported at each
    * repeat against the name's first field. 1.3 Declare recorded the repeats;
    * a name is unique within its bitmap, so another bitmap's fields never count.
    */
@@ -90,7 +90,7 @@ class TypeDeclarationAnalyzer {
         "1.3 records a repeated bitmap field only under a name its fields already hold",
       );
       return {
-        code: "E0950",
+        code: "E0953",
         span: repeat.span,
         aboutItsPosition: true,
         message: `Bitmap '${bitmap.cnxScopedName}' names field '${repeat.name}' twice: at ${TypeDeclarationAnalyzer.fieldPosition(first)} and at ${TypeDeclarationAnalyzer.fieldPosition(repeat)}`,

@@ -1148,7 +1148,7 @@ Linked fixtures with no derivable context:
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
 
-## ADR-034 E0950
+## ADR-034 E0953
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |

@@ -27,7 +27,7 @@ class BitmapCollector {
    *          fill its width are recorded as written: whether they must is
    *          ADR-034's rule, and 2.1 Analyze reports it as E0893 (#1531).
    *          A field whose name an earlier one already has is recorded as
-   *          written too, in `repeatedFields`, and reported as E0950 (#2584).
+   *          written too, in `repeatedFields`, and reported as E0953 (#2584).
    */
   static collect(
     syntax: Extract<TDeclarationSyntax, { kind: "bitmap" }>,

@@ -1,8 +1,8 @@
-22:4 error[E0950]: Bitmap 'Cr' names field 'Reserved' twice: at 20:4 (bits 1-3) and at 22:4 (bits 6-7)
+22:4 error[E0953]: Bitmap 'Cr' names field 'Reserved' twice: at 20:4 (bits 1-3) and at 22:4 (bits 6-7)
        help: Each field of a bitmap has its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2
-39:4 error[E0950]: Bitmap 'Thrice' names field 'Pad' twice: at 38:4 (bits 0-3) and at 39:4 (bits 4-7)
+39:4 error[E0953]: Bitmap 'Thrice' names field 'Pad' twice: at 38:4 (bits 0-3) and at 39:4 (bits 4-7)
        help: Each field of a bitmap has its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2
-41:4 error[E0950]: Bitmap 'Thrice' names field 'Pad' twice: at 38:4 (bits 0-3) and at 41:4 (bits 12-15)
+41:4 error[E0953]: Bitmap 'Thrice' names field 'Pad' twice: at 38:4 (bits 0-3) and at 41:4 (bits 12-15)
        help: Each field of a bitmap has its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2
-48:8 error[E0950]: Bitmap 'Motor.Flags' names field 'Run' twice: at 46:8 (bit 0) and at 48:8 (bit 4)
+48:8 error[E0953]: Bitmap 'Motor.Flags' names field 'Run' twice: at 46:8 (bit 0) and at 48:8 (bit 4)
        help: Each field of a bitmap has its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2

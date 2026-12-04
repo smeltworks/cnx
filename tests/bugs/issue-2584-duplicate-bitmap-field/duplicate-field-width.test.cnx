@@ -4,7 +4,7 @@
 // 1 + 2 + 5 + 2 = 10 bits, but with the second `Pad` replacing the first only
 // 1 + 2 + 5 = 8 were counted, which is exactly a bitmap8, so nothing was
 // reported and the first `Pad`'s bits were gone from the layout. It now reports
-// E0950 for the repeated name and E0893 for the 10 bits the source declares:
+// E0953 for the repeated name and E0893 for the 10 bits the source declares:
 // the width check counts every field written, not the fields that survived.
 //
 // NEGATIVE CONTROL: `Fits` repeats no name and fills its width, so it must

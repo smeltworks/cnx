@@ -46,14 +46,14 @@ describe("TypeDeclarationAnalyzer", () => {
     });
   });
 
-  describe("E0950 -- a bitmap names each field once (ADR-034, #2584)", () => {
+  describe("E0953 -- a bitmap names each field once (ADR-034, #2584)", () => {
     it("reports the issue's reproduction as a repeated name, not as E0893", () => {
       const found = errors(
         "bitmap8 Cr { EN, Reserved[3], MODE[2], Reserved[2] }\n",
       );
 
       expect(found.map((e) => [e.code, e.span.line, e.span.column])).toEqual([
-        ["E0950", 1, 39],
+        ["E0953", 1, 39],
       ]);
       expect(found[0].message).toBe(
         "Bitmap 'Cr' names field 'Reserved' twice: at 1:17 (bits 1-3) and at 1:39 (bits 6-7)",
@@ -75,7 +75,7 @@ describe("TypeDeclarationAnalyzer", () => {
       // 1 + 2 + 5 + 2 = 10: summing one field per name gave exactly 8.
       const found = errors("bitmap8 Cr { EN, Pad[2], MODE[5], Pad[2] }\n");
 
-      expect(found.map((e) => e.code)).toEqual(["E0893", "E0950"]);
+      expect(found.map((e) => e.code)).toEqual(["E0893", "E0953"]);
       expect(found[0].message).toBe(
         "Bitmap 'Cr' has 10 bits but bitmap8 requires exactly 8 bits",
       );
