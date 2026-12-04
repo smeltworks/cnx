@@ -457,13 +457,19 @@ header enum later breaks no program.
 5. **Wider field, clamped read.** A field may be wider than its enum needs. A
    read saturates to the enum's highest value: a field `[2]` typed by an enum
    whose highest value is 1 reads `0b10` and `0b11` back as `0b01`. A read of a
-   field its enum fills exactly needs no clamp, and gets none.
+   field its enum fills exactly takes the same path, and the clamp never
+   changes its bits.
 6. **Read type.** A read gives the enum. `GpioMode m <- pair.MODE1;` is
    accepted, and `u8 n <- pair.MODE1;` is ADR-024's E0945, as any enum assigned
    to an integer is. `(u8)pair.MODE1` is the conversion, as for an enum variable.
 
 A one-bit field takes a type too, `Polarity POL`, and then holds the enum, not
-a bool. A compound operator on a typed field is E0857, as on any field, and a
+a bool. A subscript of a typed field is measured against the field's own
+width, as an integer field's is, so `s.MODE[0]` on a `[2]` field is no E0856.
+The bit is indexed out of the enum the field reads as, as `m[0]` indexes a
+variable of the enum: out of the clamped value, and a read of a gapped field's
+bit is E0952. Whether an enum may be bit-indexed at all is an open question
+(#2612). A compound operator on a typed field is E0857, as on any field, and a
 zero written to a typed field of a write-1 register member (`wo`, `w1c`,
 `w1s`) is E0872 (ADR-072 Part 2): the field's value is the enum member's.
 
@@ -480,10 +486,13 @@ GPIOA.MODER.MODE1 <- GpioMode.Output;
 #### Generated C
 
 A bitmap is still its backing integer: a typed field changes no declaration,
-in the `.h` or the `.hpp`. A write emits the integer write, and a read converts
-the field's bits to the enum. A read the enum does not fill clamps, through a
-helper that reads the field once, since the field of a register member is a
-`volatile` access a conditional would make twice:
+in the `.h` or the `.hpp`. A write emits the integer write. Every read passes
+the field's bits through one helper, which clamps them to the enum's highest
+value, and converts what it returns to the enum. The helper takes the bits as
+its parameter, so they are read once, since the field of a register member is a
+`volatile` access a conditional would make twice. A field its enum fills takes
+the same path; its clamp changes nothing, and a compiler folds it away (at
+`-O2` for Cortex-M7, the read is a load and an `and`, with no compare):
 
 ```c
 // pair.MODE1 <- GpioMode.Output;  (and pair.MODE1 <- 1 on an untyped field)
@@ -493,24 +502,45 @@ pair = (uint8_t)((pair & ~(0x3U << 2)) | (1U << 2));
 // operand of `&` (MISRA C:2012 Rule 10.1), so it is converted first
 pair = (uint8_t)((pair & ~(0x3U << 0)) | (((uint32_t)mode & 0x3U) << 0));
 
-// GpioMode m <- pair.MODE1;  -- GpioMode fills [2]: no clamp
-const GpioMode m = (GpioMode)((pair >> 2) & 0x3);
-
-// Polarity p <- flags.POL2;  -- Polarity { Low, High } in a [2] field
-/* ADR-034 / Issue #2583: a bitmap field wider than its enum reads back clamped to the
-   enum's highest value, and its bits are read once, as the parameter. */
+/* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
+   bits through here, read once, as the parameter. A field wider than its enum reads back
+   clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
+   converted to the enum at the read. The enum's values run from 0 to `highest` with no
+   gap (E0952), so every value this returns is a member of the enum. */
 static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
-const Polarity p = (Polarity)cnx_clamp_enum((uint32_t)((flags >> 2) & 0x3), 1U);
+
+// GpioMode m <- pair.MODE1;  -- GpioMode fills [2]: the clamp changes nothing
+const GpioMode m = (GpioMode)cnx_clamp_enum((((uint32_t)pair >> 2) & 0x3U), 3U);
+
+// Polarity p <- flags.POL2;  -- Polarity { Low, High } in a [2] field
+const Polarity p = (Polarity)cnx_clamp_enum((((uint32_t)flags >> 2) & 0x3U), 1U);
 ```
 
 One helper serves every enum: it is emitted once, in the `.c` or `.cpp` of a
-file that reads a field clamped, and works in `uint32_t` rather than the
-enum, so it needs no enum declared above it.
+file that reads a typed field, and works in `uint32_t` rather than the enum,
+so it needs no enum declared above it.
 
-C++ spells each conversion to the enum, and the clamp helper's operand,
-`static_cast<…>(…)`, as it spells its other casts. A write's conversion of an
+The read's shape is MISRA C:2012's:
+
+- **Rule 10.8.** The bitmap is widened to `uint32_t` before it is shifted and
+  masked, so no composite expression is cast to a wider type. The conversion
+  to the enum takes the helper's call as its operand, so no composite
+  expression is cast to another essential type category either.
+- **Rule 10.5 (advisory), a deviation.** The helper's `uint32_t` result is
+  converted to the enum, a cast the rule calls inappropriate. It is how a
+  register's bits become the enum the program reads, and it is safe. The
+  enum's values run from 0 to its highest one with no gap, which E0952
+  requires of every field that is read, and the helper returns a value in
+  that range, so the result is always a member of the enum. The helper's
+  generated comment records the deviation, and
+  [MISRA compliance](../misra-compliance.md) lists it at Rule 10.5.
+  cppcheck's MISRA addon does not report a cast to an enum, so `validate:c`
+  cannot check this rule (#2613).
+
+C++ spells each conversion to the enum, and the widening of the bitmap the
+helper reads, `static_cast<…>(…)`, as it spells its other casts. A write's conversion of an
 enum value to `uint32_t` is written `(uint32_t)` in both, as the masked write's
 other widening casts are.
 

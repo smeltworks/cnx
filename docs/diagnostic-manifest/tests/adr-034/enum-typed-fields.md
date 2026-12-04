@@ -2,6 +2,8 @@
      Source: every .expected.error under tests/.
      Regenerate: npm run diagnostics:manifest -->
 
+- `tests/adr-034/enum-typed-fields/enum-field-bit-index-gap-error.test.cnx`: E0952
+- `tests/adr-034/enum-typed-fields/enum-field-gap-from-one-error.test.cnx`: E0952
 - `tests/adr-034/enum-typed-fields/enum-field-gap-read-error.test.cnx`: E0952
 - `tests/adr-034/enum-typed-fields/enum-field-gap-read-imported-direct-error.test.cnx`: E0952
 - `tests/adr-034/enum-typed-fields/enum-field-gap-read-imported-transitive-error.test.cnx`: E0952
