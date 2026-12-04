@@ -482,16 +482,25 @@ helper that reads the field once, since the field of a register member is a
 // pair.MODE1 <- GpioMode.Output;  (and pair.MODE1 <- 1 on an untyped field)
 pair = (uint8_t)((pair & ~(0x3U << 2)) | (1U << 2));
 
+// pair.MODE0 <- mode;  -- a value known only at run time: an enum is no
+// operand of `&` (MISRA C:2012 Rule 10.1), so it is converted first
+pair = (uint8_t)((pair & ~(0x3U << 0)) | (((uint32_t)mode & 0x3U) << 0));
+
 // GpioMode m <- pair.MODE1;  -- GpioMode fills [2]: no clamp
 const GpioMode m = (GpioMode)((pair >> 2) & 0x3);
 
 // Polarity p <- flags.POL2;  -- Polarity { Low, High } in a [2] field
-/* ADR-034 / Issue #2583: a field wider than its enum reads back clamped to the enum's highest value, and is read once. */
-static inline Polarity cnx_clamp_enum_Polarity(uint32_t bits) {
-    return (Polarity)((bits > 1U) ? 1U : bits);
+/* ADR-034 / Issue #2583: a bitmap field wider than its enum reads back clamped to the
+   enum's highest value, and its bits are read once, as the parameter. */
+static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
+    return (bits > highest) ? highest : bits;
 }
-const Polarity p = cnx_clamp_enum_Polarity((uint32_t)((flags >> 2) & 0x3));
+const Polarity p = (Polarity)cnx_clamp_enum((uint32_t)((flags >> 2) & 0x3), 1U);
 ```
+
+One helper serves every enum: it is emitted once, in the `.c` or `.cpp` of a
+file that reads a field clamped, and works in `uint32_t` rather than the
+enum, so it needs no enum declared above it.
 
 C++ spells each conversion `static_cast<GpioMode>(…)`, as it spells its other
 casts.
@@ -608,15 +617,15 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 | E0921 | A field is read or written on a bitmap array that names no whole element (#2186) | `tests/bugs/issue-2186-bitmap-array-field/bitmap-array-field.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                   |
 | E0944 | A C bit-field whose type says neither signed nor unsigned is read or written     | `tests/adr-034/header-bit-field-sign-error.test.cnx`                                                                                                                                                                                                                                          |
 | E0946 | A C bit-field whose width cnx cannot read is read or written (#2494)             | `tests/adr-034/header-bit-field-width-unread-error.test.cnx`                                                                                                                                                                                                                                  |
-| E0950 | A bitmap field's type names a type that is not a cnx enum (#2583)                | `tests/adr-034/enum-field-not-enum-error.test.cnx`                                                                                                                                                                                                                                            |
-| E0951 | A bitmap field's enum has a value too wide for the field, at the field (#2583)   | `tests/adr-034/enum-field-too-wide-error.test.cnx`                                                                                                                                                                                                                                            |
-| E0952 | A field whose enum does not name every value up to its highest is read (#2583)   | `tests/adr-034/enum-field-gap-read-error.test.cnx`                                                                                                                                                                                                                                            |
+| E0950 | A bitmap field's type names a type that is not a cnx enum (#2583)                | `tests/adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`                                                                                                                                                                                                                          |
+| E0951 | A bitmap field's enum has a value too wide for the field, at the field (#2583)   | `tests/adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`                                                                                                                                                                                                                          |
+| E0952 | A field whose enum does not name every value up to its highest is read (#2583)   | `tests/adr-034/enum-typed-fields/enum-field-gap-read-error.test.cnx`                                                                                                                                                                                                                          |
 
 An enum-typed field (#2583) reuses two codes rather than adding them: a value
 that is not of the field's enum is ADR-017's E0428
-(`tests/adr-034/enum-field-wrong-value-error.test.cnx`), and the field's enum
+(`tests/adr-034/enum-typed-fields/enum-field-wrong-value-error.test.cnx`), and the field's enum
 assigned to an integer is ADR-024's E0945
-(`tests/adr-034/enum-field-read-integer-error.test.cnx`). Each is the rule an
+(`tests/adr-034/enum-typed-fields/enum-field-read-integer-error.test.cnx`). Each is the rule an
 enum variable already takes, so a typed field is one more place it applies, not
 a new rule.
 
