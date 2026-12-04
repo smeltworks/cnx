@@ -924,7 +924,7 @@ This ADR covers four features for safe hardware abstraction in cnx:
 
 2. **w1c/wo/w1s codegen fix** — Bit-field and bitmap-field writes generate direct writes, not RMW. Writing `false` to a w1c bit is a compiler error.
 
-3. **svd2cnx tool** — TypeScript tool to generate cnx from SVD files. Auto-generates bitmap types from field definitions with good naming.
+3. **svd2cnx tool** — An importer that generates cnx register definitions from a vendor SVD (Part 3). It turns the part's own field layouts and named values into bitmaps and enums, names generated types from the part description alone, and reports the SVD's defects so they are fixed upstream.
 
 4. **Data registers** — A register instantiated without an address (`Name Instance;`) is backed by normal memory, giving typed field access to wire/buffer formats (CAN/J1939, packets) without ADR-033's packed-struct overlay hazards. The instance owns its bytes (ruling 7 on #2449) and is assigned whole from a `u8` array of its size (ruling 8). Its size is the end of its last field (ruling 9). Its multi-byte fields are little-endian (ruling 10); reversing a big-endian source is ADR-074.
 
