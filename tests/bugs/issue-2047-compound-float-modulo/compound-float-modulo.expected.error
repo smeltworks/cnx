@@ -1,12 +1,20 @@
-14:10 error[E0804]: Modulo operator not supported for floating-point types
+19:8 error[E0804]: Modulo operator not supported for floating-point types
        help: The % operator only works with integer types. Use fmod() from <math.h> for floating-point remainder.
-15:10 error[E0804]: Modulo operator not supported for floating-point types
+32:10 error[E0804]: Modulo operator not supported for floating-point types
        help: The % operator only works with integer types. Use fmod() from <math.h> for floating-point remainder.
-16:4 error[E0804]: Modulo operator not supported for floating-point types
+33:10 error[E0804]: Modulo operator not supported for floating-point types
        help: The % operator only works with integer types. Use fmod() from <math.h> for floating-point remainder.
-17:10 error[E0804]: Modulo operator not supported for floating-point types
+34:4 error[E0804]: Modulo operator not supported for floating-point types
        help: The % operator only works with integer types. Use fmod() from <math.h> for floating-point remainder.
-19:15 error[E0804]: Modulo operator not supported for floating-point types
+35:10 error[E0804]: Modulo operator not supported for floating-point types
        help: The % operator only works with integer types. Use fmod() from <math.h> for floating-point remainder.
-19:33 error[E0804]: Modulo operator not supported for floating-point types
+37:4 error[E0804]: Modulo operator not supported for floating-point types
+       help: The % operator only works with integer types. Use fmod() from <math.h> for floating-point remainder.
+38:4 error[E0804]: Modulo operator not supported for floating-point types
+       help: The % operator only works with integer types. Use fmod() from <math.h> for floating-point remainder.
+39:4 error[E0804]: Modulo operator not supported for floating-point types
+       help: The % operator only works with integer types. Use fmod() from <math.h> for floating-point remainder.
+41:15 error[E0804]: Modulo operator not supported for floating-point types
+       help: The % operator only works with integer types. Use fmod() from <math.h> for floating-point remainder.
+41:33 error[E0804]: Modulo operator not supported for floating-point types
        help: The % operator only works with integer types. Use fmod() from <math.h> for floating-point remainder.
