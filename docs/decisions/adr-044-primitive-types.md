@@ -831,7 +831,8 @@ chances for them to disagree.
 > **Proposal, with every question ruled.** This section does not change this ADR's
 > Status or Decision. The owner ruled the syntax on #2602 on 2026-12-04, and then
 > every question the proposal raised (see [Owner's rulings](#owners-rulings-2602)).
-> The questions still open are about bitmap fields, and are in ADR-034's proposal.
+> The one question still open is about C header bit-fields, and is in ADR-034's
+> proposal.
 > The syntax ruling reads:
 >
 > > Current clamp only clamps to the min and max values that a type can hold, but
