@@ -832,8 +832,11 @@ chances for them to disagree.
 > ADR's Status or Decision. The owner ruled the syntax on #2602 on 2026-12-04, and
 > then the questions listed under [Owner's rulings](#owners-rulings-2602). The other
 > answers are [derived from the cnx way](#answers-derived-from-the-cnx-way), and are
-> accepted when this ADR is approved. The one question still open is about C header
-> bit-fields, and is in ADR-034's proposal.
+> accepted when this ADR is approved. The owner's review of 2026-12-04 replaced two
+> earlier answers: a read outside the bounds is clamped or wrapped, and a place whose
+> bounds exclude 0 starts at `low` ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7425677852)). The questions
+> still open are about bitmap fields and C header bit-fields, and are in ADR-034's
+> proposal.
 > The syntax ruling reads:
 >
 > > Current clamp only clamps to the min and max values that a type can hold, but
@@ -908,8 +911,15 @@ bounds the function declares.
 A read gives the value with its type's own modifier. Arithmetic on it happens at the
 type's width, as today, and the bounds act only when the result is stored into a
 bounded place. With `mut clamp(0, 100) u8 p` at 100 and a run-time `n` of 200,
-`u8 x <- p + n` clamps at 255, the `u8`'s limit, and `p <- p + n` stores 100. A
-bounded bitmap field's read has a rule of its own (ADR-034's proposal).
+`u8 x <- p + n` clamps at 255, the `u8`'s limit, and `p <- p + n` stores 100.
+
+**A read follows the same `clamp` and `wrap`.** A place every store narrows never
+holds a value outside its bounds. A place that something outside cnx writes can: a
+bitmap field in a register, which the hardware or another bus master sets. A read
+of such a place is narrowed by the place's own modifier, as a store would be
+([owner ruling](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7425677852)). Hardware that leaves 0 in a
+`clamp(1, 15)` field reads as 1, and in a `wrap(1, 15)` field reads as 15, because 0
+is one below 1. ADR-034's proposal sets it out for fields.
 
 **A parameter.** A constant argument outside a bounded parameter's bounds is a
 compile error at the call: `setDuty(150)` is rejected. A run-time argument is clamped
@@ -938,10 +948,36 @@ a value against its target's range judges it against `low..high`:
   bounds for every value `p` can hold. `p +<- 10` compiles and clamps at run time.
   For an unsigned type without bounds, the second condition is the first.
 - A cast of a constant is a constant: `(clamp(0, 100) u8)150` is rejected.
-- A zero-initialized place is a constant 0 (ADR-015). A place whose bounds exclude 0
-  must be given an initial value inside them, so a global `wrap(10, 20) u8 circle;`,
-  a bounded struct field left out of an initializer, and a fill `[0*]` into such an
-  array are errors.
+- A constant written out is judged whatever its value. A fill `[0*]` into a
+  `wrap(10, 20) u8` array is rejected, because the program wrote 0.
+
+**The implicit initial value is `low` when the bounds exclude 0**
+([owner ruling](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7425677852)). A global or scope variable declared
+without an initializer holds its type's default (ADR-015). For a bounded place
+whose bounds exclude 0, that default is `low`, not 0. Bounds that include 0 keep 0.
+The owner's words: _"it should be initialized to it's minimum value instead of 0"_.
+Define-before-use is unchanged: a local read before it is assigned is still E0381,
+whatever its bounds.
+
+```cnx
+mut wrap(10, 20) u8 circle;                      // a global: starts at 10
+struct Slot { clamp(1, 8) u8 width; u8 tag; }
+Slot slot <- {tag: 3};                           // width left out: starts at 1
+mut clamp(-40, 125) i16 temperature;             // 0 is inside: starts at 0
+void main() {
+    mut wrap(10, 20) u8 local;
+    u8 copy <- local;                            // ERROR E0381: read before assigned
+    local <- 12;
+}
+```
+
+```c
+uint8_t circle = 10U;
+Slot slot = { .width = 1U, .tag = 3U };
+int16_t temperature = 0;
+```
+
+A bitmap variable is the same, field by field (ADR-034's proposal).
 
 ### Rule 3: values known only at run time
 
@@ -1032,7 +1068,6 @@ and this ADR's table, in the same change.
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | E0xxx (to be assigned) | A bounded modifier's bounds are invalid: `low` above `high`, a bound that does not fit the type or field, or bounds equal to its own limits. The message names the cause, as E0946's does      |
 | E0xxx (to be assigned) | A bounded modifier stands where bounds cannot apply: a type that is not an integer (floating point is #2603), a bitmap field ADR-034's proposal excludes, or a bound not fixed at compile time |
-| E0xxx (to be assigned) | A place whose bounds exclude 0 has no initial value inside them (rule 2)                                                                                                                       |
 | E0xxx (to be assigned) | A bounded place is passed to a `mut` parameter or a non-`const` C pointer without the same bounds (rule 1)                                                                                     |
 
 Recommended: a constant outside the bounds gets no new code. A literal would be
@@ -1051,41 +1086,111 @@ keep their own matrices.
 Each error fixture fails when its check is reverted, and each has a neighbor that must
 stay silent:
 
-| Fixture                    | Shows                                                                                                                |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| The reproduction, constant | `percentage <- 150` is a compile error                                                                               |
-| The reproduction, run time | An execution test stores 100 for 150, and 100 for 100 (the negative control)                                         |
-| `wrap(10, 20)` steps       | An execution test: 20 + 1 is 10, 10 - 1 is 20, a run-time 25 is 14, and a run-time `wrap u8` 250 added to 20 is 14   |
-| Literal operands           | `p +<- 200` rejected, `p +<- 100` accepted, on `clamp(0, 100)`                                                       |
-| Each declaration error     | `clamp(10, 5)`, `clamp(0, 300) u8`, `clamp(0, 255) u8`, and `clamp(0.0, 1.0) f32`                                    |
-| Zero initialization        | A global `wrap(10, 20) u8 circle;` rejected, and `wrap(10, 20) u8 circle <- 10;` accepted                            |
-| Each place of rule 1       | A variable, a struct field, an array element, a parameter, a function's result and a cast, in C and in C++ output    |
-| A register member          | `wrap` and `clamp(…)` on a register member, with #2608                                                               |
-| A parameter                | `setDuty(150)` rejected at the call, and an execution test gives `percent` 100 for a run-time 150                    |
-| A return                   | `return 150;` rejected, and an execution test returns 100 for a run-time 150                                         |
-| By address                 | `bump(level)` rejected for a `mut u8` parameter, and accepted for a `mut clamp(0, 100) u8` one                       |
-| A named bound              | `clamp(0, COUNT - 1)` accepted, and a bound reading a `mut` name rejected                                            |
-| Width                      | `p <- big` with a `u32 big` and `u8 small <- wide` with a bounded `u16 wide` stay E0869, and `p <- big[0, 8]` clamps |
-| `--debug`                  | A bounded store, a narrowed argument and a bounded wrap each panic                                                   |
-| Contexts                   | The declaration codes from a scope member and through one and two includes                                           |
+| Fixture                    | Shows                                                                                                                                                                                                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The reproduction, constant | `percentage <- 150` is a compile error                                                                                                                                                                                                                     |
+| The reproduction, run time | An execution test stores 100 for 150, and 100 for 100 (the negative control)                                                                                                                                                                               |
+| `wrap(10, 20)` steps       | An execution test: 20 + 1 is 10, 10 - 1 is 20, a run-time 25 is 14, and a run-time `wrap u8` 250 added to 20 is 14                                                                                                                                         |
+| Literal operands           | `p +<- 200` rejected, `p +<- 100` accepted, on `clamp(0, 100)`                                                                                                                                                                                             |
+| Each declaration error     | `clamp(10, 5)`, `clamp(0, 300) u8`, `clamp(0, 255) u8`, and `clamp(0.0, 1.0) f32`                                                                                                                                                                          |
+| Implicit initial value     | An execution test: a global `wrap(10, 20) u8 circle;` holds 10, an omitted `clamp(1, 8)` struct field holds 1, and a `clamp(-40, 125)` global holds 0. `[0*]` into a `wrap(10, 20)` array rejected, and a bounded local read before assignment stays E0381 |
+| A read                     | ADR-034's out-of-range field reads: 0 in a `clamp(1, 15)` field reads as 1, and in a `wrap(1, 15)` field as 15                                                                                                                                             |
+| Each place of rule 1       | A variable, a struct field, an array element, a parameter, a function's result and a cast, in C and in C++ output                                                                                                                                          |
+| A register member          | `wrap` and `clamp(…)` on a register member, with #2608                                                                                                                                                                                                     |
+| A parameter                | `setDuty(150)` rejected at the call, and an execution test gives `percent` 100 for a run-time 150                                                                                                                                                          |
+| A return                   | `return 150;` rejected, and an execution test returns 100 for a run-time 150                                                                                                                                                                               |
+| By address                 | `bump(level)` rejected for a `mut u8` parameter, and accepted for a `mut clamp(0, 100) u8` one                                                                                                                                                             |
+| A named bound              | `clamp(0, COUNT - 1)` accepted, and a bound reading a `mut` name rejected                                                                                                                                                                                  |
+| Width                      | `p <- big` with a `u32 big` and `u8 small <- wide` with a bounded `u16 wide` stay E0869, and `p <- big[0, 8]` clamps                                                                                                                                       |
+| `--debug`                  | A bounded store, a narrowed argument and a bounded wrap each panic                                                                                                                                                                                         |
+| Contexts                   | The declaration codes from a scope member and through one and two includes                                                                                                                                                                                 |
 
 ### Owner's rulings (#2602)
 
-The owner gave each ruling on 2026-12-04:
+The owner gave each ruling on 2026-12-04. Each carries an example, as the owner
+asked in the review of this proposal
+([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7425677852)).
 
-1. A bounded bitmap field read outside its bounds gives the field's default, or 0
-   ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7413681425),
+1. **A read outside the bounds is clamped or wrapped by the place's own modifier**
+   (rule 1). This replaces the earlier rule, which gave the field's default or 0
+   ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7425677852)).
+
+   ```cnx
+   bitmap8 Timing { clamp(1, 15) SETUP[4], wrap(1, 15) HOLD[4] }
+   register Bus { 0x00 rw Timing T, }
+   Bus BUS(0x40000000);
+   u8 setup <- BUS.T.SETUP;   // hardware left 0: reads as 1
+   u8 hold <- BUS.T.HOLD;     // hardware left 0: reads as 15
+   ```
+
+2. **A bound is any compile-time constant** (rule 5,
+   [comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7413681425)).
+
+   ```cnx
+   u8 COUNT <- 20;
+   mut clamp(0, COUNT - 1) u8 channel <- 0;   // OK
+   mut u8 limit <- 9;
+   mut clamp(0, limit) u8 index <- 0;         // ERROR: limit is mut
+   ```
+
+3. **A bare `clamp` or `wrap` on a bitmap field uses its own limits, and a field with
+   no modifier is `clamp`**, as a variable is (ADR-034's proposal,
    [comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7416693250)).
-   ADR-034's proposal sets it out.
-2. A bound is any compile-time constant (rule 5).
-3. A bare `clamp` or `wrap` on a bitmap field uses its own limits, and a field with no
-   modifier is `clamp`, as a variable is (ADR-034's proposal).
-4. Parameters take bounded `clamp` and `wrap` (rule 1).
-5. Floating-point bounds are out of scope: #2603, which joins epic #2585 only if
-   svd2cnx (#2582) needs it.
-6. Everything takes `clamp` and `wrap`, register members included (the form, #2608).
-7. Width is judged by type, and ADR-072 ruling 17 is unchanged (rule 4,
+
+   ```cnx
+   bitmap8 Counters { wrap SEQ[4], LEVEL[4] }
+   mut Counters c <- 0xFF;
+   c.SEQ +<- 1;     // wraps: 15 to 0
+   c.LEVEL +<- 1;   // clamps: 15 stays 15
+   ```
+
+4. **Parameters take bounded `clamp` and `wrap`** (rule 1,
+   [comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7413681425)).
+
+   ```cnx
+   void setDuty(clamp(0, 100) u8 percent) { }
+   setDuty(150);       // ERROR: 150 is outside 0 to 100
+   setDuty(reading);   // a run-time 150 arrives as 100
+   ```
+
+5. **Floating-point bounds are out of scope**: #2603, which joins epic #2585 only if
+   svd2cnx (#2582) needs it
+   ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7413681425)).
+
+   ```cnx
+   clamp(0.0, 1.0) f32 gain <- 0.5;   // ERROR: bounds on a type that is not an integer
+   ```
+
+6. **Everything takes `clamp` and `wrap`**, register members included (the form,
+   #2608, [comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7416693250)).
+
+   ```cnx
+   register Tim { 0x24 rw wrap u32 CNT, }
+   Tim TIM2(0x40000000);
+   TIM2.CNT +<- 1;   // wraps at 2^32, as declared; with no modifier it would clamp
+   ```
+
+7. **Width is judged by type**, and ADR-072 ruling 17 is unchanged (rule 4,
    [comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7416766586)).
+
+   ```cnx
+   clamp(0, 100) u16 wide <- 50;
+   u8 small <- wide;          // ERROR E0869: a u16 into a u8, bounds or not
+   u8 fits <- wide[0, 8];     // OK
+   ```
+
+8. **The implicit initial value of a place whose bounds exclude 0 is `low`**, and
+   define-before-use is unchanged (rule 2,
+   [comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7425677852)).
+   This replaces the earlier answer that such a place must be given an initial value.
+
+   ```cnx
+   mut wrap(10, 20) u8 circle;   // a global: starts at 10
+   ```
+
+   ```c
+   uint8_t circle = 10U;
+   ```
 
 ### Answers derived from the cnx way
 
@@ -1094,14 +1199,51 @@ this ADR's existing rules, and recorded with their basis on #2602
 ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7417802614)).
 The owner raised no objection, and they are accepted when this ADR is approved:
 
-1. A literal operand must be below the bounds' span (rule 2).
-2. A place whose bounds exclude 0 must be given an initial value inside them (rule 2).
-3. A bounded `wrap` acts on the expression's value, so `x +<- k` and `x <- x + k`
-   agree (rule 3).
-4. A bounded result is narrowed at `return` (rule 1).
-5. A bounded place passed to a `mut` parameter or a non-`const` C pointer is an
-   error, unless the parameter declares the same bounds (rule 1).
-6. `--debug` panics at a store a bound narrows (rule 3).
+1. **A literal operand must be below the bounds' span** (rule 2).
+
+   ```cnx
+   mut clamp(0, 100) u8 p <- 50;
+   p +<- 200;   // ERROR: 200 is at least the span, 101, so it is past the bounds always
+   p +<- 10;    // OK: clamps at run time
+   ```
+
+2. **A bounded `wrap` acts on the expression's value**, so `x +<- k` and
+   `x <- x + k` agree (rule 3).
+
+   ```cnx
+   mut wrap(10, 20) u8 circle <- 20;
+   circle +<- k;   // k is a run-time wrap u8 of 250: the u8 sum is 14, stored as 14
+   ```
+
+   ```c
+   circle = cnx_wrap_bounds_u8(cnx_wrap_add_u8(circle, k), 10U, 20U);
+   ```
+
+3. **A bounded result is narrowed at `return`** (rule 1).
+
+   ```cnx
+   clamp(0, 100) u8 percentOf(u8 raw) {
+       return raw;      // a run-time 150 returns 100
+   }
+   clamp(0, 100) u8 tooMuch() { return 150; }   // ERROR: 150 is outside 0 to 100
+   ```
+
+4. **A bounded place passed to a `mut` parameter or a non-`const` C pointer is an
+   error, unless the parameter declares the same bounds** (rule 1).
+
+   ```cnx
+   void bump(mut u8 x) { x <- 200; }
+   void step(mut clamp(0, 100) u8 x) { x +<- 1; }
+   mut clamp(0, 100) u8 level <- 0;
+   bump(level);   // ERROR: bump could write 200 into level
+   step(level);   // OK: the same bounds
+   ```
+
+5. **`--debug` panics at a store a bound narrows** (rule 3).
+
+   ```cnx
+   percentage <- reading;   // a run-time 150: stores 100, and panics under --debug
+   ```
 
 ---
 
