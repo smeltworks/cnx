@@ -12,12 +12,15 @@
 > that decision. What that admits and excludes is listed once, in
 > [`README.md`](README.md#the-rewrite-test) — read it before you fill in
 > anything below.
+>
+> **An ADR is the decision, not the record of reaching it**, and its code
+> samples are formatted: see
+> [`README.md`](README.md#a-decision-not-the-record-of-reaching-it). To
+> change an existing `0xx` ADR before v1.0.0, edit it in place rather than
+> copying this file; see [`README.md`](README.md#changing-an-existing-adr).
 
 **Status:** Research
-**Date:** YYYY-MM-DD
-**Decision Makers:**
 **Related ADRs:**
-**Related Issues:**
 
 <!-- Status is one of Research / Accepted / WIP / Implemented / Rejected /
      Superseded. It starts at Research and only the owner moves it. Nobody
@@ -63,7 +66,7 @@
 | Code | Meaning | Asserted by |
 | ---- | ------- | ----------- |
 
-## Scope-Context Matrix (#1219)
+## Scope-Context Matrix
 
 <!-- REQUIRED for any ADR whose behavior a fixture can observe. Do not skip it
      because the gate does not force you: undeclared cells default to `off`, so
@@ -164,13 +167,15 @@
 ## Open Questions
 
 <!-- Genuinely undecided things. Move them into the Decision as they settle,
-     and say who settled them. An Open Question still open when the ADR reaches
-     Implemented is a contradiction worth catching in review. -->
+     stated as the rule: who settled one, and when, stays on the issue. An Open
+     Question still open when the ADR reaches Implemented is a contradiction
+     worth catching in review. -->
 
 ## References
 
-<!-- Issues, standards clauses, prior art, and the fixtures that hold the
-     decision to account. Cite a path or a command, not recollection.
+<!-- Standards clauses, prior art, and the fixtures that hold the decision to
+     account. Cite a path or a command, not recollection. What a reference may
+     not be is in the README.
 
      NOT the implementing modules. That requirement used to live here and it
      mandated exactly what the rewrite test forbids — see CLAUDE.md. A pointer
