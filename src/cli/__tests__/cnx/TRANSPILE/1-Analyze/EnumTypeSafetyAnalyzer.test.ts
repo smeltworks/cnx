@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import EnumTypeSafetyAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/EnumTypeSafetyAnalyzer";
+import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
@@ -15,7 +16,10 @@ const errors = (source: string) => {
   const { syntax, context } = testAnalysisContextFor(source, {
     cppMode: false,
   });
-  return new EnumTypeSafetyAnalyzer(context).analyze(syntax);
+  return new EnumTypeSafetyAnalyzer(context).analyze(
+    syntax,
+    ValuePositions.of(syntax, context),
+  );
 };
 
 describe("EnumTypeSafetyAnalyzer", () => {
@@ -248,5 +252,82 @@ describe("EnumTypeSafetyAnalyzer -- a field typed by an enum (#2583)", () => {
         `${SMALL}u8 raw(u8 b) {\n    return b;\n}\nvoid t(mut Small s, Small other) {\n    s <- raw(3);\n    s <- other;\n    s <- -1;\n}`,
       ).map((e) => e.code),
     ).not.toContain("E0428");
+  });
+});
+
+// #2623, #2583 round 4: one judgment of a value flowing into a type, at every
+// place a value lands
+describe("EnumTypeSafetyAnalyzer -- a value flowing into an enum (#2623)", () => {
+  const MODE =
+    "enum Mode { M0, M1, M2 }\nstruct Holder { Mode m; }\nvoid take(Mode m) { }\n";
+  const lines = (source: string) =>
+    errors(`${MODE}${source}`).map((e) => [e.code, e.span.line]);
+
+  it("rejects an integer passed as an argument, returned, or given to a field", () => {
+    expect(
+      lines(
+        "Mode give() {\n    return 3;\n}\nvoid t(mut Holder h) {\n    take(3);\n    h <- {m: 3};\n}",
+      ),
+    ).toEqual([
+      ["E0428", 5],
+      ["E0428", 8],
+      ["E0428", 9],
+    ]);
+  });
+
+  it("judges each arm of a ternary, and each element of a list", () => {
+    expect(
+      lines(
+        "void t(mut Mode m, bool c) {\n    m <- (c = true) ? Mode.M1 : 3;\n    Mode[2] a <- [Mode.M0, 2];\n}",
+      ),
+    ).toEqual([
+      ["E0428", 5],
+      ["E0428", 6],
+    ]);
+  });
+
+  it("accepts a member at every one of those places", () => {
+    expect(
+      lines(
+        "Mode give() {\n    return Mode.M2;\n}\nvoid t(mut Holder h, mut Mode m, bool c) {\n    take(Mode.M1);\n    h <- {m: Mode.M0};\n    m <- (c = true) ? Mode.M1 : Mode.M2;\n    Mode[2] a <- [Mode.M0, Mode.M1];\n}",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("EnumTypeSafetyAnalyzer -- a constant flowing into a bitmap (#2583)", () => {
+  const SMALL =
+    "enum Mode { M0, M1, M2 }\nbitmap8 Small { Mode P[2], U[6] }\nstruct Holder { Small s; }\n";
+  const lines = (source: string) =>
+    errors(`${SMALL}${source}`).map((e) => [e.code, e.span.line]);
+
+  it("judges a constant returned, given to a field, or in a ternary arm", () => {
+    expect(
+      lines(
+        "Small give() {\n    return 3;\n}\nvoid t(mut Holder h, mut Small s, bool c) {\n    h <- {s: 0x07};\n    s <- (c = true) ? 0x02 : 0x03;\n}",
+      ),
+    ).toEqual([
+      ["E0428", 5],
+      ["E0428", 8],
+      ["E0428", 9],
+    ]);
+  });
+
+  it("accepts constants whose field bits are members", () => {
+    expect(
+      lines(
+        "Small give() {\n    return 0x02;\n}\nvoid t(mut Holder h, mut Small s, bool c) {\n    h <- {s: 0x06};\n    s <- (c = true) ? 0x02 : 0x01;\n}",
+      ),
+    ).toEqual([]);
+  });
+
+  // The owner rules on a constant initializer on #2619; until then it is the
+  // variable's starting state, as the Reserved ruling (7424404846) says
+  it("leaves an initializer alone, a struct literal's fields in one too (#2619)", () => {
+    expect(
+      lines(
+        "Small kept <- 0x03;\nvoid t() {\n    Small s <- 0x03;\n    Holder h <- {s: 0x03};\n}",
+      ),
+    ).toEqual([]);
   });
 });

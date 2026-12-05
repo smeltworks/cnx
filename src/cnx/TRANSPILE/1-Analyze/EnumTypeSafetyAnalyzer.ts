@@ -46,16 +46,32 @@
  * from the one operand typer (#1668), and every assignment site is read, `for`
  * headers included (#1726) -- a `for` header's declaration too. Every site is
  * read off 1.2's syntax (#1991).
+ *
+ * ## One judgment of a value flowing into a type (#2623)
+ *
+ * E0428 was checked where a value was declared or assigned, and nowhere else:
+ * `takeMode(3)`, `return 3` and `h <- {m: 3}` compiled, and the C++ output
+ * failed g++. It is now one judgment, `checkFlow`, applied wherever a value
+ * lands: an initializer, an assignment, a call argument, a `return`, a struct
+ * literal's field, each arm of a ternary and each element of a list. An
+ * integer header macro is the integer it expands to (ADR-024, #2424), folded
+ * by the evaluator E0868 uses. The same judgment holds a constant flowing
+ * into a whole bitmap to its enum-typed fields (#2583); an initializer is
+ * exempt there until the owner rules on #2619.
  */
 
 import BindingSite from "../../utils/BindingSite";
-import BitmapFieldStep from "../../utils/BitmapFieldStep";
+import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import OperandTyper from "../../utils/OperandTyper";
 import ProgramAccesses from "../../utils/ProgramAccesses";
+import StatementNodes from "../../utils/StatementNodes";
 import EnumValueResolver from "./EnumValueResolver";
+import FlowTarget from "./helpers/FlowTarget";
+import ValuePositions from "./helpers/ValuePositions";
+import type IFlowTarget from "./types/IFlowTarget";
+import type IValuePositions from "../../types/IValuePositions";
 import IEnumTypeSafetyError from "./types/IEnumTypeSafetyError";
 import type IAnalysisContext from "./types/IAnalysisContext";
-import type IOperandType from "../../types/IOperandType";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IVariableDeclarationSyntax from "../../types/syntax/IVariableDeclarationSyntax";
@@ -77,6 +93,7 @@ class EnumTypeSafetyCheck {
   public constructor(
     private readonly values: EnumValueResolver,
     private readonly context: IAnalysisContext,
+    private readonly positions: IValuePositions,
   ) {}
 
   public errors(): IEnumTypeSafetyError[] {
@@ -87,11 +104,14 @@ class EnumTypeSafetyCheck {
   /** `State s <- value;` -- the declared type names the target. */
   public checkDeclaration(declaration: IVariableDeclarationSyntax): void {
     if (declaration.initializer === null) return;
-    this.checkAssignment(
-      OperandTyper.typeOfWritten(
-        declaration.type,
-        this.context,
-        declaration.span,
+    this.checkFlow(
+      FlowTarget.ofType(
+        OperandTyper.typeOfWritten(
+          declaration.type,
+          this.context,
+          declaration.span,
+        ),
+        true,
       ),
       declaration.initializer,
     );
@@ -101,14 +121,84 @@ class EnumTypeSafetyCheck {
   public checkSite(site: IAssignmentSyntax): void {
     this.checkBitsWritten(site);
     // Only a plain `<-` assigns a whole value. A compound operator on an enum
-    // is E0857's business, and reporting both would be two diagnostics for one
-    // mistake.
+    // is E0857's business, and reporting both would be two diagnostics for
+    // one mistake. One on a whole bitmap is a value known only at run time,
+    // which waits on the owner (#2619).
     if (site.operator !== "<-") return;
-    this.checkWholeBitmap(site);
-    this.checkAssignment(
-      OperandTyper.typeOfTarget(site.target, this.context),
+    this.checkFlow(
+      FlowTarget.ofType(
+        OperandTyper.typeOfTarget(site.target, this.context),
+        false,
+      ),
       site.value,
     );
+  }
+
+  /**
+   * A value placed by its position (#1618): a return, a call argument, or a
+   * struct literal's field. A field of a literal that initializes a
+   * declaration is part of that initializer.
+   */
+  public checkPlaced(value: TExpression): void {
+    const at = this.positions.sites.get(value);
+    if (at === undefined) return;
+    const site = at.site;
+    if (site.kind === "return") {
+      const fn = site.function;
+      this.checkFlow(
+        FlowTarget.ofType(
+          OperandTyper.typeOfWritten(fn.returnType, this.context, fn.span),
+          false,
+        ),
+        value,
+      );
+      return;
+    }
+    if (site.kind !== "argument" && site.kind !== "field") return;
+    this.checkFlow(
+      FlowTarget.ofPosition(
+        ValuePositions.at(this.positions.positions, value),
+        site.kind === "field" && FlowTarget.initializes(at.outer),
+        this.context,
+      ),
+      value,
+    );
+  }
+
+  /**
+   * The one judgment of a value flowing into a type (#2623, #2583): an
+   * integer into an enum is E0428 (ADR-017), and a constant into a bitmap
+   * whose field would hold no member of its enum is E0428 (derived from
+   * ADR-034 rule 2). A ternary flows each arm, and a list each element.
+   */
+  private checkFlow(target: IFlowTarget | null, value: TExpression): void {
+    if (target === null) return;
+    switch (value.kind) {
+      case "parenthesized":
+        this.checkFlow(target, value.expression);
+        return;
+      case "ternary":
+        this.checkFlow(target, value.whenTrue);
+        this.checkFlow(target, value.whenFalse);
+        return;
+      case "arrayInitializer": {
+        if (target.dimensions === 0) return;
+        const element = { ...target, dimensions: target.dimensions - 1 };
+        for (const listed of value.elements) this.checkFlow(element, listed);
+        if (value.fill) this.checkFlow(element, value.fill);
+        return;
+      }
+      default:
+        break;
+    }
+    if (target.dimensions > 0) return;
+    if (target.enumType !== null) {
+      this.checkEnumValue(target.enumType, value);
+    } else if (target.bitmapType !== null && !target.initializer) {
+      // #2619: whether a constant initializer is judged is the owner's to
+      // rule; until then it is the variable's starting state (7424404846)
+      this.checkWholeBitmap(target.bitmapType, value);
+    }
   }
 
   /**
@@ -120,10 +210,8 @@ class EnumTypeSafetyCheck {
    */
   private checkBitsWritten(site: IAssignmentSyntax): void {
     if (site.operator !== "<-" || site.target.kind !== "postfix") return;
-    const steps = OperandTyper.chainOf(site.target, this.context).steps;
-    const bitmaps = this.context.symbols.bitmapFields;
-    for (let index = 0; index < steps.length; index++) {
-      const typed = BitmapFieldStep.enumFieldUse(steps, index, bitmaps);
+    for (const step of OperandTyper.chainOf(site.target, this.context).steps) {
+      const typed = step.enumField;
       if (typed?.use !== "bits") continue;
       const enumType = typed.enumType;
       this.found.push({
@@ -137,36 +225,43 @@ class EnumTypeSafetyCheck {
   }
 
   /**
-   * E0428 (#2583, derived from ADR-034 rule 2): a constant written to a whole
-   * bitmap is judged field by field, so it is rejected where a field typed
-   * by an enum would hold no member of it. A bitmap's own value is judged by
-   * the writes that made it, and a value known only at run time is an open
-   * question (ADR-034), so neither is judged here.
+   * E0428 (#2583, derived from ADR-034 rule 2): a constant flowing into a
+   * whole bitmap is judged field by field, so it is rejected where a field
+   * typed by an enum would hold no member of it. A bitmap's own value is
+   * judged by the writes that made it, and a value known only at run time is
+   * an open question (#2619), so neither is judged here.
    */
-  private checkWholeBitmap(site: IAssignmentSyntax): void {
-    const target = OperandTyper.typeOfTarget(site.target, this.context);
-    const bitmap =
-      target?.dimensions.length === 0 ? target.bitmapTypeName : null;
-    if (bitmap == null) return;
-    if (OperandTyper.typeOf(site.value, this.context)?.bitmapTypeName != null) {
+  private checkWholeBitmap(bitmap: string, value: TExpression): void {
+    if (OperandTyper.typeOf(value, this.context)?.bitmapTypeName != null) {
       return;
     }
-    const value = OperandTyper.constantOf(site.value, this.context);
-    if (value === null || value < 0) return;
+    const constant = this.integerConstantOf(value);
+    if (constant === null || constant < 0) return;
     const symbols = this.context.symbols;
     for (const [name, field] of symbols.bitmapFields.get(bitmap) ?? []) {
       const members = symbols.enumMembers.get(field.enumType ?? "");
       if (members === undefined) continue;
-      const bits = Math.floor(value / 2 ** field.offset) % 2 ** field.width;
+      const bits = Math.floor(constant / 2 ** field.offset) % 2 ** field.width;
       if ([...members.values()].includes(bits)) continue;
       this.found.push({
         code: "E0428",
-        span: site.value.span,
+        span: value.span,
         declaredAt: BindingSite.ofCName(field.enumType, this.context),
-        message: `Cannot write ${value} to the whole bitmap: field '${name}' would hold ${bits}, which is no member of the enum '${field.enumType}'`,
+        message: `Cannot write ${constant} to the whole bitmap: field '${name}' would hold ${bits}, which is no member of the enum '${field.enumType}'`,
         helpText: WHOLE_HELP,
       });
     }
+  }
+
+  /**
+   * A value's integer, folded by the one evaluator that reads a header's
+   * macros too, as E0868 does (`u8 x <- BIG`); null when it does not fold
+   */
+  private integerConstantOf(value: TExpression): number | null {
+    const folded = OperandTyper.constantResultOf(value, this.context);
+    return folded.kind === "value" && folded.typeName !== "bool"
+      ? (ConstantEvaluator.toNumber(folded.value) ?? null)
+      : null;
   }
 
   /**
@@ -184,20 +279,18 @@ class EnumTypeSafetyCheck {
     return "non-enum value";
   }
 
-  private checkAssignment(
-    target: IOperandType | null,
-    value: TExpression,
-  ): void {
-    const targetKind = EnumValueResolver.kindOf(target);
-    if (targetKind.kind !== "enum") return;
-    const targetType = targetKind.typeName;
-
-    const verdict = this.values.classify(value);
+  /**
+   * E0428 (ADR-017): a value flowing into `targetType` is a member of it. An
+   * integer header macro is the integer it expands to (ADR-024, #2424).
+   */
+  private checkEnumValue(targetType: string, value: TExpression): void {
+    let verdict = this.values.classify(value);
     if (
       verdict.kind === "unresolved" &&
       !EnumValueResolver.isPureMemberPath(value)
     ) {
-      return;
+      if (this.integerConstantOf(value) === null) return;
+      verdict = { kind: "integer" };
     }
     if (verdict.kind === "enum" && verdict.typeName === targetType) return;
 
@@ -210,8 +303,24 @@ class EnumTypeSafetyCheck {
     });
   }
 
-  /** `a = b`, `a != b` and the relational operators */
+  /** Call arguments and struct literal fields, then the comparisons */
   public checkExpression(expr: TExpression): void {
+    if (expr.kind === "postfix") {
+      for (const op of expr.ops) {
+        if (op.kind !== "call") continue;
+        for (const argument of op.arguments) this.checkPlaced(argument);
+      }
+      return;
+    }
+    if (expr.kind === "structInitializer") {
+      for (const field of expr.fields) this.checkPlaced(field.value);
+      return;
+    }
+    this.checkComparison(expr);
+  }
+
+  /** `a = b`, `a != b` and the relational operators */
+  private checkComparison(expr: TExpression): void {
     if (expr.kind !== "binary") return;
     if (expr.level !== "equality" && expr.level !== "relational") return;
 
@@ -245,11 +354,22 @@ class EnumTypeSafetyAnalyzer {
   /** #1456: handed in rather than read off shared state. */
   constructor(private readonly context: IAnalysisContext) {}
 
-  public analyze(program: IProgramSyntax): IEnumTypeSafetyError[] {
+  public analyze(
+    program: IProgramSyntax,
+    positions: IValuePositions,
+  ): IEnumTypeSafetyError[] {
     const check = new EnumTypeSafetyCheck(
       new EnumValueResolver(this.context),
       this.context,
+      positions,
     );
+    for (const { declaration } of program.members) {
+      for (const statement of StatementNodes.in(declaration)) {
+        if (statement.kind === "return" && statement.value) {
+          check.checkPlaced(statement.value);
+        }
+      }
+    }
     ProgramAccesses.checkEverything(program, check);
     return check.errors().sort(SourceOrder.bySpan);
   }

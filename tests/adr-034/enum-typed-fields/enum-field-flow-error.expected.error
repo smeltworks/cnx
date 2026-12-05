@@ -1,0 +1,12 @@
+36:11 error[E0428]: Cannot write 3 to the whole bitmap: field 'P' would hold 3, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
+40:9 error[E0428]: Cannot write 7 to the whole bitmap: field 'P' would hold 3, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
+41:14 error[E0428]: Cannot write 3 to the whole bitmap: field 'P' would hold 3, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
+42:29 error[E0428]: Cannot write 3 to the whole bitmap: field 'P' would hold 3, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
+43:9 error[E0428]: Cannot write 3 to the whole bitmap: field 'P' would hold 3, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
+44:9 error[E0428]: Cannot write 3 to the whole bitmap: field 'P' would hold 3, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.

@@ -87,15 +87,13 @@ class BitmapAccessCheck {
    * is fine, so a field only ever written -- a `wo` member's -- may have one.
    */
   private checkEnumReads(node: TExpressionOf<"postfix">): void {
-    const bitmaps = this.context.symbols.bitmapFields;
-    const steps = OperandTyper.chainOf(node, this.context).steps;
-    steps.forEach((_, index) => {
-      const typed = BitmapFieldStep.enumFieldUse(steps, index, bitmaps);
+    for (const step of OperandTyper.chainOf(node, this.context).steps) {
+      const typed = step.enumField;
       // A length is a number the compiler knows: it reads none of the bits
       if (typed !== null && typed.use !== "length") {
         this.checkEnumRead(node, typed.field.fieldName, typed.enumType);
       }
-    });
+    }
   }
 
   private checkEnumRead(

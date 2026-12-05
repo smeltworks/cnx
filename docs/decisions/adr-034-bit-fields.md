@@ -397,15 +397,19 @@ A compound operator on a bitmap field (`flags.Mode +<- 1`) is an error
   flags = (uint8_t)((flags & ~(0x7U << 1)) | (5U << 1));
   ```
 
-### Enum-Typed Fields (#2583)
+### Enum-Typed Fields
 
 A field often holds a value from a named set rather than a bare number: a GPIO
 mode, an ADC resolution, a clock source. A field may name a cnx enum before its
-name, and then holds that enum (owner rulings on #2583; the two rules the tech
-lead of #2585 derived from them are marked as such):
+name, and then holds that enum:
 
 ```cnx
-enum GpioMode { Input, Output, Alternate, Analog }
+enum GpioMode {
+    Input,
+    Output,
+    Alternate,
+    Analog
+}
 
 bitmap8 GpioModePair {
     GpioMode MODE0[2],
@@ -430,7 +434,7 @@ ADR-057). A name that denotes nothing is E0426, and a register type is
 ADR-072's E0936, as wherever a type is written. One that denotes a struct, a
 bitmap or a type a C or C++ header declares, a C enum included, is E0950.
 
-A C or C++ header enum is rejected for now. Rules 4 to 6 need the enum's values,
+A C or C++ header enum is rejected for now. Rules 3 to 5 need the enum's values,
 and cnx does not read a header enum's values, so the field's width, its gaps and
 its clamp could not be checked. A register description that svd2cnx converts
 declares cnx enums, so a register's fields do not need a header enum. ADR-017
@@ -442,16 +446,19 @@ header enum later breaks no program.
    `pair.MODE1 <- GpioMode.Output` and `pair.MODE1 <- 1` on an untyped twin of
    the field emit the same C.
 2. **Wrong value.** Any other value is ADR-017's E0428, as for an enum
-   variable: an integer, a literal included, or a member of another enum.
-   _Derived from this rule by the tech lead of #2585, not an owner ruling:_ a
+   variable: an integer, a literal included, or a member of another enum. A
    write to a bit or a bit range of the field (`pair.MODE1[0] <- true`,
    `pair.MODE1[0, 2] <- 3`) puts an integer into the enum, so it is E0428
-   too. A constant written to the whole bitmap is judged field by field: on a
-   `bitmap16 KeyRegister { IwdgKey KEY[16] }` member, `IWDG.KR <- 0x1234` is
+   too. A constant flowing into the whole bitmap is judged field by field: on
+   a `bitmap16 KeyRegister { IwdgKey KEY[16] }` member, `IWDG.KR <- 0x1234` is
    E0428, because 0x1234 is no `IwdgKey`, and `IWDG.KR <- 0xAAAA` is accepted.
-   A value known only at run time written to the whole bitmap is accepted for
-   now, and so is a declaration's initializer; both are an open question
-   (#2619).
+   It is one judgment of a value flowing into a type, the one ADR-017's E0428
+   makes of an enum, so it holds wherever a value lands: an assignment, a call
+   argument, a `return`, a struct literal's field, each arm of a ternary and
+   each element of a list. An integer header macro is the integer it expands
+   to (ADR-024), folded as E0868 folds it. Whether a value known only at
+   run time and a declaration's initializer are judged is an open question
+   (see Open Questions).
 3. **Width.** The enum's highest value must fit the field's width. `GpioMode`'s
    highest value is 3, which fits `[2]`; a fifth member makes it 4, and the
    bitmap declaration is E0951 at that field. So every value written fits, and
@@ -460,13 +467,11 @@ header enum later breaks no program.
    enum does not name every value from 0 to its highest one, an enum with
    values 0, 1, 2, 3, 5, 6, 7 or one that starts at 1. A value the hardware may
    return that the enum does not mean is named `Reserved<N>`, the way unused
-   bits are named `Reserved` today. The bitmap declaration itself is not an
+   bits are named `Reserved`. The bitmap declaration itself is not an
    error: a field that is only written may use an enum with gaps, because
    nothing reads it back. A field of a `wo` register member is such a field,
    since reading it is E0870 (ADR-004). A write of the field takes only a named
-   value, and so does a constant written to the whole bitmap (rule 2). A value
-   known only at run time written to the whole bitmap can still store any
-   pattern until #2619 is decided.
+   value, and so does a constant written to the whole bitmap (rule 2).
 5. **Wider field, clamped read.** A field may be wider than its enum needs. A
    read saturates to the enum's highest value: a field `[2]` typed by an enum
    whose highest value is 1 reads `0b10` and `0b11` back as `0b01`. A read of a
@@ -482,12 +487,13 @@ enum's (ADR-058): with `enum Mode { M0, M1, M2, M3 }` and `Mode P[3]`,
 `s.P.type_bit_length` is 3, and `Mode`'s own is 2. A field has no memory of
 its own, so `s.P.memory_byte_length` is E0867, as on any field. A length
 reads none of the field's bits, so a length of a field whose enum has a gap is
-no E0952. A subscript of a typed field is measured against the field's own
+no E0952, and neither is a subscript of it measured by its type or memory
+(`s.P[0, 2].type_bit_length`); one measured by its value reads the bits at run
+time, so it is a read. A subscript of a typed field is measured against the field's own
 width, as an integer field's is, so `s.MODE[0]` on a `[2]` field is no E0856.
 A read of a bit or a bit range of the field takes it out of the clamped value
 the field reads as, and a read of a gapped field's bit is E0952. A write of
-one is E0428 (rule 2). Whether an enum may be bit-indexed at all is an open
-question (#2612). A compound operator on a typed field is E0857, as on any field, and a
+one is E0428 (rule 2). A compound operator on a typed field is E0857, as on any field, and a
 zero written to a typed field of a write-1 register member (`wo`, `w1c`,
 `w1s`) is E0872 (ADR-072 Part 2): the field's value is the enum member's.
 
@@ -495,10 +501,14 @@ The rules hold the same way whatever holds the bitmap: a variable, a struct
 field, an array element, a scope member, or a register member (ADR-072):
 
 ```cnx
-register GpioPort { 0x00 rw GpioModePair MODER }
+register GpioPort {
+    0x00 rw GpioModePair MODER
+}
 GpioPort GPIOA(0x48000000);
 
-GPIOA.MODER.MODE1 <- GpioMode.Output;
+void configure() {
+    GPIOA.MODER.MODE1 <- GpioMode.Output;
+}
 ```
 
 #### Generated C
@@ -523,7 +533,7 @@ pair = (uint8_t)((pair & ~(0x3U << 2)) | (1U << 2));
 // operand of `&` (MISRA C:2012 Rule 10.1), so it is converted first
 pair = (uint8_t)((pair & ~(0x3U << 0)) | (((uint32_t)mode & 0x3U) << 0));
 
-/* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
+/* ADR-034: each read of a bitmap field typed by an enum passes the field's
    bits through here, read once, as the parameter. A field wider than its enum reads back
    clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
    converted to the enum where the field's value is read. The enum's values run from 0
@@ -566,8 +576,6 @@ The read's shape is MISRA C:2012's:
   that range, so the result is always a member of the enum. The helper's
   generated comment records the deviation, and
   [MISRA compliance](../misra-compliance.md) lists it at Rule 10.5.
-  cppcheck's MISRA addon does not report a cast to an enum, so `validate:c`
-  cannot check this rule (#2613).
 
 C++ spells each conversion to the enum, and the widening of the bitmap the
 helper reads, `static_cast<…>(…)`, as it spells its other casts. A write's conversion of an
@@ -686,13 +694,16 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 | E0921 | A field is read or written on a bitmap array that names no whole element (#2186) | `tests/bugs/issue-2186-bitmap-array-field/bitmap-array-field.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                   |
 | E0944 | A C bit-field whose type says neither signed nor unsigned is read or written     | `tests/adr-034/header-bit-field-sign-error.test.cnx`                                                                                                                                                                                                                                          |
 | E0946 | A C bit-field whose width cnx cannot read is read or written (#2494)             | `tests/adr-034/header-bit-field-width-unread-error.test.cnx`                                                                                                                                                                                                                                  |
-| E0950 | A bitmap field's type names a type that is not a cnx enum (#2583)                | `tests/adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`                                                                                                                                                                                                                          |
-| E0951 | A bitmap field's enum has a value too wide for the field, at the field (#2583)   | `tests/adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`                                                                                                                                                                                                                          |
-| E0952 | A field whose enum does not name every value up to its highest is read (#2583)   | `tests/adr-034/enum-typed-fields/enum-field-gap-read-error.test.cnx`                                                                                                                                                                                                                          |
+| E0950 | A bitmap field's type names a type that is not a cnx enum                        | `tests/adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`                                                                                                                                                                                                                          |
+| E0951 | A bitmap field's enum has a value too wide for the field, at the field           | `tests/adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`                                                                                                                                                                                                                          |
+| E0952 | A field whose enum does not name every value up to its highest is read           | `tests/adr-034/enum-typed-fields/enum-field-gap-read-error.test.cnx`                                                                                                                                                                                                                          |
 
-An enum-typed field (#2583) reuses two codes rather than adding them: a value
+An enum-typed field reuses two codes rather than adding them: a value
 that is not of the field's enum is ADR-017's E0428
-(`tests/adr-034/enum-typed-fields/enum-field-wrong-value-error.test.cnx`), and the field's enum
+(`tests/adr-034/enum-typed-fields/enum-field-wrong-value-error.test.cnx`,
+`tests/adr-034/enum-typed-fields/enum-field-bit-write-error.test.cnx`,
+`tests/adr-034/enum-typed-fields/enum-field-whole-write-error.test.cnx`,
+`tests/adr-034/enum-typed-fields/enum-field-flow-error.test.cnx`), and the field's enum
 assigned to an integer is ADR-024's E0945
 (`tests/adr-034/enum-typed-fields/enum-field-read-integer-error.test.cnx`). Each is the rule an
 enum variable already takes, so a typed field is one more place it applies, not
@@ -1140,6 +1151,24 @@ u8 currentMode <- status.flags[EMotorFlags.MODE_START, MODE_WIDTH];
 ```
 
 ---
+
+## Open Questions
+
+- **A whole bitmap with an enum-typed field, written with a value that is
+  not judged.** A constant flowing into the whole bitmap is judged field by
+  field (rule 2). Three other ways in are not judged, so each can store a
+  pattern no member has in the field:
+  - a value known only at run time written to the whole bitmap;
+  - a compound operator on it (`s |<- 0x03`, `s +<- 3`), arithmetic on the
+    bitmap's backing integer that the Specification makes legal on any bitmap;
+  - a declaration's constant initializer, a struct literal's field inside
+    one included.
+
+  Rejecting them makes every pattern in such a field a member, at the cost
+  of an exception to whole-bitmap arithmetic. Allowing them relies on the
+  read: a field whose enum has a gap cannot be read (rule 4), and a field it
+  fills reads back clamped (rule 5). A `wo` field typed by a gapped enum
+  depends on the answer, since nothing reads it back.
 
 ## Resolved Design Questions
 

@@ -149,7 +149,8 @@ class LengthPropertyCheck {
     const subject =
       chain.primary.kind === "identifier" ? chain.primary.name : null;
     const readDifferently = subject !== null && table.inDisputedHeader(subject);
-    const fieldName = LengthSubject.chainSpelling(chain.primary, ops);
+    // A bit-field is named as written, up to the property (#2583)
+    const fieldName = ExpressionShape.writtenThrough(chain, ops.length - 1);
     this.check(last, property, step, inFunction, declaredAt, {
       readDifferently,
       fieldName,

@@ -2,8 +2,10 @@
 // test-adr: 034
 // #2583: a length of a field is a number the compiler knows, not a read of
 // the field's bits, so a field whose enum has a gap may be measured: each
-// length below is accepted. NEGATIVE CONTROL: a real read of the same field,
-// on the line after them, is still E0952.
+// length below is accepted. Round 4 of #2611: so is a subscript of the field
+// measured by its type or memory, `f.GAPPY[0, 2].type_bit_length`.
+// NEGATIVE CONTROLS: a real read of the same field, and a subscript of it
+// measured by its value, which reads the bits at run time, are E0952.
 
 enum Gappy {
     Zero,
@@ -20,7 +22,10 @@ u32 measure(Fields f) {
     u32 bytes <- f.GAPPY.type_byte_length;
     u32 valueBits <- f.GAPPY.value_bit_length;
     u32 spelled <- f.GAPPY.type_char_count;
+    u32 rangeBits <- f.GAPPY[0, 2].type_bit_length;
+    u32 rangeBytes <- f.GAPPY[0, 2].type_byte_length;
     Gappy read <- f.GAPPY;
     u32 raw <- (u32)read;
-    return bits + bytes + valueBits + spelled + raw;
+    u32 rangeValue <- f.GAPPY[0, 2].value_bit_length;
+    return bits + bytes + valueBits + spelled + rangeBits + rangeBytes + raw + rangeValue;
 }

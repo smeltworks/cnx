@@ -141,6 +141,27 @@ describe("BitmapFieldStep.enumFieldUse", () => {
     );
   });
 
+  // Round 4 of #2611: a bit range's type length is the compiler's number too
+  it("is a length when a subscript is measured by its type, and bits when by its value", () => {
+    const range = step({ subscript: "bit_range" });
+    const typeLength = [field, range, step({ property: "type_bit_length" })];
+    const memoryLength = [
+      field,
+      range,
+      step({ property: "memory_byte_length" }),
+    ];
+    const valueLength = [field, range, step({ property: "value_bit_length" })];
+    expect(BitmapFieldStep.enumFieldUse(typeLength, 0, typedFields)?.use).toBe(
+      "length",
+    );
+    expect(
+      BitmapFieldStep.enumFieldUse(memoryLength, 0, typedFields)?.use,
+    ).toBe("length");
+    expect(BitmapFieldStep.enumFieldUse(valueLength, 0, typedFields)?.use).toBe(
+      "bits",
+    );
+  });
+
   it("is null for an untyped field, and for a step before the chain", () => {
     expect(BitmapFieldStep.enumFieldUse([field], 0, bitmapFields)).toBeNull();
     expect(BitmapFieldStep.enumFieldUse([field], -1, typedFields)).toBeNull();

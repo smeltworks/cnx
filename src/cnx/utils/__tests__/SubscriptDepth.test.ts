@@ -47,6 +47,7 @@ const step = (
   beforeNamesType: false,
   beforeIsBitField,
   fieldBits: null,
+  enumField: null,
   beforeRegisterMember: null,
   beforeRegister: null,
   register: null,

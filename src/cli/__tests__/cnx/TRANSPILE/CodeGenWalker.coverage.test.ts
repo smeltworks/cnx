@@ -2495,4 +2495,20 @@ describe("CodeGenWalker enum-typed bitmap fields (#2583)", () => {
     expect(code).toContain("const uint32_t value = 3;");
     expect(code).toContain("const uint32_t own = 2;");
   });
+
+  // A subscript measured by its type reads none of the field's bits, so it
+  // plans no clamp helper; its value is not pinned here (#2626)
+  it("plans no read for a subscript of a typed field measured by its type", () => {
+    const { code } = setupGenerator(
+      `
+        enum Mode { M0, M1, M2, M3 }
+        bitmap8 Small { Mode P[3], U[5] }
+        u32 measure(Small s) {
+          return s.P[0, 2].type_bit_length;
+        }
+      `,
+      { cppMode: false },
+    );
+    expect(code).not.toContain("cnx_clamp_enum");
+  });
 });
