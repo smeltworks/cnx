@@ -96,6 +96,22 @@ When an ADR's target release changes, its number changes with it:
 
 Precedent: commit `a2277b87` (2026-01-07) moved ADR-051 → ADR-104 and ADR-046 → ADR-105 this way.
 
+## Changing an existing ADR
+
+**Until v1.0.0 ships, a `0xx` ADR is edited in place.** A change rewrites the ADR's own sections, its
+Decision, Diagnostics and scope-context matrix, so that the file always reads as the one current
+decision. There is no `## Proposal`, `## Amendment` or similar section appended beside the
+Decision. A section like that is a second home for the same rule, and while it waits for acceptance
+it sits inside an ADR whose Status tells readers it is working syntax. The open pull request is the
+proposal. Review happens there, and nothing reaches `main` until the owner accepts it.
+
+**When merged text runs ahead of the compiler, Status moves with it.** An `Implemented` ADR whose
+edit describes behavior the compiler does not have yet moves to `WIP` in the same change, and
+returns to `Implemented` when the owner confirms the implementation. Only the owner moves Status.
+
+**After v1.0.0, a `0xx` ADR is final.** It is no longer edited in place. A change to it is a new
+`1xx` (or later) ADR that supersedes it.
+
 ## Writing a new ADR
 
 Start from [`TEMPLATE.md`](TEMPLATE.md). Copy it to `adr-NNN-short-stem.md`,
@@ -114,13 +130,19 @@ the test is an invariant and restating it is harmless, but the list is derived f
 the part that will change, so it gets one home. The rule this replaces reached seven copies
 before anyone noticed.
 
-| In an ADR                                       | Not in an ADR                                  |
-| ----------------------------------------------- | ---------------------------------------------- |
-| cnx snippets; generated C/C++ snippets          | TypeScript/JavaScript source                   |
-| EBNF grammar productions                        | ANTLR-only directives (`-> skip`, `channel()`) |
-| Prior art in any language, including TS and JS  | `src/**` paths; transpiler class/method names  |
-| Diagnostics, messages, the scope-context matrix | npm, `package.json`, CI config, tool commands  |
-| Rejected alternatives and why                   | Phasing, checklists, migration plans           |
+| In an ADR                                               | Not in an ADR                                                      |
+| ------------------------------------------------------- | ------------------------------------------------------------------ |
+| cnx snippets; generated C/C++ snippets                  | TypeScript/JavaScript source                                       |
+| EBNF grammar productions                                | ANTLR-only directives (`-> skip`, `channel()`)                     |
+| Prior art in any language, including TS and JS          | `src/**` paths; transpiler class/method names                      |
+| Diagnostics, messages, the scope-context matrix         | npm, `package.json`, CI config, tool commands                      |
+| Rejected alternatives and why                           | Phasing, checklists, migration plans                               |
+| Each rule, stated once, as a decision                   | cnx issue or pull-request numbers and links                        |
+| A link to another ADR's rule                            | A restatement of another ADR's rule                                |
+| Fixture paths that exist                                | Fixture plans, open-bug lists, files to update with the code       |
+| Another project's issue, cited as prior art             | Who ruled, when, quoted rulings, "owner ruling" / "derived" labels |
+| Current behavior, labelled with its release `cnx@0.x.y` | History of the change: earlier drafts, review rounds, its commits  |
+| `Status` and `Related ADRs` in the header               | `Date`, `Decision Makers` and `Related Issues` header fields       |
 
 Implementation detail belongs in `docs/architecture/` (how the transpiler is structured) or
 `docs/implementation/` (how one decision is carried out).
@@ -134,6 +156,48 @@ An ADR therefore **points at nothing in `src/`**. Its strongest citation is a fi
 rewrite keeps the conformance corpus and discards every module name, and a fixture is the one
 reference an ADR can hold that _fails_ when the decision it documents stops being true.
 [ADR-063](adr-063-identifier-syntax.md) is the worked example.
+
+### A decision, not the record of reaching it
+
+The lower rows of the table follow from a second test beside the rewrite test: **an ADR reads as
+the language's current decision, with no trace of how it was reached.** The record of reaching it
+already has homes that keep it accurate: the issue holds the discussion and the rulings, the pull
+request holds the review, and git holds who changed what and when. A copy of any of them in the ADR
+only goes stale.
+
+- **No cnx tracker references.** No `#NNNN`, no issue or pull-request links, no `Related Issues`
+  field. If an issue holds something an implementation needs, it goes to `docs/implementation/`.
+  Another project's issue cited as prior art is a citation like a standards clause, and is allowed.
+- **No provenance.** State the rule, not who ruled it or when. An answer the owner gave and an
+  answer derived from it read the same, as rules. The header carries no `Date` or
+  `Decision Makers`, because git records both.
+- **No history of the change.** Nothing that refers to an earlier draft, a review round or a commit
+  of the same pull request: "this replaces the earlier rule", "revised in review", "withdrawn".
+  A reader of `main` never saw the draft, so the sentence explains nothing to them.
+- **One home per rule.** A rule is stated once. A second ADR that depends on it links to it, and so
+  does a later section of the same ADR. A rule restated in two places drifts when one is edited.
+  An example belongs next to the one rule it illustrates.
+- **No open questions dressed as decisions.** A passage that is "open to correction" is an open
+  question. It goes under Open Questions, or it is answered before merge and stated as a rule.
+- **Current behavior names its release.** A snippet or sentence about what the compiler does now
+  says which release, as `cnx@0.4.1`. "Today" with no release becomes false without anything
+  failing.
+
+### Code samples
+
+Every code sample in an ADR is formatted, so a sample never differs from what the formatter
+would make of it:
+
+- **cnx:** copy the sample into a `.cnx` file, run `npx prettier --write` on it (the repository's
+  prettier configuration applies the cnx plugin to `*.cnx` files), and copy the result back. A
+  sample in syntax the grammar does not parse yet is formatted by hand in the plugin's style, and
+  is put through the plugin once the grammar has it.
+- **C and C++:** copy the sample into a `.c` or `.cpp` file, run `clang-format -i` on it with the
+  repository's [`.clang-format`](../../.clang-format), which matches the C the transpiler
+  generates (`sudo apt-get install clang-format`), and copy the result back.
+- **A release's exact output** is pasted verbatim, labelled with its release (`cnx@0.4.1` emits:),
+  and is not reformatted, because reformatting it would make it something the release does not
+  emit.
 
 ### Sections
 
