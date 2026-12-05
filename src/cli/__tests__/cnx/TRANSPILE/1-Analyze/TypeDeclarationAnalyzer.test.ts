@@ -106,6 +106,22 @@ describe("TypeDeclarationAnalyzer", () => {
       ]);
     });
 
+    // #2584 review: a gap is `Reserved` and digits only. A field whose name
+    // merely starts with it is a field, and numbering it would rename it into
+    // gap names, which #2591 makes unwritable.
+    // cspell:ignore Reservedx
+    it("gives a field that only starts with Reserved the plain help", () => {
+      const found = errors(
+        "bitmap8 A { ReservedBits[4], ReservedBits[4] }\nbitmap8 B { Reservedx[4], Reservedx[4] }\nbitmap8 C { Reserved1[4], Reserved1[4] }\n",
+      );
+
+      expect(found.map((e) => e.helpText)).toEqual([
+        "Give each field of a bitmap its own name (ADR-034)",
+        "Give each field of a bitmap its own name (ADR-034)",
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2",
+      ]);
+    });
+
     it("counts a repeated field's bits toward the width", () => {
       // 1 + 2 + 5 + 2 = 10: summing one field per name gave exactly 8.
       const found = errors("bitmap8 Cr { EN, Pad[2], MODE[5], Pad[2] }\n");

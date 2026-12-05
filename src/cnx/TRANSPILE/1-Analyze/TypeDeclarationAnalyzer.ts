@@ -29,6 +29,7 @@ import type IAnalysisContext from "./types/IAnalysisContext";
 import type ITypeDeclarationError from "./types/ITypeDeclarationError";
 import SourceOrder from "../../utils/SourceOrder";
 import BitRangeText from "../../utils/BitRangeText";
+import ReservedGapName from "../../utils/ReservedGapName";
 
 class TypeDeclarationAnalyzer {
   public constructor(private readonly context: IAnalysisContext) {}
@@ -102,19 +103,18 @@ class TypeDeclarationAnalyzer {
    * Numbering is the fix for a gap only: ADR-034 spells a gap `Reserved`, and
    * a gap that occurs more than once as `Reserved1`, `Reserved2`. Any other
    * repeated name is two fields that each want a name of their own, not
-   * `Run1` and `Run2` (#2584 review). A gap is recognized whatever its case,
-   * since SVD files spell it `RESERVED` (#2584 re-review), and the numbering
-   * keeps the spelling the source used. Only this hint ignores case: field
-   * names themselves still compare exactly (ADR-034).
+   * `Run1` and `Run2` (#2584 review). `ReservedGapName` decides what a gap
+   * is: the word in any case and digits only, so `ReservedBits` is a field.
+   * The numbering keeps the source's spelling of the word. Only the gap test
+   * ignores case; field names themselves still compare exactly (ADR-034).
    */
   private static repeatedFieldHelp(name: string): string {
     const help = "Give each field of a bitmap its own name (ADR-034)";
-    const gapPrefix = "reserved";
-    if (!name.toLowerCase().startsWith(gapPrefix)) {
+    const word = ReservedGapName.wordOf(name);
+    if (word === null) {
       return help;
     }
-    const spelled = name.slice(0, gapPrefix.length);
-    return `${help}. Number a gap that occurs more than once: ${spelled}1, ${spelled}2`;
+    return `${help}. Number a gap that occurs more than once: ${word}1, ${word}2`;
   }
 
   /** A field's source position and the bits it occupies: `18:17 (bits 1-3)`. */

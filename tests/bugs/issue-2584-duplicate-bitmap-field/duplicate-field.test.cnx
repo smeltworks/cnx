@@ -9,7 +9,9 @@
 //
 // A field written three times is reported twice, each against the first.
 // `Upper` spells its gap `RESERVED`, as SVD files do, and gets the same
-// numbering hint as `Cr`: recognising a gap ignores case.
+// numbering hint as `Cr`: recognizing a gap ignores case. `ReservedBits` and
+// `Reservedx` only start with the word, so they are fields, not gaps, and get
+// the plain help (a gap is `Reserved` and digits only, ADR-034).
 // A bitmap declared inside a scope is checked the same way.
 //
 // NEGATIVE CONTROLS, all silent:
@@ -68,4 +70,14 @@ bitmap8 Cased {
 bitmap8 Upper {
     RESERVED[4],
     RESERVED[4]
+}
+
+bitmap8 StartsWithReserved {
+    ReservedBits[4],
+    ReservedBits[4]
+}
+
+bitmap8 ReservedThenLetter {
+    Reservedx[4],
+    Reservedx[4]
 }
