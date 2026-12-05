@@ -722,9 +722,9 @@ change one is E0957:
 - No later write, constant or run time, field or whole value, may change a `Reserved` bit. A
   constant whole-value write that sets one is E0957.
 - A value of the same bitmap type may be copied whole, as an initializer or as a write, and its
-  `Reserved` bits come along as they were in the source. A run-time whole-value write of an
-  integer, or of a value of another type, to a RAM bitmap with a `Reserved` field is E0957,
-  because cnx cannot show that it leaves those bits alone.
+  `Reserved` bits come along as they were in the source. A run-time integer, or a value of
+  another type, given whole to a RAM bitmap with a `Reserved` field is E0957, as an initializer
+  or as a write, because cnx cannot show that it leaves those bits alone.
 - On a register the program can read, a write keeps the `Reserved` bits as they were read, which
   is how it leaves them unchanged. A write that is composed with a read of the register, as
   [ADR-072](adr-072-safe-hardware-abstraction.md#svd-to-cnx-mapping)'s write views are, counts as
@@ -750,7 +750,9 @@ Dev DEV(0x40001000);
 mut Ctl shadow; // every bit starts at 0, which is allowed
 Ctl preset <- 0x80; // ERROR E0957: the initializer sets a Reserved bit
 void apply(Ctl incoming, u8 raw) {
-    Ctl copy <- incoming; // OK: the same type, its bits copied as they are
+    Ctl a <- incoming; // OK: the same type, its bits copied as they are
+    Ctl b <- 0x07; // OK: a constant with every Reserved bit 0
+    Ctl c <- raw; // ERROR E0957: an integer could set a Reserved bit
     DEV.CR.MODE <- 2; // OK: CR is read first, and its Reserved bits are kept
     DEV.CR <- incoming; // OK: CR keeps its own Reserved bits
     DEV.CR <- 0x80; // ERROR E0957: the constant sets a Reserved bit
@@ -884,7 +886,7 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 | E0921 | A field is read or written on a bitmap array that names no whole element (#2186)                                                                                                                                                                                                                                                                                                                                          | `tests/bugs/issue-2186-bitmap-array-field/bitmap-array-field.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                   |
 | E0944 | A C bit-field whose type says neither signed nor unsigned is read or written                                                                                                                                                                                                                                                                                                                                              | `tests/adr-034/header-bit-field-sign-error.test.cnx`                                                                                                                                                                                                                                          |
 | E0946 | A C bit-field whose width cnx cannot read is read or written (#2494)                                                                                                                                                                                                                                                                                                                                                      | `tests/adr-034/header-bit-field-width-unread-error.test.cnx`                                                                                                                                                                                                                                  |
-| E0957 | A write would change a `Reserved` bit: a write to a `Reserved` field, a constant that sets a `Reserved` bit, a store to a register that is not read first and has a `Reserved` field, a run-time whole-value write of an integer or another type to a RAM bitmap with a `Reserved` field, or whole-bitmap arithmetic on a bitmap with one (Usage; Field Bounds and Initializers)                                          | No fixture: `cnx@0.4.1` does not implement it                                                                                                                                                                                                                                                 |
+| E0957 | A write would change a `Reserved` bit: a write to a `Reserved` field, a constant that sets a `Reserved` bit, a store to a register that is not read first and has a `Reserved` field, a run-time integer or a value of another type given whole to a RAM bitmap with a `Reserved` field, as an initializer or a write, or whole-bitmap arithmetic on a bitmap with one (Usage; Field Bounds and Initializers)             | No fixture: `cnx@0.4.1` does not implement it                                                                                                                                                                                                                                                 |
 
 A bitmap is reached two ways -- through a variable declared with a bitmap type,
 and through a register member typed by one -- and E0881, E0882, E0883 and
