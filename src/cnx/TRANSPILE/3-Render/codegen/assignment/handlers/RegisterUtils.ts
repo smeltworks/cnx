@@ -5,8 +5,8 @@
  * Extracted from AccessPatternHandlers.ts and RegisterHandlers.ts to reduce duplication.
  */
 import RegisterAccessMode from "../../../../../utils/RegisterAccessMode";
-import type TranspileState from "../../../../TranspileState";
 import RegisterAddress from "../../../../../utils/RegisterAddress";
+import type IPlannedRegisterAccess from "../../../../2-Plan/types/IPlannedRegisterAccess";
 
 /** Result from MMIO optimization attempt */
 interface IOptimizationResult {
@@ -23,30 +23,19 @@ class RegisterUtils {
    * Returns success: true with statement if optimization applicable, false otherwise.
    */
   static tryGenerateMMIO(
-    fullName: string,
-    regName: string,
-    accessType: string | null,
-    startConst: number | undefined,
+    planned: IPlannedRegisterAccess | null,
     value: string,
-    state: TranspileState,
   ): IOptimizationResult {
-    // 2.2 decided which writes are one memory access, and through what (#1991)
-    if (accessType === null) return { success: false };
+    // 2.2 decided which writes are one memory access, through what, and at
+    // which address (#1991, #2022)
+    if (planned === null) return { success: false };
 
-    const base = state.symbols!.registerBaseAddresses.get(regName);
-    const offset = state.symbols!.registerMemberOffsets.get(fullName);
-
-    if (base === undefined || offset === undefined) {
-      return { success: false };
-    }
-    // The same renderer and folding the register macro uses (#1991, ADR-072)
-    const address = RegisterAddress.render(
-      base + offset + BigInt(startConst! / 8),
-    );
+    // The same renderer the register macro uses (ADR-072)
+    const address = RegisterAddress.render(planned.address);
 
     return {
       success: true,
-      statement: `*((volatile ${accessType}*)(${address})) = (${value});`,
+      statement: `*((volatile ${planned.cType}*)(${address})) = (${value});`,
     };
   }
   /**

@@ -13,6 +13,7 @@ import type IPlannedArgument from "./types/IPlannedArgument";
 import PRIMASK_C_TYPE from "./types/PRIMASK_C_TYPE";
 import FloatBits from "../../utils/FloatBits";
 import type IPlannedFloatBits from "./types/IPlannedFloatBits";
+import type IPlannedRegisterAccess from "./types/IPlannedRegisterAccess";
 import type TPlannedNarrowing from "./types/TPlannedNarrowing";
 import COMPOUND_TO_BINARY from "./types/COMPOUND_TO_BINARY";
 import NarrowingCastHelper from "./NarrowingCastHelper";
@@ -1769,7 +1770,10 @@ class FilePlanner {
     for (let i = 0; i < floatBits.reads.size + floatBitWrites; i++) {
       requirements.require("float_static_assert");
     }
-    const registerAccesses = new Map<IAssignmentSyntax, string>();
+    const registerAccesses = new Map<
+      IAssignmentSyntax,
+      IPlannedRegisterAccess
+    >();
     this.planRegisterAccesses(
       program,
       valuePositions,
@@ -2421,13 +2425,13 @@ class FilePlanner {
 
   /**
    * ADR-004: the `uintN_t` each byte-aligned write to a write-only register
-   * member is written through. Its address is a number 1.4 settled (ADR-072),
-   * so it has no expression of its own to plan.
+   * member is written through, and the byte it starts at: the member's
+   * address, a number 1.4 settled (ADR-072, #2022), plus the range's start.
    */
   private planRegisterAccesses(
     program: IProgramSyntax,
     valuePositions: IValuePositions | null,
-    accesses: Map<IAssignmentSyntax, string>,
+    accesses: Map<IAssignmentSyntax, IPlannedRegisterAccess>,
     cTypes: Set<string>,
   ): void {
     invariant(valuePositions !== null, "2.1 hands 2.2 where each value stands");
@@ -2439,31 +2443,34 @@ class FilePlanner {
       const step = this.targetDeclaration(site.target).last;
       const member =
         step?.subscript === "bit_range" ? step.beforeRegisterMember : null;
-      const register = step?.beforeRegister ?? null;
       if (
         !member ||
-        !register ||
         range?.kind !== "subscript" ||
         BitmapFieldStep.writesOneBit(step, null)
       ) {
         continue;
       }
-      const base = symbols.registerBaseAddresses.get(register);
-      const offset = symbols.registerMemberOffsets.get(member);
+      // #2022: the member's whole address, as 1.4 settled it; a register
+      // parameter's member has none, so its writes stay masked words
+      const memberAddress = symbols.registerMemberAddresses.get(member);
       if (
-        base === undefined ||
-        offset === undefined ||
+        memberAddress === undefined ||
         !RegisterAccessMode.isWriteOne(symbols.registerMemberAccess.get(member))
       ) {
         continue;
       }
-      const accessType = RegisterMmio.accessType(
-        this.tryEvaluateConstant(range.start),
+      const start = this.tryEvaluateConstant(range.start);
+      const cType = RegisterMmio.accessType(
+        start,
         this.tryEvaluateConstant(range.length),
       );
-      if (accessType === null) continue;
-      accesses.set(site, accessType);
-      cTypes.add(accessType);
+      // `accessType` answers only for a known, byte-aligned start
+      if (cType === null || start === undefined) continue;
+      accesses.set(site, {
+        cType,
+        address: memberAddress + BigInt(start / 8),
+      });
+      cTypes.add(cType);
     }
   }
 
@@ -3602,7 +3609,7 @@ class FilePlanner {
     >,
     atomicForms: ReadonlyMap<IAssignmentSyntax, IPlannedAtomic | null>,
     floatBitWrites: ReadonlyMap<TExpression, IPlannedFloatBits | null>,
-    registerAccesses: ReadonlyMap<IAssignmentSyntax, string>,
+    registerAccesses: ReadonlyMap<IAssignmentSyntax, IPlannedRegisterAccess>,
   ): {
     values: ReadonlyMap<IAssignmentSyntax, TPlannedBitValue>;
     ranges: ReadonlySet<TPostfixOpSyntax>;

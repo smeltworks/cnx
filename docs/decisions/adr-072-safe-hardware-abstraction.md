@@ -546,115 +546,191 @@ SVD is an XML format standardized by ARM (CMSIS-SVD). Example:
 
 ### Specification: svd2cnx Tool
 
+_Revised 2026-12-04 (#2589): the mapping is driven by fields, not registers. A register whose fields
+behave differently becomes a read view plus write views (#2586). Named values become enums (#2583),
+the importer reports SVD defects for upstream fixing, and generated names depend on the part
+description alone._
+
 #### Contract
 
 The importer takes one SVD file and an output directory, and writes cnx register
 definitions. It selects which peripherals to emit -- an SVD for a full part
 describes hundreds, and a project uses a handful:
 
-| Input                     | Effect                                       |
-| ------------------------- | -------------------------------------------- |
-| an SVD file               | the source of record for the part            |
-| an output directory       | where the generated definitions are written  |
-| a peripheral include list | emit only those peripherals                  |
-| a peripheral exclude list | emit everything except those                 |
-| a split flag              | one file per peripheral rather than one file |
+| Input                     | Effect                                                               |
+| ------------------------- | -------------------------------------------------------------------- |
+| an SVD file               | the source of record for the part                                    |
+| an output directory       | where the generated definitions and the report are written           |
+| a peripheral include list | emit only those peripherals, and the types they use                  |
+| a peripheral exclude list | emit everything except those                                         |
+| a split flag              | one file per register template, plus one file that includes them all |
+| a target                  | the cnx target, when the SVD names no CPU or one with no cnx target  |
 
 Generation is offline and its output is committed: the definitions are read by
 every later build, so a part's register map must not depend on a tool being
 present at build time.
 
+The output is a function of the SVD alone:
+
+- Rerunning on the same file gives byte-identical output, formatted by cnx's canonical
+  formatter.
+- A generated type's name never depends on the order of the SVD or on the include and
+  exclude lists. Adding a peripheral to the selection renames nothing already emitted.
+- Every emitted file names its SVD by file name, part name, version and content hash, so
+  "which part description produced this" can be checked.
+
+The importer transpiles its own output before it reports success. Output that does not
+transpile is an importer defect, never the user's to fix.
+
+#### Where fixes go
+
+Vendor SVDs contain errors, which is why community-patched SVDs exist (for STM32 parts,
+stm32-rs). The importer reads an SVD that is already patched. It does not apply patches,
+and cnx keeps no patch collection of its own: a fix to a part description belongs where
+every user of that part receives it, in Rust or cnx.
+
+So the importer **reports** what it finds, in two kinds:
+
+1. **SVD defects**: what the file gets wrong or leaves contradictory. Each comes with a
+   fix in the community patch format, where the fix is expressible, ready to send
+   upstream. Examples:
+   - overlapping fields with no alternate register to explain them
+   - a value list that cannot fit its field, or one value with two names
+   - a sparse value list on a field too wide for it to describe
+   - a field past its register's size
+   - a field whose access contradicts its register's
+2. **Importer decisions**: what the output means beyond the SVD's literal text. Examples:
+   - layout merges, value fills, read/write views, dropped value lists
+   - name clashes resolved, and registers dropped as unrepresentable
+
+A finding never fails the run. The developer's loop is:
+
+1. Read the report.
+2. Apply a defect's fix to a local checkout of the patch project and regenerate the
+   patched SVD.
+3. Rerun the importer to confirm.
+4. Send the fix upstream.
+
+#### Stages
+
+The importer has five stages, whatever it is written in:
+
+1. **Read** the SVD.
+   - Apply CMSIS-SVD inheritance (device → peripheral → cluster → register → field) to
+     `size`, `access`, `resetValue`, `modifiedWriteValues` and `readAction`.
+   - Expand every `derivedFrom`.
+   - Fetch no external entity, and bound entity expansion.
+2. **Resolve** the **whole** part into the register model this ADR defines, whatever the
+   selection. This is where the work is -- an SVD describes memory, and a cnx register
+   declares intent, so the mapping is a decision rather than a transcription. It carries
+   the part's own type definitions (field layouts and named values) through as bitmaps and
+   enums. Every decision, and every report finding, is made here once.
+3. **Emit** the selected peripherals and every type they use, from the resolved model.
+4. **Verify** that the output transpiles.
+5. **Report** the findings Resolve recorded.
+
+Resolving before selecting is what makes names independent of the selection.
+
+#### SVD to cnx Mapping
+
+| SVD                                                                                | cnx                                                                                              |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `<peripheral>`                                                                     | A register template plus an instance                                                             |
+| `<peripheral derivedFrom=…>`                                                       | Another instance of its base's template                                                          |
+| peripherals identical but for `resetValue`, with no `derivedFrom`                  | One shared template (a report finding)                                                           |
+| `<cluster>`, with or without `dim`                                                 | Its own template; each element an instance at its folded address, named `<PERIPHERAL>_<CLUSTER>` |
+| `<register>` with `dim`                                                            | One member per element, `%s` substituted from `dimIndex` (or `0..dim-1`)                         |
+| `<register>` with no fields                                                        | A `u8`/`u16`/`u32` member by `size`                                                              |
+| `<alternateRegister>`                                                              | An offset group at that offset, each member keeping its own access                               |
+| `<register>` with fields                                                           | A `bitmap8`/`16`/`32` of its `size`; gaps are `Reserved1`, `Reserved2`, … in bit order           |
+| `<field>` with `dim`                                                               | One field per element                                                                            |
+| `<enumeratedValues>`                                                               | An `enum` typing its field (below)                                                               |
+| `<writeConstraint><range>` narrower than the field                                 | The field's declared value range                                                                 |
+| `modifiedWriteValues` toggle/set/clear kinds, any `readAction`, `writeOnce` access | Unrepresentable: the register is dropped and reported                                            |
+
+**Access is decided from fields.** After inheritance, each field has a direction (`access`) and a
+write behavior (`modifiedWriteValues`): none is plain, `oneToClear` is `w1c`, `oneToSet` is `w1s`,
+`zeroToClear` is `w0c`. A field's access that contradicts its register's follows the field, and is
+an SVD defect.
+
+- **When every field agrees**, the register is one member. That means one write behavior, no
+  read-only field beside a writable one, and no separate read and write value lists. The member's
+  access is `rw`, `ro` or `wo` for plain fields, or `w1c`/`w1s`/`w0c`.
+- **Otherwise the register becomes an offset group of views under its one vendor name:**
+  - an `ro` read view holding every readable field
+  - one write view per write behavior present (`wo` for plain, `w1c`, `w1s`, `w0c`), each holding
+    only its own fields, every other bit a `Reserved` gap
+  - a read uses the read view, and a field write goes to the view that holds the field
+  - the write is composed from the group: plain fields keep their state through one read, and
+    special bits get their no-effect value
+  - so a read-only field can never be written, and a write never re-issues a command or loses a flag
+
+**Named values.** Each `<enumeratedValues>` list becomes an `enum` typing its field. Value names are
+copied unchanged.
+
+- **Fill, where the field can be read.** On a field of at most 8 bits, every value the list does not
+  name becomes `Reserved<N>`, N being the value. The enum then covers every pattern the hardware can
+  return, so a read never clamps. A `Reserved<N>` value can be read and compared but not written.
+- **Sparse wide fields.** A sparse list on a wider readable field does not describe the field's
+  value space. It is an SVD defect, and the field stays an integer.
+- **Write-only fields.** A field that is only written keeps its list unfilled.
+- **Restating write lists.** A write list that only names a field's active value (`{1: …}` on `w1c`
+  or `w1s`, `{0: …}` on `w0c`) restates its access. It is dropped, and the field is written as
+  `true` or `false`.
+- **No-effect values.** A field written by a direct store gets no value naming its no-effect
+  encoding, which Part 2 already rejects.
+- **`isDefault`.** A list with an `isDefault` entry fills its unnamed values with the default's
+  name: the lowest gets the name itself, and the others get `<Default>_<N>`. They mean the default;
+  they are not reserved.
+
+#### Names
+
+Vendor register, field and value names are copied unchanged -- a cnx reserved word may name a
+register member or bitmap field (Part 1), so no rename table is needed (ruling 2 on #2449).
+
+The importer names only the types it creates. A vendor name inside one is split on `_`, and each
+part keeps its first letter and lowercases the rest (`TIMER_CONTROL` → `TimerControl`).
+
+| Type              | Name                                                                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| register template | `headerStructName`; else the `groupName` when its whole group shares one layout; else the lowest of the layout's peripheral names in natural order |
+| cluster template  | `<Template><Cluster>`, without `%s`                                                                                                                |
+| bitmap            | `<Template><Register>`; a register's views add `Read`, `Plain`, `Clear`, `Set` or `ClearOnZero`                                                    |
+| enum              | `<Template><ListName>`, from the list's own name or the name of the list it derives from; with neither, `<Template><Register><Field>`              |
+
+- A type shared by several registers or peripherals takes the lowest of their names in natural order.
+- Two different types that would get one name are both disambiguated by adding their register, and
+  each clash is reported. There are no ordinal suffixes, which SVD order would decide.
+
 #### Output Structure
+
+By default the importer writes one file. With the split flag:
 
 <!-- survives-rewrite: a user's generated project tree -- the layout any implementation emits, not this repo's source -->
 
 ```
-src/hal/imxrt1062/
-├── gpio.cnx          # GPIO template + instances
-├── uart.cnx          # UART template + instances
-├── spi.cnx           # SPI template + instances
-├── peripherals.cnx   # Re-exports all peripherals
-└── _raw/             # Optional: raw per-peripheral files
+src/hal/stm32h725/
+├── gpio.cnx           # Gpio template + every GPIO port instance, its bitmaps and enums
+├── tim2.cnx           # Tim2 template + every TIM sharing its layout
+├── dma.cnx            # Dma and DmaSt templates + DMA1/DMA2 and their stream instances
+├── peripherals.cnx    # includes every file above
+└── svd2cnx-report.md  # SVD defects and importer decisions
 ```
 
-#### SVD to cnx Mapping
+A type two templates share is written in the file of the template with the lowest name, and the
+other file includes it.
 
-| SVD                                           | cnx                                  |
-| --------------------------------------------- | ------------------------------------ |
-| `<peripheral>` (any)                          | Parameterized register + instance(s) |
-| `<peripheral>` with `derivedFrom`             | Additional instance of same template |
-| `<register access="read-write">`              | `rw`                                 |
-| `<register access="read-only">`               | `ro`                                 |
-| `<register access="write-only">`              | `wo`                                 |
-| `<register modifiedWriteValues="oneToClear">` | `w1c`                                |
-| `<register modifiedWriteValues="oneToSet">`   | `w1s`                                |
-| `<register>` with `<field>` definitions       | Generate bitmap type                 |
-| Reserved gaps in fields                       | `Reserved[width]`                    |
+#### Example
 
-#### Bitmap Generation
-
-The tool generates bitmap types for any register with `<field>` definitions. Field names are preserved from SVD:
-
-Input SVD:
-
-<!-- survives-rewrite: CMSIS-SVD, an ARM-standard part description read identically by any implementation -->
-
-```xml
-<register>
-  <name>CR1</name>
-  <addressOffset>0x00</addressOffset>
-  <size>32</size>
-  <access>read-write</access>
-  <fields>
-    <field>
-      <name>ENABLE</name>
-      <bitOffset>0</bitOffset>
-      <bitWidth>1</bitWidth>
-    </field>
-    <field>
-      <name>MODE</name>
-      <bitOffset>1</bitOffset>
-      <bitWidth>3</bitWidth>
-    </field>
-    <field>
-      <name>PRESCALER</name>
-      <bitOffset>4</bitOffset>
-      <bitWidth>4</bitWidth>
-    </field>
-  </fields>
-</register>
-```
-
-Generated cnx:
-
-```cnx
-bitmap32 UartCr1 {
-    Enable,
-    Mode[3],
-    Prescaler[4],
-    Reserved[24]
-}
-
-register UartPort {
-    0x00 rw UartCr1 CR1,
-}
-```
-
-The tool applies naming conventions:
-
-- `ENABLE` → `Enable` (PascalCase)
-- `GPIO1_DR` → `GpioDr` (strip peripheral prefix, PascalCase)
-- Reserved gaps calculated automatically
-
-#### Example Output
-
-Input SVD:
+A register whose mark is on the register is the default for its fields, so `ISR`'s
+`oneToClear` makes every field write-1-to-clear:
 
 <!-- survives-rewrite: CMSIS-SVD, an ARM-standard part description read identically by any implementation -->
 
 ```xml
 <peripheral>
   <name>GPIO1</name>
+  <groupName>GPIO</groupName>
   <baseAddress>0x401B8000</baseAddress>
   <registers>
     <register>
@@ -691,54 +767,28 @@ Input SVD:
 Generated cnx:
 
 ```cnx
-/// GPIO - General Purpose Input/Output
-/// Generated from MIMXRT1062.svd
+// Generated by svd2cnx from MIMXRT1062.svd (MIMXRT1062 1.0, sha256 …). Do not edit.
 
-bitmap32 GpioPins {
-    Pin0, Pin1, Pin2, Pin3, Pin4, Pin5, Pin6, Pin7,
-    Pin8, Pin9, Pin10, Pin11, Pin12, Pin13, Pin14, Pin15,
-    Pin16, Pin17, Pin18, Pin19, Pin20, Pin21, Pin22, Pin23,
-    Pin24, Pin25, Pin26, Pin27, Pin28, Pin29, Pin30, Pin31
+bitmap32 GpioDr {
+    PIN0, PIN1, PIN2, PIN3, PIN4, PIN5, PIN6, PIN7,
+    PIN8, PIN9, PIN10, PIN11, PIN12, PIN13, PIN14, PIN15,
+    PIN16, PIN17, PIN18, PIN19, PIN20, PIN21, PIN22, PIN23,
+    PIN24, PIN25, PIN26, PIN27, PIN28, PIN29, PIN30, PIN31
 }
 
-register GpioPort {
-    /// Data Register
-    0x00 rw GpioPins DR,
-    /// Interrupt Status Register (write 1 to clear)
-    0x18 w1c GpioPins ISR,
+register Gpio {
+    0x00 rw GpioDr DR,
+    0x18 w1c GpioDr ISR,
 }
 
-GpioPort GPIO1(0x401B8000);
-GpioPort GPIO2(0x401BC000);
+Gpio GPIO1(0x401B8000);
+Gpio GPIO2(0x401BC000);
 ```
 
-#### Stages
-
-The importer has four stages, whatever it is written in: read the SVD, resolve it into
-the register model this ADR defines, emit `.cnx`, and carry the part's own type
-definitions through. Naming them is useful because the second is where the work is --
-an SVD describes memory, and a cnx register declares intent, so the mapping is a
-decision rather than a transcription.
-
-Key considerations:
-
-1. **Peripheral derivation** — SVD uses `derivedFrom` for identical peripherals; emit as parameterized register + instances
-
-2. **Reserved field generation** — Calculate gaps between fields and emit `Reserved[N]`
-
-3. **Field names are copied unchanged** — a cnx reserved word may name a register member or bitmap field (Part 1), so no rename table is needed
-
-4. **Cluster handling** — SVD `<cluster>` elements represent register arrays; emit with appropriate indexing
-
-5. **Dim handling** — SVD `<dim>`, `<dimIncrement>`, `<dimIndex>` represent register arrays (e.g., GPT timer's `OCR1`, `OCR2`, `OCR3` with dim=3). Default: expand to individual registers. Future: emit array syntax if cnx adds register arrays.
-
-6. **Alternate registers** — SVD `<alternateGroup>` and `<alternateRegister>` handle registers sharing the same address with different access (e.g., UART THR/RBR). Emit as two register fields at same offset with `wo` and `ro` — cnx already supports this.
-
-7. **Layout deduplication** — SVD files with layout-identical peripherals (without `derivedFrom`) are automatically consolidated into one template with multiple instances.
-
-8. **Struct name mapping** — SVD's `<headerStructName>` maps directly to the parameterized register template name
-
-9. **Bitmap reuse** — When multiple registers have identical field layouts (e.g., DR and ISR both have Pin0-Pin31), generate one bitmap type and reuse it
+`DR` and `ISR` have identical fields, so they share one bitmap, named for the lower of
+`GpioDr` and `GpioIsr`. The field names are the vendor's. `ISR` is `w1c` because its fields
+inherit the register's mark. Had a field been read-only, `ISR` would instead have been a read
+view plus a `w1c` write view.
 
 #### Identical Layouts
 
@@ -765,7 +815,7 @@ void kick(Watchdog w) {
 kick(TMR1); // ERROR: TMR1 is a Timer, not a Watchdog
 ```
 
-Merging layout-identical peripherals into one template is svd2cnx's job (item 7 above),
+Merging layout-identical peripherals into one template is svd2cnx's job (the mapping table above),
 not a language rule.
 
 ---
@@ -874,7 +924,7 @@ This ADR covers four features for safe hardware abstraction in cnx:
 
 2. **w1c/wo/w1s codegen fix** — Bit-field and bitmap-field writes generate direct writes, not RMW. Writing `false` to a w1c bit is a compiler error.
 
-3. **svd2cnx tool** — TypeScript tool to generate cnx from SVD files. Auto-generates bitmap types from field definitions with good naming.
+3. **svd2cnx tool** — An importer that generates cnx register definitions from a vendor SVD (Part 3). It turns the part's own field layouts and named values into bitmaps and enums, names generated types from the part description alone, and reports the SVD's defects so they are fixed upstream.
 
 4. **Data registers** — A register instantiated without an address (`Name Instance;`) is backed by normal memory, giving typed field access to wire/buffer formats (CAN/J1939, packets) without ADR-033's packed-struct overlay hazards. The instance owns its bytes (ruling 7 on #2449) and is assigned whole from a `u8` array of its size (ruling 8). Its size is the end of its last field (ruling 9). Its multi-byte fields are little-endian (ruling 10); reversing a big-endian source is ADR-074.
 

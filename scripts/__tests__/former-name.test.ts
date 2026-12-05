@@ -20,6 +20,7 @@ import { describe, expect, it } from "vitest";
 
 import ExecFailure from "../../src/cnx/utils/ExecFailure";
 import FormerName from "../utils/FormerName";
+import TrackedFiles from "../utils/TrackedFiles";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -73,7 +74,7 @@ describe("the former name stays gone (#2163)", () => {
   });
 
   it("is spelled in no tracked path but the listed ones", () => {
-    const tracked = git(["ls-files"]);
+    const tracked = TrackedFiles.list(repoRoot);
     // Guards the selector: with no listed path left, an empty listing would
     // pass the assertion below over nothing.
     expect(tracked.length).toBeGreaterThan(1000);

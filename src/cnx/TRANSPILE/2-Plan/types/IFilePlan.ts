@@ -6,6 +6,7 @@ import type IPlannedArgument from "./IPlannedArgument";
 import type IPlannedFunctionParameter from "./IPlannedFunctionParameter";
 import type IParameterSyntax from "../../../types/syntax/IParameterSyntax";
 import type IPlannedFloatBits from "./IPlannedFloatBits";
+import type IPlannedRegisterAccess from "./IPlannedRegisterAccess";
 import type IEmissionPlan from "../../../types/IEmissionPlan";
 import type TPlannedNarrowing from "./TPlannedNarrowing";
 import type IPlannedAtomic from "../../types/IPlannedAtomic";
@@ -170,10 +171,14 @@ interface IFilePlan {
   readonly compoundCasts: ReadonlyMap<IAssignmentSyntax, string>;
 
   /**
-   * ADR-004: the `uintN_t` each byte-aligned write to a write-only register
-   * member is written through, for each write that is one memory access
+   * ADR-004: the `uintN_t` and the address each byte-aligned write to a
+   * write-only register member is written through, for each write that is
+   * one memory access
    */
-  readonly registerAccesses: ReadonlyMap<IAssignmentSyntax, string>;
+  readonly registerAccesses: ReadonlyMap<
+    IAssignmentSyntax,
+    IPlannedRegisterAccess
+  >;
   /** #2483: each `<-` bit write whose value's bits 2.2 knows, and what it knows */
   readonly bitWriteValues: ReadonlyMap<IAssignmentSyntax, TPlannedBitValue>;
   /** #2483: each bit range read that the bit write it is the value of masks */

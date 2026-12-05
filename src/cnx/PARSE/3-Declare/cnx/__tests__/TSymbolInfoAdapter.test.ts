@@ -443,7 +443,7 @@ describe("TSymbolInfoAdapter", () => {
       expect(info.knownRegisters.has("GPIO")).toBe(true);
     });
 
-    it("should populate registerBaseAddresses", () => {
+    it("should populate registerMemberAddresses from each instance member's address", () => {
       const register: IRegisterSymbol = {
         ...TestSymbolUtils.base({
           kind: "register",
@@ -471,7 +471,43 @@ describe("TSymbolInfoAdapter", () => {
                   text: "0x00",
                   typeName: null,
                 },
-                offsetValue: 0x00n,
+                offsetValue: 0x04n,
+                // 1.4's whole address: never re-added from the base here
+                address: 0x40001004n,
+                type: TypeResolver.resolve("u32"),
+                access: "wo",
+              },
+            ],
+          ]),
+        ),
+      };
+      // Control: a register type's member has an offset and no address
+      const type: IRegisterSymbol = {
+        ...register,
+        ...TestSymbolUtils.base({
+          kind: "register",
+          name: "Peripheral",
+          scopePath: "",
+          sourceFile: "test.cnx",
+          span: TestSourceSpan.at(2),
+          sourceLanguage: ESourceLanguage.Cnx,
+          visibility: "public",
+        }),
+        registerType: null,
+        baseAddress: null,
+        members: TestMembers.asRegisterMembers(
+          "Peripheral",
+          new Map([
+            [
+              "TX",
+              {
+                offset: {
+                  kind: "literal",
+                  digits: "4",
+                  text: "0x04",
+                  typeName: null,
+                },
+                offsetValue: 0x04n,
                 type: TypeResolver.resolve("u32"),
                 access: "wo",
               },
@@ -480,9 +516,10 @@ describe("TSymbolInfoAdapter", () => {
         ),
       };
 
-      const info = TSymbolInfoAdapter.convert([register]);
+      const info = TSymbolInfoAdapter.convert([register, type]);
 
-      expect(info.registerBaseAddresses.get("UART")).toBe(0x40001000n);
+      expect(info.registerMemberAddresses.get("UART__TX")).toBe(0x40001004n);
+      expect(info.registerMemberAddresses.has("Peripheral__TX")).toBe(false);
     });
 
     it("should populate register member info maps", () => {
@@ -514,6 +551,7 @@ describe("TSymbolInfoAdapter", () => {
                   typeName: null,
                 },
                 offsetValue: 0x00n,
+                address: 0x40002000n,
                 type: TypeResolver.resolve("u32"),
                 access: "rw",
               },
@@ -528,6 +566,7 @@ describe("TSymbolInfoAdapter", () => {
                   typeName: null,
                 },
                 offsetValue: 0x04n,
+                address: 0x40002004n,
                 type: TypeResolver.resolve("u8"),
                 access: "ro",
               },
@@ -540,8 +579,8 @@ describe("TSymbolInfoAdapter", () => {
 
       expect(info.registerMemberAccess.get("SPI__DATA")).toBe("rw");
       expect(info.registerMemberAccess.get("SPI__STATUS")).toBe("ro");
-      expect(info.registerMemberOffsets.get("SPI__DATA")).toBe(0x00n);
-      expect(info.registerMemberOffsets.get("SPI__STATUS")).toBe(0x04n);
+      expect(info.registerMemberAddresses.get("SPI__DATA")).toBe(0x40002000n);
+      expect(info.registerMemberAddresses.get("SPI__STATUS")).toBe(0x40002004n);
       expect(info.registerMemberCTypes.get("SPI__DATA")).toBe("uint32_t");
       expect(info.registerMemberCTypes.get("SPI__STATUS")).toBe("uint8_t");
     });

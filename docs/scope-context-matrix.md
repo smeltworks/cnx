@@ -2170,6 +2170,7 @@ Linked fixtures with no derivable context:
 Linked fixtures with no derivable context:
 
 - `adr-072/cross-file-register-instance.test.cnx`
+- `adr-072/register-address-operator-grouping.test.cnx`
 - `adr-072/register-isr-member.test.cnx`
 - `adr-072/register-keyword-member.test.cnx`
 - `adr-072/register-layout-generated-names.test.cnx`
