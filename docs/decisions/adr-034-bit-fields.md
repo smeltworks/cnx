@@ -857,6 +857,705 @@ u8 currentMode <- status.flags[EMotorFlags.MODE_START, MODE_WIDTH];
 
 ---
 
+## Proposal: Bounded `clamp` and `wrap` on Bitmap Fields (#2592, #2602)
+
+> **Proposal, with every question answered.** This section does not change this
+> ADR's Status or Decision. The syntax is the owner's ruling of 2026-12-04 on #2602. A
+> bitmap field takes `clamp(low, high)` and `wrap(low, high)` exactly as a variable
+> does: _"these should apply to bitmap fields identically (the cnx way dictates that
+> there is 1 and only 1 way to do everything)"_. The rules are ADR-044's proposal
+> "Bounded `clamp` and `wrap`". This section applies them to a field and records what
+> is particular to one. The owner's rulings and the derived answers are applied below
+> and listed at the end, each with an example. Enum-typed fields are #2583, and
+> unwritable `Reserved` fields are #2591, whose rule 3 the rulings here supersede.
+
+### The problem
+
+A hardware field is often narrower in meaning than in width. The ADC `SQR1.SQ1`
+field of an STM32H725 is 5 bits wide, but the part has only channels 0 to 19. A
+bitmap can say "5 bits" and nothing more, so 20 to 31 are accepted:
+
+```cnx
+#pragma target cortex-m7
+bitmap32 AdcSqr1 { L[4], Reserved1[2], SQ1[5], Reserved2[1], SQ2[5], Reserved3[15] }
+register Adc { 0x30 rw AdcSqr1 SQR1, }
+Adc ADC1(0x40022000);
+void main() { ADC1.SQR1.SQ1 <- 25; }
+```
+
+cnx 0.4.1 accepts it and stores channel 25:
+
+```c
+ADC1__SQR1 = (ADC1__SQR1 & ~((uint32_t)0x1FU << 6)) | ((uint32_t)25U << 6);
+```
+
+### The form
+
+The modifier stands before the field, in the place a struct field puts it. A field
+may carry an initializer after its width. It is the field's starting value, and it
+defines the field, so the field can be read at once (ruling 2). The examples in this
+section use these declarations:
+
+```cnx
+bitmap32 AdcSqr1 { L[4], Reserved1[2], clamp(0, 19) SQ1[5], Reserved2[1], clamp(0, 19) SQ2[5], Reserved3[15] }
+register Adc { 0x30 rw AdcSqr1 SQR1, }
+Adc ADC1(0x40022000);
+
+bitmap32 FmcBtr { ADDSET[4], wrap(1, 15) ADDHLD[4], clamp(1, 255) DATAST[8] <- 255, Reserved[16] } // abridged
+register Fmc { 0x04 rw FmcBtr BTR1, }
+Fmc FMC(0x52004000);
+```
+
+```ebnf
+bitmap-member = [ overflow-modifier ] [ type-name ] member-name [ "[" integer "]" ] [ "<-" constant ] ;
+```
+
+`overflow-modifier` is ADR-044's production, and `type-name` is #2583's pending enum
+type. `clamp` and `wrap` are reserved words, but ruling 2 on #2449 lets a reserved
+word name a member. The next token tells the two apart. `clamp[2]`, `clamp,` and
+`clamp }` are a member named `clamp`. `clamp(` and `clamp Name` are the modifier.
+After a member's `]` only `,` or `}` may follow today, so `<-` there is unambiguous.
+
+### What CMSIS-SVD states, and what svd2cnx emits
+
+A CMSIS-SVD `<field>` (or `<register>`) can carry one `<writeConstraint>`. Its
+schema makes it a choice of exactly one of three:
+
+| `writeConstraint` child               | Meaning                                                  | What svd2cnx (#2582) emits                                              |
+| ------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `<range><minimum>…<maximum>…</range>` | Only values from minimum to maximum, both included       | `clamp(min, max)` on the field, if narrower than the field (#2602)      |
+| `<useEnumeratedValues>true`           | Only the values the field's enumerated list names        | An enum typing the field (#2583)                                        |
+| `<writeAsRead>true`                   | Only the value last read, so a write leaves it unchanged | ADR-072 Part 3, as revised in #2589: the field is part of no write view |
+
+A range from 0 to the field's all-ones value is the vendor saying any value is fine,
+so it gets no modifier (rule 5 of ADR-044's proposal would reject it). `clamp` is
+emitted because it is cnx's default overflow behavior. The SVD says which values a
+write may carry, not what to do with one outside them.
+
+SVD lists a `<resetValue>` per register, not per field. svd2cnx maps each field's
+bits of it to the field's initializer, because the hardware's state after reset is
+defined (derived answer 6). Two cases are #2589's to settle, because its revision of
+ADR-072 Part 3 ignores `resetValue` today: a reset value whose bits lie outside the
+field's bounds, and a template whose instances differ in reset value at a field.
+
+Measured in the stm32-rs patched STM32H725 SVD (the file #2589 pins, sha256
+`d0aa6e07…`). Fields are counted as #2589's measurement counts them: per element as
+the file writes it, with a field's `derivedFrom` resolved.
+
+- 36 fields carry a range narrower than the field. 30 state it, and 6 inherit it
+  through `derivedFrom`. Another 356 state a range that covers the full width.
+- 13 of the 36 have a minimum above 0, so a 0 that hardware leaves in one is read as
+  its minimum (`clamp`) or its maximum (`wrap`). Two are FMC `BTR%s.DATAST` (8 bits,
+  1 to 255) and RCC `PLL1DIVR.DIVN1` (9 bits, 3 to 511).
+- No narrower range is on a 1-bit field or on a field that also has an enumerated
+  list. No `<register>` carries a `writeConstraint` of its own.
+
+**Registers that ruling 5 makes unwritable.** A register that is not read before a
+write and has `Reserved` bits rejects every store, and svd2cnx reports each such
+register as a defect in the SVD, to be fixed upstream (stm32-rs for STM32). In the
+same file, counted per register layout, so that a peripheral derived from another
+is not counted again, 978 writable registers have fields. 52 layouts of them become
+unwritable:
+
+- 20 direct-store layouts (`w1c`, `w1s`, `w0c`): ADC1/ADC3 `ISR`, DFSDM `AWCFR`,
+  DMAMUX1/2 `CFR` and `RGCFR`, EXTI `CPUPR1` to `CPUPR3`, I2C1 `ISR`, RNG `SR`,
+  every TIM `SR` (TIM1, 2, 3, 6, 12, 13, 15 and 16) and WWDG1 `SR`.
+- 32 write-only layouts, among them GPIO `BSRR`, DMA1 `LIFCR` and `HIFCR`, every
+  USART, LPUART, I2C, LPTIM and SPI `ICR`, `IFCR` and `RQR`, the TIM `EGR`s and RTC
+  `WPR`.
+
+The 4 mixed registers, ADC1/ADC3 `CR`, I2C1 `CR2` and RTC `ISR`, are composed with a
+read (#2586), so they keep their `Reserved` bits and stay writable. The counts are
+the owner's ruling comment on #2602
+([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7417912064)).
+svd2cnx also reports a `wo` or direct-store register with a field whose range
+excludes 0, because no single-field store to it can be written (derived answer 7).
+
+**svd2rust, for comparison**, reads the same constraint per field. A range covering
+the full width makes the writer safe. A narrower one gives a writer marked
+`RangeTo<MAX>`, `RangeFrom<MIN>` or `Range<MIN, MAX>`, whose `set` runs `assert!` on
+the value and panics at run time. The raw `bits` writer stays `unsafe`, and nothing
+is checked at compile time. cnx rejects the constant at compile time and clamps the
+run-time value, and under `--debug` it panics where svd2rust's assertion would.
+
+### On a field
+
+Every rule of ADR-044's proposal holds for a field as for a variable. These are the
+parts particular to a field.
+
+**A field with no modifier is `clamp`**, the same as a variable (ruling 3). A bare
+`clamp` or `wrap` uses the field's own width as its bounds. Every field takes
+compound assignment: with `wrap(1, 15) ADDHLD[4]` at 15, `FMC.BTR1.ADDHLD +<- 1`
+stores 1, with `wrap SEQ[4]` at 15 it stores 0, and with a plain `SEQ[4]` at 15 it
+stores 15. This supersedes the owner's ruling on #2159 for bitmap fields. A C header
+bit-field takes compound assignment too, and clamps at its width (ruling 8). E0857
+stays for the targets that are not one storage location, which are a string, a whole
+array and a bit range or slice, and for a header bit-field whose width cnx cannot
+read.
+
+**A field read is an operand of its read type**, `u8` for a field of at most 8 bits
+as this ADR already has it, and a bounded store narrows the exact result of the
+operation it stores (ADR-044's rule 3). With `wrap(1, 15) ADDHLD[4]` at 1,
+`FMC.BTR1.ADDHLD -<- 2` computes -1 and stores 14. Today a field read skips the
+clamp in arithmetic (#2618), and a run-time field write is masked, not clamped
+(#2201).
+
+**A constant out of the bounds is a compile error at the write.** On a field the
+code is E0881, which reports a constant against a field's range today:
+
+```cnx
+void main() {
+    ADC1.SQR1.SQ1 <- 19;            // OK
+    ADC1.SQR1.SQ1 <- 25;            // ERROR E0881: 25 is outside SQ1's bounds 0 to 19
+    u8 CHANNEL <- 25;
+    ADC1.SQR1.SQ1 <- CHANNEL[0, 5]; // ERROR E0881: folds to 25 (ADR-044)
+    FMC.BTR1.ADDHLD <- 0;           // ERROR E0881: 0 is outside ADDHLD's bounds 1 to 15
+}
+```
+
+`CHANNEL[0, 5]` compiles today. A name without `mut` folds (ADR-044, "Values fixed at
+compile time"), so the write is judged by the folded value, 25.
+
+**A run-time value is narrowed at the write, before it is masked into the field.**
+Width is judged by type, by ADR-044's rule 4, which the owner kept: a value whose
+type is wider than the field is still E0869 (ADR-072 ruling 17), bounded or not:
+
+```cnx
+void select(u8 ch) {
+    ADC1.SQR1.SQ1 <- ch;                       // ERROR E0869: u8 into a 5-bit field
+    ADC1.SQR1.SQ1 <- (clamp(0, 19) u8)ch;      // ERROR E0869: still a u8
+    ADC1.SQR1.SQ1 <- ch[0, 5];                 // OK: 0 to 31, clamped to 0 to 19
+}
+```
+
+```c
+// ADC1.SQR1.SQ1 <- ch[0, 5];   (clamp(0, 19) SQ1[5])
+ADC1__SQR1 = (ADC1__SQR1 & ~((uint32_t)0x1FU << 6))
+           | ((uint32_t)cnx_clamp_bounds_u8((uint8_t)(ch & 0x1FU), 0U, 19U) << 6);
+```
+
+`ch[0, 5]` drops `ch`'s high bits before the clamp, so channel 40 stores 8, not 19.
+A program that wants 19 clamps first and extracts after:
+`clamp(0, 19) u8 channel <- ch;` then `ADC1.SQR1.SQ1 <- channel[0, 5];`.
+
+**A bound at the field's limit.** `wrap(1, 15) ADDHLD[4]` stores 1 for
+a run-time 16, but no `[0, 4]` extraction can yield 16. What the modifier changes is
+0, which wraps to 15. `clamp(1, 15)` would store 1. The SVD states only the range, and
+the choice of `clamp` or `wrap` is the program's.
+
+**A read of a bounded field is always inside its bounds** (ruling 1, derived answer
+3). Hardware can hold a value outside them: a reset state, or a value another bus
+master wrote. A read of a register field narrows it by the field's own modifier, as
+a store would. The owner's words: _"the bitmap fields read should follow the same
+rules"_. A field of a bitmap that only cnx writes is inside its bounds already, so
+the narrowing may be left out there. Under `--debug` a read that had to be narrowed
+panics (derived answer 1). The register is read once:
+
+```cnx
+void sample() {
+    u8 channel <- ADC1.SQR1.SQ1;     // clamp(0, 19): bits of 25 read as 19
+    u8 dataTime <- FMC.BTR1.DATAST;  // clamp(1, 255): bits of 0 read as 1
+    u8 hold <- FMC.BTR1.ADDHLD;      // wrap(1, 15): bits of 0 read as 15
+}
+```
+
+```c
+uint8_t channel = cnx_clamp_bounds_u8((uint8_t)((ADC1__SQR1 >> 6) & 0x1FU), 0U, 19U);
+uint8_t dataTime = cnx_clamp_bounds_u8((uint8_t)((FMC__BTR1 >> 8) & 0xFFU), 1U, 255U);
+uint8_t hold = (uint8_t)cnx_wrap_bounds_i32((int32_t)((FMC__BTR1 >> 4) & 0xFU), 1, 15);
+```
+
+A field with a bare `clamp` or `wrap`, or with no modifier, has its own width's
+limits as its bounds, so no read of it is ever outside them.
+
+**A field starts at its initializer, or else at its `low`, and is defined only by an
+initializer or a write** (rulings 2, 7 and 9). A field with an initializer starts at
+that value and can be read at once. A field without one has its storage start at
+its `low` when its bounds exclude 0, and at 0 otherwise, and it must be written
+before it is read, in a local, a global or a scope variable alike. A read before a
+write is E0381, and its help suggests an initializer. The owner's words: _"<- 255 is
+the default if it is provided AND defines the value"_, and without it the field
+_"MUST be set explicitly before it can be read"_:
+
+```cnx
+mut FmcBtr timing;                 // a global, no variable initializer
+void report() {
+    u8 data <- timing.DATAST;      // OK: 255, defined by the field initializer
+    u8 hold <- timing.ADDHLD;      // ERROR E0381: not set before it is read
+    timing.ADDHLD <- 3;
+    u8 again <- timing.ADDHLD;     // OK: 3
+}
+```
+
+```c
+uint32_t timing = 0x0000FF10U;   /* ADDHLD 1 at bit 4, DATAST 255 at bit 8 */
+```
+
+Bounds that include 0 are covered too (ADR-044's derived answer 11). The check is
+conservative, as ADR-044's proposal sets out: a global written in one
+function and read in another needs an initializer. A variable initializer replaces
+the field initializers entirely, and each field is judged by its bounds
+(derived answer 4). A register instance is not covered: its fields are read from the
+device, and define-before-use has never applied to memory-mapped hardware. Its state
+is the hardware's, and a read of it is narrowed (ruling 1). That is the tech lead's
+reading of the ruling, recorded on #2602 as open to correction.
+
+**Whole-value writes are judged field by field** (ruling 4). A write of the whole
+bitmap (`FMC.BTR1 <- value`) and arithmetic on the whole bitmap (`flags +<- 1`,
+#2245) set every field's bits at once. They are judged as if each field were written
+separately:
+
+- A constant whole-value write whose bits at a bounded field lie outside its bounds
+  is a compile error. `FMC.BTR1 <- 0` is rejected, because it puts `DATAST`
+  (`clamp(1, 255)`) at 0.
+- A run-time whole-value write clamps or wraps each bounded field at run time, so the
+  write behaves as writing the fields one by one. Whole-bitmap arithmetic is one,
+  so a carry into a bounded field is narrowed like any store into it. The right side
+  is evaluated once, into a temporary (derived answer 5).
+
+**No write changes a `Reserved` bit** (ruling 5). The owner's words: _"reserved bits
+should be left alone and NEVER modified, they are reserved because we do NOT KNOW
+what they do and the cvd doesn't tell us, so modifying them in ANY way is NOT memory
+safe"_, and _"ANY write to a reserved value is a compile error, hard stop. If the dev
+needs to write to it, the need to get the cvd updated to define it"_. The ruling
+covers a register and a bitmap in RAM alike:
+
+- A declaration's initializer, the implicit zero included, is the starting state, not
+  a write. `mut Flags flags;`, which zero-fills every bit, is allowed.
+- A constant initializer that sets a `Reserved` bit is a compile error.
+- No later write, constant or run time, field or whole value, may change a
+  `Reserved` bit. A constant whole-value write that sets one is a compile error.
+- A register that is not read before a write, which is a `wo` member and the
+  direct-store modes `w1c`, `w1s` and `w0c` (`w0c` is pending in #2589), is written
+  with a plain store of every bit. If its layout has a `Reserved` field, every store
+  to it would write that field, so every store to it is a compile error, a field
+  write or a whole-value write. No fill value is chosen: not the reset value, and not
+  the mode's no-effect value. The fix is in the part description: the SVD must define
+  those bits.
+
+Derived from it (derived answer 2):
+
+- On a register the program can read, a write keeps the `Reserved` bits as they were
+  read, which is how it leaves them unchanged. A register composed with a read
+  (#2586) counts as readable.
+- A run-time whole-value write to a RAM bitmap with `Reserved` bits is a compile
+  error, because cnx cannot show it leaves them alone.
+- A `Reserved` field takes no field initializer, under the same error as bounds on a
+  `Reserved` field. The implicit zero is its one starting value.
+
+```cnx
+bitmap8 Ctl { EN, MODE[2], Reserved[5] }
+register Dev { 0x00 rw Ctl CR, 0x04 wo Ctl CMD, }
+Dev DEV(0x40001000);
+mut Ctl shadow;                // RAM: every bit starts at 0, which is allowed
+void apply(Ctl incoming) {
+    DEV.CR.MODE <- 2;          // OK: CR is read first, and its Reserved bits are kept
+    DEV.CR <- 0x80;            // ERROR: the constant sets a Reserved bit
+    DEV.CMD.EN <- true;        // ERROR: a wo store writes CMD's Reserved bits too
+    shadow <- incoming;        // ERROR: a run-time value could change shadow's Reserved bits
+    shadow.MODE <- 1;          // OK: a field write leaves the Reserved bits alone
+}
+```
+
+```c
+/* What cnx 0.4.1 emits for the two register field writes. CR keeps its other
+   bits; the wo store writes every bit of CMD, Reserved ones included. */
+DEV__CR = (uint8_t)((DEV__CR & ~(0x3U << 1)) | (2U << 1));
+DEV__CMD = (uint8_t)(1U << 0);
+```
+
+**A store to one field of a register that is not read first writes 0 to its
+neighbors** (derived answer 7). If a neighbor's bounds exclude 0, that store is a
+compile error, E0881, the same as a constant written out of bounds. A whole-value write
+with every field inside its bounds is still accepted:
+
+```cnx
+bitmap8 Cmd { START, clamp(1, 7) LEVEL[3], STOP, SPARE[3] }
+register Pump { 0x08 wo Cmd CMD, }
+Pump PUMP(0x40002000);
+void main() {
+    PUMP.CMD.START <- true;    // ERROR: the store writes 0 to LEVEL, outside 1 to 7
+    PUMP.CMD <- 0x05;          // OK: START 1, LEVEL 2, STOP 0, SPARE 0
+}
+```
+
+**Each operand is evaluated once** (derived answer 5). A compound assignment on a
+register field reads the register once into a temporary and writes it once. A
+run-time whole-value write evaluates its right side once. A field compound with an
+index that has a side effect uses the temporary of #1887, so
+`pairs[next()].LO +<- 1` calls `next()` once. A narrowed register read reads the
+register once, because the helpers are `static inline` functions, never macros:
+
+```c
+// FMC.BTR1.ADDHLD +<- 1;   (wrap(1, 15) ADDHLD[4])
+{
+    uint32_t cnx_register = FMC__BTR1;
+    int32_t cnx_field = cnx_wrap_bounds_i32((int32_t)((cnx_register >> 4) & 0xFU), 1, 15);
+    cnx_field = cnx_wrap_bounds_i32(cnx_field + 1, 1, 15);
+    FMC__BTR1 = (cnx_register & ~(0xFU << 4)) | ((uint32_t)cnx_field << 4);
+}
+// FMC.BTR1 <- readBus();   (a readable register: Reserved bits kept as read)
+{
+    uint32_t cnx_value = readBus();
+    uint32_t cnx_register = FMC__BTR1;
+    FMC__BTR1 = (cnx_register & 0xFFFF0000U)
+              | (cnx_value & 0x0000000FU)
+              | ((uint32_t)cnx_wrap_bounds_i32((int32_t)((cnx_value >> 4) & 0xFU), 1, 15) << 4)
+              | ((uint32_t)cnx_clamp_bounds_u8((uint8_t)((cnx_value >> 8) & 0xFFU), 1U, 255U) << 8);
+}
+// pairs[next()].LO +<- 1;  (clamp(0, 9) LO[4])
+{
+    uint32_t cnx_index = next();
+    pairs[cnx_index] = (uint8_t)((pairs[cnx_index] & ~0xFU)
+                     | cnx_clamp_bounds_u8((uint8_t)((pairs[cnx_index] & 0xFU) + 1U), 0U, 9U));
+}
+```
+
+**Declaration errors particular to a field**, beyond ADR-044's rule 5:
+
+1. A bound must fit the field's width, not the backing integer's:
+   `clamp(0, 20) SQ1[4]` is an error, because a 4-bit field holds at most 15.
+2. A field typed by an enum (#2583) and a `Reserved` or `Reserved<N>` field take no
+   bounds, and a `Reserved` field takes no initializer (derived answers 2 and 8). A
+   1-bit field is a bool, which ADR-044's rule 5 already gives no bounds.
+
+A field initializer outside the field's bounds, `clamp(1, 255) DATAST[8] <- 0`, is
+E0881, as any constant field write out of bounds is (derived answer 9). An
+initializer on a field without bounds, `SEQ[4] <- 3`, is accepted, because it
+defines the field (derived answer 6).
+
+**Where it applies.** The bounds apply to every bitmap field, in a register or not,
+and on every path a field write is reached by: a variable, a struct member, an array
+element, a scope member, a register member and a register parameter. That is the set
+E0881 covers. They apply to the field a write names, whatever the member's access
+(`rw`, `wo`, `w1c`, `w1s`, `w0c`, or a write view of #2586), when the write is not
+already an error under ruling 5. Register members that are not bitmap fields take
+`clamp` and `wrap` too (ruling 6, #2608).
+
+### Diagnostics this would add
+
+The code is assigned when the owner accepts the proposal, with ADR-044's. A constant
+out of a field's bounds is E0881, a field initializer outside them included, and the
+declaration errors are ADR-044's two declaration codes.
+
+| Code                   | Reported when                                                                                                                                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0xxx (to be assigned) | A write would change a `Reserved` bit: a constant that sets one, a store to a register that is not read first and has a `Reserved` field, or a run-time whole-value write to a RAM bitmap with one |
+
+Recommended: the row is #2591's code for a write to a `Reserved` field, with these
+causes added, so that every such write is one code. A store that writes 0 to a
+neighbor whose bounds exclude 0 is E0881, the same as a constant written out of
+bounds. A field read before it is
+written is E0381, the define-before-use code of ADR-015, extended to a bitmap field
+without an initializer in a local, a global or a scope variable.
+
+### Implementation work
+
+**E0857.** Rulings 3 and 8 remove the bitmap-field and the header bit-field causes of
+E0857, and each place that cites them changes in the same change as the code:
+
+- This ADR's Decision text on compound operators ("A compound operator on a bitmap
+  field … is an error (E0857)", #2159), its C header example `r.mode +<- 1`, its
+  Diagnostics row for E0857, which keeps only a header bit-field whose width cnx
+  cannot read, and the E0857 matrix block.
+- `docs/scope-context-matrix.md`, section "ADR-034 E0857", and the bitmap-field and
+  bit-field lines of `docs/diagnostic-manifest/tests/adr-034.md` and
+  `docs/diagnostic-manifest/tests/compound-assign.md`.
+- The fixtures `tests/compound-assign/bitmap-field-compound.test.cnx`,
+  `tests/adr-034/header-bit-field-compound-error.test.cnx`,
+  `tests/adr-034/bitmap-compound-same-file-error.test.cnx`,
+  `tests/adr-034/bitmap-compound-imported-direct-error.test.cnx` and
+  `tests/adr-034/bitmap-compound-imported-transitive-error.test.cnx`. Each becomes
+  an accepted write with an execution test. The comments in
+  `tests/compound-assign/bitmap-field-compound-unknown-field.test.cnx` and the
+  `tests/adr-034/bitmap-codes-*` fixtures that point at them change with them.
+
+`docs/error-codes.md`'s E0857 row names no bitmap field ("a target that is not a
+whole storage location"), and it stays.
+
+**Open bugs this design depends on.** A field read skips the clamp in arithmetic
+(#2618). A run-time value written to a field is masked, not clamped (#2201). `+<-` on
+a header value wraps where `+` clamps (#2617).
+
+### Fixtures the implementation will need
+
+Each error fixture fails when its check is reverted, and each has a neighbor that must
+stay silent:
+
+| Fixture                            | Shows                                                                                                                                               |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The reproduction, `<- 25`          | E0881 on a register member's bounded field                                                                                                          |
+| The same field, `<- 19` and `<- 0` | Both ends transpile to today's masked store (the negative control)                                                                                  |
+| A folded constant, `CHANNEL[0, 5]` | Judged by its folded value                                                                                                                          |
+| A lower bound, `clamp(1, 255)`     | `<- 0` is E0881, and a run-time 0 stores 1 (an execution test)                                                                                      |
+| A bounded wrap, `wrap(1, 15)`      | Execution tests: a run-time 0 stores 15, and at 1 `-<- 2` stores 14                                                                                 |
+| A run-time clamp                   | `ch[0, 5]` of 25 stores 19 (an execution test), and `ch` and `(clamp(0, 19) u8)ch` stay E0869                                                       |
+| Field arithmetic                   | An execution test: a field read in `+ 250` clamps at `u8` (#2618)                                                                                   |
+| Each declaration error             | Past the width, `low` above `high`, bounds of 0 to 2ⁿ−1, enum and `Reserved` bounds, a `Reserved` initializer, and an initializer outside (E0881)   |
+| An out-of-range read, `clamp`      | Execution tests: bits of 25 in `clamp(0, 19) SQ1[5]` read as 19, bits of 0 in `clamp(1, 255) DATAST[8]` read as 1, and bits of 19 read as 19        |
+| An out-of-range read, `wrap`       | Execution tests: bits of 0 in `wrap(1, 15) ADDHLD[4]` read as 15, and bits of 7 read as 7                                                           |
+| `--debug` read                     | The out-of-range read panics, and the in-range one does not                                                                                         |
+| Compound assignment                | `+<-` at 15 stores 1 on `wrap(1, 15)`, 0 on a bare `wrap` field, and 15 on a field with no modifier                                                 |
+| A header bit-field                 | An execution test: `h.mode +<- 1` at 7 stores 7, and a bit-field of unreadable width stays E0857                                                    |
+| Defined before read                | A global `FmcBtr timing;`: `DATAST` reads 255, `ADDHLD` read before a write is E0381 with the initializer hint, and the C output holds `0x0000FF10` |
+| A variable initializer             | `mut FmcBtr t <- 0x0000FF10;` accepted, and `<- 0` rejected for `DATAST`                                                                            |
+| Whole-value, constant              | `FMC.BTR1 <- 0` rejected for `DATAST`, a constant setting a `Reserved` bit rejected, and an in-bounds constant accepted                             |
+| Whole-value, run time              | An execution test: each bounded field narrowed, and the `Reserved` bits of a readable register kept as read. A RAM bitmap with `Reserved` rejected  |
+| A store that cannot read first     | A field write and a whole-value write to a `w0c` and a `wo` member with `Reserved` bits rejected, and the same with none accepted                   |
+| A zero written to a neighbor       | `PUMP.CMD.START <- true` rejected for `clamp(1, 7) LEVEL`, and `PUMP.CMD <- 0x05` accepted                                                          |
+| Evaluate once                      | Call counters: a register field compound reads once, `<- readBus()` calls once, and `pairs[next()].LO +<- 1` calls `next()` once                    |
+| A field initializer                | `SEQ[4] <- 3` accepted and read at once                                                                                                             |
+| Grammar                            | A member named `clamp` (`clamp[2]`) beside a bounded member, and an initializer after a width                                                       |
+| Contexts                           | A scope method, a bitmap declared one and two includes away, and a register parameter                                                               |
+| C++ output                         | The accepted writes, in `--cpp` mode                                                                                                                |
+
+### Owner's rulings, as they bear on a field
+
+The owner gave each ruling on 2026-12-04. ADR-044's proposal lists its own. Each
+carries an example, as the owner asked in the review of this proposal
+([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7425677852)).
+The examples use the declarations under "The form". On a field:
+
+1. **A read outside the bounds is clamped or wrapped by the field's own modifier.**
+   This replaces the earlier rule, which gave the field's default or 0
+   ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7425677852)).
+
+   ```cnx
+   void sample() {
+       u8 channel <- ADC1.SQR1.SQ1;   // clamp(0, 19) SQ1[5] holding 25: reads 19
+       u8 hold <- FMC.BTR1.ADDHLD;    // wrap(1, 15) ADDHLD[4] holding 0: reads 15
+   }
+   ```
+
+2. **A field initializer is the field's starting value, and defines it**
+   ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7425846266)).
+   Without one, the field starts at its `low` and must be written before it is read.
+   This replaces the earlier rule that made the initializer the read's fallback, and
+   the rule that bounds excluding 0 need one.
+
+   ```cnx
+   void main() {
+       mut FmcBtr t;
+       u8 d <- t.DATAST;     // OK: 255
+       u8 h <- t.ADDHLD;     // ERROR E0381: not yet set
+       t.ADDHLD <- 3;
+   }
+   ```
+
+3. **A field with no modifier is `clamp`**, as a variable is. Every bitmap field takes
+   compound assignment, and E0857 no longer fires on one (supersedes #2159 for
+   fields,
+   [comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7416693250)).
+
+   ```cnx
+   bitmap8 Counters { wrap SEQ[4], LEVEL[4] }
+   mut Counters c <- 0xFF;
+   void main() {
+       c.SEQ +<- 1;     // wrap: 15 becomes 0
+       c.LEVEL +<- 1;   // no modifier, so clamp: 15 stays 15
+   }
+   ```
+
+4. **A whole-value write is judged against its fields' bounds.** A constant that
+   breaks one is a compile error
+   ([item 3](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7416693250)),
+   and a run-time value is clamped or wrapped field by field
+   ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7416766586)).
+
+   ```cnx
+   void load() {
+       FMC.BTR1 <- 0;           // ERROR: puts DATAST, clamp(1, 255), at 0
+       FMC.BTR1 <- readBus();   // a raw u32: DATAST 0 is stored as 1, ADDHLD 0 as 15
+   }
+   ```
+
+5. **No write changes a `Reserved` bit, in a register or a RAM bitmap.** An
+   initializer, the implicit zero included, is the starting state, not a write. A
+   constant initializer that sets a `Reserved` bit is a compile error. A store to a
+   register that is not read before the write (`wo`, `w1c`, `w1s`, `w0c`) and has
+   `Reserved` bits is a compile error, and the SVD must define those bits
+   ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7416828366),
+   [comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7417912064),
+   [RAM bitmaps](https://github.com/smeltworks/cnx/issues/2591#issuecomment-7424404846)).
+   This supersedes #2591 rule 3, which left whole-value writes unaffected.
+
+   ```cnx
+   bitmap8 Ctl { EN, MODE[2], Reserved[5] }
+   register Dev { 0x04 wo Ctl CMD, }
+   Dev DEV(0x40001000);
+   mut Ctl shadow;            // OK: the implicit zero is the starting state
+   Ctl bad <- 0x80;           // ERROR: the initializer sets a Reserved bit
+   void main() {
+       DEV.CMD.EN <- true;    // ERROR: a wo store writes CMD's Reserved bits too
+   }
+   ```
+
+6. **Everything takes `clamp` and `wrap`**, register members included (#2608,
+   [comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7416693250)).
+
+   ```cnx
+   register Tim { 0x24 rw wrap u32 CNT, }
+   ```
+
+7. **The storage of a field whose bounds exclude 0 starts at its `low`**
+   ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7425677852)).
+   This replaces the earlier answer that `FmcBtr timing;` is a compile error.
+
+   ```cnx
+   mut FmcBtr timing;   // a global: its storage holds ADDHLD 1 and DATAST 255
+   ```
+
+   ```c
+   uint32_t timing = 0x0000FF10U;
+   ```
+
+8. **A C header bit-field takes `+<-` and clamps at its width**, following #2409's
+   "A C value clamps". A header bit-field whose width cnx cannot read keeps E0857
+   ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7431458245)).
+   The header's own C code keeps C's semantics, so `h.mode += 1;` in C reads back 0.
+
+   ```cnx
+   // reg.h: typedef struct { unsigned int mode : 3; } CReg;
+   #include "reg.h"
+   bitmap8 Reg { MODE[3], Reserved[5] }
+   mut Reg r;
+   mut CReg h;
+   void main() {
+       h.mode +<- 1;     // at 7, stores 7: clamp at the field's 3 bits
+       r.MODE +<- 1;     // at 7, stores 7: a bitmap field with no modifier (ruling 3)
+   }
+   ```
+
+9. **A bounded field with no initializer must be written before it is read**, in a
+   global or scope variable as well as a local
+   ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7431458245)).
+   The owner chose this knowing it needs analysis across functions that ADR-015 does
+   not do today.
+
+   ```cnx
+   mut FmcBtr timing;               // a global, no variable initializer
+   void report() {
+       u8 data <- timing.DATAST;    // OK: 255, defined by the field initializer
+       u8 hold <- timing.ADDHLD;    // ERROR: not set before it is read
+   }
+   ```
+
+### Derived answers, as they bear on a field
+
+These answers are not owner rulings, and are accepted when this ADR is approved.
+Answers 1 and 8 are derived from the cnx way and existing ADRs, and are recorded with
+their basis on #2602
+([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7417802614)).
+The owner raised no objection to them. The others are the tech lead's, from the
+owner's rulings and the review of this proposal at `6020aa1b9`.
+
+1. **`--debug` panics on an out-of-range read**, because a silent narrowing can hide
+   a bug.
+
+   ```cnx
+   void sample() {
+       u8 channel <- ADC1.SQR1.SQ1;   // holding 25: reads 19, and panics under --debug
+   }
+   ```
+
+2. **What "never modified" means for a write**, from ruling 5. A readable register
+   keeps its `Reserved` bits as read. A run-time whole-value write to a RAM bitmap
+   with `Reserved` bits is a compile error, because cnx cannot show it leaves them
+   alone. A `Reserved` field takes no initializer.
+
+   ```cnx
+   bitmap8 Ctl { EN, MODE[2], Reserved[5] }
+   mut Ctl shadow;
+   void apply(Ctl incoming) {
+       shadow <- incoming;   // ERROR: a run-time value could change a Reserved bit
+   }
+   ```
+
+3. **Which reads narrow.** A read of a bounded field is always inside its bounds.
+   The narrowing is emitted for a register field, which something outside cnx can
+   write, and may be left out where every write goes through cnx. The basis is the
+   owner's ruling that _"a read outside the bounds should either wrap or clamp just
+   like it would on a bare variable"_.
+
+   ```cnx
+   mut FmcBtr saved <- 0x0000FF10;
+   void main() {
+       u8 hold <- saved.ADDHLD;   // no narrowing emitted: only cnx writes saved
+   }
+   ```
+
+4. **A variable initializer replaces the field initializers**, and each field is
+   judged by its bounds.
+
+   ```cnx
+   mut FmcBtr ok <- 0x0000FF10;   // ADDHLD 1, DATAST 255
+   mut FmcBtr bad <- 0;           // ERROR: DATAST, clamp(1, 255), would be 0
+   ```
+
+5. **Each operand is evaluated once, and the helpers are functions.** A register
+   field compound reads the register once and writes it once, a run-time whole-value
+   write evaluates its right side once, a side-effecting index uses #1887's
+   temporary, and a narrowed register read reads the register once. The sketches are
+   under "Each operand is evaluated once", above.
+
+   ```cnx
+   void main() {
+       FMC.BTR1.ADDHLD +<- 1;     // one read of BTR1, one write
+       FMC.BTR1 <- readBus();     // readBus() is called once
+   }
+   ```
+
+6. **svd2cnx maps a field's `resetValue` bits to its initializer**, because the
+   hardware's state after reset is defined. An initializer on a field without bounds,
+   `SEQ[4] <- 3`, is accepted, because it defines the field. The earlier error that
+   called such an initializer dead syntax is withdrawn, since an initializer is now
+   never dead.
+
+   ```cnx
+   bitmap8 Counters { SEQ[4] <- 3, LEVEL[4] }
+   mut Counters c;
+   void main() {
+       u8 s <- c.SEQ;   // OK: 3
+   }
+   ```
+
+7. **A store that writes 0 to a neighbor whose bounds exclude 0 is E0881**, compile
+   time first, the same as a constant written out of bounds. A store to one field of a `wo` or direct-store register writes
+   0 to every other field. svd2cnx reports such a register. The example is under
+   "On a field", above.
+
+   ```cnx
+   void main() {
+       PUMP.CMD.START <- true;   // ERROR: writes 0 to LEVEL, clamp(1, 7)
+   }
+   ```
+
+8. **No bounds on an enum-typed or a `Reserved` field.** On an enum-typed field they
+   are a second way to restrict the values, and a `Reserved` field is never written.
+   A 1-bit field is a bool, which ADR-044's rule 5 already gives no bounds.
+
+   ```cnx
+   enum GpioMode { INPUT, OUTPUT, ALTERNATE, ANALOG }
+   bitmap8 Bad {
+       clamp(0, 2) GpioMode MODE0[2],   // ERROR: bounds on an enum-typed field (#2583)
+       clamp(0, 3) Reserved[2],         // ERROR: bounds on a Reserved field
+       clamp(1, 1) EN,                  // ERROR: bounds on a bool (ADR-044, rule 5)
+       SPARE[3]
+   }
+   ```
+
+9. **A field initializer outside the bounds is E0881**, as any constant field write
+   out of bounds is, so that one decision has one code.
+
+   ```cnx
+   bitmap16 Bus { clamp(1, 255) DATAST[8] <- 0, SPARE[8] }   // ERROR E0881
+   ```
+
+### Questions for the owner
+
+None remain. The owner ruled the header bit-field question and the global
+define-before-read question on 2026-12-04 (rulings 8 and 9).
+
 ## Resolved Design Questions
 
 1. **Gap/reserved bits**: No unnamed syntax. All fields must have valid names (e.g., `Reserved[2]`). This keeps the grammar simple and encourages self-documenting code.
