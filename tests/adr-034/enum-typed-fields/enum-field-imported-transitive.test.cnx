@@ -14,6 +14,13 @@ bitmap8 Port {
     GpioMode SPARE[2]
 }
 
+// A pattern known only at run time. A constant whose bits are no member of a
+// typed field is E0428, so a non-member pattern is written this way; whether
+// a runtime value may be is an open question (see ADR-034).
+u8 atRunTime(u8 bits) {
+    return bits;
+}
+
 u32 main() {
     mut Port port <- 0;
     port.MODE <- GpioMode.Alternate;
@@ -30,7 +37,7 @@ u32 main() {
         return 3;
     }
     // A three-bit field holding a one-bit enum reads 0b111 as High
-    port <- 0x07;
+    port <- atRunTime(0x07);
     Pins.Level wide <- port.WIDE;
     if (wide != Pins.Level.High) {
         return 4;

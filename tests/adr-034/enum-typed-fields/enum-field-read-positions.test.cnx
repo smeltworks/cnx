@@ -27,6 +27,13 @@ struct Device {
     u8 id;
 }
 
+// A pattern known only at run time. A constant whose bits are no member of a
+// typed field is E0428, so a non-member pattern is written this way; whether
+// a runtime value may be is an open question (see ADR-034).
+u8 atRunTime(u8 bits) {
+    return bits;
+}
+
 GpioMode identity(GpioMode mode) {
     return mode;
 }
@@ -79,7 +86,7 @@ u32 main() {
 
     // SPEED holds a one-bit enum in two bits: 0b11 reads as Fast
     pins.SPEED <- Speed.Slow;
-    pins <- 0x0C;
+    pins <- atRunTime(0x0C);
     Speed speed <- passSpeed(pins.SPEED);
     if (speed != Speed.Fast) {
         return 6;

@@ -2454,7 +2454,7 @@ describe("CodeGenWalker enum-typed bitmap fields (#2583)", () => {
     );
   });
 
-  it("reads a bit of a typed field out of the enum's clamped value", () => {
+  it("reads a bit of a typed field out of the clamped bits, never the enum", () => {
     const { code } = setupGenerator(
       `
         enum Polarity { Low, High }
@@ -2465,9 +2465,11 @@ describe("CodeGenWalker enum-typed bitmap fields (#2583)", () => {
       `,
       { cppMode: false },
     );
+    // MISRA C:2012 Rule 10.1: the shift's operand is the helper's uint32_t
     expect(code).toContain(
-      "(Polarity)cnx_clamp_enum((((uint32_t)(*lines) >> 0) & 0x3U), 1U) >> 1U",
+      "((cnx_clamp_enum((((uint32_t)(*lines) >> 0) & 0x3U), 1U) >> 1U) & 0x1U)",
     );
+    expect(code).not.toContain("(Polarity)cnx_clamp_enum");
   });
 
   it("settles a this-qualified field type to the scope's enum", () => {

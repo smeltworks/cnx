@@ -401,7 +401,8 @@ A compound operator on a bitmap field (`flags.Mode +<- 1`) is an error
 
 A field often holds a value from a named set rather than a bare number: a GPIO
 mode, an ADC resolution, a clock source. A field may name a cnx enum before its
-name, and then holds that enum (owner rulings on #2583):
+name, and then holds that enum (owner rulings on #2583; the two rules the tech
+lead of #2585 derived from them are marked as such):
 
 ```cnx
 enum GpioMode { Input, Output, Alternate, Analog }
@@ -442,6 +443,15 @@ header enum later breaks no program.
    the field emit the same C.
 2. **Wrong value.** Any other value is ADR-017's E0428, as for an enum
    variable: an integer, a literal included, or a member of another enum.
+   _Derived from this rule by the tech lead of #2585, not an owner ruling:_ a
+   write to a bit or a bit range of the field (`pair.MODE1[0] <- true`,
+   `pair.MODE1[0, 2] <- 3`) puts an integer into the enum, so it is E0428
+   too. A constant written to the whole bitmap is judged field by field: on a
+   `bitmap16 KeyRegister { IwdgKey KEY[16] }` member, `IWDG.KR <- 0x1234` is
+   E0428, because 0x1234 is no `IwdgKey`, and `IWDG.KR <- 0xAAAA` is accepted.
+   A value known only at run time written to the whole bitmap is accepted for
+   now, and so is a declaration's initializer; both are an open question
+   (#2619).
 3. **Width.** The enum's highest value must fit the field's width. `GpioMode`'s
    highest value is 3, which fits `[2]`; a fifth member makes it 4, and the
    bitmap declaration is E0951 at that field. So every value written fits, and
@@ -451,9 +461,12 @@ header enum later breaks no program.
    values 0, 1, 2, 3, 5, 6, 7 or one that starts at 1. A value the hardware may
    return that the enum does not mean is named `Reserved<N>`, the way unused
    bits are named `Reserved` today. The bitmap declaration itself is not an
-   error: a field that is only written may use an enum with gaps, because a
-   program can write only a named value and never reads one back. A field of a
-   `wo` register member is such a field, since reading it is E0870 (ADR-004).
+   error: a field that is only written may use an enum with gaps, because
+   nothing reads it back. A field of a `wo` register member is such a field,
+   since reading it is E0870 (ADR-004). A write of the field takes only a named
+   value, and so does a constant written to the whole bitmap (rule 2). A value
+   known only at run time written to the whole bitmap can still store any
+   pattern until #2619 is decided.
 5. **Wider field, clamped read.** A field may be wider than its enum needs. A
    read saturates to the enum's highest value: a field `[2]` typed by an enum
    whose highest value is 1 reads `0b10` and `0b11` back as `0b01`. A read of a
@@ -467,12 +480,14 @@ A one-bit field takes a type too, `Polarity POL`, and then holds the enum, not
 a bool. A typed field's `.type_bit_length` is its declared width, not its
 enum's (ADR-058): with `enum Mode { M0, M1, M2, M3 }` and `Mode P[3]`,
 `s.P.type_bit_length` is 3, and `Mode`'s own is 2. A field has no memory of
-its own, so `s.P.memory_byte_length` is E0867, as on any field. A subscript of a typed field is measured against the field's own
+its own, so `s.P.memory_byte_length` is E0867, as on any field. A length
+reads none of the field's bits, so a length of a field whose enum has a gap is
+no E0952. A subscript of a typed field is measured against the field's own
 width, as an integer field's is, so `s.MODE[0]` on a `[2]` field is no E0856.
-The bit is indexed out of the enum the field reads as, as `m[0]` indexes a
-variable of the enum: out of the clamped value, and a read of a gapped field's
-bit is E0952. Whether an enum may be bit-indexed at all is an open question
-(#2612). A compound operator on a typed field is E0857, as on any field, and a
+A read of a bit or a bit range of the field takes it out of the clamped value
+the field reads as, and a read of a gapped field's bit is E0952. A write of
+one is E0428 (rule 2). Whether an enum may be bit-indexed at all is an open
+question (#2612). A compound operator on a typed field is E0857, as on any field, and a
 zero written to a typed field of a write-1 register member (`wo`, `w1c`,
 `w1s`) is E0872 (ADR-072 Part 2): the field's value is the enum member's.
 
@@ -491,7 +506,10 @@ GPIOA.MODER.MODE1 <- GpioMode.Output;
 A bitmap is still its backing integer: a typed field changes no declaration,
 in the `.h` or the `.hpp`. A write emits the integer write. Every read passes
 the field's bits through one helper, which clamps them to the enum's highest
-value, and converts what it returns to the enum. The helper takes the bits as
+value, and converts what it returns to the enum. A read of a bit or a bit range
+of the field takes it out of what the helper returns, without the conversion,
+so the shift's operand is unsigned, not the enum (MISRA C:2012 Rule 10.1).
+The helper takes the bits as
 its parameter, so they are read once, since the field of a register member is a
 `volatile` access a conditional would make twice. A field its enum fills takes
 the same path; its clamp changes nothing, and a compiler folds it away (at
@@ -508,8 +526,10 @@ pair = (uint8_t)((pair & ~(0x3U << 0)) | (((uint32_t)mode & 0x3U) << 0));
 /* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
    bits through here, read once, as the parameter. A field wider than its enum reads back
    clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
-   converted to the enum at the read. The enum's values run from 0 to `highest` with no
-   gap (E0952), so every value this returns is a member of the enum. */
+   converted to the enum where the field's value is read. The enum's values run from 0
+   to `highest` with no gap (E0952), so every value this returns is a member of the enum.
+   A bit or bit range of the field is taken from the result itself, unconverted, since
+   an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
 static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
@@ -519,6 +539,9 @@ const GpioMode m = (GpioMode)cnx_clamp_enum((((uint32_t)pair >> 2) & 0x3U), 3U);
 
 // Polarity p <- flags.POL2;  -- Polarity { Low, High } in a [2] field
 const Polarity p = (Polarity)cnx_clamp_enum((((uint32_t)flags >> 2) & 0x3U), 1U);
+
+// bool high <- flags.POL2[1];  -- a bit of the clamped value, never the enum
+const bool high = ((((cnx_clamp_enum((((uint32_t)flags >> 2) & 0x3U), 1U) >> 1U) & 0x1U)) != 0U);
 ```
 
 One helper serves every enum: it is emitted once, in the `.c` or `.cpp` of a
@@ -531,8 +554,12 @@ The read's shape is MISRA C:2012's:
   masked, so no composite expression is cast to a wider type. The conversion
   to the enum takes the helper's call as its operand, so no composite
   expression is cast to another essential type category either.
-- **Rule 10.5 (advisory), a deviation.** The helper's `uint32_t` result is
-  converted to the enum, a cast the rule calls inappropriate. It is how a
+- **Rule 10.1.** A bit or a bit range of the field is shifted and masked out
+  of the helper's `uint32_t` result, not out of the enum, so no shift has an
+  essentially enum operand.
+- **Rule 10.5 (advisory), a deviation.** Where the field's value is read, the
+  helper's `uint32_t` result is converted to the enum, a cast the rule calls
+  inappropriate. It is how a
   register's bits become the enum the program reads, and it is safe. The
   enum's values run from 0 to its highest one with no gap, which E0952
   requires of every field that is read, and the helper returns a value in

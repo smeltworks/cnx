@@ -39,6 +39,7 @@ typedef struct Device {
 } Device;
 
 /* Function prototypes */
+uint8_t atRunTime(const uint8_t bits);
 GpioMode identity(const GpioMode mode);
 Speed passSpeed(const Speed speed);
 

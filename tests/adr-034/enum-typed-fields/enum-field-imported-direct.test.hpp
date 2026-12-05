@@ -22,6 +22,9 @@ extern "C" {
  */
 typedef uint8_t Port;
 
+/* Function prototypes */
+uint8_t atRunTime(const uint8_t bits);
+
 #ifdef __cplusplus
 }
 #endif

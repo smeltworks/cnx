@@ -88,25 +88,28 @@ class BitmapAccessCheck {
    */
   private checkEnumReads(node: TExpressionOf<"postfix">): void {
     const bitmaps = this.context.symbols.bitmapFields;
-    for (const step of OperandTyper.chainOf(node, this.context).steps) {
-      const field = BitmapFieldStep.fieldOf(step, bitmaps);
-      if (field !== null) this.checkEnumRead(node, field);
-    }
+    const steps = OperandTyper.chainOf(node, this.context).steps;
+    steps.forEach((_, index) => {
+      const typed = BitmapFieldStep.enumFieldUse(steps, index, bitmaps);
+      // A length is a number the compiler knows: it reads none of the bits
+      if (typed !== null && typed.use !== "length") {
+        this.checkEnumRead(node, typed.field.fieldName, typed.enumType);
+      }
+    });
   }
 
   private checkEnumRead(
     node: TExpressionOf<"postfix">,
-    field: IBitmapFieldTarget,
+    fieldName: string,
+    enumType: string,
   ): void {
-    const symbols = this.context.symbols;
-    const enumType = field.layout.enumType;
-    if (enumType === null) return;
-    if (symbols.enumValueRanges.get(enumType)?.complete !== false) return;
+    const range = this.context.symbols.enumValueRanges.get(enumType);
+    if (range?.complete !== false) return;
     this.found.push({
       code: "E0952",
       span: node.span,
       declaredAt: BindingSite.ofCName(enumType, this.context),
-      message: `Cannot read field '${field.fieldName}': its enum '${enumType}' has a gap in its values, so the field can hold a pattern that is no '${enumType}'`,
+      message: `Cannot read field '${fieldName}': its enum '${enumType}' has a gap in its values, so the field can hold a pattern that is no '${enumType}'`,
       helpText:
         "A field whose enum's values run 0 through its highest value with no gap can be read (ADR-034). Give the enum a member for every value, or only write the field",
     });

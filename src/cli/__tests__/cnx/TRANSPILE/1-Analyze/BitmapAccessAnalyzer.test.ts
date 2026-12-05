@@ -164,6 +164,20 @@ describe("BitmapAccessAnalyzer -- a field typed by an enum (#2583)", () => {
       errors(`${CODES}\nmut Codes c;\nvoid t() {\n    c.WHOLE <- Whole.D;\n}`),
     ).toEqual([]);
   });
+
+  it("measures a gapped field without reading it: a length is no E0952", () => {
+    const found = errors(
+      `${CODES}\nCodes c;\nvoid t() {\n    u32 n <- c.GAPPY.type_bit_length;\n    Gappy g <- c.GAPPY;\n}`,
+    );
+    expect(found.map((e) => [e.code, e.span.line])).toEqual([["E0952", 7]]);
+  });
+
+  it("reads a gapped field's bit: a subscript is E0952", () => {
+    const found = errors(
+      `${CODES}\nCodes c;\nvoid t() {\n    bool b <- c.GAPPY[0];\n}`,
+    );
+    expect(found.map((e) => e.code)).toEqual(["E0952"]);
+  });
 });
 
 describe("BitmapAccessAnalyzer (E0883)", () => {

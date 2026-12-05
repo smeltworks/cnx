@@ -7,15 +7,6 @@
 
 #include <stdint.h>
 
-/* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
-   bits through here, read once, as the parameter. A field wider than its enum reads back
-   clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
-   converted to the enum at the read. The enum's values run from 0 to `highest` with no
-   gap (E0952), so every value this returns is a member of the enum. */
-static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
-    return (bits > highest) ? highest : bits;
-}
-
 // test-execution
 // test-adr: 034
 // #2583 (owner's ruling on #2611): a field typed by an enum is as wide as it

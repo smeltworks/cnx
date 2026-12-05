@@ -1,6 +1,7 @@
 import type IChainStep from "../types/IChainStep";
 import type IBitmapFieldProjection from "../types/IBitmapFieldProjection";
 import type IBitmapFieldTarget from "../types/IBitmapFieldTarget";
+import type TEnumFieldUse from "../types/TEnumFieldUse";
 
 /**
  * ADR-034: whether an assignment target's final step is a field the bitmap
@@ -31,6 +32,34 @@ class BitmapFieldStep {
     return layout === undefined
       ? null
       : { bitmapType: before.bitmapTypeName, fieldName, layout };
+  }
+
+  /**
+   * ADR-034 (#2583): the field typed by an enum that `steps[index]` names,
+   * and what the chain does with it -- judged by the step after it, the one
+   * answer 2.1's checks and 2.2's plan share. Null when the step names no
+   * such field.
+   */
+  static enumFieldUse(
+    steps: ReadonlyArray<IChainStep>,
+    index: number,
+    bitmapFields: ReadonlyMap<
+      string,
+      ReadonlyMap<string, IBitmapFieldProjection>
+    >,
+  ): {
+    field: IBitmapFieldTarget;
+    enumType: string;
+    use: TEnumFieldUse;
+  } | null {
+    const field = BitmapFieldStep.fieldOf(steps[index], bitmapFields);
+    const enumType = field?.layout.enumType ?? null;
+    if (field === null || enumType === null) return null;
+    const next = steps[index + 1];
+    let use: TEnumFieldUse = "value";
+    if (next?.property != null) use = "length";
+    else if (next?.subscript != null) use = "bits";
+    return { field, enumType, use };
   }
 
   /**

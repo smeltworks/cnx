@@ -13,12 +13,16 @@ type TPlannedNarrowing =
    * read passes its bits through `cnx_clamp_enum` at `clampAt`, the enum's
    * highest value, so the conversion's operand is a call and never a
    * composite expression (MISRA C:2012 Rule 10.8). For a field the enum
-   * fills, the clamp never changes the bits.
+   * fills, the clamp never changes the bits. A bit or a bit range of the
+   * field (`s.MODE[0]`) is indexed out of the clamp's `uint32_t` result
+   * itself, with `asEnum` false: converted first, the enum would be the
+   * shift's operand (MISRA C:2012 Rule 10.1).
    */
   | {
       readonly kind: "enum";
       readonly cType: string;
       readonly clampAt: number;
+      readonly asEnum: boolean;
     };
 
 export default TPlannedNarrowing;

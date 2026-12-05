@@ -16,6 +16,13 @@ bitmap8 Lines {
     REST[5]
 }
 
+// A pattern known only at run time. A constant whose bits are no member of a
+// typed field is E0428, so a non-member pattern is written this way; whether
+// a runtime value may be is an open question (see ADR-034).
+u8 atRunTime(u8 bits) {
+    return bits;
+}
+
 i32 main() {
     mut Lines lines <- 0;
 
@@ -27,11 +34,11 @@ i32 main() {
     if (lines.TWO != Polarity.High) {
         return 2;
     }
-    lines <- 0b100;
+    lines <- atRunTime(0b100);
     if (lines.TWO != Polarity.High) {
         return 3;
     }
-    lines <- 0b110;
+    lines <- atRunTime(0b110);
     Polarity two <- lines.TWO;
     if (two != Polarity.High) {
         return 4;

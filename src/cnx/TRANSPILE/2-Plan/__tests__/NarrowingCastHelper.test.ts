@@ -89,10 +89,22 @@ describe("NarrowingCastHelper", () => {
       expect(
         NarrowingCastHelper.apply(
           "(((uint32_t)pair >> 2) & 0x3U)",
-          { kind: "enum", cType: "GpioMode", clampAt: 3 },
+          { kind: "enum", cType: "GpioMode", clampAt: 3, asEnum: true },
           state,
         ),
       ).toBe("(GpioMode)cnx_clamp_enum((((uint32_t)pair >> 2) & 0x3U), 3U)");
+    });
+
+    // A subscript indexes the clamped bits, not the enum: a shift of the enum
+    // would be an essentially enum operand (MISRA C:2012 Rule 10.1)
+    it("leaves the clamped bits unconverted when a subscript indexes them", () => {
+      expect(
+        NarrowingCastHelper.apply(
+          "(((uint32_t)lines >> 0) & 0x3U)",
+          { kind: "enum", cType: "Polarity", clampAt: 1, asEnum: false },
+          state,
+        ),
+      ).toBe("cnx_clamp_enum((((uint32_t)lines >> 0) & 0x3U), 1U)");
     });
 
     it("adds cast for char literal to u8", () => {

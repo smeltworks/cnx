@@ -87,7 +87,10 @@ class NarrowingCastHelper {
       // `expr` is the field's bits, already read as `uint32_t`
       // (`generateBitmapFieldAccess`)
       const clamped = `${ReservedCnxName.ENUM_CLAMP_HELPER}(${expr}, ${narrowing.clampAt}U)`;
-      return CppModeHelper.cast(narrowing.cType, clamped, state);
+      // A subscript indexes the clamped bits, never the enum (MISRA 10.1)
+      return narrowing.asEnum
+        ? CppModeHelper.cast(narrowing.cType, clamped, state)
+        : clamped;
     }
     return CppModeHelper.cast(narrowing.cType, expr, state);
   }

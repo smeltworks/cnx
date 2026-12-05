@@ -11,8 +11,10 @@
 /* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
    bits through here, read once, as the parameter. A field wider than its enum reads back
    clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
-   converted to the enum at the read. The enum's values run from 0 to `highest` with no
-   gap (E0952), so every value this returns is a member of the enum. */
+   converted to the enum where the field's value is read. The enum's values run from 0
+   to `highest` with no gap (E0952), so every value this returns is a member of the enum.
+   A bit or bit range of the field is taken from the result itself, unconverted, since
+   an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
 static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
@@ -24,13 +26,22 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
 // indexed out of the enum the field reads as, as `m[0]` indexes a variable of
 // the enum. WIDE holds a one-bit enum in two bits, so 0b10 reads as High (1)
 // and its bit 1 is 0: the bit comes out of the clamped value, not the raw
-// bits. Whether an enum may be bit-indexed at all is #2612.
+// bits. The generated C shifts the clamp helper's unsigned result, never the
+// enum (MISRA C:2012 Rule 10.1). Whether an enum may be bit-indexed at all is
+// #2612.
+// A pattern known only at run time. A constant whose bits are no member of a
+// typed field is E0428, so a non-member pattern is written this way; whether
+// a runtime value may be is an open question (see ADR-034).
+uint8_t atRunTime(const uint8_t bits) {
+    return bits;
+}
+
 int main(void) {
     Small s = 0;
     s = (uint8_t)((s & ~(0x3U << 0)) | (1U << 0));
     const Mode m = Mode__Low;
     const bool fromVariable = ((((m) & 0x1U)) != 0U);
-    const bool fromField = ((((static_cast<Mode>(cnx_clamp_enum(((static_cast<uint32_t>(s) >> 0) & 0x3U), 3U))) & 0x1U)) != 0U);
+    const bool fromField = ((((cnx_clamp_enum(((static_cast<uint32_t>(s) >> 0) & 0x3U), 3U)) & 0x1U)) != 0U);
     if (fromField != fromVariable) {
         return 1U;
     }
@@ -38,13 +49,17 @@ int main(void) {
         return 2U;
     }
     Lines lines = 0;
-    lines = 0b10;
-    const bool clamped = ((((static_cast<Polarity>(cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 0) & 0x3U), 1U)) >> 1U) & 0x1U)) != 0U);
+    lines = atRunTime(0b10U);
+    const bool clamped = ((((cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 0) & 0x3U), 1U) >> 1U) & 0x1U)) != 0U);
     if (lines != 0b10) {
         return 3U;
     }
     if (clamped != false) {
         return 4U;
+    }
+    const uint8_t range = static_cast<uint8_t>(((cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 0) & 0x3U), 1U)) & 0x3U));
+    if (range != 1) {
+        return 5U;
     }
     return 0U;
 }

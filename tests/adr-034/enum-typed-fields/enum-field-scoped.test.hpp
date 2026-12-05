@@ -21,6 +21,7 @@ typedef enum {
 } Speed;
 
 /* Function prototypes */
+uint8_t atRunTime(const uint8_t bits);
 uint32_t Motor__run(void);
 
 #ifdef __cplusplus

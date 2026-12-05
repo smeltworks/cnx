@@ -13,8 +13,10 @@
 /* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
    bits through here, read once, as the parameter. A field wider than its enum reads back
    clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
-   converted to the enum at the read. The enum's values run from 0 to `highest` with no
-   gap (E0952), so every value this returns is a member of the enum. */
+   converted to the enum where the field's value is read. The enum's values run from 0
+   to `highest` with no gap (E0952), so every value this returns is a member of the enum.
+   A bit or bit range of the field is taken from the result itself, unconverted, since
+   an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
 static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }

@@ -11,6 +11,13 @@ enum Speed {
     Fastest
 }
 
+// A pattern known only at run time. A constant whose bits are no member of a
+// typed field is E0428, so a non-member pattern is written this way; whether
+// a runtime value may be is an open question (see ADR-034).
+u8 atRunTime(u8 bits) {
+    return bits;
+}
+
 scope Motor {
     enum Direction {
         Forward,
@@ -41,7 +48,7 @@ scope Motor {
             return 3;
         }
         // SPARE holds a one-bit enum in two bits: 0b11 reads as Reverse
-        control <- 0x0C;
+        control <- atRunTime(0x0C);
         if (control.SPARE != Direction.Reverse) {
             return 4;
         }

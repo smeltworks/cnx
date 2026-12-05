@@ -11,8 +11,10 @@
 /* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
    bits through here, read once, as the parameter. A field wider than its enum reads back
    clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
-   converted to the enum at the read. The enum's values run from 0 to `highest` with no
-   gap (E0952), so every value this returns is a member of the enum. */
+   converted to the enum where the field's value is read. The enum's values run from 0
+   to `highest` with no gap (E0952), so every value this returns is a member of the enum.
+   A bit or bit range of the field is taken from the result itself, unconverted, since
+   an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
 static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
@@ -23,6 +25,13 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
 // argument, a ternary arm, and a field of a bitmap reached through a struct
 // member and an array element. Each read is the enum, so the C++ output, which
 // converts no integer to an enum implicitly, compiles. SPEED reads clamped.
+// A pattern known only at run time. A constant whose bits are no member of a
+// typed field is E0428, so a non-member pattern is written this way; whether
+// a runtime value may be is an open question (see ADR-034).
+uint8_t atRunTime(const uint8_t bits) {
+    return bits;
+}
+
 GpioMode identity(const GpioMode mode) {
     return mode;
 }
@@ -70,7 +79,7 @@ int main(void) {
         return 5U;
     }
     pins = (uint8_t)((pins & ~(0x3U << 2)) | (0U << 2));
-    pins = 0x0C;
+    pins = atRunTime(0x0CU);
     const Speed speed = passSpeed((Speed)cnx_clamp_enum((((uint32_t)pins >> 2) & 0x3U), 1U));
     if (speed != Speed__Fast) {
         return 6U;

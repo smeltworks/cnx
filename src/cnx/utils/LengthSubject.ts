@@ -11,17 +11,23 @@ import type IForeignSymbolLookup from "../types/IForeignSymbolLookup";
 import type IChainStep from "../types/IChainStep";
 import type IOperandType from "../types/IOperandType";
 import type ILengthSubject from "./types/ILengthSubject";
+import type TExpression from "../types/syntax/TExpression";
 
 /** Whether a C type name is a struct: a cnx one, or a header's */
 type TIsStruct = (typeName: string) => boolean;
 
 class LengthSubject {
   /** The subject of a property step; null when the typer could not type it */
-  static of(step: IChainStep, isStruct: TIsStruct): ILengthSubject | null {
+  static of(
+    step: IChainStep,
+    isStruct: TIsStruct,
+    fieldName?: string,
+  ): ILengthSubject | null {
     const typed = step.before;
     if (typed === null) return null;
     const isArray = typed.dimensions.length > 0;
     return {
+      ...(step.beforeIsBitField && fieldName !== undefined && { fieldName }),
       namesType: step.beforeNamesType,
       category: typed.category,
       isString: !isArray && OperandTyper.isString(typed),
@@ -44,6 +50,26 @@ class LengthSubject {
       LengthProperty.struct(typeName, lookup) !== undefined ||
       (headers !== null &&
         ForeignTypeFacts.fieldCount(typeName, headers) !== null);
+  }
+
+  /**
+   * #2583 review: a chain without its last op, as the program spells it --
+   * `s.MODE` of `s.MODE.memory_byte_length` -- so a message names the field,
+   * not its type. Undefined where a subscript or a call is in the way.
+   */
+  static chainSpelling(
+    primary: TExpression,
+    ops: ReadonlyArray<{ kind: string; name?: string }>,
+  ): string | undefined {
+    let text: string;
+    if (primary.kind === "identifier") text = primary.name;
+    else if (primary.kind === "root") text = primary.root;
+    else return undefined;
+    for (const op of ops.slice(0, -1)) {
+      if (op.kind !== "member" || op.name === undefined) return undefined;
+      text += `.${op.name}`;
+    }
+    return text;
   }
 
   /** A subject as a message names it, and `.type_char_count` counts: `u32`, `u8[4]` */

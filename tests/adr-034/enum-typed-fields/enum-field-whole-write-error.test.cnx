@@ -1,0 +1,51 @@
+// test-error
+// test-adr: 034
+#pragma target cortex-m7
+// #2583, derived from rule 2 by the tech lead of #2585 (not an owner ruling):
+// a constant written to a whole bitmap is judged field by field, so where an
+// enum-typed field's bits are no member of its enum, the write is E0428.
+// `IWDG.KR <- 0x1234` compiled before, putting a value that is no key into
+// the write-only key register. NEGATIVE CONTROLS: a constant whose bits are a
+// member in every typed field, a named key written to the field, and a
+// pattern in an untyped field. A runtime value written to a whole bitmap is
+// an open question (see ADR-034), and a declaration's initializer is its
+// starting state; neither is judged here.
+
+enum Mode {
+    M0,
+    M1,
+    M2
+}
+enum IwdgKey {
+    Unlock <- 0x5555,
+    Reload <- 0xAAAA,
+    Enable <- 0xCCCC
+}
+
+bitmap16 KeyRegister {
+    IwdgKey KEY[16]
+}
+bitmap8 Small {
+    Mode P[2],
+    U[6]
+}
+
+register Iwdg {
+    0x00 wo KeyRegister KR,
+}
+
+Iwdg IWDG(0x58004800);
+
+u8 PATTERN <- 0x03;
+
+void configure(mut Small s) {
+    IWDG.KR <- 0x1234;
+    s <- 0x03;
+    s <- 0x07;
+    s <- PATTERN;
+
+    IWDG.KR <- 0xAAAA;
+    IWDG.KR.KEY <- IwdgKey.Enable;
+    s <- 0x02;
+    s <- 0x7C;
+}

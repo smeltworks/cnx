@@ -441,11 +441,19 @@ describe("HelperGenerator - generateEnumClampHelper (#2583)", () => {
   });
 
   it("records the Rule 10.5 deviation of the conversion each read makes", () => {
-    const comment = generateEnumClampHelper(true).slice(0, 5).join(" ");
+    const comment = generateEnumClampHelper(true).slice(0, 7).join(" ");
     expect(comment).toContain("MISRA C:2012 Rule 10.5 deviation");
     expect(comment).toContain(
       "every value this returns is a member of the enum",
     );
     expect(comment).not.toMatch(/\/\*.*\/\*/);
+  });
+
+  it("records why a bit of the field is taken from the unconverted result", () => {
+    const comment = generateEnumClampHelper(true).slice(0, 7).join(" ");
+    expect(comment).toContain(
+      "an enum operand of a shift breaks MISRA C:2012 Rule 10.1",
+    );
+    expect(comment.trimEnd().endsWith("*/")).toBe(true);
   });
 });

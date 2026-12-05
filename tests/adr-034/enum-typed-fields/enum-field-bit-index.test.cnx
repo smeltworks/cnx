@@ -5,7 +5,9 @@
 // indexed out of the enum the field reads as, as `m[0]` indexes a variable of
 // the enum. WIDE holds a one-bit enum in two bits, so 0b10 reads as High (1)
 // and its bit 1 is 0: the bit comes out of the clamped value, not the raw
-// bits. Whether an enum may be bit-indexed at all is #2612.
+// bits. The generated C shifts the clamp helper's unsigned result, never the
+// enum (MISRA C:2012 Rule 10.1). Whether an enum may be bit-indexed at all is
+// #2612.
 
 enum Mode {
     Off,
@@ -28,6 +30,13 @@ bitmap8 Lines {
     Rest[6]
 }
 
+// A pattern known only at run time. A constant whose bits are no member of a
+// typed field is E0428, so a non-member pattern is written this way; whether
+// a runtime value may be is an open question (see ADR-034).
+u8 atRunTime(u8 bits) {
+    return bits;
+}
+
 u32 main() {
     mut Small s <- 0;
     s.R <- Mode.Low;
@@ -42,13 +51,18 @@ u32 main() {
     }
 
     mut Lines lines <- 0;
-    lines <- 0b10;
+    lines <- atRunTime(0b10);
     bool clamped <- lines.WIDE[1];
     if (lines != 0b10) {
         return 3;
     }
     if (clamped != false) {
         return 4;
+    }
+    // A bit range is indexed out of the clamped value too: 0b10 reads as 1
+    u8 range <- lines.WIDE[0, 2];
+    if (range != 1) {
+        return 5;
     }
     return 0;
 }

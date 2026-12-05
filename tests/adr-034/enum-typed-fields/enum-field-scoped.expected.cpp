@@ -10,8 +10,10 @@
 /* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
    bits through here, read once, as the parameter. A field wider than its enum reads back
    clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
-   converted to the enum at the read. The enum's values run from 0 to `highest` with no
-   gap (E0952), so every value this returns is a member of the enum. */
+   converted to the enum where the field's value is read. The enum's values run from 0
+   to `highest` with no gap (E0952), so every value this returns is a member of the enum.
+   A bit or bit range of the field is taken from the result itself, unconverted, since
+   an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
 static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
@@ -21,6 +23,13 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
 // #2583: a bitmap declared in a scope, its fields typed by the scope's own
 // enum -- bare (ADR-057) and through this. -- and by a file-level enum
 // through global.
+// A pattern known only at run time. A constant whose bits are no member of a
+// typed field is E0428, so a non-member pattern is written this way; whether
+// a runtime value may be is an open question (see ADR-034).
+uint8_t atRunTime(const uint8_t bits) {
+    return bits;
+}
+
 /* Scope: Motor */
 
 typedef enum {
@@ -51,7 +60,7 @@ uint32_t Motor__run(void) {
     if (static_cast<Speed>(cnx_clamp_enum(((static_cast<uint32_t>(control) >> 4) & 0x3U), 3U)) != Speed__Fast) {
         return 3U;
     }
-    control = 0x0C;
+    control = atRunTime(0x0CU);
     if (static_cast<Motor__Direction>(cnx_clamp_enum(((static_cast<uint32_t>(control) >> 2) & 0x3U), 1U)) != Motor__Direction__Reverse) {
         return 4U;
     }

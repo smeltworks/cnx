@@ -36,6 +36,9 @@ typedef uint8_t Small;
  */
 typedef uint8_t Lines;
 
+/* Function prototypes */
+uint8_t atRunTime(const uint8_t bits);
+
 #ifdef __cplusplus
 }
 #endif

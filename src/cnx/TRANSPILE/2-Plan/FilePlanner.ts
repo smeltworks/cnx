@@ -3381,14 +3381,20 @@ class FilePlanner {
    * highest value needs reads through the clamp helper, which this requires.
    */
   private planEnumFieldRead(
-    step: IChainStep | undefined,
+    steps: ReadonlyArray<IChainStep>,
+    index: number,
     requirements: PlannedRequirements,
   ): TPlannedNarrowing | null {
     const symbols = this.state.symbols;
     if (symbols === null) return null;
-    const field = BitmapFieldStep.fieldOf(step, symbols.bitmapFields);
-    const enumType = field?.layout.enumType ?? null;
-    if (field === null || enumType === null) return null;
+    const typed = BitmapFieldStep.enumFieldUse(
+      steps,
+      index,
+      symbols.bitmapFields,
+    );
+    // A length reads none of the field's bits (E0952 does not judge it)
+    if (typed === null || typed.use === "length") return null;
+    const enumType = typed.enumType;
     const range = symbols.enumValueRanges.get(enumType);
     invariant(
       range?.complete === true,
@@ -3397,7 +3403,12 @@ class FilePlanner {
     // One read path whatever the fit (ADR-034): the clamp is the call the
     // enum's conversion takes as its operand
     requirements.noteEnumClamp();
-    return { kind: "enum", cType: enumType, clampAt: range.highest };
+    return {
+      kind: "enum",
+      cType: enumType,
+      clampAt: range.highest,
+      asEnum: typed.use === "value",
+    };
   }
 
   /**
@@ -3422,7 +3433,13 @@ class FilePlanner {
       if (node.kind !== "postfix") return [];
       const steps = OperandTyper.chainOf(node, typing).steps;
       return steps.flatMap((step, index): Array<[number, string]> => {
-        const from = step.before?.typeName ?? null;
+        // #2583: a subscript of a field typed by an enum indexes the clamp
+        // helper's `uint32_t` result, not the enum
+        const ofEnumField =
+          bitmapFields !== undefined &&
+          BitmapFieldStep.enumFieldUse(steps, index - 1, bitmapFields)?.use ===
+            "bits";
+        const from = ofEnumField ? "u32" : (step.before?.typeName ?? null);
         if (step.subscript === "bit_range") {
           // A float's bits are read through a union's integer member, which
           // is not promoted (ADR-007)
@@ -3491,8 +3508,8 @@ class FilePlanner {
         continue;
       }
       const steps = OperandTyper.chainOf(expression, typing).steps;
-      steps.forEach((step, index) => {
-        const read = this.planEnumFieldRead(step, requirements);
+      steps.forEach((_, index) => {
+        const read = this.planEnumFieldRead(steps, index, requirements);
         if (read === null) return;
         const planned = narrowings.get(expression) ?? new Map();
         planned.set(index, read);

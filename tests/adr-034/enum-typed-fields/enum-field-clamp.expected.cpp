@@ -10,8 +10,10 @@
 /* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
    bits through here, read once, as the parameter. A field wider than its enum reads back
    clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
-   converted to the enum at the read. The enum's values run from 0 to `highest` with no
-   gap (E0952), so every value this returns is a member of the enum. */
+   converted to the enum where the field's value is read. The enum's values run from 0
+   to `highest` with no gap (E0952), so every value this returns is a member of the enum.
+   A bit or bit range of the field is taken from the result itself, unconverted, since
+   an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
 static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
@@ -22,6 +24,13 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
 // highest value. Polarity's highest value is 1, so its [2] field reads 0b10
 // and 0b11 as 0b01. A one-bit field typed by the same enum holds the enum,
 // not a bool, and needs no clamp.
+// A pattern known only at run time. A constant whose bits are no member of a
+// typed field is E0428, so a non-member pattern is written this way; whether
+// a runtime value may be is an open question (see ADR-034).
+uint8_t atRunTime(const uint8_t bits) {
+    return bits;
+}
+
 int main(void) {
     Lines lines = 0;
     lines = 0b000;
@@ -32,11 +41,11 @@ int main(void) {
     if (static_cast<Polarity>(cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 1) & 0x3U), 1U)) != Polarity__High) {
         return 2;
     }
-    lines = 0b100;
+    lines = atRunTime(0b100U);
     if (static_cast<Polarity>(cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 1) & 0x3U), 1U)) != Polarity__High) {
         return 3;
     }
-    lines = 0b110;
+    lines = atRunTime(0b110U);
     const Polarity two = static_cast<Polarity>(cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 1) & 0x3U), 1U));
     if (two != Polarity__High) {
         return 4;

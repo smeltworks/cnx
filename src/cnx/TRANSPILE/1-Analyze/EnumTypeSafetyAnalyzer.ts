@@ -49,6 +49,7 @@
  */
 
 import BindingSite from "../../utils/BindingSite";
+import BitmapFieldStep from "../../utils/BitmapFieldStep";
 import OperandTyper from "../../utils/OperandTyper";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import EnumValueResolver from "./EnumValueResolver";
@@ -63,6 +64,10 @@ import SourceOrder from "../../utils/SourceOrder";
 
 const ASSIGN_HELP =
   "ADR-017: an enum is its own type, not an integer. Assign one of its members, or convert explicitly with a cast.";
+const BITS_HELP =
+  "ADR-034: a field typed by an enum takes a whole member of its enum, and a bit or a bit range of it is an integer. Assign a member to the whole field.";
+const WHOLE_HELP =
+  "ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.";
 const COMPARE_HELP =
   "ADR-017: an enum is its own type, not an integer. Compare it with a member of the same enum, or cast explicitly.";
 
@@ -94,14 +99,74 @@ class EnumTypeSafetyCheck {
 
   /** `s <- value;`, in a statement or a `for` header */
   public checkSite(site: IAssignmentSyntax): void {
+    this.checkBitsWritten(site);
     // Only a plain `<-` assigns a whole value. A compound operator on an enum
     // is E0857's business, and reporting both would be two diagnostics for one
     // mistake.
     if (site.operator !== "<-") return;
+    this.checkWholeBitmap(site);
     this.checkAssignment(
       OperandTyper.typeOfTarget(site.target, this.context),
       site.value,
     );
+  }
+
+  /**
+   * E0428 (#2583, derived from ADR-034 rule 2): a write to a bit or a bit
+   * range of a field typed by an enum puts an integer into the enum --
+   * `s.MODE[0, 2] <- 3` can store a pattern no member has, which rule 2
+   * rejects when written to the whole field. A compound operator on a
+   * subscript is E0857's.
+   */
+  private checkBitsWritten(site: IAssignmentSyntax): void {
+    if (site.operator !== "<-" || site.target.kind !== "postfix") return;
+    const steps = OperandTyper.chainOf(site.target, this.context).steps;
+    const bitmaps = this.context.symbols.bitmapFields;
+    for (let index = 0; index < steps.length; index++) {
+      const typed = BitmapFieldStep.enumFieldUse(steps, index, bitmaps);
+      if (typed?.use !== "bits") continue;
+      const enumType = typed.enumType;
+      this.found.push({
+        code: "E0428",
+        span: site.value.span,
+        declaredAt: BindingSite.ofCName(enumType, this.context),
+        message: `Cannot write bits of field '${typed.field.fieldName}': it holds the enum '${enumType}'`,
+        helpText: BITS_HELP,
+      });
+    }
+  }
+
+  /**
+   * E0428 (#2583, derived from ADR-034 rule 2): a constant written to a whole
+   * bitmap is judged field by field, so it is rejected where a field typed
+   * by an enum would hold no member of it. A bitmap's own value is judged by
+   * the writes that made it, and a value known only at run time is an open
+   * question (ADR-034), so neither is judged here.
+   */
+  private checkWholeBitmap(site: IAssignmentSyntax): void {
+    const target = OperandTyper.typeOfTarget(site.target, this.context);
+    const bitmap =
+      target?.dimensions.length === 0 ? target.bitmapTypeName : null;
+    if (bitmap == null) return;
+    if (OperandTyper.typeOf(site.value, this.context)?.bitmapTypeName != null) {
+      return;
+    }
+    const value = OperandTyper.constantOf(site.value, this.context);
+    if (value === null || value < 0) return;
+    const symbols = this.context.symbols;
+    for (const [name, field] of symbols.bitmapFields.get(bitmap) ?? []) {
+      const members = symbols.enumMembers.get(field.enumType ?? "");
+      if (members === undefined) continue;
+      const bits = Math.floor(value / 2 ** field.offset) % 2 ** field.width;
+      if ([...members.values()].includes(bits)) continue;
+      this.found.push({
+        code: "E0428",
+        span: site.value.span,
+        declaredAt: BindingSite.ofCName(field.enumType, this.context),
+        message: `Cannot write ${value} to the whole bitmap: field '${name}' would hold ${bits}, which is no member of the enum '${field.enumType}'`,
+        helpText: WHOLE_HELP,
+      });
+    }
   }
 
   /**
