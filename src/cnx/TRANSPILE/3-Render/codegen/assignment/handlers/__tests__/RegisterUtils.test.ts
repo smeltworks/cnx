@@ -3,13 +3,21 @@
  * Tests shared utilities for register assignment handlers.
  */
 
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import RegisterUtils from "../RegisterUtils";
 import type IAssignmentContext from "../../../../../2-Plan/types/IAssignmentContext";
 import type TPlannedBitValue from "../../../../../../types/TPlannedBitValue";
 
 describe("RegisterUtils", () => {
   describe("storeWithoutRead", () => {
+    // The notes a store hands over to the statement that places them
+    let notes: string[] = [];
+    const annotate = (note: string): void => {
+      notes.push(note);
+    };
+    beforeEach(() => {
+      notes = [];
+    });
     const bit = {
       target: "R",
       offset: 3,
@@ -39,8 +47,11 @@ describe("RegisterUtils", () => {
           bit,
           constant("true", 1),
           "uint32_t",
+          annotate,
         ),
       ).toBe("R = ((uint32_t)1U << 3);");
+      // Only a w0c store carries the ADR-072 Part 2 note
+      expect(notes).toEqual([]);
     });
 
     it("fills a w0c member's other bits with 1, under its note (ADR-072 Part 2)", () => {
@@ -49,9 +60,13 @@ describe("RegisterUtils", () => {
         bit,
         constant("false", 0),
         "uint32_t",
+        annotate,
       );
-      expect(written).toMatch(/^\/\* ADR-072 Part 2 .* \*\/\n/);
-      expect(written.split("\n")[1]).toBe("R = ~((uint32_t)1U << 3);");
+      // The note is composed once and handed over, never joined to the code
+      expect(notes).toHaveLength(1);
+      expect(notes[0]).toMatch(/^\/\* ADR-072 Part 2 \/ Issue #2588: .+ \*\/$/);
+      expect(notes[0].slice(2, -2)).not.toContain("/*");
+      expect(written).toBe("R = ~((uint32_t)1U << 3);");
     });
 
     it("writes a w0c field's value with 1 in every bit outside it", () => {
@@ -61,7 +76,8 @@ describe("RegisterUtils", () => {
           field,
           constant("5U", 5, { kind: "fits" }),
           "uint32_t",
-        ).split("\n")[1],
+          annotate,
+        ),
       ).toBe("R = ~((uint32_t)0xAU << 4);");
     });
 
@@ -77,7 +93,8 @@ describe("RegisterUtils", () => {
           field,
           narrower,
           "uint32_t",
-        ).split("\n")[1],
+          annotate,
+        ),
       ).toBe("R = ~((~(v & (uint32_t)0x3U) & (uint32_t)0xFU) << 4);");
     });
 
@@ -88,8 +105,38 @@ describe("RegisterUtils", () => {
           bit,
           constant("2U", 2),
           undefined,
+          annotate,
         ),
       ).toThrow("E0872 rejects");
+    });
+
+    it("judges a runtime width at the member's storage, as 2.1 does", () => {
+      // 32 ones fill every width written into a u32, not into a u64 (third
+      // review of #2604)
+      const runtime = {
+        ...field,
+        offset: 0,
+        width: { text: "w", folded: undefined },
+        written: "0, w",
+      };
+      expect(() =>
+        RegisterUtils.storeWithoutRead(
+          "w0c",
+          runtime,
+          constant("0xFFFFFFFFU", 0xffffffff),
+          "uint32_t",
+          annotate,
+        ),
+      ).toThrow("E0872 rejects");
+      expect(
+        RegisterUtils.storeWithoutRead(
+          "w0c",
+          runtime,
+          constant("0xFFFFFFFFU", 0xffffffff),
+          "uint64_t",
+          annotate,
+        ),
+      ).toContain("R = ~(");
     });
 
     it("asserts before the narrower memory access 2.2 planned (#187)", () => {
@@ -107,6 +154,7 @@ describe("RegisterUtils", () => {
           byte,
           constant("0x00U", 0, { kind: "fits" }),
           "uint32_t",
+          annotate,
         ),
       ).toThrow("E0872 rejects");
       expect(
@@ -115,6 +163,7 @@ describe("RegisterUtils", () => {
           byte,
           constant("0x12U", 0x12, { kind: "fits" }),
           "uint32_t",
+          annotate,
         ),
       ).toBe("*((volatile uint8_t*)(0x40000001U)) = (0x12U);");
     });
@@ -126,6 +175,7 @@ describe("RegisterUtils", () => {
           bit,
           constant("0x0", 0),
           undefined,
+          annotate,
         ),
       ).toThrow("E0872 rejects");
       expect(() =>
@@ -134,6 +184,7 @@ describe("RegisterUtils", () => {
           bit,
           constant("true", 1),
           undefined,
+          annotate,
         ),
       ).toThrow("E0872 rejects");
       expect(() =>
@@ -142,6 +193,7 @@ describe("RegisterUtils", () => {
           field,
           constant("0xF", 15),
           undefined,
+          annotate,
         ),
       ).toThrow("E0872 rejects");
     });
@@ -149,12 +201,22 @@ describe("RegisterUtils", () => {
     it("writes a runtime value as it is, whatever the mode ignores (#1775)", () => {
       const runtime = { text: "v", folded: undefined, planned: null };
       expect(
-        RegisterUtils.storeWithoutRead("w1c", bit, runtime, "uint32_t"),
+        RegisterUtils.storeWithoutRead(
+          "w1c",
+          bit,
+          runtime,
+          "uint32_t",
+          annotate,
+        ),
       ).toBe("R = ((uint32_t)(v ? 1U : 0U) << 3);");
       expect(
-        RegisterUtils.storeWithoutRead("w0c", bit, runtime, "uint32_t").split(
-          "\n",
-        )[1],
+        RegisterUtils.storeWithoutRead(
+          "w0c",
+          bit,
+          runtime,
+          "uint32_t",
+          annotate,
+        ),
       ).toBe("R = ~((uint32_t)(v ? 0U : 1U) << 3);");
     });
 
@@ -165,6 +227,7 @@ describe("RegisterUtils", () => {
           bit,
           constant("true", 1),
           undefined,
+          annotate,
         ),
       ).toThrow("stored without a read");
     });

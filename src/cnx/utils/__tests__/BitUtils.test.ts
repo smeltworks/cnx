@@ -314,7 +314,8 @@ describe("BitUtils.writeOnlySingleBit", () => {
 // zeroToClearSingleBit / zeroToClearMultiBit (ADR-072 Part 2)
 // ========================================================================
 describe("BitUtils.zeroToClearSingleBit", () => {
-  const statementOf = (written: string): string => written.split("\n")[1];
+  // The statement alone: its ADR-072 Part 2 note is the register store's
+  const statementOf = (written: string): string => written;
 
   it("clears the bit with 1 in every other bit, never reading the target", () => {
     expect(
@@ -324,10 +325,8 @@ describe("BitUtils.zeroToClearSingleBit", () => {
     ).toBe("SR = ~((uint32_t)1U << 0);");
   });
 
-  it("puts the ADR-072 Part 2 note above the store", () => {
-    const [note] = BitUtils.zeroToClearSingleBit("SR", 0, "false").split("\n");
-    expect(note).toMatch(/^\/\* ADR-072 Part 2 \/ Issue #2588: .+ \*\/$/);
-    expect(note.slice(2, -2)).not.toContain("/*");
+  it("is the statement alone: the register store composes the note", () => {
+    expect(BitUtils.zeroToClearSingleBit("SR", 0, "false")).not.toContain("/*");
   });
 
   it("inverts a runtime value where it stands, evaluated once", () => {
@@ -346,7 +345,8 @@ describe("BitUtils.zeroToClearSingleBit", () => {
 });
 
 describe("BitUtils.zeroToClearMultiBit", () => {
-  const statementOf = (written: string): string => written.split("\n")[1];
+  // The statement alone: its ADR-072 Part 2 note is the register store's
+  const statementOf = (written: string): string => written;
   const FITS = { kind: "fits" } as const;
 
   it("writes a constant's inverse as a literal, 1 in every bit outside it", () => {

@@ -112,13 +112,12 @@ function varDecl(
   };
 }
 
+/** A header assignment rendering `render()`'s C, under `notes` */
 function assignment(
-  overrides: Partial<IPlannedForAssignment> = {},
+  overrides: { render?: () => string; notes?: readonly string[] } = {},
 ): IPlannedForAssignment {
-  return {
-    render: () => "i = 0",
-    ...overrides,
-  };
+  const code = overrides.render ?? (() => "i = 0");
+  return { render: () => ({ notes: overrides.notes ?? [], code: code() }) };
 }
 
 function forPlan(overrides: Partial<IPlannedFor> = {}): IPlannedFor {
@@ -582,16 +581,21 @@ describe("ControlFlowGenerator", () => {
 
     // ADR-072 Part 2: a `w0c` store carries its note above it. A clause is
     // one expression, so the note goes above the `for`, the clause stays in
-    // the header.
-    it("hoists a clause's comment lines above the loop", () => {
+    // the header. The notes arrive apart from the clause and are placed,
+    // never split out of it (third review of #2604).
+    it("places a clause's notes above the loop", () => {
       const result = generateFor(
         forPlan({
           init: {
             kind: "assignment",
-            plan: assignment({ render: () => "/* init note */\ni = 0" }),
+            plan: assignment({
+              notes: ["/* init note */"],
+              render: () => "i = 0",
+            }),
           },
           update: assignment({
-            render: () => "/* update note */\nR = ~(1U << 3)",
+            notes: ["/* update note */"],
+            render: () => "R = ~(1U << 3)",
           }),
         }),
         INPUT,
@@ -612,7 +616,7 @@ describe("ControlFlowGenerator", () => {
           STATE,
           createMockOrchestrator(),
         ),
-      ).toThrow("one expression under its comments");
+      ).toThrow("one expression, its notes apart");
     });
 
     it("hoists every clause's temps in front of the loop", () => {

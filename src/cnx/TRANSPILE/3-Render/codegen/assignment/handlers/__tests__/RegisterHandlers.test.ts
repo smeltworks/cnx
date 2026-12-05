@@ -84,6 +84,8 @@ function createMockContext(
     // 2.2 planned no single memory access unless a case says it did; never
     // undefined, which production does not produce (#2022)
     plannedRegisterAccess: null,
+    // A w0c store hands its ADR-072 Part 2 note over here
+    annotate: () => undefined,
     foldValue: () =>
       HandlerTestUtils.planner().tryEvaluateConstant(null as never),
     postfixOps: [],
@@ -436,6 +438,39 @@ describe("RegisterHandlers", () => {
       registerHandlers.find(
         ([kind]) => kind === AssignmentKind.REGISTER_BIT_RANGE,
       )?.[1];
+
+    // Third review of #2604: the width is the typer's, the one E0872 judged
+    // in 2.1. Render reads it and never folds the subscript again, so the
+    // mask follows the typer's 8 bits, not the 4 a second fold would find
+    it("masks the range at the width the typer stored, not a second fold", () => {
+      HandlerTestUtils.setupMockGenerator(state, {
+        generateExpression: vi
+          .fn()
+          .mockReturnValueOnce("0")
+          .mockReturnValueOnce("W"),
+        tryEvaluateConstant: vi.fn(() => 4),
+      });
+      HandlerTestUtils.setupMockSymbols(state, {
+        registerMemberAccess: new Map([["GPIO7__DR_SET", "wo"]]),
+      });
+      const target = registerTarget("GPIO7__DR_SET", "GPIO7", false);
+      const ctx = createMockContext({
+        target: {
+          ...target,
+          last: { ...target.last!, after: HandlerTestUtils.bitRangeOf(8) },
+        },
+        ...HandlerTestUtils.subscriptsOf([
+          { mockValue: "0" } as never,
+          { mockValue: "W" } as never,
+        ]),
+        generatedValue: "value",
+        plannedRegisterAccess: null,
+      });
+
+      expect(getHandler()!(ctx)).toBe(
+        "GPIO7__DR_SET = ((value & 0xFFU) << 0);",
+      );
+    });
 
     it("generates read-modify-write for scoped register bit range", () => {
       enterScope(state, "Motor");

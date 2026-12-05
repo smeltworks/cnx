@@ -50,6 +50,8 @@ function createMockContext(
     atomic: null,
     // 2.2 plans a narrower access for a bit range only, never a field (#187)
     plannedRegisterAccess: null,
+    // A w0c store hands its ADR-072 Part 2 note over here
+    annotate: () => undefined,
     foldValue: () =>
       HandlerTestUtils.planner().tryEvaluateConstant(null as never),
     postfixOps: [],

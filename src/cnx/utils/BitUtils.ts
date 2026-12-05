@@ -270,13 +270,6 @@ class BitUtils {
   }
 
   /**
-   * The comment above every `w0c` store: it is not the read-modify-write an
-   * `rw` field gets, and an auditor must be able to tell why (ADR-072 Part 2)
-   */
-  private static readonly ZERO_TO_CLEAR_NOTE =
-    "/* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */";
-
-  /**
    * A write-0-to-clear (`w0c`) single-bit write (ADR-072 Part 2): the bit
    * takes the value and every other bit is written 1, never read. The
    * pattern is `target = ~(inverted << offset)`, so the offset and the value
@@ -288,7 +281,7 @@ class BitUtils {
    * @param value - Value to write
    * @param storage - The target's C type, when known
    * @param folded - The value's compile-time value, when it has one
-   * @returns The comment and the C statement, a line each
+   * @returns The C statement
    */
   static zeroToClearSingleBit(
     target: string,
@@ -325,7 +318,7 @@ class BitUtils {
    * @param storage - The target's C type, when known
    * @param written - What 2.2 planned of the value's bits
    * @param folded - The value's compile-time value, when it has one
-   * @returns The comment and the C statement, a line each
+   * @returns The C statement
    */
   static zeroToClearMultiBit(
     target: string,
@@ -349,10 +342,14 @@ class BitUtils {
       );
     }
     const own = BitUtils.ownMask(written, storage);
-    const source =
+    // `~` takes an unsigned operand (MISRA C:2012 Rule 10.1): the source in
+    // the storage's own unsigned type, a signed one included
+    const source = BitUtils.unsignedOperand(
       own === null
         ? BitUtils.widen(CExpression.operand(value), storage)
-        : `(${CExpression.operand(value)} & ${own})`;
+        : `(${CExpression.operand(value)} & ${own})`,
+      storage,
+    );
     const mask = BitUtils.shiftedMask(fieldWidth, storage);
     return BitUtils.zeroToClearStore(
       target,
@@ -362,7 +359,10 @@ class BitUtils {
     );
   }
 
-  /** `target = ~(inverted << offset)` under its note, cast as `narrowed` says */
+  /**
+   * `target = ~(inverted << offset)`, cast as `narrowed` says. Its ADR-072
+   * Part 2 note is the register store's to compose (`RegisterUtils`)
+   */
   private static zeroToClearStore(
     target: string,
     inverted: string,
@@ -370,7 +370,7 @@ class BitUtils {
     storage: string | undefined,
   ): string {
     const stored = BitUtils.narrowed(`~(${inverted} << ${offset})`, storage);
-    return `${BitUtils.ZERO_TO_CLEAR_NOTE}\n${target} = ${stored};`;
+    return `${target} = ${stored};`;
   }
 
   /** A non-negative value as a hex literal, `U` per MISRA C:2012 Rule 7.2 */
@@ -438,6 +438,20 @@ class BitUtils {
       : mask;
   }
 
+  /**
+   * An operand in the unsigned type of storage of 16 bits or fewer, where
+   * `widen` leaves it as it is: `~` of a signed operand is MISRA C:2012 Rule
+   * 10.1's violation, and wider storage is already cast by `widen` (third
+   * review of #2604)
+   */
+  private static unsignedOperand(
+    operand: string,
+    storage: string | undefined,
+  ): string {
+    const bits = BitUtils.bitsOf(storage);
+    return bits > 0 && bits <= 16 ? `(uint${bits}_t)${operand}` : operand;
+  }
+
   /** An operand shifted into `storage`, in the storage's width (see above) */
   private static widen(operand: string, storage: string | undefined): string {
     if (BitUtils.isUnfixed(storage)) return `(uintmax_t)${operand}`;
@@ -466,6 +480,16 @@ class BitUtils {
   /** Storage named by a type whose width the target does not fix */
   private static isUnfixed(storage: string | undefined): boolean {
     return storage !== undefined && !FIXED_WIDTH.test(storage);
+  }
+
+  /**
+   * The storage's width in bits, from its fixed-width C type; null when its
+   * type does not fix one (third review of #2604: E0872 judges a runtime
+   * width at it)
+   */
+  static storageWidth(storage: string | undefined): number | null {
+    const bits = BitUtils.bitsOf(storage);
+    return bits > 0 ? bits : null;
   }
 
   /** The storage's width in bits, or 0 when its type is not fixed-width */

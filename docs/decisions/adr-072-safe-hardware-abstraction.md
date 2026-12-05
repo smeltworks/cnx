@@ -550,7 +550,8 @@ The rules, each the mirror of the `w1c` rule above:
   `true`, or any other nonzero value, to one bit (one bit stores C's truth of
   its value, so `2` stores 1), `0xF` or `~0` to a 4-bit field (an untyped `~0`
   takes the field's width, ADR-044). The bits the write stores are judged, not
-  the value's spelling. It has no effect, so the statement
+  the value's spelling; over a width known only at run time they are judged
+  across the member, so `TIM2.RAW[0, w] <- ~0` is an error too. It has no effect, so the statement
   cannot do what it appears to do. This is the same rule, and the same
   diagnostic, as a zero written to a `w1c` bit: a bit write of the one value the
   member's hardware ignores. A value known only at run time is written as it

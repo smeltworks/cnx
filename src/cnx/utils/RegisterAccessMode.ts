@@ -120,25 +120,56 @@ class RegisterAccessMode {
    * - One bit stores C's truth of the value, `TruthBit.of`, the rule
    *   `boolToInt` emits by: 0 for zero, 1 for anything else. So `w1c`'s
    *   `[3] <- 0` and `w0c`'s `[3] <- 2` are both rejected (review of #2604).
-   * - Several bits store the value's low `width` bits, as the write masks
-   *   it: every bit 0 is ignored by a write-1 member, every bit 1 by `w0c`.
-   *   So `~0`, `-1` and `0x1F` written to 4 bits all store 0xF. A value too
-   *   wide for its bits is a range error of its own (#2609, #2615); until
-   *   that is reported first, this reports what the write stores.
-   * - Over a width known only at run time, and for a value past 2^53, which
-   *   a number does not hold exactly, only a zero is known to store zeros.
+   * - Several bits store the value's low `width` bits (`storedBits`): every
+   *   bit 0 is ignored by a write-1 member, every bit 1 by `w0c`. So `~0`,
+   *   `-1` and `0x1F` written to 4 bits all store 0xF. A value too wide for
+   *   its bits is a range error of its own (#2609, #2615); until that is
+   *   reported first, this reports what the write stores.
+   * - A width known only at run time is never wider than the member, so the
+   *   value is judged at `storageWidth`: all ones (or zeros) over the member
+   *   is all ones (or zeros) over every width written into it. With the
+   *   storage unknown too, only the values that hold at every width are
+   *   judged: 0 and -1 (third review of #2604).
+   * - 2.1 passes the exact value, a bigint, so a u64 constant past 2^53 is
+   *   judged bit for bit; a number past 2^53 is not exact, and is not judged.
    */
   static isIgnoredValue(
     ignoredBit: 0 | 1,
-    value: number,
+    value: number | bigint,
     width: number | null,
+    storageWidth: number | null = null,
   ): boolean {
-    if (width === 1) return TruthBit.of(value) === ignoredBit;
-    if (width === null || !Number.isSafeInteger(value)) {
-      return ignoredBit === 0 && value === 0;
+    if (width === 1) return TruthBit.of(Number(value)) === ignoredBit;
+    const bits = width ?? storageWidth;
+    if (bits !== null) {
+      return (
+        RegisterAccessMode.storedBits(value, bits) ===
+        RegisterAccessMode.everyBit(ignoredBit, bits)
+      );
     }
-    const stored = BigInt.asUintN(width, BigInt(value));
-    return stored === (ignoredBit === 0 ? 0n : (1n << BigInt(width)) - 1n);
+    const exact = RegisterAccessMode.exactOf(value);
+    return exact !== null && exact === (ignoredBit === 0 ? 0n : -1n);
+  }
+
+  /**
+   * The bits `value` stores when it is written to `width` of them: its low
+   * `width` bits, as the write masks it. Null for a number past 2^53, which
+   * is not exact.
+   */
+  static storedBits(value: number | bigint, width: number): bigint | null {
+    const exact = RegisterAccessMode.exactOf(value);
+    return exact === null ? null : BigInt.asUintN(width, exact);
+  }
+
+  /** `width` bits, each `bit` */
+  private static everyBit(bit: 0 | 1, width: number): bigint {
+    return bit === 0 ? 0n : (1n << BigInt(width)) - 1n;
+  }
+
+  /** A value as an exact bigint; null for a number that is not exact */
+  private static exactOf(value: number | bigint): bigint | null {
+    if (typeof value === "bigint") return value;
+    return Number.isSafeInteger(value) ? BigInt(value) : null;
   }
 
   private static rowOf(accessMod: string | undefined) {

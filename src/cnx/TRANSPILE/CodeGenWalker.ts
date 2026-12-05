@@ -73,6 +73,7 @@ import generatePostfixExpression from "./3-Render/codegen/generators/expressions
 import controlFlowGenerators from "./3-Render/codegen/generators/statements/ControlFlowGenerator";
 import IPlannedFor from "./3-Render/codegen/types/IPlannedFor";
 import IPlannedForAssignment from "./3-Render/codegen/types/IPlannedForAssignment";
+import type IRenderedAssignment from "./3-Render/codegen/types/IRenderedAssignment";
 import type IAssignmentSyntax from "../types/syntax/IAssignmentSyntax";
 import type IVariableDeclarationSyntax from "../types/syntax/IVariableDeclarationSyntax";
 import type TStatement from "../types/syntax/TStatement";
@@ -3731,7 +3732,17 @@ class CodeGenWalker {
     };
   }
 
+  /** An assignment statement: its notes above it, a line each */
   private generateAssignment(site: IAssignmentSyntax): string {
+    const rendered = this.renderAssignment(site);
+    return [...rendered.notes, rendered.code].join("\n");
+  }
+
+  /**
+   * An assignment's C, and the notes its handler composed for it (ADR-072
+   * Part 2), apart: a statement and a `for` header place them differently
+   */
+  private renderAssignment(site: IAssignmentSyntax): IRenderedAssignment {
     const targetExpr = site.target;
 
     // #1668 (C7): what the target writes, bound once -- the expected type
@@ -3744,9 +3755,10 @@ class CodeGenWalker {
       stringForm !== undefined && StringValueForm.builds(stringForm);
     const character = this.filePlan.characterWrites.get(site);
     if (character !== undefined) {
-      return this.renderCharacterWrite(site, character);
+      return { notes: [], code: this.renderCharacterWrite(site, character) };
     }
     const value = builtApart ? "" : this.renderExpression(site.value);
+    const notes: string[] = [];
 
     // #1322: the operator was mapped to its C form here and used for nothing
     // but the `isCompound` flag that `AssignmentValidator` took. ADR-065's
@@ -3812,6 +3824,7 @@ class CodeGenWalker {
       plannedCompoundCast: this.filePlan.compoundCasts.get(site) ?? null,
       plannedRegisterAccess: this.filePlan.registerAccesses.get(site) ?? null,
       plannedBitValue: this.filePlan.bitWriteValues.get(site) ?? null,
+      annotate: (note) => notes.push(note),
       state: this.host.state,
       // Already rendered once, above -- never again.
       generatedValue: () => value,
@@ -3832,7 +3845,8 @@ class CodeGenWalker {
     // ADR-065: the classifier and handlers reach 2.3's state through the context
     const assignmentKind = AssignmentClassifier.classify(assignCtx);
     const handler = AssignmentHandlerRegistry.getHandler(assignmentKind);
-    return handler(assignCtx);
+    const code = handler(assignCtx);
+    return { notes, code };
   }
 
   /**
@@ -4127,12 +4141,12 @@ class CodeGenWalker {
           this.host.state.typingContext(),
         );
         invariant(form === null, `E0715 rejects this in a for header: ${form}`);
-        const code = this.generateAssignment(site);
+        const rendered = this.renderAssignment(site);
         invariant(
-          code.endsWith(";"),
-          `a for-header assignment renders as one statement, not '${code}'`,
+          rendered.code.endsWith(";") && !rendered.code.includes("\n"),
+          `a for-header assignment renders as one statement, not '${rendered.code}'`,
         );
-        return code.slice(0, -1);
+        return { notes: rendered.notes, code: rendered.code.slice(0, -1) };
       },
     };
   }

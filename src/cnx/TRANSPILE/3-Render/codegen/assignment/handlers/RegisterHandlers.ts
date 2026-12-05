@@ -59,6 +59,7 @@ function writeRegisterBit(ctx: IAssignmentContext, memberName: string): string {
       },
       RegisterUtils.writtenValue(ctx),
       storage,
+      ctx.annotate,
     );
   }
 
@@ -84,8 +85,13 @@ function writeRegisterBitRange(
   const accessMod = ctx.state.symbols!.registerMemberAccess.get(memberName);
   const storage = storageOf(ctx, memberName);
   const start = ctx.renderSubscript(0);
-  // With its fold (#1096): a register's `[0, W]` masked a runtime `1U << 32`
-  const width = { text: ctx.renderSubscript(1), folded: ctx.foldSubscript(1) };
+  // With its fold (#1096): a register's `[0, W]` masked a runtime `1U << 32`.
+  // The fold is the typer's, the width E0872 judged in 2.1, read here and
+  // never folded again (third review of #2604)
+  const width = {
+    text: ctx.renderSubscript(1),
+    folded: BitmapFieldStep.writtenWidth(ctx.target.last, null) ?? undefined,
+  };
   const target = ctx.renderBitTarget();
 
   if (RegisterAccessMode.isStoredWithoutRead(accessMod)) {
@@ -101,6 +107,7 @@ function writeRegisterBitRange(
       },
       RegisterUtils.writtenValue(ctx),
       storage,
+      ctx.annotate,
     );
   }
 

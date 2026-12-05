@@ -122,19 +122,82 @@ class RegisterAccessCheck {
     const access = this.context.symbols.registerMemberAccess.get(member);
     const ignored = RegisterAccessMode.ignoredBit(access);
     if (ignored === null) return;
-    const value = ConstantExpression.valueAt(site.value, this.context);
+    // Exact: a u64 constant past 2^53 is judged bit for bit (third review
+    // of #2604)
+    const value = ConstantExpression.exactValueAt(site.value, this.context);
     const width = BitmapFieldStep.writtenWidth(step, field);
     if (value === null) return;
-    if (!RegisterAccessMode.isIgnoredValue(ignored, value, width)) return;
+    // A width known only at run time is judged over the member's storage
+    const storageWidth = step.before?.bitWidth ?? null;
+    if (
+      !RegisterAccessMode.isIgnoredValue(ignored, value, width, storageWidth)
+    ) {
+      return;
+    }
     const single = BitmapFieldStep.writesOneBit(step, field);
+    const stored =
+      single || width === null
+        ? null
+        : RegisterAccessMode.storedBits(value, width);
+    let wording: { message: string; helpText: string };
+    if (stored !== null && width !== null && stored !== value) {
+      wording = RegisterAccessCheck.storedWording(ignored, {
+        value: site.value.written,
+        stored,
+        width,
+        target: site.target.written,
+      });
+    } else if (ignored === 0) {
+      wording = RegisterAccessCheck.writeOneWording(
+        single,
+        site.target.written,
+      );
+    } else {
+      wording = RegisterAccessCheck.writeZeroWording(
+        single,
+        site.target.written,
+      );
+    }
     this.found.push({
       code: "E0872",
       span: site.target.span,
-      ...(ignored === 0
-        ? RegisterAccessCheck.writeOneWording(single, site.target.written)
-        : RegisterAccessCheck.writeZeroWording(single, site.target.written)),
+      ...wording,
       declaredAt: this.declarationOf(step.beforeRegister, member),
     });
+  }
+
+  /**
+   * E0872 on a constant whose stored bits differ from it: only the written
+   * bits are stored, and every one of them is the bit the hardware ignores
+   * (`IC[0, 4] <- 0x10` stores 0, `Z[0, 4] <- ~0` stores 0xF). The wording
+   * says so, where "assign 0" would misquote the program (third review of
+   * #2604).
+   */
+  private static storedWording(
+    ignored: 0 | 1,
+    write: {
+      readonly value: string;
+      readonly stored: bigint;
+      readonly width: number;
+      readonly target: string;
+    },
+  ): { message: string; helpText: string } {
+    const bits =
+      write.stored === 0n
+        ? "0"
+        : `0x${write.stored.toString(16).toUpperCase()}`;
+    const stores = `${write.value} stores ${bits} in the ${write.width} written bits`;
+    return ignored === 0
+      ? {
+          message: `Cannot assign ${write.value} to write-only register bits ${write.target}: ${stores}, which the hardware ignores`,
+          helpText:
+            "Only the written bits of a value are stored, and here each one is 0, which a write-1 register (`wo`, `w1s`, `w1c`) ignores, so this write changes nothing. Write a 1 to each bit to set or clear it; use the corresponding CLEAR register to clear bits.",
+        }
+      : {
+          message: `Cannot assign ${write.value} to write-0-to-clear register bits ${write.target}: ${stores}, every bit 1, which the hardware ignores`,
+          helpText:
+            "Only the written bits of a value are stored, and here each one is 1, which a `w0c` register ignores (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.",
+        };
   }
 
   /** E0872 on a `wo`, `w1s` or `w1c` member: a zero */

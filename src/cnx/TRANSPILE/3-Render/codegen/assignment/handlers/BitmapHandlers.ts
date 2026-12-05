@@ -65,6 +65,7 @@ function writeBitmapField(
       },
       RegisterUtils.writtenValue(ctx),
       storage,
+      ctx.annotate,
     );
   }
   if (oneBit) {

@@ -49,13 +49,24 @@ class ConstExprLowering {
     expr: TExpression,
     env: IConstantEnvironment,
   ): number | undefined {
+    const exact = ConstExprLowering.exactValueOf(expr, env);
+    return exact === undefined ? undefined : ConstantEvaluator.toNumber(exact);
+  }
+
+  /**
+   * `valueOf`, exact: a u64 constant past 2^53 is not exact as a number, and
+   * a rule that judges its bits needs every one of them (third review of
+   * #2604)
+   */
+  static exactValueOf(
+    expr: TExpression,
+    env: IConstantEnvironment,
+  ): bigint | undefined {
     const result = ConstantEvaluator.evaluate(
       ConstExprLowering.lower(expr),
       env,
     );
-    return result.kind === "value"
-      ? ConstantEvaluator.toNumber(result.value)
-      : undefined;
+    return result.kind === "value" ? result.value : undefined;
   }
 
   static lower(expr: TExpression): TConstExpr {

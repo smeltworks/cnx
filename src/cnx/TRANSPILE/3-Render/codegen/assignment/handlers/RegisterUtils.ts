@@ -10,7 +10,7 @@ import type IPlannedRegisterAccess from "../../../../2-Plan/types/IPlannedRegist
 import BitUtils from "../../../../../utils/BitUtils";
 import invariant from "../../../../../utils/invariant";
 import type IBitWidth from "../../../../../types/IBitWidth";
-import type TPlannedBitValue from "../../../../../types/TPlannedBitValue";
+import type IWrittenValue from "../../types/IWrittenValue";
 import type IAssignmentContext from "../../../../2-Plan/types/IAssignmentContext";
 
 /** Result from MMIO optimization attempt */
@@ -23,6 +23,13 @@ interface IOptimizationResult {
  * Utilities for register access patterns
  */
 class RegisterUtils {
+  /**
+   * The comment above every `w0c` store: it is not the read-modify-write an
+   * `rw` field gets, and an auditor must be able to tell why (ADR-072 Part 2)
+   */
+  private static readonly ZERO_TO_CLEAR_NOTE =
+    "/* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */";
+
   /**
    * Try to generate MMIO-optimized memory access for byte-aligned writes.
    * Returns success: true with statement if optimization applicable, false otherwise.
@@ -45,11 +52,7 @@ class RegisterUtils {
   }
 
   /** The value a direct store writes: its C, its fold, and 2.2's plan of it */
-  static writtenValue(ctx: IAssignmentContext): {
-    readonly text: string;
-    readonly folded: number | undefined;
-    readonly planned: TPlannedBitValue | null;
-  } {
+  static writtenValue(ctx: IAssignmentContext): IWrittenValue {
     return {
       text: ctx.generatedValue,
       folded: ctx.foldValue(),
@@ -79,6 +82,9 @@ class RegisterUtils {
    *   access 2.2 planned for them, if any (#187)
    * @param value - The generated value, its fold, and what 2.2 planned of it
    * @param storage - The target's C type, when known
+   * @param annotate - Takes the note a `w0c` store carries above it,
+   *   composed here once; the statement or the `for` header places it
+   *   (`IAssignmentContext.annotate`)
    */
   static storeWithoutRead(
     access: string | undefined,
@@ -90,12 +96,9 @@ class RegisterUtils {
       readonly oneBit: boolean;
       readonly memoryAccess: IPlannedRegisterAccess | null;
     },
-    value: {
-      readonly text: string;
-      readonly folded: number | undefined;
-      readonly planned: TPlannedBitValue | null;
-    },
+    value: IWrittenValue,
     storage: string | undefined,
+    annotate: (note: string) => void,
   ): string {
     const ignored = RegisterAccessMode.ignoredBit(access);
     invariant(
@@ -111,7 +114,12 @@ class RegisterUtils {
     }
     invariant(
       value.folded === undefined ||
-        !RegisterAccessMode.isIgnoredValue(ignored, value.folded, width),
+        !RegisterAccessMode.isIgnoredValue(
+          ignored,
+          value.folded,
+          width,
+          BitUtils.storageWidth(storage),
+        ),
       `a register bit is never written the value its hardware ignores -- ` +
         `E0872 rejects '${value.text}' on ${bits.target}[${bits.written}] in pass 2.1, before this runs`,
     );
@@ -120,8 +128,8 @@ class RegisterUtils {
       value.text,
     );
     if (narrower.success) return narrower.statement!;
-    if (bits.oneBit) {
-      return ignored === 0
+    if (ignored === 0) {
+      return bits.oneBit
         ? BitUtils.writeOnlySingleBit(
             bits.target,
             bits.offset,
@@ -129,22 +137,23 @@ class RegisterUtils {
             storage,
             value.folded,
           )
-        : BitUtils.zeroToClearSingleBit(
+        : BitUtils.writeOnlyMultiBit(
             bits.target,
             bits.offset,
+            bits.width,
             value.text,
             storage,
-            value.folded,
+            value.planned,
           );
     }
-    return ignored === 0
-      ? BitUtils.writeOnlyMultiBit(
+    annotate(RegisterUtils.ZERO_TO_CLEAR_NOTE);
+    return bits.oneBit
+      ? BitUtils.zeroToClearSingleBit(
           bits.target,
           bits.offset,
-          bits.width,
           value.text,
           storage,
-          value.planned,
+          value.folded,
         )
       : BitUtils.zeroToClearMultiBit(
           bits.target,

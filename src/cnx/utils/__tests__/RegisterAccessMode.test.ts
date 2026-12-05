@@ -92,6 +92,42 @@ describe("RegisterAccessMode", () => {
       }
     });
 
+    it("judges a width known only at run time at the member's storage width", () => {
+      // All ones over the storage is all ones over every width written into
+      // it, and zeros the same: `[0, w] <- ~0` stores 1 in each bit whatever
+      // w is, as `[0, w] <- 0` stores 0 (third review of #2604)
+      expect(RegisterAccessMode.isIgnoredValue(1, -1, null, 32)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(1, 0xffffffff, null, 32)).toBe(
+        true,
+      );
+      expect(RegisterAccessMode.isIgnoredValue(1, 0xffffffff, null, 64)).toBe(
+        false,
+      );
+      expect(RegisterAccessMode.isIgnoredValue(1, 0xfffffffe, null, 32)).toBe(
+        false,
+      );
+      expect(RegisterAccessMode.isIgnoredValue(0, 0, null, 32)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(0, 1, null, 32)).toBe(false);
+      // An unknown storage leaves only the values that hold at every width
+      expect(RegisterAccessMode.isIgnoredValue(1, -1, null, null)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(1, 0xff, null, null)).toBe(
+        false,
+      );
+    });
+
+    it("judges a constant past 2^53 exactly, as a bigint", () => {
+      // A u64 literal is not exact as a number; 2.1 judges it as written
+      const ones64 = 0xffffffffffffffffn;
+      expect(RegisterAccessMode.isIgnoredValue(1, ones64, 64)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(1, ones64 >> 1n, 63)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(1, ones64 >> 4n, 60)).toBe(true);
+      expect(
+        RegisterAccessMode.isIgnoredValue(1, 0x0123456789abcdefn, 60),
+      ).toBe(false);
+      expect(RegisterAccessMode.isIgnoredValue(0, 1n << 60n, 60)).toBe(true);
+      expect(RegisterAccessMode.isIgnoredValue(1, 2n, 1)).toBe(true);
+    });
+
     it("decides nothing it cannot know exactly", () => {
       // A width known only at run time, and a value past 2^53, which a
       // number does not hold exactly: only a zero is known to store zeros

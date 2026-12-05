@@ -23,6 +23,7 @@ register Tim {
     0x14 w0c u32 RAW,
     0x18 w1c u32 ICR,
     0x1C rw u32 CR1,
+    0x20 w0c u64 WIDE,
 }
 
 Tim TIM2(0x40000000);
@@ -32,8 +33,9 @@ u8 TWO <- 2;
 
 // NEGATIVE CONTROL -- false and 0 clear, a value with a 0 in it, a runtime
 // value, a whole-member write of all ones (a plain store), a 1 to a w1c bit
-// and to an rw bit.
-void okWrites(bool keep, u32 all) {
+// and to an rw bit; 32 ones into a u64 at a runtime width, which a width past
+// 32 does not fill, and a u64 constant with a 0 in it.
+void okWrites(bool keep, u32 all, u8 width) {
     TIM2.SR.UIF <- false;
     TIM2.RAW[3] <- 0;
     TIM2.SR.ERR <- 0x7;
@@ -43,6 +45,25 @@ void okWrites(bool keep, u32 all) {
     TIM2.RAW <- all;
     TIM2.ICR[3] <- true;
     TIM2.CR1[3] <- true;
+    TIM2.WIDE[0, width] <- 0xFFFFFFFF;
+    TIM2.WIDE[0, 60] <- 0x0123456789ABCDEF;
+}
+
+// ASSERTIONS 18-20 -- a width known only at run time: `~0` and `-1` store 1
+// in every bit whatever the width, and so does 32 ones in a u32 member, which
+// no written width exceeds (third review of #2604)
+void runtimeWidth(u8 width) {
+    TIM2.RAW[0, width] <- ~0;
+    TIM2.RAW[0, width] <- -1;
+    TIM2.RAW[0, width] <- 0xFFFFFFFF;
+}
+
+// ASSERTIONS 21-23 -- a u64 constant past 2^53, judged exactly as written,
+// not as the nearest number (third review of #2604)
+void wideConstants() {
+    TIM2.WIDE[0, 64] <- 0xFFFFFFFFFFFFFFFF;
+    TIM2.WIDE[0, 63] <- 0x7FFFFFFFFFFFFFFF;
+    TIM2.WIDE[0, 60] <- 0x0FFFFFFFFFFFFFFF;
 }
 
 void clearThrough(Tim t) {
