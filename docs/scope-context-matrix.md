@@ -1044,6 +1044,9 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1514-cross-file-bitmap-register/cross-file-bitmap-register.test.cnx`
 - `bugs/issue-1531-declaration-rejections/cross-file-bitmap.test.cnx`
 - `bugs/issue-2251-bitmap-field-bit-index/field-bit-index-register.test.cnx`
+- `bugs/issue-2584-duplicate-bitmap-field/cross-file-duplicate-field.test.cnx`
+- `bugs/issue-2584-duplicate-bitmap-field/duplicate-field-width.test.cnx`
+- `bugs/issue-2584-duplicate-bitmap-field/duplicate-field.test.cnx`
 
 ## ADR-034 E0857
 
@@ -1144,6 +1147,16 @@ Linked fixtures with no derivable context:
 | scope member       | warn      | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-034 E0953
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
 
 ## ADR-035
 

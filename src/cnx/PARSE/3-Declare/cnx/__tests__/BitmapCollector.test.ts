@@ -178,8 +178,77 @@ describe("BitmapCollector", () => {
 
         expect(symbol.bitWidth).toBe(8);
         expect([...symbol.fields.values()].map((f) => f.width)).toEqual(widths);
+        expect(symbol.declaredFieldBits).toBe(
+          widths.reduce((sum, width) => sum + width, 0),
+        );
       },
     );
+
+    // #2584: a repeated name used to replace its first field in the map, so
+    // the first field's bits vanished. 1.3 keeps the first and records each
+    // repeat beside it, with its own position and bits, for 2.1 to report.
+    it("keeps a name's first field, and records each repeat as written", () => {
+      const tree = parse(
+        "bitmap8 Cr {\n  EN,\n  Pad[2],\n  Pad[1],\n  MODE[2],\n  Pad[2]\n}",
+      );
+      const symbol = BitmapCollector.collect(
+        FirstDeclaration.bitmap(tree),
+        "test.cnx",
+        "",
+        "public",
+      );
+
+      expect(symbol.fields.get("Pad")).toMatchObject({
+        offset: 1,
+        width: 2,
+        span: { line: 3 },
+      });
+      expect([...symbol.fields.keys()]).toEqual(["EN", "Pad", "MODE"]);
+      expect(
+        symbol.repeatedFields.map(({ field, first }) => [
+          field.name,
+          field.offset,
+          field.width,
+          field.span.line,
+          first,
+        ]),
+      ).toEqual([
+        ["Pad", 3, 1, 4, symbol.fields.get("Pad")],
+        ["Pad", 6, 2, 6, symbol.fields.get("Pad")],
+      ]);
+      // 1 + 2 + 1 + 2 + 2: every field the source writes, repeats included
+      expect(symbol.declaredFieldBits).toBe(8);
+    });
+
+    it("records no repeat when every name is distinct", () => {
+      const tree = parse(
+        "bitmap8 Cr { EN, Reserved1[3], MODE[2], Reserved2[2] }",
+      );
+      const symbol = BitmapCollector.collect(
+        FirstDeclaration.bitmap(tree),
+        "test.cnx",
+        "",
+        "public",
+      );
+
+      expect(symbol.fields.size).toBe(4);
+      expect(symbol.repeatedFields).toEqual([]);
+    });
+
+    // #2584 review: cnx identifiers are case-sensitive, so `En` and `EN`
+    // are two names, each with a field of its own.
+    it("compares names case-sensitively", () => {
+      const tree = parse("bitmap8 Cased { En, EN, Z[6] }");
+      const symbol = BitmapCollector.collect(
+        FirstDeclaration.bitmap(tree),
+        "test.cnx",
+        "",
+        "public",
+      );
+
+      expect([...symbol.fields.keys()]).toEqual(["En", "EN", "Z"]);
+      expect(symbol.repeatedFields).toEqual([]);
+    });
   });
 
   describe("source line tracking", () => {

@@ -295,10 +295,12 @@ While Option C works and requires no new syntax, it's convention-based and verbo
 
 ```cnx
 bitmap8 TypeName {
-    FieldName,           // 1 bit (implicit)
+    FlagName,            // 1 bit (implicit)
     FieldName[N],        // N bits (explicit width)
 }
 ```
+
+Each field has its own name within the bitmap (E0953).
 
 Available sizes:
 
@@ -312,6 +314,8 @@ Available sizes:
 - Fields without `[N]` are 1 bit (suitable for booleans). A 1-bit field is already one bit wide, so it takes no bit subscript: on a `MotorFlags flags`, `flags.Running[0]` is E0856 (ADR-007). A wider field takes one, as a scalar does.
 - Fields with `[N]` are N bits wide
 - Compiler validates total bits equals the bitmap size
+- Each field of a bitmap has its own name; a name used more than once in one bitmap is E0953, reported at each repeat, which names the field, its first position and the repeat's. A gap that occurs more than once is spelled `Reserved1`, `Reserved2`, …, so no name needs to repeat (#2584). A name is unique within its bitmap only: two bitmaps may each have a `Reserved`
+- Field names compare case-sensitively, as every cnx identifier does: `En` and `EN` are two fields (owner ruling, 2026-12-04, on [#2614](https://github.com/smeltworks/cnx/pull/2614#issuecomment-7427086061))
 
 ### Bit Ordering
 
@@ -509,6 +513,7 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 | E0921 | A field is read or written on a bitmap array that names no whole element (#2186) | `tests/bugs/issue-2186-bitmap-array-field/bitmap-array-field.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                   |
 | E0944 | A C bit-field whose type says neither signed nor unsigned is read or written     | `tests/adr-034/header-bit-field-sign-error.test.cnx`                                                                                                                                                                                                                                          |
 | E0946 | A C bit-field whose width cnx cannot read is read or written (#2494)             | `tests/adr-034/header-bit-field-width-unread-error.test.cnx`                                                                                                                                                                                                                                  |
+| E0953 | A bitmap names one field more than once, at each repeat (#2584)                  | `tests/bugs/issue-2584-duplicate-bitmap-field/duplicate-field.test.cnx`, `tests/bugs/issue-2584-duplicate-bitmap-field/duplicate-field-width.test.cnx`, `tests/bugs/issue-2584-duplicate-bitmap-field/cross-file-duplicate-field.test.cnx`                                                    |
 
 A bitmap is reached two ways -- through a variable declared with a bitmap type,
 and through a register member typed by one -- and E0881, E0882, E0883 and
@@ -775,6 +780,38 @@ off: E0881 judges a write to a field, a statement no initializer can hold, and a
 | for header         | exercised through chain | off      |
 
 off: E0893 fires at a bitmap's declaration, which is none of these contexts.
+
+<!-- MATRIX-SEVERITY code: E0953 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | off      |
+| scope method       | same file               | off      |
+| global variable    | same file               | off      |
+| scope member       | same file               | off      |
+| for header         | same file               | off      |
+| top-level function | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| global variable    | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| top-level function | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| global variable    | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | off      |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | off      |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | off      |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | off      |
+| for header         | exercised through chain | off      |
+
+off: E0953 fires at a field of a bitmap's declaration, which is none of these contexts.
 
 <!-- MATRIX-SEVERITY code: E0921 -->
 
