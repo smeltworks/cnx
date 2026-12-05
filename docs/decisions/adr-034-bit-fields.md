@@ -1091,7 +1091,8 @@ void report() {
 uint32_t timing = 0x0000FF10U;   /* ADDHLD 1 at bit 4, DATAST 255 at bit 8 */
 ```
 
-The check is conservative, as ADR-044's proposal sets out: a global written in one
+Bounds that include 0 are covered too (ADR-044's derived answer 11). The check is
+conservative, as ADR-044's proposal sets out: a global written in one
 function and read in another needs an initializer. A variable initializer replaces
 the field initializers entirely, and each field is judged by its bounds
 (derived answer 4). A register instance is not covered: its fields are read from the

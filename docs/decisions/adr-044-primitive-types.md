@@ -952,8 +952,9 @@ a value against its target's range judges it against `low..high`:
 **A bounded place is defined by an initializer, or by a write.** A place with an
 initializer starts at it and can be read at once. A place without one has its
 storage start at `low` when its bounds exclude 0, and at 0 otherwise, and it must be
-written before it is read. That holds for a local, a global and a scope variable
-alike, which goes further than ADR-015's define-before-use, checked today for a
+written before it is read. That holds for bounds that include 0, such as
+`clamp(0, 19)`, as well as bounds that exclude it (derived answer 11), and for a
+local, a global and a scope variable alike, which goes further than ADR-015's define-before-use, checked today for a
 local only. A read before a write is E0381, and its help suggests an initializer.
 
 ```cnx
@@ -1012,7 +1013,9 @@ void step(u8 reading) {
 **A bounded store narrows the exact result of the operation it stores.** That is
 the outermost operation of the stored expression, or the operation of a compound
 assignment. It is computed in an intermediate type wide enough for its exact result,
-with no clamp or wrap inside it, and the result is then brought into the bounds. So
+with no clamp or wrap inside it, and the result is then brought into the bounds. The
+stored value is the mathematically exact result reduced into the bounds; the
+intermediate type is only how the C computes it. So
 `circle +<- k` and `circle <- circle + k` store the same value. An operation inside
 the expression follows this ADR's rules as today, at its operands' width. The
 intermediate type depends on the operator:
@@ -1280,7 +1283,7 @@ These answers are not owner rulings, and are accepted when this ADR is approved.
 Answers 1 to 5 are derived from the cnx way and this ADR's existing rules, and are
 recorded with their basis on #2602
 ([comment](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7417802614)).
-The owner raised no objection to them. Answers 6 to 10 are the tech lead's, from the
+The owner raised no objection to them. Answers 6 to 11 are the tech lead's, from the
 review of this proposal at `6020aa1b9` and the owner's rulings.
 
 1. **A literal operand must be below the bounds' span** (rule 2).
@@ -1402,14 +1405,27 @@ review of this proposal at `6020aa1b9` and the owner's rulings.
 
 10. **A struct initializer that leaves out a bounded field leaves it undefined**
     (rule 2), so reading it is E0381, while a left-out field without bounds reads 0.
-    The difference is intended: a bounded field's storage may hold `low`, a value the
-    program never chose.
+    The difference is intended, and holds for any bounds, `clamp(0, 8)` included
+    (answer 11).
 
     ```cnx
     struct Slot { clamp(1, 8) u8 width; u8 tag; }
     void use() {
         Slot slot <- {tag: 3};
         u8 w <- slot.width;   // ERROR E0381
+    }
+    ```
+
+11. **Must-set covers every bounded place with no initializer, bounds that include 0
+    included** (rule 2). This follows the owner's words, _"a bounded field with no
+    initializer"_, which name no exception. The basis is rule 2: if bounds that
+    include 0 were exempt, whether a read is legal would turn on whether 0 happens to
+    lie inside the bounds. It is open to the owner's correction.
+
+    ```cnx
+    mut clamp(0, 19) u8 channel;
+    void report() {
+        u8 c <- channel;   // ERROR E0381: not written before it is read, though 0 is in bounds
     }
     ```
 
