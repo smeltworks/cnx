@@ -189,8 +189,8 @@ describe("RegisterAccessAnalyzer", () => {
     });
 
     it("applies to w1s and w1c bits, and not to rw ones", () => {
-      // Codegen's `isWriteOnlyRegister` set: writing a zero to a write-1
-      // register does nothing, whichever direction the 1 goes.
+      // The write-1 modes, whose ignored bit is 0 in `RegisterAccessMode`:
+      // writing a zero to one does nothing, whichever direction the 1 goes.
       const found = errors(
         register("R", { S: "w1s", C: "w1c", D: "rw" }) +
           inMain(
@@ -239,6 +239,63 @@ describe("RegisterAccessAnalyzer", () => {
             inMain(
               "    PWM.FLAGS.Enable <- true;\n    PWM.FLAGS.Mode <- 2;\n    PWM.CTRL.Mode <- 0;",
             ),
+        ),
+      ).toEqual([]);
+    });
+  });
+
+  describe("E0872 -- every bit 1 assigned to a w0c member's bits (ADR-072 Part 2)", () => {
+    const STATUS = [
+      "bitmap32 TimStatus { UIF, CC1IF, ERR[4], Rest[26] }",
+      "register Tim { 0x00 w0c TimStatus SR, 0x04 w0c u32 RAW, 0x08 w1c u32 ICR, } Tim TIM2(0x40000000);",
+    ].join(" ");
+
+    it("rejects `true` on a bit, and all ones on a field and a range", () => {
+      const found = errors(
+        STATUS +
+          inMain(
+            "    TIM2.SR.UIF <- true;\n    TIM2.RAW[3] <- 1;\n    TIM2.SR.ERR <- 0xF;\n    TIM2.RAW[8, 8] <- 0xFF;",
+          ),
+      );
+      expect(found.map((e) => [e.code, e.span.line])).toEqual([
+        ["E0872", 2],
+        ["E0872", 3],
+        ["E0872", 4],
+        ["E0872", 5],
+      ]);
+      expect(found[0].message).toBe(
+        "Cannot assign true (any nonzero value) to write-0-to-clear register bit TIM2.SR.UIF",
+      );
+      expect(found[2].message).toBe(
+        "Cannot assign a value with every bit 1 to write-0-to-clear register bits TIM2.SR.ERR",
+      );
+      expect(found[0].helpText).toContain("ADR-072 Part 2");
+    });
+
+    it("rejects any nonzero value on one bit, a const and a one-bit range included", () => {
+      // One bit stores C's truth of its value, so `2` stores 1 like `true`:
+      // the mirror of a write-1 bit's `== 0` is `!= 0` (review of #2604)
+      const found = errors(
+        STATUS +
+          "u8 TWO <- 2;\n" +
+          inMain(
+            "    TIM2.RAW[3] <- 2;\n    TIM2.RAW[3] <- TWO;\n    TIM2.RAW[3, 1] <- 3;",
+          ),
+      );
+      expect(found.map((e) => [e.code, e.span.line])).toEqual([
+        ["E0872", 3],
+        ["E0872", 4],
+        ["E0872", 5],
+      ]);
+    });
+
+    it("accepts a zero, a value with a 0 in it, a runtime value, and a whole-member write", () => {
+      // The mirror of the write-1 controls: the value w0c acts on, and the
+      // whole member, which takes every value as a plain store
+      expect(
+        errors(
+          STATUS +
+            "void main(bool keep, u32 n) {\n    TIM2.SR.UIF <- false;\n    TIM2.SR.ERR <- 0x7;\n    TIM2.RAW[0, 4] <- 0xE;\n    TIM2.SR.CC1IF <- keep;\n    TIM2.RAW[0, n] <- 0xF;\n    TIM2.RAW <- 0xFFFFFFFF;\n    TIM2.ICR[3] <- true;\n}",
         ),
       ).toEqual([]);
     });

@@ -105,3 +105,30 @@ describe("BitmapFieldStep.writesOneBit", () => {
     ).toBe(false);
   });
 });
+
+describe("BitmapFieldStep.writtenWidth", () => {
+  const field = { bitmapType: "Flags", fieldName: "Mode", layout };
+
+  it("is a field's declared width, or a constant subscript's", () => {
+    expect(BitmapFieldStep.writtenWidth(step({}), field)).toBe(3);
+    expect(
+      BitmapFieldStep.writtenWidth(
+        step({ subscript: "bit_range", after: oneBit }),
+        null,
+      ),
+    ).toBe(1);
+  });
+
+  it("is null for a width known only at run time, or no bit write", () => {
+    const runtime = {
+      form: { kind: "bitRange", width: null },
+    } as unknown as IOperandType;
+    expect(
+      BitmapFieldStep.writtenWidth(
+        step({ subscript: "bit_range", after: runtime }),
+        null,
+      ),
+    ).toBeNull();
+    expect(BitmapFieldStep.writtenWidth(step({}), null)).toBeNull();
+  });
+});

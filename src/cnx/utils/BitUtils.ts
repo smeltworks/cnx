@@ -1,5 +1,6 @@
 import CompositeType from "./CompositeType";
 import CExpression from "./CExpression";
+import TruthBit from "./TruthBit";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import type IBitWidth from "../types/IBitWidth";
 import type TPlannedBitValue from "../types/TPlannedBitValue";
@@ -90,14 +91,26 @@ class BitUtils {
    * @returns C code string representing the unsigned integer value
    */
   static boolToInt(expr: string, folded?: number): string {
+    return BitUtils.boolAs(expr, folded, "1U", "0U");
+  }
+
+  /** `boolToInt`, with the true and false values given */
+  private static boolAs(
+    expr: string,
+    folded: number | undefined,
+    whenTrue: string,
+    whenFalse: string,
+  ): string {
     // A constant is folded: `(1 ? 1U : 0U)` is a controlling expression that
     // is invariant, MISRA C:2012 Rule 14.3, and one branch of it is dead code
-    if (folded !== undefined) return folded === 0 ? "0U" : "1U";
-    if (expr === "true") return "1U";
-    if (expr === "false") return "0U";
+    if (folded !== undefined) {
+      return TruthBit.of(folded) === 1 ? whenTrue : whenFalse;
+    }
+    if (expr === "true") return whenTrue;
+    if (expr === "false") return whenFalse;
     // One operand of `?:`: a ternary or a lower-precedence value would bind
     // the conversion to its last arm only (#2249)
-    return `(${CExpression.operand(expr)} ? 1U : 0U)`;
+    return `(${CExpression.operand(expr)} ? ${whenTrue} : ${whenFalse})`;
   }
 
   /**
@@ -125,8 +138,7 @@ class BitUtils {
    * @returns Hex mask string
    */
   static maskHex(width: number): string {
-    const ones = (1n << BigInt(width)) - 1n;
-    return `0x${ones.toString(16).toUpperCase()}U`;
+    return BitUtils.hexOf((1n << BigInt(width)) - 1n);
   }
 
   /**
@@ -257,6 +269,115 @@ class BitUtils {
     return `${target} = ${cast}(${field.masked} << ${offset});`;
   }
 
+  /**
+   * A write-0-to-clear (`w0c`) single-bit write (ADR-072 Part 2): the bit
+   * takes the value and every other bit is written 1, never read. The
+   * pattern is `target = ~(inverted << offset)`, so the offset and the value
+   * are each evaluated once: `~(1U << 3)` clears bit 3, and a runtime value
+   * is inverted where it stands.
+   *
+   * @param target - The register to write
+   * @param offset - Bit position (0-indexed)
+   * @param value - Value to write
+   * @param storage - The target's C type, when known
+   * @param folded - The value's compile-time value, when it has one
+   * @returns The C statement
+   */
+  static zeroToClearSingleBit(
+    target: string,
+    offset: string | number,
+    value: string,
+    storage?: string,
+    folded?: number,
+  ): string {
+    // The value's negation as `boolToInt` writes it: `1U` for a false
+    // constant, a runtime value's ternary with its arms swapped
+    const inverted = BitUtils.widen(
+      BitUtils.boolAs(value, folded, "0U", "1U"),
+      storage,
+    );
+    return BitUtils.zeroToClearStore(target, inverted, offset, storage);
+  }
+
+  /**
+   * A write-0-to-clear (`w0c`) multi-bit write (ADR-072 Part 2): the field
+   * takes the value and every bit outside it is written 1, never read.
+   * Pattern: `target = ~((~value & mask) << offset)`, each operand named
+   * once, so each is evaluated once: `BitAccessAnalyzer` exempts this store
+   * from E0890 on that promise (review of #2604). Since
+   * `~(v & mask) & mask` is `~v & mask`, the field's mask is the only mask a
+   * value 2.2 planned nothing of needs. A bit range 2.2 planned masked at its
+   * own width (#2483) is masked there first, so the bits it does not have are
+   * written 0: `~((~(v & ownMask) & mask) << offset)`. A literal 2.2 found
+   * the field holds is folded to its inverse, the same bits as a literal.
+   *
+   * @param target - The register to write
+   * @param offset - Starting bit position (0-indexed)
+   * @param width - Number of bits to write (see `multiBitWrite`)
+   * @param value - Value to write
+   * @param storage - The target's C type, when known
+   * @param written - What 2.2 planned of the value's bits
+   * @param folded - The value's compile-time value, when it has one
+   * @returns The C statement
+   */
+  static zeroToClearMultiBit(
+    target: string,
+    offset: string | number,
+    width: number | IBitWidth,
+    value: string,
+    storage?: string,
+    written: TPlannedBitValue | null = null,
+    folded?: number,
+  ): string {
+    const fieldWidth = BitUtils.widthOf(width);
+    // 2.2 plans `fits` only over a constant width
+    const bits = CONSTANT_WIDTH.exec(String(fieldWidth));
+    if (written?.kind === "fits" && bits !== null && folded !== undefined) {
+      const inverse = BigInt.asUintN(Number(bits[1]), ~BigInt(folded));
+      return BitUtils.zeroToClearStore(
+        target,
+        BitUtils.widen(BitUtils.hexOf(inverse), storage),
+        offset,
+        storage,
+      );
+    }
+    const own = BitUtils.ownMask(written, storage);
+    // `~` takes an unsigned operand (MISRA C:2012 Rule 10.1): the source in
+    // the storage's own unsigned type, a signed one included
+    const source = BitUtils.unsignedOperand(
+      own === null
+        ? BitUtils.widen(CExpression.operand(value), storage)
+        : `(${CExpression.operand(value)} & ${own})`,
+      storage,
+    );
+    const mask = BitUtils.shiftedMask(fieldWidth, storage);
+    return BitUtils.zeroToClearStore(
+      target,
+      `(~${source} & ${mask})`,
+      offset,
+      storage,
+    );
+  }
+
+  /**
+   * `target = ~(inverted << offset)`, cast as `narrowed` says. Its ADR-072
+   * Part 2 note is the register store's to compose (`RegisterUtils`)
+   */
+  private static zeroToClearStore(
+    target: string,
+    inverted: string,
+    offset: string | number,
+    storage: string | undefined,
+  ): string {
+    const stored = BitUtils.narrowed(`~(${inverted} << ${offset})`, storage);
+    return `${target} = ${stored};`;
+  }
+
+  /** A non-negative value as a hex literal, `U` per MISRA C:2012 Rule 7.2 */
+  private static hexOf(value: bigint): string {
+    return `0x${value.toString(16).toUpperCase()}U`;
+  }
+
   /** A multi-bit field's mask, and the value it stores masked once (#2483) */
   private static fieldBits(
     width: number | IBitWidth,
@@ -283,11 +404,22 @@ class BitUtils {
     written: TPlannedBitValue | null,
   ): string {
     if (written?.kind === "fits") return BitUtils.widen(value, storage);
-    const own =
-      written?.kind === "range"
-        ? BitUtils.shiftedMask(written.width, storage)
-        : mask;
+    const own = BitUtils.ownMask(written, storage) ?? mask;
     return `(${CExpression.operand(value)} & ${own})`;
+  }
+
+  /**
+   * The mask 2.2 planned a value at, narrower than its field: a bit range's
+   * own width (#2483). Null when the field's mask is the value's: the one
+   * decision of how a written value is masked, for every writer.
+   */
+  private static ownMask(
+    written: TPlannedBitValue | null,
+    storage: string | undefined,
+  ): string | null {
+    return written?.kind === "range"
+      ? BitUtils.shiftedMask(written.width, storage)
+      : null;
   }
 
   /** A writer's width as C: a constant as it is, a written one folded */
@@ -304,6 +436,20 @@ class BitUtils {
     return CONSTANT_WIDTH.test(String(width))
       ? BitUtils.widen(mask, storage)
       : mask;
+  }
+
+  /**
+   * An operand in the unsigned type of storage of 16 bits or fewer, where
+   * `widen` leaves it as it is: `~` of a signed operand is MISRA C:2012 Rule
+   * 10.1's violation, and wider storage is already cast by `widen` (third
+   * review of #2604)
+   */
+  private static unsignedOperand(
+    operand: string,
+    storage: string | undefined,
+  ): string {
+    const bits = BitUtils.bitsOf(storage);
+    return bits > 0 && bits <= 16 ? `(uint${bits}_t)${operand}` : operand;
   }
 
   /** An operand shifted into `storage`, in the storage's width (see above) */
@@ -334,6 +480,16 @@ class BitUtils {
   /** Storage named by a type whose width the target does not fix */
   private static isUnfixed(storage: string | undefined): boolean {
     return storage !== undefined && !FIXED_WIDTH.test(storage);
+  }
+
+  /**
+   * The storage's width in bits, from its fixed-width C type; null when its
+   * type does not fix one (third review of #2604: E0872 judges a runtime
+   * width at it)
+   */
+  static storageWidth(storage: string | undefined): number | null {
+    const bits = BitUtils.bitsOf(storage);
+    return bits > 0 ? bits : null;
   }
 
   /** The storage's width in bits, or 0 when its type is not fixed-width */

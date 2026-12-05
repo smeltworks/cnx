@@ -15,7 +15,8 @@ import BitUtils from "../../../../../utils/BitUtils";
 import DeclaredTypeFacts from "../../../../../utils/DeclaredTypeFacts";
 import TAssignmentHandler from "./TAssignmentHandler";
 import RegisterUtils from "./RegisterUtils";
-import AssignmentHandlerUtils from "../../../../2-Plan/AssignmentHandlerUtils";
+import RegisterAccessMode from "../../../../../utils/RegisterAccessMode";
+import BitmapFieldStep from "../../../../../utils/BitmapFieldStep";
 import invariant from "../../../../../utils/invariant";
 
 /**
@@ -33,9 +34,9 @@ function storageOf(
 }
 
 /**
- * A bit of a register member. A write-1 member (`wo`, `w1s`, `w1c`) is
- * written without being read, and takes the value it is given: a runtime
- * zero is written as one, which the hardware ignores (#1775).
+ * A bit of a register member. A member stored without a read (`wo`, `w1s`,
+ * `w1c`, `w0c`) takes the value it is given: a runtime value the hardware
+ * ignores is written as it is (#1775, ADR-072 Part 2).
  */
 function writeRegisterBit(ctx: IAssignmentContext, memberName: string): string {
   const accessMod = ctx.state.symbols!.registerMemberAccess.get(memberName);
@@ -44,19 +45,21 @@ function writeRegisterBit(ctx: IAssignmentContext, memberName: string): string {
   // ADR-072: `GPIO1__DR` for an instance, `port->DR` through a parameter
   const target = ctx.renderBitTarget();
 
-  if (RegisterUtils.isWriteOnlyRegister(accessMod)) {
-    AssignmentHandlerUtils.validateWriteOnlyValue(
-      ctx.foldValue(),
-      ctx.generatedValue,
-      memberName,
-      bitIndex,
-    );
-    return BitUtils.writeOnlySingleBit(
-      target,
-      bitIndex,
-      ctx.generatedValue,
+  if (RegisterAccessMode.isStoredWithoutRead(accessMod)) {
+    return RegisterUtils.storeWithoutRead(
+      accessMod,
+      {
+        target,
+        offset: bitIndex,
+        width: 1,
+        written: bitIndex,
+        // The classifier routed a one-bit write here, by this same answer
+        oneBit: BitmapFieldStep.writesOneBit(ctx.target.last, null),
+        memoryAccess: ctx.plannedRegisterAccess,
+      },
+      RegisterUtils.writtenValue(ctx),
       storage,
-      ctx.foldValue(),
+      ctx.annotate,
     );
   }
 
@@ -70,9 +73,10 @@ function writeRegisterBit(ctx: IAssignmentContext, memberName: string): string {
 }
 
 /**
- * A bit range of a register member. A write-1 member takes a plain write,
- * as a byte-aligned memory access when 2.2 planned one, at the address it
- * planned (#2022).
+ * A bit range of a register member. A member stored without a read takes a
+ * plain write, as a byte-aligned memory access when 2.2 planned one, at the
+ * address it planned (#2022); never for `w0c`, which is stored whole
+ * (ADR-072 Part 2).
  */
 function writeRegisterBitRange(
   ctx: IAssignmentContext,
@@ -81,33 +85,29 @@ function writeRegisterBitRange(
   const accessMod = ctx.state.symbols!.registerMemberAccess.get(memberName);
   const storage = storageOf(ctx, memberName);
   const start = ctx.renderSubscript(0);
-  // With its fold (#1096): a register's `[0, W]` masked a runtime `1U << 32`
-  const width = { text: ctx.renderSubscript(1), folded: ctx.foldSubscript(1) };
+  // With its fold (#1096): a register's `[0, W]` masked a runtime `1U << 32`.
+  // The fold is the typer's, the width E0872 judged in 2.1, read here and
+  // never folded again (third review of #2604)
+  const width = {
+    text: ctx.renderSubscript(1),
+    folded: BitmapFieldStep.writtenWidth(ctx.target.last, null) ?? undefined,
+  };
   const target = ctx.renderBitTarget();
 
-  if (RegisterUtils.isWriteOnlyRegister(accessMod)) {
-    AssignmentHandlerUtils.validateWriteOnlyValue(
-      ctx.foldValue(),
-      ctx.generatedValue,
-      memberName,
-      `${start}, ${width.text}`,
-    );
-
-    const mmio = RegisterUtils.tryGenerateMMIO(
-      ctx.plannedRegisterAccess,
-      ctx.generatedValue,
-    );
-    if (mmio.success) {
-      return mmio.statement!;
-    }
-
-    return BitUtils.writeOnlyMultiBit(
-      target,
-      start,
-      width,
-      ctx.generatedValue,
+  if (RegisterAccessMode.isStoredWithoutRead(accessMod)) {
+    return RegisterUtils.storeWithoutRead(
+      accessMod,
+      {
+        target,
+        offset: start,
+        width,
+        written: `${start}, ${width.text}`,
+        oneBit: BitmapFieldStep.writesOneBit(ctx.target.last, null),
+        memoryAccess: ctx.plannedRegisterAccess,
+      },
+      RegisterUtils.writtenValue(ctx),
       storage,
-      ctx.plannedBitValue,
+      ctx.annotate,
     );
   }
 

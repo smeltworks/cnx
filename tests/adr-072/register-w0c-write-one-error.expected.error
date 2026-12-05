@@ -1,0 +1,44 @@
+56:4 error[E0872]: Cannot assign a value with every bit 1 to write-0-to-clear register bits TIM2.RAW[0, width]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+57:4 error[E0872]: Cannot assign a value with every bit 1 to write-0-to-clear register bits TIM2.RAW[0, width]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+58:4 error[E0872]: Cannot assign a value with every bit 1 to write-0-to-clear register bits TIM2.RAW[0, width]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+64:4 error[E0872]: Cannot assign a value with every bit 1 to write-0-to-clear register bits TIM2.WIDE[0, 64]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+65:4 error[E0872]: Cannot assign a value with every bit 1 to write-0-to-clear register bits TIM2.WIDE[0, 63]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+66:4 error[E0872]: Cannot assign a value with every bit 1 to write-0-to-clear register bits TIM2.WIDE[0, 60]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+71:4 error[E0872]: Cannot assign true (any nonzero value) to write-0-to-clear register bit t.SR.CC2IF
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+76:4 error[E0872]: Cannot assign true (any nonzero value) to write-0-to-clear register bit TIM2.SR.UIF
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+78:4 error[E0872]: Cannot assign true (any nonzero value) to write-0-to-clear register bit TIM2.RAW[3]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+79:4 error[E0872]: Cannot assign true (any nonzero value) to write-0-to-clear register bit TIM2.RAW[3]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+80:4 error[E0872]: Cannot assign true (any nonzero value) to write-0-to-clear register bit TIM2.RAW[3]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+82:4 error[E0872]: Cannot assign a value with every bit 1 to write-0-to-clear register bits TIM2.SR.ERR
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+84:4 error[E0872]: Cannot assign a value with every bit 1 to write-0-to-clear register bits TIM2.RAW[0, 4]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+85:4 error[E0872]: Cannot assign a value with every bit 1 to write-0-to-clear register bits TIM2.RAW[8, 8]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+88:4 error[E0872]: Cannot assign true (any nonzero value) to write-0-to-clear register bit TIM2.RAW[3]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+89:4 error[E0872]: Cannot assign true (any nonzero value) to write-0-to-clear register bit TIM2.RAW[3]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+90:4 error[E0872]: Cannot assign true (any nonzero value) to write-0-to-clear register bit TIM2.RAW[3, 1]
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+95:4 error[E0872]: Cannot assign ~0 to write-0-to-clear register bits TIM2.SR.ERR: ~0 stores 0xF in the 4 written bits, every bit 1, which the hardware ignores
+       help: Only the written bits of a value are stored, and here each one is 1, which a `w0c` register ignores (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+96:4 error[E0872]: Cannot assign -1 to write-0-to-clear register bits TIM2.RAW[0, 4]: -1 stores 0xF in the 4 written bits, every bit 1, which the hardware ignores
+       help: Only the written bits of a value are stored, and here each one is 1, which a `w0c` register ignores (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+97:4 error[E0872]: Cannot assign 0x1F to write-0-to-clear register bits TIM2.RAW[0, 4]: 0x1F stores 0xF in the 4 written bits, every bit 1, which the hardware ignores
+       help: Only the written bits of a value are stored, and here each one is 1, which a `w0c` register ignores (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.
+98:4 error[E0872]: Cannot assign 0x10 to write-only register bits TIM2.ICR[0, 4]: 0x10 stores 0 in the 4 written bits, which the hardware ignores
+       help: Only the written bits of a value are stored, and here each one is 0, which a write-1 register (`wo`, `w1s`, `w1c`) ignores, so this write changes nothing. Write a 1 to each bit to set or clear it; use the corresponding CLEAR register to clear bits.
+104:8 error[E0872]: Cannot assign true (any nonzero value) to write-0-to-clear register bit global.TIM2.SR.CC3IF
+       help: A `w0c` register bit is cleared by writing 0, and the hardware ignores a 1 (ADR-072 Part 2), so this write changes nothing. Write `false` (0) to each flag to clear; a flag that must stay set is left alone by not writing it.

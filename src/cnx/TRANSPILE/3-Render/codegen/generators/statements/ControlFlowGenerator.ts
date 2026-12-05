@@ -35,6 +35,7 @@
  * costs what asking at render time cost.
  */
 import ReturnBuffer from "../../../../../utils/ReturnBuffer";
+import invariant from "../../../../../utils/invariant";
 import ComplianceAnnotations from "../../../../2-Plan/ComplianceAnnotations";
 import IGeneratorOutput from "../IGeneratorOutput";
 import TGeneratorEffect from "../TGeneratorEffect";
@@ -235,14 +236,28 @@ const generateForVarDecl = (
  *
  * #1647: the plan renders through the statement assignment path, so the
  * header gets the same classification, ADR-044 lowering and Rule 7.2 suffix a
- * statement does. Nothing is mapped or concatenated here.
+ * statement does. Nothing is mapped or concatenated here. The render's notes
+ * (ADR-072 Part 2: a `w0c` store's) go above the `for`, where a moved name's
+ * comments go, since a clause is one C expression: they arrive apart from
+ * the clause, and are placed, never split out of it (third review of #2604).
  */
 const generateForAssignment = (
   plan: IPlannedForAssignment,
   _input: IGeneratorInput,
   _state: IGeneratorState,
   _orchestrator: IOrchestrator,
-): IGeneratorOutput => ({ code: plan.render(), effects: [] });
+): IGeneratorOutput & { readonly above: string } => {
+  const rendered = plan.render();
+  invariant(
+    !rendered.code.includes("\n"),
+    `a for-header clause is one expression, its notes apart, not '${rendered.code}'`,
+  );
+  return {
+    code: rendered.code,
+    above: rendered.notes.map((note) => `${note}\n`).join(""),
+    effects: [],
+  };
+};
 
 /**
  * Generate C code for a for statement.
@@ -265,13 +280,28 @@ const generateFor = (
   // is why `renderCondition` is not nullable.
 
   let init = "";
+  let above = "";
   if (plan.init) {
-    const result =
-      plan.init.kind === "varDecl"
-        ? generateForVarDecl(plan.init.plan, input, state, orchestrator)
-        : generateForAssignment(plan.init.plan, input, state, orchestrator);
-    init = result.code;
-    effects.push(...result.effects);
+    if (plan.init.kind === "varDecl") {
+      const result = generateForVarDecl(
+        plan.init.plan,
+        input,
+        state,
+        orchestrator,
+      );
+      init = result.code;
+      effects.push(...result.effects);
+    } else {
+      const result = generateForAssignment(
+        plan.init.plan,
+        input,
+        state,
+        orchestrator,
+      );
+      init = result.code;
+      above = result.above;
+      effects.push(...result.effects);
+    }
   }
 
   // Issue #250: Flush temps from init before generating condition
@@ -291,6 +321,7 @@ const generateFor = (
       orchestrator,
     );
     update = result.code;
+    above += result.above;
     effects.push(...result.effects);
   }
 
@@ -299,7 +330,7 @@ const generateFor = (
 
   const body = plan.renderBody();
 
-  let result = `for (${init}; ${condition}; ${update}) ${body}`;
+  let result = `${above}for (${init}; ${condition}; ${update}) ${body}`;
   if (plan.init?.kind === "varDecl") {
     result = plan.init.plan.nameMoveComments + result;
   }

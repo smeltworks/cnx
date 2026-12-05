@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`w0c`, the write-0-to-clear access mode** (ADR-072 Part 2, Issue #2588). Status registers whose
+  flags clear on a written 0 and ignore a written 1 (every STM32 timer `SR`, WWDG `SR`, RNG `SR`, RTC
+  `ISR`) could only be declared `rw`, whose field write is a read-modify-write: a flag the hardware
+  set between the read and the write was cleared by the write-back. A `w0c` member's bit, bit-range
+  and bitmap-field writes are a direct store of the whole member with 1 in every other bit
+  (`TIM2.SR.UIF <- false` is `TIM2__SR = ~((uint32_t)1U << 0);`), under a comment citing ADR-072
+  Part 2. Writing 1 to every bit written (`TIM2.SR.UIF <- true`) is E0872, the rule that already
+  rejects a zero written to a `w1c` bit.
+
+### Changed
+
+- **`w0c` is a reserved word** (ADR-072 Part 2, Issue #2588; owner ruling on PR #2604,
+  comment 7425846651), as every access mode is. A program that names a variable, parameter,
+  function or scope `w0c` no longer parses; rename it.
+- **E0872 judges the bits a write stores** (Issue #2588). A nonzero constant whose stored bits the
+  hardware ignores is now E0872 on a `wo`, `w1c` or `w1s` bit range or field: `IC[0, 4] <- 0x10`
+  stores 0 in the 4 written bits, and it compiled before. The message says what was stored.
+
 ## [0.4.1] - 2026-11-29
 
 ### Added

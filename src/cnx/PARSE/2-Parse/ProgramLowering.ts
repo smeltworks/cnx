@@ -1,5 +1,6 @@
 import MemberName from "./MemberName";
 import ParserUtils from "../../utils/ParserUtils";
+import RegisterAccessMode from "../../utils/RegisterAccessMode";
 import type { ParserRuleContext, ParseTree, TerminalNode } from "antlr4ng";
 import * as Parser from "./grammar/CnxParser";
 import type CommentScanner from "./CommentScanner";
@@ -25,14 +26,6 @@ type TDirective = IProgramSyntax["directives"][number];
  * needs the parse tree or its token stream. Leading comments are read here,
  * while the token stream is still at hand.
  */
-const REGISTER_ACCESS_MODES: ReadonlySet<string> = new Set([
-  "rw",
-  "ro",
-  "wo",
-  "w1c",
-  "w1s",
-]);
-
 class ProgramLowering {
   static program(
     tree: Parser.ProgramContext,
@@ -200,7 +193,9 @@ class ProgramLowering {
                   member.accessModifier(),
                 ) ||
                 // recovery can hand the access slot any token, such as `{`
-                !REGISTER_ACCESS_MODES.has(member.accessModifier()!.getText()),
+                !RegisterAccessMode.isAccessMode(
+                  member.accessModifier()!.getText(),
+                ),
             ),
         )
       );

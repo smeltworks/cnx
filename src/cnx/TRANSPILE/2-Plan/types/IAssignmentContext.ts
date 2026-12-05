@@ -105,6 +105,14 @@ interface IAssignmentContext {
   readonly plannedRegisterAccess: IPlannedRegisterAccess | null;
   /** #2483: 2.2's decision: what a bit write knows of its value's bits, or null */
   readonly plannedBitValue: TPlannedBitValue | null;
+  /**
+   * Hands over a comment line the assignment carries above it (ADR-072 Part
+   * 2: a `w0c` store's note), composed once by the handler that writes it.
+   * The statement or the `for` header that renders the assignment places it;
+   * it is never joined into the code to be split back out (third review of
+   * #2604).
+   */
+  readonly annotate: (note: string) => void;
 
   /**
    * The value's essential type, its integer type, and its constant fold.
