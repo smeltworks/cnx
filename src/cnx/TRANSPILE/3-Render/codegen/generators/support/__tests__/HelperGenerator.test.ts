@@ -25,8 +25,12 @@ const overflowHelpers = (
     };
   });
 
-const { generateOverflowHelpers, generateSafeDivHelpers, generateCastHelpers } =
-  helperGenerators;
+const {
+  generateOverflowHelpers,
+  generateSafeDivHelpers,
+  generateCastHelpers,
+  generateEnumClampHelper,
+} = helperGenerators;
 
 /** ADR-051 helpers that divide in plain C, from `"div_u8"`-style keys */
 const safeHelpers = (keys: readonly string[]): IPlannedSafeDivision[] =>
@@ -419,5 +423,37 @@ describe("generateCastHelpers", () => {
     const code = generateCastHelpers(["f32_u8"], true).join("\n");
     expect(code).toContain("static_cast<uint8_t>(UINT8_MAX)");
     expect(code).not.toContain("(uint8_t)UINT8_MAX");
+  });
+});
+
+describe("HelperGenerator - generateEnumClampHelper (#2583)", () => {
+  it("emits nothing when no field typed by an enum is read", () => {
+    expect(generateEnumClampHelper(false)).toEqual([]);
+  });
+
+  it("saturates the bits, passed once, at the enum's highest value", () => {
+    const lines = generateEnumClampHelper(true);
+    expect(lines[0]).toContain("ADR-034 / Issue #2583");
+    expect(lines).toContain(
+      "static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {",
+    );
+    expect(lines).toContain("    return (bits > highest) ? highest : bits;");
+  });
+
+  it("records the Rule 10.5 deviation of the conversion each read makes", () => {
+    const comment = generateEnumClampHelper(true).slice(0, 7).join(" ");
+    expect(comment).toContain("MISRA C:2012 Rule 10.5 deviation");
+    expect(comment).toContain(
+      "every value this returns is a member of the enum",
+    );
+    expect(comment).not.toMatch(/\/\*.*\/\*/);
+  });
+
+  it("records why a bit of the field is taken from the unconverted result", () => {
+    const comment = generateEnumClampHelper(true).slice(0, 7).join(" ");
+    expect(comment).toContain(
+      "an enum operand of a shift breaks MISRA C:2012 Rule 10.1",
+    );
+    expect(comment.trimEnd().endsWith("*/")).toBe(true);
   });
 });

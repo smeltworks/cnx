@@ -13,6 +13,7 @@ import type TranspileState from "../TranspileState";
 import CppModeHelper from "./CppModeHelper";
 import TYPE_MAP from "./types/TYPE_MAP";
 import CastRequirement from "./CastRequirement";
+import ReservedCnxName from "../../utils/ReservedCnxName";
 
 /**
  * Types that get promoted to int in C's integer promotion rules.
@@ -82,6 +83,15 @@ class NarrowingCastHelper {
   ): string {
     if (narrowing === null) return expr;
     if (narrowing.kind === "compare") return `((${expr}) != 0U)`;
+    if (narrowing.kind === "enum") {
+      // `expr` is the field's bits, already read as `uint32_t`
+      // (`generateBitmapFieldAccess`)
+      const clamped = `${ReservedCnxName.ENUM_CLAMP_HELPER}(${expr}, ${narrowing.clampAt}U)`;
+      // A subscript indexes the clamped bits, never the enum (MISRA 10.1)
+      return narrowing.asEnum
+        ? CppModeHelper.cast(narrowing.cType, clamped, state)
+        : clamped;
+    }
     return CppModeHelper.cast(narrowing.cType, expr, state);
   }
 

@@ -205,3 +205,48 @@ describe("EnumTypeSafetyAnalyzer -- sites on 1.2's syntax", () => {
     ]);
   });
 });
+
+// #2583, derived from ADR-034 rule 2: an integer put into a field typed by an
+// enum, through its bits or through the whole bitmap
+describe("EnumTypeSafetyAnalyzer -- a field typed by an enum (#2583)", () => {
+  const SMALL = "enum Mode { M0, M1, M2 }\nbitmap8 Small { Mode P[2], U[6] }\n";
+
+  it("rejects a write to a bit or a bit range of the field (E0428)", () => {
+    const found = errors(
+      `${SMALL}void t(mut Small s) {\n    s.P[0] <- true;\n    s.P[0, 2] <- 3;\n}`,
+    );
+    expect(found.map((e) => [e.code, e.span.line])).toEqual([
+      ["E0428", 4],
+      ["E0428", 5],
+    ]);
+    expect(found[0].message).toBe(
+      "Cannot write bits of field 'P': it holds the enum 'Mode'",
+    );
+  });
+
+  it("allows the same writes to an untyped field, and a member to the field", () => {
+    expect(
+      errors(
+        `${SMALL}void t(mut Small s) {\n    s.U[0, 2] <- 3;\n    s.P <- Mode.M2;\n}`,
+      ),
+    ).toEqual([]);
+  });
+
+  it("judges a constant written to the whole bitmap field by field (E0428)", () => {
+    const found = errors(
+      `${SMALL}void t(mut Small s) {\n    s <- 0x07;\n    s <- 0x06;\n}`,
+    );
+    expect(found.map((e) => [e.code, e.span.line])).toEqual([["E0428", 4]]);
+    expect(found[0].message).toBe(
+      "Cannot write 7 to the whole bitmap: field 'P' would hold 3, which is no member of the enum 'Mode'",
+    );
+  });
+
+  it("leaves a runtime value, a bitmap's own value and a negative one alone", () => {
+    expect(
+      errors(
+        `${SMALL}u8 raw(u8 b) {\n    return b;\n}\nvoid t(mut Small s, Small other) {\n    s <- raw(3);\n    s <- other;\n    s <- -1;\n}`,
+      ).map((e) => e.code),
+    ).not.toContain("E0428");
+  });
+});

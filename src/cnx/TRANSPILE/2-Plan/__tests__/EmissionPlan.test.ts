@@ -27,6 +27,7 @@ const NOTHING: IEmissionFacts = {
   overflowHelpers: new Map(),
   stringCopyHelper: false,
   castHelpers: new Set<string>(),
+  enumClampHelper: false,
   lengthHelpers: new Set<string>(),
   safeDivOps: new Map(),
   floatAssertSites: [],
@@ -48,6 +49,15 @@ const facts = (over: Partial<IEmissionFacts>): IEmissionFacts => ({
 });
 
 describe("EmissionPlan (2.2 Plan)", () => {
+  it.each([true, false])(
+    "carries whether a field is read clamped to its enum: %s (#2583)",
+    (needed) => {
+      expect(
+        EmissionPlan.build(facts({ enumClampHelper: needed })).enumClampHelper,
+      ).toBe(needed);
+    },
+  );
+
   describe("system includes", () => {
     it.each([
       ["needsString", "<string.h>"],

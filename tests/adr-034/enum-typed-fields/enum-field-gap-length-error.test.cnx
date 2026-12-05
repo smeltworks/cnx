@@ -1,0 +1,26 @@
+// test-error
+// test-adr: 034
+// #2583: a length of a field is a number the compiler knows, not a read of
+// the field's bits, so a field whose enum has a gap may be measured: each
+// length below is accepted. NEGATIVE CONTROL: a real read of the same field,
+// on the line after them, is still E0952.
+
+enum Gappy {
+    Zero,
+    Five <- 5
+}
+
+bitmap8 Fields {
+    Gappy GAPPY[3],
+    REST[5]
+}
+
+u32 measure(Fields f) {
+    u32 bits <- f.GAPPY.type_bit_length;
+    u32 bytes <- f.GAPPY.type_byte_length;
+    u32 valueBits <- f.GAPPY.value_bit_length;
+    u32 spelled <- f.GAPPY.type_char_count;
+    Gappy read <- f.GAPPY;
+    u32 raw <- (u32)read;
+    return bits + bytes + valueBits + spelled + raw;
+}

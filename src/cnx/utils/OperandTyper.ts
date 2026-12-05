@@ -2004,7 +2004,10 @@ class OperandTyper {
     return info?.bitWidth !== undefined;
   }
 
-  /** A bitmap field: a Boolean bit, or an unsigned run of bits */
+  /**
+   * A bitmap field: the enum it names (#2583), else a Boolean bit or an
+   * unsigned run of bits
+   */
   private static bitmapFieldOf(
     t: IOperandType,
     bitmapTypeName: string,
@@ -2013,6 +2016,23 @@ class OperandTyper {
   ): TChainValue {
     const field = ctx.symbols.bitmapFields.get(bitmapTypeName)?.get(member);
     if (!field) return UNKNOWN;
+    const enumName = field.enumType;
+    if (enumName !== null) {
+      return {
+        k: "value",
+        registerMember: null,
+        t: {
+          ...OperandTyper.plain(enumName),
+          category: "enum",
+          enumTypeName: enumName,
+          // The field's own width, which a subscript of the read is measured
+          // against (E0856), as an integer field's is
+          bitWidth: field.width,
+          hasSideEffect: t.hasSideEffect,
+          volatileAccess: t.volatileAccess,
+        },
+      };
+    }
     const width = field.width;
     const typeName = width === 1 ? "bool" : OperandTyper.unsignedFor(width);
     return {

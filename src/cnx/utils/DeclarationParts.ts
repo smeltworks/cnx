@@ -52,6 +52,10 @@ class DeclarationParts {
             : [DeclarationParts.expression(member.value, true)],
         );
       case "bitmap":
+        // #2583: the enum a field holds is a type position like any other
+        return declaration.members.flatMap((member) =>
+          member.type === null ? [] : [DeclarationParts.type(member.type)],
+        );
       case "missing":
         return [];
       default: {

@@ -397,6 +397,183 @@ A compound operator on a bitmap field (`flags.Mode +<- 1`) is an error
   flags = (uint8_t)((flags & ~(0x7U << 1)) | (5U << 1));
   ```
 
+### Enum-Typed Fields (#2583)
+
+A field often holds a value from a named set rather than a bare number: a GPIO
+mode, an ADC resolution, a clock source. A field may name a cnx enum before its
+name, and then holds that enum (owner rulings on #2583; the two rules the tech
+lead of #2585 derived from them are marked as such):
+
+```cnx
+enum GpioMode { Input, Output, Alternate, Analog }
+
+bitmap8 GpioModePair {
+    GpioMode MODE0[2],
+    GpioMode MODE1[2],
+    Reserved[4]
+}
+```
+
+```ebnf
+bitmapMember    = [ bitmapFieldType ] memberName [ "[" INTEGER "]" ] ;
+bitmapFieldType = "this" "." IDENTIFIER          (* ADR-016 *)
+                | "global" "." IDENTIFIER        (* ADR-057 *)
+                | IDENTIFIER { "." IDENTIFIER }  (* a bare or qualified name *)
+                ;
+```
+
+A field without a type is unchanged: a one-bit field is a bool, and a wider one
+an unsigned integer (ADR-024). The type is a name, so `u8 Mode[3]` is a parse
+error, as it was. The name must denote a cnx enum the file can see, declared in
+it or in a file it includes, and is resolved as every type name is (ADR-016,
+ADR-057). A name that denotes nothing is E0426, and a register type is
+ADR-072's E0936, as wherever a type is written. One that denotes a struct, a
+bitmap or a type a C or C++ header declares, a C enum included, is E0950.
+
+A C or C++ header enum is rejected for now. Rules 4 to 6 need the enum's values,
+and cnx does not read a header enum's values, so the field's width, its gaps and
+its clamp could not be checked. A register description that svd2cnx converts
+declares cnx enums, so a register's fields do not need a header enum. ADR-017
+rejects a header name in an enum member's value for the same reason. Accepting a
+header enum later breaks no program.
+
+1. **Write.** A field takes a value of its enum, and the write is the masked
+   write the same integer gets. With `GpioModePair pair`,
+   `pair.MODE1 <- GpioMode.Output` and `pair.MODE1 <- 1` on an untyped twin of
+   the field emit the same C.
+2. **Wrong value.** Any other value is ADR-017's E0428, as for an enum
+   variable: an integer, a literal included, or a member of another enum.
+   _Derived from this rule by the tech lead of #2585, not an owner ruling:_ a
+   write to a bit or a bit range of the field (`pair.MODE1[0] <- true`,
+   `pair.MODE1[0, 2] <- 3`) puts an integer into the enum, so it is E0428
+   too. A constant written to the whole bitmap is judged field by field: on a
+   `bitmap16 KeyRegister { IwdgKey KEY[16] }` member, `IWDG.KR <- 0x1234` is
+   E0428, because 0x1234 is no `IwdgKey`, and `IWDG.KR <- 0xAAAA` is accepted.
+   A value known only at run time written to the whole bitmap is accepted for
+   now, and so is a declaration's initializer; both are an open question
+   (#2619).
+3. **Width.** The enum's highest value must fit the field's width. `GpioMode`'s
+   highest value is 3, which fits `[2]`; a fifth member makes it 4, and the
+   bitmap declaration is E0951 at that field. So every value written fits, and
+   no write of an enum-typed field is E0881 or E0869.
+4. **No gaps where the field is read.** A read of the field is E0952 when its
+   enum does not name every value from 0 to its highest one, an enum with
+   values 0, 1, 2, 3, 5, 6, 7 or one that starts at 1. A value the hardware may
+   return that the enum does not mean is named `Reserved<N>`, the way unused
+   bits are named `Reserved` today. The bitmap declaration itself is not an
+   error: a field that is only written may use an enum with gaps, because
+   nothing reads it back. A field of a `wo` register member is such a field,
+   since reading it is E0870 (ADR-004). A write of the field takes only a named
+   value, and so does a constant written to the whole bitmap (rule 2). A value
+   known only at run time written to the whole bitmap can still store any
+   pattern until #2619 is decided.
+5. **Wider field, clamped read.** A field may be wider than its enum needs. A
+   read saturates to the enum's highest value: a field `[2]` typed by an enum
+   whose highest value is 1 reads `0b10` and `0b11` back as `0b01`. A read of a
+   field its enum fills exactly takes the same path, and the clamp never
+   changes its bits.
+6. **Read type.** A read gives the enum. `GpioMode m <- pair.MODE1;` is
+   accepted, and `u8 n <- pair.MODE1;` is ADR-024's E0945, as any enum assigned
+   to an integer is. `(u8)pair.MODE1` is the conversion, as for an enum variable.
+
+A one-bit field takes a type too, `Polarity POL`, and then holds the enum, not
+a bool. A typed field's `.type_bit_length` is its declared width, not its
+enum's (ADR-058): with `enum Mode { M0, M1, M2, M3 }` and `Mode P[3]`,
+`s.P.type_bit_length` is 3, and `Mode`'s own is 2. A field has no memory of
+its own, so `s.P.memory_byte_length` is E0867, as on any field. A length
+reads none of the field's bits, so a length of a field whose enum has a gap is
+no E0952. A subscript of a typed field is measured against the field's own
+width, as an integer field's is, so `s.MODE[0]` on a `[2]` field is no E0856.
+A read of a bit or a bit range of the field takes it out of the clamped value
+the field reads as, and a read of a gapped field's bit is E0952. A write of
+one is E0428 (rule 2). Whether an enum may be bit-indexed at all is an open
+question (#2612). A compound operator on a typed field is E0857, as on any field, and a
+zero written to a typed field of a write-1 register member (`wo`, `w1c`,
+`w1s`) is E0872 (ADR-072 Part 2): the field's value is the enum member's.
+
+The rules hold the same way whatever holds the bitmap: a variable, a struct
+field, an array element, a scope member, or a register member (ADR-072):
+
+```cnx
+register GpioPort { 0x00 rw GpioModePair MODER }
+GpioPort GPIOA(0x48000000);
+
+GPIOA.MODER.MODE1 <- GpioMode.Output;
+```
+
+#### Generated C
+
+A bitmap is still its backing integer: a typed field changes no declaration,
+in the `.h` or the `.hpp`. A write emits the integer write. Every read passes
+the field's bits through one helper, which clamps them to the enum's highest
+value, and converts what it returns to the enum. A read of a bit or a bit range
+of the field takes it out of what the helper returns, without the conversion,
+so the shift's operand is unsigned, not the enum (MISRA C:2012 Rule 10.1).
+The helper takes the bits as
+its parameter, so they are read once, since the field of a register member is a
+`volatile` access a conditional would make twice. A field its enum fills takes
+the same path; its clamp changes nothing, and a compiler folds it away (at
+`-O2` for Cortex-M7, the read is a load and an `and`, with no compare):
+
+```c
+// pair.MODE1 <- GpioMode.Output;  (and pair.MODE1 <- 1 on an untyped field)
+pair = (uint8_t)((pair & ~(0x3U << 2)) | (1U << 2));
+
+// pair.MODE0 <- mode;  -- a value known only at run time: an enum is no
+// operand of `&` (MISRA C:2012 Rule 10.1), so it is converted first
+pair = (uint8_t)((pair & ~(0x3U << 0)) | (((uint32_t)mode & 0x3U) << 0));
+
+/* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
+   bits through here, read once, as the parameter. A field wider than its enum reads back
+   clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
+   converted to the enum where the field's value is read. The enum's values run from 0
+   to `highest` with no gap (E0952), so every value this returns is a member of the enum.
+   A bit or bit range of the field is taken from the result itself, unconverted, since
+   an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
+static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
+    return (bits > highest) ? highest : bits;
+}
+
+// GpioMode m <- pair.MODE1;  -- GpioMode fills [2]: the clamp changes nothing
+const GpioMode m = (GpioMode)cnx_clamp_enum((((uint32_t)pair >> 2) & 0x3U), 3U);
+
+// Polarity p <- flags.POL2;  -- Polarity { Low, High } in a [2] field
+const Polarity p = (Polarity)cnx_clamp_enum((((uint32_t)flags >> 2) & 0x3U), 1U);
+
+// bool high <- flags.POL2[1];  -- a bit of the clamped value, never the enum
+const bool high = ((((cnx_clamp_enum((((uint32_t)flags >> 2) & 0x3U), 1U) >> 1U) & 0x1U)) != 0U);
+```
+
+One helper serves every enum: it is emitted once, in the `.c` or `.cpp` of a
+file that reads a typed field, and works in `uint32_t` rather than the enum,
+so it needs no enum declared above it.
+
+The read's shape is MISRA C:2012's:
+
+- **Rule 10.8.** The bitmap is widened to `uint32_t` before it is shifted and
+  masked, so no composite expression is cast to a wider type. The conversion
+  to the enum takes the helper's call as its operand, so no composite
+  expression is cast to another essential type category either.
+- **Rule 10.1.** A bit or a bit range of the field is shifted and masked out
+  of the helper's `uint32_t` result, not out of the enum, so no shift has an
+  essentially enum operand.
+- **Rule 10.5 (advisory), a deviation.** Where the field's value is read, the
+  helper's `uint32_t` result is converted to the enum, a cast the rule calls
+  inappropriate. It is how a
+  register's bits become the enum the program reads, and it is safe. The
+  enum's values run from 0 to its highest one with no gap, which E0952
+  requires of every field that is read, and the helper returns a value in
+  that range, so the result is always a member of the enum. The helper's
+  generated comment records the deviation, and
+  [MISRA compliance](../misra-compliance.md) lists it at Rule 10.5.
+  cppcheck's MISRA addon does not report a cast to an enum, so `validate:c`
+  cannot check this rule (#2613).
+
+C++ spells each conversion to the enum, and the widening of the bitmap the
+helper reads, `static_cast<…>(…)`, as it spells its other casts. A write's conversion of an
+enum value to `uint32_t` is written `(uint32_t)` in both, as the masked write's
+other widening casts are.
+
 ### C Header Bit-Fields
 
 A bit-field of a struct declared in a C header takes a bitmap field's rules
@@ -509,6 +686,17 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 | E0921 | A field is read or written on a bitmap array that names no whole element (#2186) | `tests/bugs/issue-2186-bitmap-array-field/bitmap-array-field.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                   |
 | E0944 | A C bit-field whose type says neither signed nor unsigned is read or written     | `tests/adr-034/header-bit-field-sign-error.test.cnx`                                                                                                                                                                                                                                          |
 | E0946 | A C bit-field whose width cnx cannot read is read or written (#2494)             | `tests/adr-034/header-bit-field-width-unread-error.test.cnx`                                                                                                                                                                                                                                  |
+| E0950 | A bitmap field's type names a type that is not a cnx enum (#2583)                | `tests/adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`                                                                                                                                                                                                                          |
+| E0951 | A bitmap field's enum has a value too wide for the field, at the field (#2583)   | `tests/adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`                                                                                                                                                                                                                          |
+| E0952 | A field whose enum does not name every value up to its highest is read (#2583)   | `tests/adr-034/enum-typed-fields/enum-field-gap-read-error.test.cnx`                                                                                                                                                                                                                          |
+
+An enum-typed field (#2583) reuses two codes rather than adding them: a value
+that is not of the field's enum is ADR-017's E0428
+(`tests/adr-034/enum-typed-fields/enum-field-wrong-value-error.test.cnx`), and the field's enum
+assigned to an integer is ADR-024's E0945
+(`tests/adr-034/enum-typed-fields/enum-field-read-integer-error.test.cnx`). Each is the rule an
+enum variable already takes, so a typed field is one more place it applies, not
+a new rule.
 
 A bitmap is reached two ways -- through a variable declared with a bitmap type,
 and through a register member typed by one -- and E0881, E0882, E0883 and
@@ -775,6 +963,102 @@ off: E0881 judges a write to a field, a statement no initializer can hold, and a
 | for header         | exercised through chain | off      |
 
 off: E0893 fires at a bitmap's declaration, which is none of these contexts.
+
+<!-- MATRIX-SEVERITY code: E0950 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | off      |
+| scope method       | same file               | off      |
+| global variable    | same file               | off      |
+| scope member       | same file               | off      |
+| for header         | same file               | off      |
+| top-level function | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| global variable    | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| top-level function | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| global variable    | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | off      |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | off      |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | off      |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | off      |
+| for header         | exercised through chain | off      |
+
+off: E0950 fires at a field of a bitmap's declaration, which is none of these contexts.
+
+<!-- MATRIX-SEVERITY code: E0951 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | off      |
+| scope method       | same file               | off      |
+| global variable    | same file               | off      |
+| scope member       | same file               | off      |
+| for header         | same file               | off      |
+| top-level function | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| global variable    | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| top-level function | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| global variable    | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | off      |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | off      |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | off      |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | off      |
+| for header         | exercised through chain | off      |
+
+off: E0951 fires at a field of a bitmap's declaration, which is none of these contexts.
+
+<!-- MATRIX-SEVERITY code: E0952 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | error    |
+| global variable    | same file               | off      |
+| scope member       | same file               | off      |
+| for header         | same file               | warn     |
+| top-level function | imported direct         | error    |
+| scope method       | imported direct         | warn     |
+| global variable    | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| for header         | imported direct         | warn     |
+| top-level function | imported transitive     | error    |
+| scope method       | imported transitive     | warn     |
+| global variable    | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+off: a field read in a file-scope or scope variable's initializer is E0909, since an initializer is fixed at compile time and a field's bits are not (`u8 g <- p.MODE1;`). The imported cells measure to the enum, which an included file may declare; every context reads the same fact about it, so the `warn` cells are the same decision as the `error` ones.
 
 <!-- MATRIX-SEVERITY code: E0921 -->
 

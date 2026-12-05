@@ -186,6 +186,23 @@ u32 x <- 5;`;
     });
   });
 
+  describe("Bitmap declarations", () => {
+    it("spaces the enum a field holds from its name (#2583)", async () => {
+      const input =
+        "bitmap8 Pair{GpioMode MODE0[2],Pins.Mode MODE1[2],global.Speed SPEED[2],Reserved[2]}";
+      const expected = `bitmap8 Pair {
+    GpioMode MODE0[2],
+    Pins.Mode MODE1[2],
+    global.Speed SPEED[2],
+    Reserved[2]
+}
+`;
+      const once = await format(input);
+      expect(once).toBe(expected);
+      expect(await format(once)).toBe(expected);
+    });
+  });
+
   describe("Register declarations", () => {
     it("keeps a commented member list stable across runs (ADR-072)", async () => {
       const input = `register GpioPort {

@@ -209,6 +209,33 @@ const generateCastHelpers = (
   return lines;
 };
 
+/**
+ * ADR-034 (#2583): every read of a bitmap field typed by an enum, clamped to
+ * the enum's highest value, which changes nothing for a field the enum fills.
+ * The conversion to the enum takes this call as its operand, never a
+ * composite expression (MISRA C:2012 Rule 10.8).
+ * The field's bits arrive as the parameter, so a `volatile` register member is
+ * read once; a conditional over the read itself would read it twice. It works
+ * in `uint32_t`, not the enum, so it needs no enum declared above it -- one
+ * declared in the `.c` comes after the helpers -- and one serves every enum.
+ */
+const generateEnumClampHelper = (needed: boolean): string[] => {
+  if (!needed) return [];
+  return [
+    "/* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's",
+    "   bits through here, read once, as the parameter. A field wider than its enum reads back",
+    "   clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is",
+    "   converted to the enum where the field's value is read. The enum's values run from 0",
+    "   to `highest` with no gap (E0952), so every value this returns is a member of the enum.",
+    "   A bit or bit range of the field is taken from the result itself, unconverted, since",
+    "   an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */",
+    `static inline uint32_t ${ReservedCnxName.ENUM_CLAMP_HELPER}(uint32_t bits, uint32_t highest) {`,
+    "    return (bits > highest) ? highest : bits;",
+    "}",
+    "",
+  ];
+};
+
 // Export as an object for consistent module pattern
 /**
  * ADR-058: the runtime integer lengths. Each is a loop over the value, not a
@@ -303,6 +330,7 @@ const helperGenerators = {
   generateOverflowHelpers,
   generateSafeDivHelpers,
   generateCastHelpers,
+  generateEnumClampHelper,
 };
 
 export default helperGenerators;

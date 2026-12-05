@@ -283,6 +283,12 @@ class BitUtils {
     written: TPlannedBitValue | null,
   ): string {
     if (written?.kind === "fits") return BitUtils.widen(value, storage);
+    if (written?.kind === "enumMember") {
+      return BitUtils.widen(`${written.value}U`, storage);
+    }
+    if (written?.kind === "enum") {
+      return `(${BitUtils.unsignedOperand(value, storage)} & ${mask})`;
+    }
     const own =
       written?.kind === "range"
         ? BitUtils.shiftedMask(written.width, storage)
@@ -304,6 +310,19 @@ class BitUtils {
     return CONSTANT_WIDTH.test(String(width))
       ? BitUtils.widen(mask, storage)
       : mask;
+  }
+
+  /**
+   * #2583: an enum operand as the unsigned integer its bits are worked in --
+   * an enum is no operand of `&` (MISRA C:2012 Rule 10.1)
+   */
+  private static unsignedOperand(
+    operand: string,
+    storage: string | undefined,
+  ): string {
+    const whole = CExpression.operand(operand);
+    const widened = BitUtils.widen(whole, storage);
+    return widened === whole ? `(uint32_t)${whole}` : widened;
   }
 
   /** An operand shifted into `storage`, in the storage's width (see above) */

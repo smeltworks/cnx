@@ -337,8 +337,8 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
       [
         "StatusFlags",
         new Map([
-          ["Running", { offset: 0, width: 1 }],
-          ["Mode", { offset: 4, width: 4 }],
+          ["Running", { offset: 0, width: 1, typeName: null, enumType: null }],
+          ["Mode", { offset: 4, width: 4, typeName: null, enumType: null }],
         ]),
       ],
     ]);
@@ -354,7 +354,15 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   it("routes on the field 2.2 planned, not on a re-reading of the step", () => {
     setupSymbols({
       bitmapFields: new Map([
-        ["StatusFlags", new Map([["Running", { offset: 0, width: 1 }]])],
+        [
+          "StatusFlags",
+          new Map([
+            [
+              "Running",
+              { offset: 0, width: 1, typeName: null, enumType: null },
+            ],
+          ]),
+        ],
       ]),
     });
     const ctx = fieldOf(["flags", "Running"], bitmapOperand());
@@ -367,7 +375,15 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   it("does not classify a field the bitmap does not have", () => {
     setupSymbols({
       bitmapFields: new Map([
-        ["StatusFlags", new Map([["Running", { offset: 0, width: 1 }]])],
+        [
+          "StatusFlags",
+          new Map([
+            [
+              "Running",
+              { offset: 0, width: 1, typeName: null, enumType: null },
+            ],
+          ]),
+        ],
       ]),
     });
 
@@ -379,7 +395,15 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   it("does not classify a field of a bitmap array that names no element", () => {
     setupSymbols({
       bitmapFields: new Map([
-        ["StatusFlags", new Map([["Running", { offset: 0, width: 1 }]])],
+        [
+          "StatusFlags",
+          new Map([
+            [
+              "Running",
+              { offset: 0, width: 1, typeName: null, enumType: null },
+            ],
+          ]),
+        ],
       ]),
     });
 
@@ -391,7 +415,15 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   it("does not classify a bitmap's subscript as a field", () => {
     setupSymbols({
       bitmapFields: new Map([
-        ["StatusFlags", new Map([["Running", { offset: 0, width: 1 }]])],
+        [
+          "StatusFlags",
+          new Map([
+            [
+              "Running",
+              { offset: 0, width: 1, typeName: null, enumType: null },
+            ],
+          ]),
+        ],
       ]),
     });
     // The typer's last step is the subscript, which reads no field
@@ -445,7 +477,12 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   };
 
   const controlBits = new Map([
-    ["ControlBits", new Map([["Enable", { offset: 0, width: 1 }]])],
+    [
+      "ControlBits",
+      new Map([
+        ["Enable", { offset: 0, width: 1, typeName: null, enumType: null }],
+      ]),
+    ],
   ]);
 
   // ADR-004: the register keeps its own write. Which member the prefix is,
@@ -485,7 +522,12 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   it("does not classify a register member's unknown field", () => {
     setupSymbols({
       bitmapFields: new Map([
-        ["ControlBits", new Map([["Enable", { offset: 0, width: 1 }]])],
+        [
+          "ControlBits",
+          new Map([
+            ["Enable", { offset: 0, width: 1, typeName: null, enumType: null }],
+          ]),
+        ],
       ]),
       knownBitmaps: new Set(["ControlBits"]),
       registerMemberCTypes: new Map([["MOTOR__CTRL", "ControlBits"]]),

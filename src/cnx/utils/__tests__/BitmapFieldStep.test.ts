@@ -2,9 +2,14 @@ import { describe, it, expect } from "vitest";
 import BitmapFieldStep from "../BitmapFieldStep";
 import type IChainStep from "../../types/IChainStep";
 import type IOperandType from "../../types/IOperandType";
-import type IBitmapFieldLayout from "../../types/IBitmapFieldLayout";
+import type IBitmapFieldProjection from "../../types/IBitmapFieldProjection";
 
-const layout = { offset: 2, width: 3 } as IBitmapFieldLayout;
+const layout: IBitmapFieldProjection = {
+  offset: 2,
+  width: 3,
+  typeName: null,
+  enumType: null,
+};
 const bitmapFields = new Map([["Flags", new Map([["Mode", layout]])]]);
 
 function step(fields: Partial<IChainStep>): IChainStep {
@@ -76,7 +81,12 @@ describe("BitmapFieldStep.writesBits", () => {
 
 describe("BitmapFieldStep.writesOneBit", () => {
   it("is a subscript one bit long, or a one-bit field", () => {
-    const one = { offset: 0, width: 1 } as IBitmapFieldLayout;
+    const one: IBitmapFieldProjection = {
+      offset: 0,
+      width: 1,
+      typeName: null,
+      enumType: null,
+    };
     expect(
       BitmapFieldStep.writesOneBit(
         step({ subscript: "bit_range", after: oneBit }),
@@ -103,5 +113,36 @@ describe("BitmapFieldStep.writesOneBit", () => {
         layout,
       }),
     ).toBe(false);
+  });
+});
+
+// #2583: what a chain does with a field typed by an enum, by the step after it
+describe("BitmapFieldStep.enumFieldUse", () => {
+  const typed: IBitmapFieldProjection = { ...layout, enumType: "Mode" };
+  const typedFields = new Map([["Flags", new Map([["Mode", typed]])]]);
+  const field = step({ before: flags, member: "Mode" });
+
+  it("is the value when nothing follows the field", () => {
+    expect(BitmapFieldStep.enumFieldUse([field], 0, typedFields)).toEqual({
+      field: { bitmapType: "Flags", fieldName: "Mode", layout: typed },
+      enumType: "Mode",
+      use: "value",
+    });
+  });
+
+  it("is its bits when a subscript follows, and a length when a property does", () => {
+    const bits = [field, step({ subscript: "bit_range" })];
+    const length = [field, step({ property: "type_bit_length" })];
+    expect(BitmapFieldStep.enumFieldUse(bits, 0, typedFields)?.use).toBe(
+      "bits",
+    );
+    expect(BitmapFieldStep.enumFieldUse(length, 0, typedFields)?.use).toBe(
+      "length",
+    );
+  });
+
+  it("is null for an untyped field, and for a step before the chain", () => {
+    expect(BitmapFieldStep.enumFieldUse([field], 0, bitmapFields)).toBeNull();
+    expect(BitmapFieldStep.enumFieldUse([field], -1, typedFields)).toBeNull();
   });
 });

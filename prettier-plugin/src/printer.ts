@@ -80,7 +80,6 @@ const CONCATENATED_RULES: ReadonlySet<number> = new Set([
   CnxParser.RULE_userType,
   CnxParser.RULE_literal,
   CnxParser.RULE_caseLabel,
-  CnxParser.RULE_bitmapMember,
   CnxParser.RULE_scopedType,
   CnxParser.RULE_globalType,
   CnxParser.RULE_qualifiedType,
@@ -112,6 +111,7 @@ const DELEGATING_RULES: ReadonlySet<number> = new Set([
   CnxParser.RULE_arrayInitializerElement,
   CnxParser.RULE_templateArgument,
   CnxParser.RULE_type,
+  CnxParser.RULE_bitmapFieldType,
   CnxParser.RULE_arrayType,
   CnxParser.RULE_postfixExpression,
 ]);
@@ -430,6 +430,13 @@ function printRegisterMember(cursor: ChildCursor): Doc {
   const type = cursor.take();
   const name = cursor.take();
   return [offset, " ", access, " ", type, " ", name];
+}
+
+/** `GpioMode MODE0[2]`: the enum a field holds is spaced from its name (#2583) */
+function printBitmapMember(cursor: ChildCursor): Doc {
+  const type = cursor.takeIfRule(CnxParser.RULE_bitmapFieldType);
+  const rest = printConcatenated(cursor);
+  return type === null ? rest : [type, " ", rest];
 }
 
 function printStructDeclaration(cursor: ChildCursor): Doc {
@@ -886,6 +893,7 @@ const RULE_LAYOUTS: ReadonlyMap<number, (cursor: ChildCursor) => Doc> = new Map(
     [CnxParser.RULE_scopeMember, printScopeMember],
     [CnxParser.RULE_registerDeclaration, printRegisterDeclaration],
     [CnxParser.RULE_registerMember, printRegisterMember],
+    [CnxParser.RULE_bitmapMember, printBitmapMember],
     [CnxParser.RULE_registerEntry, printRegisterEntry],
     [CnxParser.RULE_registerGroup, printRegisterGroup],
     [CnxParser.RULE_registerGroupMember, printRegisterGroupMember],
