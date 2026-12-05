@@ -475,9 +475,9 @@ The rule is ADR-024's narrowing rule, E0869, judged against the field's own bit 
 rather than the `u8` that holds it, and it covers every bitmap field, in a register or not
 (ruling 17 on #2449). A typed value is judged by its type, a constant included, as it is
 for a variable: with `u8 FITS <- 7`, `field3 <- FITS` is E0869, and `7` or `FITS[0, 3]`
-is the fix. Only an untyped value, a literal or a header macro, is judged by its value,
-E0881. ADR-034's earlier "clamp at runtime" is replaced; ADR-044: "What can be caught at
-compile time is an error, never a clamp or a wrap."
+is the fix. For width, only an untyped value, a literal or a header macro, is judged by its
+value, E0881. A field's bounds are a separate check, which
+[ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers) sets out.
 
 #### Generated C
 

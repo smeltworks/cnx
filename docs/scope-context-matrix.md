@@ -143,9 +143,9 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | -         | -      | -          | -           | -          |
-| top-level function | warn      | warn   | warn       | warn        | warn       |
+| top-level function | ok        | warn   | warn       | warn        | warn       |
 | scope member       | -         | -      | -          | -           | -          |
-| scope method       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | ok        | warn   | warn       | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-007 E0858
@@ -1165,6 +1165,16 @@ Linked fixtures with no derivable context:
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
 
+## ADR-034 field-bounds-constant
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
 ## ADR-035
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -1377,25 +1387,15 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1669-enum-member-values/value-overflow.test.cnx`
 - `bugs/issue-2409-header-arithmetic/header-arithmetic.test.cnx`
 
-## ADR-044 E0381
-
-| Context            | same file | direct | transitive | from 1 away | thru chain |
-| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | warn      | warn   | warn       | warn        | warn       |
-| top-level function | warn      | warn   | warn       | warn        | warn       |
-| scope member       | warn      | warn   | warn       | warn        | warn       |
-| scope method       | warn      | warn   | warn       | warn        | warn       |
-| for header         | warn      | warn   | warn       | warn        | warn       |
-
 ## ADR-044 E0868
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | ok        | warn   | warn       | warn        | warn       |
-| top-level function | warn      | warn   | warn       | warn        | warn       |
-| scope member       | warn      | warn   | warn       | warn        | warn       |
-| scope method       | warn      | warn   | warn       | warn        | warn       |
-| for header         | warn      | warn   | warn       | warn        | warn       |
+| global variable    | ok        | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
 
 ## ADR-044 E0909
 
@@ -1451,9 +1451,39 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-044 bounded-constant
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | warn      | warn   | warn       | warn        | warn       |
 | top-level function | warn      | warn   | warn       | warn        | warn       |
 | scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-044 bounded-define-before-use
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-044 bounded-literal-step
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
 

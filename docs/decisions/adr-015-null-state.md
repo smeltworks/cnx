@@ -50,8 +50,8 @@ cnx uses a **hybrid approach** that combines the best of Go-style and Rust-style
 
 | Scope                         | Behavior                               | Rationale                                                  |
 | ----------------------------- | -------------------------------------- | ---------------------------------------------------------- |
-| **Global variables**          | Zero-initialized                       | Embedded pattern: declare globally, initialize in `init()` |
-| **Scope/namespace variables** | Zero-initialized                       | Same as globals                                            |
+| **Global variables**          | Zero-initialized, unless bounded       | Embedded pattern: declare globally, initialize in `init()` |
+| **Scope/namespace variables** | Zero-initialized, unless bounded       | Same as globals                                            |
 | **Local variables**           | **Error on use before initialization** | Catches bugs at compile time                               |
 
 The local rule covers every part of a local: a field, a nested field and an
@@ -62,7 +62,9 @@ element holds, not an assignment of it (owner ruling on #1980, 2026-10-10). A
 callback's ADR-029 default is the same: a local struct's callback field, or an
 element of a local callback array, read before it is assigned is E0381
 (`Ticker t; t.handler();`). A global or scope variable declared without an
-initializer holds its type's default, which is where a default is observed.
+initializer holds its type's default, which is where a default is observed. A
+bounded one is not defined by it, and must be written before it is read
+([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)).
 
 A declaration's own initializer cannot read it at all, in any context: the
 variable is defined once its declaration closes, so `u32 n <- n + 1` names
