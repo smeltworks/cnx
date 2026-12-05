@@ -175,7 +175,7 @@ When in doubt: **ASK.** Syntax changes require ADR discussion and user approval.
 
 1. **Always start with research/planning** before implementation
 2. If unsure about approach, **ask the user**
-3. Update the relevant ADR with research findings, links, and context as you go
+3. Update the relevant ADR with research findings and context as you go, stated as the decision (see "An ADR is the decision" below)
 4. **Never update ADR status or decisions without user direction**
 
 ---
@@ -1039,9 +1039,30 @@ This used to name a third, `buildStructParamMemberAccess()`, "for chains". It ha
 | Rejected    | Decision NOT to implement                             |
 | Superseded  | Replaced by a later ADR                               |
 
-- **DO**: Update ADRs with research, context, links, findings
+- **DO**: Update ADRs with research, context and findings, stated as the decision (see below)
 - **DO NOT**: Change Status or Decision without explicit approval
 - **Sync order**: Update ADR file FIRST, then README.md
+
+### Changing an ADR — in place until v1, superseded after
+
+**Until v1.0.0, a `0xx` ADR is edited in place:** the change rewrites its own Decision,
+Diagnostics and matrix. Never append a `## Proposal` section beside the Decision of an existing
+ADR: it is a second home for the rule, and while it waits for acceptance it sits inside an ADR
+whose Status says working syntax. The open pull request is the proposal. When the merged text runs
+ahead of the compiler, the owner moves an `Implemented` ADR to `WIP`. After v1.0.0 a `0xx` ADR is
+final, and a change is a new `1xx`+ ADR that supersedes it. Details:
+[`docs/decisions/README.md`](docs/decisions/README.md#changing-an-existing-adr).
+
+### An ADR is the decision, not the record of reaching it
+
+**An ADR reads as the language's current decision, with no trace of how it was reached.** The
+issue holds the discussion and the rulings, the pull request holds the review, and git holds who
+and when, so a copy of any of them in an ADR only goes stale. What that excludes, and how code
+samples are formatted, is listed once, in
+[`docs/decisions/README.md`](docs/decisions/README.md#a-decision-not-the-record-of-reaching-it).
+Do not copy the list here. #2600 is what this prevents: two `## Proposal` sections in Implemented ADRs, each rule stated
+three times, 84 issue references, and review history naming a commit that existed only on its
+branch. The sweep of existing ADRs and its gate are #2632.
 
 ### What belongs in an ADR — the rewrite test
 
@@ -1117,7 +1138,7 @@ and [`docs/WORKFLOW.md`](docs/WORKFLOW.md) for how work moves on the project boa
 A task is NOT complete until:
 
 - [ ] `README.md` updated (if feature-visible)
-- [ ] ADR updated: decision, diagnostics, matrix — and it still passes the **rewrite test** above. No `src/**` paths, no module lists, no `file:line` citations, no transpiler identifiers, no TypeScript: they are wrong the moment the next merge shifts a line, and an ADR is the decision record, not a map of the code that currently implements it. Implementation detail goes to `docs/architecture/` or `docs/implementation/`. Enforced by `npm run adr:independence:check`
+- [ ] ADR updated in place: decision, diagnostics, matrix — it reads as the decision, not the record of reaching it (above) — and it still passes the **rewrite test** above. No `src/**` paths, no module lists, no `file:line` citations, no transpiler identifiers, no TypeScript: they are wrong the moment the next merge shifts a line, and an ADR is the decision record, not a map of the code that currently implements it. Implementation detail goes to `docs/architecture/` or `docs/implementation/`. Enforced by `npm run adr:independence:check`
 - [ ] `docs/learn-cnx-in-y-minutes.md` updated (if syntax changed)
 - [ ] Memory bank updated
 

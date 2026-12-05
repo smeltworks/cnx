@@ -1,0 +1,13 @@
+# Formats the C and C++ samples in docs/decisions/ ADRs (docs/decisions/README.md,
+# "Code samples"). Tuned to match the C the transpiler generates: 4-space indent,
+# attached braces, indented case labels, and no column limit, so existing line
+# breaks are kept.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 0
+SortIncludes: Never
+ReflowComments: false
+IndentCaseLabels: true
+PointerAlignment: Left
+AllowShortIfStatementsOnASingleLine: WithoutElse
+KeepEmptyLinesAtTheStartOfBlocks: true
