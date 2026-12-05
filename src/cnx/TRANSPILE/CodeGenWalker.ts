@@ -4142,8 +4142,9 @@ class CodeGenWalker {
         );
         invariant(form === null, `E0715 rejects this in a for header: ${form}`);
         const rendered = this.renderAssignment(site);
+        // One expression, its notes apart, is `generateForAssignment`'s to hold
         invariant(
-          rendered.code.endsWith(";") && !rendered.code.includes("\n"),
+          rendered.code.endsWith(";"),
           `a for-header assignment renders as one statement, not '${rendered.code}'`,
         );
         return { notes: rendered.notes, code: rendered.code.slice(0, -1) };

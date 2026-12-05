@@ -54,7 +54,7 @@ describe("RegisterUtils", () => {
       expect(notes).toEqual([]);
     });
 
-    it("fills a w0c member's other bits with 1, under its note (ADR-072 Part 2)", () => {
+    it("fills a w0c member's other bits with 1, and hands over its note (ADR-072 Part 2)", () => {
       const written = RegisterUtils.storeWithoutRead(
         "w0c",
         bit,

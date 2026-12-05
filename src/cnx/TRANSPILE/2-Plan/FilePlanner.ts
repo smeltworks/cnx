@@ -2462,9 +2462,11 @@ class FilePlanner {
         continue;
       }
       const start = this.tryEvaluateConstant(range.start);
+      // The width the typer stored, the one E0872 judged in 2.1, never folded
+      // again (third review of #2604)
       const cType = RegisterMmio.accessType(
         start,
-        this.tryEvaluateConstant(range.length),
+        BitmapFieldStep.writtenWidth(step, null) ?? undefined,
       );
       // `accessType` answers only for a known, byte-aligned start
       if (cType === null || start === undefined) continue;
@@ -3648,11 +3650,9 @@ class FilePlanner {
   ): number | null {
     const last = this.targetDeclaration(target).last;
     if (BitmapFieldStep.writesOneBit(last, field)) return null;
-    if (field !== null) return field.layout.width;
-    const op = target.kind === "postfix" ? target.ops.at(-1) : undefined;
-    return last?.subscript === "bit_range" && op?.kind === "subscript"
-      ? (this.constantOf(op.length) ?? null)
-      : null;
+    // The field's width, or the width the typer stored for the range: read,
+    // never folded again (third review of #2604)
+    return BitmapFieldStep.writtenWidth(last, field);
   }
 
   /** What a bit write of `width` bits knows of its value's bits (#2483) */
