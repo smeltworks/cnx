@@ -384,7 +384,7 @@ Update if your changes affect:
 
 **You CAN:**
 
-- ✅ Add research findings, links, and context
+- ✅ Add research findings and context, stated as the decision (what an ADR admits: `docs/decisions/README.md`)
 - ✅ Update "Research Notes" sections
 - ✅ Add "Implementation Details" after implementation
 
@@ -397,7 +397,7 @@ Update if your changes affect:
 **Documentation Sync Order:**
 When implementing a feature, update in this order:
 
-1. **ADR file** (`docs/decisions/adr-NNN.md`) — Record the decision, its diagnostics and its scope-context matrix. It must pass the **rewrite test**: still fully applicable if the transpiler were rebuilt in another language and stack. So `## References` cites fixtures, issues and standards — never `src/` paths or transpiler identifiers. What the test admits is listed once, in `docs/decisions/README.md`; implementation detail goes to `docs/architecture/` or `docs/implementation/`. Mark Implemented
+1. **ADR file** (`docs/decisions/adr-NNN.md`) — Record the decision, its diagnostics and its scope-context matrix. It must pass the **rewrite test**: still fully applicable if the transpiler were rebuilt in another language and stack. So `## References` cites fixtures, standards and prior art — never `src/` paths or transpiler identifiers. What an ADR admits is listed once, in `docs/decisions/README.md`; implementation detail goes to `docs/architecture/` or `docs/implementation/`. Mark Implemented
 2. **README.md** — Update feature list to reflect ADR is Implemented
 3. **learn-cnx-in-y-minutes.md** — Add syntax examples
 
