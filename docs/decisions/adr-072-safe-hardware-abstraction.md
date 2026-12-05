@@ -645,7 +645,7 @@ Resolving before selecting is what makes names independent of the selection.
 | `<register>` with fields                                                           | A `bitmap8`/`16`/`32` of its `size`; gaps are `Reserved1`, `Reserved2`, … in bit order           |
 | `<field>` with `dim`                                                               | One field per element                                                                            |
 | `<enumeratedValues>`                                                               | An `enum` typing its field (below)                                                               |
-| `<writeConstraint><range>` narrower than the field                                 | The field's declared value range                                                                 |
+| `<writeConstraint><range>` narrower than the field                                 | `clamp(min, max)` on the field ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers))  |
 | `modifiedWriteValues` toggle/set/clear kinds, any `readAction`, `writeOnce` access | Unrepresentable: the register is dropped and reported                                            |
 
 **Access is decided from fields.** After inheritance, each field has a direction (`access`) and a

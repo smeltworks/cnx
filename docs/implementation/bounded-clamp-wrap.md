@@ -1,0 +1,154 @@
+# Bounded `clamp` and `wrap`: implementation notes
+
+**Decisions:** [ADR-044, "Bounded `clamp` and `wrap`"](../decisions/adr-044-primitive-types.md#bounded-clamp-and-wrap)
+and [ADR-034, "Field Bounds and Initializers"](../decisions/adr-034-bit-fields.md#field-bounds-and-initializers).
+**Cards:** #2602 (bounded `clamp` and `wrap`), #2592 (bounded bitmap fields), #2591 (`Reserved`
+bits), epic #2585. **Design PR:** #2600.
+
+This document holds what the two ADRs leave out: the open bugs the design depends on, the E0857
+changes, the scope-context matrix work and the fixtures to write. It links to the ADRs, and the
+ADRs do not link here. Where each rule came from (owner ruling or derived) is recorded on the
+issues: [#2602](https://github.com/smeltworks/cnx/issues/2602#issuecomment-7443902885) for
+ADR-044 and [#2592](https://github.com/smeltworks/cnx/issues/2592#issuecomment-7443903181) for
+ADR-034.
+
+## Status
+
+Both ADRs now describe behavior `cnx@0.4.1` does not have. Under `docs/decisions/README.md`
+("Changing an existing ADR") they are due to move from `Implemented` to `WIP`, which the owner
+does, and back when the owner confirms the implementation.
+
+## Codes
+
+| Code  | ADR     | Implemented by  |
+| ----- | ------- | --------------- |
+| E0954 | ADR-044 | #2602           |
+| E0955 | ADR-044 | #2602 and #2592 |
+| E0956 | ADR-044 | #2602           |
+| E0957 | ADR-034 | #2591           |
+
+Each is allocated in `docs/error-codes.md` with the source `Planned`. The implementing change
+replaces `Planned` with the analyzer that raises it, and cites its fixtures in the ADR's
+Diagnostics row. E0868, E0910, E0881 and E0381 gain the bounded causes the ADRs name.
+
+## Open bugs the design depends on
+
+Measured on `cnx@0.4.1`:
+
+- **#2621.** `x +<- k` follows the target's modifier, while `x <- x + k` follows "A mix
+  saturates". With `wrap u8 x` at 250 and a plain `k` of 10, the compound form gives 4 and the
+  expression form 255. ADR-044 requires the two forms to agree.
+- **#2617.** `+<-` on a header value wraps (`r.count += 1U;`), where `+` clamps
+  (`cnx_clamp_add_u8`).
+- **#2618.** A bitmap field read skips the clamp in arithmetic: `p.HI + 250` at `HI` = 15 gives
+  9, where a `u8` gives 255.
+- **#2201.** A run-time value written to a bitmap field is masked, not clamped.
+- **#2608.** A register member takes neither `clamp` nor `wrap`, and `TIM2.CNT +<- 1` wraps as a
+  plain `+=`.
+- **#2622.** A literal argument to a bitmap parameter is passed as a pointer, which matters to the
+  by-address rule (E0956) for bitmaps.
+- **#1887.** The temporary that evaluates a side-effecting index once, which a field compound such
+  as `pairs[next()].LO +<- 1` needs.
+- **#2245.** Whole-bitmap arithmetic, `timing +<- 1`, emits `timing += 1;`. ADR-034 makes it
+  E0957 on a bitmap with a `Reserved` field, in both spellings (`timing +<- 1` and
+  `timing <- timing + 1`). `tests/bugs/issue-2245-atomic-whole-bitmap` uses a bitmap with no
+  `Reserved` field, so it is unaffected.
+
+The `<resetValue>` mapping in svd2cnx waits on two rulings: #2638.
+
+## E0857
+
+ADR-034 no longer has a cause of E0857: every bitmap field takes compound assignment, and a C
+header bit-field takes it and clamps at its width. A header bit-field whose width cnx cannot read
+gives E0946 on `cnx@0.4.1`, for a read, a write and a compound write, and keeps it. E0857's row
+and matrix moved to ADR-007, which states the bit-subscript cause (§1); measured on `cnx@0.4.1`,
+it still fires on a bit index (`x[2] +<- 1`), a bit range (`x[0, 4] +<- 1`), a whole array and a
+string. The implementing change also updates:
+
+- The fixtures `tests/compound-assign/bitmap-field-compound.test.cnx`,
+  `tests/adr-034/header-bit-field-compound-error.test.cnx`,
+  `tests/adr-034/bitmap-compound-same-file-error.test.cnx`,
+  `tests/adr-034/bitmap-compound-imported-direct-error.test.cnx` and
+  `tests/adr-034/bitmap-compound-imported-transitive-error.test.cnx`. Each becomes an accepted
+  write with an execution test. The comments in
+  `tests/compound-assign/bitmap-field-compound-unknown-field.test.cnx` and the
+  `tests/adr-034/bitmap-codes-*` fixtures that point at them change with them.
+- The bitmap-field and bit-field lines of `docs/diagnostic-manifest/tests/adr-034.md` and
+  `docs/diagnostic-manifest/tests/compound-assign.md`, regenerated.
+
+`docs/error-codes.md`'s E0857 row names no bitmap field ("a target that is not a whole storage
+location"), and it stays.
+
+## Scope-context matrix
+
+The new code tables (ADR-044 E0381, E0868, E0954, E0955, E0956; ADR-034 E0957) declare `warn`
+in every cell, because nothing raises them in `cnx@0.4.1`. The implementing change moves a cell
+to `error` once a tagged fixture occupies it, and argues any cell to `off` that cannot exist.
+ADR-034's E0881 table moved its `global variable`, `scope member` and `for header` cells from
+`off` to `warn`, because a variable initializer is judged by its bounded fields. ADR-007's E0857
+table is `warn` where ADR-034's was `error`: the fixtures that assert E0857 for its remaining
+causes carry no `test-adr: 007` tag, which the implementing change can add.
+
+## Fixtures
+
+Each error fixture fails when its check is reverted, and each has a neighbor that must stay
+silent.
+
+### ADR-044 fixtures
+
+| Fixture                          | Shows                                                                                                                                                                                                 |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The reproduction, constant       | `percentage <- 150` is a compile error                                                                                                                                                                |
+| The reproduction, run time       | An execution test stores 100 for 150, and 100 for 100 (the negative control)                                                                                                                          |
+| `wrap(10, 20)` steps             | An execution test: 20 + the literal 1 is 10, 10 - the literal 1 is 20, a plain run-time 25 stored is 14, and 20 plus a plain run-time 250 is 13                                                       |
+| A mix                            | Execution tests: `wrap(0, 9)` at 0 `-<- k` with a plain `k` of 1 stores 0, and `x +<- k` and `x <- x + k` on a bare `wrap u8` at 250 with a plain `k` of 10 both give 255 (#2621)                     |
+| Operands narrower than the place | An execution test: `clamp(0, 1000) u16 w <- a + b` with plain `u8` operands of 250 is 255, beside a `clamp u16` place, also 255                                                                       |
+| `wrap` at the type's limits      | Execution tests: `wrap(0, 9)` at 0 `-<- 1` is 9, `wrap(250, 255)` at 255 `+<- 1` is 250, `wrap(0, 254) u8` and `wrap(1, 255) u8` at each end                                                          |
+| A product                        | Execution tests: `wrap(0, 999) u16` at 301 `*<- 300` is 300, a `u16` product past `INT32_MAX` reduces correctly, and `wrap(1, 4000000000) u32` at 3000000000 `*<- 2` is 2000000000 through `uint64_t` |
+| 64-bit operands                  | Execution tests: `wrap(-10, 10) i64` at 10 `+<- 1` is -10, `wrap(0, 999) u64` at 999 `+<- 1` is 0, and `wrap(0, 10000000000000000000) u64` at its high `*<- 2` is 9999999999999999999                 |
+| Signed span                      | An execution test: `wrap(-128, 126) i8` at 126 `+<- 1` is -128, and at -128 `-<- 1` is 126                                                                                                            |
+| Literal operands                 | `p +<- 200` and `p -<- -200` rejected, `p +<- 100` accepted, on `clamp(0, 100)`. `kelvin - 273` into `clamp(-40, 125) i16` and `reading + 150` into `clamp(100, 200) u8` accepted                     |
+| Each declaration error           | `clamp(10, 5)`, `clamp(0, 300) u8`, `clamp(0, 255) u8`, and `clamp(0.0, 1.0) f32`                                                                                                                     |
+| Defined before read              | A global `wrap(10, 20) u8 circle;` read before a write rejected with the initializer hint, and `<- 12` accepted. The C output stores 10                                                               |
+| A struct left partly out         | Reading an omitted bounded field is E0381, and an omitted unbounded field reads 0. The C initializer holds `low`. Passing or copying the struct is E0381                                              |
+| Each place of rule 1             | A variable, a struct field, an array element, a parameter, a function's result and a cast, in C and in C++ output                                                                                     |
+| A register member                | `wrap` and `clamp(…)` on a register member (#2608), and a read of one narrowed once                                                                                                                   |
+| A `volatile` place               | A read of a `volatile` bounded variable narrowed, and the same variable without `volatile` read with no narrowing                                                                                     |
+| A parameter                      | `setDuty(150)` rejected at the call, and an execution test gives `percent` 100 for a run-time 150                                                                                                     |
+| A return                         | `return 150;` rejected, and an execution test returns 100 for a run-time 150                                                                                                                          |
+| By address                       | `bump(level)` rejected for a `mut u8` parameter, accepted for a `mut clamp(0, 100) u8` one, `step(raw)` with an unbounded `raw` rejected, and a struct with a bounded field rejected likewise         |
+| Evaluate once                    | A call counter shows each operand evaluated once, for a compound assignment and for a narrowed read                                                                                                   |
+| A named bound                    | `clamp(0, COUNT - 1)` accepted, and a bound reading a `mut` name rejected                                                                                                                             |
+| Width                            | `p <- big` with a `u32 big` and `u8 small <- wide` with a bounded `u16 wide` stay E0869, and `p <- big[0, 8]` clamps                                                                                  |
+| `--debug`                        | A bounded store, a narrowed argument, a narrowed register read and a bounded wrap each panic                                                                                                          |
+| Contexts                         | The declaration codes from a scope member and through one and two includes                                                                                                                            |
+
+### ADR-034 fixtures
+
+| Fixture                            | Shows                                                                                                                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The reproduction, `<- 25`          | E0881 on a register member's bounded field                                                                                                                                                        |
+| The same field, `<- 19` and `<- 0` | Both ends transpile to `cnx@0.4.1`'s masked store (the negative control)                                                                                                                          |
+| A folded constant, `CHANNEL[0, 5]` | Judged by its folded value                                                                                                                                                                        |
+| A lower bound, `clamp(1, 255)`     | `<- 0` is E0881, and a run-time 0 stores 1 (an execution test)                                                                                                                                    |
+| A bounded wrap, `wrap(1, 15)`      | Execution tests: a run-time 0 stores 15, and at 1 `-<- 2` stores 14                                                                                                                               |
+| A run-time clamp                   | `ch[0, 5]` of 25 stores 19 (an execution test), and `ch` and `(clamp(0, 19) u8)ch` stay E0869                                                                                                     |
+| Field arithmetic                   | An execution test: a field read in `+ 250` clamps at `u8` (#2618)                                                                                                                                 |
+| Each declaration error             | Past the width, `low` above `high`, bounds of 0 to 2ⁿ−1, enum and `Reserved` bounds, a `Reserved` initializer, and an initializer outside (E0881)                                                 |
+| An out-of-range read, `clamp`      | Execution tests: bits of 25 in `clamp(0, 19) SQ1[5]` read as 19, bits of 0 in `clamp(1, 255) DATAST[8]` read as 1, and bits of 19 read as 19                                                      |
+| An out-of-range read, `wrap`       | Execution tests: bits of 0 in `wrap(1, 15) ADDHLD[4]` read as 15, and bits of 7 read as 7                                                                                                         |
+| `--debug` read                     | The out-of-range read panics, and the in-range one does not                                                                                                                                       |
+| Compound assignment                | `+<-` at 15 stores 1 on `wrap(1, 15)`, 0 on a bare `wrap` field, and 15 on a field with no modifier                                                                                               |
+| A header bit-field                 | An execution test: `h.mode +<- 1` at 7 stores 7, and `+<-` and `<-` on a bit-field of unreadable width stay E0946                                                                                 |
+| Defined before read                | A global `FmcBtr timing;`: `DATAST` reads 255, `ADDHLD` read before a write is E0381 with the initializer hint, and the C output holds `0x0000FF10`                                               |
+| A variable initializer             | `mut FmcBtr t <- 0x0000FF10;` accepted, and `<- 0` rejected for `DATAST`                                                                                                                          |
+| Whole-value, constant              | `FMC.BTR1 <- 0` rejected for `DATAST`, a constant setting a `Reserved` bit rejected, and an in-bounds constant accepted                                                                           |
+| Whole-value, run time              | An execution test: each bounded field narrowed, and the `Reserved` bits of a readable register kept as read. An integer into a RAM bitmap with `Reserved` rejected, and a same-type copy accepted |
+| A store that cannot read first     | A field write and a whole-value write to a `w0c` and a `wo` member with `Reserved` bits rejected, and the same with none accepted                                                                 |
+| A zero written to a neighbor       | `PUMP.CMD.START <- true` rejected for `clamp(1, 7) LEVEL`, and `PUMP.CMD <- 0x05` accepted                                                                                                        |
+| Whole-bitmap arithmetic            | `f +<- 1` and `f <- f + 1` on a bitmap without `Reserved` bits carry across fields (an execution test), and `timing +<- 1` and `timing <- timing + 1` on `FmcBtr` are both rejected               |
+| Evaluate once                      | Call counters: a register field compound reads once, `<- readBus()` calls once, and `pairs[next()].LO +<- 1` calls `next()` once                                                                  |
+| A field initializer                | `SEQ[4] <- 3` accepted and read at once                                                                                                                                                           |
+| Grammar                            | A member named `clamp` (`clamp[2]`) beside a bounded member, and an initializer after a width                                                                                                     |
+| Contexts                           | A scope method, a bitmap declared one and two includes away, and a register parameter                                                                                                             |
+| C++ output                         | The accepted writes, in `--cpp` mode                                                                                                                                                              |
