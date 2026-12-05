@@ -4,6 +4,7 @@
 
 - `tests/adr-034/enum-typed-fields/enum-field-bit-index-gap-error.test.cnx`: E0952
 - `tests/adr-034/enum-typed-fields/enum-field-bit-write-error.test.cnx`: E0428
+- `tests/adr-034/enum-typed-fields/enum-field-flow-error.test.cnx`: E0428
 - `tests/adr-034/enum-typed-fields/enum-field-gap-from-one-error.test.cnx`: E0952
 - `tests/adr-034/enum-typed-fields/enum-field-gap-length-error.test.cnx`: E0952
 - `tests/adr-034/enum-typed-fields/enum-field-gap-read-error.test.cnx`: E0952

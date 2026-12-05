@@ -515,6 +515,7 @@ Linked fixtures with no derivable context:
 Linked fixtures with no derivable context:
 
 - `adr-017/bare-enum-struct-literal-argument.test.cnx`
+- `adr-017/enum-flow-sites.test.cnx`
 - `bugs/issue-1531-declaration-rejections/cross-file-enum.test.cnx`
 - `bugs/issue-1669-enum-member-values/binary-values.test.cnx`
 - `bugs/issue-1669-enum-member-values/cross-file-const.test.cnx`
@@ -1074,7 +1075,7 @@ Linked fixtures with no derivable context:
 | global variable    | -         | -      | -          | -           | -          |
 | top-level function | ok        | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
-| scope method       | -         | -      | -          | -           | -          |
+| scope method       | ok        | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-034 E0869
