@@ -300,7 +300,7 @@ bitmap8 TypeName {
 }
 ```
 
-Each field has its own name within the bitmap (E0953).
+The rules for field widths and names are under [Field Width](#field-width).
 
 Available sizes:
 
