@@ -1371,10 +1371,11 @@ The owner raised no objection, and they are accepted when this ADR is approved:
    clamps" (#2409) points toward B: an operator written in cnx over C values clamps.
    Today, though, `+<-` on any header field emits plain C and wraps
    (`r.count += 1U;` for a `uint8_t count`), while `r.count + 1` clamps. That gap is
-   separate from this question.
-   _Recommended (tech lead): option A. Only the bitmap-field cause of E0857 goes. A
-   header bit-field takes no cnx modifier, so it has no declared overflow behavior
-   to apply._
+   separate from this question (#2617).
+   _Recommended (tech lead): option B. #2409 already gives a header value with no
+   modifier ADR-044's default, so the default is its declared overflow behavior, and
+   a header bit-field clamps at its width like a bitmap field. The exception is a
+   header bit-field whose width cnx cannot read, which keeps E0857._
 
 2. **A global or scope bitmap field without an initializer.** ADR-015 lets a global
    or scope variable be read at its type's default, and checks define-before-use
