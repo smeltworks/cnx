@@ -58,6 +58,8 @@ import IRegisterAccessError from "./types/IRegisterAccessError";
 import ConstantExpression from "./helpers/ConstantExpression";
 import RegisterAccessMode from "../../utils/RegisterAccessMode";
 import BitmapFieldStep from "../../utils/BitmapFieldStep";
+import SubscriptWidth from "../../utils/SubscriptWidth";
+import AssignmentTarget from "../../utils/AssignmentTarget";
 import OperandTyper from "../../utils/OperandTyper";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import SourceOrder from "../../utils/SourceOrder";
@@ -65,7 +67,10 @@ import SourceOrder from "../../utils/SourceOrder";
 class RegisterAccessCheck {
   private readonly found: IRegisterAccessError[] = [];
 
-  public constructor(private readonly context: IAnalysisContext) {}
+  public constructor(
+    private readonly context: IAnalysisContext,
+    private readonly widths: ReadonlyMap<TExpression, number>,
+  ) {}
 
   public errors(): IRegisterAccessError[] {
     return this.found;
@@ -125,26 +130,36 @@ class RegisterAccessCheck {
     // Exact: a u64 constant past 2^53 is judged bit for bit (third review
     // of #2604)
     const value = ConstantExpression.exactValueAt(site.value, this.context);
-    const width = BitmapFieldStep.writtenWidth(step, field);
+    // The width 2.1 folded once and stored (third review of #2604)
+    const width = SubscriptWidth.written(
+      field,
+      AssignmentTarget.parts(site.target).ops.at(-1),
+      this.widths,
+    );
     if (value === null) return;
     // A width known only at run time is judged over the member's storage
-    const storageWidth = step.before?.bitWidth ?? null;
+    const storageWidth = BitmapFieldStep.storageWidth(step);
     if (
       !RegisterAccessMode.isIgnoredValue(ignored, value, width, storageWidth)
     ) {
       return;
     }
     const single = BitmapFieldStep.writesOneBit(step, field);
+    // The bits judged: the written ones, or the member's over a runtime width
+    const judged = width ?? storageWidth;
     const stored =
-      single || width === null
+      single || judged === null
         ? null
-        : RegisterAccessMode.storedBits(value, width);
+        : RegisterAccessMode.storedBits(value, judged);
     let wording: { message: string; helpText: string };
-    if (stored !== null && width !== null && stored !== value) {
+    if (stored !== null && judged !== null && stored !== value) {
       wording = RegisterAccessCheck.storedWording(ignored, {
         value: site.value.written,
         stored,
-        width,
+        bits:
+          width === null
+            ? `the member's ${judged} bits, at any width`
+            : `the ${judged} written bits`,
         target: site.target.written,
       });
     } else if (ignored === 0) {
@@ -169,8 +184,10 @@ class RegisterAccessCheck {
   /**
    * E0872 on a constant whose stored bits differ from it: only the written
    * bits are stored, and every one of them is the bit the hardware ignores
-   * (`IC[0, 4] <- 0x10` stores 0, `Z[0, 4] <- ~0` stores 0xF). The wording
-   * says so, where "assign 0" would misquote the program (third review of
+   * (`IC[0, 4] <- 0x10` stores 0, `Z[0, 4] <- ~0` stores 0xF). Over a width
+   * known only at run time it is judged across the member, so `C8[0, w] <-
+   * 0x100` stores 0 at any width. The wording says so, where "assign 0" would
+   * misquote the program (third review of
    * #2604).
    */
   private static storedWording(
@@ -178,15 +195,16 @@ class RegisterAccessCheck {
     write: {
       readonly value: string;
       readonly stored: bigint;
-      readonly width: number;
+      /** Which bits, in words: the written ones, or the member's */
+      readonly bits: string;
       readonly target: string;
     },
   ): { message: string; helpText: string } {
-    const bits =
+    const stored =
       write.stored === 0n
         ? "0"
         : `0x${write.stored.toString(16).toUpperCase()}`;
-    const stores = `${write.value} stores ${bits} in the ${write.width} written bits`;
+    const stores = `${write.value} stores ${stored} in ${write.bits}`;
     return ignored === 0
       ? {
           message: `Cannot assign ${write.value} to write-only register bits ${write.target}: ${stores}, which the hardware ignores`,
@@ -299,8 +317,9 @@ class RegisterAccessAnalyzer {
   public analyze(
     program: IProgramSyntax,
     valuePositions: IValuePositions,
+    widths: ReadonlyMap<TExpression, number>,
   ): IRegisterAccessError[] {
-    const check = new RegisterAccessCheck(this.context);
+    const check = new RegisterAccessCheck(this.context, widths);
     ProgramAccesses.checkReadsAndWrites(program, valuePositions, check);
     return check.errors().sort(SourceOrder.bySpan);
   }

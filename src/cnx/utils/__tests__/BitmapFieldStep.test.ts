@@ -106,29 +106,16 @@ describe("BitmapFieldStep.writesOneBit", () => {
   });
 });
 
-describe("BitmapFieldStep.writtenWidth", () => {
-  const field = { bitmapType: "Flags", fieldName: "Mode", layout };
-
-  it("is a field's declared width, or a constant subscript's", () => {
-    expect(BitmapFieldStep.writtenWidth(step({}), field)).toBe(3);
-    expect(
-      BitmapFieldStep.writtenWidth(
-        step({ subscript: "bit_range", after: oneBit }),
-        null,
-      ),
-    ).toBe(1);
+describe("BitmapFieldStep.storageWidth", () => {
+  // Third review of #2604: the one answer E0872 and the direct store's
+  // assertion read for the bits a runtime width is judged across
+  it("is the width of the type before the step", () => {
+    const u16 = { bitWidth: 16 } as unknown as IOperandType;
+    expect(BitmapFieldStep.storageWidth(step({ before: u16 }))).toBe(16);
   });
 
-  it("is null for a width known only at run time, or no bit write", () => {
-    const runtime = {
-      form: { kind: "bitRange", width: null },
-    } as unknown as IOperandType;
-    expect(
-      BitmapFieldStep.writtenWidth(
-        step({ subscript: "bit_range", after: runtime }),
-        null,
-      ),
-    ).toBeNull();
-    expect(BitmapFieldStep.writtenWidth(step({}), null)).toBeNull();
+  it("is null when the step has no type before it", () => {
+    expect(BitmapFieldStep.storageWidth(step({}))).toBeNull();
+    expect(BitmapFieldStep.storageWidth(undefined)).toBeNull();
   });
 });

@@ -342,14 +342,14 @@ class BitUtils {
       );
     }
     const own = BitUtils.ownMask(written, storage);
-    // `~` takes an unsigned operand (MISRA C:2012 Rule 10.1): the source in
-    // the storage's own unsigned type, a signed one included
-    const source = BitUtils.unsignedOperand(
-      own === null
-        ? BitUtils.widen(CExpression.operand(value), storage)
-        : `(${CExpression.operand(value)} & ${own})`,
+    // `&` and `~` each take an unsigned operand (MISRA C:2012 Rule 10.1): the
+    // value in the storage's own unsigned type before either applies, a
+    // signed one included (third review of #2604)
+    const operand = BitUtils.unsignedOperand(
+      CExpression.operand(value),
       storage,
     );
+    const source = own === null ? operand : `(${operand} & ${own})`;
     const mask = BitUtils.shiftedMask(fieldWidth, storage);
     return BitUtils.zeroToClearStore(
       target,
@@ -439,17 +439,19 @@ class BitUtils {
   }
 
   /**
-   * An operand in the unsigned type of storage of 16 bits or fewer, where
-   * `widen` leaves it as it is: `~` of a signed operand is MISRA C:2012 Rule
-   * 10.1's violation, and wider storage is already cast by `widen` (third
-   * review of #2604)
+   * An operand in the storage's own unsigned type, at every width: `&` or `~`
+   * of a signed operand is MISRA C:2012 Rule 10.1's violation. Unlike
+   * `widen`, which casts only storage wider than 16 bits, it casts storage of
+   * 16 bits or fewer too (third review of #2604); storage of unfixed width is
+   * worked in `uintmax_t`, as `widen` works it
    */
   private static unsignedOperand(
     operand: string,
     storage: string | undefined,
   ): string {
+    if (BitUtils.isUnfixed(storage)) return `(uintmax_t)${operand}`;
     const bits = BitUtils.bitsOf(storage);
-    return bits > 0 && bits <= 16 ? `(uint${bits}_t)${operand}` : operand;
+    return bits > 0 ? `(uint${bits}_t)${operand}` : operand;
   }
 
   /** An operand shifted into `storage`, in the storage's width (see above) */
@@ -480,16 +482,6 @@ class BitUtils {
   /** Storage named by a type whose width the target does not fix */
   private static isUnfixed(storage: string | undefined): boolean {
     return storage !== undefined && !FIXED_WIDTH.test(storage);
-  }
-
-  /**
-   * The storage's width in bits, from its fixed-width C type; null when its
-   * type does not fix one (third review of #2604: E0872 judges a runtime
-   * width at it)
-   */
-  static storageWidth(storage: string | undefined): number | null {
-    const bits = BitUtils.bitsOf(storage);
-    return bits > 0 ? bits : null;
   }
 
   /** The storage's width in bits, or 0 when its type is not fixed-width */

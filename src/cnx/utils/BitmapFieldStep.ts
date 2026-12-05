@@ -45,28 +45,27 @@ class BitmapFieldStep {
   /**
    * Whether a final step writing bits (`writesBits`) writes exactly one: a
    * subscript one bit long (ADR-007 §1), or a one-bit field. The one answer for the value's C type
-   * (`bool`), E0872's wording, and the rendered form.
+   * (`bool`), E0872's wording, and the rendered form. Read off the typer's
+   * step, which folds the length each time it types the chain (#2627); how
+   * many bits are written is `SubscriptWidth.written`'s stored answer.
    */
   static writesOneBit(
     step: IChainStep | undefined,
     field: IBitmapFieldTarget | null,
   ): boolean {
-    return BitmapFieldStep.writtenWidth(step, field) === 1;
+    if (field !== null) return field.layout.width === 1;
+    const bits = step?.subscript === "bit_range" ? step.after?.form : null;
+    return bits?.kind === "bitRange" && bits.width === 1;
   }
 
   /**
-   * How many bits a final step writing bits (`writesBits`) writes: a bitmap
-   * field's declared width, or a subscript's when it is a compile-time
-   * constant. Null for a width known only at run time, or a step that writes
-   * no bits. E0872 asks it for a `w0c` write of all ones (ADR-072 Part 2).
+   * How many bits the value a final step writes into holds: the type before
+   * the step, as the typer typed it. A width known only at run time is judged
+   * across it (ADR-072 Part 2). The one answer for E0872 in 2.1 and the direct
+   * store's assertion in 2.3 (third review of #2604).
    */
-  static writtenWidth(
-    step: IChainStep | undefined,
-    field: IBitmapFieldTarget | null,
-  ): number | null {
-    if (field !== null) return field.layout.width;
-    const bits = step?.subscript === "bit_range" ? step.after?.form : null;
-    return bits?.kind === "bitRange" ? bits.width : null;
+  static storageWidth(step: IChainStep | undefined): number | null {
+    return step?.before?.bitWidth ?? null;
   }
 }
 

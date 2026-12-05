@@ -381,20 +381,11 @@ function oneBit(): IOperandType {
   };
 }
 
-/** What `x[a, width]` reads, as the typer types it: `width` bits */
-function bitRangeOf(width: number | null): IOperandType {
-  return {
-    ...operandOf("u8", true, false),
-    form: { kind: "bitRange", width },
-  };
-}
-
 export default class HandlerTestUtils {
   static readonly withPlannedBitmapField = withPlannedBitmapField;
   static readonly bitWriteOf = bitWriteOf;
   static readonly operandOf = operandOf;
   static readonly oneBit = oneBit;
-  static readonly bitRangeOf = bitRangeOf;
   static readonly plannedClampOf = plannedClampOf;
   static readonly setupMockSymbols = setupMockSymbols;
   static readonly setupMockGenerator = setupMockGenerator;

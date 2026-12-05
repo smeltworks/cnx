@@ -24,6 +24,7 @@ register Tim {
     0x18 w1c u32 ICR,
     0x1C rw u32 CR1,
     0x20 w0c u64 WIDE,
+    0x28 w1c u8 IC8,
 }
 
 Tim TIM2(0x40000000);
@@ -64,6 +65,17 @@ void wideConstants() {
     TIM2.WIDE[0, 64] <- 0xFFFFFFFFFFFFFFFF;
     TIM2.WIDE[0, 63] <- 0x7FFFFFFFFFFFFFFF;
     TIM2.WIDE[0, 60] <- 0x0FFFFFFFFFFFFFFF;
+}
+
+// ASSERTIONS 24-27 -- over a width known only at run time a constant is
+// judged across the member, and the message says what it stores there: 0x100
+// into a u8 member and 2^32 into a u32 one store 0, a negative multiple of
+// 2^32 too, and 0x1FFFFFFFF stores 32 ones (third review of #2604)
+void storedAtRuntimeWidth(u8 width) {
+    TIM2.IC8[0, width] <- 0x100;
+    TIM2.ICR[0, width] <- 0x100000000;
+    TIM2.ICR[2, width] <- -4294967296;
+    TIM2.RAW[0, width] <- 0x1FFFFFFFF;
 }
 
 void clearThrough(Tim t) {

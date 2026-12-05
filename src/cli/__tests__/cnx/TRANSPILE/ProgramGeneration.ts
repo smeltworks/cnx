@@ -17,6 +17,7 @@ import type IProgramSyntax from "../../../../cnx/types/syntax/IProgramSyntax";
 import type IAnalyzedFile from "../../../../cnx/types/IAnalyzedFile";
 import type IFilePlan from "../../../../cnx/TRANSPILE/2-Plan/types/IFilePlan";
 import ValuePositions from "../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import SubscriptWidth from "../../../../cnx/utils/SubscriptWidth";
 import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 import noIncludes from "../../../../cnx/PARSE/1-Discover/__testUtils__/noIncludes";
 import Diagnostics from "../../../../cnx/TRANSPILE/1-Analyze/Diagnostics";
@@ -115,16 +116,20 @@ class ProgramGeneration {
 
     // #1991: 2.1's walk of the file, as `Analyze.run` hands it to 2.2
     const resolved = state.program;
+    const context = {
+      symbols: options.symbolInfo,
+      program: resolved,
+      symbolTable: resolved.symbolTable(),
+      includesForeignHeader: true,
+      sourceFile: sourcePath,
+    };
     const analyzed: IAnalyzedFile = {
       program,
       declarationCount: program.declarations.length,
-      valuePositions: ValuePositions.of(program, {
-        symbols: options.symbolInfo,
-        program: resolved,
-        symbolTable: resolved.symbolTable(),
-        includesForeignHeader: true,
-        sourceFile: sourcePath,
-      }),
+      valuePositions: ValuePositions.of(program, context),
+      // Third review of #2604: the widths 2.1 folds once, as `Analyze.run`
+      // hands them to 2.2
+      subscriptWidths: SubscriptWidth.ofProgram(program, context),
     };
     return generator.plan(
       sourcePath,

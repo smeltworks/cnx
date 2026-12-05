@@ -25,6 +25,7 @@ describe("RegisterUtils", () => {
       written: "3",
       oneBit: true,
       memoryAccess: null,
+      storageWidth: 32,
     };
     const field = {
       target: "R",
@@ -33,6 +34,7 @@ describe("RegisterUtils", () => {
       written: "ERR",
       oneBit: false,
       memoryAccess: null,
+      storageWidth: 32,
     };
     const constant = (
       text: string,
@@ -95,7 +97,7 @@ describe("RegisterUtils", () => {
           "uint32_t",
           annotate,
         ),
-      ).toBe("R = ~((~(v & (uint32_t)0x3U) & (uint32_t)0xFU) << 4);");
+      ).toBe("R = ~((~((uint32_t)v & (uint32_t)0x3U) & (uint32_t)0xFU) << 4);");
     });
 
     it("rejects any nonzero value on one w0c bit, as C's truth stores it", () => {
@@ -113,6 +115,8 @@ describe("RegisterUtils", () => {
     it("judges a runtime width at the member's storage, as 2.1 does", () => {
       // 32 ones fill every width written into a u32, not into a u64 (third
       // review of #2604)
+      // The storage width is `BitmapFieldStep.storageWidth`'s, the answer
+      // E0872 reads, never derived again from the C type
       const runtime = {
         ...field,
         offset: 0,
@@ -122,18 +126,18 @@ describe("RegisterUtils", () => {
       expect(() =>
         RegisterUtils.storeWithoutRead(
           "w0c",
-          runtime,
+          { ...runtime, storageWidth: 32 },
           constant("0xFFFFFFFFU", 0xffffffff),
-          "uint32_t",
+          "uint64_t",
           annotate,
         ),
       ).toThrow("E0872 rejects");
       expect(
         RegisterUtils.storeWithoutRead(
           "w0c",
-          runtime,
+          { ...runtime, storageWidth: 64 },
           constant("0xFFFFFFFFU", 0xffffffff),
-          "uint64_t",
+          "uint32_t",
           annotate,
         ),
       ).toContain("R = ~(");
@@ -147,6 +151,7 @@ describe("RegisterUtils", () => {
         written: "8, 8",
         oneBit: false,
         memoryAccess: { cType: "uint8_t", address: 0x40000001n },
+        storageWidth: 32,
       };
       expect(() =>
         RegisterUtils.storeWithoutRead(

@@ -25,7 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   function or scope `w0c` no longer parses; rename it.
 - **E0872 judges the bits a write stores** (Issue #2588). A nonzero constant whose stored bits the
   hardware ignores is now E0872 on a `wo`, `w1c` or `w1s` bit range or field: `IC[0, 4] <- 0x10`
-  stores 0 in the 4 written bits, and it compiled before. The message says what was stored.
+  stores 0 in the 4 written bits, and it compiled before. Over a width known only at run time the
+  constant is judged across the member: `IC8[0, w] <- 0x100` stores 0 in a `u8` member at any
+  width. The message says what was stored.
 
 ## [0.4.1] - 2026-11-29
 

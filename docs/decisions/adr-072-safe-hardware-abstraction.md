@@ -426,8 +426,8 @@ Current implementation generates read-modify-write for bit-field assignments, wh
 
 ```cnx
 INT.STATUS[3] <- true;
-// Currently generates: INT__STATUS = (INT__STATUS & ~mask) | value;  // BUG!
-// Should generate:     INT__STATUS = (1 << 3);                       // Direct write
+// Read-modify-write: INT__STATUS = (INT__STATUS & ~mask) | value;  // BUG!
+// Direct write:      INT__STATUS = (1 << 3);
 ```
 
 ### Fix
@@ -513,7 +513,14 @@ access mode for them, and it is the exact mirror of `w1c`: the bit value that ac
 and the bit value the hardware ignores trade places, and nothing else changes.
 
 ```cnx
-bitmap32 TimStatus { UIF, CC1IF, CC2IF, CC3IF, ERR[4], Reserved[24] }
+bitmap32 TimStatus {
+    UIF,
+    CC1IF,
+    CC2IF,
+    CC3IF,
+    ERR[4],
+    Reserved[24]
+}
 
 register Tim {
     0x10 w0c TimStatus SR,
@@ -551,16 +558,15 @@ The rules, each the mirror of the `w1c` rule above:
   its value, so `2` stores 1), `0xF` or `~0` to a 4-bit field (an untyped `~0`
   takes the field's width, ADR-044). The bits the write stores are judged, not
   the value's spelling; over a width known only at run time they are judged
-  across the member, so `TIM2.RAW[0, w] <- ~0` is an error too. It has no effect, so the statement
-  cannot do what it appears to do. This is the same rule, and the same
-  diagnostic, as a zero written to a `w1c` bit: a bit write of the one value the
-  member's hardware ignores. A value known only at run time is written as it
+  across the member, so `TIM2.SR[0, w] <- ~0` is an error too. It has no
+  effect, so the statement cannot do what it appears to do. This is the same
+  rule, and the same diagnostic, as a zero written to a `w1c` bit: a bit write
+  of the one value the member's hardware ignores. A value known only at run time is written as it
   is, as a runtime zero is to a `w1c` bit.
 - **A read is a normal read.** A status register is read to see which flags
   are set, then written with 0s to clear them.
-- **`w0c` is a reserved word**, as every access mode is, so a program can no
-  longer name a variable, parameter, function or scope `w0c` (owner ruling on
-  #2604, comment 7425846651).
+- **`w0c` is a reserved word**, as every access mode is, so a program cannot
+  name a variable, parameter, function or scope `w0c`.
 
 The read-modify-write an `rw` field gets is wrong here, and the reason is the
 mirror of `w1c`'s. Reading `SR` and writing it back puts back the 0 the read
@@ -909,8 +915,7 @@ GpioPort GPIO1(0x401B8000); // MMIO — address given
 GpioPort scratch; // data register — no address, normal memory
 ```
 
-**A data register's members are `rw` or `ro` only** (owner ruling on #2616, comment
-7426011667). `wo`, `w1s`, `w1c` and `w0c` describe how hardware treats a write: Part 2
+**A data register's members are `rw` or `ro` only.** `wo`, `w1s`, `w1c` and `w0c` describe how hardware treats a write: Part 2
 stores the whole member and fills every bit outside the write with the bit the hardware
 ignores. Normal memory ignores nothing, so that fill would overwrite the other fields.
 Instantiating, without an address, a register that has a member of any other mode is a
@@ -1008,7 +1013,7 @@ This ADR covers four features for safe hardware abstraction in cnx:
 
 3. **svd2cnx tool** — An importer that generates cnx register definitions from a vendor SVD (Part 3). It turns the part's own field layouts and named values into bitmaps and enums, names generated types from the part description alone, and reports the SVD's defects so they are fixed upstream.
 
-4. **Data registers** — A register instantiated without an address (`Name Instance;`) is backed by normal memory, giving typed field access to wire/buffer formats (CAN/J1939, packets) without ADR-033's packed-struct overlay hazards. The instance owns its bytes (ruling 7 on #2449) and is assigned whole from a `u8` array of its size (ruling 8). Its size is the end of its last field (ruling 9). Its multi-byte fields are little-endian (ruling 10); reversing a big-endian source is ADR-074. Its members are `rw` or `ro` only (owner ruling on #2616).
+4. **Data registers** — A register instantiated without an address (`Name Instance;`) is backed by normal memory, giving typed field access to wire/buffer formats (CAN/J1939, packets) without ADR-033's packed-struct overlay hazards. The instance owns its bytes and is assigned whole from a `u8` array of its size. Its size is the end of its last field. Its multi-byte fields are little-endian; reversing a big-endian source is ADR-074. Its members are `rw` or `ro` only.
 
 ---
 

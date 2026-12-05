@@ -608,6 +608,27 @@ describe("ControlFlowGenerator", () => {
       );
     });
 
+    // Third review of #2604: two w0c stores in one header carry one note
+    it("places a note the init and the update both carry once", () => {
+      const note = "/* ADR-072 Part 2 note */";
+      const result = generateFor(
+        forPlan({
+          init: {
+            kind: "assignment",
+            plan: assignment({ notes: [note], render: () => "R = ~(1U << 2)" }),
+          },
+          update: assignment({ notes: [note], render: () => "R = ~(1U << 3)" }),
+        }),
+        INPUT,
+        STATE,
+        createMockOrchestrator(),
+      );
+
+      expect(result.code).toBe(
+        `${note}\nfor (R = ~(1U << 2); i < 10; R = ~(1U << 3)) { body }`,
+      );
+    });
+
     it("refuses a clause that is more than one expression", () => {
       expect(() =>
         generateFor(

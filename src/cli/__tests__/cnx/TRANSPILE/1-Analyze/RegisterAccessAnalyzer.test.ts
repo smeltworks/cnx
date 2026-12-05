@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import RegisterAccessAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/RegisterAccessAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import SubscriptWidth from "../../../../../cnx/utils/SubscriptWidth";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
@@ -31,6 +32,7 @@ const errors = (source: string) => {
   return new RegisterAccessAnalyzer(context).analyze(
     syntax,
     ValuePositions.of(syntax, context),
+    SubscriptWidth.ofProgram(syntax, context),
   );
 };
 

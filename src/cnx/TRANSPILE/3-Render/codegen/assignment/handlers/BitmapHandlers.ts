@@ -62,6 +62,7 @@ function writeBitmapField(
           : `${layout.offset}, ${layout.width}`,
         oneBit,
         memoryAccess: ctx.plannedRegisterAccess,
+        storageWidth: BitmapFieldStep.storageWidth(ctx.target.last),
       },
       RegisterUtils.writtenValue(ctx),
       storage,

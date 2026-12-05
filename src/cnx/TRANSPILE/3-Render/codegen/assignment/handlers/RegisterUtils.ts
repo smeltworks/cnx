@@ -78,8 +78,10 @@ class RegisterUtils {
    * @param access - The member's access mode
    * @param bits - The target, its first bit, how many bits, the bits as
    *   written (`5`, `0, 8`) for the assertion's text, whether they are one
-   *   bit (2.2's `BitmapFieldStep.writesOneBit`), and the narrower memory
-   *   access 2.2 planned for them, if any (#187)
+   *   bit (2.2's `BitmapFieldStep.writesOneBit`), the narrower memory
+   *   access 2.2 planned for them, if any (#187), and the bits of the member
+   *   a runtime width is judged across (`BitmapFieldStep.storageWidth`, the
+   *   answer E0872 reads)
    * @param value - The generated value, its fold, and what 2.2 planned of it
    * @param storage - The target's C type, when known
    * @param annotate - Takes the note a `w0c` store carries above it,
@@ -95,6 +97,7 @@ class RegisterUtils {
       readonly written: string;
       readonly oneBit: boolean;
       readonly memoryAccess: IPlannedRegisterAccess | null;
+      readonly storageWidth: number | null;
     },
     value: IWrittenValue,
     storage: string | undefined,
@@ -118,7 +121,7 @@ class RegisterUtils {
           ignored,
           value.folded,
           width,
-          BitUtils.storageWidth(storage),
+          bits.storageWidth,
         ),
       `a register bit is never written the value its hardware ignores -- ` +
         `E0872 rejects '${value.text}' on ${bits.target}[${bits.written}] in pass 2.1, before this runs`,

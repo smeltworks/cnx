@@ -134,6 +134,15 @@ void main() {
     for (mut u8 k <- 0; k < 2; TIM2.RAW[3] <- false) {
         k +<- 1;
     }
+    // In the init too, and in both clauses at once: one note above the `for`
+    // (third review of #2604)
+    mut u8 j <- 0;
+    for (TIM2.RAW[2] <- false; j < 2; j +<- 1) {
+        TIM2.CR1[0] <- true;
+    }
+    for (TIM2.RAW[2] <- false; j < 4; TIM2.RAW[3] <- false) {
+        j +<- 1;
+    }
     // NEGATIVE CONTROLS: a w1c member fills with 0, an rw member is
     // read-modify-written, and a wo byte range is one narrower access (#187)
     TIM2.ICR.UIF <- true;

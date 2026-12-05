@@ -56,6 +56,7 @@ function writeRegisterBit(ctx: IAssignmentContext, memberName: string): string {
         // The classifier routed a one-bit write here, by this same answer
         oneBit: BitmapFieldStep.writesOneBit(ctx.target.last, null),
         memoryAccess: ctx.plannedRegisterAccess,
+        storageWidth: BitmapFieldStep.storageWidth(ctx.target.last),
       },
       RegisterUtils.writtenValue(ctx),
       storage,
@@ -86,12 +87,14 @@ function writeRegisterBitRange(
   const storage = storageOf(ctx, memberName);
   const start = ctx.renderSubscript(0);
   // With its fold (#1096): a register's `[0, W]` masked a runtime `1U << 32`.
-  // The fold is the typer's, the width E0872 judged in 2.1, read here and
-  // never folded again (third review of #2604)
-  const width = {
-    text: ctx.renderSubscript(1),
-    folded: BitmapFieldStep.writtenWidth(ctx.target.last, null) ?? undefined,
-  };
+  // The fold is 2.1's, made once and stored, the width E0872 judged; read
+  // here, as every bit write reads it (third review of #2604)
+  const last = ctx.postfixOps.at(-1);
+  invariant(
+    last?.kind === "subscript",
+    "a register bit range ends in a subscript: the classifier routed it here",
+  );
+  const width = { text: ctx.renderSubscript(1), folded: last.foldWidth() };
   const target = ctx.renderBitTarget();
 
   if (RegisterAccessMode.isStoredWithoutRead(accessMod)) {
@@ -104,6 +107,7 @@ function writeRegisterBitRange(
         written: `${start}, ${width.text}`,
         oneBit: BitmapFieldStep.writesOneBit(ctx.target.last, null),
         memoryAccess: ctx.plannedRegisterAccess,
+        storageWidth: BitmapFieldStep.storageWidth(ctx.target.last),
       },
       RegisterUtils.writtenValue(ctx),
       storage,

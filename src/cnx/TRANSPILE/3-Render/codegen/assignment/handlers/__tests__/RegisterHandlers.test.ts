@@ -53,7 +53,7 @@ function createMockContext(
   const resolvedBaseIdentifier =
     overrides.resolvedBaseIdentifier ?? identifiers[0];
 
-  return {
+  const ctx = {
     identifiers,
     ...HandlerTestUtils.subscriptsOf([{ mockValue: "LED_BIT" } as never]),
     renderExpression: (expr) => expr.written,
@@ -112,6 +112,19 @@ function createMockContext(
       (overrides.subscriptCount ?? 1) === 1,
     ),
     ...overrides,
+  } as IAssignmentContext;
+  // A range's final subscript, unless a case gives its own: its width the
+  // planner folds here, standing in for the one 2.1 folded and stored
+  if (ctx.postfixOps.length > 0 || ctx.subscriptCount !== 2) return ctx;
+  return {
+    ...ctx,
+    postfixOps: [
+      {
+        kind: "subscript",
+        renderIndexes: () => [ctx.renderSubscript(0), ctx.renderSubscript(1)],
+        foldWidth: () => ctx.foldSubscript(1),
+      },
+    ],
   } as IAssignmentContext;
 }
 
@@ -439,10 +452,11 @@ describe("RegisterHandlers", () => {
         ([kind]) => kind === AssignmentKind.REGISTER_BIT_RANGE,
       )?.[1];
 
-    // Third review of #2604: the width is the typer's, the one E0872 judged
-    // in 2.1. Render reads it and never folds the subscript again, so the
-    // mask follows the typer's 8 bits, not the 4 a second fold would find
-    it("masks the range at the width the typer stored, not a second fold", () => {
+    // Third review of #2604: the width is the one 2.1 folded once and
+    // stored, which E0872 judged. Render reads it off the final subscript and
+    // never folds again, so the mask follows the stored 8 bits, not the 4 a
+    // second fold would find
+    it("masks the range at the width 2.1 stored, not a second fold", () => {
       HandlerTestUtils.setupMockGenerator(state, {
         generateExpression: vi
           .fn()
@@ -453,16 +467,18 @@ describe("RegisterHandlers", () => {
       HandlerTestUtils.setupMockSymbols(state, {
         registerMemberAccess: new Map([["GPIO7__DR_SET", "wo"]]),
       });
-      const target = registerTarget("GPIO7__DR_SET", "GPIO7", false);
       const ctx = createMockContext({
-        target: {
-          ...target,
-          last: { ...target.last!, after: HandlerTestUtils.bitRangeOf(8) },
-        },
         ...HandlerTestUtils.subscriptsOf([
           { mockValue: "0" } as never,
           { mockValue: "W" } as never,
         ]),
+        postfixOps: [
+          {
+            kind: "subscript",
+            renderIndexes: () => ["0", "W"],
+            foldWidth: () => 8,
+          },
+        ],
         generatedValue: "value",
         plannedRegisterAccess: null,
       });

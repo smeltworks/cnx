@@ -246,17 +246,13 @@ const generateForAssignment = (
   _input: IGeneratorInput,
   _state: IGeneratorState,
   _orchestrator: IOrchestrator,
-): IGeneratorOutput & { readonly above: string } => {
+): IGeneratorOutput & { readonly notes: readonly string[] } => {
   const rendered = plan.render();
   invariant(
     !rendered.code.includes("\n"),
     `a for-header clause is one expression, its notes apart, not '${rendered.code}'`,
   );
-  return {
-    code: rendered.code,
-    above: rendered.notes.map((note) => `${note}\n`).join(""),
-    effects: [],
-  };
+  return { code: rendered.code, notes: rendered.notes, effects: [] };
 };
 
 /**
@@ -280,7 +276,7 @@ const generateFor = (
   // is why `renderCondition` is not nullable.
 
   let init = "";
-  let above = "";
+  const notes: string[] = [];
   if (plan.init) {
     if (plan.init.kind === "varDecl") {
       const result = generateForVarDecl(
@@ -299,7 +295,7 @@ const generateFor = (
         orchestrator,
       );
       init = result.code;
-      above = result.above;
+      notes.push(...result.notes);
       effects.push(...result.effects);
     }
   }
@@ -321,7 +317,7 @@ const generateFor = (
       orchestrator,
     );
     update = result.code;
-    above += result.above;
+    notes.push(...result.notes);
     effects.push(...result.effects);
   }
 
@@ -330,6 +326,9 @@ const generateFor = (
 
   const body = plan.renderBody();
 
+  // A note the init and the update both carry says one thing once (third
+  // review of #2604)
+  const above = [...new Set(notes)].map((note) => `${note}\n`).join("");
   let result = `${above}for (${init}; ${condition}; ${update}) ${body}`;
   if (plan.init?.kind === "varDecl") {
     result = plan.init.plan.nameMoveComments + result;
