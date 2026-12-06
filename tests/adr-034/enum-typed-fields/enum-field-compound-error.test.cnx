@@ -1,0 +1,34 @@
+// test-error
+// test-adr: 034
+// #2583 (owner ruling on #2619, 7446646175): arithmetic on a whole bitmap is
+// judged against what each enum-typed field can accept. With MODE typed by
+// Mode, whose highest member is Fault (2), `c +<- 3` is E0428: 3 is more than
+// MODE can accept. A constant bitwise operand is judged per field like any
+// constant, so `c |<- 0x03` is E0428 where MODE would take 3 (derived by the
+// tech lead of #2585, open to owner correction). Before, each compiled and
+// could store 3, no Mode, in MODE.
+// NEGATIVE CONTROLS: `c +<- 1` (owner ruling), a step and a bitwise operand
+// each field can take, and an operand whose MODE bits are 0.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+void adjust(mut Control c) {
+    c +<- 3;
+    c -<- 3;
+    c |<- 0x03;
+    c ^<- 0x07;
+
+    c +<- 1;
+    c -<- 2;
+    c |<- 0x02;
+    c ^<- 0x7C;
+}

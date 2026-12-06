@@ -16,7 +16,7 @@ bitmap8 Task {
 }
 
 u32 main() {
-    mut Task task <- 0;
+    mut Task task <- 0x01;
     task.PRIORITY <- Priority.High;
     Priority priority <- task.PRIORITY;
     if (priority != Priority.High) {

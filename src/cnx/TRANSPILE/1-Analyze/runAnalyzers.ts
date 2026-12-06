@@ -205,6 +205,10 @@ function runAnalyzers(
     return walked;
   };
 
+  // ADR-034 (#2583): its judgment of each value written to a whole bitmap
+  // also names the run-time ones 2.2 clamps, handed on with the positions
+  const enumTypeSafety = new EnumTypeSafetyAnalyzer(context);
+
   const steps: readonly TAnalyzerStep[] = [
     {
       // #1322: before anything reads a declaration. A file's directives
@@ -428,11 +432,7 @@ function runAnalyzers(
     },
     {
       label: "enum type safety (ADR-017, E0428/E0434)",
-      run: () =>
-        new EnumTypeSafetyAnalyzer(context).analyze(
-          parsed.program,
-          positions(),
-        ),
+      run: () => enumTypeSafety.analyze(parsed.program, positions()),
     },
     {
       label: "slice assignment (ADR-007, E0858-E0861)",
@@ -599,7 +599,13 @@ function runAnalyzers(
     }
   }
 
-  return { errors, valuePositions: halted ? null : positions() };
+  return halted
+    ? { errors, valuePositions: null, clampedBitmapWrites: null }
+    : {
+        errors,
+        valuePositions: positions(),
+        clampedBitmapWrites: enumTypeSafety.clampedWrites(),
+      };
 }
 
 export default runAnalyzers;

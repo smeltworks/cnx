@@ -30,6 +30,7 @@ const {
   generateSafeDivHelpers,
   generateCastHelpers,
   generateEnumClampHelper,
+  generateEnumFieldClampHelpers,
 } = helperGenerators;
 
 /** ADR-051 helpers that divide in plain C, from `"div_u8"`-style keys */
@@ -455,5 +456,32 @@ describe("HelperGenerator - generateEnumClampHelper (#2583)", () => {
       "an enum operand of a shift breaks MISRA C:2012 Rule 10.1",
     );
     expect(comment.trimEnd().endsWith("*/")).toBe(true);
+  });
+});
+
+describe("HelperGenerator - generateEnumFieldClampHelpers (#2583)", () => {
+  it("emits nothing when no run-time value is written to a whole bitmap", () => {
+    expect(generateEnumFieldClampHelpers([], false)).toEqual([]);
+  });
+
+  it("clamps one field in place, keeping every other bit, per backing type", () => {
+    const lines = generateEnumFieldClampHelpers(["u8", "u32"], false);
+    expect(lines[0]).toContain("ADR-034 / Issue #2583");
+    expect(lines).toContain(
+      "static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t highest) {",
+    );
+    expect(lines).toContain("    const uint8_t kept = value & (uint8_t)~mask;");
+    expect(lines).toContain(
+      "    return (bits > highest) ? (uint8_t)(kept | highest) : value;",
+    );
+    expect(lines).toContain(
+      "static inline uint32_t cnx_clamp_enum_field_u32(uint32_t value, uint32_t mask, uint32_t highest) {",
+    );
+  });
+
+  it("spells its conversions as C++ casts in C++", () => {
+    expect(generateEnumFieldClampHelpers(["u16"], true)).toContain(
+      "    const uint16_t kept = value & static_cast<uint16_t>(~mask);",
+    );
   });
 });

@@ -19,15 +19,27 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
 
+/* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
+   through here once for each field typed by an enum that the field is wider than.
+   `mask` and `highest` are the field's mask and its enum's highest value, each in place.
+   A field holding more than `highest` is set to `highest`, and every other bit is kept.
+   The enum's values run from 0 to `highest` with no gap, so the field then holds a
+   member of the enum. */
+static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t highest) {
+    const uint8_t bits = value & mask;
+    const uint8_t kept = value & static_cast<uint8_t>(~mask);
+    return (bits > highest) ? static_cast<uint8_t>(kept | highest) : value;
+}
+
 // test-execution
 // test-adr: 034
 // #2583 rule 7 in every position a read can stand: a switch subject, a call
 // argument, a ternary arm, and a field of a bitmap reached through a struct
 // member and an array element. Each read is the enum, so the C++ output, which
 // converts no integer to an enum implicitly, compiles. SPEED reads clamped.
-// A pattern known only at run time. A constant whose bits are no member of a
-// typed field is E0428, so a non-member pattern is written this way; whether
-// a runtime value may be is an open question (see ADR-034).
+// A pattern known only at run time. Written whole, it is clamped into each
+// typed field's enum (ADR-034), so the field reads back that member and the
+// read's own clamp, which a register's hardware value needs, changes nothing.
 uint8_t atRunTime(const uint8_t bits) {
     return bits;
 }
@@ -79,7 +91,7 @@ int main(void) {
         return 5U;
     }
     pins = (uint8_t)((pins & ~(0x3U << 2)) | (0U << 2));
-    pins = atRunTime(0x0CU);
+    pins = cnx_clamp_enum_field_u8(atRunTime(0x0CU), 0xCU, 0x4U);
     const Speed speed = passSpeed(static_cast<Speed>(cnx_clamp_enum(((static_cast<uint32_t>(pins) >> 2) & 0x3U), 1U)));
     if (speed != Speed__Fast) {
         return 6U;

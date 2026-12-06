@@ -28,6 +28,7 @@ const NOTHING: IEmissionFacts = {
   stringCopyHelper: false,
   castHelpers: new Set<string>(),
   enumClampHelper: false,
+  enumFieldClampHelpers: new Set(),
   lengthHelpers: new Set<string>(),
   safeDivOps: new Map(),
   floatAssertSites: [],
@@ -57,6 +58,14 @@ describe("EmissionPlan (2.2 Plan)", () => {
       ).toBe(needed);
     },
   );
+
+  it("orders the whole-bitmap clamp helpers by width (#2583)", () => {
+    expect(
+      EmissionPlan.build(
+        facts({ enumFieldClampHelpers: new Set(["u32", "u8", "u16"]) }),
+      ).enumFieldClampHelpers,
+    ).toEqual(["u8", "u16", "u32"]);
+  });
 
   describe("system includes", () => {
     it.each([

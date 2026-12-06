@@ -18,15 +18,27 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
 
+/* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
+   through here once for each field typed by an enum that the field is wider than.
+   `mask` and `highest` are the field's mask and its enum's highest value, each in place.
+   A field holding more than `highest` is set to `highest`, and every other bit is kept.
+   The enum's values run from 0 to `highest` with no gap, so the field then holds a
+   member of the enum. */
+static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t highest) {
+    const uint8_t bits = value & mask;
+    const uint8_t kept = value & (uint8_t)~mask;
+    return (bits > highest) ? (uint8_t)(kept | highest) : value;
+}
+
 // test-execution
 // test-adr: 034
 // #2583 rule 6: a field wider than its enum reads back clamped to the enum's
 // highest value. Polarity's highest value is 1, so its [2] field reads 0b10
 // and 0b11 as 0b01. A one-bit field typed by the same enum holds the enum,
 // not a bool, and needs no clamp.
-// A pattern known only at run time. A constant whose bits are no member of a
-// typed field is E0428, so a non-member pattern is written this way; whether
-// a runtime value may be is an open question (see ADR-034).
+// A pattern known only at run time. Written whole, it is clamped into each
+// typed field's enum (ADR-034), so the field reads back that member and the
+// read's own clamp, which a register's hardware value needs, changes nothing.
 uint8_t atRunTime(const uint8_t bits) {
     return bits;
 }
@@ -41,11 +53,11 @@ int main(void) {
     if ((Polarity)cnx_clamp_enum((((uint32_t)lines >> 1) & 0x3U), 1U) != Polarity__High) {
         return 2;
     }
-    lines = atRunTime(0b100U);
+    lines = cnx_clamp_enum_field_u8(atRunTime(0b100U), 0x6U, 0x2U);
     if ((Polarity)cnx_clamp_enum((((uint32_t)lines >> 1) & 0x3U), 1U) != Polarity__High) {
         return 3;
     }
-    lines = atRunTime(0b110U);
+    lines = cnx_clamp_enum_field_u8(atRunTime(0b110U), 0x6U, 0x2U);
     const Polarity two = (Polarity)cnx_clamp_enum((((uint32_t)lines >> 1) & 0x3U), 1U);
     if (two != Polarity__High) {
         return 4;

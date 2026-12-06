@@ -29,6 +29,7 @@ class PlannedRequirements {
   >();
   private readonly lengthHelperNames = new Set<string>();
   private enumClampRead = false;
+  private readonly enumFieldClampTypes = new Set<string>();
   private ldrexStrexLoop = false;
   private compareExchangeLoop = false;
   private wideCompareExchangeLoop = false;
@@ -83,6 +84,14 @@ class PlannedRequirements {
     this.enumClampRead = true;
   }
 
+  /**
+   * ADR-034 (#2583): a run-time value written to a whole bitmap is clamped
+   * field by field, through the helper for its backing type (`"u8"`)
+   */
+  noteEnumFieldClamp(backingType: string): void {
+    this.enumFieldClampTypes.add(backingType);
+  }
+
   /** ADR-058: a runtime integer length's helper, `"cnx_value_bit_length"` */
   lengthHelper(name: string): void {
     this.lengthHelperNames.add(name);
@@ -114,6 +123,10 @@ class PlannedRequirements {
 
   get emitsEnumClampHelper(): boolean {
     return this.enumClampRead;
+  }
+
+  get enumFieldClamps(): ReadonlySet<string> {
+    return this.enumFieldClampTypes;
   }
 
   get lengthHelpers(): ReadonlySet<string> {

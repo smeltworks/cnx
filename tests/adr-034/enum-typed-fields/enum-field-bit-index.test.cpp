@@ -19,19 +19,31 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
 
+/* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
+   through here once for each field typed by an enum that the field is wider than.
+   `mask` and `highest` are the field's mask and its enum's highest value, each in place.
+   A field holding more than `highest` is set to `highest`, and every other bit is kept.
+   The enum's values run from 0 to `highest` with no gap, so the field then holds a
+   member of the enum. */
+static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t highest) {
+    const uint8_t bits = value & mask;
+    const uint8_t kept = value & static_cast<uint8_t>(~mask);
+    return (bits > highest) ? static_cast<uint8_t>(kept | highest) : value;
+}
+
 // test-execution
 // test-adr: 034
 // #2583: a subscript of a field typed by an enum is measured against the
 // field's own width, so `s.R[0]` on a two-bit field is no E0856. The bit is
 // indexed out of the enum the field reads as, as `m[0]` indexes a variable of
-// the enum. WIDE holds a one-bit enum in two bits, so 0b10 reads as High (1)
-// and its bit 1 is 0: the bit comes out of the clamped value, not the raw
-// bits. The generated C shifts the clamp helper's unsigned result, never the
-// enum (MISRA C:2012 Rule 10.1). Whether an enum may be bit-indexed at all is
-// #2612.
-// A pattern known only at run time. A constant whose bits are no member of a
-// typed field is E0428, so a non-member pattern is written this way; whether
-// a runtime value may be is an open question (see ADR-034).
+// the enum. WIDE holds a one-bit enum in two bits, so 0b10 is clamped to High
+// (1) as it is written whole, and its bit 1 is 0: the bit comes out of the
+// clamped value. The generated C shifts the clamp helper's unsigned result,
+// never the enum (MISRA C:2012 Rule 10.1). Whether an enum may be
+// bit-indexed at all is #2612.
+// A pattern known only at run time. Written whole, it is clamped into each
+// typed field's enum (ADR-034), so the field reads back that member and the
+// read's own clamp, which a register's hardware value needs, changes nothing.
 uint8_t atRunTime(const uint8_t bits) {
     return bits;
 }
@@ -49,9 +61,9 @@ int main(void) {
         return 2U;
     }
     Lines lines = 0;
-    lines = atRunTime(0b10U);
+    lines = cnx_clamp_enum_field_u8(atRunTime(0b10U), 0x3U, 0x1U);
     const bool clamped = ((((cnx_clamp_enum(((static_cast<uint32_t>(lines) >> 0) & 0x3U), 1U) >> 1U) & 0x1U)) != 0U);
-    if (lines != 0b10) {
+    if (lines != 0b01) {
         return 3U;
     }
     if (clamped != false) {

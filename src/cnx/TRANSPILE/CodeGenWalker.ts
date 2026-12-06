@@ -366,7 +366,23 @@ class CodeGenWalker {
       : code;
   }
 
+  /**
+   * ADR-034 (#2583): a value known only at run time written to a whole
+   * bitmap passes through the field clamp once per enum-typed field, the
+   * innermost call taking the value, so it is evaluated once
+   */
   private renderExpression(expr: TExpression): string {
+    const clamp = this.filePlan.bitmapClamps.get(expr);
+    if (clamp === undefined) return this.renderValue(expr);
+    this.rendering.bitmapClamps.add(expr);
+    return clamp.fields.reduce(
+      (value, field) =>
+        `${clamp.helper}(${value}, ${field.mask}, ${field.highest})`,
+      this.renderValue(expr),
+    );
+  }
+
+  private renderValue(expr: TExpression): string {
     const folded = this.filePlan.staticValues.get(expr);
     if (folded !== undefined) {
       const written = PrivateConstValue.written(
@@ -1617,6 +1633,7 @@ class CodeGenWalker {
       casts: new Set(),
       minimums: new Set(),
       complementCasts: new Set(),
+      bitmapClamps: new Set(),
       structInitializers: new Set(),
       lazyOperands: new Set(),
       lazyTernaries: new Set(),
@@ -1774,6 +1791,11 @@ class CodeGenWalker {
       this.filePlan.complementCasts.keys(),
       this.rendering.complementCasts,
       "complement cast",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.bitmapClamps.keys(),
+      this.rendering.bitmapClamps,
+      "whole-bitmap clamp",
     );
     CodeGenWalker.assertAllRendered(
       this.filePlan.structInitializers.keys(),
@@ -2043,6 +2065,13 @@ class CodeGenWalker {
 
     output.push(
       ...helperGenerators.generateEnumClampHelper(plan.enumClampHelper),
+    );
+
+    output.push(
+      ...helperGenerators.generateEnumFieldClampHelpers(
+        plan.enumFieldClampHelpers,
+        this.host.isCppMode(),
+      ),
     );
   }
 

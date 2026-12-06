@@ -18,14 +18,26 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
     return (bits > highest) ? highest : bits;
 }
 
+/* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
+   through here once for each field typed by an enum that the field is wider than.
+   `mask` and `highest` are the field's mask and its enum's highest value, each in place.
+   A field holding more than `highest` is set to `highest`, and every other bit is kept.
+   The enum's values run from 0 to `highest` with no gap, so the field then holds a
+   member of the enum. */
+static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t highest) {
+    const uint8_t bits = value & mask;
+    const uint8_t kept = value & (uint8_t)~mask;
+    return (bits > highest) ? (uint8_t)(kept | highest) : value;
+}
+
 // test-execution
 // test-adr: 034
 // #2583: a bitmap declared in a scope, its fields typed by the scope's own
 // enum -- bare (ADR-057) and through this. -- and by a file-level enum
 // through global.
-// A pattern known only at run time. A constant whose bits are no member of a
-// typed field is E0428, so a non-member pattern is written this way; whether
-// a runtime value may be is an open question (see ADR-034).
+// A pattern known only at run time. Written whole, it is clamped into each
+// typed field's enum (ADR-034), so the field reads back that member and the
+// read's own clamp, which a register's hardware value needs, changes nothing.
 uint8_t atRunTime(const uint8_t bits) {
     return bits;
 }
@@ -60,7 +72,7 @@ uint32_t Motor__run(void) {
     if ((Speed)cnx_clamp_enum((((uint32_t)control >> 4) & 0x3U), 3U) != Speed__Fast) {
         return 3U;
     }
-    control = atRunTime(0x0CU);
+    control = cnx_clamp_enum_field_u8(atRunTime(0x0CU), 0xCU, 0x4U);
     if ((Motor__Direction)cnx_clamp_enum((((uint32_t)control >> 2) & 0x3U), 1U) != Motor__Direction__Reverse) {
         return 4U;
     }

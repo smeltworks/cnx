@@ -11,9 +11,9 @@ enum Speed {
     Fastest
 }
 
-// A pattern known only at run time. A constant whose bits are no member of a
-// typed field is E0428, so a non-member pattern is written this way; whether
-// a runtime value may be is an open question (see ADR-034).
+// A pattern known only at run time. Written whole, it is clamped into each
+// typed field's enum (ADR-034), so the field reads back that member and the
+// read's own clamp, which a register's hardware value needs, changes nothing.
 u8 atRunTime(u8 bits) {
     return bits;
 }

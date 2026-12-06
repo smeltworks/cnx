@@ -107,6 +107,9 @@ class EmissionPlan {
       safeDivOps: [...facts.safeDivOps.values()],
       castHelpers: [...facts.castHelpers].sort((a, b) => a.localeCompare(b)),
       enumClampHelper: facts.enumClampHelper,
+      enumFieldClampHelpers: [...facts.enumFieldClampHelpers].sort((a, b) =>
+        a.localeCompare(b, "en", { numeric: true }),
+      ),
       lengthHelpers: [...facts.lengthHelpers].sort((a, b) =>
         a.localeCompare(b),
       ),

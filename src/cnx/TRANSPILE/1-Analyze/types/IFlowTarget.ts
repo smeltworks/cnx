@@ -10,11 +10,6 @@ interface IFlowTarget {
   readonly bitmapType: string | null;
   /** How many array dimensions stand between the value and the enum or bitmap */
   readonly dimensions: number;
-  /**
-   * A declaration's initializer, a struct literal's field inside one
-   * included: the variable's starting state (#2619)
-   */
-  readonly initializer: boolean;
 }
 
 export default IFlowTarget;

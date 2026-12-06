@@ -456,9 +456,19 @@ header enum later breaks no program.
    makes of an enum, so it holds wherever a value lands: an assignment, a call
    argument, a `return`, a struct literal's field, each arm of a ternary and
    each element of a list. An integer header macro is the integer it expands
-   to (ADR-024), folded as E0868 folds it. Whether a value known only at
-   run time and a declaration's initializer are judged is an open question
-   (see Open Questions).
+   to (ADR-024), folded as E0868 folds it. A declaration's initializer is
+   judged the same way, a struct literal's field inside one included.
+
+   With `enum Mode { Idle, Run, Fault }` and
+   `bitmap8 Control { Mode MODE[2], COUNT[6] }`, a value known only at run
+   time written to the whole bitmap follows the clamp rules: each enum-typed
+   field is clamped into its enum, from its lowest member to its highest,
+   and every other bit is kept. `c <- raw` stores Fault in MODE where `raw`'s
+   low two bits are 3, and `raw`'s COUNT bits as written. A compound
+   operator on the whole bitmap is judged against what each enum-typed field
+   can accept: `c +<- 3` and `c -<- 3` are E0428, because 3 is more than MODE
+   can hold, and `c +<- 1` is accepted.
+
 3. **Width.** The enum's highest value must fit the field's width. `GpioMode`'s
    highest value is 3, which fits `[2]`; a fifth member makes it 4, and the
    bitmap declaration is E0951 at that field. So every value written fits, and
@@ -557,6 +567,27 @@ const bool high = ((((cnx_clamp_enum((((uint32_t)flags >> 2) & 0x3U), 1U) >> 1U)
 One helper serves every enum: it is emitted once, in the `.c` or `.cpp` of a
 file that reads a typed field, and works in `uint32_t` rather than the enum,
 so it needs no enum declared above it.
+
+A value known only at run time written to the whole bitmap passes through a
+second helper, once for each enum-typed field that is wider than its enum
+needs. The innermost call takes the value, so the value is evaluated once.
+The helper works in the bitmap's backing type, one helper for each type, so no
+composite value is widened (MISRA C:2012 Rules 10.6 and 10.8) and the result
+needs no conversion back. A field its enum fills is never clamped, and a
+bitmap with no other enum-typed field is written as is:
+
+```c
+// c <- raw;  -- Mode's highest value, 2, in a [2] field at bit 0
+c = cnx_clamp_enum_field_u8(raw, 0x3U, 0x2U);
+
+/* ADR-034: a value known only at run time written to a whole bitmap passes
+   through here once for each field typed by an enum that the field is wider than. */
+static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t highest) {
+    const uint8_t bits = value & mask;
+    const uint8_t kept = value & (uint8_t)~mask;
+    return (bits > highest) ? (uint8_t)(kept | highest) : value;
+}
+```
 
 The read's shape is MISRA C:2012's:
 
@@ -703,7 +734,8 @@ that is not of the field's enum is ADR-017's E0428
 (`tests/adr-034/enum-typed-fields/enum-field-wrong-value-error.test.cnx`,
 `tests/adr-034/enum-typed-fields/enum-field-bit-write-error.test.cnx`,
 `tests/adr-034/enum-typed-fields/enum-field-whole-write-error.test.cnx`,
-`tests/adr-034/enum-typed-fields/enum-field-flow-error.test.cnx`), and the field's enum
+`tests/adr-034/enum-typed-fields/enum-field-flow-error.test.cnx`,
+`tests/adr-034/enum-typed-fields/enum-field-compound-error.test.cnx`), and the field's enum
 assigned to an integer is ADR-024's E0945
 (`tests/adr-034/enum-typed-fields/enum-field-read-integer-error.test.cnx`). Each is the rule an
 enum variable already takes, so a typed field is one more place it applies, not
@@ -1151,24 +1183,6 @@ u8 currentMode <- status.flags[EMotorFlags.MODE_START, MODE_WIDTH];
 ```
 
 ---
-
-## Open Questions
-
-- **A whole bitmap with an enum-typed field, written with a value that is
-  not judged.** A constant flowing into the whole bitmap is judged field by
-  field (rule 2). Three other ways in are not judged, so each can store a
-  pattern no member has in the field:
-  - a value known only at run time written to the whole bitmap;
-  - a compound operator on it (`s |<- 0x03`, `s +<- 3`), arithmetic on the
-    bitmap's backing integer that the Specification makes legal on any bitmap;
-  - a declaration's constant initializer, a struct literal's field inside
-    one included.
-
-  Rejecting them makes every pattern in such a field a member, at the cost
-  of an exception to whole-bitmap arithmetic. Allowing them relies on the
-  read: a field whose enum has a gap cannot be read (rule 4), and a field it
-  fills reads back clamped (rule 5). A `wo` field typed by a gapped enum
-  depends on the answer, since nothing reads it back.
 
 ## Resolved Design Questions
 

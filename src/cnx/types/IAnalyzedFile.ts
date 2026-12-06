@@ -1,5 +1,6 @@
 import type IValuePositions from "./IValuePositions";
 import type IProgramSyntax from "./syntax/IProgramSyntax";
+import type TExpression from "./syntax/TExpression";
 
 /**
  * What the run keeps of one file once 2.1 Analyze is done with it (#1932).
@@ -16,6 +17,12 @@ interface IAnalyzedFile {
    * when 2.1 analyzed nothing (parse-only mode) or stopped on an error
    */
   readonly valuePositions: IValuePositions | null;
+  /**
+   * ADR-034 (#2583): each value known only at run time 2.1 found written to a
+   * whole bitmap with a field typed by an enum, and the bitmap's C name,
+   * which 2.2 clamps field by field; null when `valuePositions` is
+   */
+  readonly clampedBitmapWrites: ReadonlyMap<TExpression, string> | null;
 }
 
 export default IAnalyzedFile;

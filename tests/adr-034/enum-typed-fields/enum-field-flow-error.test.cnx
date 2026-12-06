@@ -1,17 +1,17 @@
 // test-error
 // test-adr: 034
-// #2583 round 4, derived from rule 2 by the tech lead of #2585 (not an owner
-// ruling): a constant flowing into a whole bitmap is judged field by field
-// wherever it lands, by the one judgment E0428 makes of a value flowing into
-// a type. Before, only `s <- 0x03` was judged: the same constant returned,
-// given to a struct literal's field or a parameter, as a ternary's arm, or
-// spelled as a header macro compiled and stored 3, no member, in P. A header
-// macro is folded by the evaluator E0868 uses (`u8 x <- BIG`).
+// #2583: a constant flowing into a whole bitmap is judged field by field
+// wherever it lands (owner ruling on #2619, 7446646175: `c <- 0x03` is an
+// error where MODE would hold 3), by the one judgment E0428 makes of a value
+// flowing into a type. Before, only `s <- 0x03` was judged: the same constant
+// returned, given to a struct literal's field or a parameter, as a ternary's
+// arm, spelled as a header macro, or as a declaration's initializer compiled
+// and stored 3, no member, in P. A header macro is folded by the evaluator
+// E0868 uses (`u8 x <- BIG`).
 // NEGATIVE CONTROLS: constants whose P bits are a member, at the same
 // places, and a bitmap value passed whole. No constant is passed to a bitmap
 // parameter here: #2622 tracks that one compiles to a pointer from an
-// integer. A declaration's initializer is its starting state until the owner
-// rules on #2619, so none is judged.
+// integer.
 
 #include "enum-field-flow-macros.h"
 
@@ -51,4 +51,15 @@ void flows(mut Small s, mut Holder h, bool c) {
 
 Small giveMember() {
     return 0x06;
+}
+
+Small keptNoMember <- 0x03;
+Small keptMember <- 0x02;
+
+void initializers() {
+    Small s <- 0x07;
+    Holder h <- { s: 0x03 };
+
+    Small t <- 0x06;
+    Holder k <- { s: MEMBER_PATTERN };
 }

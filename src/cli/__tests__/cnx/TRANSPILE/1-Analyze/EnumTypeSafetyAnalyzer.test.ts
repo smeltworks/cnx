@@ -321,12 +321,125 @@ describe("EnumTypeSafetyAnalyzer -- a constant flowing into a bitmap (#2583)", (
     ).toEqual([]);
   });
 
-  // The owner rules on a constant initializer on #2619; until then it is the
-  // variable's starting state, as the Reserved ruling (7424404846) says
-  it("leaves an initializer alone, a struct literal's fields in one too (#2619)", () => {
+  // A constant initializer is a write like any other (owner ruling on #2619,
+  // 7446646175): it is judged field by field, a struct literal's fields in one too
+  it("judges an initializer, a struct literal's fields in one too", () => {
     expect(
       lines(
-        "Small kept <- 0x03;\nvoid t() {\n    Small s <- 0x03;\n    Holder h <- {s: 0x03};\n}",
+        "Small kept <- 0x03;\nvoid t() {\n    Small s <- 0x03;\n    Holder h <- {s: 0x03};\n    Small ok <- 0x02;\n}",
+      ),
+    ).toEqual([
+      ["E0428", 4],
+      ["E0428", 6],
+      ["E0428", 7],
+    ]);
+  });
+});
+
+// Derived, open to owner correction (#2583): a field whose enum has a gap
+// cannot be clamped into a member, so a value known only at run time, or a
+// compound operator, written to its whole bitmap is E0428
+describe("EnumTypeSafetyAnalyzer -- a whole bitmap whose enum field has a gap (#2583)", () => {
+  const SOURCE =
+    "enum Level { L0, L2 <- 2 }\nbitmap8 Gapped { Level L[2], U[6] }\nenum Mode { M0, M1, M2 }\nbitmap8 Small { Mode P[2], U[6] }\n";
+  const lines = (source: string) =>
+    errors(`${SOURCE}${source}`).map((e) => [e.code, e.span.line]);
+
+  it("rejects a run-time value and a compound operator", () => {
+    const found = errors(
+      `${SOURCE}void t(mut Gapped g, u8 raw) {\n    g <- raw;\n    g +<- 1;\n    g |<- raw;\n    g <- ~g;\n}`,
+    );
+    expect(found.map((e) => [e.code, e.span.line])).toEqual([
+      ["E0428", 6],
+      ["E0428", 7],
+      ["E0428", 8],
+      ["E0428", 9],
+    ]);
+    expect(found.map((e) => e.message).slice(0, 2)).toEqual([
+      "Cannot write a value known only at run time to the whole bitmap: field 'L' holds the enum 'Level', whose values have a gap, so the value cannot be clamped into a member",
+      "Cannot use '+<-' on the whole bitmap: field 'L' holds the enum 'Level', whose values have a gap, so the result cannot be clamped into a member",
+    ]);
+  });
+
+  it("accepts a bitmap's own value, a member constant, a member, and a gapless enum", () => {
+    expect(
+      lines(
+        "void t(mut Gapped g, Gapped other, mut Small s, u8 raw) {\n    g <- other;\n    g <- 0x02;\n    g.L <- Level.L2;\n    s <- raw;\n    s +<- 1;\n}",
+      ),
+    ).toEqual([]);
+  });
+});
+
+// Owner ruling on #2619 (7446646175): a value known only at run time written
+// to a whole bitmap is clamped into each enum-typed field's enum. 2.1 hands
+// 2.2 each such value, as it is placed: a ternary whole, a list's element.
+describe("EnumTypeSafetyAnalyzer -- the run-time writes 2.2 clamps (#2583)", () => {
+  const SMALL =
+    "enum Mode { M0, M1, M2 }\nbitmap8 Small { Mode P[2], U[6] }\nstruct Holder { Small s; }\n";
+  const clamped = (source: string) => {
+    const { syntax, context } = testAnalysisContextFor(`${SMALL}${source}`, {
+      cppMode: false,
+    });
+    const analyzer = new EnumTypeSafetyAnalyzer(context);
+    analyzer.analyze(syntax, ValuePositions.of(syntax, context));
+    return [...analyzer.clampedWrites()]
+      .map(([value, bitmap]) => [value.kind, value.span.line, bitmap])
+      .sort((a, b) => Number(a[1]) - Number(b[1]));
+  };
+
+  it("records each run-time value placed into the whole bitmap", () => {
+    expect(
+      clamped(
+        "Small give(u8 b) {\n    return b;\n}\nvoid t(mut Small s, u8 raw, bool c) {\n    Small d <- raw;\n    s <- ~s;\n    s <- (c = true) ? raw : 0x01;\n    Holder h <- {s: raw};\n    Small[2] a <- [raw, 0x01];\n}",
+      ),
+    ).toEqual(
+      [
+        ["identifier", 5],
+        ["identifier", 8],
+        ["unary", 9],
+        ["ternary", 10],
+        ["identifier", 11],
+        ["identifier", 12],
+      ].map(([kind, line]) => [kind, line, "Small"]),
+    );
+  });
+
+  it("records no constant, no stored value of the bitmap, and no field", () => {
+    expect(
+      clamped(
+        "void t(mut Small s, Small other, Mode m) {\n    s <- 0x02;\n    s <- other;\n    s.P <- m;\n}",
+      ),
+    ).toEqual([]);
+  });
+});
+
+// Owner ruling on #2619 (7446646175): arithmetic on a whole bitmap is judged
+// against what each enum-typed field can accept. A constant bitwise operand
+// is judged per field like any constant (derived, open to owner correction).
+describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitmap (#2583)", () => {
+  const SMALL = "enum Mode { M0, M1, M2 }\nbitmap8 Small { Mode P[2], U[6] }\n";
+  const found = (source: string) => errors(`${SMALL}${source}`);
+
+  it("rejects an operand too big for a field, and a bitwise slice no member has", () => {
+    const rejected = found(
+      "void t(mut Small s) {\n    s +<- 3;\n    s -<- 3;\n    s |<- 0x03;\n}",
+    );
+    expect(rejected.map((e) => [e.code, e.span.line])).toEqual([
+      ["E0428", 4],
+      ["E0428", 5],
+      ["E0428", 6],
+    ]);
+    expect(rejected.map((e) => e.message)).toEqual([
+      "Cannot add 3 to the whole bitmap: field 'P' holds no more than 2, the highest member of the enum 'Mode'",
+      "Cannot subtract 3 from the whole bitmap: field 'P' holds no more than 2, the highest member of the enum 'Mode'",
+      "Cannot use '|<-' with 3 on the whole bitmap: field 'P' would take 3, which is no member of the enum 'Mode'",
+    ]);
+  });
+
+  it("accepts an operand each field can take, and a run-time one", () => {
+    expect(
+      found(
+        "void t(mut Small s, u8 raw) {\n    s +<- 1;\n    s -<- 2;\n    s |<- 0x02;\n    s |<- 0x7C;\n    s +<- raw;\n}",
       ),
     ).toEqual([]);
   });

@@ -12,6 +12,7 @@ import CArgumentAddress from "./CArgumentAddress";
 import type IPlannedArgument from "./types/IPlannedArgument";
 import PRIMASK_C_TYPE from "./types/PRIMASK_C_TYPE";
 import FloatBits from "../../utils/FloatBits";
+import type IPlannedBitmapClamp from "./types/IPlannedBitmapClamp";
 import type IPlannedFloatBits from "./types/IPlannedFloatBits";
 import type IPlannedRegisterAccess from "./types/IPlannedRegisterAccess";
 import type TPlannedNarrowing from "./types/TPlannedNarrowing";
@@ -145,6 +146,7 @@ import type IPlannedSliceSource from "./types/IPlannedSliceSource";
 import type IPlannedWholeArrayWrite from "./types/IPlannedWholeArrayWrite";
 import SliceSource from "./SliceSource";
 import type IPlannedFunctionParameter from "./types/IPlannedFunctionParameter";
+import ReservedCnxName from "../../utils/ReservedCnxName";
 import invariant from "../../utils/invariant";
 import CallExprUtils from "./CallExprUtils";
 import FunctionCatalog from "./FunctionCatalog";
@@ -455,6 +457,7 @@ class FilePlanner {
       options,
       file.valuePositions,
       parameters.planned,
+      file.clampedBitmapWrites ?? new Map(),
     );
   }
 
@@ -1675,6 +1678,7 @@ class FilePlanner {
     options: ICodeGeneratorOptions,
     valuePositions: IValuePositions | null,
     functionParameters: IFilePlan["functionParameters"],
+    clampedBitmapWrites: ReadonlyMap<TExpression, string>,
   ): IFilePlan {
     const selfInclude = this.planSelfInclude(options);
     const selfIncludeAdded = selfInclude !== null;
@@ -1761,6 +1765,10 @@ class FilePlanner {
       requirements.require("limits");
     }
     const complementCasts = this.planComplementCasts(program, unwritten);
+    const bitmapClamps = this.planBitmapClamps(
+      clampedBitmapWrites,
+      requirements,
+    );
     const floatBits = this.planFloatBits(program, unwritten, decidedCTypes);
     const bitmapFieldWrites = this.planBitmapFieldWrites(program);
     // ADR-007: each union copy is checked by the float static assert
@@ -1889,6 +1897,7 @@ class FilePlanner {
       casts,
       negativeMinimums,
       complementCasts,
+      bitmapClamps,
       floatBitReads: floatBits.reads,
       floatBitWrites: floatBits.writes,
       bitmapFieldWrites,
@@ -3518,6 +3527,63 @@ class FilePlanner {
   }
 
   /**
+   * ADR-034 (#2583): each value known only at run time 2.1 found written to
+   * a whole bitmap, clamped field by field into each enum-typed field's enum
+   * (owner ruling on #2619). 2.1 rejected every such write to a bitmap whose
+   * field's enum has a gap, so each enum here runs from 0 to its highest
+   * member, and clamping to that member is clamping to min..max. A field its
+   * enum fills needs no clamp, and a bitmap with no other is written as is.
+   */
+  private planBitmapClamps(
+    clampedBitmapWrites: ReadonlyMap<TExpression, string>,
+    requirements: PlannedRequirements,
+  ): ReadonlyMap<TExpression, IPlannedBitmapClamp> {
+    const symbols = this.state.symbols;
+    const planned = new Map<TExpression, IPlannedBitmapClamp>();
+    if (symbols === null) return planned;
+    const literal = (value: number): string =>
+      `0x${value.toString(16).toUpperCase()}U`;
+    for (const [value, bitmap] of clampedBitmapWrites) {
+      const fields = [...(symbols.bitmapFields.get(bitmap) ?? new Map())]
+        .map(([, field]) => field)
+        .filter((field) => field.enumType != null)
+        .sort((a, b) => a.offset - b.offset)
+        .flatMap((field) => {
+          const range = symbols.enumValueRanges.get(field.enumType ?? "");
+          invariant(
+            range?.complete === true,
+            `2.1 clamps no field whose enum has a gap ('${field.enumType}')`,
+          );
+          const full = 2 ** field.width - 1;
+          if (range.highest >= full) return [];
+          const place = 2 ** field.offset;
+          return [
+            {
+              mask: literal(full * place),
+              highest: literal(range.highest * place),
+            },
+          ];
+        });
+      if (fields.length === 0) continue;
+      const backing = FilePlanner.backingTypeOf(
+        symbols.bitmapBitWidth.get(bitmap) ?? 32,
+      );
+      requirements.noteEnumFieldClamp(backing);
+      planned.set(value, {
+        helper: ReservedCnxName.enumFieldClampHelper(backing),
+        fields,
+      });
+    }
+    return planned;
+  }
+
+  /** ADR-034: a bitmap's backing integer, by its bits: a `bitmap24` is a `u32` */
+  private static backingTypeOf(bits: number): string {
+    if (bits <= 8) return "u8";
+    return bits <= 16 ? "u16" : "u32";
+  }
+
+  /**
    * MISRA 10.1: each written `~` of an unsigned operand, and the C type 2.3
    * casts it back to (`~` promotes a narrow operand to `int`)
    */
@@ -4010,6 +4076,7 @@ class FilePlanner {
       stringCopyHelper: plan.stringCopyHelper,
       castHelpers: requirements.castHelpers,
       enumClampHelper: requirements.emitsEnumClampHelper,
+      enumFieldClampHelpers: requirements.enumFieldClamps,
       lengthHelpers: requirements.lengthHelpers,
       safeDivOps: requirements.safeDivisions,
       floatAssertSites: requirements.sitesOf("float_static_assert"),

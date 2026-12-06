@@ -1,0 +1,43 @@
+// test-error
+// test-adr: 034
+// #2583, derived by the tech lead of #2585 and open to owner correction: a
+// value known only at run time written to a whole bitmap is clamped into
+// each enum-typed field's enum (owner ruling on #2619, 7446646175). An enum
+// whose values have a gap has no clamp that lands on a member, so a run-time
+// value or a compound operator on a whole bitmap with such a field is E0428,
+// as reading that field is E0952. Before, both compiled and could store 1,
+// no Level, in L.
+// NEGATIVE CONTROLS: the bitmap's own value, a constant whose L bits are a
+// member, a member written to the field, and the same run-time value and
+// compound operator on a bitmap whose enum has no gap.
+
+enum Level {
+    Off,
+    High <- 2
+}
+enum Mode {
+    M0,
+    M1,
+    M2
+}
+
+bitmap8 Gapped {
+    Level L[2],
+    U[6]
+}
+bitmap8 Small {
+    Mode P[2],
+    U[6]
+}
+
+void writes(mut Gapped g, Gapped other, mut Small s, u8 raw) {
+    g <- raw;
+    g +<- 1;
+    g |<- raw;
+
+    g <- other;
+    g <- 0x02;
+    g.L <- Level.High;
+    s <- raw;
+    s +<- 1;
+}
