@@ -508,6 +508,12 @@ header enum later breaks no program.
 6. **Read type.** A read gives the enum. `GpioMode m <- pair.MODE1;` is
    accepted, and `u8 n <- pair.MODE1;` is ADR-024's E0945, as any enum assigned
    to an integer is. `(u8)pair.MODE1` is the conversion, as for an enum variable.
+7. **Default.** A bitmap declared without an initializer holds each enum-typed
+   field at its enum's zero enumerator
+   ([ADR-017](adr-017-enums.md#default-value)), and any other field at 0. With
+   `bitmap8 Task { Priority PRIORITY[2], COUNT[6] }` and
+   `enum Priority { Low <- 1, Medium, High }`, `Task t;` holds Low in
+   PRIORITY, the whole value 0x01, wherever `t` is declared.
 
 A one-bit field takes a type too, `Polarity POL`, and then holds the enum, not
 a bool. A typed field's `.type_bit_length` is its declared width, not its

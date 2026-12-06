@@ -38,7 +38,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t lowest, uint32_t h
 // enum-field-gap-from-one-error.test.cnx keeps E0952 for an enum that starts
 // at 1 and has a gap after it.
 int main(void) {
-    Task task = {};
+    Task task = 0x1U;
     task = (uint8_t)((task & ~(0x3FU << 2)) | (5U << 2));
     const Priority unset = static_cast<Priority>(cnx_clamp_enum(((static_cast<uint32_t>(task) >> 0) & 0x3U), 1U, 3U));
     if (unset != Priority__Low) {

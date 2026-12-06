@@ -10,7 +10,10 @@ import type TExpression from "./syntax/TExpression";
 interface IClampedBitmapWrites {
   /** Each value known only at run time written to the whole bitmap */
   readonly values: ReadonlyMap<TExpression, string>;
-  /** Each compound assignment to the whole bitmap, whose result is clamped */
+  /**
+   * Each compound assignment to a whole bitmap whose enum-typed fields have
+   * no gap. 2.2 clamps the result where such a field can hold a non-member.
+   */
   readonly compounds: ReadonlyMap<IAssignmentSyntax, string>;
 }
 

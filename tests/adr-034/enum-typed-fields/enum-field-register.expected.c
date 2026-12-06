@@ -11,14 +11,23 @@
 #include <stdbool.h>
 
 /* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
-   bits through here, read once, as the parameter. A field wider than its enum reads back
-   clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
-   converted to the enum where the field's value is read. The enum's values run from 0
-   to `highest` with no gap (E0952), so every value this returns is a member of the enum.
+   bits through here, read once, as the parameter. A field holding a value below the
+   enum's lowest value reads back as `lowest`, one above its highest as `highest`.
+   MISRA C:2012 Rule 10.5 deviation: the result is converted to the enum where the
+   field's value is read. The enum has a member for every value from `lowest` to
+   `highest` (E0952), so every value this returns is a member of the enum.
    A bit or bit range of the field is taken from the result itself, unconverted, since
    an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
-static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
-    return (bits > highest) ? highest : bits;
+static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t lowest, uint32_t highest) {
+    uint32_t clamped = bits;
+    if (bits < lowest) {
+        clamped = lowest;
+    } else if (bits > highest) {
+        clamped = highest;
+    } else {
+        /* the field holds a member */
+    }
+    return clamped;
 }
 
 // #2583: an enum-typed field of an ADR-072 register member. The write is the
@@ -27,11 +36,11 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
 // known at run time -- a variable, and a ternary of members -- is converted
 // to the unsigned integer the bits are worked in before it is masked.
 GpioMode pin5(void) {
-    return (GpioMode)cnx_clamp_enum((((uint32_t)GPIOA__MODER >> 10) & 0x3U), 3U);
+    return (GpioMode)cnx_clamp_enum((((uint32_t)GPIOA__MODER >> 10) & 0x3U), 0U, 3U);
 }
 
 Pull pull6(void) {
-    return (Pull)cnx_clamp_enum((((uint32_t)GPIOA__MODER >> 12) & 0x3U), 1U);
+    return (Pull)cnx_clamp_enum((((uint32_t)GPIOA__MODER >> 12) & 0x3U), 0U, 1U);
 }
 
 void configure(const GpioMode wanted, const bool pulled) {

@@ -74,6 +74,7 @@ function createMockContext(
     // set its facts up on.
     state,
     plannedWholeArray: null,
+    plannedBitmapClamp: null,
     ...overrides,
   } as IAssignmentContext;
   // #1668 (C7): what the target writes, as the binder would bind it
@@ -102,8 +103,59 @@ describe("SpecialHandlers", () => {
       expect(kinds).toContain(AssignmentKind.OVERFLOW_HELPER);
     });
 
-    it("exports exactly 2 handlers", () => {
-      expect(specialHandlers).toHaveLength(2);
+    it("exports exactly 3 handlers", () => {
+      expect(specialHandlers).toHaveLength(3);
+    });
+  });
+
+  // ADR-034 (#2583): a compound result on a whole bitmap, clamped
+  describe("handleBitmapCompoundClamp (BITMAP_COMPOUND_CLAMP)", () => {
+    const plannedBitmapClamp = {
+      helper: "cnx_clamp_enum_field_u8",
+      cType: "uint8_t",
+      fields: [{ mask: "0x3U", lowest: "0x0U", highest: "0x2U" }],
+    };
+    const handler = () =>
+      specialHandlers.find(
+        ([kind]) => kind === AssignmentKind.BITMAP_COMPOUND_CLAMP,
+      )![1];
+
+    it("converts the result to the backing type and clamps it", () => {
+      const ctx = createMockContext({
+        atomic: null,
+        plannedBitmapClamp,
+        renderTarget: () => "control",
+      });
+      expect(handler()(ctx)).toBe(
+        "control = cnx_clamp_enum_field_u8((uint8_t)(control + 1), 0x3U, 0x0U, 0x2U);",
+      );
+    });
+
+    it("reaches a target whose subscript has a side effect once, through a temp", () => {
+      const ctx = createMockContext({
+        atomic: null,
+        plannedBitmapClamp,
+        renderTarget: () => "many[pick()]",
+        targetIndexHasSideEffect: true,
+      });
+      const code = handler()(ctx);
+      expect(code).toContain("ADR-034 / Issue #2583");
+      expect(code).toMatch(
+        /\{ volatile uint8_t\* (\w+) = &many\[pick\(\)\]; \*\1 = cnx_clamp_enum_field_u8\(\(uint8_t\)\(\*\1 \+ 1\), 0x3U, 0x0U, 0x2U\); \}/,
+      );
+    });
+
+    it("hands the atomic read-modify-write the clamp of its computed result", () => {
+      const generateAtomicRMW = vi.fn().mockReturnValue("atomic");
+      HandlerTestUtils.setupMockGenerator(state, { generateAtomicRMW });
+      const atomic = specialHandlers.find(
+        ([kind]) => kind === AssignmentKind.ATOMIC_RMW,
+      )![1];
+      atomic(createMockContext({ plannedBitmapClamp }));
+      const clampResult = generateAtomicRMW.mock.calls[0][5];
+      expect(clampResult("__old + __operand")).toBe(
+        "cnx_clamp_enum_field_u8((uint8_t)(__old + __operand), 0x3U, 0x0U, 0x2U)",
+      );
     });
   });
 
@@ -130,6 +182,7 @@ describe("SpecialHandlers", () => {
         "+=",
         "1",
         PLANNED_ATOMIC,
+        null,
         null,
       );
       expect(result).toBe("LDREX/STREX pattern");
@@ -160,6 +213,7 @@ describe("SpecialHandlers", () => {
         "+=",
         "1",
         PLANNED_ATOMIC,
+        null,
         null,
       );
       expect(result).toBe("atomic result");
@@ -205,6 +259,7 @@ describe("SpecialHandlers", () => {
         "+=",
         "1",
         PLANNED_ATOMIC,
+        null,
         null,
       );
     });
@@ -252,6 +307,7 @@ describe("SpecialHandlers", () => {
         "-=",
         "1",
         PLANNED_ATOMIC,
+        null,
         null,
       );
     });
@@ -470,6 +526,7 @@ describe("SpecialHandlers", () => {
           "1",
           PLANNED_ATOMIC,
           expected,
+          null,
         );
       },
     );

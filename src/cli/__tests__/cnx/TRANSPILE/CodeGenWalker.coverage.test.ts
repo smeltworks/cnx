@@ -2432,17 +2432,17 @@ describe("CodeGenWalker enum-typed bitmap fields (#2583)", () => {
     expect(code).toContain("(((uint32_t)mode & 0x3U) << 0)");
   });
 
-  it("reads a field its enum fills through the helper, at its highest value", () => {
+  it("reads a field its enum fills through the helper, into its lowest..highest", () => {
     const { code } = setupGenerator(source, { cppMode: false });
     expect(code).toContain(
-      "const GpioMode read = (GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), 3U);",
+      "const GpioMode read = (GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), 0U, 3U);",
     );
   });
 
-  it("reads a field wider than its enum clamped to the enum's highest value", () => {
+  it("reads a field wider than its enum clamped into the enum's lowest..highest", () => {
     const { code } = setupGenerator(source, { cppMode: false });
     expect(code).toContain(
-      "(Polarity)cnx_clamp_enum((((uint32_t)pins >> 2) & 0x3U), 1U)",
+      "(Polarity)cnx_clamp_enum((((uint32_t)pins >> 2) & 0x3U), 0U, 1U)",
     );
     expect(code).toContain("static inline uint32_t cnx_clamp_enum(");
   });
@@ -2450,7 +2450,7 @@ describe("CodeGenWalker enum-typed bitmap fields (#2583)", () => {
   it("spells the read's conversions as C++ casts in C++", () => {
     const { code } = setupGenerator(source, { cppMode: true });
     expect(code).toContain(
-      "static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(pins) >> 0) & 0x3U), 3U))",
+      "static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(pins) >> 0) & 0x3U), 0U, 3U))",
     );
   });
 
@@ -2467,7 +2467,7 @@ describe("CodeGenWalker enum-typed bitmap fields (#2583)", () => {
     );
     // MISRA C:2012 Rule 10.1: the shift's operand is the helper's uint32_t
     expect(code).toContain(
-      "((cnx_clamp_enum((((uint32_t)(*lines) >> 0) & 0x3U), 1U) >> 1U) & 0x1U)",
+      "((cnx_clamp_enum((((uint32_t)(*lines) >> 0) & 0x3U), 0U, 1U) >> 1U) & 0x1U)",
     );
     expect(code).not.toContain("(Polarity)cnx_clamp_enum");
   });

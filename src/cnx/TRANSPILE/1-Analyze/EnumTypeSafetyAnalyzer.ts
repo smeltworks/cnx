@@ -357,7 +357,6 @@ class EnumTypeSafetyCheck {
     );
     if (target?.bitmapType == null || target.dimensions > 0) return;
     const bitmap = target.bitmapType;
-    if (this.enumFieldsOf(bitmap).length === 0) return;
     const gapped = this.checkGapped(
       bitmap,
       site.value.span,

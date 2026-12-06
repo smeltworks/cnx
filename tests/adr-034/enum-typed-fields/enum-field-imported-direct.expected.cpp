@@ -14,26 +14,43 @@
 #include <stdint.h>
 
 /* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
-   bits through here, read once, as the parameter. A field wider than its enum reads back
-   clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
-   converted to the enum where the field's value is read. The enum's values run from 0
-   to `highest` with no gap (E0952), so every value this returns is a member of the enum.
+   bits through here, read once, as the parameter. A field holding a value below the
+   enum's lowest value reads back as `lowest`, one above its highest as `highest`.
+   MISRA C:2012 Rule 10.5 deviation: the result is converted to the enum where the
+   field's value is read. The enum has a member for every value from `lowest` to
+   `highest` (E0952), so every value this returns is a member of the enum.
    A bit or bit range of the field is taken from the result itself, unconverted, since
    an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
-static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
-    return (bits > highest) ? highest : bits;
+static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t lowest, uint32_t highest) {
+    uint32_t clamped = bits;
+    if (bits < lowest) {
+        clamped = lowest;
+    } else if (bits > highest) {
+        clamped = highest;
+    } else {
+        /* the field holds a member */
+    }
+    return clamped;
 }
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
-   through here once for each field typed by an enum that the field is wider than.
-   `mask` and `highest` are the field's mask and its enum's highest value, each in place.
-   A field holding more than `highest` is set to `highest`, and every other bit is kept.
-   The enum's values run from 0 to `highest` with no gap, so the field then holds a
-   member of the enum. */
-static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t highest) {
+   through here once for each field typed by an enum it can hold a non-member of.
+   `mask`, `lowest` and `highest` are the field's mask and its enum's lowest and highest
+   values, each in place. A field below `lowest` is set to `lowest`, one above `highest`
+   to `highest`, and every other bit is kept. The enum has a member for every value from
+   `lowest` to `highest`, so the field then holds a member of the enum. */
+static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t lowest, uint8_t highest) {
     const uint8_t bits = value & mask;
     const uint8_t kept = value & static_cast<uint8_t>(~mask);
-    return (bits > highest) ? static_cast<uint8_t>(kept | highest) : value;
+    uint8_t clamped = value;
+    if (bits < lowest) {
+        clamped = static_cast<uint8_t>(kept | lowest);
+    } else if (bits > highest) {
+        clamped = static_cast<uint8_t>(kept | highest);
+    } else {
+        /* the field holds a member */
+    }
+    return clamped;
 }
 
 // WIDE sits in the low bits so the whole-bitmap write below stays under 128
@@ -53,15 +70,15 @@ int main(void) {
     if (port != 0x70) {
         return 1U;
     }
-    const GpioMode mode = static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(port) >> 3) & 0x3U), 3U));
+    const GpioMode mode = static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(port) >> 3) & 0x3U), 0U, 3U));
     if (mode != GpioMode__Alternate) {
         return 2U;
     }
-    if (static_cast<Pins__Level>(cnx_clamp_enum(((static_cast<uint32_t>(port) >> 5) & 0x1U), 1U)) != Pins__Level__High) {
+    if (static_cast<Pins__Level>(cnx_clamp_enum(((static_cast<uint32_t>(port) >> 5) & 0x1U), 0U, 1U)) != Pins__Level__High) {
         return 3U;
     }
-    port = cnx_clamp_enum_field_u8(atRunTime(0x07U), 0x7U, 0x1U);
-    const Pins__Level wide = static_cast<Pins__Level>(cnx_clamp_enum(((static_cast<uint32_t>(port) >> 0) & 0x7U), 1U));
+    port = cnx_clamp_enum_field_u8(atRunTime(0x07U), 0x7U, 0x0U, 0x1U);
+    const Pins__Level wide = static_cast<Pins__Level>(cnx_clamp_enum(((static_cast<uint32_t>(port) >> 0) & 0x7U), 0U, 1U));
     if (wide != Pins__Level__High) {
         return 4U;
     }

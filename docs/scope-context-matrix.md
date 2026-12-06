@@ -1039,6 +1039,7 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
+- `adr-034/enum-typed-fields/enum-field-compound-clamp.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-whole-clamp.test.cnx`

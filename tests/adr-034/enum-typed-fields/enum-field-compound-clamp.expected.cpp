@@ -51,9 +51,9 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8
 // #2639, 7448842215), whatever the operator. MODE at Fault stays Fault after
 // `c +<- 1`, and COUNT keeps its bits. A Rank field taken to 0 by `&<-` is
 // raised to its lowest member. An `atomic` bitmap clamps the value it
-// computes inside its read-modify-write, and an element whose subscript calls
-// a function calls it once. Before, `c +<- 1` at Fault stored 3,
-// no Mode, in MODE.
+// computes inside its read-modify-write, and an element whose subscript
+// calls a function calls it once. Before, `c +<- 1` at Fault stored 3, no
+// Mode, in MODE.
 // NEGATIVE CONTROL: a step that leaves MODE on a member is stored as
 // computed.
 volatile Control shared = 0x02;

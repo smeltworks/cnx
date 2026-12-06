@@ -9,26 +9,43 @@
 #include <stdbool.h>
 
 /* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
-   bits through here, read once, as the parameter. A field wider than its enum reads back
-   clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
-   converted to the enum where the field's value is read. The enum's values run from 0
-   to `highest` with no gap (E0952), so every value this returns is a member of the enum.
+   bits through here, read once, as the parameter. A field holding a value below the
+   enum's lowest value reads back as `lowest`, one above its highest as `highest`.
+   MISRA C:2012 Rule 10.5 deviation: the result is converted to the enum where the
+   field's value is read. The enum has a member for every value from `lowest` to
+   `highest` (E0952), so every value this returns is a member of the enum.
    A bit or bit range of the field is taken from the result itself, unconverted, since
    an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
-static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
-    return (bits > highest) ? highest : bits;
+static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t lowest, uint32_t highest) {
+    uint32_t clamped = bits;
+    if (bits < lowest) {
+        clamped = lowest;
+    } else if (bits > highest) {
+        clamped = highest;
+    } else {
+        /* the field holds a member */
+    }
+    return clamped;
 }
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
-   through here once for each field typed by an enum that the field is wider than.
-   `mask` and `highest` are the field's mask and its enum's highest value, each in place.
-   A field holding more than `highest` is set to `highest`, and every other bit is kept.
-   The enum's values run from 0 to `highest` with no gap, so the field then holds a
-   member of the enum. */
-static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t highest) {
+   through here once for each field typed by an enum it can hold a non-member of.
+   `mask`, `lowest` and `highest` are the field's mask and its enum's lowest and highest
+   values, each in place. A field below `lowest` is set to `lowest`, one above `highest`
+   to `highest`, and every other bit is kept. The enum has a member for every value from
+   `lowest` to `highest`, so the field then holds a member of the enum. */
+static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t lowest, uint8_t highest) {
     const uint8_t bits = value & mask;
     const uint8_t kept = value & (uint8_t)~mask;
-    return (bits > highest) ? (uint8_t)(kept | highest) : value;
+    uint8_t clamped = value;
+    if (bits < lowest) {
+        clamped = (uint8_t)(kept | lowest);
+    } else if (bits > highest) {
+        clamped = (uint8_t)(kept | highest);
+    } else {
+        /* the field holds a member */
+    }
+    return clamped;
 }
 
 // test-execution
@@ -57,7 +74,7 @@ int main(void) {
     pins = (uint8_t)((pins & ~(0x3U << 0)) | (2U << 0));
     pins = (uint8_t)((pins & ~(0x3U << 2)) | (1U << 2));
     uint32_t seen = 0U;
-    switch ((GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), 3U)) {
+    switch ((GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), 0U, 3U)) {
         case GpioMode__Alternate: {
             seen = 1U;
             break;
@@ -70,29 +87,29 @@ int main(void) {
     if (seen != 1) {
         return 1U;
     }
-    const GpioMode passed = identity((GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), 3U));
+    const GpioMode passed = identity((GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), 0U, 3U));
     if (passed != GpioMode__Alternate) {
         return 2U;
     }
     const bool wanted = true;
-    const GpioMode chosen = (wanted == true) ? (GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), 3U) : GpioMode__Input;
+    const GpioMode chosen = (wanted == true) ? (GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), 0U, 3U) : GpioMode__Input;
     if (chosen != GpioMode__Alternate) {
         return 3U;
     }
     Device device = {0};
     device.pins = (uint8_t)((device.pins & ~(0x3U << 0)) | (1U << 0));
-    if ((GpioMode)cnx_clamp_enum((((uint32_t)device.pins >> 0) & 0x3U), 3U) != GpioMode__Output) {
+    if ((GpioMode)cnx_clamp_enum((((uint32_t)device.pins >> 0) & 0x3U), 0U, 3U) != GpioMode__Output) {
         return 4U;
     }
     Pins bank[2] = {0};
     bank[1] = (uint8_t)((bank[1] & ~(0x3U << 0)) | (3U << 0));
-    const GpioMode fromBank = (GpioMode)cnx_clamp_enum((((uint32_t)bank[1U] >> 0) & 0x3U), 3U);
+    const GpioMode fromBank = (GpioMode)cnx_clamp_enum((((uint32_t)bank[1U] >> 0) & 0x3U), 0U, 3U);
     if (fromBank != GpioMode__Analog) {
         return 5U;
     }
     pins = (uint8_t)((pins & ~(0x3U << 2)) | (0U << 2));
-    pins = cnx_clamp_enum_field_u8(atRunTime(0x0CU), 0xCU, 0x4U);
-    const Speed speed = passSpeed((Speed)cnx_clamp_enum((((uint32_t)pins >> 2) & 0x3U), 1U));
+    pins = cnx_clamp_enum_field_u8(atRunTime(0x0CU), 0xCU, 0x0U, 0x4U);
+    const Speed speed = passSpeed((Speed)cnx_clamp_enum((((uint32_t)pins >> 2) & 0x3U), 0U, 1U));
     if (speed != Speed__Fast) {
         return 6U;
     }

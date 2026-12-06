@@ -11,14 +11,23 @@
 #include <stdint.h>
 
 /* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
-   bits through here, read once, as the parameter. A field wider than its enum reads back
-   clamped to the enum's highest value. MISRA C:2012 Rule 10.5 deviation: the result is
-   converted to the enum where the field's value is read. The enum's values run from 0
-   to `highest` with no gap (E0952), so every value this returns is a member of the enum.
+   bits through here, read once, as the parameter. A field holding a value below the
+   enum's lowest value reads back as `lowest`, one above its highest as `highest`.
+   MISRA C:2012 Rule 10.5 deviation: the result is converted to the enum where the
+   field's value is read. The enum has a member for every value from `lowest` to
+   `highest` (E0952), so every value this returns is a member of the enum.
    A bit or bit range of the field is taken from the result itself, unconverted, since
    an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
-static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {
-    return (bits > highest) ? highest : bits;
+static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t lowest, uint32_t highest) {
+    uint32_t clamped = bits;
+    if (bits < lowest) {
+        clamped = lowest;
+    } else if (bits > highest) {
+        clamped = highest;
+    } else {
+        /* the field holds a member */
+    }
+    return clamped;
 }
 
 // test-execution
@@ -58,7 +67,7 @@ int main(void) {
     if (shared != 0x0D) {
         return 1U;
     }
-    const GpioMode read = (GpioMode)cnx_clamp_enum((((uint32_t)shared >> 2) & 0x3U), 3U);
+    const GpioMode read = (GpioMode)cnx_clamp_enum((((uint32_t)shared >> 2) & 0x3U), 0U, 3U);
     if (read != GpioMode__Analog) {
         return 2U;
     }
