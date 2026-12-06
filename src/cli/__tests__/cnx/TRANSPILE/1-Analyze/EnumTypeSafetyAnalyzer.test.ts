@@ -361,7 +361,7 @@ describe("EnumTypeSafetyAnalyzer -- a whole bitmap whose enum field has a gap (#
     ]);
   });
 
-  it("accepts a bitmap's own value, a member constant, a member, and a gapless enum", () => {
+  it("accepts a bitmap's own value, a member constant, a member, and an enum with no gap", () => {
     expect(
       lines(
         "void t(mut Gapped g, Gapped other, mut Small s, u8 raw) {\n    g <- other;\n    g <- 0x02;\n    g.L <- Level.L2;\n    s <- raw;\n    s +<- 1;\n}",
