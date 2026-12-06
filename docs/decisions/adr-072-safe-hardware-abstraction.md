@@ -599,6 +599,9 @@ So the importer **reports** what it finds, in two kinds:
    - a sparse value list on a field too wide for it to describe
    - a field past its register's size
    - a field whose access contradicts its register's
+   - a register whose every store writes all its bits (`wo`, `w1c`, `w1s` or `w0c`) and that
+     has gaps: no store can leave bits the part does not define alone
+     ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers))
 2. **Importer decisions**: what the output means beyond the SVD's literal text. Examples:
    - layout merges, value fills, read/write views, dropped value lists
    - name clashes resolved, and registers dropped as unrepresentable

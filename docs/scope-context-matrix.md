@@ -1079,11 +1079,11 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | warn      | warn   | warn       | warn        | warn       |
+| global variable    | -         | -      | -          | -           | -          |
 | top-level function | ok        | ok     | ok         | warn        | warn       |
-| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
 | scope method       | ok        | ok     | ok         | warn        | warn       |
-| for header         | warn      | warn   | warn       | warn        | warn       |
+| for header         | -         | -      | -          | -           | -          |
 
 ## ADR-034 E0882
 
@@ -1162,6 +1162,16 @@ Linked fixtures with no derivable context:
 | global variable    | warn      | warn   | warn       | warn        | warn       |
 | top-level function | warn      | warn   | warn       | warn        | warn       |
 | scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-034 enum-field-step
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
 

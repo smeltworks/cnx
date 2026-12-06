@@ -48,11 +48,11 @@ This is a source of countless bugs:
 
 cnx uses a **hybrid approach** that combines the best of Go-style and Rust-style:
 
-| Scope                         | Behavior                               | Rationale                                                  |
-| ----------------------------- | -------------------------------------- | ---------------------------------------------------------- |
-| **Global variables**          | Zero-initialized, unless bounded       | Embedded pattern: declare globally, initialize in `init()` |
-| **Scope/namespace variables** | Zero-initialized, unless bounded       | Same as globals                                            |
-| **Local variables**           | **Error on use before initialization** | Catches bugs at compile time                               |
+| Scope                         | Behavior                                                                                                 | Rationale                                                  |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **Global variables**          | Zero-initialized, unless its bounds exclude 0 or a bitmap's field initializers set it (ADR-044, ADR-034) | Embedded pattern: declare globally, initialize in `init()` |
+| **Scope/namespace variables** | Zero-initialized, unless its bounds exclude 0 or a bitmap's field initializers set it (ADR-044, ADR-034) | Same as globals                                            |
+| **Local variables**           | **Error on use before initialization**                                                                   | Catches bugs at compile time                               |
 
 The local rule covers every part of a local: a field, a nested field and an
 array element read before it is assigned are each an error (E0381), as the
@@ -86,15 +86,17 @@ This decision aligns with ADR-008 (Language-Level Bug Prevention), Section 6: Un
 
 ### Global Variables (Zero-Initialized)
 
-| Type                      | Zero Value        |
-| ------------------------- | ----------------- |
-| `u8`, `u16`, `u32`, `u64` | `0`               |
-| `i8`, `i16`, `i32`, `i64` | `0`               |
-| `f32`, `f64`              | `0.0`             |
-| `bool`                    | `false`           |
-| Arrays                    | All elements zero |
-| Structs                   | All fields zero   |
-| Class instances           | All fields zero   |
+| Type                                     | Zero Value                                                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `u8`, `u16`, `u32`, `u64`                | `0`                                                                                                           |
+| `i8`, `i16`, `i32`, `i64`                | `0`                                                                                                           |
+| `f32`, `f64`                             | `0.0`                                                                                                         |
+| `bool`                                   | `false`                                                                                                       |
+| Arrays                                   | All elements zero                                                                                             |
+| Structs                                  | All fields zero                                                                                               |
+| Class instances                          | All fields zero                                                                                               |
+| A bounded integer whose bounds exclude 0 | `low` ([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap))                                          |
+| Bitmaps                                  | Each field at its initializer, else as above ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers)) |
 
 #### cnx Code (Global Scope)
 
@@ -283,7 +285,11 @@ No grammar changes needed. This is a code generation decision.
 
 ### Zero Initialization
 
-Every declaration without an initializer is zero-initialized. There is no form of
+Every declaration without an initializer starts at a defined value: zero, except a
+bounded place whose bounds exclude 0, which starts at `low`
+([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)), and a bitmap, whose
+field initializers set its starting value
+([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers)). There is no form of
 cnx declaration that yields an indeterminate value, so the C a reader is used to
 has no counterpart here:
 

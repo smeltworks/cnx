@@ -1,6 +1,6 @@
 # ADR-034: Bitmap Types for Bit-Packed Data
 
-**Status:** Implemented
+**Status:** WIP
 **Related ADRs:** ADR-004 (Register Bindings), ADR-007 (Type-Aware Bit Indexing), ADR-017 (Enums), ADR-044 (Primitive Types), ADR-049 (Atomic Types), ADR-072 (Safe Hardware Abstraction)
 
 ## Context
@@ -375,14 +375,16 @@ bitmap's value in either place: `{ Running: 1 }` is E0358 (ADR-014). Owner
 ruling, 2026-09-28: _"a bitmap should be defined the exact same way it is
 anywhere else, being inside a struct changes nothing"_.
 
-Arithmetic on a whole bitmap is judged per field. Each field takes its own bits of the operand, and
-its result follows the field's own overflow rule: a field that wraps wraps, and a field that clamps
-clamps, as a field with no modifier does. A field typed by an enum clamps to its lowest and highest
-member. Nothing carries from one field into the next. `c <- c + 1` is the same operation as
-`c +<- 1`. A constant's bits for each field are a step of that field, judged by
+Addition and subtraction on a whole bitmap (`+`, `-`, `+<-`, `-<-`) are judged per field. Each field
+takes its own bits of the operand, and its result follows the field's own overflow rule: a field
+that wraps wraps, and a field that clamps clamps, as a field with no modifier does. A field typed by
+an enum clamps to its lowest and highest member, and a one-bit field takes its one bit and clamps at
+1, as any field does. Nothing carries from one field into the next. `c <- c + 1` is the same
+operation as `c +<- 1`. A constant's bits for each field are a step of that field, judged by
 [ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)'s literal-step rule: on a bounded
-field, bits that are not below the field's span are E0881. A field typed by an enum spans its lowest
-to its highest member, and bits not below that span are an error too: for a field typed by
+field, bits that are not below the field's span are E0881, so `t +<- 0x07` below is rejected as
+`t.SETUP +<- 7` is. A field typed by an enum spans its lowest to its highest member, and bits not
+below that span are E0428 ([ADR-017](adr-017-enums.md)): for a field typed by
 `Mode { Idle, Run, Fault }`, bits of 3 are rejected and bits of 2 are not. A bitmap with a
 `Reserved` field limits the operand further (Field Bounds and Initializers, below). An `atomic`
 bitmap's compound write is a read-modify-write of its backing integer, the same as a write to one of
@@ -412,6 +414,8 @@ void main() {
     c <- c + 1; // the same operation as c +<- 1: LOW 3, COUNT 17
     pair +<- 1; // LO stays clamped at 15, and HI stays 0
     t +<- 0x09; // SETUP clamps at 7; HOLD 15 + 1 wraps to 1; FLAG unchanged
+    t +<- 0x07; // ERROR E0881: SETUP's bits, 7, are not below its span of 7
+    t.SETUP +<- 7; // ERROR E0881: the same step
 }
 ```
 
@@ -574,7 +578,7 @@ bitmap-member = [ overflow-modifier ] member-name [ "[" integer "]" ] [ "<-" con
 
 `overflow-modifier` is ADR-044's production. A reserved word may name a bitmap field
 ([ADR-072](adr-072-safe-hardware-abstraction.md#names)), so the next token tells the two apart:
-`clamp[2]`, `clamp <- 1`, `clamp,` and `clamp }` are a field named `clamp`, and `clamp(` and
+`clamp[2]`, `clamp <- true`, `clamp,` and `clamp }` are a field named `clamp`, and `clamp(` and
 `clamp Name` are the modifier. Without an initializer only `,` or `}` follows a field, so `<-`
 there is not ambiguous. The examples below use these declarations:
 
@@ -678,9 +682,10 @@ that wants 19 clamps first and extracts after: `clamp(0, 19) u8 channel <- ch;` 
 decides only the other end: no `[0, 4]` extraction yields 16, so `wrap(1, 15) ADDHLD[4]` changes
 only a run-time 0, to 15, where `clamp(1, 15)` would store 1.
 
-**A field of a register member or of a `volatile` bitmap is narrowed when it is read**, by its
-own modifier, because something outside cnx can write it (ADR-044). A field of a bitmap that
-only cnx writes needs no narrowing. The register is read once:
+**A field is narrowed when it is read wherever
+[ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap) narrows a read**, by its own modifier:
+a register member and a `volatile` bitmap among them. A field of a bitmap that only cnx writes
+needs no narrowing. The register is read once:
 
 ```cnx
 volatile mut FmcBtr shared <- 0x0000FF10; // also written by a DMA transfer
@@ -727,14 +732,26 @@ FmcBtr timing = 0x0000FF10U; /* ADDHLD 1 at bit 4, DATAST 255 at bit 8 */
 
 **A whole-value write is judged field by field.** A write of the whole bitmap sets every field's
 bits at once, and is judged as if each field were written separately. A constant whose bits at a
-bounded field lie outside its bounds is E0881. A run-time value is narrowed field by field.
-Whole-bitmap arithmetic is judged per field, and a bounded field's result is clamped or wrapped
-into its bounds:
+bounded field lie outside its bounds is E0881. A run-time value written whole follows each
+field's own clamp or wrap rule, field by field, and a field typed by an enum clamps to its
+lowest and highest member. Whole-bitmap addition and subtraction are judged per field too (Usage,
+above):
 
 ```cnx
-void load() {
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+bitmap8 Status {
+    Mode MODE[2],
+    COUNT[6]
+}
+void load(u8 raw) {
     FMC.BTR1 <- 0; // ERROR E0881: puts DATAST, clamp(1, 255), at 0
     FMC.BTR1 <- readBus(); // a raw u32: DATAST 0 is stored as 1, ADDHLD 0 as 15
+    mut Status c <- 0;
+    c <- raw; // OK: a run-time 3 in MODE's bits clamps to Fault
 }
 ```
 
@@ -749,10 +766,10 @@ change one is E0957:
   `Reserved` bits come along as they were in the source. A run-time integer, or a value of
   another type, given whole to a RAM bitmap with a `Reserved` field is E0957, as an initializer
   or as a write, because cnx cannot show that it leaves those bits alone.
-- Whole-bitmap arithmetic on a bitmap with a `Reserved` field is E0957, in both spellings,
-  when the operand is a constant with a bit in that field, or a run-time value, as a run-time
-  integer written whole is. A constant with no bit in a `Reserved` field leaves it alone and is
-  allowed.
+- Whole-bitmap addition or subtraction (Usage, above) is judged as a whole write of its result
+  to the same place, by the rules of this list. A run-time operand is therefore E0957 on a RAM
+  bitmap and accepted on a readable register. A constant operand with a bit in a `Reserved` field
+  is E0957 on either.
 - On a register the program can read, a write keeps the `Reserved` bits as they were read, which
   is how it leaves them unchanged. A write that is composed with a read of the register, as
   [ADR-072](adr-072-safe-hardware-abstraction.md#svd-to-cnx-mapping)'s write views are, counts as
@@ -791,6 +808,7 @@ void apply(Ctl incoming, u8 raw) {
     shadow +<- 0x02; // OK: MODE + 1, and no bit of the constant is Reserved
     shadow +<- 0x08; // ERROR E0957: bit 3 is in Reserved
     shadow +<- raw; // ERROR E0957: a run-time operand could set a Reserved bit
+    DEV.CR +<- raw; // OK: CR keeps its Reserved bits as read
 }
 ```
 
@@ -902,22 +920,23 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 
 ## Diagnostics
 
-| Code  | Reported when                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Asserted by                                                                                                                                                                                                                                                                                   |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0881 | A value written to a bitmap field does not fit the field's declared width. A constant outside a field's bounds is E0881 too (rule `field-bounds-constant`, below). `cnx@0.4.1` reports only the width cause                                                                                                                                                                                                                                                                    | `tests/adr-034/bitmap-error-overflow.test.cnx`, `tests/adr-034/header-bit-field-overflow-error.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx` |
-| E0882 | A member access names something the bitmap does not declare                                                                                                                                                                                                                                                                                                                                                                                                                    | `tests/adr-034/bitmap-unknown-field-error.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                                      |
-| E0883 | A bitmap is addressed by bit index rather than by named field                                                                                                                                                                                                                                                                                                                                                                                                                  | `tests/adr-034/bitmap-bracket-indexing-error.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                                   |
-| E0893 | A bitmap's field widths do not add up to its size, at the bitmap                                                                                                                                                                                                                                                                                                                                                                                                               | `tests/bitmap/bitmap-error-bits.test.cnx`, `tests/bugs/issue-1531-declaration-rejections/cross-file-bitmap.test.cnx`                                                                                                                                                                          |
-| E0921 | A field is read or written on a bitmap array that names no whole element                                                                                                                                                                                                                                                                                                                                                                                                       | `tests/bugs/issue-2186-bitmap-array-field/bitmap-array-field.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                   |
-| E0944 | A C bit-field whose type says neither signed nor unsigned is read or written                                                                                                                                                                                                                                                                                                                                                                                                   | `tests/adr-034/header-bit-field-sign-error.test.cnx`                                                                                                                                                                                                                                          |
-| E0946 | A C bit-field whose width cnx cannot read is read or written                                                                                                                                                                                                                                                                                                                                                                                                                   | `tests/adr-034/header-bit-field-width-unread-error.test.cnx`                                                                                                                                                                                                                                  |
-| E0957 | A write would change a `Reserved` bit: a write to a `Reserved` field, a constant that sets a `Reserved` bit, a store to a register that is not read first and has a `Reserved` field, a run-time integer or a value of another type given whole to a RAM bitmap with a `Reserved` field, as an initializer or a write, or whole-bitmap arithmetic on a bitmap with one whose operand is run-time or a constant with a bit in that field (Usage; Field Bounds and Initializers) | No fixture: `cnx@0.4.1` does not implement it                                                                                                                                                                                                                                                 |
+| Code  | Reported when                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Asserted by                                                                                                                                                                                                                                                                                   |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0881 | A value written to a bitmap field does not fit the field's declared width. A constant outside a field's bounds is E0881 too (rule `field-bounds-constant`, below). `cnx@0.4.1` reports only the width cause                                                                                                                                                                                                                                                                                                                  | `tests/adr-034/bitmap-error-overflow.test.cnx`, `tests/adr-034/header-bit-field-overflow-error.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx` |
+| E0882 | A member access names something the bitmap does not declare                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `tests/adr-034/bitmap-unknown-field-error.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                                      |
+| E0883 | A bitmap is addressed by bit index rather than by named field                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `tests/adr-034/bitmap-bracket-indexing-error.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                                   |
+| E0893 | A bitmap's field widths do not add up to its size, at the bitmap                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `tests/bitmap/bitmap-error-bits.test.cnx`, `tests/bugs/issue-1531-declaration-rejections/cross-file-bitmap.test.cnx`                                                                                                                                                                          |
+| E0921 | A field is read or written on a bitmap array that names no whole element                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `tests/bugs/issue-2186-bitmap-array-field/bitmap-array-field.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                   |
+| E0944 | A C bit-field whose type says neither signed nor unsigned is read or written                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `tests/adr-034/header-bit-field-sign-error.test.cnx`                                                                                                                                                                                                                                          |
+| E0946 | A C bit-field whose width cnx cannot read is read or written                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `tests/adr-034/header-bit-field-width-unread-error.test.cnx`                                                                                                                                                                                                                                  |
+| E0957 | A write would change a `Reserved` bit: a write to a `Reserved` field, a constant that sets a `Reserved` bit, a store to a register that is not read first and has a `Reserved` field, a run-time integer or a value of another type given whole to a RAM bitmap with a `Reserved` field, as an initializer or a write, or whole-bitmap addition or subtraction on a bitmap with one, with a constant operand that has a bit in that field, or with a run-time operand on a RAM bitmap (Usage; Field Bounds and Initializers) | No fixture: `cnx@0.4.1` does not implement it                                                                                                                                                                                                                                                 |
 
-The bounds cause of E0881 has its own matrix below, so a width fixture cannot occupy it:
+The bounds cause of E0881, and the enum-field step of E0428, have their own matrices below, so a fixture of another cause cannot occupy them:
 
-| Rule                  | Code  | Reported when                                                                                                                                                                                                                                                                                                                                                                                        | Asserted by                                   |
-| --------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| field-bounds-constant | E0881 | A constant outside a field's bounds: a write, a constant a name folds to, a field initializer, a variable initializer, a constant whole-value write, a store to a register that is not read first, which writes 0 to a field whose bounds exclude 0, and a constant's bits for a bounded field in whole-bitmap arithmetic that are not below the field's span (Usage; Field Bounds and Initializers) | No fixture: `cnx@0.4.1` does not implement it |
+| Rule                  | Code                                | Reported when                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Asserted by                                   |
+| --------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| field-bounds-constant | E0881                               | A constant outside a field's bounds: a write, a constant a name folds to, a field initializer, a variable initializer, a constant whole-value write, a store to a register that is not read first, which writes 0 to a field whose bounds exclude 0, and a literal step on a bounded field that is not below the field's span, whether written on the field or as the field's bits of a constant in whole-bitmap addition or subtraction (Usage; Field Bounds and Initializers) | No fixture: `cnx@0.4.1` does not implement it |
+| enum-field-step       | E0428 ([ADR-017](adr-017-enums.md)) | In whole-bitmap addition or subtraction, a constant's bits for a field typed by an enum are not below the enum's span, its highest member minus its lowest plus 1 (Usage)                                                                                                                                                                                                                                                                                                       | No fixture: `cnx@0.4.1` does not implement it |
 
 A bitmap is reached two ways -- through a variable declared with a bitmap type,
 and through a register member typed by one -- and E0881, E0882, E0883 and
@@ -1065,33 +1084,33 @@ warn: a write that changes a `Reserved` bit can stand in every context, an initi
 
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |
-| global variable    | same file               | warn     |
 | top-level function | same file               | error    |
-| scope member       | same file               | warn     |
 | scope method       | same file               | error    |
-| for header         | same file               | warn     |
-| global variable    | imported direct         | warn     |
+| global variable    | same file               | off      |
+| scope member       | same file               | off      |
+| for header         | same file               | off      |
 | top-level function | imported direct         | error    |
-| scope member       | imported direct         | warn     |
 | scope method       | imported direct         | error    |
-| for header         | imported direct         | warn     |
-| global variable    | imported transitive     | warn     |
+| global variable    | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| for header         | imported direct         | off      |
 | top-level function | imported transitive     | error    |
-| scope member       | imported transitive     | warn     |
 | scope method       | imported transitive     | error    |
-| for header         | imported transitive     | warn     |
-| global variable    | exercised from one away | warn     |
+| global variable    | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
 | top-level function | exercised from one away | warn     |
-| scope member       | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
 | scope method       | exercised from one away | warn     |
-| for header         | exercised from one away | warn     |
-| global variable    | exercised through chain | warn     |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
 | top-level function | exercised through chain | warn     |
-| scope member       | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
 | scope method       | exercised through chain | warn     |
-| for header         | exercised through chain | warn     |
+| for header         | exercised through chain | off      |
 
-warn: a variable initializer is judged by its bounded fields, so E0881 can fire in a global variable's, a scope member's and a `for` header's initializer. `cnx@0.4.1` does not judge it, so no fixture occupies those cells.
+off: E0881's width cause judges a write to a field, a statement no initializer can hold. A constant in a field or variable initializer is the rule `field-bounds-constant`, which has its own table below.
 
 <!-- MATRIX-SEVERITY rule: field-bounds-constant -->
 
@@ -1124,6 +1143,40 @@ warn: a variable initializer is judged by its bounded fields, so E0881 can fire 
 | for header         | exercised through chain | warn     |
 
 warn: a constant can be written to a bounded field in every context, an initializer included, and the bitmap or register can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
+
+<!-- MATRIX-SEVERITY rule: enum-field-step -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | warn     |
+| scope member       | same file               | off      |
+| scope method       | same file               | warn     |
+| for header         | same file               | warn     |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+warn: whole-bitmap addition or subtraction can be written in a function, a scope method and a `for` header, and the bitmap or the enum can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
+
+off: a file-scope or scope variable's initializer cannot write another place, and cannot read its own place, which is ADR-030's E0427.
 
 <!-- MATRIX-SEVERITY code: E0882 -->
 
