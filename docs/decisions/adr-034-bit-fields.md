@@ -300,7 +300,7 @@ bitmap8 TypeName {
 }
 ```
 
-The rules for field widths and names are under [Field Width](#field-width).
+The rules for field widths and names are under [Field Widths and Names](#field-widths-and-names).
 
 Available sizes:
 
@@ -309,13 +309,13 @@ Available sizes:
 - `bitmap24` - 24 bits, backed by `u24` (3 bytes)
 - `bitmap32` - 32 bits, backed by `u32`
 
-### Field Width
+### Field Widths and Names
 
 - Fields without `[N]` are 1 bit (suitable for booleans). A 1-bit field is already one bit wide, so it takes no bit subscript: on a `MotorFlags flags`, `flags.Running[0]` is E0856 (ADR-007). A wider field takes one, as a scalar does.
 - Fields with `[N]` are N bits wide
 - Compiler validates total bits equals the bitmap size
-- Each field of a bitmap has its own name; a name used more than once in one bitmap is E0953, reported at each repeat, which names the field, its first position and the repeat's. A gap that occurs more than once is spelled `Reserved1`, `Reserved2`, …, so no name needs to repeat. A name is unique within its bitmap only: two bitmaps may each have a `Reserved`
-- Field names compare case-sensitively, as every cnx identifier does: `En` and `EN` are two fields.
+- Each field of a bitmap has its own name; a name used more than once in one bitmap is E0953, reported at each repeat, which names the field, its first position and the repeat's. When the repeated name is a gap, `Reserved` in any case followed only by digits, the help suggests numbering it in the gap's own spelling: `Reserved1`, `Reserved2` for `Reserved`, and `RESERVED1`, `RESERVED2` for `RESERVED`. A name is unique within its bitmap only: two bitmaps may each have a `Reserved`.
+- Field names compare case-sensitively: `En` and `EN` are two fields.
 
 ### Bit Ordering
 
