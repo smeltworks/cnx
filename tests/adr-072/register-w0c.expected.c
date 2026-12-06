@@ -97,7 +97,8 @@ void narrowerSources(const uint8_t v) {
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
     TIM2__RAW = ~((~((uint32_t)(v) & (uint32_t)0xFU) & (uint32_t)0xFFU) << 0);
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
-    TIM2__RAW2 = ~((~((uint32_t)(v >> 2U) & (uint32_t)0x7U) & (uint32_t)0xFFU) << 4);
+    /* MISRA C:2012 Rule 10.8: composite `w0c` value converted to its own type before it is widened (casting a composite value such as `a ^ b` straight to `uint32_t` would convert it to a wider essential type, which the rule forbids). */
+    TIM2__RAW2 = ~((~((uint32_t)(uint8_t)(v >> 2U) & (uint32_t)0x7U) & (uint32_t)0xFFU) << 4);
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
     TIM2__WIDE = ~((~((uint32_t)(v) & (uint32_t)0xFU) & (uint32_t)0xFFU) << 2);
 }
@@ -111,14 +112,17 @@ uint8_t fieldWidth(void) {
 
 // A signed source into a member of 16 bits or fewer: it is converted to an
 // unsigned type before `~`, which MISRA C:2012 Rule 10.1 allows only on an
-// unsigned operand, and to one at least as wide as `unsigned int`, so C does
-// not promote it back to a signed `int` before `~` (#2630)
+// unsigned operand, and to `uint32_t`, at least as wide as `unsigned int`, so
+// C does not promote it back to a signed `int` before `~` (#2630)
 void signedSources(const int8_t s) {
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    /* C11 6.3.1.1p2, C++ [conv.prom]: `w0c` value widened to `uint32_t` before `~` (inverting it in the member's narrower type would invert a value promoted to `int`, which is signed wherever `int` is wider than the member, and the `&` with an unsigned mask would convert the negative result back). */
     TIM2__HALF = (uint16_t)(~((~(uint32_t)s & 0xFFU) << 8));
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    /* C11 6.3.1.1p2, C++ [conv.prom]: `w0c` value widened to `uint32_t` before `~` (inverting it in the member's narrower type would invert a value promoted to `int`, which is signed wherever `int` is wider than the member, and the `&` with an unsigned mask would convert the negative result back). */
     TIM2__HALF = (uint16_t)(~((~((uint32_t)(s) & 0xFU) & 0xFFU) << 4));
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    /* C11 6.3.1.1p2, C++ [conv.prom]: `w0c` value widened to `uint32_t` before `~` (inverting it in the member's narrower type would invert a value promoted to `int`, which is signed wherever `int` is wider than the member, and the `&` with an unsigned mask would convert the negative result back). */
     TIM2__SMALL = (uint8_t)(~((~((uint32_t)(s) & 0x7U) & 0x7U) << 2));
 }
 
@@ -126,20 +130,41 @@ void runtimeWidths(const uint8_t v, const uint8_t width) {
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
     TIM2__RAW = ~((~(uint32_t)v & (((uint32_t)1U << width) - 1U)) << 0);
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
-    TIM2__RAW2 = ~((~(uint32_t)((v) & 0x7U) & (((uint32_t)1U << width) - 1U)) << 4);
+    /* MISRA C:2012 Rule 10.8: composite `w0c` value converted to its own type before it is widened (casting a composite value such as `a ^ b` straight to `uint32_t` would convert it to a wider essential type, which the rule forbids). */
+    TIM2__RAW2 = ~((~(uint32_t)(uint8_t)((v) & 0x7U) & (((uint32_t)1U << width) - 1U)) << 4);
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
     TIM2__RAW = ~((~(uint32_t)v & (((uint32_t)1U << fieldWidth()) - 1U)) << 8);
 }
 
 // A constant over a width known only at run time, into members narrower than
-// `int`: the constant is inverted as a `uint32_t`, never as a `uint8_t` or
-// `uint16_t` that C promotes to a signed `int` (`~(uint8_t)0x7F` is -128,
-// which gcc's -Wsign-conversion reports) (#2630)
+// 32 bits: the constant is inverted as a `uint32_t`, never as a `uint8_t` or
+// `uint16_t`, which C promotes to a signed `int` wherever `int` is wider
+// (`~(uint8_t)0x7F` is -128, which gcc's -Wsign-conversion reports) (#2630)
 void narrowRuntimeWidths(const uint8_t width) {
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    /* C11 6.3.1.1p2, C++ [conv.prom]: `w0c` value widened to `uint32_t` before `~` (inverting it in the member's narrower type would invert a value promoted to `int`, which is signed wherever `int` is wider than the member, and the `&` with an unsigned mask would convert the negative result back). */
     TIM2__BYTE = (uint8_t)(~((~(uint32_t)0x7F & ((1U << width) - 1U)) << 0));
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    /* C11 6.3.1.1p2, C++ [conv.prom]: `w0c` value widened to `uint32_t` before `~` (inverting it in the member's narrower type would invert a value promoted to `int`, which is signed wherever `int` is wider than the member, and the `&` with an unsigned mask would convert the negative result back). */
     TIM2__HALF = (uint16_t)(~((~(uint32_t)0x7F & ((1U << width) - 1U)) << 0));
+}
+
+// A composite `u8` value: converted to its own type, then widened, never
+// cast straight to a wider type (MISRA C:2012 Rule 10.8). Into a member
+// narrower than 32 bits it is widened to `uint32_t` (C11 6.3.1.1p2); into a
+// 32-bit member only Rule 10.8 shapes it. Each store says why above it (#2630)
+void compositeSources(const uint8_t a, const uint8_t b) {
+    /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    /* C11 6.3.1.1p2, C++ [conv.prom]: `w0c` value widened to `uint32_t` before `~` (inverting it in the member's narrower type would invert a value promoted to `int`, which is signed wherever `int` is wider than the member, and the `&` with an unsigned mask would convert the negative result back). */
+    /* MISRA C:2012 Rule 10.8: composite `w0c` value converted to its own type before it is widened (casting a composite value such as `a ^ b` straight to `uint32_t` would convert it to a wider essential type, which the rule forbids). */
+    TIM2__BYTE = (uint8_t)(~((~(uint32_t)(uint8_t)(a ^ b) & 0xFU) << 2));
+    /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    /* C11 6.3.1.1p2, C++ [conv.prom]: `w0c` value widened to `uint32_t` before `~` (inverting it in the member's narrower type would invert a value promoted to `int`, which is signed wherever `int` is wider than the member, and the `&` with an unsigned mask would convert the negative result back). */
+    /* MISRA C:2012 Rule 10.8: composite `w0c` value converted to its own type before it is widened (casting a composite value such as `a ^ b` straight to `uint32_t` would convert it to a wider essential type, which the rule forbids). */
+    TIM2__HALF = (uint16_t)(~((~(uint32_t)(uint8_t)(a | b) & 0xFFU) << 4));
+    /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    /* MISRA C:2012 Rule 10.8: composite `w0c` value converted to its own type before it is widened (casting a composite value such as `a ^ b` straight to `uint32_t` would convert it to a wider essential type, which the rule forbids). */
+    TIM2__RAW = ~((~(uint32_t)(uint8_t)(a | b) & (uint32_t)0xFFU) << 4);
 }
 
 int main(void) {
@@ -163,9 +188,11 @@ int main(void) {
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
     TIM2__RAW = ~((~((uint32_t)(nibble) & (uint32_t)0xFU) & (uint32_t)0xFU) << index);
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
-    TIM2__HALF = (uint16_t)(~(1U << 3));
+    /* MISRA C:2012 Rule 10.8: `w0c` constant inverted as a `uint32_t` (inverting `1U << n` in its own essential type, `unsigned char`, and casting the result to the wider member would convert a composite value to a wider essential type, which the rule forbids). */
+    TIM2__HALF = (uint16_t)(~((uint32_t)1U << 3));
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
-    TIM2__HALF = (uint16_t)(~(0xFU << 4));
+    /* MISRA C:2012 Rule 10.8: `w0c` constant inverted as a `uint32_t` (inverting `1U << n` in its own essential type, `unsigned char`, and casting the result to the wider member would convert a composite value to a wider essential type, which the rule forbids). */
+    TIM2__HALF = (uint16_t)(~((uint32_t)0xFU << 4));
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
     TIM2__BYTE = (uint8_t)(~(1U << 1));
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
@@ -197,6 +224,7 @@ int main(void) {
     narrowerSources(nibble);
     runtimeWidths(nibble, index);
     narrowRuntimeWidths(index);
+    compositeSources(nibble, index);
     signedSources(-3);
     Timer__clear();
 }

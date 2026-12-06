@@ -91,8 +91,8 @@ class RegisterAccessMode {
    * True when writing a bit, a bit range or a bitmap field of this member
    * composes the stored value instead of reading the member back first.
    */
-  static isStoredWithoutRead(accessMod: string | undefined): boolean {
-    return RegisterAccessMode.rowOf(accessMod)?.storedWithoutRead ?? false;
+  static isStoredWithoutRead(access: string | undefined): boolean {
+    return RegisterAccessMode.rowOf(access)?.storedWithoutRead ?? false;
   }
 
   /**
@@ -100,15 +100,13 @@ class RegisterAccessMode {
    * fills every bit outside the write, and the one value a write of it has
    * no effect with (E0872). Null for a member that is read-modify-written.
    */
-  static ignoredBit(accessMod: string | undefined): 0 | 1 | null {
-    return RegisterAccessMode.rowOf(accessMod)?.ignoredBit ?? null;
+  static ignoredBit(access: string | undefined): 0 | 1 | null {
+    return RegisterAccessMode.rowOf(access)?.ignoredBit ?? null;
   }
 
   /** Whether a byte-aligned bit range of this member is a narrower access */
-  static narrowsByteAlignedRange(accessMod: string | undefined): boolean {
-    return (
-      RegisterAccessMode.rowOf(accessMod)?.narrowsByteAlignedRange ?? false
-    );
+  static narrowsByteAlignedRange(access: string | undefined): boolean {
+    return RegisterAccessMode.rowOf(access)?.narrowsByteAlignedRange ?? false;
   }
 
   /**
@@ -172,9 +170,9 @@ class RegisterAccessMode {
     return Number.isSafeInteger(value) ? BigInt(value) : null;
   }
 
-  private static rowOf(accessMod: string | undefined) {
-    return accessMod !== undefined && RegisterAccessMode.isAccessMode(accessMod)
-      ? RegisterAccessMode.WRITES[accessMod]
+  private static rowOf(access: string | undefined) {
+    return access !== undefined && RegisterAccessMode.isAccessMode(access)
+      ? RegisterAccessMode.WRITES[access]
       : undefined;
   }
 }

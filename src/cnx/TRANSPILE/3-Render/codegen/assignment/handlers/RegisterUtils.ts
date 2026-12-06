@@ -9,6 +9,8 @@ import RegisterAddress from "../../../../../utils/RegisterAddress";
 import type IPlannedRegisterAccess from "../../../../2-Plan/types/IPlannedRegisterAccess";
 import BitUtils from "../../../../../utils/BitUtils";
 import invariant from "../../../../../utils/invariant";
+import ComplianceAnnotations from "../../../../2-Plan/ComplianceAnnotations";
+import CNX_TO_C_TYPE_MAP from "../../../../../utils/constants/TypeMappings";
 import type IBitWidth from "../../../../../types/IBitWidth";
 import type IWrittenValue from "../../types/IWrittenValue";
 import type IAssignmentContext from "../../../../2-Plan/types/IAssignmentContext";
@@ -57,7 +59,21 @@ class RegisterUtils {
       text: ctx.generatedValue,
       folded: ctx.foldValue(),
       planned: ctx.plannedBitValue,
+      // The typer names a cnx type (`u8`); the cast names its C type
+      type: RegisterUtils.cTypeOf(ctx.valueIntegerType()),
     };
+  }
+
+  /** The rule that shaped each cast a `w0c` store's operand can take */
+  private static readonly ZERO_TO_CLEAR_CASTS = {
+    promoted: ComplianceAnnotations.ZERO_TO_CLEAR_PROMOTION,
+    narrowedFirst: ComplianceAnnotations.ZERO_TO_CLEAR_NARROWED_FIRST,
+    invertedWide: ComplianceAnnotations.ZERO_TO_CLEAR_INVERTED_WIDE,
+  } as const;
+
+  /** A value's cnx integer type as C names it, or null when it is not one */
+  private static cTypeOf(type: string | null): string | null {
+    return type === null ? null : (CNX_TO_C_TYPE_MAP[type] ?? null);
   }
 
   /**
@@ -150,6 +166,17 @@ class RegisterUtils {
           );
     }
     annotate(RegisterUtils.ZERO_TO_CLEAR_NOTE);
+    // Each cast is C11's or MISRA's, not the obvious form: say so
+    const source = {
+      type: value.type,
+      cast: (reason: keyof typeof RegisterUtils.ZERO_TO_CLEAR_CASTS): void => {
+        annotate(
+          ComplianceAnnotations.render(
+            RegisterUtils.ZERO_TO_CLEAR_CASTS[reason],
+          ),
+        );
+      },
+    };
     return bits.oneBit
       ? BitUtils.zeroToClearSingleBit(
           bits.target,
@@ -157,6 +184,7 @@ class RegisterUtils {
           value.text,
           storage,
           value.folded,
+          source,
         )
       : BitUtils.zeroToClearMultiBit(
           bits.target,
@@ -166,6 +194,7 @@ class RegisterUtils {
           storage,
           value.planned,
           value.folded,
+          source,
         );
   }
 }

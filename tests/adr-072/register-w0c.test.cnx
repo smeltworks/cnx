@@ -84,8 +84,8 @@ u8 fieldWidth() {
 
 // A signed source into a member of 16 bits or fewer: it is converted to an
 // unsigned type before `~`, which MISRA C:2012 Rule 10.1 allows only on an
-// unsigned operand, and to one at least as wide as `unsigned int`, so C does
-// not promote it back to a signed `int` before `~` (#2630)
+// unsigned operand, and to `uint32_t`, at least as wide as `unsigned int`, so
+// C does not promote it back to a signed `int` before `~` (#2630)
 void signedSources(i8 s) {
     TIM2.HALF[8, 8] <- s;
     TIM2.HALF[4, 8] <- s[0, 4];
@@ -99,12 +99,22 @@ void runtimeWidths(u8 v, u8 width) {
 }
 
 // A constant over a width known only at run time, into members narrower than
-// `int`: the constant is inverted as a `uint32_t`, never as a `uint8_t` or
-// `uint16_t` that C promotes to a signed `int` (`~(uint8_t)0x7F` is -128,
-// which gcc's -Wsign-conversion reports) (#2630)
+// 32 bits: the constant is inverted as a `uint32_t`, never as a `uint8_t` or
+// `uint16_t`, which C promotes to a signed `int` wherever `int` is wider
+// (`~(uint8_t)0x7F` is -128, which gcc's -Wsign-conversion reports) (#2630)
 void narrowRuntimeWidths(u8 width) {
     TIM2.BYTE[0, width] <- 0x7F;
     TIM2.HALF[0, width] <- 0x7F;
+}
+
+// A composite `u8` value: converted to its own type, then widened, never
+// cast straight to a wider type (MISRA C:2012 Rule 10.8). Into a member
+// narrower than 32 bits it is widened to `uint32_t` (C11 6.3.1.1p2); into a
+// 32-bit member only Rule 10.8 shapes it. Each store says why above it (#2630)
+void compositeSources(u8 a, u8 b) {
+    TIM2.BYTE[2, 4] <- a ^ b;
+    TIM2.HALF[4, 8] <- a | b;
+    TIM2.RAW[4, 8] <- a | b;
 }
 
 void main() {
@@ -161,6 +171,7 @@ void main() {
     narrowerSources(nibble);
     runtimeWidths(nibble, index);
     narrowRuntimeWidths(index);
+    compositeSources(nibble, index);
     signedSources(-3);
     Timer.clear();
 }

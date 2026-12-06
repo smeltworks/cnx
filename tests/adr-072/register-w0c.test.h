@@ -79,6 +79,7 @@ uint8_t fieldWidth(void);
 void signedSources(const int8_t s);
 void runtimeWidths(const uint8_t v, const uint8_t width);
 void narrowRuntimeWidths(const uint8_t width);
+void compositeSources(const uint8_t a, const uint8_t b);
 
 #ifdef __cplusplus
 }

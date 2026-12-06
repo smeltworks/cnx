@@ -386,12 +386,10 @@ describe("BitUtils.zeroToClearMultiBit", () => {
     ).toBe("SR = ~((~((uint32_t)v & (uint32_t)0xFU) & (uint32_t)0xFFU) << 0);");
   });
 
-  // MISRA C:2012 Rule 10.1 (third review of #2604): `&` and `~` each take
-  // the value already in the storage's unsigned type, at every width, so a
-  // signed source never reaches either
+  // MISRA C:2012 Rule 10.1: `&` and `~` each take an unsigned value, so a
+  // signed source never reaches either. Below 32 bits it is widened to
+  // `uint32_t`, so C never promotes it to a signed `int` before `~` (#2630)
   it("makes the value unsigned, at least as wide as an unsigned int, before the mask and the inversion", () => {
-    // A storage-width cast is not enough below 32 bits: C promotes it to a
-    // signed int before `~` (#2630)
     const range = {
       kind: "range",
       op: null,
@@ -409,6 +407,83 @@ describe("BitUtils.zeroToClearMultiBit", () => {
     expect(BitUtils.zeroToClearMultiBit("R", 0, 8, "s", "uint64_t")).toBe(
       "R = ~((~(uint64_t)s & (uint64_t)0xFFU) << 0);",
     );
+  });
+
+  // MISRA C:2012 Rule 10.8: a composite value is never cast straight to a
+  // wider essential type, so it is converted to its own type first
+  it("converts a composite value narrower than the type it is widened to to its own type first, and says which cast shaped it", () => {
+    const casts: string[] = [];
+    const typed = (type: string | null) => ({
+      type,
+      cast: (reason: string): void => {
+        casts.push(reason);
+      },
+    });
+    const store = (value: string, storage: string, type: string | null) =>
+      BitUtils.zeroToClearMultiBit(
+        "R",
+        2,
+        4,
+        value,
+        storage,
+        null,
+        undefined,
+        typed(type),
+      );
+    expect(store("a ^ b", "uint8_t", "uint8_t")).toBe(
+      "R = (uint8_t)(~((~(uint32_t)(uint8_t)(a ^ b) & 0xFU) << 2));",
+    );
+    expect(store("a | b", "uint16_t", "uint8_t")).toBe(
+      "R = (uint16_t)(~((~(uint32_t)(uint8_t)(a | b) & 0xFU) << 2));",
+    );
+    expect(store("a | b", "uint32_t", "uint8_t")).toBe(
+      "R = ~((~(uint32_t)(uint8_t)(a | b) & (uint32_t)0xFU) << 2);",
+    );
+    expect(casts).toEqual([
+      "promoted",
+      "narrowedFirst",
+      "promoted",
+      "narrowedFirst",
+      "narrowedFirst",
+    ]);
+    // A name is not composite, and a value as wide as the work type is not
+    // narrower: one cast, and a 32-bit store says nothing
+    casts.length = 0;
+    expect(store("v", "uint8_t", "uint8_t")).toBe(
+      "R = (uint8_t)(~((~(uint32_t)v & 0xFU) << 2));",
+    );
+    expect(store("a | b", "uint32_t", "uint32_t")).toBe(
+      "R = ~((~(uint32_t)(a | b) & (uint32_t)0xFU) << 2);",
+    );
+    expect(store("v", "uint32_t", "uint8_t")).toBe(
+      "R = ~((~(uint32_t)v & (uint32_t)0xFU) << 2);",
+    );
+    expect(casts).toEqual(["promoted"]);
+    // A composite already in parentheses is still composite
+    casts.length = 0;
+    expect(store("((v) & 0x7U)", "uint32_t", "uint8_t")).toBe(
+      "R = ~((~(uint32_t)(uint8_t)((v) & 0x7U) & (uint32_t)0xFU) << 2);",
+    );
+    expect(casts).toEqual(["narrowedFirst"]);
+  });
+
+  // MISRA C:2012 Rule 10.8: `~(1U << 3)` is inverted in `unsigned char`, and
+  // a cast to a 16-bit member would widen it
+  it("inverts a constant in uint32_t for a member wider than 8 bits and narrower than 32", () => {
+    const casts: string[] = [];
+    const source = {
+      type: null,
+      cast: (reason: string): void => {
+        casts.push(reason);
+      },
+    };
+    expect(
+      BitUtils.zeroToClearSingleBit("R", 3, "false", "uint16_t", 0, source),
+    ).toBe("R = (uint16_t)(~((uint32_t)1U << 3));");
+    expect(
+      BitUtils.zeroToClearSingleBit("R", 3, "false", "uint8_t", 0, source),
+    ).toBe("R = (uint8_t)(~(1U << 3));");
+    expect(casts).toEqual(["invertedWide"]);
   });
 
   it("does not fold a constant 2.2 did not find fits: it is masked as written", () => {
