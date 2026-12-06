@@ -7,7 +7,8 @@
 // its lowest member. Before, `c <- raw` stored 3, no Mode, in MODE. The clamp
 // holds wherever the value lands: an assignment, a declaration's initializer,
 // a struct literal's field, a `return`, a ternary, a list's element and an
-// operator's result.
+// operator's result. A bitmap16 is clamped in its own backing type, with
+// MODE at bit 12.
 // NEGATIVE CONTROLS: run-time patterns whose MODE or RANK bits are a member
 // are stored as written, and a field its enum fills from 0 (Lane in [2]) is
 // never clamped.
@@ -44,12 +45,22 @@ bitmap8 Ranked {
     TALLY[6]
 }
 
+bitmap16 Wide {
+    COUNT[12],
+    Mode MODE[2],
+    SPARE[2]
+}
+
 struct Holder {
     Control c;
 }
 
 // A pattern known only at run time
 u8 atRunTime(u8 bits) {
+    return bits;
+}
+
+u16 wideAtRunTime(u16 bits) {
     return bits;
 }
 
@@ -92,6 +103,10 @@ i32 main() {
     Ranked r <- atRunTime(0xFC);
     if (r != 0xFD) {
         return 8;
+    }
+    Wide w <- wideAtRunTime(0xF123);
+    if (w != 0xE123) {
+        return 12;
     }
 
     c <- atRunTime(0x05);

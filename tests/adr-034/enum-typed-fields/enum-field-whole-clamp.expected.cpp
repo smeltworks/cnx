@@ -33,6 +33,19 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8
     }
     return clamped;
 }
+static inline uint16_t cnx_clamp_enum_field_u16(uint16_t value, uint16_t mask, uint16_t lowest, uint16_t highest) {
+    const uint16_t bits = value & mask;
+    const uint16_t kept = value & static_cast<uint16_t>(~mask);
+    uint16_t clamped = value;
+    if (bits < lowest) {
+        clamped = static_cast<uint16_t>(kept | lowest);
+    } else if (bits > highest) {
+        clamped = static_cast<uint16_t>(kept | highest);
+    } else {
+        /* the field holds a member */
+    }
+    return clamped;
+}
 
 // test-execution
 // test-adr: 034
@@ -43,12 +56,17 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8
 // its lowest member. Before, `c <- raw` stored 3, no Mode, in MODE. The clamp
 // holds wherever the value lands: an assignment, a declaration's initializer,
 // a struct literal's field, a `return`, a ternary, a list's element and an
-// operator's result.
+// operator's result. A bitmap16 is clamped in its own backing type, with
+// MODE at bit 12.
 // NEGATIVE CONTROLS: run-time patterns whose MODE or RANK bits are a member
 // are stored as written, and a field its enum fills from 0 (Lane in [2]) is
 // never clamped.
 // A pattern known only at run time
 uint8_t atRunTime(const uint8_t bits) {
+    return bits;
+}
+
+uint16_t wideAtRunTime(const uint16_t bits) {
     return bits;
 }
 
@@ -90,6 +108,10 @@ int main(void) {
     const Ranked r = cnx_clamp_enum_field_u8(atRunTime(0xFCU), 0x3U, 0x1U, 0x3U);
     if (r != 0xFD) {
         return 8;
+    }
+    const Wide w = cnx_clamp_enum_field_u16(wideAtRunTime(0xF123U), 0x3000U, 0x0U, 0x2000U);
+    if (w != 0xE123) {
+        return 12;
     }
     c = cnx_clamp_enum_field_u8(atRunTime(0x05U), 0x3U, 0x0U, 0x2U);
     if (c != 0x05) {

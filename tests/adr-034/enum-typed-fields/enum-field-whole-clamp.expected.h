@@ -47,6 +47,12 @@ typedef uint8_t Pair;
  *   TALLY: bits 2-7 (6 bits)
  */
 typedef uint8_t Ranked;
+/* Bitmap: Wide
+ *   COUNT: bits 0-11 (12 bits)
+ *   MODE: bits 12-13 (2 bits)
+ *   SPARE: bits 14-15 (2 bits)
+ */
+typedef uint16_t Wide;
 
 /* Struct definitions */
 typedef struct Holder {
@@ -55,6 +61,7 @@ typedef struct Holder {
 
 /* Function prototypes */
 uint8_t atRunTime(const uint8_t bits);
+uint16_t wideAtRunTime(const uint16_t bits);
 Control give(const uint8_t bits);
 
 #ifdef __cplusplus
