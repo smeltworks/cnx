@@ -377,7 +377,7 @@ class CodeGenWalker {
     this.rendering.bitmapClamps.add(expr);
     return clamp.fields.reduce(
       (value, field) =>
-        `${clamp.helper}(${value}, ${field.mask}, ${field.highest})`,
+        `${clamp.helper}(${value}, ${field.mask}, ${field.lowest}, ${field.highest})`,
       this.renderValue(expr),
     );
   }

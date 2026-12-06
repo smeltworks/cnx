@@ -3,18 +3,24 @@
 // #2583 (owner ruling on #2619, 7446646175): a value known only at run time
 // written to a whole bitmap follows the clamp rules, so each enum-typed field
 // is clamped into its enum's lowest to highest member and the other fields
-// keep their bits. Before, `c <- raw` stored 3, no Mode, in MODE. The clamp
+// keep their bits. Rank starts at 1, so a Rank field holding 0 is raised to
+// its lowest member. Before, `c <- raw` stored 3, no Mode, in MODE. The clamp
 // holds wherever the value lands: an assignment, a declaration's initializer,
 // a struct literal's field, a `return`, a ternary, a list's element and an
 // operator's result.
-// NEGATIVE CONTROLS: a run-time pattern whose MODE bits are a member is
-// stored as written, and a field its enum fills (Lane in [2]) is never
-// clamped.
+// NEGATIVE CONTROLS: run-time patterns whose MODE or RANK bits are a member
+// are stored as written, and a field its enum fills from 0 (Lane in [2]) is
+// never clamped.
 
 enum Mode {
     Idle,
     Run,
     Fault
+}
+enum Rank {
+    First <- 1,
+    Second,
+    Third
 }
 enum Lane {
     L0,
@@ -31,6 +37,11 @@ bitmap8 Pair {
     Lane LANE[2],
     Mode SECOND[2],
     SPARE[4]
+}
+
+bitmap8 Ranked {
+    Rank RANK[2],
+    TALLY[6]
 }
 
 struct Holder {
@@ -78,13 +89,22 @@ i32 main() {
         return 7;
     }
 
+    Ranked r <- atRunTime(0xFC);
+    if (r != 0xFD) {
+        return 8;
+    }
+
     c <- atRunTime(0x05);
     if (c != 0x05) {
-        return 8;
+        return 9;
     }
     Pair p <- atRunTime(0xFF);
     if (p != 0xFB) {
-        return 9;
+        return 10;
+    }
+    Ranked kept <- atRunTime(0xFE);
+    if (kept != 0xFE) {
+        return 11;
     }
     return 0;
 }

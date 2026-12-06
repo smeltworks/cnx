@@ -86,7 +86,7 @@ const BITS_HELP =
 const WHOLE_HELP =
   "ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.";
 const STEP_HELP =
-  "ADR-034: arithmetic on a whole bitmap is judged against what each field typed by an enum can hold. Use a step no bigger than the enum's highest member, or write the member to the field.";
+  "ADR-034: each field typed by an enum takes its own bits of an operand on the whole bitmap, and a step as big as its enum's span saturates from every member. Step each field by less than its enum spans, or write the member to the field.";
 const GAP_HELP =
   "ADR-034: a value known only at run time is clamped into a field's enum, and an enum whose values have a gap has no clamp. Write a constant whose bits there are a member's, or write the member to the field.";
 const COMPARE_HELP =
@@ -388,9 +388,11 @@ class EnumTypeSafetyCheck {
 
   /**
    * One compound operation on a whole bitmap with a constant operand, judged
-   * against each enum-typed field: a step by `+` or `-` (owner ruling on
-   * #2619), and a bitwise slice by `|` or `^` (derived, open to owner
-   * correction). `spelled` is the operator as the source writes it.
+   * against each enum-typed field's own bits of it: a step by `+` or `-`, and
+   * a bitwise slice by `|` or `^`, judged as a value (both derived, open to
+   * owner correction). `&` is never an error, and the result is clamped (2.2)
+   * whatever the operator. How the other operators are judged is not
+   * settled. `spelled` is the operator as the source writes it.
    */
   private checkOperation(
     bitmap: string,
@@ -422,9 +424,10 @@ class EnumTypeSafetyCheck {
   }
 
   /**
-   * E0428 (#2583, owner ruling on #2619): arithmetic on a whole bitmap is
-   * judged against what each enum-typed field can accept, so a constant
-   * step bigger than a field's enum's highest member is rejected
+   * ADR-044's literal-step rule, field by field: each enum-typed field takes
+   * its own bits of the operand (derived, recorded on #2639), and a slice
+   * that is not below the span of its enum's lowest..highest saturates from
+   * every member, so it is E0428. A slice of 0 steps nothing.
    */
   private checkStep(
     bitmap: string,
@@ -435,13 +438,17 @@ class EnumTypeSafetyCheck {
   ): void {
     const ranges = this.context.symbols.enumValueRanges;
     for (const typed of this.enumFieldsOf(bitmap)) {
-      const highest = ranges.get(typed.enumType)?.highest;
-      if (highest === undefined || operand <= highest) continue;
+      const range = ranges.get(typed.enumType);
+      if (range === undefined) continue;
+      const field = typed.field;
+      const step = Math.floor(operand / 2 ** field.offset) % 2 ** field.width;
+      const values = range.highest - range.lowest + 1;
+      if (step < values) continue;
       this.found.push({
         code: "E0428",
         span,
         declaredAt: BindingSite.ofCName(typed.enumType, this.context),
-        message: `Cannot ${verb} ${operand} ${preposition} the whole bitmap: field '${typed.name}' holds no more than ${highest}, the highest member of the enum '${typed.enumType}'`,
+        message: `Cannot ${verb} ${operand} ${preposition} the whole bitmap: field '${typed.name}' would step by ${step}, and its enum '${typed.enumType}' spans ${values} values, so the step saturates from every member`,
         helpText: STEP_HELP,
       });
     }
@@ -450,7 +457,8 @@ class EnumTypeSafetyCheck {
   /**
    * E0428 (#2583, derived, open to owner correction): a value known only at
    * run time is clamped into each enum-typed field's members (owner ruling
-   * on #2619), and a field whose enum has a gap in its values has no clamp
+   * on #2619), and a field whose enum has a gap between its lowest and highest
+   * members has no clamp
    * that lands on a member
    */
   private checkGapped(
@@ -464,7 +472,7 @@ class EnumTypeSafetyCheck {
     for (const [name, field] of symbols.bitmapFields.get(bitmap) ?? []) {
       const enumType = field.enumType;
       if (enumType === null) continue;
-      if (symbols.enumValueRanges.get(enumType)?.complete !== false) continue;
+      if (symbols.enumValueRanges.get(enumType)?.contiguous !== false) continue;
       gapped = true;
       this.found.push({
         code: "E0428",

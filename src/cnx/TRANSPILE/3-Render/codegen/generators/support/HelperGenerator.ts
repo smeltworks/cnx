@@ -251,11 +251,11 @@ const generateEnumFieldClampHelpers = (
   if (backingTypes.length === 0) return [];
   const lines: string[] = [
     "/* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes",
-    "   through here once for each field typed by an enum that the field is wider than.",
-    "   `mask` and `highest` are the field's mask and its enum's highest value, each in place.",
-    "   A field holding more than `highest` is set to `highest`, and every other bit is kept.",
-    "   The enum's values run from 0 to `highest` with no gap, so the field then holds a",
-    "   member of the enum. */",
+    "   through here once for each field typed by an enum it can hold a non-member of.",
+    "   `mask`, `lowest` and `highest` are the field's mask and its enum's lowest and highest",
+    "   values, each in place. A field below `lowest` is set to `lowest`, one above `highest`",
+    "   to `highest`, and every other bit is kept. The enum has a member for every value from",
+    "   `lowest` to `highest`, so the field then holds a member of the enum. */",
   ];
   for (const backing of backingTypes) {
     const cType = TYPE_MAP[backing];
@@ -263,10 +263,18 @@ const generateEnumFieldClampHelpers = (
     const cast = (expr: string): string =>
       CppModeHelper.cast(cType, expr, { cppMode });
     lines.push(
-      `static inline ${cType} ${ReservedCnxName.enumFieldClampHelper(backing)}(${cType} value, ${cType} mask, ${cType} highest) {`,
+      `static inline ${cType} ${ReservedCnxName.enumFieldClampHelper(backing)}(${cType} value, ${cType} mask, ${cType} lowest, ${cType} highest) {`,
       `    const ${cType} bits = value & mask;`,
       `    const ${cType} kept = value & ${cast("~mask")};`,
-      `    return (bits > highest) ? ${cast("kept | highest")} : value;`,
+      `    ${cType} clamped = value;`,
+      "    if (bits < lowest) {",
+      `        clamped = ${cast("kept | lowest")};`,
+      "    } else if (bits > highest) {",
+      `        clamped = ${cast("kept | highest")};`,
+      "    } else {",
+      "        /* the field holds a member */",
+      "    }",
+      "    return clamped;",
       "}",
     );
   }

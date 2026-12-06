@@ -341,7 +341,7 @@ describe("EnumTypeSafetyAnalyzer -- a constant flowing into a bitmap (#2583)", (
 // compound operator, written to its whole bitmap is E0428
 describe("EnumTypeSafetyAnalyzer -- a whole bitmap whose enum field has a gap (#2583)", () => {
   const SOURCE =
-    "enum Level { L0, L2 <- 2 }\nbitmap8 Gapped { Level L[2], U[6] }\nenum Mode { M0, M1, M2 }\nbitmap8 Small { Mode P[2], U[6] }\n";
+    "enum Level { L0, L2 <- 2 }\nbitmap8 Gapped { Level L[2], U[6] }\nenum Mode { M0, M1, M2 }\nbitmap8 Small { Mode P[2], U[6] }\nenum Rank { R1 <- 1, R2, R3 }\nbitmap8 Ranked { Rank R[2], U[6] }\n";
   const lines = (source: string) =>
     errors(`${SOURCE}${source}`).map((e) => [e.code, e.span.line]);
 
@@ -350,10 +350,10 @@ describe("EnumTypeSafetyAnalyzer -- a whole bitmap whose enum field has a gap (#
       `${SOURCE}void t(mut Gapped g, u8 raw) {\n    g <- raw;\n    g +<- 1;\n    g |<- raw;\n    g <- ~g;\n}`,
     );
     expect(found.map((e) => [e.code, e.span.line])).toEqual([
-      ["E0428", 6],
-      ["E0428", 7],
       ["E0428", 8],
       ["E0428", 9],
+      ["E0428", 10],
+      ["E0428", 11],
     ]);
     expect(found.map((e) => e.message).slice(0, 2)).toEqual([
       "Cannot write a value known only at run time to the whole bitmap: field 'L' holds the enum 'Level', whose values have a gap, so the value cannot be clamped into a member",
@@ -361,10 +361,10 @@ describe("EnumTypeSafetyAnalyzer -- a whole bitmap whose enum field has a gap (#
     ]);
   });
 
-  it("accepts a bitmap's own value, a member constant, a member, and an enum with no gap", () => {
+  it("accepts a bitmap's own value, a member constant, a member, and enums with no gap between their lowest and highest members", () => {
     expect(
       lines(
-        "void t(mut Gapped g, Gapped other, mut Small s, u8 raw) {\n    g <- other;\n    g <- 0x02;\n    g.L <- Level.L2;\n    s <- raw;\n    s +<- 1;\n}",
+        "void t(mut Gapped g, Gapped other, mut Small s, mut Ranked r, u8 raw) {\n    g <- other;\n    g <- 0x02;\n    g.L <- Level.L2;\n    s <- raw;\n    s +<- 1;\n    r <- raw;\n    r +<- 1;\n}",
       ),
     ).toEqual([]);
   });
@@ -413,49 +413,57 @@ describe("EnumTypeSafetyAnalyzer -- the run-time writes 2.2 clamps (#2583)", () 
   });
 });
 
-// Owner ruling on #2619 (7446646175): arithmetic on a whole bitmap is judged
-// against what each enum-typed field can accept. A constant bitwise operand
-// is judged per field like any constant (derived, open to owner correction).
+// Each enum-typed field takes its own bits of a constant operand (derived,
+// recorded on #2639). A step by `+` or `-` is ADR-044's literal-step rule: the
+// field's slice is an error when it is not below the span of its enum's
+// lowest..highest, since it saturates from every member. A bitwise slice is
+// judged as a value (derived, open to owner correction). The bitmap and a
+// constant written back to it is "the same operation" (owner ruling on
+// #2619, 7446646175). The result is clamped in 2.2 whatever the operator.
 describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitmap (#2583)", () => {
-  const SMALL = "enum Mode { M0, M1, M2 }\nbitmap8 Small { Mode P[2], U[6] }\n";
+  const SMALL =
+    "enum Mode { M0, M1, M2 }\nbitmap8 Small { Mode P[2], U[6] }\nenum Rank { R1 <- 1, R2, R3 }\nbitmap8 Ranked { Rank R[2], U[6] }\n";
   const found = (source: string) => errors(`${SMALL}${source}`);
 
-  it("rejects an operand too big for a field, and a bitwise slice no member has", () => {
+  it("rejects a step its field's slice saturates, as an operator or written back", () => {
     const rejected = found(
-      "void t(mut Small s) {\n    s +<- 3;\n    s -<- 3;\n    s |<- 0x03;\n}",
+      "void t(mut Small s, mut Ranked r) {\n    s +<- 3;\n    s -<- 3;\n    s <- s + 3;\n    s <- 3 + s;\n    s <- s - 3;\n    r +<- 3;\n}",
     );
     expect(rejected.map((e) => [e.code, e.span.line])).toEqual([
-      ["E0428", 4],
-      ["E0428", 5],
-      ["E0428", 6],
-    ]);
-    expect(rejected.map((e) => e.message)).toEqual([
-      "Cannot add 3 to the whole bitmap: field 'P' holds no more than 2, the highest member of the enum 'Mode'",
-      "Cannot subtract 3 from the whole bitmap: field 'P' holds no more than 2, the highest member of the enum 'Mode'",
-      "Cannot use '|<-' with 3 on the whole bitmap: field 'P' would take 3, which is no member of the enum 'Mode'",
-    ]);
-  });
-
-  // The owner's `c <- c + 3`: "the same operation" as `c +<- 3`
-  it("judges the bitmap and a constant written back to it as the operation", () => {
-    const rejected = found(
-      "void t(mut Small s) {\n    s <- s + 3;\n    s <- 3 + s;\n    s <- s - 3;\n    s <- s | 0x03;\n    s <- s + 1;\n    s <- s | 0x02;\n}",
-    );
-    expect(rejected.map((e) => [e.code, e.span.line])).toEqual([
-      ["E0428", 4],
-      ["E0428", 5],
       ["E0428", 6],
       ["E0428", 7],
+      ["E0428", 8],
+      ["E0428", 9],
+      ["E0428", 10],
+      ["E0428", 11],
     ]);
-    expect(rejected[0].message).toBe(
-      "Cannot add 3 to the whole bitmap: field 'P' holds no more than 2, the highest member of the enum 'Mode'",
-    );
+    expect(rejected.map((e) => e.message).slice(0, 2)).toEqual([
+      "Cannot add 3 to the whole bitmap: field 'P' would step by 3, and its enum 'Mode' spans 3 values, so the step saturates from every member",
+      "Cannot subtract 3 from the whole bitmap: field 'P' would step by 3, and its enum 'Mode' spans 3 values, so the step saturates from every member",
+    ]);
   });
 
-  it("accepts an operand each field can take, and a run-time one", () => {
+  it("rejects a bitwise slice no member has, as an operator or written back", () => {
+    const rejected = found(
+      "void t(mut Small s) {\n    s |<- 0x03;\n    s ^<- 0x07;\n    s <- s | 0x03;\n    s <- 0x03 ^ s;\n}",
+    );
+    expect(rejected.map((e) => [e.code, e.span.line])).toEqual([
+      ["E0428", 6],
+      ["E0428", 7],
+      ["E0428", 8],
+      ["E0428", 9],
+    ]);
+    expect(rejected.map((e) => e.message).slice(0, 3)).toEqual([
+      "Cannot use '|<-' with 3 on the whole bitmap: field 'P' would take 3, which is no member of the enum 'Mode'",
+      "Cannot use '^<-' with 7 on the whole bitmap: field 'P' would take 3, which is no member of the enum 'Mode'",
+      "Cannot use '|' with 3 on the whole bitmap: field 'P' would take 3, which is no member of the enum 'Mode'",
+    ]);
+  });
+
+  it("accepts a step below the span, a slice of 0, a member slice, `&`, and a run-time operand", () => {
     expect(
       found(
-        "void t(mut Small s, u8 raw) {\n    s +<- 1;\n    s -<- 2;\n    s |<- 0x02;\n    s |<- 0x7C;\n    s +<- raw;\n    s <- 3 - s;\n}",
+        "void t(mut Small s, mut Ranked r, u8 raw) {\n    s +<- 2;\n    s -<- 2;\n    s +<- 0x04;\n    s <- s + 2;\n    s <- 3 - s;\n    r +<- 2;\n    s |<- 0x02;\n    s |<- 0x7C;\n    s &<- 0x03;\n    s +<- raw;\n}",
       ),
     ).toEqual([]);
   });

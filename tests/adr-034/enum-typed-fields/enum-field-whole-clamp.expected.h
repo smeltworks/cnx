@@ -19,6 +19,11 @@ typedef enum {
     Mode__Fault = 2
 } Mode;
 typedef enum {
+    Rank__First = 1,
+    Rank__Second = 2,
+    Rank__Third = 3
+} Rank;
+typedef enum {
     Lane__L0 = 0,
     Lane__L1 = 1,
     Lane__L2 = 2,
@@ -37,6 +42,11 @@ typedef uint8_t Control;
  *   SPARE: bits 4-7 (4 bits)
  */
 typedef uint8_t Pair;
+/* Bitmap: Ranked
+ *   RANK: bits 0-1 (2 bits)
+ *   TALLY: bits 2-7 (6 bits)
+ */
+typedef uint8_t Ranked;
 
 /* Struct definitions */
 typedef struct Holder {

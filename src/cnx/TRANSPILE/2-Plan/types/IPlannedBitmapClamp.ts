@@ -8,13 +8,14 @@ interface IPlannedBitmapClamp {
   /** The helper for the bitmap's backing type, `cnx_clamp_enum_field_u8` */
   readonly helper: string;
   /**
-   * Each enum-typed field a value can hold more than its enum's highest
-   * member in, from the lowest bit up: its mask and that highest member,
-   * each in place and spelled as a `U` literal (`0xCU`, `0x8U`). A field its
-   * enum fills is never clamped, so it is not here.
+   * Each enum-typed field a value can hold a non-member in, from the lowest
+   * bit up: its mask and its enum's lowest and highest members, each in
+   * place and spelled as a `U` literal (`0xCU`, `0x0U`, `0x8U`). A field
+   * whose enum runs from 0 and fills it is never clamped, so it is not here.
    */
   readonly fields: readonly {
     readonly mask: string;
+    readonly lowest: string;
     readonly highest: string;
   }[];
 }

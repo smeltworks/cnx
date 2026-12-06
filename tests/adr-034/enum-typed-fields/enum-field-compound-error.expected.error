@@ -1,12 +1,14 @@
-26:10 error[E0428]: Cannot add 3 to the whole bitmap: field 'MODE' holds no more than 2, the highest member of the enum 'Mode'
-       help: ADR-034: arithmetic on a whole bitmap is judged against what each field typed by an enum can hold. Use a step no bigger than the enum's highest member, or write the member to the field.
-27:10 error[E0428]: Cannot subtract 3 from the whole bitmap: field 'MODE' holds no more than 2, the highest member of the enum 'Mode'
-       help: ADR-034: arithmetic on a whole bitmap is judged against what each field typed by an enum can hold. Use a step no bigger than the enum's highest member, or write the member to the field.
-28:10 error[E0428]: Cannot use '|<-' with 3 on the whole bitmap: field 'MODE' would take 3, which is no member of the enum 'Mode'
+36:10 error[E0428]: Cannot add 3 to the whole bitmap: field 'MODE' would step by 3, and its enum 'Mode' spans 3 values, so the step saturates from every member
+       help: ADR-034: each field typed by an enum takes its own bits of an operand on the whole bitmap, and a step as big as its enum's span saturates from every member. Step each field by less than its enum spans, or write the member to the field.
+37:10 error[E0428]: Cannot subtract 3 from the whole bitmap: field 'MODE' would step by 3, and its enum 'Mode' spans 3 values, so the step saturates from every member
+       help: ADR-034: each field typed by an enum takes its own bits of an operand on the whole bitmap, and a step as big as its enum's span saturates from every member. Step each field by less than its enum spans, or write the member to the field.
+38:9 error[E0428]: Cannot add 3 to the whole bitmap: field 'MODE' would step by 3, and its enum 'Mode' spans 3 values, so the step saturates from every member
+       help: ADR-034: each field typed by an enum takes its own bits of an operand on the whole bitmap, and a step as big as its enum's span saturates from every member. Step each field by less than its enum spans, or write the member to the field.
+39:10 error[E0428]: Cannot add 3 to the whole bitmap: field 'RANK' would step by 3, and its enum 'Rank' spans 3 values, so the step saturates from every member
+       help: ADR-034: each field typed by an enum takes its own bits of an operand on the whole bitmap, and a step as big as its enum's span saturates from every member. Step each field by less than its enum spans, or write the member to the field.
+40:10 error[E0428]: Cannot use '|<-' with 3 on the whole bitmap: field 'MODE' would take 3, which is no member of the enum 'Mode'
        help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
-29:10 error[E0428]: Cannot use '^<-' with 7 on the whole bitmap: field 'MODE' would take 3, which is no member of the enum 'Mode'
+41:10 error[E0428]: Cannot use '^<-' with 7 on the whole bitmap: field 'MODE' would take 3, which is no member of the enum 'Mode'
        help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
-30:9 error[E0428]: Cannot add 3 to the whole bitmap: field 'MODE' holds no more than 2, the highest member of the enum 'Mode'
-       help: ADR-034: arithmetic on a whole bitmap is judged against what each field typed by an enum can hold. Use a step no bigger than the enum's highest member, or write the member to the field.
-31:9 error[E0428]: Cannot use '|' with 3 on the whole bitmap: field 'MODE' would take 3, which is no member of the enum 'Mode'
+42:9 error[E0428]: Cannot use '|' with 3 on the whole bitmap: field 'MODE' would take 3, which is no member of the enum 'Mode'
        help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.

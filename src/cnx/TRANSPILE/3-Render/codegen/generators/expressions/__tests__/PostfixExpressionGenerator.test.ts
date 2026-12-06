@@ -2232,7 +2232,16 @@ describe("PostfixExpressionGenerator", () => {
         ]),
         // #2583: the width 1.3 measured the enum at, which render reads
         enumValueRanges: new Map([
-          ["Color", { highest: 2, complete: true, bits: 2 }],
+          [
+            "Color",
+            {
+              lowest: 0,
+              highest: 2,
+              complete: true,
+              contiguous: true,
+              bits: 2,
+            },
+          ],
         ]),
       });
       const typeRegistry = new Map<string, TTypeInfo>([
@@ -2974,7 +2983,16 @@ describe("PostfixExpressionGenerator", () => {
         ]),
         // #2583: the width 1.3 measured the enum at, which render reads
         enumValueRanges: new Map([
-          ["Color", { highest: 2, complete: true, bits: 2 }],
+          [
+            "Color",
+            {
+              lowest: 0,
+              highest: 2,
+              complete: true,
+              contiguous: true,
+              bits: 2,
+            },
+          ],
         ]),
       });
       const typeRegistry = new Map<string, TTypeInfo>([

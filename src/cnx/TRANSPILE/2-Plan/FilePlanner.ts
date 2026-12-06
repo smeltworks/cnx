@@ -3528,11 +3528,12 @@ class FilePlanner {
 
   /**
    * ADR-034 (#2583): each value known only at run time 2.1 found written to
-   * a whole bitmap, clamped field by field into each enum-typed field's enum
-   * (owner ruling on #2619). 2.1 rejected every such write to a bitmap whose
-   * field's enum has a gap, so each enum here runs from 0 to its highest
-   * member, and clamping to that member is clamping to min..max. A field its
-   * enum fills needs no clamp, and a bitmap with no other is written as is.
+   * a whole bitmap, clamped field by field into each enum-typed field's enum,
+   * from its lowest member to its highest (owner ruling on #2619). 2.1
+   * rejected every such write to a bitmap whose field's enum has a gap
+   * between those two, so every value the clamp gives is a member. A field
+   * whose enum runs from 0 and fills it needs no clamp, and a bitmap with no
+   * other is written as is.
    */
   private planBitmapClamps(
     clampedBitmapWrites: ReadonlyMap<TExpression, string>,
@@ -3551,15 +3552,16 @@ class FilePlanner {
         .flatMap((field) => {
           const range = symbols.enumValueRanges.get(field.enumType ?? "");
           invariant(
-            range?.complete === true,
+            range?.contiguous === true,
             `2.1 clamps no field whose enum has a gap ('${field.enumType}')`,
           );
           const full = 2 ** field.width - 1;
-          if (range.highest >= full) return [];
+          if (range.lowest === 0 && range.highest >= full) return [];
           const place = 2 ** field.offset;
           return [
             {
               mask: literal(full * place),
+              lowest: literal(range.lowest * place),
               highest: literal(range.highest * place),
             },
           ];
