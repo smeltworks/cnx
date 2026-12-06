@@ -361,7 +361,7 @@ setPin(GPIO2, 0); // port.DR is GPIO2's DR
 This enables reusable HAL code without duplicating source code per instance.
 
 A register parameter is never `mut` (ruling 12, E0943). A member's own access mode
-(`rw`, `ro`, `wo`, `w1c`, `w1s`) decides whether it can be written, through a parameter
+(`rw`, `ro`, `wo`, `w1c`, `w0c`, `w1s`) decides whether it can be written, through a parameter
 as through a fixed instance:
 
 ```cnx
@@ -426,8 +426,8 @@ Current implementation generates read-modify-write for bit-field assignments, wh
 
 ```cnx
 INT.STATUS[3] <- true;
-// Currently generates: INT_STATUS = (INT_STATUS & ~mask) | value;  // BUG!
-// Should generate:     INT_STATUS = (1 << 3);                      // Direct write
+// Read-modify-write: INT__STATUS = (INT__STATUS & ~mask) | value;  // BUG!
+// Direct write:      INT__STATUS = (1 << 3);
 ```
 
 ### Fix
@@ -436,15 +436,15 @@ Bit-field and bitmap-field writes to w1c/wo/w1s registers must generate **direct
 
 #### Correct Codegen for w1c
 
-| cnx                        | Generated C              |
-| -------------------------- | ------------------------ |
-| `INT.STATUS <- 0x0F`       | `INT_STATUS = 0x0F;`     |
-| `INT.STATUS[3] <- true`    | `INT_STATUS = (1 << 3);` |
-| `INT.STATUS.Pin3 <- true`  | `INT_STATUS = (1 << 3);` |
-| `DMA.ERR.Chan0Err <- 0xF`  | `DMA_ERR = (0xF << 0);`  |
-| `INT.STATUS[3] <- false`   | **Compiler error**       |
-| `INT.STATUS.Pin3 <- false` | **Compiler error**       |
-| `DMA.ERR.Chan0Err <- 0`    | **Compiler error**       |
+| cnx                        | Generated C               |
+| -------------------------- | ------------------------- |
+| `INT.STATUS <- 0x0F`       | `INT__STATUS = 0x0F;`     |
+| `INT.STATUS[3] <- true`    | `INT__STATUS = (1 << 3);` |
+| `INT.STATUS.Pin3 <- true`  | `INT__STATUS = (1 << 3);` |
+| `DMA.ERR.Chan0Err <- 0xF`  | `DMA__ERR = (0xF << 0);`  |
+| `INT.STATUS[3] <- false`   | **Compiler error**        |
+| `INT.STATUS.Pin3 <- false` | **Compiler error**        |
+| `DMA.ERR.Chan0Err <- 0`    | **Compiler error**        |
 
 Writing `false` or `0` to a w1c field is an error — it has no effect (w1c bits are cleared by writing `1`, not `0`).
 
@@ -503,6 +503,77 @@ Assigning `false` to a `w1c` / `wo` / `w1s` bit is a **compile error**. In those
 registers a zero write is defined to have no effect, so the statement cannot do
 what it appears to do, and rejecting it is better than emitting a write the
 hardware ignores.
+
+#### `w0c`: Write-0-to-Clear
+
+Many status registers clear a flag when software writes **0** to it and ignore a
+written 1: every STM32 timer `SR`, WWDG `SR`, RNG `SR`, RTC `ISR` (CMSIS-SVD
+`modifiedWriteValues = zeroToClear`; ST's manuals call it `rc_w0`). `w0c` is the
+access mode for them, and it is the exact mirror of `w1c`: the bit value that acts
+and the bit value the hardware ignores trade places, and nothing else changes.
+
+```cnx
+bitmap32 TimStatus {
+    UIF,
+    CC1IF,
+    CC2IF,
+    CC3IF,
+    ERR[4],
+    Reserved[24]
+}
+
+register Tim {
+    0x10 w0c TimStatus SR,
+}
+
+Tim TIM2(0x40000000);
+```
+
+| cnx (`SR` declared `w0c`; `ERR` is bits 4-7) | Generated C                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| `TIM2.SR <- 0xFFFFFFFE`                      | `TIM2__SR = 0xFFFFFFFE;`                                                  |
+| `TIM2.SR.UIF <- false`                       | `TIM2__SR = ~(1 << 0);`                                                   |
+| `TIM2.SR[3] <- false`                        | `TIM2__SR = ~(1 << 3);`                                                   |
+| `TIM2.SR.ERR <- 0x5`                         | `TIM2__SR = ~(0xA << 4);` (`0x5` in the field, 1 in every other bit)      |
+| reading `TIM2.SR.UIF`                        | a normal read                                                             |
+| `TIM2.SR.UIF <- true`                        | **Compiler error**                                                        |
+| `TIM2.SR[3] <- true` or `<- 2`               | **Compiler error** (one bit stores 1 for any nonzero value)               |
+| `TIM2.SR.ERR <- 0xF`                         | **Compiler error** (every bit of the field is 1, which the field ignores) |
+| `TIM2.SR.ERR <- ~0`                          | **Compiler error** (the field stores `0xF`, every bit 1)                  |
+
+The rules, each the mirror of the `w1c` rule above:
+
+- **A bit, bit-range or bitmap-field write is a direct store, never a
+  read-modify-write.** The written bits take the value; a source narrower than
+  the bits written is masked at its own width, so the bits it does not have are
+  written 0. Every bit outside them is written as **1**, which the hardware
+  ignores. A `w1c` direct write fills the same bits with 0 for the same reason.
+- **The store is the whole member, every time.** Writing 1 to the bits outside
+  the write is what leaves them alone, so a `w0c` member is never written through
+  a narrower access, a byte-aligned bit range included.
+- **A whole-member write is a plain store** of the value, as for `w1c`
+  (`INT.STATUS <- 0x0F` above): each 0 in it clears that flag.
+- **Writing a value that is 1 in every bit written is a compile error** —
+  `true`, or any other nonzero value, to one bit (one bit stores C's truth of
+  its value, so `2` stores 1), `0xF` or `~0` to a 4-bit field (an untyped `~0`
+  takes the field's width, ADR-044). The bits the write stores are judged, not
+  the value's spelling; over a width known only at run time they are judged
+  across the member, so `TIM2.SR[0, w] <- ~0` is an error too. It has no
+  effect, so the statement cannot do what it appears to do. This is the same
+  rule, and the same diagnostic, as a zero written to a `w1c` bit: a bit write
+  of the one value the member's hardware ignores. A value known only at run time is written as it
+  is, as a runtime zero is to a `w1c` bit.
+- **A read is a normal read.** A status register is read to see which flags
+  are set, then written with 0s to clear them.
+- **`w0c` is a reserved word**, as every access mode is, so a program cannot
+  name a variable, parameter, function or scope `w0c`.
+
+The read-modify-write an `rw` field gets is wrong here, and the reason is the
+mirror of `w1c`'s. Reading `SR` and writing it back puts back the 0 the read
+saw in every other flag. If `CC1IF` sets between the read and the write, the
+write clears it, and the capture interrupt is lost. The generated C says so
+beside each `w0c` bit write, naming this Part, because the expression is not
+the one an `rw` field gets and an auditor must be able to tell why.
 
 ---
 
@@ -837,12 +908,28 @@ normal memory gets the same typed ergonomics without the packed-struct hazards.
 ### Decision
 
 A register instantiated **without an address** is backed by normal memory instead of
-MMIO. Everything else about registers — typed fields, access modes, bitmap-typed fields,
-template-as-interface — is unchanged.
+MMIO. Typed fields, bitmap-typed fields and template-as-interface are unchanged.
 
 ```cnx
 GpioPort GPIO1(0x401B8000); // MMIO — address given
 GpioPort scratch; // data register — no address, normal memory
+```
+
+**A data register's members are `rw` or `ro` only.** `wo`, `w1s`, `w1c` and `w0c` describe how hardware treats a write: Part 2
+stores the whole member and fills every bit outside the write with the bit the hardware
+ignores. Normal memory ignores nothing, so that fill would overwrite the other fields.
+Instantiating, without an address, a register that has a member of any other mode is a
+compile error; the same register instantiated at an address is MMIO and keeps its modes.
+
+```cnx
+register Status {
+    0x00 w0c u32 SR,
+    0x04 w1c u32 IC,
+    0x08 rw u32 CTRL,
+}
+
+Status live(0x40000010); // MMIO: SR and IC keep their modes
+Status saved; // ERROR: a data register's members may only be rw or ro (SR is w0c, IC is w1c)
 ```
 
 Bit-packed bytes use a bitmap field; byte-aligned scalars use a scalar type. Scaling a raw
@@ -926,7 +1013,7 @@ This ADR covers four features for safe hardware abstraction in cnx:
 
 3. **svd2cnx tool** — An importer that generates cnx register definitions from a vendor SVD (Part 3). It turns the part's own field layouts and named values into bitmaps and enums, names generated types from the part description alone, and reports the SVD's defects so they are fixed upstream.
 
-4. **Data registers** — A register instantiated without an address (`Name Instance;`) is backed by normal memory, giving typed field access to wire/buffer formats (CAN/J1939, packets) without ADR-033's packed-struct overlay hazards. The instance owns its bytes (ruling 7 on #2449) and is assigned whole from a `u8` array of its size (ruling 8). Its size is the end of its last field (ruling 9). Its multi-byte fields are little-endian (ruling 10); reversing a big-endian source is ADR-074.
+4. **Data registers** — A register instantiated without an address (`Name Instance;`) is backed by normal memory, giving typed field access to wire/buffer formats (CAN/J1939, packets) without ADR-033's packed-struct overlay hazards. The instance owns its bytes and is assigned whole from a `u8` array of its size. Its size is the end of its last field. Its multi-byte fields are little-endian; reversing a big-endian source is ADR-074. Its members are `rw` or `ro` only.
 
 ---
 
@@ -948,6 +1035,46 @@ Part 1 (register types and fixed instances):
 | E0941 | A function with a register parameter is used as a callback type (ADR-029)                                                                   | `tests/adr-072/register-callback-type-error.test.cnx`                                                                                                   |
 | E0942 | A register instance or register parameter is read, assigned or stored whole, where a value goes                                             | `tests/adr-072/register-as-value-error.test.cnx`                                                                                                        |
 | E0943 | A register parameter is declared `mut`; a member's access mode governs its writes (ruling 12)                                               | `tests/adr-072/register-mut-parameter-error.test.cnx`                                                                                                   |
+
+Part 2 (access modes):
+
+| Code  | Meaning                                                                                                                                                                                                                                                                                                | Asserted by                                                                                                                                                                               |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0872 | A bit, a bit range or a bitmap field of a register member is assigned a compile-time value its hardware ignores: 0 on a `wo` / `w1s` / `w1c` member, 1 in every bit written on a `w0c` member. ADR-004 defines it for the write-1 modes and holds their matrix; the table below is the `w0c` fixtures' | `tests/adr-072/register-w0c-write-one-error.test.cnx`, `register-w0c-imported-direct-error.test.cnx`, `register-w0c-imported-transitive-error.test.cnx`; for the write-1 modes, ADR-004's |
+
+<!-- MATRIX-SEVERITY code: E0872 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| scope member       | same file               | off      |
+| scope method       | same file               | error    |
+| global variable    | same file               | off      |
+| top-level function | same file               | error    |
+| for header         | same file               | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | error    |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | error    |
+| for header         | imported direct         | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | error    |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | error    |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | off      |
+
+off: an assignment is a statement, so it cannot stand in a global or scope member initializer or in a `for` header's declaration (`bool g <- (TIM2.SR.UIF <- true);` is a parse error); a `for` header's update written as an assignment, `for (...; ...; TIM2.SR.UIF <- true)`, is the enclosing function's.
+
+The same severities as ADR-004's table for the write-1 modes: the rule reads the member's access mode where the register is declared, so an imported register's `w0c` member is checked as a local one is.
 
 <!-- MATRIX-SEVERITY code: E0931 -->
 

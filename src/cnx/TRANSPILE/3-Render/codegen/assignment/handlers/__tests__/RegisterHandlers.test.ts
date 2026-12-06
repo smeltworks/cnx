@@ -18,12 +18,15 @@ import enterScope from "../../../../../__tests__/enterScope";
 function registerTarget(
   member: string,
   register: string,
+  oneBit = true,
 ): IAssignmentContext["target"] {
   return {
     last: {
       before: null,
-      subscript: null,
-      after: null,
+      // The bits written, as the typer types them: 2.2's `writesOneBit`
+      // reads the range's width off them
+      subscript: "bit_range",
+      after: oneBit ? HandlerTestUtils.oneBit() : null,
       property: null,
       callee: null,
       beforeNamesType: false,
@@ -50,7 +53,7 @@ function createMockContext(
   const resolvedBaseIdentifier =
     overrides.resolvedBaseIdentifier ?? identifiers[0];
 
-  return {
+  const ctx = {
     identifiers,
     ...HandlerTestUtils.subscriptsOf([{ mockValue: "LED_BIT" } as never]),
     renderExpression: (expr) => expr.written,
@@ -81,6 +84,8 @@ function createMockContext(
     // 2.2 planned no single memory access unless a case says it did; never
     // undefined, which production does not produce (#2022)
     plannedRegisterAccess: null,
+    // A w0c store hands its ADR-072 Part 2 note over here
+    annotate: () => undefined,
     foldValue: () =>
       HandlerTestUtils.planner().tryEvaluateConstant(null as never),
     postfixOps: [],
@@ -104,8 +109,22 @@ function createMockContext(
     target: registerTarget(
       identifiers.join("__"),
       identifiers.slice(0, -1).join("__"),
+      (overrides.subscriptCount ?? 1) === 1,
     ),
     ...overrides,
+  } as IAssignmentContext;
+  // A range's final subscript, unless a case gives its own: its width the
+  // planner folds here, standing in for the one 2.1 folded and stored
+  if (ctx.postfixOps.length > 0 || ctx.subscriptCount !== 2) return ctx;
+  return {
+    ...ctx,
+    postfixOps: [
+      {
+        kind: "subscript",
+        renderIndexes: () => [ctx.renderSubscript(0), ctx.renderSubscript(1)],
+        foldWidth: () => ctx.foldSubscript(1),
+      },
+    ],
   } as IAssignmentContext;
 }
 
@@ -433,6 +452,42 @@ describe("RegisterHandlers", () => {
         ([kind]) => kind === AssignmentKind.REGISTER_BIT_RANGE,
       )?.[1];
 
+    // Third review of #2604: the width is the one 2.1 folded once and
+    // stored, which E0872 judged. Render reads it off the final subscript and
+    // never folds again, so the mask follows the stored 8 bits, not the 4 a
+    // second fold would find
+    it("masks the range at the width 2.1 stored, not a second fold", () => {
+      HandlerTestUtils.setupMockGenerator(state, {
+        generateExpression: vi
+          .fn()
+          .mockReturnValueOnce("0")
+          .mockReturnValueOnce("W"),
+        tryEvaluateConstant: vi.fn(() => 4),
+      });
+      HandlerTestUtils.setupMockSymbols(state, {
+        registerMemberAccess: new Map([["GPIO7__DR_SET", "wo"]]),
+      });
+      const ctx = createMockContext({
+        ...HandlerTestUtils.subscriptsOf([
+          { mockValue: "0" } as never,
+          { mockValue: "W" } as never,
+        ]),
+        postfixOps: [
+          {
+            kind: "subscript",
+            renderIndexes: () => ["0", "W"],
+            foldWidth: () => 8,
+          },
+        ],
+        generatedValue: "value",
+        plannedRegisterAccess: null,
+      });
+
+      expect(getHandler()!(ctx)).toBe(
+        "GPIO7__DR_SET = ((value & 0xFFU) << 0);",
+      );
+    });
+
     it("generates read-modify-write for scoped register bit range", () => {
       enterScope(state, "Motor");
       HandlerTestUtils.setupMockGenerator(state, {
@@ -443,7 +498,7 @@ describe("RegisterHandlers", () => {
       });
       const ctx = createMockContext({
         identifiers: ["GPIO7", "ICR1"],
-        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7"),
+        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7", false),
         ...HandlerTestUtils.subscriptsOf([
           { mockValue: "6" } as never,
           { mockValue: "2" } as never,
@@ -472,7 +527,7 @@ describe("RegisterHandlers", () => {
       });
       const ctx = createMockContext({
         identifiers: ["GPIO7", "ICR1"],
-        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7"),
+        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7", false),
         ...HandlerTestUtils.subscriptsOf([
           { mockValue: "6" } as never,
           { mockValue: "2" } as never,
@@ -504,7 +559,7 @@ describe("RegisterHandlers", () => {
       });
       const ctx = createMockContext({
         identifiers: ["GPIO7", "ICR1"],
-        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7"),
+        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7", false),
         ...HandlerTestUtils.subscriptsOf([
           { mockValue: "0" } as never,
           { mockValue: "32" } as never,
@@ -540,7 +595,7 @@ describe("RegisterHandlers", () => {
       });
       const ctx = createMockContext({
         identifiers: ["GPIO7", "ICR1"],
-        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7"),
+        target: registerTarget("Motor__GPIO7__ICR1", "Motor__GPIO7", false),
         ...HandlerTestUtils.subscriptsOf([
           { mockValue: "6" } as never,
           { mockValue: "2" } as never,

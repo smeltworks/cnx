@@ -600,6 +600,21 @@ u32 data <- GPIO7.DR;           // Read
 GPIO7.DR <- 0xFF;               // Write
 GPIO7.DR_SET[3] <- true;        // Set bit 3 (atomic)
 
+// Status flags: `w1c` clears a flag on a written 1, `w0c` on a written 0 (an
+// STM32 timer's SR). A bit write to either is a direct store, never a
+// read-modify-write, which would clear flags the hardware set meanwhile.
+// Writing the value the hardware ignores (`false` to w1c, `true` to w0c) is
+// E0872.
+register Timer {
+    0x10 w0c u32 SR,
+    0x14 w1c u32 ICR,
+}
+
+Timer TIM2(0x40000000);
+
+TIM2.SR[0] <- false;            // TIM2__SR = ~(1 << 0): clears bit 0 only
+TIM2.ICR[0] <- true;            // TIM2__ICR = (1 << 0): clears bit 0 only
+
 // Members the hardware reaches through one offset are one group; any other
 // overlap is E0938, and a member off its size's alignment is E0939.
 register Uart {

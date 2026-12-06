@@ -311,6 +311,249 @@ describe("BitUtils.writeOnlySingleBit", () => {
 });
 
 // ========================================================================
+// zeroToClearSingleBit / zeroToClearMultiBit (ADR-072 Part 2)
+// ========================================================================
+describe("BitUtils.zeroToClearSingleBit", () => {
+  it("clears the bit with 1 in every other bit, never reading the target", () => {
+    expect(BitUtils.zeroToClearSingleBit("SR", 0, "false", "uint32_t", 0)).toBe(
+      "SR = ~((uint32_t)1U << 0);",
+    );
+  });
+
+  it("is the statement alone: the register store composes the note", () => {
+    expect(BitUtils.zeroToClearSingleBit("SR", 0, "false")).not.toContain("/*");
+  });
+
+  it("inverts a runtime value where it stands, evaluated once", () => {
+    expect(BitUtils.zeroToClearSingleBit("SR", "i", "on", "uint32_t")).toBe(
+      "SR = ~((uint32_t)(on ? 0U : 1U) << i);",
+    );
+  });
+
+  it("casts storage narrower than 32 bits back to its type", () => {
+    expect(
+      BitUtils.zeroToClearSingleBit("FLAGS", 3, "false", "uint8_t", 0),
+    ).toBe("FLAGS = (uint8_t)(~(1U << 3));");
+  });
+});
+
+describe("BitUtils.zeroToClearMultiBit", () => {
+  const FITS = { kind: "fits" } as const;
+
+  it("writes a constant's inverse as a literal, 1 in every bit outside it", () => {
+    expect(
+      BitUtils.zeroToClearMultiBit("SR", 4, 4, "0x5U", "uint32_t", FITS, 5),
+    ).toBe("SR = ~((uint32_t)0xAU << 4);");
+    expect(
+      BitUtils.zeroToClearMultiBit("SR", 4, 4, "0U", "uint32_t", FITS, 0),
+    ).toBe("SR = ~((uint32_t)0xFU << 4);");
+  });
+
+  it("inverts a runtime value under the field's mask, each operand once", () => {
+    expect(
+      BitUtils.zeroToClearMultiBit("SR", "i", 4, "a + b", "uint32_t"),
+    ).toBe("SR = ~((~(uint32_t)(a + b) & (uint32_t)0xFU) << i);");
+  });
+
+  it("computes a run-time width's mask once", () => {
+    expect(
+      BitUtils.zeroToClearMultiBit(
+        "SR",
+        0,
+        { text: "n", folded: undefined },
+        "v",
+        "uint32_t",
+        null,
+        3,
+      ),
+    ).toBe("SR = ~((~(uint32_t)v & (((uint32_t)1U << n) - 1U)) << 0);");
+  });
+
+  it("casts storage narrower than 32 bits back to its type", () => {
+    expect(
+      BitUtils.zeroToClearMultiBit("R", 2, 3, "2U", "uint8_t", FITS, 2),
+    ).toBe("R = (uint8_t)(~(0x5U << 2));");
+  });
+
+  it("masks a narrower bit range at its own width, as 2.2 planned (#2483)", () => {
+    const range = {
+      kind: "range",
+      op: null,
+      width: 4,
+    } as unknown as Parameters<typeof BitUtils.zeroToClearMultiBit>[5];
+    expect(
+      BitUtils.zeroToClearMultiBit("SR", 0, 8, "v", "uint32_t", range),
+    ).toBe("SR = ~((~((uint32_t)v & (uint32_t)0xFU) & (uint32_t)0xFFU) << 0);");
+  });
+
+  // MISRA C:2012 Rule 10.1: `&` and `~` each take an unsigned value, so a
+  // signed source never reaches either. Below 32 bits it is widened to
+  // `uint32_t`, so C never promotes it to a signed `int` before `~` (#2630)
+  it("makes the value unsigned, at least as wide as an unsigned int, before the mask and the inversion", () => {
+    const range = {
+      kind: "range",
+      op: null,
+      width: 4,
+    } as unknown as Parameters<typeof BitUtils.zeroToClearMultiBit>[5];
+    expect(BitUtils.zeroToClearMultiBit("R", 8, 8, "s", "uint16_t")).toBe(
+      "R = (uint16_t)(~((~(uint32_t)s & 0xFFU) << 8));",
+    );
+    expect(
+      BitUtils.zeroToClearMultiBit("R", 4, 8, "s", "uint16_t", range),
+    ).toBe("R = (uint16_t)(~((~((uint32_t)s & 0xFU) & 0xFFU) << 4));");
+    expect(BitUtils.zeroToClearMultiBit("R", 0, 4, "s", "uint8_t")).toBe(
+      "R = (uint8_t)(~((~(uint32_t)s & 0xFU) << 0));",
+    );
+    expect(BitUtils.zeroToClearMultiBit("R", 0, 8, "s", "uint64_t")).toBe(
+      "R = ~((~(uint64_t)s & (uint64_t)0xFFU) << 0);",
+    );
+  });
+
+  // MISRA C:2012 Rule 10.8: a composite value is never cast straight to a
+  // wider essential type, so it is converted to its own type first
+  it("converts a composite value narrower than the type it is widened to to its own type first, and says which cast shaped it", () => {
+    const casts: string[] = [];
+    const typed = (type: string | null) => ({
+      type,
+      cast: (reason: string): void => {
+        casts.push(reason);
+      },
+    });
+    const store = (value: string, storage: string, type: string | null) =>
+      BitUtils.zeroToClearMultiBit(
+        "R",
+        2,
+        4,
+        value,
+        storage,
+        null,
+        undefined,
+        typed(type),
+      );
+    expect(store("a ^ b", "uint8_t", "uint8_t")).toBe(
+      "R = (uint8_t)(~((~(uint32_t)(uint8_t)(a ^ b) & 0xFU) << 2));",
+    );
+    expect(store("a | b", "uint16_t", "uint8_t")).toBe(
+      "R = (uint16_t)(~((~(uint32_t)(uint8_t)(a | b) & 0xFU) << 2));",
+    );
+    expect(store("a | b", "uint32_t", "uint8_t")).toBe(
+      "R = ~((~(uint32_t)(uint8_t)(a | b) & (uint32_t)0xFU) << 2);",
+    );
+    expect(casts).toEqual([
+      "promoted",
+      "narrowedFirst",
+      "promoted",
+      "narrowedFirst",
+      "narrowedFirst",
+    ]);
+    // A name is not composite, and a value as wide as the work type is not
+    // narrower: one cast, and a 32-bit store says nothing
+    casts.length = 0;
+    expect(store("v", "uint8_t", "uint8_t")).toBe(
+      "R = (uint8_t)(~((~(uint32_t)v & 0xFU) << 2));",
+    );
+    expect(store("a | b", "uint32_t", "uint32_t")).toBe(
+      "R = ~((~(uint32_t)(a | b) & (uint32_t)0xFU) << 2);",
+    );
+    expect(store("v", "uint32_t", "uint8_t")).toBe(
+      "R = ~((~(uint32_t)v & (uint32_t)0xFU) << 2);",
+    );
+    expect(casts).toEqual(["promoted"]);
+    // A composite already in parentheses is still composite
+    casts.length = 0;
+    expect(store("((v) & 0x7U)", "uint32_t", "uint8_t")).toBe(
+      "R = ~((~(uint32_t)(uint8_t)((v) & 0x7U) & (uint32_t)0xFU) << 2);",
+    );
+    expect(casts).toEqual(["narrowedFirst"]);
+  });
+
+  // MISRA C:2012 Rule 10.8: `~(1U << 3)` is inverted in `unsigned char`, and
+  // a cast to a 16-bit member would widen it
+  it("inverts a constant in uint32_t for a member wider than 8 bits and narrower than 32", () => {
+    const casts: string[] = [];
+    const source = {
+      type: null,
+      cast: (reason: string): void => {
+        casts.push(reason);
+      },
+    };
+    expect(
+      BitUtils.zeroToClearSingleBit("R", 3, "false", "uint16_t", 0, source),
+    ).toBe("R = (uint16_t)(~((uint32_t)1U << 3));");
+    expect(
+      BitUtils.zeroToClearSingleBit("R", 3, "false", "uint8_t", 0, source),
+    ).toBe("R = (uint8_t)(~(1U << 3));");
+    expect(casts).toEqual(["invertedWide"]);
+  });
+
+  it("does not fold a constant 2.2 did not find fits: it is masked as written", () => {
+    expect(
+      BitUtils.zeroToClearMultiBit("SR", 4, 4, "FIVE", "uint32_t", null, 5),
+    ).toBe("SR = ~((~(uint32_t)FIVE & (uint32_t)0xFU) << 4);");
+  });
+});
+
+// ========================================================================
+// A direct store names each operand once (ADR-007, review of #2604)
+// ========================================================================
+describe("BitUtils stores without a read, naming each operand once", () => {
+  // `BitAccessAnalyzer` exempts these stores from E0890's evaluate-once
+  // restriction: each names the offset, the width and the value once, so a
+  // call in any of them runs once (`DirectStoreEvaluatesOnce` runs them)
+  const op = {} as TPostfixOpSyntax;
+  const width = { text: "WIDTH()", folded: undefined };
+  const plans = [null, { kind: "range", op, width: 3 } as const];
+  const countOf = (text: string, operand: string): number =>
+    text.split(operand).length - 1;
+  const expectOnce = (statement: string, operands: string[]): void => {
+    for (const operand of operands) {
+      expect(countOf(statement, operand), `${operand} in ${statement}`).toBe(1);
+    }
+  };
+
+  for (const storage of ["uint32_t", "uint8_t"]) {
+    it(`names each operand of a single bit once (${storage})`, () => {
+      expectOnce(
+        BitUtils.writeOnlySingleBit("R", "OFFSET()", "VALUE()", storage),
+        ["OFFSET()", "VALUE()"],
+      );
+      expectOnce(
+        BitUtils.zeroToClearSingleBit("R", "OFFSET()", "VALUE()", storage),
+        ["OFFSET()", "VALUE()"],
+      );
+    });
+
+    for (const plan of plans) {
+      it(`names each operand of a range once (${storage}, ${plan?.kind ?? "no plan"})`, () => {
+        const operands = ["OFFSET()", "WIDTH()", "VALUE()"];
+        expectOnce(
+          BitUtils.writeOnlyMultiBit(
+            "R",
+            "OFFSET()",
+            width,
+            "VALUE()",
+            storage,
+            plan,
+          ),
+          plan === null ? operands : ["OFFSET()", "VALUE()"],
+        );
+        expectOnce(
+          BitUtils.zeroToClearMultiBit(
+            "R",
+            "OFFSET()",
+            width,
+            "VALUE()",
+            storage,
+            plan,
+          ),
+          operands,
+        );
+      });
+    }
+  }
+});
+
+// ========================================================================
 // writeOnlyMultiBit
 // ========================================================================
 describe("BitUtils.writeOnlyMultiBit", () => {
