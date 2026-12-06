@@ -278,7 +278,7 @@ function runAnalyzers(
       // A declaration whose own shape is wrong is the cause; a later step
       // reading it would report a consequence.
       label:
-        "declared type shape (ADR-034 bitmap width E0893, ADR-017 enum values E0894, E0909-E0911)",
+        "declared type shape (ADR-034 bitmap width E0893 and repeated field E0953, ADR-017 enum values E0894, E0909-E0911)",
       run: () => new TypeDeclarationAnalyzer(context).analyze(),
     },
     {

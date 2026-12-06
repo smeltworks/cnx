@@ -7,6 +7,7 @@
  */
 
 import IHeaderTypeInput from "./IHeaderTypeInput";
+import BitRangeText from "../../../../utils/BitRangeText";
 
 /**
  * Generate a C typedef declaration for the given bitmap name.
@@ -37,15 +38,9 @@ function generateBitmapHeader(name: string, input: IHeaderTypeInput): string {
       ([, a], [, b]) => a.offset - b.offset,
     );
 
-    for (const [fieldName, { offset, width }] of sortedFields) {
-      if (width === 1) {
-        lines.push(` *   ${fieldName}: bit ${offset}`);
-      } else {
-        const endBit = offset + width - 1;
-        lines.push(
-          ` *   ${fieldName}: bits ${offset}-${endBit} (${width} bits)`,
-        );
-      }
+    for (const [fieldName, layout] of sortedFields) {
+      const widthNote = layout.width === 1 ? "" : ` (${layout.width} bits)`;
+      lines.push(` *   ${fieldName}: ${BitRangeText.of(layout)}${widthNote}`);
     }
   }
 
