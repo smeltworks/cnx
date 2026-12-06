@@ -1,0 +1,32 @@
+#pragma target cortex-m7
+// test-adr: 034
+// #2583: a compound operator on an `atomic` whole bitmap on cortex-m7, whose
+// read-modify-write is an LDREX/STREX retry loop. The result is clamped into
+// MODE's enum inside it, where it is computed (ADR-049), so no other context
+// sees 3, no Mode, in MODE. The host form is enum-field-compound-clamp.
+// NEGATIVE CONTROL: a bitmap with no enum-typed field computes its result
+// unclamped.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+bitmap8 Plain {
+    LOW[2],
+    COUNT[6]
+}
+
+atomic Control shared <- 0x02;
+atomic Plain counts <- 0;
+
+void tick(u8 raw) {
+    shared +<- 1;
+    shared |<- raw;
+    counts +<- 1;
+}

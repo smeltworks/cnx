@@ -34,6 +34,8 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t lowest, uint32_t h
 // every other bit 0. Priority starts at 1, so a Task holds 0x01 wherever it
 // is declared: a global, an array's elements, a struct's field and a local,
 // whose whole value E0381 keeps from being read before it is written.
+// A field at a non-zero offset holds its default at that offset: a Shifted
+// holds Low in LEVEL, bits 3-4, so 0x08.
 // Before, each held 0, no Priority, in PRIORITY.
 // NEGATIVE CONTROL: Mode starts at 0, so a Control still holds 0, and its C
 // is unchanged.
@@ -50,6 +52,8 @@ Job job = { 0x1U, {} };
 
 Control control = {};
 
+Shifted shifted = 0x8U;
+
 int main(void) {
     if (pending != 0x01) {
         return 1U;
@@ -62,6 +66,9 @@ int main(void) {
     }
     if (control != 0x00) {
         return 4U;
+    }
+    if (shifted != 0x08) {
+        return 6U;
     }
     Task task = 0x1U;
     task = (uint8_t)((task & ~(0x3FU << 2)) | (2U << 2));

@@ -33,7 +33,11 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t lowest, uint32_t h
    `mask`, `lowest` and `highest` are the field's mask and its enum's lowest and highest
    values, each in place. A field below `lowest` is set to `lowest`, one above `highest`
    to `highest`, and every other bit is kept. The enum has a member for every value from
-   `lowest` to `highest`, so the field then holds a member of the enum. */
+   `lowest` to `highest`, so the field then holds a member of the enum.
+   MISRA C:2012 Rules 10.6 and 10.8: every operand and the result are of the bitmap's
+   backing type, so no composite expression is assigned or cast to a wider type.
+   MISRA C:2012 Rule 10.3: a compound operator's result is converted to the backing
+   type by an explicit cast at the call site, so nothing is narrowed implicitly. */
 static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t lowest, uint8_t highest) {
     const uint8_t bits = value & mask;
     const uint8_t kept = value & (uint8_t)~mask;

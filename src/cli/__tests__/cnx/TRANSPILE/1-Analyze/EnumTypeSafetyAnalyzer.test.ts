@@ -497,4 +497,25 @@ describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitma
       ),
     ).toEqual([]);
   });
+
+  // Derived: a rule enforced somewhere is checked everywhere. A u8 rejects
+  // `x +<- -1` as E0868, and a bitmap's backing type is unsigned too.
+  it("rejects a negative constant as E0868, on any bitmap, wherever it is written", () => {
+    const rejected = found(
+      "bitmap8 Plain { L[2], U[6] }\nvoid t(mut Small s, mut Plain p) {\n    s +<- -1;\n    s -<- -3;\n    s <- s + -1;\n    p +<- -1;\n    s <- -1;\n    p <- -4;\n}",
+    );
+    expect(rejected.map((e) => [e.code, e.span.line])).toEqual([
+      ["E0868", 7],
+      ["E0868", 8],
+      ["E0868", 9],
+      ["E0868", 10],
+      ["E0868", 11],
+      ["E0868", 12],
+    ]);
+    expect(rejected.map((e) => e.message).slice(2, 5)).toEqual([
+      "Negative value -1 cannot be used with '+' on the whole bitmap: its fields hold no negative values",
+      "Negative value -1 cannot be used with '+<-' on the whole bitmap: its fields hold no negative values",
+      "Negative value -1 cannot be written to a bitmap: its fields hold no negative values",
+    ]);
+  });
 });

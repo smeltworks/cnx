@@ -5,6 +5,8 @@
 // every other bit 0. Priority starts at 1, so a Task holds 0x01 wherever it
 // is declared: a global, an array's elements, a struct's field and a local,
 // whose whole value E0381 keeps from being read before it is written.
+// A field at a non-zero offset holds its default at that offset: a Shifted
+// holds Low in LEVEL, bits 3-4, so 0x08.
 // Before, each held 0, no Priority, in PRIORITY.
 // NEGATIVE CONTROL: Mode starts at 0, so a Control still holds 0, and its C
 // is unchanged.
@@ -28,6 +30,11 @@ bitmap8 Control {
     Mode MODE[2],
     TALLY[6]
 }
+bitmap8 Shifted {
+    FLAGS[3],
+    Priority LEVEL[2],
+    REST[3]
+}
 
 struct Job {
     Task task;
@@ -38,6 +45,7 @@ mut Task pending;
 mut Task[2] queue;
 mut Job job;
 mut Control control;
+mut Shifted shifted;
 
 u32 main() {
     if (pending != 0x01) {
@@ -51,6 +59,9 @@ u32 main() {
     }
     if (control != 0x00) {
         return 4;
+    }
+    if (shifted != 0x08) {
+        return 6;
     }
     mut Task task;
     task.COUNT <- 2;

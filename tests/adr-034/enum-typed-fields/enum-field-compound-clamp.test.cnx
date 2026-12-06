@@ -4,7 +4,8 @@
 // #2583: a compound operator on a whole bitmap gives each field its own bits
 // of the result, and each enum-typed field's result is clamped into its
 // enum's lowest to highest member (owner rulings on #2619, 7446646175, and
-// #2639, 7448842215), whatever the operator. MODE at Fault stays Fault after
+// #2639, 7448842215), for addition, subtraction and the bitwise operators.
+// MODE at Fault stays Fault after
 // `c +<- 1`, and COUNT keeps its bits. A Rank field taken to 0 by `&<-` is
 // raised to its lowest member. An `atomic` bitmap clamps the value it
 // computes inside its read-modify-write, and an element whose subscript

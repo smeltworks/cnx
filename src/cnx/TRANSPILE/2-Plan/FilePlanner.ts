@@ -3585,21 +3585,22 @@ class FilePlanner {
         ];
       });
     if (fields.length === 0) return null;
-    const backing = FilePlanner.backingTypeOf(
-      symbols.bitmapBitWidth.get(bitmap) ?? 32,
+    // The backing type 1.3 collected for the bitmap, named as the cnx type
+    // the helper is named by: a `bitmap24` is a `uint32_t`, so a `u32`
+    const cType = symbols.bitmapBackingType.get(bitmap);
+    const backing = Object.keys(TYPE_MAP).find(
+      (name) => TYPE_MAP[name] === cType,
+    );
+    invariant(
+      cType !== undefined && backing !== undefined,
+      `1.3 collected a backing type for bitmap '${bitmap}'`,
     );
     requirements.noteEnumFieldClamp(backing);
     return {
       helper: ReservedCnxName.enumFieldClampHelper(backing),
-      cType: TYPE_MAP[backing] ?? backing,
+      cType,
       fields,
     };
-  }
-
-  /** ADR-034: a bitmap's backing integer, by its bits: a `bitmap24` is a `u32` */
-  private static backingTypeOf(bits: number): string {
-    if (bits <= 8) return "u8";
-    return bits <= 16 ? "u16" : "u32";
   }
 
   /**

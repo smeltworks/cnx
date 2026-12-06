@@ -28,7 +28,11 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
    `mask`, `lowest` and `highest` are the field's mask and its enum's lowest and highest
    values, each in place. A field below `lowest` is set to `lowest`, one above `highest`
    to `highest`, and every other bit is kept. The enum has a member for every value from
-   `lowest` to `highest`, so the field then holds a member of the enum. */
+   `lowest` to `highest`, so the field then holds a member of the enum.
+   MISRA C:2012 Rules 10.6 and 10.8: every operand and the result are of the bitmap's
+   backing type, so no composite expression is assigned or cast to a wider type.
+   MISRA C:2012 Rule 10.3: a compound operator's result is converted to the backing
+   type by an explicit cast at the call site, so nothing is narrowed implicitly. */
 static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t lowest, uint8_t highest) {
     const uint8_t bits = value & mask;
     const uint8_t kept = value & (uint8_t)~mask;
@@ -48,7 +52,8 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8
 // #2583: a compound operator on a whole bitmap gives each field its own bits
 // of the result, and each enum-typed field's result is clamped into its
 // enum's lowest to highest member (owner rulings on #2619, 7446646175, and
-// #2639, 7448842215), whatever the operator. MODE at Fault stays Fault after
+// #2639, 7448842215), for addition, subtraction and the bitwise operators.
+// MODE at Fault stays Fault after
 // `c +<- 1`, and COUNT keeps its bits. A Rank field taken to 0 by `&<-` is
 // raised to its lowest member. An `atomic` bitmap clamps the value it
 // computes inside its read-modify-write, and an element whose subscript

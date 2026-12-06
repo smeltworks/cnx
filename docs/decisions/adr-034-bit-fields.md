@@ -361,13 +361,17 @@ bitmap's value in either place: `{ Running: 1 }` is E0358 (ADR-014). Owner
 ruling, 2026-09-28: _"a bitmap should be defined the exact same way it is
 anywhere else, being inside a struct changes nothing"_.
 
-Arithmetic on a whole bitmap is legal and operates on its backing integer:
-`flags +<- 1` and `flags <- flags + 1` are integer arithmetic on the bitmap's
-fixed-size value, carries into the next field included. Owner ruling,
-2026-10-19 (#2245): _"it's the entire reason for making bitmaps a fixed size
-and requiring a full definition"_. An `atomic` bitmap's compound write is a
-read-modify-write of that integer, the same as a write to one of its fields
-(ADR-049, `tests/bugs/issue-2245-atomic-whole-bitmap`).
+Addition and subtraction on a whole bitmap (`+`, `-`, `+<-`, `-<-`) are judged per field. Each field
+takes its own bits of the operand, and nothing carries from one field into the next. `c <- c + 1` is
+the same operation as `c +<- 1`. A field typed by an enum clamps its own result to its lowest and
+highest member ([Enum-Typed Fields](#enum-typed-fields), rule 2). The bitwise operators take a whole
+bitmap too. Multiplication, division, remainder and the shifts do not: on a whole bitmap they are
+E0925, in plain and compound form, and the program works on a field or on an explicit integer. A
+bitmap's backing type is unsigned, so a negative constant has no bits a field can take: written to a
+bitmap, or as the operand of an operator on a whole bitmap, it is E0868, as it is on a `u8`
+(`tests/adr-034/bitmap-negative-operand-error.test.cnx`). An
+`atomic` bitmap's compound write is a read-modify-write of its backing integer, the same as a write
+to one of its fields (ADR-049, `tests/bugs/issue-2245-atomic-whole-bitmap`).
 
 A compound operator on a bitmap field (`flags.Mode +<- 1`) is an error
 (E0857); write the read and the write out separately. Owner ruling,
@@ -467,10 +471,12 @@ header enum later breaks no program.
    and every other bit is kept. `c <- raw` stores Fault in MODE where `raw`'s
    low two bits are 3, and `raw`'s COUNT bits as written.
 
-   A compound operator on the whole bitmap gives each field its own bits of
-   the result, and each enum-typed field's result is clamped into its enum
-   the same way, whatever the operator: `c +<- 1` with MODE at Fault leaves
-   MODE at Fault. `c <- c + 1` is the same operation. A constant operand is
+   Addition and subtraction on the whole bitmap are per field
+   ([Usage](#usage)): each enum-typed field takes its own bits of the operand,
+   and its own result is clamped into its enum, so `c +<- 1` with MODE at
+   Fault leaves MODE at Fault and carries nothing into COUNT. `c <- c + 1` is
+   the same operation. The result of a bitwise operator is clamped the same
+   way, field by field. A constant operand is
    judged by each enum-typed field's own bits of it. A step by `+` or `-`
    takes ADR-044's rule for a literal operand that does not fit the target,
    and what an enum-typed field holds is its enum's values from the lowest
@@ -612,17 +618,19 @@ second helper, once for each enum-typed field that can hold a non-member. The
 innermost call takes the value, so the value is evaluated once. The helper
 works in the bitmap's backing type, one helper for each type, so no composite
 value is widened (MISRA C:2012 Rules 10.6 and 10.8) and the result needs no
-conversion back. A compound operator's result is converted to the backing type
-and passes through it the same way, inside the read-modify-write loop of an
-`atomic` bitmap (ADR-049). A field its enum fills from 0 is never clamped, and
-a bitmap with no other enum-typed field is written as is:
+conversion back. The result of a bitwise compound operator is converted to the
+backing type and passes through it the same way, inside the read-modify-write
+loop of an `atomic` bitmap (ADR-049). Addition and subtraction clamp each
+enum-typed field's own result, per field ([Usage](#usage)). A field its enum
+fills from 0 is never clamped, and a bitmap with no other enum-typed field is
+written as is:
 
 ```c
 // c <- raw;  -- Mode's values, 0 to 2, in a [2] field at bit 0
 c = cnx_clamp_enum_field_u8(raw, 0x3U, 0x0U, 0x2U);
 
-// c +<- 1;  -- the result converted back to the backing type, then clamped
-c = cnx_clamp_enum_field_u8((uint8_t)(c + 1), 0x3U, 0x0U, 0x2U);
+// c |<- raw;  -- the result converted back to the backing type, then clamped
+c = cnx_clamp_enum_field_u8((uint8_t)(c | raw), 0x3U, 0x0U, 0x2U);
 
 /* ADR-034: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of. */
@@ -767,19 +775,19 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 
 ## Diagnostics
 
-| Code  | Reported when                                                                    | Asserted by                                                                                                                                                                                                                                                                                   |
-| ----- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0857 | A compound operator such as `+<-` writes a bitmap field (#2159) or a C bit-field | `tests/compound-assign/bitmap-field-compound.test.cnx`, `tests/adr-034/header-bit-field-compound-error.test.cnx`, `tests/adr-034/bitmap-compound-same-file-error.test.cnx`, `tests/adr-034/bitmap-compound-imported-transitive-error.test.cnx`                                                |
-| E0881 | A value written to a bitmap field does not fit the field's declared width        | `tests/adr-034/bitmap-error-overflow.test.cnx`, `tests/adr-034/header-bit-field-overflow-error.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx` |
-| E0882 | A member access names something the bitmap does not declare                      | `tests/adr-034/bitmap-unknown-field-error.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                                      |
-| E0883 | A bitmap is addressed by bit index rather than by named field                    | `tests/adr-034/bitmap-bracket-indexing-error.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                                   |
-| E0893 | A bitmap's field widths do not add up to its size, at the bitmap                 | `tests/bitmap/bitmap-error-bits.test.cnx`, `tests/bugs/issue-1531-declaration-rejections/cross-file-bitmap.test.cnx`                                                                                                                                                                          |
-| E0921 | A field is read or written on a bitmap array that names no whole element (#2186) | `tests/bugs/issue-2186-bitmap-array-field/bitmap-array-field.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                   |
-| E0944 | A C bit-field whose type says neither signed nor unsigned is read or written     | `tests/adr-034/header-bit-field-sign-error.test.cnx`                                                                                                                                                                                                                                          |
-| E0946 | A C bit-field whose width cnx cannot read is read or written (#2494)             | `tests/adr-034/header-bit-field-width-unread-error.test.cnx`                                                                                                                                                                                                                                  |
-| E0950 | A bitmap field's type names a type that is not a cnx enum                        | `tests/adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`                                                                                                                                                                                                                          |
-| E0951 | A bitmap field's enum has a value too wide for the field, at the field           | `tests/adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`                                                                                                                                                                                                                          |
-| E0952 | A field whose enum has a gap between its lowest and highest values is read       | `tests/adr-034/enum-typed-fields/enum-field-gap-read-error.test.cnx`                                                                                                                                                                                                                          |
+| Code  | Reported when                                                                                                             | Asserted by                                                                                                                                                                                                                                                                                   |
+| ----- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0857 | A compound operator such as `+<-` writes a bitmap field with no enum type (an enum-typed field is E0925) or a C bit-field | `tests/compound-assign/bitmap-field-compound.test.cnx`, `tests/adr-034/header-bit-field-compound-error.test.cnx`, `tests/adr-034/bitmap-compound-same-file-error.test.cnx`, `tests/adr-034/bitmap-compound-imported-transitive-error.test.cnx`                                                |
+| E0881 | A value written to a bitmap field does not fit the field's declared width                                                 | `tests/adr-034/bitmap-error-overflow.test.cnx`, `tests/adr-034/header-bit-field-overflow-error.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx` |
+| E0882 | A member access names something the bitmap does not declare                                                               | `tests/adr-034/bitmap-unknown-field-error.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                                      |
+| E0883 | A bitmap is addressed by bit index rather than by named field                                                             | `tests/adr-034/bitmap-bracket-indexing-error.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                                   |
+| E0893 | A bitmap's field widths do not add up to its size, at the bitmap                                                          | `tests/bitmap/bitmap-error-bits.test.cnx`, `tests/bugs/issue-1531-declaration-rejections/cross-file-bitmap.test.cnx`                                                                                                                                                                          |
+| E0921 | A field is read or written on a bitmap array that names no whole element (#2186)                                          | `tests/bugs/issue-2186-bitmap-array-field/bitmap-array-field.test.cnx`, `tests/adr-034/bitmap-codes-same-file-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-direct-error.test.cnx`, `tests/adr-034/bitmap-codes-imported-transitive-error.test.cnx`                                   |
+| E0944 | A C bit-field whose type says neither signed nor unsigned is read or written                                              | `tests/adr-034/header-bit-field-sign-error.test.cnx`                                                                                                                                                                                                                                          |
+| E0946 | A C bit-field whose width cnx cannot read is read or written (#2494)                                                      | `tests/adr-034/header-bit-field-width-unread-error.test.cnx`                                                                                                                                                                                                                                  |
+| E0950 | A bitmap field's type names a type that is not a cnx enum                                                                 | `tests/adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`                                                                                                                                                                                                                          |
+| E0951 | A bitmap field's enum has a value too wide for the field, at the field                                                    | `tests/adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`                                                                                                                                                                                                                          |
+| E0952 | A field whose enum has a gap between its lowest and highest values is read                                                | `tests/adr-034/enum-typed-fields/enum-field-gap-read-error.test.cnx`                                                                                                                                                                                                                          |
 
 An enum-typed field reuses three codes rather than adding them: a value
 that is not of the field's enum is ADR-017's E0428

@@ -264,7 +264,11 @@ const generateEnumFieldClampHelpers = (
     "   `mask`, `lowest` and `highest` are the field's mask and its enum's lowest and highest",
     "   values, each in place. A field below `lowest` is set to `lowest`, one above `highest`",
     "   to `highest`, and every other bit is kept. The enum has a member for every value from",
-    "   `lowest` to `highest`, so the field then holds a member of the enum. */",
+    "   `lowest` to `highest`, so the field then holds a member of the enum.",
+    "   MISRA C:2012 Rules 10.6 and 10.8: every operand and the result are of the bitmap's",
+    "   backing type, so no composite expression is assigned or cast to a wider type.",
+    "   MISRA C:2012 Rule 10.3: a compound operator's result is converted to the backing",
+    "   type by an explicit cast at the call site, so nothing is narrowed implicitly. */",
   ];
   for (const backing of backingTypes) {
     const cType = TYPE_MAP[backing];

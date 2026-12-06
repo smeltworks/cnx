@@ -35,6 +35,12 @@ typedef uint8_t Task;
  *   TALLY: bits 2-7 (6 bits)
  */
 typedef uint8_t Control;
+/* Bitmap: Shifted
+ *   FLAGS: bits 0-2 (3 bits)
+ *   LEVEL: bits 3-4 (2 bits)
+ *   REST: bits 5-7 (3 bits)
+ */
+typedef uint8_t Shifted;
 
 /* Struct definitions */
 typedef struct Job {
@@ -47,6 +53,7 @@ extern Task pending;
 extern Task queue[2];
 extern Job job;
 extern Control control;
+extern Shifted shifted;
 
 /* Function prototypes */
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */

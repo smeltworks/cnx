@@ -88,6 +88,8 @@ const WHOLE_HELP =
   "ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.";
 const STEP_HELP =
   "ADR-034: each field typed by an enum takes its own bits of an operand on the whole bitmap, and a step as big as its enum's span saturates from every member. Step each field by less than its enum spans, or write the member to the field.";
+const NEGATIVE_HELP =
+  "A bitmap's backing type is unsigned, as a u8 is (ADR-024), and each field takes its own bits of a value. Write a positive constant: step the other way (c -<- 1 for c +<- -1), or write each field.";
 const GAP_HELP =
   "ADR-034: a value known only at run time is clamped into a field's enum, and an enum whose values have a gap has no clamp. Write a constant whose bits there are a member's, or write the member to the field.";
 const COMPARE_HELP =
@@ -256,7 +258,10 @@ class EnumTypeSafetyCheck {
       return;
     }
     const constant = ConstantEvaluator.toNumber(folded.value) ?? null;
-    if (constant === null || constant < 0) return;
+    if (constant === null) return;
+    if (this.checkNegative(constant, value.span, "written to a bitmap")) {
+      return;
+    }
     this.checkSlices(
       bitmap,
       constant,
@@ -279,7 +284,7 @@ class EnumTypeSafetyCheck {
   ): void {
     for (const typed of this.enumFieldsOf(bitmap)) {
       const field = typed.field;
-      const bits = Math.floor(constant / 2 ** field.offset) % 2 ** field.width;
+      const bits = EnumTypeSafetyCheck.sliceOf(constant, field);
       if (typed.members.includes(bits)) continue;
       this.found.push({
         code: "E0428",
@@ -366,7 +371,9 @@ class EnumTypeSafetyCheck {
     if (gapped) return;
     this.clampedCompounds.set(site, bitmap);
     const operand = this.integerConstantOf(site.value);
-    if (operand === null || operand < 0) return;
+    if (operand === null) return;
+    const how = `used with '${site.operator}' on the whole bitmap`;
+    if (this.checkNegative(operand, site.value.span, how)) return;
     this.checkOperation(
       target.bitmapType,
       site.operator.slice(0, -2),
@@ -393,8 +400,36 @@ class EnumTypeSafetyCheck {
       constant = left;
     }
     const operand = constant === null ? null : this.integerConstantOf(constant);
-    if (operand === null || operand < 0) return;
+    if (operand === null) return;
+    const how = `used with '${operator}' on the whole bitmap`;
+    if (this.checkNegative(operand, value.span, how)) return;
     this.checkOperation(bitmap, operator, operator, operand, value.span);
+  }
+
+  /**
+   * E0868, as for a u8 (derived: a rule enforced somewhere is checked
+   * everywhere): a bitmap's backing type is unsigned, so a negative constant
+   * has no bits any field can take, with an enum or without one. True when
+   * it was reported.
+   */
+  private checkNegative(
+    constant: number,
+    span: IEnumTypeSafetyError["span"],
+    how: string,
+  ): boolean {
+    if (constant >= 0) return false;
+    this.found.push({
+      code: "E0868",
+      span,
+      message: `Negative value ${constant} cannot be ${how}: its fields hold no negative values`,
+      helpText: NEGATIVE_HELP,
+    });
+    return true;
+  }
+
+  /** A field's own bits of a non-negative value, as the field holds them */
+  private static sliceOf(value: number, field: IBitmapFieldLayout): number {
+    return Math.floor(value / 2 ** field.offset) % 2 ** field.width;
   }
 
   /**
@@ -452,7 +487,7 @@ class EnumTypeSafetyCheck {
       const range = ranges.get(typed.enumType);
       if (range === undefined) continue;
       const field = typed.field;
-      const step = Math.floor(operand / 2 ** field.offset) % 2 ** field.width;
+      const step = EnumTypeSafetyCheck.sliceOf(operand, field);
       const values = range.highest - range.lowest + 1;
       if (step < values) continue;
       this.found.push({
