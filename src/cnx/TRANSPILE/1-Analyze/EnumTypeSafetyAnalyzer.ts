@@ -132,9 +132,9 @@ class EnumTypeSafetyCheck {
   /** `s <- value;`, in a statement or a `for` header */
   public checkSite(site: IAssignmentSyntax): void {
     this.checkBitsWritten(site);
-    // Only a plain `<-` assigns a whole value. A compound operator on an enum
-    // is E0857's business, and reporting both would be two diagnostics for
-    // one mistake.
+    // Only a plain `<-` assigns a whole value. A compound operator on an
+    // enum-typed field is E0925's (`OperatorOperandAnalyzer`), and reporting
+    // both would be two diagnostics for one mistake.
     if (site.operator !== "<-") {
       this.checkCompoundOnBitmap(site);
       return;

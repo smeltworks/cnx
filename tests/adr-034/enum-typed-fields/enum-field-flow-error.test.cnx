@@ -5,8 +5,9 @@
 // error where MODE would hold 3), by the one judgment E0428 makes of a value
 // flowing into a type. Before, only `s <- 0x03` was judged: the same constant
 // returned, given to a struct literal's field or a parameter, as a ternary's
-// arm, spelled as a header macro, or as a declaration's initializer compiled
-// and stored 3, no member, in P. A header macro is folded by the evaluator
+// arm, spelled as a header macro, or as a declaration's initializer, `mut` or
+// not, compiled and stored 3, no member, in P. An initializer is judged as a
+// write is (ADR-044 "compile time first"; derived by the tech lead of #2585). A header macro is folded by the evaluator
 // E0868 uses (`u8 x <- BIG`).
 // NEGATIVE CONTROLS: constants whose P bits are a member, at the same
 // places, and a bitmap value passed whole. No constant is passed to a bitmap
@@ -59,7 +60,11 @@ Small keptMember <- 0x02;
 void initializers() {
     Small s <- 0x07;
     Holder h <- { s: 0x03 };
+    mut Small m <- 0x03;
+    m <- 0x02;
 
     Small t <- 0x06;
     Holder k <- { s: MEMBER_PATTERN };
+    mut Small n <- 0x02;
+    n <- 0x01;
 }

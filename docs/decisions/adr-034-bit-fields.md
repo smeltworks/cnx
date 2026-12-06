@@ -371,7 +371,8 @@ read-modify-write of that integer, the same as a write to one of its fields
 
 A compound operator on a bitmap field (`flags.Mode +<- 1`) is an error
 (E0857); write the read and the write out separately. Owner ruling,
-2026-10-18 (#2159).
+2026-10-18 (#2159). On a field typed by an enum it is E0925 instead (see
+[Enum-typed fields](#enum-typed-fields)).
 
 ### Overflow Behavior
 
@@ -527,7 +528,9 @@ time, so it is a read. A subscript of a typed field is measured against the fiel
 width, as an integer field's is, so `s.MODE[0]` on a `[2]` field is no E0856.
 A read of a bit or a bit range of the field takes it out of the clamped value
 the field reads as, and a read of a gapped field's bit is E0952. A write of
-one is E0428 (rule 2). A compound operator on a typed field is E0857, as on any field, and a
+one is E0428 (rule 2). A typed field reads as its enum, so a compound operator on
+it (`s.MODE +<- 1`) applies an operator to an enum, which is
+[ADR-017](adr-017-enums.md#type-safety-rules)'s E0925, and a
 zero written to a typed field of a write-1 register member (`wo`, `w1c`,
 `w1s`) is E0872 (ADR-072 Part 2): the field's value is the enum member's.
 
@@ -778,7 +781,7 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 | E0951 | A bitmap field's enum has a value too wide for the field, at the field           | `tests/adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`                                                                                                                                                                                                                          |
 | E0952 | A field whose enum has a gap between its lowest and highest values is read       | `tests/adr-034/enum-typed-fields/enum-field-gap-read-error.test.cnx`                                                                                                                                                                                                                          |
 
-An enum-typed field reuses two codes rather than adding them: a value
+An enum-typed field reuses three codes rather than adding them: a value
 that is not of the field's enum is ADR-017's E0428
 (`tests/adr-034/enum-typed-fields/enum-field-wrong-value-error.test.cnx`,
 `tests/adr-034/enum-typed-fields/enum-field-bit-write-error.test.cnx`,
@@ -787,7 +790,9 @@ that is not of the field's enum is ADR-017's E0428
 `tests/adr-034/enum-typed-fields/enum-field-compound-error.test.cnx`,
 `tests/adr-034/enum-typed-fields/enum-field-gap-whole-write-error.test.cnx`), and the field's enum
 assigned to an integer is ADR-024's E0945
-(`tests/adr-034/enum-typed-fields/enum-field-read-integer-error.test.cnx`). Each is the rule an
+(`tests/adr-034/enum-typed-fields/enum-field-read-integer-error.test.cnx`), and a compound
+operator on the field is ADR-017's E0925
+(`tests/adr-034/enum-typed-fields/enum-field-compound-on-field-error.test.cnx`). Each is the rule an
 enum variable already takes, so a typed field is one more place it applies, not
 a new rule.
 
