@@ -40,7 +40,7 @@ describe("RegisterUtils", () => {
       text: string,
       folded: number,
       planned: TPlannedBitValue | null = null,
-    ) => ({ text, folded, planned, type: null });
+    ) => ({ text, folded, planned });
 
     it("fills a write-1 member's other bits with 0", () => {
       expect(
@@ -56,32 +56,42 @@ describe("RegisterUtils", () => {
       expect(notes).toEqual([]);
     });
 
-    it("hands over the C11 and MISRA notes when a w0c value narrower than 32 bits is widened", () => {
+    it("hands over the C11 note when a w0c value narrower than 32 bits is widened", () => {
       const written = RegisterUtils.storeWithoutRead(
         "w0c",
         { ...field, storageWidth: 8 },
-        { text: "a ^ b", folded: undefined, planned: null, type: "uint8_t" },
+        { text: "a ^ b", folded: undefined, planned: null },
         "uint8_t",
         annotate,
       );
       expect(written).toBe(
-        "R = (uint8_t)(~((~(uint32_t)(uint8_t)(a ^ b) & 0xFU) << 4));",
+        "R = (uint8_t)(~((~(uint32_t)(a ^ b) & 0xFU) << 4));",
       );
-      expect(notes).toHaveLength(3);
+      expect(notes).toHaveLength(2);
       expect(notes[1]).toMatch(
         /^\/\* C11 6\.3\.1\.1p2, C\+\+ \[conv\.prom\]: /,
       );
-      expect(notes[2]).toMatch(/^\/\* MISRA C:2012 Rule 10\.8: /);
-      // A 32-bit member is not promoted, but the u8 composite is still
-      // converted to its own type first: the ADR-072 note and Rule 10.8's
+      // A 32-bit member is not widened: the ADR-072 note alone
       notes = [];
       RegisterUtils.storeWithoutRead(
         "w0c",
         field,
-        { text: "a ^ b", folded: undefined, planned: null, type: "uint8_t" },
+        { text: "a ^ b", folded: undefined, planned: null },
         "uint32_t",
         annotate,
       );
+      expect(notes).toHaveLength(1);
+    });
+
+    it("hands over Rule 10.8's note when a w0c bit of a 16-bit member is inverted in uint32_t", () => {
+      const written = RegisterUtils.storeWithoutRead(
+        "w0c",
+        { ...bit, storageWidth: 16 },
+        constant("false", 0),
+        "uint16_t",
+        annotate,
+      );
+      expect(written).toBe("R = (uint16_t)(~((uint32_t)1U << 3));");
       expect(notes).toHaveLength(2);
       expect(notes[1]).toMatch(/^\/\* MISRA C:2012 Rule 10\.8: /);
     });
@@ -238,7 +248,6 @@ describe("RegisterUtils", () => {
         text: "v",
         folded: undefined,
         planned: null,
-        type: null,
       };
       expect(
         RegisterUtils.storeWithoutRead(
@@ -274,20 +283,18 @@ describe("RegisterUtils", () => {
   });
 
   describe("writtenValue", () => {
-    it("carries the value's C, its fold, 2.2's plan of it and its own type", () => {
+    it("carries the value's C, its fold and 2.2's plan of it", () => {
       const planned = { kind: "planned" };
       const ctx = {
         generatedValue: "flags",
         foldValue: () => 5,
         plannedBitValue: planned,
-        valueIntegerType: () => "u8",
       } as unknown as IAssignmentContext;
 
       expect(RegisterUtils.writtenValue(ctx)).toEqual({
         text: "flags",
         folded: 5,
         planned,
-        type: "uint8_t",
       });
     });
   });

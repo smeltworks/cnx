@@ -17,8 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`TIM2.SR.UIF <- false` is `TIM2__SR = ~((uint32_t)1U << 0);`), under a comment citing ADR-072
   Part 2. Writing 1 to every bit written (`TIM2.SR.UIF <- true`) is E0872, the rule that already
   rejects a zero written to a `w1c` bit. A store into a member narrower than 32 bits inverts its
-  value as a `uint32_t` (C11 6.3.1.1p2), and a composite value is converted to its own type before
-  it is widened (MISRA C:2012 Rule 10.8); each such store carries a comment naming the rule.
+  value as a `uint32_t` (C11 6.3.1.1p2), and each such store carries a comment naming the rule.
 
 ### Changed
 

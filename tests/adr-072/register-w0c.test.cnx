@@ -107,10 +107,11 @@ void narrowRuntimeWidths(u8 width) {
     TIM2.HALF[0, width] <- 0x7F;
 }
 
-// A composite `u8` value: converted to its own type, then widened, never
-// cast straight to a wider type (MISRA C:2012 Rule 10.8). Into a member
-// narrower than 32 bits it is widened to `uint32_t` (C11 6.3.1.1p2); into a
-// 32-bit member only Rule 10.8 shapes it. Each store says why above it (#2630)
+// A composite `u8` value: cast whole to the work type, so it stores the bits
+// an rw store gives it. Into a member narrower than 32 bits it is widened to
+// `uint32_t` (C11 6.3.1.1p2), and the store says so above it (#2630). The
+// whole-value cast is a MISRA C:2012 Rule 10.8 finding until #1754 widens
+// the leaves instead
 void compositeSources(u8 a, u8 b) {
     TIM2.BYTE[2, 4] <- a ^ b;
     TIM2.HALF[4, 8] <- a | b;

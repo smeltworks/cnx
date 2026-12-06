@@ -19,6 +19,7 @@ register Blk {
     0x0C w0c u16 HALF,
     0x10 w0c u8 BYTE,
     0x18 w0c u64 LONG,
+    0x20 rw u16 PLAIN,
 }
 Blk B(0x40000000);
 void narrowRange(u8 v) { B.RAW[0, 8] <- v[0, 4]; }
@@ -35,6 +36,9 @@ void halfSigned(i8 s, u8 width) { B.HALF[4, width] <- s; }
 void byteComposite(u8 a, u8 b) { B.BYTE[2, 4] <- a ^ b; }
 void longHigh(u32 v, u8 width) { B.LONG[36, width] <- v; }
 void longWide(u64 v, u8 width) { B.LONG[0, width] <- v; }
+void shiftStored(u8 a) { B.HALF[0, 12] <- a << 2; }
+void shiftPlain(u8 a) { B.PLAIN[0, 12] <- a << 2; }
+void signedStored(i8 a, i8 b) { B.HALF[0, 12] <- a ^ b; }
 `;
 
 /** Each case: the call, the member it writes, and the member it must hold */
@@ -77,6 +81,26 @@ describe("w0c multi-bit writes, executed (ADR-072 Part 2)", () => {
       expect(read).toEqual(
         CASES.map(([, , expected]) => expected.replace(/^0x/, "")),
       );
+    },
+  );
+
+  // A composite value stores the bits an `rw` store gives it: `a << 2` with
+  // a = 0xFF is 0x3FC in C's `int`, and a signed `a ^ b` sign-extends.
+  // Converting the value to its own type before the widening lost both
+  // (0x0FC, 0x0FD); TODO #1754 widens the leaves instead. The rw store of the
+  // signed `a ^ b` masks a signed operand (#2629), which this program's
+  // -Wsign-conversion rejects, so its bits, 0xFFD, are the ones that store
+  // gives when built without the flag
+  it.skipIf(RegisterStoreProgram.skipped)(
+    "stores a composite value's bits as an rw store does",
+    async () => {
+      const read = await RegisterStoreProgram.run(SOURCE, [
+        "shiftStored(0xFF); shiftPlain(0xFF);",
+        'printf("%X %X\\n", (unsigned)(B__HALF & 0xFFFU), (unsigned)(B__PLAIN & 0xFFFU));',
+        "signedStored(-3, 0);",
+        'printf("%X\\n", (unsigned)(B__HALF & 0xFFFU));',
+      ]);
+      expect(read).toEqual(["3FC 3FC", "FFD"]);
     },
   );
 });

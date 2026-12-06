@@ -137,24 +137,13 @@ class ComplianceAnnotations {
   };
 
   /**
-   * ADR-072 Part 2, #2630: a composite `w0c` value narrower than the type
-   * it is widened to is converted to its own type first, because a
-   * composite value cast straight to a wider type is the rule's violation.
-   */
-  static readonly ZERO_TO_CLEAR_NARROWED_FIRST: IComplianceAnnotation = {
-    citation: `${ComplianceAnnotations.MISRA} 10.8`,
-    what: "composite `w0c` value converted to its own type before it is widened",
-    why: "casting a composite value such as `a ^ b` straight to `uint32_t` would convert it to a wider essential type, which the rule forbids",
-  };
-
-  /**
    * ADR-072 Part 2: a `w0c` single bit or folded field of a member wider
    * than 8 bits and narrower than 32 inverts its constant in `uint32_t`.
    */
   static readonly ZERO_TO_CLEAR_INVERTED_WIDE: IComplianceAnnotation = {
     citation: `${ComplianceAnnotations.MISRA} 10.8`,
-    what: "`w0c` constant inverted as a `uint32_t`",
-    why: "inverting `1U << n` in its own essential type, `unsigned char`, and casting the result to the wider member would convert a composite value to a wider essential type, which the rule forbids",
+    what: "`w0c` bit pattern (a bit, a run-time bool's `0U`/`1U`, or a folded field) shifted and inverted as a `uint32_t`",
+    why: "shifting and inverting it in its own type gives a composite value whose essential type can be narrower than the member, `unsigned char` for `1U << n`, and casting that to the wider member would convert a composite value to a wider essential type, which the rule forbids",
   };
 
   /**
@@ -276,7 +265,6 @@ class ComplianceAnnotations {
       ComplianceAnnotations.STATIC_VALUE,
       ComplianceAnnotations.NULL_POINTER,
       ComplianceAnnotations.ZERO_TO_CLEAR_PROMOTION,
-      ComplianceAnnotations.ZERO_TO_CLEAR_NARROWED_FIRST,
       ComplianceAnnotations.ZERO_TO_CLEAR_INVERTED_WIDE,
       ComplianceAnnotations.sliceUnroll("uint8_t", "uint32_t"),
       ComplianceAnnotations.floatBitsUnion("float", "uint32_t"),

@@ -14,16 +14,14 @@ const FIXED_WIDTH = /^u?int(8|16|32|64)_t$/;
 
 /**
  * Why a `w0c` store's operand is cast the way it is: widened past a storage
- * C would promote to `int` (`promoted`), a composite converted to its own
- * type before it is widened (`narrowedFirst`), or a constant inverted in
- * `uint32_t` so the inverted value is never narrower than the member
- * (`invertedWide`). The caller says why in the C
+ * C would promote to `int` (`promoted`), or inverted in `uint32_t` so the
+ * inverted value is never narrower than the member (`invertedWide`). The
+ * caller says why in the C
  */
-type TZeroToClearCast = "promoted" | "narrowedFirst" | "invertedWide";
+type TZeroToClearCast = "promoted" | "invertedWide";
 
-/** The value's own type, and what is told each reason that shaped a cast */
+/** What is told each reason that shaped a `w0c` store's cast */
 interface IZeroToClearSource {
-  readonly type: string | null;
   readonly cast: (reason: TZeroToClearCast) => void;
 }
 
@@ -335,9 +333,8 @@ class BitUtils {
    * @param storage - The target's C type, when known
    * @param written - What 2.2 planned of the value's bits
    * @param folded - The value's compile-time value, when it has one
-   * @param source - The value's own C integer type, when known, and what
-   *   is told how the value reaches `~` (`unsignedOperand`), so the caller
-   *   can say why in the C
+   * @param source - What is told how the value reaches `~`
+   *   (`unsignedOperand`), so the caller can say why in the C
    * @returns The C statement
    */
   static zeroToClearMultiBit(
@@ -465,14 +462,15 @@ class BitUtils {
    * `uint16_t` operand to a signed `int` before `~` (C11 6.3.1.1p2), so
    * `~(uint8_t)0x7F` is -128, which the `&` with an unsigned mask converts
    * back (#2630). Where `int` is 16 bits (AVR), a `uint16_t` is already
-   * `unsigned int` and the widening changes nothing there.
+   * `unsigned int` and the widening changes nothing there. The store's final
+   * cast narrows the result to the storage. Storage of unfixed width is
+   * worked in `uintmax_t`, as `widen` works it.
    *
-   * A composite value narrower than that type is converted to its own
-   * unsigned type first: casting it straight to a wider type is MISRA C:2012
-   * Rule 10.8's violation (`(uint32_t)(a ^ b)` for two `u8`s). The store's
-   * final cast narrows the result to the storage. Storage of unfixed width
-   * is worked in `uintmax_t`, as `widen` works it. `source.cast` is told
-   * which of the two shaped the operand
+   * A composite value is cast whole, so it stores the bits an `rw` store
+   * gives it: `(uint32_t)(a << 2U)` keeps the bits `a << 2U` has in `int`.
+   * Casting a composite narrower than the work type straight to it is MISRA
+   * C:2012 Rule 10.8's finding, and converting it to its own type first
+   * loses those bits (`(uint8_t)(a << 2U)`), so neither is a fix.
    */
   private static unsignedOperand(
     value: string,
@@ -484,24 +482,22 @@ class BitUtils {
     const bits = BitUtils.bitsOf(storage);
     if (bits <= 0) return operand;
     const work = Math.max(bits, 32);
-    const own = BitUtils.bitsOf(source?.type ?? undefined);
-    const narrowedFirst =
-      CExpression.isComposite(value) && own > 0 && own < work;
     if (bits < work) source?.cast("promoted");
-    if (narrowedFirst) source?.cast("narrowedFirst");
-    return narrowedFirst
-      ? `(uint${work}_t)(uint${own}_t)${operand}`
-      : `(uint${work}_t)${operand}`;
+    // TODO(#1754): leaves widen to the work type once #1754 renders at a
+    // destination type: `((uint32_t)a << 2U)`, the same bits with no Rule
+    // 10.8 finding
+    return `(uint${work}_t)${operand}`;
   }
 
   /**
-   * A constant a `w0c` store shifts and inverts (`1U`, a folded field's
-   * inverse). MISRA's essential type of a small constant is `unsigned char`,
-   * so `~(1U << 3)` inverted in it and cast to a 16-bit member converts a
-   * composite value to a wider essential type, which MISRA C:2012 Rule 10.8
-   * forbids. Storage wider than 8 bits and narrower than 32 is worked in
-   * `uint32_t` (`~((uint32_t)1U << 3)`), and the store's final cast narrows
-   * it, as a 32-bit member's `widen` already does
+   * The bit pattern a `w0c` single bit or folded field shifts and inverts:
+   * `1U`, a run-time bool's `(v ? 0U : 1U)`, or a folded field's inverse
+   * (`0xA5U`). Inverted in its own type and cast to a member wider than 8
+   * bits, it can be a composite value of a narrower essential type (`~(1U <<
+   * 3)` is `unsigned char`), and the cast widens it, which MISRA C:2012 Rule
+   * 10.8 forbids. Storage wider than 8 bits and narrower than 32 is worked
+   * in `uint32_t` (`~((uint32_t)1U << 3)`), and the store's final cast
+   * narrows it, as a 32-bit member's `widen` already does
    */
   private static invertedConstant(
     operand: string,

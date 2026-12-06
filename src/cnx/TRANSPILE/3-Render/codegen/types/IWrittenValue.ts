@@ -12,8 +12,6 @@ interface IWrittenValue {
   readonly folded: number | undefined;
   /** What 2.2 planned of its bits (#2483) */
   readonly planned: TPlannedBitValue | null;
-  /** Its own C integer type, when known (MISRA C:2012 Rule 10.8, #2630) */
-  readonly type: string | null;
 }
 
 export default IWrittenValue;
