@@ -466,8 +466,9 @@ header enum later breaks no program.
    and every other bit is kept. `c <- raw` stores Fault in MODE where `raw`'s
    low two bits are 3, and `raw`'s COUNT bits as written. A compound
    operator on the whole bitmap is judged against what each enum-typed field
-   can accept: `c +<- 3` and `c -<- 3` are E0428, because 3 is more than MODE
-   can hold, and `c +<- 1` is accepted.
+   can accept: `c +<- 3`, `c -<- 3` and `c <- c + 3`, the same operation,
+   are E0428, because 3 is more than MODE can hold, and `c +<- 1` is
+   accepted.
 
 3. **Width.** The enum's highest value must fit the field's width. `GpioMode`'s
    highest value is 3, which fits `[2]`; a fifth member makes it 4, and the

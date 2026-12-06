@@ -436,10 +436,26 @@ describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitma
     ]);
   });
 
+  // The owner's `c <- c + 3`: "the same operation" as `c +<- 3`
+  it("judges the bitmap and a constant written back to it as the operation", () => {
+    const rejected = found(
+      "void t(mut Small s) {\n    s <- s + 3;\n    s <- 3 + s;\n    s <- s - 3;\n    s <- s | 0x03;\n    s <- s + 1;\n    s <- s | 0x02;\n}",
+    );
+    expect(rejected.map((e) => [e.code, e.span.line])).toEqual([
+      ["E0428", 4],
+      ["E0428", 5],
+      ["E0428", 6],
+      ["E0428", 7],
+    ]);
+    expect(rejected[0].message).toBe(
+      "Cannot add 3 to the whole bitmap: field 'P' holds no more than 2, the highest member of the enum 'Mode'",
+    );
+  });
+
   it("accepts an operand each field can take, and a run-time one", () => {
     expect(
       found(
-        "void t(mut Small s, u8 raw) {\n    s +<- 1;\n    s -<- 2;\n    s |<- 0x02;\n    s |<- 0x7C;\n    s +<- raw;\n}",
+        "void t(mut Small s, u8 raw) {\n    s +<- 1;\n    s -<- 2;\n    s |<- 0x02;\n    s |<- 0x7C;\n    s +<- raw;\n    s <- 3 - s;\n}",
       ),
     ).toEqual([]);
   });

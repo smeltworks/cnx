@@ -249,13 +249,11 @@ class EnumTypeSafetyCheck {
     }
     const folded = OperandTyper.constantResultOf(value, this.context);
     if (folded.kind !== "value") {
+      this.checkOperationWritten(bitmap, value);
       this.checkRunTimeWrite(bitmap, value, placed);
       return;
     }
-    const constant =
-      folded.typeName === "bool"
-        ? null
-        : (ConstantEvaluator.toNumber(folded.value) ?? null);
+    const constant = ConstantEvaluator.toNumber(folded.value) ?? null;
     if (constant === null || constant < 0) return;
     this.checkSlices(
       bitmap,
@@ -358,20 +356,63 @@ class EnumTypeSafetyCheck {
     );
     const operand = this.integerConstantOf(site.value);
     if (gapped || operand === null || operand < 0) return;
-    switch (site.operator) {
-      case "+<-":
-        this.checkStep(target.bitmapType, operand, site, "add", "to");
+    this.checkOperation(
+      target.bitmapType,
+      site.operator.slice(0, -2),
+      site.operator,
+      operand,
+      site.value.span,
+    );
+  }
+
+  /**
+   * The owner's `c <- c + 3`, "the same operation" as `c +<- 3`: the bitmap's
+   * own value and a constant, written back to it, is judged as that compound
+   * operation is
+   */
+  private checkOperationWritten(bitmap: string, value: TExpression): void {
+    if (value.kind !== "binary" || value.operands.length !== 2) return;
+    const [left, right] = value.operands;
+    const operator = value.operators[0];
+    // `k - c` steps no field by k, so only the bitmap may come first there
+    let constant: TExpression | null = null;
+    if (this.isStoredValueOf(bitmap, left)) {
+      constant = right;
+    } else if (operator !== "-" && this.isStoredValueOf(bitmap, right)) {
+      constant = left;
+    }
+    const operand = constant === null ? null : this.integerConstantOf(constant);
+    if (operand === null || operand < 0) return;
+    this.checkOperation(bitmap, operator, operator, operand, value.span);
+  }
+
+  /**
+   * One compound operation on a whole bitmap with a constant operand, judged
+   * against each enum-typed field: a step by `+` or `-` (owner ruling on
+   * #2619), and a bitwise slice by `|` or `^` (derived, open to owner
+   * correction). `spelled` is the operator as the source writes it.
+   */
+  private checkOperation(
+    bitmap: string,
+    operator: string,
+    spelled: string,
+    operand: number,
+    span: IEnumTypeSafetyError["span"],
+  ): void {
+    switch (operator) {
+      case "+":
+        this.checkStep(bitmap, operand, span, "add", "to");
         return;
-      case "-<-":
-        this.checkStep(target.bitmapType, operand, site, "subtract", "from");
+      case "-":
+        this.checkStep(bitmap, operand, span, "subtract", "from");
         return;
-      case "|<-":
-      case "^<-":
+      case "|":
+      case "^":
         this.checkSlices(
-          target.bitmapType,
+          bitmap,
           operand,
-          site.value.span,
-          `Cannot use '${site.operator}' with ${operand} on the whole bitmap`,
+          span,
+          `Cannot use '${spelled}' with ${operand} on the whole bitmap`,
           "take",
         );
         return;
@@ -388,7 +429,7 @@ class EnumTypeSafetyCheck {
   private checkStep(
     bitmap: string,
     operand: number,
-    site: IAssignmentSyntax,
+    span: IEnumTypeSafetyError["span"],
     verb: string,
     preposition: string,
   ): void {
@@ -398,7 +439,7 @@ class EnumTypeSafetyCheck {
       if (highest === undefined || operand <= highest) continue;
       this.found.push({
         code: "E0428",
-        span: site.value.span,
+        span,
         declaredAt: BindingSite.ofCName(typed.enumType, this.context),
         message: `Cannot ${verb} ${operand} ${preposition} the whole bitmap: field '${typed.name}' holds no more than ${highest}, the highest member of the enum '${typed.enumType}'`,
         helpText: STEP_HELP,
