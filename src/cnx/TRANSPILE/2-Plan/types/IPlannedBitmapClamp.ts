@@ -1,12 +1,14 @@
 /**
  * ADR-034 (#2583): a value known only at run time written to a whole bitmap,
- * clamped field by field into each enum-typed field's enum (owner ruling,
+ * or a compound assignment's result, clamped field by field into each enum-typed field's enum (owner ruling,
  * 2026-12-05). 2.3 passes the value through `helper` once per field, so the
  * value is evaluated once.
  */
 interface IPlannedBitmapClamp {
   /** The helper for the bitmap's backing type, `cnx_clamp_enum_field_u8` */
   readonly helper: string;
+  /** The bitmap's backing C type, `uint8_t`: a compound result is cast to it */
+  readonly cType: string;
   /**
    * Each enum-typed field a value can hold a non-member in, from the lowest
    * bit up: its mask and its enum's lowest and highest members, each in

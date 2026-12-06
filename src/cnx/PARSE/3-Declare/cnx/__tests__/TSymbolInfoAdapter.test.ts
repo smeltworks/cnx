@@ -280,11 +280,10 @@ describe("TSymbolInfoAdapter", () => {
       expect(rangeOf({ A: 0, B: 4 })?.bits).toBe(3);
     });
 
-    it("is complete when the values run 0 through the highest", () => {
+    it("has no gap when the values run 0 through the highest", () => {
       expect(rangeOf({ A: 0, B: 1, C: 2, D: 3 })).toEqual({
         lowest: 0,
         highest: 3,
-        complete: true,
         contiguous: true,
         bits: 2,
       });
@@ -294,17 +293,15 @@ describe("TSymbolInfoAdapter", () => {
       expect(rangeOf({ A: 0, B: 1, D: 3 })).toEqual({
         lowest: 0,
         highest: 3,
-        complete: false,
         contiguous: false,
         bits: 2,
       });
     });
 
-    it("has a gap below the lowest value when the values do not start at 0, and none between", () => {
+    it("has no gap between the lowest and highest values when they do not start at 0", () => {
       expect(rangeOf({ First: 1, Second: 2 })).toEqual({
         lowest: 1,
         highest: 2,
-        complete: false,
         contiguous: true,
         bits: 2,
       });
@@ -314,7 +311,6 @@ describe("TSymbolInfoAdapter", () => {
       expect(rangeOf({ A: 0, Alias: 0, B: 1 })).toEqual({
         lowest: 0,
         highest: 1,
-        complete: true,
         contiguous: true,
         bits: 1,
       });

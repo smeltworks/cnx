@@ -60,6 +60,7 @@
  * included (owner ruling on #2619).
  */
 
+import type IClampedBitmapWrites from "../../types/IClampedBitmapWrites";
 import BindingSite from "../../utils/BindingSite";
 import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import OperandTyper from "../../utils/OperandTyper";
@@ -95,6 +96,7 @@ const COMPARE_HELP =
 class EnumTypeSafetyCheck {
   private readonly found: IEnumTypeSafetyError[] = [];
   private readonly clamped = new Map<TExpression, string>();
+  private readonly clampedCompounds = new Map<IAssignmentSyntax, string>();
 
   public constructor(
     private readonly values: EnumValueResolver,
@@ -106,9 +108,9 @@ class EnumTypeSafetyCheck {
     return this.found;
   }
 
-  /** Each value known only at run time placed into a whole bitmap, and its bitmap */
-  public clampedWrites(): ReadonlyMap<TExpression, string> {
-    return this.clamped;
+  /** Each run-time value and compound result clamped into a whole bitmap */
+  public clampedWrites(): IClampedBitmapWrites {
+    return { values: this.clamped, compounds: this.clampedCompounds };
   }
 
   /** Every variable declaration: global, scope member, local, `for` header */
@@ -336,26 +338,36 @@ class EnumTypeSafetyCheck {
       "Cannot write a value known only at run time to the whole bitmap",
       "value",
     );
-    if (!gapped) this.clamped.set(placed, bitmap);
+    // An argument is passed where C expects a pointer to the bitmap, which
+    // #2622 decides, so 2.2 has none to clamp yet
+    const argument = this.positions.sites.get(placed)?.site.kind === "argument";
+    if (!gapped && !argument) this.clamped.set(placed, bitmap);
   }
 
   /**
    * E0428 (#2583, derived, open to owner correction): a compound operator on
-   * a whole bitmap writes a value known only at run time into each field
+   * a whole bitmap writes a value known only at run time into each field, so
+   * its result is clamped into each enum-typed field's enum, whatever the
+   * operator (owner ruling on #2619: a run-time value written whole follows
+   * the clamp rules)
    */
   private checkCompoundOnBitmap(site: IAssignmentSyntax): void {
     const target = FlowTarget.ofType(
       OperandTyper.typeOfTarget(site.target, this.context),
     );
     if (target?.bitmapType == null || target.dimensions > 0) return;
+    const bitmap = target.bitmapType;
+    if (this.enumFieldsOf(bitmap).length === 0) return;
     const gapped = this.checkGapped(
-      target.bitmapType,
+      bitmap,
       site.value.span,
       `Cannot use '${site.operator}' on the whole bitmap`,
       "result",
     );
+    if (gapped) return;
+    this.clampedCompounds.set(site, bitmap);
     const operand = this.integerConstantOf(site.value);
-    if (gapped || operand === null || operand < 0) return;
+    if (operand === null || operand < 0) return;
     this.checkOperation(
       target.bitmapType,
       site.operator.slice(0, -2),
@@ -583,17 +595,20 @@ class EnumTypeSafetyCheck {
 }
 
 class EnumTypeSafetyAnalyzer {
-  private clamped: ReadonlyMap<TExpression, string> = new Map();
+  private clamped: IClampedBitmapWrites = {
+    values: new Map(),
+    compounds: new Map(),
+  };
 
   /** #1456: handed in rather than read off shared state. */
   constructor(private readonly context: IAnalysisContext) {}
 
   /**
    * After `analyze`: each value known only at run time written to a whole
-   * bitmap with a field typed by an enum, and the bitmap's C name, which 2.2
-   * clamps field by field (ADR-034)
+   * bitmap with a field typed by an enum, and each compound assignment to
+   * one, with the bitmap's C name, which 2.2 clamps field by field (ADR-034)
    */
-  public clampedWrites(): ReadonlyMap<TExpression, string> {
+  public clampedWrites(): IClampedBitmapWrites {
     return this.clamped;
   }
 

@@ -730,6 +730,7 @@ export default class CodeGenerator implements IOrchestrator {
     value: string,
     atomic: IPlannedAtomic,
     overflowHelper: string | null,
+    clampResult: ((computed: string) => string) | null,
   ): string {
     const result = atomicGenerators.generateAtomicRMW(
       target,
@@ -737,6 +738,7 @@ export default class CodeGenerator implements IOrchestrator {
       value,
       atomic,
       overflowHelper,
+      clampResult,
     );
     this.applyEffects(result.effects);
     return result.code;

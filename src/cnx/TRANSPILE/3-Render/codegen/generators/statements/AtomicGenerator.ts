@@ -18,6 +18,12 @@ import InterruptMask from "../../helpers/InterruptMask";
 import type ICompareExchangeViews from "../../../../types/ICompareExchangeViews";
 
 /**
+ * ADR-034 (#2583): how a whole bitmap's computed result is clamped into each
+ * enum-typed field's enum, or null when it is stored as computed
+ */
+type TClampResult = ((computed: string) => string) | null;
+
+/**
  * Generate the inner operation for atomic RMW.
  * Handles clamp/wrap behavior for arithmetic operations.
  *
@@ -27,6 +33,7 @@ function generateInnerAtomicOp(
   cOp: string,
   value: string,
   overflowHelper: string | null,
+  clampResult: TClampResult = null,
 ): IGeneratorOutput {
   const effects: TGeneratorEffect[] = [];
   const simpleOp = COMPOUND_TO_BINARY[cOp];
@@ -38,6 +45,11 @@ function generateInnerAtomicOp(
   // Call the overflow helper the classifier chose
   if (overflowHelper) {
     return { code: `${overflowHelper}(__old, ${value})`, effects };
+  }
+
+  // A whole bitmap's result is clamped where it is computed, in the loop
+  if (clampResult !== null) {
+    return { code: clampResult(`__old ${simpleOp} ${value}`), effects };
   }
 
   // For wrap behavior, floats, or non-clamp ops, use natural arithmetic
@@ -171,6 +183,7 @@ function generatePrimaskWrapper(
   cOp: string,
   value: string,
   overflowHelper: string | null,
+  clampResult: TClampResult = null,
 ): IGeneratorOutput {
   const effects: TGeneratorEffect[] = [];
 
@@ -180,6 +193,8 @@ function generatePrimaskWrapper(
   // Call the overflow helper the classifier chose
   if (overflowHelper) {
     assignment = `${target} = ${overflowHelper}(${target}, ${value});`;
+  } else if (clampResult !== null) {
+    assignment = `${target} = ${clampResult(`${target} ${COMPOUND_TO_BINARY[cOp]} ${value}`)};`;
   } else {
     assignment = `${target} ${cOp} ${value};`;
   }
@@ -200,6 +215,8 @@ function generatePrimaskWrapper(
  *   the C type `__operand` holds the value in
  * @param overflowHelper - the ADR-044 helper 2.2 planned
  *   (`AssignmentClassifier.compoundOverflow`), or null for plain arithmetic
+ * @param clampResult - ADR-034: how a whole bitmap's computed result is
+ *   clamped, inside the masked region or the retry loop, or null
  * @returns Generated code and effects
  */
 function generateAtomicRMW(
@@ -208,13 +225,25 @@ function generateAtomicRMW(
   value: string,
   atomic: IPlannedAtomic,
   overflowHelper: string | null,
+  clampResult: TClampResult = null,
 ): IGeneratorOutput {
   if (atomic.form === "interrupt-mask") {
-    return generatePrimaskWrapper(target, cOp, value, overflowHelper);
+    return generatePrimaskWrapper(
+      target,
+      cOp,
+      value,
+      overflowHelper,
+      clampResult,
+    );
   }
 
   // A retry loop reads the value once, through `__operand` (#1807)
-  const innerResult = generateInnerAtomicOp(cOp, OPERAND, overflowHelper);
+  const innerResult = generateInnerAtomicOp(
+    cOp,
+    OPERAND,
+    overflowHelper,
+    clampResult,
+  );
 
   if (atomic.form === "ldrex-strex") {
     return generateLdrexStrexLoop(

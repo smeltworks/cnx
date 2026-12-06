@@ -70,6 +70,9 @@ enum AssignmentKind {
   /** clamp u8 saturated +<- 200, wrap i32 w /<- d: an ADR-044 overflow helper */
   OVERFLOW_HELPER,
 
+  /** control +<- 1 on a whole bitmap: the result clamped into each enum-typed field's enum (ADR-034) */
+  BITMAP_COMPOUND_CLAMP,
+
   // === Access patterns (global/this prefix) ===
 
   /** global.Scope.member <- value (cross-scope access) */

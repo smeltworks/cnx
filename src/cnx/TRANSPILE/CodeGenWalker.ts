@@ -1,3 +1,5 @@
+import type IPlannedBitmapClamp from "./2-Plan/types/IPlannedBitmapClamp";
+import EnumFieldClamp from "./3-Render/codegen/helpers/EnumFieldClamp";
 import RegisterInstance from "../utils/RegisterInstance";
 import BindingSite from "../utils/BindingSite";
 import InterruptMask from "./3-Render/codegen/helpers/InterruptMask";
@@ -375,11 +377,7 @@ class CodeGenWalker {
     const clamp = this.filePlan.bitmapClamps.get(expr);
     if (clamp === undefined) return this.renderValue(expr);
     this.rendering.bitmapClamps.add(expr);
-    return clamp.fields.reduce(
-      (value, field) =>
-        `${clamp.helper}(${value}, ${field.mask}, ${field.lowest}, ${field.highest})`,
-      this.renderValue(expr),
-    );
+    return EnumFieldClamp.of(clamp, this.renderValue(expr));
   }
 
   private renderValue(expr: TExpression): string {
@@ -1634,6 +1632,7 @@ class CodeGenWalker {
       minimums: new Set(),
       complementCasts: new Set(),
       bitmapClamps: new Set(),
+      compoundBitmapClamps: new Set(),
       structInitializers: new Set(),
       lazyOperands: new Set(),
       lazyTernaries: new Set(),
@@ -1700,6 +1699,16 @@ class CodeGenWalker {
     );
     rendered.add(site);
     return decision;
+  }
+
+  /** ADR-034 (#2583): the clamp 2.2 planned for a compound result, ledgered */
+  private plannedBitmapClampAt(
+    site: IAssignmentSyntax,
+  ): IPlannedBitmapClamp | null {
+    const clamp = this.filePlan.compoundBitmapClamps.get(site);
+    if (clamp === undefined) return null;
+    this.rendering.compoundBitmapClamps.add(site);
+    return clamp;
   }
 
   /** MISRA 10.3: the promoted reads 2.2 planned in a value 2.3 renders */
@@ -1796,6 +1805,11 @@ class CodeGenWalker {
       this.filePlan.bitmapClamps.keys(),
       this.rendering.bitmapClamps,
       "whole-bitmap clamp",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.compoundBitmapClamps.keys(),
+      this.rendering.compoundBitmapClamps,
+      "compound bitmap clamp",
     );
     CodeGenWalker.assertAllRendered(
       this.filePlan.structInitializers.keys(),
@@ -3843,6 +3857,7 @@ class CodeGenWalker {
           : null,
       plannedWholeArray: this.filePlan.wholeArrayWrites.get(site) ?? null,
       plannedCompoundCast: this.filePlan.compoundCasts.get(site) ?? null,
+      plannedBitmapClamp: this.plannedBitmapClampAt(site),
       plannedRegisterAccess: this.filePlan.registerAccesses.get(site) ?? null,
       plannedBitValue: this.filePlan.bitWriteValues.get(site) ?? null,
       state: this.host.state,

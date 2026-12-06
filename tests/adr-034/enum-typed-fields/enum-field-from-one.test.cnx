@@ -1,0 +1,39 @@
+// test-execution
+// test-adr: 034
+// #2583: an enum whose values start at 1 has no gap between its lowest and
+// highest members, so a field it types can be read. A field holding 0, as a
+// declaration with no initializer leaves it, reads back clamped to the
+// lowest member, as a register's hardware value would. Before, the read was
+// E0952.
+// NEGATIVE CONTROL: a member written to the field reads back as itself.
+// enum-field-gap-from-one-error.test.cnx keeps E0952 for an enum that starts
+// at 1 and has a gap after it.
+
+enum Priority {
+    Low <- 1,
+    Medium <- 2,
+    High <- 3
+}
+
+bitmap8 Task {
+    Priority PRIORITY[2],
+    COUNT[6]
+}
+
+u32 main() {
+    mut Task task;
+    task.COUNT <- 5;
+    Priority unset <- task.PRIORITY;
+    if (unset != Priority.Low) {
+        return 1;
+    }
+    task.PRIORITY <- Priority.High;
+    Priority high <- task.PRIORITY;
+    if (high != Priority.High) {
+        return 2;
+    }
+    if (task.COUNT != 5) {
+        return 3;
+    }
+    return 0;
+}

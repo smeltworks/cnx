@@ -1,22 +1,23 @@
 // test-error
 // test-adr: 034
-// #2583 rule 5: an enum whose values start at 1 has a gap, 0, which no member
-// names. A field it types can hold 0, which reads as no value of the enum, so
-// the read is E0952.
+// #2583 rule 5: an enum whose values start at 1 and skip 2 has a gap between
+// its lowest and highest members. A field it types can hold 2, which reads as
+// no value of the enum, so the read is E0952.
+// NEGATIVE CONTROL: enum-field-from-one.test.cnx reads a field whose enum
+// starts at 1 with no gap.
 
 enum Priority {
     Low <- 1,
-    Medium <- 2,
     High <- 3
 }
 
 bitmap8 Task {
     Priority PRIORITY[2],
-    Reserved[6]
+    COUNT[6]
 }
 
 u32 main() {
-    mut Task task <- 0x01;
+    mut Task task;
     task.PRIORITY <- Priority.High;
     Priority priority <- task.PRIORITY;
     if (priority != Priority.High) {

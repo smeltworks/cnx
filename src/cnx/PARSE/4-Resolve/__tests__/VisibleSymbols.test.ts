@@ -204,7 +204,6 @@ describe("VisibleSymbols", () => {
       expect(merged.enumValueRanges.get("Mode")).toEqual({
         lowest: 0,
         highest: 3,
-        complete: false,
         contiguous: false,
         bits: 2,
       });

@@ -1,3 +1,4 @@
+import type IClampedBitmapWrites from "../../types/IClampedBitmapWrites";
 import type IRegisterSymbol from "../../types/symbols/IRegisterSymbol";
 import RegisterInstance from "../../utils/RegisterInstance";
 import RegisterAddress from "../../utils/RegisterAddress";
@@ -457,7 +458,7 @@ class FilePlanner {
       options,
       file.valuePositions,
       parameters.planned,
-      file.clampedBitmapWrites ?? new Map(),
+      file.clampedBitmapWrites ?? { values: new Map(), compounds: new Map() },
     );
   }
 
@@ -1678,7 +1679,7 @@ class FilePlanner {
     options: ICodeGeneratorOptions,
     valuePositions: IValuePositions | null,
     functionParameters: IFilePlan["functionParameters"],
-    clampedBitmapWrites: ReadonlyMap<TExpression, string>,
+    clampedBitmapWrites: IClampedBitmapWrites,
   ): IFilePlan {
     const selfInclude = this.planSelfInclude(options);
     const selfIncludeAdded = selfInclude !== null;
@@ -1766,7 +1767,11 @@ class FilePlanner {
     }
     const complementCasts = this.planComplementCasts(program, unwritten);
     const bitmapClamps = this.planBitmapClamps(
-      clampedBitmapWrites,
+      clampedBitmapWrites.values,
+      requirements,
+    );
+    const compoundBitmapClamps = this.planBitmapClamps(
+      clampedBitmapWrites.compounds,
       requirements,
     );
     const floatBits = this.planFloatBits(program, unwritten, decidedCTypes);
@@ -1898,6 +1903,7 @@ class FilePlanner {
       negativeMinimums,
       complementCasts,
       bitmapClamps,
+      compoundBitmapClamps,
       floatBitReads: floatBits.reads,
       floatBitWrites: floatBits.writes,
       bitmapFieldWrites,
@@ -3386,8 +3392,8 @@ class FilePlanner {
 
   /**
    * ADR-034 (#2583): how a read of a bitmap field typed by an enum is written,
-   * or null when `step` reads no such field. A field wider than the enum's
-   * highest value needs reads through the clamp helper, which this requires.
+   * or null when `step` reads no such field. Every such read passes through
+   * the clamp helper, into the enum's lowest..highest, which this requires.
    */
   private planEnumFieldRead(
     step: IChainStep,
@@ -3401,7 +3407,7 @@ class FilePlanner {
     const enumType = typed.enumType;
     const range = symbols.enumValueRanges.get(enumType);
     invariant(
-      range?.complete === true,
+      range?.contiguous === true,
       `2.1 reads no field whose enum has a gap ('${enumType}', E0952)`,
     );
     // One read path whatever the fit (ADR-034): the clamp is the call the
@@ -3410,7 +3416,8 @@ class FilePlanner {
     return {
       kind: "enum",
       cType: enumType,
-      clampAt: range.highest,
+      lowest: range.lowest,
+      highest: range.highest,
       asEnum: typed.use === "value",
     };
   }
@@ -3528,55 +3535,65 @@ class FilePlanner {
 
   /**
    * ADR-034 (#2583): each value known only at run time 2.1 found written to
-   * a whole bitmap, clamped field by field into each enum-typed field's enum,
-   * from its lowest member to its highest (owner ruling on #2619). 2.1
-   * rejected every such write to a bitmap whose field's enum has a gap
-   * between those two, so every value the clamp gives is a member. A field
-   * whose enum runs from 0 and fills it needs no clamp, and a bitmap with no
-   * other is written as is.
+   * a whole bitmap, or each compound assignment's result, clamped field by
+   * field into each enum-typed field's enum, from its lowest member to its
+   * highest (owner ruling on #2619). 2.1 rejected every such write to a
+   * bitmap whose field's enum has a gap between those two, so every value
+   * the clamp gives is a member. A field whose enum runs from 0 and fills it
+   * needs no clamp, and a bitmap with no other is written as is.
    */
-  private planBitmapClamps(
-    clampedBitmapWrites: ReadonlyMap<TExpression, string>,
+  private planBitmapClamps<TWrite>(
+    clamped: ReadonlyMap<TWrite, string>,
     requirements: PlannedRequirements,
-  ): ReadonlyMap<TExpression, IPlannedBitmapClamp> {
-    const symbols = this.state.symbols;
-    const planned = new Map<TExpression, IPlannedBitmapClamp>();
-    if (symbols === null) return planned;
-    const literal = (value: number): string =>
-      `0x${value.toString(16).toUpperCase()}U`;
-    for (const [value, bitmap] of clampedBitmapWrites) {
-      const fields = [...(symbols.bitmapFields.get(bitmap) ?? new Map())]
-        .map(([, field]) => field)
-        .filter((field) => field.enumType != null)
-        .sort((a, b) => a.offset - b.offset)
-        .flatMap((field) => {
-          const range = symbols.enumValueRanges.get(field.enumType ?? "");
-          invariant(
-            range?.contiguous === true,
-            `2.1 clamps no field whose enum has a gap ('${field.enumType}')`,
-          );
-          const full = 2 ** field.width - 1;
-          if (range.lowest === 0 && range.highest >= full) return [];
-          const place = 2 ** field.offset;
-          return [
-            {
-              mask: literal(full * place),
-              lowest: literal(range.lowest * place),
-              highest: literal(range.highest * place),
-            },
-          ];
-        });
-      if (fields.length === 0) continue;
-      const backing = FilePlanner.backingTypeOf(
-        symbols.bitmapBitWidth.get(bitmap) ?? 32,
-      );
-      requirements.noteEnumFieldClamp(backing);
-      planned.set(value, {
-        helper: ReservedCnxName.enumFieldClampHelper(backing),
-        fields,
-      });
+  ): ReadonlyMap<TWrite, IPlannedBitmapClamp> {
+    const planned = new Map<TWrite, IPlannedBitmapClamp>();
+    for (const [write, bitmap] of clamped) {
+      const clamp = this.bitmapClampOf(bitmap, requirements);
+      if (clamp !== null) planned.set(write, clamp);
     }
     return planned;
+  }
+
+  /** The clamp a value written whole to `bitmap` passes through, or null */
+  private bitmapClampOf(
+    bitmap: string,
+    requirements: PlannedRequirements,
+  ): IPlannedBitmapClamp | null {
+    const symbols = this.state.symbols;
+    if (symbols === null) return null;
+    const literal = (value: number): string =>
+      `0x${value.toString(16).toUpperCase()}U`;
+    const fields = [...(symbols.bitmapFields.get(bitmap) ?? new Map())]
+      .map(([, field]) => field)
+      .filter((field) => field.enumType != null)
+      .sort((a, b) => a.offset - b.offset)
+      .flatMap((field) => {
+        const range = symbols.enumValueRanges.get(field.enumType ?? "");
+        invariant(
+          range?.contiguous === true,
+          `2.1 clamps no field whose enum has a gap ('${field.enumType}')`,
+        );
+        const full = 2 ** field.width - 1;
+        if (range.lowest === 0 && range.highest >= full) return [];
+        const place = 2 ** field.offset;
+        return [
+          {
+            mask: literal(full * place),
+            lowest: literal(range.lowest * place),
+            highest: literal(range.highest * place),
+          },
+        ];
+      });
+    if (fields.length === 0) return null;
+    const backing = FilePlanner.backingTypeOf(
+      symbols.bitmapBitWidth.get(bitmap) ?? 32,
+    );
+    requirements.noteEnumFieldClamp(backing);
+    return {
+      helper: ReservedCnxName.enumFieldClampHelper(backing),
+      cType: TYPE_MAP[backing] ?? backing,
+      fields,
+    };
   }
 
   /** ADR-034: a bitmap's backing integer, by its bits: a `bitmap24` is a `u32` */

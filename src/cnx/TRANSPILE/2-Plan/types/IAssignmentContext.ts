@@ -5,6 +5,7 @@
  * code for an assignment. Built once by the context extractor, then used
  * by the classifier and handlers.
  */
+import type IPlannedBitmapClamp from "./IPlannedBitmapClamp";
 import type ISourceSite from "../../../types/ISourceSite";
 import type IPlannedOverflowHelper from "../../../types/IPlannedOverflowHelper";
 import type TRenderedStringPart from "../../../types/TRenderedStringPart";
@@ -101,6 +102,8 @@ interface IAssignmentContext {
   readonly plannedWholeArray: IPlannedWholeArrayWrite | null;
   /** 2.2's decision: the C type a narrow compound write is cast to, or null */
   readonly plannedCompoundCast: string | null;
+  /** ADR-034 (#2583): 2.2's decision: the clamp a compound result on a whole bitmap passes through, or null */
+  readonly plannedBitmapClamp: IPlannedBitmapClamp | null;
   /** 2.2's decision: the `uintN_t` and address a write-only register range is written through, or null */
   readonly plannedRegisterAccess: IPlannedRegisterAccess | null;
   /** #2483: 2.2's decision: what a bit write knows of its value's bits, or null */

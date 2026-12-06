@@ -432,13 +432,16 @@ describe("HelperGenerator - generateEnumClampHelper (#2583)", () => {
     expect(generateEnumClampHelper(false)).toEqual([]);
   });
 
-  it("saturates the bits, passed once, at the enum's highest value", () => {
+  it("saturates the bits, passed once, into the enum's lowest..highest", () => {
     const lines = generateEnumClampHelper(true);
     expect(lines[0]).toContain("ADR-034 / Issue #2583");
     expect(lines).toContain(
-      "static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t highest) {",
+      "static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t lowest, uint32_t highest) {",
     );
-    expect(lines).toContain("    return (bits > highest) ? highest : bits;");
+    expect(lines).toContain("    if (bits < lowest) {");
+    expect(lines).toContain("        clamped = lowest;");
+    expect(lines).toContain("    } else if (bits > highest) {");
+    expect(lines).toContain("        clamped = highest;");
   });
 
   it("records the Rule 10.5 deviation of the conversion each read makes", () => {
@@ -451,7 +454,7 @@ describe("HelperGenerator - generateEnumClampHelper (#2583)", () => {
   });
 
   it("records why a bit of the field is taken from the unconverted result", () => {
-    const comment = generateEnumClampHelper(true).slice(0, 7).join(" ");
+    const comment = generateEnumClampHelper(true).slice(0, 8).join(" ");
     expect(comment).toContain(
       "an enum operand of a shift breaks MISRA C:2012 Rule 10.1",
     );

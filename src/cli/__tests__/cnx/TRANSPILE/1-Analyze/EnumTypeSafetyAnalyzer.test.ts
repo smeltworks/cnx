@@ -376,16 +376,22 @@ describe("EnumTypeSafetyAnalyzer -- a whole bitmap whose enum field has a gap (#
 describe("EnumTypeSafetyAnalyzer -- the run-time writes 2.2 clamps (#2583)", () => {
   const SMALL =
     "enum Mode { M0, M1, M2 }\nbitmap8 Small { Mode P[2], U[6] }\nstruct Holder { Small s; }\n";
-  const clamped = (source: string) => {
+  const analyzed = (source: string) => {
     const { syntax, context } = testAnalysisContextFor(`${SMALL}${source}`, {
       cppMode: false,
     });
     const analyzer = new EnumTypeSafetyAnalyzer(context);
     analyzer.analyze(syntax, ValuePositions.of(syntax, context));
-    return [...analyzer.clampedWrites()]
+    return analyzer.clampedWrites();
+  };
+  const clamped = (source: string) =>
+    [...analyzed(source).values]
       .map(([value, bitmap]) => [value.kind, value.span.line, bitmap])
       .sort((a, b) => Number(a[1]) - Number(b[1]));
-  };
+  const compounds = (source: string) =>
+    [...analyzed(source).compounds]
+      .map(([site, bitmap]) => [site.operator, site.operatorSpan.line, bitmap])
+      .sort((a, b) => Number(a[1]) - Number(b[1]));
 
   it("records each run-time value placed into the whole bitmap", () => {
     expect(
@@ -410,6 +416,30 @@ describe("EnumTypeSafetyAnalyzer -- the run-time writes 2.2 clamps (#2583)", () 
         "void t(mut Small s, Small other, Mode m) {\n    s <- 0x02;\n    s <- other;\n    s.P <- m;\n}",
       ),
     ).toEqual([]);
+  });
+
+  // An integer argument to a bitmap parameter is passed where C expects a
+  // pointer, which #2622 decides; until it does, 2.2 has no argument to clamp
+  it("records no call argument", () => {
+    expect(
+      clamped(
+        "u8 take(Small s) {\n    return s.U;\n}\nu8 t(u8 raw) {\n    return take(raw);\n}",
+      ),
+    ).toEqual([]);
+  });
+
+  // Q4 on #2611: a compound result is clamped into each enum-typed field's
+  // enum, as a run-time value written whole is, whatever the operator
+  it("records each compound operation on the whole bitmap, whatever the operator", () => {
+    expect(
+      compounds(
+        "void t(mut Small s, mut Holder h, u8 raw) {\n    s +<- 1;\n    s &<- 0x01;\n    h.s *<- raw;\n    s.U +<- 1;\n    s <- raw;\n}",
+      ),
+    ).toEqual([
+      ["+<-", 5, "Small"],
+      ["&<-", 6, "Small"],
+      ["*<-", 7, "Small"],
+    ]);
   });
 });
 

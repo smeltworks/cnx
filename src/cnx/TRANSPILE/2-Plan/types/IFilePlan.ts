@@ -97,6 +97,11 @@ interface IFilePlan {
   readonly complementCasts: ReadonlyMap<TExpressionOf<"unary">, string>;
   /** ADR-034 (#2583): each run-time value written to a whole bitmap, clamped field by field */
   readonly bitmapClamps: ReadonlyMap<TExpression, IPlannedBitmapClamp>;
+  /** ADR-034 (#2583): each compound assignment to a whole bitmap, its result clamped field by field */
+  readonly compoundBitmapClamps: ReadonlyMap<
+    IAssignmentSyntax,
+    IPlannedBitmapClamp
+  >;
   /** ADR-007: each written range read of a float's bits, and its union */
   readonly floatBitReads: ReadonlyMap<TPostfixOpSyntax, IPlannedFloatBits>;
   /** ADR-007: each assignment target, and the union it writes a float's bits through (null: none) */

@@ -287,11 +287,9 @@ class TSymbolInfoAdapter {
 
   /**
    * #2583: what an enum's settled values span, decided here once for every
-   * later pass. A member's value is never negative (E0894), so the enum names
-   * each value from 0 to its highest exactly when it has highest + 1 distinct
-   * values, and each from its lowest to its highest when it has
-   * highest - lowest + 1. Null when no member has a value, which 2.1 reports
-   * (E0909).
+   * later pass. The enum names each value from its lowest to its highest
+   * exactly when it has highest - lowest + 1 distinct values. Null when no
+   * member has a value, which 2.1 reports (E0909).
    */
   private static valueRangeOf(
     values: Iterable<number>,
@@ -303,7 +301,6 @@ class TSymbolInfoAdapter {
     return {
       lowest,
       highest,
-      complete: distinct.size === highest + 1,
       contiguous: distinct.size === highest - lowest + 1,
       bits: LengthProperty.enumBits(distinct),
     };

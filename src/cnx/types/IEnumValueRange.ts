@@ -4,21 +4,16 @@
  * enum is judged and read by.
  */
 interface IEnumValueRange {
-  /** The lowest member value: where a run-time write's clamp starts */
+  /** The lowest member value: where a clamp into the enum starts */
   readonly lowest: number;
   /** The highest member value; a field must hold it (E0951) */
   readonly highest: number;
   /**
-   * Whether some member has each value from 0 to `highest`. A field whose
-   * enum does not is never read (E0952); one that does, and is wider than
-   * `highest` needs, reads back clamped to it.
-   */
-  readonly complete: boolean;
-  /**
    * Whether some member has each value from `lowest` to `highest`: what a
-   * value known only at run time written to a whole bitmap is clamped into.
-   * A field whose enum is not has no clamp that lands on a member, so such a
-   * write is E0428.
+   * field's read, and a value known only at run time written to a whole
+   * bitmap, is clamped into. A field whose enum is not has no clamp that
+   * lands on a member, so it is never read (E0952), and such a write is
+   * E0428.
    */
   readonly contiguous: boolean;
   /**
