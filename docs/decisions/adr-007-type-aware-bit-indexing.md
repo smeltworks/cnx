@@ -580,16 +580,17 @@ lowerings were rejected along the way:
 
 ## Diagnostics: bit access
 
-| Code  | Reported when                                                                                                         | Asserted by                                                            |
-| ----- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| E0856 | A base is subscripted deeper than its shape allows                                                                    | `tests/adr-007/subscript-depth-*-error.test.cnx`                       |
-| E0888 | A float's bits are read at file scope, at any length (revised, #1691: the fixture's one-bit control becomes an error) | `tests/adr-007/float-bit-range-global-scope-error.test.cnx`            |
-| E0890 | A read-modify-write target has a side effect                                                                          | `tests/adr-007/rmw-side-effect-*error.test.cnx`                        |
-| E0858 | Retired (#1757): every array dimension can be sliced, so the fixture's error goes                                     | `tests/adr-007/slice-outer-dim-error.test.cnx`                         |
-| E0859 | A subscript's length does not fold (revised, #1691: the fixture's runtime start becomes valid)                        | `tests/adr-007/slice-runtime-offsets.test.cnx`                         |
-| E0860 | A string subscript's constant span is past its `char[N + 1]` (ADR-045); an array's is E0854 (revised, #1691)          | `tests/adr-007/slice-bounds-violation.test.cnx`                        |
-| E0861 | A slice's source is not exactly the slice's type (revised, #1757)                                                     | `tests/adr-007/slice-length-exceeds-source.test.cnx`                   |
-| E0920 | A constant bit index is past the value's width                                                                        | `tests/bugs/issue-1808-bit-index-width/bit-index-width-error.test.cnx` |
+| Code  | Reported when                                                                                                                                                                                                                      | Asserted by                                                                                                                                                                                                                                                    |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0856 | A base is subscripted deeper than its shape allows                                                                                                                                                                                 | `tests/adr-007/subscript-depth-*-error.test.cnx`                                                                                                                                                                                                               |
+| E0888 | A float's bits are read at file scope, at any length                                                                                                                                                                               | `tests/adr-007/float-bit-range-global-scope-error.test.cnx`                                                                                                                                                                                                    |
+| E0890 | A read-modify-write target has a side effect                                                                                                                                                                                       | `tests/adr-007/rmw-side-effect-*error.test.cnx`                                                                                                                                                                                                                |
+| E0857 | A compound operator such as `+<-` writes a target that is not one whole storage location: a bit subscript of any length, an array subscript longer than 1 or a whole array ([ADR-035](adr-035-array-initializers.md)), or a string | `tests/compound-assign/bit-index-compound.test.cnx`, `tests/compound-assign/struct-field-bit-index-compound.test.cnx`, `tests/bugs/issue-1782-whole-array-assignment/compound-error.test.cnx`, `tests/string-assignment/string-assign-error-compound.test.cnx` |
+| E0858 | Retired: every array dimension can be sliced                                                                                                                                                                                       | `tests/adr-007/slice-outer-dim-error.test.cnx`                                                                                                                                                                                                                 |
+| E0859 | A subscript's length does not fold                                                                                                                                                                                                 | `tests/adr-007/slice-runtime-offsets.test.cnx`                                                                                                                                                                                                                 |
+| E0860 | A string subscript's constant span is past its `char[N + 1]` (ADR-045); an array's is E0854                                                                                                                                        | `tests/adr-007/slice-bounds-violation.test.cnx`                                                                                                                                                                                                                |
+| E0861 | A slice's source is not exactly the slice's type                                                                                                                                                                                   | `tests/adr-007/slice-length-exceeds-source.test.cnx`                                                                                                                                                                                                           |
+| E0920 | A constant bit index is past the value's width                                                                                                                                                                                     | `tests/bugs/issue-1808-bit-index-width/bit-index-width-error.test.cnx`                                                                                                                                                                                         |
 
 Each subscript is judged on what the one before it yielded (§1), and a subscript written
 on a value that takes none is E0856. On a one-dimensional integer array, `a[i][b]` reads
@@ -661,6 +662,40 @@ exactly the slice's type (E0861). E0858 is retired (#1757).
 | scope member       | exercised through chain | warn     |
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
+
+<!-- MATRIX-SEVERITY code: E0857 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | error    |
+| global variable    | same file               | off      |
+| scope member       | same file               | off      |
+| for header         | same file               | off      |
+| top-level function | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| global variable    | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| top-level function | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| global variable    | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | off      |
+
+warn: no fixture of this ADR asserts E0857 on a bit range, an array or a string declared in an included file, or reached from one away or through a chain. `cnx@0.4.1` reports E0857 there as in the same file.
+
+off: a compound operator is a statement, which no initializer can hold (`u8 g <- x[2] +<- 1;` is a parse error).
 
 <!-- MATRIX-SEVERITY code: E0858 -->
 

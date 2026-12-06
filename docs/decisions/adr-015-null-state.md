@@ -48,11 +48,11 @@ This is a source of countless bugs:
 
 cnx uses a **hybrid approach** that combines the best of Go-style and Rust-style:
 
-| Scope                         | Behavior                               | Rationale                                                  |
-| ----------------------------- | -------------------------------------- | ---------------------------------------------------------- |
-| **Global variables**          | Zero-initialized                       | Embedded pattern: declare globally, initialize in `init()` |
-| **Scope/namespace variables** | Zero-initialized                       | Same as globals                                            |
-| **Local variables**           | **Error on use before initialization** | Catches bugs at compile time                               |
+| Scope                         | Behavior                                                                                                 | Rationale                                                  |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **Global variables**          | Zero-initialized, unless its bounds exclude 0 or a bitmap's field initializers set it (ADR-044, ADR-034) | Embedded pattern: declare globally, initialize in `init()` |
+| **Scope/namespace variables** | Zero-initialized, unless its bounds exclude 0 or a bitmap's field initializers set it (ADR-044, ADR-034) | Same as globals                                            |
+| **Local variables**           | **Error on use before initialization**                                                                   | Catches bugs at compile time                               |
 
 The local rule covers every part of a local: a field, a nested field and an
 array element read before it is assigned are each an error (E0381), as the
@@ -62,7 +62,9 @@ element holds, not an assignment of it (owner ruling on #1980, 2026-10-10). A
 callback's ADR-029 default is the same: a local struct's callback field, or an
 element of a local callback array, read before it is assigned is E0381
 (`Ticker t; t.handler();`). A global or scope variable declared without an
-initializer holds its type's default, which is where a default is observed.
+initializer holds its type's default, which is where a default is observed. A
+bounded one is not defined by it, and must be written before it is read
+([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)).
 
 A declaration's own initializer cannot read it at all, in any context: the
 variable is defined once its declaration closes, so `u32 n <- n + 1` names
@@ -84,25 +86,27 @@ This decision aligns with ADR-008 (Language-Level Bug Prevention), Section 6: Un
 
 ### Global Variables (Zero-Initialized)
 
-| Type                      | Zero Value        |
-| ------------------------- | ----------------- |
-| `u8`, `u16`, `u32`, `u64` | `0`               |
-| `i8`, `i16`, `i32`, `i64` | `0`               |
-| `f32`, `f64`              | `0.0`             |
-| `bool`                    | `false`           |
-| Arrays                    | All elements zero |
-| Structs                   | All fields zero   |
-| Class instances           | All fields zero   |
+| Type                                     | Zero Value                                                                                                                              |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `u8`, `u16`, `u32`, `u64`                | `0`                                                                                                                                     |
+| `i8`, `i16`, `i32`, `i64`                | `0`                                                                                                                                     |
+| `f32`, `f64`                             | `0.0`                                                                                                                                   |
+| `bool`                                   | `false`                                                                                                                                 |
+| Arrays                                   | All elements zero, except as below                                                                                                      |
+| Structs                                  | All fields zero, except as below                                                                                                        |
+| Class instances                          | All fields zero                                                                                                                         |
+| A bounded integer whose bounds exclude 0 | `low`, as an element or a field too: a `wrap(10, 20) u8[4]` starts at 10 ([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)) |
+| Bitmaps                                  | Each field at its initializer, else as above ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers))                           |
 
 #### cnx Code (Global Scope)
 
 ```cnx
 // Global variables - zero initialized
-u32 count;           // count = 0
-bool flag;           // flag = false
-u8[256] buffer;      // All bytes = 0
-Point origin;        // origin.x = 0, origin.y = 0
-UART uart1;          // All fields = 0
+u32 count; // count = 0
+bool flag; // flag = false
+u8[256] buffer; // All bytes = 0
+Point origin; // origin.x = 0, origin.y = 0
+UART uart1; // All fields = 0
 ```
 
 #### Generated C
@@ -126,12 +130,12 @@ Local variables inside functions follow Rust-style checking:
 
 ```cnx
 void example() {
-    i32 value;              // Declared but not initialized
+    i32 value; // Declared but not initialized
 
-    Console.print(value);   // ERROR E0381: use of uninitialized variable 'value'
+    Console.print(value); // ERROR E0381: use of uninitialized variable 'value'
 
-    value <- 42;            // Now initialized
-    Console.print(value);   // OK
+    value <- 42; // Now initialized
+    Console.print(value); // OK
 }
 ```
 
@@ -155,7 +159,7 @@ void example(bool condition) {
     } else {
         result <- 0;
     }
-    Console.print(result);  // OK: initialized on all paths
+    Console.print(result); // OK: initialized on all paths
 }
 ```
 
@@ -209,9 +213,9 @@ var wg sync.WaitGroup // ready to use
 In cnx globals:
 
 ```cnx
-u32 count;           // 0 - ready for incrementing
-u8[256] buffer;      // All zeros - ready for data
-bool initialized;    // false - correct initial state
+u32 count; // 0 - ready for incrementing
+u8[256] buffer; // All zeros - ready for data
+bool initialized; // false - correct initial state
 ```
 
 ## Implications for Classes
@@ -281,7 +285,11 @@ No grammar changes needed. This is a code generation decision.
 
 ### Zero Initialization
 
-Every declaration without an initializer is zero-initialized. There is no form of
+Every declaration without an initializer starts at a defined value: zero, except a
+bounded place whose bounds exclude 0, which starts at `low`
+([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)), and a bitmap, whose
+field initializers set its starting value
+([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers)). There is no form of
 cnx declaration that yields an indeterminate value, so the C a reader is used to
 has no counterpart here:
 
@@ -367,7 +375,7 @@ void handleError() {
 ### Buffer Pattern
 
 ```cnx
-u8[1024] rxBuffer;   // All zeros
+u8[1024] rxBuffer; // All zeros
 
 void receive(u8 byte) {
     rxBuffer[rxIndex] <- byte;
