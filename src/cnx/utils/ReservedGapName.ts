@@ -1,26 +1,47 @@
 // cspell:ignore Reservedx
 /**
  * Whether a bitmap field's name marks a gap: bits the layout holds but no
- * field means. ADR-034 spells a gap `Reserved`, and a gap that occurs more
- * than once `Reserved1`, `Reserved2`. So a gap is that word followed by
- * digits only. The word may be in any case, since SVD files spell it
- * `RESERVED`.
+ * field means. A gap is a field named exactly `Reserved`, or `Reserved`
+ * followed only by digits (`Reserved1`, `Reserved2`), matched
+ * case-sensitively. `RESERVED`, `reserved` and `ReservedBits` are ordinary
+ * fields.
  *
- * #2584 review: this is the one test of that, so the rules that treat a gap
- * differently use the same set of names. E0953's hint numbers only a gap, and
- * #2591 will make a gap unwritable. A name that only starts with the word,
- * such as `ReservedBits` or `Reservedx`, is a field. Telling it to number
- * itself would turn a field into unwritable bits.
+ * Why case-sensitive: field names compare case-sensitively (ADR-034), and
+ * ADR-034 spells a gap `Reserved` and `Reserved<N>`. #2591 will make a gap
+ * unwritable, and the narrower set is the safe one for a write ban: a field
+ * that only looks like a gap stays writable. The importer emits
+ * `Reserved<N>`, so register bitmaps it generates are gaps either way.
+ *
+ * #2584 review: this is the one test of a gap, so every rule that treats a gap
+ * differently uses the same set of names. E0953's hint numbers only a gap, and
+ * #2591 will read this test too. A name that only starts with the word, such
+ * as `ReservedBits` or `Reservedx`, is a field: telling it to number itself
+ * would turn a field into unwritable bits.
  */
 class ReservedGapName {
-  private static readonly PATTERN = /^(reserved)\d*$/i;
+  private static readonly WORD = "Reserved";
+  private static readonly PATTERN = /^Reserved\d*$/;
+
+  static isGap(name: string): boolean {
+    return ReservedGapName.PATTERN.test(name);
+  }
 
   /**
-   * The gap's word as the source spelled it, without its number (`RESERVED`
-   * for `RESERVED3`), or null when the name is not a gap.
+   * The first `count` numbered gap names, `Reserved1` upward, that `taken`
+   * does not hold, so renaming gaps to them never repeats a name.
    */
-  static wordOf(name: string): string | null {
-    return ReservedGapName.PATTERN.exec(name)?.[1] ?? null;
+  static unusedNumberedNames(
+    taken: { has(name: string): boolean },
+    count: number,
+  ): string[] {
+    const names: string[] = [];
+    for (let number = 1; names.length < count; number++) {
+      const name = `${ReservedGapName.WORD}${number}`;
+      if (!taken.has(name)) {
+        names.push(name);
+      }
+    }
+    return names;
   }
 }
 

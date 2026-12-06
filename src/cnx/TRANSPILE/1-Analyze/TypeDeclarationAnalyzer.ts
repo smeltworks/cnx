@@ -94,7 +94,7 @@ class TypeDeclarationAnalyzer {
         // "more than once", not "twice": a third use is reported too, and
         // each repeat is set against the first (#2584 review)
         message: `Bitmap '${bitmap.cnxScopedName}' names field '${field.name}' more than once: first at ${TypeDeclarationAnalyzer.fieldPosition(first)}, again at ${TypeDeclarationAnalyzer.fieldPosition(field)}`,
-        helpText: TypeDeclarationAnalyzer.repeatedFieldHelp(field.name),
+        helpText: TypeDeclarationAnalyzer.repeatedFieldHelp(bitmap, field.name),
       }),
     );
   }
@@ -104,17 +104,21 @@ class TypeDeclarationAnalyzer {
    * a gap that occurs more than once as `Reserved1`, `Reserved2`. Any other
    * repeated name is two fields that each want a name of their own, not
    * `Run1` and `Run2` (#2584 review). `ReservedGapName` decides what a gap
-   * is: the word in any case and digits only, so `ReservedBits` is a field.
-   * The numbering keeps the source's spelling of the word. Only the gap test
-   * ignores case; field names themselves still compare exactly (ADR-034).
+   * is: exactly `Reserved` and digits only, so `RESERVED` and `ReservedBits`
+   * are fields. The suggested names skip any the bitmap already uses, read
+   * from the names 1.3 Declare stored, so following the hint never makes a
+   * fresh repeat (#2584 review).
    */
-  private static repeatedFieldHelp(name: string): string {
+  private static repeatedFieldHelp(
+    bitmap: IBitmapSymbol,
+    name: string,
+  ): string {
     const help = "Give each field of a bitmap its own name (ADR-034)";
-    const word = ReservedGapName.wordOf(name);
-    if (word === null) {
+    if (!ReservedGapName.isGap(name)) {
       return help;
     }
-    return `${help}. Number a gap that occurs more than once: ${word}1, ${word}2`;
+    const names = ReservedGapName.unusedNumberedNames(bitmap.fields, 2);
+    return `${help}. Number a gap that occurs more than once: ${names.join(", ")}`;
   }
 
   /** A field's source position and the bits it occupies: `18:17 (bits 1-3)`. */

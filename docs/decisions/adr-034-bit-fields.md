@@ -314,7 +314,8 @@ Available sizes:
 - Fields without `[N]` are 1 bit (suitable for booleans). A 1-bit field is already one bit wide, so it takes no bit subscript: on a `MotorFlags flags`, `flags.Running[0]` is E0856 (ADR-007). A wider field takes one, as a scalar does.
 - Fields with `[N]` are N bits wide
 - Compiler validates total bits equals the bitmap size
-- Each field of a bitmap has its own name; a name used more than once in one bitmap is E0953, reported at each repeat, which names the field, its first position and the repeat's. When the repeated name is a gap, `Reserved` in any case followed only by digits, the help suggests numbering it in the gap's own spelling: `Reserved1`, `Reserved2` for `Reserved`, and `RESERVED1`, `RESERVED2` for `RESERVED`. A name is unique within its bitmap only: two bitmaps may each have a `Reserved`.
+- A gap, bits the layout holds but no field means, is a field named `Reserved`, or `Reserved` followed only by digits (`Reserved1`, `Reserved2`). The name is compared case-sensitively: `RESERVED`, `reserved` and `ReservedBits` are ordinary fields.
+- Each field of a bitmap has its own name; a name used more than once in one bitmap is E0953, reported at each repeat, which names the field, its first position and the repeat's. When the repeated name is a gap, the help suggests numbering it with numbers the bitmap does not already use: `Reserved1`, `Reserved2` in a bitmap with no numbered gap. A name is unique within its bitmap only: two bitmaps may each have a `Reserved`.
 - Field names compare case-sensitively: `En` and `EN` are two fields.
 
 ### Bit Ordering
@@ -896,7 +897,7 @@ u8 currentMode <- status.flags[EMotorFlags.MODE_START, MODE_WIDTH];
 
 ## Resolved Design Questions
 
-1. **Gap/reserved bits**: No unnamed syntax. All fields must have valid names (e.g., `Reserved[2]`). This keeps the grammar simple and encourages self-documenting code.
+1. **Gap/reserved bits**: No unnamed syntax. All fields must have valid names (e.g., `Reserved[2]`). This keeps the grammar simple and encourages self-documenting code. What names a gap is under [Field Widths and Names](#field-widths-and-names).
 
 2. **Read-only modifier**: Deferred for v1. Bitmaps are primarily for moving data around (protocols, storage), where all fields are typically read-write. If `ro` is needed later, it can be added.
 

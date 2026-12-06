@@ -8,18 +8,18 @@
 // reproduction, and must report E0953 and nothing else.
 //
 // A field written three times is reported twice, each against the first.
-// `Upper` spells its gap `RESERVED`, as SVD files do, and gets the same
-// numbering hint as `Cr`: recognizing a gap ignores case. `ReservedBits` and
-// `Reservedx` only start with the word, so they are fields, not gaps, and get
-// the plain help (a gap is `Reserved` and digits only, ADR-034).
+// A gap is exactly `Reserved` and digits only (ADR-034), so `Upper`'s
+// `RESERVED`, `ReservedBits` and `Reservedx` are ordinary fields: each repeat
+// is E0953 with the plain help and no numbering hint. `NumberTaken` already
+// has a `Reserved1`, so its hint suggests `Reserved2`, `Reserved3`.
 // A bitmap declared inside a scope is checked the same way.
 //
 // NEGATIVE CONTROLS, all silent:
 // - `Numbered` spells its gaps `Reserved1`, `Reserved2`, as the ruling asks.
 // - `Other` reuses the name `Reserved` and `EN`: a name is unique within one
 //   bitmap, not across bitmaps.
-// - `Cased` declares `En` and `EN`: names compare case-sensitively, as every
-//   cnx identifier does, so they are two fields.
+// - `Cased` declares `En` and `EN`: names compare case-sensitively, so they
+//   are two fields.
 #pragma target cortex-m7
 bitmap8 Cr {
     EN,
@@ -80,4 +80,10 @@ bitmap8 StartsWithReserved {
 bitmap8 ReservedThenLetter {
     Reservedx[4],
     Reservedx[4]
+}
+
+bitmap8 NumberTaken {
+    Reserved1[2],
+    Reserved[2],
+    Reserved[4]
 }

@@ -7,8 +7,10 @@
 54:8 error[E0953]: Bitmap 'Motor.Flags' names field 'Run' more than once: first at 52:8 (bit 0), again at 54:8 (bit 4)
        help: Give each field of a bitmap its own name (ADR-034)
 72:4 error[E0953]: Bitmap 'Upper' names field 'RESERVED' more than once: first at 71:4 (bits 0-3), again at 72:4 (bits 4-7)
-       help: Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: RESERVED1, RESERVED2
+       help: Give each field of a bitmap its own name (ADR-034)
 77:4 error[E0953]: Bitmap 'StartsWithReserved' names field 'ReservedBits' more than once: first at 76:4 (bits 0-3), again at 77:4 (bits 4-7)
        help: Give each field of a bitmap its own name (ADR-034)
 82:4 error[E0953]: Bitmap 'ReservedThenLetter' names field 'Reservedx' more than once: first at 81:4 (bits 0-3), again at 82:4 (bits 4-7)
        help: Give each field of a bitmap its own name (ADR-034)
+88:4 error[E0953]: Bitmap 'NumberTaken' names field 'Reserved' more than once: first at 87:4 (bits 2-3), again at 88:4 (bits 4-7)
+       help: Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved2, Reserved3

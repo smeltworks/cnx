@@ -92,17 +92,29 @@ describe("TypeDeclarationAnalyzer", () => {
       ]);
     });
 
-    // #2584 re-review: SVD files spell a gap `RESERVED`. Recognizing a gap
-    // ignores case -- a hint only, since field names still compare exactly --
-    // and the numbering echoes the gap's own spelling.
-    it("recognizes a gap whatever its case, and numbers it as spelled", () => {
+    // A gap is spelled exactly `Reserved`, so `RESERVED` and `reserved` are
+    // ordinary fields: repeating one is E0953 with no numbering hint.
+    it("treats a gap name in another case as an ordinary field", () => {
       const found = errors(
         "bitmap8 Upper { RESERVED[4], RESERVED[4] }\nbitmap8 Lower { reserved[4], reserved[4] }\n",
       );
 
+      expect(found.map((e) => [e.code, e.helpText])).toEqual([
+        ["E0953", "Give each field of a bitmap its own name (ADR-034)"],
+        ["E0953", "Give each field of a bitmap its own name (ADR-034)"],
+      ]);
+    });
+
+    // #2584 review: the suggested numbers are ones the bitmap does not
+    // already use, so following the hint never makes a fresh repeat.
+    it("suggests only gap numbers the bitmap does not already use", () => {
+      const found = errors(
+        "bitmap8 B { Reserved1[2], Reserved[2], Reserved[4] }\nbitmap8 C { Reserved2[2], Reserved[2], Reserved3[2], Reserved[2] }\n",
+      );
+
       expect(found.map((e) => e.helpText)).toEqual([
-        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: RESERVED1, RESERVED2",
-        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: reserved1, reserved2",
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved2, Reserved3",
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved4",
       ]);
     });
 
@@ -118,7 +130,7 @@ describe("TypeDeclarationAnalyzer", () => {
       expect(found.map((e) => e.helpText)).toEqual([
         "Give each field of a bitmap its own name (ADR-034)",
         "Give each field of a bitmap its own name (ADR-034)",
-        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2",
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved2, Reserved3",
       ]);
     });
 
