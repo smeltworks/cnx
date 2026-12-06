@@ -1,3 +1,4 @@
+import type IClampedBitmapWrites from "./IClampedBitmapWrites";
 import type IValuePositions from "./IValuePositions";
 import type IProgramSyntax from "./syntax/IProgramSyntax";
 
@@ -16,6 +17,12 @@ interface IAnalyzedFile {
    * when 2.1 analyzed nothing (parse-only mode) or stopped on an error
    */
   readonly valuePositions: IValuePositions | null;
+  /**
+   * ADR-034 (#2583): the writes 2.1 found to a whole bitmap with a field
+   * typed by an enum, which 2.2 clamps field by field; null when
+   * `valuePositions` is
+   */
+  readonly clampedBitmapWrites: IClampedBitmapWrites | null;
 }
 
 export default IAnalyzedFile;

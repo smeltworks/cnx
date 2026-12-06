@@ -1,3 +1,4 @@
+import type IClampedBitmapWrites from "../../types/IClampedBitmapWrites";
 import type IRegisterSymbol from "../../types/symbols/IRegisterSymbol";
 import RegisterInstance from "../../utils/RegisterInstance";
 import RegisterAddress from "../../utils/RegisterAddress";
@@ -12,6 +13,7 @@ import CArgumentAddress from "./CArgumentAddress";
 import type IPlannedArgument from "./types/IPlannedArgument";
 import PRIMASK_C_TYPE from "./types/PRIMASK_C_TYPE";
 import FloatBits from "../../utils/FloatBits";
+import type IPlannedBitmapClamp from "./types/IPlannedBitmapClamp";
 import type IPlannedFloatBits from "./types/IPlannedFloatBits";
 import type IPlannedRegisterAccess from "./types/IPlannedRegisterAccess";
 import type TPlannedNarrowing from "./types/TPlannedNarrowing";
@@ -145,6 +147,7 @@ import type IPlannedSliceSource from "./types/IPlannedSliceSource";
 import type IPlannedWholeArrayWrite from "./types/IPlannedWholeArrayWrite";
 import SliceSource from "./SliceSource";
 import type IPlannedFunctionParameter from "./types/IPlannedFunctionParameter";
+import ReservedCnxName from "../../utils/ReservedCnxName";
 import invariant from "../../utils/invariant";
 import CallExprUtils from "./CallExprUtils";
 import FunctionCatalog from "./FunctionCatalog";
@@ -455,6 +458,7 @@ class FilePlanner {
       options,
       file.valuePositions,
       parameters.planned,
+      file.clampedBitmapWrites ?? { values: new Map(), compounds: new Map() },
     );
   }
 
@@ -1675,6 +1679,7 @@ class FilePlanner {
     options: ICodeGeneratorOptions,
     valuePositions: IValuePositions | null,
     functionParameters: IFilePlan["functionParameters"],
+    clampedBitmapWrites: IClampedBitmapWrites,
   ): IFilePlan {
     const selfInclude = this.planSelfInclude(options);
     const selfIncludeAdded = selfInclude !== null;
@@ -1761,6 +1766,14 @@ class FilePlanner {
       requirements.require("limits");
     }
     const complementCasts = this.planComplementCasts(program, unwritten);
+    const bitmapClamps = this.planBitmapClamps(
+      clampedBitmapWrites.values,
+      requirements,
+    );
+    const compoundBitmapClamps = this.planBitmapClamps(
+      clampedBitmapWrites.compounds,
+      requirements,
+    );
     const floatBits = this.planFloatBits(program, unwritten, decidedCTypes);
     const bitmapFieldWrites = this.planBitmapFieldWrites(program);
     // ADR-007: each union copy is checked by the float static assert
@@ -1826,6 +1839,8 @@ class FilePlanner {
       valuePositions.positions,
       decidedCTypes,
       FilePlanner.writtenExpressions(program, unwritten),
+      valuePositions.sites,
+      requirements,
     );
     const argumentPlans = this.planArguments(
       valuePositions,
@@ -1887,6 +1902,8 @@ class FilePlanner {
       casts,
       negativeMinimums,
       complementCasts,
+      bitmapClamps,
+      compoundBitmapClamps,
       floatBitReads: floatBits.reads,
       floatBitWrites: floatBits.writes,
       bitmapFieldWrites,
@@ -3374,6 +3391,38 @@ class FilePlanner {
   }
 
   /**
+   * ADR-034 (#2583): how a read of a bitmap field typed by an enum is written,
+   * or null when `step` reads no such field. Every such read passes through
+   * the clamp helper, into the enum's lowest..highest, which this requires.
+   */
+  private planEnumFieldRead(
+    step: IChainStep,
+    requirements: PlannedRequirements,
+  ): TPlannedNarrowing | null {
+    const symbols = this.state.symbols;
+    if (symbols === null) return null;
+    const typed = step.enumField;
+    // A length reads none of the field's bits (E0952 does not judge it)
+    if (typed === null || typed.use === "length") return null;
+    const enumType = typed.enumType;
+    const range = symbols.enumValueRanges.get(enumType);
+    invariant(
+      range?.contiguous === true,
+      `2.1 reads no field whose enum has a gap ('${enumType}', E0952)`,
+    );
+    // One read path whatever the fit (ADR-034): the clamp is the call the
+    // enum's conversion takes as its operand
+    requirements.noteEnumClamp();
+    return {
+      kind: "enum",
+      cType: enumType,
+      lowest: range.lowest,
+      highest: range.highest,
+      asEnum: typed.use === "value",
+    };
+  }
+
+  /**
    * MISRA 10.3: how 2.3 writes each value C promotes to `int` -- a bit read, a
    * bitmap field read or a character literal -- against the type 2.2 planned
    * for the value it sits in, keyed by its typer step; and the C types of the
@@ -3383,7 +3432,9 @@ class FilePlanner {
     expectedTypes: ReadonlyMap<TExpression, IPlannedExpectedType>,
     positions: ReadonlyMap<TExpression, IValuePosition>,
     cTypes: Set<string>,
-    written: Iterable<TExpression>,
+    written: readonly TExpression[],
+    sites: IValuePositions["sites"],
+    requirements: PlannedRequirements,
   ): ReadonlyMap<TExpression, ReadonlyMap<number, TPlannedNarrowing>> {
     const typing = this.state.typingContext();
     const bitmapFields = this.state.symbols?.bitmapFields;
@@ -3393,7 +3444,10 @@ class FilePlanner {
       if (node.kind !== "postfix") return [];
       const steps = OperandTyper.chainOf(node, typing).steps;
       return steps.flatMap((step, index): Array<[number, string]> => {
-        const from = step.before?.typeName ?? null;
+        // #2583: a subscript of a field typed by an enum indexes the clamp
+        // helper's `uint32_t` result, not the enum
+        const ofEnumField = steps[index - 1]?.enumField?.use === "bits";
+        const from = ofEnumField ? "u32" : (step.before?.typeName ?? null);
         if (step.subscript === "bit_range") {
           // A float's bits are read through a union's integer member, which
           // is not promoted (ADR-007)
@@ -3447,6 +3501,28 @@ class FilePlanner {
       };
       visit(value);
     }
+    // ADR-034 (#2583): a field typed by an enum is read as the enum whatever
+    // the read is written against, a cast's operand included, so this
+    // replaces a narrowing the read was given above. It is the field's step
+    // that is read, wherever it stands in the chain: in `s.MODE[0]` the bit
+    // is indexed out of the enum, so out of the clamped value. A write of it
+    // reads nothing: the reads are 2.1's (`ProgramAccesses.reads`), which
+    // judged each for E0952.
+    for (const expression of written) {
+      if (
+        expression.kind !== "postfix" ||
+        sites.get(expression)?.site.kind === "target"
+      ) {
+        continue;
+      }
+      OperandTyper.chainOf(expression, typing).steps.forEach((step, index) => {
+        const read = this.planEnumFieldRead(step, requirements);
+        if (read === null) return;
+        const planned = narrowings.get(expression) ?? new Map();
+        planned.set(index, read);
+        narrowings.set(expression, planned);
+      });
+    }
     for (const expression of written) {
       const read =
         expression.kind === "postfix" || expression.kind === "literal";
@@ -3455,6 +3531,75 @@ class FilePlanner {
       }
     }
     return narrowings;
+  }
+
+  /**
+   * ADR-034 (#2583): each value known only at run time 2.1 found written to
+   * a whole bitmap, or each compound assignment's result, clamped field by
+   * field into each enum-typed field's enum, from its lowest member to its
+   * highest (owner ruling on #2619). 2.1 rejected every such write to a
+   * bitmap whose field's enum has a gap between those two, so every value
+   * the clamp gives is a member. A field whose enum runs from 0 and fills it
+   * needs no clamp, and a bitmap with no other is written as is.
+   */
+  private planBitmapClamps<TWrite>(
+    clamped: ReadonlyMap<TWrite, string>,
+    requirements: PlannedRequirements,
+  ): ReadonlyMap<TWrite, IPlannedBitmapClamp> {
+    const planned = new Map<TWrite, IPlannedBitmapClamp>();
+    for (const [write, bitmap] of clamped) {
+      const clamp = this.bitmapClampOf(bitmap, requirements);
+      if (clamp !== null) planned.set(write, clamp);
+    }
+    return planned;
+  }
+
+  /** The clamp a value written whole to `bitmap` passes through, or null */
+  private bitmapClampOf(
+    bitmap: string,
+    requirements: PlannedRequirements,
+  ): IPlannedBitmapClamp | null {
+    const symbols = this.state.symbols;
+    if (symbols === null) return null;
+    const literal = (value: number): string =>
+      `0x${value.toString(16).toUpperCase()}U`;
+    const fields = [...(symbols.bitmapFields.get(bitmap) ?? new Map())]
+      .map(([, field]) => field)
+      .filter((field) => field.enumType != null)
+      .sort((a, b) => a.offset - b.offset)
+      .flatMap((field) => {
+        const range = symbols.enumValueRanges.get(field.enumType ?? "");
+        invariant(
+          range?.contiguous === true,
+          `2.1 clamps no field whose enum has a gap ('${field.enumType}')`,
+        );
+        const full = 2 ** field.width - 1;
+        if (range.lowest === 0 && range.highest >= full) return [];
+        const place = 2 ** field.offset;
+        return [
+          {
+            mask: literal(full * place),
+            lowest: literal(range.lowest * place),
+            highest: literal(range.highest * place),
+          },
+        ];
+      });
+    if (fields.length === 0) return null;
+    const backing = FilePlanner.backingTypeOf(
+      symbols.bitmapBitWidth.get(bitmap) ?? 32,
+    );
+    requirements.noteEnumFieldClamp(backing);
+    return {
+      helper: ReservedCnxName.enumFieldClampHelper(backing),
+      cType: TYPE_MAP[backing] ?? backing,
+      fields,
+    };
+  }
+
+  /** ADR-034: a bitmap's backing integer, by its bits: a `bitmap24` is a `u32` */
+  private static backingTypeOf(bits: number): string {
+    if (bits <= 8) return "u8";
+    return bits <= 16 ? "u16" : "u32";
   }
 
   /**
@@ -3599,7 +3744,9 @@ class FilePlanner {
    * and masked by the write at its own width, and an integer literal the
    * target holds is written as it is. Not for an atomic write, which holds
    * the value in a temporary of the value's type, a float's bits, or a
-   * write-only register member's single access, which stores it unmasked.
+   * write-only register member's single access, which stores it unmasked --
+   * save an atomic write of a field typed by an enum, whose temporary is the
+   * enum and is converted where it is masked (#2583).
    */
   private planBitWriteValues(
     program: IProgramSyntax,
@@ -3618,25 +3765,42 @@ class FilePlanner {
     const ranges = new Set<TPostfixOpSyntax>();
     for (const entry of program.members) {
       for (const site of StatementNodes.assignments(entry.declaration)) {
+        const field = bitmapFieldWrites.get(site) ?? null;
+        const atomic = (atomicForms.get(site) ?? null) !== null;
         if (
           site.operator !== "<-" ||
-          (atomicForms.get(site) ?? null) !== null ||
+          (atomic && !FilePlanner.enumTyped(field)) ||
           (floatBitWrites.get(site.target) ?? null) !== null ||
           registerAccesses.has(site)
         ) {
           continue;
         }
-        const width = this.bitWriteWidth(
-          site.target,
-          bitmapFieldWrites.get(site) ?? null,
-        );
-        const value = width === null ? null : this.bitWriteValue(site, width);
+        const value = this.plannedBitValue(site, field, atomic);
         if (value === null) continue;
         values.set(site, value);
         if (value.kind === "range") ranges.add(value.op);
       }
     }
     return { values, ranges };
+  }
+
+  /** What a `<-` bit write knows of the bits it stores, or null (#2483) */
+  private plannedBitValue(
+    site: IAssignmentSyntax,
+    field: IBitmapFieldTarget | null,
+    atomic: boolean,
+  ): TPlannedBitValue | null {
+    const width = this.bitWriteWidth(site.target, field);
+    if (width === null) return null;
+    if (!FilePlanner.enumTyped(field)) return this.bitWriteValue(site, width);
+    // An atomic write holds its value in `__operand`, of the enum's type
+    // (`planAtomicWrite`), which the write converts as any other enum value
+    return atomic ? { kind: "enum" } : this.enumFieldWriteValue(site);
+  }
+
+  /** ADR-034 (#2583): a field typed by an enum, which 2.1 settled is one */
+  private static enumTyped(field: IBitmapFieldTarget | null): boolean {
+    return field !== null && field.layout.enumType !== null;
   }
 
   /** The bits a multi-bit write stores, when constant; null for any other write */
@@ -3651,6 +3815,18 @@ class FilePlanner {
     return last?.subscript === "bit_range" && op?.kind === "subscript"
       ? (this.constantOf(op.length) ?? null)
       : null;
+  }
+
+  /**
+   * ADR-034 (#2583): a write of a field typed by an enum is the integer
+   * write -- a member as its number, which E0951 made fit, and any other
+   * value of the enum converted before it is masked
+   */
+  private enumFieldWriteValue(site: IAssignmentSyntax): TPlannedBitValue {
+    const folded = this.constantOf(site.value);
+    return folded === undefined
+      ? { kind: "enum" }
+      : { kind: "enumMember", value: folded };
   }
 
   /** What a bit write of `width` bits knows of its value's bits (#2483) */
@@ -3805,14 +3981,19 @@ class FilePlanner {
       };
     }
     const step = this.targetDeclaration(site.target).last;
+    // ADR-034 (#2583): a field typed by an enum holds the value as the enum,
+    // converted where it is masked (`planBitWriteValues`)
+    const enumType = bitmapField?.layout.enumType ?? null;
     return {
       ...planned,
-      operandCType: AtomicOperandType.ofBits(
-        access,
-        BitmapFieldStep.writesOneBit(step, bitmapField),
-        writesFloatBits,
-        valueCType,
-      ),
+      operandCType:
+        enumType ??
+        AtomicOperandType.ofBits(
+          access,
+          BitmapFieldStep.writesOneBit(step, bitmapField),
+          writesFloatBits,
+          valueCType,
+        ),
     };
   }
 
@@ -3913,6 +4094,8 @@ class FilePlanner {
       overflowHelpers: plan.overflowHelpers,
       stringCopyHelper: plan.stringCopyHelper,
       castHelpers: requirements.castHelpers,
+      enumClampHelper: requirements.emitsEnumClampHelper,
+      enumFieldClampHelpers: requirements.enumFieldClamps,
       lengthHelpers: requirements.lengthHelpers,
       safeDivOps: requirements.safeDivisions,
       floatAssertSites: requirements.sitesOf("float_static_assert"),

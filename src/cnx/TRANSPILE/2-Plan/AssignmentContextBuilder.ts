@@ -48,6 +48,7 @@ interface IContextBuilderDeps extends Pick<
   | "plannedStringParts"
   | "plannedWholeArray"
   | "plannedCompoundCast"
+  | "plannedBitmapClamp"
   | "plannedRegisterAccess"
   | "plannedBitValue"
 > {
@@ -355,6 +356,7 @@ function buildAssignmentContext(
     plannedStringParts: deps.plannedStringParts,
     plannedWholeArray: deps.plannedWholeArray,
     plannedCompoundCast: deps.plannedCompoundCast,
+    plannedBitmapClamp: deps.plannedBitmapClamp,
     plannedRegisterAccess: deps.plannedRegisterAccess,
     plannedBitValue: deps.plannedBitValue,
     hasValue: valueExpr.kind !== "missing",

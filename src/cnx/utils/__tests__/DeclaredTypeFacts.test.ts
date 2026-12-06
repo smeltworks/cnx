@@ -23,6 +23,7 @@
 import { describe, it, expect } from "vitest";
 import DeclaredTypeFacts from "../DeclaredTypeFacts";
 import type IDeclaredTypeSets from "../types/IDeclaredTypeSets";
+import type IBitmapFieldProjection from "../../types/IBitmapFieldProjection";
 
 function sets(
   structs: string[] = [],
@@ -116,5 +117,52 @@ describe("DeclaredTypeFacts.registerMemberBitmap", () => {
     expect(
       DeclaredTypeFacts.registerMemberBitmap(view(["Ctl"], []), "MOTOR_RW"),
     ).toBeNull();
+  });
+});
+
+describe("DeclaredTypeFacts.resolveFieldEnums (#2583)", () => {
+  const field = (typeName: string | null): IBitmapFieldProjection => ({
+    offset: 0,
+    width: 2,
+    typeName,
+    enumType: null,
+  });
+  const resolve = (
+    fields: Record<string, IBitmapFieldProjection>,
+    enums: string[],
+  ) =>
+    DeclaredTypeFacts.resolveFieldEnums(
+      new Map([["Pins", new Map(Object.entries(fields))]]),
+      { knownEnums: new Set(enums) },
+    ).get("Pins");
+
+  it("resolves a field typed by an enum the file sees to that enum", () => {
+    const pins = resolve({ MODE: field("GpioMode") }, ["GpioMode"]);
+    expect(pins?.get("MODE")?.enumType).toBe("GpioMode");
+  });
+
+  it("resolves a field written without a type to no enum", () => {
+    const pins = resolve({ RAW: field(null) }, ["GpioMode"]);
+    expect(pins?.get("RAW")?.enumType).toBeNull();
+  });
+
+  it("resolves a type that is no enum the file sees to no enum (E0950)", () => {
+    const pins = resolve({ MODE: field("Point") }, ["GpioMode"]);
+    expect(pins?.get("MODE")?.enumType).toBeNull();
+  });
+
+  it("resolves again once an included file's enums are known", () => {
+    const own = resolve({ MODE: field("GpioMode") }, []);
+    expect(own?.get("MODE")?.enumType).toBeNull();
+    const merged = DeclaredTypeFacts.resolveFieldEnums(
+      new Map([["Pins", own!]]),
+      { knownEnums: new Set(["GpioMode"]) },
+    );
+    expect(merged.get("Pins")?.get("MODE")?.enumType).toBe("GpioMode");
+  });
+
+  it("keeps a field whose answer does not change", () => {
+    const raw = field(null);
+    expect(resolve({ RAW: raw }, [])?.get("RAW")).toBe(raw);
   });
 });

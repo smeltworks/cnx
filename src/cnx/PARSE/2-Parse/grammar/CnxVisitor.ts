@@ -27,6 +27,7 @@ import { EnumMemberContext } from "./CnxParser.js";
 import { BitmapDeclarationContext } from "./CnxParser.js";
 import { BitmapTypeContext } from "./CnxParser.js";
 import { BitmapMemberContext } from "./CnxParser.js";
+import { BitmapFieldTypeContext } from "./CnxParser.js";
 import { FunctionDeclarationContext } from "./CnxParser.js";
 import { ParameterListContext } from "./CnxParser.js";
 import { ParameterContext } from "./CnxParser.js";
@@ -251,6 +252,12 @@ export class CnxVisitor<Result> extends AbstractParseTreeVisitor<Result> {
      * @return the visitor result
      */
     visitBitmapMember?: (ctx: BitmapMemberContext) => Result;
+    /**
+     * Visit a parse tree produced by `CnxParser.bitmapFieldType`.
+     * @param ctx the parse tree
+     * @return the visitor result
+     */
+    visitBitmapFieldType?: (ctx: BitmapFieldTypeContext) => Result;
     /**
      * Visit a parse tree produced by `CnxParser.functionDeclaration`.
      * @param ctx the parse tree

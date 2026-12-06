@@ -1,0 +1,41 @@
+// test-error
+// test-adr: 034
+// #2583 rule 3: a field typed by an enum takes only that enum. An integer, a
+// literal too wide for the field included, and another enum's member are
+// ADR-017's E0428, as they are for an enum variable -- not E0881 or E0945.
+// A one-bit field typed by an enum holds the enum, not a bool, so `true` and
+// `1` are E0428 there too.
+
+enum GpioMode {
+    Input,
+    Output,
+    Alternate,
+    Analog
+}
+enum Speed {
+    Low,
+    High
+}
+
+bitmap8 GpioModePair {
+    GpioMode MODE0[2],
+    GpioMode MODE1[2],
+    Speed FAST,
+    Reserved[3]
+}
+
+void main() {
+    mut GpioModePair pair <- 0;
+    u8 level <- 2;
+
+    // NEGATIVE CONTROL: the field's own enum
+    pair.MODE0 <- GpioMode.Alternate;
+    pair.FAST <- Speed.High;
+
+    pair.MODE1 <- 1;
+    pair.MODE1 <- 9;
+    pair.MODE1 <- level;
+    pair.MODE1 <- Speed.High;
+    pair.FAST <- true;
+    pair.FAST <- 1;
+}

@@ -1,0 +1,77 @@
+// test-error
+// test-adr: 034
+// #2583 rule 5: an enum that does not name every value from 0 to its highest
+// one may type a field, but a read of that field is E0952 -- its bits could
+// hold a value no member means. Every read position reports it; a write of the
+// same field, and a read of a field whose enum has no gap, stay silent.
+// IwdgKey is the STM32H725 IWDG key, whose write-only use transpiles
+// (enum-field-write-only.test.cnx).
+
+enum Gappy {
+    Zero,
+    One,
+    Two,
+    Three,
+    Five <- 5,
+    Six,
+    Seven
+}
+enum Whole {
+    Zero,
+    One,
+    Two,
+    Three
+}
+enum IwdgKey {
+    Unlock <- 0x5555,
+    Reload <- 0xAAAA,
+    Enable <- 0xCCCC
+}
+
+bitmap8 Fields {
+    Gappy GAPPY[3],
+    Whole WHOLE[2],
+    Reserved[3]
+}
+
+bitmap32 KeyRegister {
+    IwdgKey KEY[16],
+    Reserved[16]
+}
+
+Gappy identity(Gappy value) {
+    return value;
+}
+
+Gappy fromField(Fields f) {
+    return f.GAPPY;
+}
+
+scope Watchdog {
+    public void kick(mut KeyRegister r) {
+        // NEGATIVE CONTROL: a write
+        r.KEY <- IwdgKey.Reload;
+        IwdgKey last <- r.KEY;
+    }
+}
+
+void main() {
+    mut Fields f <- 0;
+    // NEGATIVE CONTROLS: a write of the field, and a read of a whole enum
+    f.GAPPY <- Gappy.Five;
+    Whole whole <- f.WHOLE;
+
+    Gappy read <- f.GAPPY;
+    if (f.GAPPY = Gappy.Two) {
+        f.WHOLE <- Whole.One;
+    }
+    Gappy passed <- identity(f.GAPPY);
+    switch (f.GAPPY) {
+        case Gappy.Zero {
+            f.WHOLE <- Whole.One;
+        }
+        default {
+            f.WHOLE <- Whole.Two;
+        }
+    }
+}

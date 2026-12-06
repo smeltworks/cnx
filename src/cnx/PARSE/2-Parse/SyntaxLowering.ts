@@ -32,15 +32,18 @@ import type TTypeSyntax from "../../types/syntax/TTypeSyntax";
 
 const BINARY_OPERATOR_SET: ReadonlySet<string> = new Set(BINARY_OPERATORS);
 
-type TArrayElementAccessors = Pick<
+/** The named types every type position spells alike (ADR-016, ADR-057) */
+type TNamedTypeAccessors = Pick<
   Parser.ArrayTypeContext,
-  | "primitiveType"
-  | "userType"
-  | "stringType"
-  | "scopedType"
-  | "qualifiedType"
-  | "globalType"
+  "userType" | "scopedType" | "qualifiedType" | "globalType"
 >;
+
+/**
+ * What an array's element may also be. A bitmap field's type has neither
+ * (#2583), so a position that has none passes neither accessor.
+ */
+type TArrayElementAccessors = TNamedTypeAccessors &
+  Partial<Pick<Parser.ArrayTypeContext, "primitiveType" | "stringType">>;
 
 class SyntaxLowering {
   static expression(ctx: Parser.ExpressionContext): TExpression {
@@ -225,6 +228,11 @@ class SyntaxLowering {
     const array = ctx.arrayType();
     if (array) return SyntaxLowering.arrayType(array);
     if (ctx.VOID()) return { kind: "void", ...SyntaxLowering.typeNode(ctx) };
+    return SyntaxLowering.namedType(ctx, ctx);
+  }
+
+  /** #2583: the enum a bitmap field holds, lowered as any named type is */
+  static bitmapFieldType(ctx: Parser.BitmapFieldTypeContext): TTypeSyntax {
     return SyntaxLowering.namedType(ctx, ctx);
   }
 
@@ -556,11 +564,11 @@ class SyntaxLowering {
     at: ParserRuleContext,
   ): TTypeSyntax {
     const node = SyntaxLowering.typeNode(at);
-    const primitive = accessors.primitiveType();
+    const primitive = accessors.primitiveType?.();
     if (primitive) {
       return { kind: "primitive", name: primitive.getText(), ...node };
     }
-    const string = accessors.stringType();
+    const string = accessors.stringType?.();
     if (string) {
       return {
         kind: "string",

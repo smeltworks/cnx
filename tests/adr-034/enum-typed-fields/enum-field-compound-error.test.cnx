@@ -1,0 +1,52 @@
+// test-error
+// test-adr: 034
+// #2583: each enum-typed field takes its own bits of a constant operand on the
+// whole bitmap (derived by the tech lead of #2585, recorded on #2639). A step
+// by `+<-` or `-<-` is ADR-044's literal-step rule: MODE's slice of 3 is not
+// below the 3 values Mode spans, so `c +<- 3` saturates from every member and
+// is E0428, as the owner's ruling on #2619 (7446646175) says. `c <- c + 3` is
+// the same operation (owner ruling). A bitwise slice is judged as a value, so
+// `c |<- 0x03` is E0428 where MODE would take 3 (derived). Rank starts at 1
+// and spans 3 values too. Before, each compiled and could store a non-member.
+// NEGATIVE CONTROLS: `c +<- 1` (owner ruling), a step below the span, a step
+// whose MODE slice is 0 (`c +<- 0x04`), a member slice, a slice of 0, and
+// `&<-`, which is never an error.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+enum Rank {
+    First <- 1,
+    Second,
+    Third
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+bitmap8 Ranked {
+    Rank RANK[2],
+    TALLY[6]
+}
+
+void adjust(mut Control c, mut Ranked r) {
+    c +<- 3;
+    c -<- 3;
+    c <- c + 3;
+    r +<- 3;
+    c |<- 0x03;
+    c ^<- 0x07;
+    c <- c | 0x03;
+
+    c +<- 1;
+    c -<- 2;
+    c +<- 0x04;
+    c <- c + 2;
+    r +<- 2;
+    c |<- 0x02;
+    c ^<- 0x7C;
+    c &<- 0x03;
+}

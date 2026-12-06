@@ -333,6 +333,27 @@ describe("AtomicGenerator", () => {
       expect(rmw("u32", "ldrex-strex").code).toContain("cnx_clamp_add_u32(");
     });
 
+    // ADR-034 (#2583): a whole bitmap's result is clamped where it is
+    // computed, inside the loop or the masked region
+    it.each([
+      ["ldrex-strex", "__new = clamp(__old + __operand);"],
+      ["compare-exchange", "__new = clamp(__old + __operand);"],
+      ["interrupt-mask", "control = clamp(control + 1);"],
+    ] as const)(
+      "clamps a whole bitmap's computed result in the %s form",
+      (form, clamped) => {
+        const code = generateAtomicRMW(
+          "control",
+          "+=",
+          "1",
+          planned("u8", "uint8_t", form),
+          null,
+          (computed) => `clamp(${computed})`,
+        ).code;
+        expect(code).toContain(clamped);
+      },
+    );
+
     // #1807: a failed attempt must not evaluate the value again
     it.each(["ldrex-strex", "compare-exchange"] as const)(
       "evaluates the value once, before the %s loop, in the planned type",

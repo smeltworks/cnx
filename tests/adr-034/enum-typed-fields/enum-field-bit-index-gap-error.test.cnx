@@ -1,0 +1,24 @@
+// test-error
+// test-adr: 034
+// #2583: a bit of a field typed by an enum with a gap is a read of the field,
+// so it is E0952 as a read of the whole field is
+
+enum Gappy {
+    First <- 0,
+    Third <- 2
+}
+
+bitmap8 Pins {
+    Gappy MODE[2],
+    Reserved[6]
+}
+
+u32 main() {
+    mut Pins pins <- 0;
+    pins.MODE <- Gappy.Third;
+    bool low <- pins.MODE[0];
+    if (low = true) {
+        return 1;
+    }
+    return 0;
+}

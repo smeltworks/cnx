@@ -1,5 +1,6 @@
 import type IBitmapFieldLayout from "../IBitmapFieldLayout";
 import type IBaseSymbol from "./IBaseSymbol";
+import type TType from "../TType";
 
 /**
  * Symbol representing one named bit region of a bitmap.
@@ -25,6 +26,14 @@ import type IBaseSymbol from "./IBaseSymbol";
 interface IBitmapFieldSymbol extends IBaseSymbol, IBitmapFieldLayout {
   /** Discriminator narrowed to "bitmap_field" */
   readonly kind: "bitmap_field";
+
+  /**
+   * #2583: the type the field holds as written, settled by 1.4 Resolve like a
+   * register member's (#1514); null for a field written without one, which
+   * holds an integer. Whether it names an enum is asked of the names the file
+   * can see, never of `TType.kind` (#1720).
+   */
+  readonly type: TType | null;
 }
 
 export default IBitmapFieldSymbol;

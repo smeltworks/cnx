@@ -69,6 +69,46 @@ describe("DeferredTypes.settle", () => {
     expect(DeferredTypes.hasUnsettled(unqualified)).toBe(false);
   });
 
+  it("settles a bitmap field's enum type, and leaves an untyped field alone (#2583)", () => {
+    const code = `scope Sensor { bitmap8 Flags { Mode MODE[2], Reserved[6] } }`;
+    const declared = CnxResolver.resolve(
+      ProgramLowering.program(parse(code), null),
+      "test.cnx",
+      registry,
+    );
+
+    const settled = DeferredTypes.settle(
+      declared.symbols,
+      (scopePath, name) =>
+        scopePath === "Sensor" && name === "Mode" ? "Sensor__Mode" : undefined,
+      () => false,
+      () => false,
+    );
+    const flags = settled.find((sym) => sym.kind === "bitmap");
+    expect(flags?.kind).toBe("bitmap");
+    if (flags?.kind === "bitmap") {
+      const mode = flags.fields.get("MODE");
+      expect(mode?.type && TypeResolver.getTypeName(mode.type)).toBe(
+        "Sensor__Mode",
+      );
+      expect(flags.fields.get("Reserved")?.type).toBeNull();
+    }
+    expect(DeferredTypes.hasUnsettled(settled)).toBe(false);
+
+    // The negative control: a field type no scope declares settles to itself
+    const unqualified = DeferredTypes.settle(
+      declared.symbols,
+      () => undefined,
+      () => false,
+      () => false,
+    );
+    const bare = unqualified.find((sym) => sym.kind === "bitmap");
+    if (bare?.kind === "bitmap") {
+      const mode = bare.fields.get("MODE");
+      expect(mode?.type && TypeResolver.getTypeName(mode.type)).toBe("Mode");
+    }
+  });
+
   it("stamps a struct field of an opaque type, and only that field (#1744)", () => {
     const code = `struct Motor { Dev d; u32 speed; }`;
     const declared = CnxResolver.resolve(

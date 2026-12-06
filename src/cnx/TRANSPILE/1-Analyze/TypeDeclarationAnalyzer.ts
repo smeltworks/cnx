@@ -1,5 +1,7 @@
 /**
- * A declared type whose own shape is invalid: E0893 (ADR-034), and an enum
+ * A declared type whose own shape is invalid: E0893 (ADR-034), a bitmap
+ * field typed by what is not an enum (E0950) or by an enum too wide for it
+ * (E0951, #2583), and an enum
  * member's value that is negative (E0894), has no value (E0909), overflows
  * (E0910) or leaves `i32` (E0911) -- ADR-017 "Member Values", #1669.
  *
@@ -20,6 +22,8 @@
 
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
 import type IBitmapSymbol from "../../types/symbols/IBitmapSymbol";
+import type IBitmapFieldSymbol from "../../types/symbols/IBitmapFieldSymbol";
+import TypeResolver from "../../utils/TypeResolver";
 import type IEnumMemberSymbol from "../../types/symbols/IEnumMemberSymbol";
 import type IEnumSymbol from "../../types/symbols/IEnumSymbol";
 import type TEnumMemberValue from "../../types/TEnumMemberValue";
@@ -44,6 +48,63 @@ class TypeDeclarationAnalyzer {
     }
     // The table's order is registration order, not the source's.
     return found.sort(SourceOrder.bySpan);
+  }
+
+  /**
+   * #2583: each bitmap field typed by a name that is not a cnx enum (E0950),
+   * or by an enum whose highest value the field's width cannot hold (E0951).
+   *
+   * Run after the undefined-type check, so a name that denotes nothing is
+   * E0426 there, and every name reaching here denotes something. Whether it
+   * is an enum, and its highest value, are asked of the names the file sees,
+   * so an enum from an included file counts.
+   */
+  public analyzeFieldTypes(): ITypeDeclarationError[] {
+    const found: ITypeDeclarationError[] = [];
+    const declared = this.context.symbolTable.getTSymbolsByFile(
+      this.context.sourceFile,
+    );
+    for (const symbol of declared) {
+      if (symbol.kind !== "bitmap") continue;
+      for (const field of symbol.fields.values()) {
+        const error = this.fieldTypeError(symbol, field);
+        if (error !== null) found.push(error);
+      }
+    }
+    return found.sort(SourceOrder.bySpan);
+  }
+
+  private fieldTypeError(
+    bitmap: IBitmapSymbol,
+    field: IBitmapFieldSymbol,
+  ): ITypeDeclarationError | null {
+    if (field.type === null) return null;
+    const typeName = TypeResolver.getTypeName(field.type);
+    const named = `${bitmap.cnxScopedName}.${field.name}`;
+    const symbols = this.context.symbols;
+    // The enum 1.3 resolved the field's type to; none for a type written
+    // that names no cnx enum
+    const enumType =
+      symbols.bitmapFields.get(bitmap.fullyQualifiedCName)?.get(field.name)
+        ?.enumType ?? null;
+    if (enumType === null) {
+      return {
+        code: "E0950",
+        span: field.span,
+        message: `Bitmap field '${named}' is typed by '${typeName}', which is not a cnx enum`,
+        helpText:
+          "A bitmap field holds an integer, or the value of an enum declared in cnx (ADR-034). Name an enum, or drop the type",
+      };
+    }
+    const range = symbols.enumValueRanges.get(enumType);
+    if (range === undefined || range.highest < 2 ** field.width) return null;
+    return {
+      code: "E0951",
+      span: field.span,
+      message: `Enum '${enumType}' does not fit bitmap field '${named}': its highest value ${range.highest} needs ${range.bits} bits, and the field has ${field.width}`,
+      helpText:
+        "Every value of a field's enum must fit the field (ADR-034). Widen the field, or type it by an enum whose values fit",
+    };
   }
 
   private static bitmapWidth(bitmap: IBitmapSymbol): ITypeDeclarationError[] {

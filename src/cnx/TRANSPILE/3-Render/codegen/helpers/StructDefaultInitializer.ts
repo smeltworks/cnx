@@ -58,6 +58,13 @@ class StructDefaultInitializer {
               counts,
               structName,
             );
+      // ADR-034 (#2583): a bitmap, or each element of an array of one
+      case "bitmap":
+        return StructDefaultInitializer.repeat(
+          value.literal,
+          counts,
+          structName,
+        );
       case "struct":
         return StructDefaultInitializer.repeat(
           StructDefaultInitializer.renderStruct(structName, ctx),
@@ -112,6 +119,8 @@ class StructDefaultInitializer {
       element = value.functionName;
     } else if (value.kind === "enum") {
       element = value.enumerator;
+    } else if (value.kind === "bitmap") {
+      element = value.literal;
     } else {
       element = StructDefaultInitializer.renderStruct(value.structName, ctx);
     }

@@ -1,0 +1,50 @@
+// test-execution
+// test-adr: 034
+// #2583 (owner's ruling on #2611): a field typed by an enum is as wide as it
+// is declared, so `s.P.type_bit_length` is the 3 bits P takes, not the 2 its
+// enum needs. The enum keeps its own width (`m.type_bit_length` is 2), and
+// `.value_*` of an enum is its logical width, the field's here. A field has
+// no memory of its own: `s.P.memory_byte_length` stays E0867.
+
+enum Mode {
+    M0,
+    M1,
+    M2,
+    M3
+}
+
+bitmap8 Small {
+    Mode P[3],
+    U[5]
+}
+
+u32 main() {
+    mut Small s <- 0;
+    s.P <- Mode.M3;
+    Mode m <- Mode.M1;
+    u32 fieldBits <- s.P.type_bit_length;
+    u32 fieldBytes <- s.P.type_byte_length;
+    u32 fieldValueBits <- s.P.value_bit_length;
+    u32 fieldValueBytes <- s.P.value_byte_length;
+    u32 enumBits <- m.type_bit_length;
+    u32 plainBits <- s.U.type_bit_length;
+    if (fieldBits != 3) {
+        return 1;
+    }
+    if (fieldBytes != 1) {
+        return 2;
+    }
+    if (fieldValueBits != 3) {
+        return 3;
+    }
+    if (fieldValueBytes != 1) {
+        return 4;
+    }
+    if (enumBits != 2) {
+        return 5;
+    }
+    if (plainBits != 5) {
+        return 6;
+    }
+    return 0;
+}

@@ -253,6 +253,74 @@ describe("TSymbolInfoAdapter", () => {
     });
   });
 
+  // #2583: what an enum-typed bitmap field's rules (E0951, E0952) and its
+  // clamped read ask of the enum
+  describe("enum value ranges", () => {
+    const rangeOf = (values: Record<string, number>) => {
+      const enumSym: IEnumSymbol = {
+        ...TestSymbolUtils.base({
+          kind: "enum",
+          name: "Mode",
+          scopePath: "",
+          sourceFile: "test.cnx",
+          span: TestSourceSpan.at(1),
+          sourceLanguage: ESourceLanguage.Cnx,
+          visibility: "public",
+        }),
+        members: TestEnumMembers.of("Mode", values),
+      };
+      return TSymbolInfoAdapter.convert([enumSym]).enumValueRanges.get("Mode");
+    };
+
+    it("measures a one-member enum at one bit, the fewest any enum takes", () => {
+      expect(rangeOf({ ONLY: 0 })?.bits).toBe(1);
+    });
+
+    it("measures an enum at the bits its highest value needs", () => {
+      expect(rangeOf({ A: 0, B: 4 })?.bits).toBe(3);
+    });
+
+    it("has no gap when the values run 0 through the highest", () => {
+      expect(rangeOf({ A: 0, B: 1, C: 2, D: 3 })).toEqual({
+        lowest: 0,
+        highest: 3,
+        contiguous: true,
+        bits: 2,
+      });
+    });
+
+    it("has a gap when a value below the highest is missing", () => {
+      expect(rangeOf({ A: 0, B: 1, D: 3 })).toEqual({
+        lowest: 0,
+        highest: 3,
+        contiguous: false,
+        bits: 2,
+      });
+    });
+
+    it("has no gap between the lowest and highest values when they do not start at 0", () => {
+      expect(rangeOf({ First: 1, Second: 2 })).toEqual({
+        lowest: 1,
+        highest: 2,
+        contiguous: true,
+        bits: 2,
+      });
+    });
+
+    it("counts a value two members share once", () => {
+      expect(rangeOf({ A: 0, Alias: 0, B: 1 })).toEqual({
+        lowest: 0,
+        highest: 1,
+        contiguous: true,
+        bits: 1,
+      });
+    });
+
+    it("records no range for an enum with no members", () => {
+      expect(rangeOf({})).toBeUndefined();
+    });
+  });
+
   describe("convert bitmaps", () => {
     it("should populate knownBitmaps set", () => {
       const bitmap: IBitmapSymbol = {
@@ -333,9 +401,24 @@ describe("TSymbolInfoAdapter", () => {
       const info = TSymbolInfoAdapter.convert([bitmap]);
 
       const fields = info.bitmapFields.get("Flags");
-      expect(fields?.get("enabled")).toEqual({ offset: 0, width: 1 });
-      expect(fields?.get("mode")).toEqual({ offset: 1, width: 3 });
-      expect(fields?.get("reserved")).toEqual({ offset: 4, width: 4 });
+      expect(fields?.get("enabled")).toEqual({
+        offset: 0,
+        width: 1,
+        typeName: null,
+        enumType: null,
+      });
+      expect(fields?.get("mode")).toEqual({
+        offset: 1,
+        width: 3,
+        typeName: null,
+        enumType: null,
+      });
+      expect(fields?.get("reserved")).toEqual({
+        offset: 4,
+        width: 4,
+        typeName: null,
+        enumType: null,
+      });
     });
   });
 

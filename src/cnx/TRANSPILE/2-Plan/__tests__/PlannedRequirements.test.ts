@@ -73,6 +73,13 @@ describe("PlannedRequirements", () => {
     expect(requirements.requires("limits")).toBe(true);
   });
 
+  it("needs the enum clamp helper once a field is read clamped (#2583)", () => {
+    const requirements = new PlannedRequirements("a.cnx");
+    expect(requirements.emitsEnumClampHelper).toBe(false);
+    requirements.noteEnumClamp();
+    expect(requirements.emitsEnumClampHelper).toBe(true);
+  });
+
   it("keys a safe division by its name", () => {
     const requirements = new PlannedRequirements("a.cnx");
     const helper = {

@@ -1,3 +1,4 @@
+import type IClampedBitmapWrites from "../../../types/IClampedBitmapWrites";
 import type ITranspileError from "../../../types/ITranspileError";
 import type IValuePositions from "../../../types/IValuePositions";
 
@@ -6,6 +7,12 @@ interface IFileAnalysis {
   readonly errors: ITranspileError[];
   /** Where each value stands; null when an error stopped the analysis */
   readonly valuePositions: IValuePositions | null;
+  /**
+   * ADR-034 (#2583): the writes to a whole bitmap with a field typed by an
+   * enum, which 2.2 clamps field by field; null when an error stopped the
+   * analysis
+   */
+  readonly clampedBitmapWrites: IClampedBitmapWrites | null;
 }
 
 export default IFileAnalysis;

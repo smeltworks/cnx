@@ -1,0 +1,6 @@
+44:9 error[E0428]: Cannot write a value known only at run time to the whole bitmap: field 'L' holds the enum 'Level', whose values have a gap, so the value cannot be clamped into a member
+       help: ADR-034: a value known only at run time is clamped into a field's enum, and an enum whose values have a gap has no clamp. Write a constant whose bits there are a member's, or write the member to the field.
+45:10 error[E0428]: Cannot use '+<-' on the whole bitmap: field 'L' holds the enum 'Level', whose values have a gap, so the result cannot be clamped into a member
+       help: ADR-034: a value known only at run time is clamped into a field's enum, and an enum whose values have a gap has no clamp. Write a constant whose bits there are a member's, or write the member to the field.
+46:10 error[E0428]: Cannot use '|<-' on the whole bitmap: field 'L' holds the enum 'Level', whose values have a gap, so the result cannot be clamped into a member
+       help: ADR-034: a value known only at run time is clamped into a field's enum, and an enum whose values have a gap has no clamp. Write a constant whose bits there are a member's, or write the member to the field.

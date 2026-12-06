@@ -1,0 +1,95 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// #2583: a compound operator on a whole bitmap gives each field its own bits
+// of the result, and each enum-typed field's result is clamped into its
+// enum's lowest to highest member (owner rulings on #2619, 7446646175, and
+// #2639, 7448842215), whatever the operator. MODE at Fault stays Fault after
+// `c +<- 1`, and COUNT keeps its bits. A Rank field taken to 0 by `&<-` is
+// raised to its lowest member. An `atomic` bitmap clamps the value it
+// computes inside its read-modify-write, and an element whose subscript
+// calls a function calls it once. Before, `c +<- 1` at Fault stored 3, no
+// Mode, in MODE.
+// NEGATIVE CONTROL: a step that leaves MODE on a member is stored as
+// computed.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+enum Rank {
+    First <- 1,
+    Second,
+    Third
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+bitmap8 Ranked {
+    Rank RANK[2],
+    TALLY[6]
+}
+
+struct Holder {
+    Control control;
+}
+
+atomic Control shared <- 0x02;
+
+mut u32 picks <- 0;
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 pick() {
+    picks +<- 1;
+    return 1;
+}
+
+u32 main() {
+    mut Control c <- 0x06;
+    c +<- 1;
+    if (c != 0x06) {
+        return 1;
+    }
+    c <- 0x04;
+    c +<- 1;
+    if (c != 0x05) {
+        return 2;
+    }
+    c |<- atRunTime(0x03);
+    if (c != 0x06) {
+        return 3;
+    }
+    mut Ranked r <- 0x05;
+    r &<- 0xFC;
+    if (r != 0x05) {
+        return 4;
+    }
+    r &<- atRunTime(0xFE);
+    if (r != 0x05) {
+        return 5;
+    }
+    mut Holder h <- { control: 0x02 };
+    h.control +<- 1;
+    if (h.control != 0x02) {
+        return 6;
+    }
+    shared +<- 1;
+    if (shared != 0x02) {
+        return 7;
+    }
+    mut Control[2] many <- [0x00, 0x06];
+    many[pick()] +<- 1;
+    if (many[1] != 0x06) {
+        return 8;
+    }
+    if (picks != 1) {
+        return 9;
+    }
+    return 0;
+}

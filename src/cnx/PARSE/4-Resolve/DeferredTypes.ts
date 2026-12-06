@@ -36,6 +36,7 @@ import type TType from "../../types/TType";
 import type IParameterInfo from "../../types/symbols/IParameterInfo";
 import type IStructFieldSymbol from "../../types/symbols/IStructFieldSymbol";
 import type IRegisterMemberSymbol from "../../types/symbols/IRegisterMemberSymbol";
+import type IBitmapFieldSymbol from "../../types/symbols/IBitmapFieldSymbol";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import TypeResolver from "../../utils/TypeResolver";
 import TTypeUtils from "../../utils/TTypeUtils";
@@ -183,9 +184,25 @@ class DeferredTypes {
       return membersChanged ? { ...symbol, members } : symbol;
     }
 
-    // enum and bitmap carry no TType: an enum member holds a value and a
-    // bitmap's backing type is a constant. Returned unchanged rather than
-    // rebuilt, so identity is preserved for everything with nothing to do.
+    // #2583: a bitmap field's type is settled as a register member's is
+    if (symbol.kind === "bitmap") {
+      let fieldsChanged = false;
+      const fields = new Map<string, IBitmapFieldSymbol>();
+      for (const [name, field] of symbol.fields) {
+        const type = field.type === null ? null : settle(field.type);
+        if (type === field.type) {
+          fields.set(name, field);
+          continue;
+        }
+        fieldsChanged = true;
+        fields.set(name, { ...field, type });
+      }
+      return fieldsChanged ? { ...symbol, fields } : symbol;
+    }
+
+    // an enum carries no TType: a member holds a value. Returned unchanged
+    // rather than rebuilt, so identity is preserved for everything with
+    // nothing to do.
     //
     // `scope` is NOT in that list, though it was until 37 fixtures proved
     // otherwise: `IScopeSymbol.functions` holds `IFunctionSymbol`s, each with a
@@ -251,6 +268,11 @@ class DeferredTypes {
     }
     if (symbol.kind === "register") {
       return [...symbol.members.values()].map((member) => member.type);
+    }
+    if (symbol.kind === "bitmap") {
+      return [...symbol.fields.values()].flatMap((field) =>
+        field.type === null ? [] : [field.type],
+      );
     }
     // A scope reaches TType only through its member functions -- and that is
     // exactly where an unsettled type survived, because the registry aliases

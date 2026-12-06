@@ -209,6 +209,88 @@ const generateCastHelpers = (
   return lines;
 };
 
+/**
+ * ADR-034 (#2583): every read of a bitmap field typed by an enum, clamped to
+ * the enum's highest value, which changes nothing for a field the enum fills.
+ * The conversion to the enum takes this call as its operand, never a
+ * composite expression (MISRA C:2012 Rule 10.8).
+ * The field's bits arrive as the parameter, so a `volatile` register member is
+ * read once; a conditional over the read itself would read it twice. It works
+ * in `uint32_t`, not the enum, so it needs no enum declared above it -- one
+ * declared in the `.c` comes after the helpers -- and one serves every enum.
+ */
+const generateEnumClampHelper = (needed: boolean): string[] => {
+  if (!needed) return [];
+  return [
+    "/* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's",
+    "   bits through here, read once, as the parameter. A field holding a value below the",
+    "   enum's lowest value reads back as `lowest`, one above its highest as `highest`.",
+    "   MISRA C:2012 Rule 10.5 deviation: the result is converted to the enum where the",
+    "   field's value is read. The enum has a member for every value from `lowest` to",
+    "   `highest` (E0952), so every value this returns is a member of the enum.",
+    "   A bit or bit range of the field is taken from the result itself, unconverted, since",
+    "   an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */",
+    `static inline uint32_t ${ReservedCnxName.ENUM_CLAMP_HELPER}(uint32_t bits, uint32_t lowest, uint32_t highest) {`,
+    "    uint32_t clamped = bits;",
+    "    if (bits < lowest) {",
+    "        clamped = lowest;",
+    "    } else if (bits > highest) {",
+    "        clamped = highest;",
+    "    } else {",
+    "        /* the field holds a member */",
+    "    }",
+    "    return clamped;",
+    "}",
+    "",
+  ];
+};
+
+/**
+ * ADR-034 (#2583): a value known only at run time written to a whole bitmap
+ * is clamped into each enum-typed field's enum (owner ruling on #2619), one
+ * call per field, nested, so the value is evaluated once. One helper per
+ * backing type (`"u8"`) keeps every operand of that type, so no composite
+ * value is widened (MISRA C:2012 Rules 10.6 and 10.8) and the result needs no
+ * conversion back.
+ */
+const generateEnumFieldClampHelpers = (
+  backingTypes: readonly string[],
+  cppMode: boolean,
+): string[] => {
+  if (backingTypes.length === 0) return [];
+  const lines: string[] = [
+    "/* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes",
+    "   through here once for each field typed by an enum it can hold a non-member of.",
+    "   `mask`, `lowest` and `highest` are the field's mask and its enum's lowest and highest",
+    "   values, each in place. A field below `lowest` is set to `lowest`, one above `highest`",
+    "   to `highest`, and every other bit is kept. The enum has a member for every value from",
+    "   `lowest` to `highest`, so the field then holds a member of the enum. */",
+  ];
+  for (const backing of backingTypes) {
+    const cType = TYPE_MAP[backing];
+    if (cType === undefined) continue;
+    const cast = (expr: string): string =>
+      CppModeHelper.cast(cType, expr, { cppMode });
+    lines.push(
+      `static inline ${cType} ${ReservedCnxName.enumFieldClampHelper(backing)}(${cType} value, ${cType} mask, ${cType} lowest, ${cType} highest) {`,
+      `    const ${cType} bits = value & mask;`,
+      `    const ${cType} kept = value & ${cast("~mask")};`,
+      `    ${cType} clamped = value;`,
+      "    if (bits < lowest) {",
+      `        clamped = ${cast("kept | lowest")};`,
+      "    } else if (bits > highest) {",
+      `        clamped = ${cast("kept | highest")};`,
+      "    } else {",
+      "        /* the field holds a member */",
+      "    }",
+      "    return clamped;",
+      "}",
+    );
+  }
+  lines.push("");
+  return lines;
+};
+
 // Export as an object for consistent module pattern
 /**
  * ADR-058: the runtime integer lengths. Each is a loop over the value, not a
@@ -303,6 +385,8 @@ const helperGenerators = {
   generateOverflowHelpers,
   generateSafeDivHelpers,
   generateCastHelpers,
+  generateEnumClampHelper,
+  generateEnumFieldClampHelpers,
 };
 
 export default helperGenerators;

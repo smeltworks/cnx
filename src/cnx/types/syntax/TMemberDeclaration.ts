@@ -4,6 +4,7 @@ import type IStructDeclarationSyntax from "./IStructDeclarationSyntax";
 import type ISyntaxNode from "./ISyntaxNode";
 import type TExpression from "./TExpression";
 import type TStatement from "./TStatement";
+import type TTypeSyntax from "./TTypeSyntax";
 
 /** A declaration that may stand in a scope */
 type TMemberDeclaration =
@@ -31,6 +32,8 @@ type TMemberDeclaration =
       readonly bitmapType: string;
       readonly members: ReadonlyArray<
         ISyntaxNode & {
+          /** #2583: the enum the field holds as written, or null for an integer field */
+          readonly type: TTypeSyntax | null;
           readonly name: string;
           /** The width literal as written, or null for a one-bit field */
           readonly width: string | null;
