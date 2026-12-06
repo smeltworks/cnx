@@ -108,17 +108,17 @@ uint8_t fieldWidth(void) {
     return 4U;
 }
 
-// A signed source into a member of 16 bits or fewer: it is converted to the
-// member's unsigned type before `~`, which MISRA C:2012 Rule 10.1 allows only
-// on an unsigned operand, as a 32-bit member's source is (third review of
-// #2604)
+// A signed source into a member of 16 bits or fewer: it is converted to an
+// unsigned type before `~`, which MISRA C:2012 Rule 10.1 allows only on an
+// unsigned operand, and to one at least as wide as `unsigned int`, so C does
+// not promote it back to a signed `int` before `~` (#2630)
 void signedSources(const int8_t s) {
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
-    TIM2__HALF = (uint16_t)(~((~(uint16_t)s & 0xFFU) << 8));
+    TIM2__HALF = (uint16_t)(~((~(uint32_t)s & 0xFFU) << 8));
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
-    TIM2__HALF = (uint16_t)(~((~((uint16_t)(s) & 0xFU) & 0xFFU) << 4));
+    TIM2__HALF = (uint16_t)(~((~((uint32_t)(s) & 0xFU) & 0xFFU) << 4));
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
-    TIM2__SMALL = (uint8_t)(~((~((uint8_t)(s) & 0x7U) & 0x7U) << 2));
+    TIM2__SMALL = (uint8_t)(~((~((uint32_t)(s) & 0x7U) & 0x7U) << 2));
 }
 
 void runtimeWidths(const uint8_t v, const uint8_t width) {
@@ -128,6 +128,17 @@ void runtimeWidths(const uint8_t v, const uint8_t width) {
     TIM2__RAW2 = ~((~(uint32_t)((v) & 0x7U) & (((uint32_t)1U << width) - 1U)) << 4);
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
     TIM2__RAW = ~((~(uint32_t)v & (((uint32_t)1U << fieldWidth()) - 1U)) << 8);
+}
+
+// A constant over a width known only at run time, into members narrower than
+// `int`: the constant is inverted as a `uint32_t`, never as a `uint8_t` or
+// `uint16_t` that C promotes to a signed `int` (`~(uint8_t)0x7F` is -128,
+// which gcc's -Wsign-conversion reports) (#2630)
+void narrowRuntimeWidths(const uint8_t width) {
+    /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    TIM2__BYTE = (uint8_t)(~((~(uint32_t)0x7F & ((1U << width) - 1U)) << 0));
+    /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    TIM2__HALF = (uint16_t)(~((~(uint32_t)0x7F & ((1U << width) - 1U)) << 0));
 }
 
 int main(void) {
@@ -184,6 +195,7 @@ int main(void) {
     clearThrough((Tim*)0x40000000U, flag);
     narrowerSources(nibble);
     runtimeWidths(nibble, index);
+    narrowRuntimeWidths(index);
     signedSources(-3);
     Timer__clear();
 }

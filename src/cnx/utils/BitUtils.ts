@@ -342,9 +342,8 @@ class BitUtils {
       );
     }
     const own = BitUtils.ownMask(written, storage);
-    // `&` and `~` each take an unsigned operand (MISRA C:2012 Rule 10.1): the
-    // value in the storage's own unsigned type before either applies, a
-    // signed one included (third review of #2604)
+    // `&` and `~` each take an unsigned operand (MISRA C:2012 Rule 10.1),
+    // never one C promotes to `int` (#2630): see `unsignedOperand`
     const operand = BitUtils.unsignedOperand(
       CExpression.operand(value),
       storage,
@@ -439,11 +438,14 @@ class BitUtils {
   }
 
   /**
-   * An operand in the storage's own unsigned type, at every width: `&` or `~`
-   * of a signed operand is MISRA C:2012 Rule 10.1's violation. Unlike
-   * `widen`, which casts only storage wider than 16 bits, it casts storage of
-   * 16 bits or fewer too (third review of #2604); storage of unfixed width is
-   * worked in `uintmax_t`, as `widen` works it
+   * An operand in an unsigned type at least as wide as `unsigned int`, so
+   * `~` and `&` take it unsigned: `&` or `~` of a signed operand is MISRA
+   * C:2012 Rule 10.1's violation. Storage narrower than 32 bits is worked in
+   * `uint32_t`, not its own type: C promotes a `uint8_t` or `uint16_t`
+   * operand to a signed `int` before `~` (C11 6.3.1.1p2), so
+   * `~(uint8_t)0x7F` is -128, which the `&` with an unsigned mask converts
+   * back (#2630). The store's final cast narrows the result to the storage.
+   * Storage of unfixed width is worked in `uintmax_t`, as `widen` works it
    */
   private static unsignedOperand(
     operand: string,
@@ -451,7 +453,7 @@ class BitUtils {
   ): string {
     if (BitUtils.isUnfixed(storage)) return `(uintmax_t)${operand}`;
     const bits = BitUtils.bitsOf(storage);
-    return bits > 0 ? `(uint${bits}_t)${operand}` : operand;
+    return bits > 0 ? `(uint${Math.max(bits, 32)}_t)${operand}` : operand;
   }
 
   /** An operand shifted into `storage`, in the storage's width (see above) */

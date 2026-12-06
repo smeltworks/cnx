@@ -42,7 +42,7 @@ function storageOf(
  */
 function storeBits(
   ctx: IAssignmentContext,
-  accessMod: string | undefined,
+  access: string | undefined,
   storage: string | undefined,
   bits: {
     readonly target: string;
@@ -52,7 +52,7 @@ function storeBits(
   },
 ): string {
   return RegisterUtils.storeWithoutRead(
-    accessMod,
+    access,
     {
       ...bits,
       oneBit: BitmapFieldStep.writesOneBit(ctx.target.last, null),
@@ -71,14 +71,14 @@ function storeBits(
  * ignores is written as it is (#1775, ADR-072 Part 2).
  */
 function writeRegisterBit(ctx: IAssignmentContext, memberName: string): string {
-  const accessMod = ctx.state.symbols!.registerMemberAccess.get(memberName);
+  const access = ctx.state.symbols!.registerMemberAccess.get(memberName);
   const storage = storageOf(ctx, memberName);
   const bitIndex = ctx.renderSubscript(0);
   // ADR-072: `GPIO1__DR` for an instance, `port->DR` through a parameter
   const target = ctx.renderBitTarget();
 
-  if (RegisterAccessMode.isStoredWithoutRead(accessMod)) {
-    return storeBits(ctx, accessMod, storage, {
+  if (RegisterAccessMode.isStoredWithoutRead(access)) {
+    return storeBits(ctx, access, storage, {
       target,
       offset: bitIndex,
       width: 1,
@@ -105,7 +105,7 @@ function writeRegisterBitRange(
   ctx: IAssignmentContext,
   memberName: string,
 ): string {
-  const accessMod = ctx.state.symbols!.registerMemberAccess.get(memberName);
+  const access = ctx.state.symbols!.registerMemberAccess.get(memberName);
   const storage = storageOf(ctx, memberName);
   const start = ctx.renderSubscript(0);
   // With its fold (#1096): a register's `[0, W]` masked a runtime `1U << 32`.
@@ -119,8 +119,8 @@ function writeRegisterBitRange(
   const width = { text: ctx.renderSubscript(1), folded: last.foldWidth() };
   const target = ctx.renderBitTarget();
 
-  if (RegisterAccessMode.isStoredWithoutRead(accessMod)) {
-    return storeBits(ctx, accessMod, storage, {
+  if (RegisterAccessMode.isStoredWithoutRead(access)) {
+    return storeBits(ctx, access, storage, {
       target,
       offset: start,
       width,

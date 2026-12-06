@@ -5,7 +5,8 @@
  * cortex-m7 fixture pins the C, and nothing checks what it does. This
  * transpiles a source for the host, points each member's macro at a global
  * instead of its address, builds the C with the machine's gcc around a
- * `main` the test writes, runs it, and returns the lines it prints.
+ * `main` the test writes, runs it, and returns the lines it prints. The
+ * build warns on a sign conversion and fails on any warning.
  *
  * Without a host gcc there is nothing to run. Off CI the test is skipped;
  * on CI (`process.env.CI`) it fails instead, so a runner that lost its
@@ -98,6 +99,9 @@ class RegisterStoreProgram {
       execFileSync(compiler, [
         "-std=c99",
         "-Wall",
+        // An operand C promotes to a signed int before `~` is converted
+        // back to unsigned: `~(uint8_t)0x7F` is -128 (#2630)
+        "-Wsign-conversion",
         "-Werror",
         "-o",
         program,

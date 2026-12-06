@@ -389,20 +389,25 @@ describe("BitUtils.zeroToClearMultiBit", () => {
   // MISRA C:2012 Rule 10.1 (third review of #2604): `&` and `~` each take
   // the value already in the storage's unsigned type, at every width, so a
   // signed source never reaches either
-  it("makes the value unsigned before the mask and the inversion", () => {
+  it("makes the value unsigned, at least as wide as an unsigned int, before the mask and the inversion", () => {
+    // A storage-width cast is not enough below 32 bits: C promotes it to a
+    // signed int before `~` (#2630)
     const range = {
       kind: "range",
       op: null,
       width: 4,
     } as unknown as Parameters<typeof BitUtils.zeroToClearMultiBit>[5];
     expect(BitUtils.zeroToClearMultiBit("R", 8, 8, "s", "uint16_t")).toBe(
-      "R = (uint16_t)(~((~(uint16_t)s & 0xFFU) << 8));",
+      "R = (uint16_t)(~((~(uint32_t)s & 0xFFU) << 8));",
     );
     expect(
       BitUtils.zeroToClearMultiBit("R", 4, 8, "s", "uint16_t", range),
-    ).toBe("R = (uint16_t)(~((~((uint16_t)s & 0xFU) & 0xFFU) << 4));");
+    ).toBe("R = (uint16_t)(~((~((uint32_t)s & 0xFU) & 0xFFU) << 4));");
     expect(BitUtils.zeroToClearMultiBit("R", 0, 4, "s", "uint8_t")).toBe(
-      "R = (uint8_t)(~((~(uint8_t)s & 0xFU) << 0));",
+      "R = (uint8_t)(~((~(uint32_t)s & 0xFU) << 0));",
+    );
+    expect(BitUtils.zeroToClearMultiBit("R", 0, 8, "s", "uint64_t")).toBe(
+      "R = ~((~(uint64_t)s & (uint64_t)0xFFU) << 0);",
     );
   });
 
