@@ -132,9 +132,9 @@ CNX does not allow implicit narrowing conversions:
 
 ```cnx
 u32 big <- 1000;
-u8 small <- big;     // ERROR: Cannot implicitly convert u32 to u8
+u8 small <- big; // ERROR: Cannot implicitly convert u32 to u8
 
-u8 small <- (u8)big;  // OK: Explicit cast (see ADR-024)
+u8 small <- (u8)big; // OK: Explicit cast (see ADR-024)
 ```
 
 This prevents subtle truncation bugs common in C.
@@ -150,11 +150,11 @@ Integer literals default to the smallest type that fits the context at compile t
 unspecified (owner ruling, 2026-10-03):
 
 ```cnx
-u8 a <- 42;          // 42 fits in u8, OK
-u8 b <- 256;         // ERROR: 256 doesn't fit in u8
-i32 c <- 42;         // Default to i32
-u8 d <- 010;         // ERROR: a leading zero; there is no octal literal
-u8 e <- 0x0A;        // OK: 10
+u8 a <- 42; // 42 fits in u8, OK
+u8 b <- 256; // ERROR: 256 doesn't fit in u8
+i32 c <- 42; // Default to i32
+u8 d <- 010; // ERROR: a leading zero; there is no octal literal
+u8 e <- 0x0A; // OK: 10
 i64 f <- 2147483647 + 1; // 2147483648: each literal takes i64, its context's type
 ```
 
@@ -163,7 +163,7 @@ i64 f <- 2147483647 + 1; // 2147483648: each literal takes i64, its context's ty
 Floating point literals default to `f64` unless explicitly typed:
 
 ```cnx
-f32 temp <- 23.5;    // OK: f64 literal narrowed to f32 (loses precision)
+f32 temp <- 23.5; // OK: f64 literal narrowed to f32 (loses precision)
 f64 precise <- 23.5; // OK: f64 literal assigned to f64
 ```
 
@@ -174,9 +174,9 @@ See **Research: Integer Overflow** section below for the full decision.
 **Summary:** CNX uses per-variable overflow semantics with `clamp` (default) and `wrap` keywords:
 
 ```cnx
-clamp u16 sensorValue <- 0;  // Saturates at boundaries (safe default)
-wrap u32 counter <- 0;       // Two's complement wrap (opt-in)
-u8 normal <- 0;              // Default: clamp
+clamp u16 sensorValue <- 0; // Saturates at boundaries (safe default)
+wrap u32 counter <- 0; // Two's complement wrap (opt-in)
+u8 normal <- 0; // Default: clamp
 ```
 
 **What can be caught at compile time is an error, never a clamp or a wrap.** `clamp` and `wrap`
@@ -337,9 +337,9 @@ CNX takes a unique approach: **overflow behavior is declared per-variable** usin
 
 ```cnx
 // Explicit overflow behavior at declaration (keyword before type)
-clamp u16 egtTemp <- 0;      // Saturates at 0 and 65535
-wrap u32 cycleCounter <- 0;  // Wraps intentionally (two's complement)
-u8 normalVar <- 0;           // Default: clamp (safe)
+clamp u16 egtTemp <- 0; // Saturates at 0 and 65535
+wrap u32 cycleCounter <- 0; // Wraps intentionally (two's complement)
+u8 normalVar <- 0; // Default: clamp (safe)
 ```
 
 #### Keywords
@@ -594,9 +594,9 @@ same way (ADR-017).
 mut u32 g <- 4;
 u8 D <- 250;
 
-u32 F <- g;     // ERROR: g has no value at compile time, also with --cpp
+u32 F <- g; // ERROR: g has no value at compile time, also with --cpp
 u8 E <- D + 10; // ERROR: D + 10 overflows u8
-u8 G <- D + 5;  // OK: written as 255
+u8 G <- D + 5; // OK: written as 255
 ```
 
 C would refuse a static initializer it could not settle. C++ would run it before `main` (dynamic
@@ -663,12 +663,18 @@ clamp(0, 100) u8 percentOf(u8 raw) {
 
 **A read of a bounded place is always inside its bounds.** A place that only cnx writes is inside
 its bounds already, because every store narrows, so the code that narrows a read may be left out
-there. A place that something outside cnx can write is narrowed when it is read, by its own
-modifier, as a store would be. Such a place is one where cnx cannot see every write: a register
-member, which the hardware or another bus master sets; a `volatile` place, which an interrupt sets;
-a bounded global or scope variable the generated header declares, which C code can write; and a
-`mut` bounded parameter of a function the generated header declares, which C code can call. A
-bounded parameter passed by value is narrowed on entry instead, whoever calls it. Hardware that
+there. Wherever cnx cannot see every write, a read is narrowed by the place's own modifier, as a
+store would be. Those places are:
+
+- a register member, which the hardware or another bus master sets;
+- a `volatile` place, which an interrupt sets;
+- a global or scope variable that the generated header declares, which C code can write. A struct,
+  a bitmap or an array with a bounded part counts, and the part is narrowed when it is read;
+- a parameter of a function that the generated header declares, which C code can call with any
+  place: a `mut` parameter, and a read-only struct, bitmap or array parameter, which C receives as
+  a `const` pointer. Its bounded parts are narrowed when they are read.
+
+A bounded parameter passed by value is narrowed on entry instead, whoever calls it. Hardware that
 leaves 0 in a `clamp(1, 15)` place reads as 1. In a `wrap(1, 15)` place it reads as 15, because 0 is
 one below 1:
 
@@ -700,9 +706,9 @@ by address, and so is a C pointer that is not `const`. The callee's writes reach
 place, and the caller's writes reach what the callee reads. So a `mut` parameter and its argument
 have the same bounds, or both have none. A bounded place passed where the parameter has other
 bounds or none is E0956, because the callee could write a value outside the place's bounds. An
-unbounded place passed to a bounded `mut` parameter is E0956 too, because the callee could read
-a value outside its own bounds where the narrowing of the read was left out. That covers an
-aggregate with a bounded part: a struct, a bitmap or an array.
+unbounded place passed to a bounded `mut` parameter is E0956 too, because the parameter's bounds
+would apply to a place that was declared without them. That covers an aggregate with a bounded
+part: a struct, a bitmap or an array.
 
 ```cnx
 void bump(mut u8 x) {
@@ -720,7 +726,7 @@ mut wrap(0, 9) u8[4] digits <- [0*];
 void main() {
     bump(level); // ERROR E0956: bump could write 200 into level
     step(level); // OK: the same bounds
-    step(raw); // ERROR E0956: step could read 200 in a clamp(0, 100) place
+    step(raw); // ERROR E0956: step's bounds would apply to raw, declared without them
     fill(digits); // ERROR E0956: fill could write 10 into a digit
 }
 ```
@@ -882,7 +888,8 @@ type is wrong too: for `wrap(-128, 126) i8`, the span 255 does not fit an `i8`.
 **Each operand is evaluated once.** A narrowing helper is a `static inline` function, never a
 macro, so a value passed to it is read once. A compound assignment evaluates each subscript in its
 target once, reads the target once and writes it once. The generated C, with illustrative helper
-names:
+names, where `percentage`, `digit`, `circle` and `digits` are locals or private scope variables,
+which a read does not narrow:
 
 ```c
 static inline uint8_t cnx_clamp_bounds_u8(uint8_t value, uint8_t low, uint8_t high) {
@@ -933,10 +940,11 @@ u8 fits <- wide[0, 8]; // OK
 
 1. `low` is not above `high`, each bound fits the type, and the bounds are not the type's own
    limits, since `clamp(0, 255) u8` is `clamp u8` written a second way. Each is E0954.
-2. Bounds stand only on an integer type, and each bound is a value fixed at compile time (above,
-   "Values fixed at compile time"): a literal, a name without `mut`, or arithmetic over them. A
-   bool, an enum, a bitmap, a struct, a string and a floating-point type take no bounds. Each is
-   E0955.
+2. A `clamp` or `wrap`, bounded or not, stands only on an integer type. A bool, an enum, a
+   bitmap, a struct, a string, a floating-point type and a one-bit bitmap field, which is a bool
+   ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers)), take neither. Each bound is a
+   value fixed at compile time (above, "Values fixed at compile time"): a literal, a name without
+   `mut`, or arithmetic over them. Each is E0955.
 
 ```cnx
 u8 COUNT <- 20;
@@ -947,6 +955,7 @@ mut clamp(0, 300) u8 tooWide <- 0; // ERROR E0954: 300 does not fit u8
 mut clamp(0, 255) u8 sameAsBare <- 0; // ERROR E0954: u8's own limits
 mut clamp(0, limit) u8 index <- 0; // ERROR E0955: limit is mut
 clamp(0.0, 1.0) f32 gain <- 0.5; // ERROR E0955: not an integer type
+mut wrap bool flag <- false; // ERROR E0955: a bare wrap, on a bool
 ```
 
 #### Rationale
@@ -1150,7 +1159,7 @@ Explicit casts between numeric types:
 
 ```cnx
 i32 signed <- -42;
-u32 unsigned <- (u32)signed;   // Explicit cast required
+u32 unsigned <- (u32)signed; // Explicit cast required
 ```
 
 ### Arrays
@@ -1158,8 +1167,8 @@ u32 unsigned <- (u32)signed;   // Explicit cast required
 Array element types are explicit:
 
 ```cnx
-u8[256] buffer;      // 256-byte buffer
-i32[10] values;      // 10 32-bit integers
+u8[256] buffer; // 256-byte buffer
+i32[10] values; // 10 32-bit integers
 ```
 
 ---
@@ -1198,14 +1207,14 @@ chances for them to disagree.
 
 ## Diagnostics
 
-| Code  | Reported when                                                                                                                                                                                                                                                                                                              | Asserted by                                                                                                                                                                                                                 |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0909 | A file-scope or scope variable's initializer has no value at compile time, such as a read of a `mut` variable or a function call, or is arithmetic over a header macro cnx cannot read, so it cannot check that the arithmetic does not clamp or wrap. This applies in C++ output as in C ("Values fixed at compile time") | `tests/bugs/issue-1735-static-initializer-arithmetic/static-not-constant.test.cnx`                                                                                                                                          |
-| E0910 | A value known at compile time -- an array's size, an enum member's value, a file-scope or scope variable's initializer, or a value at any position a value lands -- is arithmetic that would clamp or wrap at its operands' width, or a cast of a value its type does not hold ("Values fixed at compile time").           | `tests/bugs/issue-1175-constant-dimensions/overflow-dimension.test.cnx`, `tests/bugs/issue-1669-enum-member-values/value-overflow.test.cnx`, `tests/bugs/issue-1735-static-initializer-arithmetic/static-overflow.test.cnx` |
-| E0912 | A decimal integer literal has a leading zero: there is no octal literal ("Integer Literals")                                                                                                                                                                                                                               | `tests/bugs/issue-1728-leading-zero/leading-zero.test.cnx`                                                                                                                                                                  |
-| E0954 | A bounded modifier's bounds are invalid: `low` above `high`, a bound that does not fit the type or the bitmap field ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers)), or bounds equal to its own limits. The message names the cause                                                                       | No fixture: `cnx@0.4.1` does not implement it                                                                                                                                                                               |
-| E0955 | A bounded modifier stands where bounds cannot apply: a type that is not an integer, a bound not fixed at compile time, or a bitmap field that takes no bounds. It also reports an initializer on a `Reserved` field ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers))                                       | No fixture: `cnx@0.4.1` does not implement it                                                                                                                                                                               |
-| E0956 | A place and the `mut` parameter or non-`const` C pointer it is passed to do not have the same bounds, in either direction, an aggregate's bounded parts included                                                                                                                                                           | No fixture: `cnx@0.4.1` does not implement it                                                                                                                                                                               |
+| Code  | Reported when                                                                                                                                                                                                                                                                                                                                            | Asserted by                                                                                                                                                                                                                 |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0909 | A file-scope or scope variable's initializer has no value at compile time, such as a read of a `mut` variable or a function call, or is arithmetic over a header macro cnx cannot read, so it cannot check that the arithmetic does not clamp or wrap. This applies in C++ output as in C ("Values fixed at compile time")                               | `tests/bugs/issue-1735-static-initializer-arithmetic/static-not-constant.test.cnx`                                                                                                                                          |
+| E0910 | A value known at compile time -- an array's size, an enum member's value, a file-scope or scope variable's initializer, or a value at any position a value lands -- is arithmetic that would clamp or wrap at its operands' width, or a cast of a value its type does not hold ("Values fixed at compile time").                                         | `tests/bugs/issue-1175-constant-dimensions/overflow-dimension.test.cnx`, `tests/bugs/issue-1669-enum-member-values/value-overflow.test.cnx`, `tests/bugs/issue-1735-static-initializer-arithmetic/static-overflow.test.cnx` |
+| E0912 | A decimal integer literal has a leading zero: there is no octal literal ("Integer Literals")                                                                                                                                                                                                                                                             | `tests/bugs/issue-1728-leading-zero/leading-zero.test.cnx`                                                                                                                                                                  |
+| E0954 | A bounded modifier's bounds are invalid: `low` above `high`, a bound that does not fit the type or the bitmap field ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers)), or bounds equal to its own limits. The message names the cause                                                                                                     | No fixture: `cnx@0.4.1` does not implement it                                                                                                                                                                               |
+| E0955 | A `clamp` or `wrap`, bounded or not, stands on a type that is not an integer, a one-bit bitmap field included, or bounds stand where they cannot apply: a bound not fixed at compile time, or a bitmap field that takes no bounds. It also reports an initializer on a `Reserved` field ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers)) | No fixture: `cnx@0.4.1` does not implement it                                                                                                                                                                               |
+| E0956 | A place and the `mut` parameter or non-`const` C pointer it is passed to do not have the same bounds, in either direction, an aggregate's bounded parts included                                                                                                                                                                                         | No fixture: `cnx@0.4.1` does not implement it                                                                                                                                                                               |
 
 The bounded causes of E0381 and E0868 have their own matrices below, so a fixture of
 another cause of the same code cannot occupy them:
@@ -1413,31 +1422,31 @@ warn: a constant can be stored into a bounded place in every context, and the pl
 | top-level function | same file               | warn     |
 | scope member       | same file               | off      |
 | scope method       | same file               | warn     |
-| for header         | same file               | warn     |
+| for header         | same file               | off      |
 | global variable    | imported direct         | off      |
 | top-level function | imported direct         | warn     |
 | scope member       | imported direct         | off      |
 | scope method       | imported direct         | warn     |
-| for header         | imported direct         | warn     |
+| for header         | imported direct         | off      |
 | global variable    | imported transitive     | off      |
 | top-level function | imported transitive     | warn     |
 | scope member       | imported transitive     | off      |
 | scope method       | imported transitive     | warn     |
-| for header         | imported transitive     | warn     |
+| for header         | imported transitive     | off      |
 | global variable    | exercised from one away | off      |
 | top-level function | exercised from one away | warn     |
 | scope member       | exercised from one away | off      |
 | scope method       | exercised from one away | warn     |
-| for header         | exercised from one away | warn     |
+| for header         | exercised from one away | off      |
 | global variable    | exercised through chain | off      |
 | top-level function | exercised through chain | warn     |
 | scope member       | exercised through chain | off      |
 | scope method       | exercised through chain | warn     |
-| for header         | exercised through chain | warn     |
+| for header         | exercised through chain | off      |
 
-warn: a step can be written in a function, a scope method and a `for` header, and the place can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
+warn: a step can be written in a function and a scope method, a step in a `for` update included, and the place can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
 
-off: a file-scope or scope variable's initializer cannot write another place, and cannot read its own place, which is ADR-030's E0427.
+off: a file-scope or scope variable's initializer, or a `for` header's declaration, cannot write another place, and cannot read its own place, which is ADR-030's E0427: `for (mut u8 i <- i + 1; …)` is rejected.
 
 <!-- MATRIX-SEVERITY code: E0954 -->
 

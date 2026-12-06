@@ -86,27 +86,27 @@ This decision aligns with ADR-008 (Language-Level Bug Prevention), Section 6: Un
 
 ### Global Variables (Zero-Initialized)
 
-| Type                                     | Zero Value                                                                                                    |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `u8`, `u16`, `u32`, `u64`                | `0`                                                                                                           |
-| `i8`, `i16`, `i32`, `i64`                | `0`                                                                                                           |
-| `f32`, `f64`                             | `0.0`                                                                                                         |
-| `bool`                                   | `false`                                                                                                       |
-| Arrays                                   | All elements zero                                                                                             |
-| Structs                                  | All fields zero                                                                                               |
-| Class instances                          | All fields zero                                                                                               |
-| A bounded integer whose bounds exclude 0 | `low` ([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap))                                          |
-| Bitmaps                                  | Each field at its initializer, else as above ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers)) |
+| Type                                     | Zero Value                                                                                                                              |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `u8`, `u16`, `u32`, `u64`                | `0`                                                                                                                                     |
+| `i8`, `i16`, `i32`, `i64`                | `0`                                                                                                                                     |
+| `f32`, `f64`                             | `0.0`                                                                                                                                   |
+| `bool`                                   | `false`                                                                                                                                 |
+| Arrays                                   | All elements zero, except as below                                                                                                      |
+| Structs                                  | All fields zero, except as below                                                                                                        |
+| Class instances                          | All fields zero                                                                                                                         |
+| A bounded integer whose bounds exclude 0 | `low`, as an element or a field too: a `wrap(10, 20) u8[4]` starts at 10 ([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)) |
+| Bitmaps                                  | Each field at its initializer, else as above ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers))                           |
 
 #### cnx Code (Global Scope)
 
 ```cnx
 // Global variables - zero initialized
-u32 count;           // count = 0
-bool flag;           // flag = false
-u8[256] buffer;      // All bytes = 0
-Point origin;        // origin.x = 0, origin.y = 0
-UART uart1;          // All fields = 0
+u32 count; // count = 0
+bool flag; // flag = false
+u8[256] buffer; // All bytes = 0
+Point origin; // origin.x = 0, origin.y = 0
+UART uart1; // All fields = 0
 ```
 
 #### Generated C
@@ -130,12 +130,12 @@ Local variables inside functions follow Rust-style checking:
 
 ```cnx
 void example() {
-    i32 value;              // Declared but not initialized
+    i32 value; // Declared but not initialized
 
-    Console.print(value);   // ERROR E0381: use of uninitialized variable 'value'
+    Console.print(value); // ERROR E0381: use of uninitialized variable 'value'
 
-    value <- 42;            // Now initialized
-    Console.print(value);   // OK
+    value <- 42; // Now initialized
+    Console.print(value); // OK
 }
 ```
 
@@ -159,7 +159,7 @@ void example(bool condition) {
     } else {
         result <- 0;
     }
-    Console.print(result);  // OK: initialized on all paths
+    Console.print(result); // OK: initialized on all paths
 }
 ```
 
@@ -213,9 +213,9 @@ var wg sync.WaitGroup // ready to use
 In cnx globals:
 
 ```cnx
-u32 count;           // 0 - ready for incrementing
-u8[256] buffer;      // All zeros - ready for data
-bool initialized;    // false - correct initial state
+u32 count; // 0 - ready for incrementing
+u8[256] buffer; // All zeros - ready for data
+bool initialized; // false - correct initial state
 ```
 
 ## Implications for Classes
@@ -375,7 +375,7 @@ void handleError() {
 ### Buffer Pattern
 
 ```cnx
-u8[1024] rxBuffer;   // All zeros
+u8[1024] rxBuffer; // All zeros
 
 void receive(u8 byte) {
     rxBuffer[rxIndex] <- byte;
