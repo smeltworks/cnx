@@ -1701,7 +1701,7 @@ class CodeGenWalker {
     return decision;
   }
 
-  /** ADR-034 (#2583): the clamp 2.2 planned for a compound result, ledgered */
+  /** ADR-034 (#2583): the clamp 2.2 planned for a compound result, recorded as rendered */
   private plannedBitmapClampAt(
     site: IAssignmentSyntax,
   ): IPlannedBitmapClamp | null {
