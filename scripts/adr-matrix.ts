@@ -40,9 +40,11 @@ async function render(): Promise<{
   positionDeclarations: Map<string, IMatrixDeclaration>;
   declarationErrors: string[];
 }> {
+  const registry = readFileSync(registryPath, "utf-8");
   const declarations = AdrDeclarationReader.read(
     decisionsDir,
-    ErrorCodeRegistry.retired(readFileSync(registryPath, "utf-8")),
+    ErrorCodeRegistry.retired(registry),
+    new Set(ErrorCodeRegistry.rows(registry).map((row) => row.code)),
   );
   const fixtures = existsSync(testsDir)
     ? FileScanner.findTestFiles(testsDir)

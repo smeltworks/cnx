@@ -21,6 +21,9 @@ const ADR_FILENAME = /^adr-(\d{3})-.*\.md$/;
  * Parse the matrix declaration out of every `adr-NNN-*.md` in `decisionsDir`,
  * keyed by MatrixRule id: the ADR's own table, and one per rule or code table.
  * `retired` holds the codes the error registry retires (ErrorCodeRegistry).
+ * `registered` holds every code the registry lists. An ADR with no
+ * `| Code | ... |` table declares its codes by its code tables alone, and each
+ * of those must name a code the registry lists; `null` skips that check.
  *
  * An ADR with no `MATRIX-SEVERITY` marker takes no part and is omitted. An ADR
  * that HAS the marker is always included, even when nothing could be read from
@@ -75,9 +78,35 @@ function undeclaredTable(
 
 const UNDECLARED = "which its code table does not declare";
 
+const UNREGISTERED = "which docs/error-codes.md does not list";
+
+/**
+ * Why a code table gates nothing, or `null` when it is sound. A retired code
+ * is declared by nothing. An ADR with a `| Code | ... |` table must list the
+ * code there; an ADR without one must name a code the registry lists.
+ */
+function codeTableFault(
+  code: string,
+  context: {
+    listsCodes: boolean;
+    declared: readonly string[];
+    retired: ReadonlySet<string>;
+    registered: ReadonlySet<string> | null;
+  },
+): string | null {
+  if (context.retired.has(code)) return "which docs/error-codes.md retires";
+  if (context.listsCodes) {
+    return context.declared.includes(code) ? null : UNDECLARED;
+  }
+  return context.registered !== null && !context.registered.has(code)
+    ? UNREGISTERED
+    : null;
+}
+
 function read(
   decisionsDir: string,
   retired: ReadonlySet<string> = new Set(),
+  registered: ReadonlySet<string> | null = null,
 ): Map<string, IMatrixDeclaration> {
   const declarations = new Map<string, IMatrixDeclaration>();
 
@@ -121,6 +150,9 @@ function read(
     // no table would be gated by nothing; without the second, a typo'd code
     // table would gate a code no fixture of this ADR can assert. A retired
     // code is declared by nothing: nothing emits it, so a table would be dead.
+    // An ADR that lists no codes in a table names each code where its rule is
+    // stated, and docs/error-codes.md is the codes' one home, so there each
+    // code table must name a code the registry lists and does not retire.
     if (markdown.includes(AdrMatrixDeclaration.ANY_MARKER)) {
       const declared = AdrMatrixDeclaration.codesIn(markdown, retired);
       const codeTables = tables
@@ -137,13 +169,17 @@ function read(
           ],
         });
       }
+      const listsCodes = AdrMatrixDeclaration.codesIn(markdown).length > 0;
       for (const code of codeTables) {
-        if (declared.includes(code)) continue;
+        const cause = codeTableFault(code, {
+          listsCodes,
+          declared,
+          retired,
+          registered,
+        });
+        if (cause === null) continue;
         const codeId = MatrixRule.id(adr, code);
         const existing = declarations.get(codeId)!;
-        const cause = retired.has(code)
-          ? "which docs/error-codes.md retires"
-          : UNDECLARED;
         declarations.set(codeId, {
           ...existing,
           errors: [

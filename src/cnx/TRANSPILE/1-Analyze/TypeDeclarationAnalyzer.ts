@@ -100,14 +100,15 @@ class TypeDeclarationAnalyzer {
   }
 
   /**
-   * Numbering is the fix for a gap only: ADR-034 spells a gap `Reserved`, and
-   * a gap that occurs more than once as `Reserved1`, `Reserved2`. Any other
-   * repeated name is two fields that each want a name of their own, not
-   * `Run1` and `Run2` (#2584 review). `ReservedGapName` decides what a gap
-   * is: exactly `Reserved` and digits only, so `RESERVED` and `ReservedBits`
-   * are fields. The suggested names skip any the bitmap already uses, read
-   * from the names 1.3 Declare stored, so following the hint never makes a
-   * fresh repeat (#2584 review).
+   * Numbering is the fix for a gap only: a gap is a `Reserved` field
+   * (ADR-034, "`Reserved` Fields"), and one that occurs more than once is
+   * spelled `Reserved1`, `Reserved2`, as the importer spells the gaps it finds
+   * (ADR-072). Any other repeated name is two fields that each want a name of
+   * their own, not `Run1` and `Run2` (#2584 review). `ReservedGapName` decides
+   * what a gap is: exactly `Reserved` and digits only, so `RESERVED` and
+   * `ReservedBits` are fields. The suggested names skip any the bitmap
+   * already uses, read from the names 1.3 Declare stored, so following the
+   * hint never makes a fresh repeat (#2584 review).
    */
   private static repeatedFieldHelp(
     bitmap: IBitmapSymbol,

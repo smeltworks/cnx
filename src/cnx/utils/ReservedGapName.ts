@@ -1,22 +1,23 @@
 // cspell:ignore Reservedx
 /**
  * Whether a bitmap field's name marks a gap: bits the layout holds but no
- * field means. A gap is a field named exactly `Reserved`, or `Reserved`
- * followed only by digits (`Reserved1`, `Reserved2`), matched
- * case-sensitively. `RESERVED`, `reserved` and `ReservedBits` are ordinary
- * fields.
+ * field means. ADR-034 ("`Reserved` Fields") calls such a field a `Reserved`
+ * field: one named exactly `Reserved`, or `Reserved` followed only by digits
+ * (`Reserved1`, `Reserved2`), matched case-sensitively. `RESERVED`,
+ * `reserved` and `ReservedBits` are ordinary fields.
  *
- * Why case-sensitive: field names compare case-sensitively (ADR-034), and
- * ADR-034 spells a gap `Reserved` and `Reserved<N>`. #2591 will make a gap
- * unwritable, and the narrower set is the safe one for a write ban: a field
- * that only looks like a gap stays writable. The importer emits
- * `Reserved<N>`, so register bitmaps it generates are gaps either way.
+ * Why case-sensitive: field names compare case-sensitively (ADR-034), so one
+ * spelling has one meaning. A write that changes a `Reserved` bit is E0957
+ * (planned, #2591), and the narrower set is the safe one for a write ban: a
+ * field that only looks like a gap stays writable. The importer names the
+ * gaps it finds `Reserved<N>` (ADR-072), so the register bitmaps it generates
+ * have their gaps either way.
  *
  * #2584 review: this is the one test of a gap, so every rule that treats a gap
  * differently uses the same set of names. E0953's hint numbers only a gap, and
- * #2591 will read this test too. A name that only starts with the word, such
- * as `ReservedBits` or `Reservedx`, is a field: telling it to number itself
- * would turn a field into unwritable bits.
+ * E0955 and E0957 will read this test too. A name that only starts with the
+ * word, such as `ReservedBits` or `Reservedx`, is a field: telling it to
+ * number itself would turn a field into unwritable bits.
  */
 class ReservedGapName {
   private static readonly WORD = "Reserved";
