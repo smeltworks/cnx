@@ -22,7 +22,6 @@ v2 (so "Research (v2 Roadmap)" holds `1xx` ADRs).
 | [ADR-017](decisions/adr-017-enums.md)                      | Enums                      | Type-safe enums with C-style casting                                             |
 | [ADR-030](decisions/adr-030-forward-declarations.md)       | Define-Before-Use          | Functions must be defined before called                                          |
 | [ADR-037](decisions/adr-037-preprocessor.md)               | Preprocessor               | Flag-only defines, const for values                                              |
-| [ADR-044](decisions/adr-044-primitive-types.md)            | Primitive Types            | Fixed-width types with `clamp`/`wrap` overflow                                   |
 | [ADR-024](decisions/adr-024-type-casting.md)               | Type Casting               | Widening implicit, narrowing uses bit indexing                                   |
 | [ADR-022](decisions/adr-022-conditional-expressions.md)    | Conditional Expressions    | Ternary with required parens, boolean condition, no nesting                      |
 | [ADR-025](decisions/adr-025-switch-statements.md)          | Switch Statements          | Safe switch with braces, `\|\|` syntax, counted `default(n)`                     |
@@ -30,7 +29,6 @@ v2 (so "Research (v2 Roadmap)" holds `1xx` ADRs).
 | [ADR-045](decisions/adr-045-string-type.md)                | Bounded Strings            | `string<N>` with compile-time safety                                             |
 | [ADR-035](decisions/adr-035-array-initializers.md)         | Array Initializers         | `[1, 2, 3]` syntax with `[0*]` fill-all                                          |
 | [ADR-036](decisions/adr-036-multidimensional-arrays.md)    | Multi-dim Arrays           | `arr[i][j]` with compile-time bounds enforcement                                 |
-| [ADR-034](decisions/adr-034-bit-fields.md)                 | Bitmap Types               | `bitmap8`/`bitmap16`/`bitmap32` for portable bit-packed data                     |
 | [ADR-049](decisions/adr-049-atomic-types.md)               | Atomic Types               | `atomic` keyword with LDREX/STREX or PRIMASK fallback                            |
 | [ADR-050](decisions/adr-050-critical-sections.md)          | Critical Sections          | `critical { }` blocks with PRIMASK save/restore                                  |
 | [ADR-057](decisions/adr-057-implicit-scope-resolution.md)  | Implicit Scope Resolution  | Bare identifiers resolve local -> scope -> global                                |
@@ -65,10 +63,12 @@ v2 (so "Research (v2 Roadmap)" holds `1xx` ADRs).
 
 ## WIP (Implementation In Progress)
 
-| ADR                                                       | Title                     | Description                                                                                                    |
-| --------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| [ADR-068](decisions/adr-068-forever-loops.md)             | Forever Loops             | `forever { }` divergent infinite loop (void-only); core landed (#1074), completes with ADR-069                 |
-| [ADR-072](decisions/adr-072-safe-hardware-abstraction.md) | Safe Hardware Abstraction | Type-safe hardware abstraction primitives; Part 1 register types and register parameters landed (#2461, #2467) |
+| ADR                                                       | Title                     | Description                                                                                                                  |
+| --------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| [ADR-068](decisions/adr-068-forever-loops.md)             | Forever Loops             | `forever { }` divergent infinite loop (void-only); core landed (#1074), completes with ADR-069                               |
+| [ADR-044](decisions/adr-044-primitive-types.md)           | Primitive Types           | Fixed-width types with `clamp`/`wrap` overflow; bounded `clamp(low, high)`/`wrap(low, high)` specified ahead of the compiler |
+| [ADR-034](decisions/adr-034-bit-fields.md)                | Bitmap Types              | `bitmap8`/`bitmap16`/`bitmap32` for portable bit-packed data; field bounds and initializers specified ahead of the compiler  |
+| [ADR-072](decisions/adr-072-safe-hardware-abstraction.md) | Safe Hardware Abstraction | Type-safe hardware abstraction primitives; Part 1 register types and register parameters landed (#2461, #2467)               |
 
 ## Superseded
 

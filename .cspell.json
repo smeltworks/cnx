@@ -5,6 +5,8 @@
   "words": [
     "Adafruit",
     "ADCH",
+    "ADDHLD",
+    "ADDSET",
     "adr",
     "adrindependence",
     "adrs",
@@ -112,6 +114,7 @@
     "dataonly",
     "datasheet",
     "Datasheets",
+    "DATAST",
     "DCORE",
     "DDEBUG",
     "DDISABLED",
@@ -696,7 +699,8 @@
     "xtensa",
     "xthal",
     "xtruntime",
-    "xyzzy"
+    "xyzzy",
+    "ziglang"
   ],
   "ignorePaths": [
     "vendor/cmsis-core/cmsis_gcc.h",

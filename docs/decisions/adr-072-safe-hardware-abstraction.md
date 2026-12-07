@@ -475,9 +475,9 @@ The rule is ADR-024's narrowing rule, E0869, judged against the field's own bit 
 rather than the `u8` that holds it, and it covers every bitmap field, in a register or not
 (ruling 17 on #2449). A typed value is judged by its type, a constant included, as it is
 for a variable: with `u8 FITS <- 7`, `field3 <- FITS` is E0869, and `7` or `FITS[0, 3]`
-is the fix. Only an untyped value, a literal or a header macro, is judged by its value,
-E0881. ADR-034's earlier "clamp at runtime" is replaced; ADR-044: "What can be caught at
-compile time is an error, never a clamp or a wrap."
+is the fix. For width, only an untyped value, a literal or a header macro, is judged by its
+value, E0881. A field's bounds are a separate check, which
+[ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers) sets out.
 
 #### Generated C
 
@@ -599,6 +599,9 @@ So the importer **reports** what it finds, in two kinds:
    - a sparse value list on a field too wide for it to describe
    - a field past its register's size
    - a field whose access contradicts its register's
+   - a register whose every store writes all its bits (`wo`, `w1c`, `w1s` or `w0c`) and that
+     has gaps: no store can leave bits the part does not define alone
+     ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers))
 2. **Importer decisions**: what the output means beyond the SVD's literal text. Examples:
    - layout merges, value fills, read/write views, dropped value lists
    - name clashes resolved, and registers dropped as unrepresentable
@@ -645,7 +648,7 @@ Resolving before selecting is what makes names independent of the selection.
 | `<register>` with fields                                                           | A `bitmap8`/`16`/`32` of its `size`; gaps are `Reserved1`, `Reserved2`, … in bit order           |
 | `<field>` with `dim`                                                               | One field per element                                                                            |
 | `<enumeratedValues>`                                                               | An `enum` typing its field (below)                                                               |
-| `<writeConstraint><range>` narrower than the field                                 | The field's declared value range                                                                 |
+| `<writeConstraint><range>` narrower than the field                                 | `clamp(min, max)` on the field ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers))  |
 | `modifiedWriteValues` toggle/set/clear kinds, any `readAction`, `writeOnce` access | Unrepresentable: the register is dropped and reported                                            |
 
 **Access is decided from fields.** After inheritance, each field has a direction (`access`) and a

@@ -193,6 +193,53 @@ describe("AdrDeclarationReader.read code tables (#1620)", () => {
     ).toEqual([expect.stringContaining("which docs/error-codes.md retires")]);
   });
 
+  it("accepts a code table for a listed code when the ADR lists no codes", () => {
+    writeAdr("adr-034-x.md", codeMatrix("E0881"));
+    const declarations = AdrDeclarationReader.read(
+      dir,
+      new Set(),
+      new Set(["E0881"]),
+    );
+    expect(declarations.get("034 E0881")?.errors).toEqual([]);
+  });
+
+  it("fails a code table for a code the registry does not list, when the ADR lists no codes", () => {
+    writeAdr("adr-034-x.md", codeMatrix("E0999"));
+    expect(
+      AdrDeclarationReader.read(dir, new Set(), new Set(["E0881"])).get(
+        "034 E0999",
+      )?.errors,
+    ).toEqual([
+      expect.stringContaining("which docs/error-codes.md does not list"),
+    ]);
+  });
+
+  it("fails a retired code's table when the ADR lists no codes", () => {
+    writeAdr("adr-034-x.md", codeMatrix("E0858"));
+    expect(
+      AdrDeclarationReader.read(
+        dir,
+        new Set(["E0858"]),
+        new Set(["E0858"]),
+      ).get("034 E0858")?.errors,
+    ).toEqual([expect.stringContaining("which docs/error-codes.md retires")]);
+  });
+
+  it("still requires a listed code's table when the ADR lists codes", () => {
+    writeAdr("adr-029-x.md", codeTable("E0879") + codeMatrix("E0880"));
+    const declarations = AdrDeclarationReader.read(
+      dir,
+      new Set(),
+      new Set(["E0879", "E0880"]),
+    );
+    expect(declarations.get("029 E0879")?.errors).toEqual([
+      expect.stringContaining("declares E0879 but has no"),
+    ]);
+    expect(declarations.get("029 E0880")?.errors).toEqual([
+      expect.stringContaining("which its code table does not declare"),
+    ]);
+  });
+
   it("names a `code:` marker whose name is not a diagnostic code", () => {
     writeAdr("adr-029-x.md", codeTable("E0879") + codeMatrix("E879"));
     const declarations = AdrDeclarationReader.read(dir);

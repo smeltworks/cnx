@@ -47,24 +47,12 @@
      REJECTED as well as what is chosen: an ADR that lists only the choice
      leaves the next reader re-litigating the alternatives.
 
-     If the decision changes what compiles, say so plainly here. -->
+     If the decision changes what compiles, say so plainly here.
 
-## Diagnostics
-
-<!-- Every error code this ADR introduces, with the exact message and the fixture
-     that asserts it. Allocate the code in `docs/error-codes.md` in the same
-     change; a code reserved and never allocated reads as implemented when it is
-     not. Omit this section only if the ADR adds no diagnostic.
-
-     Name the FIXTURE, not the module that raises the diagnostic. A rewrite
-     keeps the conformance corpus and discards every module name, so a fixture
-     path is the citation that survives it — and it fails loudly when it stops
-     resolving, which a prose module name never does. ADR-063 is the worked
-     example; ADR-016 names `SymbolTable.detectCnxDuplicate` and is what this
-     guidance exists to prevent. -->
-
-| Code | Meaning | Asserted by |
-| ---- | ------- | ----------- |
+     Name each error code where the rule is stated: "a bit index on a bitmap
+     is E0883". There is no Diagnostics section and no code table; a code and
+     its causes live in `docs/error-codes.md`, allocated in the same change.
+     See "Sections" in the README. -->
 
 ## Scope-Context Matrix
 
@@ -173,15 +161,10 @@
 
 ## References
 
-<!-- Standards clauses, prior art, and the fixtures that hold the decision to
-     account. Cite a path or a command, not recollection. What a reference may
-     not be is in the README.
+<!-- Standards clauses and prior art. What a reference may not be, a fixture
+     path included, is in the README.
 
      NOT the implementing modules. That requirement used to live here and it
      mandated exactly what the rewrite test forbids — see CLAUDE.md. A pointer
      into `src/` belongs in `docs/implementation/`, where going stale is
-     expected and harmless.
-
-     A fixture path is the strongest citation available to an ADR: it survives a
-     rewrite, and it is the one kind of reference that fails when the decision
-     it documents stops being true. -->
+     expected and harmless. -->
