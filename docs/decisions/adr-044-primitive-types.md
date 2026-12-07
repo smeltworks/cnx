@@ -1335,7 +1335,7 @@ A `for` header is a value position like any other (#1618): `for (mut u16 i <- BA
 
 E0912 is about how a literal is spelled, so it fires wherever a literal can be written, a `for` header included; that row is declared here although the ADR-wide table has none.
 
-`bounded-define-before-use` is E0381 ([ADR-015](adr-015-null-state.md)) for a bounded place with no initializer read before it is written, in a local, a global or a scope variable, or a whole struct, bitmap or array read while a bounded part is undefined.
+`bounded-define-before-use` is E0381 ([ADR-015](adr-015-null-state.md)) for a bounded place read before it is written ([Bounded `clamp` and `wrap`](#bounded-clamp-and-wrap)).
 
 <!-- MATRIX-SEVERITY rule: bounded-define-before-use -->
 
