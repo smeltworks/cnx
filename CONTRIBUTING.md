@@ -397,7 +397,7 @@ Update if your changes affect:
 **Documentation Sync Order:**
 When implementing a feature, update in this order:
 
-1. **ADR file** (`docs/decisions/adr-NNN.md`) — Record the decision, its diagnostics and its scope-context matrix. It must pass the **rewrite test**: still fully applicable if the transpiler were rebuilt in another language and stack. So `## References` cites fixtures, standards and prior art — never `src/` paths or transpiler identifiers. What an ADR admits is listed once, in `docs/decisions/README.md`; implementation detail goes to `docs/architecture/` or `docs/implementation/`. Mark Implemented
+1. **ADR file** (`docs/decisions/adr-NNN.md`) — Record the decision and its scope-context matrix. It must pass the **rewrite test**: still fully applicable if the transpiler were rebuilt in another language and stack. So `## References` cites standards and prior art — never `src/` paths or transpiler identifiers. What an ADR admits is listed once, in `docs/decisions/README.md`; implementation detail goes to `docs/architecture/` or `docs/implementation/`. Mark Implemented
 2. **README.md** — Update feature list to reflect ADR is Implemented
 3. **learn-cnx-in-y-minutes.md** — Add syntax examples
 

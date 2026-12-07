@@ -285,7 +285,7 @@ No grammar changes needed. This is a code generation decision.
 
 ### Zero Initialization
 
-Every declaration without an initializer starts at a defined value: zero, except a
+Every declaration without an initializer starts with an initialized value: zero, except a
 bounded place whose bounds exclude 0, which starts at `low`
 ([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)), and a bitmap, whose
 field initializers set its starting value
