@@ -12,6 +12,8 @@
 // `RESERVED`, `ReservedBits` and `Reservedx` are ordinary fields: each repeat
 // is E0953 with the plain help and no numbering hint. `NumberTaken` already
 // has a `Reserved1`, so its hint suggests `Reserved2`, `Reserved3`.
+// `ThreeGaps` writes `Reserved` three times, so each repeat's hint names one
+// number per use: `Reserved1`, `Reserved2`, `Reserved3`.
 // A bitmap declared inside a scope is checked the same way.
 //
 // NEGATIVE CONTROLS, all silent:
@@ -84,6 +86,12 @@ bitmap8 ReservedThenLetter {
 
 bitmap8 NumberTaken {
     Reserved1[2],
+    Reserved[2],
+    Reserved[4]
+}
+
+bitmap8 ThreeGaps {
+    Reserved[2],
     Reserved[2],
     Reserved[4]
 }

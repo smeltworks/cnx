@@ -21,7 +21,8 @@
  */
 class ReservedGapName {
   private static readonly WORD = "Reserved";
-  private static readonly PATTERN = /^Reserved\d*$/;
+  // Built from WORD, so the gap word is spelled once (#2584 review)
+  private static readonly PATTERN = new RegExp(`^${ReservedGapName.WORD}\\d*$`);
 
   static isGap(name: string): boolean {
     return ReservedGapName.PATTERN.test(name);

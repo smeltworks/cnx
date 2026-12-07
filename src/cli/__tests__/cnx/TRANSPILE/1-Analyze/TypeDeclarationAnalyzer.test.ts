@@ -118,6 +118,19 @@ describe("TypeDeclarationAnalyzer", () => {
       ]);
     });
 
+    // #2584 review: the hint names one number per use of the gap, so a gap
+    // written three times gets three names, not two.
+    it("suggests one gap number per use of the name", () => {
+      const found = errors(
+        "bitmap8 T { Reserved[2], Reserved[2], Reserved[4] }\n",
+      );
+
+      expect(found.map((e) => e.helpText)).toEqual([
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2, Reserved3",
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2, Reserved3",
+      ]);
+    });
+
     // #2584 review: a gap is `Reserved` and digits only. A field whose name
     // merely starts with it is a field, and numbering it would rename it into
     // gap names, which #2591 makes unwritable.
