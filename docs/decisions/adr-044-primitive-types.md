@@ -575,12 +575,12 @@ A clamped size is a buffer smaller than its arithmetic says, and a wrapped one i
 still. At run time, saturating protects a value that cannot be known in advance. Here the
 value is known in advance, so the rejection reports the overflow while it can still be fixed.
 
-Owner ruling, 2026-10-21 ([#1735](https://github.com/smeltworks/cnx/issues/1735#issuecomment-6329098698)): a file-scope or scope variable's initializer is a value fixed
-at compile time too, with or without `mut`, and **in C++ output as in C**. It is written as its
-folded value. Where its arithmetic would clamp or wrap, the program is rejected. An initializer
-with no value at compile time, such as a read of a `mut` variable or a function call, is rejected
-as well (E0909). A cast of a value its type does not hold is rejected too, because ADR-024 forbids a
-narrowing cast; that is not part of this ruling.
+A file-scope or scope variable's initializer is a value fixed at compile time too, with or
+without `mut`, and **in C++ output as in C**. It is written as its folded value. Where its
+arithmetic would clamp or wrap, the program is rejected. An initializer with no value at compile
+time, such as a read of a `mut` variable or a function call, is rejected as well (E0909). A cast
+of a value its type does not hold, such as `(u8)300`, is rejected too (E0910), because ADR-024
+forbids a narrowing cast.
 
 Owner ruling, 2026-10-21 ([#1735](https://github.com/smeltworks/cnx/issues/1735#issuecomment-6329098698)), on a header macro in such an initializer. A macro cnx can
 read, such as `#define LIMIT 10`, is checked like any other value and written as the macro, so
@@ -597,6 +597,7 @@ u8 D <- 250;
 u32 F <- g; // ERROR E0909: g has no value at compile time, also with --cpp
 u8 E <- D + 10; // ERROR E0910: D + 10 overflows u8
 u8 G <- D + 5; // OK: written as 255
+u8 H <- (u8)300; // ERROR E0910: 300 is not a u8
 ```
 
 C would refuse a static initializer it could not settle. C++ would run it before `main` (dynamic
@@ -1232,6 +1233,10 @@ chances for them to disagree.
 | scope member       | exercised through chain | warn     |
 | scope method       | exercised through chain | warn     |
 
+No cell is `off`: clamp and wrap arithmetic can stand in all four contexts, a file-scope
+initializer included ([Values fixed at compile time](#values-fixed-at-compile-time)). A `warn`
+cell is reachable, not impossible.
+
 <!-- MATRIX-SEVERITY code: E0909 -->
 
 | Context            | Relationship            | Severity |
@@ -1531,33 +1536,6 @@ warn: a bounded modifier can be written in every context, and its bounds can nam
 warn: a call that passes a place by address can stand in a function, a scope method and a `for` header, and the place or the parameter can be declared in an included file. `cnx@0.4.1` does not implement the check, so no fixture occupies a cell.
 
 off: a file-scope or scope variable's initializer holds no call, which is E0909.
-
-Until #1303 this ADR declared no matrix at all, which per
-[`README.md`](README.md) reads as a claim that clamp and wrap cannot occur
-anywhere — and the defect #1303 fixed was precisely a cell nothing was watching:
-the declared behavior was dropped the moment a symbol crossed a file boundary.
-
-**No cell is `off`.** All four contexts are reachable: the rule fires in a
-file-scope initializer as readily as in a function body, so `global variable`
-is uncovered rather than impossible. There it fires as a rejection, not a
-helper call (#1735): a file-scope or scope variable's initializer is a value
-fixed at compile time, so `u8 sum <- base + 10` with `base` at 250 is E0910,
-and one that fits is written as its folded value. It used to emit
-`cnx_clamp_add_u8`, a call C does not take in a static initializer (C11
-6.7.9p4). Declaring `off` anywhere here would be the quiet-report claim this
-project treats as dishonest.
-
-Three cells are occupied and `error`. The other nine are **untested**, not
-unreachable, and #1410 tracks closing them. Two things are worth recording for
-whoever picks that up:
-
-- Occupancy needs the rule to _fire_, not merely to be declared. A fixture full
-  of `clamp u8` declarations with no arithmetic occupies nothing, which is why
-  `primitives/clamp-declaration.test.cnx` is deliberately not tagged.
-- The two forms reach different decisions and both record: `a <- a + b` through
-  `tryClampOperands`, `a +<- b` through the compound handler. A fixture written
-  in one form does not cover the other, and the axes cannot see the difference —
-  they derive the same cell.
 
 ## References
 
