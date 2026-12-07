@@ -301,10 +301,12 @@ While Option C works and requires no new syntax, it's convention-based and verbo
 
 ```cnx
 bitmap8 TypeName {
-    FieldName,           // 1 bit (implicit)
-    FieldName[N],        // N bits (explicit width)
+    FlagName, // 1 bit (implicit)
+    FieldName[N], // N bits (explicit width)
 }
 ```
+
+The rules for field widths and names are under [Field Widths and Names](#field-widths-and-names).
 
 Available sizes:
 
@@ -313,7 +315,7 @@ Available sizes:
 - `bitmap24` - 24 bits, backed by `u24` (3 bytes)
 - `bitmap32` - 32 bits, backed by `u32`
 
-### Field Width
+### Field Widths and Names
 
 - Fields without `[N]` are 1 bit (suitable for booleans). A 1-bit field is already one bit wide, so it takes no bit subscript: on a `MotorFlags flags`, `flags.Running[0]` is E0856 (ADR-007). A wider field takes one, as a scalar does.
 - Fields with `[N]` are N bits wide
@@ -325,6 +327,20 @@ bitmap8 Short {
     A,
     B[3]
 } // ERROR E0893: 4 bits, where bitmap8 needs 8
+```
+
+- Each field of a bitmap has its own name, and names compare case-sensitively: `En` and `EN` are
+  two fields. A name used more than once in one bitmap is E0953, reported at each repeat. A name
+  is unique within its bitmap only, so two bitmaps may each have a field named `Reserved`
+  ([`Reserved` Fields](#reserved-fields)).
+
+```cnx
+bitmap8 Control {
+    En,
+    EN, // OK: a second field, since names compare case-sensitively
+    Mode[5],
+    En // ERROR E0953: En is already bit 0
+}
 ```
 
 ### Bit Ordering
@@ -342,11 +358,12 @@ bitmap8 Example {
 
 ### `Reserved` Fields
 
-A field whose name is the word `Reserved` in any letter case, followed by digits or by nothing,
-is a `Reserved` field: `Reserved`, `Reserved2`, `RESERVED` and `reserved3` are, and
-`ReservedBits` and `ReservedA` are ordinary fields. It names bits the bitmap does not use or the
-device does not define. What a write may do to them is set out under Field Bounds and
-Initializers.
+A field named `Reserved`, or `Reserved` followed only by digits, is a `Reserved` field:
+`Reserved`, `Reserved2` and `Reserved15` are. The name is matched case-sensitively, as field
+names compare ([Field Widths and Names](#field-widths-and-names)), so `RESERVED`, `reserved3`,
+`ReservedBits` and `ReservedA` are ordinary fields. A `Reserved` field marks a gap: bits the
+bitmap does not use or the device does not define. What a write may do to them is set out under
+Field Bounds and Initializers.
 
 ### Usage
 
@@ -1446,6 +1463,38 @@ warn: a whole bitmap can be an operand in every context, an initializer included
 
 off: E0893 fires at a bitmap's declaration, which is none of these contexts.
 
+<!-- MATRIX-SEVERITY code: E0953 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | off      |
+| scope method       | same file               | off      |
+| global variable    | same file               | off      |
+| scope member       | same file               | off      |
+| for header         | same file               | off      |
+| top-level function | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| global variable    | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| top-level function | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| global variable    | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | off      |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | off      |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | off      |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | off      |
+| for header         | exercised through chain | off      |
+
+off: E0953 fires at a field of a bitmap's declaration, which is none of these contexts.
+
 <!-- MATRIX-SEVERITY code: E0921 -->
 
 | Context            | Relationship            | Severity |
@@ -1528,7 +1577,7 @@ u8 currentMode <- status.flags[EMotorFlags.MODE_START, MODE_WIDTH];
 
 ## Resolved Design Questions
 
-1. **Gap/reserved bits**: No unnamed syntax. All fields must have valid names (e.g., `Reserved[2]`). This keeps the grammar simple and encourages self-documenting code.
+1. **Gap/reserved bits**: No unnamed syntax. All fields must have valid names (e.g., `Reserved[2]`). This keeps the grammar simple and encourages self-documenting code. Which names make a field a gap is under [`Reserved` Fields](#reserved-fields).
 
 2. **Read-only modifier**: Deferred for v1. Bitmaps are primarily for moving data around (protocols, storage), where all fields are typically read-write. If `ro` is needed later, it can be added.
 

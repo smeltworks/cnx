@@ -7,6 +7,7 @@
  */
 
 import type IBitmapFieldLayout from "../../../../../types/IBitmapFieldLayout";
+import BitRangeText from "../../../../../utils/BitRangeText";
 
 /**
  * Generate comment lines describing bitmap field layout.
@@ -33,11 +34,8 @@ function generateBitmapFieldComments(
   lines.push("/* Fields:");
 
   for (const [fieldName, info] of fields.entries()) {
-    const endBit = info.offset + info.width - 1;
-    const bitRange =
-      info.width === 1 ? `bit ${info.offset}` : `bits ${info.offset}-${endBit}`;
     lines.push(
-      ` *   ${fieldName}: ${bitRange} (${info.width} bit${info.width > 1 ? "s" : ""})`,
+      ` *   ${fieldName}: ${BitRangeText.of(info)} (${info.width} bit${info.width > 1 ? "s" : ""})`,
     );
   }
 
