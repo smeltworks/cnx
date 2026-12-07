@@ -491,17 +491,22 @@ void main() {
 stores 0x10. It parses no bounds on a field, so `Timing` does not parse. It accepts `c *<- 2`,
 `c <<<- 2`, `c /<- 2` and `c <- -c`, and reports E0857 for `c.COUNT *<- 2`.
 
-A whole-bitmap operator's other operand is an integer or a bitmap of the same type. Each bitmap
-type is its own category, as each enum is
-([ADR-024](adr-024-type-casting.md#operand-type-categories-rule-104)), so an operand of another
-bitmap type under an arithmetic or a bitwise operator, compound forms included, is E0810. An
-integer beside a whole bitmap is the exception: it supplies each field's bits (above). There is no
-implicit route and no bit-range route between two bitmap types, since a bit index on a bitmap
-stays E0883. The deliberate route is field by field:
+A whole-bitmap operator's other operand is an integer or a bitmap of the same type. Two bitmap
+types are two types, so a value of one where the other is expected is E0958: an operand beside the
+other type under an arithmetic, a bitwise or a comparison operator, compound forms included, a
+conditional's arm beside an arm of the other type, and a value written whole, as an initializer,
+an assignment, a by-value argument or a `return`. It is E0958 with or without a `Reserved` field.
+It is not E0810, the code for operands of two categories:
+[ADR-024](adr-024-type-casting.md#operand-type-categories-rule-104) takes its categories from
+MISRA C:2012 Rule 10.4, under which both bitmaps, as typedefs of unsigned integers, are
+essentially unsigned. An integer beside a whole bitmap is
+the exception: it supplies each field's bits (above). There is no implicit route and no bit-range
+route between two bitmap types, since a bit index on a bitmap is E0883. The deliberate route is
+field by field:
 
 ```cnx
-bitmap8 Ctl {
-    EN,
+bitmap8 Control {
+    ENABLE,
     MODE[2],
     Reserved[5]
 }
@@ -509,18 +514,21 @@ bitmap8 Status {
     READY,
     COUNT[7]
 }
-mut Ctl shadow <- 0;
-mut Status state <- 0;
-void combine() {
-    Ctl a <- shadow + state; // ERROR E0810: a Status operand where Ctl is expected
-    shadow |<- state; // ERROR E0810
-    Ctl d <- shadow + state[0, 8]; // ERROR E0883: no bit index on a bitmap
-    shadow.MODE <- state.COUNT[0, 2]; // OK: field to field
+mut Control control <- 0;
+Status status <- 0;
+void combine(bool flag) {
+    Control a <- control + status; // ERROR E0958: a Status where a Control is expected
+    control |<- status; // ERROR E0958
+    bool same <- (control = status); // ERROR E0958
+    Control b <- (flag = true) ? control : status; // ERROR E0958
+    control <- status; // ERROR E0958
+    Control d <- control + status[0, 8]; // ERROR E0883: no bit index on a bitmap
+    control.MODE <- status.COUNT[0, 2]; // OK: field to field
 }
 ```
 
-`cnx@0.4.1` accepts the first two lines, emitting `const Ctl a = shadow + state;` and
-`shadow |= state;`, rejects the third with E0883 and accepts the fourth.
+`cnx@0.4.1` accepts the first five lines, emitting `const Control a = control + status;` and
+`control = status;` among them, rejects the sixth with E0883 and accepts the last.
 
 ### Overflow Behavior
 
@@ -889,9 +897,9 @@ change one is E0957:
 - No later write, constant or run time, field or whole value, may change a `Reserved` bit. A
   constant whole-value write that sets one is E0957.
 - A value of the same bitmap type may be copied whole, as an initializer or as a write, and its
-  `Reserved` bits come along as they were in the source. A run-time integer, or a value of
-  another type, given whole to a RAM bitmap with a `Reserved` field is E0957, as an initializer
-  or as a write, because cnx cannot show that it leaves those bits alone.
+  `Reserved` bits come along as they were in the source. A run-time integer given whole to a RAM
+  bitmap with a `Reserved` field is E0957, as an initializer or as a write, because cnx cannot show
+  that it leaves those bits alone. A value of another bitmap type is E0958 (Usage, above).
 - The result of a whole-bitmap `+`, `-`, `&`, `|` or `^` (Usage, above) is a value of the bitmap's
   own type. Its `Reserved` bits start as its bitmap operand's, the left one when both are bitmaps
   of that type, so only the other operand can change them. A constant other operand that would change a `Reserved` bit
@@ -1393,6 +1401,40 @@ warn: a constant can be written whole to a bitmap in every context, an initializ
 | for header         | exercised through chain | warn     |
 
 warn: a whole bitmap can be an operand in every context, an initializer included, and the bitmap can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
+
+`another-bitmap-type` is E0958 for a value of one bitmap type where another bitmap type is expected ([Usage](#usage)).
+
+<!-- MATRIX-SEVERITY rule: another-bitmap-type -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | warn     |
+| top-level function | same file               | warn     |
+| scope member       | same file               | warn     |
+| scope method       | same file               | warn     |
+| for header         | same file               | warn     |
+| global variable    | imported direct         | warn     |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+warn: a value of another bitmap type can be an operand or be written whole in every context, an initializer included, and either bitmap can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
 
 <!-- MATRIX-SEVERITY code: E0882 -->
 
