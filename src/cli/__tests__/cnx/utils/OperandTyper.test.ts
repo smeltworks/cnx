@@ -1002,10 +1002,10 @@ scope Drive {
     });
 
     it("names the member a bitmap field of a register member is in", () => {
-      const step = targetOf(`bitmap8 Ctl { A, B, Mode[3], C, D, E }
+      const step = targetOf(`bitmap8 Control { A, B, Mode[3], C, D, E }
 scope Drive {
     register PwmChannel {
-        0x00 rw Ctl CTRL,
+        0x00 rw Control CTRL,
     }
     PwmChannel PWM(0x40001000);
     public void bare() { PWM.CTRL.Mode <- 2; }
@@ -1014,7 +1014,7 @@ scope Drive {
       expect(step?.member).toBe("Mode");
       expect(step?.beforeRegisterMember).toBe("Drive__PWM__CTRL");
       expect(step?.beforeRegister).toBe("Drive__PWM");
-      expect(step?.before?.bitmapTypeName).toBe("Ctl");
+      expect(step?.before?.bitmapTypeName).toBe("Control");
     });
 
     it("names no member for a struct's field", () => {

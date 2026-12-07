@@ -204,7 +204,7 @@ describe("a C header beside the .cnx, wherever the output goes (#1746)", () => {
     writeFileSync(join(project, "src", "lib", "dev.h"), DEV_H);
     writeFileSync(
       join(project, "src", "lib", "bitmaps.cnx"),
-      "bitmap8 Ctl { En, Rest[7] }\n",
+      "bitmap8 Control { En, Rest[7] }\n",
     );
     writeFileSync(
       join(project, "src", "lib", "uart.cnx"),
@@ -212,7 +212,7 @@ describe("a C header beside the .cnx, wherever the output goes (#1746)", () => {
 #include "bitmaps.cnx"
 
 scope Uart {
-    public u32 put(Dev d, Ctl c) {
+    public u32 put(Dev d, Control c) {
         return d.id;
     }
 }
