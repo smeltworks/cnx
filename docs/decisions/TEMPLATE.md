@@ -49,10 +49,8 @@
 
      If the decision changes what compiles, say so plainly here.
 
-     Name each error code where the rule is stated: "a bit index on a bitmap
-     is E0883". There is no Diagnostics section and no code table; a code and
-     its causes live in `docs/error-codes.md`, allocated in the same change.
-     See "Sections" in the README. -->
+     Where an error code is named, and when it is allocated: the README's
+     rewrite-test table and "Sections". -->
 
 ## Scope-Context Matrix
 

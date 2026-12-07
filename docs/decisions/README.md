@@ -156,9 +156,7 @@ audit of the same corpus found 29; the gate found the rest.
 An ADR therefore **points at nothing in `src/`, and names no fixture**. A fixture path is how
 one implementation shows that it conforms, which makes it implementation detail. The fixtures
 that hold a decision to account carry the ADR's `// test-adr:` tag, and its scope-context matrix
-fails when a cell it declares `error` loses its fixture, so the ADR needs no list of them. An ADR
-names a code where it states the rule (`is E0881`), and `docs/error-codes.md` is the one home for
-each code and its causes.
+fails when a cell it declares `error` loses its fixture, so the ADR needs no list of them.
 
 ### A decision, not the record of reaching it
 
@@ -208,10 +206,10 @@ would make of it:
 the template treats them as required. Two things are easy to skip and
 expensive to skip:
 
-- **Error codes** — an ADR has no Diagnostics section and no code table. It
-  names each code where it states the rule, and every code it introduces is
-  allocated in `docs/error-codes.md` in the same change, with its cause. A code
-  reserved and never allocated reads as implemented when it is not.
+- **Error codes** — where a code is named is in the table above. Every code an
+  ADR introduces is allocated in `docs/error-codes.md` in the same change, with
+  its cause. A code reserved and never allocated reads as implemented when it is
+  not.
 - **Scope-Context Matrix (#1219)** — required for any ADR whose behavior a
   fixture can observe. Undeclared cells default to `off`, so an ADR without a
   matrix is indistinguishable from one claiming its feature cannot occur
