@@ -516,19 +516,18 @@ void combine() {
 
 ### Overflow Behavior
 
-- **Compile-time literals**: Error if value exceeds field width
+- **Compile-time literals**: a value that exceeds the field's width is E0881
   ```cnx
-  status.flags.Mode <- 10;  // ERROR: 10 exceeds 3-bit max (7)
+  status.flags.Mode <- 10; // ERROR E0881: 10 exceeds the 3-bit maximum of 7
   ```
-- **Typed values**: Error if the value's type is wider than the field (E0869), a
-  constant included; name the bits with bit indexing. ADR-072 ruling 17 on #2449
-  replaced the earlier runtime clamp, which was never built (the field writer masked).
+- **Typed values**: a value whose type is wider than the field is E0869, a
+  constant included; name the bits with bit indexing
   ```cnx
   u8 value <- getUserInput();
-  status.flags.Mode <- value;        // ERROR E0869: u8 into a 3-bit field
-  status.flags.Mode <- value[0, 3];  // OK: the low 3 bits, explicitly
+  status.flags.Mode <- value; // ERROR E0869: u8 into a 3-bit field
+  status.flags.Mode <- value[0, 3]; // OK: the low 3 bits, explicitly
   ```
-- **One mask per write (#2483)**: the write masks the value it stores once. A bit
+- **One mask per write**: the write masks the value it stores once. A bit
   range no wider than the field is masked by the write at the range's width, and an
   integer literal the field holds is stored as written:
   ```c
@@ -705,7 +704,7 @@ Fmc FMC(0x52004000);
 
 **A field with no modifier is `clamp`**, as a variable is, and a bare `clamp` or `wrap` uses the
 limits of the field's own width. Every field takes compound assignment, except a field typed by an
-enum, since an enum takes no arithmetic (E0925, [ADR-017](adr-017-enums.md#diagnostics)). The whole
+enum, since an enum takes no arithmetic (E0925, [ADR-017](adr-017-enums.md#type-safety-rules)). The whole
 bitmap takes addition and subtraction all the same (Usage, above):
 
 ```cnx
@@ -902,22 +901,22 @@ change one is E0957:
   the mode's no-effect value: the part description must define those bits.
 
 ```cnx
-bitmap8 Ctl {
+bitmap8 Control {
     EN,
     MODE[2],
     Reserved[5]
 }
 register Dev {
-    0x00 rw Ctl CR,
-    0x04 wo Ctl CMD,
+    0x00 rw Control CR,
+    0x04 wo Control CMD,
 }
 Dev DEV(0x40001000);
-mut Ctl shadow; // every bit starts at 0, which is allowed
-Ctl preset <- 0x80; // ERROR E0957: the initializer sets a Reserved bit
-void apply(Ctl incoming, u8 raw) {
-    Ctl a <- incoming; // OK: the same type, its bits copied as they are
-    Ctl b <- 0x07; // OK: a constant with every Reserved bit 0
-    Ctl c <- raw; // ERROR E0957: an integer could set a Reserved bit
+mut Control shadow; // every bit starts at 0, which is allowed
+Control preset <- 0x80; // ERROR E0957: the initializer sets a Reserved bit
+void apply(Control incoming, u8 raw) {
+    Control a <- incoming; // OK: the same type, its bits copied as they are
+    Control b <- 0x07; // OK: a constant with every Reserved bit 0
+    Control c <- raw; // ERROR E0957: an integer could set a Reserved bit
     DEV.CR.MODE <- 2; // OK: CR is read first, and its Reserved bits are kept
     DEV.CR <- incoming; // OK: CR keeps its own Reserved bits
     DEV.CR <- 0x80; // ERROR E0957: the constant sets a Reserved bit
@@ -929,19 +928,20 @@ void apply(Ctl incoming, u8 raw) {
     shadow +<- 0x08; // ERROR E0957: bit 3 is in Reserved
     shadow +<- raw; // ERROR E0957: a run-time operand could set a Reserved bit
     DEV.CR +<- raw; // OK: CR keeps its Reserved bits as read
-    Ctl d <- shadow + 0x02; // OK: a Ctl value carrying shadow's Reserved bits
-    Ctl e <- shadow + raw; // ERROR E0957: raw could change a Reserved bit
+    Control d <- shadow + 0x02; // OK: a Control value carrying shadow's Reserved bits
+    Control e <- shadow + raw; // ERROR E0957: raw could change a Reserved bit
     DEV.CR <- shadow + raw; // OK: CR keeps its Reserved bits as read
     shadow |<- raw; // ERROR E0957: raw could set a Reserved bit
-    Ctl x <- shadow & 0xFF; // OK: keeps every Reserved bit
-    Ctl y <- shadow & 0x07; // ERROR E0957: clears Reserved bits 3-7
+    Control x <- shadow & 0xFF; // OK: keeps every Reserved bit
+    Control y <- shadow & 0x07; // ERROR E0957: clears Reserved bits 3-7
     shadow |<- 0x02; // OK
     DEV.CR |<- raw; // OK: CR keeps its Reserved bits as read
 }
 ```
 
-`cnx@0.4.1` emits these for the two register field writes. `CR` keeps its other bits, and the
-`wo` store writes every bit of `CMD`, its `Reserved` bits included:
+`cnx@0.4.1` checks no `Reserved` field, so it accepts every line above. It emits these for the
+two register field writes. `CR` keeps its other bits, and the `wo` store writes every bit of
+`CMD`, its `Reserved` bits included:
 
 ```c
 DEV__CR = (uint8_t)((DEV__CR & ~(0x3U << 1)) | (2U << 1));
@@ -1103,7 +1103,11 @@ Severity follows the eslint model: `off` records that a cell **cannot exist**,
 | scope member       | exercised through chain | off      |
 | scope method       | exercised through chain | warn     |
 
-off: since #1620 only the bitmap field write lowering occupies this table, and a field write is a statement, which no initializer can hold.
+off: only the bitmap field write lowering occupies this table, and a field write is a statement, which no initializer can hold.
+
+A bitmap's fields and a register member's type can both be declared in an included file, so every imported cell a field write can reach is reachable. `top-level function | imported direct` and `scope method | imported direct` are `error`: a field write lowers the same way whichever file declares the bitmap.
+
+warn: the transitive, one-away and chain cells are reachable, and no fixture occupies them.
 
 <!-- MATRIX-SEVERITY code: E0944 -->
 
@@ -1135,7 +1139,7 @@ off: since #1620 only the bitmap field write lowering occupies this table, and a
 | scope member       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: the fixture reads and writes the header bit-fields in a same-file top-level function; every other context reaches the same `signChosenByCompiler` fact on the field, so it is the same decision.
+warn: the fixture reads and writes the header bit-fields in a same-file top-level function; every other context reaches the same fact on the field, that C lets the compiler choose its sign, so it is the same decision.
 
 <!-- MATRIX-SEVERITY code: E0946 -->
 
@@ -1233,7 +1237,7 @@ warn: a write that changes a `Reserved` bit can stand in every context, an initi
 
 off: E0881's width cause judges a write to a field, a statement no initializer can hold. A constant in a field or variable initializer is the rule `field-bounds-constant`, which has its own table below.
 
-`field-bounds-constant` is E0881 for a constant outside a field's bounds: a write, a constant a name folds to, a field or variable initializer, a constant whole-value write, a store that writes 0 to a field whose bounds exclude 0, and a literal step on a bounded field, written on the field or as its bits in whole-bitmap addition or subtraction.
+`field-bounds-constant` is E0881 for a constant outside a field's bounds ([Field Bounds and Initializers](#field-bounds-and-initializers)).
 
 <!-- MATRIX-SEVERITY rule: field-bounds-constant -->
 
@@ -1267,7 +1271,7 @@ off: E0881's width cause judges a write to a field, a statement no initializer c
 
 warn: a constant can be written to a bounded field in every context, an initializer included, and the bitmap or register can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
 
-`enum-field-step` is E0428 for a constant's bits at an enum-typed field, in whole-bitmap addition or subtraction, that are not below the enum's span.
+`enum-field-step` is E0428 for a constant's step, in whole-bitmap addition or subtraction, whose bits at an enum-typed field are not below the enum's span ([Usage](#usage)).
 
 <!-- MATRIX-SEVERITY rule: enum-field-step -->
 
@@ -1303,7 +1307,7 @@ warn: whole-bitmap addition or subtraction can be written in a function and a sc
 
 off: a file-scope or scope variable's initializer, or a `for` header's declaration, cannot write another place, and cannot read its own place, which is ADR-030's E0427: `for (mut u8 i <- i + 1; …)` is rejected.
 
-`enum-field-constant` is E0428 for a constant written whole, as an initializer or a write, whose bits at an enum-typed field are not a member.
+`enum-field-constant` is E0428 for a constant written whole whose bits at an enum-typed field are not a member ([Field Bounds and Initializers](#field-bounds-and-initializers)).
 
 <!-- MATRIX-SEVERITY rule: enum-field-constant -->
 
@@ -1337,7 +1341,7 @@ off: a file-scope or scope variable's initializer, or a `for` header's declarati
 
 warn: a constant can be written whole to a bitmap in every context, an initializer included, and the bitmap or the enum can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
 
-`whole-bitmap-operator` is E0925 for a whole bitmap under `*`, `/`, `%`, `<<` or `>>`, plain or compound.
+`whole-bitmap-operator` is E0925 for a whole bitmap under an operator that does not take one ([Usage](#usage)).
 
 <!-- MATRIX-SEVERITY rule: whole-bitmap-operator -->
 
@@ -1524,54 +1528,6 @@ off: E0953 fires at a field of a bitmap's declaration, which is none of these co
 | scope member       | exercised through chain | warn     |
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
-
-A bitmap's fields and a register member's type can both be declared in an
-included file, so every imported cell a field write can reach is reachable and
-none of those is `off`.
-
-`top-level function | imported direct` is `error`, and
-`scope method | imported direct` is `error`: a fixture writes an included
-bitmap's fields from a scope method. A bitmap
-declared one hop away was assigned as a struct member and emitted
-`shared.Active = 1` -- a member access on a scalar, rejected by the C compiler,
-with the same statement lowering correctly in the declaring file. That cell is
-now an obligation this ADR holds rather than one it hopes for, so a change that
-stops covering it fails the gate instead of quietly returning the matrix to the
-state that let the defect ship.
-
-The remaining imported cells stay `warn`: no fixture builds them yet, and
-claiming `error` would record an obligation as met. They were `warn` for that
-reason before an occupancy derivation existed for this ADR at all -- every one
-of its fixtures was "a linked fixture with no derivable context", because a
-bitmap write that works emits no diagnostic and so supplies no position. So the
-`warn`s below are a real coverage gap now, where previously they could not have
-read anything else.
-
-## Interim Pattern (Until Implementation)
-
-Until `bitmap` types are implemented, use the enum + ADR-007 pattern:
-
-```cnx
-// Define bit positions with enum
-enum EMotorFlags { RUNNING, DIRECTION, FAULT, MODE_START <- 3 }
-const u8 MODE_WIDTH <- 3;
-
-struct MotorStatus {
-    u8 flags;
-    u8 speed_percent;
-    u16 rpm;
-    i16 temperature;
-    u16 current_mA;
-}
-
-// Access via bit indexing
-status.flags[EMotorFlags.RUNNING] <- true;
-status.flags[EMotorFlags.MODE_START, MODE_WIDTH] <- mode;
-
-// Reading
-bool isRunning <- status.flags[EMotorFlags.RUNNING];
-u8 currentMode <- status.flags[EMotorFlags.MODE_START, MODE_WIDTH];
-```
 
 ---
 
