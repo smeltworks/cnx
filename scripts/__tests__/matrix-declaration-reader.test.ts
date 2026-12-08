@@ -158,6 +158,12 @@ describe("AdrDeclarationReader.read", () => {
     ]);
     writeAdr("adr-051-x.md", table("error"));
     expect(readAll().get("051")?.errors).toEqual([]);
+    // A fenced example of the marker is not a second table.
+    writeAdr(
+      "adr-051-x.md",
+      `\`\`\`markdown\n${AdrMatrixDeclaration.SEVERITY_MARKER}\n\`\`\`\n${table("error")}`,
+    );
+    expect(readAll().get("051")?.errors).toEqual([]);
   });
 
   it("ignores files that are not adr-NNN-*.md", () => {

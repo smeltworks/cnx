@@ -271,6 +271,33 @@ describe("AdrMatrixDeclaration.parse", () => {
     ).toEqual([{ kind: "code", name: "E0801" }]);
   });
 
+  it("ends a fence only at a fence of its own character, as long, with nothing after it (#2655)", () => {
+    // Each line below sits inside the fence the first line opens, so the
+    // MATRIX-NONE line after it is part of the example.
+    const NONE = AdrMatrixDeclaration.NONE_MARKER;
+    for (const [opening, inner] of [
+      ["~~~markdown", "```"],
+      ["````markdown", "```"],
+      ["```markdown", "```cnx"],
+    ]) {
+      const example = [
+        opening,
+        inner,
+        NONE,
+        opening.replace(/[a-z]+$/, ""),
+        "",
+      ];
+      expect(AdrMatrixDeclaration.declaresNoMatrix(example.join("\n"))).toBe(
+        false,
+      );
+    }
+    expect(
+      AdrMatrixDeclaration.declaresNoMatrix(
+        ["```markdown", "```", NONE, ""].join("\n"),
+      ),
+    ).toBe(true);
+  });
+
   it("reads a table after a fenced example of its marker, not the example (#2655)", () => {
     const markdown = [
       "~~~markdown",
