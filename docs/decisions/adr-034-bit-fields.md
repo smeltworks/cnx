@@ -995,6 +995,8 @@ void main() {
 }
 ```
 
+`cnx@0.4.1` parses no bounds on a field, so it rejects this example as written.
+
 **Each operand is evaluated once** ([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)).
 A compound assignment on a register field reads the register once into a temporary and writes it
 once. A run-time whole-value write evaluates its right side once, and whole-bitmap addition or
@@ -1062,6 +1064,9 @@ bitmap8 Flags {
     REST[7]
 }
 ```
+
+`cnx@0.4.1` parses no bounds, no `clamp` or `wrap` and no initializer on a field, so it rejects
+this example as written, with parse errors in place of these codes.
 
 **Where it applies.** The bounds apply to every bitmap field, in a register or not, on every
 path a field write is reached by: a variable, a struct member, an array element, a scope member,
