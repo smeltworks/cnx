@@ -44,41 +44,64 @@ const ANY_MARKER = "<!-- MATRIX-SEVERITY";
  */
 const NONE_MARKER = "<!-- MATRIX-NONE -->";
 
+/** What every marker starts with */
+const MARKER_OPENING = "<!-- MATRIX-";
+
 /**
- * The marker on a line of its own: prose that names it does not carry it.
- * The marker holds no character a regular expression treats specially.
+ * #2655: a marker an ADR carries: alone on its line, from the first column.
+ * Prose that names a marker, in backticks or not, carries none.
  */
-const NONE_LINE = new RegExp(`^${NONE_MARKER}[ \\t]*$`, "m");
+const MARKER_LINE =
+  /^<!-- MATRIX-(?:SEVERITY(?: (?:rule: [a-z0-9-]+|code: \S+))?|POSITION code: \S+|NONE) -->[ \t]*$/;
+
+/**
+ * #2655: a line that starts like a marker, after any indent or blockquote,
+ * but is not one (MARKER_LINE): not read, so a fault (scanFaults).
+ */
+const MARKER_LIKE = /^[\s>]*<!-- MATRIX-/;
 
 /** A line that opens or closes a fenced code block: its fence characters */
 const FENCE = /^\s*(`{3,}|~{3,})/;
 
 /**
- * #2655: the one scan that decides where `markdown`'s fenced code blocks are.
- * `text` is `markdown` with every line inside a fence emptied, so a marker an
- * ADR quotes in an example is never read as one it carries. A fence's own
- * lines keep only their fence characters: they hold no marker, and a table
- * still ends at one, so a table, a fenced block and a second table are not
- * read as one table. Lines are kept, not removed, so a line read from `text`
- * is the file's own. `strayFence` is a fence that hides what its author
- * meant to be read, or null: one that never closes, which hides everything
- * after it, or one still open where a line opens another (`reopenedAt`),
- * which hides everything up to the next block's closing line. Lines count
- * from 1.
+ * #2655: the one scan that decides which markers `markdown` carries: where
+ * its fenced code blocks are, and which lines are markers. `text` is
+ * `markdown` as every reader of a marker reads it:
+ * - every line inside a fence is emptied, so a marker an ADR quotes in an
+ *   example is never read as one it carries;
+ * - a fence's own lines keep only their fence characters: they hold no
+ *   marker, and a table still ends at one, so a table, a fenced block and a
+ *   second table are not read as one table;
+ * - a line outside a fence that names a marker but is not one (MARKER_LINE)
+ *   loses each marker's opening, so prose that names a marker carries none.
+ *
+ * Lines are kept, not removed, so a line read from `text` is the file's own.
+ * `strayFence` is a fence that hides what its author meant to be read, or
+ * null: one that never closes, which hides everything after it, or one still
+ * open where a line opens another (`reopenedAt`), which hides everything up
+ * to the next block's closing line. `strayMarkers` are the lines that start
+ * like a marker but are not one (MARKER_LIKE). Lines count from 1.
  */
-function scanFences(markdown: string): {
+function scanMarkdown(markdown: string): {
   text: string;
   strayFence: { openedAt: number; reopenedAt: number | null } | null;
+  strayMarkers: number[];
 } {
   const lines = markdown.split("\n");
   let fence: string | null = null;
   let openedAt = 0;
   let reopened: { openedAt: number; reopenedAt: number } | null = null;
+  const strayMarkers: number[] = [];
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     const match = FENCE.exec(line);
     if (match === null) {
-      if (fence !== null) lines[index] = "";
+      if (fence !== null) {
+        lines[index] = "";
+      } else if (line.includes(MARKER_OPENING) && !MARKER_LINE.test(line)) {
+        if (MARKER_LIKE.test(line)) strayMarkers.push(index + 1);
+        lines[index] = line.replaceAll(MARKER_OPENING, "");
+      }
       continue;
     }
     const fenceCharacters = match[1];
@@ -106,40 +129,52 @@ function scanFences(markdown: string): {
     lines[index] = fenceCharacters;
   }
   const unclosed = fence === null ? null : { openedAt, reopenedAt: null };
-  return { text: lines.join("\n"), strayFence: reopened ?? unclosed };
+  return {
+    text: lines.join("\n"),
+    strayFence: reopened ?? unclosed,
+    strayMarkers,
+  };
 }
 
-/** `markdown` as every reader of a marker reads it (scanFences) */
-function outsideFences(markdown: string): string {
-  return scanFences(markdown).text;
+/** `markdown` as every reader of a marker reads it (scanMarkdown) */
+function markerText(markdown: string): string {
+  return scanMarkdown(markdown).text;
 }
 
 /**
- * #2655: what is wrong with `markdown`'s fences: a stray fence (scanFences)
- * hides the markers after it, so it is a fault, not a silent loss.
+ * #2655: what the scan (scanMarkdown) found that hides a marker, each a
+ * fault rather than a silent loss: a stray fence, and a line that starts like
+ * a marker but is not one.
  */
-function fenceFault(adr: string, markdown: string): string | null {
-  const { strayFence } = scanFences(markdown);
-  if (strayFence === null) return null;
+function scanFaults(adr: string, markdown: string): string[] {
+  const { strayFence, strayMarkers } = scanMarkdown(markdown);
+  const faults = strayMarkers.map(
+    (line) =>
+      `ADR-${adr}: line ${line} starts like a matrix marker but is not one the gate reads -- a marker stands alone on its line, from the first column, spelled exactly`,
+  );
+  if (strayFence === null) return faults;
   const opened = `ADR-${adr}: the fenced block opened at line ${strayFence.openedAt}`;
-  return strayFence.reopenedAt === null
-    ? `${opened} never closes, so nothing after it is read`
-    : `${opened} is still open at line ${strayFence.reopenedAt}, which opens another, so nothing between them is read -- close the first`;
+  return [
+    strayFence.reopenedAt === null
+      ? `${opened} never closes, so nothing after it is read`
+      : `${opened} is still open at line ${strayFence.reopenedAt}, which opens another, so nothing between them is read -- close the first; a block that shows a fence needs a longer fence of its own`,
+    ...faults,
+  ];
 }
 
-/** Whether `markdown` carries `marker` outside its fenced code blocks */
+/** Whether `markdown` carries `marker` (scanMarkdown) */
 function carries(markdown: string, marker: string): boolean {
-  return outsideFences(markdown).includes(marker);
+  return markerText(markdown).includes(marker);
 }
 
-/** How many times `markdown` carries `marker` outside its fenced code blocks */
+/** How many times `markdown` carries `marker` (scanMarkdown) */
 function countOf(markdown: string, marker: string): number {
-  return outsideFences(markdown).split(marker).length - 1;
+  return markerText(markdown).split(marker).length - 1;
 }
 
 /** Whether `markdown` carries a `<!-- MATRIX-NONE -->` line */
 function declaresNoMatrix(markdown: string): boolean {
-  return NONE_LINE.test(outsideFences(markdown));
+  return carries(markdown, NONE_MARKER);
 }
 
 function tableMarker(table: IMatrixTable): string {
@@ -151,7 +186,7 @@ function tableMarker(table: IMatrixTable): string {
  * the marker's (`rule:` or `code:`), never re-derived from the name.
  */
 function tablesIn(markdown: string): IMatrixTable[] {
-  return [...outsideFences(markdown).matchAll(RULE_MARKER)].map((match) =>
+  return [...markerText(markdown).matchAll(RULE_MARKER)].map((match) =>
     match[1] === undefined
       ? { kind: "code", name: match[2] }
       : { kind: "rule", name: match[1] },
@@ -209,7 +244,7 @@ function tableRows(
   header: string,
   width: number,
 ): { line: string; cells: string[] }[] {
-  const text = outsideFences(markdown);
+  const text = markerText(markdown);
   const markerIndex = text.indexOf(marker);
   if (markerIndex === -1) return [];
   const rows: { line: string; cells: string[] }[] = [];
@@ -296,7 +331,7 @@ function parse(
 
 /** The codes an ADR declares a position table for, in order. */
 function positionCodesIn(markdown: string): string[] {
-  return [...outsideFences(markdown).matchAll(POSITION_MARKER)].map(
+  return [...markerText(markdown).matchAll(POSITION_MARKER)].map(
     (match) => match[1],
   );
 }
@@ -378,7 +413,7 @@ class AdrMatrixDeclaration {
   static declaresMatrix = declaresMatrix;
   static carries = carries;
   static countOf = countOf;
-  static fenceFault = fenceFault;
+  static scanFaults = scanFaults;
   static tablesIn = tablesIn;
   static parse = parse;
   static positionCodesIn = positionCodesIn;

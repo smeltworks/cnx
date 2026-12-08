@@ -222,6 +222,27 @@ describe("AdrDeclarationReader.read code tables (#1620, #2655)", () => {
       "",
     ].join("\n");
 
+  it("reads none of the markers prose names, so they adopt no table and fault nothing (#2655)", () => {
+    // A marker named in backticks took the next table's rows: 25 obligations
+    // became 50, with no fault. Naming a code's or a position's marker in
+    // prose failed an ADR with nothing wrong.
+    writeRegistry({ E0800: "ADR-051" });
+    for (const prose of [
+      "An ADR-wide table starts at `<!-- MATRIX-SEVERITY -->`.",
+      "A code table starts at `<!-- MATRIX-SEVERITY code: E0nnn -->`.",
+      "Its table starts at `<!-- MATRIX-SEVERITY code: E0800 -->`.",
+      "A position table starts at `<!-- MATRIX-POSITION code: E0800 -->`.",
+    ]) {
+      writeAdr(
+        "adr-051-x.md",
+        `# ADR-051\n\n${prose}\n\n${codeMatrix("E0800")}`,
+      );
+      expect([...readAll().keys()]).toEqual(["051 E0800"]);
+      expect(readAll().get("051 E0800")?.errors).toEqual([]);
+      expect(readPositions().size).toBe(0);
+    }
+  });
+
   it("fails a code table that leaves a derivable cell undeclared", () => {
     writeRegistry({ E0879: "ADR-029" });
     writeAdr("adr-029-x.md", codeMatrix("E0879", ["for-header / same-file"]));

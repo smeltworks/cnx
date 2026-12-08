@@ -318,9 +318,8 @@ function read(
     }
 
     const adrWide = adrWideDeclaration(adr, markdown);
-    const fenceFault = AdrMatrixDeclaration.fenceFault(adr, markdown);
     const fileFaults = [
-      ...(fenceFault === null ? [] : [fenceFault]),
+      ...AdrMatrixDeclaration.scanFaults(adr, markdown),
       ...noMatrixLineFaults(adr, hasMatrix, noMatrixLine, column),
     ];
     if (adrWide !== null || fileFaults.length > 0) {

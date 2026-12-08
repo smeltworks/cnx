@@ -339,13 +339,13 @@ describe("AdrMatrixDeclaration.parse", () => {
 
   it("names the line of a fence that never closes, and nothing for one that does (#2655)", () => {
     expect(
-      AdrMatrixDeclaration.fenceFault("001", "# ADR-001\n\n  ```cnx\nu8 x;\n"),
-    ).toBe(
+      AdrMatrixDeclaration.scanFaults("001", "# ADR-001\n\n  ```cnx\nu8 x;\n"),
+    ).toEqual([
       "ADR-001: the fenced block opened at line 3 never closes, so nothing after it is read",
-    );
+    ]);
     expect(
-      AdrMatrixDeclaration.fenceFault("001", "```cnx\nu8 x;\n```\n"),
-    ).toBeNull();
+      AdrMatrixDeclaration.scanFaults("001", "```cnx\nu8 x;\n```\n"),
+    ).toEqual([]);
   });
 
   it("names a fence still open where another block opens, which a later block's closing line would end (#2655)", () => {
@@ -364,9 +364,9 @@ describe("AdrMatrixDeclaration.parse", () => {
       "```",
       "",
     ].join("\n");
-    expect(AdrMatrixDeclaration.fenceFault("001", markdown)).toBe(
-      "ADR-001: the fenced block opened at line 2 is still open at line 8, which opens another, so nothing between them is read -- close the first",
-    );
+    expect(AdrMatrixDeclaration.scanFaults("001", markdown)).toEqual([
+      "ADR-001: the fenced block opened at line 2 is still open at line 8, which opens another, so nothing between them is read -- close the first; a block that shows a fence needs a longer fence of its own",
+    ]);
     // The line that reopens is read as part of the stray block: no marker.
     expect(
       AdrMatrixDeclaration.tablesIn(
@@ -378,11 +378,71 @@ describe("AdrMatrixDeclaration.parse", () => {
     ).toEqual([]);
     // The control: closed before the table, the same blocks are no fault.
     expect(
-      AdrMatrixDeclaration.fenceFault(
+      AdrMatrixDeclaration.scanFaults(
         "001",
         markdown.replace("```cnx\n<!--", "```cnx\n```\n<!--"),
       ),
-    ).toBeNull();
+    ).toEqual([]);
+  });
+
+  /** A table of every cell, all `warn`, under `marker` */
+  const fullTable = (marker: string): string =>
+    [
+      marker,
+      "",
+      "| Context | Relationship | Severity |",
+      "| --- | --- | --- |",
+      ...MatrixCell.all().map(
+        ({ context, relationship }) =>
+          `| ${context} | ${relationship} | warn |`,
+      ),
+      "",
+    ].join("\n");
+
+  it("reads no marker that prose names, in backticks or not (#2655)", () => {
+    const code = fullTable("<!-- MATRIX-SEVERITY code: E0800 -->");
+    for (const prose of [
+      "An ADR-wide table starts at `<!-- MATRIX-SEVERITY -->`.",
+      "A code table starts at `<!-- MATRIX-SEVERITY code: E0nnn -->`.",
+      "A rule table starts at <!-- MATRIX-SEVERITY rule: divide-check -->.",
+      "A position table starts at `<!-- MATRIX-POSITION code: E0800 -->`.",
+      "Without a matrix it carries `<!-- MATRIX-NONE -->`.",
+    ]) {
+      const markdown = `# ADR-001\n\n${prose}\n\n${code}`;
+      // Only the code table's own marker is read, and its rows are its own.
+      expect(AdrMatrixDeclaration.tablesIn(markdown)).toEqual([
+        { kind: "code", name: "E0800" },
+      ]);
+      expect(AdrMatrixDeclaration.positionCodesIn(markdown)).toEqual([]);
+      expect(AdrMatrixDeclaration.parse(markdown, "001").severities.size).toBe(
+        0,
+      );
+      expect(AdrMatrixDeclaration.declaresNoMatrix(markdown)).toBe(false);
+      expect(AdrMatrixDeclaration.scanFaults("001", markdown)).toEqual([]);
+    }
+  });
+
+  it("names a line that starts like a marker but is not one, and reads nothing there (#2655)", () => {
+    for (const line of [
+      " <!-- MATRIX-SEVERITY -->",
+      "<!-- MATRIX-SEVERITY --> and its table",
+      "> <!-- MATRIX-SEVERITY -->",
+      "<!-- MATRIX-SEVERITY rule: Divide_Check -->",
+    ]) {
+      const markdown = fullTable(line);
+      expect(AdrMatrixDeclaration.scanFaults("001", markdown)).toEqual([
+        "ADR-001: line 1 starts like a matrix marker but is not one the gate reads -- a marker stands alone on its line, from the first column, spelled exactly",
+      ]);
+      expect(AdrMatrixDeclaration.carries(markdown, "<!-- MATRIX-")).toBe(
+        false,
+      );
+    }
+    // The control: the marker alone, trailing spaces allowed, is read.
+    const alone = fullTable(`${AdrMatrixDeclaration.SEVERITY_MARKER}  `);
+    expect(AdrMatrixDeclaration.scanFaults("001", alone)).toEqual([]);
+    expect(AdrMatrixDeclaration.parse(alone, "001").severities.size).toBe(
+      MatrixCell.all().length,
+    );
   });
 
   it("reads a table after a fenced example of its marker, not the example (#2655)", () => {
