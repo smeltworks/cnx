@@ -8,14 +8,16 @@ recorded nowhere gets assigned a second time, and the collision is silent.
 `npm run diagnostics:manifest:check` only sees codes that already have a fixture, so
 `npm run error-codes:check` holds this table to the codes the source emits.
 
-A row's ADR cell names each ADR whose text states a case of the code, or is `—` when no ADR
-does. A code stated in several ADRs lists every one, each once, in ascending order, separated by
-a comma and a space: `ADR-017, ADR-036`. The column is the one place that says which codes an
-ADR's scope-context matrix covers: an ADR with a `MATRIX-SEVERITY` marker holds a
-`<!-- MATRIX-SEVERITY code: E0nnn -->` table for every code this column gives it, and for no
-other code (#2655). A fixture fills only the tables of the ADRs its `test-adr` tag names, so
-each ADR a cell lists keeps its own table, filled by its own fixtures. A retired code's cell is
-`—`.
+A row's ADR cell names the ADR whose rule the code reports, or is `—` when no ADR states that
+rule. Where several ADRs each decide a case of the code, the cell lists each of them, each once,
+in ascending order, separated by a comma and a space: `ADR-017, ADR-036`. An ADR that only
+states a case of a rule another ADR decides is not listed (#2666). The column is the one place
+that says which codes an ADR's scope-context matrix covers: an ADR the column names holds a
+`<!-- MATRIX-SEVERITY code: E0nnn -->` table for every code the column gives it, or says it has
+no matrix ([`docs/decisions/README.md`](decisions/README.md#sections)), and an ADR with a matrix
+holds a code table for no other code (#2655). A fixture fills only the tables of the ADRs its
+`test-adr` tag names, so each ADR a cell lists keeps its own table, filled by its own fixtures.
+A retired code's cell is `—`.
 
 ## Error Code Ranges
 
