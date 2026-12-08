@@ -422,9 +422,8 @@ A bitmap's value is its backing integer, and its fields are then set one by one:
 `MotorFlags flags <- 0; flags.Running <- true;`. That is the same whether the
 bitmap stands alone or is a struct's field, where the integer is the field's
 initializer (`{ flags: 0, speed_percent: 50 }`). A struct initializer is not a
-bitmap's value in either place: `{ Running: 1 }` is E0358 (ADR-014). Owner
-ruling, 2026-09-28: _"a bitmap should be defined the exact same way it is
-anywhere else, being inside a struct changes nothing"_.
+bitmap's value in either place: `{ Running: 1 }` is E0358 (ADR-014). A bitmap
+is defined the same way everywhere; being inside a struct changes nothing.
 
 Addition and subtraction on a whole bitmap (`+`, `-`, `+<-`, `-<-`) are judged per field. Each field
 takes its own bits of the operand, and its result follows the field's own overflow rule: a field
@@ -555,8 +554,8 @@ void combine(bool flag) {
 
 ### C Header Bit-Fields
 
-A bit-field of a struct declared in a C header takes a bitmap field's rules
-(ADR-072 ruling 19 on #2449). The number after `:` is the bits it holds; its C
+A bit-field of a struct declared in a C header takes a bitmap field's rules.
+The number after `:` is the bits it holds; its C
 type gives only its signedness and the storage it is packed in, so
 `unsigned int mode : 3` holds 0 through 7 on every target. The same holds in a
 struct initializer, `CReg r <- { mode: 13 }`, and in one nested inside it. C
@@ -587,7 +586,7 @@ A bit-field whose width cnx cannot read stays E0946 for every read and write,
 compound or not (below).
 
 A bit-field whose type, typedefs followed, says neither `signed` nor
-`unsigned` is neither read nor written (ADR-072 ruling 20 on #2449). C lets the
+`unsigned` is neither read nor written. C lets the
 compiler choose whether it is signed (C11 6.7.2p5), and `-funsigned-bitfields`
 changes the choice, so no range cnx could judge it by is right for every build.
 `int32_t` is one: cnx reads it by name, and newlib spells it `long int`, which
@@ -608,7 +607,7 @@ i8 q <- r.fixed;     // ERROR E0944
 r.si <- -4;          // OK
 ```
 
-A width written as an expression or a macro is read as C reads it (#2494):
+A width written as an expression or a macro is read as C reads it:
 integer literals, arithmetic, bitwise and logical operators, parentheses, and the
 header's object-like macros of them, each substituted as its text, as the
 preprocessor does, so `W * 2` with `#define W 1 + 2` is 5 bits. A width
@@ -620,7 +619,7 @@ enumerator (one inside a struct too, which C gives file scope), a variable, a
 function, or a typedef, which a width reads as a cast. cnx cannot tell which
 one C read there. A struct, enum, class or namespace tag names no value, so it
 does not stop a width. Only the headers the reading file's own compile opens
-count (#2510 review). A width cnx cannot read, such as
+count. A width cnx cannot read, such as
 `sizeof(uint8_t)`, gives the field no range a value could be judged by, so it
 is neither read nor written, by a chain or by `{ field: value }`. A width whose value would differ between the
 target's `int` widths, or between the macros of two files that include the

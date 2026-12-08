@@ -582,7 +582,7 @@ time, such as a read of a `mut` variable or a function call, is rejected as well
 of a value its type does not hold, such as `(u8)300`, is rejected too (E0910), because ADR-024
 forbids a narrowing cast.
 
-Owner ruling, 2026-10-21 ([#1735](https://github.com/smeltworks/cnx/issues/1735#issuecomment-6329098698)), on a header macro in such an initializer. A macro cnx can
+A header macro may stand in such an initializer. A macro cnx can
 read, such as `#define LIMIT 10`, is checked like any other value and written as the macro, so
 `u32 L <- LIMIT + A` with `A` at 4 is written `LIMIT + 4`. A macro it cannot read, such as
 `#define UNREAD (sizeof(int) * 100)`, is written through to C when it is used alone. Arithmetic
