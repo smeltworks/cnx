@@ -49,21 +49,26 @@ function undeclaredCells(table: IMatrixDeclaration): string[] {
 }
 
 /** The one walk: each `adr-NNN-*.md` in `decisionsDir`, in name order */
-function adrFiles(decisionsDir: string): { adr: string; markdown: string }[] {
+function adrEntries(decisionsDir: string): { adr: string; entry: string }[] {
   if (!existsSync(decisionsDir)) return [];
   return readdirSync(decisionsDir)
     .sort()
     .flatMap((entry) => {
       const match = ADR_FILENAME.exec(entry);
-      return match === null
-        ? []
-        : [
-            {
-              adr: match[1],
-              markdown: readFileSync(join(decisionsDir, entry), "utf-8"),
-            },
-          ];
+      return match === null ? [] : [{ adr: match[1], entry }];
     });
+}
+
+function adrFiles(decisionsDir: string): { adr: string; markdown: string }[] {
+  return adrEntries(decisionsDir).map(({ adr, entry }) => ({
+    adr,
+    markdown: readFileSync(join(decisionsDir, entry), "utf-8"),
+  }));
+}
+
+/** #2655: the number of every `adr-NNN-*.md` in `decisionsDir` (`034`) */
+function numbers(decisionsDir: string): Set<string> {
+  return new Set(adrEntries(decisionsDir).map(({ adr }) => adr));
 }
 
 /** The one message for a table whose code gates nothing */
@@ -255,6 +260,7 @@ function readPositions(decisionsDir: string): Map<string, IMatrixDeclaration> {
 class AdrDeclarationReader {
   static read = read;
   static readPositions = readPositions;
+  static numbers = numbers;
 }
 
 export default AdrDeclarationReader;

@@ -208,8 +208,10 @@ expensive to skip:
 
 - **Error codes** — where a code is named is in the table above. Every code an
   ADR introduces is allocated in `docs/error-codes.md` in the same change, with
-  its cause. A code reserved and never allocated reads as implemented when it is
-  not.
+  its cause, and its row's ADR cell names the ADR that states the rule. A code
+  reserved and never allocated reads as implemented when it is not. An ADR with
+  a scope-context matrix has a code table for each code that column gives it,
+  and for no other.
 - **Scope-Context Matrix (#1219)** — required for any ADR whose behavior a
   fixture can observe. Undeclared cells default to `off`, so an ADR without a
   matrix is indistinguishable from one claiming its feature cannot occur

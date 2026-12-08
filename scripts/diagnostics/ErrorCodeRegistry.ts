@@ -28,11 +28,19 @@
  * conflicted on it or merged to a total that counted one of them. The gate
  * counts the rows itself (`summary`) and refuses a registry that does
  * (`countingRows`).
+ *
+ * #2655: which codes an ADR's scope-context matrix must cover is read from
+ * the registry's ADR column, the second-to-last cell of a row: the one ADR
+ * whose text states the rule, or `—` when none does. It sits before Source
+ * because a row is keyed on its last cell, and a description that splits on
+ * its own `|` moves every cell but the last two.
  */
 
 interface IRegistryRow {
   readonly code: string;
   readonly description: string;
+  /** `ADR-034`, or `—` when no ADR states the rule */
+  readonly adr: string;
   readonly source: string;
 }
 
@@ -50,6 +58,12 @@ class ErrorCodeRegistry {
 
   /** A cell that is a number and nothing else, once its `**` is off. */
   private static readonly COUNT = /^\d+$/;
+
+  /** #2655: an ADR cell that names one: `ADR-034` */
+  private static readonly ADR = /^ADR-(\d{3})$/;
+
+  /** #2655: the ADR cell of a code no ADR states */
+  private static readonly NO_ADR = "—";
 
   private static cells(line: string): string[] | null {
     const trimmed = line.trim();
@@ -70,7 +84,8 @@ class ErrorCodeRegistry {
       if (!ErrorCodeRegistry.CODE.test(cells[0])) continue;
       rows.push({
         code: cells[0],
-        description: cells.slice(1, -1).join(" | "),
+        description: cells.slice(1, -2).join(" | "),
+        adr: cells.length > 2 ? cells[cells.length - 2] : "",
         source: cells[cells.length - 1],
       });
     }
@@ -138,9 +153,68 @@ class ErrorCodeRegistry {
     );
   }
 
-  static check(markdown: string, emitted: ReadonlySet<string>): string[] {
+  /**
+   * #2655: the codes each ADR's text states, by ADR number (`034`): the one
+   * home of which codes an ADR's scope-context matrix must cover.
+   */
+  static owners(markdown: string): Map<string, string[]> {
+    const owners = new Map<string, string[]>();
+    for (const row of ErrorCodeRegistry.rows(markdown)) {
+      const adr = ErrorCodeRegistry.ADR.exec(row.adr)?.[1];
+      if (adr === undefined) continue;
+      owners.set(adr, [...(owners.get(adr) ?? []), row.code]);
+    }
+    return owners;
+  }
+
+  /**
+   * #2655: why a row's ADR cell names no ADR it could, or `null`. `adrs`
+   * holds the number of every `docs/decisions/adr-NNN-*.md`.
+   */
+  private static adrFault(
+    row: IRegistryRow,
+    adrs: ReadonlySet<string>,
+    retired: boolean,
+  ): string | null {
+    if (row.adr === ErrorCodeRegistry.NO_ADR) return null;
+    const adr = ErrorCodeRegistry.ADR.exec(row.adr)?.[1];
+    if (adr === undefined) {
+      return `${row.code}'s ADR cell is "${row.adr}" -- name the one ADR whose text states the rule as ADR-NNN, or write ${ErrorCodeRegistry.NO_ADR} when none does`;
+    }
+    if (!adrs.has(adr)) {
+      return `${row.code} names ${row.adr}, but docs/decisions/ has no adr-${adr}-*.md`;
+    }
+    return retired
+      ? `${row.code} is retired but names ${row.adr} -- no rule raises a retired code, so its ADR cell is ${ErrorCodeRegistry.NO_ADR}`
+      : null;
+  }
+
+  /**
+   * #2655: a code table whose last two columns are not ADR and Source. Its
+   * rows' ADR cells would be read from whatever column stands there.
+   */
+  private static headerFaults(markdown: string): string[] {
+    const faults: string[] = [];
+    for (const line of markdown.split("\n")) {
+      const cells = ErrorCodeRegistry.cells(line);
+      if (cells?.[0] !== "Code") continue;
+      const [adr, source] = cells.slice(-2);
+      if (adr === "ADR" && source === "Source") continue;
+      faults.push(
+        `the code table headed "${line.trim().replace(/\s+/g, " ")}" does not end with ADR and Source columns`,
+      );
+    }
+    return faults;
+  }
+
+  static check(
+    markdown: string,
+    emitted: ReadonlySet<string>,
+    adrs: ReadonlySet<string>,
+  ): string[] {
     const rows = ErrorCodeRegistry.rows(markdown);
-    const errors: string[] = [];
+    const retired = ErrorCodeRegistry.retired(markdown);
+    const errors: string[] = [...ErrorCodeRegistry.headerFaults(markdown)];
     const seen = new Set<string>();
 
     for (const row of rows) {
@@ -155,6 +229,12 @@ class ErrorCodeRegistry {
           `${row.code} has a row but no source emits it -- mark it _(reserved)_ or Planned, or delete the row`,
         );
       }
+      const adrFault = ErrorCodeRegistry.adrFault(
+        row,
+        adrs,
+        retired.has(row.code),
+      );
+      if (adrFault !== null) errors.push(adrFault);
     }
 
     for (const code of [...emitted].sort((a, b) => a.localeCompare(b))) {

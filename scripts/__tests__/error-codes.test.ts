@@ -16,24 +16,31 @@ import ErrorCodeRegistry from "../diagnostics/ErrorCodeRegistry";
 const doc = (...lines: string[]): string =>
   ["| Range | Category |", "| --- | --- |", ...lines].join("\n");
 
+/** A code table's header, as the registry writes it (#2655) */
+const HEADER = [
+  "| Code | Message | Help | ADR | Source |",
+  "| --- | --- | --- | --- | --- |",
+];
+
+/** The ADRs whose `docs/decisions/adr-NNN-*.md` exists, for these tests */
+const ADRS = new Set(["013", "024", "063", "071"]);
+
+const check = (markdown: string, emitted: ReadonlySet<string>): string[] =>
+  ErrorCodeRegistry.check(markdown, emitted, ADRS);
+
 describe("ErrorCodeRegistry.check", () => {
   const good = doc(
     "| E04xx | Symbol Resolution |",
-    "| E0424 | Unqualified enum member | Qualify it | `output/codegen/CodeGenerator.ts` |",
-    "| E0429 | Register in a type position | Name the type | `output/codegen/TypeValidator.ts` |",
+    "| E0424 | Unqualified enum member | Qualify it | — | `output/codegen/CodeGenerator.ts` |",
+    "| E0429 | Register in a type position | Name the type | — | `output/codegen/TypeValidator.ts` |",
   );
 
   it("passes when every emitted code has a row and every row is emitted", () => {
-    expect(ErrorCodeRegistry.check(good, new Set(["E0424", "E0429"]))).toEqual(
-      [],
-    );
+    expect(check(good, new Set(["E0424", "E0429"]))).toEqual([]);
   });
 
   it("fails a code emitted in src/ with no row -- the silent double-assignment", () => {
-    const errors = ErrorCodeRegistry.check(
-      good,
-      new Set(["E0424", "E0429", "E0431"]),
-    );
+    const errors = check(good, new Set(["E0424", "E0429", "E0431"]));
     expect(errors.join("\n")).toContain("E0431");
     expect(errors.join("\n")).toContain("not registered");
   });
@@ -41,7 +48,7 @@ describe("ErrorCodeRegistry.check", () => {
   it("fails a row whose code nothing emits", () => {
     // A row for a code no source raises is either a removal nobody finished or
     // a typo, and both make "next available" wrong for the next author.
-    const errors = ErrorCodeRegistry.check(good, new Set(["E0424"]));
+    const errors = check(good, new Set(["E0424"]));
     expect(errors.join("\n")).toContain("E0429");
     expect(errors.join("\n")).toContain("no source emits");
   });
@@ -49,29 +56,29 @@ describe("ErrorCodeRegistry.check", () => {
   it("accepts a row marked _(reserved)_ that no source emits", () => {
     const reserved = doc(
       "| E04xx | Symbol Resolution |",
-      "| E0424 | Unqualified enum member | Qualify it | `output/codegen/CodeGenerator.ts` |",
-      "| E0428 | _(reserved)_ — cannot assign integer to enum | Not yet | `output/codegen/X.ts` |",
+      "| E0424 | Unqualified enum member | Qualify it | — | `output/codegen/CodeGenerator.ts` |",
+      "| E0428 | _(reserved)_ — cannot assign integer to enum | Not yet | — | `output/codegen/X.ts` |",
     );
-    expect(ErrorCodeRegistry.check(reserved, new Set(["E0424"]))).toEqual([]);
+    expect(check(reserved, new Set(["E0424"]))).toEqual([]);
   });
 
   it("accepts a row whose source cell says Planned and which no source emits", () => {
     const planned = doc(
       "| E08xx | Arithmetic |",
-      "| E0854 | Constant index out of bounds | Fix the index | Planned |",
+      "| E0854 | Constant index out of bounds | Fix the index | — | Planned |",
     );
-    expect(ErrorCodeRegistry.check(planned, new Set())).toEqual([]);
+    expect(check(planned, new Set())).toEqual([]);
   });
 
   it("fails a code that has two rows", () => {
     const twice = doc(
       "| E04xx | Symbol Resolution |",
-      "| E0424 | One meaning | fix | `output/codegen/A.ts` |",
-      "| E0424 | Another meaning | fix | `output/codegen/B.ts` |",
+      "| E0424 | One meaning | fix | — | `output/codegen/A.ts` |",
+      "| E0424 | Another meaning | fix | — | `output/codegen/B.ts` |",
     );
-    expect(
-      ErrorCodeRegistry.check(twice, new Set(["E0424"])).join("\n"),
-    ).toContain("listed twice");
+    expect(check(twice, new Set(["E0424"])).join("\n")).toContain(
+      "listed twice",
+    );
   });
 
   it("fails rows that are out of ascending order", () => {
@@ -80,12 +87,12 @@ describe("ErrorCodeRegistry.check", () => {
     // grew a second sorted island (#1309).
     const unsorted = doc(
       "| E04xx | Symbol Resolution |",
-      "| E0429 | Register in a type position | Name it | `output/codegen/TypeValidator.ts` |",
-      "| E0424 | Unqualified enum member | Qualify it | `output/codegen/CodeGenerator.ts` |",
+      "| E0429 | Register in a type position | Name it | — | `output/codegen/TypeValidator.ts` |",
+      "| E0424 | Unqualified enum member | Qualify it | — | `output/codegen/CodeGenerator.ts` |",
     );
-    expect(
-      ErrorCodeRegistry.check(unsorted, new Set(["E0424", "E0429"])).join("\n"),
-    ).toContain("out of order");
+    expect(check(unsorted, new Set(["E0424", "E0429"])).join("\n")).toContain(
+      "out of order",
+    );
   });
 
   it("fails a range row that counts its codes, right or wrong (#2521)", () => {
@@ -97,13 +104,10 @@ describe("ErrorCodeRegistry.check", () => {
         "| Range | Category | Count |",
         "| --- | --- | --- |",
         `| E04xx | Symbol Resolution | ${count} |`,
-        "| E0424 | Unqualified enum member | Qualify it | `a.ts` |",
+        "| E0424 | Unqualified enum member | Qualify it | — | `a.ts` |",
       ].join("\n");
     for (const count of [1, 5]) {
-      const errors = ErrorCodeRegistry.check(
-        counted(count),
-        new Set(["E0424"]),
-      );
+      const errors = check(counted(count), new Set(["E0424"]));
       expect(errors).toHaveLength(1);
       expect(errors[0]).toContain(`counts E04xx's rows (${count})`);
     }
@@ -117,14 +121,11 @@ describe("ErrorCodeRegistry.check", () => {
       doc(
         "| E04xx | Symbol Resolution |",
         `| **Total** | ${total} |`,
-        "| E0424 | Unqualified enum member | Qualify it | `a.ts` |",
-        "| E0429 | Register in a type position | Name the type | `b.ts` |",
+        "| E0424 | Unqualified enum member | Qualify it | — | `a.ts` |",
+        "| E0429 | Register in a type position | Name the type | — | `b.ts` |",
       );
     for (const total of ["**2**", "**7**", "2"]) {
-      const errors = ErrorCodeRegistry.check(
-        totalled(total),
-        new Set(["E0424", "E0429"]),
-      );
+      const errors = check(totalled(total), new Set(["E0424", "E0429"]));
       expect(errors).toHaveLength(1);
       expect(errors[0]).toContain("counts the code rows");
     }
@@ -137,9 +138,9 @@ describe("ErrorCodeRegistry.check", () => {
     // row it does not defend.
     const piped = doc(
       "| E08xx | Arithmetic |",
-      "| E0807 | bitwise `a | b` on a bool | Use `||` | `logic/analysis/BooleanOperandAnalyzer.ts` |",
+      "| E0807 | bitwise `a | b` on a bool | Use `||` | — | `logic/analysis/BooleanOperandAnalyzer.ts` |",
     );
-    expect(ErrorCodeRegistry.check(piped, new Set(["E0807"]))).toEqual([]);
+    expect(check(piped, new Set(["E0807"]))).toEqual([]);
   });
 });
 
@@ -150,9 +151,9 @@ describe("ErrorCodeRegistry.summary (#2521)", () => {
     const markdown = doc(
       "| E04xx | Symbol Resolution |",
       "| E08xx | Arithmetic |",
-      "| E0424 | Unqualified enum member | Qualify it | `a.ts` |",
-      "| E0429 | Register in a type position | Name the type | `b.ts` |",
-      "| E0854 | Constant index out of bounds | Fix the index | Planned |",
+      "| E0424 | Unqualified enum member | Qualify it | — | `a.ts` |",
+      "| E0429 | Register in a type position | Name the type | — | `b.ts` |",
+      "| E0854 | Constant index out of bounds | Fix the index | — | Planned |",
     );
     expect(ErrorCodeRegistry.summary(markdown)).toBe(
       "3 row(s): E04xx 2, E08xx 1",
@@ -169,9 +170,98 @@ describe("ErrorCodeRegistry.summary (#2521)", () => {
 describe("ErrorCodeRegistry.retired (#1620 review)", () => {
   it("lists the codes whose row is marked retired", () => {
     const markdown = doc(
-      "| E0877 | _(retired)_ — was: assignment to a const binding | Folded into E0900 | `a.ts` |",
-      "| E0900 | Write to a binding not declared mut | Declare it mut | `b.ts` |",
+      "| E0877 | _(retired)_ — was: assignment to a const binding | Folded into E0900 | — | `a.ts` |",
+      "| E0900 | Write to a binding not declared mut | Declare it mut | — | `b.ts` |",
     );
     expect([...ErrorCodeRegistry.retired(markdown)]).toEqual(["E0877"]);
+  });
+});
+
+describe("ErrorCodeRegistry's ADR column (#2655)", () => {
+  const table = (...rows: string[]): string => [...HEADER, ...rows].join("\n");
+
+  it("accepts an ADR cell that names an ADR, and one that is —", () => {
+    const markdown = table(
+      "| E0201 | Identifier ends with an underscore | Rename it | ADR-063 | `a.ts` |",
+      "| E0807 | Operator on a `bool` | Compare it | — | `b.ts` |",
+    );
+    expect(check(markdown, new Set(["E0201", "E0807"]))).toEqual([]);
+  });
+
+  it("maps each ADR to the codes its cell names, and skips —", () => {
+    const markdown = table(
+      "| E0201 | a | h | ADR-063 | `a.ts` |",
+      "| E0202 | b | h | ADR-063 | `a.ts` |",
+      "| E0807 | c | h | — | `b.ts` |",
+      "| E0945 | d | h | ADR-024 | `c.ts` |",
+    );
+    expect([...ErrorCodeRegistry.owners(markdown)]).toEqual([
+      ["063", ["E0201", "E0202"]],
+      ["024", ["E0945"]],
+    ]);
+  });
+
+  it("reads the ADR cell of a row whose text contains its own pipes", () => {
+    // The ADR cell is second to last, as Source is last: a description that
+    // splits on its own `|` moves every other cell.
+    const markdown = table(
+      "| E0807 | bitwise `a | b` on a bool | Use `||` | ADR-024 | `b.ts` |",
+    );
+    expect(ErrorCodeRegistry.owners(markdown).get("024")).toEqual(["E0807"]);
+    expect(check(markdown, new Set(["E0807"]))).toEqual([]);
+  });
+
+  it("fails an ADR cell that is neither ADR-NNN nor —", () => {
+    for (const cell of ["ADR-63", "063", "ADR-063, ADR-024", "", "-"]) {
+      const errors = check(
+        table(`| E0201 | a | h | ${cell} | \`a.ts\` |`),
+        new Set(["E0201"]),
+      );
+      expect(errors).toEqual([
+        `E0201's ADR cell is "${cell}" -- name the one ADR whose text states the rule as ADR-NNN, or write — when none does`,
+      ]);
+    }
+  });
+
+  it("fails an ADR cell that names an ADR with no file", () => {
+    const errors = check(
+      table("| E0201 | a | h | ADR-999 | `a.ts` |"),
+      new Set(["E0201"]),
+    );
+    expect(errors).toEqual([
+      "E0201 names ADR-999, but docs/decisions/ has no adr-999-*.md",
+    ]);
+  });
+
+  it("fails a retired code that names an ADR", () => {
+    // The matrix gate asks no table of a retired code, so a retired row that
+    // named an ADR would assign that ADR a code it can never gate.
+    const errors = check(
+      table(
+        "| E0877 | _(retired)_ — was: a const write | Folded into E0900 | ADR-013 | `a.ts` |",
+      ),
+      new Set(["E0877"]),
+    );
+    expect(errors).toEqual([
+      "E0877 is retired but names ADR-013 -- no rule raises a retired code, so its ADR cell is —",
+    ]);
+  });
+
+  it("fails a code table whose last two columns are not ADR and Source", () => {
+    // A table written before the column, or with it out of place: its rows'
+    // ADR cells would be read from whatever column stands there.
+    for (const header of [
+      "| Code | Message | Help | Source |",
+      "| Code | Message | ADR | Help | Source |",
+      "| Code | Message | Help | Source | ADR |",
+    ]) {
+      const errors = check(
+        [header, "| --- | --- | --- | --- | --- |"].join("\n"),
+        new Set(),
+      );
+      expect(errors).toEqual([
+        `the code table headed "${header}" does not end with ADR and Source columns`,
+      ]);
+    }
   });
 });
