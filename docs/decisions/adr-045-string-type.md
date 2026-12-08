@@ -984,6 +984,142 @@ include rather than fail. Two of the imported cells are `error` and occupied;
 the scope contexts are `off` as a stated obligation, not a claim they cannot
 exist.
 
+E0922 is stated in [Compile-Time Errors](#compile-time-errors-not-warnings): a substring's length is a compile-time constant.
+
+<!-- MATRIX-SEVERITY code: E0922 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | warn     |
+| top-level function | same file               | warn     |
+| scope member       | same file               | warn     |
+| scope method       | same file               | warn     |
+| for header         | same file               | warn     |
+| global variable    | imported direct         | warn     |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+warn: no fixture for this ADR asserts E0922 yet, and no cell is claimed `off`.
+
+E0923 is stated in [Compile-Time Errors](#compile-time-errors-not-warnings): only a string lands in a `string<N>`.
+
+<!-- MATRIX-SEVERITY code: E0923 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | warn     |
+| top-level function | same file               | warn     |
+| scope member       | same file               | warn     |
+| scope method       | same file               | warn     |
+| for header         | same file               | warn     |
+| global variable    | imported direct         | warn     |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+warn: no fixture for this ADR asserts E0923 yet, and no cell is claimed `off`.
+
+E0928 is stated in [Single Character Access](#single-character-access): a character write takes a character, a string or an integer.
+
+<!-- MATRIX-SEVERITY code: E0928 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | warn     |
+| top-level function | same file               | warn     |
+| scope member       | same file               | warn     |
+| scope method       | same file               | warn     |
+| for header         | same file               | warn     |
+| global variable    | imported direct         | warn     |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+warn: no fixture for this ADR asserts E0928 yet, and no cell is claimed `off`.
+
+E0929 is stated in [Comparison](#comparison): a string is compared only with a string, and only with one.
+
+<!-- MATRIX-SEVERITY code: E0929 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | warn     |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+warn: no fixture for this ADR compares a string declared in an included file, or reaches the rule from one.
+
 <!-- MATRIX-SEVERITY code: E0947 -->
 
 | Context            | Relationship            | Severity |

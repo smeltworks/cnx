@@ -788,6 +788,40 @@ target through a declaration, an assignment, or a cast.
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
+E0914 is stated in [Float to Integer Casts](#float-to-integer-casts-truncation): a string lands in no scalar.
+
+<!-- MATRIX-SEVERITY code: E0914 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | warn     |
+| top-level function | same file               | warn     |
+| scope member       | same file               | warn     |
+| scope method       | same file               | warn     |
+| for header         | same file               | warn     |
+| global variable    | imported direct         | warn     |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+warn: no fixture for this ADR asserts E0914 yet, and no cell is claimed `off`.
+
 <!-- MATRIX-SEVERITY code: E0945 -->
 
 | Context            | Relationship            | Severity |

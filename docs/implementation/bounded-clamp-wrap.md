@@ -141,15 +141,14 @@ cannot read the place it declares (E0427). A step in a `for` update is its funct
 
 The bounded causes of existing codes are rule tables, not code tables:
 `bounded-define-before-use` (E0381), `bounded-constant` (E0868) and `bounded-literal-step`
-(E0868) in ADR-044, and `field-bounds-constant` (E0881), `enum-field-step` (E0428) and
-`enum-field-constant` (E0428), `whole-bitmap-operator` (E0925) and `another-bitmap-type` (E0958)
-in ADR-034. E0958 is new, but #2648 also gives it a struct of another type, which no ADR-034
-fixture can occupy. A
-code table gates its code for every ADR, so a code table for E0381 in ADR-044 would have taken
-ADR-016's and ADR-057's E0381 fixtures off the list of codes no ADR declares, though it can never
-be occupied by them (#2642). A rule table is occupied only by provenance its rule records, so each
+(E0868) in ADR-044, and `field-bounds-constant` (E0881), `enum-field-step` (E0428),
+`enum-field-constant` (E0428) and `whole-bitmap-operator` (E0925) in ADR-034. The ADR column of
+`docs/error-codes.md` gives each code one ADR, and a code table may stand only there (#2655):
+E0381 is ADR-015's, E0868 ADR-024's, E0428 and E0925 ADR-017's, and ADR-034 already holds
+E0881's code table. A rule table is occupied only by provenance its rule records, so each
 implementing change adds an `AdrProvenance` record where the rule fires, and moves a cell to
-`error` once a tagged fixture occupies it.
+`error` once a tagged fixture occupies it. E0958 is ADR-034's own code, so its table is a code
+table, as E0957's is.
 
 ADR-034's E0881 code table keeps `cnx@0.4.1`'s cells: its width cause is a write, which no
 initializer holds. A constant in a field or variable initializer is the rule

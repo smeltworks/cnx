@@ -1402,9 +1402,9 @@ warn: a constant can be written whole to a bitmap in every context, an initializ
 
 warn: a whole bitmap can be an operand in every context, an initializer included, and the bitmap can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
 
-`another-bitmap-type` is E0958 for a value of one bitmap type where another bitmap type is expected ([Usage](#usage)).
+E0958 is stated in [Usage](#usage): a value of one bitmap type where another bitmap type is expected.
 
-<!-- MATRIX-SEVERITY rule: another-bitmap-type -->
+<!-- MATRIX-SEVERITY code: E0958 -->
 
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |

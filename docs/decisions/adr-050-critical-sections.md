@@ -796,6 +796,42 @@ Every `error` cell is occupied: `return-in-critical-error` and
 guarded value one and two include hops away. The rule is lexical, so an include
 must not change the answer; those two fixtures are what show it does not.
 
+E0916 is stated in [Syntax for Critical Sections](#q1-syntax-for-critical-sections-): a target that does not mask interrupts rejects a `critical` block.
+
+<!-- MATRIX-SEVERITY code: E0916 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | warn     |
+| scope member       | same file               | off      |
+| scope method       | same file               | warn     |
+| for header         | same file               | off      |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | off      |
+
+off: `global variable`, `scope member` and `for header` -- a `critical` block is a statement, so it stands only in a function or a scope method body.
+
+warn: no fixture for this ADR asserts E0916 yet.
+
 ## References
 
 - [ADR-009: ISR Safety](adr-009-isr-safety.md) - Parent ADR

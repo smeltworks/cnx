@@ -428,6 +428,40 @@ are `error` at one hop and at two.
 off: global variable and scope member -- a parameter only exists in a function
 or scope method signature.
 
+E0359 is stated in [Transpilation to C](#transpilation-to-c): an array whose every element has a default is sized by a value cnx can read. [ADR-017](adr-017-enums.md#default-value) gives an enum array the same default.
+
+<!-- MATRIX-SEVERITY code: E0359 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | warn     |
+| top-level function | same file               | warn     |
+| scope member       | same file               | warn     |
+| scope method       | same file               | warn     |
+| for header         | same file               | warn     |
+| global variable    | imported direct         | warn     |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+warn: no fixture for this ADR asserts E0359 yet, and no cell is claimed `off`.
+
 E0879's general cause, a declared signature that differs from the callback type, is this ADR's. Two causes are stated elsewhere: a parameter's `mut` ([ADR-071](adr-071-read-only-by-default.md#q5-callbacks-adr-029--decided-decisions-3-and-6)), and a function returning `cstring` given where C calls one returning `char*` ([ADR-046](adr-046-nullable-c-interop.md#a-c-strings-c-type)).
 
 <!-- MATRIX-SEVERITY code: E0879 -->
