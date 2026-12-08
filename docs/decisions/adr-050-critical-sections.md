@@ -808,14 +808,14 @@ E0916 is stated in [Syntax for Critical Sections](#q1-syntax-for-critical-sectio
 | scope method       | same file               | warn     |
 | for header         | same file               | off      |
 | global variable    | imported direct         | off      |
-| top-level function | imported direct         | warn     |
+| top-level function | imported direct         | off      |
 | scope member       | imported direct         | off      |
-| scope method       | imported direct         | warn     |
+| scope method       | imported direct         | off      |
 | for header         | imported direct         | off      |
 | global variable    | imported transitive     | off      |
-| top-level function | imported transitive     | warn     |
+| top-level function | imported transitive     | off      |
 | scope member       | imported transitive     | off      |
-| scope method       | imported transitive     | warn     |
+| scope method       | imported transitive     | off      |
 | for header         | imported transitive     | off      |
 | global variable    | exercised from one away | off      |
 | top-level function | exercised from one away | warn     |
@@ -830,7 +830,9 @@ E0916 is stated in [Syntax for Critical Sections](#q1-syntax-for-critical-sectio
 
 off: `global variable`, `scope member` and `for header` -- a `critical` block is a statement, so it stands only in a function or a scope method body.
 
-The function and scope method cells are `warn`: a `critical` block stands in either body, so each is an obligation.
+off: `imported direct` and `imported transitive`. Those columns count the include hops to the declaration a diagnostic is about. cnx@0.4.1 reports E0916 at the `critical` block and names no declaration, so no fixture can occupy them. A `critical` block in an included file is the provider side.
+
+The function and scope method cells for `same file` and the provider side are `warn`: a `critical` block stands in either body, so each is an obligation.
 
 ## References
 

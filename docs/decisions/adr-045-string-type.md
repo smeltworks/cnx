@@ -995,16 +995,16 @@ E0922 is stated in [Compile-Time Errors](#compile-time-errors-not-warnings): a s
 | scope member       | same file               | warn     |
 | scope method       | same file               | warn     |
 | for header         | same file               | warn     |
-| global variable    | imported direct         | warn     |
-| top-level function | imported direct         | warn     |
-| scope member       | imported direct         | warn     |
-| scope method       | imported direct         | warn     |
-| for header         | imported direct         | warn     |
-| global variable    | imported transitive     | warn     |
-| top-level function | imported transitive     | warn     |
-| scope member       | imported transitive     | warn     |
-| scope method       | imported transitive     | warn     |
-| for header         | imported transitive     | warn     |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
 | global variable    | exercised from one away | warn     |
 | top-level function | exercised from one away | warn     |
 | scope member       | exercised from one away | warn     |
@@ -1016,7 +1016,7 @@ E0922 is stated in [Compile-Time Errors](#compile-time-errors-not-warnings): a s
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation.
+off: `imported direct` and `imported transitive`. Those columns count the include hops to the declaration a diagnostic is about. cnx@0.4.1 reports E0922 at the substring's length and names no declaration, so no fixture can occupy them. A substring in an included file is the provider side. Each other cell is `warn`: this ADR claims none of them impossible, so each is an obligation.
 
 E0923 is stated in [Compile-Time Errors](#compile-time-errors-not-warnings): only a string lands in a `string<N>`.
 
@@ -1029,16 +1029,16 @@ E0923 is stated in [Compile-Time Errors](#compile-time-errors-not-warnings): onl
 | scope member       | same file               | warn     |
 | scope method       | same file               | warn     |
 | for header         | same file               | warn     |
-| global variable    | imported direct         | warn     |
-| top-level function | imported direct         | warn     |
-| scope member       | imported direct         | warn     |
-| scope method       | imported direct         | warn     |
-| for header         | imported direct         | warn     |
-| global variable    | imported transitive     | warn     |
-| top-level function | imported transitive     | warn     |
-| scope member       | imported transitive     | warn     |
-| scope method       | imported transitive     | warn     |
-| for header         | imported transitive     | warn     |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
 | global variable    | exercised from one away | warn     |
 | top-level function | exercised from one away | warn     |
 | scope member       | exercised from one away | warn     |
@@ -1050,7 +1050,7 @@ E0923 is stated in [Compile-Time Errors](#compile-time-errors-not-warnings): onl
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation.
+off: `imported direct` and `imported transitive`. Those columns count the include hops to the declaration a diagnostic is about. cnx@0.4.1 reports E0923 at the value and names no declaration, so no fixture can occupy them. A value in an included file is the provider side. Each other cell is `warn`: this ADR claims none of them impossible, so each is an obligation.
 
 E0928 is stated in [Single Character Access](#single-character-access): a character write takes a character, a string or an integer.
 
@@ -1063,16 +1063,16 @@ E0928 is stated in [Single Character Access](#single-character-access): a charac
 | scope member       | same file               | warn     |
 | scope method       | same file               | warn     |
 | for header         | same file               | warn     |
-| global variable    | imported direct         | warn     |
-| top-level function | imported direct         | warn     |
-| scope member       | imported direct         | warn     |
-| scope method       | imported direct         | warn     |
-| for header         | imported direct         | warn     |
-| global variable    | imported transitive     | warn     |
-| top-level function | imported transitive     | warn     |
-| scope member       | imported transitive     | warn     |
-| scope method       | imported transitive     | warn     |
-| for header         | imported transitive     | warn     |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
 | global variable    | exercised from one away | warn     |
 | top-level function | exercised from one away | warn     |
 | scope member       | exercised from one away | warn     |
@@ -1084,7 +1084,7 @@ E0928 is stated in [Single Character Access](#single-character-access): a charac
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation.
+off: `imported direct` and `imported transitive`. Those columns count the include hops to the declaration a diagnostic is about. cnx@0.4.1 reports E0928 at the value written and names no declaration, so no fixture can occupy them. A character write in an included file is the provider side. Each other cell is `warn`: this ADR claims none of them impossible, so each is an obligation.
 
 E0929 is stated in [Comparison](#comparison): a string is compared only with a string, and only with one.
 

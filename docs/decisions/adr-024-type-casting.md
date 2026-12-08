@@ -799,16 +799,16 @@ E0914 is stated in [Float to Integer Casts](#float-to-integer-casts-truncation):
 | scope member       | same file               | warn     |
 | scope method       | same file               | warn     |
 | for header         | same file               | warn     |
-| global variable    | imported direct         | warn     |
-| top-level function | imported direct         | warn     |
-| scope member       | imported direct         | warn     |
-| scope method       | imported direct         | warn     |
-| for header         | imported direct         | warn     |
-| global variable    | imported transitive     | warn     |
-| top-level function | imported transitive     | warn     |
-| scope member       | imported transitive     | warn     |
-| scope method       | imported transitive     | warn     |
-| for header         | imported transitive     | warn     |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
 | global variable    | exercised from one away | warn     |
 | top-level function | exercised from one away | warn     |
 | scope member       | exercised from one away | warn     |
@@ -820,7 +820,7 @@ E0914 is stated in [Float to Integer Casts](#float-to-integer-casts-truncation):
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation.
+off: `imported direct` and `imported transitive`. Those columns count the include hops to the declaration a diagnostic is about. cnx@0.4.1 reports E0914 at the string value and names no declaration, so no fixture can occupy them. A string value in an included file is the provider side. Each other cell is `warn`: this ADR claims none of them impossible, so each is an obligation.
 
 <!-- MATRIX-SEVERITY code: E0945 -->
 
