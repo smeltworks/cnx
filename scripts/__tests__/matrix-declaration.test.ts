@@ -367,6 +367,15 @@ describe("AdrMatrixDeclaration.parse", () => {
     expect(AdrMatrixDeclaration.fenceFault("001", markdown)).toBe(
       "ADR-001: the fenced block opened at line 2 is still open at line 8, which opens another, so nothing between them is read -- close the first",
     );
+    // The line that reopens is read as part of the stray block: no marker.
+    expect(
+      AdrMatrixDeclaration.tablesIn(
+        markdown.replace(
+          "```cnx\nu8 y",
+          "```<!-- MATRIX-SEVERITY code: E0801 -->\nu8 y",
+        ),
+      ),
+    ).toEqual([]);
     // The control: closed before the table, the same blocks are no fault.
     expect(
       AdrMatrixDeclaration.fenceFault(
