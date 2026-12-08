@@ -4,9 +4,9 @@ This document is the authoritative registry of all cnx compiler error codes. Whe
 
 A row marked _(reserved)_ names a code that is spoken for but not yet implemented. It is
 listed because "next available" is read from this table: a code reserved elsewhere and
-recorded nowhere gets assigned a second time, and the collision is silent — the registry
-is hand-maintained and has no gate, while `npm run diagnostics:manifest:check` only sees
-codes that already have a fixture.
+recorded nowhere gets assigned a second time, and the collision is silent.
+`npm run diagnostics:manifest:check` only sees codes that already have a fixture, so
+`npm run error-codes:check` holds this table to the codes the source emits.
 
 A row's ADR cell names the one ADR whose text states the code's rule, or is `—` when no ADR
 does. It is the one place that says which codes an ADR's scope-context matrix covers: an ADR

@@ -830,7 +830,7 @@ E0916 is stated in [Syntax for Critical Sections](#q1-syntax-for-critical-sectio
 
 off: `global variable`, `scope member` and `for header` -- a `critical` block is a statement, so it stands only in a function or a scope method body.
 
-warn: no fixture for this ADR asserts E0916 yet.
+The function and scope method cells are `warn`: a `critical` block stands in either body, so each is an obligation.
 
 ## References
 

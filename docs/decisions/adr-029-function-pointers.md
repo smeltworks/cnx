@@ -460,7 +460,7 @@ E0359 is stated in [Transpilation to C](#transpilation-to-c): an array whose eve
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: no fixture for this ADR asserts E0359 yet, and no cell is claimed `off`.
+No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation.
 
 E0879's general cause, a declared signature that differs from the callback type, is this ADR's. Two causes are stated elsewhere: a parameter's `mut` ([ADR-071](adr-071-read-only-by-default.md#q5-callbacks-adr-029--decided-decisions-3-and-6)), and a function returning `cstring` given where C calls one returning `char*` ([ADR-046](adr-046-nullable-c-interop.md#a-c-strings-c-type)).
 

@@ -1016,7 +1016,7 @@ E0922 is stated in [Compile-Time Errors](#compile-time-errors-not-warnings): a s
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: no fixture for this ADR asserts E0922 yet, and no cell is claimed `off`.
+No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation.
 
 E0923 is stated in [Compile-Time Errors](#compile-time-errors-not-warnings): only a string lands in a `string<N>`.
 
@@ -1050,7 +1050,7 @@ E0923 is stated in [Compile-Time Errors](#compile-time-errors-not-warnings): onl
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: no fixture for this ADR asserts E0923 yet, and no cell is claimed `off`.
+No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation.
 
 E0928 is stated in [Single Character Access](#single-character-access): a character write takes a character, a string or an integer.
 
@@ -1084,7 +1084,7 @@ E0928 is stated in [Single Character Access](#single-character-access): a charac
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: no fixture for this ADR asserts E0928 yet, and no cell is claimed `off`.
+No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation.
 
 E0929 is stated in [Comparison](#comparison): a string is compared only with a string, and only with one.
 
@@ -1118,7 +1118,7 @@ E0929 is stated in [Comparison](#comparison): a string is compared only with a s
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: no fixture for this ADR compares a string declared in an included file, or reaches the rule from one.
+No cell is `off`: a string comparison stands in every context, as the same-file cells show, and this ADR claims no other cell impossible.
 
 <!-- MATRIX-SEVERITY code: E0947 -->
 

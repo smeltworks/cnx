@@ -650,7 +650,7 @@ When the index is a compile-time constant and out of bounds, a **compile-time wa
 
 ### Index Type Safety
 
-Already implemented. All bracket subscript expressions require unsigned integer types. A signed integer is E0850, a float E0851, and any other type that is not an integer, such as a struct, E0852.
+Already implemented. All bracket subscript expressions require unsigned integer types. A signed integer is E0850, a float E0851, and a struct E0852.
 
 ### Array Slices
 

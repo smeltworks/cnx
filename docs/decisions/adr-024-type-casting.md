@@ -820,7 +820,7 @@ E0914 is stated in [Float to Integer Casts](#float-to-integer-casts-truncation):
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: no fixture for this ADR asserts E0914 yet, and no cell is claimed `off`.
+No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation.
 
 <!-- MATRIX-SEVERITY code: E0945 -->
 

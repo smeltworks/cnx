@@ -649,7 +649,7 @@ E0913 is stated in [Dimension Range](#dimension-range): every dimension's value 
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: no fixture for this ADR asserts E0913 yet, and no cell is claimed `off`.
+No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation.
 
 <!-- MATRIX-SEVERITY code: E0917 -->
 
