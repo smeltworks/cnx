@@ -88,11 +88,32 @@ function tableFault(
     : `which docs/error-codes.md gives to ${adrs.map((n) => `ADR-${n}`).join(", ")}`;
 }
 
-/** The table `table` declares in ADR `adr`: its cells, and a cell it leaves undeclared */
+/** #2655: a table for the same rule or code a second time in one ADR */
+function repeatedTable(
+  adr: string,
+  table: IMatrixTable,
+  tables: readonly IMatrixTable[],
+): string[] {
+  const count = tables.filter(
+    (other) => other.kind === table.kind && other.name === table.name,
+  ).length;
+  return count > 1
+    ? [
+        `ADR-${adr}: declares more than one ${table.kind} table for ${table.name}`,
+      ]
+    : [];
+}
+
+/**
+ * The table `table` declares in ADR `adr`: its cells, a cell it leaves
+ * undeclared, and a second table for the same rule or code (#2655: `parse`
+ * reads the first marker, so a second table would be read as the first).
+ */
 function readTable(
   adr: string,
   markdown: string,
   table: IMatrixTable,
+  tables: readonly IMatrixTable[],
 ): IMatrixDeclaration {
   const ruleId = MatrixRule.id(adr, table.name);
   if (table.kind === "code" && !DiagnosticManifest.isCode(table.name)) {
@@ -108,6 +129,7 @@ function readTable(
     ...(table.kind === "code" && parsed.severities.size > 0
       ? undeclaredCells(parsed)
       : []),
+    ...repeatedTable(adr, table, tables),
   ];
   return parsed.severities.size > 0 || errors.length > 0
     ? { ...parsed, errors }
@@ -149,10 +171,9 @@ function read(
   for (const { adr, markdown } of adrFiles(decisionsDir)) {
     const tables = AdrMatrixDeclaration.tablesIn(markdown);
     for (const table of tables) {
-      declarations.set(
-        MatrixRule.id(adr, table.name),
-        readTable(adr, markdown, table),
-      );
+      const ruleId = MatrixRule.id(adr, table.name);
+      if (declarations.has(ruleId)) continue;
+      declarations.set(ruleId, readTable(adr, markdown, table, tables));
     }
 
     // #1620, #2655: every code docs/error-codes.md gives this ADR needs its

@@ -313,6 +313,38 @@ describe("AdrDeclarationReader.read code tables (#1620, #2655)", () => {
     ]);
   });
 
+  it("fails a second table for the same code or rule in one ADR", () => {
+    // The parser reads the first marker, so a second table, whatever its
+    // cells, would never be read.
+    writeRegistry({ E0879: "ADR-029" });
+    writeAdr(
+      "adr-029-x.md",
+      [
+        codeMatrix("E0879"),
+        codeMatrix("E0879"),
+        "<!-- MATRIX-SEVERITY rule: callback-match -->",
+        "",
+        "| Context | Relationship | Severity |",
+        "| --- | --- | --- |",
+        "| top-level function | same file | error |",
+        "",
+        "<!-- MATRIX-SEVERITY rule: callback-match -->",
+        "",
+        "| Context | Relationship | Severity |",
+        "| --- | --- | --- |",
+        "| top-level function | same file | off |",
+        "",
+      ].join("\n"),
+    );
+    const declarations = readAll();
+    expect(declarations.get("029 E0879")?.errors).toEqual([
+      "ADR-029: declares more than one code table for E0879",
+    ]);
+    expect(declarations.get("029 callback-match")?.errors).toEqual([
+      "ADR-029: declares more than one rule table for callback-match",
+    ]);
+  });
+
   it("fails a table for a code the registry retires", () => {
     writeRegistry({ E0877: "—", E0900: "ADR-013" }, ["E0877"]);
     writeAdr("adr-013-x.md", codeMatrix("E0900") + codeMatrix("E0877"));
