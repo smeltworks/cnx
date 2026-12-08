@@ -230,7 +230,19 @@ class ErrorCodeRegistry {
     const adrsByCode = new Map<string, readonly string[]>();
     const faultyCodes = new Set<string>();
     const faults: string[] = [];
+    const seen = new Set<string>();
     for (const row of ErrorCodeRegistry.rows(markdown)) {
+      // Two rows for one code are two cells, and the gate cannot tell which
+      // one says what the code's ADRs are, so it is given to no ADR.
+      if (seen.has(row.code)) {
+        faultyCodes.add(row.code);
+        adrsByCode.delete(row.code);
+        faults.push(
+          `${row.code} is listed twice -- "next available" is read from this table, so a duplicate row hides a collision`,
+        );
+        continue;
+      }
+      seen.add(row.code);
       const cell = ErrorCodeRegistry.readCell(row, adrs, retired.has(row.code));
       if (cell.faults.length > 0) {
         faultyCodes.add(row.code);
@@ -272,12 +284,8 @@ class ErrorCodeRegistry {
     ];
     const seen = new Set<string>();
 
+    // A code listed twice is a fault of the ADR column (adrColumn).
     for (const row of rows) {
-      if (seen.has(row.code)) {
-        errors.push(
-          `${row.code} is listed twice -- "next available" is read from this table, so a duplicate row hides a collision`,
-        );
-      }
       seen.add(row.code);
       if (!emitted.has(row.code) && !ErrorCodeRegistry.isUnimplemented(row)) {
         errors.push(

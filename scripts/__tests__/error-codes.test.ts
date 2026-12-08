@@ -270,6 +270,32 @@ describe("ErrorCodeRegistry's ADR column (#2655)", () => {
     }
   });
 
+  it("gives a code listed twice to no ADR, and reports it once", () => {
+    // Before, the column took the last row and the matrix gate passed.
+    const adrColumn = column(
+      table(
+        "| E0201 | a | h | ADR-013 | `a.ts` |",
+        "| E0201 | a | h | ADR-024 | `a.ts` |",
+      ),
+    );
+    expect(adrColumn.faults).toEqual([
+      'E0201 is listed twice -- "next available" is read from this table, so a duplicate row hides a collision',
+    ]);
+    expect(adrColumn.hasFault("E0201")).toBe(true);
+    expect(adrColumn.adrsOf("E0201")).toEqual([]);
+    expect(adrColumn.codesGivenTo("013")).toEqual([]);
+    expect(adrColumn.codesGivenTo("024")).toEqual([]);
+    expect(
+      check(
+        table(
+          "| E0201 | a | h | ADR-013 | `a.ts` |",
+          "| E0201 | a | h | ADR-013 | `a.ts` |",
+        ),
+        new Set(["E0201"]),
+      ).filter((error) => error.includes("listed twice")),
+    ).toHaveLength(1);
+  });
+
   it("fails an ADR cell that names an ADR twice", () => {
     for (const cell of ["ADR-013, ADR-013", "ADR-013, ADR-024, ADR-013"]) {
       const errors = check(
