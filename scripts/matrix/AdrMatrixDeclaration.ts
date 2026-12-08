@@ -329,7 +329,6 @@ function severityOf(
 
 class AdrMatrixDeclaration {
   static readonly SEVERITY_MARKER = SEVERITY_MARKER;
-  static readonly ANY_MARKER = ANY_MARKER;
   static readonly NONE_MARKER = NONE_MARKER;
   static declaresNoMatrix = declaresNoMatrix;
   static declaresMatrix = declaresMatrix;

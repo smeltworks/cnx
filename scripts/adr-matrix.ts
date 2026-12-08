@@ -19,6 +19,7 @@ import chalk from "chalk";
 import ErrorCodeRegistry from "./diagnostics/ErrorCodeRegistry";
 import AdrDeclarationReader from "./matrix/AdrDeclarationReader";
 import FixtureOccupancy from "./matrix/FixtureOccupancy";
+import MatrixCheck from "./matrix/MatrixCheck";
 import MatrixRenderer from "./matrix/MatrixRenderer";
 import MatrixReport from "./matrix/MatrixReport";
 import MatrixRule from "./matrix/MatrixRule";
@@ -192,78 +193,19 @@ async function main(): Promise<void> {
   }
 
   // check
-  const failures: string[] = [];
-
-  // #2655: a cell with a fault gives its code to no ADR, so the gate reads
-  // nothing for it; the fault is what says so.
-  if (columnFaults.length > 0) {
-    failures.push(
-      "docs/error-codes.md's ADR column (npm run error-codes:check):",
-    );
-    failures.push(...columnFaults.map((fault) => `  ${fault}`));
-  }
-
-  if (declarationErrors.length > 0) {
-    failures.push("Malformed MATRIX-SEVERITY table:");
-    failures.push(...declarationErrors.map((error) => `  ${error}`));
-  }
-
-  const undeclared = MatrixReport.undeclaredRules(declarations, occupancy);
-  if (undeclared.length > 0) {
-    failures.push(
-      "Provenance recorded for a rule no ADR declares a MATRIX-SEVERITY table for:",
-    );
-    failures.push(...undeclared.map((id) => `  ADR-${id}`));
-  }
-
-  // #1620 review: an occupied `off` cell in a code table fails. An ADR-wide or
-  // rule table's is listed below until #2303 resolves ADR-010's.
-  const contradictions = MatrixReport.contradictions(declarations, occupancy);
-  const codeContradictions = contradictions.filter((c) =>
-    MatrixRule.isCode(c.adr),
-  );
-  if (codeContradictions.length > 0) {
-    failures.push(
-      `${codeContradictions.length} cell(s) declared or left \`off\` are occupied by a tagged fixture:`,
-    );
-    failures.push(
-      ...codeContradictions.map(
-        (c) => `  ADR-${c.adr}  ${c.context} / ${c.relationship}`,
-      ),
-    );
-  }
-
   const committed = existsSync(reportPath)
     ? readFileSync(reportPath, "utf-8")
     : "";
-  if (committed !== document) {
-    failures.push(
-      "docs/scope-context-matrix.md is stale. Run: npm run coverage:matrix",
-    );
-  }
-
+  const failures = MatrixCheck.failures({
+    columnFaults,
+    declarationErrors,
+    declarations,
+    positionDeclarations,
+    occupancy,
+    stale: committed !== document,
+  });
   const errors = violations.filter((v) => v.severity === "error");
-  if (errors.length > 0) {
-    failures.push(
-      `${errors.length} cell(s) declared \`error\` are unoccupied:`,
-    );
-  }
-
-  // #1618: a position declared `error` that no fixture reaches, or one left
-  // `off` that a fixture reaches, fails whatever context the fixtures are in.
-  const positionFailures = positionViolations.filter(
-    (v) => v.severity !== "warn",
-  );
-  if (positionFailures.length > 0) {
-    failures.push(
-      `${positionFailures.length} position(s) no fixture of the code reaches (\`error\`) or one reaches (\`off\`):`,
-    );
-    failures.push(
-      ...positionFailures.map(
-        (v) => `  ADR-${v.id}  ${v.position} (${v.severity})`,
-      ),
-    );
-  }
+  const contradictions = MatrixReport.contradictions(declarations, occupancy);
 
   if (failures.length > 0) {
     console.error(chalk.red(failures.join("\n")));
