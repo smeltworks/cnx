@@ -1,8 +1,6 @@
 # ADR-007: Type-Aware Bit Indexing
 
 **Status:** WIP; section 3 (`.length`) superseded by [ADR-058](adr-058-explicit-length-properties.md)
-**Date:** 2025-12-26
-**Decision Makers:** cnx Language Design Team
 
 ## Context
 
@@ -551,8 +549,7 @@ void fill(u32 offset) {
 ```
 
 `cnx@0.4.1` rejects the first three lines: it takes no array as a slice's source, so the first
-two are E0861, and the third is E0859. It reports the last as E0860, and it accepts
-`buf[0, 4] <- magic`.
+two are E0861, and the third is E0859. It reports the last as E0860.
 
 #### Rejected: integer serialization (#234, #1081, #272)
 
