@@ -346,6 +346,8 @@ outside this ADR before being reserved.
 
 ADR-067's _Related ADRs_ now lists ADR-069.
 
+<!-- MATRIX-NONE -->
+
 ## References
 
 - ADR-067 (All-Paths-Return — provides the dual `definitelyReturns` machinery)

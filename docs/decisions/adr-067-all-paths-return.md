@@ -122,3 +122,5 @@ practice but not on every path is still rejected.
 ## Migration
 
 This is a behavior change: code that currently compiles becomes an error. Existing `tests/**` functions that the diagnostic newly flags are genuinely missing returns and will be corrected. `examples/teensy4/blink.cnx` (`u8 doSomething()`) is fixed as part of this work, which returns `npm run analyze` to green.
+
+<!-- MATRIX-NONE -->
