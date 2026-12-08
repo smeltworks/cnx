@@ -437,6 +437,25 @@ describe("AdrMatrixDeclaration.parse", () => {
     // The same, with a heading before the next table and no marker.
     const headed = `# ADR-001\n\n${wide}\n\n## Next\n\n${code.replace(/^<!--.*-->\n/, "")}`;
     expect(AdrMatrixDeclaration.parse(headed, "001").severities.size).toBe(0);
+    // A position marker whose table was deleted, then the next one's table.
+    const positions = [
+      "<!-- MATRIX-POSITION code: E0868 -->",
+      "",
+      "<!-- MATRIX-POSITION code: E0869 -->",
+      "",
+      "| Position | Severity |",
+      "| --- | --- |",
+      ...MatrixCell.POSITIONS.map((position) => `| ${position} | error |`),
+      "",
+    ].join("\n");
+    expect(
+      AdrMatrixDeclaration.parsePositions(positions, "001 E0868", "E0868")
+        .severities.size,
+    ).toBe(0);
+    expect(
+      AdrMatrixDeclaration.parsePositions(positions, "001 E0869", "E0869")
+        .severities.size,
+    ).toBe(MatrixCell.POSITIONS.length);
     // The control: prose and a list between the marker and its table.
     const prose = `# ADR-001\n\n${fullTable(wide).replace("\n\n|", "\n\nProse.\n\n- an item\n\n|")}`;
     expect(AdrMatrixDeclaration.parse(prose, "001").severities.size).toBe(
