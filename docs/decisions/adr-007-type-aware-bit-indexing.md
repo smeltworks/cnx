@@ -500,6 +500,11 @@ With `u8[8][8][8] r`, `u8[8] buf`, `u8[4] four` and `u32 magic`:
 | `buf[0, 4] <- magic`       | E0861: a `u32` is not a `u8[4]`               |
 | `buf[0, 1] <- 7`           | `buf[0] <- 7`, one element                    |
 
+`cnx@0.4.1` takes no sub-array as a value. It reports E0866 for `u8[2][8][8] b <- r[2, 2];`, and
+it emits `r[2, 2][1]` as a bit range of the whole array, which a C compiler rejects. It reports
+E0861 for `buf[0, 4] <- four` and accepts `buf[0, 4] <- magic`. It accepts `r[2]`,
+`r[0][0][0][0, 4]` and `buf[0, 1] <- 7` as the table gives them.
+
 - **Type:** on an array, a length of 1 yields the element, never a one-element array:
   `buf[i, 1]` is `buf[i]`, a `u8`. A length of n > 1 yields an array whose first dimension
   is n. A string differs only because its unit is itself a string: `s[i, 1]` is a
