@@ -232,8 +232,11 @@ expensive to skip:
   the requirement above: it records where the requirement is unmet. The gate
   fails the line beside a `MATRIX-SEVERITY` or `MATRIX-POSITION` table, since
   either is a matrix, and the line in an ADR the column gives no code, so the
-  line cannot outlive the codes it stands for. A marker inside a fenced code
-  block, like the one above, is an example: the gate reads none there.
+  line cannot outlive the codes it stands for. The line stands only for a code
+  the column gives that ADR alone ([what a cell names](../error-codes.md)). A
+  marker inside a fenced code block, like the one above, is an example: the gate
+  reads none there, and it fails a fenced block that never closes, which would
+  hide every marker after it.
 
 The template carries the tooling limits and the two dimensions the axes cannot
 see. [ADR-051](adr-051-division-by-zero.md) section 5 is the worked example,

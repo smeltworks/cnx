@@ -54,33 +54,66 @@ const NONE_LINE = new RegExp(`^${NONE_MARKER}[ \\t]*$`, "m");
 const FENCE = /^\s*(`{3,}|~{3,})/;
 
 /**
- * #2655: `markdown` with every line of a fenced code block emptied, the fences
- * included, so a marker an ADR quotes in an example is never read as one it
- * carries. Lines are kept, not removed, so a line read from the result is the
- * file's own. Every reader of a marker reads through this one scan.
+ * #2655: the one scan that decides where `markdown`'s fenced code blocks are.
+ * `text` is `markdown` with every line inside a fence emptied, so a marker an
+ * ADR quotes in an example is never read as one it carries. A fence's own
+ * lines keep only their fence characters: they hold no marker, and a table
+ * still ends at one, so a table, a fenced block and a second table are not
+ * read as one table. Lines are kept, not removed, so a line read from `text`
+ * is the file's own. `unclosedAt` is the line (from 1) of a fence that never
+ * closes, which hides everything after it, or null.
  */
-function outsideFences(markdown: string): string {
+function scanFences(markdown: string): {
+  text: string;
+  unclosedAt: number | null;
+} {
+  const lines = markdown.split("\n");
   let fence: string | null = null;
-  return markdown
-    .split("\n")
-    .map((line) => {
-      const match = FENCE.exec(line);
-      if (fence === null) {
-        if (match === null) return line;
-        fence = match[1];
-        return "";
-      }
-      if (
-        match !== null &&
-        match[1][0] === fence[0] &&
-        match[1].length >= fence.length &&
-        line.trim() === match[1]
-      ) {
-        fence = null;
-      }
-      return "";
-    })
-    .join("\n");
+  let openedAt = 0;
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const match = FENCE.exec(line);
+    if (match === null) {
+      if (fence !== null) lines[index] = "";
+      continue;
+    }
+    const fenceCharacters = match[1];
+    if (fence === null) {
+      fence = fenceCharacters;
+      openedAt = index + 1;
+    } else if (
+      fenceCharacters[0] === fence[0] &&
+      fenceCharacters.length >= fence.length &&
+      line.trim() === fenceCharacters
+    ) {
+      fence = null;
+    } else {
+      lines[index] = "";
+      continue;
+    }
+    // A fence's own line keeps only its fence characters.
+    lines[index] = fenceCharacters;
+  }
+  return {
+    text: lines.join("\n"),
+    unclosedAt: fence === null ? null : openedAt,
+  };
+}
+
+/** `markdown` as every reader of a marker reads it (scanFences) */
+function outsideFences(markdown: string): string {
+  return scanFences(markdown).text;
+}
+
+/**
+ * #2655: what is wrong with `markdown`'s fences: a fence that never closes
+ * hides every marker after it, so it is a fault, not a silent loss.
+ */
+function fenceFault(adr: string, markdown: string): string | null {
+  const { unclosedAt } = scanFences(markdown);
+  return unclosedAt === null
+    ? null
+    : `ADR-${adr}: the fenced block opened at line ${unclosedAt} never closes, so nothing after it is read`;
 }
 
 /** Whether `markdown` carries `marker` outside its fenced code blocks */
@@ -334,6 +367,7 @@ class AdrMatrixDeclaration {
   static declaresMatrix = declaresMatrix;
   static carries = carries;
   static countOf = countOf;
+  static fenceFault = fenceFault;
   static tablesIn = tablesIn;
   static parse = parse;
   static positionCodesIn = positionCodesIn;

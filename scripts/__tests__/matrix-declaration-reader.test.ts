@@ -542,6 +542,37 @@ describe("AdrDeclarationReader.read MATRIX-NONE (#2655)", () => {
     expect(readAll().size).toBe(0);
   });
 
+  it("lets the line stand for no code a cell gives several ADRs", () => {
+    // docs/error-codes.md: a cell names several ADRs only where each holds a
+    // table for the code. ADR-064 back in E0909's cell with the line broke
+    // that and the gate passed.
+    writeRegistry({ E0201: "ADR-017, ADR-064" });
+    writeAdr("adr-017-x.md", codeMatrix("E0201"));
+    writeAdr("adr-064-x.md", noMatrix("064"));
+    expect(readAll().get("064 E0201")?.errors).toEqual([
+      "ADR-064: docs/error-codes.md gives it E0201, but it has no <!-- MATRIX-SEVERITY code: E0201 --> table -- its cell names several ADRs, each of which holds a table for it, so a <!-- MATRIX-NONE --> line does not stand for one",
+    ]);
+    // The control: the same ADR and line, for a code its cell gives it alone.
+    writeRegistry({ E0201: "ADR-017", E0202: "ADR-064" });
+    expect(readAll().has("064 E0202")).toBe(false);
+  });
+
+  it("fails an unclosed fence, which hides every marker after it", () => {
+    // A stray fence before ADR-001's table took it out of the gate.
+    writeAdr(
+      "adr-051-x.md",
+      `# ADR-051\n\n\`\`\`cnx\nu8 x <- 1;\n\n${wellFormed}\n`,
+    );
+    expect(readAll().get("051")?.errors).toEqual([
+      "ADR-051: the fenced block opened at line 3 never closes, so nothing after it is read",
+    ]);
+    writeAdr(
+      "adr-051-x.md",
+      `# ADR-051\n\n\`\`\`cnx\nu8 x <- 1;\n\`\`\`\n\n${wellFormed}\n`,
+    );
+    expect(readAll().get("051")?.errors).toEqual([]);
+  });
+
   it("reads the line only on a line of its own", () => {
     // Prose that names the marker, as the decisions README does, carries none.
     writeRegistry({ E0201: "ADR-063" });

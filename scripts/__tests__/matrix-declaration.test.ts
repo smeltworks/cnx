@@ -298,6 +298,52 @@ describe("AdrMatrixDeclaration.parse", () => {
     ).toBe(true);
   });
 
+  it("ends a table at a fence, so a table, a fenced block and a table are two (#2655)", () => {
+    const table = [
+      AdrMatrixDeclaration.SEVERITY_MARKER,
+      "",
+      "| Context | Relationship | Severity |",
+      "| --- | --- | --- |",
+      "| top-level function | same file | error |",
+    ];
+    const markdown = [
+      ...table,
+      "```cnx",
+      "u8 x <- 1;",
+      "```",
+      "| top-level function | imported direct | error |",
+      "",
+    ].join("\n");
+    expect([...AdrMatrixDeclaration.parse(markdown, "051").severities]).toEqual(
+      [[MatrixCell.key("top-level-function", "same-file"), "error"]],
+    );
+  });
+
+  it("reads no marker on a fence's own line (#2655)", () => {
+    // An info string may hold any text: a marker there is not carried.
+    const example = [
+      "```<!-- MATRIX-SEVERITY code: E0800 -->",
+      "x",
+      "```",
+      "~~~<!-- MATRIX-POSITION code: E0800 -->",
+      "~~~",
+      "",
+    ].join("\n");
+    expect(AdrMatrixDeclaration.tablesIn(example)).toEqual([]);
+    expect(AdrMatrixDeclaration.positionCodesIn(example)).toEqual([]);
+  });
+
+  it("names the line of a fence that never closes, and nothing for one that does (#2655)", () => {
+    expect(
+      AdrMatrixDeclaration.fenceFault("001", "# ADR-001\n\n  ```cnx\nu8 x;\n"),
+    ).toBe(
+      "ADR-001: the fenced block opened at line 3 never closes, so nothing after it is read",
+    );
+    expect(
+      AdrMatrixDeclaration.fenceFault("001", "```cnx\nu8 x;\n```\n"),
+    ).toBeNull();
+  });
+
   it("reads a table after a fenced example of its marker, not the example (#2655)", () => {
     const markdown = [
       "~~~markdown",

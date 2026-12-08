@@ -152,11 +152,36 @@ function withError(
 /**
  * #2655: the one message for a code the column gives ADR `adr` that has no
  * table. An ADR without a matrix may instead say it has none, so its message
- * names both.
+ * names both, except for a code a cell gives several ADRs, for which the line
+ * stands in for nothing (`lineMayStandFor`).
  */
-function missingTable(adr: string, code: string, hasMatrix: boolean): string {
+function missingTable(
+  adr: string,
+  code: string,
+  hasMatrix: boolean,
+  column: AdrColumn,
+): string {
   const table = `no <!-- MATRIX-SEVERITY code: ${code} --> table`;
-  return `ADR-${adr}: docs/error-codes.md gives it ${code}, but it has ${table}${hasMatrix ? "" : ` and no ${AdrMatrixDeclaration.NONE_MARKER} line`}`;
+  const given = `ADR-${adr}: docs/error-codes.md gives it ${code}, but it has ${table}`;
+  if (hasMatrix) return given;
+  if (lineMayStandFor(column, code, hasMatrix)) {
+    return `${given} and no ${AdrMatrixDeclaration.NONE_MARKER} line`;
+  }
+  return `${given} -- its cell names several ADRs, each of which holds a table for it, so a ${AdrMatrixDeclaration.NONE_MARKER} line does not stand for one`;
+}
+
+/**
+ * #2655: whether a `<!-- MATRIX-NONE -->` line could stand for `code`'s table
+ * in ADR `adr`: only in an ADR with no matrix, and only for a code its cell
+ * gives that ADR alone. docs/error-codes.md defines a cell with several ADRs
+ * as one where each holds a table for the code.
+ */
+function lineMayStandFor(
+  column: AdrColumn,
+  code: string,
+  hasMatrix: boolean,
+): boolean {
+  return !hasMatrix && column.adrsOf(code).length === 1;
 }
 
 /**
@@ -262,22 +287,22 @@ function read(
     // rule, a code with no table would be gated by nothing; without the
     // second, a table would hold this ADR's fixtures to a rule its text does
     // not state. Only a `<!-- MATRIX-NONE -->` line in an ADR with no matrix
-    // lets its codes go without a table.
+    // lets a code go without a table, and only a code its cell gives this ADR
+    // alone.
     const hasMatrix = AdrMatrixDeclaration.declaresMatrix(markdown);
     const noMatrixLine = AdrMatrixDeclaration.declaresNoMatrix(markdown);
     const codeTables = tables
       .filter((t) => t.kind === "code" && DiagnosticManifest.isCode(t.name))
       .map((t) => t.name);
-    if (hasMatrix || !noMatrixLine) {
-      for (const code of column.codesGivenTo(adr)) {
-        if (codeTables.includes(code)) continue;
-        const codeId = MatrixRule.id(adr, code);
-        declarations.set(codeId, {
-          adr: codeId,
-          severities: new Map(),
-          errors: [missingTable(adr, code, hasMatrix)],
-        });
-      }
+    for (const code of column.codesGivenTo(adr)) {
+      if (codeTables.includes(code)) continue;
+      if (noMatrixLine && lineMayStandFor(column, code, hasMatrix)) continue;
+      const codeId = MatrixRule.id(adr, code);
+      declarations.set(codeId, {
+        adr: codeId,
+        severities: new Map(),
+        errors: [missingTable(adr, code, hasMatrix, column)],
+      });
     }
     for (const code of new Set(codeTables)) {
       const cause = tableFault(column, adr, code);
@@ -293,11 +318,15 @@ function read(
     }
 
     const adrWide = adrWideDeclaration(adr, markdown);
-    const lineFaults = noMatrixLineFaults(adr, hasMatrix, noMatrixLine, column);
-    if (adrWide !== null || lineFaults.length > 0) {
+    const fenceFault = AdrMatrixDeclaration.fenceFault(adr, markdown);
+    const fileFaults = [
+      ...(fenceFault === null ? [] : [fenceFault]),
+      ...noMatrixLineFaults(adr, hasMatrix, noMatrixLine, column),
+    ];
+    if (adrWide !== null || fileFaults.length > 0) {
       declarations.set(
         adr,
-        lineFaults.reduce(
+        fileFaults.reduce(
           withError,
           adrWide ?? { adr, severities: new Map(), errors: [] },
         ),
