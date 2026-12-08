@@ -111,20 +111,28 @@ All bracket subscript expressions require unsigned integer types. Signed integer
 This follows the same approach as Rust (`usize` only) and Zig (`usize` only), but using cnx's fixed-width unsigned types instead of a platform-sized type (see ADR-020).
 
 ```cnx
-u8[100] buffer;
-u32 idx <- 5;
-buffer[idx] <- 0xFF;           // OK: u32 is unsigned
+enum EColor {
+    RED,
+    GREEN,
+    BLUE,
+    COUNT
+}
 
-i32 signedIdx <- 3;
-buffer[signedIdx] <- 0xFF;     // ERROR E0850: signed index
+mut u8[100] buffer;
+mut u8[EColor.COUNT] palette;
 
-f32 floatIdx <- 2.5;
-buffer[floatIdx] <- 0xFF;      // ERROR E0851: float index
+void fill() {
+    u32 idx <- 5;
+    buffer[idx] <- 0xFF; // OK: u32 is unsigned
 
-// Enum indexing is allowed
-enum EColor { RED, GREEN, BLUE, COUNT }
-u8[EColor.COUNT] palette;
-palette[EColor.RED] <- 0xFF;   // OK: enum member
+    i32 signedIdx <- 3;
+    buffer[signedIdx] <- 0xFF; // ERROR E0850: signed index
+
+    f32 floatIdx <- 2.5;
+    buffer[floatIdx] <- 0xFF; // ERROR E0851: float index
+
+    palette[EColor.RED] <- 0xFF; // OK: enum member
+}
 ```
 
 ### Consistency with Integer Overflow (ADR-044)
@@ -650,7 +658,7 @@ When the index is a compile-time constant and out of bounds, a **compile-time wa
 
 ### Index Type Safety
 
-Already implemented. All bracket subscript expressions require unsigned integer types. A signed integer is E0850, a float E0851, and a struct E0852.
+cnx@0.4.1 implements this: every bracket subscript requires an unsigned integer type. A signed integer is E0850, a float E0851, and a struct E0852.
 
 ### Array Slices
 
