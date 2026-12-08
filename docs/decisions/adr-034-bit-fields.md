@@ -329,17 +329,17 @@ bitmap8 Short {
 } // ERROR E0893: 4 bits, where bitmap8 needs 8
 ```
 
-- Each field of a bitmap has its own name, and names compare case-sensitively: `En` and `EN` are
+- Each field of a bitmap has its own name, and names compare case-sensitively: `Enable` and `ENABLE` are
   two fields. A name used more than once in one bitmap is E0953, reported at each repeat. A name
   is unique within its bitmap only, so two bitmaps may each have a field named `Reserved`
   ([`Reserved` Fields](#reserved-fields)).
 
 ```cnx
 bitmap8 Control {
-    En,
-    EN, // OK: a second field, since names compare case-sensitively
+    Enable,
+    ENABLE, // OK: a second field, since names compare case-sensitively
     Mode[5],
-    En // ERROR E0953: En is already bit 0
+    Enable // ERROR E0953: Enable is already bit 0
 }
 ```
 
@@ -458,8 +458,8 @@ bitmap8 Control {
     COUNT[6]
 }
 bitmap8 Pair {
-    LO[4],
-    HI[4]
+    LOW[4],
+    HIGH[4]
 }
 bitmap8 Timing {
     clamp(1, 7) SETUP[3],
@@ -474,7 +474,7 @@ void main() {
     c +<- 0x04; // LOW 1, COUNT 1
     c +<- 0x41; // LOW 2, COUNT 17
     c <- c + 1; // the same operation as c +<- 1: LOW 3, COUNT 17
-    pair +<- 1; // LO stays clamped at 15, and HI stays 0
+    pair +<- 1; // pair's LOW stays clamped at 15, and its HIGH stays 0
     t +<- 0x09; // SETUP clamps at 7; HOLD 15 + 1 wraps to 1; FLAG unchanged
     t +<- 0x07; // ERROR E0881: SETUP's bits, 7, are not below its span of 7
     t.SETUP +<- 7; // ERROR E0881: the same step
@@ -487,7 +487,7 @@ void main() {
 }
 ```
 
-`cnx@0.4.1` adds and subtracts the backing integers, so `pair +<- 1` carries `LO` into `HI` and
+`cnx@0.4.1` adds and subtracts the backing integers, so `pair +<- 1` carries `LOW` into `HIGH` and
 stores 0x10. It parses no bounds on a field, so `Timing` does not parse. It accepts `c *<- 2`,
 `c <<<- 2`, `c /<- 2` and `c <- -c`, and reports E0857 for `c.COUNT *<- 2`.
 
@@ -751,12 +751,12 @@ store narrows the result into the field:
 
 ```cnx
 bitmap8 Nibbles {
-    LO[4],
-    HI[4]
+    LOW[4],
+    HIGH[4]
 }
 void add(Nibbles p) {
     FMC.BTR1.ADDHLD -<- 2; // wrap(1, 15) at 1, the literal 2: the exact -1 stores 14
-    u8 sum <- p.HI + 250; // HI at 15: saturates at u8 to 255
+    u8 sum <- p.HIGH + 250; // HIGH at 15: saturates at u8 to 255
 }
 ```
 
@@ -927,52 +927,52 @@ change one is E0957:
 
 ```cnx
 bitmap8 Control {
-    EN,
+    ENABLE,
     MODE[2],
     Reserved[5]
 }
-register Dev {
-    0x00 rw Control CR,
-    0x04 wo Control CMD,
+register Device {
+    0x00 rw Control CONTROL,
+    0x04 wo Control COMMAND,
 }
-Dev DEV(0x40001000);
+Device DEVICE(0x40001000);
 mut Control shadow; // every bit starts at 0, which is allowed
 Control preset <- 0x80; // ERROR E0957: the initializer sets a Reserved bit
 void apply(Control incoming, u8 raw) {
     Control a <- incoming; // OK: the same type, its bits copied as they are
     Control b <- 0x07; // OK: a constant with every Reserved bit 0
     Control c <- raw; // ERROR E0957: an integer could set a Reserved bit
-    DEV.CR.MODE <- 2; // OK: CR is read first, and its Reserved bits are kept
-    DEV.CR <- incoming; // OK: CR keeps its own Reserved bits
-    DEV.CR <- 0x80; // ERROR E0957: the constant sets a Reserved bit
-    DEV.CMD.EN <- true; // ERROR E0957: a wo store writes CMD's Reserved bits too
+    DEVICE.CONTROL.MODE <- 2; // OK: CONTROL is read first, and its Reserved bits are kept
+    DEVICE.CONTROL <- incoming; // OK: CONTROL keeps its own Reserved bits
+    DEVICE.CONTROL <- 0x80; // ERROR E0957: the constant sets a Reserved bit
+    DEVICE.COMMAND.ENABLE <- true; // ERROR E0957: a wo store writes COMMAND's Reserved bits too
     shadow <- incoming; // OK: the same type
     shadow <- raw; // ERROR E0957: an integer could set a Reserved bit
     shadow.MODE <- 1; // OK: a field write leaves the Reserved bits alone
     shadow +<- 0x02; // OK: MODE + 1, and no bit of the constant is Reserved
     shadow +<- 0x08; // ERROR E0957: bit 3 is in Reserved
     shadow +<- raw; // ERROR E0957: a run-time operand could set a Reserved bit
-    DEV.CR +<- raw; // OK: CR keeps its Reserved bits as read
+    DEVICE.CONTROL +<- raw; // OK: CONTROL keeps its Reserved bits as read
     Control d <- shadow + 0x02; // OK: a Control value carrying shadow's Reserved bits
     Control e <- shadow + raw; // ERROR E0957: raw could change a Reserved bit
-    DEV.CR <- shadow + raw; // OK: CR keeps its Reserved bits as read
+    DEVICE.CONTROL <- shadow + raw; // OK: CONTROL keeps its Reserved bits as read
     shadow |<- raw; // ERROR E0957: raw could set a Reserved bit
     Control x <- shadow & 0xFF; // OK: keeps every Reserved bit
     Control y <- shadow & 0x07; // ERROR E0957: clears Reserved bits 3-7
     shadow |<- 0x02; // OK
-    DEV.CR |<- raw; // OK: CR keeps its Reserved bits as read
+    DEVICE.CONTROL |<- raw; // OK: CONTROL keeps its Reserved bits as read
     shadow <- ~shadow; // ERROR E0957: ~ flips every Reserved bit
-    DEV.CR <- ~shadow; // OK: CR keeps its Reserved bits as read
+    DEVICE.CONTROL <- ~shadow; // OK: CONTROL keeps its Reserved bits as read
 }
 ```
 
 `cnx@0.4.1` checks no `Reserved` field, so it accepts every line above. It emits these for the
-two register field writes. `CR` keeps its other bits, and the `wo` store writes every bit of
-`CMD`, its `Reserved` bits included:
+two register field writes. `CONTROL` keeps its other bits, and the `wo` store writes every bit of
+`COMMAND`, its `Reserved` bits included:
 
 ```c
-DEV__CR = (uint8_t)((DEV__CR & ~(0x3U << 1)) | (2U << 1));
-DEV__CMD = (uint8_t)(1U << 0);
+DEVICE__CONTROL = (uint8_t)((DEVICE__CONTROL & ~(0x3U << 1)) | (2U << 1));
+DEVICE__COMMAND = (uint8_t)(1U << 0);
 ```
 
 **A store to one field of a register that is not read first writes 0 to the other fields.** If
@@ -980,19 +980,19 @@ one of them has bounds that exclude 0, that store is E0881, as a constant writte
 bounds is. A whole-value write with every field inside its bounds is accepted:
 
 ```cnx
-bitmap8 Cmd {
+bitmap8 Command {
     START,
     clamp(1, 7) LEVEL[3],
     STOP,
     SPARE[3]
 }
 register Pump {
-    0x08 wo Cmd CMD,
+    0x08 wo Command COMMAND,
 }
 Pump PUMP(0x40002000);
 void main() {
-    PUMP.CMD.START <- true; // ERROR E0881: the store writes 0 to LEVEL, outside 1 to 7
-    PUMP.CMD <- 0x05; // OK: START 1, LEVEL 2, STOP 0, SPARE 0
+    PUMP.COMMAND.START <- true; // ERROR E0881: the store writes 0 to LEVEL, outside 1 to 7
+    PUMP.COMMAND <- 0x05; // OK: START 1, LEVEL 2, STOP 0, SPARE 0
 }
 ```
 
@@ -1008,8 +1008,8 @@ register read reads the register once:
 
 ```cnx
 bitmap8 Pair {
-    LO[4],
-    HI[4]
+    LOW[4],
+    HIGH[4]
 }
 mut Pair[4] pairs <- [0*];
 mut u8 cursor <- 0;
@@ -1056,10 +1056,10 @@ bitmap8 Bad {
     clamp(0, 20) MODE[4], // ERROR E0954: a 4-bit field holds at most 15
     clamp(0, 3) Reserved1[2], // ERROR E0955: bounds on a Reserved field
     Reserved2[1] <- 0, // ERROR E0955: an initializer on a Reserved field
-    clamp(1, 1) EN // ERROR E0955: a 1-bit field is a bool
+    clamp(1, 1) ENABLE // ERROR E0955: a 1-bit field is a bool
 }
 bitmap8 Flags {
-    wrap EN, // ERROR E0955: a 1-bit field is a bool
+    wrap ENABLE, // ERROR E0955: a 1-bit field is a bool
     REST[7]
 }
 ```

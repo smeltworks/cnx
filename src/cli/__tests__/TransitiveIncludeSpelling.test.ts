@@ -2,7 +2,7 @@
  * Issue #1725: a quoted `#include` is spelled relative to the file that wrote
  * it. A generated header that needs a header its file reaches only THROUGH
  * another `.cnx` copied that other file's spelling unchanged -- relative to a
- * different directory -- so `src/main.h` said `"dev.h"` for `lib/dev.h`, and
+ * different directory -- so `src/main.h` said `"device.h"` for `lib/device.h`, and
  * gcc failed at exit 0.
  */
 
@@ -16,10 +16,10 @@ import Transpiler from "../Transpiler";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 import ToolchainDetector from "../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 
-const DEV_H = `#ifndef DEV_H
-#define DEV_H
+const DEVICE_H = `#ifndef DEVICE_H
+#define DEVICE_H
 #include <stdint.h>
-typedef struct { uint32_t id; } Dev;
+typedef struct { uint32_t id; } Device;
 #endif
 `;
 
@@ -28,11 +28,11 @@ const B_CNX = `struct Pt {
 }
 `;
 
-const A_CNX = `#include "dev.h"
+const A_CNX = `#include "device.h"
 #include "b.cnx"
 
 scope A {
-    public u32 idOf(Dev d) {
+    public u32 idOf(Device d) {
         return d.id;
     }
     public u32 xOf(Pt p) {
@@ -41,14 +41,14 @@ scope A {
 }
 `;
 
-// #1881: main names `Dev`, so it includes dev.h itself -- a header's names
+// #1881: main names `Device`, so it includes device.h itself -- a header's names
 // are not visible through another `.cnx`'s include.
 function mainIncluding(aSpelling: string): string {
   return `#include "${aSpelling}"
-#include "${aSpelling.replace("a.cnx", "dev.h")}"
+#include "${aSpelling.replace("a.cnx", "device.h")}"
 
 scope M {
-    public u32 use(Dev d) {
+    public u32 use(Device d) {
         return A.idOf(d);
     }
     public u32 usePt(Pt p) {
@@ -73,7 +73,7 @@ describe("a header reached through another file's include (#1725)", () => {
   async function headersOf(mainDir: string, libDir: string, aSpelling: string) {
     mkdirSync(join(project, mainDir), { recursive: true });
     mkdirSync(join(project, libDir), { recursive: true });
-    writeFileSync(join(project, libDir, "dev.h"), DEV_H);
+    writeFileSync(join(project, libDir, "device.h"), DEVICE_H);
     writeFileSync(join(project, libDir, "b.cnx"), B_CNX);
     writeFileSync(join(project, libDir, "a.cnx"), A_CNX);
     const mainPath = join(project, mainDir, "main.cnx");
@@ -114,13 +114,13 @@ describe("a header reached through another file's include (#1725)", () => {
     const headers = await headersOf("src", "lib", "../lib/a.cnx");
 
     for (const main of [headers.files, headers.source]) {
-      expect(main).toContain('#include "../lib/dev.h"');
+      expect(main).toContain('#include "../lib/device.h"');
       expect(main).toContain('#include "../lib/b.h"');
-      expect(main).not.toContain('#include "dev.h"');
+      expect(main).not.toContain('#include "device.h"');
       expect(main).not.toContain('#include "b.h"');
     }
     // Control: the file that wrote the spelling keeps it, as its own.
-    expect(headers.a).toContain('#include "dev.h"');
+    expect(headers.a).toContain('#include "device.h"');
     expect(headers.a).toContain('#include "b.h"');
   });
 
@@ -128,7 +128,7 @@ describe("a header reached through another file's include (#1725)", () => {
     const headers = await headersOf("flat", "flat", "a.cnx");
 
     for (const main of [headers.files, headers.source]) {
-      expect(main).toContain('#include "dev.h"');
+      expect(main).toContain('#include "device.h"');
       expect(main).toContain('#include "b.h"');
     }
   });
@@ -152,7 +152,7 @@ describe("a quoted include spelled from the generated file (#2272)", () => {
 
   it("spells each header's includes from the header's directory", async () => {
     mkdirSync(join(project, "lib"), { recursive: true });
-    writeFileSync(join(project, "lib", "dev.h"), DEV_H);
+    writeFileSync(join(project, "lib", "device.h"), DEVICE_H);
     writeFileSync(join(project, "lib", "b.cnx"), B_CNX);
     writeFileSync(join(project, "lib", "a.cnx"), A_CNX);
     const mainPath = join(project, "main.cnx");
@@ -174,20 +174,20 @@ describe("a quoted include spelled from the generated file (#2272)", () => {
 
     // out/include/main.h
     const main = fileOf("main.cnx")?.headerCode ?? "";
-    expect(main).toContain('#include "../../lib/dev.h"');
-    expect(main).not.toContain('#include "dev.h"');
+    expect(main).toContain('#include "../../lib/device.h"');
+    expect(main).not.toContain('#include "device.h"');
     expect(main).toContain('#include "lib/b.h"');
     // out/include/lib/a.h: one spelling per header (#2271 review)
     const a = fileOf("lib/a.cnx")?.headerCode ?? "";
-    expect(a).toContain('#include "../../../lib/dev.h"');
-    expect(a).not.toContain('#include "dev.h"');
+    expect(a).toContain('#include "../../../lib/device.h"');
+    expect(a).not.toContain('#include "device.h"');
     expect(a).toContain('#include "b.h"');
     // out/src/lib/a.c: its own C header too (#1746)
     const aSource = fileOf("lib/a.cnx")?.code ?? "";
     expect(aSource).toContain('#include "../../include/lib/a.h"');
     expect(aSource).toContain('#include "../../include/lib/b.h"');
-    expect(aSource).toContain('#include "../../../lib/dev.h"');
-    expect(aSource).not.toContain('#include "dev.h"');
+    expect(aSource).toContain('#include "../../../lib/device.h"');
+    expect(aSource).not.toContain('#include "device.h"');
   });
 });
 
@@ -201,18 +201,18 @@ describe("a C header beside the .cnx, wherever the output goes (#1746)", () => {
   beforeEach(() => {
     project = mkdtempSync(join(tmpdir(), "cnx-1746-"));
     mkdirSync(join(project, "src", "lib"), { recursive: true });
-    writeFileSync(join(project, "src", "lib", "dev.h"), DEV_H);
+    writeFileSync(join(project, "src", "lib", "device.h"), DEVICE_H);
     writeFileSync(
       join(project, "src", "lib", "bitmaps.cnx"),
-      "bitmap8 Control { En, Rest[7] }\n",
+      "bitmap8 Control { Enable, Rest[7] }\n",
     );
     writeFileSync(
       join(project, "src", "lib", "uart.cnx"),
-      `#include "dev.h"
+      `#include "device.h"
 #include "bitmaps.cnx"
 
 scope Uart {
-    public u32 put(Dev d, Control c) {
+    public u32 put(Device d, Control c) {
         return d.id;
     }
 }
@@ -257,13 +257,13 @@ scope Uart {
   }
 
   const layouts: [string, string, string | undefined, string][] = [
-    ["beside the source (control)", "src", undefined, '"dev.h"'],
-    ["with -o", "out", undefined, '"../../src/lib/dev.h"'],
+    ["beside the source (control)", "src", undefined, '"device.h"'],
+    ["with -o", "out", undefined, '"../../src/lib/device.h"'],
     [
       "with -o and --header-out at another depth",
       "out/build",
       "out/inc/x",
-      '"../../../../src/lib/dev.h"',
+      '"../../../../src/lib/device.h"',
     ],
   ];
 
@@ -275,11 +275,11 @@ scope Uart {
         f.sourcePath.endsWith(join("lib", "uart.cnx")),
       );
       const devLines = includesOf(uart?.headerCode).filter((line) =>
-        line.includes("dev.h"),
+        line.includes("device.h"),
       );
       expect(devLines).toEqual([`#include ${devInHeader}`]);
       expect(
-        includesOf(uart?.code).filter((line) => line.includes("dev.h")),
+        includesOf(uart?.code).filter((line) => line.includes("device.h")),
       ).toHaveLength(1);
     },
   );
