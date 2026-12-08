@@ -807,11 +807,11 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | warn      | -      | -          | warn        | warn       |
-| top-level function | warn      | -      | -          | warn        | warn       |
-| scope member       | warn      | -      | -          | warn        | warn       |
-| scope method       | warn      | -      | -          | warn        | warn       |
-| for header         | warn      | -      | -          | warn        | warn       |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
 
 ## ADR-024 E0945
 
@@ -935,11 +935,11 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | warn      | -      | -          | warn        | warn       |
-| top-level function | warn      | -      | -          | warn        | warn       |
-| scope member       | warn      | -      | -          | warn        | warn       |
-| scope method       | warn      | -      | -          | warn        | warn       |
-| for header         | warn      | -      | -          | warn        | warn       |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
 
 ## ADR-029 E0422
 
@@ -1400,11 +1400,11 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | warn      | -      | -          | warn        | warn       |
-| top-level function | warn      | -      | -          | warn        | warn       |
-| scope member       | warn      | -      | -          | warn        | warn       |
-| scope method       | warn      | -      | -          | warn        | warn       |
-| for header         | warn      | -      | -          | warn        | warn       |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
 
 ## ADR-036 E0917
 
@@ -1696,31 +1696,31 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | warn      | -      | -          | warn        | warn       |
-| top-level function | warn      | -      | -          | warn        | warn       |
-| scope member       | warn      | -      | -          | warn        | warn       |
-| scope method       | warn      | -      | -          | warn        | warn       |
-| for header         | warn      | -      | -          | warn        | warn       |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
 
 ## ADR-045 E0923
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | warn      | -      | -          | warn        | warn       |
-| top-level function | warn      | -      | -          | warn        | warn       |
-| scope member       | warn      | -      | -          | warn        | warn       |
-| scope method       | warn      | -      | -          | warn        | warn       |
-| for header         | warn      | -      | -          | warn        | warn       |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
 
 ## ADR-045 E0928
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | warn      | -      | -          | warn        | warn       |
-| top-level function | warn      | -      | -          | warn        | warn       |
-| scope member       | warn      | -      | -          | warn        | warn       |
-| scope method       | warn      | -      | -          | warn        | warn       |
-| for header         | warn      | -      | -          | warn        | warn       |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
 
 ## ADR-045 E0929
 

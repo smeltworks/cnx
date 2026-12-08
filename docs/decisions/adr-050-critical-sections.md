@@ -828,7 +828,7 @@ E0916 is stated in [Syntax for Critical Sections](#q1-syntax-for-critical-sectio
 
 off: `global variable`, `scope member` and `for header` -- a `critical` block is a statement, so it stands only in a function or a scope method body.
 
-off: `imported direct` and `imported transitive`. Those columns count the include hops to the declaration a diagnostic is about. cnx@0.4.1 reports E0916 at the `critical` block and names no declaration, so no fixture can occupy them. A `critical` block in an included file is the provider side.
+off: `imported direct` and `imported transitive`. Those columns count the include hops to the declaration a diagnostic is about, and E0916 is about no declaration: it is about the `critical` block's own position, on a target that does not mask interrupts. So no imported cell can exist. A `critical` block in an included file is the provider side.
 
 The function and scope method cells for `same file` and the provider side are `warn`: a `critical` block stands in either body, so each is an obligation.
 
