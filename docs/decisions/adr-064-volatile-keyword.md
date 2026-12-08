@@ -381,8 +381,6 @@ Tested with Nucleo-F446RE blink example:
 
 ---
 
-<!-- MATRIX-NONE -->
-
 ## References
 
 - ISO C Standard: 6.7.3 Type qualifiers (`volatile`)
