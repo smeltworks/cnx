@@ -333,14 +333,10 @@ period. cnx is pre-1.0, the one known reachability offender is already gone (see
 _Breaking-Change Note_), and `npm run unit` gates the rollout by transpiling every example.
 Phase 1 must be a hard error for the ordering contract in _Decision_ to hold.
 
-### 6. Error code — **E0706** (resolved 2026-06-28)
+### 6. Error code — **E0706**
 
-Free and already reserved for this ADR in `docs/error-codes.md`. See Research Finding 4.
-
-**E0709 confirmed free (2026-08-23)** and now reserved for Phase 2 in `docs/error-codes.md`
-alongside E0706. The `E07xx` block holds E0701–E0705 and E0707 as implemented, E0706 and E0709
-reserved for this ADR, and E0708 reserved for ADR-070; E0709 appeared nowhere in the repository
-outside this ADR before being reserved.
+Phase 1 reports E0706 and Phase 2 reports E0709. Both are reserved for this ADR in
+[`docs/error-codes.md`](../error-codes.md), which holds the other `E07xx` codes.
 
 ### 7. Back-reference ADR-067 — **done**
 
