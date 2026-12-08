@@ -658,7 +658,7 @@ When the index is a compile-time constant and out of bounds, a **compile-time wa
 
 ### Index Type Safety
 
-cnx@0.4.1 implements this: every bracket subscript requires an unsigned integer type. A signed integer is E0850, a float E0851, and a struct E0852.
+`cnx@0.4.1` implements [Index Type Safety](#index-type-safety): a signed integer index is E0850, a float E0851, and a struct E0852.
 
 ### Array Slices
 

@@ -428,28 +428,22 @@ Critical sections must have exactly one exit point: the end of the block. This a
 #### Compile Errors
 
 ```cnx
+u32 shared_value <- 0;
+
 u32 getValue() {
     critical {
-        return shared_value;  // ERROR
+        return shared_value; // ERROR
     }
 }
 ```
 
-```
-error[E0853]: Cannot use 'return' inside critical section
-  --> myfile.cnx:3
-   |
- 3 |         return shared_value;
-   |         ^^^^^^
-   |
-   = note: Critical sections must have exactly one exit point (end of block)
-   = help: Assign to a variable inside critical, then return after:
-   |
-   |     u32 result;
-   |     critical {
-   |         result <- shared_value;
-   |     }
-   |     return result;
+`cnx@0.4.1` prints, for this file as `myfile.cnx` on a target that masks interrupts:
+
+```text
+Error: myfile.cnx:5:8 error[E0853]: Cannot use 'return' inside critical section - would leave interrupts disabled
+       help: The interrupt state is restored after the block; a `return` jumps past that restore. Assign the value to a variable inside the block and return it after the block closes.
+
+Compilation failed
 ```
 
 `break` and `continue` are not in cnx at all: each is E0703 ([ADR-026](adr-026-break-continue.md)),

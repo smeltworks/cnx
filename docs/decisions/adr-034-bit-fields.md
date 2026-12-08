@@ -717,6 +717,9 @@ register Fmc {
 Fmc FMC(0x52004000);
 ```
 
+`cnx@0.4.1` parses no `clamp` or `wrap` and no initializer on a field, so it rejects these
+declarations as written, and with them each example below that uses `ADC1`, `FMC` or `FmcBtr`.
+
 **A field with no modifier is `clamp`**, as a variable is, and a bare `clamp` or `wrap` uses the
 limits of the field's own width. Every field takes compound assignment, except a field typed by an
 enum, since an enum takes no arithmetic (E0925, [ADR-017](adr-017-enums.md#type-safety-rules)). The whole
@@ -742,6 +745,9 @@ void main() {
     FMC.BTR1.ADDHLD +<- 1; // wrap(1, 15) at 15: stores 1
 }
 ```
+
+`cnx@0.4.1` parses no `clamp` or `wrap` and no enum type on a field, so it rejects this example as
+written.
 
 **A field read is an operand of its read type**, `u8` for a field of at most 8 bits, and an
 operation on it follows ADR-044's rule for mixed operands. A bounded field is a bounded operand.
@@ -777,6 +783,8 @@ void main() {
 }
 ```
 
+`cnx@0.4.1` parses no bounds and no initializer on a field, so it rejects this example as written.
+
 **A run-time value is narrowed at the write, before it is masked into the field.** Width is
 judged by type ([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)), so a value
 whose type is wider than the field is E0869, bounded or not:
@@ -788,6 +796,8 @@ void select(u8 ch) {
     ADC1.SQR1.SQ1 <- ch[0, 5]; // OK: 0 to 31, clamped to 0 to 19
 }
 ```
+
+`cnx@0.4.1` parses no bounds on a cast either, so it rejects this example as written.
 
 ```c
 // ADC1.SQR1.SQ1 <- ch[0, 5];   (clamp(0, 19) SQ1[5])

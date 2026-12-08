@@ -185,10 +185,10 @@ second.
 
 ### Proposed error codes
 
-| Code  | Meaning          | Status                                               |
-| ----- | ---------------- | ---------------------------------------------------- |
-| E0706 | Unreachable code | Free, reserved for this ADR (see Research Finding 4) |
-| E0709 | Unused variable  | Not yet allocated — confirm free before use          |
+| Code  | Meaning          | Status                                                              |
+| ----- | ---------------- | ------------------------------------------------------------------- |
+| E0706 | Unreachable code | Reserved for this ADR in [`docs/error-codes.md`](../error-codes.md) |
+| E0709 | Unused variable  | Reserved for this ADR in [`docs/error-codes.md`](../error-codes.md) |
 
 ## Relationship to ADR-068
 
@@ -261,9 +261,9 @@ side();` leaves `side()` unreachable even in a `void` function. The two predicat
    fails to generate, and unreachable code is exactly the kind of defect that coexists with
    other errors.
 
-4. **Error code E0706 is free and already reserved** for this ADR (`docs/error-codes.md`:
-   _"E0706 reserved for ADR-069 unreachable code"_). E0705 = `forever` in non-void; E0707 =
-   disguised loop. Open question on the code number is **resolved: use E0706.**
+4. **Error code E0706 is reserved** for this ADR's unreachable-code rule in
+   [`docs/error-codes.md`](../error-codes.md), where its source is `Planned`. E0705 = `forever` in
+   non-void; E0707 = disguised loop. The code number is **resolved: use E0706.**
 
 5. **Post-preprocessor concern is mild.** The check runs on the parsed `.cnx` tree as
    written; cnx conditional
