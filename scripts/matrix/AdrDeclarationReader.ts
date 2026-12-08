@@ -236,9 +236,10 @@ function adrWideDeclaration(
  * matrix" are different facts, and only the first is a fault. Collapsing them
  * is how a malformed table removes every obligation without a word.
  *
- * An ADR with no `MATRIX-SEVERITY` marker declares no table. #2655: if the
- * column gives it a code, it must say so with a `<!-- MATRIX-NONE -->` line,
- * or each code it is given is a fault; otherwise it takes no part.
+ * An ADR with no matrix -- no `MATRIX-SEVERITY` or `MATRIX-POSITION` table
+ * outside a fenced code block -- declares no table. #2655: if the column
+ * gives it a code, it must say so with a `<!-- MATRIX-NONE -->` line, or
+ * each code it is given is a fault; otherwise it takes no part.
  */
 function read(
   decisionsDir: string,
