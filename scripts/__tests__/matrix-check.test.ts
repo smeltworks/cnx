@@ -7,6 +7,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 
 import MatrixCheck from "../matrix/MatrixCheck";
 import MatrixCell from "../matrix/MatrixCell";
@@ -275,7 +276,32 @@ describe("MatrixCheck.read and MatrixCheck.check, on a temporary tree", () => {
   };
 
   /**
-   * What `coverage:matrix:check` prints and how it exits, as the CLI runs it,
+   * What the CLI prints for `outcome` (CheckOutcome.report, all the CLI does
+   * with it), and the code it exits with
+   */
+  const printedBy = (
+    outcome: ICheckOutcome,
+  ): { stdout: string; stderr: string; exitCode: number } => {
+    let stdout = "";
+    let stderr = "";
+    const log = vi.spyOn(console, "log").mockImplementation((text) => {
+      stdout += `${stripVTControlCharacters(String(text))}\n`;
+    });
+    const error = vi.spyOn(console, "error").mockImplementation((text) => {
+      stderr += `${stripVTControlCharacters(String(text))}\n`;
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      return { exitCode: CheckOutcome.report(outcome), stdout, stderr };
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+      warn.mockRestore();
+    }
+  };
+
+  /**
+   * What `coverage:matrix:check` decides, as the CLI runs it,
    * after `coverage:matrix` wrote the document
    */
   const checkWith = async (cell: string): Promise<ICheckOutcome> => {
@@ -310,7 +336,10 @@ describe("MatrixCheck.read and MatrixCheck.check, on a temporary tree", () => {
     expect(outcome.info).toEqual([
       "Scope-context matrix is satisfied (1 ADR(s), 1 obligation(s), 0 position obligation(s))",
     ]);
-    expect(CheckOutcome.report(outcome)).toBe(0);
+    const printed = printedBy(outcome);
+    expect(printed.exitCode).toBe(0);
+    expect(printed.stdout).toContain(outcome.info[0]);
+    expect(printed.stderr).toBe("");
   });
 
   it("fails the check on a column fault, with the fault as what it prints", async () => {
@@ -321,7 +350,10 @@ describe("MatrixCheck.read and MatrixCheck.check, on a temporary tree", () => {
       "  E0879's ADR cell lists ADR-029 after ADR-071 -- list its ADRs in ascending order",
     ]);
     expect(outcome.info).toEqual([]);
-    expect(CheckOutcome.report(outcome)).toBe(1);
+    const printed = printedBy(outcome);
+    expect(printed.exitCode).toBe(1);
+    expect(printed.stderr).toContain(outcome.errors.join("\n"));
+    expect(printed.stdout).toBe("");
   });
 
   it("fails the check when the committed document is not the one rendered", async () => {

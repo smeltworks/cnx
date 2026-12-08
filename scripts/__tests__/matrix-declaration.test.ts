@@ -327,6 +327,10 @@ describe("AdrMatrixDeclaration.parse", () => {
       "```",
       "~~~<!-- MATRIX-POSITION code: E0800 -->",
       "~~~",
+      // Nor on a line inside a fence that only looks like one.
+      "````markdown",
+      "```<!-- MATRIX-SEVERITY code: E0801 -->",
+      "````",
       "",
     ].join("\n");
     expect(AdrMatrixDeclaration.tablesIn(example)).toEqual([]);
