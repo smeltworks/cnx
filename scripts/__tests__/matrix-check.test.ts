@@ -395,7 +395,10 @@ describe("MatrixCheck.read and MatrixCheck.check, on a temporary tree", () => {
     const error = vi.spyOn(console, "error").mockImplementation((text) => {
       stderr += `${stripVTControlCharacters(String(text))}\n`;
     });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    // console.warn writes to stderr, as console.error does.
+    const warn = vi.spyOn(console, "warn").mockImplementation((text) => {
+      stderr += `${stripVTControlCharacters(String(text))}\n`;
+    });
     try {
       return { exitCode: CheckOutcome.report(outcome), stdout, stderr };
     } finally {
@@ -443,8 +446,15 @@ describe("MatrixCheck.read and MatrixCheck.check, on a temporary tree", () => {
     ]);
     const printed = printedBy(outcome);
     expect(printed.exitCode).toBe(0);
-    expect(printed.stdout).toContain(outcome.info[0]);
-    expect(printed.stderr).toBe("");
+    expect(printed.stdout).toBe(`${outcome.info[0]}\n`);
+    // What a pass lists without failing goes to stderr, as the CLI writes it.
+    expect(printed.stderr).toBe(
+      [
+        "1 cell(s) declared `warn` are unoccupied:",
+        "  warn  ADR-029  top-level-function / same-file",
+        "",
+      ].join("\n"),
+    );
   });
 
   it("fails the check on a column fault, with the fault as what it prints", async () => {
