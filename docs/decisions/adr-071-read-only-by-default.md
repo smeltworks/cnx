@@ -336,6 +336,42 @@ diagnostic is asserted in every cell it can occur in:
   is never written, one and two includes away (`unused-mut-imported-direct-error`,
   `unused-mut-imported-transitive-error`, and for a `for` variable
   `unused-mut-for-header-imported-direct-error`, `unused-mut-for-header-imported-transitive-error`).
+- **E0879:** a callback type from the same file and from one and two includes away
+  (`callback-mut-match-error`, `c-callback-mut-match-error`, `callback-imported-direct-error`,
+  `callback-imported-transitive-error`), and in a `for` loop variable's initializer, as the
+  variable itself or a struct field, from the same file and one and two includes away
+  (`callback-for-header-error`, `callback-for-header-imported-direct-error`,
+  `callback-for-header-imported-transitive-error`).
+
+<!-- MATRIX-SEVERITY code: E0879 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | same file               | error    |
+| for header         | imported direct         | error    |
+| for header         | imported transitive     | error    |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
 
 <!-- MATRIX-SEVERITY code: E0898 -->
 

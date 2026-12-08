@@ -1,5 +1,5 @@
 // test-error
-// test-adr: 036, 044
+// test-adr: 036
 // #1620 / ADR-036: a dimension is a constant expression in every context. A
 // variable or a parameter has no value at compile time (E0909), and A + A
 // overflows u8 (E0910, ADR-044), in each context the matrix tracks.

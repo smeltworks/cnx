@@ -1,5 +1,5 @@
 // test-error
-// test-adr: 036, 044
+// test-adr: 036
 // #1620 / ADR-036: a dimension is a constant expression in every context,
 // whatever file its names are declared in. Each name below is declared
 // two includes away: a variable has no value at compile time (E0909),
