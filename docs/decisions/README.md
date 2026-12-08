@@ -209,14 +209,28 @@ expensive to skip:
 - **Error codes** — where a code is named is in the table above. Every code an
   ADR introduces is allocated in `docs/error-codes.md` in the same change, with
   its cause, and its row's ADR cell names each ADR that states a case of it. A
-  code reserved and never allocated reads as implemented when it is not. An ADR
-  with a scope-context matrix has a code table for each code that column gives
-  it, and for no other.
-- **Scope-Context Matrix (#1219)** — required for any ADR whose behavior a
-  fixture can observe. Undeclared cells default to `off`, so an ADR without a
-  matrix is indistinguishable from one claiming its feature cannot occur
-  anywhere, and nothing in the gate will tell you. `off` is a claim that a cell
-  **cannot exist**, and it is reviewed as one.
+  code reserved and never allocated reads as implemented when it is not.
+- **Scope-Context Matrix** — required for any ADR whose behavior a fixture can
+  observe. Undeclared cells default to `off`, so an ADR without a matrix is
+  indistinguishable from one claiming its feature cannot occur anywhere, and for
+  an ADR the ADR column does not name, nothing in the gate will tell you. `off`
+  is a claim that a cell **cannot exist**, and it is reviewed as one.
+
+  An ADR that the ADR column names holds a `<!-- MATRIX-SEVERITY code: E0nnn -->`
+  table for each code the column gives it, and an ADR with a matrix holds a code
+  table for no other code. An ADR the column names that has no matrix yet
+  carries this line instead, on a line of its own, where its Scope-Context
+  Matrix section would go:
+
+  ```markdown
+  <!-- MATRIX-NONE -->
+  ```
+
+  The line makes "no matrix" a stated fact, so deleting an ADR's last table
+  fails the gate unless the line is added in the same change. It does not lift
+  the requirement above: it records where the requirement is unmet. The gate
+  fails the line beside a `MATRIX-SEVERITY` table, and the line in an ADR the
+  column gives no code, so the line cannot outlive the codes it stands for.
 
 The template carries the tooling limits and the two dimensions the axes cannot
 see. [ADR-051](adr-051-division-by-zero.md) section 5 is the worked example,

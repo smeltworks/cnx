@@ -353,13 +353,6 @@ describe("AdrDeclarationReader.read code tables (#1620, #2655)", () => {
     ]);
   });
 
-  it("asks nothing of an ADR with no marker, whatever the registry gives it", () => {
-    // An ADR without a matrix takes no part: ADR-063 states E0201 in prose.
-    writeRegistry({ E0201: "ADR-063" });
-    writeAdr("adr-063-x.md", "# ADR-063\n\nE0201 is stated here.\n");
-    expect(readAll().size).toBe(0);
-  });
-
   it("names a `code:` marker whose name is not a diagnostic code", () => {
     writeRegistry({ E0879: "ADR-029" });
     writeAdr("adr-029-x.md", codeMatrix("E879"));
@@ -369,6 +362,121 @@ describe("AdrDeclarationReader.read code tables (#1620, #2655)", () => {
     ]);
     expect(declarations.get("029 E0879")?.errors).toEqual([
       expect.stringContaining("gives it E0879, but it has no"),
+    ]);
+  });
+});
+
+describe("AdrDeclarationReader.read MATRIX-NONE (#2655)", () => {
+  const codeMatrix = (code: string): string =>
+    [
+      `<!-- MATRIX-SEVERITY code: ${code} -->`,
+      "",
+      "| Context | Relationship | Severity |",
+      "| ------- | ------------ | -------- |",
+      ...MatrixCell.all().map(
+        ({ context, relationship }) => `| ${context} | ${relationship} | off |`,
+      ),
+      "",
+    ].join("\n");
+  const prose = (adr: string): string =>
+    `# ADR-${adr}\n\nE0201 is stated here.\n`;
+  const noMatrix = (adr: string): string =>
+    `${prose(adr)}\n${AdrMatrixDeclaration.NONE_MARKER}\n`;
+  const missing = (adr: string, code: string): string =>
+    `ADR-${adr}: docs/error-codes.md gives it ${code}, but it has no <!-- MATRIX-SEVERITY code: ${code} --> table and no <!-- MATRIX-NONE --> line`;
+  const stale = (adr: string): string =>
+    `ADR-${adr}: has a <!-- MATRIX-NONE --> line, but docs/error-codes.md gives it no code -- remove the line`;
+
+  it("accepts an ADR with no matrix whose MATRIX-NONE line stands for its codes", () => {
+    // The control for the faults below: given two codes, no table, the line.
+    writeRegistry({ E0201: "ADR-063", E0202: "ADR-063" });
+    writeAdr("adr-063-x.md", noMatrix("063"));
+    expect(readAll().size).toBe(0);
+  });
+
+  it("fails each code given to an ADR with neither a table nor the line", () => {
+    writeRegistry({ E0201: "ADR-063", E0202: "ADR-063" });
+    writeAdr("adr-063-x.md", prose("063"));
+    const declarations = readAll();
+    expect(declarations.get("063 E0201")?.errors).toEqual([
+      missing("063", "E0201"),
+    ]);
+    expect(declarations.get("063 E0202")?.errors).toEqual([
+      missing("063", "E0202"),
+    ]);
+  });
+
+  it("fails an ADR whose only table is deleted", () => {
+    // ADR-023 held one table, E0603's. Deleting it left an ADR with no
+    // marker, which took no part, so the gate stayed green.
+    writeRegistry({ E0603: "ADR-023" });
+    writeAdr("adr-023-x.md", prose("023") + codeMatrix("E0603"));
+    expect(readAll().get("023 E0603")?.errors).toEqual([]);
+    writeAdr("adr-023-x.md", prose("023"));
+    expect(readAll().get("023 E0603")?.errors).toEqual([
+      missing("023", "E0603"),
+    ]);
+  });
+
+  it("fails an ADR with the line and a MATRIX-SEVERITY table, and still reads the table", () => {
+    writeRegistry({ E0890: "ADR-051" });
+    writeAdr(
+      "adr-051-x.md",
+      `${wellFormed}\n\n${codeMatrix("E0890")}\n${AdrMatrixDeclaration.NONE_MARKER}\n`,
+    );
+    const declarations = readAll();
+    expect(declarations.get("051")?.severities.size).toBe(1);
+    expect(declarations.get("051")?.errors).toEqual([
+      "ADR-051: has a <!-- MATRIX-NONE --> line and a MATRIX-SEVERITY table -- the line says it has no table for the codes docs/error-codes.md gives it, so keep one of them",
+    ]);
+    expect(declarations.get("051 E0890")?.errors).toEqual([]);
+  });
+
+  it("asks a table of an ADR with the line and a matrix for each code it is given", () => {
+    // The line excuses only an ADR with no matrix.
+    writeRegistry({ E0879: "ADR-029", E0880: "ADR-029" });
+    writeAdr(
+      "adr-029-x.md",
+      `${codeMatrix("E0879")}\n${AdrMatrixDeclaration.NONE_MARKER}\n`,
+    );
+    expect(readAll().get("029 E0880")?.errors).toEqual([
+      "ADR-029: docs/error-codes.md gives it E0880, but it has no <!-- MATRIX-SEVERITY code: E0880 --> table",
+    ]);
+  });
+
+  it("fails a stale line, once the registry gives the ADR's last code elsewhere", () => {
+    writeRegistry({ E0909: "ADR-036, ADR-064" });
+    writeAdr("adr-036-x.md", codeMatrix("E0909"));
+    writeAdr("adr-064-x.md", noMatrix("064"));
+    expect(readAll().has("064")).toBe(false);
+    writeRegistry({ E0909: "ADR-036" });
+    expect(readAll().get("064")?.errors).toEqual([stale("064")]);
+  });
+
+  it("fails the line in an ADR the registry gives no code", () => {
+    writeRegistry({ E0877: "—", E0201: "ADR-063" }, ["E0877"]);
+    writeAdr("adr-099-x.md", noMatrix("099"));
+    expect(readAll().get("099")?.errors).toEqual([stale("099")]);
+  });
+
+  it("leaves the line to a fault in the registry's ADR column", () => {
+    // The cell lists its ADRs out of order, so which ADRs it names is not
+    // known until it is fixed; the fault is the one report.
+    writeRegistry({ E0909: "ADR-064, ADR-036" });
+    writeAdr("adr-064-x.md", noMatrix("064"));
+    expect(readAll().has("064")).toBe(false);
+    expect(column().faults).toHaveLength(1);
+  });
+
+  it("reads the line only on a line of its own", () => {
+    // Prose that names the marker, as the decisions README does, carries none.
+    writeRegistry({ E0201: "ADR-063" });
+    writeAdr(
+      "adr-063-x.md",
+      `${prose("063")}\nAn ADR with no matrix carries \`${AdrMatrixDeclaration.NONE_MARKER}\`.\n`,
+    );
+    expect(readAll().get("063 E0201")?.errors).toEqual([
+      missing("063", "E0201"),
     ]);
   });
 });

@@ -87,7 +87,10 @@
      `warn` where its same-file cell is `error` or `warn`, and `off` where it
      is `off`, until their fixtures exist: that staging is #2427.
 
-     Mark each fixture with `// test-adr: NNN`. -->
+     Mark each fixture with `// test-adr: NNN`.
+
+     An ADR with no matrix yet carries a line in place of this section if the
+     registry's ADR column names it: see the README's "Sections". -->
 
 <!-- MATRIX-SEVERITY -->
 

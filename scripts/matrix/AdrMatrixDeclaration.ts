@@ -37,6 +37,24 @@ const POSITION_MARKER = /<!-- MATRIX-POSITION code: (\S+) -->/g;
 /** Any severity marker: the ADR's own, a rule's or a code's. */
 const ANY_MARKER = "<!-- MATRIX-SEVERITY";
 
+/**
+ * #2655: says an ADR that docs/error-codes.md's ADR column names holds no
+ * matrix, so that an ADR whose last table was deleted cannot pass for one
+ * that never had a table.
+ */
+const NONE_MARKER = "<!-- MATRIX-NONE -->";
+
+/**
+ * The marker on a line of its own: prose that names it does not carry it.
+ * The marker holds no character a regular expression treats specially.
+ */
+const NONE_LINE = new RegExp(`^${NONE_MARKER}[ \\t]*$`, "m");
+
+/** Whether `markdown` carries a `<!-- MATRIX-NONE -->` line */
+function declaresNoMatrix(markdown: string): boolean {
+  return NONE_LINE.test(markdown);
+}
+
 function tableMarker(table: IMatrixTable): string {
   return `<!-- MATRIX-SEVERITY ${table.kind}: ${table.name} -->`;
 }
@@ -258,6 +276,8 @@ function severityOf(
 class AdrMatrixDeclaration {
   static readonly SEVERITY_MARKER = SEVERITY_MARKER;
   static readonly ANY_MARKER = ANY_MARKER;
+  static readonly NONE_MARKER = NONE_MARKER;
+  static declaresNoMatrix = declaresNoMatrix;
   static tablesIn = tablesIn;
   static parse = parse;
   static positionCodesIn = positionCodesIn;
