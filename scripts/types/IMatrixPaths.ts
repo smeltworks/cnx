@@ -11,6 +11,8 @@ interface IMatrixPaths {
   readonly testsDir: string;
   /** Include search paths for the fixtures' transpilation */
   readonly searchPaths: readonly string[];
+  /** docs/scope-context-matrix.md: the document rendered from what is read */
+  readonly reportPath: string;
 }
 
 export default IMatrixPaths;

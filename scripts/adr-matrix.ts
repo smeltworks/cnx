@@ -10,19 +10,16 @@
  * declared obligations.
  */
 
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
 import MatrixCheck from "./matrix/MatrixCheck";
-import MatrixRenderer from "./matrix/MatrixRenderer";
 import MatrixReport from "./matrix/MatrixReport";
-import MatrixRule from "./matrix/MatrixRule";
-import type IMatrixGateRead from "./types/IMatrixGateRead";
-import type IMatrixOccupancy from "./types/IMatrixOccupancy";
-import GeneratedMarkdown from "./utils/GeneratedMarkdown";
+import type IMatrixPaths from "./types/IMatrixPaths";
+import CheckOutcome from "./utils/CheckOutcome";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const decisionsDir = join(rootDir, "docs", "decisions");
@@ -31,26 +28,13 @@ const reportPath = join(rootDir, "docs", "scope-context-matrix.md");
 const registryPath = join(rootDir, "docs", "error-codes.md");
 const searchPaths = [join(testsDir, "include")];
 
-/**
- * What the gate read, and the document it renders from that: the committed
- * docs/scope-context-matrix.md is checked against the document.
- */
-async function render(): Promise<{ document: string; gate: IMatrixGateRead }> {
-  const gate = await MatrixCheck.read({
-    decisionsDir,
-    registryPath,
-    testsDir,
-    searchPaths,
-  });
-  const document = await GeneratedMarkdown.format(
-    [
-      MatrixRenderer.renderDocument(gate.declarations, gate.occupancy),
-      MatrixRenderer.renderPositions(gate.positionDeclarations, gate.occupancy),
-    ].join("\n"),
-    reportPath,
-  );
-  return { document, gate };
-}
+const paths: IMatrixPaths = {
+  decisionsDir,
+  registryPath,
+  testsDir,
+  searchPaths,
+  reportPath,
+};
 
 function printViolations(
   violations: ReturnType<typeof MatrixReport.violations>,
@@ -64,38 +48,6 @@ function printViolations(
       `  ${label}  ADR-${violation.adr}  ${violation.context} / ${violation.relationship}`,
     );
   }
-}
-
-/**
- * Explain an empty `error` cell when the ADR's fixtures cannot be placed.
- *
- * A cell is occupied from a source POSITION: a diagnostic's, or one recorded by
- * `AdrProvenance` where the rule fired (#1241). A tagged fixture that supplies
- * neither -- an ADR covering codegen behavior with no recording site -- has real
- * fixtures that still cannot satisfy a declared `error` cell. Without this the
- * gate is red with no path to green and no explanation.
- */
-function printContextNotDerivableHint(
-  errors: ReturnType<typeof MatrixReport.violations>,
-  occupancy: ReadonlyMap<string, IMatrixOccupancy>,
-): void {
-  const affected = [
-    ...new Set(errors.map((violation) => violation.adr)),
-  ].filter(
-    (adr) => (occupancy.get(adr)?.fixturesWithoutContext.length ?? 0) > 0,
-  );
-  if (affected.length === 0) return;
-
-  console.error(
-    chalk.yellow(
-      `\nNote: ADR-${affected.join(", ADR-")} ` +
-        `${affected.length === 1 ? "has" : "have"} linked fixtures whose context could not be derived.\n` +
-        `A cell is occupied from a source position: a diagnostic's, or one recorded by\n` +
-        `AdrProvenance.record("NNN", line) where the rule fired. These fixtures supply neither.\n` +
-        `If this ADR governs codegen shape, add a recording site at the decision -- see\n` +
-        `ScopeGenerator (ADR-016) and TypeValidator (ADR-057) for the one-line pattern.`,
-    ),
-  );
 }
 
 /** #1618: position rows the fixtures contradict, one per line. */
@@ -132,13 +84,14 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const { document, gate } = await render();
-  const { declarations, occupancy, positionDeclarations } = gate;
-  const violations = MatrixReport.violations(declarations, occupancy);
-  const positionViolations = MatrixReport.positionViolations(
-    positionDeclarations,
-    occupancy,
-  );
+  // #2655: what the check decides and prints is MatrixCheck.check's, which
+  // has tests; here it is only printed, and the exit code returned.
+  if (mode === "check") {
+    process.exit(CheckOutcome.report(await MatrixCheck.check(paths)));
+  }
+
+  const gate = await MatrixCheck.read(paths);
+  const document = await MatrixCheck.document(gate, reportPath);
 
   if (mode === "write") {
     writeFileSync(reportPath, document, "utf-8");
@@ -146,85 +99,16 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (mode === "console" || mode === "gaps") {
-    if (mode === "console") console.log(document);
-    if (violations.length > 0) {
-      console.log(chalk.bold("\nUnmet obligations:"));
-      printViolations(violations);
-    }
-    printPositionViolations(positionViolations);
-    printSummary(violations);
-    return;
-  }
-
-  // check
-  const committed = existsSync(reportPath)
-    ? readFileSync(reportPath, "utf-8")
-    : "";
-  const failures = MatrixCheck.failures({
-    ...gate,
-    stale: committed !== document,
-  });
-  const errors = violations.filter((v) => v.severity === "error");
-  const contradictions = MatrixReport.contradictions(declarations, occupancy);
-
-  if (failures.length > 0) {
-    console.error(chalk.red(failures.join("\n")));
-    if (errors.length > 0) {
-      printViolations(errors);
-      printContextNotDerivableHint(errors, occupancy);
-    }
-    process.exit(1);
-  }
-
-  const warnings = violations.filter((v) => v.severity === "warn");
-  if (warnings.length > 0) {
-    console.log(
-      chalk.yellow(
-        `${warnings.length} cell(s) declared \`warn\` are unoccupied:`,
-      ),
-    );
-    printViolations(warnings);
+  const violations = MatrixReport.violations(gate.declarations, gate.occupancy);
+  if (mode === "console") console.log(document);
+  if (violations.length > 0) {
+    console.log(chalk.bold("\nUnmet obligations:"));
+    printViolations(violations);
   }
   printPositionViolations(
-    positionViolations.filter((v) => v.severity === "warn"),
+    MatrixReport.positionViolations(gate.positionDeclarations, gate.occupancy),
   );
-  const otherContradictions = contradictions.filter(
-    (c) => !MatrixRule.isCode(c.adr),
-  );
-  if (otherContradictions.length > 0) {
-    console.log(
-      chalk.yellow(
-        `${otherContradictions.length} \`off\` cell(s) of an ADR-wide or rule table occupied by a tagged fixture (#2303):`,
-      ),
-    );
-    for (const c of otherContradictions) {
-      console.log(
-        chalk.yellow(`  ADR-${c.adr}  ${c.context} / ${c.relationship}`),
-      );
-    }
-  }
-  // #1620 review: listed rather than failed until #2301 gives every
-  // registered code an owner or marks it as having none.
-  const ungated = MatrixReport.ungatedCodes(declarations, occupancy);
-  if (ungated.length > 0) {
-    console.log(
-      chalk.yellow(
-        `${ungated.length} code(s) asserted by tagged fixtures but declared by no ADR's code table (#2301):`,
-      ),
-    );
-    for (const id of ungated) console.log(chalk.yellow(`  ADR-${id}`));
-  }
-  // Say what was enforced, not just that nothing failed. An identical
-  // "satisfied" line for twelve obligations and for zero is what would let a
-  // silently-emptied severity table pass unremarked in a CI log.
-  console.log(
-    chalk.green(
-      `Scope-context matrix is satisfied ` +
-        `(${declarations.size} ADR(s), ${MatrixReport.obligationCount(declarations)} obligation(s), ` +
-        `${MatrixReport.obligationCount(positionDeclarations)} position obligation(s))`,
-    ),
-  );
+  printSummary(violations);
 }
 
 main().catch((err) => {

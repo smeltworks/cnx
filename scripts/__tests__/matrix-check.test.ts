@@ -10,7 +10,10 @@ import { join } from "node:path";
 
 import MatrixCheck from "../matrix/MatrixCheck";
 import MatrixCell from "../matrix/MatrixCell";
+import CheckOutcome from "../utils/CheckOutcome";
+import type ICheckOutcome from "../types/ICheckOutcome";
 import type IMatrixCheckInput from "../types/IMatrixCheckInput";
+import type IMatrixPaths from "../types/IMatrixPaths";
 import type IMatrixOccupancy from "../types/IMatrixOccupancy";
 
 /** `id`'s occupancy: one fixture in its top-level function, same-file cell */
@@ -21,6 +24,23 @@ const occupied = (id: string): IMatrixOccupancy => ({
   ]),
   fixturesWithoutContext: [],
   positions: new Map(),
+});
+
+/** A gate that read ADR-051's one `error` cell, which no fixture occupies */
+const unoccupiedError = (): IMatrixCheckInput => ({
+  ...clean,
+  declarations: new Map([
+    [
+      "051",
+      {
+        adr: "051",
+        severities: new Map([
+          [MatrixCell.key("top-level-function", "same-file"), "error"],
+        ]),
+        errors: [],
+      },
+    ],
+  ]),
 });
 
 /** A gate that read nothing wrong */
@@ -142,25 +162,78 @@ describe("MatrixCheck.failures", () => {
     ]);
   });
 
-  it("fails an `error` cell no fixture occupies", () => {
+  it("fails an `error` cell no fixture occupies, and lists it under the count", () => {
+    // The count and the rows come from one list, so they cannot disagree.
+    expect(MatrixCheck.failures(unoccupiedError())).toEqual([
+      "1 cell(s) declared `error` are unoccupied:",
+      "  error  ADR-051  top-level-function / same-file",
+    ]);
+  });
+});
+
+describe("MatrixCheck.outcome", () => {
+  it("fails with the failures as its errors, and prints no verdict line", () => {
+    expect(MatrixCheck.outcome({ ...clean, stale: true })).toEqual({
+      ok: false,
+      errors: [
+        "docs/scope-context-matrix.md is stale. Run: npm run coverage:matrix",
+      ],
+      info: [],
+      warnings: [],
+    });
+  });
+
+  it("explains an unoccupied `error` cell whose ADR has fixtures it cannot place", () => {
+    const outcome = MatrixCheck.outcome({
+      ...unoccupiedError(),
+      occupancy: new Map([
+        [
+          "051",
+          {
+            adr: "051",
+            cells: new Map(),
+            fixturesWithoutContext: ["f.test.cnx"],
+            positions: new Map(),
+          },
+        ],
+      ]),
+    });
+    expect(outcome.ok).toBe(false);
+    expect(outcome.warnings?.[0]).toBe(
+      "Note: ADR-051 has linked fixtures whose context could not be derived.",
+    );
+  });
+
+  it("passes with what it enforced, and lists what it does not fail", () => {
     const key = MatrixCell.key("top-level-function", "same-file");
     expect(
-      MatrixCheck.failures({
+      MatrixCheck.outcome({
         ...clean,
         declarations: new Map([
           [
             "051",
-            { adr: "051", severities: new Map([[key, "error"]]), errors: [] },
+            { adr: "051", severities: new Map([[key, "warn"]]), errors: [] },
           ],
         ]),
       }),
-    ).toEqual(["1 cell(s) declared `error` are unoccupied:"]);
+    ).toEqual({
+      ok: true,
+      errors: [],
+      info: [
+        "Scope-context matrix is satisfied (1 ADR(s), 1 obligation(s), 0 position obligation(s))",
+      ],
+      warnings: [
+        "1 cell(s) declared `warn` are unoccupied:",
+        "  warn  ADR-051  top-level-function / same-file",
+      ],
+    });
   });
 });
 
-describe("MatrixCheck.read", () => {
+describe("MatrixCheck.read and MatrixCheck.check, on a temporary tree", () => {
   let root: string;
   let decisionsDir: string;
+  let paths: IMatrixPaths;
 
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), "matrix-check-"));
@@ -168,17 +241,23 @@ describe("MatrixCheck.read", () => {
     mkdirSync(decisionsDir);
     writeFileSync(join(decisionsDir, "adr-029-x.md"), "# ADR-029\n");
     writeFileSync(join(decisionsDir, "adr-071-x.md"), "# ADR-071\n");
+    paths = {
+      decisionsDir,
+      registryPath: join(root, "error-codes.md"),
+      testsDir: join(root, "tests"),
+      searchPaths: [],
+      reportPath: join(root, "scope-context-matrix.md"),
+    };
   });
 
   afterEach(() => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  /** The gate's failures on the temporary tree, with E0879's ADR cell `cell` */
-  const failuresWith = async (cell: string): Promise<string[]> => {
-    const registryPath = join(root, "error-codes.md");
+  /** Write the temporary registry, with E0879's ADR cell `cell` */
+  const writeRegistry = (cell: string): void => {
     writeFileSync(
-      registryPath,
+      paths.registryPath,
       [
         "| Code  | Message | Help | ADR | Source |",
         "| ----- | ------- | ---- | --- | ------ |",
@@ -186,14 +265,72 @@ describe("MatrixCheck.read", () => {
         "",
       ].join("\n"),
     );
-    const gate = await MatrixCheck.read({
-      decisionsDir,
-      registryPath,
-      testsDir: join(root, "tests"),
-      searchPaths: [],
-    });
+  };
+
+  /** The gate's failures on the temporary tree, with E0879's ADR cell `cell` */
+  const failuresWith = async (cell: string): Promise<string[]> => {
+    writeRegistry(cell);
+    const gate = await MatrixCheck.read(paths);
     return MatrixCheck.failures({ ...gate, stale: false });
   };
+
+  /**
+   * What `coverage:matrix:check` prints and how it exits, as the CLI runs it,
+   * after `coverage:matrix` wrote the document
+   */
+  const checkWith = async (cell: string): Promise<ICheckOutcome> => {
+    writeRegistry(cell);
+    writeFileSync(
+      paths.reportPath,
+      await MatrixCheck.document(
+        await MatrixCheck.read(paths),
+        paths.reportPath,
+      ),
+    );
+    return MatrixCheck.check(paths);
+  };
+
+  it("passes the check on a tree with nothing wrong, saying what it enforced", async () => {
+    writeFileSync(
+      join(decisionsDir, "adr-029-x.md"),
+      [
+        "# ADR-029",
+        "",
+        "<!-- MATRIX-SEVERITY -->",
+        "",
+        "| Context | Relationship | Severity |",
+        "| --- | --- | --- |",
+        "| top-level function | same file | warn |",
+        "",
+      ].join("\n"),
+    );
+    const outcome = await checkWith("—");
+    expect(outcome.ok).toBe(true);
+    expect(outcome.errors).toEqual([]);
+    expect(outcome.info).toEqual([
+      "Scope-context matrix is satisfied (1 ADR(s), 1 obligation(s), 0 position obligation(s))",
+    ]);
+    expect(CheckOutcome.report(outcome)).toBe(0);
+  });
+
+  it("fails the check on a column fault, with the fault as what it prints", async () => {
+    const outcome = await checkWith("ADR-071, ADR-029");
+    expect(outcome.ok).toBe(false);
+    expect(outcome.errors).toEqual([
+      "docs/error-codes.md's ADR column (npm run error-codes:check):",
+      "  E0879's ADR cell lists ADR-029 after ADR-071 -- list its ADRs in ascending order",
+    ]);
+    expect(outcome.info).toEqual([]);
+    expect(CheckOutcome.report(outcome)).toBe(1);
+  });
+
+  it("fails the check when the committed document is not the one rendered", async () => {
+    await checkWith("—");
+    writeFileSync(paths.reportPath, "edited by hand\n");
+    expect((await MatrixCheck.check(paths)).errors).toEqual([
+      "docs/scope-context-matrix.md is stale. Run: npm run coverage:matrix",
+    ]);
+  });
 
   it("passes a tree with nothing wrong", async () => {
     expect(await failuresWith("—")).toEqual([]);
