@@ -804,38 +804,6 @@ wherever a shape property can.
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-<!-- MATRIX-SEVERITY code: E0909 -->
-
-| Context            | Relationship            | Severity |
-| ------------------ | ----------------------- | -------- |
-| top-level function | same file               | off      |
-| scope method       | same file               | off      |
-| global variable    | same file               | off      |
-| scope member       | same file               | off      |
-| top-level function | imported direct         | off      |
-| scope method       | imported direct         | off      |
-| global variable    | imported direct         | off      |
-| scope member       | imported direct         | off      |
-| top-level function | imported transitive     | off      |
-| scope method       | imported transitive     | off      |
-| global variable    | imported transitive     | off      |
-| scope member       | imported transitive     | off      |
-| for header         | same file               | off      |
-| for header         | imported direct         | off      |
-| for header         | imported transitive     | off      |
-| global variable    | exercised from one away | off      |
-| top-level function | exercised from one away | off      |
-| scope member       | exercised from one away | off      |
-| scope method       | exercised from one away | off      |
-| for header         | exercised from one away | off      |
-| global variable    | exercised through chain | off      |
-| top-level function | exercised through chain | off      |
-| scope member       | exercised through chain | off      |
-| scope method       | exercised through chain | off      |
-| for header         | exercised through chain | off      |
-
-off: E0909's memory-size form fires only at an enum member's value, at file scope or in a scope, which is none of these contexts; a memory size initializing a file-scope or scope variable, a `for` header's loop variable, or sizing an array (a cast's array type in a `for` header included), is the C compiler's to answer and is accepted (probed).
-
 <!-- MATRIX-SEVERITY code: E0927 -->
 
 | Context            | Relationship            | Severity |

@@ -120,7 +120,9 @@ A member's value is computed while the program compiles, as in C (owner ruling, 
 - members of the same enum declared above it.
 
 It is evaluated with ADR-044's arithmetic, including its rule that a value fixed at compile time
-never overflows. A member written without a value continues from the one before it.
+never overflows: arithmetic that would clamp or wrap is E0910
+([ADR-044](adr-044-primitive-types.md#values-fixed-at-compile-time)). A member written without a
+value continues from the one before it.
 
 ```cnx
 u32 BASE <- 0x10;
@@ -158,7 +160,7 @@ arithmetic, the value it produces must fit `i32`: `A <- 0x80000000` is an error.
 `0`…`2147483647`. On some targets C's `int` is narrower than `i32`, for example 16 bits on an
 8-bit microcontroller. Whether the range narrows there is #1862.
 
-Some things are not a member value, and each is an error at the member:
+Some things are not a member value, and each is E0909 at the member:
 
 - the member itself, or a member declared below it. Neither has a value yet;
 - a variable;
@@ -167,6 +169,14 @@ Some things are not a member value, and each is an error at the member:
   itself: auto-increment continues from it, E0894 checks its sign, and #1862 checks its range.
   Owner ruling, 2026-10-03: a header name is rejected for now. Accepting it later breaks no
   program.
+
+```cnx
+mut u32 limit <- 8;
+enum Bad {
+    B <- 0x7FFFFFFF + 1, // ERROR E0910: overflows i32
+    A <- limit // ERROR E0909: a variable
+}
+```
 
 ### Usage
 
@@ -549,70 +559,6 @@ off: E0894 fires at an enum member, and an enum is declared at file scope or in 
 | for header         | exercised through chain | warn     |
 
 Every cell is `error`: an enum member is an expression, so an arithmetic operator meets one in a function body, an initializer and a `for` header alike, and the enum's type crosses an include (`tests/adr-017/enum-arithmetic-*.test.cnx`, owner ruling #1864).
-
-<!-- MATRIX-SEVERITY code: E0909 -->
-
-| Context            | Relationship            | Severity |
-| ------------------ | ----------------------- | -------- |
-| top-level function | same file               | off      |
-| scope method       | same file               | off      |
-| global variable    | same file               | off      |
-| scope member       | same file               | off      |
-| for header         | same file               | off      |
-| top-level function | imported direct         | off      |
-| scope method       | imported direct         | off      |
-| global variable    | imported direct         | off      |
-| scope member       | imported direct         | off      |
-| for header         | imported direct         | off      |
-| top-level function | imported transitive     | off      |
-| scope method       | imported transitive     | off      |
-| global variable    | imported transitive     | off      |
-| scope member       | imported transitive     | off      |
-| for header         | imported transitive     | off      |
-| global variable    | exercised from one away | off      |
-| top-level function | exercised from one away | off      |
-| scope member       | exercised from one away | off      |
-| scope method       | exercised from one away | off      |
-| for header         | exercised from one away | off      |
-| global variable    | exercised through chain | off      |
-| top-level function | exercised through chain | off      |
-| scope member       | exercised through chain | off      |
-| scope method       | exercised through chain | off      |
-| for header         | exercised through chain | off      |
-
-off: ADR-017's E0909 fires at an enum member, which no context encloses (a `for` header's declaration cannot declare an enum: it is a parse error); E0909 in a variable's initializer is ADR-044's, and in an array dimension ADR-036's.
-
-<!-- MATRIX-SEVERITY code: E0910 -->
-
-| Context            | Relationship            | Severity |
-| ------------------ | ----------------------- | -------- |
-| top-level function | same file               | off      |
-| scope method       | same file               | off      |
-| global variable    | same file               | off      |
-| scope member       | same file               | off      |
-| for header         | same file               | off      |
-| top-level function | imported direct         | off      |
-| scope method       | imported direct         | off      |
-| global variable    | imported direct         | off      |
-| scope member       | imported direct         | off      |
-| for header         | imported direct         | off      |
-| top-level function | imported transitive     | off      |
-| scope method       | imported transitive     | off      |
-| global variable    | imported transitive     | off      |
-| scope member       | imported transitive     | off      |
-| for header         | imported transitive     | off      |
-| global variable    | exercised from one away | off      |
-| top-level function | exercised from one away | off      |
-| scope member       | exercised from one away | off      |
-| scope method       | exercised from one away | off      |
-| for header         | exercised from one away | off      |
-| global variable    | exercised through chain | off      |
-| top-level function | exercised through chain | off      |
-| scope member       | exercised through chain | off      |
-| scope method       | exercised through chain | off      |
-| for header         | exercised through chain | off      |
-
-off: ADR-017's E0910 fires at an enum member, which no context encloses (a `for` header's declaration cannot declare an enum: it is a parse error); E0910 in a variable's initializer is ADR-044's, and in an array dimension ADR-036's.
 
 <!-- MATRIX-SEVERITY code: E0911 -->
 

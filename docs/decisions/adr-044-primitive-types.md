@@ -1237,37 +1237,41 @@ No cell is `off`: clamp and wrap arithmetic can stand in all four contexts, a fi
 initializer included ([Values fixed at compile time](#values-fixed-at-compile-time)). A `warn`
 cell is reachable, not impossible.
 
+Each cause of E0909 is stated where its rule is: a static-storage initializer ([Values fixed at compile time](#values-fixed-at-compile-time)), an array dimension ([ADR-036](adr-036-multidimensional-arrays.md#dimension-range)), an enum member's value ([ADR-017](adr-017-enums.md#member-values)) and a memory size where cnx needs the number itself ([ADR-058](adr-058-explicit-length-properties.md#open-questions)).
+
 <!-- MATRIX-SEVERITY code: E0909 -->
 
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | error    |
 | global variable    | same file               | error    |
-| top-level function | same file               | off      |
 | scope member       | same file               | error    |
-| scope method       | same file               | off      |
-| for header         | same file               | off      |
+| top-level function | imported direct         | error    |
+| scope method       | imported direct         | error    |
 | global variable    | imported direct         | error    |
-| top-level function | imported direct         | off      |
 | scope member       | imported direct         | error    |
-| scope method       | imported direct         | off      |
-| for header         | imported direct         | off      |
+| top-level function | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
 | global variable    | imported transitive     | error    |
-| top-level function | imported transitive     | off      |
 | scope member       | imported transitive     | error    |
-| scope method       | imported transitive     | off      |
-| for header         | imported transitive     | off      |
+| for header         | same file               | error    |
+| for header         | imported direct         | error    |
+| for header         | imported transitive     | error    |
 | global variable    | exercised from one away | warn     |
-| top-level function | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
 | scope member       | exercised from one away | warn     |
-| scope method       | exercised from one away | off      |
-| for header         | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
 | global variable    | exercised through chain | warn     |
-| top-level function | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
 | scope member       | exercised through chain | warn     |
-| scope method       | exercised through chain | off      |
-| for header         | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
 
-off: E0909 fires only on a file-scope or scope variable's initializer; a function or method body, and a `for` header, declare variables that have no static storage, so reading a `mut` variable or calling a function there is accepted.
+A static-storage initializer stands only at file scope and in a scope, but an array dimension stands in every context, a `for` header's cast array type included, so no cell is `off`.
+
+Each cause of E0910 is stated where its rule is: a value fixed at compile time ([Values fixed at compile time](#values-fixed-at-compile-time)), an array dimension ([ADR-036](adr-036-multidimensional-arrays.md#dimension-range)) and an enum member's value ([ADR-017](adr-017-enums.md#member-values)).
 
 <!-- MATRIX-SEVERITY code: E0910 -->
 

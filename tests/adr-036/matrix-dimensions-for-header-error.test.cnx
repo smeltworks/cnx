@@ -1,5 +1,5 @@
 // test-error
-// test-adr: 036
+// test-adr: 036, 044
 // #1620 / ADR-036: a dimension is a constant expression in a for header's
 // declaration too. An array loop variable is E0917, so the dimension that
 // stands there is a cast's array type (itself not rejected yet, #2306).
