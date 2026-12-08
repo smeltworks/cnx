@@ -85,9 +85,11 @@ async function main(): Promise<void> {
   }
 
   // #2655: what the check decides and prints is MatrixCheck.check's, which
-  // has tests; here it is only printed, and the exit code returned.
+  // has tests; here it is only printed, and the exit code set. Setting it,
+  // rather than exiting, lets the printed lines drain to a pipe first.
   if (mode === "check") {
-    process.exit(CheckOutcome.report(await MatrixCheck.check(paths)));
+    process.exitCode = CheckOutcome.report(await MatrixCheck.check(paths));
+    return;
   }
 
   const gate = await MatrixCheck.read(paths);
