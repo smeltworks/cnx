@@ -189,8 +189,10 @@ class ErrorCodeRegistry {
   }
 
   /**
-   * #2655: why a row's ADR cell names no ADRs it could. `adrs` holds the
-   * number of every `docs/decisions/adr-NNN-*.md`.
+   * #2655: each fault in a row's ADR cell, or none: an entry that is not
+   * `ADR-NNN`, an ADR named twice or out of order, an ADR with no file, or a
+   * retired code that names any. `adrs` holds the number of every
+   * `docs/decisions/adr-NNN-*.md`.
    */
   private static adrFaults(
     row: IRegistryRow,

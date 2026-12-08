@@ -289,15 +289,19 @@ describe("ErrorCodeRegistry's ADR column (#2655)", () => {
   it("fails a retired code that names an ADR", () => {
     // The matrix gate asks no table of a retired code, so a retired row that
     // named an ADR would assign that ADR a code it can never gate.
-    const errors = check(
-      table(
-        "| E0877 | _(retired)_ — was: a const write | Folded into E0900 | ADR-013 | `a.ts` |",
-      ),
-      new Set(["E0877"]),
-    );
-    expect(errors).toEqual([
-      "E0877 is retired but names ADR-013 -- no rule raises a retired code, so its ADR cell is —",
-    ]);
+    const retiredRow = (cell: string): string[] =>
+      check(
+        table(
+          `| E0877 | _(retired)_ — was: a const write | Folded into E0900 | ${cell} | \`a.ts\` |`,
+        ),
+        new Set(["E0877"]),
+      );
+    expect(retiredRow("—")).toEqual([]);
+    for (const cell of ["ADR-013", "ADR-013, ADR-024"]) {
+      expect(retiredRow(cell)).toEqual([
+        `E0877 is retired but names ${cell} -- no rule raises a retired code, so its ADR cell is —`,
+      ]);
+    }
   });
 
   it("fails a code table whose last two columns are not ADR and Source", () => {

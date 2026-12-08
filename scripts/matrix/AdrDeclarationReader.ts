@@ -77,8 +77,9 @@ function adrsByCode(
 ): Map<string, string[]> {
   const byCode = new Map<string, string[]>();
   for (const [adr, codes] of owners) {
-    for (const code of codes)
+    for (const code of codes) {
       byCode.set(code, [...(byCode.get(code) ?? []), adr]);
+    }
   }
   return byCode;
 }
