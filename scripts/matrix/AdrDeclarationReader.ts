@@ -170,11 +170,10 @@ function read(
     // Without the first, a code with no table would be gated by nothing;
     // without the second, a table would gate a code another ADR states, so
     // one obligation would have two homes. A retired code is stated by
-    // nothing: nothing emits it, so a table would be dead.
+    // nothing: nothing emits it, so a table would be dead, and the column
+    // gives it no ADR (ErrorCodeRegistry.check holds a retired cell to `—`).
     if (markdown.includes(AdrMatrixDeclaration.ANY_MARKER)) {
-      const declared = (owners.get(adr) ?? []).filter(
-        (code) => !retired.has(code),
-      );
+      const declared = owners.get(adr) ?? [];
       const codeTables = tables
         .filter((t) => t.kind === "code" && DiagnosticManifest.isCode(t.name))
         .map((t) => t.name);
