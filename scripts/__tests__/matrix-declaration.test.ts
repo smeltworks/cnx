@@ -348,6 +348,34 @@ describe("AdrMatrixDeclaration.parse", () => {
     ).toBeNull();
   });
 
+  it("names a fence still open where another block opens, which a later block's closing line would end (#2655)", () => {
+    // The stray fence hid the table, and the next block's closing line
+    // closed it, so no fence was left open and nothing was reported.
+    const markdown = [
+      "# ADR-001",
+      "```cnx",
+      AdrMatrixDeclaration.SEVERITY_MARKER,
+      "",
+      "| Context | Relationship | Severity |",
+      "| --- | --- | --- |",
+      "| top-level function | same file | error |",
+      "```cnx",
+      "u8 y <- 2;",
+      "```",
+      "",
+    ].join("\n");
+    expect(AdrMatrixDeclaration.fenceFault("001", markdown)).toBe(
+      "ADR-001: the fenced block opened at line 2 is still open at line 8, which opens another, so nothing between them is read -- close the first",
+    );
+    // The control: closed before the table, the same blocks are no fault.
+    expect(
+      AdrMatrixDeclaration.fenceFault(
+        "001",
+        markdown.replace("```cnx\n<!--", "```cnx\n```\n<!--"),
+      ),
+    ).toBeNull();
+  });
+
   it("reads a table after a fenced example of its marker, not the example (#2655)", () => {
     const markdown = [
       "~~~markdown",

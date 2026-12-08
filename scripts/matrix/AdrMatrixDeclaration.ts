@@ -60,16 +60,20 @@ const FENCE = /^\s*(`{3,}|~{3,})/;
  * lines keep only their fence characters: they hold no marker, and a table
  * still ends at one, so a table, a fenced block and a second table are not
  * read as one table. Lines are kept, not removed, so a line read from `text`
- * is the file's own. `unclosedAt` is the line (from 1) of a fence that never
- * closes, which hides everything after it, or null.
+ * is the file's own. `strayFence` is a fence that hides what its author
+ * meant to be read, or null: one that never closes, which hides everything
+ * after it, or one still open where a line opens another (`reopenedAt`),
+ * which hides everything up to the next block's closing line. Lines count
+ * from 1.
  */
 function scanFences(markdown: string): {
   text: string;
-  unclosedAt: number | null;
+  strayFence: { openedAt: number; reopenedAt: number | null } | null;
 } {
   const lines = markdown.split("\n");
   let fence: string | null = null;
   let openedAt = 0;
+  let reopened: { openedAt: number; reopenedAt: number } | null = null;
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     const match = FENCE.exec(line);
@@ -83,9 +87,16 @@ function scanFences(markdown: string): {
       openedAt = index + 1;
     } else if (
       fenceCharacters[0] === fence[0] &&
-      fenceCharacters.length >= fence.length &&
-      line.trim() === fenceCharacters
+      fenceCharacters.length >= fence.length
     ) {
+      // Bare, the line closes the block. With an info string it is content,
+      // as in CommonMark, but it is a block's opening line: the block before
+      // it was never closed.
+      if (line.trim() !== fenceCharacters) {
+        reopened ??= { openedAt, reopenedAt: index + 1 };
+        lines[index] = "";
+        continue;
+      }
       fence = null;
     } else {
       lines[index] = "";
@@ -94,10 +105,8 @@ function scanFences(markdown: string): {
     // A fence's own line keeps only its fence characters.
     lines[index] = fenceCharacters;
   }
-  return {
-    text: lines.join("\n"),
-    unclosedAt: fence === null ? null : openedAt,
-  };
+  const unclosed = fence === null ? null : { openedAt, reopenedAt: null };
+  return { text: lines.join("\n"), strayFence: reopened ?? unclosed };
 }
 
 /** `markdown` as every reader of a marker reads it (scanFences) */
@@ -106,14 +115,16 @@ function outsideFences(markdown: string): string {
 }
 
 /**
- * #2655: what is wrong with `markdown`'s fences: a fence that never closes
- * hides every marker after it, so it is a fault, not a silent loss.
+ * #2655: what is wrong with `markdown`'s fences: a stray fence (scanFences)
+ * hides the markers after it, so it is a fault, not a silent loss.
  */
 function fenceFault(adr: string, markdown: string): string | null {
-  const { unclosedAt } = scanFences(markdown);
-  return unclosedAt === null
-    ? null
-    : `ADR-${adr}: the fenced block opened at line ${unclosedAt} never closes, so nothing after it is read`;
+  const { strayFence } = scanFences(markdown);
+  if (strayFence === null) return null;
+  const opened = `ADR-${adr}: the fenced block opened at line ${strayFence.openedAt}`;
+  return strayFence.reopenedAt === null
+    ? `${opened} never closes, so nothing after it is read`
+    : `${opened} is still open at line ${strayFence.reopenedAt}, which opens another, so nothing between them is read -- close the first`;
 }
 
 /** Whether `markdown` carries `marker` outside its fenced code blocks */
