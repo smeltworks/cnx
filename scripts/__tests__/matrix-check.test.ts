@@ -83,7 +83,7 @@ describe("MatrixCheck.failures", () => {
         declarationErrors: ["ADR-051: declares more than one ADR-wide table"],
       }),
     ).toEqual([
-      "Malformed MATRIX-SEVERITY table:",
+      "ADR matrix declarations:",
       "  ADR-051: declares more than one ADR-wide table",
     ]);
   });
@@ -426,7 +426,7 @@ describe("MatrixCheck.read and MatrixCheck.check, on a temporary tree", () => {
 
   it("fails on a fault in an ADR's tables, read from the files", async () => {
     expect(await failuresWith("ADR-029")).toEqual([
-      "Malformed MATRIX-SEVERITY table:",
+      "ADR matrix declarations:",
       "  ADR-029: docs/error-codes.md gives it E0879, but it has no <!-- MATRIX-SEVERITY code: E0879 --> table and no <!-- MATRIX-NONE --> line",
     ]);
   });

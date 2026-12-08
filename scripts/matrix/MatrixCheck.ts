@@ -68,7 +68,7 @@ function failures(input: IMatrixCheckInput): string[] {
   }
 
   if (input.declarationErrors.length > 0) {
-    lines.push("Malformed MATRIX-SEVERITY table:");
+    lines.push("ADR matrix declarations:");
     lines.push(...input.declarationErrors.map((error) => `  ${error}`));
   }
 
