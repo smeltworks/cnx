@@ -20,10 +20,10 @@ const ADR_FILENAME = /^adr-(\d{3})-.*\.md$/;
 /**
  * Parse the matrix declaration out of every `adr-NNN-*.md` in `decisionsDir`,
  * keyed by MatrixRule id: the ADR's own table, and one per rule or code table.
- * `retired` holds the codes the error registry retires (ErrorCodeRegistry).
- * `registered` holds every code the registry lists. An ADR with no
- * `| Code | ... |` table declares its codes by its code tables alone, and each
- * of those must name a code the registry lists; `null` skips that check.
+ * `owners` maps an ADR number to the codes docs/error-codes.md's ADR column
+ * gives it (ErrorCodeRegistry.owners), and `retired` holds the codes the
+ * registry retires. Both are required: a default that skipped them would let
+ * a code table gate a code no ADR states, which is #2655.
  *
  * An ADR with no `MATRIX-SEVERITY` marker takes no part and is omitted. An ADR
  * that HAS the marker is always included, even when nothing could be read from
@@ -71,6 +71,28 @@ function numbers(decisionsDir: string): Set<string> {
   return new Set(adrEntries(decisionsDir).map(({ adr }) => adr));
 }
 
+/** #2655: the ADR docs/error-codes.md gives each code, by code */
+function ownerOf(
+  owners: ReadonlyMap<string, readonly string[]>,
+): Map<string, string> {
+  const byCode = new Map<string, string>();
+  for (const [adr, codes] of owners) {
+    for (const code of codes) byCode.set(code, adr);
+  }
+  return byCode;
+}
+
+/** Why an ADR may not hold a table for `code`: where the registry gives it */
+function givenElsewhere(
+  code: string,
+  byCode: ReadonlyMap<string, string>,
+): string {
+  const owner = byCode.get(code);
+  return owner === undefined
+    ? "which docs/error-codes.md gives to no ADR"
+    : `which docs/error-codes.md gives to ADR-${owner}`;
+}
+
 /** The one message for a table whose code gates nothing */
 function undeclaredTable(
   adr: string,
@@ -81,39 +103,32 @@ function undeclaredTable(
   return `ADR-${adr}: has ${table} for ${code}, ${cause}`;
 }
 
-const UNDECLARED = "which its code table does not declare";
-
-const UNREGISTERED = "which docs/error-codes.md does not list";
-
 /**
  * Why a code table gates nothing, or `null` when it is sound. A retired code
- * is declared by nothing. An ADR with a `| Code | ... |` table must list the
- * code there; an ADR without one must name a code the registry lists.
+ * is stated by nothing; any other code must be one docs/error-codes.md gives
+ * to this ADR.
  */
 function codeTableFault(
   code: string,
   context: {
-    listsCodes: boolean;
     declared: readonly string[];
     retired: ReadonlySet<string>;
-    registered: ReadonlySet<string> | null;
+    byCode: ReadonlyMap<string, string>;
   },
 ): string | null {
   if (context.retired.has(code)) return "which docs/error-codes.md retires";
-  if (context.listsCodes) {
-    return context.declared.includes(code) ? null : UNDECLARED;
-  }
-  return context.registered !== null && !context.registered.has(code)
-    ? UNREGISTERED
-    : null;
+  return context.declared.includes(code)
+    ? null
+    : givenElsewhere(code, context.byCode);
 }
 
 function read(
   decisionsDir: string,
-  retired: ReadonlySet<string> = new Set(),
-  registered: ReadonlySet<string> | null = null,
+  owners: ReadonlyMap<string, readonly string[]>,
+  retired: ReadonlySet<string>,
 ): Map<string, IMatrixDeclaration> {
   const declarations = new Map<string, IMatrixDeclaration>();
+  const byCode = ownerOf(owners);
 
   for (const { adr, markdown } of adrFiles(decisionsDir)) {
     const tables = AdrMatrixDeclaration.tablesIn(markdown);
@@ -150,16 +165,16 @@ function read(
       );
     }
 
-    // #1620: every code the ADR declares needs its own table, and every code
-    // table must name a code the ADR declares. Without the first, a code with
-    // no table would be gated by nothing; without the second, a typo'd code
-    // table would gate a code no fixture of this ADR can assert. A retired
-    // code is declared by nothing: nothing emits it, so a table would be dead.
-    // An ADR that lists no codes in a table names each code where its rule is
-    // stated, and docs/error-codes.md is the codes' one home, so there each
-    // code table must name a code the registry lists and does not retire.
+    // #1620, #2655: every code docs/error-codes.md gives this ADR needs its
+    // own table, and every code table must be for a code it gives this ADR.
+    // Without the first, a code with no table would be gated by nothing;
+    // without the second, a table would gate a code another ADR states, so
+    // one obligation would have two homes. A retired code is stated by
+    // nothing: nothing emits it, so a table would be dead.
     if (markdown.includes(AdrMatrixDeclaration.ANY_MARKER)) {
-      const declared = AdrMatrixDeclaration.codesIn(markdown, retired);
+      const declared = (owners.get(adr) ?? []).filter(
+        (code) => !retired.has(code),
+      );
       const codeTables = tables
         .filter((t) => t.kind === "code" && DiagnosticManifest.isCode(t.name))
         .map((t) => t.name);
@@ -170,18 +185,12 @@ function read(
           adr: codeId,
           severities: new Map(),
           errors: [
-            `ADR-${adr}: declares ${code} but has no <!-- MATRIX-SEVERITY code: ${code} --> table`,
+            `ADR-${adr}: docs/error-codes.md gives it ${code}, but it has no <!-- MATRIX-SEVERITY code: ${code} --> table`,
           ],
         });
       }
-      const listsCodes = AdrMatrixDeclaration.codesIn(markdown).length > 0;
       for (const code of codeTables) {
-        const cause = codeTableFault(code, {
-          listsCodes,
-          declared,
-          retired,
-          registered,
-        });
+        const cause = codeTableFault(code, { declared, retired, byCode });
         if (cause === null) continue;
         const codeId = MatrixRule.id(adr, code);
         const existing = declarations.get(codeId)!;
@@ -217,14 +226,19 @@ function read(
 
 /**
  * #1618: every ADR's position tables, keyed by MatrixRule id ("024 E0869").
- * A table for a code its ADR does not declare would gate nothing, so it is an
- * error like a code table's.
+ * A table for a code docs/error-codes.md does not give its ADR (`owners`, as
+ * `read` takes it) would gate a code another ADR states, so it is an error
+ * like a code table's.
  */
-function readPositions(decisionsDir: string): Map<string, IMatrixDeclaration> {
+function readPositions(
+  decisionsDir: string,
+  owners: ReadonlyMap<string, readonly string[]>,
+): Map<string, IMatrixDeclaration> {
   const declarations = new Map<string, IMatrixDeclaration>();
+  const byCode = ownerOf(owners);
 
   for (const { adr, markdown } of adrFiles(decisionsDir)) {
-    const declared = AdrMatrixDeclaration.codesIn(markdown);
+    const declared = owners.get(adr) ?? [];
     const codes = AdrMatrixDeclaration.positionCodesIn(markdown);
     for (const code of codes) {
       const id = MatrixRule.id(adr, code);
@@ -248,7 +262,12 @@ function readPositions(decisionsDir: string): Map<string, IMatrixDeclaration> {
               ...parsed,
               errors: [
                 ...parsed.errors,
-                undeclaredTable(adr, "a position table", code, UNDECLARED),
+                undeclaredTable(
+                  adr,
+                  "a position table",
+                  code,
+                  givenElsewhere(code, byCode),
+                ),
               ],
             },
       );

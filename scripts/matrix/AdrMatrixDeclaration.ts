@@ -11,7 +11,6 @@
  * already reviewed rather than assumed silently.
  */
 
-import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
 import MatrixCell from "./MatrixCell";
 import IMatrixDeclaration from "../types/IMatrixDeclaration";
 import IMatrixTable from "../types/IMatrixTable";
@@ -52,33 +51,6 @@ function tablesIn(markdown: string): IMatrixTable[] {
       ? { kind: "code", name: match[2] }
       : { kind: "rule", name: match[1] },
   );
-}
-
-/**
- * #1620: the diagnostic codes an ADR declares -- the first cells of its
- * `| Code | ... |` table. A code `retired` lists needs no table.
- */
-function codesIn(
-  markdown: string,
-  retired: ReadonlySet<string> = new Set(),
-): string[] {
-  const codes = new Set<string>();
-  let header: string | null = null;
-  for (const line of markdown.split("\n")) {
-    if (!/^\s*\|/.test(line)) {
-      header = null;
-      continue;
-    }
-    if (isSeparatorRow(line)) continue;
-    const [first] = splitRow(line);
-    if (header === null) {
-      header = slug(first);
-      continue;
-    }
-    if (header !== "code" || !DiagnosticManifest.isCode(first)) continue;
-    if (!retired.has(first)) codes.add(first);
-  }
-  return [...codes];
 }
 
 const SEVERITIES: readonly TMatrixSeverity[] = ["off", "warn", "error"];
@@ -287,7 +259,6 @@ class AdrMatrixDeclaration {
   static readonly SEVERITY_MARKER = SEVERITY_MARKER;
   static readonly ANY_MARKER = ANY_MARKER;
   static tablesIn = tablesIn;
-  static codesIn = codesIn;
   static parse = parse;
   static positionCodesIn = positionCodesIn;
   static parsePositions = parsePositions;

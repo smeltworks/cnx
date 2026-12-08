@@ -41,10 +41,11 @@ async function render(): Promise<{
   declarationErrors: string[];
 }> {
   const registry = readFileSync(registryPath, "utf-8");
+  const owners = ErrorCodeRegistry.owners(registry);
   const declarations = AdrDeclarationReader.read(
     decisionsDir,
+    owners,
     ErrorCodeRegistry.retired(registry),
-    new Set(ErrorCodeRegistry.rows(registry).map((row) => row.code)),
   );
   const fixtures = existsSync(testsDir)
     ? FileScanner.findTestFiles(testsDir)
@@ -54,7 +55,10 @@ async function render(): Promise<{
     testsDir,
     searchPaths,
   );
-  const positionDeclarations = AdrDeclarationReader.readPositions(decisionsDir);
+  const positionDeclarations = AdrDeclarationReader.readPositions(
+    decisionsDir,
+    owners,
+  );
   const declarationErrors = [
     ...declarations.values(),
     ...positionDeclarations.values(),

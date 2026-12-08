@@ -270,26 +270,3 @@ describe("AdrMatrixDeclaration.parse", () => {
     expect(table.severities.size).toBe(1);
   });
 });
-
-describe("AdrMatrixDeclaration.codesIn", () => {
-  const adr = [
-    "| Code  | Rule |",
-    "| ----- | ---- |",
-    "| E0879 | a    |",
-    "| E0877 | b    |",
-    "",
-    "| Related | Owner   |",
-    "| ------- | ------- |",
-    "| E0900   | ADR-071 |",
-  ].join("\n");
-
-  it("reads only the first column of the `| Code |` table (#1620 review)", () => {
-    expect(AdrMatrixDeclaration.codesIn(adr)).toEqual(["E0879", "E0877"]);
-  });
-
-  it("skips a code the registry retires (#1620 review)", () => {
-    expect(AdrMatrixDeclaration.codesIn(adr, new Set(["E0877"]))).toEqual([
-      "E0879",
-    ]);
-  });
-});

@@ -7,19 +7,65 @@
  * rendered from occupancy, so it comes out byte-identical.
  */
 
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import ErrorCodeRegistry from "../diagnostics/ErrorCodeRegistry";
 import AdrDeclarationReader from "../matrix/AdrDeclarationReader";
 import AdrMatrixDeclaration from "../matrix/AdrMatrixDeclaration";
 import MatrixCell from "../matrix/MatrixCell";
 
+/** A temporary docs/: `decisions/` and `error-codes.md` side by side */
+let root: string;
 let dir: string;
 
 const writeAdr = (name: string, body: string): void => {
   writeFileSync(join(dir, name), body, "utf-8");
 };
+
+/**
+ * #2655: write the temporary registry. Each row is a code and its ADR cell
+ * (`ADR-029` or `—`); a code in `retired` is marked `_(retired)_`.
+ */
+const writeRegistry = (
+  rows: Record<string, string>,
+  retired: readonly string[] = [],
+): void => {
+  writeFileSync(
+    join(root, "error-codes.md"),
+    [
+      "| Code  | Message | Help | ADR | Source |",
+      "| ----- | ------- | ---- | --- | ------ |",
+      ...Object.entries(rows).map(
+        ([code, adr]) =>
+          `| ${code} | ${retired.includes(code) ? "_(retired)_ — was: x" : "m"} | h | ${adr} | \`a.ts\` |`,
+      ),
+      "",
+    ].join("\n"),
+    "utf-8",
+  );
+};
+
+const registry = (): string =>
+  readFileSync(join(root, "error-codes.md"), "utf-8");
+
+/** Read the decisions directory against the temporary registry, as the CLI does */
+const readAll = () =>
+  AdrDeclarationReader.read(
+    dir,
+    ErrorCodeRegistry.owners(registry()),
+    ErrorCodeRegistry.retired(registry()),
+  );
+
+const readPositions = () =>
+  AdrDeclarationReader.readPositions(dir, ErrorCodeRegistry.owners(registry()));
 
 const wellFormed = [
   AdrMatrixDeclaration.SEVERITY_MARKER,
@@ -30,26 +76,31 @@ const wellFormed = [
 ].join("\n");
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "cnx-matrix-reader-"));
+  root = mkdtempSync(join(tmpdir(), "cnx-matrix-reader-"));
+  dir = join(root, "decisions");
+  mkdirSync(dir);
+  writeRegistry({});
 });
 
 afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(root, { recursive: true, force: true });
 });
 
 describe("AdrDeclarationReader.read", () => {
   it("returns an empty map for a directory that does not exist", () => {
-    expect(AdrDeclarationReader.read(join(dir, "nope")).size).toBe(0);
+    expect(
+      AdrDeclarationReader.read(join(dir, "nope"), new Map(), new Set()).size,
+    ).toBe(0);
   });
 
   it("omits an ADR with no matrix marker", () => {
     writeAdr("adr-099-something.md", "# ADR-099\n\nNo matrix here.\n");
-    expect(AdrDeclarationReader.read(dir).size).toBe(0);
+    expect(readAll().size).toBe(0);
   });
 
   it("reads a well-formed declaration", () => {
     writeAdr("adr-051-division-by-zero.md", wellFormed);
-    const declarations = AdrDeclarationReader.read(dir);
+    const declarations = readAll();
     expect(declarations.get("051")!.severities.size).toBe(1);
     expect(declarations.get("051")!.errors).toEqual([]);
   });
@@ -63,7 +114,7 @@ describe("AdrDeclarationReader.read", () => {
         "\n",
       ),
     );
-    const declarations = AdrDeclarationReader.read(dir);
+    const declarations = readAll();
     expect(declarations.has("051")).toBe(true);
     expect(declarations.get("051")!.errors.join("\n")).toContain(
       "marker present but no cell could be read",
@@ -81,7 +132,7 @@ describe("AdrDeclarationReader.read", () => {
         "| top-level function | error |",
       ].join("\n"),
     );
-    const declarations = AdrDeclarationReader.read(dir);
+    const declarations = readAll();
     expect(declarations.has("051")).toBe(true);
     expect(declarations.get("051")!.errors.length).toBeGreaterThan(0);
   });
@@ -89,7 +140,7 @@ describe("AdrDeclarationReader.read", () => {
   it("ignores files that are not adr-NNN-*.md", () => {
     writeAdr("README.md", wellFormed);
     writeAdr("adr-template.md", wellFormed);
-    expect(AdrDeclarationReader.read(dir).size).toBe(0);
+    expect(readAll().size).toBe(0);
   });
 
   it("keys a rule's table by ADR and rule (#1731 review)", () => {
@@ -105,7 +156,7 @@ describe("AdrDeclarationReader.read", () => {
         "| scope method | imported direct | error |",
       ].join("\n"),
     );
-    const declarations = AdrDeclarationReader.read(dir);
+    const declarations = readAll();
     expect([...declarations.keys()].sort()).toEqual(["045", "045 string-copy"]);
     expect(declarations.get("045 string-copy")!.severities.size).toBe(1);
     expect(declarations.get("045")!.severities.size).toBe(1);
@@ -118,21 +169,14 @@ describe("AdrDeclarationReader.read", () => {
         "\n",
       ),
     );
-    const declarations = AdrDeclarationReader.read(dir);
+    const declarations = readAll();
     expect(declarations.get("045 string-copy")!.errors.join("\n")).toContain(
       "marker present but no cell could be read",
     );
   });
 });
 
-describe("AdrDeclarationReader.read code tables (#1620)", () => {
-  const codeTable = (...codes: string[]): string =>
-    [
-      "| Code | Rule |",
-      "| ---- | ---- |",
-      ...codes.map((code) => `| ${code} | r |`),
-      "",
-    ].join("\n");
+describe("AdrDeclarationReader.read code tables (#1620, #2655)", () => {
   const codeMatrix = (code: string, omit: string[] = []): string =>
     [
       `<!-- MATRIX-SEVERITY code: ${code} -->`,
@@ -150,104 +194,114 @@ describe("AdrDeclarationReader.read code tables (#1620)", () => {
     ].join("\n");
 
   it("fails a code table that leaves a derivable cell undeclared", () => {
-    writeAdr(
-      "adr-029-x.md",
-      codeTable("E0879") + codeMatrix("E0879", ["for-header / same-file"]),
-    );
-    expect(AdrDeclarationReader.read(dir).get("029 E0879")?.errors).toEqual([
+    writeRegistry({ E0879: "ADR-029" });
+    writeAdr("adr-029-x.md", codeMatrix("E0879", ["for-header / same-file"]));
+    expect(readAll().get("029 E0879")?.errors).toEqual([
       'ADR-029 E0879: leaves "for-header / same-file" undeclared',
     ]);
   });
 
-  it("fails a declared code that has no table of its own", () => {
-    writeAdr("adr-029-x.md", codeTable("E0879", "E0880") + codeMatrix("E0880"));
-    expect(AdrDeclarationReader.read(dir).get("029 E0879")?.errors).toEqual([
-      expect.stringContaining("declares E0879 but has no"),
+  it("accepts a table for every code the registry gives the ADR", () => {
+    // The control for the two below: the same ADR, nothing missing or extra.
+    writeRegistry({ E0879: "ADR-029", E0880: "ADR-029" });
+    writeAdr("adr-029-x.md", codeMatrix("E0879") + codeMatrix("E0880"));
+    const declarations = readAll();
+    expect(declarations.get("029 E0879")?.errors).toEqual([]);
+    expect(declarations.get("029 E0880")?.errors).toEqual([]);
+  });
+
+  it("fails a code the registry gives the ADR once its table is deleted", () => {
+    // #2655: the gate read the ADR's own `| Code |` table, so a code it did
+    // not list there lost its matrix without a word.
+    writeRegistry({ E0879: "ADR-029", E0880: "ADR-029" });
+    writeAdr("adr-029-x.md", codeMatrix("E0880"));
+    expect(readAll().get("029 E0879")?.errors).toEqual([
+      "ADR-029: docs/error-codes.md gives it E0879, but it has no <!-- MATRIX-SEVERITY code: E0879 --> table",
     ]);
   });
 
-  it("fails a code table for a code the ADR does not declare", () => {
-    writeAdr(
-      "adr-029-x.md",
-      codeTable("E0879") + codeMatrix("E0879") + "\n" + codeMatrix("E0880"),
-    );
-    expect(
-      AdrDeclarationReader.read(dir).get("029 E0880")?.errors,
-    ).toContainEqual(
-      expect.stringContaining("which its code table does not declare"),
-    );
+  it("fails a table for a code the registry gives another ADR", () => {
+    // One obligation, one home: a second table for the code would be gated
+    // by whichever fixture occupies the cell, whoever holds the table.
+    writeRegistry({ E0879: "ADR-029", E0880: "ADR-071" });
+    writeAdr("adr-029-x.md", codeMatrix("E0879") + codeMatrix("E0880"));
+    writeAdr("adr-071-x.md", codeMatrix("E0880"));
+    const declarations = readAll();
+    expect(declarations.get("029 E0880")?.errors).toEqual([
+      "ADR-029: has a table for E0880, which docs/error-codes.md gives to ADR-071",
+    ]);
+    expect(declarations.get("071 E0880")?.errors).toEqual([]);
   });
 
-  it("asks no table of a code the registry retires", () => {
-    writeAdr("adr-013-x.md", codeTable("E0877", "E0900") + codeMatrix("E0900"));
-    const declarations = AdrDeclarationReader.read(dir, new Set(["E0877"]));
-    expect(declarations.has("013 E0877")).toBe(false);
-    expect(declarations.get("013 E0900")?.errors).toEqual([]);
+  it("fails a table for a code the registry gives no ADR", () => {
+    writeRegistry({ E0879: "ADR-029", E0807: "—" });
+    writeAdr("adr-029-x.md", codeMatrix("E0879") + codeMatrix("E0807"));
+    expect(readAll().get("029 E0807")?.errors).toEqual([
+      "ADR-029: has a table for E0807, which docs/error-codes.md gives to no ADR",
+    ]);
   });
 
   it("fails a table for a code the registry retires", () => {
-    writeAdr("adr-013-x.md", codeTable("E0877") + codeMatrix("E0877"));
-    expect(
-      AdrDeclarationReader.read(dir, new Set(["E0877"])).get("013 E0877")
-        ?.errors,
-    ).toEqual([expect.stringContaining("which docs/error-codes.md retires")]);
-  });
-
-  it("accepts a code table for a listed code when the ADR lists no codes", () => {
-    writeAdr("adr-034-x.md", codeMatrix("E0881"));
-    const declarations = AdrDeclarationReader.read(
-      dir,
-      new Set(),
-      new Set(["E0881"]),
-    );
-    expect(declarations.get("034 E0881")?.errors).toEqual([]);
-  });
-
-  it("fails a code table for a code the registry does not list, when the ADR lists no codes", () => {
-    writeAdr("adr-034-x.md", codeMatrix("E0999"));
-    expect(
-      AdrDeclarationReader.read(dir, new Set(), new Set(["E0881"])).get(
-        "034 E0999",
-      )?.errors,
-    ).toEqual([
-      expect.stringContaining("which docs/error-codes.md does not list"),
+    writeRegistry({ E0877: "—", E0900: "ADR-013" }, ["E0877"]);
+    writeAdr("adr-013-x.md", codeMatrix("E0900") + codeMatrix("E0877"));
+    expect(readAll().get("013 E0877")?.errors).toEqual([
+      "ADR-013: has a table for E0877, which docs/error-codes.md retires",
     ]);
   });
 
-  it("fails a retired code's table when the ADR lists no codes", () => {
-    writeAdr("adr-034-x.md", codeMatrix("E0858"));
-    expect(
-      AdrDeclarationReader.read(
-        dir,
-        new Set(["E0858"]),
-        new Set(["E0858"]),
-      ).get("034 E0858")?.errors,
-    ).toEqual([expect.stringContaining("which docs/error-codes.md retires")]);
-  });
-
-  it("still requires a listed code's table when the ADR lists codes", () => {
-    writeAdr("adr-029-x.md", codeTable("E0879") + codeMatrix("E0880"));
-    const declarations = AdrDeclarationReader.read(
-      dir,
-      new Set(),
-      new Set(["E0879", "E0880"]),
-    );
-    expect(declarations.get("029 E0879")?.errors).toEqual([
-      expect.stringContaining("declares E0879 but has no"),
-    ]);
-    expect(declarations.get("029 E0880")?.errors).toEqual([
-      expect.stringContaining("which its code table does not declare"),
-    ]);
+  it("asks nothing of an ADR with no marker, whatever the registry gives it", () => {
+    // An ADR without a matrix takes no part: ADR-063 states E0201 in prose.
+    writeRegistry({ E0201: "ADR-063" });
+    writeAdr("adr-063-x.md", "# ADR-063\n\nE0201 is stated here.\n");
+    expect(readAll().size).toBe(0);
   });
 
   it("names a `code:` marker whose name is not a diagnostic code", () => {
-    writeAdr("adr-029-x.md", codeTable("E0879") + codeMatrix("E879"));
-    const declarations = AdrDeclarationReader.read(dir);
+    writeRegistry({ E0879: "ADR-029" });
+    writeAdr("adr-029-x.md", codeMatrix("E879"));
+    const declarations = readAll();
     expect(declarations.get("029 E879")?.errors).toEqual([
       "ADR-029: `code: E879` is not a diagnostic code",
     ]);
     expect(declarations.get("029 E0879")?.errors).toEqual([
-      expect.stringContaining("declares E0879 but has no"),
+      expect.stringContaining("gives it E0879, but it has no"),
+    ]);
+  });
+});
+
+describe("AdrDeclarationReader.readPositions (#1618, #2655)", () => {
+  const positionTable = (code: string): string =>
+    [
+      `<!-- MATRIX-POSITION code: ${code} -->`,
+      "",
+      "| Position | Severity |",
+      "| --- | --- |",
+      ...MatrixCell.POSITIONS.map(
+        (position) => `| ${position.replaceAll("-", " ")} | error |`,
+      ),
+      "",
+    ].join("\n");
+
+  it("reads a position table for a code the registry gives its ADR", () => {
+    // ADR-024 holds the corpus's position tables, for E0868 and E0869.
+    writeRegistry({ E0868: "ADR-024", E0869: "ADR-024" });
+    writeAdr(
+      "adr-024-x.md",
+      positionTable("E0868") + "\n" + positionTable("E0869"),
+    );
+    const positions = readPositions();
+    expect(positions.get("024 E0868")?.errors).toEqual([]);
+    expect(positions.get("024 E0869")?.errors).toEqual([]);
+  });
+
+  it("fails a position table for a code the registry gives another ADR", () => {
+    writeRegistry({ E0868: "ADR-024", E0869: "ADR-007" });
+    writeAdr(
+      "adr-024-x.md",
+      positionTable("E0868") + "\n" + positionTable("E0869"),
+    );
+    expect(readPositions().get("024 E0869")?.errors).toEqual([
+      "ADR-024: has a position table for E0869, which docs/error-codes.md gives to ADR-007",
     ]);
   });
 });

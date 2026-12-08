@@ -22,13 +22,9 @@ const write = (name: string, body: string): string => {
   return path;
 };
 
+/** docs/error-codes.md gives ADR-029 both codes, as `read` is told below. */
 const ADR = [
   "# ADR-029",
-  "",
-  "| Code  | Rule              |",
-  "| ----- | ----------------- |",
-  "| E0879 | signature differs |",
-  "| E0880 | nominal type      |",
   "",
   ...["E0879", "E0880"].flatMap((code) => [
     `<!-- MATRIX-SEVERITY code: ${code} -->`,
@@ -46,7 +42,11 @@ async function violationsFor(expectedError: string) {
   write("decisions/adr-029-function-pointers.md", ADR);
   const fixture = write("tests/cb.test.cnx", FIXTURE);
   write("tests/cb.expected.error", expectedError);
-  const declarations = AdrDeclarationReader.read(join(dir, "decisions"));
+  const declarations = AdrDeclarationReader.read(
+    join(dir, "decisions"),
+    new Map([["029", ["E0879", "E0880"]]]),
+    new Set(),
+  );
   const occupancy = await FixtureOccupancy.build([fixture], join(dir, "tests"));
   return MatrixReport.violations(declarations, occupancy);
 }
