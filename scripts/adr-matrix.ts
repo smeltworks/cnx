@@ -16,15 +16,12 @@ import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
-import ErrorCodeRegistry from "./diagnostics/ErrorCodeRegistry";
-import AdrDeclarationReader from "./matrix/AdrDeclarationReader";
-import FixtureOccupancy from "./matrix/FixtureOccupancy";
 import MatrixCheck from "./matrix/MatrixCheck";
 import MatrixRenderer from "./matrix/MatrixRenderer";
 import MatrixReport from "./matrix/MatrixReport";
 import MatrixRule from "./matrix/MatrixRule";
-import FileScanner from "./utils/FileScanner";
-import IMatrixDeclaration from "./types/IMatrixDeclaration";
+import type IMatrixGateRead from "./types/IMatrixGateRead";
+import type IMatrixOccupancy from "./types/IMatrixOccupancy";
 import GeneratedMarkdown from "./utils/GeneratedMarkdown";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,51 +31,25 @@ const reportPath = join(rootDir, "docs", "scope-context-matrix.md");
 const registryPath = join(rootDir, "docs", "error-codes.md");
 const searchPaths = [join(testsDir, "include")];
 
-async function render(): Promise<{
-  document: string;
-  declarations: Map<string, IMatrixDeclaration>;
-  occupancy: Awaited<ReturnType<typeof FixtureOccupancy.build>>;
-  positionDeclarations: Map<string, IMatrixDeclaration>;
-  declarationErrors: string[];
-  columnFaults: readonly string[];
-}> {
-  const registry = readFileSync(registryPath, "utf-8");
-  const column = ErrorCodeRegistry.adrColumn(
-    registry,
-    AdrDeclarationReader.numbers(decisionsDir),
-  );
-  const declarations = AdrDeclarationReader.read(decisionsDir, column);
-  const fixtures = existsSync(testsDir)
-    ? FileScanner.findTestFiles(testsDir)
-    : [];
-  const occupancy = await FixtureOccupancy.build(
-    fixtures,
+/**
+ * What the gate read, and the document it renders from that: the committed
+ * docs/scope-context-matrix.md is checked against the document.
+ */
+async function render(): Promise<{ document: string; gate: IMatrixGateRead }> {
+  const gate = await MatrixCheck.read({
+    decisionsDir,
+    registryPath,
     testsDir,
     searchPaths,
-  );
-  const positionDeclarations = AdrDeclarationReader.readPositions(
-    decisionsDir,
-    column,
-  );
-  const declarationErrors = [
-    ...declarations.values(),
-    ...positionDeclarations.values(),
-  ].flatMap((d) => d.errors);
+  });
   const document = await GeneratedMarkdown.format(
     [
-      MatrixRenderer.renderDocument(declarations, occupancy),
-      MatrixRenderer.renderPositions(positionDeclarations, occupancy),
+      MatrixRenderer.renderDocument(gate.declarations, gate.occupancy),
+      MatrixRenderer.renderPositions(gate.positionDeclarations, gate.occupancy),
     ].join("\n"),
     reportPath,
   );
-  return {
-    document,
-    declarations,
-    occupancy,
-    positionDeclarations,
-    declarationErrors,
-    columnFaults: column.faults,
-  };
+  return { document, gate };
 }
 
 function printViolations(
@@ -106,7 +77,7 @@ function printViolations(
  */
 function printContextNotDerivableHint(
   errors: ReturnType<typeof MatrixReport.violations>,
-  occupancy: Awaited<ReturnType<typeof FixtureOccupancy.build>>,
+  occupancy: ReadonlyMap<string, IMatrixOccupancy>,
 ): void {
   const affected = [
     ...new Set(errors.map((violation) => violation.adr)),
@@ -161,14 +132,8 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const {
-    document,
-    declarations,
-    occupancy,
-    positionDeclarations,
-    declarationErrors,
-    columnFaults,
-  } = await render();
+  const { document, gate } = await render();
+  const { declarations, occupancy, positionDeclarations } = gate;
   const violations = MatrixReport.violations(declarations, occupancy);
   const positionViolations = MatrixReport.positionViolations(
     positionDeclarations,
@@ -197,11 +162,7 @@ async function main(): Promise<void> {
     ? readFileSync(reportPath, "utf-8")
     : "";
   const failures = MatrixCheck.failures({
-    columnFaults,
-    declarationErrors,
-    declarations,
-    positionDeclarations,
-    occupancy,
+    ...gate,
     stale: committed !== document,
   });
   const errors = violations.filter((v) => v.severity === "error");

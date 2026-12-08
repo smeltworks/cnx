@@ -1,11 +1,27 @@
 /**
- * #2655: what fails `coverage:matrix:check`. Each failure is decided in
- * MatrixCheck, so deleting one from the gate fails a test here.
+ * #2655: what `coverage:matrix:check` reads and what fails it. Both are
+ * decided in MatrixCheck, so deleting a failure from the gate, or dropping
+ * what it reads on the way, fails a test here.
  */
+
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import MatrixCheck from "../matrix/MatrixCheck";
 import MatrixCell from "../matrix/MatrixCell";
 import type IMatrixCheckInput from "../types/IMatrixCheckInput";
+import type IMatrixOccupancy from "../types/IMatrixOccupancy";
+
+/** `id`'s occupancy: one fixture in its top-level function, same-file cell */
+const occupied = (id: string): IMatrixOccupancy => ({
+  adr: id,
+  cells: new Map([
+    [MatrixCell.key("top-level-function", "same-file"), ["f.test.cnx"]],
+  ]),
+  fixturesWithoutContext: [],
+  positions: new Map(),
+});
 
 /** A gate that read nothing wrong */
 const clean: IMatrixCheckInput = {
@@ -56,6 +72,76 @@ describe("MatrixCheck.failures", () => {
     ]);
   });
 
+  it("fails provenance recorded for a rule no ADR declares a table for", () => {
+    expect(
+      MatrixCheck.failures({
+        ...clean,
+        occupancy: new Map([
+          ["051 zero-divisor", occupied("051 zero-divisor")],
+        ]),
+      }),
+    ).toEqual([
+      "Provenance recorded for a rule no ADR declares a MATRIX-SEVERITY table for:",
+      "  ADR-051 zero-divisor",
+    ]);
+  });
+
+  it("fails an occupied `off` cell of a code table, and only of a code table", () => {
+    // An ADR-wide table's occupied `off` cell is listed by the CLI, not failed.
+    for (const id of ["023 E0603", "023"]) {
+      const failures = MatrixCheck.failures({
+        ...clean,
+        declarations: new Map([
+          [id, { adr: id, severities: new Map(), errors: [] }],
+        ]),
+        occupancy: new Map([[id, occupied(id)]]),
+      });
+      expect(failures).toEqual(
+        id === "023"
+          ? []
+          : [
+              "1 cell(s) declared or left `off` are occupied by a tagged fixture:",
+              "  ADR-023 E0603  top-level-function / same-file",
+            ],
+      );
+    }
+  });
+
+  it("fails a position no fixture reaches (`error`) or one reaches (`off`), never a `warn`", () => {
+    const [first, second, third] = MatrixCell.POSITIONS;
+    const failures = MatrixCheck.failures({
+      ...clean,
+      positionDeclarations: new Map([
+        [
+          "024 E0869",
+          {
+            adr: "024 E0869",
+            severities: new Map([
+              [first, "error"],
+              [second, "off"],
+              [third, "warn"],
+            ]),
+            errors: [],
+          },
+        ],
+      ]),
+      occupancy: new Map([
+        [
+          "024 E0869",
+          {
+            ...occupied("024 E0869"),
+            positions: new Map([[second, ["f.test.cnx"]]]),
+          },
+        ],
+      ]),
+    });
+    expect(failures).toEqual([
+      "2 position(s) no fixture of the code reaches (`error`) or one reaches (`off`):",
+      `  ADR-024 E0869  ${first} (error)`,
+      `  ADR-024 E0869  ${second} (off)`,
+    ]);
+  });
+
   it("fails an `error` cell no fixture occupies", () => {
     const key = MatrixCell.key("top-level-function", "same-file");
     expect(
@@ -69,5 +155,62 @@ describe("MatrixCheck.failures", () => {
         ]),
       }),
     ).toEqual(["1 cell(s) declared `error` are unoccupied:"]);
+  });
+});
+
+describe("MatrixCheck.read", () => {
+  let root: string;
+  let decisionsDir: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "matrix-check-"));
+    decisionsDir = join(root, "decisions");
+    mkdirSync(decisionsDir);
+    writeFileSync(join(decisionsDir, "adr-029-x.md"), "# ADR-029\n");
+    writeFileSync(join(decisionsDir, "adr-071-x.md"), "# ADR-071\n");
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  /** The gate's failures on the temporary tree, with E0879's ADR cell `cell` */
+  const failuresWith = async (cell: string): Promise<string[]> => {
+    const registryPath = join(root, "error-codes.md");
+    writeFileSync(
+      registryPath,
+      [
+        "| Code  | Message | Help | ADR | Source |",
+        "| ----- | ------- | ---- | --- | ------ |",
+        `| E0879 | m | h | ${cell} | \`a.ts\` |`,
+        "",
+      ].join("\n"),
+    );
+    const gate = await MatrixCheck.read({
+      decisionsDir,
+      registryPath,
+      testsDir: join(root, "tests"),
+      searchPaths: [],
+    });
+    return MatrixCheck.failures({ ...gate, stale: false });
+  };
+
+  it("passes a tree with nothing wrong", async () => {
+    expect(await failuresWith("—")).toEqual([]);
+  });
+
+  it("fails on a fault in the registry's ADR column, read from the file", async () => {
+    // Before, the CLI read the column and could drop its faults on the way.
+    expect(await failuresWith("ADR-071, ADR-029")).toEqual([
+      "docs/error-codes.md's ADR column (npm run error-codes:check):",
+      "  E0879's ADR cell lists ADR-029 after ADR-071 -- list its ADRs in ascending order",
+    ]);
+  });
+
+  it("fails on a fault in an ADR's tables, read from the files", async () => {
+    expect(await failuresWith("ADR-029")).toEqual([
+      "Malformed MATRIX-SEVERITY table:",
+      "  ADR-029: docs/error-codes.md gives it E0879, but it has no <!-- MATRIX-SEVERITY code: E0879 --> table and no <!-- MATRIX-NONE --> line",
+    ]);
   });
 });

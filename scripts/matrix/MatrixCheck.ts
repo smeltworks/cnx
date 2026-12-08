@@ -1,13 +1,53 @@
 /**
- * #2655: what fails `coverage:matrix:check`, one line per entry, from what
- * the gate read. It is apart from the CLI so each failure has a test: a
- * guard deleted from the CLI's check, the one for the registry's ADR column,
- * left every test green.
+ * #2655: what `coverage:matrix:check` reads, and what fails it, one line per
+ * entry. Both are apart from the CLI so that a test runs them: the CLI's
+ * guard for the registry's ADR column was replaced with `void columnFaults;`
+ * and every test stayed green.
  */
 
+import { existsSync, readFileSync } from "node:fs";
+
+import ErrorCodeRegistry from "../diagnostics/ErrorCodeRegistry";
+import FileScanner from "../utils/FileScanner";
+import AdrDeclarationReader from "./AdrDeclarationReader";
+import FixtureOccupancy from "./FixtureOccupancy";
 import MatrixReport from "./MatrixReport";
 import MatrixRule from "./MatrixRule";
 import type IMatrixCheckInput from "../types/IMatrixCheckInput";
+import type IMatrixGateRead from "../types/IMatrixGateRead";
+import type IMatrixPaths from "../types/IMatrixPaths";
+
+/**
+ * Read what the gate checks: the registry's ADR column, then every ADR's
+ * tables against it, then which cells the fixtures occupy.
+ */
+async function read(paths: IMatrixPaths): Promise<IMatrixGateRead> {
+  const column = ErrorCodeRegistry.adrColumn(
+    readFileSync(paths.registryPath, "utf-8"),
+    AdrDeclarationReader.numbers(paths.decisionsDir),
+  );
+  const declarations = AdrDeclarationReader.read(paths.decisionsDir, column);
+  const positionDeclarations = AdrDeclarationReader.readPositions(
+    paths.decisionsDir,
+    column,
+  );
+  const fixtures = existsSync(paths.testsDir)
+    ? FileScanner.findTestFiles(paths.testsDir)
+    : [];
+  const occupancy = await FixtureOccupancy.build(fixtures, paths.testsDir, [
+    ...paths.searchPaths,
+  ]);
+  return {
+    columnFaults: column.faults,
+    declarationErrors: [
+      ...declarations.values(),
+      ...positionDeclarations.values(),
+    ].flatMap((declaration) => declaration.errors),
+    declarations,
+    positionDeclarations,
+    occupancy,
+  };
+}
 
 /** Every failure, in the order the CLI prints them; none when the gate passes */
 function failures(input: IMatrixCheckInput): string[] {
@@ -84,6 +124,7 @@ function failures(input: IMatrixCheckInput): string[] {
 }
 
 class MatrixCheck {
+  static read = read;
   static failures = failures;
 }
 
