@@ -158,6 +158,7 @@ function contextNotDerivableHint(input: IMatrixGateRead): string[] {
   );
   if (affected.length === 0) return [];
   return [
+    "",
     `Note: ADR-${affected.join(", ADR-")} ${affected.length === 1 ? "has" : "have"} linked fixtures whose context could not be derived.`,
     "A cell is occupied from a source position: a diagnostic's, or one recorded by",
     'AdrProvenance.record("NNN", line) where the rule fired. These fixtures supply neither.',
@@ -226,11 +227,11 @@ function listed(input: IMatrixGateRead): string[] {
 function outcome(input: IMatrixCheckInput): ICheckOutcome {
   const errors = failures(input);
   if (errors.length > 0) {
+    // The hint explains the failures, so it is printed after them.
     return {
       ok: false,
-      errors,
+      errors: [...errors, ...contextNotDerivableHint(input)],
       info: [],
-      warnings: contextNotDerivableHint(input),
     };
   }
   return {

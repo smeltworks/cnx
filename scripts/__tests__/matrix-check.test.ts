@@ -180,7 +180,6 @@ describe("MatrixCheck.outcome", () => {
         "docs/scope-context-matrix.md is stale. Run: npm run coverage:matrix",
       ],
       info: [],
-      warnings: [],
     });
   });
 
@@ -200,9 +199,12 @@ describe("MatrixCheck.outcome", () => {
       ]),
     });
     expect(outcome.ok).toBe(false);
-    expect(outcome.warnings?.[0]).toBe(
+    expect(outcome.errors.slice(0, 4)).toEqual([
+      "1 cell(s) declared `error` are unoccupied:",
+      "  error  ADR-051  top-level-function / same-file",
+      "",
       "Note: ADR-051 has linked fixtures whose context could not be derived.",
-    );
+    ]);
   });
 
   it("passes with what it enforced, and lists what it does not fail", () => {
