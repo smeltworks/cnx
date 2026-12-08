@@ -449,6 +449,8 @@ describe("AdrMatrixDeclaration.parse", () => {
       " <!-- MATRIX-SEVERITY -->",
       "<!-- MATRIX-SEVERITY --> and its table",
       "> <!-- MATRIX-SEVERITY -->",
+      "- <!-- MATRIX-SEVERITY -->",
+      "1. <!-- MATRIX-SEVERITY -->",
       "<!-- MATRIX-SEVERITY rule: Divide_Check -->",
     ]) {
       const markdown = fullTable(line);

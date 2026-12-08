@@ -55,10 +55,11 @@ const MARKER_LINE =
   /^<!-- MATRIX-(?:SEVERITY(?: (?:rule: [a-z0-9-]+|code: \S+))?|POSITION code: \S+|NONE) -->[ \t]*$/;
 
 /**
- * #2655: a line that starts like a marker, after any indent or blockquote,
- * but is not one (MARKER_LINE): not read, so a fault (scanFaults).
+ * #2655: a line that starts like a marker, after any indent, blockquote or
+ * list bullet, but is not one (MARKER_LINE): not read, so a fault
+ * (scanFaults).
  */
-const MARKER_LIKE = /^[\s>]*<!-- MATRIX-/;
+const MARKER_LIKE = /^(?:[\s>*+-]|\d+[.)])*<!-- MATRIX-/;
 
 /** An ATX heading: a table's search for its rows stops at one */
 const HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/;
