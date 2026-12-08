@@ -319,24 +319,17 @@ function rowsBelow(
  * a scan's text, that no marker claims. A marker claims the rows its own
  * search reads (rowsBelow): a severity marker a severity table's, a position
  * marker a position table's. A line that starts like a marker but is not one
- * (the bare MARKER_OPENING) claims either, since it is already a fault. So a
+ * claims whatever table is under it, since it is already a fault. So a
  * misspelled marker no other rule recognizes, or a deleted one, leaves its
  * table unclaimed: a fault, not a matrix silently lost.
  */
 function unclaimedTables(lines: readonly string[]): number[] {
   const claimed = new Set<number>();
   lines.forEach((line, index) => {
-    const searches: [string, number][] = [];
-    if (line === MARKER_OPENING || line.startsWith(ANY_MARKER)) {
-      searches.push(["context", 3]);
-    }
-    if (line === MARKER_OPENING || line.startsWith(POSITION_OPENING)) {
-      searches.push(["position", 2]);
-    }
-    for (const [header, width] of searches) {
-      for (const row of rowsBelow(lines, index, header, width)) {
-        claimed.add(row.index);
-      }
+    const search = searchOf(line);
+    if (search === null) return;
+    for (const row of rowsBelow(lines, index, ...search)) {
+      claimed.add(row.index);
     }
   });
   return lines.flatMap((line, index) =>
@@ -344,6 +337,18 @@ function unclaimedTables(lines: readonly string[]): number[] {
       ? [index + 1]
       : [],
   );
+}
+
+/**
+ * The header and width the line's own search for its table starts at
+ * (rowsBelow), or null for a line that is no marker. A line that starts like a
+ * marker but is not one (the bare MARKER_OPENING) starts at any table row.
+ */
+function searchOf(line: string): [string, number] | null {
+  if (line === MARKER_OPENING) return ["", 1];
+  if (line.startsWith(ANY_MARKER)) return ["context", 3];
+  if (line.startsWith(POSITION_OPENING)) return ["position", 2];
+  return null;
 }
 
 /** Whether `cells` are a matrix table's header row (MATRIX_HEADERS) */
