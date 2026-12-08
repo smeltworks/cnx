@@ -32,7 +32,8 @@ const writeAdr = (name: string, body: string): void => {
 
 /**
  * #2655: write the temporary registry. Each row is a code and its ADR cell
- * (`ADR-029` or `—`); a code in `retired` is marked `_(retired)_`.
+ * (`ADR-029`, `ADR-029, ADR-071` or `—`); a code in `retired` is marked
+ * `_(retired)_`.
  */
 const writeRegistry = (
   rows: Record<string, string>,
@@ -221,8 +222,9 @@ describe("AdrDeclarationReader.read code tables (#1620, #2655)", () => {
   });
 
   it("fails a table for a code the registry gives another ADR", () => {
-    // One obligation, one home: a second table for the code would be gated
-    // by whichever fixture occupies the cell, whoever holds the table.
+    // A fixture fills only the tables of the ADRs its tag names, so a table
+    // in an ADR the cell does not list holds that ADR's fixtures to a rule
+    // its text does not state.
     writeRegistry({ E0879: "ADR-029", E0880: "ADR-071" });
     writeAdr("adr-029-x.md", codeMatrix("E0879") + codeMatrix("E0880"));
     writeAdr("adr-071-x.md", codeMatrix("E0880"));
@@ -231,6 +233,39 @@ describe("AdrDeclarationReader.read code tables (#1620, #2655)", () => {
       "ADR-029: has a table for E0880, which docs/error-codes.md gives to ADR-071",
     ]);
     expect(declarations.get("071 E0880")?.errors).toEqual([]);
+  });
+
+  it("asks a table of each ADR the registry gives a code", () => {
+    // A code stated in several ADRs keeps a table in each, filled by the
+    // fixtures tagged for that ADR; deleting one table fails that ADR alone.
+    writeRegistry({ E0909: "ADR-017, ADR-036, ADR-044" });
+    const withTable = ["017", "036", "044"];
+    for (const adr of withTable) {
+      writeAdr(`adr-${adr}-x.md`, codeMatrix("E0909"));
+    }
+    const declarations = readAll();
+    for (const adr of withTable) {
+      expect(declarations.get(`${adr} E0909`)?.errors).toEqual([]);
+    }
+    writeAdr("adr-036-x.md", wellFormed);
+    const withoutOne = readAll();
+    expect(withoutOne.get("036 E0909")?.errors).toEqual([
+      "ADR-036: docs/error-codes.md gives it E0909, but it has no <!-- MATRIX-SEVERITY code: E0909 --> table",
+    ]);
+    expect(withoutOne.get("017 E0909")?.errors).toEqual([]);
+    expect(withoutOne.get("044 E0909")?.errors).toEqual([]);
+  });
+
+  it("names every ADR the registry gives a code when a third holds a table", () => {
+    // E0201's row comes first, so the map meets ADR-071 before ADR-029; the
+    // message still lists the code's ADRs in ascending order.
+    writeRegistry({ E0201: "ADR-071", E0879: "ADR-029, ADR-071" });
+    writeAdr("adr-029-x.md", codeMatrix("E0879"));
+    writeAdr("adr-071-x.md", codeMatrix("E0201") + codeMatrix("E0879"));
+    writeAdr("adr-024-x.md", codeMatrix("E0879"));
+    expect(readAll().get("024 E0879")?.errors).toEqual([
+      "ADR-024: has a table for E0879, which docs/error-codes.md gives to ADR-029, ADR-071",
+    ]);
   });
 
   it("fails a table for a code the registry gives no ADR", () => {

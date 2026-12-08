@@ -211,16 +211,58 @@ describe("ErrorCodeRegistry's ADR column (#2655)", () => {
     expect(check(markdown, new Set(["E0807"]))).toEqual([]);
   });
 
-  it("fails an ADR cell that is neither ADR-NNN nor —", () => {
-    for (const cell of ["ADR-63", "063", "ADR-063, ADR-024", "", "-"]) {
+  it("accepts a cell that lists several ADRs, and gives the code to each", () => {
+    // A fixture fills only the matrices of the ADRs its tag names, so a code
+    // stated in several ADRs keeps a table in each, and the cell lists them.
+    const markdown = table(
+      "| E0201 | a | h | ADR-024 | `a.ts` |",
+      "| E0909 | b | h | ADR-013, ADR-024, ADR-071 | `b.ts` |",
+    );
+    expect(check(markdown, new Set(["E0201", "E0909"]))).toEqual([]);
+    expect([...ErrorCodeRegistry.owners(markdown)]).toEqual([
+      ["024", ["E0201", "E0909"]],
+      ["013", ["E0909"]],
+      ["071", ["E0909"]],
+    ]);
+  });
+
+  it("fails an ADR cell that is not ADR-NNN entries separated by a comma and a space, nor —", () => {
+    for (const cell of [
+      "ADR-63",
+      "063",
+      "",
+      "-",
+      "ADR-013,ADR-024",
+      "ADR-013 , ADR-024",
+      "ADR-013, ADR-024,",
+      "ADR-013, —",
+    ]) {
+      const markdown = table(`| E0201 | a | h | ${cell} | \`a.ts\` |`);
+      expect(check(markdown, new Set(["E0201"]))).toEqual([
+        `E0201's ADR cell is "${cell}" -- name each ADR whose text states the rule as ADR-NNN, separated by ", ", or write — when none does`,
+      ]);
+      expect(ErrorCodeRegistry.owners(markdown).size).toBe(0);
+    }
+  });
+
+  it("fails an ADR cell that names an ADR twice", () => {
+    for (const cell of ["ADR-013, ADR-013", "ADR-013, ADR-024, ADR-013"]) {
       const errors = check(
         table(`| E0201 | a | h | ${cell} | \`a.ts\` |`),
         new Set(["E0201"]),
       );
-      expect(errors).toEqual([
-        `E0201's ADR cell is "${cell}" -- name the one ADR whose text states the rule as ADR-NNN, or write — when none does`,
-      ]);
+      expect(errors).toEqual(["E0201's ADR cell names ADR-013 twice"]);
     }
+  });
+
+  it("fails an ADR cell whose ADRs are not in ascending order", () => {
+    const errors = check(
+      table("| E0201 | a | h | ADR-013, ADR-071, ADR-024 | `a.ts` |"),
+      new Set(["E0201"]),
+    );
+    expect(errors).toEqual([
+      "E0201's ADR cell lists ADR-024 after ADR-071 -- list its ADRs in ascending order",
+    ]);
   });
 
   it("fails an ADR cell that names an ADR with no file", () => {
@@ -229,6 +271,17 @@ describe("ErrorCodeRegistry's ADR column (#2655)", () => {
       new Set(["E0201"]),
     );
     expect(errors).toEqual([
+      "E0201 names ADR-999, but docs/decisions/ has no adr-999-*.md",
+    ]);
+  });
+
+  it("checks that each ADR a cell lists has a file", () => {
+    const errors = check(
+      table("| E0201 | a | h | ADR-013, ADR-998, ADR-999 | `a.ts` |"),
+      new Set(["E0201"]),
+    );
+    expect(errors).toEqual([
+      "E0201 names ADR-998, but docs/decisions/ has no adr-998-*.md",
       "E0201 names ADR-999, but docs/decisions/ has no adr-999-*.md",
     ]);
   });

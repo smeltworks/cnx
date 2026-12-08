@@ -8,10 +8,14 @@ recorded nowhere gets assigned a second time, and the collision is silent.
 `npm run diagnostics:manifest:check` only sees codes that already have a fixture, so
 `npm run error-codes:check` holds this table to the codes the source emits.
 
-A row's ADR cell names the one ADR whose text states the code's rule, or is `—` when no ADR
-does. It is the one place that says which codes an ADR's scope-context matrix covers: an ADR
-with a `MATRIX-SEVERITY` marker holds a `<!-- MATRIX-SEVERITY code: E0nnn -->` table for every
-code this column gives it, and for no other code (#2655). A retired code's cell is `—`.
+A row's ADR cell names each ADR whose text states a case of the code, or is `—` when no ADR
+does. A code stated in several ADRs lists every one, each once, in ascending order, separated by
+a comma and a space: `ADR-017, ADR-036`. The column is the one place that says which codes an
+ADR's scope-context matrix covers: an ADR with a `MATRIX-SEVERITY` marker holds a
+`<!-- MATRIX-SEVERITY code: E0nnn -->` table for every code this column gives it, and for no
+other code (#2655). A fixture fills only the tables of the ADRs its `test-adr` tag names, so
+each ADR a cell lists keeps its own table, filled by its own fixtures. A retired code's cell is
+`—`.
 
 ## Error Code Ranges
 
@@ -622,9 +626,10 @@ base: bare, `this.` and `global.`.
 
 1. Choose the next available code in the appropriate range
 2. Add the error to the source file with format: `E0XXX: message`
-3. Update this document with the new code, message, help text, ADR and source. The ADR is the
-   one whose text states the rule, or `—`; if that ADR has a scope-context matrix, add the
-   code's table to it (`npm run coverage:matrix:check` fails until it is there)
+3. Update this document with the new code, message, help text, ADR and source. The ADR cell
+   names each ADR whose text states a case of the code, or is `—`; add the code's table to each
+   of them that has a scope-context matrix (`npm run coverage:matrix:check` fails until it is
+   there)
 4. If starting a new range, add a new section
 
 **Source paths are relative to `src/`.**

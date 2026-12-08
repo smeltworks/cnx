@@ -71,26 +71,30 @@ function numbers(decisionsDir: string): Set<string> {
   return new Set(adrEntries(decisionsDir).map(({ adr }) => adr));
 }
 
-/** #2655: the ADR docs/error-codes.md gives each code, by code */
-function ownerOf(
+/** #2655: the ADRs docs/error-codes.md gives each code, by code */
+function adrsByCode(
   owners: ReadonlyMap<string, readonly string[]>,
-): Map<string, string> {
-  const byCode = new Map<string, string>();
+): Map<string, string[]> {
+  const byCode = new Map<string, string[]>();
   for (const [adr, codes] of owners) {
-    for (const code of codes) byCode.set(code, adr);
+    for (const code of codes)
+      byCode.set(code, [...(byCode.get(code) ?? []), adr]);
   }
   return byCode;
 }
 
-/** Why an ADR may not hold a table for `code`: where the registry gives it */
+/** Why an ADR may not hold a table for `code`: which ADRs the registry gives it */
 function givenElsewhere(
   code: string,
-  byCode: ReadonlyMap<string, string>,
+  byCode: ReadonlyMap<string, readonly string[]>,
 ): string {
-  const owner = byCode.get(code);
-  return owner === undefined
+  const adrs = byCode.get(code);
+  return adrs === undefined
     ? "which docs/error-codes.md gives to no ADR"
-    : `which docs/error-codes.md gives to ADR-${owner}`;
+    : `which docs/error-codes.md gives to ${[...adrs]
+        .sort((a, b) => a.localeCompare(b))
+        .map((adr) => `ADR-${adr}`)
+        .join(", ")}`;
 }
 
 /** The one message for a table whose code gates nothing */
@@ -113,7 +117,7 @@ function codeTableFault(
   context: {
     declared: readonly string[];
     retired: ReadonlySet<string>;
-    byCode: ReadonlyMap<string, string>;
+    byCode: ReadonlyMap<string, readonly string[]>;
   },
 ): string | null {
   if (context.retired.has(code)) return "which docs/error-codes.md retires";
@@ -128,7 +132,7 @@ function read(
   retired: ReadonlySet<string>,
 ): Map<string, IMatrixDeclaration> {
   const declarations = new Map<string, IMatrixDeclaration>();
-  const byCode = ownerOf(owners);
+  const byCode = adrsByCode(owners);
 
   for (const { adr, markdown } of adrFiles(decisionsDir)) {
     const tables = AdrMatrixDeclaration.tablesIn(markdown);
@@ -167,11 +171,13 @@ function read(
 
     // #1620, #2655: every code docs/error-codes.md gives this ADR needs its
     // own table, and every code table must be for a code it gives this ADR.
-    // Without the first, a code with no table would be gated by nothing;
-    // without the second, a table would gate a code another ADR states, so
-    // one obligation would have two homes. A retired code is stated by
-    // nothing: nothing emits it, so a table would be dead, and the column
-    // gives it no ADR (ErrorCodeRegistry.check holds a retired cell to `—`).
+    // A code given to several ADRs needs a table in each, since a fixture
+    // fills only the tables of the ADRs its tag names. Without the first
+    // rule, a code with no table would be gated by nothing; without the
+    // second, a table would hold this ADR's fixtures to a rule its text does
+    // not state. A retired code is stated by nothing: nothing emits it, so a
+    // table would be dead, and the column gives it no ADR
+    // (ErrorCodeRegistry.check holds a retired cell to `—`).
     if (markdown.includes(AdrMatrixDeclaration.ANY_MARKER)) {
       const declared = owners.get(adr) ?? [];
       const codeTables = tables
@@ -234,7 +240,7 @@ function readPositions(
   owners: ReadonlyMap<string, readonly string[]>,
 ): Map<string, IMatrixDeclaration> {
   const declarations = new Map<string, IMatrixDeclaration>();
-  const byCode = ownerOf(owners);
+  const byCode = adrsByCode(owners);
 
   for (const { adr, markdown } of adrFiles(decisionsDir)) {
     const declared = owners.get(adr) ?? [];

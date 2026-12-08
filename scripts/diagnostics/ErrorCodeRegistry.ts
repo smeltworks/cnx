@@ -30,16 +30,19 @@
  * (`countingRows`).
  *
  * #2655: which codes an ADR's scope-context matrix must cover is read from
- * the registry's ADR column, the second-to-last cell of a row: the one ADR
- * whose text states the rule, or `—` when none does. It sits before Source
- * because a row is keyed on its last cell, and a description that splits on
- * its own `|` moves every cell but the last two.
+ * the registry's ADR column, the second-to-last cell of a row: each ADR whose
+ * text states a case of the code, or `—` when none does. A code stated in
+ * several ADRs lists every one, `ADR-017, ADR-036`, ascending and each once,
+ * because a fixture fills only the matrices of the ADRs its tag names: each
+ * listed ADR keeps a table its own fixtures fill. The column sits before
+ * Source because a row is keyed on its last cell, and a description that
+ * splits on its own `|` moves every cell but the last two.
  */
 
 interface IRegistryRow {
   readonly code: string;
   readonly description: string;
-  /** `ADR-034`, or `—` when no ADR states the rule */
+  /** `ADR-034`, `ADR-017, ADR-036`, or `—` when no ADR states the rule */
   readonly adr: string;
   readonly source: string;
 }
@@ -59,8 +62,11 @@ class ErrorCodeRegistry {
   /** A cell that is a number and nothing else, once its `**` is off. */
   private static readonly COUNT = /^\d+$/;
 
-  /** #2655: an ADR cell that names one: `ADR-034` */
+  /** #2655: one ADR an ADR cell names: `ADR-034` */
   private static readonly ADR = /^ADR-(\d{3})$/;
+
+  /** #2655: what stands between the ADRs of a cell that names several */
+  private static readonly ADR_SEPARATOR = ", ";
 
   /** #2655: the ADR cell of a code no ADR states */
   private static readonly NO_ADR = "—";
@@ -154,39 +160,73 @@ class ErrorCodeRegistry {
   }
 
   /**
+   * #2655: the ADR numbers an ADR cell names (`["017", "036"]`), in the
+   * cell's order: none for `—`, and `null` when an entry is not `ADR-NNN`.
+   */
+  private static adrNumbers(cell: string): string[] | null {
+    if (cell === ErrorCodeRegistry.NO_ADR) return [];
+    const numbers = cell
+      .split(ErrorCodeRegistry.ADR_SEPARATOR)
+      .map((entry) => ErrorCodeRegistry.ADR.exec(entry)?.[1]);
+    return numbers.every((adr): adr is string => adr !== undefined)
+      ? numbers
+      : null;
+  }
+
+  /**
    * #2655: the codes each ADR's text states, by ADR number (`034`): the one
-   * home of which codes an ADR's scope-context matrix must cover.
+   * home of which codes an ADR's scope-context matrix must cover. A code
+   * whose cell lists several ADRs is given to each of them.
    */
   static owners(markdown: string): Map<string, string[]> {
     const owners = new Map<string, string[]>();
     for (const row of ErrorCodeRegistry.rows(markdown)) {
-      const adr = ErrorCodeRegistry.ADR.exec(row.adr)?.[1];
-      if (adr === undefined) continue;
-      owners.set(adr, [...(owners.get(adr) ?? []), row.code]);
+      for (const adr of ErrorCodeRegistry.adrNumbers(row.adr) ?? []) {
+        owners.set(adr, [...(owners.get(adr) ?? []), row.code]);
+      }
     }
     return owners;
   }
 
   /**
-   * #2655: why a row's ADR cell names no ADR it could, or `null`. `adrs`
-   * holds the number of every `docs/decisions/adr-NNN-*.md`.
+   * #2655: why a row's ADR cell names no ADRs it could. `adrs` holds the
+   * number of every `docs/decisions/adr-NNN-*.md`.
    */
-  private static adrFault(
+  private static adrFaults(
     row: IRegistryRow,
     adrs: ReadonlySet<string>,
     retired: boolean,
-  ): string | null {
-    if (row.adr === ErrorCodeRegistry.NO_ADR) return null;
-    const adr = ErrorCodeRegistry.ADR.exec(row.adr)?.[1];
-    if (adr === undefined) {
-      return `${row.code}'s ADR cell is "${row.adr}" -- name the one ADR whose text states the rule as ADR-NNN, or write ${ErrorCodeRegistry.NO_ADR} when none does`;
+  ): string[] {
+    const numbers = ErrorCodeRegistry.adrNumbers(row.adr);
+    if (numbers === null) {
+      return [
+        `${row.code}'s ADR cell is "${row.adr}" -- name each ADR whose text states the rule as ADR-NNN, separated by "${ErrorCodeRegistry.ADR_SEPARATOR}", or write ${ErrorCodeRegistry.NO_ADR} when none does`,
+      ];
     }
-    if (!adrs.has(adr)) {
-      return `${row.code} names ${row.adr}, but docs/decisions/ has no adr-${adr}-*.md`;
+    const faults: string[] = [];
+    for (let index = 1; index < numbers.length; index += 1) {
+      const [before, adr] = [numbers[index - 1], numbers[index]];
+      if (numbers.indexOf(adr) < index) {
+        faults.push(`${row.code}'s ADR cell names ADR-${adr} twice`);
+      } else if (adr < before) {
+        faults.push(
+          `${row.code}'s ADR cell lists ADR-${adr} after ADR-${before} -- list its ADRs in ascending order`,
+        );
+      }
     }
-    return retired
-      ? `${row.code} is retired but names ${row.adr} -- no rule raises a retired code, so its ADR cell is ${ErrorCodeRegistry.NO_ADR}`
-      : null;
+    for (const adr of new Set(numbers)) {
+      if (!adrs.has(adr)) {
+        faults.push(
+          `${row.code} names ADR-${adr}, but docs/decisions/ has no adr-${adr}-*.md`,
+        );
+      }
+    }
+    if (retired && numbers.length > 0) {
+      faults.push(
+        `${row.code} is retired but names ${row.adr} -- no rule raises a retired code, so its ADR cell is ${ErrorCodeRegistry.NO_ADR}`,
+      );
+    }
+    return faults;
   }
 
   /**
@@ -229,12 +269,9 @@ class ErrorCodeRegistry {
           `${row.code} has a row but no source emits it -- mark it _(reserved)_ or Planned, or delete the row`,
         );
       }
-      const adrFault = ErrorCodeRegistry.adrFault(
-        row,
-        adrs,
-        retired.has(row.code),
+      errors.push(
+        ...ErrorCodeRegistry.adrFaults(row, adrs, retired.has(row.code)),
       );
-      if (adrFault !== null) errors.push(adrFault);
     }
 
     for (const code of [...emitted].sort((a, b) => a.localeCompare(b))) {
