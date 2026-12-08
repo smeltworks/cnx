@@ -385,6 +385,17 @@ describe("AdrMatrixDeclaration.parse", () => {
     ).toEqual([]);
   });
 
+  /** A position table of every position, all `error`, under `marker` */
+  const positionTable = (marker: string): string =>
+    [
+      marker,
+      "",
+      "| Position | Severity |",
+      "| --- | --- |",
+      ...MatrixCell.POSITIONS.map((position) => `| ${position} | error |`),
+      "",
+    ].join("\n");
+
   /** A table of every cell, all `warn`, under `marker` */
   const fullTable = (marker: string): string =>
     [
@@ -471,21 +482,47 @@ describe("AdrMatrixDeclaration.parse", () => {
       "- <!-- MATRIX-SEVERITY -->",
       "1. <!-- MATRIX-SEVERITY -->",
       "<!-- MATRIX-SEVERITY rule: Divide_Check -->",
+      "<!-- matrix-severity -->",
+      "<!--MATRIX-SEVERITY-->",
+      "<!--  MATRIX-SEVERITY -->",
     ]) {
       const markdown = fullTable(line);
+      // One fault for the one cause: the line claims the table under it,
+      // so the table is not also reported as having no marker.
       expect(AdrMatrixDeclaration.scanFaults("001", markdown)).toEqual([
         "ADR-001: line 1 starts like a matrix marker but is not one the gate reads -- a marker stands alone on its line, from the first column, spelled exactly",
       ]);
-      expect(AdrMatrixDeclaration.carries(markdown, "<!-- MATRIX-")).toBe(
-        false,
+      expect(AdrMatrixDeclaration.declaresMatrix(markdown)).toBe(false);
+      expect(AdrMatrixDeclaration.parse(markdown, "001").severities.size).toBe(
+        0,
       );
     }
+    // The same for a position table under a misspelled position marker.
+    expect(
+      AdrMatrixDeclaration.scanFaults(
+        "001",
+        positionTable("<!-- matrix-position code: E0868 -->"),
+      ),
+    ).toEqual([
+      "ADR-001: line 1 starts like a matrix marker but is not one the gate reads -- a marker stands alone on its line, from the first column, spelled exactly",
+    ]);
     // The control: the marker alone, trailing spaces allowed, is read.
     const alone = fullTable(`${AdrMatrixDeclaration.SEVERITY_MARKER}  `);
     expect(AdrMatrixDeclaration.scanFaults("001", alone)).toEqual([]);
     expect(AdrMatrixDeclaration.parse(alone, "001").severities.size).toBe(
       MatrixCell.all().length,
     );
+  });
+
+  it("ends a table's search at a line that starts like a marker, so the marker before it takes no table (#2655)", () => {
+    const markdown = [
+      AdrMatrixDeclaration.SEVERITY_MARKER,
+      "",
+      "The table is to come.",
+      "",
+      fullTable("<!-- matrix-severity -->"),
+    ].join("\n");
+    expect(AdrMatrixDeclaration.parse(markdown, "001").severities.size).toBe(0);
   });
 
   it("reads a table after a fenced example of its marker, not the example (#2655)", () => {

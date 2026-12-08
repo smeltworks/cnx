@@ -56,10 +56,10 @@ const MARKER_LINE =
 
 /**
  * #2655: a line that starts like a marker, after any indent, blockquote or
- * list bullet, but is not one (MARKER_LINE): not read, so a fault
- * (scanFaults).
+ * list bullet, in any case and spacing, but is not one (MARKER_LINE): not
+ * read, so a fault (scanFaults).
  */
-const MARKER_LIKE = /^(?:[\s>*+-]|\d+[.)])*<!-- MATRIX-/;
+const MARKER_LIKE = /^(?:[\s>*+-]|\d+[.)])*<!--\s*matrix-/i;
 
 /** An ATX heading: a table's search for its rows stops at one */
 const HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/;
@@ -77,7 +77,9 @@ const FENCE = /^\s*(`{3,}|~{3,})/;
  *   marker, and a table still ends at one, so a table, a fenced block and a
  *   second table are not read as one table;
  * - a line outside a fence that names a marker but is not one (MARKER_LINE)
- *   loses each marker's opening, so prose that names a marker carries none.
+ *   loses each marker's opening, so prose that names a marker carries none;
+ * - a line that starts like a marker but is not one (MARKER_LIKE) becomes
+ *   the bare MARKER_OPENING: no marker, but the end of a table's search.
  *
  * Lines are kept, not removed, so a line read from `text` is the file's own.
  * `strayFence` is a fence that hides what its author meant to be read, or
@@ -102,8 +104,14 @@ function scanMarkdown(markdown: string): {
     if (match === null) {
       if (fence !== null) {
         lines[index] = "";
-      } else if (line.includes(MARKER_OPENING) && !MARKER_LINE.test(line)) {
-        if (MARKER_LIKE.test(line)) strayMarkers.push(index + 1);
+      } else if (MARKER_LINE.test(line)) {
+        // A marker: kept as it is.
+      } else if (MARKER_LIKE.test(line)) {
+        // Read as no marker, but it still ends a table's search, so the
+        // marker before it does not take the table under it.
+        strayMarkers.push(index + 1);
+        lines[index] = MARKER_OPENING;
+      } else {
         lines[index] = line.replaceAll(MARKER_OPENING, "");
       }
       continue;
