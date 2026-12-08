@@ -30,13 +30,12 @@
  * (`countingRows`).
  *
  * #2655: which codes an ADR's scope-context matrix must cover is read from
- * the registry's ADR column, the second-to-last cell of a row: the ADR whose
- * rule the code reports, or `—` when none states it. A code with cases that
- * several ADRs each decide lists every one, `ADR-017, ADR-036`, ascending and
- * each once, because a fixture fills only the matrices of the ADRs its tag
- * names: each listed ADR with a matrix keeps a table its own fixtures fill. The column sits before
- * Source because a row is keyed on its last cell, and a description that
- * splits on its own `|` moves every cell but the last two.
+ * the registry's ADR column, the second-to-last cell of a row. Which ADRs a
+ * cell names is defined at the top of docs/error-codes.md; here the cell is
+ * only read: `—`, or ADR-NNN entries separated by ", ", ascending and each
+ * once. The column sits before Source because a row is keyed on its last
+ * cell, and a description that splits on its own `|` moves every cell but the
+ * last two.
  */
 
 import AdrColumn from "./AdrColumn";
@@ -190,7 +189,7 @@ class ErrorCodeRegistry {
       return {
         adrs: [],
         faults: [
-          `${row.code}'s ADR cell is "${row.adr}" -- name each ADR whose text states the rule as ADR-NNN, separated by "${ErrorCodeRegistry.ADR_SEPARATOR}", or write ${ErrorCodeRegistry.NO_ADR} when none does`,
+          `${row.code}'s ADR cell is "${row.adr}" -- write ADR-NNN entries separated by "${ErrorCodeRegistry.ADR_SEPARATOR}", or ${ErrorCodeRegistry.NO_ADR}`,
         ],
       };
     }

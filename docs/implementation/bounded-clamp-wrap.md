@@ -142,12 +142,12 @@ cannot read the place it declares (E0427). A step in a `for` update is its funct
 The bounded causes of existing codes are rule tables, not code tables:
 `bounded-define-before-use` (E0381), `bounded-constant` (E0868) and `bounded-literal-step`
 (E0868) in ADR-044, and `field-bounds-constant` (E0881), `enum-field-step` (E0428),
-`enum-field-constant` (E0428) and `whole-bitmap-operator` (E0925) in ADR-034. The ADR column of
-`docs/error-codes.md` names the ADR whose rule each code reports, and a code table may stand
-only in an ADR it names (#2655). For these codes it names one ADR each: E0381 is ADR-015's,
-E0868 ADR-024's, E0428 and E0925 ADR-017's, and ADR-034 already holds E0881's code table. Naming
-ADR-034 and ADR-044 too, as ADRs whose text states a case of these codes, is #2666. A rule table
-is occupied only by provenance its rule records, so each implementing change adds an
+`enum-field-constant` (E0428) and `whole-bitmap-operator` (E0925) in ADR-034. A code table
+stands only in an ADR that [the ADR column of `docs/error-codes.md`](../error-codes.md) names
+for the code ([`docs/decisions/README.md`](../decisions/README.md#sections)). For these codes it
+names one ADR each: E0381 is ADR-015's, E0868 ADR-024's, E0428 and E0925 ADR-017's, and ADR-034
+already holds E0881's code table. Naming ADR-034 and ADR-044 too is pending (#2666). A rule
+table is occupied only by provenance its rule records, so each implementing change adds an
 `AdrProvenance` record where the rule fires, and moves a cell to `error` once a tagged fixture
 occupies it. E0958 is ADR-034's own code, so its table is a code table, as E0957's is.
 

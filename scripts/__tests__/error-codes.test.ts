@@ -246,7 +246,7 @@ describe("ErrorCodeRegistry's ADR column (#2655)", () => {
     ]) {
       const markdown = table(`| E0201 | a | h | ${cell} | \`a.ts\` |`);
       expect(check(markdown, new Set(["E0201"]))).toEqual([
-        `E0201's ADR cell is "${cell}" -- name each ADR whose text states the rule as ADR-NNN, separated by ", ", or write — when none does`,
+        `E0201's ADR cell is "${cell}" -- write ADR-NNN entries separated by ", ", or —`,
       ]);
       expect(column(markdown).hasFault("E0201")).toBe(true);
     }

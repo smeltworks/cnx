@@ -208,21 +208,20 @@ expensive to skip:
 
 - **Error codes** — where a code is named is in the table above. Every code an
   ADR introduces is allocated in `docs/error-codes.md` in the same change, with
-  its cause, and its row's ADR cell names the ADR whose rule the code reports:
-  this one, or, where several ADRs each decide a case of the code, each of them.
-  An ADR that only states a case of a rule another ADR decides is not named. A
-  code reserved and never allocated reads as implemented when it is not.
+  its cause, and its row's ADR cell is filled in as the top of
+  [`docs/error-codes.md`](../error-codes.md) describes. A code reserved and
+  never allocated reads as implemented when it is not.
 - **Scope-Context Matrix** — required for any ADR whose behavior a fixture can
   observe. Undeclared cells default to `off`, so an ADR without a matrix is
   indistinguishable from one claiming its feature cannot occur anywhere, and for
   an ADR the ADR column does not name, nothing in the gate will tell you. `off`
   is a claim that a cell **cannot exist**, and it is reviewed as one.
 
-  An ADR that the ADR column names holds a `<!-- MATRIX-SEVERITY code: E0nnn -->`
-  table for each code the column gives it, and an ADR with a matrix holds a code
-  table for no other code. An ADR the column names that has no matrix yet
-  carries this line instead, on a line of its own, where its Scope-Context
-  Matrix section would go:
+  An ADR that [the ADR column](../error-codes.md) names holds a
+  `<!-- MATRIX-SEVERITY code: E0nnn -->` table for each code the column gives
+  it, and an ADR with a matrix holds a code table for no other code. An ADR the
+  column names that has no matrix yet carries this line instead, on a line of
+  its own, where its Scope-Context Matrix section would go:
 
   ```markdown
   <!-- MATRIX-NONE -->
