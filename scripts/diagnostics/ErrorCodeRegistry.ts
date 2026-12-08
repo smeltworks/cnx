@@ -30,11 +30,11 @@
  * (`countingRows`).
  *
  * #2655: which codes an ADR's scope-context matrix must cover is read from
- * the registry's ADR column, the second-to-last cell of a row: each ADR whose
- * text states a case of the code, or `—` when none does. A code stated in
- * several ADRs lists every one, `ADR-017, ADR-036`, ascending and each once,
- * because a fixture fills only the matrices of the ADRs its tag names: each
- * listed ADR keeps a table its own fixtures fill. The column sits before
+ * the registry's ADR column, the second-to-last cell of a row: the ADR whose
+ * rule the code reports, or `—` when none states it. A code with cases that
+ * several ADRs each decide lists every one, `ADR-017, ADR-036`, ascending and
+ * each once, because a fixture fills only the matrices of the ADRs its tag
+ * names: each listed ADR with a matrix keeps a table its own fixtures fill. The column sits before
  * Source because a row is keyed on its last cell, and a description that
  * splits on its own `|` moves every cell but the last two.
  */

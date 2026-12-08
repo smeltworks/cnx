@@ -631,9 +631,10 @@ base: bare, `this.` and `global.`.
 1. Choose the next available code in the appropriate range
 2. Add the error to the source file with format: `E0XXX: message`
 3. Update this document with the new code, message, help text, ADR and source. The ADR cell
-   names each ADR whose text states a case of the code, or is `—`; add the code's table to each
-   of them that has a scope-context matrix (`npm run coverage:matrix:check` fails until it is
-   there)
+   names the ADR whose rule the code reports, or is `—` (see the top of this document). Add the
+   code's table to each ADR it names, or, to one with no matrix, the line
+   [`docs/decisions/README.md`](decisions/README.md#sections) describes
+   (`npm run coverage:matrix:check` fails until one of them is there)
 4. If starting a new range, add a new section
 
 **Source paths are relative to `src/`.**
