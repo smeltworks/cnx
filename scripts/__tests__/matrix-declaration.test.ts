@@ -563,6 +563,50 @@ describe("AdrMatrixDeclaration.parse", () => {
     }
   });
 
+  it("ends a table at the next matrix header, so a table whose marker was deleted is not read as more of the table above (#2655)", () => {
+    // Before, the second table's cells joined the first's with no fault.
+    const severity = (row: string) =>
+      [
+        "| Context | Relationship | Severity |",
+        "| --- | --- | --- |",
+        row,
+      ].join("\n");
+    const merged = [
+      AdrMatrixDeclaration.SEVERITY_MARKER,
+      "",
+      severity("| top-level function | same file | error |"),
+      "",
+      severity("| scope method | same file | error |"),
+      "",
+    ].join("\n");
+    expect([...AdrMatrixDeclaration.parse(merged, "001").severities]).toEqual([
+      ["top-level-function|same-file", "error"],
+    ]);
+    expect(AdrMatrixDeclaration.scanFaults("001", merged)).toEqual([
+      "ADR-001: the matrix table at line 7 has no marker, so it is not read -- its marker stands alone on a line before it, spelled exactly, with no heading or other marker between them",
+    ]);
+    // The same for a position table.
+    const positions = [
+      "<!-- MATRIX-POSITION code: E0868 -->",
+      "",
+      "| Position | Severity |",
+      "| --- | --- |",
+      "| declaration initializer | error |",
+      "",
+      "| Position | Severity |",
+      "| --- | --- |",
+      "| assignment | warn |",
+      "",
+    ].join("\n");
+    expect([
+      ...AdrMatrixDeclaration.parsePositions(positions, "001 E0868", "E0868")
+        .severities,
+    ]).toEqual([["declaration-initializer", "error"]]);
+    expect(AdrMatrixDeclaration.scanFaults("001", positions)).toEqual([
+      "ADR-001: the matrix table at line 7 has no marker, so it is not read -- its marker stands alone on a line before it, spelled exactly, with no heading or other marker between them",
+    ]);
+  });
+
   it("ends a table's search at a line that starts like a marker, so the marker before it takes no table (#2655)", () => {
     const markdown = [
       AdrMatrixDeclaration.SEVERITY_MARKER,

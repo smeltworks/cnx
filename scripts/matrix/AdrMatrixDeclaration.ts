@@ -301,6 +301,10 @@ function rowsBelow(
     }
     if (isSeparatorRow(line)) continue;
     const cells = splitRow(line);
+    // #2655: a second matrix header starts another table, which this marker
+    // does not claim, so a table whose marker was deleted is not read as
+    // more rows of the table above it.
+    if (started && isMatrixHeader(cells)) break;
     if (!started && slug(cells[0]) !== header && cells.length < width) {
       continue;
     }
@@ -336,12 +340,15 @@ function unclaimedTables(lines: readonly string[]): number[] {
     }
   });
   return lines.flatMap((line, index) =>
-    /^\s*\|/.test(line) &&
-    !claimed.has(index) &&
-    MATRIX_HEADERS.includes(splitRow(line).map(slug).join("|"))
+    /^\s*\|/.test(line) && !claimed.has(index) && isMatrixHeader(splitRow(line))
       ? [index + 1]
       : [],
   );
+}
+
+/** Whether `cells` are a matrix table's header row (MATRIX_HEADERS) */
+function isMatrixHeader(cells: readonly string[]): boolean {
+  return MATRIX_HEADERS.includes(cells.map(slug).join("|"));
 }
 
 /**
