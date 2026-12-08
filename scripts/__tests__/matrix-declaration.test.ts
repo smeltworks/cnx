@@ -563,48 +563,137 @@ describe("AdrMatrixDeclaration.parse", () => {
     }
   });
 
-  it("ends a table at the next matrix header, so a table whose marker was deleted is not read as more of the table above (#2655)", () => {
-    // Before, the second table's cells joined the first's with no fault.
-    const severity = (row: string) =>
-      [
+  it("ends a table at a matrix header directly under its rows, so a table whose marker was deleted is not read as more of the table above (#2655)", () => {
+    const unclaimed = (line: number) =>
+      `ADR-001: the matrix table at line ${line} has no marker, so it is not read -- its marker stands alone on a line before it, spelled exactly, with no heading or other marker between them`;
+    // No blank line between: GFM renders one table, and before, the second
+    // header was skipped and its cells joined the first's with no fault.
+    // A header with a column added is a matrix header too.
+    for (const header of [
+      "| Context | Relationship | Severity |",
+      "| Context | Relationship | Severity | Note |",
+    ]) {
+      const merged = [
+        AdrMatrixDeclaration.SEVERITY_MARKER,
+        "",
         "| Context | Relationship | Severity |",
         "| --- | --- | --- |",
-        row,
+        "| top-level function | same file | error |",
+        header,
+        "| --- | --- | --- |",
+        "| scope method | same file | error |",
+        "",
       ].join("\n");
-    const merged = [
+      expect(AdrMatrixDeclaration.parse(merged, "001")).toEqual({
+        adr: "001",
+        severities: new Map([["top-level-function|same-file", "error"]]),
+        errors: [],
+      });
+      expect(AdrMatrixDeclaration.scanFaults("001", merged)).toEqual([
+        unclaimed(6),
+      ]);
+    }
+    // The same for a position table, and a table of the other kind.
+    for (const header of [
+      "| Position | Severity |",
+      "| Position | Severity | Note |",
+    ]) {
+      const positions = [
+        "<!-- MATRIX-POSITION code: E0868 -->",
+        "",
+        "| Position | Severity |",
+        "| --- | --- |",
+        "| declaration initializer | error |",
+        header,
+        "| --- | --- |",
+        "| assignment | warn |",
+        "",
+      ].join("\n");
+      expect([
+        ...AdrMatrixDeclaration.parsePositions(positions, "001 E0868", "E0868")
+          .severities,
+      ]).toEqual([["declaration-initializer", "error"]]);
+      expect(AdrMatrixDeclaration.scanFaults("001", positions)).toEqual([
+        unclaimed(6),
+      ]);
+    }
+    const crossed = [
       AdrMatrixDeclaration.SEVERITY_MARKER,
       "",
-      severity("| top-level function | same file | error |"),
-      "",
-      severity("| scope method | same file | error |"),
-      "",
-    ].join("\n");
-    expect([...AdrMatrixDeclaration.parse(merged, "001").severities]).toEqual([
-      ["top-level-function|same-file", "error"],
-    ]);
-    expect(AdrMatrixDeclaration.scanFaults("001", merged)).toEqual([
-      "ADR-001: the matrix table at line 7 has no marker, so it is not read -- its marker stands alone on a line before it, spelled exactly, with no heading or other marker between them",
-    ]);
-    // The same for a position table.
-    const positions = [
-      "<!-- MATRIX-POSITION code: E0868 -->",
-      "",
-      "| Position | Severity |",
-      "| --- | --- |",
-      "| declaration initializer | error |",
-      "",
+      "| Context | Relationship | Severity |",
+      "| --- | --- | --- |",
+      "| top-level function | same file | error |",
       "| Position | Severity |",
       "| --- | --- |",
       "| assignment | warn |",
       "",
     ].join("\n");
-    expect([
-      ...AdrMatrixDeclaration.parsePositions(positions, "001 E0868", "E0868")
-        .severities,
-    ]).toEqual([["declaration-initializer", "error"]]);
-    expect(AdrMatrixDeclaration.scanFaults("001", positions)).toEqual([
-      "ADR-001: the matrix table at line 7 has no marker, so it is not read -- its marker stands alone on a line before it, spelled exactly, with no heading or other marker between them",
+    expect(AdrMatrixDeclaration.parse(crossed, "001").errors).toEqual([]);
+    expect(AdrMatrixDeclaration.scanFaults("001", crossed)).toEqual([
+      unclaimed(6),
     ]);
+  });
+
+  it("reads a matrix table with a column added, and names one that no marker claims (#2655)", () => {
+    const fourColumns = (marker: string) =>
+      [
+        marker,
+        "",
+        "| Context | Relationship | Severity | Note |",
+        "| --- | --- | --- | --- |",
+        "| top-level function | same file | error | a note |",
+        "",
+      ].join("\n");
+    expect(
+      AdrMatrixDeclaration.parse(
+        fourColumns(AdrMatrixDeclaration.SEVERITY_MARKER),
+        "001",
+      ),
+    ).toEqual({
+      adr: "001",
+      severities: new Map([["top-level-function|same-file", "error"]]),
+      errors: [],
+    });
+    expect(
+      AdrMatrixDeclaration.scanFaults(
+        "001",
+        fourColumns(AdrMatrixDeclaration.SEVERITY_MARKER),
+      ),
+    ).toEqual([]);
+    const unclaimed =
+      "ADR-001: the matrix table at line 3 has no marker, so it is not read -- its marker stands alone on a line before it, spelled exactly, with no heading or other marker between them";
+    expect(AdrMatrixDeclaration.scanFaults("001", fourColumns(""))).toEqual([
+      unclaimed,
+    ]);
+    const positions =
+      "\n\n| Position | Severity | Note |\n| --- | --- | --- |\n| assignment | warn | a note |\n";
+    expect(AdrMatrixDeclaration.scanFaults("001", positions)).toEqual([
+      unclaimed,
+    ]);
+    // A header narrower than the kind's rows is prose, as in ADR-050 and
+    // ADR-054: under a marker it would start a table of malformed rows.
+    for (const prose of [
+      "| Context | Behavior |\n| --- | --- |\n| Main code | a |\n",
+      "| Position |\n| --- |\n| a |\n",
+    ]) {
+      expect(AdrMatrixDeclaration.scanFaults("001", prose)).toEqual([]);
+    }
+  });
+
+  it("reads a table whose header is misspelled, so its rows are reported rather than none read", () => {
+    const markdown = [
+      AdrMatrixDeclaration.SEVERITY_MARKER,
+      "",
+      "| Contexts | Relationship | Severity |",
+      "| --- | --- | --- |",
+      "| top-level function | same file | error |",
+      "",
+    ].join("\n");
+    const result = AdrMatrixDeclaration.parse(markdown, "001");
+    expect(result.errors).toEqual([
+      'ADR-001: unknown context "Contexts" (expected one of global-variable, top-level-function, scope-member, scope-method, for-header)',
+    ]);
+    expect(result.severities.size).toBe(1);
   });
 
   it("ends a table's search at a line that starts like a marker, so the marker before it takes no table (#2655)", () => {

@@ -65,11 +65,25 @@ const MARKER_LINE =
 const MARKER_LIKE = /^(?:[\s>*+-]|\d+[.)])*<!--\s*matrix-/i;
 
 /**
- * #2655: the header rows of a matrix table, each cell as `slug` reads it: a
- * severity matrix's (ADR-wide, rule or code) and a position table's. A table
- * with one of these headers that no marker claims is a fault (scanFaults).
+ * #2655: each kind of matrix table, in its one home: the first cell of its
+ * header row, as `slug` reads it, and how many cells each of its rows holds.
+ * A severity table is the ADR-wide, a rule's or a code's; a position table
+ * is a code's. Every test of where a table starts, what its header is and
+ * whether a row is malformed reads its kind from here.
  */
-const MATRIX_HEADERS = ["context|relationship|severity", "position|severity"];
+const MATRIX_KINDS = {
+  severity: { header: "context", width: 3 },
+  position: { header: "position", width: 2 },
+} as const;
+
+/** A kind of matrix table (MATRIX_KINDS) */
+type TMatrixKind = keyof typeof MATRIX_KINDS;
+
+/**
+ * What a table's search is for: a table of one kind, or, from a line that
+ * starts like a marker but is not one, a table of any kind.
+ */
+type TMatrixSearch = TMatrixKind | "any";
 
 /** An ATX heading: a table's search for its rows stops at one */
 const HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/;
@@ -254,29 +268,26 @@ function isSeparatorRow(line: string): boolean {
 }
 
 /**
- * The rows of the first table after `marker`, with their source line. Every
- * table kind's parser reads its rows here, so where a table starts and ends is
- * decided once (#1618 review).
+ * The rows of the first table of `kind` after `marker`, with their source
+ * line. Every table kind's parser reads its rows here, so where a table
+ * starts and ends is decided once (#1618 review).
  *
  * Prose or a list may sit between the marker and the table, but a heading or
  * another marker ends the search (#2655): a marker whose table was deleted
  * must not take the rows of the next section's table. The table starts at
- * its header (first cell `header`) or at the first row at least `width` cells
- * wide, so a narrower stray table before it is not mistaken for it. Once it
- * has begun, any non-table line ends it. The header is recognized by its
- * FIRST cell only: a header whose second column was deleted still marks where
- * the table starts, so its short rows are reported rather than skipped while
- * the walk runs on into the next table.
+ * the first row that can start one (startsTable). Once it has begun, any
+ * line that is not blank and not a table row ends it, and so does a matrix
+ * header (isMatrixHeader, #2655): it starts another table, which this marker
+ * does not claim.
  */
 function tableRows(
   markdown: string,
   marker: string,
-  header: string,
-  width: number,
+  kind: TMatrixKind,
 ): { line: string; cells: string[] }[] {
   const lines = markerText(markdown).split("\n");
   const markerAt = lines.findIndex((line) => line.startsWith(marker));
-  return markerAt === -1 ? [] : rowsBelow(lines, markerAt, header, width);
+  return markerAt === -1 ? [] : rowsBelow(lines, markerAt, kind);
 }
 
 /**
@@ -287,8 +298,7 @@ function tableRows(
 function rowsBelow(
   lines: readonly string[],
   markerAt: number,
-  header: string,
-  width: number,
+  search: TMatrixSearch,
 ): { line: string; cells: string[]; index: number }[] {
   const rows: { line: string; cells: string[]; index: number }[] = [];
   let started = false;
@@ -301,17 +311,44 @@ function rowsBelow(
     }
     if (isSeparatorRow(line)) continue;
     const cells = splitRow(line);
-    // #2655: a second matrix header starts another table, which this marker
-    // does not claim, so a table whose marker was deleted is not read as
-    // more rows of the table above it.
-    if (started && isMatrixHeader(cells)) break;
-    if (!started && slug(cells[0]) !== header && cells.length < width) {
-      continue;
-    }
+    if (started && isMatrixHeader(cells, "any")) break;
+    if (!started && !startsTable(cells, search)) continue;
     started = true;
     rows.push({ line, cells, index });
   }
   return rows;
+}
+
+/**
+ * Whether a table of `search` can start at the row `cells`: at a header,
+ * known by its first cell alone, or else at the first row as wide as the
+ * kind's rows, so a narrower stray table before it is not mistaken for it.
+ * A header whose second column was deleted still starts the table, so its
+ * short rows are reported rather than skipped while the walk runs on into
+ * the next table. A search for any kind starts at any row.
+ */
+function startsTable(cells: readonly string[], search: TMatrixSearch): boolean {
+  if (search === "any") return true;
+  const { header, width } = MATRIX_KINDS[search];
+  return slug(cells[0]) === header || cells.length >= width;
+}
+
+/**
+ * #2655: whether `cells` are the header row of a matrix table of `search`:
+ * its first cell is the kind's header, and it holds the cells a row of the
+ * kind holds, as each parser skips it. A header is known by its first cell,
+ * as the reader reads it, so one with a column added is still a matrix
+ * table's. A narrower one is not, so `| Context | Behavior |` is prose.
+ */
+function isMatrixHeader(
+  cells: readonly string[],
+  search: TMatrixSearch,
+): boolean {
+  const kinds =
+    search === "any" ? Object.values(MATRIX_KINDS) : [MATRIX_KINDS[search]];
+  return kinds.some(
+    ({ header, width }) => slug(cells[0]) === header && cells.length >= width,
+  );
 }
 
 /**
@@ -328,32 +365,29 @@ function unclaimedTables(lines: readonly string[]): number[] {
   lines.forEach((line, index) => {
     const search = searchOf(line);
     if (search === null) return;
-    for (const row of rowsBelow(lines, index, ...search)) {
+    for (const row of rowsBelow(lines, index, search)) {
       claimed.add(row.index);
     }
   });
   return lines.flatMap((line, index) =>
-    /^\s*\|/.test(line) && !claimed.has(index) && isMatrixHeader(splitRow(line))
+    /^\s*\|/.test(line) &&
+    !claimed.has(index) &&
+    isMatrixHeader(splitRow(line), "any")
       ? [index + 1]
       : [],
   );
 }
 
 /**
- * The header and width the line's own search for its table starts at
- * (rowsBelow), or null for a line that is no marker. A line that starts like a
- * marker but is not one (the bare MARKER_OPENING) starts at any table row.
+ * What the line's own search for its table is for (rowsBelow), or null for a
+ * line that is no marker. A line that starts like a marker but is not one
+ * (the bare MARKER_OPENING) searches for a table of any kind.
  */
-function searchOf(line: string): [string, number] | null {
-  if (line === MARKER_OPENING) return ["", 1];
-  if (line.startsWith(ANY_MARKER)) return ["context", 3];
-  if (line.startsWith(POSITION_OPENING)) return ["position", 2];
+function searchOf(line: string): TMatrixSearch | null {
+  if (line === MARKER_OPENING) return "any";
+  if (line.startsWith(ANY_MARKER)) return "severity";
+  if (line.startsWith(POSITION_OPENING)) return "position";
   return null;
-}
-
-/** Whether `cells` are a matrix table's header row (MATRIX_HEADERS) */
-function isMatrixHeader(cells: readonly string[]): boolean {
-  return MATRIX_HEADERS.includes(cells.map(slug).join("|"));
 }
 
 /**
@@ -373,14 +407,14 @@ function parse(
   const errors: string[] = [];
   const marker = table === undefined ? SEVERITY_MARKER : tableMarker(table);
 
-  for (const { line, cells } of tableRows(markdown, marker, "context", 3)) {
-    if (cells.length < 3) {
+  for (const { line, cells } of tableRows(markdown, marker, "severity")) {
+    if (cells.length < MATRIX_KINDS.severity.width) {
       errors.push(
         `ADR-${adr}: malformed row "${line.trim()}" (expected context | relationship | severity)`,
       );
       continue;
     }
-    if (slug(cells[0]) === "context") continue;
+    if (isMatrixHeader(cells, "severity")) continue;
 
     const [rawContext, rawRelationship, rawSeverity] = cells;
 
@@ -448,16 +482,16 @@ function parsePositions(
   const errors: string[] = [];
   const marker = `<!-- MATRIX-POSITION code: ${code} -->`;
 
-  for (const { line, cells } of tableRows(markdown, marker, "position", 2)) {
-    if (cells.length < 2) {
+  for (const { line, cells } of tableRows(markdown, marker, "position")) {
+    if (cells.length < MATRIX_KINDS.position.width) {
       errors.push(
         `ADR-${id}: malformed row "${line.trim()}" (expected position | severity)`,
       );
       continue;
     }
+    if (isMatrixHeader(cells, "position")) continue;
     const [rawPosition, rawSeverity] = cells;
     const position = slug(rawPosition);
-    if (position === "position") continue;
     const severity = slug(rawSeverity);
     if (!MatrixCell.isPosition(position)) {
       errors.push(
