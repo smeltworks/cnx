@@ -252,6 +252,47 @@ describe("AdrMatrixDeclaration.parse", () => {
     );
   });
 
+  it("reads no marker inside a fenced code block (#2655)", () => {
+    // An ADR that shows a table's marker in an example does not carry it.
+    const example = [
+      "```markdown",
+      "<!-- MATRIX-SEVERITY code: E0800 -->",
+      "<!-- MATRIX-POSITION code: E0800 -->",
+      "```",
+      "",
+    ].join("\n");
+    expect(AdrMatrixDeclaration.tablesIn(example)).toEqual([]);
+    expect(AdrMatrixDeclaration.positionCodesIn(example)).toEqual([]);
+    expect(AdrMatrixDeclaration.declaresMatrix(example)).toBe(false);
+    expect(
+      AdrMatrixDeclaration.tablesIn(
+        `${example}<!-- MATRIX-SEVERITY code: E0801 -->\n`,
+      ),
+    ).toEqual([{ kind: "code", name: "E0801" }]);
+  });
+
+  it("reads a table after a fenced example of its marker, not the example (#2655)", () => {
+    const markdown = [
+      "~~~markdown",
+      AdrMatrixDeclaration.SEVERITY_MARKER,
+      "",
+      "| Context | Relationship | Severity |",
+      "| --- | --- | --- |",
+      "| global variable | same file | off |",
+      "~~~",
+      "",
+      AdrMatrixDeclaration.SEVERITY_MARKER,
+      "",
+      "| Context | Relationship | Severity |",
+      "| --- | --- | --- |",
+      "| top-level function | same file | error |",
+      "",
+    ].join("\n");
+    expect([...AdrMatrixDeclaration.parse(markdown, "051").severities]).toEqual(
+      [[MatrixCell.key("top-level-function", "same-file"), "error"]],
+    );
+  });
+
   it("takes a table's kind from its marker, not from its name (#1620 review)", () => {
     const markdown = [
       "<!-- MATRIX-SEVERITY code: E879 -->",

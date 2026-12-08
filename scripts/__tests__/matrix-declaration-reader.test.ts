@@ -142,6 +142,24 @@ describe("AdrDeclarationReader.read", () => {
     expect(declarations.get("051")!.errors.length).toBeGreaterThan(0);
   });
 
+  it("fails a second ADR-wide table, which would never be read", () => {
+    const table = (severity: string): string =>
+      [
+        AdrMatrixDeclaration.SEVERITY_MARKER,
+        "",
+        "| Context | Relationship | Severity |",
+        "| --- | --- | --- |",
+        `| top-level function | same file | ${severity} |`,
+        "",
+      ].join("\n");
+    writeAdr("adr-051-x.md", `${table("error")}\n${table("off")}`);
+    expect(readAll().get("051")?.errors).toEqual([
+      "ADR-051: declares more than one ADR-wide table",
+    ]);
+    writeAdr("adr-051-x.md", table("error"));
+    expect(readAll().get("051")?.errors).toEqual([]);
+  });
+
   it("ignores files that are not adr-NNN-*.md", () => {
     writeAdr("README.md", wellFormed);
     writeAdr("adr-template.md", wellFormed);
@@ -384,6 +402,7 @@ describe("AdrDeclarationReader.read MATRIX-NONE (#2655)", () => {
     `${prose(adr)}\n${AdrMatrixDeclaration.NONE_MARKER}\n`;
   const missing = (adr: string, code: string): string =>
     `ADR-${adr}: docs/error-codes.md gives it ${code}, but it has no <!-- MATRIX-SEVERITY code: ${code} --> table and no <!-- MATRIX-NONE --> line`;
+  const fenced = `\`\`\`markdown\n${AdrMatrixDeclaration.NONE_MARKER}\n\`\`\`\n`;
   const stale = (adr: string): string =>
     `ADR-${adr}: has a <!-- MATRIX-NONE --> line, but docs/error-codes.md gives it no code -- remove the line`;
 
@@ -427,7 +446,7 @@ describe("AdrDeclarationReader.read MATRIX-NONE (#2655)", () => {
     const declarations = readAll();
     expect(declarations.get("051")?.severities.size).toBe(1);
     expect(declarations.get("051")?.errors).toEqual([
-      "ADR-051: has a <!-- MATRIX-NONE --> line and a MATRIX-SEVERITY table -- the line says it has no table for the codes docs/error-codes.md gives it, so keep one of them",
+      "ADR-051: has a <!-- MATRIX-NONE --> line and a MATRIX-SEVERITY or MATRIX-POSITION table -- the line says it has no table for the codes docs/error-codes.md gives it, so keep one of them",
     ]);
     expect(declarations.get("051 E0890")?.errors).toEqual([]);
   });
@@ -468,6 +487,55 @@ describe("AdrDeclarationReader.read MATRIX-NONE (#2655)", () => {
     expect(column().faults).toHaveLength(1);
   });
 
+  it("fails an ADR with the line and a MATRIX-POSITION table", () => {
+    // A position table is a matrix too.
+    writeRegistry({ E0869: "ADR-024" });
+    writeAdr(
+      "adr-024-x.md",
+      [
+        "<!-- MATRIX-POSITION code: E0869 -->",
+        "",
+        "| Position | Severity |",
+        "| --- | --- |",
+        "| assignment | error |",
+        "",
+        AdrMatrixDeclaration.NONE_MARKER,
+        "",
+      ].join("\n"),
+    );
+    expect(readAll().get("024")?.errors).toEqual([
+      "ADR-024: has a <!-- MATRIX-NONE --> line and a MATRIX-SEVERITY or MATRIX-POSITION table -- the line says it has no table for the codes docs/error-codes.md gives it, so keep one of them",
+    ]);
+  });
+
+  it("reads no line inside a fenced code block: it excuses nothing", () => {
+    // ADR-023's only table deleted, and an example of the line added.
+    writeRegistry({ E0603: "ADR-023" });
+    writeAdr("adr-023-x.md", `${prose("023")}\n${fenced}`);
+    expect(readAll().get("023 E0603")?.errors).toEqual([
+      missing("023", "E0603"),
+    ]);
+  });
+
+  it("reads no line inside a fenced code block: it is not stale", () => {
+    writeRegistry({ E0201: "ADR-063" });
+    writeAdr("adr-099-x.md", `${prose("099")}\n${fenced}`);
+    expect(readAll().size).toBe(0);
+  });
+
+  it("reads no table marker inside a fenced code block", () => {
+    // An example of a code table's marker is not a table for the code, and
+    // not a matrix the line cannot stand beside.
+    writeRegistry({ E0201: "ADR-063" });
+    const example = "```markdown\n<!-- MATRIX-SEVERITY code: E0201 -->\n```\n";
+    writeAdr("adr-063-x.md", `${prose("063")}\n${example}`);
+    expect(readAll().get("063 E0201")?.errors).toEqual([
+      missing("063", "E0201"),
+    ]);
+    writeAdr("adr-063-x.md", `${noMatrix("063")}\n${example}`);
+    expect(readAll().size).toBe(0);
+  });
+
   it("reads the line only on a line of its own", () => {
     // Prose that names the marker, as the decisions README does, carries none.
     writeRegistry({ E0201: "ADR-063" });
@@ -504,6 +572,19 @@ describe("AdrDeclarationReader.readPositions (#1618, #2655)", () => {
     const positions = readPositions();
     expect(positions.get("024 E0868")?.errors).toEqual([]);
     expect(positions.get("024 E0869")?.errors).toEqual([]);
+  });
+
+  it("fails a second position table for the same code", () => {
+    writeRegistry({ E0869: "ADR-024" });
+    writeAdr("adr-024-x.md", positionTable("E0869"));
+    expect(readPositions().get("024 E0869")?.errors).toEqual([]);
+    writeAdr(
+      "adr-024-x.md",
+      positionTable("E0869") + "\n" + positionTable("E0869"),
+    );
+    expect(readPositions().get("024 E0869")?.errors).toEqual([
+      "ADR-024: declares more than one position table for E0869",
+    ]);
   });
 
   it("fails a position table for a code the registry does not list or retires", () => {

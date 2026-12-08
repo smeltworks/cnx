@@ -161,22 +161,23 @@ function missingTable(adr: string, code: string, hasMatrix: boolean): string {
 
 /**
  * #2655: what is wrong with ADR `adr`'s `<!-- MATRIX-NONE -->` line, if it
- * has one. The line says the ADR has no matrix, so it cannot stand beside
- * one, and it stands for the codes the column gives the ADR, so it cannot
- * outlive them. A column with a fault is reported first: until the fault is
- * fixed, which ADRs its cells name is not known.
+ * has one (`noMatrixLine`). The line says the ADR has no matrix, so it cannot
+ * stand beside one (`hasMatrix`), and it stands for the codes the column
+ * gives the ADR, so it cannot outlive them. A column with a fault is reported
+ * first: until the fault is fixed, which ADRs its cells name is not known.
  */
 function noMatrixLineFaults(
   adr: string,
-  markdown: string,
+  hasMatrix: boolean,
+  noMatrixLine: boolean,
   column: AdrColumn,
 ): string[] {
-  if (!AdrMatrixDeclaration.declaresNoMatrix(markdown)) return [];
+  if (!noMatrixLine) return [];
   const line = `a ${AdrMatrixDeclaration.NONE_MARKER} line`;
   const faults: string[] = [];
-  if (markdown.includes(AdrMatrixDeclaration.ANY_MARKER)) {
+  if (hasMatrix) {
     faults.push(
-      `ADR-${adr}: has ${line} and a MATRIX-SEVERITY table -- the line says it has no table for the codes docs/error-codes.md gives it, so keep one of them`,
+      `ADR-${adr}: has ${line} and a MATRIX-SEVERITY or MATRIX-POSITION table -- the line says it has no table for the codes docs/error-codes.md gives it, so keep one of them`,
     );
   }
   if (column.faults.length === 0 && column.codesGivenTo(adr).length === 0) {
@@ -189,17 +190,32 @@ function noMatrixLineFaults(
 
 /**
  * The ADR's own table (`<!-- MATRIX-SEVERITY -->`), or null when it has none.
- * A marker with nothing readable under it is kept, with the fault.
+ * A marker with nothing readable under it is kept, with the fault. #2655: so
+ * is a second table, which `parse` would never read, as for a code table.
  */
 function adrWideDeclaration(
   adr: string,
   markdown: string,
 ): IMatrixDeclaration | null {
-  const declaration = AdrMatrixDeclaration.parse(markdown, adr);
+  const parsed = AdrMatrixDeclaration.parse(markdown, adr);
+  const declaration =
+    AdrMatrixDeclaration.countOf(
+      markdown,
+      AdrMatrixDeclaration.SEVERITY_MARKER,
+    ) > 1
+      ? withError(parsed, `ADR-${adr}: declares more than one ADR-wide table`)
+      : parsed;
   if (declaration.severities.size > 0 || declaration.errors.length > 0) {
     return declaration;
   }
-  if (!markdown.includes(AdrMatrixDeclaration.SEVERITY_MARKER)) return null;
+  if (
+    !AdrMatrixDeclaration.carries(
+      markdown,
+      AdrMatrixDeclaration.SEVERITY_MARKER,
+    )
+  ) {
+    return null;
+  }
   return {
     ...declaration,
     errors: [
@@ -246,11 +262,12 @@ function read(
     // second, a table would hold this ADR's fixtures to a rule its text does
     // not state. Only a `<!-- MATRIX-NONE -->` line in an ADR with no matrix
     // lets its codes go without a table.
-    const hasMatrix = markdown.includes(AdrMatrixDeclaration.ANY_MARKER);
+    const hasMatrix = AdrMatrixDeclaration.declaresMatrix(markdown);
+    const noMatrixLine = AdrMatrixDeclaration.declaresNoMatrix(markdown);
     const codeTables = tables
       .filter((t) => t.kind === "code" && DiagnosticManifest.isCode(t.name))
       .map((t) => t.name);
-    if (hasMatrix || !AdrMatrixDeclaration.declaresNoMatrix(markdown)) {
+    if (hasMatrix || !noMatrixLine) {
       for (const code of column.codesGivenTo(adr)) {
         if (codeTables.includes(code)) continue;
         const codeId = MatrixRule.id(adr, code);
@@ -275,7 +292,7 @@ function read(
     }
 
     const adrWide = adrWideDeclaration(adr, markdown);
-    const lineFaults = noMatrixLineFaults(adr, markdown, column);
+    const lineFaults = noMatrixLineFaults(adr, hasMatrix, noMatrixLine, column);
     if (adrWide !== null || lineFaults.length > 0) {
       declarations.set(
         adr,

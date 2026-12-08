@@ -231,8 +231,10 @@ expensive to skip:
   The line makes "no matrix" a stated fact, so deleting an ADR's last table
   fails the gate unless the line is added in the same change. It does not lift
   the requirement above: it records where the requirement is unmet. The gate
-  fails the line beside a `MATRIX-SEVERITY` table, and the line in an ADR the
-  column gives no code, so the line cannot outlive the codes it stands for.
+  fails the line beside a `MATRIX-SEVERITY` or `MATRIX-POSITION` table, since
+  either is a matrix, and the line in an ADR the column gives no code, so the
+  line cannot outlive the codes it stands for. A marker inside a fenced code
+  block, like the one above, is an example: the gate reads none there.
 
 The template carries the tooling limits and the two dimensions the axes cannot
 see. [ADR-051](adr-051-division-by-zero.md) section 5 is the worked example,

@@ -50,9 +50,52 @@ const NONE_MARKER = "<!-- MATRIX-NONE -->";
  */
 const NONE_LINE = new RegExp(`^${NONE_MARKER}[ \\t]*$`, "m");
 
+/** A line that opens or closes a fenced code block: its fence characters */
+const FENCE = /^\s*(`{3,}|~{3,})/;
+
+/**
+ * #2655: `markdown` with every line of a fenced code block emptied, the fences
+ * included, so a marker an ADR quotes in an example is never read as one it
+ * carries. Lines are kept, not removed, so a line read from the result is the
+ * file's own. Every reader of a marker reads through this one scan.
+ */
+function outsideFences(markdown: string): string {
+  let fence: string | null = null;
+  return markdown
+    .split("\n")
+    .map((line) => {
+      const match = FENCE.exec(line);
+      if (fence === null) {
+        if (match === null) return line;
+        fence = match[1];
+        return "";
+      }
+      if (
+        match !== null &&
+        match[1][0] === fence[0] &&
+        match[1].length >= fence.length &&
+        line.trim() === match[1]
+      ) {
+        fence = null;
+      }
+      return "";
+    })
+    .join("\n");
+}
+
+/** Whether `markdown` carries `marker` outside its fenced code blocks */
+function carries(markdown: string, marker: string): boolean {
+  return outsideFences(markdown).includes(marker);
+}
+
+/** How many times `markdown` carries `marker` outside its fenced code blocks */
+function countOf(markdown: string, marker: string): number {
+  return outsideFences(markdown).split(marker).length - 1;
+}
+
 /** Whether `markdown` carries a `<!-- MATRIX-NONE -->` line */
 function declaresNoMatrix(markdown: string): boolean {
-  return NONE_LINE.test(markdown);
+  return NONE_LINE.test(outsideFences(markdown));
 }
 
 function tableMarker(table: IMatrixTable): string {
@@ -64,7 +107,7 @@ function tableMarker(table: IMatrixTable): string {
  * the marker's (`rule:` or `code:`), never re-derived from the name.
  */
 function tablesIn(markdown: string): IMatrixTable[] {
-  return [...markdown.matchAll(RULE_MARKER)].map((match) =>
+  return [...outsideFences(markdown).matchAll(RULE_MARKER)].map((match) =>
     match[1] === undefined
       ? { kind: "code", name: match[2] }
       : { kind: "rule", name: match[1] },
@@ -122,11 +165,12 @@ function tableRows(
   header: string,
   width: number,
 ): { line: string; cells: string[] }[] {
-  const markerIndex = markdown.indexOf(marker);
+  const text = outsideFences(markdown);
+  const markerIndex = text.indexOf(marker);
   if (markerIndex === -1) return [];
   const rows: { line: string; cells: string[] }[] = [];
   let started = false;
-  for (const line of markdown.slice(markerIndex + marker.length).split("\n")) {
+  for (const line of text.slice(markerIndex + marker.length).split("\n")) {
     if (!/^\s*\|/.test(line)) {
       if (started && line.trim() !== "") break;
       continue;
@@ -208,7 +252,17 @@ function parse(
 
 /** The codes an ADR declares a position table for, in order. */
 function positionCodesIn(markdown: string): string[] {
-  return [...markdown.matchAll(POSITION_MARKER)].map((match) => match[1]);
+  return [...outsideFences(markdown).matchAll(POSITION_MARKER)].map(
+    (match) => match[1],
+  );
+}
+
+/**
+ * #2655: whether the ADR declares a matrix: an ADR-wide, rule, code or
+ * position table. A `<!-- MATRIX-NONE -->` line cannot stand beside any.
+ */
+function declaresMatrix(markdown: string): boolean {
+  return carries(markdown, ANY_MARKER) || positionCodesIn(markdown).length > 0;
 }
 
 /**
@@ -278,6 +332,9 @@ class AdrMatrixDeclaration {
   static readonly ANY_MARKER = ANY_MARKER;
   static readonly NONE_MARKER = NONE_MARKER;
   static declaresNoMatrix = declaresNoMatrix;
+  static declaresMatrix = declaresMatrix;
+  static carries = carries;
+  static countOf = countOf;
   static tablesIn = tablesIn;
   static parse = parse;
   static positionCodesIn = positionCodesIn;
