@@ -452,10 +452,8 @@ error[E0853]: Cannot use 'return' inside critical section
    |     return result;
 ```
 
-```
-error[E0854]: Cannot use 'break' inside critical section
-error[E0855]: Cannot use 'continue' inside critical section
-```
+`break` and `continue` are not in cnx at all: each is E0703 ([ADR-026](adr-026-break-continue.md)),
+inside a `critical` block or anywhere else, so neither needs a code of its own here.
 
 | Code  | Meaning                              | Fixtures                                                                                                                                                     |
 | ----- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
