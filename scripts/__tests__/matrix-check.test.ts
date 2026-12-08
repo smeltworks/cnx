@@ -11,6 +11,7 @@ import { stripVTControlCharacters } from "node:util";
 
 import MatrixCheck from "../matrix/MatrixCheck";
 import MatrixCell from "../matrix/MatrixCell";
+import MatrixRule from "../matrix/MatrixRule";
 import CheckOutcome from "../utils/CheckOutcome";
 import type ICheckOutcome from "../types/ICheckOutcome";
 import type IMatrixCheckInput from "../types/IMatrixCheckInput";
@@ -204,6 +205,51 @@ describe("MatrixCheck.outcome", () => {
       "  error  ADR-051  top-level-function / same-file",
       "",
       "Note: ADR-051 has linked fixtures whose context could not be derived.",
+    ]);
+  });
+
+  it("lists, without failing, a `warn` position, an occupied `off` rule cell and a code no code table gates", () => {
+    // The real tree prints only the last of these, so this is where the
+    // other two are run.
+    const [first] = MatrixCell.POSITIONS;
+    const rule = MatrixRule.id("051", "divide-check");
+    const outcome = MatrixCheck.outcome({
+      ...clean,
+      declarations: new Map([
+        [
+          rule,
+          {
+            adr: rule,
+            severities: new Map([
+              [MatrixCell.key("top-level-function", "same-file"), "off"],
+            ]),
+            errors: [],
+          },
+        ],
+      ]),
+      positionDeclarations: new Map([
+        [
+          "024 E0869",
+          {
+            adr: "024 E0869",
+            severities: new Map([[first, "warn"]]),
+            errors: [],
+          },
+        ],
+      ]),
+      occupancy: new Map([
+        [rule, occupied(rule)],
+        ["045 E0929", occupied("045 E0929")],
+      ]),
+    });
+    expect(outcome.ok).toBe(true);
+    expect(outcome.warnings).toEqual([
+      "1 position(s) declared `warn` that no fixture reaches:",
+      `  ADR-024 E0869  ${first} (warn)`,
+      "1 `off` cell(s) of an ADR-wide or rule table occupied by a tagged fixture (#2303):",
+      `  ADR-${rule}  top-level-function / same-file`,
+      "1 code(s) asserted by tagged fixtures but declared by no ADR's code table (#2301):",
+      "  ADR-045 E0929",
     ]);
   });
 
