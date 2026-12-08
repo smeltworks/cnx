@@ -47,6 +47,9 @@ const NONE_MARKER = "<!-- MATRIX-NONE -->";
 /** What every marker starts with */
 const MARKER_OPENING = "<!-- MATRIX-";
 
+/** What every position marker starts with */
+const POSITION_OPENING = "<!-- MATRIX-POSITION ";
+
 /**
  * #2655: a marker an ADR carries: alone on its line, from the first column.
  * Prose that names a marker, in backticks or not, carries none.
@@ -60,6 +63,13 @@ const MARKER_LINE =
  * read, so a fault (scanFaults).
  */
 const MARKER_LIKE = /^(?:[\s>*+-]|\d+[.)])*<!--\s*matrix-/i;
+
+/**
+ * #2655: the header rows of a matrix table, each cell as `slug` reads it: a
+ * severity matrix's (ADR-wide, rule or code) and a position table's. A table
+ * with one of these headers that no marker claims is a fault (scanFaults).
+ */
+const MATRIX_HEADERS = ["context|relationship|severity", "position|severity"];
 
 /** An ATX heading: a table's search for its rows stops at one */
 const HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/;
@@ -154,16 +164,22 @@ function markerText(markdown: string): string {
 }
 
 /**
- * #2655: what the scan (scanMarkdown) found that hides a marker, each a
- * fault rather than a silent loss: a stray fence, and a line that starts like
- * a marker but is not one.
+ * #2655: what the scan (scanMarkdown) found that hides a matrix, each a fault
+ * rather than a silent loss: a stray fence, a line that starts like a marker
+ * but is not one, and a matrix table no marker claims (unclaimedTables).
  */
 function scanFaults(adr: string, markdown: string): string[] {
-  const { strayFence, strayMarkers } = scanMarkdown(markdown);
-  const faults = strayMarkers.map(
-    (line) =>
-      `ADR-${adr}: line ${line} starts like a matrix marker but is not one the gate reads -- a marker stands alone on its line, from the first column, spelled exactly`,
-  );
+  const { text, strayFence, strayMarkers } = scanMarkdown(markdown);
+  const faults = [
+    ...strayMarkers.map(
+      (line) =>
+        `ADR-${adr}: line ${line} starts like a matrix marker but is not one the gate reads -- a marker stands alone on its line, from the first column, spelled exactly`,
+    ),
+    ...unclaimedTables(text.split("\n")).map(
+      (line) =>
+        `ADR-${adr}: the matrix table at line ${line} has no marker, so it is not read -- its marker stands alone on a line before it, spelled exactly, with no heading or other marker between them`,
+    ),
+  ];
   if (strayFence === null) return faults;
   const opened = `ADR-${adr}: the fenced block opened at line ${strayFence.openedAt}`;
   return [
@@ -258,12 +274,26 @@ function tableRows(
   header: string,
   width: number,
 ): { line: string; cells: string[] }[] {
-  const text = markerText(markdown);
-  const markerIndex = text.indexOf(marker);
-  if (markerIndex === -1) return [];
-  const rows: { line: string; cells: string[] }[] = [];
+  const lines = markerText(markdown).split("\n");
+  const markerAt = lines.findIndex((line) => line.startsWith(marker));
+  return markerAt === -1 ? [] : rowsBelow(lines, markerAt, header, width);
+}
+
+/**
+ * The search tableRows describes, from the marker at `lines[markerAt]`, with
+ * each row's index in `lines`. It is the one search: unclaimedTables runs it
+ * from every marker to learn which tables a marker claims.
+ */
+function rowsBelow(
+  lines: readonly string[],
+  markerAt: number,
+  header: string,
+  width: number,
+): { line: string; cells: string[]; index: number }[] {
+  const rows: { line: string; cells: string[]; index: number }[] = [];
   let started = false;
-  for (const line of text.slice(markerIndex + marker.length).split("\n")) {
+  for (let index = markerAt + 1; index < lines.length; index++) {
+    const line = lines[index];
     if (!/^\s*\|/.test(line)) {
       if (started && line.trim() !== "") break;
       if (HEADING.test(line) || line.startsWith(MARKER_OPENING)) break;
@@ -275,9 +305,43 @@ function tableRows(
       continue;
     }
     started = true;
-    rows.push({ line, cells });
+    rows.push({ line, cells, index });
   }
   return rows;
+}
+
+/**
+ * #2655: the lines (from 1) of the matrix tables (MATRIX_HEADERS) in `lines`,
+ * a scan's text, that no marker claims. A marker claims the rows its own
+ * search reads (rowsBelow): a severity marker a severity table's, a position
+ * marker a position table's. A line that starts like a marker but is not one
+ * (the bare MARKER_OPENING) claims either, since it is already a fault. So a
+ * misspelled marker no other rule recognizes, or a deleted one, leaves its
+ * table unclaimed: a fault, not a matrix silently lost.
+ */
+function unclaimedTables(lines: readonly string[]): number[] {
+  const claimed = new Set<number>();
+  lines.forEach((line, index) => {
+    const searches: [string, number][] = [];
+    if (line === MARKER_OPENING || line.startsWith(ANY_MARKER)) {
+      searches.push(["context", 3]);
+    }
+    if (line === MARKER_OPENING || line.startsWith(POSITION_OPENING)) {
+      searches.push(["position", 2]);
+    }
+    for (const [header, width] of searches) {
+      for (const row of rowsBelow(lines, index, header, width)) {
+        claimed.add(row.index);
+      }
+    }
+  });
+  return lines.flatMap((line, index) =>
+    /^\s*\|/.test(line) &&
+    !claimed.has(index) &&
+    MATRIX_HEADERS.includes(splitRow(line).map(slug).join("|"))
+      ? [index + 1]
+      : [],
+  );
 }
 
 /**

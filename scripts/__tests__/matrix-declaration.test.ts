@@ -514,6 +514,55 @@ describe("AdrMatrixDeclaration.parse", () => {
     );
   });
 
+  it("names a matrix table that no marker claims, so no spelling of a marker loses its table silently (#2655)", () => {
+    const unclaimed = (line: number) =>
+      `ADR-001: the matrix table at line ${line} has no marker, so it is not read -- its marker stands alone on a line before it, spelled exactly, with no heading or other marker between them`;
+    // A deleted marker, and spellings no line starts like a marker with.
+    for (const line of [
+      "",
+      "<!-- MATRIX_SEVERITY -->",
+      "<!-- SEVERITY -->",
+      "Severity matrix:",
+    ]) {
+      expect(
+        AdrMatrixDeclaration.scanFaults("001", `# ADR-001\n${fullTable(line)}`),
+      ).toEqual([unclaimed(4)]);
+      expect(
+        AdrMatrixDeclaration.scanFaults(
+          "001",
+          `# ADR-001\n${positionTable(line)}`,
+        ),
+      ).toEqual([unclaimed(4)]);
+    }
+    // A marker claims only its own kind of table: a position table under a
+    // severity marker is unclaimed, and the marker reads no cell.
+    const crossed = `# ADR-001\n${positionTable(AdrMatrixDeclaration.SEVERITY_MARKER)}`;
+    expect(AdrMatrixDeclaration.scanFaults("001", crossed)).toEqual([
+      unclaimed(4),
+    ]);
+    // A heading between a marker and a table ends the claim.
+    const headed = fullTable(AdrMatrixDeclaration.SEVERITY_MARKER).replace(
+      "\n\n|",
+      "\n\n## Next\n\n|",
+    );
+    expect(AdrMatrixDeclaration.scanFaults("001", headed)).toEqual([
+      unclaimed(5),
+    ]);
+    // Not a fault: a claimed table of each kind, a fenced example of a
+    // table, and a table with another header.
+    for (const markdown of [
+      fullTable(AdrMatrixDeclaration.SEVERITY_MARKER),
+      fullTable("<!-- MATRIX-SEVERITY code: E0800 -->"),
+      fullTable("<!-- MATRIX-SEVERITY rule: divide-check -->"),
+      positionTable("<!-- MATRIX-POSITION code: E0868 -->"),
+      `~~~markdown\n${fullTable("")}~~~\n`,
+      `\`\`\`\`markdown\n${positionTable("")}\`\`\`\`\n`,
+      "| Context | Behavior |\n| --- | --- |\n| a | b |\n",
+    ]) {
+      expect(AdrMatrixDeclaration.scanFaults("001", markdown)).toEqual([]);
+    }
+  });
+
   it("ends a table's search at a line that starts like a marker, so the marker before it takes no table (#2655)", () => {
     const markdown = [
       AdrMatrixDeclaration.SEVERITY_MARKER,

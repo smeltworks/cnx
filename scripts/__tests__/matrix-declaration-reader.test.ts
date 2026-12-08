@@ -262,6 +262,27 @@ describe("AdrDeclarationReader.read code tables (#1620, #2655)", () => {
     );
   });
 
+  it("fails an ADR-wide table whose marker was deleted or misspelled, which no other rule reports (#2655)", () => {
+    writeRegistry({ E0800: "—" });
+    const table = codeMatrix("E0800").replace(
+      "<!-- MATRIX-SEVERITY code: E0800 -->",
+      "<!-- matrix severity -->",
+    );
+    writeAdr("adr-051-x.md", `# ADR-051\n\n${table}`);
+    expect([...readAll()]).toEqual([
+      [
+        "051",
+        {
+          adr: "051",
+          severities: new Map(),
+          errors: [
+            "ADR-051: the matrix table at line 5 has no marker, so it is not read -- its marker stands alone on a line before it, spelled exactly, with no heading or other marker between them",
+          ],
+        },
+      ],
+    ]);
+  });
+
   it("fails a code table that leaves a derivable cell undeclared", () => {
     writeRegistry({ E0879: "ADR-029" });
     writeAdr("adr-029-x.md", codeMatrix("E0879", ["for-header / same-file"]));
