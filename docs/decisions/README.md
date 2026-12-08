@@ -239,7 +239,9 @@ expensive to skip:
   markers after it: one that never closes, or one still open where another block
   opens. A block that shows a fence uses a longer outer fence. The gate reads a
   marker only alone on its line, from the first column, so prose that names one
-  carries none; a line that starts like a marker but is not one fails.
+  carries none; a line that starts like a marker but is not one fails. A table
+  follows its marker before the next heading or marker, so a marker whose table
+  was deleted fails rather than taking the next table's rows.
 
 The template carries the tooling limits and the two dimensions the axes cannot
 see. [ADR-051](adr-051-division-by-zero.md) section 5 is the worked example,

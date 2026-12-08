@@ -422,6 +422,28 @@ describe("AdrMatrixDeclaration.parse", () => {
     }
   });
 
+  it("gives a marker no other table's rows: its search stops at the next heading or marker (#2655)", () => {
+    const code = fullTable("<!-- MATRIX-SEVERITY code: E0800 -->");
+    const wide = AdrMatrixDeclaration.SEVERITY_MARKER;
+    // A marker whose table was deleted, then another marker's table.
+    const deleted = `# ADR-001\n\n${wide}\n\nThe table is to come.\n\n${code}`;
+    expect(AdrMatrixDeclaration.parse(deleted, "001").severities.size).toBe(0);
+    expect(
+      AdrMatrixDeclaration.parse(deleted, "001", {
+        kind: "code",
+        name: "E0800",
+      }).severities.size,
+    ).toBe(MatrixCell.all().length);
+    // The same, with a heading before the next table and no marker.
+    const headed = `# ADR-001\n\n${wide}\n\n## Next\n\n${code.replace(/^<!--.*-->\n/, "")}`;
+    expect(AdrMatrixDeclaration.parse(headed, "001").severities.size).toBe(0);
+    // The control: prose and a list between the marker and its table.
+    const prose = `# ADR-001\n\n${fullTable(wide).replace("\n\n|", "\n\nProse.\n\n- an item\n\n|")}`;
+    expect(AdrMatrixDeclaration.parse(prose, "001").severities.size).toBe(
+      MatrixCell.all().length,
+    );
+  });
+
   it("names a line that starts like a marker but is not one, and reads nothing there (#2655)", () => {
     for (const line of [
       " <!-- MATRIX-SEVERITY -->",

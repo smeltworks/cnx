@@ -60,6 +60,9 @@ const MARKER_LINE =
  */
 const MARKER_LIKE = /^[\s>]*<!-- MATRIX-/;
 
+/** An ATX heading: a table's search for its rows stops at one */
+const HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/;
+
 /** A line that opens or closes a fenced code block: its fence characters */
 const FENCE = /^\s*(`{3,}|~{3,})/;
 
@@ -230,13 +233,15 @@ function isSeparatorRow(line: string): boolean {
  * table kind's parser reads its rows here, so where a table starts and ends is
  * decided once (#1618 review).
  *
- * Anything at all may sit between the marker and the table -- prose,
- * headings, a list. The table starts at its header (first cell `header`) or
- * at the first row at least `width` cells wide, so a narrower stray table
- * before it is not mistaken for it. Once it has begun, any non-table line ends
- * it. The header is recognized by its FIRST cell only: a header whose second
- * column was deleted still marks where the table starts, so its short rows are
- * reported rather than skipped while the walk runs on into the next table.
+ * Prose or a list may sit between the marker and the table, but a heading or
+ * another marker ends the search (#2655): a marker whose table was deleted
+ * must not take the rows of the next section's table. The table starts at
+ * its header (first cell `header`) or at the first row at least `width` cells
+ * wide, so a narrower stray table before it is not mistaken for it. Once it
+ * has begun, any non-table line ends it. The header is recognized by its
+ * FIRST cell only: a header whose second column was deleted still marks where
+ * the table starts, so its short rows are reported rather than skipped while
+ * the walk runs on into the next table.
  */
 function tableRows(
   markdown: string,
@@ -252,6 +257,7 @@ function tableRows(
   for (const line of text.slice(markerIndex + marker.length).split("\n")) {
     if (!/^\s*\|/.test(line)) {
       if (started && line.trim() !== "") break;
+      if (HEADING.test(line) || line.startsWith(MARKER_OPENING)) break;
       continue;
     }
     if (isSeparatorRow(line)) continue;

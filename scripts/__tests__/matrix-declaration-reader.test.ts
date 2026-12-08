@@ -243,6 +243,25 @@ describe("AdrDeclarationReader.read code tables (#1620, #2655)", () => {
     }
   });
 
+  it("fails a marker whose table was deleted, which takes no other table's rows (#2655)", () => {
+    writeRegistry({ E0800: "ADR-051" });
+    writeAdr(
+      "adr-051-x.md",
+      `# ADR-051\n\n${AdrMatrixDeclaration.SEVERITY_MARKER}\n\nThe table is to come.\n\n${codeMatrix("E0800")}`,
+    );
+    const declarations = readAll();
+    expect(declarations.get("051")).toEqual({
+      adr: "051",
+      severities: new Map(),
+      errors: [
+        "ADR-051: MATRIX-SEVERITY marker present but no cell could be read -- its table must follow it, before the next heading or marker",
+      ],
+    });
+    expect(declarations.get("051 E0800")?.severities.size).toBe(
+      MatrixCell.all().length,
+    );
+  });
+
   it("fails a code table that leaves a derivable cell undeclared", () => {
     writeRegistry({ E0879: "ADR-029" });
     writeAdr("adr-029-x.md", codeMatrix("E0879", ["for-header / same-file"]));

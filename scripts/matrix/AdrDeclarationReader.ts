@@ -135,10 +135,17 @@ function readTable(
     ? { ...parsed, errors }
     : {
         ...parsed,
-        errors: [
-          `ADR-${ruleId}: MATRIX-SEVERITY marker present but no cell could be read`,
-        ],
+        errors: [noCellRead(ruleId)],
       };
+}
+
+/**
+ * The fault for a `MATRIX-SEVERITY` marker no cell was read under. Its table
+ * must follow it before the next heading or marker (AdrMatrixDeclaration), so
+ * a marker whose table was deleted takes no other table's rows (#2655).
+ */
+function noCellRead(id: string): string {
+  return `ADR-${id}: MATRIX-SEVERITY marker present but no cell could be read -- its table must follow it, before the next heading or marker`;
 }
 
 /** `declaration` with `error` added */
@@ -243,9 +250,7 @@ function adrWideDeclaration(
   }
   return {
     ...declaration,
-    errors: [
-      `ADR-${adr}: MATRIX-SEVERITY marker present but no cell could be read`,
-    ],
+    errors: [noCellRead(adr)],
   };
 }
 
