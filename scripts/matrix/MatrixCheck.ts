@@ -58,27 +58,30 @@ async function read(paths: IMatrixPaths): Promise<IMatrixGateRead> {
 /** Every failure, in the order the CLI prints them; none when the gate passes */
 function failures(input: IMatrixCheckInput): string[] {
   const lines: string[] = [];
-  const { declarations, positionDeclarations, occupancy } = input;
+  const { declarations, occupancy } = input;
 
   // A cell with a fault gives its code to no ADR, so the gate reads nothing
   // for it; the fault is what says so.
-  if (input.columnFaults.length > 0) {
-    lines.push("docs/error-codes.md's ADR column (npm run error-codes:check):");
-    lines.push(...input.columnFaults.map((fault) => `  ${fault}`));
-  }
-
-  if (input.declarationErrors.length > 0) {
-    lines.push("ADR matrix declarations:");
-    lines.push(...input.declarationErrors.map((error) => `  ${error}`));
-  }
-
-  const undeclared = MatrixReport.undeclaredRules(declarations, occupancy);
-  if (undeclared.length > 0) {
-    lines.push(
+  lines.push(
+    ...section(
+      "docs/error-codes.md's ADR column (npm run error-codes:check):",
+      input.columnFaults.map((fault) => `  ${fault}`),
+    ),
+  );
+  lines.push(
+    ...section(
+      "ADR matrix declarations:",
+      input.declarationErrors.map((error) => `  ${error}`),
+    ),
+  );
+  lines.push(
+    ...section(
       "Provenance recorded for a rule no ADR declares a MATRIX-SEVERITY table for:",
-    );
-    lines.push(...undeclared.map((id) => `  ADR-${id}`));
-  }
+      MatrixReport.undeclaredRules(declarations, occupancy).map(
+        (id) => `  ADR-${id}`,
+      ),
+    ),
+  );
 
   // #1620 review: an occupied `off` cell in a code table fails. An ADR-wide or
   // rule table's is listed by the CLI until #2303 resolves ADR-010's.
@@ -86,16 +89,12 @@ function failures(input: IMatrixCheckInput): string[] {
     declarations,
     occupancy,
   ).filter((c) => MatrixRule.isCode(c.adr));
-  if (codeContradictions.length > 0) {
-    lines.push(
+  lines.push(
+    ...section(
       `${codeContradictions.length} cell(s) declared or left \`off\` are occupied by a tagged fixture:`,
-    );
-    lines.push(
-      ...codeContradictions.map(
-        (c) => `  ADR-${c.adr}  ${c.context} / ${c.relationship}`,
-      ),
-    );
-  }
+      codeContradictions.map((c) => contradictionLine(c)),
+    ),
+  );
 
   if (input.stale) {
     lines.push(
@@ -103,31 +102,57 @@ function failures(input: IMatrixCheckInput): string[] {
     );
   }
 
-  const errors = unoccupiedErrors(input);
-  if (errors.length > 0) {
-    lines.push(`${errors.length} cell(s) declared \`error\` are unoccupied:`);
-    lines.push(...errors.map((v) => violationLine(v)));
-  }
-
+  lines.push(...unoccupied(input, "error"));
   // #1618: a position declared `error` that no fixture reaches, or one left
   // `off` that a fixture reaches, fails whatever context the fixtures are in.
-  const positionFailures = MatrixReport.positionViolations(
-    positionDeclarations,
-    occupancy,
-  ).filter((v) => v.severity !== "warn");
-  if (positionFailures.length > 0) {
-    lines.push(
-      `${positionFailures.length} position(s) no fixture of the code reaches (\`error\`) or one reaches (\`off\`):`,
-    );
-    lines.push(...positionFailures.map((v) => positionLine(v)));
-  }
+  lines.push(...positions(input, "fail"));
   return lines;
 }
 
-/** The cells declared `error` that no fixture occupies: decided here only */
-function unoccupiedErrors(input: IMatrixGateRead): IMatrixViolation[] {
+/** `header` over `rows`, or nothing when there are no rows */
+function section(header: string, rows: string[]): string[] {
+  return rows.length === 0 ? [] : [header, ...rows];
+}
+
+/** The cells declared `severity` that no fixture occupies, as listed */
+function unoccupied(
+  input: IMatrixGateRead,
+  severity: "error" | "warn",
+): string[] {
+  const cells = unoccupiedCells(input, severity);
+  return section(
+    `${cells.length} cell(s) declared \`${severity}\` are unoccupied:`,
+    cells.map((v) => violationLine(v)),
+  );
+}
+
+/**
+ * #1618: the positions the fixtures contradict, as listed: those that fail
+ * (`error` unreached, `off` reached), or the `warn` ones unreached.
+ */
+function positions(input: IMatrixGateRead, kind: "fail" | "warn"): string[] {
+  const found = MatrixReport.positionViolations(
+    input.positionDeclarations,
+    input.occupancy,
+  ).filter((v) => (v.severity === "warn") === (kind === "warn"));
+  return section(
+    kind === "warn"
+      ? `${found.length} position(s) declared \`warn\` that no fixture reaches:`
+      : `${found.length} position(s) no fixture of the code reaches (\`error\`) or one reaches (\`off\`):`,
+    found.map((v) => positionLine(v)),
+  );
+}
+
+/**
+ * The cells declared `severity` that no fixture occupies: decided here only,
+ * for the failures, the hint, the listed `warn` cells and the gaps.
+ */
+function unoccupiedCells(
+  input: IMatrixGateRead,
+  severity: "error" | "warn",
+): IMatrixViolation[] {
   return MatrixReport.violations(input.declarations, input.occupancy).filter(
-    (v) => v.severity === "error",
+    (v) => v.severity === severity,
   );
 }
 
@@ -141,6 +166,11 @@ function positionLine(violation: IPositionViolation): string {
   return `  ADR-${violation.id}  ${violation.position} (${violation.severity})`;
 }
 
+/** One occupied `off` cell, as the gate lists it */
+function contradictionLine(contradiction: IMatrixViolation): string {
+  return `  ADR-${contradiction.adr}  ${contradiction.context} / ${contradiction.relationship}`;
+}
+
 /**
  * Explain an empty `error` cell when the ADR's fixtures cannot be placed.
  *
@@ -152,7 +182,9 @@ function positionLine(violation: IPositionViolation): string {
  */
 function contextNotDerivableHint(input: IMatrixGateRead): string[] {
   const affected = [
-    ...new Set(unoccupiedErrors(input).map((violation) => violation.adr)),
+    ...new Set(
+      unoccupiedCells(input, "error").map((violation) => violation.adr),
+    ),
   ].filter(
     (adr) => (input.occupancy.get(adr)?.fixturesWithoutContext.length ?? 0) > 0,
   );
@@ -174,48 +206,40 @@ function contextNotDerivableHint(input: IMatrixGateRead): string[] {
  */
 function listed(input: IMatrixGateRead): string[] {
   const { declarations, occupancy } = input;
-  const lines: string[] = [];
-  const warnings = MatrixReport.violations(declarations, occupancy).filter(
-    (v) => v.severity === "warn",
-  );
-  if (warnings.length > 0) {
-    lines.push(`${warnings.length} cell(s) declared \`warn\` are unoccupied:`);
-    lines.push(...warnings.map((v) => violationLine(v)));
-  }
-  const positionWarnings = MatrixReport.positionViolations(
-    input.positionDeclarations,
-    occupancy,
-  ).filter((v) => v.severity === "warn");
-  if (positionWarnings.length > 0) {
-    lines.push(
-      `${positionWarnings.length} position(s) declared \`warn\` that no fixture reaches:`,
-    );
-    lines.push(...positionWarnings.map((v) => positionLine(v)));
-  }
   const otherContradictions = MatrixReport.contradictions(
     declarations,
     occupancy,
   ).filter((c) => !MatrixRule.isCode(c.adr));
-  if (otherContradictions.length > 0) {
-    lines.push(
-      `${otherContradictions.length} \`off\` cell(s) of an ADR-wide or rule table occupied by a tagged fixture (#2303):`,
-    );
-    lines.push(
-      ...otherContradictions.map(
-        (c) => `  ADR-${c.adr}  ${c.context} / ${c.relationship}`,
-      ),
-    );
-  }
   // #1620 review: listed rather than failed until #2301 gives every
   // registered code an owner or marks it as having none.
   const ungated = MatrixReport.ungatedCodes(declarations, occupancy);
-  if (ungated.length > 0) {
-    lines.push(
+  return [
+    ...unoccupied(input, "warn"),
+    ...positions(input, "warn"),
+    ...section(
+      `${otherContradictions.length} \`off\` cell(s) of an ADR-wide or rule table occupied by a tagged fixture (#2303):`,
+      otherContradictions.map((c) => contradictionLine(c)),
+    ),
+    ...section(
       `${ungated.length} code(s) asserted by tagged fixtures but declared by no ADR's code table (#2301):`,
-    );
-    lines.push(...ungated.map((id) => `  ADR-${id}`));
-  }
-  return lines;
+      ungated.map((id) => `  ADR-${id}`),
+    ),
+  ];
+}
+
+/**
+ * `coverage:matrix` in console or gaps mode, after the document: every
+ * obligation the fixtures leave unmet, in the check's own sections and rows,
+ * then the count of each severity.
+ */
+function gaps(input: IMatrixGateRead): string[] {
+  return [
+    ...unoccupied(input, "error"),
+    ...unoccupied(input, "warn"),
+    ...positions(input, "fail"),
+    ...positions(input, "warn"),
+    `${unoccupiedCells(input, "error").length} error, ${unoccupiedCells(input, "warn").length} warn`,
+  ];
 }
 
 /**
@@ -284,6 +308,7 @@ class MatrixCheck {
   static outcome = outcome;
   static document = document;
   static check = check;
+  static gaps = gaps;
 }
 
 export default MatrixCheck;

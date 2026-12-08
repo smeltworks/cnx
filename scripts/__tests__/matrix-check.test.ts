@@ -17,6 +17,8 @@ import type ICheckOutcome from "../types/ICheckOutcome";
 import type IMatrixCheckInput from "../types/IMatrixCheckInput";
 import type IMatrixPaths from "../types/IMatrixPaths";
 import type IMatrixOccupancy from "../types/IMatrixOccupancy";
+import type TMatrixContext from "../types/TMatrixContext";
+import type TMatrixRelationship from "../types/TMatrixRelationship";
 
 /** `id`'s occupancy: one fixture in its top-level function, same-file cell */
 const occupied = (id: string): IMatrixOccupancy => ({
@@ -276,6 +278,61 @@ describe("MatrixCheck.outcome", () => {
         "  warn  ADR-051  top-level-function / same-file",
       ],
     });
+  });
+});
+
+describe("MatrixCheck.gaps", () => {
+  it("lists every unmet obligation in the check's own sections, then the count of each severity", () => {
+    // coverage:matrix's console and gaps modes print these lines.
+    const [first, second, third] = MatrixCell.POSITIONS;
+    const cell = (context: TMatrixContext, relationship: TMatrixRelationship) =>
+      MatrixCell.key(context, relationship);
+    expect(
+      MatrixCheck.gaps({
+        ...clean,
+        declarations: new Map([
+          [
+            "051",
+            {
+              adr: "051",
+              severities: new Map([
+                [cell("top-level-function", "same-file"), "error"],
+                [cell("scope-method", "same-file"), "warn"],
+              ]),
+              errors: [],
+            },
+          ],
+        ]),
+        positionDeclarations: new Map([
+          [
+            "024 E0869",
+            {
+              adr: "024 E0869",
+              severities: new Map([
+                [first, "error"],
+                [second, "warn"],
+                [third, "off"],
+              ]),
+              errors: [],
+            },
+          ],
+        ]),
+      }),
+    ).toEqual([
+      "1 cell(s) declared `error` are unoccupied:",
+      "  error  ADR-051  top-level-function / same-file",
+      "1 cell(s) declared `warn` are unoccupied:",
+      "  warn  ADR-051  scope-method / same-file",
+      "1 position(s) no fixture of the code reaches (`error`) or one reaches (`off`):",
+      `  ADR-024 E0869  ${first} (error)`,
+      "1 position(s) declared `warn` that no fixture reaches:",
+      `  ADR-024 E0869  ${second} (warn)`,
+      "1 error, 1 warn",
+    ]);
+  });
+
+  it("counts nothing unmet when nothing is declared", () => {
+    expect(MatrixCheck.gaps(clean)).toEqual(["0 error, 0 warn"]);
   });
 });
 

@@ -17,7 +17,6 @@ import { fileURLToPath } from "node:url";
 import chalk from "chalk";
 
 import MatrixCheck from "./matrix/MatrixCheck";
-import MatrixReport from "./matrix/MatrixReport";
 import type IMatrixPaths from "./types/IMatrixPaths";
 import CheckOutcome from "./utils/CheckOutcome";
 
@@ -35,43 +34,6 @@ const paths: IMatrixPaths = {
   searchPaths,
   reportPath,
 };
-
-function printViolations(
-  violations: ReturnType<typeof MatrixReport.violations>,
-): void {
-  for (const violation of violations) {
-    const label =
-      violation.severity === "error"
-        ? chalk.red("error")
-        : chalk.yellow("warn");
-    console.log(
-      `  ${label}  ADR-${violation.adr}  ${violation.context} / ${violation.relationship}`,
-    );
-  }
-}
-
-/** #1618: position rows the fixtures contradict, one per line. */
-function printPositionViolations(
-  violations: ReturnType<typeof MatrixReport.positionViolations>,
-): void {
-  if (violations.length === 0) return;
-  console.log(
-    chalk.yellow(
-      `${violations.length} position(s) declared \`warn\` or \`error\` that no fixture reaches, or \`off\` that one does:`,
-    ),
-  );
-  for (const v of violations) {
-    console.log(chalk.yellow(`  ADR-${v.id}  ${v.position} (${v.severity})`));
-  }
-}
-
-function printSummary(
-  violations: ReturnType<typeof MatrixReport.violations>,
-): void {
-  const errors = violations.filter((v) => v.severity === "error").length;
-  const warnings = violations.length - errors;
-  console.log(`\n${errors} error, ${warnings} warn`);
-}
 
 async function main(): Promise<void> {
   const mode = process.argv[2] ?? "console";
@@ -101,16 +63,9 @@ async function main(): Promise<void> {
     return;
   }
 
-  const violations = MatrixReport.violations(gate.declarations, gate.occupancy);
   if (mode === "console") console.log(document);
-  if (violations.length > 0) {
-    console.log(chalk.bold("\nUnmet obligations:"));
-    printViolations(violations);
-  }
-  printPositionViolations(
-    MatrixReport.positionViolations(gate.positionDeclarations, gate.occupancy),
-  );
-  printSummary(violations);
+  // #2655: the sections and rows are the check's own (MatrixCheck.gaps).
+  for (const line of MatrixCheck.gaps(gate)) console.log(line);
 }
 
 main().catch((err) => {
