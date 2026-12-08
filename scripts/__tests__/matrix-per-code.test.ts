@@ -9,6 +9,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import ErrorCodeRegistry from "../diagnostics/ErrorCodeRegistry";
 import AdrDeclarationReader from "../matrix/AdrDeclarationReader";
 import FixtureOccupancy from "../matrix/FixtureOccupancy";
 import MatrixReport from "../matrix/MatrixReport";
@@ -44,8 +45,15 @@ async function violationsFor(expectedError: string) {
   write("tests/cb.expected.error", expectedError);
   const declarations = AdrDeclarationReader.read(
     join(dir, "decisions"),
-    new Map([["029", ["E0879", "E0880"]]]),
-    new Set(),
+    ErrorCodeRegistry.adrColumn(
+      [
+        "| Code | Message | Help | ADR | Source |",
+        "| --- | --- | --- | --- | --- |",
+        "| E0879 | m | h | ADR-029 | `a.ts` |",
+        "| E0880 | m | h | ADR-029 | `a.ts` |",
+      ].join("\n"),
+      new Set(["029"]),
+    ),
   );
   const occupancy = await FixtureOccupancy.build([fixture], join(dir, "tests"));
   return MatrixReport.violations(declarations, occupancy);

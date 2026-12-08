@@ -28,6 +28,10 @@ const ADRS = new Set(["013", "024", "063", "071"]);
 const check = (markdown: string, emitted: ReadonlySet<string>): string[] =>
   ErrorCodeRegistry.check(markdown, emitted, ADRS);
 
+/** The ADR column of `markdown`, as the matrix gate reads it */
+const column = (markdown: string) =>
+  ErrorCodeRegistry.adrColumn(markdown, ADRS);
+
 describe("ErrorCodeRegistry.check", () => {
   const good = doc(
     "| E04xx | Symbol Resolution |",
@@ -188,17 +192,20 @@ describe("ErrorCodeRegistry's ADR column (#2655)", () => {
     expect(check(markdown, new Set(["E0201", "E0807"]))).toEqual([]);
   });
 
-  it("maps each ADR to the codes its cell names, and skips —", () => {
+  it("gives each ADR the codes whose cell names it, and — to none", () => {
     const markdown = table(
       "| E0201 | a | h | ADR-063 | `a.ts` |",
       "| E0202 | b | h | ADR-063 | `a.ts` |",
       "| E0807 | c | h | — | `b.ts` |",
       "| E0945 | d | h | ADR-024 | `c.ts` |",
     );
-    expect([...ErrorCodeRegistry.owners(markdown)]).toEqual([
-      ["063", ["E0201", "E0202"]],
-      ["024", ["E0945"]],
-    ]);
+    const adrColumn = column(markdown);
+    expect(adrColumn.codesGivenTo("063")).toEqual(["E0201", "E0202"]);
+    expect(adrColumn.codesGivenTo("024")).toEqual(["E0945"]);
+    expect(adrColumn.adrsOf("E0807")).toEqual([]);
+    expect(adrColumn.lists("E0807")).toBe(true);
+    expect(adrColumn.lists("E0999")).toBe(false);
+    expect(adrColumn.faults).toEqual([]);
   });
 
   it("reads the ADR cell of a row whose text contains its own pipes", () => {
@@ -207,7 +214,7 @@ describe("ErrorCodeRegistry's ADR column (#2655)", () => {
     const markdown = table(
       "| E0807 | bitwise `a | b` on a bool | Use `||` | ADR-024 | `b.ts` |",
     );
-    expect(ErrorCodeRegistry.owners(markdown).get("024")).toEqual(["E0807"]);
+    expect(column(markdown).codesGivenTo("024")).toEqual(["E0807"]);
     expect(check(markdown, new Set(["E0807"]))).toEqual([]);
   });
 
@@ -219,11 +226,11 @@ describe("ErrorCodeRegistry's ADR column (#2655)", () => {
       "| E0909 | b | h | ADR-013, ADR-024, ADR-071 | `b.ts` |",
     );
     expect(check(markdown, new Set(["E0201", "E0909"]))).toEqual([]);
-    expect([...ErrorCodeRegistry.owners(markdown)]).toEqual([
-      ["024", ["E0201", "E0909"]],
-      ["013", ["E0909"]],
-      ["071", ["E0909"]],
-    ]);
+    const adrColumn = column(markdown);
+    expect(adrColumn.adrsOf("E0909")).toEqual(["013", "024", "071"]);
+    expect(adrColumn.codesGivenTo("024")).toEqual(["E0201", "E0909"]);
+    expect(adrColumn.codesGivenTo("013")).toEqual(["E0909"]);
+    expect(adrColumn.codesGivenTo("071")).toEqual(["E0909"]);
   });
 
   it("fails an ADR cell that is not ADR-NNN entries separated by a comma and a space, nor —", () => {
@@ -241,7 +248,25 @@ describe("ErrorCodeRegistry's ADR column (#2655)", () => {
       expect(check(markdown, new Set(["E0201"]))).toEqual([
         `E0201's ADR cell is "${cell}" -- name each ADR whose text states the rule as ADR-NNN, separated by ", ", or write — when none does`,
       ]);
-      expect(ErrorCodeRegistry.owners(markdown).size).toBe(0);
+      expect(column(markdown).hasFault("E0201")).toBe(true);
+    }
+  });
+
+  it("gives a code whose cell has a fault to no ADR, and reports the fault once", () => {
+    // The matrix gate reads this column: a misspelled or out-of-order cell
+    // must neither ask a table of the ADRs it names nor pass silently.
+    for (const cell of [
+      "ADR-013,ADR-024",
+      "ADR-024, ADR-013",
+      "ADR-013, ADR-013",
+      "ADR-013, ADR-999",
+    ]) {
+      const adrColumn = column(table(`| E0201 | a | h | ${cell} | \`a.ts\` |`));
+      expect(adrColumn.hasFault("E0201")).toBe(true);
+      expect(adrColumn.lists("E0201")).toBe(true);
+      expect(adrColumn.adrsOf("E0201")).toEqual([]);
+      expect(adrColumn.codesGivenTo("013")).toEqual([]);
+      expect(adrColumn.faults).toHaveLength(1);
     }
   });
 
@@ -301,6 +326,14 @@ describe("ErrorCodeRegistry's ADR column (#2655)", () => {
       expect(retiredRow(cell)).toEqual([
         `E0877 is retired but names ${cell} -- no rule raises a retired code, so its ADR cell is —`,
       ]);
+      // The matrix gate gives it to no ADR, so the fault is its one report.
+      const adrColumn = column(
+        table(
+          `| E0877 | _(retired)_ — was: a const write | Folded into E0900 | ${cell} | \`a.ts\` |`,
+        ),
+      );
+      expect(adrColumn.isRetired("E0877")).toBe(true);
+      expect(adrColumn.codesGivenTo("013")).toEqual([]);
     }
   });
 

@@ -39,14 +39,14 @@ async function render(): Promise<{
   occupancy: Awaited<ReturnType<typeof FixtureOccupancy.build>>;
   positionDeclarations: Map<string, IMatrixDeclaration>;
   declarationErrors: string[];
+  columnFaults: readonly string[];
 }> {
   const registry = readFileSync(registryPath, "utf-8");
-  const owners = ErrorCodeRegistry.owners(registry);
-  const declarations = AdrDeclarationReader.read(
-    decisionsDir,
-    owners,
-    ErrorCodeRegistry.retired(registry),
+  const column = ErrorCodeRegistry.adrColumn(
+    registry,
+    AdrDeclarationReader.numbers(decisionsDir),
   );
+  const declarations = AdrDeclarationReader.read(decisionsDir, column);
   const fixtures = existsSync(testsDir)
     ? FileScanner.findTestFiles(testsDir)
     : [];
@@ -57,7 +57,7 @@ async function render(): Promise<{
   );
   const positionDeclarations = AdrDeclarationReader.readPositions(
     decisionsDir,
-    owners,
+    column,
   );
   const declarationErrors = [
     ...declarations.values(),
@@ -76,6 +76,7 @@ async function render(): Promise<{
     occupancy,
     positionDeclarations,
     declarationErrors,
+    columnFaults: column.faults,
   };
 }
 
@@ -165,6 +166,7 @@ async function main(): Promise<void> {
     occupancy,
     positionDeclarations,
     declarationErrors,
+    columnFaults,
   } = await render();
   const violations = MatrixReport.violations(declarations, occupancy);
   const positionViolations = MatrixReport.positionViolations(
@@ -191,6 +193,15 @@ async function main(): Promise<void> {
 
   // check
   const failures: string[] = [];
+
+  // #2655: a cell with a fault gives its code to no ADR, so the gate reads
+  // nothing for it; the fault is what says so.
+  if (columnFaults.length > 0) {
+    failures.push(
+      "docs/error-codes.md's ADR column (npm run error-codes:check):",
+    );
+    failures.push(...columnFaults.map((fault) => `  ${fault}`));
+  }
 
   if (declarationErrors.length > 0) {
     failures.push("Malformed MATRIX-SEVERITY table:");

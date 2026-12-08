@@ -39,6 +39,8 @@
  * splits on its own `|` moves every cell but the last two.
  */
 
+import AdrColumn from "./AdrColumn";
+
 interface IRegistryRow {
   readonly code: string;
   readonly description: string;
@@ -174,36 +176,23 @@ class ErrorCodeRegistry {
   }
 
   /**
-   * #2655: the codes each ADR's text states, by ADR number (`034`): the one
-   * home of which codes an ADR's scope-context matrix must cover. A code
-   * whose cell lists several ADRs is given to each of them.
-   */
-  static owners(markdown: string): Map<string, string[]> {
-    const owners = new Map<string, string[]>();
-    for (const row of ErrorCodeRegistry.rows(markdown)) {
-      for (const adr of ErrorCodeRegistry.adrNumbers(row.adr) ?? []) {
-        owners.set(adr, [...(owners.get(adr) ?? []), row.code]);
-      }
-    }
-    return owners;
-  }
-
-  /**
-   * #2655: each fault in a row's ADR cell, or none: an entry that is not
-   * `ADR-NNN`, an ADR named twice or out of order, an ADR with no file, or a
-   * retired code that names any. `adrs` holds the number of every
+   * #2655: the ADR numbers a row's ADR cell lists, and each fault in it. A
+   * cell with a fault lists none. `adrs` holds the number of every
    * `docs/decisions/adr-NNN-*.md`.
    */
-  private static adrFaults(
+  private static readCell(
     row: IRegistryRow,
     adrs: ReadonlySet<string>,
     retired: boolean,
-  ): string[] {
+  ): { adrs: string[]; faults: string[] } {
     const numbers = ErrorCodeRegistry.adrNumbers(row.adr);
     if (numbers === null) {
-      return [
-        `${row.code}'s ADR cell is "${row.adr}" -- name each ADR whose text states the rule as ADR-NNN, separated by "${ErrorCodeRegistry.ADR_SEPARATOR}", or write ${ErrorCodeRegistry.NO_ADR} when none does`,
-      ];
+      return {
+        adrs: [],
+        faults: [
+          `${row.code}'s ADR cell is "${row.adr}" -- name each ADR whose text states the rule as ADR-NNN, separated by "${ErrorCodeRegistry.ADR_SEPARATOR}", or write ${ErrorCodeRegistry.NO_ADR} when none does`,
+        ],
+      };
     }
     const faults: string[] = [];
     for (let index = 1; index < numbers.length; index += 1) {
@@ -228,7 +217,29 @@ class ErrorCodeRegistry {
         `${row.code} is retired but names ${row.adr} -- no rule raises a retired code, so its ADR cell is ${ErrorCodeRegistry.NO_ADR}`,
       );
     }
-    return faults;
+    return { adrs: numbers, faults };
+  }
+
+  /**
+   * #2655: the registry's ADR column, read once: the ADRs each code's cell
+   * lists, and each fault in a cell. A code whose cell has a fault is given
+   * to no ADR. `adrs` holds the number of every `docs/decisions/adr-NNN-*.md`.
+   */
+  static adrColumn(markdown: string, adrs: ReadonlySet<string>): AdrColumn {
+    const retired = ErrorCodeRegistry.retired(markdown);
+    const adrsByCode = new Map<string, readonly string[]>();
+    const faultyCodes = new Set<string>();
+    const faults: string[] = [];
+    for (const row of ErrorCodeRegistry.rows(markdown)) {
+      const cell = ErrorCodeRegistry.readCell(row, adrs, retired.has(row.code));
+      if (cell.faults.length > 0) {
+        faultyCodes.add(row.code);
+        faults.push(...cell.faults);
+      } else {
+        adrsByCode.set(row.code, cell.adrs);
+      }
+    }
+    return new AdrColumn(adrsByCode, faultyCodes, retired, faults);
   }
 
   /**
@@ -255,8 +266,10 @@ class ErrorCodeRegistry {
     adrs: ReadonlySet<string>,
   ): string[] {
     const rows = ErrorCodeRegistry.rows(markdown);
-    const retired = ErrorCodeRegistry.retired(markdown);
-    const errors: string[] = [...ErrorCodeRegistry.headerFaults(markdown)];
+    const errors: string[] = [
+      ...ErrorCodeRegistry.headerFaults(markdown),
+      ...ErrorCodeRegistry.adrColumn(markdown, adrs).faults,
+    ];
     const seen = new Set<string>();
 
     for (const row of rows) {
@@ -271,9 +284,6 @@ class ErrorCodeRegistry {
           `${row.code} has a row but no source emits it -- mark it _(reserved)_ or Planned, or delete the row`,
         );
       }
-      errors.push(
-        ...ErrorCodeRegistry.adrFaults(row, adrs, retired.has(row.code)),
-      );
     }
 
     for (const code of [...emitted].sort((a, b) => a.localeCompare(b))) {

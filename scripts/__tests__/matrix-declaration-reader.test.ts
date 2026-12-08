@@ -57,16 +57,22 @@ const writeRegistry = (
 const registry = (): string =>
   readFileSync(join(root, "error-codes.md"), "utf-8");
 
-/** Read the decisions directory against the temporary registry, as the CLI does */
-const readAll = () =>
-  AdrDeclarationReader.read(
-    dir,
-    ErrorCodeRegistry.owners(registry()),
-    ErrorCodeRegistry.retired(registry()),
-  );
+/**
+ * Every ADR number. These tests write only the ADR files they read, so the
+ * column counts every number as having a file; that check is
+ * error-codes.test.ts's.
+ */
+const EVERY_ADR = new Set(
+  Array.from({ length: 1000 }, (_, n) => String(n).padStart(3, "0")),
+);
 
-const readPositions = () =>
-  AdrDeclarationReader.readPositions(dir, ErrorCodeRegistry.owners(registry()));
+/** The temporary registry's ADR column, as the CLI reads it */
+const column = () => ErrorCodeRegistry.adrColumn(registry(), EVERY_ADR);
+
+/** Read the decisions directory against the temporary registry, as the CLI does */
+const readAll = () => AdrDeclarationReader.read(dir, column());
+
+const readPositions = () => AdrDeclarationReader.readPositions(dir, column());
 
 const wellFormed = [
   AdrMatrixDeclaration.SEVERITY_MARKER,
@@ -89,9 +95,7 @@ afterEach(() => {
 
 describe("AdrDeclarationReader.read", () => {
   it("returns an empty map for a directory that does not exist", () => {
-    expect(
-      AdrDeclarationReader.read(join(dir, "nope"), new Map(), new Set()).size,
-    ).toBe(0);
+    expect(AdrDeclarationReader.read(join(dir, "nope"), column()).size).toBe(0);
   });
 
   it("omits an ADR with no matrix marker", () => {
@@ -257,11 +261,9 @@ describe("AdrDeclarationReader.read code tables (#1620, #2655)", () => {
   });
 
   it("names every ADR the registry gives a code when a third holds a table", () => {
-    // E0201's row comes first, so the map meets ADR-071 before ADR-029; the
-    // message still lists the code's ADRs in ascending order.
-    writeRegistry({ E0201: "ADR-071", E0879: "ADR-029, ADR-071" });
+    writeRegistry({ E0879: "ADR-029, ADR-071" });
     writeAdr("adr-029-x.md", codeMatrix("E0879"));
-    writeAdr("adr-071-x.md", codeMatrix("E0201") + codeMatrix("E0879"));
+    writeAdr("adr-071-x.md", codeMatrix("E0879"));
     writeAdr("adr-024-x.md", codeMatrix("E0879"));
     expect(readAll().get("024 E0879")?.errors).toEqual([
       "ADR-024: has a table for E0879, which docs/error-codes.md gives to ADR-029, ADR-071",
@@ -273,6 +275,41 @@ describe("AdrDeclarationReader.read code tables (#1620, #2655)", () => {
     writeAdr("adr-029-x.md", codeMatrix("E0879") + codeMatrix("E0807"));
     expect(readAll().get("029 E0807")?.errors).toEqual([
       "ADR-029: has a table for E0807, which docs/error-codes.md gives to no ADR",
+    ]);
+  });
+
+  it("fails a table for a code the registry does not list", () => {
+    writeRegistry({ E0879: "ADR-029" });
+    writeAdr("adr-029-x.md", codeMatrix("E0879") + codeMatrix("E0880"));
+    expect(readAll().get("029 E0880")?.errors).toEqual([
+      "ADR-029: has a table for E0880, which docs/error-codes.md does not list",
+    ]);
+  });
+
+  it("leaves a code whose ADR cell has a fault to that fault", () => {
+    // The cell lists its ADRs out of order, so the column gives E0879 to no
+    // ADR: the gate reports the cell, and asks no table of either ADR.
+    writeRegistry({ E0879: "ADR-071, ADR-029", E0880: "ADR-029" });
+    writeAdr("adr-029-x.md", codeMatrix("E0879") + codeMatrix("E0880"));
+    writeAdr("adr-071-x.md", wellFormed);
+    const declarations = readAll();
+    expect(declarations.get("029 E0879")?.errors).toEqual([]);
+    expect(declarations.has("071 E0879")).toBe(false);
+    expect(column().faults).toEqual([
+      "E0879's ADR cell lists ADR-029 after ADR-071 -- list its ADRs in ascending order",
+    ]);
+  });
+
+  it("reports a retired code whose cell names an ADR once, as the cell's fault", () => {
+    // Without a table the reader would add "has no table"; with one, "which
+    // docs/error-codes.md retires". The cell is the fault, so neither is said.
+    writeRegistry({ E0877: "ADR-013", E0900: "ADR-013" }, ["E0877"]);
+    writeAdr("adr-013-x.md", codeMatrix("E0900"));
+    expect(readAll().has("013 E0877")).toBe(false);
+    writeAdr("adr-013-x.md", codeMatrix("E0900") + codeMatrix("E0877"));
+    expect(readAll().get("013 E0877")?.errors).toEqual([]);
+    expect(column().faults).toEqual([
+      "E0877 is retired but names ADR-013 -- no rule raises a retired code, so its ADR cell is —",
     ]);
   });
 
@@ -327,6 +364,24 @@ describe("AdrDeclarationReader.readPositions (#1618, #2655)", () => {
     const positions = readPositions();
     expect(positions.get("024 E0868")?.errors).toEqual([]);
     expect(positions.get("024 E0869")?.errors).toEqual([]);
+  });
+
+  it("fails a position table for a code the registry does not list or retires", () => {
+    writeRegistry({ E0868: "ADR-024", E0869: "—" }, ["E0869"]);
+    writeAdr(
+      "adr-024-x.md",
+      positionTable("E0868") + "\n" + positionTable("E0870"),
+    );
+    expect(readPositions().get("024 E0870")?.errors).toEqual([
+      "ADR-024: has a position table for E0870, which docs/error-codes.md does not list",
+    ]);
+    writeAdr(
+      "adr-024-x.md",
+      positionTable("E0868") + "\n" + positionTable("E0869"),
+    );
+    expect(readPositions().get("024 E0869")?.errors).toEqual([
+      "ADR-024: has a position table for E0869, which docs/error-codes.md retires",
+    ]);
   });
 
   it("fails a position table for a code the registry gives another ADR", () => {
