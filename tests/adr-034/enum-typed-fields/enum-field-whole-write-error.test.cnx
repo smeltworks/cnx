@@ -1,7 +1,8 @@
 // test-error
 // test-adr: 034
 #pragma target cortex-m7
-// #2583 (owner ruling on #2619, 7446646175): a constant written to a whole
+// #2583 (owner ruling on #2583, 7552172740: what is known at compile time
+// is an error): a constant written to a whole
 // bitmap is judged field by field, so where an enum-typed field's bits are no
 // member of its enum, the write is E0428.
 // `IWDG.KR <- 0x1234` compiled before, putting a value that is no key into

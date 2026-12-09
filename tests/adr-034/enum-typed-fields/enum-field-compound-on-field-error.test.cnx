@@ -7,7 +7,8 @@
 // whole storage location. The field is reached directly, through a struct
 // member, through an array element, and in a `for` header.
 // NEGATIVE CONTROLS: a compound operator on the whole bitmap, `c +<- 1`, is
-// legal (owner ruling on #2619); enum-field-compound-clamp.test.cnx runs it.
+// legal and clamped (owner ruling on #2583, 7552172740);
+// enum-field-compound-clamp.test.cnx runs it.
 // A compound operator on a field with no enum stays E0857:
 // ../bitmap-compound-same-file-error.test.cnx.
 

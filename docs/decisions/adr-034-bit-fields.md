@@ -434,16 +434,12 @@ between the digits of any number, and each field then holds its own bits of the 
 typed by an enum is then clamped to its enum's nearest member, as a value known only at run time is
 ([Enum-Typed Fields](#enum-typed-fields), rule 4). `c <- c + 1` is the same operation as `c +<- 1`,
 and a sum stored into another place, as in `mut Control d <- c + 0x03;`, is the same value, written
-whole. A bitmap with a field that carries `clamp` or `wrap`
-([Field Bounds and Initializers](#field-bounds-and-initializers)) is judged per field instead. Each
-field takes its own bits of the operand, and its result follows the field's own overflow rule: a
-field that wraps wraps, and a field that clamps clamps. Nothing carries from one field into the
-next. When the other operand is the place, a constant's bits for each field are a step of that
-field, judged by [ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)'s literal-step rule:
-on a bounded field, bits that are not below the field's span are E0881, so `t +<- 0x07` below is
-rejected as `t.SETUP +<- 7` is. A bitmap with a `Reserved` field limits the operand further (Field
-Bounds and Initializers, below). An `atomic` bitmap's compound write is a read-modify-write of its
-backing integer, the same as a write to one of its fields (ADR-049).
+whole. When the other operand is the place, a constant's bits for a bounded field are a step of
+that field, judged by [ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)'s literal-step
+rule: bits that are not below the field's span are E0881, so `t +<- 0x07` below is rejected as
+`t.SETUP +<- 7` is. A bitmap with a `Reserved` field limits the operand further (Field Bounds and
+Initializers, below). An `atomic` bitmap's compound write is a read-modify-write of its backing
+integer, the same as a write to one of its fields (ADR-049).
 
 Multiplication, division, remainder and the shifts (`*`, `/`, `%`, `<<`, `>>`), plain or compound,
 do not take a whole bitmap: each is E0925, the operator does not take this operand. A prefix `-`
@@ -477,7 +473,7 @@ void main() {
     c +<- 0x41; // LOW 2, COUNT 17
     c <- c + 1; // the same operation as c +<- 1: LOW 3, COUNT 17
     pair +<- 1; // LOW 15 + 1 carries into HIGH: LOW 0, HIGH 1
-    t +<- 0x09; // per field: SETUP clamps at 7; HOLD 15 + 1 wraps to 1; FLAG unchanged
+    t +<- 0x09; // SETUP clamps at 7; HOLD 15 + 1 wraps to 1; FLAG unchanged
     t +<- 0x07; // ERROR E0881: SETUP's bits, 7, are not below its span of 7
     t.SETUP +<- 7; // ERROR E0881: the same step
     c *<- 2; // ERROR E0925: * does not take a bitmap
@@ -649,10 +645,11 @@ enum later breaks no program.
    }
    ```
 
-   A negative constant has no bits an unsigned bitmap can take, so where a
-   field's bits are judged, a constant written whole or a constant operand of
-   `|` or `&`, it is E0868, as on a `u8`
+   A negative constant has no bits an unsigned bitmap can take, so written
+   whole or as a constant operand of `|` it is E0868, as `u8 x <- -1` is
    ([ADR-024](adr-024-type-casting.md)): `c <- -1` and `c |<- -1` are E0868.
+   A negative operand of `&` is judged by the bits it clears, the bits C
+   gives it: `c &<- -4` clears MODE to Idle and is accepted.
 
 3. **Width.** The enum's highest value must fit the field's width. `GpioMode`'s
    highest value is 3, which fits `[2]`; a fifth member makes it 4, and the

@@ -479,13 +479,12 @@ describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitma
   // so where a field's bits are judged it is E0868, as on a u8
   it("rejects a negative constant as E0868 where an enum field's bits are judged", () => {
     const rejected = found(
-      "void t(mut Small s) {\n    s <- -1;\n    s |<- -1;\n    s &<- -4;\n    s <- s | -1;\n}",
+      "void t(mut Small s) {\n    s <- -1;\n    s |<- -1;\n    s <- s | -1;\n}",
     );
     expect(rejected.map((e) => [e.code, e.span.line])).toEqual([
       ["E0868", 6],
       ["E0868", 7],
       ["E0868", 8],
-      ["E0868", 9],
     ]);
     expect(rejected.map((e) => e.message).slice(0, 2)).toEqual([
       "Negative value -1 cannot be written to the whole bitmap: its fields hold no negative values",
@@ -501,5 +500,15 @@ describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitma
         "bitmap8 Plain { L[2], U[6] }\nvoid t(mut Small s, mut Plain p) {\n    s +<- -1;\n    s -<- -3;\n    s <- s + -1;\n    p +<- -1;\n    p |<- -1;\n    p <- -4;\n}",
       ),
     ).toEqual([]);
+  });
+
+  // A negative `&` operand's zero bits are C's: `-4` clears P, so P holds
+  // M0, a member, and R1 is no Rank
+  it("judges a negative `&` operand by the bits it clears", () => {
+    expect(
+      found(
+        "void t(mut Small s, mut Ranked r) {\n    s &<- -4;\n    r &<- -4;\n}",
+      ).map((e) => [e.code, e.span.line]),
+    ).toEqual([["E0428", 7]]);
   });
 });

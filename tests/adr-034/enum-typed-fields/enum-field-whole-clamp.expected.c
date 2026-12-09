@@ -63,9 +63,9 @@ static inline uint16_t cnx_clamp_enum_field_u16(uint16_t value, uint32_t mask, u
 
 // test-execution
 // test-adr: 034
-// #2583 (owner ruling on #2619, 7446646175): a value known only at run time
+// #2583 (owner ruling on #2583, 7552172740): a value known only at run time
 // written to a whole bitmap follows the clamp rules, so each enum-typed field
-// is clamped into its enum's lowest to highest member and the other fields
+// is clamped to its enum's nearest member and the other fields
 // keep their bits. Rank starts at 1, so a Rank field holding 0 is raised to
 // its lowest member. Before, `c <- raw` stored 3, no Mode, in MODE. The clamp
 // holds wherever the value lands: an assignment, a declaration's initializer,
@@ -107,7 +107,7 @@ int main(void) {
         return 4;
     }
     const bool high = atRunTime(1U) == 1;
-    c = cnx_clamp_enum_field_u8((high == true) ? atRunTime(0x03U) : 0x01, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8((uint8_t)((high == true) ? atRunTime(0x03U) : 0x01), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (c != 0x02) {
         return 5;
     }
@@ -115,7 +115,7 @@ int main(void) {
     if (listed[0U] != 0x22) {
         return 6;
     }
-    c = cnx_clamp_enum_field_u8(atRunTime(0x41U) | 0x02, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8((uint8_t)(atRunTime(0x41U) | 0x02), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (c != 0x42) {
         return 7;
     }

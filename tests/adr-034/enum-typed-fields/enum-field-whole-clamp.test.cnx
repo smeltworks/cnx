@@ -1,8 +1,8 @@
 // test-execution
 // test-adr: 034
-// #2583 (owner ruling on #2619, 7446646175): a value known only at run time
+// #2583 (owner ruling on #2583, 7552172740): a value known only at run time
 // written to a whole bitmap follows the clamp rules, so each enum-typed field
-// is clamped into its enum's lowest to highest member and the other fields
+// is clamped to its enum's nearest member and the other fields
 // keep their bits. Rank starts at 1, so a Rank field holding 0 is raised to
 // its lowest member. Before, `c <- raw` stored 3, no Mode, in MODE. The clamp
 // holds wherever the value lands: an assignment, a declaration's initializer,

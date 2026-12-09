@@ -371,14 +371,24 @@ class CodeGenWalker {
   /**
    * ADR-034 (#2583): a value known only at run time written to a whole
    * bitmap passes through the field clamp once per enum-typed field, the
-   * innermost call taking the value, so it is evaluated once
+   * innermost call taking the value, so it is evaluated once. An operator's
+   * result is computed in `int` or wider, so it is converted to the backing
+   * type first (MISRA C:2012 Rule 10.3), as a compound's is: `c <- c + 1` is
+   * spelled as `c +<- 1` is.
    */
   private renderExpression(expr: TExpression): string {
     const clamp = this.filePlan.bitmapClamps.get(expr);
     if (clamp === undefined) return this.renderValue(expr);
     this.rendering.bitmapClamps.add(expr);
-    return EnumFieldClamp.of(clamp, this.renderValue(expr));
+    const computed = CodeGenWalker.COMPUTED_KINDS.has(expr.kind);
+    return computed
+      ? EnumFieldClamp.ofResult(clamp, this.renderValue(expr), this.host.state)
+      : EnumFieldClamp.of(clamp, this.renderValue(expr));
   }
+
+  /** The expressions whose value an operator computes */
+  private static readonly COMPUTED_KINDS: ReadonlySet<TExpression["kind"]> =
+    new Set(["binary", "unary", "ternary", "parenthesized"]);
 
   private renderValue(expr: TExpression): string {
     const folded = this.filePlan.staticValues.get(expr);

@@ -73,11 +73,11 @@ store-only register with gaps is stated in ADR-072 Part 3 and does not wait on t
 
 `cnx@0.4.1` emits whole-bitmap arithmetic as arithmetic on the backing integer: `timing +<- 1`
 is `timing += 1;`, so a field at its limit carries into the next field. ADR-034 ("Usage") keeps
-that carry on a bitmap whose fields carry no `clamp` or `wrap`, and clamps a field typed by an enum
-to its nearest member afterwards (#2611, owner ruling on #2583). It judges addition and subtraction
-per field on a bitmap with a `clamp` or `wrap` field: each field takes its own bits of the
-operand, wraps or clamps by its own overflow rule, and nothing carries. A constant's bits for a
-bounded field are a step of that field: E0881. The result is a value of the bitmap's own
+that carry (#2611, owner ruling on #2583), and then clamps a field typed by an enum to its
+nearest member. Its bounded-field text is unchanged: a constant's bits for a bounded field are a
+step of that field (E0881), and its `Timing` example still shows each bounded field clamping or
+wrapping on its own. How a bounded field takes a carry from the field below it is not yet ruled.
+The result is a value of the bitmap's own
 type, and storing it into another place is a whole write, not a step. On a bitmap with a
 `Reserved` field, the result's `Reserved` bits start as its bitmap operand's: a constant with a bit
 in that field is E0957 wherever the result goes, and a run-time operand is E0957 when the result is

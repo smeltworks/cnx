@@ -392,9 +392,10 @@ class EnumTypeSafetyCheck {
   /**
    * E0868, as for a u8: a negative constant has no bits a field of the
    * unsigned bitmap can take, so the judgment of an enum-typed field's bits
-   * cannot be made. Reported only on a bitmap with a field typed by an enum;
-   * on any other bitmap the value is #2643's. True when `constant` is
-   * negative, so the caller judges no slice of it.
+   * cannot be made: written whole, or as a `|` operand. Reported only on a
+   * bitmap with a field typed by an enum; on any other bitmap the value is
+   * #2643's. True when `constant` is negative, so the caller judges no slice
+   * of it.
    */
   private checkNegative(
     bitmap: string,
@@ -435,8 +436,13 @@ class EnumTypeSafetyCheck {
     span: IEnumTypeSafetyError["span"],
   ): void {
     if (operator !== "|" && operator !== "&") return;
+    // A negative `&` operand's bits are judged as they are: its field slice
+    // is 0 exactly when C's two's-complement bits there are. A negative `|`
+    // operand's slice is not the bits C sets, so it is E0868.
     const how = `used with '${spelled}' on`;
-    if (this.checkNegative(bitmap, operand, span, how)) return;
+    if (operator === "|" && this.checkNegative(bitmap, operand, span, how)) {
+      return;
+    }
     for (const typed of this.enumFieldsOf(bitmap)) {
       const field = typed.field;
       const full = 2 ** field.width - 1;

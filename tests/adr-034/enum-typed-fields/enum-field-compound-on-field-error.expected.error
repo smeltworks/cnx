@@ -1,14 +1,14 @@
-30:4 error[E0925]: Operator '+<-' is not valid on an enum: field 'c.MODE' holds a 'Mode'
+31:4 error[E0925]: Operator '+<-' is not valid on an enum: field 'c.MODE' holds a 'Mode'
        help: MISRA C:2012 Rule 10.1: an enum is not a number (ADR-017). Assign the field a member of 'Mode' instead, e.g. c.MODE <- Mode.<member>.
-31:4 error[E0925]: Operator '-<-' is not valid on an enum: field 'c.MODE' holds a 'Mode'
+32:4 error[E0925]: Operator '-<-' is not valid on an enum: field 'c.MODE' holds a 'Mode'
        help: MISRA C:2012 Rule 10.1: an enum is not a number (ADR-017). Assign the field a member of 'Mode' instead, e.g. c.MODE <- Mode.<member>.
-32:4 error[E0925]: Operator '|<-' is not valid on an enum: field 'c.MODE' holds a 'Mode'
+33:4 error[E0925]: Operator '|<-' is not valid on an enum: field 'c.MODE' holds a 'Mode'
        help: MISRA C:2012 Rule 10.1: an enum is not a number (ADR-017). Assign the field a member of 'Mode' instead, e.g. c.MODE <- Mode.<member>.
-33:4 error[E0925]: Operator '<<<-' is not valid on an enum: field 'c.MODE' holds a 'Mode'
+34:4 error[E0925]: Operator '<<<-' is not valid on an enum: field 'c.MODE' holds a 'Mode'
        help: MISRA C:2012 Rule 10.1: an enum is not a number (ADR-017). Assign the field a member of 'Mode' instead, e.g. c.MODE <- Mode.<member>.
-34:4 error[E0925]: Operator '+<-' is not valid on an enum: field 'holder.control.MODE' holds a 'Mode'
+35:4 error[E0925]: Operator '+<-' is not valid on an enum: field 'holder.control.MODE' holds a 'Mode'
        help: MISRA C:2012 Rule 10.1: an enum is not a number (ADR-017). Assign the field a member of 'Mode' instead, e.g. holder.control.MODE <- Mode.<member>.
-35:4 error[E0925]: Operator '&<-' is not valid on an enum: field 'many[1].MODE' holds a 'Mode'
+36:4 error[E0925]: Operator '&<-' is not valid on an enum: field 'many[1].MODE' holds a 'Mode'
        help: MISRA C:2012 Rule 10.1: an enum is not a number (ADR-017). Assign the field a member of 'Mode' instead, e.g. many[1].MODE <- Mode.<member>.
-36:31 error[E0925]: Operator '+<-' is not valid on an enum: field 'c.MODE' holds a 'Mode'
+37:31 error[E0925]: Operator '+<-' is not valid on an enum: field 'c.MODE' holds a 'Mode'
        help: MISRA C:2012 Rule 10.1: an enum is not a number (ADR-017). Assign the field a member of 'Mode' instead, e.g. c.MODE <- Mode.<member>.
