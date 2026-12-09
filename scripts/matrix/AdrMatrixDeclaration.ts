@@ -352,10 +352,11 @@ function isMatrixHeader(
 }
 
 /**
- * #2655: the lines (from 1) of the matrix tables (MATRIX_HEADERS) in `lines`,
- * a scan's text, that no marker claims. A marker claims the rows its own
- * search reads (rowsBelow): a severity marker a severity table's, a position
- * marker a position table's. A line that starts like a marker but is not one
+ * #2655: the lines (from 1) of the matrix tables in `lines`, a scan's text,
+ * that no marker claims: each table's header row, a kind's header in
+ * MATRIX_KINDS (isMatrixHeader). A marker claims the rows its own search
+ * reads (rowsBelow): a severity marker a severity table's, a position marker
+ * a position table's. A line that starts like a marker but is not one
  * claims whatever table is under it, since it is already a fault. So a
  * misspelled marker no other rule recognizes, or a deleted one, leaves its
  * table unclaimed: a fault, not a matrix silently lost.
