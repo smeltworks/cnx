@@ -619,18 +619,18 @@ enum later breaks no program.
    judged the same way, a struct literal's field inside one included.
 
    The result of a whole-bitmap operation ([Usage](#usage)) is judged by the
-   known-bits fold, which finds the bits of a value that are the same
-   whatever the bitmap and every other value known only at run time held.
-   The fold follows the value through each operation it holds, at the
-   bitmap's width and unsigned, so `~0xFE` is 0x01. A bitwise operation is
-   followed bit by bit: a bit its constants decide is known, a 1 under `|`
-   or a 0 under `&`, `^` knows a bit only where both operands know it, and
-   `~` flips each known bit. An arithmetic operation's result is known only
-   where it is a constant: the fold does not follow a carry or a shift. A
-   field whose every bit the fold knows, and whose bits are no member, is
-   E0428 too, as a compound assignment, as its binary form, and stored into
-   another place. Any other result depends on a value known only at run
-   time, and is clamped (rule 4).
+   known-bits fold. The fold follows the value through each operation it
+   holds, at the bitmap's width and unsigned, so `~0xFE` is 0x01, and a bit
+   it calls known has that value whatever the bitmap and every value known
+   only at run time held. A bitwise operation is followed bit by bit: a bit
+   its constants decide is known, a 1 under `|` or a 0 under `&`, `^` knows
+   a bit only where both operands know it, and `~` flips each known bit. An
+   arithmetic operation's result is known only where it is a constant. The
+   fold does not follow a carry or a shift, so a bit a shift or a product
+   fixes is left unknown, and is clamped. A field whose every bit the fold
+   knows, and whose bits are no member, is E0428 too, as a compound
+   assignment, as its binary form, and stored into another place. Any other
+   field's bits are clamped at run time (rule 4).
 
    ```cnx
    enum Mode {
@@ -1609,7 +1609,7 @@ off: E0881's width cause judges a write to a field, a statement no initializer c
 
 warn: a constant can be written to a bounded field in every context, an initializer included, and the bitmap or register can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
 
-`enum-field-constant` is E0428 for a value whose bits at an enum-typed field are known at compile time and are no member: a constant written whole, or a result of `|`, `&`, `^` and `~` whose constants fix every bit of the field ([Enum-Typed Fields](#enum-typed-fields), rule 2).
+`enum-field-constant` is E0428 for a value whose bits at an enum-typed field are known at compile time and are no member: a constant written whole, or the result of a whole-bitmap operation whose every bit at the field the known-bits fold knows ([Enum-Typed Fields](#enum-typed-fields), rule 2).
 
 <!-- MATRIX-SEVERITY rule: enum-field-constant -->
 

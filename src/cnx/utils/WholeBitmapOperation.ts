@@ -18,16 +18,6 @@ import type TWholeBitmapRole from "./types/TWholeBitmapRole";
  * result back to the bitmap's width each ask it, so no site keeps a list.
  */
 class WholeBitmapOperation {
-  /** A binary operator's role on a whole bitmap */
-  static ofBinary(operator: TBinaryOperator): TWholeBitmapRole {
-    return WHOLE_BITMAP_BINARY_ROLES[operator];
-  }
-
-  /** A prefix operator's role on a whole bitmap */
-  static ofUnary(operator: TUnaryOperator): TWholeBitmapRole {
-    return WHOLE_BITMAP_UNARY_ROLES[operator];
-  }
-
   /**
    * The binary operator a compound assignment applies to a whole bitmap,
    * or null for `<-`, which is a write and not an operation

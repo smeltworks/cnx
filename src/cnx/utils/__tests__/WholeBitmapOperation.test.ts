@@ -4,6 +4,8 @@
  */
 import { describe, it, expect } from "vitest";
 import WholeBitmapOperation from "../WholeBitmapOperation";
+import WHOLE_BITMAP_BINARY_ROLES from "../constants/WHOLE_BITMAP_BINARY_ROLES";
+import WHOLE_BITMAP_UNARY_ROLES from "../constants/WHOLE_BITMAP_UNARY_ROLES";
 import ASSIGNMENT_OPERATORS from "../../types/syntax/ASSIGNMENT_OPERATORS";
 import BINARY_OPERATORS from "../../types/syntax/BINARY_OPERATORS";
 import UNARY_OPERATORS from "../../types/syntax/UNARY_OPERATORS";
@@ -26,13 +28,13 @@ describe("WholeBitmapOperation", () => {
   // these fail at run time too when the grammar's sets gain an operator
   it("gives every binary operator the grammar has a role", () => {
     for (const operator of BINARY_OPERATORS) {
-      expect(WholeBitmapOperation.ofBinary(operator), operator).toBeDefined();
+      expect(WHOLE_BITMAP_BINARY_ROLES[operator], operator).toBeDefined();
     }
   });
 
   it("gives every prefix operator the grammar has a role", () => {
     for (const operator of UNARY_OPERATORS) {
-      expect(WholeBitmapOperation.ofUnary(operator), operator).toBeDefined();
+      expect(WHOLE_BITMAP_UNARY_ROLES[operator], operator).toBeDefined();
     }
   });
 
@@ -50,7 +52,7 @@ describe("WholeBitmapOperation", () => {
   it("calls the arithmetic and bitwise operators operations, and nothing else", () => {
     const byRole = (role: string) =>
       BINARY_OPERATORS.filter(
-        (operator) => WholeBitmapOperation.ofBinary(operator) === role,
+        (operator) => WHOLE_BITMAP_BINARY_ROLES[operator] === role,
       );
     expect(byRole("arithmetic")).toEqual(["*", "/", "%", "+", "-", "<<", ">>"]);
     expect(byRole("bitwise")).toEqual(["&", "^", "|"]);
@@ -60,11 +62,9 @@ describe("WholeBitmapOperation", () => {
 
   // #2652: a prefix `-` takes no unsigned operand, so no bitmap
   it("calls `~` bitwise, and a prefix `-` and `!` no operation", () => {
-    expect(UNARY_OPERATORS.map(WholeBitmapOperation.ofUnary)).toEqual([
-      "none",
-      "none",
-      "bitwise",
-    ]);
+    expect(
+      UNARY_OPERATORS.map((operator) => WHOLE_BITMAP_UNARY_ROLES[operator]),
+    ).toEqual(["none", "none", "bitwise"]);
   });
 
   it("names the operation an expression is the result of, through parentheses", () => {
@@ -102,5 +102,43 @@ describe("WholeBitmapOperation", () => {
     ).toBe(true);
     expect(WholeBitmapOperation.isComputedWider(lowered("(c)"))).toBe(false);
     expect(WholeBitmapOperation.isComputedWider(lowered("-c"))).toBe(false);
+  });
+
+  // `of` reads a level's first operator, so every operator a level holds
+  // must share its role, wherever the grammar puts each operator
+  it("gives every operator of one precedence level the same role", () => {
+    const levels = [
+      "a * b / c % d",
+      "a + b - c",
+      "a << b >> c",
+      "a & b",
+      "a ^ b",
+      "a | b",
+      "a < b",
+      "a > b",
+      "a <= b",
+      "a >= b",
+      "a = b",
+      "a != b",
+      "a && b",
+      "a || b",
+    ];
+    const rolesByLevel = new Map<string, Set<string>>();
+    const seen = new Set<string>();
+    for (const source of levels) {
+      const level = lowered(source);
+      expect(level.kind, source).toBe("binary");
+      if (level.kind !== "binary") continue;
+      const roles = rolesByLevel.get(level.level) ?? new Set<string>();
+      for (const operator of level.operators) {
+        roles.add(WHOLE_BITMAP_BINARY_ROLES[operator]);
+        seen.add(operator);
+      }
+      rolesByLevel.set(level.level, roles);
+    }
+    for (const [level, roles] of rolesByLevel) {
+      expect(roles.size, level).toBe(1);
+    }
+    expect([...seen].sort()).toEqual([...BINARY_OPERATORS].sort());
   });
 });
