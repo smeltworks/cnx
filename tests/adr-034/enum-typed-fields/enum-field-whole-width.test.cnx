@@ -47,8 +47,9 @@ u32 main() {
     // A compound and its form written whole
     mut Control compound <- atRunTime(0xBF);
     mut Control whole <- atRunTime(0xBF);
-    compound +<- 0x41;
-    whole <- whole + 0x41;
+    u8 step <- atRunTime(0x41);
+    compound +<- step;
+    whole <- whole + step;
     if (compound != 0) {
         return 2;
     }

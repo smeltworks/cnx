@@ -41,8 +41,9 @@ int main(void) {
     }
     Byte compound = atRunTime(0xF0U);
     Byte whole = atRunTime(0xF0U);
-    compound = (uint8_t)(compound + 0x20);
-    whole = (uint8_t)(whole + 0x20);
+    const uint8_t step = atRunTime(0x20U);
+    compound = (uint8_t)(compound + step);
+    whole = (uint8_t)(whole + step);
     if (compound != 0x10) {
         return 2U;
     }

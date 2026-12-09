@@ -86,8 +86,9 @@ int main(void) {
     }
     Control compound = cnx_clamp_enum_field_u8(atRunTime(0xBFU), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
     Control whole = cnx_clamp_enum_field_u8(atRunTime(0xBFU), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
-    compound = cnx_clamp_enum_field_u8(static_cast<uint8_t>(compound + 0x41), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
-    whole = cnx_clamp_enum_field_u8(static_cast<uint8_t>(whole + 0x41), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
+    const uint8_t step = atRunTime(0x41U);
+    compound = cnx_clamp_enum_field_u8(static_cast<uint8_t>(compound + step), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
+    whole = cnx_clamp_enum_field_u8(static_cast<uint8_t>(whole + step), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
     if (compound != 0) {
         return 2U;
     }

@@ -49,8 +49,9 @@ u32 main() {
     // A compound and its form written whole
     mut Byte compound <- atRunTime(0xF0);
     mut Byte whole <- atRunTime(0xF0);
-    compound +<- 0x20;
-    whole <- whole + 0x20;
+    u8 step <- atRunTime(0x20);
+    compound +<- step;
+    whole <- whole + step;
     if (compound != 0x10) {
         return 2;
     }
