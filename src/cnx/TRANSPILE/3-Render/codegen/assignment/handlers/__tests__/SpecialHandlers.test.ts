@@ -113,6 +113,7 @@ describe("SpecialHandlers", () => {
     const plannedBitmapClamp = {
       helper: "cnx_clamp_enum_field_u8",
       cType: "uint8_t",
+      widthMask: null,
       fields: [
         {
           mask: "0x3U",

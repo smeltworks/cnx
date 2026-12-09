@@ -14,6 +14,7 @@ import type IPlannedArgument from "./types/IPlannedArgument";
 import PRIMASK_C_TYPE from "./types/PRIMASK_C_TYPE";
 import FloatBits from "../../utils/FloatBits";
 import type IPlannedBitmapClamp from "./types/IPlannedBitmapClamp";
+import BitmapWidthMask from "./BitmapWidthMask";
 import type IPlannedFloatBits from "./types/IPlannedFloatBits";
 import type IPlannedRegisterAccess from "./types/IPlannedRegisterAccess";
 import type TPlannedNarrowing from "./types/TPlannedNarrowing";
@@ -458,7 +459,11 @@ class FilePlanner {
       options,
       file.valuePositions,
       parameters.planned,
-      file.clampedBitmapWrites ?? { values: new Map(), compounds: new Map() },
+      file.clampedBitmapWrites ?? {
+        values: new Map(),
+        arguments: new Map(),
+        compounds: new Map(),
+      },
     );
   }
 
@@ -1766,8 +1771,15 @@ class FilePlanner {
       requirements.require("limits");
     }
     const complementCasts = this.planComplementCasts(program, unwritten);
+    // C passes a bitmap parameter by pointer, which #2622 decides; a C++
+    // `const` reference binds the clamped value
     const bitmapClamps = this.planBitmapClamps(
-      clampedBitmapWrites.values,
+      this.state.cppMode
+        ? new Map([
+            ...clampedBitmapWrites.values,
+            ...clampedBitmapWrites.arguments,
+          ])
+        : clampedBitmapWrites.values,
       requirements,
     );
     const compoundBitmapClamps = this.planBitmapClamps(
@@ -3416,7 +3428,7 @@ class FilePlanner {
       kind: "enum",
       cType: enumType,
       runs: requirements.noteEnumClamp(enumType, range.runs),
-      length: range.runs.length * 2,
+      length: range.tableLength,
       asEnum: typed.use === "value",
     };
   }
@@ -3582,7 +3594,7 @@ class FilePlanner {
             mask: `0x${full.toString(16).toUpperCase()}U`,
             offset: `${field.offset}U`,
             runs: requirements.noteEnumClamp(enumType, range.runs),
-            length: `${range.runs.length * 2}U`,
+            length: `${range.tableLength}U`,
           },
         ];
       });
@@ -3598,9 +3610,15 @@ class FilePlanner {
       `1.3 collected a backing type for bitmap '${bitmap}'`,
     );
     requirements.noteEnumFieldClamp(backing);
+    const bitWidth = symbols.bitmapBitWidth.get(bitmap);
+    invariant(
+      bitWidth !== undefined,
+      `1.3 collected a width for bitmap '${bitmap}'`,
+    );
     return {
       helper: ReservedCnxName.enumFieldClampHelper(backing),
       cType,
+      widthMask: BitmapWidthMask.of(bitWidth, cType),
       fields,
     };
   }

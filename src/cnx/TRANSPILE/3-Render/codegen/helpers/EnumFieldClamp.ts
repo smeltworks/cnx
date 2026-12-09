@@ -1,6 +1,7 @@
 import type IPlannedBitmapClamp from "../../../2-Plan/types/IPlannedBitmapClamp";
 import type TranspileState from "../../../TranspileState";
 import CppModeHelper from "../../../2-Plan/CppModeHelper";
+import BitmapWidthMask from "../../../2-Plan/BitmapWidthMask";
 
 /**
  * ADR-034 (#2583): a value written to a whole bitmap, clamped to each
@@ -8,12 +9,15 @@ import CppModeHelper from "../../../2-Plan/CppModeHelper";
  * the value innermost, so the value is evaluated once.
  */
 class EnumFieldClamp {
-  /** `value`, already of the bitmap's backing type, through the clamp */
+  /**
+   * `value`, already of the bitmap's backing type, reduced to the bitmap's
+   * width and passed through the clamp
+   */
   static of(clamp: IPlannedBitmapClamp, value: string): string {
     return clamp.fields.reduce(
       (clamped, field) =>
         `${clamp.helper}(${clamped}, ${field.mask}, ${field.offset}, ${field.runs}, ${field.length})`,
-      value,
+      BitmapWidthMask.apply(clamp.widthMask, value),
     );
   }
 

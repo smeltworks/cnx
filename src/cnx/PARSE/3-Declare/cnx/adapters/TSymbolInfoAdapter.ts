@@ -298,10 +298,12 @@ class TSymbolInfoAdapter {
     if (distinct.size === 0) return null;
     const lowest = Math.min(...distinct);
     const highest = Math.max(...distinct);
+    const runs = TSymbolInfoAdapter.runsOf(distinct);
     return {
       lowest,
       highest,
-      runs: TSymbolInfoAdapter.runsOf(distinct),
+      runs,
+      tableLength: runs.length * 2,
       bits: LengthProperty.enumBits(distinct),
     };
   }

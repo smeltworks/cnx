@@ -82,7 +82,8 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // to 0 by `&<-` with a value known only at run time is raised to its lowest
 // member. An `atomic` bitmap clamps the value it computes inside its
 // read-modify-write, and an element whose subscript calls a function calls
-// it once. Before, `c +<- 1` at Fault stored 3, no Mode, in MODE.
+// it once. `r ^<- 0x01` at First takes RANK to 0, no Rank, which is
+// raised to First. Before, `c +<- 1` at Fault stored 3, no Mode, in MODE.
 // NEGATIVE CONTROL: a step that leaves MODE on a member is stored as
 // computed.
 volatile Control shared = 0x02;
@@ -153,6 +154,10 @@ int main(void) {
     c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(c + 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (c != 0x04) {
         return 10U;
+    }
+    r = cnx_clamp_enum_field_u8(static_cast<uint8_t>(r ^ 0x01), 0x3U, 0U, cnx_enum_runs_Rank, 2U);
+    if (r != 0x05) {
+        return 11U;
     }
     return 0U;
 }

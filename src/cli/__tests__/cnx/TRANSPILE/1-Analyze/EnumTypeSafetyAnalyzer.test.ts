@@ -413,13 +413,19 @@ describe("EnumTypeSafetyAnalyzer -- the run-time writes 2.2 clamps (#2583)", () 
   });
 
   // An integer argument to a bitmap parameter is passed where C expects a
-  // pointer, which #2622 decides; until it does, 2.2 has no argument to clamp
-  it("records no call argument", () => {
+  // pointer, which #2622 decides, so it is recorded apart: 2.2 clamps it in
+  // C++ only, where the parameter is a `const` reference
+  it("records a call argument apart from the other values", () => {
+    const source =
+      "u8 take(Small s) {\n    return s.U;\n}\nu8 t(u8 raw) {\n    return take(raw);\n}";
+    expect(clamped(source)).toEqual([]);
     expect(
-      clamped(
-        "u8 take(Small s) {\n    return s.U;\n}\nu8 t(u8 raw) {\n    return take(raw);\n}",
-      ),
-    ).toEqual([]);
+      [...analyzed(source).arguments].map(([value, bitmap]) => [
+        value.kind,
+        value.span.line,
+        bitmap,
+      ]),
+    ).toEqual([["identifier", 8, "Small"]]);
   });
 
   // A compound result is clamped as a run-time value written whole is, for
@@ -460,10 +466,57 @@ describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitma
       ["E0428", 10],
     ]);
     expect(rejected.map((e) => e.message).slice(0, 4)).toEqual([
-      "Cannot use '|<-' with 3 on the whole bitmap: field 'P' would hold 3 whatever it held, which is no member of the enum 'Mode'",
-      "Cannot use '|' with 3 on the whole bitmap: field 'P' would hold 3 whatever it held, which is no member of the enum 'Mode'",
-      "Cannot use '|' with 3 on the whole bitmap: field 'P' would hold 3 whatever it held, which is no member of the enum 'Mode'",
-      "Cannot use '&<-' with 252 on the whole bitmap: field 'R' would hold 0 whatever it held, which is no member of the enum 'Rank'",
+      "Cannot use '|<-' on the whole bitmap: field 'P' would hold 3 whatever it held, which is no member of the enum 'Mode'",
+      "Cannot write the result of '|' to the whole bitmap: field 'P' would hold 3 whatever it held, which is no member of the enum 'Mode'",
+      "Cannot write the result of '|' to the whole bitmap: field 'P' would hold 3 whatever it held, which is no member of the enum 'Mode'",
+      "Cannot use '&<-' on the whole bitmap: field 'R' would hold 0 whatever it held, which is no member of the enum 'Rank'",
+    ]);
+  });
+
+  // One fold over the expression decides it, so a chain of operators, a
+  // nested one, an operand only partly known and a value of another type
+  // are judged as one operator on the bitmap is
+  it("rejects a field fixed by more than one operator, or by an operand partly known", () => {
+    const rejected = found(
+      "u8 rt(u8 b) {\n    return b;\n}\nvoid t(mut Small s, mut Small d, u8 raw) {\n    s <- s | 0x01 | 0x02;\n    s <- (s | 0x03) & 0xFF;\n    s <- 0x03 | s | 0x00;\n    s |<- (raw | 0x03);\n    d <- rt(1) | 0x03;\n}",
+    );
+    expect(rejected.map((e) => [e.code, e.span.line])).toEqual([
+      ["E0428", 9],
+      ["E0428", 10],
+      ["E0428", 11],
+      ["E0428", 12],
+      ["E0428", 13],
+    ]);
+    expect(rejected[1].message).toBe(
+      "Cannot write the result of '&' to the whole bitmap: field 'P' would hold 3 whatever it held, which is no member of the enum 'Mode'",
+    );
+  });
+
+  // `~` of a constant is the bits it sets at the bitmap's width, unsigned:
+  // `~0xFE` is 0x01, so P holds M1, and no negative value is written
+  it("folds `~` of a constant at the bitmap's width, unsigned", () => {
+    const rejected = found(
+      "void t(mut Small s, mut Ranked r) {\n    s <- ~0xFE;\n    s <- ~0xFF;\n    s <- ~0x00;\n    s |<- ~0xFC;\n    r &<- ~0x03;\n}",
+    );
+    expect(rejected.map((e) => [e.code, e.span.line])).toEqual([
+      ["E0428", 8],
+      ["E0428", 9],
+      ["E0428", 10],
+    ]);
+    expect(rejected[0].message).toBe(
+      "Cannot write 255 to the whole bitmap: field 'P' would hold 3, which is no member of the enum 'Mode'",
+    );
+  });
+
+  // A field at the top of a bitmap32 is read from its unsigned bits
+  it("judges a field at bit 31 of a bitmap32", () => {
+    expect(
+      found(
+        "bitmap32 Wide { U[30], Mode TOP[2] }\nvoid t(mut Wide w) {\n    w <- 0xC0000000;\n    w <- 0x80000000;\n    w |<- 0xC0000000;\n}",
+      ).map((e) => [e.code, e.span.line]),
+    ).toEqual([
+      ["E0428", 7],
+      ["E0428", 9],
     ]);
   });
 

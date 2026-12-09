@@ -53,6 +53,23 @@ function handleAtomicRMW(ctx: IAssignmentContext): string {
   );
 }
 
+/**
+ * A compound write whose target's subscript has a side effect, so the
+ * target is reached once through a temporary pointer: the write reads the
+ * element as well as writing it. `volatile` because it may address a
+ * volatile element, and adding a qualifier to a pointer is always valid C.
+ */
+function throughTemporary(
+  ctx: IAssignmentContext,
+  target: string,
+  cType: string,
+  annotation: string,
+  value: (element: string) => string,
+): string {
+  const element = ctx.state.getNextTempVarName();
+  return `${annotation}\n{ volatile ${cType}* ${element} = &${target}; *${element} = ${value(`*${element}`)}; }`;
+}
+
 const HOISTED_CLAMP_ANNOTATION =
   "/* ADR-044 / Issue #1887: target reached once through a temp (its subscript has a side effect, and the overflow helper reads the element as well as writing it). */";
 
@@ -80,12 +97,14 @@ function handleOverflowHelper(ctx: IAssignmentContext): string {
     return `${target} = ${helper}(${target}, ${ctx.generatedValue});`;
   }
 
-  // #1887: `arr[next()] +<- 1` calls next() once, as `+=` did. The element is
-  // reached through its address; `volatile` because it may address a volatile
-  // element, and adding a qualifier to a pointer is always valid C.
-  const cType = TYPE_MAP[overflow.cnxType] ?? overflow.cnxType;
-  const element = ctx.state.getNextTempVarName();
-  return `${HOISTED_CLAMP_ANNOTATION}\n{ volatile ${cType}* ${element} = &${target}; *${element} = ${helper}(*${element}, ${ctx.generatedValue}); }`;
+  // #1887: `arr[next()] +<- 1` calls next() once, as `+=` did
+  return throughTemporary(
+    ctx,
+    target,
+    TYPE_MAP[overflow.cnxType] ?? overflow.cnxType,
+    HOISTED_CLAMP_ANNOTATION,
+    (element) => `${helper}(${element}, ${ctx.generatedValue})`,
+  );
 }
 
 const HOISTED_BITMAP_CLAMP_ANNOTATION =
@@ -94,7 +113,7 @@ const HOISTED_BITMAP_CLAMP_ANNOTATION =
 /**
  * ADR-034 (#2583): a compound assignment to a whole bitmap, `control +<- 1`.
  * Each field takes its own bits of the result, and each enum-typed field's
- * is clamped into its enum, from its lowest member to its highest.
+ * is clamped to its enum's nearest member.
  */
 function handleBitmapCompoundClamp(ctx: IAssignmentContext): string {
   const clamp = ctx.plannedBitmapClamp;
@@ -118,8 +137,13 @@ function handleBitmapCompoundClamp(ctx: IAssignmentContext): string {
     return `${target} = ${result(target)};`;
   }
   // `bitmaps[next()] +<- 1` calls next() once, as `+=` would
-  const element = ctx.state.getNextTempVarName();
-  return `${HOISTED_BITMAP_CLAMP_ANNOTATION}\n{ volatile ${clamp.cType}* ${element} = &${target}; *${element} = ${result(`*${element}`)}; }`;
+  return throughTemporary(
+    ctx,
+    target,
+    clamp.cType,
+    HOISTED_BITMAP_CLAMP_ANNOTATION,
+    result,
+  );
 }
 
 /**

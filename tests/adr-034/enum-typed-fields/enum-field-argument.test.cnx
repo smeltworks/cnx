@@ -1,0 +1,66 @@
+// test-cpp-only
+// test-execution
+// test-adr: 034
+// #2583: a value known only at run time passed to a bitmap parameter is
+// written to the whole bitmap, so each enum-typed field is clamped to its
+// nearest member, as it is for an assignment or a `return`. C++ passes the
+// parameter by `const` reference, which binds the clamped value; C passes
+// it by pointer, which #2622 decides, so this is C++ only. A call result,
+// an operator's result, a conditional and a scope method's argument are
+// each clamped. Before, `asByte(atRunTime(0x07))` bound the reference to
+// 0x07, MODE holding 3, no Mode.
+// NEGATIVE CONTROL: a bitmap's own value is passed as it is.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u8 asByte(Control c) {
+    u8 b <- c;
+    return b;
+}
+
+scope Box {
+    public u8 take(Control c) {
+        u8 b <- c;
+        return b;
+    }
+}
+
+u32 main() {
+    u8 got <- asByte(atRunTime(0x07));
+    if (got != 0x06) {
+        return 1;
+    }
+    Control c <- 0x06;
+    u8 sum <- asByte(c + 1);
+    if (sum != 0x06) {
+        return 2;
+    }
+    bool flag <- atRunTime(1) = 1;
+    u8 three <- atRunTime(3);
+    u8 chosen <- asByte((flag = true) ? three : atRunTime(4));
+    if (chosen != 0x02) {
+        return 3;
+    }
+    u8 taken <- Box.take(atRunTime(0x0B));
+    if (taken != 0x0A) {
+        return 4;
+    }
+    u8 own <- asByte(c);
+    if (own != 0x06) {
+        return 5;
+    }
+    return 0;
+}

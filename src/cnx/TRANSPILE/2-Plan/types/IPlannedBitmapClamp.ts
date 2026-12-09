@@ -10,6 +10,13 @@ interface IPlannedBitmapClamp {
   /** The bitmap's backing C type, `uint8_t`: a compound result is cast to it */
   readonly cType: string;
   /**
+   * The mask that reduces a value to the bitmap's width where the width is
+   * narrower than its backing type (`0xFFFFFFU` for a `bitmap24` in a
+   * `uint32_t`), so a carry out of the top bit is dropped; null where the
+   * conversion to the backing type drops it
+   */
+  readonly widthMask: string | null;
+  /**
    * Each enum-typed field a value can hold a non-member in, from the lowest
    * bit up: its mask at bit 0, and its offset, each a `U` literal (`0x3U`,
    * `2U`), and its enum's run table and the table's length. A field whose

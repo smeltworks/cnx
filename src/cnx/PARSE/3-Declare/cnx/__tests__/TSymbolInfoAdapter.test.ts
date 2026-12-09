@@ -285,6 +285,7 @@ describe("TSymbolInfoAdapter", () => {
         lowest: 0,
         highest: 3,
         runs: [{ first: 0, last: 3 }],
+        tableLength: 2,
         bits: 2,
       });
     });
@@ -297,6 +298,7 @@ describe("TSymbolInfoAdapter", () => {
           { first: 0, last: 1 },
           { first: 3, last: 3 },
         ],
+        tableLength: 4,
         bits: 2,
       });
     });
@@ -306,6 +308,7 @@ describe("TSymbolInfoAdapter", () => {
         lowest: 1,
         highest: 2,
         runs: [{ first: 1, last: 2 }],
+        tableLength: 2,
         bits: 2,
       });
     });
@@ -323,6 +326,7 @@ describe("TSymbolInfoAdapter", () => {
         lowest: 0,
         highest: 1,
         runs: [{ first: 0, last: 1 }],
+        tableLength: 2,
         bits: 1,
       });
     });

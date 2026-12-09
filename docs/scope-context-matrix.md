@@ -1069,12 +1069,14 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
+- `adr-034/enum-typed-fields/enum-field-argument.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-atomic-compound-exclusive.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-atomic-compound-masked.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-compound-clamp.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-whole-clamp.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-wide-carry.test.cnx`
 - `adr-034/width-by-including-file-cpp/width-by-including-file-cpp.test.cnx`
 - `adr-034/width-by-including-file/width-by-including-file.test.cnx`
 - `bitmap/bitmap-error-bits.test.cnx`

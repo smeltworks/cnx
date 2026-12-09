@@ -210,6 +210,7 @@ describe("VisibleSymbols", () => {
           { first: 0, last: 1 },
           { first: 3, last: 3 },
         ],
+        tableLength: 4,
         bits: 2,
       });
     });

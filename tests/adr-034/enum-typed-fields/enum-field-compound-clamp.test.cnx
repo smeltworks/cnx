@@ -10,7 +10,8 @@
 // to 0 by `&<-` with a value known only at run time is raised to its lowest
 // member. An `atomic` bitmap clamps the value it computes inside its
 // read-modify-write, and an element whose subscript calls a function calls
-// it once. Before, `c +<- 1` at Fault stored 3, no Mode, in MODE.
+// it once. `r ^<- 0x01` at First takes RANK to 0, no Rank, which is
+// raised to First. Before, `c +<- 1` at Fault stored 3, no Mode, in MODE.
 // NEGATIVE CONTROL: a step that leaves MODE on a member is stored as
 // computed.
 
@@ -96,6 +97,10 @@ u32 main() {
     c +<- 2;
     if (c != 0x04) {
         return 10;
+    }
+    r ^<- 0x01;
+    if (r != 0x05) {
+        return 11;
     }
     return 0;
 }

@@ -617,12 +617,15 @@ enum later breaks no program.
    to (ADR-024), folded as E0868 folds it. A declaration's initializer is
    judged the same way, a struct literal's field inside one included.
 
-   An operator on the whole bitmap fixes a field's bits at compile time when
-   its constant operand decides every one of them: `|` with a constant that
-   sets every bit of the field, and `&` with one that clears every bit. Where
-   the bits it fixes are no member, that is E0428 too, as a compound
-   assignment, as its binary form, and stored into another place. Any other
-   result depends on the bitmap's value at run time, and is clamped (rule 4).
+   A bitwise operator on the whole bitmap fixes a field's bits at compile time
+   when its constants decide every one of them whatever the bitmap held: a
+   bit that `|` sets, or that `&` clears, is known, `^` knows a bit only
+   where both operands know it, and `~` flips each known bit. The value is
+   followed through every operator it holds, at the bitmap's width and
+   unsigned, so `~0xFE` is 0x01. Where the bits a field is fixed to are no
+   member, that is E0428 too, as a compound assignment, as its binary form,
+   and stored into another place. Any other result depends on the bitmap's
+   value at run time, and is clamped (rule 4).
 
    ```cnx
    enum Mode {
@@ -638,6 +641,9 @@ enum later breaks no program.
        c <- 0x03; // ERROR E0428: bits of 3 in MODE are no Mode
        c |<- 0x03; // ERROR E0428: MODE holds 3 whatever it held
        d <- c | 0x03; // ERROR E0428: the same result, stored into d
+       c <- c | 0x01 | 0x02; // ERROR E0428: MODE holds 3 whatever it held
+       c <- ~0x00; // ERROR E0428: 0xFF, so MODE holds 3
+       c <- ~0xFE; // OK: 0x01, so MODE holds Run
        c &<- 0xFC; // OK: MODE holds 0, Idle, whatever it held
        c |<- 0x02; // OK: MODE's low bit is c's, so the result is clamped
        c ^<- 0x07; // OK: clamped
@@ -1603,7 +1609,7 @@ off: E0881's width cause judges a write to a field, a statement no initializer c
 
 warn: a constant can be written to a bounded field in every context, an initializer included, and the bitmap or register can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
 
-`enum-field-constant` is E0428 for a value whose bits at an enum-typed field are known at compile time and are no member: a constant written whole, or a constant operand of `|` or `&` that fixes every bit of the field ([Enum-Typed Fields](#enum-typed-fields), rule 2).
+`enum-field-constant` is E0428 for a value whose bits at an enum-typed field are known at compile time and are no member: a constant written whole, or a result of `|`, `&`, `^` and `~` whose constants fix every bit of the field ([Enum-Typed Fields](#enum-typed-fields), rule 2).
 
 <!-- MATRIX-SEVERITY rule: enum-field-constant -->
 
