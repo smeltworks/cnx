@@ -634,6 +634,39 @@ describe("AdrMatrixDeclaration.parse", () => {
     ]);
   });
 
+  it("reads through a blank line inside a table, so no row below it is lost (#2655)", () => {
+    // An ADR-wide or rule table may leave a cell out, which then reads
+    // `off`, so a row lost below a blank line would not be missed, and the
+    // rows below have no header for the unclaimed check to name.
+    for (const [marker, table] of [
+      [AdrMatrixDeclaration.SEVERITY_MARKER, undefined],
+      [
+        "<!-- MATRIX-SEVERITY rule: divide-check -->",
+        { kind: "rule", name: "divide-check" },
+      ],
+    ] as const) {
+      const markdown = [
+        marker,
+        "",
+        "| Context | Relationship | Severity |",
+        "| --- | --- | --- |",
+        "| top-level function | same file | error |",
+        "",
+        "| scope method | same file | error |",
+        "",
+      ].join("\n");
+      expect(AdrMatrixDeclaration.parse(markdown, "001", table)).toEqual({
+        adr: "001",
+        severities: new Map([
+          ["top-level-function|same-file", "error"],
+          ["scope-method|same-file", "error"],
+        ]),
+        errors: [],
+      });
+      expect(AdrMatrixDeclaration.scanFaults("001", markdown)).toEqual([]);
+    }
+  });
+
   it("reads a matrix table with a column added, and names one that no marker claims (#2655)", () => {
     const fourColumns = (marker: string) =>
       [
