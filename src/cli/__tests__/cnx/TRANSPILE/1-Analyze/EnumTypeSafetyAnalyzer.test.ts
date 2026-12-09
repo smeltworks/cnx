@@ -535,17 +535,29 @@ describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitma
     );
   });
 
-  // C computes `t << 2` in `int`, so `(t << 2) >> 2` is t again: its top
-  // bits are not known 0, though they would be at the bitmap's width.
-  // `t >> 2` of the bitmap itself does vacate them.
-  it("knows the vacated bits of `>>` only of a value that fits the width", () => {
+  // Each whole-bitmap operation is computed at the bitmap's width, so
+  // `t << 2` drops its top bits and `(t << 2) >> 2` vacates them, as `t >> 2`
+  // does
+  it("knows the vacated bits of `>>` of every whole-bitmap operation, computed at the width", () => {
     const rejected = found(
       "bitmap8 TopRanked { U[6], Rank R[2] }\nvoid t(mut TopRanked t) {\n    t <- (t << 2) >> 2;\n    t <- t >> 2;\n    t >><- 2;\n}",
     );
     expect(rejected.map((e) => [e.code, e.span.line])).toEqual([
+      ["E0428", 7],
       ["E0428", 8],
       ["E0428", 9],
     ]);
+  });
+
+  // The fold follows the operations computed at this bitmap's width only:
+  // `raw + 4` before the first link on `r` is a `u8`'s, and `(w << 2) >> 2`
+  // is computed at the `bitmap24`'s width, so neither knows R's bits
+  it("knows nothing of a link before the bitmap's, or of another bitmap's operation", () => {
+    expect(
+      found(
+        "bitmap24 Wide { U[24] }\nbitmap8 TopRanked { U[6], Rank R[2] }\nvoid t(mut Ranked r, mut TopRanked top, Wide w, u8 raw) {\n    r <- raw + 4 + (r & 0xFC);\n    top <- (w << 2) >> 2;\n    r <- r & 0xFC;\n}",
+      ).map((e) => [e.code, e.span.line]),
+    ).toEqual([["E0428", 10]]);
   });
 
   it("accepts a step of any size, `^`, a partial `|` or `&`, a fixed member, and a run-time operand", () => {

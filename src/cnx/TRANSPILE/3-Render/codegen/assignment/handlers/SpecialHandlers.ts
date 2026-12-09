@@ -4,7 +4,7 @@
  * Handles special compound assignment operations:
  * - ATOMIC_RMW: atomic counter +<- 1
  * - OVERFLOW_HELPER: clamp u8 saturated +<- 200, wrap i32 q /<- d
- * - BITMAP_COMPOUND_CLAMP: control +<- 1 on a whole bitmap (ADR-034)
+ * - BITMAP_COMPOUND: control +<- 1 on a whole bitmap (ADR-034)
  */
 import AssignmentKind from "../../../../../types/AssignmentKind";
 import IAssignmentContext from "../../../../2-Plan/types/IAssignmentContext";
@@ -15,6 +15,7 @@ import TYPE_MAP from "../../../../2-Plan/types/TYPE_MAP";
 import invariant from "../../../../../utils/invariant";
 import COMPOUND_TO_BINARY from "../../../../2-Plan/types/COMPOUND_TO_BINARY";
 import EnumFieldClamp from "../../helpers/EnumFieldClamp";
+import BitmapWidthMask from "../../../../2-Plan/BitmapWidthMask";
 
 /**
  * Handle atomic read-modify-write: atomic counter +<- 1
@@ -38,8 +39,9 @@ function handleAtomicRMW(ctx: IAssignmentContext): string {
     );
   }
 
-  // ADR-034 (#2583): a whole bitmap's result is clamped where it is computed
-  const clamp = ctx.plannedBitmapClamp;
+  // ADR-034: a whole bitmap's result is computed at its width, and clamped
+  // where it is computed (#2583)
+  const atWidth = bitmapResult(ctx);
   return ctx.state.requireGenerator().generateAtomicRMW(
     target,
     ctx.cOp,
@@ -47,10 +49,29 @@ function handleAtomicRMW(ctx: IAssignmentContext): string {
     // #1179: the value 2.2 found atomic, however the target spells it
     atomic,
     AssignmentClassifier.compoundOverflow(ctx)?.name ?? null,
-    clamp === null
-      ? null
-      : (computed) => EnumFieldClamp.ofResult(clamp, computed, ctx.state),
+    atWidth,
   );
+}
+
+/**
+ * ADR-034: a compound on a whole bitmap's computed result, `computed`, at
+ * the bitmap's width, then through the clamp of its enum-typed fields where
+ * 2.2 planned one (#2583); null when the target is no whole bitmap
+ */
+function bitmapResult(
+  ctx: IAssignmentContext,
+): ((computed: string) => string) | null {
+  const width = ctx.plannedBitmapWidth;
+  const clamp = ctx.plannedBitmapClamp;
+  invariant(
+    clamp === null || width !== null,
+    "2.2 clamps only a compound it computes at a bitmap's width",
+  );
+  if (width === null) return null;
+  return (computed) => {
+    const result = BitmapWidthMask.operation(width, computed, ctx.state);
+    return clamp === null ? result : EnumFieldClamp.ofAtWidth(clamp, result);
+  };
 }
 
 /**
@@ -107,32 +128,30 @@ function handleOverflowHelper(ctx: IAssignmentContext): string {
   );
 }
 
-const HOISTED_BITMAP_CLAMP_ANNOTATION =
-  "/* ADR-034 / Issue #2583: target reached once through a temp (its subscript has a side effect, and the clamp reads the bitmap as well as writing it). */";
+const HOISTED_BITMAP_ANNOTATION =
+  "/* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */";
 
 /**
- * ADR-034 (#2583): a compound assignment to a whole bitmap, `control +<- 1`.
+ * ADR-034: a compound assignment to a whole bitmap, `control +<- 1`,
+ * computed at the bitmap's width, wrapping, as its form written whole is.
  * Each field takes its own bits of the result, and each enum-typed field's
- * is clamped to its enum's nearest member.
+ * is clamped to its enum's nearest member (#2583).
  */
-function handleBitmapCompoundClamp(ctx: IAssignmentContext): string {
-  const clamp = ctx.plannedBitmapClamp;
+function handleBitmapCompound(ctx: IAssignmentContext): string {
+  const atWidth = bitmapResult(ctx);
+  const width = ctx.plannedBitmapWidth;
   invariant(
-    clamp !== null,
-    "BITMAP_COMPOUND_CLAMP is classified only with a clamp",
+    atWidth !== null && width !== null,
+    "BITMAP_COMPOUND is classified only with a width",
   );
   const operator = COMPOUND_TO_BINARY[ctx.cOp];
   invariant(
     operator !== undefined,
-    `2.2 clamps only a compound write with a binary form (${ctx.cOp})`,
+    `2.2 computes at a bitmap's width only a compound write with a binary form (${ctx.cOp})`,
   );
   const target = ctx.renderTarget();
   const result = (read: string): string =>
-    EnumFieldClamp.ofResult(
-      clamp,
-      `${read} ${operator} ${ctx.generatedValue}`,
-      ctx.state,
-    );
+    atWidth(`${read} ${operator} ${ctx.generatedValue}`);
   if (!ctx.targetIndexHasSideEffect) {
     return `${target} = ${result(target)};`;
   }
@@ -140,8 +159,8 @@ function handleBitmapCompoundClamp(ctx: IAssignmentContext): string {
   return throughTemporary(
     ctx,
     target,
-    clamp.cType,
-    HOISTED_BITMAP_CLAMP_ANNOTATION,
+    width.cType,
+    HOISTED_BITMAP_ANNOTATION,
     result,
   );
 }
@@ -152,7 +171,7 @@ function handleBitmapCompoundClamp(ctx: IAssignmentContext): string {
 const specialHandlers: ReadonlyArray<[AssignmentKind, TAssignmentHandler]> = [
   [AssignmentKind.ATOMIC_RMW, handleAtomicRMW],
   [AssignmentKind.OVERFLOW_HELPER, handleOverflowHelper],
-  [AssignmentKind.BITMAP_COMPOUND_CLAMP, handleBitmapCompoundClamp],
+  [AssignmentKind.BITMAP_COMPOUND, handleBitmapCompound],
 ];
 
 export default specialHandlers;

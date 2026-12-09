@@ -18,8 +18,9 @@ import InterruptMask from "../../helpers/InterruptMask";
 import type ICompareExchangeViews from "../../../../types/ICompareExchangeViews";
 
 /**
- * ADR-034 (#2583): how a whole bitmap's computed result is clamped into each
- * enum-typed field's enum, or null when it is stored as computed
+ * ADR-034: how a whole bitmap's computed result is written at the bitmap's
+ * width, and clamped into each enum-typed field's enum (#2583); null when
+ * the target is no whole bitmap
  */
 type TClampResult = ((computed: string) => string) | null;
 
@@ -47,7 +48,8 @@ function generateInnerAtomicOp(
     return { code: `${overflowHelper}(__old, ${value})`, effects };
   }
 
-  // A whole bitmap's result is clamped where it is computed, in the loop
+  // A whole bitmap's result is at its width and clamped where it is
+  // computed, in the loop
   if (clampResult !== null) {
     return { code: clampResult(`__old ${simpleOp} ${value}`), effects };
   }
@@ -216,7 +218,8 @@ function generatePrimaskWrapper(
  * @param overflowHelper - the ADR-044 helper 2.2 planned
  *   (`AssignmentClassifier.compoundOverflow`), or null for plain arithmetic
  * @param clampResult - ADR-034: how a whole bitmap's computed result is
- *   clamped, inside the masked region or the retry loop, or null
+ *   written at its width and clamped, inside the masked region or the retry
+ *   loop, or null
  * @returns Generated code and effects
  */
 function generateAtomicRMW(

@@ -404,10 +404,12 @@ class EnumTypeSafetyCheck {
   /**
    * The bits of `value` known at compile time, at the bitmap's width,
    * unsigned (ADR-034): folded through parentheses and every whole-bitmap
-   * operation, a constant's every bit known and any other value's none. An
-   * arithmetic level whose operands are all constants is the constant the
-   * source's evaluator folds it to. Null when a negative constant operand of
-   * `|` is E0868.
+   * operation of this bitmap, each computed at its width, a constant's every
+   * bit known and any other value's none. A bitwise level on no bitmap is
+   * folded too: C computes it exactly in its own type, which may not fit
+   * the width. Any other operation on no bitmap, or on another bitmap, is a
+   * value of its own type. Null when a negative constant operand of `|` is
+   * E0868.
    */
   private knownBitsOf(bitmap: string, value: TExpression): IKnownBits | null {
     switch (value.kind) {
@@ -415,20 +417,29 @@ class EnumTypeSafetyCheck {
         return this.knownBitsOf(bitmap, value.expression);
       case "unary": {
         const operator = value.operator;
-        if (!WholeBitmapOperation.isOperationUnary(operator)) break;
+        if (
+          !WholeBitmapOperation.isOperationUnary(operator) ||
+          WholeBitmapOperation.bitmapOf(value.operand, this.leafBitmap) !==
+            bitmap
+        ) {
+          break;
+        }
         const operand = this.knownBitsOf(bitmap, value.operand);
         return operand === null ? null : KnownBits.unary(operator, operand);
       }
       case "binary": {
-        const operation = WholeBitmapOperation.of(value);
-        if (operation === null) break;
-        if (operation.kind === "arithmetic") {
-          const constant = this.integerConstantOf(value);
-          if (constant !== null) {
-            return KnownBits.constant(constant, this.widthOf(bitmap));
-          }
+        const links = WholeBitmapOperation.linksOf(value, this.leafBitmap);
+        if (links?.bitmap === bitmap) {
+          return this.foldLevel(bitmap, value, links.from);
         }
-        return this.foldLevel(bitmap, value);
+        if (
+          links !== null ||
+          WholeBitmapOperation.of(value)?.kind !== "bitwise"
+        ) {
+          break;
+        }
+        const folded = this.foldLevel(bitmap, value, 0);
+        return folded === null ? null : { ...folded, fits: false };
       }
       default:
         break;
@@ -439,31 +450,41 @@ class EnumTypeSafetyCheck {
       : KnownBits.constant(constant, this.widthOf(bitmap));
   }
 
+  /** The bitmap a value is of, as the operand typer types it; null for none */
+  private readonly leafBitmap = (leaf: TExpression): string | null =>
+    OperandTyper.typeOf(leaf, this.context)?.bitmapTypeName ?? null;
+
   /**
    * One level, its operands folded left to right, each through the
-   * operator before it. A level holds operators of one precedence, so all
-   * of them are whole-bitmap operations when its first is.
+   * operator before it, from the link at `from`, the first whole-bitmap
+   * operation. The links before it compute a value of their own type.
    */
   private foldLevel(
     bitmap: string,
     level: TBinaryExpression,
+    from: number,
   ): IKnownBits | null {
-    const bitwiseOr = level.operators[0] === "|";
-    let folded: IKnownBits | null = null;
-    for (const [index, operand] of level.operands.entries()) {
-      if (
-        bitwiseOr &&
-        this.isNegativeOperand(operand, level.span, "used with '|' on")
-      ) {
-        return null;
-      }
-      const bits = this.knownBitsOf(bitmap, operand);
-      if (bits === null) return null;
+    if (
+      level.operators[0] === "|" &&
+      level.operands.some((operand) =>
+        this.isNegativeOperand(operand, level.span, "used with '|' on"),
+      )
+    ) {
+      return null;
+    }
+    let folded =
+      from === 0
+        ? this.knownBitsOf(bitmap, level.operands[0])
+        : KnownBits.UNKNOWN;
+    for (let index = from + 1; index < level.operands.length; index++) {
+      const bits = this.knownBitsOf(bitmap, level.operands[index]);
       const operator = level.operators[index - 1];
-      folded =
-        folded === null || !WholeBitmapOperation.isOperationBinary(operator)
-          ? bits
-          : KnownBits.combine(operator, folded, bits, this.widthOf(bitmap));
+      if (folded === null || bits === null) return null;
+      invariant(
+        WholeBitmapOperation.isOperationBinary(operator),
+        "a level of whole-bitmap operations holds no other operator",
+      );
+      folded = KnownBits.combine(operator, folded, bits, this.widthOf(bitmap));
     }
     return folded;
   }

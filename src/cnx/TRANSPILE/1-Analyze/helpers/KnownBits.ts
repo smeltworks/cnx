@@ -6,8 +6,9 @@ import type TWholeBitmapUnaryOperator from "../../../utils/types/TWholeBitmapUna
 /**
  * ADR-034 (#2583): which bits of a value are known at compile time, folded
  * through every whole-bitmap operation (`WholeBitmapOperation`) at a
- * bitmap's width, unsigned. A bit is known when it is the same for every
- * run-time value the operands' known bits allow. The fold is sound, not
+ * bitmap's width, unsigned. Each operation is computed at the width,
+ * wrapping, so its result fits it. A bit is known when it is the same for
+ * every run-time value the operands' known bits allow. The fold is sound, not
  * complete: a shift amount or a divisor known only at run time leaves the
  * result unknown. A field typed by an enum whose every bit is known holds a
  * value fixed at compile time, which E0428 judges; any other field is
@@ -45,7 +46,7 @@ class KnownBits {
   ): IKnownBits {
     switch (operator) {
       case "~":
-        return KnownBits.bits(operand.known, ~operand.value, false);
+        return KnownBits.bits(operand.known, ~operand.value);
       default:
         return KnownBits.unhandled(operator);
     }
@@ -63,11 +64,11 @@ class KnownBits {
         return KnownBits.or(left, right);
       case "&":
         return KnownBits.and(left, right);
-      case "^": {
-        const both = left.known & right.known;
-        const fits = left.fits && right.fits;
-        return KnownBits.bits(both, left.value ^ right.value, fits);
-      }
+      case "^":
+        return KnownBits.bits(
+          left.known & right.known,
+          left.value ^ right.value,
+        );
       case "+":
         return KnownBits.add(left, right, 0n, width);
       case "-":
@@ -102,31 +103,32 @@ class KnownBits {
     return Number((bits.value >> shift) & mask);
   }
 
-  /** A result's known bits, its other bits 0 in `value` */
-  private static bits(known: bigint, value: bigint, fits: boolean): IKnownBits {
-    return { known, value: value & known, fits, exact: null };
+  /**
+   * An operation's result's known bits, its other bits 0 in `value`. The
+   * result is reduced to the width, so it fits it.
+   */
+  private static bits(known: bigint, value: bigint): IKnownBits {
+    return { known, value: value & known, fits: true, exact: null };
   }
 
   /** `|`: a known 1 in either operand is known */
   private static or(left: IKnownBits, right: IKnownBits): IKnownBits {
     const known = (left.known & right.known) | left.value | right.value;
-    const fits = left.fits && right.fits;
-    return KnownBits.bits(known, left.value | right.value, fits);
+    return KnownBits.bits(known, left.value | right.value);
   }
 
-  /** `&`: a known 0 in either operand is known; one fitting operand bounds it */
+  /** `&`: a known 0 in either operand is known */
   private static and(left: IKnownBits, right: IKnownBits): IKnownBits {
     const leftZeros = left.known & ~left.value;
     const rightZeros = right.known & ~right.value;
     const known = (left.known & right.known) | leftZeros | rightZeros;
-    const fits = left.fits || right.fits;
-    return KnownBits.bits(known, left.value & right.value, fits);
+    return KnownBits.bits(known, left.value & right.value);
   }
 
   /** Each known bit flipped at `width`, for `a - b` as `a + ~b + 1` */
   private static flip(operand: IKnownBits, width: number): IKnownBits {
     const known = operand.known & KnownBits.full(width);
-    return KnownBits.bits(known, ~operand.value, false);
+    return KnownBits.bits(known, ~operand.value);
   }
 
   /**
@@ -155,7 +157,7 @@ class KnownBits {
         carry = both === 1n && l === r ? l : null;
       }
     }
-    return KnownBits.bits(known, value, false);
+    return KnownBits.bits(known, value);
   }
 
   /** The number of known 0 bits at the bottom, at most `width` */
@@ -175,7 +177,7 @@ class KnownBits {
     const zeros =
       KnownBits.trailingZeros(left, width) +
       KnownBits.trailingZeros(right, width);
-    return KnownBits.bits(KnownBits.full(Math.min(zeros, width)), 0n, false);
+    return KnownBits.bits(KnownBits.full(Math.min(zeros, width)), 0n);
   }
 
   /** A shift amount or divisor the source writes as a constant, if any */
@@ -190,18 +192,18 @@ class KnownBits {
     width: number,
   ): IKnownBits {
     const amount = KnownBits.amountOf(right);
-    if (amount === null) return KnownBits.UNKNOWN;
+    if (amount === null) return KnownBits.unknown(true);
     const full = KnownBits.full(width);
-    if (amount >= BigInt(width)) return KnownBits.bits(full, 0n, false);
+    if (amount >= BigInt(width)) return KnownBits.bits(full, 0n);
     const vacated = (1n << amount) - 1n;
     const known = ((left.known << amount) | vacated) & full;
-    return KnownBits.bits(known, left.value << amount, false);
+    return KnownBits.bits(known, left.value << amount);
   }
 
   /**
    * `>>` by a constant: the bits that move down keep what was known of them.
    * The vacated high bits are 0 only when the left fits the width; a left
-   * C computed wider brings its own higher bits down into them.
+   * of a wider type brings its own higher bits down into them.
    */
   private static shiftRight(
     left: IKnownBits,
@@ -209,14 +211,14 @@ class KnownBits {
     width: number,
   ): IKnownBits {
     const amount = KnownBits.amountOf(right);
-    if (amount === null) return KnownBits.unknown(left.fits);
+    if (amount === null) return KnownBits.unknown(true);
     const full = KnownBits.full(width);
     if (amount >= BigInt(width)) {
-      return left.fits ? KnownBits.bits(full, 0n, true) : KnownBits.UNKNOWN;
+      return left.fits ? KnownBits.bits(full, 0n) : KnownBits.unknown(true);
     }
     const moved = (left.known >> amount) & (full >> amount);
     const vacated = left.fits ? full & ~(full >> amount) : 0n;
-    return KnownBits.bits(moved | vacated, left.value >> amount, left.fits);
+    return KnownBits.bits(moved | vacated, left.value >> amount);
   }
 
   /**
@@ -231,12 +233,12 @@ class KnownBits {
   ): IKnownBits {
     const divisor = KnownBits.amountOf(right);
     if (!left.fits || divisor === null || divisor === 0n) {
-      return KnownBits.unknown(left.fits && right.fits);
+      return KnownBits.unknown(true);
     }
     const full = KnownBits.full(width);
     const largest = (left.value | (~left.known & full)) / divisor;
     const used = (1n << BigInt(largest.toString(2).length)) - 1n;
-    return KnownBits.bits(full & ~used, 0n, true);
+    return KnownBits.bits(full & ~used, 0n);
   }
 
   /** `%` by a constant power of two: the bits of the left below it */
@@ -247,10 +249,10 @@ class KnownBits {
   ): IKnownBits {
     const divisor = KnownBits.amountOf(right);
     if (!left.fits || divisor === null || divisor === 0n) {
-      return KnownBits.unknown(left.fits && right.fits);
+      return KnownBits.unknown(true);
     }
     if ((divisor & (divisor - 1n)) !== 0n) return KnownBits.unknown(true);
-    const below = KnownBits.bits(KnownBits.full(width), divisor - 1n, true);
+    const below = KnownBits.bits(KnownBits.full(width), divisor - 1n);
     return KnownBits.and(left, below);
   }
 

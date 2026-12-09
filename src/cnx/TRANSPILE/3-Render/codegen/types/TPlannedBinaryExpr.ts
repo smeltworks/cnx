@@ -1,5 +1,6 @@
 import type IPlannedOverflowChain from "../../../2-Plan/types/IPlannedOverflowChain";
 import type IGeneratorOutput from "../generators/IGeneratorOutput";
+import type IPlannedLinksAtWidth from "./IPlannedLinksAtWidth";
 
 /**
  * One level of the binary precedence ladder, reduced to what renders it.
@@ -47,6 +48,8 @@ type TPlannedBinaryExpr =
   | {
       readonly kind: "join";
       readonly separator: string;
+      /** ADR-034: the links computed at a bitmap's width; null for none */
+      readonly atWidth: IPlannedLinksAtWidth | null;
       readonly renderOperands: readonly (() => IGeneratorOutput)[];
     }
   /**
@@ -79,11 +82,13 @@ type TPlannedBinaryExpr =
   | {
       readonly kind: "shift";
       readonly operators: readonly string[];
+      /** ADR-034: the links computed at a bitmap's width; null for none */
+      readonly atWidth: IPlannedLinksAtWidth | null;
       readonly renderOperands: readonly (() => IGeneratorOutput)[];
     }
   /**
    * `+ - * / %` -- constant-folded, or lowered to ADR-044 saturating helpers,
-   * or joined.
+   * or computed at a bitmap's width (ADR-034), or joined.
    *
    * `overflow` is 2.2's decision (#1991): the ADR-044 helpers an integer
    * chain calls, or null when it is plain C.
@@ -98,6 +103,11 @@ type TPlannedBinaryExpr =
       readonly constantValue: string | null;
       readonly operators: readonly string[];
       readonly overflow: IPlannedOverflowChain | null;
+      /**
+       * ADR-034: the links computed at a bitmap's width, which call no
+       * overflow helper; null for none
+       */
+      readonly atWidth: IPlannedLinksAtWidth | null;
       readonly adrLine: number | undefined;
       readonly renderOperands: readonly (() => IGeneratorOutput)[];
     };

@@ -8,19 +8,6 @@
 
 #include <stdint.h>
 
-// ADR-044: Overflow helper functions
-#include <limits.h>
-
-/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
-   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
-   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
-   uint8_t parameter would return 0 -- the opposite of saturation. */
-
-static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
-    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
-    return (uint32_t)(a + (uint32_t)b);
-}
-
 /* ADR-034 / Issue #2583: every value clamped into an enum passes through here: each read
    of a bitmap field typed by an enum, and each such field of a value known only at run
    time written to a whole bitmap. `runs` is the enum's run table: the first and last
@@ -84,28 +71,28 @@ uint32_t atRunTime(const uint32_t value) {
 
 int main(void) {
     Big b = 0xFFFFFE;
-    b = cnx_clamp_enum_field_u32((uint32_t)(b + atRunTime(2U)) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32(((uint32_t)(b + atRunTime(2U)) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     uint32_t raw = b;
     if (raw != 0x000000) {
         return 1U;
     }
-    b = cnx_clamp_enum_field_u32((uint32_t)(b - atRunTime(1U)) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32(((uint32_t)(b - atRunTime(1U)) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     raw = b;
     if (raw != 0xFFFFFE) {
         return 2U;
     }
     b = 0x000001;
-    b = cnx_clamp_enum_field_u32((uint32_t)~b & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32(((uint32_t)~b & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     raw = b;
     if (raw != 0xFFFFFE) {
         return 3U;
     }
-    b = cnx_clamp_enum_field_u32((uint32_t)cnx_clamp_add_u32(b, atRunTime(3U)) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32(((uint32_t)(b + atRunTime(3U)) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     raw = b;
     if (raw != 0x000001) {
         return 4U;
     }
-    b = cnx_clamp_enum_field_u32((uint32_t)(b + atRunTime(4U)) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32(((uint32_t)(b + atRunTime(4U)) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     raw = b;
     if (raw != 0x000005) {
         return 5U;

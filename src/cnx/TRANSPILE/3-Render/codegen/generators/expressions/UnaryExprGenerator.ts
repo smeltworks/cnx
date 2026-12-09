@@ -12,6 +12,8 @@ import IGeneratorState from "../IGeneratorState";
 import IOrchestrator from "../IOrchestrator";
 import TGeneratorFn from "../TGeneratorFn";
 import CppModeHelper from "../../../../2-Plan/CppModeHelper";
+import BitmapWidthMask from "../../../../2-Plan/BitmapWidthMask";
+import type IPlannedBitmapWidth from "../../../../2-Plan/types/IPlannedBitmapWidth";
 import invariant from "../../../../../utils/invariant";
 import type TNegativeMinimum from "../../../../2-Plan/types/TNegativeMinimum";
 
@@ -65,6 +67,9 @@ interface IPlannedUnary {
 
   /** 2.2's decision: the overflow helper this `-` calls (ADR-044, #2418) */
   readonly negation: string | null;
+
+  /** 2.2's decision: the bitmap width this `~` of a bitmap is computed at (ADR-034) */
+  readonly atWidth: IPlannedBitmapWidth | null;
 }
 
 const generateUnaryExpr: TGeneratorFn<IPlannedUnary> = (
@@ -94,6 +99,16 @@ const generateUnaryExpr: TGeneratorFn<IPlannedUnary> = (
     return { code: `-${inner}`, effects: [] };
   }
   if (unary.operator === "~") {
+    if (unary.atWidth !== null) {
+      return {
+        code: BitmapWidthMask.operation(
+          unary.atWidth,
+          `~${inner}`,
+          orchestrator.state,
+        ),
+        effects: [],
+      };
+    }
     const cType = unary.complementCast;
     if (cType !== null) {
       return {

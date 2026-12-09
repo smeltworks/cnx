@@ -14,6 +14,9 @@ import type IPlannedArgument from "./types/IPlannedArgument";
 import PRIMASK_C_TYPE from "./types/PRIMASK_C_TYPE";
 import FloatBits from "../../utils/FloatBits";
 import type IPlannedBitmapClamp from "./types/IPlannedBitmapClamp";
+import type IPlannedBitmapWidth from "./types/IPlannedBitmapWidth";
+import type IPlannedWholeBitmapOperation from "./types/IPlannedWholeBitmapOperation";
+import WholeBitmapOperation from "../../utils/WholeBitmapOperation";
 import BitmapWidthMask from "./BitmapWidthMask";
 import type IPlannedFloatBits from "./types/IPlannedFloatBits";
 import type IPlannedRegisterAccess from "./types/IPlannedRegisterAccess";
@@ -1861,9 +1864,15 @@ class FilePlanner {
       wholeArrayArguments,
       decidedCTypes,
     );
+    const wholeBitmap = this.planWholeBitmapOperations(
+      program,
+      unwritten,
+      decidedCTypes,
+    );
     const clamps = this.planClamps(
       program,
       unwritten,
+      wholeBitmap.operations,
       decidedCTypes,
       requirements,
     );
@@ -1916,6 +1925,8 @@ class FilePlanner {
       complementCasts,
       bitmapClamps,
       compoundBitmapClamps,
+      wholeBitmapOperations: wholeBitmap.operations,
+      wholeBitmapCompounds: wholeBitmap.compounds,
       floatBitReads: floatBits.reads,
       floatBitWrites: floatBits.writes,
       bitmapFieldWrites,
@@ -2748,6 +2759,10 @@ class FilePlanner {
   private planClamps(
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
+    wholeBitmapOperations: ReadonlyMap<
+      TExpression,
+      IPlannedWholeBitmapOperation
+    >,
     cTypes: Set<string>,
     requirements: PlannedRequirements,
   ): {
@@ -2779,7 +2794,10 @@ class FilePlanner {
       if (expr.level !== "additive" && expr.level !== "multiplicative") {
         continue;
       }
-      const chain = this.overflowChain(expr);
+      const chain = FilePlanner.withoutWholeBitmapLinks(
+        this.overflowChain(expr),
+        wholeBitmapOperations.get(expr)?.from ?? null,
+      );
       chains.set(expr, chain);
       chain?.operations.forEach((helper) => {
         if (helper !== null) use(helper);
@@ -2808,6 +2826,24 @@ class FilePlanner {
       compound.set(site, clamp);
     }
     return { chains, negations, compound };
+  }
+
+  /**
+   * ADR-034: a chain's helpers without those of the links from `from` on,
+   * which are whole-bitmap operations: each is computed at its bitmap's
+   * width and wraps, a `bitmap32`'s too (#2675). Null when none is left.
+   */
+  private static withoutWholeBitmapLinks(
+    chain: IPlannedOverflowChain | null,
+    from: number | null,
+  ): IPlannedOverflowChain | null {
+    if (chain === null || from === null) return chain;
+    const operations = chain.operations.map((helper, index) =>
+      index < from ? helper : null,
+    );
+    return operations.every((helper) => helper === null)
+      ? null
+      : { ...chain, operations };
   }
 
   /**
@@ -3599,28 +3635,96 @@ class FilePlanner {
         ];
       });
     if (fields.length === 0) return null;
-    // The backing type 1.3 collected for the bitmap, named as the cnx type
-    // the helper is named by: a `bitmap24` is a `uint32_t`, so a `u32`
-    const cType = symbols.bitmapBackingType.get(bitmap);
+    const width = this.bitmapWidthOf(bitmap);
+    // The backing type named as the cnx type the helper is named by: a
+    // `bitmap24` is a `uint32_t`, so a `u32`
     const backing = Object.keys(TYPE_MAP).find(
-      (name) => TYPE_MAP[name] === cType,
+      (name) => TYPE_MAP[name] === width.cType,
     );
     invariant(
-      cType !== undefined && backing !== undefined,
-      `1.3 collected a backing type for bitmap '${bitmap}'`,
+      backing !== undefined,
+      `bitmap '${bitmap}' is backed by an unsigned integer`,
     );
     requirements.noteEnumFieldClamp(backing);
-    const bitWidth = symbols.bitmapBitWidth.get(bitmap);
-    invariant(
-      bitWidth !== undefined,
-      `1.3 collected a width for bitmap '${bitmap}'`,
-    );
     return {
+      ...width,
       helper: ReservedCnxName.enumFieldClampHelper(backing),
-      cType,
-      widthMask: BitmapWidthMask.of(bitWidth, cType),
       fields,
     };
+  }
+
+  /** ADR-034: the width 1.3 collected for `bitmap`, and its backing type */
+  private bitmapWidthOf(bitmap: string): IPlannedBitmapWidth {
+    const symbols = this.state.symbols;
+    const cType = symbols?.bitmapBackingType.get(bitmap);
+    const bitWidth = symbols?.bitmapBitWidth.get(bitmap);
+    invariant(
+      cType !== undefined && bitWidth !== undefined,
+      `1.3 collected a backing type and a width for bitmap '${bitmap}'`,
+    );
+    return { cType, widthMask: BitmapWidthMask.of(bitWidth, cType) };
+  }
+
+  /**
+   * ADR-034: every whole-bitmap operation, computed at its bitmap's width,
+   * wrapping, one operation at a time, as `WholeBitmapOperation` finds them:
+   * each binary level with the links that are, each `~` of a bitmap's value,
+   * and each compound assignment to a whole bitmap. None calls an ADR-044
+   * overflow helper, so `planClamps` skips those links.
+   */
+  private planWholeBitmapOperations(
+    program: IProgramSyntax,
+    unwritten: IUnwrittenSyntax,
+    cTypes: Set<string>,
+  ): {
+    readonly operations: ReadonlyMap<TExpression, IPlannedWholeBitmapOperation>;
+    readonly compounds: ReadonlyMap<IAssignmentSyntax, IPlannedBitmapWidth>;
+  } {
+    const typing = this.state.typingContext();
+    const leafBitmap = (leaf: TExpression): string | null =>
+      OperandTyper.typeOf(leaf, typing)?.bitmapTypeName ?? null;
+    const operations = new Map<TExpression, IPlannedWholeBitmapOperation>();
+    const at = (bitmap: string): IPlannedBitmapWidth => {
+      const width = this.bitmapWidthOf(bitmap);
+      cTypes.add(width.cType);
+      return width;
+    };
+    for (const expression of FilePlanner.writtenExpressions(
+      program,
+      unwritten,
+    )) {
+      if (expression.kind === "binary") {
+        const links = WholeBitmapOperation.linksOf(expression, leafBitmap);
+        if (links !== null) {
+          operations.set(expression, {
+            width: at(links.bitmap),
+            from: links.from,
+          });
+        }
+        continue;
+      }
+      if (
+        expression.kind !== "unary" ||
+        !WholeBitmapOperation.isOperationUnary(expression.operator)
+      ) {
+        continue;
+      }
+      const bitmap = WholeBitmapOperation.bitmapOf(
+        expression.operand,
+        leafBitmap,
+      );
+      if (bitmap !== null) {
+        operations.set(expression, { width: at(bitmap), from: 0 });
+      }
+    }
+    const compounds = new Map<IAssignmentSyntax, IPlannedBitmapWidth>();
+    for (const site of FilePlanner.assignmentSites(program)) {
+      if (WholeBitmapOperation.ofCompound(site.operator) === null) continue;
+      const bitmap =
+        OperandTyper.writtenType(site.target, typing)?.bitmapTypeName ?? null;
+      if (bitmap !== null) compounds.set(site, at(bitmap));
+    }
+    return { operations, compounds };
   }
 
   /**

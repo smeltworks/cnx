@@ -74,6 +74,7 @@ function createMockContext(
     // set its facts up on.
     state,
     plannedWholeArray: null,
+    plannedBitmapWidth: null,
     plannedBitmapClamp: null,
     ...overrides,
   } as IAssignmentContext;
@@ -108,12 +109,12 @@ describe("SpecialHandlers", () => {
     });
   });
 
-  // ADR-034 (#2583): a compound result on a whole bitmap, clamped
-  describe("handleBitmapCompoundClamp (BITMAP_COMPOUND_CLAMP)", () => {
+  // ADR-034: a compound on a whole bitmap, at its width, clamped (#2583)
+  describe("handleBitmapCompound (BITMAP_COMPOUND)", () => {
+    const plannedBitmapWidth = { cType: "uint8_t", widthMask: null };
     const plannedBitmapClamp = {
+      ...plannedBitmapWidth,
       helper: "cnx_clamp_enum_field_u8",
-      cType: "uint8_t",
-      widthMask: null,
       fields: [
         {
           mask: "0x3U",
@@ -125,12 +126,13 @@ describe("SpecialHandlers", () => {
     };
     const handler = () =>
       specialHandlers.find(
-        ([kind]) => kind === AssignmentKind.BITMAP_COMPOUND_CLAMP,
+        ([kind]) => kind === AssignmentKind.BITMAP_COMPOUND,
       )![1];
 
-    it("converts the result to the backing type and clamps it", () => {
+    it("computes the result at the bitmap's width and clamps it", () => {
       const ctx = createMockContext({
         atomic: null,
+        plannedBitmapWidth,
         plannedBitmapClamp,
         renderTarget: () => "control",
       });
@@ -139,27 +141,37 @@ describe("SpecialHandlers", () => {
       );
     });
 
+    it("masks a bitmap narrower than its backing type, with no clamp to pass through", () => {
+      const ctx = createMockContext({
+        atomic: null,
+        plannedBitmapWidth: { cType: "uint32_t", widthMask: "0xFFFFFFU" },
+        renderTarget: () => "wide",
+      });
+      expect(handler()(ctx)).toBe("wide = ((uint32_t)(wide + 1) & 0xFFFFFFU);");
+    });
+
     it("reaches a target whose subscript has a side effect once, through a temp", () => {
       const ctx = createMockContext({
         atomic: null,
+        plannedBitmapWidth,
         plannedBitmapClamp,
         renderTarget: () => "many[pick()]",
         targetIndexHasSideEffect: true,
       });
       const code = handler()(ctx);
-      expect(code).toContain("ADR-034 / Issue #2583");
+      expect(code).toContain("ADR-034: target reached once");
       expect(code).toMatch(
         /\{ volatile uint8_t\* (\w+) = &many\[pick\(\)\]; \*\1 = cnx_clamp_enum_field_u8\(\(uint8_t\)\(\*\1 \+ 1\), 0x3U, 0U, cnx_enum_runs_Mode, 2U\); \}/,
       );
     });
 
-    it("hands the atomic read-modify-write the clamp of its computed result", () => {
+    it("hands the atomic read-modify-write its computed result at the width, clamped", () => {
       const generateAtomicRMW = vi.fn().mockReturnValue("atomic");
       HandlerTestUtils.setupMockGenerator(state, { generateAtomicRMW });
       const atomic = specialHandlers.find(
         ([kind]) => kind === AssignmentKind.ATOMIC_RMW,
       )![1];
-      atomic(createMockContext({ plannedBitmapClamp }));
+      atomic(createMockContext({ plannedBitmapWidth, plannedBitmapClamp }));
       const clampResult = generateAtomicRMW.mock.calls[0][5];
       expect(clampResult("__old + __operand")).toBe(
         "cnx_clamp_enum_field_u8((uint8_t)(__old + __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U)",

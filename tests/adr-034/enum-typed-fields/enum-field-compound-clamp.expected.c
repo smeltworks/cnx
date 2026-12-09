@@ -142,7 +142,7 @@ int main(void) {
         return 7U;
     }
     Control many[2] = {0x00, 0x06};
-    /* ADR-034 / Issue #2583: target reached once through a temp (its subscript has a side effect, and the clamp reads the bitmap as well as writing it). */
+    /* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */
     { volatile uint8_t* cnx_tmp0 = &many[pick()]; *cnx_tmp0 = cnx_clamp_enum_field_u8((uint8_t)(*cnx_tmp0 + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U); }
     if (many[1U] != 0x06) {
         return 8U;

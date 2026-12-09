@@ -35,6 +35,7 @@ import IGeneratorState from "../IGeneratorState";
 import IOrchestrator from "../IOrchestrator";
 import TGeneratorEffect from "../TGeneratorEffect";
 import TPlannedBinaryExpr from "../../types/TPlannedBinaryExpr";
+import type IPlannedLinksAtWidth from "../../types/IPlannedLinksAtWidth";
 import invariant from "../../../../../utils/invariant";
 
 /**
@@ -66,21 +67,49 @@ const operatorAt = (operators: readonly string[], index: number): string => {
 };
 
 /**
+ * Join operand codes left to right, one link per operator: `link` writes
+ * the link at `index` from the C so far and the next operand. A link from
+ * `atWidth.from` on that `link` leaves as written is a whole-bitmap
+ * operation, written at its bitmap's width (ADR-034).
+ */
+const foldLinks = (
+  operandCodes: readonly string[],
+  atWidth: IPlannedLinksAtWidth | null,
+  link: (index: number, left: string, right: string) => string | null,
+  operatorOf: (index: number) => string,
+): string => {
+  let result = operandCodes[0];
+  for (let index = 0; index < operandCodes.length - 1; index++) {
+    const right = operandCodes[index + 1];
+    const written = link(index, result, right);
+    if (written !== null) {
+      result = written;
+      continue;
+    }
+    result = `${result} ${operatorOf(index)} ${right}`;
+    if (atWidth !== null && index >= atWidth.from) {
+      result = atWidth.render(result);
+    }
+  }
+  return result;
+};
+
+/** No link written another way */
+const plainLink = (): null => null;
+
+/**
  * Join operand codes with the operator between each pair.
  */
 const joinWithOperators = (
   operandCodes: readonly string[],
   operators: readonly string[],
   mapOperator: ((operator: string) => string) | null,
-): string => {
-  let result = operandCodes[0];
-  for (let index = 1; index < operandCodes.length; index++) {
-    const raw = operatorAt(operators, index - 1);
-    const operator = mapOperator ? mapOperator(raw) : raw;
-    result += ` ${operator} ${operandCodes[index]}`;
-  }
-  return result;
-};
+  atWidth: IPlannedLinksAtWidth | null,
+): string =>
+  foldLinks(operandCodes, atWidth, plainLink, (index) => {
+    const raw = operatorAt(operators, index);
+    return mapOperator ? mapOperator(raw) : raw;
+  });
 
 /**
  * Issue #1152: Fold a chain of operands into saturating helper calls when the
@@ -93,38 +122,34 @@ const joinWithOperators = (
  * arithmetic is written, which is what lets a bounds guard built from
  * saturating values be trusted (#231).
  *
- * Returns null when the expression should be emitted as plain C: a float or
- * other natively-handled type, a chain none of whose operators calls a helper
- * (a `wrap` `+ - *`, an unsigned `/`), or operands whose type cannot be
- * resolved.
+ * #1790: an operator with no helper stays plain C where it stands, so
+ * `a * b / c` is `cnx_clamp_mul_u32(a, b) / c`. ADR-034: a whole-bitmap
+ * link calls none, and is written at its bitmap's width.
  */
-const tryOverflowOperands = (
+const renderLinks = (
   plan: Extract<TPlannedBinaryExpr, { kind: "arithmetic" }>,
   operandCodes: readonly string[],
-): string | null => {
+): string => {
   const overflow = plan.overflow;
-  if (overflow === null) return null;
-  invariant(
-    overflow.operations.length === operandCodes.length - 1,
-    "2.2 planned one overflow helper or none per operator",
+  if (overflow !== null) {
+    invariant(
+      overflow.operations.length === operandCodes.length - 1,
+      "2.2 planned one overflow helper or none per operator",
+    );
+    // #1241: ADR-044's rule -- an integer expression is lowered to its
+    // overflow helper calls rather than plain C arithmetic -- fired in 2.2,
+    // which decided this chain's helpers.
+    AdrProvenance.record("044", plan.adrLine, undefined, overflow.declaredAt);
+  }
+  return foldLinks(
+    operandCodes,
+    plan.atWidth,
+    (index, left, right) => {
+      const helper = overflow?.operations[index] ?? null;
+      return helper === null ? null : `${helper.name}(${left}, ${right})`;
+    },
+    (index) => operatorAt(plan.operators, index),
   );
-
-  // #1241: ADR-044's rule -- an integer expression is lowered to its
-  // overflow helper calls rather than plain C arithmetic -- fired in 2.2,
-  // which decided this chain's helpers.
-  AdrProvenance.record("044", plan.adrLine, undefined, overflow.declaredAt);
-
-  // #1790: an operator with no helper stays plain C where it stands, so
-  // `a * b / c` is `cnx_clamp_mul_u32(a, b) / c`
-  let code = operandCodes[0];
-  overflow.operations.forEach((helper, index) => {
-    const operand = operandCodes[index + 1];
-    code =
-      helper === null
-        ? `${code} ${operatorAt(plan.operators, index)} ${operand}`
-        : `${helper.name}(${code}, ${operand})`;
-  });
-  return code;
 };
 
 /**
@@ -157,16 +182,9 @@ const renderArithmetic = (
     return { code: plan.constantValue, effects };
   }
 
-  // Issue #1152: saturate when the operands are of a clamp integer type
-  const clamped = tryOverflowOperands(plan, operandCodes);
-  if (clamped !== null) {
-    return { code: clamped, effects };
-  }
-
-  return {
-    code: joinWithOperators(operandCodes, plan.operators, null),
-    effects,
-  };
+  // Issue #1152, ADR-034: each link saturates, is computed at a bitmap's
+  // width, or is plain C
+  return { code: renderLinks(plan, operandCodes), effects };
 };
 
 /**
@@ -205,7 +223,12 @@ const renderComparison = (
   const operandCodes = renderOperands(plan.renderOperands, effects);
 
   return {
-    code: joinWithOperators(operandCodes, plan.operators, plan.mapOperator),
+    code: joinWithOperators(
+      operandCodes,
+      plan.operators,
+      plan.mapOperator,
+      null,
+    ),
     effects,
   };
 };
@@ -226,7 +249,12 @@ const generateBinaryExpr = (
     case "join": {
       const effects: TGeneratorEffect[] = [];
       const operandCodes = renderOperands(plan.renderOperands, effects);
-      return { code: operandCodes.join(plan.separator), effects };
+      return {
+        code: foldLinks(operandCodes, plan.atWidth, plainLink, () =>
+          plan.separator.trim(),
+        ),
+        effects,
+      };
     }
 
     case "comparison":
@@ -237,7 +265,12 @@ const generateBinaryExpr = (
       const effects: TGeneratorEffect[] = [];
       const operandCodes = renderOperands(plan.renderOperands, effects);
       return {
-        code: joinWithOperators(operandCodes, plan.operators, null),
+        code: joinWithOperators(
+          operandCodes,
+          plan.operators,
+          null,
+          plan.atWidth,
+        ),
         effects,
       };
     }

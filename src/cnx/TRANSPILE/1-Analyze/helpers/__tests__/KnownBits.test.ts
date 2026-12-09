@@ -120,9 +120,10 @@ describe("KnownBits", () => {
 
   /**
    * Soundness by brute force at 8 bits: for every concrete value each
-   * abstract operand allows, the operation as C computes it (in `int`,
-   * then stored in 8 bits) has every bit the fold claims. A value that does
-   * not fit may be any `int` with those low bits, negative or wider.
+   * abstract operand allows, the operation as C computes it in `int`, then
+   * reduced to 8 bits as each whole-bitmap operation is, has every bit the
+   * fold claims, and fits. A value that does not fit may be any `int` with
+   * those low bits, negative or wider.
    */
   describe("is sound against every value C can compute", () => {
     const masks = [0x00, 0xff, 0x0f, 0xf0, 0x03, 0xfc, 0x01, 0x80, 0x55, 0xc3];
@@ -176,9 +177,7 @@ describe("KnownBits", () => {
         for (const r of rights) {
           const result = inC[operator](l, r);
           if (result === null) continue;
-          const sound =
-            (result & 0xff & known) === value &&
-            (!claim.fits || (result >= 0 && result <= 255));
+          const sound = (result & 0xff & known) === value && claim.fits;
           if (!sound) {
             expect.fail(`${l} ${operator} ${r} = ${result} breaks the claim`);
           }
@@ -201,6 +200,7 @@ describe("KnownBits", () => {
     it("under `~`", () => {
       for (const operand of operands) {
         const claim = KnownBits.unary("~", operand);
+        expect(claim.fits).toBe(true);
         for (const x of concrete(operand)) {
           expect(~x & 0xff & Number(claim.known)).toBe(Number(claim.value));
         }

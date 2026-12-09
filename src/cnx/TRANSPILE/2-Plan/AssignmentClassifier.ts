@@ -442,9 +442,10 @@ class AssignmentClassifier {
       return AssignmentKind.OVERFLOW_HELPER;
     }
 
-    // ADR-034 (#2583): 2.2 planned the clamp of a whole bitmap's result
-    if (ctx.plannedBitmapClamp !== null) {
-      return AssignmentKind.BITMAP_COMPOUND_CLAMP;
+    // ADR-034: 2.2 planned a whole bitmap's result at its width, and
+    // the clamp of its enum-typed fields with it (#2583)
+    if (ctx.plannedBitmapWidth !== null) {
+      return AssignmentKind.BITMAP_COMPOUND;
     }
 
     return null;

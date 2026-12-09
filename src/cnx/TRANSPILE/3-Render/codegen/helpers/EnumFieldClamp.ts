@@ -14,17 +14,28 @@ class EnumFieldClamp {
    * width and passed through the clamp
    */
   static of(clamp: IPlannedBitmapClamp, value: string): string {
-    return clamp.fields.reduce(
-      (clamped, field) =>
-        `${clamp.helper}(${clamped}, ${field.mask}, ${field.offset}, ${field.runs}, ${field.length})`,
+    return EnumFieldClamp.ofAtWidth(
+      clamp,
       BitmapWidthMask.apply(clamp.widthMask, value),
     );
   }
 
   /**
-   * A compound assignment's computed result through the clamp. C computes
-   * it in `int` or wider, so it is converted back to the bitmap's backing
-   * type first (MISRA C:2012 Rule 10.3).
+   * `value`, already at the bitmap's width, passed through the clamp: a
+   * whole-bitmap operation's result, computed at the width
+   */
+  static ofAtWidth(clamp: IPlannedBitmapClamp, value: string): string {
+    return clamp.fields.reduce(
+      (clamped, field) =>
+        `${clamp.helper}(${clamped}, ${field.mask}, ${field.offset}, ${field.runs}, ${field.length})`,
+      value,
+    );
+  }
+
+  /**
+   * A value C may compute wider than the backing type, a conditional's or
+   * an operation's on no bitmap, through the clamp. It is converted back to
+   * the bitmap's backing type first (MISRA C:2012 Rule 10.3).
    */
   static ofResult(
     clamp: IPlannedBitmapClamp,

@@ -83,6 +83,7 @@ function createMockContext(
     isSimpleThisAccess: false,
     isSimpleGlobalAccess: false,
     plannedWholeArray: null,
+    plannedBitmapWidth: null,
     plannedBitmapClamp: null,
     ...overrides,
   } as IAssignmentContext;
@@ -785,34 +786,25 @@ describe("AssignmentClassifier - Special Compound", () => {
     expect(overflowHelperOf(null)).toBeNull();
   });
 
-  // ADR-034 (#2583): 2.2 planned the clamp of a whole bitmap's result
-  it("classifies a compound with a planned bitmap clamp, and an atomic first", () => {
-    const plannedBitmapClamp = {
-      helper: "cnx_clamp_enum_field_u8",
-      cType: "uint8_t",
-      widthMask: null,
-      fields: [
-        {
-          mask: "0x3U",
-          offset: "0U",
-          runs: "cnx_enum_runs_Mode",
-          length: "2U",
-        },
-      ],
-    };
+  // ADR-034: 2.2 planned a whole bitmap's compound at its width
+  it("classifies a compound on a whole bitmap, and an atomic first", () => {
+    const plannedBitmapWidth = { cType: "uint32_t", widthMask: "0xFFFFFFU" };
     const compound = { isCompound: true, cOp: "+=", cnxOp: "+<-" };
     expect(
-      classify(createMockContext(state, { ...compound, plannedBitmapClamp })),
-    ).toBe(AssignmentKind.BITMAP_COMPOUND_CLAMP);
+      classify(createMockContext(state, { ...compound, plannedBitmapWidth })),
+    ).toBe(AssignmentKind.BITMAP_COMPOUND);
     expect(
       classify(
         createMockContext(state, {
           ...compound,
-          plannedBitmapClamp,
+          plannedBitmapWidth,
           atomic: {} as IAssignmentContext["atomic"],
         }),
       ),
     ).toBe(AssignmentKind.ATOMIC_RMW);
+    expect(classify(createMockContext(state, compound))).not.toBe(
+      AssignmentKind.BITMAP_COMPOUND,
+    );
   });
 
   it("does not classify float as overflow clamp", () => {

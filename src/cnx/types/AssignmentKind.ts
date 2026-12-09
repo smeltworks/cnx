@@ -70,8 +70,11 @@ enum AssignmentKind {
   /** clamp u8 saturated +<- 200, wrap i32 w /<- d: an ADR-044 overflow helper */
   OVERFLOW_HELPER,
 
-  /** control +<- 1 on a whole bitmap: the result clamped into each enum-typed field's enum (ADR-034) */
-  BITMAP_COMPOUND_CLAMP,
+  /**
+   * control +<- 1 on a whole bitmap: computed at the bitmap's width, and
+   * clamped into each enum-typed field's enum where 2.2 planned it (ADR-034)
+   */
+  BITMAP_COMPOUND,
 
   // === Access patterns (global/this prefix) ===
 

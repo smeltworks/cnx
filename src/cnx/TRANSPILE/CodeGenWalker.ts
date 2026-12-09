@@ -1,5 +1,9 @@
 import type IPlannedBitmapClamp from "./2-Plan/types/IPlannedBitmapClamp";
 import EnumFieldClamp from "./3-Render/codegen/helpers/EnumFieldClamp";
+import BitmapWidthMask from "./2-Plan/BitmapWidthMask";
+import type IPlannedBitmapWidth from "./2-Plan/types/IPlannedBitmapWidth";
+import type IPlannedWholeBitmapOperation from "./2-Plan/types/IPlannedWholeBitmapOperation";
+import type IPlannedLinksAtWidth from "./3-Render/codegen/types/IPlannedLinksAtWidth";
 import RegisterInstance from "../utils/RegisterInstance";
 import BindingSite from "../utils/BindingSite";
 import InterruptMask from "./3-Render/codegen/helpers/InterruptMask";
@@ -372,18 +376,35 @@ class CodeGenWalker {
   /**
    * ADR-034 (#2583): a value known only at run time written to a whole
    * bitmap passes through the field clamp once per enum-typed field, the
-   * innermost call taking the value, so it is evaluated once. An operator's
-   * result is computed in `int` or wider, so it is converted to the backing
-   * type first (MISRA C:2012 Rule 10.3), as a compound's is: `c <- c + 1` is
-   * spelled as `c +<- 1` is.
+   * innermost call taking the value, so it is evaluated once. A whole-bitmap
+   * operation of the bitmap's width is already at it, as a compound's
+   * result is: `c <- c + 1` is spelled as `c +<- 1` is. Any other operation
+   * and a conditional are computed in `int` or wider, so they are converted
+   * to the backing type first (MISRA C:2012 Rule 10.3).
    */
   private renderExpression(expr: TExpression): string {
     const clamp = this.filePlan.bitmapClamps.get(expr);
     if (clamp === undefined) return this.renderValue(expr);
     this.rendering.bitmapClamps.add(expr);
+    const value = this.renderValue(expr);
+    if (this.isComputedAt(expr, clamp)) {
+      return EnumFieldClamp.ofAtWidth(clamp, value);
+    }
     return WholeBitmapOperation.isComputedWider(expr)
-      ? EnumFieldClamp.ofResult(clamp, this.renderValue(expr), this.host.state)
-      : EnumFieldClamp.of(clamp, this.renderValue(expr));
+      ? EnumFieldClamp.ofResult(clamp, value, this.host.state)
+      : EnumFieldClamp.of(clamp, value);
+  }
+
+  /** ADR-034: whether `expr` is a whole-bitmap operation computed at `width` */
+  private isComputedAt(expr: TExpression, width: IPlannedBitmapWidth): boolean {
+    const planned = this.filePlan.wholeBitmapOperations.get(
+      ExpressionShape.unparenthesized(expr),
+    );
+    return (
+      planned !== undefined &&
+      planned.width.cType === width.cType &&
+      planned.width.widthMask === width.widthMask
+    );
   }
 
   private renderValue(expr: TExpression): string {
@@ -693,6 +714,7 @@ class CodeGenWalker {
         minimum: null,
         complementCast: null,
         negation: null,
+        atWidth: null,
       });
     }
 
@@ -703,12 +725,14 @@ class CodeGenWalker {
     if (complementCast !== null) this.rendering.complementCasts.add(expr);
     const negation = this.filePlan.overflowNegations.get(expr) ?? null;
     if (negation !== null) this.rendering.overflowNegations.add(expr);
+    const atWidth = this.plannedWholeBitmapOperation(expr)?.width ?? null;
     return this.invokeGenerator(generateUnaryExpr, {
       operator: expr.operator,
       operandCode: this.renderUnary(operand),
       minimum,
       complementCast,
       negation: negation?.name ?? null,
+      atWidth,
     });
   }
 
@@ -949,6 +973,7 @@ class CodeGenWalker {
     const renderOperands = operands.map(
       (operand) => () => this.renderBinaryLevel(this.planBinaryExpr(operand)),
     );
+    const atWidth = this.plannedLinksAtWidth(expr);
     switch (expr.level) {
       case "or":
         return {
@@ -961,11 +986,11 @@ class CodeGenWalker {
           render: () => this.renderShortCircuit(operands, " && "),
         };
       case "bitwiseOr":
-        return { kind: "join", separator: " | ", renderOperands };
+        return { kind: "join", separator: " | ", atWidth, renderOperands };
       case "bitwiseXor":
-        return { kind: "join", separator: " ^ ", renderOperands };
+        return { kind: "join", separator: " ^ ", atWidth, renderOperands };
       case "bitwiseAnd":
-        return { kind: "join", separator: " & ", renderOperands };
+        return { kind: "join", separator: " & ", atWidth, renderOperands };
       case "equality":
         return {
           kind: "comparison",
@@ -988,7 +1013,7 @@ class CodeGenWalker {
           renderOperands,
         };
       case "shift":
-        return { kind: "shift", operators, renderOperands };
+        return { kind: "shift", operators, atWidth, renderOperands };
       case "additive":
       case "multiplicative": {
         const overflow = CodeGenWalker.plannedAt(
@@ -1001,14 +1026,42 @@ class CodeGenWalker {
         // render as integers -- a private const is written as its value
         return {
           kind: "arithmetic",
-          constantValue: overflow === null ? this.constantValue(expr) : null,
+          constantValue:
+            overflow === null && atWidth === null
+              ? this.constantValue(expr)
+              : null,
           operators,
           overflow,
+          atWidth,
           adrLine: expr.span.line,
           renderOperands,
         };
       }
     }
+  }
+
+  /**
+   * ADR-034: the links of `expr` 2.2 planned as whole-bitmap operations,
+   * each written at its bitmap's width; null for none
+   */
+  private plannedLinksAtWidth(expr: TExpression): IPlannedLinksAtWidth | null {
+    const planned = this.plannedWholeBitmapOperation(expr);
+    if (planned === null) return null;
+    return {
+      from: planned.from,
+      render: (operation) =>
+        BitmapWidthMask.operation(planned.width, operation, this.host.state),
+    };
+  }
+
+  /** ADR-034: the whole-bitmap operation 2.2 planned at `expr`, recorded as rendered */
+  private plannedWholeBitmapOperation(
+    expr: TExpression,
+  ): IPlannedWholeBitmapOperation | null {
+    const planned = this.filePlan.wholeBitmapOperations.get(expr);
+    if (planned === undefined) return null;
+    this.rendering.wholeBitmapOperations.add(expr);
+    return planned;
   }
 
   /**
@@ -1639,6 +1692,8 @@ class CodeGenWalker {
       complementCasts: new Set(),
       bitmapClamps: new Set(),
       compoundBitmapClamps: new Set(),
+      wholeBitmapOperations: new Set(),
+      wholeBitmapCompounds: new Set(),
       structInitializers: new Set(),
       lazyOperands: new Set(),
       lazyTernaries: new Set(),
@@ -1705,6 +1760,16 @@ class CodeGenWalker {
     );
     rendered.add(site);
     return decision;
+  }
+
+  /** ADR-034: the width 2.2 planned a compound on a whole bitmap at, recorded as rendered */
+  private plannedBitmapWidthAt(
+    site: IAssignmentSyntax,
+  ): IPlannedBitmapWidth | null {
+    const width = this.filePlan.wholeBitmapCompounds.get(site);
+    if (width === undefined) return null;
+    this.rendering.wholeBitmapCompounds.add(site);
+    return width;
   }
 
   /** ADR-034 (#2583): the clamp 2.2 planned for a compound result, recorded as rendered */
@@ -1816,6 +1881,16 @@ class CodeGenWalker {
       this.filePlan.compoundBitmapClamps.keys(),
       this.rendering.compoundBitmapClamps,
       "compound bitmap clamp",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.wholeBitmapOperations.keys(),
+      this.rendering.wholeBitmapOperations,
+      "whole-bitmap operation",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.wholeBitmapCompounds.keys(),
+      this.rendering.wholeBitmapCompounds,
+      "whole-bitmap compound",
     );
     CodeGenWalker.assertAllRendered(
       this.filePlan.structInitializers.keys(),
@@ -3865,6 +3940,7 @@ class CodeGenWalker {
           : null,
       plannedWholeArray: this.filePlan.wholeArrayWrites.get(site) ?? null,
       plannedCompoundCast: this.filePlan.compoundCasts.get(site) ?? null,
+      plannedBitmapWidth: this.plannedBitmapWidthAt(site),
       plannedBitmapClamp: this.plannedBitmapClampAt(site),
       plannedRegisterAccess: this.filePlan.registerAccesses.get(site) ?? null,
       plannedBitValue: this.filePlan.bitWriteValues.get(site) ?? null,

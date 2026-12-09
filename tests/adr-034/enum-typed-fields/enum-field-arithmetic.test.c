@@ -137,13 +137,13 @@ int main(void) {
         return 11U;
     }
     Big b = cnx_clamp_enum_field_u32(wideAtRunTime(0x800001U) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    b = cnx_clamp_enum_field_u32((uint32_t)(b * 2) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32(((uint32_t)(b * 2) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     uint32_t raw = b;
     if (raw != 0x000002) {
         return 12U;
     }
     b = cnx_clamp_enum_field_u32(wideAtRunTime(0x800001U) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    b = cnx_clamp_enum_field_u32((uint32_t)(b << 1) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32(((uint32_t)(b << 1) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     raw = b;
     if (raw != 0x000002) {
         return 13U;

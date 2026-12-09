@@ -97,7 +97,7 @@ void tick(const uint8_t raw) {
         uint8_t __operand = 1;
         do {
             uint8_t __old = __LDREXB(&counts);
-            uint8_t __new = __old + __operand;
+            uint8_t __new = static_cast<uint8_t>(__old + __operand);
             if (__STREXB(__new, &counts) == 0) {
                 break;
             }

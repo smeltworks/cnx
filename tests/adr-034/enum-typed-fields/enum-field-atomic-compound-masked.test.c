@@ -117,7 +117,7 @@ void tick(const uint8_t raw) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        counts += 1;
+        counts = (uint8_t)(counts + 1);
         __cnx_set_PRIMASK(__primask);
     }
 }

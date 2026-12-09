@@ -1,11 +1,16 @@
 import C_TYPE_WIDTH from "./types/C_TYPE_WIDTH";
+import CppModeHelper from "./CppModeHelper";
+import type IPlannedBitmapWidth from "./types/IPlannedBitmapWidth";
+import type TranspileState from "../TranspileState";
 
 /**
- * Whole-bitmap arithmetic runs at the bitmap's width, carry included, and a
- * carry out of the top bit is dropped (ADR-034). A bitmap whose width fills
- * its backing type drops it in the conversion to that type. A narrower one,
- * a `bitmap24` in a `uint32_t`, keeps it in the bits above its width unless
- * the value is masked, which this decides and writes.
+ * Every whole-bitmap operation is computed at the bitmap's width, wrapping,
+ * one operation at a time, and a carry out of the top bit is dropped
+ * (ADR-034). C computes each in `int` or wider, so its result is converted
+ * back to the backing type, which drops the carry of a bitmap whose width
+ * fills that type. A narrower one, a `bitmap24` in a `uint32_t`, keeps it in
+ * the bits above its width unless the value is masked, which this decides
+ * and writes.
  */
 class BitmapWidthMask {
   /**
@@ -25,6 +30,22 @@ class BitmapWidthMask {
    */
   static apply(mask: string | null, value: string): string {
     return mask === null ? value : `${value} & ${mask}`;
+  }
+
+  /**
+   * One whole-bitmap operation's C, `computed`, at the bitmap's width:
+   * converted to the backing type (MISRA C:2012 Rule 10.3) and reduced by
+   * the mask, parenthesized then so it binds as the next operation's operand
+   */
+  static operation(
+    width: IPlannedBitmapWidth,
+    computed: string,
+    mode: Pick<TranspileState, "cppMode">,
+  ): string {
+    const converted = CppModeHelper.cast(width.cType, computed, mode);
+    return width.widthMask === null
+      ? converted
+      : `(${BitmapWidthMask.apply(width.widthMask, converted)})`;
   }
 }
 

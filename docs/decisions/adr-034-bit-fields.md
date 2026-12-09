@@ -431,9 +431,14 @@ is defined the same way everywhere; being inside a struct changes nothing.
 **The result of a whole-bitmap operation.** A bitmap's value is its backing unsigned integer, so
 every operator that takes an unsigned integer and gives one takes a whole bitmap too, plain or
 compound, and its result is a value of the bitmap's own type. One rule covers that result, whatever
-its operator. It is computed at the bitmap's width: a carry or a borrow passes from one field into
-the next, as it does between the digits of any number, a shift moves bits across fields, and what
-passes out of the top bit is dropped. It is then judged as a value written whole into the place it
+its operator. It is computed at the bitmap's width, wrapping, one operation at a time: a carry or a
+borrow passes from one field into the next, as it does between the digits of any number, a shift
+moves bits across fields, and what passes out of the top bit is dropped. In a chain such as
+`(c * 4) >> 2` each operator's result is at the width before the next operator reads it, as a
+`u8` chain saturates at each operator ([ADR-044](adr-044-primitive-types.md)), except that a
+bitmap drops the carry where a `u8` saturates. An operation is a whole-bitmap operation when it reads a bitmap's value, on
+either side, so `k + c` with a `u8` `k` is one, and a comparison reads it at the width too. It is
+then judged as a value written whole into the place it
 is stored (Field Bounds and Initializers, below). Each field takes its own bits of it: a bounded
 field takes its own clamp or wrap, a field typed by an enum is clamped to its enum's nearest
 member, and a field whose bits the known-bits fold fixes to no member is E0428
@@ -488,8 +493,12 @@ void main() {
 ```
 
 `cnx@0.4.1` does the arithmetic on the backing integers, `pair +<- 1`, `c *<- 2`, `c <<<- 2` and
-`c /<- 2` included. It parses no bounds on a field, so `Timing` does not parse. It accepts
-`c <- -c`, and reports E0857 for `c.COUNT *<- 2`.
+`c /<- 2` included, but not one operation at a time at the width. It computes a chain in `int`
+and converts it once, so `(c * 4) >> 2` keeps the bits `*` carries past bit 7. It keeps the carry
+above bit 23 of a `bitmap24`, compound or written whole, and of its `~`. A `bitmap32` written
+whole saturates where its compound wraps, and a bitmap beside a `u8` operand saturates as a `u8`,
+which cuts a `bitmap24` or a `bitmap32` to its low 8 bits. It parses no bounds on a field, so
+`Timing` does not parse. It accepts `c <- -c`, and reports E0857 for `c.COUNT *<- 2`.
 
 A whole-bitmap operator's other operand is an integer or a bitmap of the same type. Two bitmap
 types are two types, so a value of one where the other is expected is E0958: an operand beside the
@@ -799,10 +808,11 @@ second helper, once for each enum-typed field that can hold a non-member. The
 innermost call takes the value, so the value is evaluated once. The helper
 takes the field's mask and offset, clamps the field's bits through
 `cnx_clamp_enum`, and keeps every other bit. There is one for each backing
-type, which takes and returns the bitmap's own type. The result of a compound
-operator on the whole bitmap, `+`, `-` or a bitwise one, is converted to the
-backing type and passes through it the same way, inside the read-modify-write
-loop of an `atomic` bitmap (ADR-049). A field its enum fills from 0 with no
+type, which takes and returns the bitmap's own type. The result of a
+whole-bitmap operation, compound or written whole, is computed at the bitmap's
+width ([Transpilation](#transpilation)) and passes through it the same way,
+inside the read-modify-write loop of an `atomic` bitmap (ADR-049). A field its
+enum fills from 0 with no
 gap is never clamped, and a bitmap with no other enum-typed field is written
 as is:
 
@@ -810,7 +820,7 @@ as is:
 // c <- raw;  -- Mode's values, 0 to 2, in a [2] field at bit 0
 c = cnx_clamp_enum_field_u8(raw, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
 
-// c +<- 2;  -- the sum converted back to the backing type, then clamped
+// c +<- 2;  and  c <- c + 2;  -- the sum at the bitmap's width, then clamped
 c = cnx_clamp_enum_field_u8((uint8_t)(c + 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
 
 static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint32_t offset, const uint32_t runs[], uint32_t length) {
@@ -1409,6 +1419,32 @@ status.flags = (status.flags & ~(0x7 << 3)) | ((5 & 0x7) << 3);
 
 // u8 mode <- status.flags.Mode becomes:
 uint8_t mode = ((status.flags >> 3) & 0x7);
+```
+
+Every whole-bitmap operation is written at the bitmap's width, one operation at
+a time. C computes each in `int` or wider, so its result is converted back to
+the backing type (MISRA C:2012 Rule 10.3), which drops a carry out of the top
+bit of a `bitmap8`, a `bitmap16` or a `bitmap32`. A `bitmap24`, in a
+`uint32_t`, is masked to its 24 bits as well. A chain is converted at every
+operator, and a compound assignment is written as its form written whole is.
+None calls an ADR-044 saturating helper, a `bitmap32`'s included, since a
+bitmap wraps:
+
+```c
+// p <- (p * 4) >> 2;  -- bitmap8: the bits * carries past bit 7 are dropped
+p = (uint8_t)(((uint8_t)(p * 4)) >> 2);
+
+// w +<- 1;  and  w <- w + 1;  -- bitmap24: masked to 24 bits
+w = ((uint32_t)(w + 1) & 0xFFFFFFU);
+
+// w <- ~w;
+w = ((uint32_t)~w & 0xFFFFFFU);
+
+// d <- d + x;  and  d +<- x;  -- bitmap32: wraps
+d = (uint32_t)(d + x);
+
+// bool carried <- (p * 4) > 0;  -- a comparison reads the operation at the width
+const bool carried = ((uint8_t)(p * 4)) > 0;
 ```
 
 ---
