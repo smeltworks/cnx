@@ -4,7 +4,8 @@
 // A whole-bitmap operation on constants is judged at compile time: every
 // operand is known, so the value is folded at the bitmap's width and a
 // static-storage initializer is written as it. Each operator is covered:
-// `+`, `*`, `>>`, `|` and `~`, on a bitmap const. Before, the value was
+// `+`, `*`, `>>`, `|` and `~`, on a bitmap const, and so is an operation
+// in parentheses, a list's element and a struct literal's field. Before, the value was
 // clamped at run time, and a call to the clamp is no constant C takes in a
 // static initializer.
 // NEGATIVE CONTROL: the bitmap const the operations read is written as
@@ -23,6 +24,10 @@ bitmap8 Control {
     COUNT[6]
 }
 
+struct Holder {
+    Control value;
+}
+
 Control ONE <- 0x01;
 Control SHIFTABLE <- 0x78;
 Control SUM <- ONE + 1;
@@ -30,6 +35,9 @@ Control PRODUCT <- ONE * 2;
 Control SHIFTED <- SHIFTABLE >> 2;
 Control JOINED <- ONE | 0x40;
 Control FLIPPED <- ~ONE;
+Control PARENTHESIZED <- (ONE + 1);
+Control[2] LIST <- [ONE + 1, ONE * 2];
+Holder HELD <- { value: ONE + 1 };
 
 u32 main() {
     if (SUM != 0x02) {
@@ -46,6 +54,15 @@ u32 main() {
     }
     if (FLIPPED != 0xFE) {
         return 5;
+    }
+    if (PARENTHESIZED != 0x02) {
+        return 7;
+    }
+    if (LIST[1] != 0x02) {
+        return 8;
+    }
+    if (HELD.value != 0x02) {
+        return 9;
     }
     // NEGATIVE CONTROL
     if (ONE != 0x01) {

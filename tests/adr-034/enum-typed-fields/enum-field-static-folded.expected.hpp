@@ -26,6 +26,11 @@ typedef enum {
  */
 typedef uint8_t Control;
 
+/* Struct definitions */
+typedef struct Holder {
+    Control value;
+} Holder;
+
 /* External variables */
 extern const Control ONE;
 extern const Control SHIFTABLE;
@@ -34,6 +39,9 @@ extern const Control PRODUCT;
 extern const Control SHIFTED;
 extern const Control JOINED;
 extern const Control FLIPPED;
+extern const Control PARENTHESIZED;
+extern const Control LIST[2];
+extern const Holder HELD;
 
 #ifdef __cplusplus
 }

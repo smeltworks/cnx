@@ -13,7 +13,8 @@
 // A whole-bitmap operation on constants is judged at compile time: every
 // operand is known, so the value is folded at the bitmap's width and a
 // static-storage initializer is written as it. Each operator is covered:
-// `+`, `*`, `>>`, `|` and `~`, on a bitmap const. Before, the value was
+// `+`, `*`, `>>`, `|` and `~`, on a bitmap const, and so is an operation
+// in parentheses, a list's element and a struct literal's field. Before, the value was
 // clamped at run time, and a call to the clamp is no constant C takes in a
 // static initializer.
 // NEGATIVE CONTROL: the bitmap const the operations read is written as
@@ -34,6 +35,12 @@ const Control JOINED = 0x41U;
 
 const Control FLIPPED = 0xFEU;
 
+const Control PARENTHESIZED = 0x2U;
+
+const Control LIST[2] = {0x2U, 0x2U};
+
+const Holder HELD = { .value = 0x2U };
+
 int main(void) {
     if (SUM != 0x02) {
         return 1U;
@@ -49,6 +56,15 @@ int main(void) {
     }
     if (FLIPPED != 0xFE) {
         return 5U;
+    }
+    if (PARENTHESIZED != 0x02) {
+        return 7U;
+    }
+    if (LIST[1U] != 0x02) {
+        return 8U;
+    }
+    if (HELD.value != 0x02) {
+        return 9U;
     }
     if (ONE != 0x01) {
         return 6U;

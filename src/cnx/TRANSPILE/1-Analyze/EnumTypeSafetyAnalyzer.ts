@@ -286,9 +286,13 @@ class EnumTypeSafetyCheck {
     if (bits === null) return;
     if (known) {
       // Every operand is a constant, so the value is judged here, at compile
-      // time, and a static-storage initializer is written as it
-      if (value === placed && this.wholeBitmap.operations.has(value)) {
-        this.folded.set(value, bits.value);
+      // time, and a static-storage initializer is written as it, parentheses
+      // and all
+      if (
+        ExpressionShape.unparenthesized(placed) === value &&
+        this.wholeBitmap.operations.has(value)
+      ) {
+        this.folded.set(placed, bits.value);
       }
       this.checkFixedFields(
         bitmap,
