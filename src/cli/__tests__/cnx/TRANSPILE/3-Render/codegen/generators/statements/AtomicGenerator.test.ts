@@ -348,7 +348,7 @@ describe("AtomicGenerator", () => {
           "1",
           planned("u8", "uint8_t", form),
           null,
-          (computed) => `clamp(${computed})`,
+          (left, operator, right) => `clamp(${left} ${operator} ${right})`,
         ).code;
         expect(code).toContain(clamped);
       },

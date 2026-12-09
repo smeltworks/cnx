@@ -14,10 +14,10 @@ import type TWholeBitmapUnaryOperator from "../../../utils/types/TWholeBitmapUna
  * value fixed at compile time, which E0428 judges; any other field is
  * clamped at run time.
  */
-class KnownBits {
-  /** A value none of whose bits are known, which may not fit the width */
-  static readonly UNKNOWN: IKnownBits = KnownBits.unknown(false);
+/** The width C computes a whole-bitmap operation in (`BitmapWidthMask`) */
+const COMPUTED_WIDTH = 32;
 
+class KnownBits {
   /** A value none of whose bits are known; `fits` as `IKnownBits` says */
   static unknown(fits: boolean): IKnownBits {
     return { known: 0n, value: 0n, fits, exact: null };
@@ -59,6 +59,8 @@ class KnownBits {
     right: IKnownBits,
     width: number,
   ): IKnownBits {
+    const exact = KnownBits.exactOf(operator, left, right, width);
+    if (exact !== null) return exact;
     switch (operator) {
       case "|":
         return KnownBits.or(left, right);
@@ -83,6 +85,70 @@ class KnownBits {
         return KnownBits.divide(left, right, width);
       case "%":
         return KnownBits.remainder(left, right, width);
+      default:
+        return KnownBits.unhandled(operator);
+    }
+  }
+
+  /**
+   * The result of an operation on two values known exactly, as C computes
+   * it: in `uint32_t` (`BitmapWidthMask`), a constant operand at its own
+   * value, then reduced to the width. Null when an operand is not known
+   * exactly -- a value with every bit of the width known that may not fit
+   * it has unknown bits above -- and for what C does not define: a shift by the width or more
+   * (#2678), and a division by 0.
+   */
+  private static exactOf(
+    operator: TWholeBitmapBinaryOperator,
+    left: IKnownBits,
+    right: IKnownBits,
+    width: number,
+  ): IKnownBits | null {
+    const full = KnownBits.full(width);
+    const exactly = (operand: IKnownBits): bigint | null => {
+      if (operand.exact !== null) return operand.exact;
+      return operand.known === full && operand.fits ? operand.value : null;
+    };
+    const leftValue = exactly(left);
+    const rightValue = exactly(right);
+    if (leftValue === null || rightValue === null) return null;
+    const l = BigInt.asUintN(COMPUTED_WIDTH, leftValue);
+    const r = BigInt.asUintN(COMPUTED_WIDTH, rightValue);
+    const undefinedInC =
+      operator === "<<" || operator === ">>"
+        ? r >= BigInt(width)
+        : (operator === "/" || operator === "%") && r === 0n;
+    if (undefinedInC) return null;
+    const computed = KnownBits.computed(operator, l, r);
+    return KnownBits.bits(full, BigInt.asUintN(COMPUTED_WIDTH, computed));
+  }
+
+  private static computed(
+    operator: TWholeBitmapBinaryOperator,
+    left: bigint,
+    right: bigint,
+  ): bigint {
+    switch (operator) {
+      case "|":
+        return left | right;
+      case "&":
+        return left & right;
+      case "^":
+        return left ^ right;
+      case "+":
+        return left + right;
+      case "-":
+        return left - right;
+      case "*":
+        return left * right;
+      case "<<":
+        return left << right;
+      case ">>":
+        return left >> right;
+      case "/":
+        return left / right;
+      case "%":
+        return left % right;
       default:
         return KnownBits.unhandled(operator);
     }
@@ -185,16 +251,21 @@ class KnownBits {
     return operand.exact !== null && operand.exact >= 0n ? operand.exact : null;
   }
 
-  /** `<<` by a constant: the vacated low bits are 0, the rest move up */
+  /**
+   * `<<` by a constant: the vacated low bits are 0, the rest move up. A
+   * shift by the width or more is one C does not define (#2678), so nothing
+   * is known of it.
+   */
   private static shiftLeft(
     left: IKnownBits,
     right: IKnownBits,
     width: number,
   ): IKnownBits {
     const amount = KnownBits.amountOf(right);
-    if (amount === null) return KnownBits.unknown(true);
+    if (amount === null || amount >= BigInt(width)) {
+      return KnownBits.unknown(true);
+    }
     const full = KnownBits.full(width);
-    if (amount >= BigInt(width)) return KnownBits.bits(full, 0n);
     const vacated = (1n << amount) - 1n;
     const known = ((left.known << amount) | vacated) & full;
     return KnownBits.bits(known, left.value << amount);
@@ -203,7 +274,8 @@ class KnownBits {
   /**
    * `>>` by a constant: the bits that move down keep what was known of them.
    * The vacated high bits are 0 only when the left fits the width; a left
-   * of a wider type brings its own higher bits down into them.
+   * of a wider type brings its own higher bits down into them. Nothing is
+   * known of a shift by the width or more, as for `<<`.
    */
   private static shiftRight(
     left: IKnownBits,
@@ -211,11 +283,10 @@ class KnownBits {
     width: number,
   ): IKnownBits {
     const amount = KnownBits.amountOf(right);
-    if (amount === null) return KnownBits.unknown(true);
-    const full = KnownBits.full(width);
-    if (amount >= BigInt(width)) {
-      return left.fits ? KnownBits.bits(full, 0n) : KnownBits.unknown(true);
+    if (amount === null || amount >= BigInt(width)) {
+      return KnownBits.unknown(true);
     }
+    const full = KnownBits.full(width);
     const moved = (left.known >> amount) & (full >> amount);
     const vacated = left.fits ? full & ~(full >> amount) : 0n;
     return KnownBits.bits(moved | vacated, left.value >> amount);

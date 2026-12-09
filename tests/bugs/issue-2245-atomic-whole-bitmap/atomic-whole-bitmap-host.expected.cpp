@@ -29,7 +29,7 @@ void set(const uint8_t m) {
         uint16_t __new;
         __atomic_load(&fl, &__old, __ATOMIC_RELAXED);
         do {
-            __new = static_cast<uint16_t>(__old + __operand);
+            __new = static_cast<uint16_t>(static_cast<uint32_t>(__old) + __operand);
         } while (!__atomic_compare_exchange(&fl, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
     {
@@ -42,7 +42,7 @@ void set(const uint8_t m) {
             __new = (uint16_t)((__old & ~(0x7U << 1)) | ((__operand & 0x7U) << 1));
         } while (!__atomic_compare_exchange(&fl, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    pl = static_cast<uint16_t>(pl + 1);
+    pl = static_cast<uint16_t>(static_cast<uint32_t>(pl) + 1);
     pl = (uint16_t)((pl & ~(0x7U << 1)) | (((m) & 0x7U) << 1));
 }
 

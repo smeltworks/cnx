@@ -49,12 +49,13 @@ describe("WholeBitmapOperation", () => {
     }
   });
 
-  it("calls the arithmetic and bitwise operators operations, and nothing else", () => {
+  it("calls the arithmetic, bitwise and shift operators operations, and nothing else", () => {
     const byRole = (role: string) =>
       BINARY_OPERATORS.filter(
         (operator) => WHOLE_BITMAP_BINARY_ROLES[operator] === role,
       );
-    expect(byRole("arithmetic")).toEqual(["*", "/", "%", "+", "-", "<<", ">>"]);
+    expect(byRole("arithmetic")).toEqual(["*", "/", "%", "+", "-"]);
+    expect(byRole("shift")).toEqual(["<<", ">>"]);
     expect(byRole("bitwise")).toEqual(["&", "^", "|"]);
     expect(byRole("comparison")).toEqual(["<", ">", "<=", ">=", "=", "!="]);
     expect(byRole("none")).toEqual(["&&", "||"]);
@@ -141,52 +142,56 @@ describe("WholeBitmapOperation", () => {
     }
     expect([...seen].sort()).toEqual([...BINARY_OPERATORS].sort());
   });
-  describe("which operations in an expression are whole-bitmap operations", () => {
+  describe("the one decision of which operations are whole-bitmap operations", () => {
     // `b`, `c` are values of bitmap B, `w` of bitmap W, anything else of none
     const leafBitmap = (leaf: ReturnType<typeof lowered>) => {
       if (leaf.kind !== "identifier") return null;
       return { b: "B", c: "B", w: "W" }[leaf.name] ?? null;
     };
-    const linksOf = (source: string) => {
-      const expression = lowered(source);
-      expect(expression.kind).toBe("binary");
-      if (expression.kind !== "binary") return null;
-      return WholeBitmapOperation.linksOf(expression, leafBitmap);
-    };
-
-    it("computes every link of a level at the width of the bitmap it reads", () => {
-      expect(linksOf("b * 4")).toEqual({ bitmap: "B", from: 0 });
-      expect(linksOf("b | k | 1")).toEqual({ bitmap: "B", from: 0 });
-      expect(linksOf("k + b")).toEqual({ bitmap: "B", from: 0 });
-      expect(linksOf("b + c")).toEqual({ bitmap: "B", from: 0 });
-    });
-
-    it("leaves the links before the first that reads a bitmap to their own type", () => {
-      expect(linksOf("k + 1 + b")).toEqual({ bitmap: "B", from: 1 });
-      expect(linksOf("k * 2 * 3 * b")).toEqual({ bitmap: "B", from: 2 });
-    });
-
-    it("reads a bitmap through parentheses, `~` and a nested operation", () => {
-      expect(linksOf("k + (b * 2)")).toEqual({ bitmap: "B", from: 0 });
-      expect(linksOf("k & ~b")).toEqual({ bitmap: "B", from: 0 });
-      expect(
-        WholeBitmapOperation.bitmapOf(lowered("~(b + 1)"), leafBitmap),
-      ).toBe("B");
-      expect(WholeBitmapOperation.bitmapOf(lowered("(k)"), leafBitmap)).toBe(
-        null,
+    const unplaced = (source: string) =>
+      WholeBitmapOperation.bitmapOf(lowered(source), leafBitmap);
+    const at = (
+      destination: Parameters<typeof WholeBitmapOperation.bitmapAt>[0],
+      source: string,
+    ) =>
+      WholeBitmapOperation.bitmapAt(
+        destination,
+        WholeBitmapOperation.valueOperands(lowered(source)) ?? [],
+        (operand) => WholeBitmapOperation.bitmapOf(operand, leafBitmap),
       );
+
+    it("gives a result that goes to a place the place's type", () => {
+      const bitmap = { kind: "bitmap", bitmap: "B" } as const;
+      expect(at(bitmap, "k + 1")).toBe("B");
+      expect(at(bitmap, "w + k")).toBe("B");
+      expect(at({ kind: "other" }, "b + c")).toBeNull();
     });
 
-    it("reads a shift's left operand only: its amount is a count", () => {
-      expect(linksOf("b << k")).toEqual({ bitmap: "B", from: 0 });
-      expect(linksOf("k << b")).toBeNull();
+    it("gives a result that goes to no place the bitmap of every operand that is not a literal", () => {
+      expect(unplaced("b * 4")).toBe("B");
+      expect(unplaced("b + c + 1")).toBe("B");
+      expect(unplaced("(b | 1) & c")).toBe("B");
+      expect(unplaced("~(b + 1)")).toBe("B");
     });
 
-    it("finds none on no bitmap, two bitmaps, or a comparison", () => {
-      expect(linksOf("k + 1")).toBeNull();
-      expect(linksOf("b + w")).toBeNull();
-      expect(linksOf("b > 1")).toBeNull();
-      expect(linksOf("b = c")).toBeNull();
+    it("finds none that goes to no place with an operand of no bitmap or another", () => {
+      expect(unplaced("k + b")).toBeNull();
+      expect(unplaced("b + (k * 2)")).toBeNull();
+      expect(unplaced("b + w")).toBeNull();
+      expect(unplaced("1 + 2")).toBeNull();
+      expect(unplaced("(k)")).toBeNull();
+    });
+
+    it("decides a shift by its left operand only: its amount is a count", () => {
+      expect(unplaced("b << k")).toBe("B");
+      expect(unplaced("k << b")).toBeNull();
+      expect(WholeBitmapOperation.isCountOperand("<<")).toBe(true);
+      expect(WholeBitmapOperation.isCountOperand("+")).toBe(false);
+    });
+
+    it("decides no comparison: its result is a bool", () => {
+      expect(WholeBitmapOperation.valueOperands(lowered("b > 1"))).toBeNull();
+      expect(unplaced("b = c")).toBeNull();
     });
   });
 });

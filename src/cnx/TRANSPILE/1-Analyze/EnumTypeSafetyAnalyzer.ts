@@ -72,12 +72,15 @@ import ProgramAccesses from "../../utils/ProgramAccesses";
 import StatementNodes from "../../utils/StatementNodes";
 import EnumValueResolver from "./EnumValueResolver";
 import FlowTarget from "./helpers/FlowTarget";
+import BitmapConstants from "./helpers/BitmapConstants";
 import KnownBits from "./helpers/KnownBits";
+import type IBitmapConstant from "./types/IBitmapConstant";
 import ValuePositions from "./helpers/ValuePositions";
 import type IBitmapFieldLayout from "../../types/IBitmapFieldLayout";
 import type IFlowTarget from "./types/IFlowTarget";
 import type IKnownBits from "./types/IKnownBits";
 import type IValuePositions from "../../types/IValuePositions";
+import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import IEnumTypeSafetyError from "./types/IEnumTypeSafetyError";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
@@ -105,11 +108,16 @@ class EnumTypeSafetyCheck {
   private readonly clamped = new Map<TExpression, string>();
   private readonly clampedArguments = new Map<TExpression, string>();
   private readonly clampedCompounds = new Map<IAssignmentSyntax, string>();
+  private readonly folded = new Map<TExpression, bigint>();
+  /** The bitmap consts whose value is being folded, so none is folded twice */
+  private readonly folding = new Set<IBitmapConstant>();
 
   public constructor(
     private readonly values: EnumValueResolver,
     private readonly context: IAnalysisContext,
     private readonly positions: IValuePositions,
+    private readonly wholeBitmap: IWholeBitmapOperations,
+    private readonly constants: ReadonlyMap<object, IBitmapConstant>,
   ) {}
 
   public errors(): IEnumTypeSafetyError[] {
@@ -122,6 +130,7 @@ class EnumTypeSafetyCheck {
       values: this.clamped,
       arguments: this.clampedArguments,
       compounds: this.clampedCompounds,
+      folded: this.folded,
     };
   }
 
@@ -263,12 +272,24 @@ class EnumTypeSafetyCheck {
       return;
     }
     const folded = OperandTyper.constantResultOf(value, this.context);
-    if (folded.kind !== "value") this.checkRunTimeWrite(bitmap, placed);
-    if (this.enumFieldsOf(bitmap).length === 0) return;
+    if (this.enumFieldsOf(bitmap).length === 0) {
+      if (folded.kind !== "value") this.checkRunTimeWrite(bitmap, placed);
+      return;
+    }
     if (this.isNegativeOperand(value, value.span, "written to")) return;
     const bits = this.knownBitsOf(bitmap, value);
+    const known =
+      bits !== null && bits.known === KnownBits.full(this.widthOf(bitmap));
+    if (folded.kind !== "value" && !known) {
+      this.checkRunTimeWrite(bitmap, placed);
+    }
     if (bits === null) return;
-    if (bits.known === KnownBits.full(this.widthOf(bitmap))) {
+    if (known) {
+      // Every operand is a constant, so the value is judged here, at compile
+      // time, and a static-storage initializer is written as it
+      if (value === placed && this.wholeBitmap.operations.has(value)) {
+        this.folded.set(value, bits.value);
+      }
       this.checkFixedFields(
         bitmap,
         bits,
@@ -372,13 +393,9 @@ class EnumTypeSafetyCheck {
    * fold as a value written whole, with the bitmap's own bits unknown.
    */
   private checkCompoundOnBitmap(site: IAssignmentSyntax): void {
-    const target = FlowTarget.ofType(
-      OperandTyper.typeOfTarget(site.target, this.context),
-    );
-    if (target?.bitmapType == null || target.dimensions > 0) return;
+    const bitmap = this.wholeBitmap.compounds.get(site);
     const operator = WholeBitmapOperation.ofCompound(site.operator);
-    if (operator === null) return;
-    const bitmap = target.bitmapType;
+    if (bitmap === undefined || operator === null) return;
     this.clampedCompounds.set(site, bitmap);
     if (this.enumFieldsOf(bitmap).length === 0) return;
     const how = `used with '${site.operator}' on`;
@@ -405,64 +422,62 @@ class EnumTypeSafetyCheck {
    * The bits of `value` known at compile time, at the bitmap's width,
    * unsigned (ADR-034): folded through parentheses and every whole-bitmap
    * operation of this bitmap, each computed at its width, a constant's every
-   * bit known and any other value's none. A bitwise level on no bitmap is
-   * folded too: C computes it exactly in its own type, which may not fit
-   * the width. Any other operation on no bitmap, or on another bitmap, is a
-   * value of its own type. Null when a negative constant operand of `|` is
-   * E0868.
+   * bit known and any other value's none. Null when a negative constant
+   * operand of `|` is E0868.
    */
   private knownBitsOf(bitmap: string, value: TExpression): IKnownBits | null {
-    switch (value.kind) {
-      case "parenthesized":
-        return this.knownBitsOf(bitmap, value.expression);
-      case "unary": {
-        const operator = value.operator;
-        if (
-          !WholeBitmapOperation.isOperationUnary(operator) ||
-          WholeBitmapOperation.bitmapOf(value.operand, this.leafBitmap) !==
-            bitmap
-        ) {
-          break;
-        }
-        const operand = this.knownBitsOf(bitmap, value.operand);
-        return operand === null ? null : KnownBits.unary(operator, operand);
-      }
-      case "binary": {
-        const links = WholeBitmapOperation.linksOf(value, this.leafBitmap);
-        if (links?.bitmap === bitmap) {
-          return this.foldLevel(bitmap, value, links.from);
-        }
-        if (
-          links !== null ||
-          WholeBitmapOperation.of(value)?.kind !== "bitwise"
-        ) {
-          break;
-        }
-        const folded = this.foldLevel(bitmap, value, 0);
-        return folded === null ? null : { ...folded, fits: false };
-      }
-      default:
-        break;
+    if (value.kind === "parenthesized") {
+      return this.knownBitsOf(bitmap, value.expression);
     }
-    const constant = this.integerConstantOf(value);
+    if (this.wholeBitmap.operations.get(value) === bitmap) {
+      if (value.kind === "unary") {
+        const operand = this.knownBitsOf(bitmap, value.operand);
+        invariant(
+          WholeBitmapOperation.isOperationUnary(value.operator),
+          "a prefix whole-bitmap operation is one the role table names",
+        );
+        return operand === null
+          ? null
+          : KnownBits.unary(value.operator, operand);
+      }
+      if (value.kind === "binary") return this.foldLevel(bitmap, value);
+    }
+    const constant = this.integerConstantOf(value) ?? this.constantOf(value);
     return constant === null
       ? KnownBits.unknown(this.fitsWidth(bitmap, value))
       : KnownBits.constant(constant, this.widthOf(bitmap));
   }
 
-  /** The bitmap a value is of, as the operand typer types it; null for none */
-  private readonly leafBitmap = (leaf: TExpression): string | null =>
-    OperandTyper.typeOf(leaf, this.context)?.bitmapTypeName ?? null;
-
   /**
-   * One level, its operands folded left to right, each through the
-   * operator before it, from the link at `from`, the first whole-bitmap
-   * operation. The links before it compute a value of their own type.
+   * The value of a bitmap const named bare, as the fold knows it from the
+   * const's initializer; null when it does not know every bit. The
+   * evaluator settles no bitmap const.
    */
+  private constantOf(value: TExpression): number | null {
+    if (value.kind !== "identifier") return null;
+    const binding = this.context.program.bindValue(
+      this.context.sourceFile,
+      null,
+      value.name,
+      value.span,
+    );
+    const identity = BitmapConstants.identityOf(binding);
+    const constant =
+      identity === null ? undefined : this.constants.get(identity);
+    if (constant === undefined || this.folding.has(constant)) return null;
+    this.folding.add(constant);
+    const bits = this.knownBitsOf(constant.bitmap, constant.initializer);
+    this.folding.delete(constant);
+    return bits !== null &&
+      bits.known === KnownBits.full(this.widthOf(constant.bitmap))
+      ? Number(bits.value)
+      : null;
+  }
+
+  /** One level, its operands folded left to right, each through the operator before it */
   private foldLevel(
     bitmap: string,
     level: TBinaryExpression,
-    from: number,
   ): IKnownBits | null {
     if (
       level.operators[0] === "|" &&
@@ -472,11 +487,8 @@ class EnumTypeSafetyCheck {
     ) {
       return null;
     }
-    let folded =
-      from === 0
-        ? this.knownBitsOf(bitmap, level.operands[0])
-        : KnownBits.UNKNOWN;
-    for (let index = from + 1; index < level.operands.length; index++) {
+    let folded = this.knownBitsOf(bitmap, level.operands[0]);
+    for (let index = 1; index < level.operands.length; index++) {
       const bits = this.knownBitsOf(bitmap, level.operands[index]);
       const operator = level.operators[index - 1];
       if (folded === null || bits === null) return null;
@@ -642,6 +654,7 @@ class EnumTypeSafetyAnalyzer {
     values: new Map(),
     arguments: new Map(),
     compounds: new Map(),
+    folded: new Map(),
   };
 
   /** #1456: handed in rather than read off shared state. */
@@ -659,11 +672,14 @@ class EnumTypeSafetyAnalyzer {
   public analyze(
     program: IProgramSyntax,
     positions: IValuePositions,
+    wholeBitmap: IWholeBitmapOperations,
   ): IEnumTypeSafetyError[] {
     const check = new EnumTypeSafetyCheck(
       new EnumValueResolver(this.context),
       this.context,
       positions,
+      wholeBitmap,
+      BitmapConstants.of(program, this.context),
     );
     for (const { declaration } of program.members) {
       for (const statement of StatementNodes.in(declaration)) {

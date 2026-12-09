@@ -1075,14 +1075,19 @@ Linked fixtures with no derivable context:
 - `adr-034/enum-typed-fields/enum-field-atomic-compound-masked.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-compound-clamp.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-static-folded.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-whole-clamp.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-whole-width.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-wide-carry.test.cnx`
 - `adr-034/width-by-including-file-cpp/width-by-including-file-cpp.test.cnx`
 - `adr-034/width-by-including-file/width-by-including-file.test.cnx`
+- `bitmap/bitmap-compound-operand-masked.test.cnx`
+- `bitmap/bitmap-compound-operand-precedence.test.cnx`
 - `bitmap/bitmap-error-bits.test.cnx`
+- `bitmap/bitmap-operand-destination.test.cnx`
 - `bitmap/bitmap-whole-width.test.cnx`
+- `bitmap/bitmap16-operation-unsigned.test.cnx`
 - `bugs/issue-1514-cross-file-bitmap-register/cross-file-bitmap-register.test.cnx`
 - `bugs/issue-1531-declaration-rejections/cross-file-bitmap.test.cnx`
 - `bugs/issue-2251-bitmap-field-bit-index/field-bit-index-register.test.cnx`
@@ -1124,7 +1129,7 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | -         | -      | -          | -           | -          |
+| global variable    | ok        | -      | -          | -           | -          |
 | top-level function | ok        | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |

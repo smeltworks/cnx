@@ -117,7 +117,7 @@ int main(void) {
     if (listed[0U] != 0x22) {
         return 6;
     }
-    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(atRunTime(0x41U) | 0x02), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(atRunTime(0x41U)) | 0x02), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (c != 0x42) {
         return 7;
     }

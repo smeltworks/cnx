@@ -68,8 +68,8 @@ const operatorAt = (operators: readonly string[], index: number): string => {
 
 /**
  * Join operand codes left to right, one link per operator: `link` writes
- * the link at `index` from the C so far and the next operand. A link from
- * `atWidth.from` on that `link` leaves as written is a whole-bitmap
+ * the link at `index` from the C so far and the next operand. Where
+ * `atWidth` is given, each link `link` leaves as written is a whole-bitmap
  * operation, written at its bitmap's width (ADR-034).
  */
 const foldLinks = (
@@ -86,10 +86,10 @@ const foldLinks = (
       result = written;
       continue;
     }
-    result = `${result} ${operatorOf(index)} ${right}`;
-    if (atWidth !== null && index >= atWidth.from) {
-      result = atWidth.render(result);
-    }
+    result =
+      atWidth !== null
+        ? atWidth.render(result, operatorOf(index), right)
+        : `${result} ${operatorOf(index)} ${right}`;
   }
   return result;
 };

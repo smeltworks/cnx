@@ -137,7 +137,20 @@ describe("SpecialHandlers", () => {
         renderTarget: () => "control",
       });
       expect(handler()(ctx)).toBe(
-        "control = cnx_clamp_enum_field_u8((uint8_t)(control + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
+        "control = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)control + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
+      );
+    });
+
+    it("keeps an operand of lower precedence one operand", () => {
+      const ctx = createMockContext({
+        atomic: null,
+        cOp: "&=",
+        generatedValue: "x | 0x10",
+        plannedBitmapWidth,
+        renderTarget: () => "control",
+      });
+      expect(handler()(ctx)).toBe(
+        "control = (uint8_t)((uint32_t)control & (x | 0x10));",
       );
     });
 
@@ -161,7 +174,7 @@ describe("SpecialHandlers", () => {
       const code = handler()(ctx);
       expect(code).toContain("ADR-034: target reached once");
       expect(code).toMatch(
-        /\{ volatile uint8_t\* (\w+) = &many\[pick\(\)\]; \*\1 = cnx_clamp_enum_field_u8\(\(uint8_t\)\(\*\1 \+ 1\), 0x3U, 0U, cnx_enum_runs_Mode, 2U\); \}/,
+        /\{ volatile uint8_t\* (\w+) = &many\[pick\(\)\]; \*\1 = cnx_clamp_enum_field_u8\(\(uint8_t\)\(\(uint32_t\)\*\1 \+ 1\), 0x3U, 0U, cnx_enum_runs_Mode, 2U\); \}/,
       );
     });
 
@@ -173,8 +186,8 @@ describe("SpecialHandlers", () => {
       )![1];
       atomic(createMockContext({ plannedBitmapWidth, plannedBitmapClamp }));
       const clampResult = generateAtomicRMW.mock.calls[0][5];
-      expect(clampResult("__old + __operand")).toBe(
-        "cnx_clamp_enum_field_u8((uint8_t)(__old + __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U)",
+      expect(clampResult("__old", "+", "__operand")).toBe(
+        "cnx_clamp_enum_field_u8((uint8_t)((uint32_t)__old + __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U)",
       );
     });
   });

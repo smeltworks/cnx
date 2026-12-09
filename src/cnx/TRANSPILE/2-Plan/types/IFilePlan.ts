@@ -1,5 +1,4 @@
 import type IPlannedBitmapWidth from "./IPlannedBitmapWidth";
-import type IPlannedWholeBitmapOperation from "./IPlannedWholeBitmapOperation";
 import type IPlannedCharacterWrite from "./IPlannedCharacterWrite";
 import type IPlannedOverflowHelper from "../../../types/IPlannedOverflowHelper";
 import type IPlannedSafeDivision from "../../../types/IPlannedSafeDivision";
@@ -108,10 +107,7 @@ interface IFilePlan {
    * ADR-034: each written binary level or `~` whose operations are
    * whole-bitmap operations, each computed at its bitmap's width
    */
-  readonly wholeBitmapOperations: ReadonlyMap<
-    TExpression,
-    IPlannedWholeBitmapOperation
-  >;
+  readonly wholeBitmapOperations: ReadonlyMap<TExpression, IPlannedBitmapWidth>;
   /** ADR-034: each compound assignment to a whole bitmap, computed at its width */
   readonly wholeBitmapCompounds: ReadonlyMap<
     IAssignmentSyntax,

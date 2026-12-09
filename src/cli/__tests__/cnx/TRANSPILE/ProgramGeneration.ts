@@ -18,6 +18,7 @@ import type IAnalyzedFile from "../../../../cnx/types/IAnalyzedFile";
 import type IFilePlan from "../../../../cnx/TRANSPILE/2-Plan/types/IFilePlan";
 import EnumTypeSafetyAnalyzer from "../../../../cnx/TRANSPILE/1-Analyze/EnumTypeSafetyAnalyzer";
 import ValuePositions from "../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import WholeBitmapOperations from "../../../../cnx/TRANSPILE/1-Analyze/helpers/WholeBitmapOperations";
 import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 import noIncludes from "../../../../cnx/PARSE/1-Discover/__testUtils__/noIncludes";
 import Diagnostics from "../../../../cnx/TRANSPILE/1-Analyze/Diagnostics";
@@ -124,14 +125,21 @@ class ProgramGeneration {
       sourceFile: sourcePath,
     };
     const valuePositions = ValuePositions.of(program, context);
-    // ADR-034 (#2583): the run-time whole-bitmap writes 2.1's judgment names
+    // ADR-034: the whole-bitmap operations, and the run-time whole-bitmap
+    // writes 2.1's judgment names (#2583)
+    const wholeBitmapOperations = WholeBitmapOperations.of(
+      program,
+      valuePositions,
+      context,
+    );
     const enumTypeSafety = new EnumTypeSafetyAnalyzer(context);
-    enumTypeSafety.analyze(program, valuePositions);
+    enumTypeSafety.analyze(program, valuePositions, wholeBitmapOperations);
     const analyzed: IAnalyzedFile = {
       program,
       declarationCount: program.declarations.length,
       valuePositions,
       clampedBitmapWrites: enumTypeSafety.clampedWrites(),
+      wholeBitmapOperations,
     };
     return generator.plan(
       sourcePath,

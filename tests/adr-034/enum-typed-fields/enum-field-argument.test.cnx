@@ -43,7 +43,7 @@ u32 main() {
     if (got != 0x06) {
         return 1;
     }
-    Control c <- 0x06;
+    Control c <- atRunTime(0x06);
     u8 sum <- asByte(c + 1);
     if (sum != 0x06) {
         return 2;

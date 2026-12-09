@@ -94,7 +94,16 @@ with an enum-typed field, compound or written whole, at every operator of a chai
 already saturates at each operator, and a bitmap carries with the top bit dropped where a `u8`
 saturates. That closes #2673 (a `bitmap24` masked to 24 bits after every operation, `~`
 included) and #2675 (a `bitmap32` never takes ADR-044's saturating helper), and makes the fold
-below sound against the emitted C on every path. The fold follows every whole-bitmap operation, arithmetic included (derived by
+below sound against the emitted C on every path. Which operations are whole-bitmap operations is
+decided by where the result goes (derived by the tech lead from the owner on #1754: "the result
+must be of type u16, so anything on the equation side that is smaller can be auto cast larger" and
+"everything on the right must be of the type on the left"): one whose result goes to a bitmap is
+one, and one whose result goes to no place, such as a comparison's operand, is one only when every
+operand that is not a literal is that bitmap's. Also derived: a call argument whose parameter type
+is not known goes to no place, an operand of another bitmap under a bitmap destination is
+converted to it, and "literal" means a literal as written, not a named const. A backing type
+narrower than 32 bits is computed in `uint32_t` (derived: C promotes it to `int`, where a
+`bitmap16` product overflows). The fold follows every whole-bitmap operation, arithmetic included (derived by
 the tech lead from the owner's "anything that can be detected at compile time is an error" and
 "every operator should be covered"), so `g <<<- 2` that leaves a field at no member is E0428. A prefix `-` takes no unsigned operand, so `-c` on a whole bitmap is E0925 (owner
 ruling on #2652, 7560538197), and #2652 implements it. On a bitmap with a `Reserved` field, each

@@ -16,13 +16,17 @@ import invariant from "../../../../../utils/invariant";
 import COMPOUND_TO_BINARY from "../../../../2-Plan/types/COMPOUND_TO_BINARY";
 import InterruptMask from "../../helpers/InterruptMask";
 import type ICompareExchangeViews from "../../../../types/ICompareExchangeViews";
+import type TClampResult from "../../types/TClampResult";
 
-/**
- * ADR-034: how a whole bitmap's computed result is written at the bitmap's
- * width, and clamped into each enum-typed field's enum (#2583); null when
- * the target is no whole bitmap
- */
-type TClampResult = ((computed: string) => string) | null;
+/** The binary operator a compound assignment's operator applies */
+function binaryOperatorOf(cOp: string): string {
+  const operator = COMPOUND_TO_BINARY[cOp];
+  invariant(
+    operator !== undefined,
+    `an atomic read-modify-write is a compound assignment (got '${cOp}')`,
+  );
+  return operator;
+}
 
 /**
  * Generate the inner operation for atomic RMW.
@@ -37,11 +41,7 @@ function generateInnerAtomicOp(
   clampResult: TClampResult = null,
 ): IGeneratorOutput {
   const effects: TGeneratorEffect[] = [];
-  const simpleOp = COMPOUND_TO_BINARY[cOp];
-  invariant(
-    simpleOp !== undefined,
-    `an atomic read-modify-write is a compound assignment (got '${cOp}')`,
-  );
+  const simpleOp = binaryOperatorOf(cOp);
 
   // Call the overflow helper the classifier chose
   if (overflowHelper) {
@@ -51,7 +51,7 @@ function generateInnerAtomicOp(
   // A whole bitmap's result is at its width and clamped where it is
   // computed, in the loop
   if (clampResult !== null) {
-    return { code: clampResult(`__old ${simpleOp} ${value}`), effects };
+    return { code: clampResult("__old", simpleOp, value), effects };
   }
 
   // For wrap behavior, floats, or non-clamp ops, use natural arithmetic
@@ -196,7 +196,7 @@ function generatePrimaskWrapper(
   if (overflowHelper) {
     assignment = `${target} = ${overflowHelper}(${target}, ${value});`;
   } else if (clampResult !== null) {
-    assignment = `${target} = ${clampResult(`${target} ${COMPOUND_TO_BINARY[cOp]} ${value}`)};`;
+    assignment = `${target} = ${clampResult(target, binaryOperatorOf(cOp), value)};`;
   } else {
     assignment = `${target} ${cOp} ${value};`;
   }

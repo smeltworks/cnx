@@ -15,8 +15,7 @@ import PRIMASK_C_TYPE from "./types/PRIMASK_C_TYPE";
 import FloatBits from "../../utils/FloatBits";
 import type IPlannedBitmapClamp from "./types/IPlannedBitmapClamp";
 import type IPlannedBitmapWidth from "./types/IPlannedBitmapWidth";
-import type IPlannedWholeBitmapOperation from "./types/IPlannedWholeBitmapOperation";
-import WholeBitmapOperation from "../../utils/WholeBitmapOperation";
+import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import BitmapWidthMask from "./BitmapWidthMask";
 import type IPlannedFloatBits from "./types/IPlannedFloatBits";
 import type IPlannedRegisterAccess from "./types/IPlannedRegisterAccess";
@@ -465,6 +464,11 @@ class FilePlanner {
       file.clampedBitmapWrites ?? {
         values: new Map(),
         arguments: new Map(),
+        compounds: new Map(),
+        folded: new Map(),
+      },
+      file.wholeBitmapOperations ?? {
+        operations: new Map(),
         compounds: new Map(),
       },
     );
@@ -1536,6 +1540,7 @@ class FilePlanner {
   private planStaticValues(
     program: IProgramSyntax,
     valuePositions: IValuePositions | null,
+    foldedBitmaps: ReadonlyMap<TExpression, bigint>,
   ): {
     readonly values: ReadonlyMap<TExpression, IPlannedStaticValue>;
     readonly notes: ReadonlySet<TDeclarationSyntax>;
@@ -1548,6 +1553,23 @@ class FilePlanner {
       program,
       valuePositions.positions,
     )) {
+      // ADR-034: a whole-bitmap operation on constants, which 2.1 folded at
+      // the bitmap's width, is written as that value: a call to its field
+      // clamp is no constant C takes here
+      const bitmapValue = foldedBitmaps.get(value.value);
+      if (bitmapValue !== undefined) {
+        values.set(value.value, {
+          spelling: {
+            text: `0x${bitmapValue.toString(16).toUpperCase()}U`,
+            typeName: null,
+            verbatim: true,
+            casts: [],
+          },
+          narrowing: null,
+          clamps: [],
+        });
+        continue;
+      }
       const planned = FilePlanner.staticValueOf(
         value,
         typing.program,
@@ -1688,6 +1710,7 @@ class FilePlanner {
     valuePositions: IValuePositions | null,
     functionParameters: IFilePlan["functionParameters"],
     clampedBitmapWrites: IClampedBitmapWrites,
+    decidedWholeBitmap: IWholeBitmapOperations,
   ): IFilePlan {
     const selfInclude = this.planSelfInclude(options);
     const selfIncludeAdded = selfInclude !== null;
@@ -1717,7 +1740,11 @@ class FilePlanner {
       foldedWidths,
       localLabels,
     );
-    const statics = this.planStaticValues(program, valuePositions);
+    const statics = this.planStaticValues(
+      program,
+      valuePositions,
+      clampedBitmapWrites.folded,
+    );
     const unwritten: IUnwrittenSyntax = {
       declarations: new Set([
         ...inlinedConsts,
@@ -1867,6 +1894,7 @@ class FilePlanner {
     const wholeBitmap = this.planWholeBitmapOperations(
       program,
       unwritten,
+      decidedWholeBitmap,
       decidedCTypes,
     );
     const clamps = this.planClamps(
@@ -2759,10 +2787,7 @@ class FilePlanner {
   private planClamps(
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
-    wholeBitmapOperations: ReadonlyMap<
-      TExpression,
-      IPlannedWholeBitmapOperation
-    >,
+    wholeBitmapOperations: ReadonlyMap<TExpression, IPlannedBitmapWidth>,
     cTypes: Set<string>,
     requirements: PlannedRequirements,
   ): {
@@ -2794,10 +2819,11 @@ class FilePlanner {
       if (expr.level !== "additive" && expr.level !== "multiplicative") {
         continue;
       }
-      const chain = FilePlanner.withoutWholeBitmapLinks(
-        this.overflowChain(expr),
-        wholeBitmapOperations.get(expr)?.from ?? null,
-      );
+      // ADR-034: a whole-bitmap operation wraps at its width, and calls no
+      // overflow helper
+      const chain = wholeBitmapOperations.has(expr)
+        ? null
+        : this.overflowChain(expr);
       chains.set(expr, chain);
       chain?.operations.forEach((helper) => {
         if (helper !== null) use(helper);
@@ -2826,24 +2852,6 @@ class FilePlanner {
       compound.set(site, clamp);
     }
     return { chains, negations, compound };
-  }
-
-  /**
-   * ADR-034: a chain's helpers without those of the links from `from` on,
-   * which are whole-bitmap operations: each is computed at its bitmap's
-   * width and wraps, a `bitmap32`'s too (#2675). Null when none is left.
-   */
-  private static withoutWholeBitmapLinks(
-    chain: IPlannedOverflowChain | null,
-    from: number | null,
-  ): IPlannedOverflowChain | null {
-    if (chain === null || from === null) return chain;
-    const operations = chain.operations.map((helper, index) =>
-      index < from ? helper : null,
-    );
-    return operations.every((helper) => helper === null)
-      ? null
-      : { ...chain, operations };
   }
 
   /**
@@ -3666,63 +3674,37 @@ class FilePlanner {
   }
 
   /**
-   * ADR-034: every whole-bitmap operation, computed at its bitmap's width,
-   * wrapping, one operation at a time, as `WholeBitmapOperation` finds them:
-   * each binary level with the links that are, each `~` of a bitmap's value,
-   * and each compound assignment to a whole bitmap. None calls an ADR-044
-   * overflow helper, so `planClamps` skips those links.
+   * ADR-034: every whole-bitmap operation 2.1 decided that 2.3 writes, each
+   * computed at its bitmap's width, wrapping, one operation at a time: each
+   * binary level, every link of it, each `~`, and each compound assignment.
+   * None calls an ADR-044 overflow helper, so `planClamps` skips them.
    */
   private planWholeBitmapOperations(
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
+    decided: IWholeBitmapOperations,
     cTypes: Set<string>,
   ): {
-    readonly operations: ReadonlyMap<TExpression, IPlannedWholeBitmapOperation>;
+    readonly operations: ReadonlyMap<TExpression, IPlannedBitmapWidth>;
     readonly compounds: ReadonlyMap<IAssignmentSyntax, IPlannedBitmapWidth>;
   } {
-    const typing = this.state.typingContext();
-    const leafBitmap = (leaf: TExpression): string | null =>
-      OperandTyper.typeOf(leaf, typing)?.bitmapTypeName ?? null;
-    const operations = new Map<TExpression, IPlannedWholeBitmapOperation>();
     const at = (bitmap: string): IPlannedBitmapWidth => {
       const width = this.bitmapWidthOf(bitmap);
       cTypes.add(width.cType);
       return width;
     };
+    const operations = new Map<TExpression, IPlannedBitmapWidth>();
     for (const expression of FilePlanner.writtenExpressions(
       program,
       unwritten,
     )) {
-      if (expression.kind === "binary") {
-        const links = WholeBitmapOperation.linksOf(expression, leafBitmap);
-        if (links !== null) {
-          operations.set(expression, {
-            width: at(links.bitmap),
-            from: links.from,
-          });
-        }
-        continue;
-      }
-      if (
-        expression.kind !== "unary" ||
-        !WholeBitmapOperation.isOperationUnary(expression.operator)
-      ) {
-        continue;
-      }
-      const bitmap = WholeBitmapOperation.bitmapOf(
-        expression.operand,
-        leafBitmap,
-      );
-      if (bitmap !== null) {
-        operations.set(expression, { width: at(bitmap), from: 0 });
-      }
+      const bitmap = decided.operations.get(expression);
+      if (bitmap !== undefined) operations.set(expression, at(bitmap));
     }
     const compounds = new Map<IAssignmentSyntax, IPlannedBitmapWidth>();
     for (const site of FilePlanner.assignmentSites(program)) {
-      if (WholeBitmapOperation.ofCompound(site.operator) === null) continue;
-      const bitmap =
-        OperandTyper.writtenType(site.target, typing)?.bitmapTypeName ?? null;
-      if (bitmap !== null) compounds.set(site, at(bitmap));
+      const bitmap = decided.compounds.get(site);
+      if (bitmap !== undefined) compounds.set(site, at(bitmap));
     }
     return { operations, compounds };
   }

@@ -37,23 +37,24 @@ describe("KnownBits", () => {
 
   it("flips the known bits under `~`, at the width, and leaves unknown ones unknown", () => {
     expect(shape(KnownBits.unary("~", byte(0xfe)))).toEqual(shape(byte(0x01)));
-    expect(shape(KnownBits.unary("~", KnownBits.UNKNOWN))).toEqual(
-      shape(KnownBits.UNKNOWN),
+    expect(shape(KnownBits.unary("~", KnownBits.unknown(false)))).toEqual(
+      shape(KnownBits.unknown(false)),
     );
   });
 
   it("knows a bit a known 1 sets under `|`, and one a known 0 clears under `&`", () => {
     expect(
-      shape(KnownBits.combine("|", KnownBits.UNKNOWN, byte(0x03), 8)),
+      shape(KnownBits.combine("|", KnownBits.unknown(false), byte(0x03), 8)),
     ).toEqual({ known: 0x03n, value: 0x03n });
     expect(
-      shape(KnownBits.combine("&", KnownBits.UNKNOWN, byte(0xfc), 8)),
+      shape(KnownBits.combine("&", KnownBits.unknown(false), byte(0xfc), 8)),
     ).toEqual({ known: 0x03n, value: 0x00n });
   });
 
   it("knows a bit under `^` only where both operands know it", () => {
     expect(
-      shape(KnownBits.combine("^", KnownBits.UNKNOWN, byte(0x03), 8)).known,
+      shape(KnownBits.combine("^", KnownBits.unknown(false), byte(0x03), 8))
+        .known,
     ).toBe(0n);
     expect(shape(KnownBits.combine("^", byte(0x0f), byte(0x03), 8))).toEqual(
       shape(byte(0x0c)),
@@ -98,8 +99,50 @@ describe("KnownBits", () => {
     expect(KnownBits.combine("%", partly(0, 0), byte(3), 8).known).toBe(0n);
   });
 
+  // C does not define a shift by the width or more (#2678)
+  it("knows nothing of a shift by the width or more, even of a constant", () => {
+    for (const operator of ["<<", ">>"] as const) {
+      for (const amount of [8, 9]) {
+        expect(
+          shape(KnownBits.combine(operator, byte(0x81), byte(amount), 8)),
+        ).toEqual({ known: 0n, value: 0n });
+        expect(
+          KnownBits.combine(operator, partly(0xff, 0, true), byte(amount), 8)
+            .known,
+        ).toBe(0n);
+      }
+    }
+    expect(shape(KnownBits.combine("<<", byte(0x81), byte(7), 8))).toEqual({
+      known: 0xffn,
+      value: 0x80n,
+    });
+  });
+
+  // Every operand a constant: the value is judged at compile time
+  it("knows every bit of an operation on constants, computed at the width", () => {
+    const exact = (
+      operator: TWholeBitmapBinaryOperator,
+      l: number,
+      r: number,
+    ) => shape(KnownBits.combine(operator, byte(l), byte(r), 8)).value;
+    expect(exact("*", 0x7f, 4)).toBe(0xfcn);
+    expect(exact("/", 0xfe, 3)).toBe(0x54n);
+    expect(exact("%", 0xfe, 3)).toBe(0x02n);
+    expect(exact("-", 0x01, 0x02)).toBe(0xffn);
+    expect(exact("+", 0xff, 0x101)).toBe(0x00n);
+    expect(KnownBits.combine("/", byte(4), byte(0), 8).known).toBe(0n);
+    expect(
+      KnownBits.combine("*", partly(0xff, 0x7f, false), byte(4), 8).known,
+    ).toBe(0x03n);
+  });
+
   it("keeps bits a later operator leaves alone: `(x | 0x03) & 0xFF`", () => {
-    const fixed = KnownBits.combine("|", KnownBits.UNKNOWN, byte(0x03), 8);
+    const fixed = KnownBits.combine(
+      "|",
+      KnownBits.unknown(false),
+      byte(0x03),
+      8,
+    );
     const kept = KnownBits.combine("&", fixed, byte(0xff), 8);
     expect(KnownBits.fieldOf(kept, 0, 2)).toBe(3);
     expect(KnownBits.fieldOf(kept, 2, 6)).toBeNull();

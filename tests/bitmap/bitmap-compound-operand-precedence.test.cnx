@@ -1,0 +1,105 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// A compound on a whole bitmap keeps its operand one operand, whatever
+// the operand's precedence: `u &<- x | 0x10` is `u & (x | 0x10)`, and
+// `w +<- (flag = true) ? 2 : 4` adds 2. Each compound path is covered:
+// plain, a bitmap with an enum-typed field, an element reached once
+// through a temporary, and an atomic. Before, the operand was pasted in
+// as written, so `u & x | 0x10` stored 0x12, and the conditional's
+// condition took the sum.
+// NEGATIVE CONTROL: an operand that is one operand is stored the same.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Plain {
+    LOW[4],
+    HIGH[4]
+}
+bitmap8 Control {
+    COUNT[6],
+    Mode MODE[2]
+}
+
+mut Plain[2] elements;
+mut u32 calls <- 0;
+atomic Plain shared <- 0x01;
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 nextIndex() {
+    calls +<- 1;
+    return 1;
+}
+
+u32 main() {
+    u8 x <- atRunTime(2);
+    bool flag <- x = 2;
+    wrap u8 y <- atRunTime(3);
+    // Plain
+    mut Plain plain <- atRunTime(0x0F);
+    plain &<- x | 0x10;
+    if (plain != 0x02) {
+        return 1;
+    }
+    plain <- atRunTime(0x10);
+    plain -<- y - 1;
+    if (plain != 0x0E) {
+        return 2;
+    }
+    plain <- atRunTime(0x01);
+    plain +<- (flag = true) ? 2 : 4;
+    if (plain != 0x03) {
+        return 3;
+    }
+    plain <- atRunTime(0x01);
+    plain |<- x << 2;
+    if (plain != 0x09) {
+        return 4;
+    }
+    // A bitmap with an enum-typed field
+    mut Control control <- atRunTime(0x01);
+    control +<- (flag = true) ? 2 : 4;
+    if (control != 0x03) {
+        return 5;
+    }
+    control &<- x | 0x10;
+    if (control != 0x02) {
+        return 6;
+    }
+    // An element reached once through a temporary
+    elements[1] <- atRunTime(0x01);
+    elements[nextIndex()] +<- (flag = true) ? 2 : 4;
+    if (elements[1] != 0x03) {
+        return 7;
+    }
+    elements[nextIndex()] &<- x | 0x10;
+    if (elements[1] != 0x02) {
+        return 8;
+    }
+    if (calls != 2) {
+        return 9;
+    }
+    // An atomic
+    shared +<- (flag = true) ? 2 : 4;
+    if (shared != 0x03) {
+        return 10;
+    }
+    shared &<- x | 0x10;
+    if (shared != 0x02) {
+        return 11;
+    }
+    // NEGATIVE CONTROL: an operand that is one operand
+    plain <- atRunTime(0x01);
+    plain +<- x;
+    if (plain != 0x03) {
+        return 12;
+    }
+    return 0;
+}

@@ -75,7 +75,7 @@ void tick(const uint8_t raw) {
         uint8_t __operand = 1;
         do {
             uint8_t __old = __LDREXB(&shared);
-            uint8_t __new = cnx_clamp_enum_field_u8(static_cast<uint8_t>(__old + __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+            uint8_t __new = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(__old) + __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
             if (__STREXB(__new, &shared) == 0) {
                 break;
             }
@@ -86,7 +86,7 @@ void tick(const uint8_t raw) {
         uint8_t __operand = raw;
         do {
             uint8_t __old = __LDREXB(&shared);
-            uint8_t __new = cnx_clamp_enum_field_u8(static_cast<uint8_t>(__old | __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+            uint8_t __new = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(__old) | __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
             if (__STREXB(__new, &shared) == 0) {
                 break;
             }
@@ -97,7 +97,7 @@ void tick(const uint8_t raw) {
         uint8_t __operand = 1;
         do {
             uint8_t __old = __LDREXB(&counts);
-            uint8_t __new = static_cast<uint8_t>(__old + __operand);
+            uint8_t __new = static_cast<uint8_t>(static_cast<uint32_t>(__old) + __operand);
             if (__STREXB(__new, &counts) == 0) {
                 break;
             }

@@ -1,13 +1,12 @@
 import type TAssignmentOperator from "../types/syntax/TAssignmentOperator";
 import type TBinaryOperator from "../types/syntax/TBinaryOperator";
-import type TBinaryExpression from "../types/syntax/TBinaryExpression";
 import type TExpression from "../types/syntax/TExpression";
 import type TUnaryOperator from "../types/syntax/TUnaryOperator";
 import COMPOUND_BINARY_OPERATORS from "../types/syntax/COMPOUND_BINARY_OPERATORS";
 import WHOLE_BITMAP_BINARY_ROLES from "./constants/WHOLE_BITMAP_BINARY_ROLES";
 import WHOLE_BITMAP_UNARY_ROLES from "./constants/WHOLE_BITMAP_UNARY_ROLES";
 import ExpressionShape from "./ExpressionShape";
-import type IWholeBitmapLinks from "./types/IWholeBitmapLinks";
+import type TValueDestination from "./types/TValueDestination";
 import type IWholeBitmapOperation from "./types/IWholeBitmapOperation";
 import type TWholeBitmapBinaryOperator from "./types/TWholeBitmapBinaryOperator";
 import type TWholeBitmapUnaryOperator from "./types/TWholeBitmapUnaryOperator";
@@ -15,11 +14,11 @@ import type TWholeBitmapRole from "./types/TWholeBitmapRole";
 
 /**
  * ADR-034: the one decision of which operators are whole-bitmap operations,
- * read from the two role tables, and of which operations in an expression
- * are: each that reads the value of a bitmap. The analyzer's compound clamp,
- * its known-bits fold and that fold's E0868 exemption for a bitwise value,
- * and 2.2's plan of the operations computed at a bitmap's width each ask
- * it, so no site keeps a list.
+ * read from the two role tables, and of which operations in a file are, by
+ * where each result goes (`bitmapAt`). 2.1 asks it once for the file
+ * (`WholeBitmapOperations`); the analyzer's compound clamp, its known-bits
+ * fold and 2.2's plan of the operations computed at a bitmap's width read
+ * that answer, so no site keeps a list.
  */
 class WholeBitmapOperation {
   /**
@@ -58,50 +57,71 @@ class WholeBitmapOperation {
   }
 
   /**
-   * The bitmap a value is computed at the width of: a whole-bitmap
-   * operation's, or a value's own bitmap as `leafBitmap` names it; null
-   * when it is no bitmap's
+   * The one decision (derived from ADR-034 and the #1754 rulings, "the
+   * result must be of type u16" and "everything on the right must be of the
+   * type on the left") of the bitmap an operation is computed at the width
+   * of; null when it is no whole-bitmap operation. A result that goes to a
+   * place is the place's type: the place's bitmap, or none when the place
+   * is of another type. A result that goes to no place is a bitmap's when
+   * every operand that is not a literal is a value of that bitmap.
+   * `bitmapOf` types an operand.
+   */
+  static bitmapAt(
+    destination: TValueDestination,
+    operands: readonly TExpression[],
+    bitmapOf: (operand: TExpression) => string | null,
+  ): string | null {
+    if (destination !== null) {
+      return destination.kind === "bitmap" ? destination.bitmap : null;
+    }
+    const read = operands
+      .filter(
+        (operand) =>
+          ExpressionShape.unparenthesized(operand).kind !== "literal",
+      )
+      .map(bitmapOf);
+    const bitmap = read[0] ?? null;
+    return bitmap !== null && read.every((each) => each === bitmap)
+      ? bitmap
+      : null;
+  }
+
+  /**
+   * The bitmap a value that goes to no place is of: a whole-bitmap
+   * operation's, as `bitmapAt` decides it, or a value's own bitmap as
+   * `leafBitmap` names it; null when it is no bitmap's
    */
   static bitmapOf(
     expression: TExpression,
     leafBitmap: (leaf: TExpression) => string | null,
   ): string | null {
     const inner = ExpressionShape.unparenthesized(expression);
-    if (inner.kind === "binary" && WholeBitmapOperation.of(inner) !== null) {
-      return WholeBitmapOperation.linksOf(inner, leafBitmap)?.bitmap ?? null;
-    }
-    if (
-      inner.kind === "unary" &&
-      WholeBitmapOperation.isOperationUnary(inner.operator)
-    ) {
-      return WholeBitmapOperation.bitmapOf(inner.operand, leafBitmap);
-    }
-    return leafBitmap(inner);
+    const operands = WholeBitmapOperation.valueOperands(inner);
+    if (operands === null) return leafBitmap(inner);
+    return WholeBitmapOperation.bitmapAt(null, operands, (operand) =>
+      WholeBitmapOperation.bitmapOf(operand, leafBitmap),
+    );
   }
 
   /**
-   * Which links of `level` are whole-bitmap operations: each from the first
-   * that reads a bitmap's value on, as C computes the level left to right. A
-   * shift reads its left operand's value only; its amount is a count. Null
-   * when no link is, and when the level reads the values of two bitmaps,
-   * whose width ADR-034 does not give.
+   * The operands of a whole-bitmap operation that are values of its type,
+   * which `bitmapAt` decides it by: a shift's left operand only, its amount
+   * being a count; null when `expression` is no whole-bitmap operation
    */
-  static linksOf(
-    level: TBinaryExpression,
-    leafBitmap: (leaf: TExpression) => string | null,
-  ): IWholeBitmapLinks | null {
-    if (WholeBitmapOperation.of(level) === null) return null;
-    const read =
-      level.level === "shift" ? level.operands.slice(0, 1) : level.operands;
-    const bitmaps = read.map((operand) =>
-      WholeBitmapOperation.bitmapOf(operand, leafBitmap),
-    );
-    const named = [...new Set(bitmaps)].filter(
-      (bitmap): bitmap is string => bitmap !== null,
-    );
-    const bitmap = named[0];
-    if (bitmap === undefined || named.length > 1) return null;
-    return { bitmap, from: Math.max(0, bitmaps.indexOf(bitmap) - 1) };
+  static valueOperands(expression: TExpression): readonly TExpression[] | null {
+    const operation = WholeBitmapOperation.of(expression);
+    if (operation === null) return null;
+    const inner = ExpressionShape.unparenthesized(expression);
+    if (inner.kind === "unary") return [inner.operand];
+    if (inner.kind !== "binary") return null;
+    return operation.kind === "shift"
+      ? inner.operands.slice(0, 1)
+      : inner.operands;
+  }
+
+  /** Whether a compound operator's operand is a count rather than a value */
+  static isCountOperand(operator: TWholeBitmapBinaryOperator): boolean {
+    return WHOLE_BITMAP_BINARY_ROLES[operator] === "shift";
   }
 
   /** A binary operator that is a whole-bitmap operation */
@@ -134,8 +154,8 @@ class WholeBitmapOperation {
 
   private static isOperation(
     role: TWholeBitmapRole,
-  ): role is "arithmetic" | "bitwise" {
-    return role === "arithmetic" || role === "bitwise";
+  ): role is "arithmetic" | "bitwise" | "shift" {
+    return role === "arithmetic" || role === "bitwise" || role === "shift";
   }
 }
 

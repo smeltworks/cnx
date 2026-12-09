@@ -105,19 +105,19 @@ void tick(const uint8_t raw) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = cnx_clamp_enum_field_u8(static_cast<uint8_t>(shared + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+        shared = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(shared) + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = cnx_clamp_enum_field_u8(static_cast<uint8_t>(shared | raw), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+        shared = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(shared) | raw), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        counts = static_cast<uint8_t>(counts + 1);
+        counts = static_cast<uint8_t>(static_cast<uint32_t>(counts) + 1);
         __cnx_set_PRIMASK(__primask);
     }
 }

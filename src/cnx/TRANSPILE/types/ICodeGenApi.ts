@@ -13,6 +13,7 @@
  */
 import type IFloatBitWrite from "./IFloatBitWrite";
 import type IPlannedAtomic from "./IPlannedAtomic";
+import type TClampResult from "../3-Render/codegen/types/TClampResult";
 
 interface ICodeGenApi {
   /**
@@ -29,7 +30,7 @@ interface ICodeGenApi {
     value: string,
     atomic: IPlannedAtomic,
     overflowHelper: string | null,
-    clampResult: ((computed: string) => string) | null,
+    clampResult: TClampResult,
   ): string;
 
   /**

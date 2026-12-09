@@ -1,0 +1,55 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// A whole-bitmap operation on constants is judged at compile time: every
+// operand is known, so the value is folded at the bitmap's width and a
+// static-storage initializer is written as it. Each operator is covered:
+// `+`, `*`, `>>`, `|` and `~`, on a bitmap const. Before, the value was
+// clamped at run time, and a call to the clamp is no constant C takes in a
+// static initializer.
+// NEGATIVE CONTROL: the bitmap const the operations read is written as
+// declared. Its non-member forms are enum-field-static-folded-error.
+// Each bitmap const here is at most 0x7F: a larger one is written with no
+// `U` suffix, a defect of its own (MISRA 10.3).
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+Control ONE <- 0x01;
+Control SHIFTABLE <- 0x78;
+Control SUM <- ONE + 1;
+Control PRODUCT <- ONE * 2;
+Control SHIFTED <- SHIFTABLE >> 2;
+Control JOINED <- ONE | 0x40;
+Control FLIPPED <- ~ONE;
+
+u32 main() {
+    if (SUM != 0x02) {
+        return 1;
+    }
+    if (PRODUCT != 0x02) {
+        return 2;
+    }
+    if (SHIFTED != 0x1E) {
+        return 3;
+    }
+    if (JOINED != 0x41) {
+        return 4;
+    }
+    if (FLIPPED != 0xFE) {
+        return 5;
+    }
+    // NEGATIVE CONTROL
+    if (ONE != 0x01) {
+        return 6;
+    }
+    return 0;
+}

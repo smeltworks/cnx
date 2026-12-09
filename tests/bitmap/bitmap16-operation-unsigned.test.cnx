@@ -1,0 +1,43 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// A whole-bitmap operation on a backing type narrower than 32 bits is
+// computed in `uint32_t`, then reduced to the bitmap's width: C would
+// promote a `uint16_t` to `int`, where 0xFFFF * 0xFFFF overflows, which is
+// undefined behavior, and so would a `uint8_t` product where `int` has 16
+// bits. The product of a `bitmap16` at all ones is 1 at its width, as a
+// compound, written whole and in a chain.
+// NEGATIVE CONTROL: a product that fits the width is stored as computed.
+
+bitmap16 Half {
+    LOW[8],
+    HIGH[8]
+}
+
+u16 atRunTime(u16 value) {
+    return value;
+}
+
+u32 main() {
+    Half full <- atRunTime(0xFFFF);
+    mut Half compound <- atRunTime(0xFFFF);
+    compound *<- full;
+    if (compound != 0x0001) {
+        return 1;
+    }
+    Half whole <- full * full;
+    if (whole != 0x0001) {
+        return 2;
+    }
+    Half chained <- (full * full) << 15;
+    if (chained != 0x8000) {
+        return 3;
+    }
+    // NEGATIVE CONTROL
+    Half small <- atRunTime(0x00FF);
+    Half fits <- small * small;
+    if (fits != 0xFE01) {
+        return 4;
+    }
+    return 0;
+}

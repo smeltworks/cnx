@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import EnumTypeSafetyAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/EnumTypeSafetyAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import WholeBitmapOperations from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/WholeBitmapOperations";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
@@ -16,9 +17,11 @@ const errors = (source: string) => {
   const { syntax, context } = testAnalysisContextFor(source, {
     cppMode: false,
   });
+  const positions = ValuePositions.of(syntax, context);
   return new EnumTypeSafetyAnalyzer(context).analyze(
     syntax,
-    ValuePositions.of(syntax, context),
+    positions,
+    WholeBitmapOperations.of(syntax, positions, context),
   );
 };
 
@@ -375,7 +378,12 @@ describe("EnumTypeSafetyAnalyzer -- the run-time writes 2.2 clamps (#2583)", () 
       cppMode: false,
     });
     const analyzer = new EnumTypeSafetyAnalyzer(context);
-    analyzer.analyze(syntax, ValuePositions.of(syntax, context));
+    const positions = ValuePositions.of(syntax, context);
+    analyzer.analyze(
+      syntax,
+      positions,
+      WholeBitmapOperations.of(syntax, positions, context),
+    );
     return analyzer.clampedWrites();
   };
   const clamped = (source: string) =>
@@ -550,14 +558,18 @@ describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitma
   });
 
   // The fold follows the operations computed at this bitmap's width only:
-  // `raw + 4` before the first link on `r` is a `u8`'s, and `(w << 2) >> 2`
-  // is computed at the `bitmap24`'s width, so neither knows R's bits
-  it("knows nothing of a link before the bitmap's, or of another bitmap's operation", () => {
+  // A result written to a bitmap is the bitmap's (#1754): `raw + 4` is
+  // computed at R's width with the rest, and so is `(w << 2) >> 2`, whose
+  // top two bits are then known to be 0 whatever the bitmap24 held
+  it("computes every operation of a value written to a bitmap at its width", () => {
     expect(
       found(
         "bitmap24 Wide { U[24] }\nbitmap8 TopRanked { U[6], Rank R[2] }\nvoid t(mut Ranked r, mut TopRanked top, Wide w, u8 raw) {\n    r <- raw + 4 + (r & 0xFC);\n    top <- (w << 2) >> 2;\n    r <- r & 0xFC;\n}",
       ).map((e) => [e.code, e.span.line]),
-    ).toEqual([["E0428", 10]]);
+    ).toEqual([
+      ["E0428", 9],
+      ["E0428", 10],
+    ]);
   });
 
   it("accepts a step of any size, `^`, a partial `|` or `&`, a fixed member, and a run-time operand", () => {

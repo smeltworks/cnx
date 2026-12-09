@@ -101,9 +101,9 @@ const generateUnaryExpr: TGeneratorFn<IPlannedUnary> = (
   if (unary.operator === "~") {
     if (unary.atWidth !== null) {
       return {
-        code: BitmapWidthMask.operation(
+        code: BitmapWidthMask.complement(
           unary.atWidth,
-          `~${inner}`,
+          inner,
           orchestrator.state,
         ),
         effects: [],

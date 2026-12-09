@@ -73,8 +73,10 @@ import SliceAssignmentAnalyzer from "./SliceAssignmentAnalyzer";
 import ControllingExpressionAnalyzer from "./ControllingExpressionAnalyzer";
 import IntegerConversionAnalyzer from "./IntegerConversionAnalyzer";
 import ValuePositions from "./helpers/ValuePositions";
+import WholeBitmapOperations from "./helpers/WholeBitmapOperations";
 import type IFileAnalysis from "./types/IFileAnalysis";
 import type IValuePositions from "../../types/IValuePositions";
+import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import LengthPropertyAnalyzer from "./LengthPropertyAnalyzer";
 import TypeNameValueAnalyzer from "./TypeNameValueAnalyzer";
 import MemberAccessAnalyzer from "./MemberAccessAnalyzer";
@@ -203,6 +205,14 @@ function runAnalyzers(
   const positions = (): IValuePositions => {
     walked ??= ValuePositions.of(parsed.program, context);
     return walked;
+  };
+
+  // ADR-034: which operations are whole-bitmap operations, decided once from
+  // the positions, for the known-bits fold and for 2.2
+  let decided: IWholeBitmapOperations | null = null;
+  const wholeBitmapOperations = (): IWholeBitmapOperations => {
+    decided ??= WholeBitmapOperations.of(parsed.program, positions(), context);
+    return decided;
   };
 
   // ADR-034 (#2583): its judgment of each value written to a whole bitmap
@@ -432,7 +442,12 @@ function runAnalyzers(
     },
     {
       label: "enum type safety (ADR-017, E0428/E0434)",
-      run: () => enumTypeSafety.analyze(parsed.program, positions()),
+      run: () =>
+        enumTypeSafety.analyze(
+          parsed.program,
+          positions(),
+          wholeBitmapOperations(),
+        ),
     },
     {
       label: "slice assignment (ADR-007, E0858-E0861)",
@@ -600,11 +615,17 @@ function runAnalyzers(
   }
 
   return halted
-    ? { errors, valuePositions: null, clampedBitmapWrites: null }
+    ? {
+        errors,
+        valuePositions: null,
+        clampedBitmapWrites: null,
+        wholeBitmapOperations: null,
+      }
     : {
         errors,
         valuePositions: positions(),
         clampedBitmapWrites: enumTypeSafety.clampedWrites(),
+        wholeBitmapOperations: wholeBitmapOperations(),
       };
 }
 

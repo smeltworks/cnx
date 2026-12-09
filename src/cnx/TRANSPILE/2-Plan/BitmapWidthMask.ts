@@ -1,7 +1,12 @@
 import C_TYPE_WIDTH from "./types/C_TYPE_WIDTH";
 import CppModeHelper from "./CppModeHelper";
+import CExpression from "../../utils/CExpression";
 import type IPlannedBitmapWidth from "./types/IPlannedBitmapWidth";
 import type TranspileState from "../TranspileState";
+
+/** The type a whole-bitmap operation on a narrower backing type is computed in */
+const COMPUTED_TYPE = "uint32_t";
+const COMPUTED_WIDTH = 32;
 
 /**
  * Every whole-bitmap operation is computed at the bitmap's width, wrapping,
@@ -33,11 +38,62 @@ class BitmapWidthMask {
   }
 
   /**
-   * One whole-bitmap operation's C, `computed`, at the bitmap's width:
-   * converted to the backing type (MISRA C:2012 Rule 10.3) and reduced by
-   * the mask, parenthesized then so it binds as the next operation's operand
+   * One binary whole-bitmap operation, `left operator right`, at the
+   * bitmap's width. Each operand is parenthesized when it has an operator,
+   * so it stays one operand whatever its precedence: `u & (x | 0x10)`.
    */
   static operation(
+    width: IPlannedBitmapWidth,
+    left: string,
+    operator: string,
+    right: string,
+    mode: Pick<TranspileState, "cppMode">,
+  ): string {
+    return BitmapWidthMask.atWidth(
+      width,
+      `${BitmapWidthMask.unsigned(width, left, mode)} ${operator} ${CExpression.operand(right)}`,
+      mode,
+    );
+  }
+
+  /** `~operand` at the bitmap's width */
+  static complement(
+    width: IPlannedBitmapWidth,
+    operand: string,
+    mode: Pick<TranspileState, "cppMode">,
+  ): string {
+    return BitmapWidthMask.atWidth(
+      width,
+      `~${BitmapWidthMask.unsigned(width, operand, mode)}`,
+      mode,
+    );
+  }
+
+  /**
+   * The left operand, converted to `uint32_t` when the backing type is
+   * narrower. C would promote it to `int`, where `0xFFFFU * 0xFFFFU`
+   * overflows, which is undefined behavior; so would a `uint8_t` product
+   * on a target whose `int` has 16 bits. The other operand converts to
+   * `uint32_t` with it, so the operation is computed unsigned, and the
+   * result is the same at the bitmap's width.
+   */
+  private static unsigned(
+    width: IPlannedBitmapWidth,
+    operand: string,
+    mode: Pick<TranspileState, "cppMode">,
+  ): string {
+    const backing = C_TYPE_WIDTH[width.cType];
+    return backing !== undefined && backing < COMPUTED_WIDTH
+      ? CppModeHelper.cast(COMPUTED_TYPE, operand, mode)
+      : CExpression.operand(operand);
+  }
+
+  /**
+   * `computed` converted to the backing type (MISRA C:2012 Rule 10.3) and
+   * reduced by the mask, parenthesized then so it binds as the next
+   * operation's operand
+   */
+  private static atWidth(
     width: IPlannedBitmapWidth,
     computed: string,
     mode: Pick<TranspileState, "cppMode">,

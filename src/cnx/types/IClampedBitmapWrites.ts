@@ -20,6 +20,12 @@ interface IClampedBitmapWrites {
    * an enum-typed field can hold a non-member.
    */
   readonly compounds: ReadonlyMap<IAssignmentSyntax, string>;
+  /**
+   * Each whole-bitmap operation written to the whole bitmap whose every bit
+   * is known at compile time, with its value at the bitmap's width. 2.2
+   * writes a static-storage initializer as that value, which C takes there.
+   */
+  readonly folded: ReadonlyMap<TExpression, bigint>;
 }
 
 export default IClampedBitmapWrites;

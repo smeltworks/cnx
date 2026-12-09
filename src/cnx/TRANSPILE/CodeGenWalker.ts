@@ -2,7 +2,6 @@ import type IPlannedBitmapClamp from "./2-Plan/types/IPlannedBitmapClamp";
 import EnumFieldClamp from "./3-Render/codegen/helpers/EnumFieldClamp";
 import BitmapWidthMask from "./2-Plan/BitmapWidthMask";
 import type IPlannedBitmapWidth from "./2-Plan/types/IPlannedBitmapWidth";
-import type IPlannedWholeBitmapOperation from "./2-Plan/types/IPlannedWholeBitmapOperation";
 import type IPlannedLinksAtWidth from "./3-Render/codegen/types/IPlannedLinksAtWidth";
 import RegisterInstance from "../utils/RegisterInstance";
 import BindingSite from "../utils/BindingSite";
@@ -402,8 +401,8 @@ class CodeGenWalker {
     );
     return (
       planned !== undefined &&
-      planned.width.cType === width.cType &&
-      planned.width.widthMask === width.widthMask
+      planned.cType === width.cType &&
+      planned.widthMask === width.widthMask
     );
   }
 
@@ -725,7 +724,7 @@ class CodeGenWalker {
     if (complementCast !== null) this.rendering.complementCasts.add(expr);
     const negation = this.filePlan.overflowNegations.get(expr) ?? null;
     if (negation !== null) this.rendering.overflowNegations.add(expr);
-    const atWidth = this.plannedWholeBitmapOperation(expr)?.width ?? null;
+    const atWidth = this.plannedWholeBitmapOperation(expr);
     return this.invokeGenerator(generateUnaryExpr, {
       operator: expr.operator,
       operandCode: this.renderUnary(operand),
@@ -1048,16 +1047,21 @@ class CodeGenWalker {
     const planned = this.plannedWholeBitmapOperation(expr);
     if (planned === null) return null;
     return {
-      from: planned.from,
-      render: (operation) =>
-        BitmapWidthMask.operation(planned.width, operation, this.host.state),
+      render: (left, operator, right) =>
+        BitmapWidthMask.operation(
+          planned,
+          left,
+          operator,
+          right,
+          this.host.state,
+        ),
     };
   }
 
   /** ADR-034: the whole-bitmap operation 2.2 planned at `expr`, recorded as rendered */
   private plannedWholeBitmapOperation(
     expr: TExpression,
-  ): IPlannedWholeBitmapOperation | null {
+  ): IPlannedBitmapWidth | null {
     const planned = this.filePlan.wholeBitmapOperations.get(expr);
     if (planned === undefined) return null;
     this.rendering.wholeBitmapOperations.add(expr);

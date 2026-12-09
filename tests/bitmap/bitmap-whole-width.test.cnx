@@ -6,7 +6,7 @@
 // `u8` operation at a time, except that the carry out of the top bit is
 // dropped where a `clamp u8` saturates (owner ruling on #2583). A chain, a
 // compound and its form written whole, a `bitmap24` and a `bitmap32` at all
-// ones, a `u8` on either side, and a compound reached through a struct, an
+// ones, a `u8` operand on either side, and a compound reached through a struct, an
 // array and an atomic all agree. Before, `(b * 4) >> 2` was computed in
 // `int`, a `bitmap24` kept the carry above bit 23, a `bitmap32` written
 // whole saturated, and `w + k` with a `u8` `k` cut `w` to 8 bits.

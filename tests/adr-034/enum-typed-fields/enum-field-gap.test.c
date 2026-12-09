@@ -125,12 +125,12 @@ int main(void) {
         return 7U;
     }
     Holder c = 0x15;
-    c = cnx_clamp_enum_field_u8((uint8_t)(c + 2), 0xFU, 0U, cnx_enum_runs_Sparse, 6U);
+    c = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)c + 2), 0xFU, 0U, cnx_enum_runs_Sparse, 6U);
     if (c != 0x15) {
         return 8U;
     }
     c = 0x19;
-    c = cnx_clamp_enum_field_u8((uint8_t)(c + 7), 0xFU, 0U, cnx_enum_runs_Sparse, 6U);
+    c = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)c + 7), 0xFU, 0U, cnx_enum_runs_Sparse, 6U);
     if (c != 0x21) {
         return 9U;
     }

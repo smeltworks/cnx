@@ -16,6 +16,7 @@ import invariant from "../../../../../utils/invariant";
 import COMPOUND_TO_BINARY from "../../../../2-Plan/types/COMPOUND_TO_BINARY";
 import EnumFieldClamp from "../../helpers/EnumFieldClamp";
 import BitmapWidthMask from "../../../../2-Plan/BitmapWidthMask";
+import type TClampResult from "../../types/TClampResult";
 
 /**
  * Handle atomic read-modify-write: atomic counter +<- 1
@@ -54,13 +55,11 @@ function handleAtomicRMW(ctx: IAssignmentContext): string {
 }
 
 /**
- * ADR-034: a compound on a whole bitmap's computed result, `computed`, at
+ * ADR-034: a compound on a whole bitmap, `left operator right`, computed at
  * the bitmap's width, then through the clamp of its enum-typed fields where
  * 2.2 planned one (#2583); null when the target is no whole bitmap
  */
-function bitmapResult(
-  ctx: IAssignmentContext,
-): ((computed: string) => string) | null {
+function bitmapResult(ctx: IAssignmentContext): TClampResult {
   const width = ctx.plannedBitmapWidth;
   const clamp = ctx.plannedBitmapClamp;
   invariant(
@@ -68,8 +67,14 @@ function bitmapResult(
     "2.2 clamps only a compound it computes at a bitmap's width",
   );
   if (width === null) return null;
-  return (computed) => {
-    const result = BitmapWidthMask.operation(width, computed, ctx.state);
+  return (left, operator, right) => {
+    const result = BitmapWidthMask.operation(
+      width,
+      left,
+      operator,
+      right,
+      ctx.state,
+    );
     return clamp === null ? result : EnumFieldClamp.ofAtWidth(clamp, result);
   };
 }
@@ -151,7 +156,7 @@ function handleBitmapCompound(ctx: IAssignmentContext): string {
   );
   const target = ctx.renderTarget();
   const result = (read: string): string =>
-    atWidth(`${read} ${operator} ${ctx.generatedValue}`);
+    atWidth(read, operator, ctx.generatedValue);
   if (!ctx.targetIndexHasSideEffect) {
     return `${target} = ${result(target)};`;
   }

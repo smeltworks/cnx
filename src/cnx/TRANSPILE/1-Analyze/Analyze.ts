@@ -47,6 +47,7 @@ class Analyze {
         declarationCount: entry.syntax.declarationCount,
         valuePositions: analysis?.valuePositions ?? null,
         clampedBitmapWrites: analysis?.clampedBitmapWrites ?? null,
+        wholeBitmapOperations: analysis?.wholeBitmapOperations ?? null,
       });
     }
     return {
@@ -102,6 +103,7 @@ class Analyze {
         errors: [CaughtError.asTranspileError(err)],
         valuePositions: null,
         clampedBitmapWrites: null,
+        wholeBitmapOperations: null,
       };
     }
   }

@@ -18,7 +18,7 @@
 // `u8` operation at a time, except that the carry out of the top bit is
 // dropped where a `clamp u8` saturates (owner ruling on #2583). A chain, a
 // compound and its form written whole, a `bitmap24` and a `bitmap32` at all
-// ones, a `u8` on either side, and a compound reached through a struct, an
+// ones, a `u8` operand on either side, and a compound reached through a struct, an
 // array and an atomic all agree. Before, `(b * 4) >> 2` was computed in
 // `int`, a `bitmap24` kept the carry above bit 23, a `bitmap32` written
 // whole saturated, and `w + k` with a `u8` `k` cut `w` to 8 bits.
@@ -35,15 +35,15 @@ uint32_t wideAtRunTime(const uint32_t value) {
 
 int main(void) {
     Byte chained = atRunTime(0x7FU);
-    chained = static_cast<uint8_t>((static_cast<uint8_t>(chained * 4)) >> 2);
+    chained = static_cast<uint8_t>(static_cast<uint32_t>((static_cast<uint8_t>(static_cast<uint32_t>(chained) * 4))) >> 2);
     if (chained != 0x3F) {
         return 1U;
     }
     Byte compound = atRunTime(0xF0U);
     Byte whole = atRunTime(0xF0U);
     const uint8_t step = atRunTime(0x20U);
-    compound = static_cast<uint8_t>(compound + step);
-    whole = static_cast<uint8_t>(whole + step);
+    compound = static_cast<uint8_t>(static_cast<uint32_t>(compound) + step);
+    whole = static_cast<uint8_t>(static_cast<uint32_t>(whole) + step);
     if (compound != 0x10) {
         return 2U;
     }
@@ -83,7 +83,7 @@ int main(void) {
     }
     const uint8_t small = atRunTime(0x20U);
     Byte right = atRunTime(0xF0U);
-    right = static_cast<uint8_t>(small + right);
+    right = static_cast<uint8_t>(static_cast<uint32_t>(small) + right);
     if (right != 0x10) {
         return 10U;
     }
@@ -117,12 +117,12 @@ int main(void) {
         return 14U;
     }
     const Byte top = atRunTime(0x40U);
-    const bool carried = (static_cast<uint8_t>(top * 4)) > 0;
+    const bool carried = (static_cast<uint8_t>(static_cast<uint32_t>(top) * 4)) > 0;
     if (carried == true) {
         return 15U;
     }
     Byte fits = atRunTime(0x0FU);
-    fits = static_cast<uint8_t>((static_cast<uint8_t>(fits * 4)) >> 2);
+    fits = static_cast<uint8_t>(static_cast<uint32_t>((static_cast<uint8_t>(static_cast<uint32_t>(fits) * 4))) >> 2);
     if (fits != 0x0F) {
         return 16U;
     }

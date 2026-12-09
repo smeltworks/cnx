@@ -9,6 +9,7 @@ type TWholeBitmapUnaryOperator = {
   [K in TUnaryOperator]: (typeof WHOLE_BITMAP_UNARY_ROLES)[K] extends
     | "arithmetic"
     | "bitwise"
+    | "shift"
     ? K
     : never;
 }[TUnaryOperator];

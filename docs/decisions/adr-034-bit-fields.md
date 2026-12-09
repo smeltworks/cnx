@@ -436,9 +436,20 @@ borrow passes from one field into the next, as it does between the digits of any
 moves bits across fields, and what passes out of the top bit is dropped. In a chain such as
 `(c * 4) >> 2` each operator's result is at the width before the next operator reads it, as a
 `u8` chain saturates at each operator ([ADR-044](adr-044-primitive-types.md)), except that a
-bitmap drops the carry where a `u8` saturates. An operation is a whole-bitmap operation when it reads a bitmap's value, on
-either side, so `k + c` with a `u8` `k` is one, and a comparison reads it at the width too. It is
-then judged as a value written whole into the place it
+bitmap drops the carry where a `u8` saturates.
+
+The place a result goes decides its type, and a smaller operand is converted to it, as for every
+integer ([ADR-044](adr-044-primitive-types.md)). An operation is a whole-bitmap operation when its
+result goes to a bitmap: an assignment or a compound assignment to one, an initializer, an argument,
+a `return`, a conditional's arm, and an operand of another whole-bitmap operation in the same
+expression. So `c <- k + 1` with a `u8` `k` is one, and `u32 r <- big + c` is not: `c` is
+converted to `u32`, as a `u8` is, and a `u8` compound with a bitmap operand saturates as a `u8`. A
+result that goes to no place, such as a comparison's operand or a condition, is a whole-bitmap
+operation only when every operand that is not a literal is a value of that one bitmap: `(c * 4) >
+0` reads the product at the width, and `(c + big) > 0x100` with a `u32` `big` is computed as
+`u32`. A shift's amount is a count, not a value of the bitmap, so it goes to no place. A
+whole-bitmap operation whose every operand is a constant is judged at compile time. It is then
+judged as a value written whole into the place it
 is stored (Field Bounds and Initializers, below). Each field takes its own bits of it: a bounded
 field takes its own clamp or wrap, a field typed by an enum is clamped to its enum's nearest
 member, and a field whose bits the known-bits fold fixes to no member is E0428
@@ -821,7 +832,7 @@ as is:
 c = cnx_clamp_enum_field_u8(raw, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
 
 // c +<- 2;  and  c <- c + 2;  -- the sum at the bitmap's width, then clamped
-c = cnx_clamp_enum_field_u8((uint8_t)(c + 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+c = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)c + 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
 
 static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint32_t offset, const uint32_t runs[], uint32_t length) {
     const uint32_t whole = (uint32_t)value;
@@ -1422,17 +1433,24 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 ```
 
 Every whole-bitmap operation is written at the bitmap's width, one operation at
-a time. C computes each in `int` or wider, so its result is converted back to
-the backing type (MISRA C:2012 Rule 10.3), which drops a carry out of the top
-bit of a `bitmap8`, a `bitmap16` or a `bitmap32`. A `bitmap24`, in a
-`uint32_t`, is masked to its 24 bits as well. A chain is converted at every
-operator, and a compound assignment is written as its form written whole is.
-None calls an ADR-044 saturating helper, a `bitmap32`'s included, since a
-bitmap wraps:
+a time. A backing type narrower than 32 bits would be promoted to `int`, where
+`0xFFFF * 0xFFFF` overflows, which C leaves undefined, so its left operand is
+converted to `uint32_t` and the operation is computed unsigned. The result is
+converted back to the backing type (MISRA C:2012 Rule 10.3), which drops a
+carry out of the top bit of a `bitmap8`, a `bitmap16` or a `bitmap32`. A
+`bitmap24`, in a `uint32_t`, is masked to its 24 bits as well. Each operand is
+parenthesized when it has an operator, so `p &<- x | 0x10` is `p & (x | 0x10)`.
+A chain is converted at every operator, and a compound assignment is written as
+its form written whole is. None calls an ADR-044 saturating helper, a
+`bitmap32`'s included, since a bitmap wraps. A static-storage initializer whose
+every operand is a constant is written as the value it folds to:
 
 ```c
 // p <- (p * 4) >> 2;  -- bitmap8: the bits * carries past bit 7 are dropped
-p = (uint8_t)(((uint8_t)(p * 4)) >> 2);
+p = (uint8_t)((uint32_t)((uint8_t)((uint32_t)p * 4)) >> 2);
+
+// h *<- h;  and  h <- h * h;  -- bitmap16: computed unsigned
+h = (uint16_t)((uint32_t)h * h);
 
 // w +<- 1;  and  w <- w + 1;  -- bitmap24: masked to 24 bits
 w = ((uint32_t)(w + 1) & 0xFFFFFFU);
@@ -1444,7 +1462,10 @@ w = ((uint32_t)~w & 0xFFFFFFU);
 d = (uint32_t)(d + x);
 
 // bool carried <- (p * 4) > 0;  -- a comparison reads the operation at the width
-const bool carried = ((uint8_t)(p * 4)) > 0;
+const bool carried = ((uint8_t)((uint32_t)p * 4)) > 0;
+
+// Control SUM <- ONE + 1;  -- a static initializer on constants, folded
+const Control SUM = 0x2U;
 ```
 
 ---
