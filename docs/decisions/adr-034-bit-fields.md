@@ -430,15 +430,16 @@ is defined the same way everywhere; being inside a struct changes nothing.
 
 Addition and subtraction on a whole bitmap (`+`, `-`, `+<-`, `-<-`) are arithmetic on its backing
 integer, at the bitmap's width: a carry or a borrow passes from one field into the next, as it does
-between the digits of any number, and each field then holds its own bits of the result. A field
-typed by an enum is then clamped to its enum's nearest member, as a value known only at run time is
-([Enum-Typed Fields](#enum-typed-fields), rule 4). `c <- c + 1` is the same operation as `c +<- 1`,
-and a sum stored into another place, as in `mut Control d <- c + 0x03;`, is the same value, written
-whole. When the other operand is the place, a constant's bits for a bounded field are a step of
-that field, judged by [ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)'s literal-step
-rule: bits that are not below the field's span are E0881, so `t +<- 0x07` below is rejected as
-`t.SETUP +<- 7` is. A bitmap with a `Reserved` field limits the operand further (Field Bounds and
-Initializers, below). An `atomic` bitmap's compound write is a read-modify-write of its backing
+between the digits of any number. Each field then takes its own bits of the result, and the rule
+for a value known only at run time written whole applies to them (Field Bounds and Initializers,
+below): a bounded field takes its own clamp or wrap, and a field typed by an enum is clamped to its
+enum's nearest member. `c <- c + 1` is the same operation as `c +<- 1`, and a sum stored into
+another place, as in `mut Control d <- c + 0x03;`, is the same value, written whole. A constant
+operand is not a step of any one field, so `t +<- 0x07` below is accepted and its result is clamped
+at run time. A compound assignment on one field, as in `t.SETUP +<- 7`, is a write to that field
+alone, and [ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)'s literal-step rule judges
+it: a step that is not below the field's span is E0881. A bitmap with a `Reserved` field limits the
+operand further (Field Bounds and Initializers, below). An `atomic` bitmap's compound write is a read-modify-write of its backing
 integer, the same as a write to one of its fields (ADR-049).
 
 Multiplication, division, remainder and the shifts (`*`, `/`, `%`, `<<`, `>>`), plain or compound,
@@ -473,9 +474,9 @@ void main() {
     c +<- 0x41; // LOW 2, COUNT 17
     c <- c + 1; // the same operation as c +<- 1: LOW 3, COUNT 17
     pair +<- 1; // LOW 15 + 1 carries into HIGH: LOW 0, HIGH 1
-    t +<- 0x09; // SETUP clamps at 7; HOLD 15 + 1 wraps to 1; FLAG unchanged
-    t +<- 0x07; // ERROR E0881: SETUP's bits, 7, are not below its span of 7
-    t.SETUP +<- 7; // ERROR E0881: the same step
+    t +<- 0x09; // 0x88: SETUP 0 clamps to 1; HOLD 1; FLAG 1
+    t +<- 0x07; // OK: 0x90: SETUP 0 clamps to 1; HOLD 2; FLAG 1
+    t.SETUP +<- 7; // ERROR E0881: a step of 7 is not below SETUP's span of 7
     c *<- 2; // ERROR E0925: * does not take a bitmap
     c <<<- 2; // ERROR E0925
     c /<- 2; // ERROR E0925
@@ -1004,9 +1005,11 @@ Fmc FMC(0x52004000);
 declarations as written, and with them each example below that uses `ADC1`, `FMC` or `FmcBtr`.
 
 **A field with no modifier is `clamp`**, as a variable is, and a bare `clamp` or `wrap` uses the
-limits of the field's own width. Every field takes compound assignment, except a field typed by an
+limits of the field's own width. A field's modifier governs a write to that field, a compound
+assignment on it included. Every field takes compound assignment, except a field typed by an
 enum, since an enum takes no arithmetic (E0925, [ADR-017](adr-017-enums.md#type-safety-rules)). The whole
-bitmap takes addition and subtraction all the same (Usage, above):
+bitmap takes addition and subtraction all the same, and its carry passes through a field whatever
+the field's modifier (Usage, above):
 
 ```cnx
 enum Mode {
@@ -1024,7 +1027,8 @@ void main() {
     counters.SEQ +<- 1; // wrap: 15 becomes 0
     counters.LEVEL +<- 1; // no modifier, so clamp: 3 stays 3
     counters.MODE +<- 1; // ERROR E0925: an enum takes no arithmetic
-    counters +<- 0x01; // OK: SEQ 0 + 1 is 1, and LEVEL and MODE add 0
+    counters +<- 0x01; // OK: SEQ 1, LEVEL 3, MODE Fault
+    counters +<- 0x0F; // OK: 0xC0: SEQ 0, LEVEL 0, MODE 3 clamps to Fault
     FMC.BTR1.ADDHLD +<- 1; // wrap(1, 15) at 15: stores 1
 }
 ```
