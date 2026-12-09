@@ -14,6 +14,7 @@
 
 - **Not started, and blocked on the owner.** Nothing here starts without the owner's word. The owner wants one PR at a time (2026-12-07) and said to "focus on the existing open PRs first" (2026-12-09); #2611 is in flight.
 - **Gate 0** needs answers to Q1–Q5 below. Every code task is blocked on Gate 0.
+- **cnx-way rule 3 is not met yet.** X2–X5 and X8 below are recorded only in this plan until Task 0.1's card comment is posted, which needs the owner's OK. #2670's body also points to "an open owner question on #1754" (Q2), which is not on #1754 until the questions are posted.
 - **What waits on this card:** #2604 (w0c) and #2588 (owner, 2026-12-06). Task 11 is the part they need.
 - **Measurements and filings:** measured on `main` at `903fd9ece` (`cnx@0.4.1`). #2670 was filed from this survey.
 
@@ -27,66 +28,68 @@ Each rule carries one of three labels:
 
 The ADR carries none of these labels, per `docs/decisions/README.md`. This ledger and the issue do.
 
-| id  | rule                                                                                                                                                                                  | label                                                                                 | source                                             |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| R1  | The destination's type is fixed first. Each operand is checked and widened to it, then the operators run at that type                                                                 | Owner                                                                                 | #1754, 2026-09-27                                  |
-| R2  | A bit range takes the type of what it is combined with, and its width must be no more than that type's. A narrower range is zero-padded, and against a float its bits are the float's | Owner                                                                                 | #1754, 2026-09-27                                  |
-| R3  | Widening is same-category only, and a cast is a destination                                                                                                                           | Owner                                                                                 | #1754, 2026-09-27                                  |
-| R4  | `u16 r <- (x32 * x64)[0, 16]`: the operands meet at u64, multiply there, and the range takes 16 bits as a u16                                                                         | Owner                                                                                 | #1754, 2026-09-27                                  |
-| R5  | Everything on the right is of the type on the left, unless an intentional cast captures it. A range "gets its type from what it is compared to"                                       | Owner                                                                                 | #1754, 2026-09-28                                  |
-| R6  | A slice write is an exactly-typed copy: `buf[0, 4] <- magic` with a `u32 magic` is an error                                                                                           | Owner                                                                                 | #1757, 2026-09-27 (implemented by #1757, not here) |
-| R7  | A literal operand must fit the type its arithmetic runs at. "Yes, error" was the answer for `u32 r <- b + 300` while that compiled at u8                                              | Owner, but recorded by a bot                                                          | #1618 comment 6379394725, 2026-10-24. See Q3       |
-| D1  | `~` and shifts run at the destination's type: `u16 r <- ~a` is 0xFF37, and `u16 r <- a << 8` is legal                                                                                 | Derived from R1                                                                       |                                                    |
-| D2  | A comparison's two sides meet at the wider of their types, and a literal must fit that type, so `a > 300` is E0868                                                                    | Derived from R5's "compared to" and from the card's wording, which the owner endorsed |                                                    |
-| D3  | A subscript, a shift count, a range's base, an array dimension, an enum value and a variadic argument have no destination. Each is evaluated on its own                               | Derived                                                                               |                                                    |
-| D4  | Parentheses start no destination. A call starts one for each argument, and a ternary's arms share the ternary's destination                                                           | Derived from R5                                                                       |                                                    |
-| D5  | A cast distributes over what it encloses, its modifier included, so `(clamp u16)(c - d)` clamps each operand                                                                          | Derived from R3 and ADR-044's "a cast keeps its operand's behavior"                   |                                                    |
-| D6  | A full-width range in a signed destination is the value's bits (`i8 r <- b[0, 8]` with 0xFF gives -1). A narrower range is zero-padded and never negative                             | Derived from R2                                                                       |                                                    |
-| D7  | `(f32)b[0, 8]` becomes the byte as a float's low bits, no longer the byte's value (160.0 becomes a denormal). This is a **silent change of meaning** and needs a release note         | Derived from R2 and R3                                                                |                                                    |
-| D8  | A lone integer written into a float, `f32 r <- i`, is an error (code per Q1)                                                                                                          | Derived from R5                                                                       |                                                    |
-| D9  | A compile-time constant is judged at the type it is evaluated at. `u16 w <- A + A` with a read-only `u8 A = 200` is 400, not E0910                                                    | Derived from R1                                                                       |                                                    |
-| D10 | clamp saturates and wrap wraps at the evaluation type, and an n-bit destination saturates at n bits                                                                                   | Derived from R1 and ADR-044                                                           |                                                    |
+| id  | rule                                                                                                                                                                                                            | label                                                                                 | source                                             |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| R1  | The destination's type is fixed first. Each operand is checked and widened to it, then the operators run at that type                                                                                           | Owner                                                                                 | #1754, 2026-09-27                                  |
+| R2  | A bit range takes the type of what it is combined with, and its width must be no more than that type's. A narrower range is zero-padded, and against a float its bits are the float's                           | Owner                                                                                 | #1754, 2026-09-27                                  |
+| R3  | Widening is same-category only, and a cast is a destination                                                                                                                                                     | Owner                                                                                 | #1754, 2026-09-27                                  |
+| R4  | `u16 r <- (x32 * x64)[0, 16]`: the operands meet at u64, multiply there, and the range takes 16 bits as a u16                                                                                                   | Owner                                                                                 | #1754, 2026-09-27                                  |
+| R5  | Everything on the right is of the type on the left, unless an intentional cast captures it. A range "gets its type from what it is compared to"                                                                 | Owner                                                                                 | #1754, 2026-09-28                                  |
+| R6  | A slice write is an exactly-typed copy: `buf[0, 4] <- magic` with a `u32 magic` is an error                                                                                                                     | Owner                                                                                 | #1757, 2026-09-27 (implemented by #1757, not here) |
+| R7  | A literal operand must fit the type its arithmetic runs at. "Yes, error" was the answer for `u32 r <- b + 300` while that compiled at u8                                                                        | Owner, but recorded by a bot                                                          | #1618 comment 6379394725, 2026-10-24. See Q3       |
+| D1  | `~` and shifts run at the destination's type: `u16 r <- ~a` is 0xFF37, and `u16 r <- a << 8` is legal                                                                                                           | Derived from R1                                                                       |                                                    |
+| D2  | A comparison's two sides meet at the wider of their types, and a literal must fit that type, so `a > 300` is E0868                                                                                              | Derived from R5's "compared to" and from the card's wording, which the owner endorsed |                                                    |
+| D3  | A subscript, a shift count, a range's base, an array dimension, an enum value and a variadic argument have no destination. Each is evaluated on its own                                                         | Derived                                                                               |                                                    |
+| D4  | Parentheses start no destination. A call starts one for each argument, and a ternary's arms share the ternary's destination                                                                                     | Derived from R5                                                                       |                                                    |
+| D5  | A cast distributes over what it encloses, its modifier included, so `(clamp u16)(c - d)` clamps each operand                                                                                                    | Derived from R3 and ADR-044's "a cast keeps its operand's behavior"                   |                                                    |
+| D6  | A full-width range in a signed destination is the value's bits (`i8 r <- b[0, 8]` with 0xFF gives -1). A narrower range is zero-padded and never negative                                                       | Derived from R2                                                                       |                                                    |
+| D7  | `(f32)b[0, 8]` becomes the byte as a float's low bits, no longer the byte's value (160.0 becomes a denormal). This is a **silent change of meaning** and needs a release note                                   | Derived from R2 and R3                                                                |                                                    |
+| D8  | A lone integer written into a float, `f32 r <- i`, is an error (code per Q1)                                                                                                                                    | Derived from R5                                                                       |                                                    |
+| D9  | A compile-time constant is judged at the type it is evaluated at. `u16 w <- A + A` with a read-only `u8 A = 200` is 400, not E0910                                                                              | Derived from R1                                                                       |                                                    |
+| D10 | clamp saturates and wrap wraps at the evaluation type, and an n-bit destination saturates at n bits                                                                                                             | Derived from R1 and ADR-044                                                           |                                                    |
+| D11 | A destination of target-set width (`int`, `long`, `size_t`) is evaluated at its width on the program's target, as a `size_t` operand already is (`cnx_clamp_add_u64` on host, `cnx_clamp_add_u32` on cortex-m7) | Derived from R1 and ADR-024's target widths                                           |                                                    |
 
 ## Measured on `903fd9ece`
 
 `python3 -I docs/plans/2026-12-09-destination-type-evaluation-measure.py <checkout> <scratch>` prints the commit it measured and one row per probe (54 in all). Re-run it before quoting a row, because a table is only as fresh as its commit. In every probe below `a` is a `u8` equal to 200 unless stated.
 
-| probe                                                                            | `903fd9ece`                                                               | under R1–R6                                    |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- |
-| `u16 wide <- a + a`, and the same at compound, argument, return and ternary arm  | `cnx_clamp_add_u8(a, a)`: 255                                             | 400                                            |
-| `u32 big <- a * a`                                                               | 255                                                                       | 40000                                          |
-| `u16 r <- 300 + a`, `a + 300` (`a` = 1)                                          | E0868 "300 exceeds u8"                                                    | 301                                            |
-| `u8 r <- 300 + a`                                                                | E0868                                                                     | E0868                                          |
-| `i16 r <- s * s` (`i8 s` = -100)                                                 | 127                                                                       | 10000                                          |
-| `u64 r <- x * x` (`u32 x` = 0x10000)                                             | 4294967295                                                                | 4294967296                                     |
-| `u16 r <- (u16)(a + a)`                                                          | 255                                                                       | 400                                            |
-| `u8 r <- (u8)(w + w)` (`u32 w` = 3)                                              | accepted: 6                                                               | E0869                                          |
-| `u8 r <- (u8)(w + 1)` (`u16 w`)                                                  | accepted                                                                  | E0869 (X2)                                     |
-| `u8 r <- (u8)w` (`u32 w`), control                                               | E0869                                                                     | E0869                                          |
-| `f32 r <- (f32)(i + j)`, `f32 r <- i + j`, `f32 r <- i` (`u32`)                  | accepted                                                                  | error (Q1, D8)                                 |
-| `u16 r <- ~a` (`a` = 0xC8)                                                       | `(uint8_t)~a`: 0x37                                                       | 0xFF37                                         |
-| `u16 r <- a << 8`                                                                | E0873                                                                     | 0xC800                                         |
-| `bool r <- a + a > w` (`u16 w` = 300)                                            | false                                                                     | true                                           |
-| `bool r <- a > 300`                                                              | accepted, always false                                                    | E0868 (D2)                                     |
-| `u16 w <- A + A` (read-only `u8 A` = 200)                                        | E0910                                                                     | 400 (D9)                                       |
-| `u16 r <- c + d` (`mut wrap u8` 200, 201)                                        | `c + d`: 401, through C's integer promotion. ADR-044 on `main` says 145   | 401 (X4)                                       |
-| `u16 r <- (clamp u16)(c - d)`                                                    | `(uint16_t)(c - d)`: 65535                                                | 0 (D5)                                         |
-| `i8 sr <- b[0, 8] + sa`                                                          | E0869 "u8 to i8"                                                          | valid                                          |
-| `u8 r <- b[0, 16]`, `u8 r <- b[0, 16] + a`                                       | E0869, the first naming "a 16-bit extraction"                             | E0869 naming the range's width                 |
-| `u8 r <- b[0, 8] + b[8, 8]` (`b` = 0xFFFF)                                       | `cnx_clamp_add_u8(…)`: 255, already clamped (the card's "wraps" is stale) | 255                                            |
-| `f32 fr <- b[0, 32] * k` (0x40200000, 2.5)                                       | 2689597440                                                                | 6.25                                           |
-| `f32 r <- (f32)b[0, 8] * k` (`b` = 0x40)                                         | 160                                                                       | the byte as a float's low bits, times `k` (D7) |
-| `u32 r3 <- a[0, 8] + s` (`u32 a` = 3, `i32 s` = -2)                              | 4294967295                                                                | error (Q1)                                     |
-| `i32 t <- s + a[0, 32]` (-2, 0xFFFFFFFF)                                         | 2147483647                                                                | -3 (X3)                                        |
-| `i32 r <- s + b[0, 16]` vs `b[0, 16] + s`                                        | the first is accepted, the second is E0869                                | the same for both orders (X5)                  |
-| `u32 r <- s + b[0, 16]` vs `b[0, 16] + s`                                        | the first is E0869, the second gives 4294967295                           | the same for both orders (X5)                  |
-| `u32 r <- a + s` (`u32 a`, `i32 s`)                                              | E0810                                                                     | Q1                                             |
-| `u16 r <- s + s` and `u16 r <- s` (`i8 s`)                                       | E0869 (sign change)                                                       | Q1                                             |
-| `reg[0, 12] <- a * a` (`mut u32 reg`)                                            | `cnx_clamp_mul_u8` masked: 255                                            | 4095                                           |
-| `reg[0, 4] <- a`, `reg[0, 4] <- 0xFF`                                            | accepted; stores 8 and 0xF                                                | E0869 and E0868 (#2670)                        |
-| `reg[0, 12] <- s` (`i8 s` = -3)                                                  | accepted, 0xFFD                                                           | Q2                                             |
-| `buf[0, 2] <- magic` (`u32`)                                                     | accepted, serializes bytes                                                | error (R6, which is #1757's job)               |
-| `takeSize(a + a)`, `takeFast(a + a)` (C `size_t` and `uint_fast16_t` parameters) | `cnx_clamp_add_u8`: 255                                                   | Q4                                             |
+| probe                                                                           | `903fd9ece`                                                               | under R1–R6                                    |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- |
+| `u16 wide <- a + a`, and the same at compound, argument, return and ternary arm | `cnx_clamp_add_u8(a, a)`: 255                                             | 400                                            |
+| `u32 big <- a * a`                                                              | 255                                                                       | 40000                                          |
+| `u16 r <- 300 + a`, `a + 300` (`a` = 1)                                         | E0868 "300 exceeds u8"                                                    | 301                                            |
+| `u8 r <- 300 + a`                                                               | E0868                                                                     | E0868                                          |
+| `i16 r <- s * s` (`i8 s` = -100)                                                | 127                                                                       | 10000                                          |
+| `u64 r <- x * x` (`u32 x` = 0x10000)                                            | 4294967295                                                                | 4294967296                                     |
+| `u16 r <- (u16)(a + a)`                                                         | 255                                                                       | 400                                            |
+| `u8 r <- (u8)(w + w)` (`u32 w` = 3)                                             | accepted: 6                                                               | E0869                                          |
+| `u8 r <- (u8)(w + 1)` (`u16 w`)                                                 | accepted                                                                  | E0869 (X2)                                     |
+| `u8 r <- (u8)w` (`u32 w`), control                                              | E0869                                                                     | E0869                                          |
+| `f32 r <- (f32)(i + j)`, `f32 r <- i + j`, `f32 r <- i` (`u32`)                 | accepted                                                                  | error (Q1, D8)                                 |
+| `u16 r <- ~a` (`a` = 0xC8)                                                      | `(uint8_t)~a`: 0x37                                                       | 0xFF37                                         |
+| `u16 r <- a << 8`                                                               | E0873                                                                     | 0xC800                                         |
+| `bool r <- a + a > w` (`u16 w` = 300)                                           | false                                                                     | true                                           |
+| `bool r <- a > 300`                                                             | accepted, always false                                                    | E0868 (D2)                                     |
+| `u16 w <- A + A` (read-only `u8 A` = 200)                                       | E0910                                                                     | 400 (D9)                                       |
+| `u16 r <- c + d` (`mut wrap u8` 200, 201)                                       | `c + d`: 401, through C's integer promotion. ADR-044 on `main` says 145   | 401 (X4)                                       |
+| `u16 r <- (clamp u16)(c - d)`                                                   | `(uint16_t)(c - d)`: 65535                                                | 0 (D5)                                         |
+| `i8 sr <- b[0, 8] + sa`                                                         | E0869 "u8 to i8"                                                          | valid                                          |
+| `u8 r <- b[0, 16]`, `u8 r <- b[0, 16] + a`                                      | E0869, the first naming "a 16-bit extraction"                             | E0869 naming the range's width                 |
+| `u8 r <- b[0, 8] + b[8, 8]` (`b` = 0xFFFF)                                      | `cnx_clamp_add_u8(…)`: 255, already clamped (the card's "wraps" is stale) | 255                                            |
+| `f32 fr <- b[0, 32] * k` (0x40200000, 2.5)                                      | 2689597440                                                                | 6.25                                           |
+| `f32 r <- (f32)b[0, 8] * k` (`b` = 0x40)                                        | 160                                                                       | the byte as a float's low bits, times `k` (D7) |
+| `u32 r3 <- a[0, 8] + s` (`u32 a` = 3, `i32 s` = -2)                             | 4294967295                                                                | error (Q1)                                     |
+| `i32 t <- s + a[0, 32]` (-2, 0xFFFFFFFF)                                        | 2147483647                                                                | -3 (X3)                                        |
+| `i32 r <- s + b[0, 16]` vs `b[0, 16] + s`                                       | the first is accepted, the second is E0869                                | the same for both orders (X5)                  |
+| `u32 r <- s + b[0, 16]` vs `b[0, 16] + s`                                       | the first is E0869, the second gives 4294967295                           | the same for both orders (X5)                  |
+| `u32 r <- a + s` (`u32 a`, `i32 s`)                                             | E0810                                                                     | Q1                                             |
+| `u16 r <- s + s` and `u16 r <- s` (`i8 s`)                                      | E0869 (sign change)                                                       | Q1                                             |
+| `reg[0, 12] <- a * a` (`mut u32 reg`)                                           | `cnx_clamp_mul_u8` masked: 255                                            | 4095                                           |
+| `reg[0, 4] <- a`, `reg[0, 4] <- 0xFF`                                           | accepted; stores 8 and 0xF                                                | E0869 and E0868 (#2670)                        |
+| `reg[0, 12] <- s` (`i8 s` = -3)                                                 | accepted, 0xFFD                                                           | Q2                                             |
+| `buf[0, 2] <- magic` (`u32`)                                                    | accepted, serializes bytes                                                | error (R6, which is #1757's job)               |
+| `takeSize(a + a)` (C `size_t` parameter)                                        | `cnx_clamp_add_u8`: 255                                                   | 400 at the target's width (D11)                |
+| `takeFast(a + a)` (C `uint_fast16_t` parameter)                                 | `cnx_clamp_add_u8`: 255                                                   | Q4                                             |
 
 ## Owner questions (Gate 0)
 
@@ -99,11 +102,13 @@ u32 r1 <- a + s; // u32 a, i32 s -- cnx@0.4.1: E0810
 u16 r2 <- s + s; // i8 s -- cnx@0.4.1: E0869 (sign change)
 u32 r3 <- a[0, 8] + s; // cnx@0.4.1: accepted, 4294967295
 f32 r4 <- (f32)(i + j); // u32 i, j -- cnx@0.4.1: accepted
+f32 r5 <- i * k; // u32 i, f32 k -- cnx@0.4.1: E0810 (an owner-ruled example, 2026-09-26)
 ```
 
-- **(A)** The operand gets the code the same value gets alone: E0869 for width or sign, E0945 for category. E0810 stays for operands that meet with no destination, as in a comparison. The four lines give E0869, E0869, E0869 and E0945, and boxes 4 and 5 are amended to name those codes.
-- **(B)** E0810 for any operand of another category or signedness when an operator is present, and a lone value keeps E0869 or E0945. All four lines give E0810.
-- **Recommendation: (A).** One conversion gets one code, alone or inside an expression (R1: "each thing on the right side is checked"), and E0810 keeps Rule 10.4's subject, two operands meeting.
+- **(A)** The operand gets the code the same value gets alone: E0869 for width or sign, E0945 for category. E0810 stays for operands that meet with no destination, as in a comparison. The five lines give E0869, E0869, E0869, E0945 and E0945. Boxes 4 and 5 are amended to name those codes. r5 is the example ADR-024 states for the 2026-09-26 ruling, "the same compile error as a signed/unsigned mix": (A) moves it off E0810, so (A) revises that ruling's code. ADR-024's E0810 `error` cells would also lose every fixture with a destination, and would need comparison fixtures in each context to stay filled.
+- **(B)** E0810 for any operand of another category or signedness when an operator is present, and a lone value keeps E0869 or E0945. All five lines give E0810. E0810's cause text becomes "an operand of another category than the type it is evaluated at", and its message no longer says "combines operands", because in r2 both operands are `i8`.
+- **Recommendation: (B).** It keeps the code the card names (box 4) and the code of the ruled example r5, and it keeps ADR-024's E0810 matrix filled. The rule stays simple: an operator present means Rule 10.4 and E0810, and a lone value means Rule 10.3 and E0945 or E0869. Width is E0869 in both. (A) is the cleaner single-conversion rule, but it revises a ruled code.
+- Task 0.2's counts go beside both options.
 
 **Q2: a signed value written into a bit range.** ADR-007 says a write "takes what the read yields", which is n unsigned bits, so a signed value is a sign change. R2 says a range has no type of its own and takes the type of what it is combined with. The two give different answers.
 
@@ -120,21 +125,19 @@ REG.H[0, 12] <- a ^ b; // i8 a, b -- cnx@0.4.1: accepted
 
 - **To confirm:** `u32 r <- b + 300` is legal and gives b + 300, and R7 stands as the rule it states.
 
-**Q4: a destination whose width the output does not fix.** R1 evaluates at the destination's type. A C header's `size_t`, `int` or `uint_fast16_t` parameter has a width that the target decides, or that nothing decides. ADR-044 already says an integer of unknown width never selects saturating arithmetic. No rule says what type `a + a` runs at there.
+**Q4: a destination of unknown width.** R1 evaluates at the destination's type. ADR-024 gives `int`, `long` and `size_t` their width from the program's target, so they are not part of this question (D11). `int_fastN_t`, `uint_fastN_t` and `intmax_t` have no width any rule fixes, and ADR-044 says an integer of unknown width never selects saturating arithmetic. No rule says what type `a + a` runs at for such a destination. Today such an operand gets plain C (`u64 r <- hdrFast + a` emits `hdrFast + a`).
 
 ```cnx
-#include "sensor.h" // void takeSize(size_t n); void takeFast(uint_fast16_t v);
+#include "sensor.h" // void takeFast(uint_fast16_t v);
 
 void send(u8 a) {
-    takeSize(a + a); // cnx@0.4.1: takeSize(cnx_clamp_add_u8(a, a)), 255
     takeFast(a + a); // cnx@0.4.1: takeFast(cnx_clamp_add_u8(a, a)), 255
 }
 ```
 
-- **(A)** Widen each operand to the destination's C type and run plain, unsaturated C arithmetic there, as ADR-044 already does for an unknown width. That gives `takeSize((size_t)a + (size_t)a)` = 400, the same C on every target.
-- **(B)** Saturate at the destination's width on the program's target. This also gives 400, but the generated C names a different helper on each target.
-- **(C)** Make it an error: such a destination takes no operator, and the program writes a cast to a fixed width.
-- **Recommendation: (A).** It reuses ADR-044's existing unknown-width rule, and the generated C stays the same on every target.
+- **(A)** Widen each operand to the destination's C type and run plain, unsaturated C arithmetic there, as ADR-044 already does for an operand of unknown width: `takeFast((uint_fast16_t)a + (uint_fast16_t)a)`, which gives 400.
+- **(B)** Make it an error: such a destination takes no operator, and the program writes a cast to a fixed width, `takeFast((u16)(a + a))`.
+- **Recommendation: (A).** It extends ADR-044's existing unknown-width rule from operands to destinations, and needs no new rule.
 
 **Q5: how the work splits into PRs, and when.** The recommendation is the five PRs in the PR map at the end, in order. Gate 0's docs PR goes first, and the owner moves ADR-024 to WIP when it merges ahead of the compiler. The owner also picks the slot after #2611.
 
@@ -180,7 +183,7 @@ void send(u8 a) {
 
 These are the five input classes the card implies but no DoD box tests, most likely to bite first.
 
-1. **A destination of target-decided or unknown width** (`size_t`, C `int`, `uint_fast16_t`). Expected: Q4's answer, the same on all three targets and in C++. Its test is in Task 6.
+1. **A destination of target-set or unknown width.** `size_t` and C `int` are evaluated at each target's width (D11), so atmega328p's 16-bit `int` saturates at 32767. `uint_fast16_t` follows Q4's answer. Both are checked on all three targets and in C++, in Task 6.
 2. **C promotion standing in for the rule.** On atmega328p `int` is 16 bits. Every widening must therefore be a leaf cast in the C: `u32 r <- c + d` with `wrap u16` operands must not rely on promotion. Execution runs on host only, so the snapshot is the guard. Its test is in Task 5.
 3. **A destination declared across a file boundary:** a parameter of a function in an included `.cnx` (direct and transitive), a C header parameter, a scope method's parameter called from another file, and a `for` header. A destination 2.1 cannot type must fail loudly, never fall back to typing from the operands. Its test is in Task 6.
 4. **Side-effecting operands are evaluated once** after widening: `u16 r <- next() + next()`, `t[next()] +<- a + a` and `(u16)(next() + a)`, checked with a call counter. Its test is in Task 5.
@@ -247,13 +250,13 @@ interface IEvaluations {
 - Modify: `docs/decisions/adr-024-type-casting.md`. Replace "Correction: widening a composite expression is not safe" with "Order of operations: the destination's type comes first". Rewrite the bit-range paragraph under the operand rules, the summary table and the Rule 10.3 paragraph.
 - Modify: `docs/decisions/adr-044-primitive-types.md` ("An operation happens at …", the literal-fit bullet, "Compile time first"); each becomes a link to ADR-024.
 - Modify: `docs/decisions/adr-007-type-aware-bit-indexing.md`: the bit rows and the write sentence, per Q2.
-- Modify: `docs/error-codes.md`: the cause text and ADR cells of E0810, E0868, E0869, E0873, E0910 and E0945, per Q1.
+- Modify: `docs/error-codes.md`: the cause text of E0810, E0868, E0869, E0873, E0910 and E0945, per Q1. **Leave the ADR cells as they are.** A cell may name ADR-024 only if ADR-024 holds a `MATRIX-SEVERITY` table for that code. E0810, E0868, E0869 and E0945 already name it; E0873 (`—`) and E0910 (`ADR-017, ADR-036, ADR-044`) do not, and listing every ADR whose text states a case is #2666.
 - Modify: `docs/learn-cnx-in-y-minutes.md`: the widening section.
 
 - [ ] **Step 1:** Rebuild the text on `origin/main` from the ledger as answered, borrowing prose from `dc1f7cae3` where it still holds. Each rule is stated once. Every position on the card's "What the full definition has to cover" list gets its sentence, as do the slice write (a link to ADR-007's rule), the bit-range write (Q2) and the unknown-width destination (Q4).
 - [ ] **Step 2:** Format the samples with `npx prettier --write` for cnx and `clang-format -i` for C, then copy them back.
 - [ ] **Step 3:** Run `npm run adr:independence:check && npm run coverage:matrix:check && npx prettier --check docs`. Expected: all pass.
-- [ ] **Step 4:** In the PR body, map each item on the card's list to its ADR heading.
+- [ ] **Step 4:** In the PR body, map each item on the card's list to its ADR heading. Then list every derived rule that silently changes code `cnx@0.4.1` accepts, each with its before and after values from the measured table, as its own line for the owner to approve: D1 (`~a` 0x37 becomes 0xFF37), D2 (`a > 300` becomes E0868), D7 (`(f32)b[0, 8] * k` 160 becomes the bits' value), D8 (`f32 r <- i` becomes an error), D9 (`A + A` E0910 becomes 400) and D11. A long ADR diff does not count as approval of them.
 - [ ] **Step 5:** When the owner approves and the PR merges, tick box 1 with the merge SHA.
 
 ### Task 0.4: The matrix knows the two new destinations
@@ -433,7 +436,7 @@ Add the ternary arm, `i16 <- s * s` = 10000 and `u64 <- x * x` = 4294967296, eac
   - `conversionSource` judges each leaf against `evaluation.type`, and nothing judges a whole composite any more;
   - E0868 is checked at the evaluation type (R7, Q3);
   - the codes follow Q1.
-- Modify: `MixedTypeCategoryAnalyzer.ts`: E0810 is left only for meeting groups, per Q1.
+- Modify: `MixedTypeCategoryAnalyzer.ts`: under Q1 (B), E0810 is reported for every operand under an operator whose category differs from its evaluation type, a meeting group included; under (A), for meeting groups only.
 - Create, in `tests/adr-024/`, the error fixtures. Each comes with a passing control sibling:
   - `destination-operand-narrowing-error`: `u8 r <- a + w`;
   - `destination-literal-error`: `u8 small <- 300 + a`;
@@ -569,7 +572,8 @@ Add the ternary arm, `i16 <- s * s` = 10000 and `u64 <- x * x` = 4294967296, eac
 > | `u16 r <- c + d` (`mut wrap u8`, 200 and 201)                                                   | 401, through C's integer promotion; ADR-044 on `main` says 145 | 401, with the widening written in the C |
 > | `i32 r <- s + b[0, 16]` vs `b[0, 16] + s`                                                       | the first is accepted, the second is E0869                     | the same for both orders                |
 > | `u32 r <- s + b[0, 16]` vs `b[0, 16] + s` (`s = -2`, `b = 1`)                                   | the first is E0869, the second gives **4294967295**            | the same for both orders                |
-> | `takeSize(a + a)`, `takeFast(a + a)` (C `size_t` and `uint_fast16_t` parameters)                | `cnx_clamp_add_u8(a, a)`: 255                                  | not decided                             |
+> | `takeSize(a + a)` (C `size_t` parameter)                                                        | `cnx_clamp_add_u8(a, a)`: 255                                  | 400, at the target's width              |
+> | `takeFast(a + a)` (C `uint_fast16_t` parameter)                                                 | `cnx_clamp_add_u8(a, a)`: 255                                  | not decided (unknown width)             |
 >
 > Codes today: `u32 r <- a + s` (`u32 a`, `i32 s`) is **E0810**, while `u16 r <- s + s` and `u16 r <- s` (`i8 s`) are **E0869**. E0945, the Rule 10.3 code for a value converted across categories, was added after this card was written.
 >
