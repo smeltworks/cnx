@@ -79,19 +79,21 @@ A constant operand is not a step of any one field, so `t +<- 0x07` on `Timing` i
 time and is not E0881. A compound assignment on one field (`t.SETUP +<- 7`) is a write to that
 field alone and keeps ADR-044's literal-step E0881.
 The result is a value of the bitmap's own
-type, and storing it into another place is a whole write, not a step. On a bitmap with a
-`Reserved` field, the result's `Reserved` bits start as its bitmap operand's: a constant with a bit
-in that field is E0957 wherever the result goes, and a run-time operand is E0957 when the result is
-stored into a RAM bitmap and accepted when it is stored into a readable register. A field typed by
-an enum takes no compound assignment of its own (E0925), and a constant written whole whose bits at
-one are not a member is E0428. #2591 implements E0957. `*`, `/`, `%`, `<<` and `>>` on a whole bitmap, plain or compound, are arithmetic at the
-bitmap's width, then each field's clamp or wrap, as `+` and `-` are (owner ruling on #2583,
-7557866933, which replaces the E0925 answer of #2639 for a whole bitmap); a field takes them once
-#2592 lifts E0857. A prefix `-` on a whole bitmap is E0925, and #2652 implements it. The bitwise operators
-`&`, `|`, `^` and a prefix `~` stay legal, and their result is a whole write of the bitmap's own
-type: each field is narrowed by its own rule, and the `Reserved` bits are judged as `+` and `-`
-judge them, with `&` judged by whether its constant clears a `Reserved` bit and `~` changing every
-one (ADR-034, "Field Bounds and Initializers"). A value of another bitmap type under an operator,
+type, and storing it into another place is a whole write, not a step. A field typed by an enum
+takes no compound assignment of its own (E0925), and a constant written whole whose bits at one
+are not a member is E0428. `*`, `/`, `%`, `<<` and `>>` on a whole bitmap, plain or compound, are
+arithmetic at the bitmap's width, then each field's clamp or wrap, as `+` and `-` are (owner
+ruling on #2583, 7557866933, which replaces the E0925 answer of #2639 for a whole bitmap); a field
+takes them once #2592 lifts E0857. Every operator that takes an unsigned integer and gives one
+takes a whole bitmap, and ADR-034 ("Usage") states one rule for its result, whatever the operator
+(owner answer on #2583, 7560458154: "every operator should be covered"): computed at the bitmap's width, then
+judged as a value written whole, for the field clamps, the known-bits fold's E0428 and the
+`Reserved` bits. A prefix `-` takes no unsigned operand, so `-c` on a whole bitmap is E0925 (owner
+ruling on #2652, 7560538197), and #2652 implements it. On a bitmap with a `Reserved` field, each
+`Reserved` bit of the result is followed from its bitmap operand's: a bit the operation sets,
+clears or flips whatever the operand held is E0957 wherever the result goes, and a bit that
+depends on a value known only at run time is E0957 into a RAM bitmap and kept as read in a
+readable register (derived, ADR-034, "Field Bounds and Initializers"). #2591 implements E0957. A value of another bitmap type under an operator,
 in a comparison, as a conditional arm or written whole is E0958 (ADR-034, "Usage"), with or
 without a `Reserved` field. There is no bit-range route, because E0883 still applies; #2648
 implements it.

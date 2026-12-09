@@ -1,11 +1,12 @@
 import type IKnownBits from "../types/IKnownBits";
-
-/** The bitwise operators whose result's known bits follow from their operands' */
-type TKnownBitsOperator = "|" | "&" | "^";
+import invariant from "../../../utils/invariant";
+import type TBitwiseBinaryOperator from "../../../utils/types/TBitwiseBinaryOperator";
+import type TBitwiseUnaryOperator from "../../../utils/types/TBitwiseUnaryOperator";
 
 /**
  * ADR-034 (#2583): which bits of a value are known at compile time, folded
- * through `|`, `&`, `^` and `~` at a bitmap's width, unsigned. A field
+ * through each operator `WholeBitmapOperation` calls bitwise, at a bitmap's
+ * width, unsigned. A field
  * typed by an enum whose every bit is known holds a value fixed at compile
  * time, which E0428 judges; any other field's value depends on the bitmap
  * at run time, and is clamped. One fold decides both a value written whole
@@ -29,9 +30,17 @@ class KnownBits {
     };
   }
 
-  /** `~`: each known bit flipped, the unknown ones still unknown */
-  static complement(operand: IKnownBits): IKnownBits {
-    return { known: operand.known, value: ~operand.value & operand.known };
+  /** A bitwise prefix operator's result: `~` flips each known bit */
+  static unary(
+    operator: TBitwiseUnaryOperator,
+    operand: IKnownBits,
+  ): IKnownBits {
+    switch (operator) {
+      case "~":
+        return { known: operand.known, value: ~operand.value & operand.known };
+      default:
+        return KnownBits.unhandled(operator);
+    }
   }
 
   /**
@@ -40,25 +49,27 @@ class KnownBits {
    * known 0 under `&`
    */
   static combine(
-    operator: TKnownBitsOperator,
+    operator: TBitwiseBinaryOperator,
     left: IKnownBits,
     right: IKnownBits,
   ): IKnownBits {
     const both = left.known & right.known;
-    let known = both;
-    let value: bigint;
-    if (operator === "|") {
-      known = both | left.value | right.value;
-      value = left.value | right.value;
-    } else if (operator === "&") {
-      const leftZeros = left.known & ~left.value;
-      const rightZeros = right.known & ~right.value;
-      known = both | leftZeros | rightZeros;
-      value = left.value & right.value;
-    } else {
-      value = left.value ^ right.value;
+    switch (operator) {
+      case "|": {
+        const known = both | left.value | right.value;
+        return { known, value: (left.value | right.value) & known };
+      }
+      case "&": {
+        const leftZeros = left.known & ~left.value;
+        const rightZeros = right.known & ~right.value;
+        const known = both | leftZeros | rightZeros;
+        return { known, value: left.value & right.value & known };
+      }
+      case "^":
+        return { known: both, value: (left.value ^ right.value) & both };
+      default:
+        return KnownBits.unhandled(operator);
     }
-    return { known, value: value & known };
   }
 
   /**
@@ -76,11 +87,15 @@ class KnownBits {
     return Number((bits.value >> shift) & mask);
   }
 
-  /** The operator a binary level folds by, or null for one it does not */
-  static operatorOf(operator: string): TKnownBitsOperator | null {
-    return operator === "|" || operator === "&" || operator === "^"
-      ? operator
-      : null;
+  /**
+   * An operator `WholeBitmapOperation` calls bitwise is a compile error here
+   * until this fold follows it
+   */
+  private static unhandled(operator: never): never {
+    invariant(
+      false,
+      `KnownBits folds every bitwise operator: ${JSON.stringify(operator)}`,
+    );
   }
 }
 

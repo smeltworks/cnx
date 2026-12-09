@@ -64,6 +64,8 @@ import type IClampedBitmapWrites from "../../types/IClampedBitmapWrites";
 import BindingSite from "../../utils/BindingSite";
 import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import ExpressionShape from "../../utils/ExpressionShape";
+import WholeBitmapOperation from "../../utils/WholeBitmapOperation";
+import type TBitwiseBinaryOperator from "../../utils/types/TBitwiseBinaryOperator";
 import invariant from "../../utils/invariant";
 import OperandTyper from "../../utils/OperandTyper";
 import ProgramAccesses from "../../utils/ProgramAccesses";
@@ -95,22 +97,6 @@ const FIXED_HELP =
   "ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.";
 const NEGATIVE_HELP =
   "A bitmap's backing type is unsigned, as a u8 is (ADR-024). Write the constant as the bits it sets: 0xFF, not -1.";
-/**
- * ADR-034: the compound operators a whole bitmap takes, arithmetic and
- * bitwise at the bitmap's width, whose result is clamped
- */
-const CLAMPED_OPERATORS: ReadonlySet<string> = new Set([
-  "+",
-  "-",
-  "*",
-  "/",
-  "%",
-  "<<",
-  ">>",
-  "&",
-  "|",
-  "^",
-]);
 const COMPARE_HELP =
   "ADR-017: an enum is its own type, not an integer. Compare it with a member of the same enum, or cast explicitly.";
 
@@ -390,12 +376,12 @@ class EnumTypeSafetyCheck {
       OperandTyper.typeOfTarget(site.target, this.context),
     );
     if (target?.bitmapType == null || target.dimensions > 0) return;
-    const spelled = site.operator.slice(0, -2);
-    if (!CLAMPED_OPERATORS.has(spelled)) return;
+    const operator = WholeBitmapOperation.ofCompound(site.operator);
+    if (operator === null) return;
     const bitmap = target.bitmapType;
     this.clampedCompounds.set(site, bitmap);
-    const operator = KnownBits.operatorOf(spelled);
-    if (operator === null || this.enumFieldsOf(bitmap).length === 0) return;
+    if (!WholeBitmapOperation.isBitwiseBinary(operator)) return;
+    if (this.enumFieldsOf(bitmap).length === 0) return;
     const how = `used with '${site.operator}' on`;
     if (operator === "|" && this.isNegativeOperand(site.value, null, how)) {
       return;
@@ -413,8 +399,10 @@ class EnumTypeSafetyCheck {
 
   /**
    * The bits of `value` known at compile time, at the bitmap's width,
-   * unsigned (ADR-034): folded through `|`, `&`, `^`, `~` and parentheses,
-   * a constant's every bit known and any other value's none. Null when a
+   * unsigned (ADR-034): folded through parentheses and each operator
+   * `WholeBitmapOperation` calls bitwise, a constant's every bit known and
+   * any other value's none, an arithmetic result's included unless it is a
+   * constant. Null when a
    * negative constant operand of `|` is E0868.
    */
   private knownBitsOf(bitmap: string, value: TExpression): IKnownBits | null {
@@ -422,16 +410,15 @@ class EnumTypeSafetyCheck {
       case "parenthesized":
         return this.knownBitsOf(bitmap, value.expression);
       case "unary": {
-        if (value.operator !== "~") break;
+        const operator = value.operator;
+        if (!WholeBitmapOperation.isBitwiseUnary(operator)) break;
         const operand = this.knownBitsOf(bitmap, value.operand);
-        return operand === null ? null : KnownBits.complement(operand);
+        return operand === null ? null : KnownBits.unary(operator, operand);
       }
       case "binary": {
-        const operators = value.operators.map(KnownBits.operatorOf);
-        const operator = operators[0];
-        if (operator == null || operators.some((each) => each !== operator)) {
-          break;
-        }
+        const operator = value.operators[0];
+        if (!WholeBitmapOperation.isBitwiseBinary(operator)) break;
+        if (value.operators.some((each) => each !== operator)) break;
         return this.foldLevel(bitmap, value, operator);
       }
       default:
@@ -447,7 +434,7 @@ class EnumTypeSafetyCheck {
   private foldLevel(
     bitmap: string,
     level: TBinaryExpression,
-    operator: "|" | "&" | "^",
+    operator: TBitwiseBinaryOperator,
   ): IKnownBits | null {
     const how = `used with '${operator}' on`;
     let folded: IKnownBits | null = null;
@@ -477,12 +464,10 @@ class EnumTypeSafetyCheck {
     span: IEnumTypeSafetyError["span"] | null,
     how: string,
   ): boolean {
-    const inner = ExpressionShape.unparenthesized(operand);
-    if (inner.kind === "unary" && inner.operator === "~") return false;
-    if (inner.kind === "binary" && KnownBits.operatorOf(inner.operators[0])) {
-      return false;
-    }
-    const constant = this.integerConstantOf(inner);
+    if (WholeBitmapOperation.of(operand)?.kind === "bitwise") return false;
+    const constant = this.integerConstantOf(
+      ExpressionShape.unparenthesized(operand),
+    );
     if (constant === null || constant >= 0) return false;
     this.found.push({
       code: "E0868",
@@ -495,10 +480,10 @@ class EnumTypeSafetyCheck {
 
   /** The operator a computed value is the result of, as the source writes it */
   private static operatorOf(value: TExpression): string {
-    const inner = ExpressionShape.unparenthesized(value);
-    if (inner.kind === "unary") return inner.operator;
-    if (inner.kind === "binary") return inner.operators[0];
-    return inner.kind;
+    return (
+      WholeBitmapOperation.of(value)?.operator ??
+      ExpressionShape.unparenthesized(value).kind
+    );
   }
 
   /**

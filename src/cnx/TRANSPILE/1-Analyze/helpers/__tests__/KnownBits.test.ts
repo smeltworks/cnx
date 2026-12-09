@@ -19,9 +19,9 @@ describe("KnownBits", () => {
   });
 
   it("flips the known bits under `~`, at the width, and leaves unknown ones unknown", () => {
-    expect(KnownBits.complement(byte(0xfe))).toEqual(byte(0x01));
-    expect(KnownBits.complement(byte(0x00))).toEqual(byte(0xff));
-    expect(KnownBits.complement(KnownBits.UNKNOWN)).toEqual(KnownBits.UNKNOWN);
+    expect(KnownBits.unary("~", byte(0xfe))).toEqual(byte(0x01));
+    expect(KnownBits.unary("~", byte(0x00))).toEqual(byte(0xff));
+    expect(KnownBits.unary("~", KnownBits.UNKNOWN)).toEqual(KnownBits.UNKNOWN);
   });
 
   it("knows a bit a known 1 sets under `|`, whatever the other operand", () => {
@@ -59,16 +59,6 @@ describe("KnownBits", () => {
   it("reads a field at bit 31 of a 32-bit value unsigned", () => {
     const top = KnownBits.constant(0x80000000, 32);
     expect(KnownBits.fieldOf(top, 30, 2)).toBe(2);
-    expect(KnownBits.fieldOf(KnownBits.complement(top), 30, 2)).toBe(1);
-  });
-
-  it("folds only the bitwise operators", () => {
-    expect(["|", "&", "^", "+", "<<"].map(KnownBits.operatorOf)).toEqual([
-      "|",
-      "&",
-      "^",
-      null,
-      null,
-    ]);
+    expect(KnownBits.fieldOf(KnownBits.unary("~", top), 30, 2)).toBe(1);
   });
 });

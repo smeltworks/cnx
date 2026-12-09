@@ -134,6 +134,7 @@ import scopeGenerator from "./3-Render/codegen/generators/declarationGenerators/
 import FormatUtils from "../utils/FormatUtils";
 import CArrayDimensions from "../utils/CArrayDimensions";
 import ExpressionShape from "../utils/ExpressionShape";
+import WholeBitmapOperation from "../utils/WholeBitmapOperation";
 import SafeDivision from "../utils/SafeDivision";
 import helperGenerators from "./3-Render/codegen/generators/support/HelperGenerator";
 import includeGenerators from "./2-Plan/IncludeGenerator";
@@ -380,15 +381,10 @@ class CodeGenWalker {
     const clamp = this.filePlan.bitmapClamps.get(expr);
     if (clamp === undefined) return this.renderValue(expr);
     this.rendering.bitmapClamps.add(expr);
-    const computed = CodeGenWalker.COMPUTED_KINDS.has(expr.kind);
-    return computed
+    return WholeBitmapOperation.isComputedWider(expr)
       ? EnumFieldClamp.ofResult(clamp, this.renderValue(expr), this.host.state)
       : EnumFieldClamp.of(clamp, this.renderValue(expr));
   }
-
-  /** The expressions whose value an operator computes */
-  private static readonly COMPUTED_KINDS: ReadonlySet<TExpression["kind"]> =
-    new Set(["binary", "unary", "ternary", "parenthesized"]);
 
   private renderValue(expr: TExpression): string {
     const folded = this.filePlan.staticValues.get(expr);

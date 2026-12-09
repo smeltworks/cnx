@@ -1,0 +1,106 @@
+/**
+ * Unit tests for WholeBitmapOperation: the one decision of which operators
+ * are whole-bitmap operations (ADR-034).
+ */
+import { describe, it, expect } from "vitest";
+import WholeBitmapOperation from "../WholeBitmapOperation";
+import ASSIGNMENT_OPERATORS from "../../types/syntax/ASSIGNMENT_OPERATORS";
+import BINARY_OPERATORS from "../../types/syntax/BINARY_OPERATORS";
+import UNARY_OPERATORS from "../../types/syntax/UNARY_OPERATORS";
+import CnxSourceParser from "../../PARSE/2-Parse/CnxSourceParser";
+import SyntaxLowering from "../../PARSE/2-Parse/SyntaxLowering";
+
+/** The expression initializing `x` in a one-statement `main` */
+function lowered(source: string) {
+  const { tree, parseErrors } = CnxSourceParser.parse(
+    `void main() { u32 x <- ${source}; }`,
+  );
+  expect(parseErrors).toEqual([]);
+  const main = tree.declaration()[0].functionDeclaration()!;
+  const declaration = main.block().statement()[0].variableDeclaration()!;
+  return SyntaxLowering.expression(declaration.expression()!);
+}
+
+describe("WholeBitmapOperation", () => {
+  // The type check makes each table total; vitest does not type-check, so
+  // these fail at run time too when the grammar's sets gain an operator
+  it("gives every binary operator the grammar has a role", () => {
+    for (const operator of BINARY_OPERATORS) {
+      expect(WholeBitmapOperation.ofBinary(operator), operator).toBeDefined();
+    }
+  });
+
+  it("gives every prefix operator the grammar has a role", () => {
+    for (const operator of UNARY_OPERATORS) {
+      expect(WholeBitmapOperation.ofUnary(operator), operator).toBeDefined();
+    }
+  });
+
+  it("makes every compound assignment a whole-bitmap operation", () => {
+    for (const operator of ASSIGNMENT_OPERATORS) {
+      const binary = WholeBitmapOperation.ofCompound(operator);
+      if (operator === "<-") {
+        expect(binary).toBeNull();
+      } else {
+        expect(binary, operator).toBe(operator.slice(0, -2));
+      }
+    }
+  });
+
+  it("calls the arithmetic and bitwise operators operations, and nothing else", () => {
+    const byRole = (role: string) =>
+      BINARY_OPERATORS.filter(
+        (operator) => WholeBitmapOperation.ofBinary(operator) === role,
+      );
+    expect(byRole("arithmetic")).toEqual(["*", "/", "%", "+", "-", "<<", ">>"]);
+    expect(byRole("bitwise")).toEqual(["&", "^", "|"]);
+    expect(byRole("comparison")).toEqual(["<", ">", "<=", ">=", "=", "!="]);
+    expect(byRole("none")).toEqual(["&&", "||"]);
+  });
+
+  // #2652: a prefix `-` takes no unsigned operand, so no bitmap
+  it("calls `~` bitwise, and a prefix `-` and `!` no operation", () => {
+    expect(UNARY_OPERATORS.map(WholeBitmapOperation.ofUnary)).toEqual([
+      "none",
+      "none",
+      "bitwise",
+    ]);
+  });
+
+  it("names the operation an expression is the result of, through parentheses", () => {
+    expect(WholeBitmapOperation.of(lowered("c * 2"))).toEqual({
+      operator: "*",
+      kind: "arithmetic",
+    });
+    expect(WholeBitmapOperation.of(lowered("((c | 1))"))).toEqual({
+      operator: "|",
+      kind: "bitwise",
+    });
+    expect(WholeBitmapOperation.of(lowered("~c"))).toEqual({
+      operator: "~",
+      kind: "bitwise",
+    });
+    expect(WholeBitmapOperation.of(lowered("-c"))).toBeNull();
+    expect(WholeBitmapOperation.of(lowered("c < 2"))).toBeNull();
+    expect(WholeBitmapOperation.of(lowered("c"))).toBeNull();
+  });
+
+  it("tells the fold which operators it follows bit by bit", () => {
+    expect(
+      BINARY_OPERATORS.filter(WholeBitmapOperation.isBitwiseBinary),
+    ).toEqual(["&", "^", "|"]);
+    expect(UNARY_OPERATORS.filter(WholeBitmapOperation.isBitwiseUnary)).toEqual(
+      ["~"],
+    );
+  });
+
+  it("converts back an operation's result and a conditional, not a plain value", () => {
+    expect(WholeBitmapOperation.isComputedWider(lowered("c + 1"))).toBe(true);
+    expect(WholeBitmapOperation.isComputedWider(lowered("(~c)"))).toBe(true);
+    expect(
+      WholeBitmapOperation.isComputedWider(lowered("(n = 1) ? c : d")),
+    ).toBe(true);
+    expect(WholeBitmapOperation.isComputedWider(lowered("(c)"))).toBe(false);
+    expect(WholeBitmapOperation.isComputedWider(lowered("-c"))).toBe(false);
+  });
+});

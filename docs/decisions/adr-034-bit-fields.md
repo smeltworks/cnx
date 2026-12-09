@@ -428,29 +428,29 @@ initializer (`{ flags: 0, speed_percent: 50 }`). A struct initializer is not a
 bitmap's value in either place: `{ Running: 1 }` is E0358 (ADR-014). A bitmap
 is defined the same way everywhere; being inside a struct changes nothing.
 
-The arithmetic operators on a whole bitmap (`+`, `-`, `*`, `/`, `%`, `<<` and `>>`, plain or
-compound) are arithmetic on its backing integer, at the bitmap's width: a carry or a borrow passes
-from one field into the next, as it does between the digits of any number, a shift moves bits
-across fields, and what passes out of the top bit is dropped. Each field then takes its own bits of
-the result, and the rule
-for a value known only at run time written whole applies to them (Field Bounds and Initializers,
-below): a bounded field takes its own clamp or wrap, and a field typed by an enum is clamped to its
-enum's nearest member. `c <- c + 1` is the same operation as `c +<- 1`, and a sum stored into
-another place, as in `mut Control d <- c + 0x03;`, is the same value, written whole. A constant
-operand is not a step of any one field, so `t +<- 0x07` below is accepted and its result is clamped
-at run time. A compound assignment on one field, as in `t.SETUP +<- 7`, is a write to that field
-alone, and [ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)'s literal-step rule judges
-it: a step that is not below the field's span is E0881. A bitmap with a `Reserved` field limits the
-operand further (Field Bounds and Initializers, below). An `atomic` bitmap's compound write is a read-modify-write of its backing
-integer, the same as a write to one of its fields (ADR-049).
+**The result of a whole-bitmap operation.** A bitmap's value is its backing unsigned integer, so
+every operator that takes an unsigned integer and gives one takes a whole bitmap too, plain or
+compound, and its result is a value of the bitmap's own type. One rule covers that result, whatever
+its operator. It is computed at the bitmap's width: a carry or a borrow passes from one field into
+the next, as it does between the digits of any number, a shift moves bits across fields, and what
+passes out of the top bit is dropped. It is then judged as a value written whole into the place it
+is stored (Field Bounds and Initializers, below). Each field takes its own bits of it: a bounded
+field takes its own clamp or wrap, a field typed by an enum is clamped to its enum's nearest
+member, and a field whose bits the known-bits fold fixes to no member is E0428
+([Enum-Typed Fields](#enum-typed-fields), rule 2). Its `Reserved` bits are judged as a whole
+write's are (Field Bounds and Initializers, below). The place may be the bitmap itself, so
+`c <- c + 1` is the same operation as `c +<- 1`, or another place, as in
+`mut Control d <- c + 0x03;`, a by-value argument or a `return`.
 
-A prefix `-` does not take a whole bitmap, since a bitmap's value is its backing unsigned integer:
-`-c` is E0925, the operator does not take this operand. A field other than one typed by an enum
-takes each arithmetic operator on its own, as it takes every compound assignment (Field Bounds and
-Initializers, below), so `c.COUNT *<- 2` doubles `COUNT`. The bitwise
-operators (`&`, `|`, `^` and a prefix `~`) take a whole bitmap, and `~` flips every bit. Their
-result, like a sum's, is a value of the bitmap's own type: storing it is a whole write, judged
-field by field and against `Reserved` bits under Field Bounds and Initializers, below.
+A prefix `-` takes no unsigned operand, so it takes no bitmap: `-c` is E0925, as `-x` on a `u8`
+is. A constant operand is not a step of any one field, so `t +<- 0x07` below is accepted and its
+result is clamped at run time. A compound assignment on one field, as in `t.SETUP +<- 7`, is a
+write to that field alone, and [ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)'s
+literal-step rule judges it: a step that is not below the field's span is E0881. A field other
+than one typed by an enum takes each operator on its own, as it takes every compound assignment
+(Field Bounds and Initializers, below), so `c.COUNT *<- 2` doubles `COUNT`. An `atomic` bitmap's
+compound write is a read-modify-write of its backing integer, the same as a write to one of its
+fields (ADR-049).
 
 ```cnx
 bitmap8 Control {
@@ -482,7 +482,7 @@ void main() {
     c <<<- 2; // 0x238 at 8 bits is 0x38: LOW 0, COUNT 14
     c /<- 2; // 0x1C: LOW 0, COUNT 7
     c.COUNT *<- 2; // OK: COUNT 7 becomes 14
-    c <- -c; // ERROR E0925: a prefix - does not take a bitmap
+    c <- -c; // ERROR E0925: a prefix - takes no unsigned operand
     c <- ~c; // OK: LOW 0 becomes 3, and COUNT 14 becomes 49
 }
 ```
@@ -618,15 +618,19 @@ enum later breaks no program.
    to (ADR-024), folded as E0868 folds it. A declaration's initializer is
    judged the same way, a struct literal's field inside one included.
 
-   A bitwise operator on the whole bitmap fixes a field's bits at compile time
-   when its constants decide every one of them whatever the bitmap held: a
-   bit that `|` sets, or that `&` clears, is known, `^` knows a bit only
-   where both operands know it, and `~` flips each known bit. The value is
-   followed through every operator it holds, at the bitmap's width and
-   unsigned, so `~0xFE` is 0x01. Where the bits a field is fixed to are no
-   member, that is E0428 too, as a compound assignment, as its binary form,
-   and stored into another place. Any other result depends on the bitmap's
-   value at run time, and is clamped (rule 4).
+   The result of a whole-bitmap operation ([Usage](#usage)) is judged by the
+   known-bits fold, which finds the bits of a value that are the same
+   whatever the bitmap and every other value known only at run time held.
+   The fold follows the value through each operation it holds, at the
+   bitmap's width and unsigned, so `~0xFE` is 0x01. A bitwise operation is
+   followed bit by bit: a bit its constants decide is known, a 1 under `|`
+   or a 0 under `&`, `^` knows a bit only where both operands know it, and
+   `~` flips each known bit. An arithmetic operation's result is known only
+   where it is a constant: the fold does not follow a carry or a shift. A
+   field whose every bit the fold knows, and whose bits are no member, is
+   E0428 too, as a compound assignment, as its binary form, and stored into
+   another place. Any other result depends on a value known only at run
+   time, and is clamped (rule 4).
 
    ```cnx
    enum Mode {
@@ -672,9 +676,8 @@ enum later breaks no program.
    field is clamped this way, so a read always gives a member. Every value
    known only at run time written to the whole bitmap is clamped this way
    too, each enum-typed field from its own bits of the value, and every other
-   bit is kept: the value, or the result of an operator on the whole bitmap,
-   its arithmetic carrying from field to field as
-   [Usage](#usage) sets out. With `Control` above, `c <- raw` stores Fault in
+   bit is kept: the value, or the result of a whole-bitmap operation,
+   computed at the bitmap's width as [Usage](#usage) sets out. With `Control` above, `c <- raw` stores Fault in
    MODE where `raw`'s low two bits are 3, and `raw`'s COUNT bits as written.
    `c +<- 2` with MODE at Fault stores Idle in MODE and adds 1 to COUNT, and
    `c +<- 1` stores 3 in MODE, which is clamped to Fault.
@@ -1164,11 +1167,8 @@ bounded field lie outside its bounds is E0881. A constant whose bits at a field 
 not a member is E0428 ([ADR-017](adr-017-enums.md)), as an initializer and as a write. A run-time
 value written whole follows each field's own clamp or wrap rule, field by field, and a field typed
 by an enum is clamped to its enum's nearest member ([Enum-Typed Fields](#enum-typed-fields), rule
-4). A bitwise operator's result is a value of the bitmap's own type (Usage, above), so storing it
-is a whole write too: a run-time result is narrowed field by field, a bounded field by its own
-clamp or wrap and a field typed by an enum to its enum's nearest member, and a result whose bits
-at a field typed by an enum are known at compile time and are no member is E0428 (rule 2 there).
-Whole-bitmap arithmetic is set out under Usage, above:
+4). The result of a whole-bitmap operation is judged this way too, whatever its operator (Usage,
+above):
 
 ```cnx
 enum Mode {
@@ -1207,20 +1207,18 @@ change one is E0957:
   `Reserved` bits come along as they were in the source. A run-time integer given whole to a RAM
   bitmap with a `Reserved` field is E0957, as an initializer or as a write, because cnx cannot show
   that it leaves those bits alone. A value of another bitmap type is E0958 (Usage, above).
-- The result of a whole-bitmap `+`, `-`, `&`, `|` or `^` (Usage, above) is a value of the bitmap's
-  own type. Its `Reserved` bits start as its bitmap operand's, the left one when both are bitmaps
-  of that type, so only the other operand can change them. A constant other operand that would change a `Reserved` bit
-  is E0957 wherever the result goes: under `+`, `-`, `|` and `^`, one with a bit in a `Reserved`
-  field, and under `&`, one whose bits in a `Reserved` field are not all ones, because it would
-  clear a `Reserved` bit that reads 1. Storing the result anywhere is judged as a whole write of it
-  into the destination: an initializer, an assignment, the same place's compound assignment
-  included, a by-value argument and a `return`. A run-time operand is E0957 when the destination is
-  a RAM bitmap with a `Reserved` field, and accepted when it is a readable register, which keeps
-  its `Reserved` bits as read (below). A result whose constant operand changes no `Reserved` bit is
-  a same-type value, copied whole like any other. This judges only the `Reserved` bits; every other
-  field is judged as a whole-value write judges it (above). A prefix `~` has no other operand and
-  flips every bit, so its result changes every `Reserved` bit: stored into a RAM bitmap with a
-  `Reserved` field it is E0957, and stored into a readable register it is accepted.
+- The result of a whole-bitmap operation (Usage, above) is a value of the bitmap's own type,
+  whatever its operator. Storing it anywhere is judged as a whole write of it into the
+  destination: an initializer, an assignment, the same place's compound assignment included, a
+  by-value argument and a `return`. Each `Reserved` bit of the result is followed from its bitmap
+  operand's, the left one when both are bitmaps of that type, whatever that operand held. A bit
+  that is the operand's own, unchanged, is copied as a same-type value's is. A bit the operation
+  sets, clears or flips whatever the operand held changes a `Reserved` bit at compile time, so it
+  is E0957 wherever the result goes, as a constant written whole that sets one is. A bit that
+  depends on a value known only at run time, an operand or a carry, borrow or shift out of a
+  field below, is judged as a run-time integer written whole: E0957 into a RAM bitmap with a
+  `Reserved` field, and kept as read in a readable register (below). This judges only the
+  `Reserved` bits; every other field is judged as a whole-value write judges it (above).
 - On a register the program can read, a write keeps the `Reserved` bits as they were read, which
   is how it leaves them unchanged. A write that is composed with a read of the register, as
   [ADR-072](adr-072-safe-hardware-abstraction.md#svd-to-cnx-mapping)'s write views are, counts as
@@ -1256,11 +1254,12 @@ void apply(Control incoming, u8 raw) {
     shadow <- incoming; // OK: the same type
     shadow <- raw; // ERROR E0957: an integer could set a Reserved bit
     shadow.MODE <- 1; // OK: a field write leaves the Reserved bits alone
-    shadow +<- 0x02; // OK: MODE + 1, and no bit of the constant is Reserved
-    shadow +<- 0x08; // ERROR E0957: bit 3 is in Reserved
+    shadow +<- 0x02; // ERROR E0957: a carry out of MODE could change a Reserved bit
+    DEVICE.CONTROL +<- 0x02; // OK: CONTROL keeps its Reserved bits as read
+    shadow +<- 0x08; // ERROR E0957: flips Reserved bit 3 whatever shadow held
     shadow +<- raw; // ERROR E0957: a run-time operand could set a Reserved bit
     DEVICE.CONTROL +<- raw; // OK: CONTROL keeps its Reserved bits as read
-    Control d <- shadow + 0x02; // OK: a Control value carrying shadow's Reserved bits
+    Control d <- shadow + 0x02; // ERROR E0957: a carry out of MODE could change a Reserved bit
     Control e <- shadow + raw; // ERROR E0957: raw could change a Reserved bit
     DEVICE.CONTROL <- shadow + raw; // OK: CONTROL keeps its Reserved bits as read
     shadow |<- raw; // ERROR E0957: raw could set a Reserved bit
@@ -1269,7 +1268,7 @@ void apply(Control incoming, u8 raw) {
     shadow |<- 0x02; // OK
     DEVICE.CONTROL |<- raw; // OK: CONTROL keeps its Reserved bits as read
     shadow <- ~shadow; // ERROR E0957: ~ flips every Reserved bit
-    DEVICE.CONTROL <- ~shadow; // OK: CONTROL keeps its Reserved bits as read
+    DEVICE.CONTROL <- ~shadow; // ERROR E0957: ~ flips every Reserved bit, wherever it goes
 }
 ```
 
