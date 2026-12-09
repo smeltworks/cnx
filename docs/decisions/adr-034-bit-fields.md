@@ -343,6 +343,9 @@ bitmap8 Control {
 }
 ```
 
+`cnx@0.4.1` does not report E0953. It drops the repeated `Enable`, so it counts 7 bits and
+reports E0893.
+
 ### Bit Ordering
 
 Fields are allocated **LSB-first** (bit 0 is least significant):
