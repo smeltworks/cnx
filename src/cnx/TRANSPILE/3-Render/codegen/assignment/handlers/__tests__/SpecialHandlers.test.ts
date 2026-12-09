@@ -113,7 +113,14 @@ describe("SpecialHandlers", () => {
     const plannedBitmapClamp = {
       helper: "cnx_clamp_enum_field_u8",
       cType: "uint8_t",
-      fields: [{ mask: "0x3U", lowest: "0x0U", highest: "0x2U" }],
+      fields: [
+        {
+          mask: "0x3U",
+          offset: "0U",
+          runs: "cnx_enum_runs_Mode",
+          length: "2U",
+        },
+      ],
     };
     const handler = () =>
       specialHandlers.find(
@@ -127,7 +134,7 @@ describe("SpecialHandlers", () => {
         renderTarget: () => "control",
       });
       expect(handler()(ctx)).toBe(
-        "control = cnx_clamp_enum_field_u8((uint8_t)(control + 1), 0x3U, 0x0U, 0x2U);",
+        "control = cnx_clamp_enum_field_u8((uint8_t)(control + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
       );
     });
 
@@ -141,7 +148,7 @@ describe("SpecialHandlers", () => {
       const code = handler()(ctx);
       expect(code).toContain("ADR-034 / Issue #2583");
       expect(code).toMatch(
-        /\{ volatile uint8_t\* (\w+) = &many\[pick\(\)\]; \*\1 = cnx_clamp_enum_field_u8\(\(uint8_t\)\(\*\1 \+ 1\), 0x3U, 0x0U, 0x2U\); \}/,
+        /\{ volatile uint8_t\* (\w+) = &many\[pick\(\)\]; \*\1 = cnx_clamp_enum_field_u8\(\(uint8_t\)\(\*\1 \+ 1\), 0x3U, 0U, cnx_enum_runs_Mode, 2U\); \}/,
       );
     });
 
@@ -154,7 +161,7 @@ describe("SpecialHandlers", () => {
       atomic(createMockContext({ plannedBitmapClamp }));
       const clampResult = generateAtomicRMW.mock.calls[0][5];
       expect(clampResult("__old + __operand")).toBe(
-        "cnx_clamp_enum_field_u8((uint8_t)(__old + __operand), 0x3U, 0x0U, 0x2U)",
+        "cnx_clamp_enum_field_u8((uint8_t)(__old + __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U)",
       );
     });
   });

@@ -790,7 +790,14 @@ describe("AssignmentClassifier - Special Compound", () => {
     const plannedBitmapClamp = {
       helper: "cnx_clamp_enum_field_u8",
       cType: "uint8_t",
-      fields: [{ mask: "0x3U", lowest: "0x0U", highest: "0x2U" }],
+      fields: [
+        {
+          mask: "0x3U",
+          offset: "0U",
+          runs: "cnx_enum_runs_Mode",
+          length: "2U",
+        },
+      ],
     };
     const compound = { isCompound: true, cOp: "+=", cnxOp: "+<-" };
     expect(

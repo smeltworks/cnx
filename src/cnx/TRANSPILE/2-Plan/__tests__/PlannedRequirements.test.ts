@@ -73,11 +73,16 @@ describe("PlannedRequirements", () => {
     expect(requirements.requires("limits")).toBe(true);
   });
 
-  it("needs the enum clamp helper once a field is read clamped (#2583)", () => {
+  it("needs the enum clamp helper and the enum's run table once a value is clamped (#2583)", () => {
     const requirements = new PlannedRequirements("a.cnx");
     expect(requirements.emitsEnumClampHelper).toBe(false);
-    requirements.noteEnumClamp();
+    const table = requirements.noteEnumClamp("Sparse", [
+      { first: 1, last: 1 },
+      { first: 4, last: 5 },
+    ]);
+    expect(table).toBe("cnx_enum_runs_Sparse");
     expect(requirements.emitsEnumClampHelper).toBe(true);
+    expect([...requirements.enumRuns]).toEqual([["Sparse", [1, 1, 4, 5]]]);
   });
 
   it("keys a safe division by its name", () => {

@@ -142,17 +142,7 @@ describe("BitmapAccessAnalyzer -- a field typed by an enum (#2583)", () => {
     "enum Rank { R1 <- 1, R2, R3 }\n" +
     "bitmap8 Codes { Gappy GAPPY[2], Whole WHOLE[2], Rank RANK[2], Reserved[2] }";
 
-  it("rejects a read of a field whose enum has a gap (E0952)", () => {
-    const found = errors(
-      `${CODES}\nCodes c;\nvoid t() {\n    Gappy g <- c.GAPPY;\n}`,
-    );
-    expect(found.map((e) => [e.code, e.span.line])).toEqual([["E0952", 7]]);
-    expect(found[0].message).toBe(
-      "Cannot read field 'GAPPY': its enum 'Gappy' has a gap between its lowest and highest values, so the field can hold a pattern that is no 'Gappy'",
-    );
-  });
-
-  it("allows a write of it, and a read of a field whose enum has no gap between its lowest and highest members", () => {
+  it("allows a write of a field whose enum has a gap, and a read of each field", () => {
     expect(
       errors(
         `${CODES}\nmut Codes c;\nvoid t() {\n    c.GAPPY <- Gappy.Three;\n    Whole w <- c.WHOLE;\n    Rank r <- c.RANK;\n}`,
@@ -166,18 +156,12 @@ describe("BitmapAccessAnalyzer -- a field typed by an enum (#2583)", () => {
     ).toEqual([]);
   });
 
-  it("measures a gapped field without reading it: a length is no E0952", () => {
-    const found = errors(
-      `${CODES}\nCodes c;\nvoid t() {\n    u32 n <- c.GAPPY.type_bit_length;\n    Gappy g <- c.GAPPY;\n}`,
-    );
-    expect(found.map((e) => [e.code, e.span.line])).toEqual([["E0952", 8]]);
-  });
-
-  it("reads a gapped field's bit: a subscript is E0952", () => {
-    const found = errors(
-      `${CODES}\nCodes c;\nvoid t() {\n    bool b <- c.GAPPY[0];\n}`,
-    );
-    expect(found.map((e) => e.code)).toEqual(["E0952"]);
+  it("reads, indexes and measures a field whose enum has a gap", () => {
+    expect(
+      errors(
+        `${CODES}\nCodes c;\nvoid t() {\n    Gappy g <- c.GAPPY;\n    bool b <- c.GAPPY[0];\n    u32 n <- c.GAPPY.type_bit_length;\n}`,
+      ),
+    ).toEqual([]);
   });
 });
 

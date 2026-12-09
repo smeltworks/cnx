@@ -2081,6 +2081,8 @@ class CodeGenWalker {
       ...helperGenerators.generateEnumClampHelper(plan.enumClampHelper),
     );
 
+    output.push(...helperGenerators.generateEnumRunTables(plan.enumRunTables));
+
     output.push(
       ...helperGenerators.generateEnumFieldClampHelpers(
         plan.enumFieldClampHelpers,

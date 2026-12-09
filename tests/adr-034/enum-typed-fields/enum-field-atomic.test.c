@@ -10,25 +10,38 @@
 
 #include <stdint.h>
 
-/* ADR-034 / Issue #2583: each read of a bitmap field typed by an enum passes the field's
-   bits through here, read once, as the parameter. A field holding a value below the
-   enum's lowest value reads back as `lowest`, one above its highest as `highest`.
-   MISRA C:2012 Rule 10.5 deviation: the result is converted to the enum where the
-   field's value is read. The enum has a member for every value from `lowest` to
-   `highest` (E0952), so every value this returns is a member of the enum.
-   A bit or bit range of the field is taken from the result itself, unconverted, since
-   an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
-static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t lowest, uint32_t highest) {
-    uint32_t clamped = bits;
-    if (bits < lowest) {
-        clamped = lowest;
-    } else if (bits > highest) {
-        clamped = highest;
-    } else {
-        /* the field holds a member */
+/* ADR-034 / Issue #2583: every value clamped into an enum passes through here: each read
+   of a bitmap field typed by an enum, and each such field of a value known only at run
+   time written to a whole bitmap. `runs` is the enum's run table: the first and last
+   value of each run of consecutive members, lowest first, `length` values in all. A value
+   below the lowest member becomes the lowest, one above the highest becomes the highest,
+   and one in a gap between two members becomes the closer of the two, the lower one on a
+   tie. Every value this returns is a member of the enum.
+   MISRA C:2012 Rule 10.5 deviation: the result is converted to the enum where a field's
+   value is read. A bit or bit range of the field is taken from the result itself,
+   unconverted, since an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
+static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint32_t length) {
+    uint32_t clamped = runs[length - 1U];
+    uint32_t below = runs[0U];
+    for (uint32_t i = 0U; i < length; i += 2U) {
+        const uint32_t first = runs[i];
+        const uint32_t last = runs[i + 1U];
+        if (bits <= last) {
+            if (bits >= first) {
+                clamped = bits;
+            } else if ((i == 0U) || ((first - bits) < (bits - below))) {
+                clamped = first;
+            } else {
+                clamped = below;
+            }
+            break;
+        }
+        below = last;
     }
     return clamped;
 }
+
+static const uint32_t cnx_enum_runs_GpioMode[2U] = {0U, 3U};
 
 // test-execution
 // test-adr: 034
@@ -67,7 +80,7 @@ int main(void) {
     if (shared != 0x0D) {
         return 1U;
     }
-    const GpioMode read = (GpioMode)cnx_clamp_enum((((uint32_t)shared >> 2) & 0x3U), 0U, 3U);
+    const GpioMode read = (GpioMode)cnx_clamp_enum((((uint32_t)shared >> 2) & 0x3U), cnx_enum_runs_GpioMode, 2U);
     if (read != GpioMode__Analog) {
         return 2U;
     }

@@ -3,8 +3,8 @@ import type TranspileState from "../../../TranspileState";
 import CppModeHelper from "../../../2-Plan/CppModeHelper";
 
 /**
- * ADR-034 (#2583): a value written to a whole bitmap, clamped into each
- * enum-typed field's enum as 2.2 planned. One call per field, nested, with
+ * ADR-034 (#2583): a value written to a whole bitmap, clamped to each
+ * enum-typed field's nearest member as 2.2 planned. One call per field, nested, with
  * the value innermost, so the value is evaluated once.
  */
 class EnumFieldClamp {
@@ -12,7 +12,7 @@ class EnumFieldClamp {
   static of(clamp: IPlannedBitmapClamp, value: string): string {
     return clamp.fields.reduce(
       (clamped, field) =>
-        `${clamp.helper}(${clamped}, ${field.mask}, ${field.lowest}, ${field.highest})`,
+        `${clamp.helper}(${clamped}, ${field.mask}, ${field.offset}, ${field.runs}, ${field.length})`,
       value,
     );
   }

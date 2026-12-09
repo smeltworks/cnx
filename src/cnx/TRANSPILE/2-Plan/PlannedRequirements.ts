@@ -1,5 +1,6 @@
 import invariant from "../../utils/invariant";
 import RequirementSites from "../../utils/RequirementSites";
+import ReservedCnxName from "../../utils/ReservedCnxName";
 import type IRequirementSite from "../../types/IRequirementSite";
 import type TDeferredSiteKey from "../../types/TDeferredSiteKey";
 import type TIncludeHeader from "../../types/TIncludeHeader";
@@ -30,6 +31,7 @@ class PlannedRequirements {
   private readonly lengthHelperNames = new Set<string>();
   private enumClampRead = false;
   private readonly enumFieldClampTypes = new Set<string>();
+  private readonly enumRunTables = new Map<string, readonly number[]>();
   private ldrexStrexLoop = false;
   private compareExchangeLoop = false;
   private wideCompareExchangeLoop = false;
@@ -79,14 +81,27 @@ class PlannedRequirements {
     this.plannedOverflowHelpers.set(helper.name, helper);
   }
 
-  /** ADR-034 (#2583): a bitmap field typed by an enum is read, through the clamp helper */
-  noteEnumClamp(): void {
+  /**
+   * ADR-034 (#2583): a value is clamped into the enum `enumCName`, through
+   * the clamp helper, which reads the enum's run table: each run's first and
+   * last value, flattened
+   */
+  noteEnumClamp(
+    enumCName: string,
+    runs: readonly { first: number; last: number }[],
+  ): string {
     this.enumClampRead = true;
+    this.enumRunTables.set(
+      enumCName,
+      runs.flatMap((run) => [run.first, run.last]),
+    );
+    return ReservedCnxName.enumRunsTable(enumCName);
   }
 
   /**
    * ADR-034 (#2583): a run-time value written to a whole bitmap is clamped
-   * field by field, through the helper for its backing type (`"u8"`)
+   * field by field, through the helper for its backing type (`"u8"`), which
+   * calls the clamp helper
    */
   noteEnumFieldClamp(backingType: string): void {
     this.enumFieldClampTypes.add(backingType);
@@ -127,6 +142,11 @@ class PlannedRequirements {
 
   get enumFieldClamps(): ReadonlySet<string> {
     return this.enumFieldClampTypes;
+  }
+
+  /** Each clamped enum's C name to its run table's values */
+  get enumRuns(): ReadonlyMap<string, readonly number[]> {
+    return this.enumRunTables;
   }
 
   get lengthHelpers(): ReadonlySet<string> {

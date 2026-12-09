@@ -30,6 +30,7 @@ const {
   generateSafeDivHelpers,
   generateCastHelpers,
   generateEnumClampHelper,
+  generateEnumRunTables,
   generateEnumFieldClampHelpers,
 } = helperGenerators;
 
@@ -428,37 +429,65 @@ describe("generateCastHelpers", () => {
 });
 
 describe("HelperGenerator - generateEnumClampHelper (#2583)", () => {
-  it("emits nothing when no field typed by an enum is read", () => {
+  it("emits nothing when no value is clamped into an enum", () => {
     expect(generateEnumClampHelper(false)).toEqual([]);
   });
 
-  it("saturates the bits, passed once, into the enum's lowest..highest", () => {
+  it("clamps the bits, passed once, to the nearest member by the run table", () => {
     const lines = generateEnumClampHelper(true);
     expect(lines[0]).toContain("ADR-034 / Issue #2583");
     expect(lines).toContain(
-      "static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t lowest, uint32_t highest) {",
+      "static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint32_t length) {",
     );
-    expect(lines).toContain("    if (bits < lowest) {");
-    expect(lines).toContain("        clamped = lowest;");
-    expect(lines).toContain("    } else if (bits > highest) {");
-    expect(lines).toContain("        clamped = highest;");
+    // Above the highest member: the highest
+    expect(lines).toContain("    uint32_t clamped = runs[length - 1U];");
+    // In a run: the value itself
+    expect(lines).toContain("                clamped = bits;");
+    // Below the lowest, or closer to the run above: that run's first
+    expect(lines).toContain(
+      "            } else if ((i == 0U) || ((first - bits) < (bits - below))) {",
+    );
+    // Closer to the run below, or a tie: the lower member
+    expect(lines).toContain("                clamped = below;");
+    // One break, at the run the value is at or below (MISRA C:2012 Rule 15.4)
+    expect(lines.filter((line) => line.includes("break;"))).toHaveLength(1);
   });
 
   it("records the Rule 10.5 deviation of the conversion each read makes", () => {
-    const comment = generateEnumClampHelper(true).slice(0, 7).join(" ");
+    const comment = generateEnumClampHelper(true).slice(0, 10).join(" ");
     expect(comment).toContain("MISRA C:2012 Rule 10.5 deviation");
     expect(comment).toContain(
-      "every value this returns is a member of the enum",
+      "Every value this returns is a member of the enum",
     );
+    expect(comment).toContain("the lower one on a    tie");
     expect(comment).not.toMatch(/\/\*.*\/\*/);
   });
 
   it("records why a bit of the field is taken from the unconverted result", () => {
-    const comment = generateEnumClampHelper(true).slice(0, 8).join(" ");
+    const comment = generateEnumClampHelper(true).slice(0, 10).join(" ");
     expect(comment).toContain(
       "an enum operand of a shift breaks MISRA C:2012 Rule 10.1",
     );
     expect(comment.trimEnd().endsWith("*/")).toBe(true);
+  });
+});
+
+describe("HelperGenerator - generateEnumRunTables (#2583)", () => {
+  it("emits nothing when no value is clamped into an enum", () => {
+    expect(generateEnumRunTables([])).toEqual([]);
+  });
+
+  it("writes each enum's runs as a static table of unsigned values", () => {
+    expect(
+      generateEnumRunTables([
+        ["Mode", [0, 2]],
+        ["Sparse", [1, 1, 4, 5]],
+      ]),
+    ).toEqual([
+      "static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};",
+      "static const uint32_t cnx_enum_runs_Sparse[4U] = {1U, 1U, 4U, 5U};",
+      "",
+    ]);
   });
 });
 
@@ -467,25 +496,27 @@ describe("HelperGenerator - generateEnumFieldClampHelpers (#2583)", () => {
     expect(generateEnumFieldClampHelpers([], false)).toEqual([]);
   });
 
-  it("clamps one field in place into lowest..highest, keeping every other bit, per backing type", () => {
+  it("clamps one field through the clamp helper, keeping every other bit, per backing type", () => {
     const lines = generateEnumFieldClampHelpers(["u8", "u32"], false);
     expect(lines[0]).toContain("ADR-034 / Issue #2583");
     expect(lines).toContain(
-      "static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t lowest, uint8_t highest) {",
+      "static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint32_t offset, const uint32_t runs[], uint32_t length) {",
     );
-    expect(lines).toContain("    const uint8_t kept = value & (uint8_t)~mask;");
-    expect(lines).toContain("    if (bits < lowest) {");
-    expect(lines).toContain("        clamped = (uint8_t)(kept | lowest);");
-    expect(lines).toContain("    } else if (bits > highest) {");
-    expect(lines).toContain("        clamped = (uint8_t)(kept | highest);");
+    expect(lines).toContain("    const uint32_t whole = (uint32_t)value;");
     expect(lines).toContain(
-      "static inline uint32_t cnx_clamp_enum_field_u32(uint32_t value, uint32_t mask, uint32_t lowest, uint32_t highest) {",
+      "    const uint32_t clamped = cnx_clamp_enum((whole >> offset) & mask, runs, length);",
+    );
+    expect(lines).toContain(
+      "    return (uint8_t)((whole & ~(mask << offset)) | (clamped << offset));",
+    );
+    expect(lines).toContain(
+      "static inline uint32_t cnx_clamp_enum_field_u32(uint32_t value, uint32_t mask, uint32_t offset, const uint32_t runs[], uint32_t length) {",
     );
   });
 
   it("spells its conversions as C++ casts in C++", () => {
     expect(generateEnumFieldClampHelpers(["u16"], true)).toContain(
-      "    const uint16_t kept = value & static_cast<uint16_t>(~mask);",
+      "    return static_cast<uint16_t>((whole & ~(mask << offset)) | (clamped << offset));",
     );
   });
 });

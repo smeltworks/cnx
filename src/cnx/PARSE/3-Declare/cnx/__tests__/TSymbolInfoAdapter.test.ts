@@ -253,8 +253,8 @@ describe("TSymbolInfoAdapter", () => {
     });
   });
 
-  // #2583: what an enum-typed bitmap field's rules (E0951, E0952) and its
-  // clamped read ask of the enum
+  // #2583: what an enum-typed bitmap field's rule (E0951) and every clamp
+  // into the enum ask of it
   describe("enum value ranges", () => {
     const rangeOf = (values: Record<string, number>) => {
       const enumSym: IEnumSymbol = {
@@ -284,7 +284,7 @@ describe("TSymbolInfoAdapter", () => {
       expect(rangeOf({ A: 0, B: 1, C: 2, D: 3 })).toEqual({
         lowest: 0,
         highest: 3,
-        contiguous: true,
+        runs: [{ first: 0, last: 3 }],
         bits: 2,
       });
     });
@@ -293,7 +293,10 @@ describe("TSymbolInfoAdapter", () => {
       expect(rangeOf({ A: 0, B: 1, D: 3 })).toEqual({
         lowest: 0,
         highest: 3,
-        contiguous: false,
+        runs: [
+          { first: 0, last: 1 },
+          { first: 3, last: 3 },
+        ],
         bits: 2,
       });
     });
@@ -302,16 +305,24 @@ describe("TSymbolInfoAdapter", () => {
       expect(rangeOf({ First: 1, Second: 2 })).toEqual({
         lowest: 1,
         highest: 2,
-        contiguous: true,
+        runs: [{ first: 1, last: 2 }],
         bits: 2,
       });
+    });
+
+    it("splits values declared out of order into runs, lowest first", () => {
+      expect(rangeOf({ Nine: 9, One: 1, Five: 5, Four: 4 })?.runs).toEqual([
+        { first: 1, last: 1 },
+        { first: 4, last: 5 },
+        { first: 9, last: 9 },
+      ]);
     });
 
     it("counts a value two members share once", () => {
       expect(rangeOf({ A: 0, Alias: 0, B: 1 })).toEqual({
         lowest: 0,
         highest: 1,
-        contiguous: true,
+        runs: [{ first: 0, last: 1 }],
         bits: 1,
       });
     });

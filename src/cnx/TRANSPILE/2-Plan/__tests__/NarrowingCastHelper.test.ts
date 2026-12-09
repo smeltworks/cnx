@@ -92,14 +92,14 @@ describe("NarrowingCastHelper", () => {
           {
             kind: "enum",
             cType: "GpioMode",
-            lowest: 0,
-            highest: 3,
+            runs: "cnx_enum_runs_GpioMode",
+            length: 2,
             asEnum: true,
           },
           state,
         ),
       ).toBe(
-        "(GpioMode)cnx_clamp_enum((((uint32_t)pair >> 2) & 0x3U), 0U, 3U)",
+        "(GpioMode)cnx_clamp_enum((((uint32_t)pair >> 2) & 0x3U), cnx_enum_runs_GpioMode, 2U)",
       );
     });
 
@@ -112,13 +112,15 @@ describe("NarrowingCastHelper", () => {
           {
             kind: "enum",
             cType: "Polarity",
-            lowest: 1,
-            highest: 2,
+            runs: "cnx_enum_runs_Polarity",
+            length: 2,
             asEnum: false,
           },
           state,
         ),
-      ).toBe("cnx_clamp_enum((((uint32_t)lines >> 0) & 0x3U), 1U, 2U)");
+      ).toBe(
+        "cnx_clamp_enum((((uint32_t)lines >> 0) & 0x3U), cnx_enum_runs_Polarity, 2U)",
+      );
     });
 
     it("adds cast for char literal to u8", () => {

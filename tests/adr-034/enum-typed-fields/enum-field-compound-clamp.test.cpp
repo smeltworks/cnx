@@ -23,42 +23,66 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-/* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
-   through here once for each field typed by an enum it can hold a non-member of.
-   `mask`, `lowest` and `highest` are the field's mask and its enum's lowest and highest
-   values, each in place. A field below `lowest` is set to `lowest`, one above `highest`
-   to `highest`, and every other bit is kept. The enum has a member for every value from
-   `lowest` to `highest`, so the field then holds a member of the enum.
-   MISRA C:2012 Rules 10.6 and 10.8: every operand and the result are of the bitmap's
-   backing type, so no composite expression is assigned or cast to a wider type.
-   MISRA C:2012 Rule 10.3: a compound operator's result is converted to the backing
-   type by an explicit cast at the call site, so nothing is narrowed implicitly. */
-static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t lowest, uint8_t highest) {
-    const uint8_t bits = value & mask;
-    const uint8_t kept = value & static_cast<uint8_t>(~mask);
-    uint8_t clamped = value;
-    if (bits < lowest) {
-        clamped = static_cast<uint8_t>(kept | lowest);
-    } else if (bits > highest) {
-        clamped = static_cast<uint8_t>(kept | highest);
-    } else {
-        /* the field holds a member */
+/* ADR-034 / Issue #2583: every value clamped into an enum passes through here: each read
+   of a bitmap field typed by an enum, and each such field of a value known only at run
+   time written to a whole bitmap. `runs` is the enum's run table: the first and last
+   value of each run of consecutive members, lowest first, `length` values in all. A value
+   below the lowest member becomes the lowest, one above the highest becomes the highest,
+   and one in a gap between two members becomes the closer of the two, the lower one on a
+   tie. Every value this returns is a member of the enum.
+   MISRA C:2012 Rule 10.5 deviation: the result is converted to the enum where a field's
+   value is read. A bit or bit range of the field is taken from the result itself,
+   unconverted, since an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
+static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint32_t length) {
+    uint32_t clamped = runs[length - 1U];
+    uint32_t below = runs[0U];
+    for (uint32_t i = 0U; i < length; i += 2U) {
+        const uint32_t first = runs[i];
+        const uint32_t last = runs[i + 1U];
+        if (bits <= last) {
+            if (bits >= first) {
+                clamped = bits;
+            } else if ((i == 0U) || ((first - bits) < (bits - below))) {
+                clamped = first;
+            } else {
+                clamped = below;
+            }
+            break;
+        }
+        below = last;
     }
     return clamped;
 }
 
+static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_Rank[2U] = {1U, 3U};
+
+/* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
+   through here once for each field typed by an enum it can hold a non-member of.
+   `mask` is the field's mask at bit 0, and `offset` its lowest bit. The field's bits are
+   clamped to the enum's nearest member by the clamp helper, and every other bit is kept.
+   MISRA C:2012 Rule 10.8: the value is widened before it is shifted, and only the
+   result, of the same essential type, is narrowed back to the backing type.
+   MISRA C:2012 Rule 10.3: a compound operator's result is converted to the backing
+   type by an explicit cast at the call site, so nothing is narrowed implicitly. */
+static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint32_t offset, const uint32_t runs[], uint32_t length) {
+    const uint32_t whole = static_cast<uint32_t>(value);
+    const uint32_t clamped = cnx_clamp_enum((whole >> offset) & mask, runs, length);
+    return static_cast<uint8_t>((whole & ~(mask << offset)) | (clamped << offset));
+}
+
 // test-execution
 // test-adr: 034
-// #2583: a compound operator on a whole bitmap gives each field its own bits
-// of the result, and each enum-typed field's result is clamped into its
-// enum's lowest to highest member (owner rulings on #2619, 7446646175, and
-// #2639, 7448842215), for addition, subtraction and the bitwise operators.
-// MODE at Fault stays Fault after
-// `c +<- 1`, and COUNT keeps its bits. A Rank field taken to 0 by `&<-` is
-// raised to its lowest member. An `atomic` bitmap clamps the value it
-// computes inside its read-modify-write, and an element whose subscript
-// calls a function calls it once. Before, `c +<- 1` at Fault stored 3, no
-// Mode, in MODE.
+// #2583: a compound operator on a whole bitmap is ordinary arithmetic at the
+// bitmap's width, carry included, and each enum-typed field then takes its
+// bits of the result, clamped to its enum's nearest member (owner ruling on
+// #2583, 7552172740). `c +<- 2` at Fault carries into COUNT, so MODE is
+// Idle and COUNT is 1. MODE at Fault after `c +<- 1` holds 3, no Mode, so
+// it is clamped back to Fault, and COUNT keeps its bits. A Rank field taken
+// to 0 by `&<-` with a value known only at run time is raised to its lowest
+// member. An `atomic` bitmap clamps the value it computes inside its
+// read-modify-write, and an element whose subscript calls a function calls
+// it once. Before, `c +<- 1` at Fault stored 3, no Mode, in MODE.
 // NEGATIVE CONTROL: a step that leaves MODE on a member is stored as
 // computed.
 volatile Control shared = 0x02;
@@ -76,30 +100,30 @@ uint32_t pick(void) {
 
 int main(void) {
     Control c = 0x06;
-    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(c + 1), 0x3U, 0x0U, 0x2U);
+    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(c + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (c != 0x06) {
         return 1U;
     }
     c = 0x04;
-    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(c + 1), 0x3U, 0x0U, 0x2U);
+    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(c + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (c != 0x05) {
         return 2U;
     }
-    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(c | atRunTime(0x03U)), 0x3U, 0x0U, 0x2U);
+    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(c | atRunTime(0x03U)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (c != 0x06) {
         return 3U;
     }
     Ranked r = 0x05;
-    r = cnx_clamp_enum_field_u8(static_cast<uint8_t>(r & 0xFC), 0x3U, 0x1U, 0x3U);
+    r = cnx_clamp_enum_field_u8(static_cast<uint8_t>(r & atRunTime(0xFCU)), 0x3U, 0U, cnx_enum_runs_Rank, 2U);
     if (r != 0x05) {
         return 4U;
     }
-    r = cnx_clamp_enum_field_u8(static_cast<uint8_t>(r & atRunTime(0xFEU)), 0x3U, 0x1U, 0x3U);
+    r = cnx_clamp_enum_field_u8(static_cast<uint8_t>(r & atRunTime(0xFEU)), 0x3U, 0U, cnx_enum_runs_Rank, 2U);
     if (r != 0x05) {
         return 5U;
     }
     Holder h = { .control = 0x02 };
-    h.control = cnx_clamp_enum_field_u8(static_cast<uint8_t>(h.control + 1), 0x3U, 0x0U, 0x2U);
+    h.control = cnx_clamp_enum_field_u8(static_cast<uint8_t>(h.control + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (h.control != 0x02) {
         return 6U;
     }
@@ -110,7 +134,7 @@ int main(void) {
         uint8_t __new;
         __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
         do {
-            __new = cnx_clamp_enum_field_u8(static_cast<uint8_t>(__old + __operand), 0x3U, 0x0U, 0x2U);
+            __new = cnx_clamp_enum_field_u8(static_cast<uint8_t>(__old + __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
         } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
     if (shared != 0x02) {
@@ -118,12 +142,17 @@ int main(void) {
     }
     Control many[2] = {0x00, 0x06};
     /* ADR-034 / Issue #2583: target reached once through a temp (its subscript has a side effect, and the clamp reads the bitmap as well as writing it). */
-    { volatile uint8_t* cnx_tmp0 = &many[pick()]; *cnx_tmp0 = cnx_clamp_enum_field_u8(static_cast<uint8_t>(*cnx_tmp0 + 1), 0x3U, 0x0U, 0x2U); }
+    { volatile uint8_t* cnx_tmp0 = &many[pick()]; *cnx_tmp0 = cnx_clamp_enum_field_u8(static_cast<uint8_t>(*cnx_tmp0 + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U); }
     if (many[1U] != 0x06) {
         return 8U;
     }
     if (picks != 1) {
         return 9U;
+    }
+    c = 0x02;
+    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(c + 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    if (c != 0x04) {
+        return 10U;
     }
     return 0U;
 }

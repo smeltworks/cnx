@@ -1,0 +1,176 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// #2583: a field typed by an enum with gaps in its values is written, read,
+// indexed and measured (owner ruling on #2583, 7552172740). A value known
+// only at run time is clamped to the nearest member: below the lowest it
+// becomes the lowest, above the highest the highest, and in a gap the closer
+// of the two members around it, the lower one on a tie. The clamp is the
+// same for a whole write, a compound operator on the whole bitmap, and an
+// enum that starts above 0. Every other field keeps its bits. Before, each
+// read was E0952 and each run-time write E0428.
+// NEGATIVE CONTROLS: a member, and a constant whose bits are a member,
+// written to the field read back unchanged.
+
+enum Sparse {
+    One <- 1,
+    Four <- 4,
+    Five <- 5,
+    Nine <- 9
+}
+enum Level {
+    Off,
+    High <- 2
+}
+enum Priority {
+    Low <- 1,
+    High <- 3
+}
+
+bitmap8 Holder {
+    Sparse KIND[4],
+    REST[4]
+}
+bitmap8 Gapped {
+    Level L[2],
+    Priority P[2],
+    U[4]
+}
+
+u8 atRunTime(u8 bits) {
+    return bits;
+}
+
+Sparse identity(Sparse value) {
+    return value;
+}
+
+Sparse kindOf(Holder h) {
+    return h.KIND;
+}
+
+u32 clampedTo(u8 raw, Sparse expected, u8 rest) {
+    Holder h <- atRunTime(raw);
+    Sparse kind <- h.KIND;
+    mut u32 failed <- 0;
+    if (kind != expected) {
+        failed <- 1;
+    }
+    if (h.REST != rest) {
+        failed <- 1;
+    }
+    return failed;
+}
+
+u32 main() {
+    // Below the lowest member: the lowest
+    u32 below <- clampedTo(0x50, Sparse.One, 5);
+    if (below != 0) {
+        return 1;
+    }
+    // In a gap, closer to the member below
+    u32 nearLower <- clampedTo(0x62, Sparse.One, 6);
+    if (nearLower != 0) {
+        return 2;
+    }
+    // In a gap, closer to the member above
+    u32 nearUpper <- clampedTo(0x73, Sparse.Four, 7);
+    if (nearUpper != 0) {
+        return 3;
+    }
+    // In a gap, as far from each: the lower one
+    u32 tie <- clampedTo(0x87, Sparse.Five, 8);
+    if (tie != 0) {
+        return 4;
+    }
+    u32 nearHighest <- clampedTo(0x98, Sparse.Nine, 9);
+    if (nearHighest != 0) {
+        return 5;
+    }
+    // Above the highest member: the highest
+    u32 above <- clampedTo(0xAF, Sparse.Nine, 10);
+    if (above != 0) {
+        return 6;
+    }
+    // A member's bits are kept
+    u32 member <- clampedTo(0x14, Sparse.Four, 1);
+    if (member != 0) {
+        return 7;
+    }
+
+    // A compound operator's result: 0x15 + 2 is 0x17, so KIND holds 7
+    mut Holder c <- 0x15;
+    c +<- 2;
+    if (c != 0x15) {
+        return 8;
+    }
+    // Carry: 0x19 + 7 is 0x20, so KIND holds 0 and REST takes the carry
+    c <- 0x19;
+    c +<- 7;
+    if (c != 0x21) {
+        return 9;
+    }
+
+    // The read, in each position
+    mut Holder read <- 0x15;
+    read.KIND <- Sparse.Nine;
+    Sparse kind <- read.KIND;
+    if (kind != Sparse.Nine) {
+        return 10;
+    }
+    if (read.KIND != Sparse.Nine) {
+        return 11;
+    }
+    Sparse passed <- identity(read.KIND);
+    if (passed != Sparse.Nine) {
+        return 12;
+    }
+    Sparse returned <- kindOf(read);
+    if (returned != Sparse.Nine) {
+        return 13;
+    }
+    mut u32 switched <- 0;
+    switch (read.KIND) {
+        case Sparse.Nine {
+            switched <- 1;
+        }
+        default {
+            switched <- 2;
+        }
+    }
+    if (switched != 1) {
+        return 14;
+    }
+    // A bit of the field, and its lengths
+    bool low <- read.KIND[0];
+    if (low != true) {
+        return 15;
+    }
+    u32 bits <- read.KIND.type_bit_length;
+    if (bits != 4) {
+        return 16;
+    }
+
+    // Level is Off and High: 1 is as far from each, so Off. Priority is Low
+    // and High from 1: 0 is below Low, 2 as far from each, so Low
+    mut Gapped g <- 0x04;
+    g <- atRunTime(0x09);
+    if (g != 0x04) {
+        return 17;
+    }
+    if (g.P != Priority.Low) {
+        return 18;
+    }
+    g <- atRunTime(0x0E);
+    if (g.L != Level.High) {
+        return 19;
+    }
+    if (g.P != Priority.High) {
+        return 20;
+    }
+    g <- 0x06;
+    if (g.L != Level.High) {
+        return 21;
+    }
+    return 0;
+}

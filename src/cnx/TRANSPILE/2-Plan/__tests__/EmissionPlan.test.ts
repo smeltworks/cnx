@@ -28,6 +28,7 @@ const NOTHING: IEmissionFacts = {
   stringCopyHelper: false,
   castHelpers: new Set<string>(),
   enumClampHelper: false,
+  enumRunTables: new Map(),
   enumFieldClampHelpers: new Set(),
   lengthHelpers: new Set<string>(),
   safeDivOps: new Map(),
@@ -58,6 +59,22 @@ describe("EmissionPlan (2.2 Plan)", () => {
       ).toBe(needed);
     },
   );
+
+  it("orders the enum run tables by the enum's C name (#2583)", () => {
+    expect(
+      EmissionPlan.build(
+        facts({
+          enumRunTables: new Map([
+            ["Sparse", [1, 1, 4, 5]],
+            ["Mode", [0, 2]],
+          ]),
+        }),
+      ).enumRunTables,
+    ).toEqual([
+      ["Mode", [0, 2]],
+      ["Sparse", [1, 1, 4, 5]],
+    ]);
+  });
 
   it("orders the whole-bitmap clamp helpers by width (#2583)", () => {
     expect(

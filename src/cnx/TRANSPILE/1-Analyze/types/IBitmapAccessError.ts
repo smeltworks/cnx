@@ -5,7 +5,6 @@
  * - E0881: a literal wider than the bitmap field it is assigned to
  * - E0882: a member that the bitmap does not declare
  * - E0883: bracket indexing where ADR-034 requires a named field
- * - E0952: a read of a field whose enum has a gap in its values (#2583)
  */
 import IBaseAnalysisError from "./IBaseAnalysisError";
 

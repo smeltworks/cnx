@@ -534,7 +534,7 @@ function runAnalyzers(
         ),
     },
     {
-      label: "bitmap access (ADR-034, E0881-E0883, E0952)",
+      label: "bitmap access (ADR-034, E0881-E0883)",
       run: () =>
         new BitmapAccessAnalyzer(context).analyze(parsed.program, positions()),
     },

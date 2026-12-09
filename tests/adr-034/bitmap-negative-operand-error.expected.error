@@ -1,16 +1,8 @@
-28:10 error[E0868]: Negative value -1 cannot be used with '+<-' on the whole bitmap: its fields hold no negative values
-       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024), and each field takes its own bits of a value. Write a positive constant: step the other way (c -<- 1 for c +<- -1), or write each field.
-29:10 error[E0868]: Negative value -3 cannot be used with '-<-' on the whole bitmap: its fields hold no negative values
-       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024), and each field takes its own bits of a value. Write a positive constant: step the other way (c -<- 1 for c +<- -1), or write each field.
-30:9 error[E0868]: Negative value -1 cannot be used with '+' on the whole bitmap: its fields hold no negative values
-       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024), and each field takes its own bits of a value. Write a positive constant: step the other way (c -<- 1 for c +<- -1), or write each field.
-31:10 error[E0868]: Negative value -1 cannot be used with '+<-' on the whole bitmap: its fields hold no negative values
-       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024), and each field takes its own bits of a value. Write a positive constant: step the other way (c -<- 1 for c +<- -1), or write each field.
-32:10 error[E0868]: Negative value -1 cannot be used with '|<-' on the whole bitmap: its fields hold no negative values
-       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024), and each field takes its own bits of a value. Write a positive constant: step the other way (c -<- 1 for c +<- -1), or write each field.
-33:9 error[E0868]: Negative value -2 cannot be used with '-' on the whole bitmap: its fields hold no negative values
-       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024), and each field takes its own bits of a value. Write a positive constant: step the other way (c -<- 1 for c +<- -1), or write each field.
-34:9 error[E0868]: Negative value -1 cannot be written to a bitmap: its fields hold no negative values
-       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024), and each field takes its own bits of a value. Write a positive constant: step the other way (c -<- 1 for c +<- -1), or write each field.
-35:9 error[E0868]: Negative value -4 cannot be written to a bitmap: its fields hold no negative values
-       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024), and each field takes its own bits of a value. Write a positive constant: step the other way (c -<- 1 for c +<- -1), or write each field.
+24:9 error[E0868]: Negative value -1 cannot be written to the whole bitmap: its fields hold no negative values
+       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024). Write the constant as the bits it sets: 0xFF, not -1.
+25:10 error[E0868]: Negative value -1 cannot be used with '|<-' on the whole bitmap: its fields hold no negative values
+       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024). Write the constant as the bits it sets: 0xFF, not -1.
+26:10 error[E0868]: Negative value -4 cannot be used with '&<-' on the whole bitmap: its fields hold no negative values
+       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024). Write the constant as the bits it sets: 0xFF, not -1.
+27:9 error[E0868]: Negative value -1 cannot be used with '|' on the whole bitmap: its fields hold no negative values
+       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024). Write the constant as the bits it sets: 0xFF, not -1.

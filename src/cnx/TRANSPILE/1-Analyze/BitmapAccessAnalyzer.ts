@@ -1,6 +1,5 @@
 /**
- * ADR-034 bitmap access: E0881, E0882, E0883, and a read of a field whose
- * enum has a gap (E0952, #2583).
+ * ADR-034 bitmap access: E0881, E0882, E0883.
  *
  * #1322. Three throws in three files, each resolving "what bitmap is this?" its
  * own way and all reporting `1:0` -- the bracket-indexing one built a
@@ -71,47 +70,8 @@ class BitmapAccessCheck {
   }
 
   public checkExpression(expr: TExpression): void {
-    if (expr.kind === "postfix") {
-      const reported = this.found.length;
-      this.checkChain(expr);
-      // #2583: every field the read passes through is read, the last or one
-      // a subscript indexes (`s.MODE[0]`)
-      if (this.found.length === reported) this.checkEnumReads(expr);
-    }
+    if (expr.kind === "postfix") this.checkChain(expr);
     if (expr.kind === "structInitializer") this.checkInitializer(expr);
-  }
-
-  /**
-   * E0952 (#2583): a field typed by an enum with a gap between its lowest and
-   * highest members may hold a pattern no member has, and no clamp lands on a
-   * member, so it reads as no value of the enum. Writing it is fine, so a
-   * field only ever written -- a `wo` member's -- may have one.
-   */
-  private checkEnumReads(node: TExpressionOf<"postfix">): void {
-    for (const step of OperandTyper.chainOf(node, this.context).steps) {
-      const typed = step.enumField;
-      // A length is a number the compiler knows: it reads none of the bits
-      if (typed !== null && typed.use !== "length") {
-        this.checkEnumRead(node, typed.field.fieldName, typed.enumType);
-      }
-    }
-  }
-
-  private checkEnumRead(
-    node: TExpressionOf<"postfix">,
-    fieldName: string,
-    enumType: string,
-  ): void {
-    const range = this.context.symbols.enumValueRanges.get(enumType);
-    if (range?.contiguous !== false) return;
-    this.found.push({
-      code: "E0952",
-      span: node.span,
-      declaredAt: BindingSite.ofCName(enumType, this.context),
-      message: `Cannot read field '${fieldName}': its enum '${enumType}' has a gap between its lowest and highest values, so the field can hold a pattern that is no '${enumType}'`,
-      helpText:
-        "A field whose enum has a member for every value from its lowest to its highest can be read (ADR-034). Give the enum a member for every value between, or only write the field",
-    });
   }
 
   /** A header struct's bit-field written by `{ field: value }`, as by `<-` */

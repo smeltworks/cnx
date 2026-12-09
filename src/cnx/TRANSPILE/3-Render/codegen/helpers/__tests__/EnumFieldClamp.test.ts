@@ -8,24 +8,34 @@ describe("EnumFieldClamp", () => {
     helper: "cnx_clamp_enum_field_u8",
     cType: "uint8_t",
     fields: [
-      { mask: "0x3U", lowest: "0x0U", highest: "0x2U" },
-      { mask: "0x30U", lowest: "0x10U", highest: "0x30U" },
+      {
+        mask: "0x3U",
+        offset: "0U",
+        runs: "cnx_enum_runs_Mode",
+        length: "2U",
+      },
+      {
+        mask: "0x3U",
+        offset: "4U",
+        runs: "cnx_enum_runs_Sparse",
+        length: "4U",
+      },
     ],
   };
 
   it("passes the value through one call per field, the value innermost", () => {
     expect(EnumFieldClamp.of(clamp, "raw")).toBe(
-      "cnx_clamp_enum_field_u8(cnx_clamp_enum_field_u8(raw, 0x3U, 0x0U, 0x2U), 0x30U, 0x10U, 0x30U)",
+      "cnx_clamp_enum_field_u8(cnx_clamp_enum_field_u8(raw, 0x3U, 0U, cnx_enum_runs_Mode, 2U), 0x3U, 4U, cnx_enum_runs_Sparse, 4U)",
     );
   });
 
   it("converts a compound's computed result to the backing type first, per mode", () => {
     const one = { ...clamp, fields: clamp.fields.slice(0, 1) };
     expect(EnumFieldClamp.ofResult(one, "c + 1", { cppMode: false })).toBe(
-      "cnx_clamp_enum_field_u8((uint8_t)(c + 1), 0x3U, 0x0U, 0x2U)",
+      "cnx_clamp_enum_field_u8((uint8_t)(c + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U)",
     );
     expect(EnumFieldClamp.ofResult(one, "c + 1", { cppMode: true })).toBe(
-      "cnx_clamp_enum_field_u8(static_cast<uint8_t>(c + 1), 0x3U, 0x0U, 0x2U)",
+      "cnx_clamp_enum_field_u8(static_cast<uint8_t>(c + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U)",
     );
   });
 });

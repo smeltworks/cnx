@@ -9,13 +9,15 @@ interface IEnumValueRange {
   /** The highest member value; a field must hold it (E0951) */
   readonly highest: number;
   /**
-   * Whether some member has each value from `lowest` to `highest`: what a
-   * field's read, and a value known only at run time written to a whole
-   * bitmap, is clamped into. A field whose enum is not has no clamp that
-   * lands on a member, so it is never read (E0952), and such a write is
-   * E0428.
+   * The enum's member values as runs of consecutive values, lowest first:
+   * `{ G0, G2 <- 2, G3 }` is `[{ first: 0, last: 0 }, { first: 2, last: 3 }]`,
+   * and an enum with no gap is one run, `lowest..highest`. A value known
+   * only at run time is clamped to the nearest member by them: below the
+   * lowest it becomes the lowest, above the highest the highest, and in a
+   * gap the closer of the two members around it, the lower one on a tie
+   * (ADR-034). Every clamp reads them, so the rule is decided once.
    */
-  readonly contiguous: boolean;
+  readonly runs: readonly { readonly first: number; readonly last: number }[];
   /**
    * The fewest bits that hold every member (`LengthProperty.enumBits`), at
    * least one: what E0951 says a field needs, and what an enum's width is

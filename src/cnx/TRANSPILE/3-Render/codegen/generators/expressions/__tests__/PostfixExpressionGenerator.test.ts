@@ -2237,7 +2237,7 @@ describe("PostfixExpressionGenerator", () => {
             {
               lowest: 0,
               highest: 2,
-              contiguous: true,
+              runs: [{ first: 0, last: 2 }],
               bits: 2,
             },
           ],
@@ -2987,7 +2987,7 @@ describe("PostfixExpressionGenerator", () => {
             {
               lowest: 0,
               highest: 2,
-              contiguous: true,
+              runs: [{ first: 0, last: 2 }],
               bits: 2,
             },
           ],

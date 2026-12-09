@@ -57,7 +57,7 @@
  * integer header macro is the integer it expands to (ADR-024, #2424), folded
  * by the evaluator E0868 uses. The same judgment holds a constant flowing
  * into a whole bitmap to its enum-typed fields (#2583), an initializer's
- * included (owner ruling on #2619).
+ * included.
  */
 
 import type IClampedBitmapWrites from "../../types/IClampedBitmapWrites";
@@ -86,12 +86,18 @@ const BITS_HELP =
   "ADR-034: a field typed by an enum takes a whole member of its enum, and a bit or a bit range of it is an integer. Assign a member to the whole field.";
 const WHOLE_HELP =
   "ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.";
-const STEP_HELP =
-  "ADR-034: each field typed by an enum takes its own bits of an operand on the whole bitmap, and a step as big as its enum's span saturates from every member. Step each field by less than its enum spans, or write the member to the field.";
+const FIXED_HELP =
+  "ADR-034: a field typed by an enum holds a member of its enum, and this constant fixes every bit of the field whatever the bitmap held. Use a constant that leaves some of the field's bits to the bitmap, or write the member to the field.";
 const NEGATIVE_HELP =
-  "A bitmap's backing type is unsigned, as a u8 is (ADR-024), and each field takes its own bits of a value. Write a positive constant: step the other way (c -<- 1 for c +<- -1), or write each field.";
-const GAP_HELP =
-  "ADR-034: a value known only at run time is clamped into a field's enum, and an enum whose values have a gap has no clamp. Write a constant whose bits there are a member's, or write the member to the field.";
+  "A bitmap's backing type is unsigned, as a u8 is (ADR-024). Write the constant as the bits it sets: 0xFF, not -1.";
+/** ADR-034: the compound operators a whole bitmap takes, whose result is clamped */
+const CLAMPED_OPERATORS: ReadonlySet<string> = new Set([
+  "+",
+  "-",
+  "&",
+  "|",
+  "^",
+]);
 const COMPARE_HELP =
   "ADR-017: an enum is its own type, not an integer. Compare it with a member of the same enum, or cast explicitly.";
 
@@ -237,11 +243,13 @@ class EnumTypeSafetyCheck {
   }
 
   /**
-   * E0428 (#2583, owner ruling on #2619): a constant flowing into a whole
-   * bitmap is judged field by field, so it is rejected where a field typed
-   * by an enum would hold no member of it. A bitmap's own value is judged by
-   * the writes that made it. A value known only at run time is clamped into
-   * each field's enum, which only a gapped enum cannot be.
+   * E0428 (#2583): a constant flowing into a whole bitmap is judged field
+   * by field, so it is rejected where a field typed by an enum would hold no
+   * member of it: the field's bits are known at compile time, and a clamp is
+   * for a value known only at run time (ADR-034). A bitmap's own value is
+   * judged by the writes that made it. A value known only at run time is
+   * clamped into each field's enum, and an operator's result is judged by
+   * the bits its constant fixes.
    */
   private checkWholeBitmap(
     bitmap: string,
@@ -254,12 +262,12 @@ class EnumTypeSafetyCheck {
     const folded = OperandTyper.constantResultOf(value, this.context);
     if (folded.kind !== "value") {
       this.checkOperationWritten(bitmap, value);
-      this.checkRunTimeWrite(bitmap, value, placed);
+      this.checkRunTimeWrite(bitmap, placed);
       return;
     }
     const constant = ConstantEvaluator.toNumber(folded.value) ?? null;
     if (constant === null) return;
-    if (this.checkNegative(constant, value.span, "written to a bitmap")) {
+    if (this.checkNegative(bitmap, constant, value.span, "written to")) {
       return;
     }
     this.checkSlices(
@@ -267,7 +275,6 @@ class EnumTypeSafetyCheck {
       constant,
       value.span,
       `Cannot write ${constant} to the whole bitmap`,
-      "hold",
     );
   }
 
@@ -280,17 +287,15 @@ class EnumTypeSafetyCheck {
     constant: number,
     span: IEnumTypeSafetyError["span"],
     action: string,
-    verb: "hold" | "take",
   ): void {
     for (const typed of this.enumFieldsOf(bitmap)) {
-      const field = typed.field;
-      const bits = EnumTypeSafetyCheck.sliceOf(constant, field);
+      const bits = EnumTypeSafetyCheck.sliceOf(constant, typed.field);
       if (typed.members.includes(bits)) continue;
       this.found.push({
         code: "E0428",
         span,
         declaredAt: BindingSite.ofCName(typed.enumType, this.context),
-        message: `${action}: field '${typed.name}' would ${verb} ${bits}, which is no member of the enum '${typed.enumType}'`,
+        message: `${action}: field '${typed.name}' would hold ${bits}, which is no member of the enum '${typed.enumType}'`,
         helpText: WHOLE_HELP,
       });
     }
@@ -328,55 +333,36 @@ class EnumTypeSafetyCheck {
 
   /**
    * A value known only at run time written to a whole bitmap is clamped into
-   * each enum-typed field's enum (owner ruling on #2619), at the value it is
-   * placed as: a ternary is clamped whole. A field whose enum has a gap has
-   * no clamp (derived, open to owner correction).
+   * each enum-typed field's enum, to its nearest member (ADR-034), at the
+   * value it is placed as: a ternary is clamped whole.
    */
-  private checkRunTimeWrite(
-    bitmap: string,
-    value: TExpression,
-    placed: TExpression,
-  ): void {
-    const gapped = this.checkGapped(
-      bitmap,
-      value.span,
-      "Cannot write a value known only at run time to the whole bitmap",
-      "value",
-    );
+  private checkRunTimeWrite(bitmap: string, placed: TExpression): void {
     // An argument is passed where C expects a pointer to the bitmap, which
     // #2622 decides, so 2.2 has none to clamp yet
     const argument = this.positions.sites.get(placed)?.site.kind === "argument";
-    if (!gapped && !argument) this.clamped.set(placed, bitmap);
+    if (!argument) this.clamped.set(placed, bitmap);
   }
 
   /**
-   * E0428 (#2583, derived, open to owner correction): a compound operator on
-   * a whole bitmap writes a value known only at run time into each field, so
-   * its result is clamped into each enum-typed field's enum, whatever the
-   * operator (owner ruling on #2619: a run-time value written whole follows
-   * the clamp rules)
+   * A compound operator on a whole bitmap writes a value known only at run
+   * time into each field, so 2.2 clamps its result into each enum-typed
+   * field's enum (ADR-034). Only the operators a whole bitmap takes are
+   * clamped: `*`, `/`, `%` and the shifts are not.
    */
   private checkCompoundOnBitmap(site: IAssignmentSyntax): void {
     const target = FlowTarget.ofType(
       OperandTyper.typeOfTarget(site.target, this.context),
     );
     if (target?.bitmapType == null || target.dimensions > 0) return;
+    const operator = site.operator.slice(0, -2);
+    if (!CLAMPED_OPERATORS.has(operator)) return;
     const bitmap = target.bitmapType;
-    const gapped = this.checkGapped(
-      bitmap,
-      site.value.span,
-      `Cannot use '${site.operator}' on the whole bitmap`,
-      "result",
-    );
-    if (gapped) return;
     this.clampedCompounds.set(site, bitmap);
     const operand = this.integerConstantOf(site.value);
     if (operand === null) return;
-    const how = `used with '${site.operator}' on the whole bitmap`;
-    if (this.checkNegative(operand, site.value.span, how)) return;
     this.checkOperation(
-      target.bitmapType,
-      site.operator.slice(0, -2),
+      bitmap,
+      operator,
       site.operator,
       operand,
       site.value.span,
@@ -384,44 +370,44 @@ class EnumTypeSafetyCheck {
   }
 
   /**
-   * The owner's `c <- c + 3`, "the same operation" as `c +<- 3`: the bitmap's
-   * own value and a constant, written back to it, is judged as that compound
+   * `c <- c | 0x03`, and `d <- c | 0x03` into another place: the bitmap's
+   * own value and a constant, written whole, is judged as that compound
    * operation is
    */
   private checkOperationWritten(bitmap: string, value: TExpression): void {
     if (value.kind !== "binary" || value.operands.length !== 2) return;
     const [left, right] = value.operands;
     const operator = value.operators[0];
-    // `k - c` steps no field by k, so only the bitmap may come first there
     let constant: TExpression | null = null;
     if (this.isStoredValueOf(bitmap, left)) {
       constant = right;
-    } else if (operator !== "-" && this.isStoredValueOf(bitmap, right)) {
+    } else if (this.isStoredValueOf(bitmap, right)) {
       constant = left;
     }
     const operand = constant === null ? null : this.integerConstantOf(constant);
     if (operand === null) return;
-    const how = `used with '${operator}' on the whole bitmap`;
-    if (this.checkNegative(operand, value.span, how)) return;
     this.checkOperation(bitmap, operator, operator, operand, value.span);
   }
 
   /**
-   * E0868, as for a u8 (derived: a rule enforced somewhere is checked
-   * everywhere): a bitmap's backing type is unsigned, so a negative constant
-   * has no bits any field can take, with an enum or without one. True when
-   * it was reported.
+   * E0868, as for a u8: a negative constant has no bits a field of the
+   * unsigned bitmap can take, so the judgment of an enum-typed field's bits
+   * cannot be made. Reported only on a bitmap with a field typed by an enum;
+   * on any other bitmap the value is #2643's. True when `constant` is
+   * negative, so the caller judges no slice of it.
    */
   private checkNegative(
+    bitmap: string,
     constant: number,
     span: IEnumTypeSafetyError["span"],
     how: string,
   ): boolean {
     if (constant >= 0) return false;
+    if (this.enumFieldsOf(bitmap).length === 0) return true;
     this.found.push({
       code: "E0868",
       span,
-      message: `Negative value ${constant} cannot be ${how}: its fields hold no negative values`,
+      message: `Negative value ${constant} cannot be ${how} the whole bitmap: its fields hold no negative values`,
       helpText: NEGATIVE_HELP,
     });
     return true;
@@ -433,12 +419,13 @@ class EnumTypeSafetyCheck {
   }
 
   /**
-   * One compound operation on a whole bitmap with a constant operand, judged
-   * against each enum-typed field's own bits of it: a step by `+` or `-`, and
-   * a bitwise slice by `|` or `^`, judged as a value (both derived, open to
-   * owner correction). `&` is never an error, and the result is clamped (2.2)
-   * whatever the operator. How the other operators are judged is not
-   * settled. `spelled` is the operator as the source writes it.
+   * E0428 (ADR-034): an operation on the whole bitmap with a constant
+   * operand, where the constant fixes every bit of an enum-typed field
+   * whatever the bitmap held -- `|` with all of the field's bits set, `&`
+   * with none -- and the bits it fixes are no member. The field's result is
+   * then known at compile time. Any other result depends on the bitmap's
+   * value at run time, and 2.2 clamps it. `spelled` is the operator as the
+   * source writes it.
    */
   private checkOperation(
     bitmap: string,
@@ -447,88 +434,25 @@ class EnumTypeSafetyCheck {
     operand: number,
     span: IEnumTypeSafetyError["span"],
   ): void {
-    switch (operator) {
-      case "+":
-        this.checkStep(bitmap, operand, span, "add", "to");
-        return;
-      case "-":
-        this.checkStep(bitmap, operand, span, "subtract", "from");
-        return;
-      case "|":
-      case "^":
-        this.checkSlices(
-          bitmap,
-          operand,
-          span,
-          `Cannot use '${spelled}' with ${operand} on the whole bitmap`,
-          "take",
-        );
-        return;
-      default:
-        return;
-    }
-  }
-
-  /**
-   * ADR-044's literal-step rule, field by field: each enum-typed field takes
-   * its own bits of the operand (derived, recorded on #2639), and a slice
-   * that is not below the span of its enum's lowest..highest saturates from
-   * every member, so it is E0428. A slice of 0 steps nothing.
-   */
-  private checkStep(
-    bitmap: string,
-    operand: number,
-    span: IEnumTypeSafetyError["span"],
-    verb: string,
-    preposition: string,
-  ): void {
-    const ranges = this.context.symbols.enumValueRanges;
+    if (operator !== "|" && operator !== "&") return;
+    const how = `used with '${spelled}' on`;
+    if (this.checkNegative(bitmap, operand, span, how)) return;
     for (const typed of this.enumFieldsOf(bitmap)) {
-      const range = ranges.get(typed.enumType);
-      if (range === undefined) continue;
       const field = typed.field;
-      const step = EnumTypeSafetyCheck.sliceOf(operand, field);
-      const values = range.highest - range.lowest + 1;
-      if (step < values) continue;
+      const full = 2 ** field.width - 1;
+      const slice = EnumTypeSafetyCheck.sliceOf(operand, field);
+      let fixed: number | null = null;
+      if (operator === "|" && slice === full) fixed = full;
+      if (operator === "&" && slice === 0) fixed = 0;
+      if (fixed === null || typed.members.includes(fixed)) continue;
       this.found.push({
         code: "E0428",
         span,
         declaredAt: BindingSite.ofCName(typed.enumType, this.context),
-        message: `Cannot ${verb} ${operand} ${preposition} the whole bitmap: field '${typed.name}' would step by ${step}, and its enum '${typed.enumType}' spans ${values} values, so the step saturates from every member`,
-        helpText: STEP_HELP,
+        message: `Cannot use '${spelled}' with ${operand} on the whole bitmap: field '${typed.name}' would hold ${fixed} whatever it held, which is no member of the enum '${typed.enumType}'`,
+        helpText: FIXED_HELP,
       });
     }
-  }
-
-  /**
-   * E0428 (#2583, derived, open to owner correction): a value known only at
-   * run time is clamped into each enum-typed field's members (owner ruling
-   * on #2619), and a field whose enum has a gap between its lowest and highest
-   * members has no clamp
-   * that lands on a member
-   */
-  private checkGapped(
-    bitmap: string,
-    span: IEnumTypeSafetyError["span"],
-    action: string,
-    written: "value" | "result",
-  ): boolean {
-    const symbols = this.context.symbols;
-    let gapped = false;
-    for (const [name, field] of symbols.bitmapFields.get(bitmap) ?? []) {
-      const enumType = field.enumType;
-      if (enumType === null) continue;
-      if (symbols.enumValueRanges.get(enumType)?.contiguous !== false) continue;
-      gapped = true;
-      this.found.push({
-        code: "E0428",
-        span,
-        declaredAt: BindingSite.ofCName(enumType, this.context),
-        message: `${action}: field '${name}' holds the enum '${enumType}', whose values have a gap, so the ${written} cannot be clamped into a member`,
-        helpText: GAP_HELP,
-      });
-    }
-    return gapped;
   }
 
   /**

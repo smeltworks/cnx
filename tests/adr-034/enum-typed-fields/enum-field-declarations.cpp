@@ -7,5 +7,6 @@
 
 // The enums enum-field-imported-direct and enum-field-imported-transitive type
 // their bitmap fields by (#2583): one at file level, one in a scope, and one
-// with a gap in its values for the E0952 fixtures.
+// with a gap in its values for enum-field-gap-imported-direct and
+// enum-field-gap-imported-transitive.
 /* Scope: Pins */

@@ -1,14 +1,14 @@
-36:10 error[E0428]: Cannot add 3 to the whole bitmap: field 'MODE' would step by 3, and its enum 'Mode' spans 3 values, so the step saturates from every member
-       help: ADR-034: each field typed by an enum takes its own bits of an operand on the whole bitmap, and a step as big as its enum's span saturates from every member. Step each field by less than its enum spans, or write the member to the field.
-37:10 error[E0428]: Cannot subtract 3 from the whole bitmap: field 'MODE' would step by 3, and its enum 'Mode' spans 3 values, so the step saturates from every member
-       help: ADR-034: each field typed by an enum takes its own bits of an operand on the whole bitmap, and a step as big as its enum's span saturates from every member. Step each field by less than its enum spans, or write the member to the field.
-38:9 error[E0428]: Cannot add 3 to the whole bitmap: field 'MODE' would step by 3, and its enum 'Mode' spans 3 values, so the step saturates from every member
-       help: ADR-034: each field typed by an enum takes its own bits of an operand on the whole bitmap, and a step as big as its enum's span saturates from every member. Step each field by less than its enum spans, or write the member to the field.
-39:10 error[E0428]: Cannot add 3 to the whole bitmap: field 'RANK' would step by 3, and its enum 'Rank' spans 3 values, so the step saturates from every member
-       help: ADR-034: each field typed by an enum takes its own bits of an operand on the whole bitmap, and a step as big as its enum's span saturates from every member. Step each field by less than its enum spans, or write the member to the field.
-40:10 error[E0428]: Cannot use '|<-' with 3 on the whole bitmap: field 'MODE' would take 3, which is no member of the enum 'Mode'
-       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
-41:10 error[E0428]: Cannot use '^<-' with 7 on the whole bitmap: field 'MODE' would take 3, which is no member of the enum 'Mode'
-       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
-42:9 error[E0428]: Cannot use '|' with 3 on the whole bitmap: field 'MODE' would take 3, which is no member of the enum 'Mode'
-       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
+45:10 error[E0428]: Cannot use '|<-' with 3 on the whole bitmap: field 'MODE' would hold 3 whatever it held, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum, and this constant fixes every bit of the field whatever the bitmap held. Use a constant that leaves some of the field's bits to the bitmap, or write the member to the field.
+46:9 error[E0428]: Cannot use '|' with 3 on the whole bitmap: field 'MODE' would hold 3 whatever it held, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum, and this constant fixes every bit of the field whatever the bitmap held. Use a constant that leaves some of the field's bits to the bitmap, or write the member to the field.
+47:9 error[E0428]: Cannot use '|' with 3 on the whole bitmap: field 'MODE' would hold 3 whatever it held, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum, and this constant fixes every bit of the field whatever the bitmap held. Use a constant that leaves some of the field's bits to the bitmap, or write the member to the field.
+48:9 error[E0428]: Cannot use '|' with 3 on the whole bitmap: field 'MODE' would hold 3 whatever it held, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum, and this constant fixes every bit of the field whatever the bitmap held. Use a constant that leaves some of the field's bits to the bitmap, or write the member to the field.
+49:10 error[E0428]: Cannot use '&<-' with 252 on the whole bitmap: field 'RANK' would hold 0 whatever it held, which is no member of the enum 'Rank'
+       help: ADR-034: a field typed by an enum holds a member of its enum, and this constant fixes every bit of the field whatever the bitmap held. Use a constant that leaves some of the field's bits to the bitmap, or write the member to the field.
+50:9 error[E0428]: Cannot use '&' with 252 on the whole bitmap: field 'RANK' would hold 0 whatever it held, which is no member of the enum 'Rank'
+       help: ADR-034: a field typed by an enum holds a member of its enum, and this constant fixes every bit of the field whatever the bitmap held. Use a constant that leaves some of the field's bits to the bitmap, or write the member to the field.
+51:10 error[E0428]: Cannot use '|<-' with 3 on the whole bitmap: field 'L' would hold 3 whatever it held, which is no member of the enum 'Level'
+       help: ADR-034: a field typed by an enum holds a member of its enum, and this constant fixes every bit of the field whatever the bitmap held. Use a constant that leaves some of the field's bits to the bitmap, or write the member to the field.

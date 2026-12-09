@@ -3393,7 +3393,7 @@ class FilePlanner {
   /**
    * ADR-034 (#2583): how a read of a bitmap field typed by an enum is written,
    * or null when `step` reads no such field. Every such read passes through
-   * the clamp helper, into the enum's lowest..highest, which this requires.
+   * the clamp helper, to the enum's nearest member, which this requires.
    */
   private planEnumFieldRead(
     step: IChainStep,
@@ -3402,22 +3402,21 @@ class FilePlanner {
     const symbols = this.state.symbols;
     if (symbols === null) return null;
     const typed = step.enumField;
-    // A length reads none of the field's bits (E0952 does not judge it)
+    // A length reads none of the field's bits
     if (typed === null || typed.use === "length") return null;
     const enumType = typed.enumType;
     const range = symbols.enumValueRanges.get(enumType);
     invariant(
-      range?.contiguous === true,
-      `2.1 reads no field whose enum has a gap ('${enumType}', E0952)`,
+      range !== undefined,
+      `1.3 settled the values of enum '${enumType}'`,
     );
     // One read path whatever the fit (ADR-034): the clamp is the call the
     // enum's conversion takes as its operand
-    requirements.noteEnumClamp();
     return {
       kind: "enum",
       cType: enumType,
-      lowest: range.lowest,
-      highest: range.highest,
+      runs: requirements.noteEnumClamp(enumType, range.runs),
+      length: range.runs.length * 2,
       asEnum: typed.use === "value",
     };
   }
@@ -3506,8 +3505,7 @@ class FilePlanner {
     // replaces a narrowing the read was given above. It is the field's step
     // that is read, wherever it stands in the chain: in `s.MODE[0]` the bit
     // is indexed out of the enum, so out of the clamped value. A write of it
-    // reads nothing: the reads are 2.1's (`ProgramAccesses.reads`), which
-    // judged each for E0952.
+    // reads nothing: the reads are 2.1's (`ProgramAccesses.reads`).
     for (const expression of written) {
       if (
         expression.kind !== "postfix" ||
@@ -3536,11 +3534,9 @@ class FilePlanner {
   /**
    * ADR-034 (#2583): each value known only at run time 2.1 found written to
    * a whole bitmap, or each compound assignment's result, clamped field by
-   * field into each enum-typed field's enum, from its lowest member to its
-   * highest (owner ruling on #2619). 2.1 rejected every such write to a
-   * bitmap whose field's enum has a gap between those two, so every value
-   * the clamp gives is a member. A field whose enum runs from 0 and fills it
-   * needs no clamp, and a bitmap with no other is written as is.
+   * field to each enum-typed field's nearest member (ADR-034). A field
+   * whose enum has no gap, runs from 0 and fills it needs no clamp, and a
+   * bitmap with no other is written as is.
    */
   private planBitmapClamps<TWrite>(
     clamped: ReadonlyMap<TWrite, string>,
@@ -3561,26 +3557,32 @@ class FilePlanner {
   ): IPlannedBitmapClamp | null {
     const symbols = this.state.symbols;
     if (symbols === null) return null;
-    const literal = (value: number): string =>
-      `0x${value.toString(16).toUpperCase()}U`;
     const fields = [...(symbols.bitmapFields.get(bitmap) ?? new Map())]
       .map(([, field]) => field)
       .filter((field) => field.enumType != null)
       .sort((a, b) => a.offset - b.offset)
       .flatMap((field) => {
-        const range = symbols.enumValueRanges.get(field.enumType ?? "");
+        const enumType = field.enumType ?? "";
+        const range = symbols.enumValueRanges.get(enumType);
         invariant(
-          range?.contiguous === true,
-          `2.1 clamps no field whose enum has a gap ('${field.enumType}')`,
+          range !== undefined,
+          `1.3 settled the values of enum '${enumType}'`,
         );
         const full = 2 ** field.width - 1;
-        if (range.lowest === 0 && range.highest >= full) return [];
-        const place = 2 ** field.offset;
+        // Every pattern the field can hold is a member
+        if (
+          range.runs.length === 1 &&
+          range.lowest === 0 &&
+          range.highest >= full
+        ) {
+          return [];
+        }
         return [
           {
-            mask: literal(full * place),
-            lowest: literal(range.lowest * place),
-            highest: literal(range.highest * place),
+            mask: `0x${full.toString(16).toUpperCase()}U`,
+            offset: `${field.offset}U`,
+            runs: requirements.noteEnumClamp(enumType, range.runs),
+            length: `${range.runs.length * 2}U`,
           },
         ];
       });
@@ -4096,6 +4098,7 @@ class FilePlanner {
       stringCopyHelper: plan.stringCopyHelper,
       castHelpers: requirements.castHelpers,
       enumClampHelper: requirements.emitsEnumClampHelper,
+      enumRunTables: requirements.enumRuns,
       enumFieldClampHelpers: requirements.enumFieldClamps,
       lengthHelpers: requirements.lengthHelpers,
       safeDivOps: requirements.safeDivisions,

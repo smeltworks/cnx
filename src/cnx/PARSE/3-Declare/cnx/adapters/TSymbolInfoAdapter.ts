@@ -287,9 +287,9 @@ class TSymbolInfoAdapter {
 
   /**
    * #2583: what an enum's settled values span, decided here once for every
-   * later pass. The enum names each value from its lowest to its highest
-   * exactly when it has highest - lowest + 1 distinct values. Null when no
-   * member has a value, which 2.1 reports (E0909).
+   * later pass: its lowest and highest values, and its values as runs of
+   * consecutive ones, which every run-time clamp into the enum reads. Null
+   * when no member has a value, which 2.1 reports (E0909).
    */
   private static valueRangeOf(
     values: Iterable<number>,
@@ -301,9 +301,25 @@ class TSymbolInfoAdapter {
     return {
       lowest,
       highest,
-      contiguous: distinct.size === highest - lowest + 1,
+      runs: TSymbolInfoAdapter.runsOf(distinct),
       bits: LengthProperty.enumBits(distinct),
     };
+  }
+
+  /** #2583: distinct values as runs of consecutive values, lowest first */
+  private static runsOf(
+    distinct: ReadonlySet<number>,
+  ): { first: number; last: number }[] {
+    const runs: { first: number; last: number }[] = [];
+    for (const value of [...distinct].sort((a, b) => a - b)) {
+      const current = runs.at(-1);
+      if (current?.last === value - 1) {
+        current.last = value;
+      } else {
+        runs.push({ first: value, last: value });
+      }
+    }
+    return runs;
   }
 
   /** Each member's name to the C name 3-Declare gave it (#2116) */

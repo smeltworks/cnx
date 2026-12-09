@@ -91,8 +91,11 @@ interface IEmissionPlan {
   /** #1668: single-evaluation saturating cast keys (`"f32_u8"`), in emission order. */
   readonly castHelpers: readonly string[];
 
-  /** ADR-034 (#2583): a bitmap field typed by an enum is read, through the clamp helper */
+  /** ADR-034 (#2583): a value is clamped into an enum, through the clamp helper */
   readonly enumClampHelper: boolean;
+
+  /** ADR-034 (#2583): each clamped enum's run table, by the enum's C name, in emission order */
+  readonly enumRunTables: readonly (readonly [string, readonly number[]])[];
 
   /** ADR-034 (#2583): the backing types a run-time whole-bitmap write is clamped in, in emission order */
   readonly enumFieldClampHelpers: readonly string[];
