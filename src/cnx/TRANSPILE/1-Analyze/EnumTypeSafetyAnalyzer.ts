@@ -95,10 +95,18 @@ const FIXED_HELP =
   "ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.";
 const NEGATIVE_HELP =
   "A bitmap's backing type is unsigned, as a u8 is (ADR-024). Write the constant as the bits it sets: 0xFF, not -1.";
-/** ADR-034: the compound operators a whole bitmap takes, whose result is clamped */
+/**
+ * ADR-034: the compound operators a whole bitmap takes, arithmetic and
+ * bitwise at the bitmap's width, whose result is clamped
+ */
 const CLAMPED_OPERATORS: ReadonlySet<string> = new Set([
   "+",
   "-",
+  "*",
+  "/",
+  "%",
+  "<<",
+  ">>",
   "&",
   "|",
   "^",
@@ -372,8 +380,8 @@ class EnumTypeSafetyCheck {
   /**
    * A compound operator on a whole bitmap writes a value known only at run
    * time into each field, so 2.2 clamps its result into each enum-typed
-   * field's enum (ADR-034). Only the operators a whole bitmap takes are
-   * clamped: `*`, `/`, `%` and the shifts are not. A bitwise operator whose
+   * field's enum (ADR-034): every arithmetic and bitwise operator a whole
+   * bitmap takes, as its plain form written whole is. A bitwise operator whose
    * operand fixes every bit of an enum-typed field is judged by the same
    * fold as a value written whole, with the bitmap's own bits unknown.
    */

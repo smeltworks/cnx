@@ -1070,6 +1070,7 @@ Linked fixtures with no derivable context:
 Linked fixtures with no derivable context:
 
 - `adr-034/enum-typed-fields/enum-field-argument.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-arithmetic.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-atomic-compound-exclusive.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-atomic-compound-masked.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-compound-clamp.test.cnx`

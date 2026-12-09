@@ -428,9 +428,11 @@ initializer (`{ flags: 0, speed_percent: 50 }`). A struct initializer is not a
 bitmap's value in either place: `{ Running: 1 }` is E0358 (ADR-014). A bitmap
 is defined the same way everywhere; being inside a struct changes nothing.
 
-Addition and subtraction on a whole bitmap (`+`, `-`, `+<-`, `-<-`) are arithmetic on its backing
-integer, at the bitmap's width: a carry or a borrow passes from one field into the next, as it does
-between the digits of any number. Each field then takes its own bits of the result, and the rule
+The arithmetic operators on a whole bitmap (`+`, `-`, `*`, `/`, `%`, `<<` and `>>`, plain or
+compound) are arithmetic on its backing integer, at the bitmap's width: a carry or a borrow passes
+from one field into the next, as it does between the digits of any number, a shift moves bits
+across fields, and what passes out of the top bit is dropped. Each field then takes its own bits of
+the result, and the rule
 for a value known only at run time written whole applies to them (Field Bounds and Initializers,
 below): a bounded field takes its own clamp or wrap, and a field typed by an enum is clamped to its
 enum's nearest member. `c <- c + 1` is the same operation as `c +<- 1`, and a sum stored into
@@ -442,11 +444,10 @@ it: a step that is not below the field's span is E0881. A bitmap with a `Reserve
 operand further (Field Bounds and Initializers, below). An `atomic` bitmap's compound write is a read-modify-write of its backing
 integer, the same as a write to one of its fields (ADR-049).
 
-Multiplication, division, remainder and the shifts (`*`, `/`, `%`, `<<`, `>>`), plain or compound,
-do not take a whole bitmap: each is E0925, the operator does not take this operand. A prefix `-`
-does not take one either, since a bitmap's value is its backing unsigned integer: `-c` is E0925
-too. A field other than one typed by an enum takes each of them, as it takes every compound
-assignment (Field Bounds and Initializers, below), so `c.COUNT *<- 2` doubles `COUNT`. The bitwise
+A prefix `-` does not take a whole bitmap, since a bitmap's value is its backing unsigned integer:
+`-c` is E0925, the operator does not take this operand. A field other than one typed by an enum
+takes each arithmetic operator on its own, as it takes every compound assignment (Field Bounds and
+Initializers, below), so `c.COUNT *<- 2` doubles `COUNT`. The bitwise
 operators (`&`, `|`, `^` and a prefix `~`) take a whole bitmap, and `~` flips every bit. Their
 result, like a sum's, is a value of the bitmap's own type: storing it is a whole write, judged
 field by field and against `Reserved` bits under Field Bounds and Initializers, below.
@@ -477,18 +478,18 @@ void main() {
     t +<- 0x09; // 0x88: SETUP 0 clamps to 1; HOLD 1; FLAG 1
     t +<- 0x07; // OK: 0x90: SETUP 0 clamps to 1; HOLD 2; FLAG 1
     t.SETUP +<- 7; // ERROR E0881: a step of 7 is not below SETUP's span of 7
-    c *<- 2; // ERROR E0925: * does not take a bitmap
-    c <<<- 2; // ERROR E0925
-    c /<- 2; // ERROR E0925
-    c.COUNT *<- 2; // OK: COUNT 17 becomes 34
+    c *<- 2; // 0x47 * 2 is 0x8E: LOW 2, COUNT 35
+    c <<<- 2; // 0x238 at 8 bits is 0x38: LOW 0, COUNT 14
+    c /<- 2; // 0x1C: LOW 0, COUNT 7
+    c.COUNT *<- 2; // OK: COUNT 7 becomes 14
     c <- -c; // ERROR E0925: a prefix - does not take a bitmap
-    c <- ~c; // OK: LOW 3 becomes 0, and COUNT 34 becomes 29
+    c <- ~c; // OK: LOW 0 becomes 3, and COUNT 14 becomes 49
 }
 ```
 
-`cnx@0.4.1` adds and subtracts the backing integers, `pair +<- 1` included. It parses no bounds on a
-field, so `Timing` does not parse. It accepts `c *<- 2`,
-`c <<<- 2`, `c /<- 2` and `c <- -c`, and reports E0857 for `c.COUNT *<- 2`.
+`cnx@0.4.1` does the arithmetic on the backing integers, `pair +<- 1`, `c *<- 2`, `c <<<- 2` and
+`c /<- 2` included. It parses no bounds on a field, so `Timing` does not parse. It accepts
+`c <- -c`, and reports E0857 for `c.COUNT *<- 2`.
 
 A whole-bitmap operator's other operand is an integer or a bitmap of the same type. Two bitmap
 types are two types, so a value of one where the other is expected is E0958: an operand beside the
@@ -672,7 +673,7 @@ enum later breaks no program.
    known only at run time written to the whole bitmap is clamped this way
    too, each enum-typed field from its own bits of the value, and every other
    bit is kept: the value, or the result of an operator on the whole bitmap,
-   addition and subtraction carrying from field to field as
+   its arithmetic carrying from field to field as
    [Usage](#usage) sets out. With `Control` above, `c <- raw` stores Fault in
    MODE where `raw`'s low two bits are 3, and `raw`'s COUNT bits as written.
    `c +<- 2` with MODE at Fault stores Idle in MODE and adds 1 to COUNT, and
@@ -1014,7 +1015,7 @@ declarations as written, and with them each example below that uses `ADC1`, `FMC
 limits of the field's own width. A field's modifier governs a write to that field, a compound
 assignment on it included. Every field takes compound assignment, except a field typed by an
 enum, since an enum takes no arithmetic (E0925, [ADR-017](adr-017-enums.md#type-safety-rules)). The whole
-bitmap takes addition and subtraction all the same, and its carry passes through a field whatever
+bitmap takes the arithmetic operators all the same, and its carry passes through a field whatever
 the field's modifier (Usage, above):
 
 ```cnx
@@ -1167,7 +1168,7 @@ by an enum is clamped to its enum's nearest member ([Enum-Typed Fields](#enum-ty
 is a whole write too: a run-time result is narrowed field by field, a bounded field by its own
 clamp or wrap and a field typed by an enum to its enum's nearest member, and a result whose bits
 at a field typed by an enum are known at compile time and are no member is E0428 (rule 2 there).
-Whole-bitmap addition and subtraction are set out under Usage, above:
+Whole-bitmap arithmetic is set out under Usage, above:
 
 ```cnx
 enum Mode {

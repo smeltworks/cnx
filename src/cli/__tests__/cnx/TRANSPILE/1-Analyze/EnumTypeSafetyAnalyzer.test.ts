@@ -429,7 +429,8 @@ describe("EnumTypeSafetyAnalyzer -- the run-time writes 2.2 clamps (#2583)", () 
   });
 
   // A compound result is clamped as a run-time value written whole is, for
-  // the operators a whole bitmap takes: `+`, `-` and the bitwise ones
+  // every arithmetic and bitwise operator a whole bitmap takes (owner ruling
+  // on #2583, 7557866933); a compound on one field is not a whole write
   it("records each compound operation on the whole bitmap a clamp follows", () => {
     expect(
       compounds(
@@ -439,6 +440,8 @@ describe("EnumTypeSafetyAnalyzer -- the run-time writes 2.2 clamps (#2583)", () 
       ["+<-", 5, "Small"],
       ["&<-", 6, "Small"],
       ["^<-", 7, "Small"],
+      ["*<-", 10, "Small"],
+      ["<<<-", 11, "Small"],
     ]);
   });
 });
@@ -560,8 +563,11 @@ describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitma
   it("judges a negative `&` operand by the bits it clears", () => {
     expect(
       found(
-        "void t(mut Small s, mut Ranked r) {\n    s &<- -4;\n    r &<- -4;\n}",
+        "void t(mut Small s, mut Ranked r) {\n    s &<- -4;\n    r &<- -4;\n    s <- s & -4;\n    r <- r & -4;\n}",
       ).map((e) => [e.code, e.span.line]),
-    ).toEqual([["E0428", 7]]);
+    ).toEqual([
+      ["E0428", 7],
+      ["E0428", 9],
+    ]);
   });
 });
