@@ -14,7 +14,7 @@
 
 - **Not started, and blocked on the owner.** Nothing here starts without the owner's word. The owner wants one PR at a time (2026-12-07) and said to "focus on the existing open PRs first" (2026-12-09); #2611 is in flight.
 - **Gate 0** needs answers to Q1–Q5 below. Q6 was answered on 2026-12-09 (relayed); its rule lives in ADR-034, through PR #2611. Every code task is blocked on Gate 0.
-- **cnx-way rule 3 is not met yet.** X2–X5 and X8 below are recorded only in this plan until Task 0.1's card comment is posted, which needs the owner's OK. #2670's body also points to "an open owner question on #1754" (Q2), which is not on #1754 until the questions are posted.
+- **Task 0.1 is done.** The measurements (X2–X5, X8) and questions Q1–Q5 were posted on #1754 on 2026-12-09, with the owner's OK: https://github.com/smeltworks/cnx/issues/1754#issuecomment-7553545278. #2670's reference to Q2 now resolves. The owner answers Q1–Q5 there.
 - **What waits on this card:** #2604 (w0c) and #2588 (owner, 2026-12-06). Task 11 is the part they need.
 - **Measurements and filings:** measured on `main` at `903fd9ece` (`cnx@0.4.1`). #2670 was filed from this survey.
 
@@ -246,7 +246,7 @@ interface IEvaluations {
 
 **Files:** none. This is a comment on #1754.
 
-- [ ] **Step 1:** With the owner's OK, post Appendix A to #1754, run as `gh api repos/smeltworks/cnx/issues/1754/comments -X POST -F body=@<file>`. On 2026-12-09 the auto-mode classifier refused to post it unasked. Re-run the measure script first and replace the table if any row moved.
+- [x] **Step 1:** Posted on 2026-12-09 with the owner's OK: https://github.com/smeltworks/cnx/issues/1754#issuecomment-7553545278. The posted text is Appendix A plus Q1–Q5, with the plan's internal labels replaced by plain wording.
 
 ### Task 0.2: Count what each Q1 option moves
 
@@ -569,7 +569,7 @@ Add the ternary arm, `i16 <- s * s` = 10000 and `u64 <- x * x` = 4294967296, eac
 | 5, bit-range writes                | 11       | #2670; unblocks #2604                                  |
 | none                               | 12       | #1754 (with the owner) and #1166 (with the owner's OK) |
 
-## Appendix A: card comment for Task 0.1 (not posted)
+## Appendix A: card comment for Task 0.1 (posted 2026-12-09 as https://github.com/smeltworks/cnx/issues/1754#issuecomment-7553545278, with Q1–Q5 added)
 
 > **Re-measured on `main` at `903fd9ece` (`cnx@0.4.1`).** Each row is its own program, transpiled with `--target host`, then compiled and run. `u8 a = 200` unless stated.
 >
