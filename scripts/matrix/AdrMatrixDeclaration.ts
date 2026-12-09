@@ -275,12 +275,10 @@ function isSeparatorRow(line: string): boolean {
  * Prose or a list may sit between the marker and the table, but a heading or
  * another marker ends the search (#2655): a marker whose table was deleted
  * must not take the rows of the next section's table. The table starts at
- * the first row that can start one (startsTable). Once it has begun, it ends
- * where GFM ends it, at the first line that is not a table row, blank or not
- * (#2655): a table after a blank line is another table. A row directly
- * under it is one of its rows, as GFM renders it, so it is read and a wrong
- * one is reported. A matrix header (isMatrixHeader) ends it too: it starts
- * another table, which this marker does not claim.
+ * the first row that can start one (startsTable). Once it has begun, any
+ * line that is not blank and not a table row ends it, and so does a matrix
+ * header (isMatrixHeader, #2655): it starts another table, which this marker
+ * does not claim.
  */
 function tableRows(
   markdown: string,
@@ -307,7 +305,7 @@ function rowsBelow(
   for (let index = markerAt + 1; index < lines.length; index++) {
     const line = lines[index];
     if (!/^\s*\|/.test(line)) {
-      if (started) break;
+      if (started && line.trim() !== "") break;
       if (HEADING.test(line) || line.startsWith(MARKER_OPENING)) break;
       continue;
     }

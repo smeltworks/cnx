@@ -243,9 +243,9 @@ expensive to skip:
   follows its marker before the next heading or marker, so a marker whose table
   was deleted fails rather than taking the next table's rows. A matrix table
   is one whose header row starts with `Context` and has at least three
-  columns, or with `Position` and at least two. It ends at its first line that
-  is not a table row, as in GFM. A matrix table that no marker claims fails
-  too, so a table whose marker is misspelled or deleted is not lost.
+  columns, or with `Position` and at least two. A matrix table that no marker
+  claims fails too, so a table whose marker is misspelled or deleted is not
+  lost.
 
 The template carries the tooling limits and the two dimensions the axes cannot
 see. [ADR-051](adr-051-division-by-zero.md) section 5 is the worked example,
