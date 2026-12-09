@@ -428,22 +428,22 @@ initializer (`{ flags: 0, speed_percent: 50 }`). A struct initializer is not a
 bitmap's value in either place: `{ Running: 1 }` is E0358 (ADR-014). A bitmap
 is defined the same way everywhere; being inside a struct changes nothing.
 
-Addition and subtraction on a whole bitmap (`+`, `-`, `+<-`, `-<-`) are judged per field. Each field
-takes its own bits of the operand, and its result follows the field's own overflow rule: a field
-that wraps wraps, and a field that clamps clamps, as a field with no modifier does. A field typed by
-an enum clamps to its lowest and highest member, and a one-bit field, which takes no clamp or wrap,
-takes its one bit and clamps at 1. Nothing carries from one field into the next. `c <- c + 1` is the
-same operation as `c +<- 1`. When the other operand is the place, a constant's bits for each field
-are a step of that field, judged by [ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)'s
-literal-step rule: on a bounded field, bits that are not below the field's span are E0881, so
-`t +<- 0x07` below is rejected as `t.SETUP +<- 7` is. A field typed by an enum spans its lowest to
-its highest member, and bits not below that span are E0428 ([ADR-017](adr-017-enums.md)): for a
-field typed by `Mode { Idle, Run, Fault }`, bits of 3 are rejected and bits of 2 are not. A sum
-stored into another place, as in `mut Status d <- c + 0x03;`, is not a step: the sum is a value of
-the bitmap's own type, and storing it is a whole write of a `Status` value (Field Bounds and
-Initializers, below). A bitmap with a `Reserved` field limits the operand further (Field Bounds and
-Initializers, below). An `atomic` bitmap's compound write is a read-modify-write of its backing
-integer, the same as a write to one of its fields (ADR-049).
+Addition and subtraction on a whole bitmap (`+`, `-`, `+<-`, `-<-`) are arithmetic on its backing
+integer, at the bitmap's width: a carry or a borrow passes from one field into the next, as it does
+between the digits of any number, and each field then holds its own bits of the result. A field
+typed by an enum is then clamped to its enum's nearest member, as a value known only at run time is
+([Enum-Typed Fields](#enum-typed-fields), rule 4). `c <- c + 1` is the same operation as `c +<- 1`,
+and a sum stored into another place, as in `mut Control d <- c + 0x03;`, is the same value, written
+whole. A bitmap with a field that carries `clamp` or `wrap`
+([Field Bounds and Initializers](#field-bounds-and-initializers)) is judged per field instead. Each
+field takes its own bits of the operand, and its result follows the field's own overflow rule: a
+field that wraps wraps, and a field that clamps clamps. Nothing carries from one field into the
+next. When the other operand is the place, a constant's bits for each field are a step of that
+field, judged by [ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)'s literal-step rule:
+on a bounded field, bits that are not below the field's span are E0881, so `t +<- 0x07` below is
+rejected as `t.SETUP +<- 7` is. A bitmap with a `Reserved` field limits the operand further (Field
+Bounds and Initializers, below). An `atomic` bitmap's compound write is a read-modify-write of its
+backing integer, the same as a write to one of its fields (ADR-049).
 
 Multiplication, division, remainder and the shifts (`*`, `/`, `%`, `<<`, `>>`), plain or compound,
 do not take a whole bitmap: each is E0925, the operator does not take this operand. A prefix `-`
@@ -476,8 +476,8 @@ void main() {
     c +<- 0x04; // LOW 1, COUNT 1
     c +<- 0x41; // LOW 2, COUNT 17
     c <- c + 1; // the same operation as c +<- 1: LOW 3, COUNT 17
-    pair +<- 1; // pair's LOW stays clamped at 15, and its HIGH stays 0
-    t +<- 0x09; // SETUP clamps at 7; HOLD 15 + 1 wraps to 1; FLAG unchanged
+    pair +<- 1; // LOW 15 + 1 carries into HIGH: LOW 0, HIGH 1
+    t +<- 0x09; // per field: SETUP clamps at 7; HOLD 15 + 1 wraps to 1; FLAG unchanged
     t +<- 0x07; // ERROR E0881: SETUP's bits, 7, are not below its span of 7
     t.SETUP +<- 7; // ERROR E0881: the same step
     c *<- 2; // ERROR E0925: * does not take a bitmap
@@ -489,8 +489,8 @@ void main() {
 }
 ```
 
-`cnx@0.4.1` adds and subtracts the backing integers, so `pair +<- 1` carries `LOW` into `HIGH` and
-stores 0x10. It parses no bounds on a field, so `Timing` does not parse. It accepts `c *<- 2`,
+`cnx@0.4.1` adds and subtracts the backing integers, `pair +<- 1` included. It parses no bounds on a
+field, so `Timing` does not parse. It accepts `c *<- 2`,
 `c <<<- 2`, `c /<- 2` and `c <- -c`, and reports E0857 for `c.COUNT *<- 2`.
 
 A whole-bitmap operator's other operand is an integer or a bitmap of the same type. Two bitmap
@@ -576,39 +576,42 @@ bitmap8 GpioModePair {
 }
 ```
 
+The field's type is `bitmap-field-type` in the `bitmap-member` production under
+[Field Bounds and Initializers](#field-bounds-and-initializers):
+
 ```ebnf
-bitmapMember    = [ bitmapFieldType ] memberName [ "[" INTEGER "]" ] ;
-bitmapFieldType = "this" "." IDENTIFIER          (* ADR-016 *)
-                | "global" "." IDENTIFIER        (* ADR-057 *)
-                | IDENTIFIER { "." IDENTIFIER }  (* a bare or qualified name *)
-                ;
+bitmap-field-type = "this" "." identifier          (* ADR-016 *)
+                  | "global" "." identifier        (* ADR-057 *)
+                  | identifier { "." identifier }  (* a bare or qualified name *)
+                  ;
 ```
 
 A field without a type is unchanged: a one-bit field is a bool, and a wider one
 an unsigned integer (ADR-024). The type is a name, so `u8 Mode[3]` is a parse
-error, as it was. The name must denote a cnx enum the file can see, declared in
-it or in a file it includes, and is resolved as every type name is (ADR-016,
-ADR-057). A name that denotes nothing is E0426, and a register type is
-ADR-072's E0936, as wherever a type is written. One that denotes a struct, a
-bitmap or a type a C or C++ header declares, a C enum included, is E0950.
+error. The name must denote a cnx enum the file can see, declared in it or in a
+file it includes, and is resolved as every type name is (ADR-016, ADR-057). A
+name that denotes nothing is E0426, and a register type is ADR-072's E0936, as
+wherever a type is written. One that denotes a struct, a bitmap or a type a C or
+C++ header declares, a C enum included, is E0950.
 
-A C or C++ header enum is rejected for now. Rules 3 to 5 need the enum's values,
-and cnx does not read a header enum's values, so the field's width, its gaps and
-its clamp could not be checked. A register description that svd2cnx converts
-declares cnx enums, so a register's fields do not need a header enum. ADR-017
-rejects a header name in an enum member's value for the same reason. Accepting a
-header enum later breaks no program.
+A C or C++ header enum is rejected. Rules 3 and 4 need the enum's values, and
+cnx does not read a header enum's values, so the field's width and its clamp
+could not be checked. A register description that svd2cnx converts declares
+cnx enums, so a register's fields do not need a header enum. ADR-017 rejects a
+header name in an enum member's value for the same reason. Accepting a header
+enum later breaks no program.
 
 1. **Write.** A field takes a value of its enum, and the write is the masked
    write the same integer gets. With `GpioModePair pair`,
    `pair.MODE1 <- GpioMode.Output` and `pair.MODE1 <- 1` on an untyped twin of
    the field emit the same C.
-2. **Wrong value.** Any other value is ADR-017's E0428, as for an enum
-   variable: an integer, a literal included, or a member of another enum. A
-   write to a bit or a bit range of the field (`pair.MODE1[0] <- true`,
-   `pair.MODE1[0, 2] <- 3`) puts an integer into the enum, so it is E0428
-   too. A constant flowing into the whole bitmap is judged field by field: on
-   a `bitmap16 KeyRegister { IwdgKey KEY[16] }` member, `IWDG.KR <- 0x1234` is
+2. **Wrong value.** A value whose bits in the field are known at compile time
+   and are no member is ADR-017's E0428, as for an enum variable. That is an
+   integer, a literal included, or a member of another enum, written to the
+   field. A write to a bit or a bit range of the field (`pair.MODE1[0] <- true`,
+   `pair.MODE1[0, 2] <- 3`) puts an integer into the enum, so it is E0428 too.
+   A constant flowing into the whole bitmap is judged field by field: on a
+   `bitmap16 KeyRegister { IwdgKey KEY[16] }` member, `IWDG.KR <- 0x1234` is
    E0428, because 0x1234 is no `IwdgKey`, and `IWDG.KR <- 0xAAAA` is accepted.
    It is one judgment of a value flowing into a type, the one ADR-017's E0428
    makes of an enum, so it holds wherever a value lands: an assignment, a call
@@ -617,60 +620,72 @@ header enum later breaks no program.
    to (ADR-024), folded as E0868 folds it. A declaration's initializer is
    judged the same way, a struct literal's field inside one included.
 
-   With `enum Mode { Idle, Run, Fault }` and
-   `bitmap8 Control { Mode MODE[2], COUNT[6] }`, a value known only at run
-   time written to the whole bitmap follows the clamp rules: each enum-typed
-   field is clamped into its enum, from its lowest member to its highest,
-   and every other bit is kept. `c <- raw` stores Fault in MODE where `raw`'s
-   low two bits are 3, and `raw`'s COUNT bits as written.
+   An operator on the whole bitmap fixes a field's bits at compile time when
+   its constant operand decides every one of them: `|` with a constant that
+   sets every bit of the field, and `&` with one that clears every bit. Where
+   the bits it fixes are no member, that is E0428 too, as a compound
+   assignment, as its binary form, and stored into another place. Any other
+   result depends on the bitmap's value at run time, and is clamped (rule 4).
 
-   Addition and subtraction on the whole bitmap are per field
-   ([Usage](#usage)): each enum-typed field takes its own bits of the operand,
-   and its own result is clamped into its enum, so `c +<- 1` with MODE at
-   Fault leaves MODE at Fault and carries nothing into COUNT. `c <- c + 1` is
-   the same operation. The result of a bitwise operator is clamped the same
-   way, field by field. A constant operand is
-   judged by each enum-typed field's own bits of it. A step by `+` or `-`
-   takes ADR-044's rule for a literal operand that does not fit the target,
-   and what an enum-typed field holds is its enum's values from the lowest
-   to the highest. So the step is E0428 when the field's bits of it are not
-   below that count, since it saturates from every member: `c +<- 3`,
-   `c -<- 3` and `c <- c + 3` are E0428, and `c +<- 2` and `c +<- 0x04`,
-   whose MODE bits are 0, are accepted. A constant operand of `|` or `^` is
-   judged as a value: `c |<- 0x03` is E0428, because MODE would take 3.
-   `c &<- 0x01` is accepted, since `&` sets no bit.
+   ```cnx
+   enum Mode {
+       Idle,
+       Run,
+       Fault
+   }
+   bitmap8 Control {
+       Mode MODE[2],
+       COUNT[6]
+   }
+   void adjust(mut Control c, mut Control d, u8 raw) {
+       c <- 0x03; // ERROR E0428: bits of 3 in MODE are no Mode
+       c |<- 0x03; // ERROR E0428: MODE holds 3 whatever it held
+       d <- c | 0x03; // ERROR E0428: the same result, stored into d
+       c &<- 0xFC; // OK: MODE holds 0, Idle, whatever it held
+       c |<- 0x02; // OK: MODE's low bit is c's, so the result is clamped
+       c ^<- 0x07; // OK: clamped
+       c +<- 3; // OK: clamped
+       c <- raw; // OK: clamped
+   }
+   ```
 
-   An enum with a gap between its lowest and highest members has no clamp
-   that lands on a member. So a value known only at run time written to a
-   whole bitmap with a field typed by such an enum, and a compound operator
-   on one, is E0428, as reading the field is E0952 (rule 4).
+   A negative constant has no bits an unsigned bitmap can take, so where a
+   field's bits are judged, a constant written whole or a constant operand of
+   `|` or `&`, it is E0868, as on a `u8`
+   ([ADR-024](adr-024-type-casting.md)): `c <- -1` and `c |<- -1` are E0868.
 
 3. **Width.** The enum's highest value must fit the field's width. `GpioMode`'s
    highest value is 3, which fits `[2]`; a fifth member makes it 4, and the
    bitmap declaration is E0951 at that field. So every value written fits, and
    no write of an enum-typed field is E0881 or E0869.
-4. **No gaps where the field is read.** A read of the field is E0952 when its
-   enum has a gap between its lowest and highest members, an enum with
-   values 0, 1, 2, 3, 5, 6, 7 or 1 and 3. An enum whose values start at 1
-   and run on with no gap, `{ Low <- 1, Medium, High }`, has none. A value the hardware may
-   return that the enum does not mean is named `Reserved<N>`, the way unused
-   bits are named `Reserved`. The bitmap declaration itself is not an
-   error: a field that is only written may use an enum with gaps, because
-   nothing reads it back. A field of a `wo` register member is such a field,
-   since reading it is E0870 (ADR-004). A write of the field takes only a named
-   value, and so does a constant written to the whole bitmap (rule 2).
-5. **Clamped read.** A field may hold a value its enum has no member for. A
-   read is clamped into the enum, from its lowest member to its highest: a
-   field `[2]` typed by an enum whose values are 0 and 1 reads `0b10` and
-   `0b11` back as `0b01`, and one typed by `{ Low <- 1, Medium, High }` reads
-   `0b00` back as Low. A read of a field its enum fills exactly from 0 takes
-   the same path, and the clamp never changes its bits.
-6. **Read type.** A read gives the enum. `GpioMode m <- pair.MODE1;` is
+4. **Clamp.** A field may hold a value its enum has no member for: a register's
+   bits are the device's, and a value known only at run time may be written to
+   the whole bitmap. Such a value is clamped to the enum's nearest member.
+   Below the lowest member it becomes the lowest, and above the highest it
+   becomes the highest. In a gap between two members it becomes the closer of
+   the two, and the lower one when it is as far from each. Every read of the
+   field is clamped this way, so a read always gives a member. Every value
+   known only at run time written to the whole bitmap is clamped this way
+   too, each enum-typed field from its own bits of the value, and every other
+   bit is kept: the value, or the result of an operator on the whole bitmap,
+   addition and subtraction carrying from field to field as
+   [Usage](#usage) sets out. With `Control` above, `c <- raw` stores Fault in
+   MODE where `raw`'s low two bits are 3, and `raw`'s COUNT bits as written.
+   `c +<- 2` with MODE at Fault stores Idle in MODE and adds 1 to COUNT, and
+   `c +<- 1` stores 3 in MODE, which is clamped to Fault.
+
+   A `[2]` field typed by `{ Low, High }` reads `0b10` and `0b11` as High, and
+   one typed by `{ Low <- 1, Medium, High }` reads `0b00` as Low. One typed by
+   `{ Off, High <- 2 }` reads `0b01` as Off, as far from High as from Off, and
+   `0b11` as High. A field its enum fills from 0 with no gap takes the same
+   path, and the clamp never changes its bits.
+
+5. **Read type.** A read gives the enum. `GpioMode m <- pair.MODE1;` is
    accepted, and `u8 n <- pair.MODE1;` is ADR-024's E0945, as any enum assigned
    to an integer is. `(u8)pair.MODE1` is the conversion, as for an enum variable.
-7. **Default.** A bitmap declared without an initializer holds each enum-typed
-   field at its enum's zero enumerator
-   ([ADR-017](adr-017-enums.md#default-value)), and any other field at 0. With
+6. **Default.** A bitmap declared without an initializer holds each field at
+   the start [Field Bounds and Initializers](#field-bounds-and-initializers)
+   gives it, an enum-typed field at its enum's zero enumerator. With
    `bitmap8 Task { Priority PRIORITY[2], COUNT[6] }` and
    `enum Priority { Low <- 1, Medium, High }`, `Task t;` holds Low in
    PRIORITY, the whole value 0x01, wherever `t` is declared.
@@ -679,19 +694,15 @@ A one-bit field takes a type too, `Polarity POL`, and then holds the enum, not
 a bool. A typed field's `.type_bit_length` is its declared width, not its
 enum's (ADR-058): with `enum Mode { M0, M1, M2, M3 }` and `Mode P[3]`,
 `s.P.type_bit_length` is 3, and `Mode`'s own is 2. A field has no memory of
-its own, so `s.P.memory_byte_length` is E0867, as on any field. A length
-reads none of the field's bits, so a length of a field whose enum has a gap is
-no E0952, and neither is a subscript of it measured by its type or memory
-(`s.P[0, 2].type_bit_length`); one measured by its value reads the bits at run
-time, so it is a read. A subscript of a typed field is measured against the field's own
-width, as an integer field's is, so `s.MODE[0]` on a `[2]` field is no E0856.
-A read of a bit or a bit range of the field takes it out of the clamped value
-the field reads as, and a read of a gapped field's bit is E0952. A write of
-one is E0428 (rule 2). A typed field reads as its enum, so a compound operator on
-it (`s.MODE +<- 1`) applies an operator to an enum, which is
-[ADR-017](adr-017-enums.md#type-safety-rules)'s E0925, and a
-zero written to a typed field of a write-1 register member (`wo`, `w1c`,
-`w1s`) is E0872 (ADR-072 Part 2): the field's value is the enum member's.
+its own, so `s.P.memory_byte_length` is E0867, as on any field. A subscript of
+a typed field is measured against the field's own width, as an integer field's
+is, so `s.MODE[0]` on a `[2]` field is no E0856. A read of a bit or a bit range
+of the field takes it out of the clamped value the field reads as. A write of
+one is E0428 (rule 2). A typed field reads as its enum, so a compound operator
+on it (`s.MODE +<- 1`) applies an operator to an enum, which is
+[ADR-017](adr-017-enums.md#type-safety-rules)'s E0925, and a zero written to a
+typed field of a write-1 register member (`wo`, `w1c`, `w1s`) is E0872
+(ADR-072 Part 2): the field's value is the enum member's.
 
 The rules hold the same way whatever holds the bitmap: a variable, a struct
 field, an array element, a scope member, or a register member (ADR-072):
@@ -707,19 +718,28 @@ void configure() {
 }
 ```
 
+`cnx@0.4.1` parses no type before a field's name, so it rejects each example in
+this section as written.
+
 #### Generated C
 
 A bitmap is still its backing integer: a typed field changes no declaration,
-in the `.h` or the `.hpp`. A write emits the integer write. Every read passes
-the field's bits through one helper, which clamps them into the enum, from its
-lowest value to its highest, and converts what it returns to the enum. A read of a bit or a bit range
-of the field takes it out of what the helper returns, without the conversion,
-so the shift's operand is unsigned, not the enum (MISRA C:2012 Rule 10.1).
-The helper takes the bits as
-its parameter, so they are read once, since the field of a register member is a
-`volatile` access a conditional would make twice. A field its enum fills takes
-the same path; its clamp changes nothing, and a compiler folds it away (at
-`-O2` for Cortex-M7, the read is a load and an `and`, with no compare):
+in the `.h` or the `.hpp`. A write emits the integer write. Every clamp into an
+enum is one helper, `cnx_clamp_enum`, which makes the one decision of rule 4.
+It reads the enum's run table: the first and last value of each run of
+consecutive members, lowest first. An enum with no gap is one run. The table
+is a `static const` array, emitted once in the `.c` or `.cpp` for each enum a
+file clamps into, and the helper is emitted once and serves every enum. It
+works in `uint32_t` rather than the enum, so it needs no enum declared above
+it. Its loop stops at the first run that ends at or above the value, so for an
+enum with no gap it makes one pass.
+
+Every read passes the field's bits through the helper and converts what it
+returns to the enum. A read of a bit or a bit range of the field takes it out
+of what the helper returns, without the conversion, so the shift's operand is
+unsigned, not the enum (MISRA C:2012 Rule 10.1). The helper takes the bits as
+its parameter, so they are read once, since the field of a register member is
+a `volatile` access a conditional would make twice:
 
 ```c
 // pair.MODE1 <- GpioMode.Output;  (and pair.MODE1 <- 1 on an untyped field)
@@ -729,102 +749,92 @@ pair = (uint8_t)((pair & ~(0x3U << 2)) | (1U << 2));
 // operand of `&` (MISRA C:2012 Rule 10.1), so it is converted first
 pair = (uint8_t)((pair & ~(0x3U << 0)) | (((uint32_t)mode & 0x3U) << 0));
 
-/* ADR-034: each read of a bitmap field typed by an enum passes the field's
-   bits through here, read once, as the parameter. A field holding a value below the
-   enum's lowest value reads back as `lowest`, one above its highest as `highest`.
-   MISRA C:2012 Rule 10.5 deviation: the result is converted to the enum where the
-   field's value is read. The enum has a member for every value from `lowest` to
-   `highest` (E0952), so every value this returns is a member of the enum.
-   A bit or bit range of the field is taken from the result itself, unconverted, since
-   an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */
-static inline uint32_t cnx_clamp_enum(uint32_t bits, uint32_t lowest, uint32_t highest) {
-    uint32_t clamped = bits;
-    if (bits < lowest) {
-        clamped = lowest;
-    } else if (bits > highest) {
-        clamped = highest;
-    } else {
-        /* the field holds a member */
+static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint32_t length) {
+    uint32_t clamped = runs[length - 1U];
+    uint32_t below = runs[0U];
+    for (uint32_t i = 0U; i < length; i += 2U) {
+        const uint32_t first = runs[i];
+        const uint32_t last = runs[i + 1U];
+        if (bits <= last) {
+            if (bits >= first) {
+                clamped = bits;
+            } else if ((i == 0U) || ((first - bits) < (bits - below))) {
+                clamped = first;
+            } else {
+                clamped = below;
+            }
+            break;
+        }
+        below = last;
     }
     return clamped;
 }
 
+static const uint32_t cnx_enum_runs_GpioMode[2U] = {0U, 3U};
+static const uint32_t cnx_enum_runs_Level[4U] = {0U, 0U, 2U, 2U};
+static const uint32_t cnx_enum_runs_Polarity[2U] = {0U, 1U};
+
 // GpioMode m <- pair.MODE1;  -- GpioMode fills [2]: the clamp changes nothing
-const GpioMode m = (GpioMode)cnx_clamp_enum((((uint32_t)pair >> 2) & 0x3U), 0U, 3U);
+const GpioMode m = (GpioMode)cnx_clamp_enum((((uint32_t)pair >> 2) & 0x3U), cnx_enum_runs_GpioMode, 2U);
 
-// Polarity p <- flags.POL2;  -- Polarity { Low, High } in a [2] field
-const Polarity p = (Polarity)cnx_clamp_enum((((uint32_t)flags >> 2) & 0x3U), 0U, 1U);
-
-// Priority q <- task.PRIORITY;  -- Priority { Low <- 1, Medium, High } in [2]
-const Priority q = (Priority)cnx_clamp_enum((((uint32_t)task >> 0) & 0x3U), 1U, 3U);
+// Level l <- flags.LEVEL;  -- Level { Off, High <- 2 } in a [2] field
+const Level l = (Level)cnx_clamp_enum((((uint32_t)flags >> 0) & 0x3U), cnx_enum_runs_Level, 4U);
 
 // bool high <- flags.POL2[1];  -- a bit of the clamped value, never the enum
-const bool high = ((((cnx_clamp_enum((((uint32_t)flags >> 2) & 0x3U), 0U, 1U) >> 1U) & 0x1U)) != 0U);
+const bool high = ((((cnx_clamp_enum((((uint32_t)flags >> 2) & 0x3U), cnx_enum_runs_Polarity, 2U) >> 1U) & 0x1U)) != 0U);
 ```
-
-One helper serves every enum: it is emitted once, in the `.c` or `.cpp` of a
-file that reads a typed field, and works in `uint32_t` rather than the enum,
-so it needs no enum declared above it.
 
 A value known only at run time written to the whole bitmap passes through a
 second helper, once for each enum-typed field that can hold a non-member. The
 innermost call takes the value, so the value is evaluated once. The helper
-works in the bitmap's backing type, one helper for each type, so no composite
-value is widened (MISRA C:2012 Rules 10.6 and 10.8) and the result needs no
-conversion back. The result of a bitwise compound operator is converted to the
+takes the field's mask and offset, clamps the field's bits through
+`cnx_clamp_enum`, and keeps every other bit. There is one for each backing
+type, which takes and returns the bitmap's own type. The result of a compound
+operator on the whole bitmap, `+`, `-` or a bitwise one, is converted to the
 backing type and passes through it the same way, inside the read-modify-write
-loop of an `atomic` bitmap (ADR-049). Addition and subtraction clamp each
-enum-typed field's own result, per field ([Usage](#usage)). A field its enum
-fills from 0 is never clamped, and a bitmap with no other enum-typed field is
-written as is:
+loop of an `atomic` bitmap (ADR-049). A field its enum fills from 0 with no
+gap is never clamped, and a bitmap with no other enum-typed field is written
+as is:
 
 ```c
 // c <- raw;  -- Mode's values, 0 to 2, in a [2] field at bit 0
-c = cnx_clamp_enum_field_u8(raw, 0x3U, 0x0U, 0x2U);
+c = cnx_clamp_enum_field_u8(raw, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
 
-// c |<- raw;  -- the result converted back to the backing type, then clamped
-c = cnx_clamp_enum_field_u8((uint8_t)(c | raw), 0x3U, 0x0U, 0x2U);
+// c +<- 2;  -- the sum converted back to the backing type, then clamped
+c = cnx_clamp_enum_field_u8((uint8_t)(c + 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
 
-/* ADR-034: a value known only at run time written to a whole bitmap passes
-   through here once for each field typed by an enum it can hold a non-member of. */
-static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint8_t mask, uint8_t lowest, uint8_t highest) {
-    const uint8_t bits = value & mask;
-    const uint8_t kept = value & (uint8_t)~mask;
-    uint8_t clamped = value;
-    if (bits < lowest) {
-        clamped = (uint8_t)(kept | lowest);
-    } else if (bits > highest) {
-        clamped = (uint8_t)(kept | highest);
-    } else {
-        /* the field holds a member */
-    }
-    return clamped;
+static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint32_t offset, const uint32_t runs[], uint32_t length) {
+    const uint32_t whole = (uint32_t)value;
+    const uint32_t clamped = cnx_clamp_enum((whole >> offset) & mask, runs, length);
+    return (uint8_t)((whole & ~(mask << offset)) | (clamped << offset));
 }
 ```
 
-The read's shape is MISRA C:2012's:
+The shape is MISRA C:2012's:
 
 - **Rule 10.8.** The bitmap is widened to `uint32_t` before it is shifted and
-  masked, so no composite expression is cast to a wider type. The conversion
-  to the enum takes the helper's call as its operand, so no composite
-  expression is cast to another essential type category either.
+  masked, so no composite expression is cast to a wider type. The write
+  helper's result is cast to the narrower backing type, of the same essential
+  type category. The conversion to the enum takes the helper's call as its
+  operand, so no composite expression is cast to another essential type
+  category either.
 - **Rule 10.1.** A bit or a bit range of the field is shifted and masked out
   of the helper's `uint32_t` result, not out of the enum, so no shift has an
   essentially enum operand.
+- **Rule 15.4.** The helper's loop has one `break`.
 - **Rule 10.5 (advisory), a deviation.** Where the field's value is read, the
   helper's `uint32_t` result is converted to the enum, a cast the rule calls
-  inappropriate. It is how a
-  register's bits become the enum the program reads, and it is safe. The
-  enum has a member for every value from its lowest to its highest, which
-  E0952 requires of every field that is read, and the helper returns a value
-  in that range, so the result is always a member of the enum. The helper's
-  generated comment records the deviation, and
-  [MISRA compliance](../misra-compliance.md) lists it at Rule 10.5.
+  inappropriate. It is how a register's bits become the enum the program
+  reads, and it is safe: the helper returns the bits only when they lie in a
+  run of the enum's members, and otherwise a run's first or last value, so
+  the result is always a member of the enum. The helper's generated comment
+  records the deviation, and [MISRA compliance](../misra-compliance.md) lists
+  it at Rule 10.5.
 
 C++ spells each conversion to the enum, and the widening of the bitmap the
-helper reads, `static_cast<…>(…)`, as it spells its other casts. A write's conversion of an
-enum value to `uint32_t` is written `(uint32_t)` in both, as the masked write's
-other widening casts are.
+helper reads, `static_cast<…>(…)`, as it spells its other casts. A write's
+conversion of an enum value to `uint32_t` is written `(uint32_t)` in both, as
+the masked write's other widening casts are.
 
 ### C Header Bit-Fields
 
@@ -956,10 +966,12 @@ than its field becomes the field's bounds when it is imported
 carry an initializer after its width:
 
 ```ebnf
-bitmap-member = [ overflow-modifier ] member-name [ "[" integer "]" ] [ "<-" constant ] ;
+bitmap-member = [ overflow-modifier ] [ bitmap-field-type ] member-name [ "[" integer "]" ]
+                [ "<-" constant ] ;
 ```
 
-`overflow-modifier` is ADR-044's production. A reserved word may name a bitmap field
+`overflow-modifier` is ADR-044's production, and `bitmap-field-type` is the enum a field holds
+([Enum-Typed Fields](#enum-typed-fields)). A reserved word may name a bitmap field
 ([ADR-072](adr-072-safe-hardware-abstraction.md#names)), so the next token tells the two apart:
 `clamp[2]`, `clamp <- true`, `clamp,` and `clamp }` are a field named `clamp`, and `clamp(` and
 `clamp Name` are the modifier. Without an initializer only `,` or `}` follows a field, so `<-`
@@ -1114,7 +1126,8 @@ uint8_t hold = (uint8_t)cnx_wrap_bounds_i32((int32_t)((FMC__BTR1 >> 4) & 0xFU), 
 
 **A field initializer is the field's starting value, and defines the field.** A field with an
 initializer can be read at once. A field without one has its storage start at its `low` when its
-bounds exclude 0, and at 0 otherwise. A bounded field without one must be written before it is
+bounds exclude 0, at its enum's zero enumerator ([ADR-017](adr-017-enums.md#default-value)) when it
+is typed by an enum, and at 0 otherwise. A bounded field without one must be written before it is
 read, in a local, a global or a scope variable, as
 [ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap) requires of every bounded place.
 A register member's fields are the device's, so they can be read at any time. A variable
@@ -1142,10 +1155,12 @@ bits at once, and is judged as if each field were written separately. A constant
 bounded field lie outside its bounds is E0881. A constant whose bits at a field typed by an enum are
 not a member is E0428 ([ADR-017](adr-017-enums.md)), as an initializer and as a write. A run-time
 value written whole follows each field's own clamp or wrap rule, field by field, and a field typed
-by an enum clamps to its lowest and highest member. A bitwise operator's result is a value of the
-bitmap's own type (Usage, above), so storing it is a whole write too: a run-time result is narrowed
-field by field, a bounded field by its own clamp or wrap and a field typed by an enum to its lowest
-and highest member. Whole-bitmap addition and subtraction are judged per field too (Usage, above):
+by an enum is clamped to its enum's nearest member ([Enum-Typed Fields](#enum-typed-fields), rule
+4). A bitwise operator's result is a value of the bitmap's own type (Usage, above), so storing it
+is a whole write too: a run-time result is narrowed field by field, a bounded field by its own
+clamp or wrap and a field typed by an enum to its enum's nearest member, and a result whose bits
+at a field typed by an enum are known at compile time and are no member is E0428 (rule 2 there).
+Whole-bitmap addition and subtraction are set out under Usage, above:
 
 ```cnx
 enum Mode {
@@ -1166,6 +1181,7 @@ void load(u8 raw) {
     c <- 0x03; // ERROR E0428: bits of 3 in MODE are not a Mode
     c <- raw; // OK: a run-time 3 in MODE's bits clamps to Fault
     c |<- 0x01; // a run-time result: a MODE of Fault becomes the bits of 3, stored as Fault
+    c |<- 0x03; // ERROR E0428: MODE holds 3 whatever it held
 }
 ```
 
@@ -1586,43 +1602,7 @@ off: E0881's width cause judges a write to a field, a statement no initializer c
 
 warn: a constant can be written to a bounded field in every context, an initializer included, and the bitmap or register can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
 
-`enum-field-step` is E0428 for a constant's step, in whole-bitmap addition or subtraction, whose bits at an enum-typed field are not below the enum's span ([Usage](#usage)).
-
-<!-- MATRIX-SEVERITY rule: enum-field-step -->
-
-| Context            | Relationship            | Severity |
-| ------------------ | ----------------------- | -------- |
-| global variable    | same file               | off      |
-| top-level function | same file               | warn     |
-| scope member       | same file               | off      |
-| scope method       | same file               | warn     |
-| for header         | same file               | off      |
-| global variable    | imported direct         | off      |
-| top-level function | imported direct         | warn     |
-| scope member       | imported direct         | off      |
-| scope method       | imported direct         | warn     |
-| for header         | imported direct         | off      |
-| global variable    | imported transitive     | off      |
-| top-level function | imported transitive     | warn     |
-| scope member       | imported transitive     | off      |
-| scope method       | imported transitive     | warn     |
-| for header         | imported transitive     | off      |
-| global variable    | exercised from one away | off      |
-| top-level function | exercised from one away | warn     |
-| scope member       | exercised from one away | off      |
-| scope method       | exercised from one away | warn     |
-| for header         | exercised from one away | off      |
-| global variable    | exercised through chain | off      |
-| top-level function | exercised through chain | warn     |
-| scope member       | exercised through chain | off      |
-| scope method       | exercised through chain | warn     |
-| for header         | exercised through chain | off      |
-
-warn: whole-bitmap addition or subtraction can be written in a function and a scope method, a `for` update included, and the bitmap or the enum can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
-
-off: a file-scope or scope variable's initializer, or a `for` header's declaration, cannot write another place, and cannot read its own place, which is ADR-030's E0427: `for (mut u8 i <- i + 1; …)` is rejected.
-
-`enum-field-constant` is E0428 for a constant written whole whose bits at an enum-typed field are not a member ([Field Bounds and Initializers](#field-bounds-and-initializers)).
+`enum-field-constant` is E0428 for a value whose bits at an enum-typed field are known at compile time and are no member: a constant written whole, or a constant operand of `|` or `&` that fixes every bit of the field ([Enum-Typed Fields](#enum-typed-fields), rule 2).
 
 <!-- MATRIX-SEVERITY rule: enum-field-constant -->
 
@@ -1911,38 +1891,6 @@ off: E0950 fires at a field of a bitmap's declaration, which is none of these co
 | for header         | exercised through chain | off      |
 
 off: E0951 fires at a field of a bitmap's declaration, which is none of these contexts.
-
-<!-- MATRIX-SEVERITY code: E0952 -->
-
-| Context            | Relationship            | Severity |
-| ------------------ | ----------------------- | -------- |
-| top-level function | same file               | error    |
-| scope method       | same file               | error    |
-| global variable    | same file               | off      |
-| scope member       | same file               | off      |
-| for header         | same file               | warn     |
-| top-level function | imported direct         | error    |
-| scope method       | imported direct         | warn     |
-| global variable    | imported direct         | off      |
-| scope member       | imported direct         | off      |
-| for header         | imported direct         | warn     |
-| top-level function | imported transitive     | error    |
-| scope method       | imported transitive     | warn     |
-| global variable    | imported transitive     | off      |
-| scope member       | imported transitive     | off      |
-| for header         | imported transitive     | warn     |
-| global variable    | exercised from one away | off      |
-| top-level function | exercised from one away | warn     |
-| scope member       | exercised from one away | off      |
-| scope method       | exercised from one away | warn     |
-| for header         | exercised from one away | warn     |
-| global variable    | exercised through chain | off      |
-| top-level function | exercised through chain | warn     |
-| scope member       | exercised through chain | off      |
-| scope method       | exercised through chain | warn     |
-| for header         | exercised through chain | warn     |
-
-off: a field read in a file-scope or scope variable's initializer is E0909, since an initializer is fixed at compile time and a field's bits are not (`u8 g <- p.MODE1;`). The imported cells measure to the enum, which an included file may declare; every context reads the same fact about it, so the `warn` cells are the same decision as the `error` ones.
 
 <!-- MATRIX-SEVERITY code: E0921 -->
 

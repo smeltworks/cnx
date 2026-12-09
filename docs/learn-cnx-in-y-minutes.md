@@ -529,9 +529,9 @@ GpioMode m <- pair.MODE1;       // a read is the enum
 // pair.MODE1 <- 1;             // ERROR E0428: the field takes its enum only
 // u8 n <- pair.MODE1;          // ERROR E0945: write (u8)pair.MODE1 instead
 // pair.MODE1[0] <- true;      // ERROR E0428: a bit of it is an integer too
-// An enum too wide for its field is E0951. A field whose enum has a gap in
-// its values may be written, but a read of it is E0952. A field wider than
-// its enum reads back clamped to the enum's highest value.
+// An enum too wide for its field is E0951. A value the field's enum has no
+// member for, from a register or written whole at run time, is clamped to
+// the nearest member, the lower one on a tie.
 
 // =============================================================================
 // 13. SCOPES

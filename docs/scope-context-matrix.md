@@ -1255,16 +1255,6 @@ Linked fixtures with no derivable context:
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-## ADR-034 E0952
-
-| Context            | same file | direct | transitive | from 1 away | thru chain |
-| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | -         | -      | -          | -           | -          |
-| top-level function | ok        | ok     | ok         | warn        | warn       |
-| scope member       | -         | -      | -          | -           | -          |
-| scope method       | ok        | warn   | warn       | warn        | warn       |
-| for header         | warn      | warn   | warn       | warn        | warn       |
-
 ## ADR-034 E0953
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -1304,16 +1294,6 @@ Linked fixtures with no derivable context:
 | scope member       | warn      | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
-
-## ADR-034 enum-field-step
-
-| Context            | same file | direct | transitive | from 1 away | thru chain |
-| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | -         | -      | -          | -           | -          |
-| top-level function | warn      | warn   | warn       | warn        | warn       |
-| scope member       | -         | -      | -          | -           | -          |
-| scope method       | warn      | warn   | warn       | warn        | warn       |
-| for header         | -         | -      | -          | -           | -          |
 
 ## ADR-034 field-bounds-constant
 
