@@ -634,6 +634,30 @@ describe("AdrMatrixDeclaration.parse", () => {
     ]);
   });
 
+  it("reads a row directly under a table as one of its rows, as GFM renders it, so a wrong one is reported (#2655)", () => {
+    const markdown = [
+      AdrMatrixDeclaration.SEVERITY_MARKER,
+      "",
+      "| Context | Relationship | Severity |",
+      "| --- | --- | --- |",
+      "| top-level function | same file | error |",
+      "| Code | Meaning | Source |",
+      "| --- | --- | --- |",
+      "| scope method | same file | error |",
+      "",
+    ].join("\n");
+    expect(AdrMatrixDeclaration.parse(markdown, "001")).toEqual({
+      adr: "001",
+      severities: new Map([
+        ["top-level-function|same-file", "error"],
+        ["scope-method|same-file", "error"],
+      ]),
+      errors: [
+        'ADR-001: unknown context "Code" (expected one of global-variable, top-level-function, scope-member, scope-method, for-header)',
+      ],
+    });
+  });
+
   it("reads through a blank line inside a table, so no row below it is lost (#2655)", () => {
     // An ADR-wide or rule table may leave a cell out, which then reads
     // `off`, so a row lost below a blank line would not be missed, and the
