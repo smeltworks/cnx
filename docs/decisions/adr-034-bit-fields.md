@@ -619,18 +619,18 @@ enum later breaks no program.
    judged the same way, a struct literal's field inside one included.
 
    The result of a whole-bitmap operation ([Usage](#usage)) is judged by the
-   known-bits fold. The fold follows the value through each operation it
-   holds, at the bitmap's width and unsigned, so `~0xFE` is 0x01, and a bit
-   it calls known has that value whatever the bitmap and every value known
-   only at run time held. A bitwise operation is followed bit by bit: a bit
-   its constants decide is known, a 1 under `|` or a 0 under `&`, `^` knows
-   a bit only where both operands know it, and `~` flips each known bit. An
-   arithmetic operation's result is known only where it is a constant. The
-   fold does not follow a carry or a shift, so a bit a shift or a product
-   fixes is left unknown, and is clamped. A field whose every bit the fold
-   knows, and whose bits are no member, is E0428 too, as a compound
-   assignment, as its binary form, and stored into another place. Any other
-   field's bits are clamped at run time (rule 4).
+   known-bits fold. The fold follows the known bits through every
+   whole-bitmap operation, at the bitmap's width and unsigned, so `~0xFE` is
+   0x01. A bit is known when it is the same for every run-time value the
+   operands' known bits allow, by the standard transfer functions
+   ([LLVM's known-bits analysis](https://llvm.org/doxygen/structllvm_1_1KnownBits.html)
+   is one). The fold is sound, not complete. A shift amount or a divisor
+   known only at run time, `/` or `%` by a constant other than a power of
+   two, and the high bits `>>`, `/` or `%` would bring down from a left
+   operand that may pass the bitmap's width are left unknown. A
+   field whose every bit the fold knows, and whose bits are no member, is
+   E0428 too, as a compound assignment, as its binary form, and stored into
+   another place. Any other field's bits are clamped at run time (rule 4).
 
    ```cnx
    enum Mode {
@@ -650,6 +650,8 @@ enum later breaks no program.
        c <- ~0x00; // ERROR E0428: 0xFF, so MODE holds 3
        c <- ~0xFE; // OK: 0x01, so MODE holds Run
        c &<- 0xFC; // OK: MODE holds 0, Idle, whatever it held
+       c <- (c | 0x03) + 4; // ERROR E0428: the sum leaves MODE at 3
+       c <<<- 2; // OK: MODE holds 0, Idle, whatever it held
        c |<- 0x02; // OK: MODE's low bit is c's, so the result is clamped
        c ^<- 0x07; // OK: clamped
        c +<- 3; // OK: clamped

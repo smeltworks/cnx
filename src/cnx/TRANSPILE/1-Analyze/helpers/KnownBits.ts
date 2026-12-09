@@ -1,21 +1,26 @@
 import type IKnownBits from "../types/IKnownBits";
 import invariant from "../../../utils/invariant";
-import type TBitwiseBinaryOperator from "../../../utils/types/TBitwiseBinaryOperator";
-import type TBitwiseUnaryOperator from "../../../utils/types/TBitwiseUnaryOperator";
+import type TWholeBitmapBinaryOperator from "../../../utils/types/TWholeBitmapBinaryOperator";
+import type TWholeBitmapUnaryOperator from "../../../utils/types/TWholeBitmapUnaryOperator";
 
 /**
  * ADR-034 (#2583): which bits of a value are known at compile time, folded
- * through each operator `WholeBitmapOperation` calls bitwise, at a bitmap's
- * width, unsigned. A field
- * typed by an enum whose every bit is known holds a value fixed at compile
- * time, which E0428 judges; any other field's value depends on the bitmap
- * at run time, and is clamped. One fold decides both a value written whole
- * and a compound's result, so a chain of operators is judged as one
- * operator is.
+ * through every whole-bitmap operation (`WholeBitmapOperation`) at a
+ * bitmap's width, unsigned. A bit is known when it is the same for every
+ * run-time value the operands' known bits allow. The fold is sound, not
+ * complete: a shift amount or a divisor known only at run time leaves the
+ * result unknown. A field typed by an enum whose every bit is known holds a
+ * value fixed at compile time, which E0428 judges; any other field is
+ * clamped at run time.
  */
 class KnownBits {
-  /** A value none of whose bits are known: a value known only at run time */
-  static readonly UNKNOWN: IKnownBits = { known: 0n, value: 0n };
+  /** A value none of whose bits are known, which may not fit the width */
+  static readonly UNKNOWN: IKnownBits = KnownBits.unknown(false);
+
+  /** A value none of whose bits are known; `fits` as `IKnownBits` says */
+  static unknown(fits: boolean): IKnownBits {
+    return { known: 0n, value: 0n, fits, exact: null };
+  }
 
   /** Every bit set at `width` */
   static full(width: number): bigint {
@@ -24,49 +29,59 @@ class KnownBits {
 
   /** A constant: every bit known, as C stores it in `width` unsigned bits */
   static constant(constant: number, width: number): IKnownBits {
+    const exact = BigInt(constant);
     return {
       known: KnownBits.full(width),
-      value: BigInt.asUintN(width, BigInt(constant)),
+      value: BigInt.asUintN(width, exact),
+      fits: exact >= 0n && exact <= KnownBits.full(width),
+      exact,
     };
   }
 
-  /** A bitwise prefix operator's result: `~` flips each known bit */
+  /** A whole-bitmap prefix operation's result: `~` flips each known bit */
   static unary(
-    operator: TBitwiseUnaryOperator,
+    operator: TWholeBitmapUnaryOperator,
     operand: IKnownBits,
   ): IKnownBits {
     switch (operator) {
       case "~":
-        return { known: operand.known, value: ~operand.value & operand.known };
+        return KnownBits.bits(operand.known, ~operand.value, false);
       default:
         return KnownBits.unhandled(operator);
     }
   }
 
-  /**
-   * A bitwise operator's result: a bit is known where both operands' are,
-   * and also where one operand alone fixes it -- a known 1 under `|`, a
-   * known 0 under `&`
-   */
+  /** A whole-bitmap binary operation's result, at `width` */
   static combine(
-    operator: TBitwiseBinaryOperator,
+    operator: TWholeBitmapBinaryOperator,
     left: IKnownBits,
     right: IKnownBits,
+    width: number,
   ): IKnownBits {
-    const both = left.known & right.known;
     switch (operator) {
-      case "|": {
-        const known = both | left.value | right.value;
-        return { known, value: (left.value | right.value) & known };
+      case "|":
+        return KnownBits.or(left, right);
+      case "&":
+        return KnownBits.and(left, right);
+      case "^": {
+        const both = left.known & right.known;
+        const fits = left.fits && right.fits;
+        return KnownBits.bits(both, left.value ^ right.value, fits);
       }
-      case "&": {
-        const leftZeros = left.known & ~left.value;
-        const rightZeros = right.known & ~right.value;
-        const known = both | leftZeros | rightZeros;
-        return { known, value: left.value & right.value & known };
-      }
-      case "^":
-        return { known: both, value: (left.value ^ right.value) & both };
+      case "+":
+        return KnownBits.add(left, right, 0n, width);
+      case "-":
+        return KnownBits.add(left, KnownBits.flip(right, width), 1n, width);
+      case "*":
+        return KnownBits.multiply(left, right, width);
+      case "<<":
+        return KnownBits.shiftLeft(left, right, width);
+      case ">>":
+        return KnownBits.shiftRight(left, right, width);
+      case "/":
+        return KnownBits.divide(left, right, width);
+      case "%":
+        return KnownBits.remainder(left, right, width);
       default:
         return KnownBits.unhandled(operator);
     }
@@ -87,14 +102,166 @@ class KnownBits {
     return Number((bits.value >> shift) & mask);
   }
 
+  /** A result's known bits, its other bits 0 in `value` */
+  private static bits(known: bigint, value: bigint, fits: boolean): IKnownBits {
+    return { known, value: value & known, fits, exact: null };
+  }
+
+  /** `|`: a known 1 in either operand is known */
+  private static or(left: IKnownBits, right: IKnownBits): IKnownBits {
+    const known = (left.known & right.known) | left.value | right.value;
+    const fits = left.fits && right.fits;
+    return KnownBits.bits(known, left.value | right.value, fits);
+  }
+
+  /** `&`: a known 0 in either operand is known; one fitting operand bounds it */
+  private static and(left: IKnownBits, right: IKnownBits): IKnownBits {
+    const leftZeros = left.known & ~left.value;
+    const rightZeros = right.known & ~right.value;
+    const known = (left.known & right.known) | leftZeros | rightZeros;
+    const fits = left.fits || right.fits;
+    return KnownBits.bits(known, left.value & right.value, fits);
+  }
+
+  /** Each known bit flipped at `width`, for `a - b` as `a + ~b + 1` */
+  private static flip(operand: IKnownBits, width: number): IKnownBits {
+    const known = operand.known & KnownBits.full(width);
+    return KnownBits.bits(known, ~operand.value, false);
+  }
+
   /**
-   * An operator `WholeBitmapOperation` calls bitwise is a compile error here
-   * until this fold follows it
+   * A sum, bit by bit from bit 0: a bit is known while both operands' bits
+   * and the carry into it are. The carry out is known where both operands'
+   * bits are known and equal, or where all three are known.
+   */
+  private static add(
+    left: IKnownBits,
+    right: IKnownBits,
+    carryIn: bigint,
+    width: number,
+  ): IKnownBits {
+    let known = 0n;
+    let value = 0n;
+    let carry: bigint | null = carryIn;
+    for (let bit = 0n; bit < BigInt(width); bit++) {
+      const both = ((left.known & right.known) >> bit) & 1n;
+      const l = (left.value >> bit) & 1n;
+      const r = (right.value >> bit) & 1n;
+      if (both === 1n && carry !== null) {
+        known |= 1n << bit;
+        value |= (l ^ r ^ carry) << bit;
+        carry = (l & r) | (l & carry) | (r & carry);
+      } else {
+        carry = both === 1n && l === r ? l : null;
+      }
+    }
+    return KnownBits.bits(known, value, false);
+  }
+
+  /** The number of known 0 bits at the bottom, at most `width` */
+  private static trailingZeros(operand: IKnownBits, width: number): number {
+    let count = 0;
+    const zeros = operand.known & ~operand.value;
+    while (count < width && ((zeros >> BigInt(count)) & 1n) === 1n) count++;
+    return count;
+  }
+
+  /** `*`: a product has at least as many low 0 bits as its operands together */
+  private static multiply(
+    left: IKnownBits,
+    right: IKnownBits,
+    width: number,
+  ): IKnownBits {
+    const zeros =
+      KnownBits.trailingZeros(left, width) +
+      KnownBits.trailingZeros(right, width);
+    return KnownBits.bits(KnownBits.full(Math.min(zeros, width)), 0n, false);
+  }
+
+  /** A shift amount or divisor the source writes as a constant, if any */
+  private static amountOf(operand: IKnownBits): bigint | null {
+    return operand.exact !== null && operand.exact >= 0n ? operand.exact : null;
+  }
+
+  /** `<<` by a constant: the vacated low bits are 0, the rest move up */
+  private static shiftLeft(
+    left: IKnownBits,
+    right: IKnownBits,
+    width: number,
+  ): IKnownBits {
+    const amount = KnownBits.amountOf(right);
+    if (amount === null) return KnownBits.UNKNOWN;
+    const full = KnownBits.full(width);
+    if (amount >= BigInt(width)) return KnownBits.bits(full, 0n, false);
+    const vacated = (1n << amount) - 1n;
+    const known = ((left.known << amount) | vacated) & full;
+    return KnownBits.bits(known, left.value << amount, false);
+  }
+
+  /**
+   * `>>` by a constant: the bits that move down keep what was known of them.
+   * The vacated high bits are 0 only when the left fits the width; a left
+   * C computed wider brings its own higher bits down into them.
+   */
+  private static shiftRight(
+    left: IKnownBits,
+    right: IKnownBits,
+    width: number,
+  ): IKnownBits {
+    const amount = KnownBits.amountOf(right);
+    if (amount === null) return KnownBits.unknown(left.fits);
+    const full = KnownBits.full(width);
+    if (amount >= BigInt(width)) {
+      return left.fits ? KnownBits.bits(full, 0n, true) : KnownBits.UNKNOWN;
+    }
+    const moved = (left.known >> amount) & (full >> amount);
+    const vacated = left.fits ? full & ~(full >> amount) : 0n;
+    return KnownBits.bits(moved | vacated, left.value >> amount, left.fits);
+  }
+
+  /**
+   * `/` by a constant: the quotient is at most the left's largest value
+   * divided by it, so the bits above that are 0. Only a left that fits the
+   * width has a largest value the fold knows.
+   */
+  private static divide(
+    left: IKnownBits,
+    right: IKnownBits,
+    width: number,
+  ): IKnownBits {
+    const divisor = KnownBits.amountOf(right);
+    if (!left.fits || divisor === null || divisor === 0n) {
+      return KnownBits.unknown(left.fits && right.fits);
+    }
+    const full = KnownBits.full(width);
+    const largest = (left.value | (~left.known & full)) / divisor;
+    const used = (1n << BigInt(largest.toString(2).length)) - 1n;
+    return KnownBits.bits(full & ~used, 0n, true);
+  }
+
+  /** `%` by a constant power of two: the bits of the left below it */
+  private static remainder(
+    left: IKnownBits,
+    right: IKnownBits,
+    width: number,
+  ): IKnownBits {
+    const divisor = KnownBits.amountOf(right);
+    if (!left.fits || divisor === null || divisor === 0n) {
+      return KnownBits.unknown(left.fits && right.fits);
+    }
+    if ((divisor & (divisor - 1n)) !== 0n) return KnownBits.unknown(true);
+    const below = KnownBits.bits(KnownBits.full(width), divisor - 1n, true);
+    return KnownBits.and(left, below);
+  }
+
+  /**
+   * An operator `WholeBitmapOperation` calls a whole-bitmap operation is a
+   * compile error here until this fold follows it
    */
   private static unhandled(operator: never): never {
     invariant(
       false,
-      `KnownBits folds every bitwise operator: ${JSON.stringify(operator)}`,
+      `KnownBits folds every whole-bitmap operator: ${JSON.stringify(operator)}`,
     );
   }
 }

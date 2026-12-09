@@ -1,0 +1,48 @@
+// test-error
+// test-adr: 034
+// #2583: the known-bits fold follows every whole-bitmap operation, so an
+// arithmetic result whose bits at a field typed by an enum are the same
+// whatever the bitmap held, and are no member, is E0428, as a bitwise one
+// is. A shift by a constant leaves its vacated low bits 0, a product by 4
+// has two low 0 bits, and a sum or a difference knows its low bits up to the
+// first unknown carry. `Level` has no member 0, and 3 is no member either.
+// NEGATIVE CONTROLS: the same operations on `Mode`, whose member Idle is 0;
+// a sum and a difference that land on Low; a product by 2, which fixes one
+// bit of LEVEL only, so it is clamped at run time.
+
+enum Level {
+    Low <- 1,
+    High
+}
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Gauge {
+    Level LEVEL[2],
+    COUNT[6]
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+void adjust(mut Gauge g, mut Gauge d, mut Control c) {
+    g <<<- 2;
+    g <- g << 2;
+    g *<- 4;
+    d <- g * 4;
+    g <- (g | 0x03) + 1;
+    g <- (g & 0xFC) - 4;
+    g <- (g & 0xFC) + 0x03;
+    c <<<- 2;
+    c <- c << 2;
+    c *<- 4;
+    g *<- 2;
+    g <- (g & 0xFC) + 1;
+    g <- (g | 0x03) - 1;
+}

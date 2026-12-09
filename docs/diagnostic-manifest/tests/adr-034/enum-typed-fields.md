@@ -2,6 +2,7 @@
      Source: every .expected.error under tests/.
      Regenerate: npm run diagnostics:manifest -->
 
+- `tests/adr-034/enum-typed-fields/enum-field-arithmetic-fixed-error.test.cnx`: E0428
 - `tests/adr-034/enum-typed-fields/enum-field-bit-write-error.test.cnx`: E0428
 - `tests/adr-034/enum-typed-fields/enum-field-compound-error.test.cnx`: E0428
 - `tests/adr-034/enum-typed-fields/enum-field-compound-on-field-error.test.cnx`: E0925

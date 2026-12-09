@@ -523,6 +523,31 @@ describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitma
     ]);
   });
 
+  // The fold follows every whole-bitmap operation, each operator of a level
+  // in turn: `(s | 0x03) + 1 - 1` leaves P at 3 whatever s held
+  it("folds a level of mixed operators through each operator in turn", () => {
+    const rejected = found(
+      "void t(mut Small s) {\n    s <- (s | 0x03) + 1 - 1;\n    s <- (s | 0x03) + 1;\n}",
+    );
+    expect(rejected.map((e) => [e.code, e.span.line])).toEqual([["E0428", 6]]);
+    expect(rejected[0].message).toBe(
+      "Cannot write the result of '+' to the whole bitmap: field 'P' would hold 3 whatever it held, which is no member of the enum 'Mode'",
+    );
+  });
+
+  // C computes `t << 2` in `int`, so `(t << 2) >> 2` is t again: its top
+  // bits are not known 0, though they would be at the bitmap's width.
+  // `t >> 2` of the bitmap itself does vacate them.
+  it("knows the vacated bits of `>>` only of a value that fits the width", () => {
+    const rejected = found(
+      "bitmap8 TopRanked { U[6], Rank R[2] }\nvoid t(mut TopRanked t) {\n    t <- (t << 2) >> 2;\n    t <- t >> 2;\n    t >><- 2;\n}",
+    );
+    expect(rejected.map((e) => [e.code, e.span.line])).toEqual([
+      ["E0428", 8],
+      ["E0428", 9],
+    ]);
+  });
+
   it("accepts a step of any size, `^`, a partial `|` or `&`, a fixed member, and a run-time operand", () => {
     expect(
       found(

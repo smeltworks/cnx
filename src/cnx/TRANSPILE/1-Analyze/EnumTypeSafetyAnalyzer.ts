@@ -65,7 +65,7 @@ import BindingSite from "../../utils/BindingSite";
 import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import ExpressionShape from "../../utils/ExpressionShape";
 import WholeBitmapOperation from "../../utils/WholeBitmapOperation";
-import type TBitwiseBinaryOperator from "../../utils/types/TBitwiseBinaryOperator";
+import TYPE_WIDTH from "../../types/TYPE_WIDTH";
 import invariant from "../../utils/invariant";
 import OperandTyper from "../../utils/OperandTyper";
 import ProgramAccesses from "../../utils/ProgramAccesses";
@@ -367,8 +367,8 @@ class EnumTypeSafetyCheck {
    * A compound operator on a whole bitmap writes a value known only at run
    * time into each field, so 2.2 clamps its result into each enum-typed
    * field's enum (ADR-034): every arithmetic and bitwise operator a whole
-   * bitmap takes, as its plain form written whole is. A bitwise operator whose
-   * operand fixes every bit of an enum-typed field is judged by the same
+   * bitmap takes, as its plain form written whole is. An operation whose
+   * result fixes every bit of an enum-typed field is judged by the same
    * fold as a value written whole, with the bitmap's own bits unknown.
    */
   private checkCompoundOnBitmap(site: IAssignmentSyntax): void {
@@ -380,7 +380,6 @@ class EnumTypeSafetyCheck {
     if (operator === null) return;
     const bitmap = target.bitmapType;
     this.clampedCompounds.set(site, bitmap);
-    if (!WholeBitmapOperation.isBitwiseBinary(operator)) return;
     if (this.enumFieldsOf(bitmap).length === 0) return;
     const how = `used with '${site.operator}' on`;
     if (operator === "|" && this.isNegativeOperand(site.value, null, how)) {
@@ -390,7 +389,12 @@ class EnumTypeSafetyCheck {
     if (operand === null) return;
     this.checkFixedFields(
       bitmap,
-      KnownBits.combine(operator, KnownBits.UNKNOWN, operand),
+      KnownBits.combine(
+        operator,
+        KnownBits.unknown(true),
+        operand,
+        this.widthOf(bitmap),
+      ),
       site.value.span,
       `Cannot use '${site.operator}' on the whole bitmap`,
       true,
@@ -399,11 +403,11 @@ class EnumTypeSafetyCheck {
 
   /**
    * The bits of `value` known at compile time, at the bitmap's width,
-   * unsigned (ADR-034): folded through parentheses and each operator
-   * `WholeBitmapOperation` calls bitwise, a constant's every bit known and
-   * any other value's none, an arithmetic result's included unless it is a
-   * constant. Null when a
-   * negative constant operand of `|` is E0868.
+   * unsigned (ADR-034): folded through parentheses and every whole-bitmap
+   * operation, a constant's every bit known and any other value's none. An
+   * arithmetic level whose operands are all constants is the constant the
+   * source's evaluator folds it to. Null when a negative constant operand of
+   * `|` is E0868.
    */
   private knownBitsOf(bitmap: string, value: TExpression): IKnownBits | null {
     switch (value.kind) {
@@ -411,46 +415,75 @@ class EnumTypeSafetyCheck {
         return this.knownBitsOf(bitmap, value.expression);
       case "unary": {
         const operator = value.operator;
-        if (!WholeBitmapOperation.isBitwiseUnary(operator)) break;
+        if (!WholeBitmapOperation.isOperationUnary(operator)) break;
         const operand = this.knownBitsOf(bitmap, value.operand);
         return operand === null ? null : KnownBits.unary(operator, operand);
       }
       case "binary": {
-        const operator = value.operators[0];
-        if (!WholeBitmapOperation.isBitwiseBinary(operator)) break;
-        if (value.operators.some((each) => each !== operator)) break;
-        return this.foldLevel(bitmap, value, operator);
+        const operation = WholeBitmapOperation.of(value);
+        if (operation === null) break;
+        if (operation.kind === "arithmetic") {
+          const constant = this.integerConstantOf(value);
+          if (constant !== null) {
+            return KnownBits.constant(constant, this.widthOf(bitmap));
+          }
+        }
+        return this.foldLevel(bitmap, value);
       }
       default:
         break;
     }
     const constant = this.integerConstantOf(value);
     return constant === null
-      ? KnownBits.UNKNOWN
+      ? KnownBits.unknown(this.fitsWidth(bitmap, value))
       : KnownBits.constant(constant, this.widthOf(bitmap));
   }
 
-  /** One bitwise level, its operands folded left to right */
+  /**
+   * One level, its operands folded left to right, each through the
+   * operator before it. A level holds operators of one precedence, so all
+   * of them are whole-bitmap operations when its first is.
+   */
   private foldLevel(
     bitmap: string,
     level: TBinaryExpression,
-    operator: TBitwiseBinaryOperator,
   ): IKnownBits | null {
-    const how = `used with '${operator}' on`;
+    const bitwiseOr = level.operators[0] === "|";
     let folded: IKnownBits | null = null;
-    for (const operand of level.operands) {
+    for (const [index, operand] of level.operands.entries()) {
       if (
-        operator === "|" &&
-        this.isNegativeOperand(operand, level.span, how)
+        bitwiseOr &&
+        this.isNegativeOperand(operand, level.span, "used with '|' on")
       ) {
         return null;
       }
       const bits = this.knownBitsOf(bitmap, operand);
       if (bits === null) return null;
+      const operator = level.operators[index - 1];
       folded =
-        folded === null ? bits : KnownBits.combine(operator, folded, bits);
+        folded === null || !WholeBitmapOperation.isOperationBinary(operator)
+          ? bits
+          : KnownBits.combine(operator, folded, bits, this.widthOf(bitmap));
     }
     return folded;
+  }
+
+  /**
+   * A value known only at run time fits the bitmap's width when it is a
+   * value of the bitmap itself or an unsigned integer no wider: C then
+   * holds no bit of it above the width (`IKnownBits.fits`)
+   */
+  private fitsWidth(bitmap: string, value: TExpression): boolean {
+    const typed = OperandTyper.typeOf(value, this.context);
+    if (typed === null) return false;
+    if (typed.bitmapTypeName !== null) return typed.bitmapTypeName === bitmap;
+    const width =
+      typed.typeName === null ? undefined : TYPE_WIDTH[typed.typeName];
+    return (
+      typed.category === "unsigned" &&
+      width !== undefined &&
+      width <= this.widthOf(bitmap)
+    );
   }
 
   /**

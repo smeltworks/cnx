@@ -88,7 +88,9 @@ takes them once #2592 lifts E0857. Every operator that takes an unsigned integer
 takes a whole bitmap, and ADR-034 ("Usage") states one rule for its result, whatever the operator
 (owner answer on #2583, 7560458154: "every operator should be covered"): computed at the bitmap's width, then
 judged as a value written whole, for the field clamps, the known-bits fold's E0428 and the
-`Reserved` bits. A prefix `-` takes no unsigned operand, so `-c` on a whole bitmap is E0925 (owner
+`Reserved` bits. The fold follows every whole-bitmap operation, arithmetic included (derived by
+the tech lead from the owner's "anything that can be detected at compile time is an error" and
+"every operator should be covered"), so `g <<<- 2` that leaves a field at no member is E0428. A prefix `-` takes no unsigned operand, so `-c` on a whole bitmap is E0925 (owner
 ruling on #2652, 7560538197), and #2652 implements it. On a bitmap with a `Reserved` field, each
 `Reserved` bit of the result is followed from its bitmap operand's: a bit the operation sets,
 clears or flips whatever the operand held is E0957 wherever the result goes, and a bit that

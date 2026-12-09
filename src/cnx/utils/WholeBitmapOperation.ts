@@ -7,27 +7,28 @@ import WHOLE_BITMAP_BINARY_ROLES from "./constants/WHOLE_BITMAP_BINARY_ROLES";
 import WHOLE_BITMAP_UNARY_ROLES from "./constants/WHOLE_BITMAP_UNARY_ROLES";
 import ExpressionShape from "./ExpressionShape";
 import type IWholeBitmapOperation from "./types/IWholeBitmapOperation";
-import type TBitwiseBinaryOperator from "./types/TBitwiseBinaryOperator";
-import type TBitwiseUnaryOperator from "./types/TBitwiseUnaryOperator";
+import type TWholeBitmapBinaryOperator from "./types/TWholeBitmapBinaryOperator";
+import type TWholeBitmapUnaryOperator from "./types/TWholeBitmapUnaryOperator";
 import type TWholeBitmapRole from "./types/TWholeBitmapRole";
 
 /**
  * ADR-034: the one decision of which operators are whole-bitmap operations,
  * read from the two role tables. The analyzer's compound clamp, its
- * known-bits fold and that fold's E0868 exemption, and 2.3's conversion of a
- * result back to the bitmap's width each ask it, so no site keeps a list.
+ * known-bits fold and that fold's E0868 exemption for a bitwise value, and
+ * 2.3's conversion of a result back to the bitmap's width each ask it, so no
+ * site keeps a list.
  */
 class WholeBitmapOperation {
   /**
    * The binary operator a compound assignment applies to a whole bitmap,
    * or null for `<-`, which is a write and not an operation
    */
-  static ofCompound(operator: TAssignmentOperator): TBinaryOperator | null {
+  static ofCompound(
+    operator: TAssignmentOperator,
+  ): TWholeBitmapBinaryOperator | null {
     if (operator === "<-") return null;
     const binary = COMPOUND_BINARY_OPERATORS[operator];
-    return WholeBitmapOperation.isOperation(WHOLE_BITMAP_BINARY_ROLES[binary])
-      ? binary
-      : null;
+    return WholeBitmapOperation.isOperationBinary(binary) ? binary : null;
   }
 
   /**
@@ -53,18 +54,20 @@ class WholeBitmapOperation {
     return null;
   }
 
-  /** A binary operator the known-bits fold follows bit by bit */
-  static isBitwiseBinary(
+  /** A binary operator that is a whole-bitmap operation */
+  static isOperationBinary(
     operator: TBinaryOperator,
-  ): operator is TBitwiseBinaryOperator {
-    return WHOLE_BITMAP_BINARY_ROLES[operator] === "bitwise";
+  ): operator is TWholeBitmapBinaryOperator {
+    return WholeBitmapOperation.isOperation(
+      WHOLE_BITMAP_BINARY_ROLES[operator],
+    );
   }
 
-  /** A prefix operator the known-bits fold follows bit by bit */
-  static isBitwiseUnary(
+  /** A prefix operator that is a whole-bitmap operation */
+  static isOperationUnary(
     operator: TUnaryOperator,
-  ): operator is TBitwiseUnaryOperator {
-    return WHOLE_BITMAP_UNARY_ROLES[operator] === "bitwise";
+  ): operator is TWholeBitmapUnaryOperator {
+    return WholeBitmapOperation.isOperation(WHOLE_BITMAP_UNARY_ROLES[operator]);
   }
 
   /**

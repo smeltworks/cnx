@@ -85,13 +85,13 @@ describe("WholeBitmapOperation", () => {
     expect(WholeBitmapOperation.of(lowered("c"))).toBeNull();
   });
 
-  it("tells the fold which operators it follows bit by bit", () => {
+  it("tells the fold which operators are operations", () => {
     expect(
-      BINARY_OPERATORS.filter(WholeBitmapOperation.isBitwiseBinary),
-    ).toEqual(["&", "^", "|"]);
-    expect(UNARY_OPERATORS.filter(WholeBitmapOperation.isBitwiseUnary)).toEqual(
-      ["~"],
-    );
+      BINARY_OPERATORS.filter(WholeBitmapOperation.isOperationBinary),
+    ).toEqual(["*", "/", "%", "+", "-", "<<", ">>", "&", "^", "|"]);
+    expect(
+      UNARY_OPERATORS.filter(WholeBitmapOperation.isOperationUnary),
+    ).toEqual(["~"]);
   });
 
   it("converts back an operation's result and a conditional, not a plain value", () => {
