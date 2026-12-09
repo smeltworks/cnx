@@ -13,7 +13,7 @@
 ## Where this stands (2026-12-09)
 
 - **Not started, and blocked on the owner.** Nothing here starts without the owner's word. The owner wants one PR at a time (2026-12-07) and said to "focus on the existing open PRs first" (2026-12-09); #2611 is in flight.
-- **Gate 0** needs answers to Q1–Q6 below. Every code task is blocked on Gate 0.
+- **Gate 0** needs answers to Q1–Q5 below. Q6 was answered on 2026-12-09 (relayed); its rule lives in ADR-034, through PR #2611. Every code task is blocked on Gate 0.
 - **cnx-way rule 3 is not met yet.** X2–X5 and X8 below are recorded only in this plan until Task 0.1's card comment is posted, which needs the owner's OK. #2670's body also points to "an open owner question on #1754" (Q2), which is not on #1754 until the questions are posted.
 - **What waits on this card:** #2604 (w0c) and #2588 (owner, 2026-12-06). Task 11 is the part they need.
 - **Measurements and filings:** measured on `main` at `903fd9ece` (`cnx@0.4.1`). #2670 was filed from this survey.
@@ -141,24 +141,17 @@ void send(u8 a) {
 
 **Q5: how the work splits into PRs, and when.** The recommendation is the five PRs in the PR map at the end, in order. Gate 0's docs PR goes first, and the owner moves ADR-024 to WIP when it merges ahead of the compiler. The owner also picks the slot after #2611.
 
-**Q6: a whole bitmap as destination.** The owner, on 2026-12-09, as relayed by the #2611 session and not yet verified here: "c is of type bitmap8, aka, 8 bits, so by the math order of operation rules, 2 is 0b00000010 and that fills c." So R1 applies to a bitmap destination. Two things are open:
+**Q6: a whole bitmap as destination. Answered; the rule's home is ADR-034, through PR #2611.** The owner confirmed this to the #2611 session on 2026-12-09. It reached this plan relayed by that session and is not yet on the card.
 
-- whether the operator then runs once, at "8 bits", or field by field;
-- what a field that ends up holding no member of its enum gets.
+- The constant takes the bitmap's 8-bit type. Ordinary 8-bit arithmetic then runs, carry included, so `c +<- 2` from MODE = Fault and COUNT = 0 gives MODE = Idle and COUNT = 1.
+- The owner's words: "in the bitmap case, if the field is an enum, the normal enum clamping has to apply AFTER deciding which bits fill it."
 
-The per-field reading has only agent-written comments behind it (#2619 7446646175 and #2639 7448842215), which the owner disputes, so they are not evidence. With `enum Mode { Idle, Run, Fault }` and `bitmap8 Control { Mode MODE[2], COUNT[6] }`, starting from MODE = Fault and COUNT = 0:
+PR #2611 writes this rule into ADR-034, replacing the per-field and no-carry text on `main`, which had no owner ruling behind it. ADR-024's order-of-operations section links to ADR-034's rule and does not restate it (Task 0.3).
 
-```cnx
-c +<- 2; // (A) one 8-bit addition: 0x02 + 0x02 = 0x04, so MODE is Idle and COUNT 1
-//          (B) field by field: MODE gets 2 + 2 and COUNT gets 0 + 0, with no carry
-mut Control d <- c + 2; // the same as c +<- 2 under either reading (compound is t <- t + e)
-c |<- 0x03; // MODE's bits become 0b11, which is no Mode member
-```
+Still open, and owned by #2611, not by this plan:
 
-- **(A)** The bitmap is its backing integer at the operator. This is the most literal reading of "bitmap8, aka, 8 bits" together with R1.
-- **(B)** Each field takes its own bits of the operand and is evaluated at its own width. A field's result follows its own clamp or wrap.
-- **The second half to ask:** what a field holding no member gets (MODE = 3, a gap in an enum). A constant result is an error by the compile-time-first rule. A run-time result has no rule.
-- **Recommendation:** none. This is the owner's design call. Settle it together with PR #2611, so that ADR-034 and ADR-024 state one rule, linked from one home.
+- what run-time enum treatment means for a non-member, a gap included;
+- whether a constant step that can produce a non-member, such as `c +<- 3` or `c |<- 0x03`, is an error.
 
 ## Defects found while measuring
 
@@ -272,7 +265,7 @@ interface IEvaluations {
 - Modify: `docs/error-codes.md`: the cause text of E0810, E0868, E0869, E0873, E0910 and E0945, per Q1. **Leave the ADR cells as they are.** A cell may name ADR-024 only if ADR-024 holds a `MATRIX-SEVERITY` table for that code. E0810, E0868, E0869 and E0945 already name it; E0873 (`—`) and E0910 (`ADR-017, ADR-036, ADR-044`) do not, and listing every ADR whose text states a case is #2666.
 - Modify: `docs/learn-cnx-in-y-minutes.md`: the widening section.
 
-- [ ] **Step 1:** Rebuild the text on `origin/main` from the ledger as answered, borrowing prose from `dc1f7cae3` where it still holds. Each rule is stated once. Every position on the card's "What the full definition has to cover" list gets its sentence, as do the slice write (a link to ADR-007's rule), the bit-range write (Q2), the unknown-width destination (Q4) and a whole bitmap as destination (Q6).
+- [ ] **Step 1:** Rebuild the text on `origin/main` from the ledger as answered, borrowing prose from `dc1f7cae3` where it still holds. Each rule is stated once. Every position on the card's "What the full definition has to cover" list gets its sentence, as do the slice write (a link to ADR-007's rule), the bit-range write (Q2), the unknown-width destination (Q4) and a whole bitmap as destination (Q6: a link to ADR-034's rule, which PR #2611 writes; never a restatement).
 - [ ] **Step 2:** Format the samples with `npx prettier --write` for cnx and `clang-format -i` for C, then copy them back.
 - [ ] **Step 3:** Run `npm run adr:independence:check && npm run coverage:matrix:check && npx prettier --check docs`. Expected: all pass.
 - [ ] **Step 4:** In the PR body, map each item on the card's list to its ADR heading. Then list every derived rule that silently changes code `cnx@0.4.1` accepts, each with its before and after values from the measured table, as its own line for the owner to approve: D1 (`~a` 0x37 becomes 0xFF37), D2 (`a > 300` becomes E0868), D7 (`(f32)b[0, 8] * k` 160 becomes the bits' value), D8 (`f32 r <- i` becomes an error), D9 (`A + A` E0910 becomes 400) and D11. A long ADR diff does not count as approval of them.
