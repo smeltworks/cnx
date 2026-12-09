@@ -156,9 +156,7 @@ audit of the same corpus found 29; the gate found the rest.
 An ADR therefore **points at nothing in `src/`, and names no fixture**. A fixture path is how
 one implementation shows that it conforms, which makes it implementation detail. The fixtures
 that hold a decision to account carry the ADR's `// test-adr:` tag, and its scope-context matrix
-fails when a cell it declares `error` loses its fixture, so the ADR needs no list of them. An ADR
-names a code where it states the rule (`is E0881`), and `docs/error-codes.md` is the one home for
-each code and its causes.
+fails when a cell it declares `error` loses its fixture, so the ADR needs no list of them.
 
 ### A decision, not the record of reaching it
 
@@ -208,15 +206,46 @@ would make of it:
 the template treats them as required. Two things are easy to skip and
 expensive to skip:
 
-- **Error codes** — an ADR has no Diagnostics section and no code table. It
-  names each code where it states the rule, and every code it introduces is
-  allocated in `docs/error-codes.md` in the same change, with its cause. A code
-  reserved and never allocated reads as implemented when it is not.
-- **Scope-Context Matrix (#1219)** — required for any ADR whose behavior a
-  fixture can observe. Undeclared cells default to `off`, so an ADR without a
-  matrix is indistinguishable from one claiming its feature cannot occur
-  anywhere, and nothing in the gate will tell you. `off` is a claim that a cell
-  **cannot exist**, and it is reviewed as one.
+- **Error codes** — where a code is named is in the table above. Every code an
+  ADR introduces is allocated in `docs/error-codes.md` in the same change, with
+  its cause, and its row's ADR cell is filled in as the top of
+  [`docs/error-codes.md`](../error-codes.md) describes. A code reserved and
+  never allocated reads as implemented when it is not.
+- **Scope-Context Matrix** — required for any ADR whose behavior a fixture can
+  observe. Undeclared cells default to `off`, so an ADR without a matrix is
+  indistinguishable from one claiming its feature cannot occur anywhere, and for
+  an ADR the ADR column does not name, nothing in the gate will tell you. `off`
+  is a claim that a cell **cannot exist**, and it is reviewed as one.
+
+  An ADR that [the ADR column](../error-codes.md) names holds a
+  `<!-- MATRIX-SEVERITY code: E0nnn -->` table for each code the column gives
+  it, and an ADR with a matrix holds a code table for no other code. An ADR the
+  column names that has no matrix yet carries this line instead, on a line of
+  its own, where its Scope-Context Matrix section would go:
+
+  ```markdown
+  <!-- MATRIX-NONE -->
+  ```
+
+  The line makes "no matrix" a stated fact, so deleting an ADR's last table
+  fails the gate unless the line is added in the same change. It does not lift
+  the requirement above: it records where the requirement is unmet. The gate
+  fails the line beside a `MATRIX-SEVERITY` or `MATRIX-POSITION` table, since
+  either is a matrix, and the line in an ADR the column gives no code, so the
+  line cannot outlive the codes it stands for. The line stands only for a code
+  the column gives that ADR alone ([what a cell names](../error-codes.md)). A
+  marker inside a fenced code block, like the one above, is an example: the gate
+  reads none there, and it fails a fenced block left open, which would hide the
+  markers after it: one that never closes, or one still open where another block
+  opens. A block that shows a fence uses a longer outer fence. The gate reads a
+  marker only alone on its line, from the first column, so prose that names one
+  carries none; a line that starts like a marker but is not one fails. A table
+  follows its marker before the next heading or marker, so a marker whose table
+  was deleted fails rather than taking the next table's rows. A matrix table
+  is one whose header row starts with `Context` and has at least three
+  columns, or with `Position` and at least two. A matrix table that no marker
+  claims fails too, so a table whose marker is misspelled or deleted is not
+  lost.
 
 The template carries the tooling limits and the two dimensions the axes cannot
 see. [ADR-051](adr-051-division-by-zero.md) section 5 is the worked example,

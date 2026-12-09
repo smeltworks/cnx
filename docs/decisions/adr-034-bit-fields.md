@@ -329,19 +329,22 @@ bitmap8 Short {
 } // ERROR E0893: 4 bits, where bitmap8 needs 8
 ```
 
-- Each field of a bitmap has its own name, and names compare case-sensitively: `En` and `EN` are
+- Each field of a bitmap has its own name, and names compare case-sensitively: `Enable` and `ENABLE` are
   two fields. A name used more than once in one bitmap is E0953, reported at each repeat. A name
   is unique within its bitmap only, so two bitmaps may each have a field named `Reserved`
   ([`Reserved` Fields](#reserved-fields)).
 
 ```cnx
 bitmap8 Control {
-    En,
-    EN, // OK: a second field, since names compare case-sensitively
+    Enable,
+    ENABLE, // OK: a second field, since names compare case-sensitively
     Mode[5],
-    En // ERROR E0953: En is already bit 0
+    Enable // ERROR E0953: Enable is already bit 0
 }
 ```
+
+`cnx@0.4.1` does not report E0953. It drops the repeated `Enable`, so it counts 7 bits and
+reports E0893.
 
 ### Bit Ordering
 
@@ -422,9 +425,8 @@ A bitmap's value is its backing integer, and its fields are then set one by one:
 `MotorFlags flags <- 0; flags.Running <- true;`. That is the same whether the
 bitmap stands alone or is a struct's field, where the integer is the field's
 initializer (`{ flags: 0, speed_percent: 50 }`). A struct initializer is not a
-bitmap's value in either place: `{ Running: 1 }` is E0358 (ADR-014). Owner
-ruling, 2026-09-28: _"a bitmap should be defined the exact same way it is
-anywhere else, being inside a struct changes nothing"_.
+bitmap's value in either place: `{ Running: 1 }` is E0358 (ADR-014). A bitmap
+is defined the same way everywhere; being inside a struct changes nothing.
 
 Addition and subtraction on a whole bitmap (`+`, `-`, `+<-`, `-<-`) are judged per field. Each field
 takes its own bits of the operand, and its result follows the field's own overflow rule: a field
@@ -444,11 +446,13 @@ Initializers, below). An `atomic` bitmap's compound write is a read-modify-write
 integer, the same as a write to one of its fields (ADR-049).
 
 Multiplication, division, remainder and the shifts (`*`, `/`, `%`, `<<`, `>>`), plain or compound,
-do not take a whole bitmap: each is E0925, the operator does not take this operand
-([ADR-017](adr-017-enums.md#diagnostics)). A field (`c.COUNT *<- 2`) and an integer take them as
-before. The bitwise operators (`&`, `|`, `^`) take a whole bitmap. Their result, like a sum's, is a
-value of the bitmap's own type, judged against `Reserved` bits under Field Bounds and Initializers,
-below.
+do not take a whole bitmap: each is E0925, the operator does not take this operand. A prefix `-`
+does not take one either, since a bitmap's value is its backing unsigned integer: `-c` is E0925
+too. A field other than one typed by an enum takes each of them, as it takes every compound
+assignment (Field Bounds and Initializers, below), so `c.COUNT *<- 2` doubles `COUNT`. The bitwise
+operators (`&`, `|`, `^` and a prefix `~`) take a whole bitmap, and `~` flips every bit. Their
+result, like a sum's, is a value of the bitmap's own type: storing it is a whole write, judged
+field by field and against `Reserved` bits under Field Bounds and Initializers, below.
 
 ```cnx
 bitmap8 Control {
@@ -456,8 +460,8 @@ bitmap8 Control {
     COUNT[6]
 }
 bitmap8 Pair {
-    LO[4],
-    HI[4]
+    LOW[4],
+    HIGH[4]
 }
 bitmap8 Timing {
     clamp(1, 7) SETUP[3],
@@ -472,28 +476,39 @@ void main() {
     c +<- 0x04; // LOW 1, COUNT 1
     c +<- 0x41; // LOW 2, COUNT 17
     c <- c + 1; // the same operation as c +<- 1: LOW 3, COUNT 17
-    pair +<- 1; // LO stays clamped at 15, and HI stays 0
+    pair +<- 1; // pair's LOW stays clamped at 15, and its HIGH stays 0
     t +<- 0x09; // SETUP clamps at 7; HOLD 15 + 1 wraps to 1; FLAG unchanged
     t +<- 0x07; // ERROR E0881: SETUP's bits, 7, are not below its span of 7
     t.SETUP +<- 7; // ERROR E0881: the same step
     c *<- 2; // ERROR E0925: * does not take a bitmap
     c <<<- 2; // ERROR E0925
     c /<- 2; // ERROR E0925
-    c.COUNT *<- 2; // OK
+    c.COUNT *<- 2; // OK: COUNT 17 becomes 34
+    c <- -c; // ERROR E0925: a prefix - does not take a bitmap
+    c <- ~c; // OK: LOW 3 becomes 0, and COUNT 34 becomes 29
 }
 ```
 
-A whole-bitmap operator's other operand is an integer or a bitmap of the same type. Each bitmap
-type is its own category, as each enum is
-([ADR-024](adr-024-type-casting.md#operand-type-categories-rule-104)), so an operand of another
-bitmap type under an arithmetic or a bitwise operator, compound forms included, is E0810. An
-integer beside a whole bitmap is the exception: it supplies each field's bits (above). There is no
-implicit route and no bit-range route between two bitmap types, since a bit index on a bitmap
-stays E0883. The deliberate route is field by field:
+`cnx@0.4.1` adds and subtracts the backing integers, so `pair +<- 1` carries `LOW` into `HIGH` and
+stores 0x10. It parses no bounds on a field, so `Timing` does not parse. It accepts `c *<- 2`,
+`c <<<- 2`, `c /<- 2` and `c <- -c`, and reports E0857 for `c.COUNT *<- 2`.
+
+A whole-bitmap operator's other operand is an integer or a bitmap of the same type. Two bitmap
+types are two types, so a value of one where the other is expected is E0958: an operand beside the
+other type under an arithmetic, a bitwise or a comparison operator, compound forms included, a
+conditional's arm beside an arm of the other type, and a value written whole, as an initializer,
+an assignment, a by-value argument or a `return`. It is E0958 with or without a `Reserved` field.
+It is not E0810, the code for operands of two categories:
+[ADR-024](adr-024-type-casting.md#operand-type-categories-rule-104) takes its categories from
+MISRA C:2012 Rule 10.4, under which both bitmaps, as typedefs of unsigned integers, are
+essentially unsigned. An integer beside a whole bitmap is
+the exception: it supplies each field's bits (above). There is no implicit route and no bit-range
+route between two bitmap types, since a bit index on a bitmap is E0883. The deliberate route is
+field by field:
 
 ```cnx
-bitmap8 Ctl {
-    EN,
+bitmap8 Control {
+    ENABLE,
     MODE[2],
     Reserved[5]
 }
@@ -501,34 +516,36 @@ bitmap8 Status {
     READY,
     COUNT[7]
 }
-mut Ctl shadow <- 0;
-mut Status state <- 0;
-void combine() {
-    Ctl a <- shadow + state; // ERROR E0810: a Status operand where Ctl is expected
-    shadow |<- state; // ERROR E0810
-    Ctl d <- shadow + state[0, 8]; // ERROR E0883: no bit index on a bitmap
-    shadow.MODE <- state.COUNT[0, 2]; // OK: field to field
+mut Control control <- 0;
+Status status <- 0;
+void combine(bool flag) {
+    Control a <- control + status; // ERROR E0958: a Status where a Control is expected
+    control |<- status; // ERROR E0958
+    bool same <- (control = status); // ERROR E0958
+    Control b <- (flag = true) ? control : status; // ERROR E0958
+    control <- status; // ERROR E0958
+    Control d <- control + status[0, 8]; // ERROR E0883: no bit index on a bitmap
+    control.MODE <- status.COUNT[0, 2]; // OK: field to field
 }
 ```
 
-`cnx@0.4.1` accepts the first two lines, emitting `const Ctl a = shadow + state;` and
-`shadow |= state;`, rejects the third with E0883 and accepts the fourth.
+`cnx@0.4.1` accepts the first five lines, emitting `const Control a = control + status;` and
+`control = status;` among them, rejects the sixth with E0883 and accepts the last.
 
 ### Overflow Behavior
 
-- **Compile-time literals**: Error if value exceeds field width
+- **Compile-time literals**: a value that exceeds the field's width is E0881
   ```cnx
-  status.flags.Mode <- 10;  // ERROR: 10 exceeds 3-bit max (7)
+  status.flags.Mode <- 10; // ERROR E0881: 10 exceeds the 3-bit maximum of 7
   ```
-- **Typed values**: Error if the value's type is wider than the field (E0869), a
-  constant included; name the bits with bit indexing. ADR-072 ruling 17 on #2449
-  replaced the earlier runtime clamp, which was never built (the field writer masked).
+- **Typed values**: a value whose type is wider than the field is E0869, a
+  constant included; name the bits with bit indexing
   ```cnx
   u8 value <- getUserInput();
-  status.flags.Mode <- value;        // ERROR E0869: u8 into a 3-bit field
-  status.flags.Mode <- value[0, 3];  // OK: the low 3 bits, explicitly
+  status.flags.Mode <- value; // ERROR E0869: u8 into a 3-bit field
+  status.flags.Mode <- value[0, 3]; // OK: the low 3 bits, explicitly
   ```
-- **One mask per write (#2483)**: the write masks the value it stores once. A bit
+- **One mask per write**: the write masks the value it stores once. A bit
   range no wider than the field is masked by the write at the range's width, and an
   integer literal the field holds is stored as written:
   ```c
@@ -540,8 +557,8 @@ void combine() {
 
 ### C Header Bit-Fields
 
-A bit-field of a struct declared in a C header takes a bitmap field's rules
-(ADR-072 ruling 19 on #2449). The number after `:` is the bits it holds; its C
+A bit-field of a struct declared in a C header takes a bitmap field's rules.
+The number after `:` is the bits it holds; its C
 type gives only its signedness and the storage it is packed in, so
 `unsigned int mode : 3` holds 0 through 7 on every target. The same holds in a
 struct initializer, `CReg r <- { mode: 13 }`, and in one nested inside it. C
@@ -572,7 +589,7 @@ A bit-field whose width cnx cannot read stays E0946 for every read and write,
 compound or not (below).
 
 A bit-field whose type, typedefs followed, says neither `signed` nor
-`unsigned` is neither read nor written (ADR-072 ruling 20 on #2449). C lets the
+`unsigned` is neither read nor written. C lets the
 compiler choose whether it is signed (C11 6.7.2p5), and `-funsigned-bitfields`
 changes the choice, so no range cnx could judge it by is right for every build.
 `int32_t` is one: cnx reads it by name, and newlib spells it `long int`, which
@@ -593,7 +610,7 @@ i8 q <- r.fixed;     // ERROR E0944
 r.si <- -4;          // OK
 ```
 
-A width written as an expression or a macro is read as C reads it (#2494):
+A width written as an expression or a macro is read as C reads it:
 integer literals, arithmetic, bitwise and logical operators, parentheses, and the
 header's object-like macros of them, each substituted as its text, as the
 preprocessor does, so `W * 2` with `#define W 1 + 2` is 5 bits. A width
@@ -605,7 +622,7 @@ enumerator (one inside a struct too, which C gives file scope), a variable, a
 function, or a typedef, which a width reads as a cast. cnx cannot tell which
 one C read there. A struct, enum, class or namespace tag names no value, so it
 does not stop a width. Only the headers the reading file's own compile opens
-count (#2510 review). A width cnx cannot read, such as
+count. A width cnx cannot read, such as
 `sizeof(uint8_t)`, gives the field no range a value could be judged by, so it
 is neither read nor written, by a chain or by `{ field: value }`. A width whose value would differ between the
 target's `int` widths, or between the macros of two files that include the
@@ -703,9 +720,12 @@ register Fmc {
 Fmc FMC(0x52004000);
 ```
 
+`cnx@0.4.1` parses no `clamp` or `wrap` and no initializer on a field, so it rejects these
+declarations as written, and with them each example below that uses `ADC1`, `FMC` or `FmcBtr`.
+
 **A field with no modifier is `clamp`**, as a variable is, and a bare `clamp` or `wrap` uses the
 limits of the field's own width. Every field takes compound assignment, except a field typed by an
-enum, since an enum takes no arithmetic (E0925, [ADR-017](adr-017-enums.md#diagnostics)). The whole
+enum, since an enum takes no arithmetic (E0925, [ADR-017](adr-017-enums.md#type-safety-rules)). The whole
 bitmap takes addition and subtraction all the same (Usage, above):
 
 ```cnx
@@ -729,6 +749,9 @@ void main() {
 }
 ```
 
+`cnx@0.4.1` parses no `clamp` or `wrap` and no enum type on a field, so it rejects this example as
+written.
+
 **A field read is an operand of its read type**, `u8` for a field of at most 8 bits, and an
 operation on it follows ADR-044's rule for mixed operands. A bounded field is a bounded operand.
 A field with a bare modifier or none is an operand of its read type with that modifier, and the
@@ -736,12 +759,12 @@ store narrows the result into the field:
 
 ```cnx
 bitmap8 Nibbles {
-    LO[4],
-    HI[4]
+    LOW[4],
+    HIGH[4]
 }
 void add(Nibbles p) {
     FMC.BTR1.ADDHLD -<- 2; // wrap(1, 15) at 1, the literal 2: the exact -1 stores 14
-    u8 sum <- p.HI + 250; // HI at 15: saturates at u8 to 255
+    u8 sum <- p.HIGH + 250; // HIGH at 15: saturates at u8 to 255
 }
 ```
 
@@ -763,6 +786,8 @@ void main() {
 }
 ```
 
+`cnx@0.4.1` parses no bounds and no initializer on a field, so it rejects this example as written.
+
 **A run-time value is narrowed at the write, before it is masked into the field.** Width is
 judged by type ([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)), so a value
 whose type is wider than the field is E0869, bounded or not:
@@ -774,6 +799,8 @@ void select(u8 ch) {
     ADC1.SQR1.SQ1 <- ch[0, 5]; // OK: 0 to 31, clamped to 0 to 19
 }
 ```
+
+`cnx@0.4.1` parses no bounds on a cast either, so it rejects this example as written.
 
 ```c
 // ADC1.SQR1.SQ1 <- ch[0, 5];   (clamp(0, 19) SQ1[5])
@@ -844,8 +871,10 @@ bits at once, and is judged as if each field were written separately. A constant
 bounded field lie outside its bounds is E0881. A constant whose bits at a field typed by an enum are
 not a member is E0428 ([ADR-017](adr-017-enums.md)), as an initializer and as a write. A run-time
 value written whole follows each field's own clamp or wrap rule, field by field, and a field typed
-by an enum clamps to its lowest and highest member. Whole-bitmap addition and subtraction are judged
-per field too (Usage, above):
+by an enum clamps to its lowest and highest member. A bitwise operator's result is a value of the
+bitmap's own type (Usage, above), so storing it is a whole write too: a run-time result is narrowed
+field by field, a bounded field by its own clamp or wrap and a field typed by an enum to its lowest
+and highest member. Whole-bitmap addition and subtraction are judged per field too (Usage, above):
 
 ```cnx
 enum Mode {
@@ -861,11 +890,16 @@ mut Status boot <- 0x03; // ERROR E0428: bits of 3 in MODE are not a Mode
 void load(u8 raw) {
     FMC.BTR1 <- 0; // ERROR E0881: puts DATAST, clamp(1, 255), at 0
     FMC.BTR1 <- readBus(); // a raw u32: DATAST 0 is stored as 1, ADDHLD 0 as 15
+    FMC.BTR1 ^<- 0x0000FF00; // a run-time result: a DATAST of 255 flips to 0, stored as 1
     mut Status c <- 0;
     c <- 0x03; // ERROR E0428: bits of 3 in MODE are not a Mode
     c <- raw; // OK: a run-time 3 in MODE's bits clamps to Fault
+    c |<- 0x01; // a run-time result: a MODE of Fault becomes the bits of 3, stored as Fault
 }
 ```
+
+`cnx@0.4.1` parses no field typed by an enum and no bounds on a field, so it rejects this example
+as written.
 
 **No write changes a `Reserved` bit**, in a register or in a bitmap in RAM. A write that would
 change one is E0957:
@@ -875,9 +909,9 @@ change one is E0957:
 - No later write, constant or run time, field or whole value, may change a `Reserved` bit. A
   constant whole-value write that sets one is E0957.
 - A value of the same bitmap type may be copied whole, as an initializer or as a write, and its
-  `Reserved` bits come along as they were in the source. A run-time integer, or a value of
-  another type, given whole to a RAM bitmap with a `Reserved` field is E0957, as an initializer
-  or as a write, because cnx cannot show that it leaves those bits alone.
+  `Reserved` bits come along as they were in the source. A run-time integer given whole to a RAM
+  bitmap with a `Reserved` field is E0957, as an initializer or as a write, because cnx cannot show
+  that it leaves those bits alone. A value of another bitmap type is E0958 (Usage, above).
 - The result of a whole-bitmap `+`, `-`, `&`, `|` or `^` (Usage, above) is a value of the bitmap's
   own type. Its `Reserved` bits start as its bitmap operand's, the left one when both are bitmaps
   of that type, so only the other operand can change them. A constant other operand that would change a `Reserved` bit
@@ -888,8 +922,10 @@ change one is E0957:
   included, a by-value argument and a `return`. A run-time operand is E0957 when the destination is
   a RAM bitmap with a `Reserved` field, and accepted when it is a readable register, which keeps
   its `Reserved` bits as read (below). A result whose constant operand changes no `Reserved` bit is
-  a same-type value, copied whole like any other. This judges only the `Reserved` bits: the bits of
-  every other field, an enum-typed one included, follow that field's own rule.
+  a same-type value, copied whole like any other. This judges only the `Reserved` bits; every other
+  field is judged as a whole-value write judges it (above). A prefix `~` has no other operand and
+  flips every bit, so its result changes every `Reserved` bit: stored into a RAM bitmap with a
+  `Reserved` field it is E0957, and stored into a readable register it is accepted.
 - On a register the program can read, a write keeps the `Reserved` bits as they were read, which
   is how it leaves them unchanged. A write that is composed with a read of the register, as
   [ADR-072](adr-072-safe-hardware-abstraction.md#svd-to-cnx-mapping)'s write views are, counts as
@@ -902,50 +938,53 @@ change one is E0957:
   the mode's no-effect value: the part description must define those bits.
 
 ```cnx
-bitmap8 Ctl {
-    EN,
+bitmap8 Control {
+    ENABLE,
     MODE[2],
     Reserved[5]
 }
-register Dev {
-    0x00 rw Ctl CR,
-    0x04 wo Ctl CMD,
+register Device {
+    0x00 rw Control CONTROL,
+    0x04 wo Control COMMAND,
 }
-Dev DEV(0x40001000);
-mut Ctl shadow; // every bit starts at 0, which is allowed
-Ctl preset <- 0x80; // ERROR E0957: the initializer sets a Reserved bit
-void apply(Ctl incoming, u8 raw) {
-    Ctl a <- incoming; // OK: the same type, its bits copied as they are
-    Ctl b <- 0x07; // OK: a constant with every Reserved bit 0
-    Ctl c <- raw; // ERROR E0957: an integer could set a Reserved bit
-    DEV.CR.MODE <- 2; // OK: CR is read first, and its Reserved bits are kept
-    DEV.CR <- incoming; // OK: CR keeps its own Reserved bits
-    DEV.CR <- 0x80; // ERROR E0957: the constant sets a Reserved bit
-    DEV.CMD.EN <- true; // ERROR E0957: a wo store writes CMD's Reserved bits too
+Device DEVICE(0x40001000);
+mut Control shadow; // every bit starts at 0, which is allowed
+Control preset <- 0x80; // ERROR E0957: the initializer sets a Reserved bit
+void apply(Control incoming, u8 raw) {
+    Control a <- incoming; // OK: the same type, its bits copied as they are
+    Control b <- 0x07; // OK: a constant with every Reserved bit 0
+    Control c <- raw; // ERROR E0957: an integer could set a Reserved bit
+    DEVICE.CONTROL.MODE <- 2; // OK: CONTROL is read first, and its Reserved bits are kept
+    DEVICE.CONTROL <- incoming; // OK: CONTROL keeps its own Reserved bits
+    DEVICE.CONTROL <- 0x80; // ERROR E0957: the constant sets a Reserved bit
+    DEVICE.COMMAND.ENABLE <- true; // ERROR E0957: a wo store writes COMMAND's Reserved bits too
     shadow <- incoming; // OK: the same type
     shadow <- raw; // ERROR E0957: an integer could set a Reserved bit
     shadow.MODE <- 1; // OK: a field write leaves the Reserved bits alone
     shadow +<- 0x02; // OK: MODE + 1, and no bit of the constant is Reserved
     shadow +<- 0x08; // ERROR E0957: bit 3 is in Reserved
     shadow +<- raw; // ERROR E0957: a run-time operand could set a Reserved bit
-    DEV.CR +<- raw; // OK: CR keeps its Reserved bits as read
-    Ctl d <- shadow + 0x02; // OK: a Ctl value carrying shadow's Reserved bits
-    Ctl e <- shadow + raw; // ERROR E0957: raw could change a Reserved bit
-    DEV.CR <- shadow + raw; // OK: CR keeps its Reserved bits as read
+    DEVICE.CONTROL +<- raw; // OK: CONTROL keeps its Reserved bits as read
+    Control d <- shadow + 0x02; // OK: a Control value carrying shadow's Reserved bits
+    Control e <- shadow + raw; // ERROR E0957: raw could change a Reserved bit
+    DEVICE.CONTROL <- shadow + raw; // OK: CONTROL keeps its Reserved bits as read
     shadow |<- raw; // ERROR E0957: raw could set a Reserved bit
-    Ctl x <- shadow & 0xFF; // OK: keeps every Reserved bit
-    Ctl y <- shadow & 0x07; // ERROR E0957: clears Reserved bits 3-7
+    Control x <- shadow & 0xFF; // OK: keeps every Reserved bit
+    Control y <- shadow & 0x07; // ERROR E0957: clears Reserved bits 3-7
     shadow |<- 0x02; // OK
-    DEV.CR |<- raw; // OK: CR keeps its Reserved bits as read
+    DEVICE.CONTROL |<- raw; // OK: CONTROL keeps its Reserved bits as read
+    shadow <- ~shadow; // ERROR E0957: ~ flips every Reserved bit
+    DEVICE.CONTROL <- ~shadow; // OK: CONTROL keeps its Reserved bits as read
 }
 ```
 
-`cnx@0.4.1` emits these for the two register field writes. `CR` keeps its other bits, and the
-`wo` store writes every bit of `CMD`, its `Reserved` bits included:
+`cnx@0.4.1` checks no `Reserved` field, so it accepts every line above. It emits these for the
+two register field writes. `CONTROL` keeps its other bits, and the `wo` store writes every bit of
+`COMMAND`, its `Reserved` bits included:
 
 ```c
-DEV__CR = (uint8_t)((DEV__CR & ~(0x3U << 1)) | (2U << 1));
-DEV__CMD = (uint8_t)(1U << 0);
+DEVICE__CONTROL = (uint8_t)((DEVICE__CONTROL & ~(0x3U << 1)) | (2U << 1));
+DEVICE__COMMAND = (uint8_t)(1U << 0);
 ```
 
 **A store to one field of a register that is not read first writes 0 to the other fields.** If
@@ -953,21 +992,23 @@ one of them has bounds that exclude 0, that store is E0881, as a constant writte
 bounds is. A whole-value write with every field inside its bounds is accepted:
 
 ```cnx
-bitmap8 Cmd {
+bitmap8 Command {
     START,
     clamp(1, 7) LEVEL[3],
     STOP,
     SPARE[3]
 }
 register Pump {
-    0x08 wo Cmd CMD,
+    0x08 wo Command COMMAND,
 }
 Pump PUMP(0x40002000);
 void main() {
-    PUMP.CMD.START <- true; // ERROR E0881: the store writes 0 to LEVEL, outside 1 to 7
-    PUMP.CMD <- 0x05; // OK: START 1, LEVEL 2, STOP 0, SPARE 0
+    PUMP.COMMAND.START <- true; // ERROR E0881: the store writes 0 to LEVEL, outside 1 to 7
+    PUMP.COMMAND <- 0x05; // OK: START 1, LEVEL 2, STOP 0, SPARE 0
 }
 ```
+
+`cnx@0.4.1` parses no bounds on a field, so it rejects this example as written.
 
 **Each operand is evaluated once** ([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)).
 A compound assignment on a register field reads the register once into a temporary and writes it
@@ -981,8 +1022,8 @@ register read reads the register once:
 
 ```cnx
 bitmap8 Pair {
-    LO[4],
-    HI[4]
+    LOW[4],
+    HIGH[4]
 }
 mut Pair[4] pairs <- [0*];
 mut u8 cursor <- 0;
@@ -1029,13 +1070,16 @@ bitmap8 Bad {
     clamp(0, 20) MODE[4], // ERROR E0954: a 4-bit field holds at most 15
     clamp(0, 3) Reserved1[2], // ERROR E0955: bounds on a Reserved field
     Reserved2[1] <- 0, // ERROR E0955: an initializer on a Reserved field
-    clamp(1, 1) EN // ERROR E0955: a 1-bit field is a bool
+    clamp(1, 1) ENABLE // ERROR E0955: a 1-bit field is a bool
 }
 bitmap8 Flags {
-    wrap EN, // ERROR E0955: a 1-bit field is a bool
+    wrap ENABLE, // ERROR E0955: a 1-bit field is a bool
     REST[7]
 }
 ```
+
+`cnx@0.4.1` parses no bounds, no `clamp` or `wrap` and no initializer on a field, so it rejects
+this example as written, with parse errors in place of these codes.
 
 **Where it applies.** The bounds apply to every bitmap field, in a register or not, on every
 path a field write is reached by: a variable, a struct member, an array element, a scope member,
@@ -1103,7 +1147,11 @@ Severity follows the eslint model: `off` records that a cell **cannot exist**,
 | scope member       | exercised through chain | off      |
 | scope method       | exercised through chain | warn     |
 
-off: since #1620 only the bitmap field write lowering occupies this table, and a field write is a statement, which no initializer can hold.
+off: only the bitmap field write lowering occupies this table, and a field write is a statement, which no initializer can hold.
+
+A bitmap's fields and a register member's type can both be declared in an included file, so every imported cell a field write can reach is reachable. `top-level function | imported direct` and `scope method | imported direct` are `error`: a field write lowers the same way whichever file declares the bitmap.
+
+warn: the transitive, one-away and chain cells are reachable, and no fixture occupies them.
 
 <!-- MATRIX-SEVERITY code: E0944 -->
 
@@ -1135,7 +1183,7 @@ off: since #1620 only the bitmap field write lowering occupies this table, and a
 | scope member       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: the fixture reads and writes the header bit-fields in a same-file top-level function; every other context reaches the same `signChosenByCompiler` fact on the field, so it is the same decision.
+warn: the fixture reads and writes the header bit-fields in a same-file top-level function; every other context reaches the same fact on the field, that C lets the compiler choose its sign, so it is the same decision.
 
 <!-- MATRIX-SEVERITY code: E0946 -->
 
@@ -1233,7 +1281,7 @@ warn: a write that changes a `Reserved` bit can stand in every context, an initi
 
 off: E0881's width cause judges a write to a field, a statement no initializer can hold. A constant in a field or variable initializer is the rule `field-bounds-constant`, which has its own table below.
 
-`field-bounds-constant` is E0881 for a constant outside a field's bounds: a write, a constant a name folds to, a field or variable initializer, a constant whole-value write, a store that writes 0 to a field whose bounds exclude 0, and a literal step on a bounded field, written on the field or as its bits in whole-bitmap addition or subtraction.
+`field-bounds-constant` is E0881 for a constant outside a field's bounds ([Field Bounds and Initializers](#field-bounds-and-initializers)).
 
 <!-- MATRIX-SEVERITY rule: field-bounds-constant -->
 
@@ -1267,7 +1315,7 @@ off: E0881's width cause judges a write to a field, a statement no initializer c
 
 warn: a constant can be written to a bounded field in every context, an initializer included, and the bitmap or register can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
 
-`enum-field-step` is E0428 for a constant's bits at an enum-typed field, in whole-bitmap addition or subtraction, that are not below the enum's span.
+`enum-field-step` is E0428 for a constant's step, in whole-bitmap addition or subtraction, whose bits at an enum-typed field are not below the enum's span ([Usage](#usage)).
 
 <!-- MATRIX-SEVERITY rule: enum-field-step -->
 
@@ -1303,7 +1351,7 @@ warn: whole-bitmap addition or subtraction can be written in a function and a sc
 
 off: a file-scope or scope variable's initializer, or a `for` header's declaration, cannot write another place, and cannot read its own place, which is ADR-030's E0427: `for (mut u8 i <- i + 1; …)` is rejected.
 
-`enum-field-constant` is E0428 for a constant written whole, as an initializer or a write, whose bits at an enum-typed field are not a member.
+`enum-field-constant` is E0428 for a constant written whole whose bits at an enum-typed field are not a member ([Field Bounds and Initializers](#field-bounds-and-initializers)).
 
 <!-- MATRIX-SEVERITY rule: enum-field-constant -->
 
@@ -1337,7 +1385,7 @@ off: a file-scope or scope variable's initializer, or a `for` header's declarati
 
 warn: a constant can be written whole to a bitmap in every context, an initializer included, and the bitmap or the enum can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
 
-`whole-bitmap-operator` is E0925 for a whole bitmap under `*`, `/`, `%`, `<<` or `>>`, plain or compound.
+`whole-bitmap-operator` is E0925 for a whole bitmap under an operator that does not take one ([Usage](#usage)).
 
 <!-- MATRIX-SEVERITY rule: whole-bitmap-operator -->
 
@@ -1370,6 +1418,40 @@ warn: a constant can be written whole to a bitmap in every context, an initializ
 | for header         | exercised through chain | warn     |
 
 warn: a whole bitmap can be an operand in every context, an initializer included, and the bitmap can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
+
+E0958 is stated in [Usage](#usage): a value of one bitmap type where another bitmap type is expected.
+
+<!-- MATRIX-SEVERITY code: E0958 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | warn     |
+| top-level function | same file               | warn     |
+| scope member       | same file               | warn     |
+| scope method       | same file               | warn     |
+| for header         | same file               | warn     |
+| global variable    | imported direct         | warn     |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+warn: a value of another bitmap type can be an operand or be written whole in every context, an initializer included, and either bitmap can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
 
 <!-- MATRIX-SEVERITY code: E0882 -->
 
@@ -1524,54 +1606,6 @@ off: E0953 fires at a field of a bitmap's declaration, which is none of these co
 | scope member       | exercised through chain | warn     |
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
-
-A bitmap's fields and a register member's type can both be declared in an
-included file, so every imported cell a field write can reach is reachable and
-none of those is `off`.
-
-`top-level function | imported direct` is `error`, and
-`scope method | imported direct` is `error`: a fixture writes an included
-bitmap's fields from a scope method. A bitmap
-declared one hop away was assigned as a struct member and emitted
-`shared.Active = 1` -- a member access on a scalar, rejected by the C compiler,
-with the same statement lowering correctly in the declaring file. That cell is
-now an obligation this ADR holds rather than one it hopes for, so a change that
-stops covering it fails the gate instead of quietly returning the matrix to the
-state that let the defect ship.
-
-The remaining imported cells stay `warn`: no fixture builds them yet, and
-claiming `error` would record an obligation as met. They were `warn` for that
-reason before an occupancy derivation existed for this ADR at all -- every one
-of its fixtures was "a linked fixture with no derivable context", because a
-bitmap write that works emits no diagnostic and so supplies no position. So the
-`warn`s below are a real coverage gap now, where previously they could not have
-read anything else.
-
-## Interim Pattern (Until Implementation)
-
-Until `bitmap` types are implemented, use the enum + ADR-007 pattern:
-
-```cnx
-// Define bit positions with enum
-enum EMotorFlags { RUNNING, DIRECTION, FAULT, MODE_START <- 3 }
-const u8 MODE_WIDTH <- 3;
-
-struct MotorStatus {
-    u8 flags;
-    u8 speed_percent;
-    u16 rpm;
-    i16 temperature;
-    u16 current_mA;
-}
-
-// Access via bit indexing
-status.flags[EMotorFlags.RUNNING] <- true;
-status.flags[EMotorFlags.MODE_START, MODE_WIDTH] <- mode;
-
-// Reading
-bool isRunning <- status.flags[EMotorFlags.RUNNING];
-u8 currentMode <- status.flags[EMotorFlags.MODE_START, MODE_WIDTH];
-```
 
 ---
 

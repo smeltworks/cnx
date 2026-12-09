@@ -500,6 +500,8 @@ The learning curve is real: ["Senior engineers may struggle for weeks/months or 
 3. **Supports embedded patterns**: The `global + init()` pattern works naturally
 4. **Simple mental model**: Globals are zero, locals must be initialized
 
+<!-- MATRIX-NONE -->
+
 ## References
 
 - ADR-003: Static Allocation (startup allocation context)

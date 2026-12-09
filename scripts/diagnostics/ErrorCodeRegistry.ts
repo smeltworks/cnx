@@ -28,11 +28,23 @@
  * conflicted on it or merged to a total that counted one of them. The gate
  * counts the rows itself (`summary`) and refuses a registry that does
  * (`countingRows`).
+ *
+ * #2655: which codes an ADR's scope-context matrix must cover is read from
+ * the registry's ADR column, the second-to-last cell of a row. Which ADRs a
+ * cell names is defined at the top of docs/error-codes.md; here the cell is
+ * only read: `—`, or ADR-NNN entries separated by ", ", ascending and each
+ * once. The column sits before Source because a row is keyed on its last
+ * cell, and a description that splits on its own `|` moves every cell but the
+ * last two.
  */
+
+import AdrColumn from "./AdrColumn";
 
 interface IRegistryRow {
   readonly code: string;
   readonly description: string;
+  /** `ADR-034`, `ADR-017, ADR-036`, or `—` when no ADR states the rule */
+  readonly adr: string;
   readonly source: string;
 }
 
@@ -50,6 +62,15 @@ class ErrorCodeRegistry {
 
   /** A cell that is a number and nothing else, once its `**` is off. */
   private static readonly COUNT = /^\d+$/;
+
+  /** #2655: one ADR an ADR cell names: `ADR-034` */
+  private static readonly ADR = /^ADR-(\d{3})$/;
+
+  /** #2655: what stands between the ADRs of a cell that names several */
+  private static readonly ADR_SEPARATOR = ", ";
+
+  /** #2655: the ADR cell of a code no ADR states */
+  private static readonly NO_ADR = "—";
 
   private static cells(line: string): string[] | null {
     const trimmed = line.trim();
@@ -70,7 +91,8 @@ class ErrorCodeRegistry {
       if (!ErrorCodeRegistry.CODE.test(cells[0])) continue;
       rows.push({
         code: cells[0],
-        description: cells.slice(1, -1).join(" | "),
+        description: cells.slice(1, -2).join(" | "),
+        adr: cells.length > 2 ? cells[cells.length - 2] : "",
         source: cells[cells.length - 1],
       });
     }
@@ -138,17 +160,131 @@ class ErrorCodeRegistry {
     );
   }
 
-  static check(markdown: string, emitted: ReadonlySet<string>): string[] {
-    const rows = ErrorCodeRegistry.rows(markdown);
-    const errors: string[] = [];
-    const seen = new Set<string>();
+  /**
+   * #2655: the ADR numbers an ADR cell names (`["017", "036"]`), in the
+   * cell's order: none for `—`, and `null` when an entry is not `ADR-NNN`.
+   */
+  private static adrNumbers(cell: string): string[] | null {
+    if (cell === ErrorCodeRegistry.NO_ADR) return [];
+    const numbers = cell
+      .split(ErrorCodeRegistry.ADR_SEPARATOR)
+      .map((entry) => ErrorCodeRegistry.ADR.exec(entry)?.[1]);
+    return numbers.every((adr): adr is string => adr !== undefined)
+      ? numbers
+      : null;
+  }
 
-    for (const row of rows) {
-      if (seen.has(row.code)) {
-        errors.push(
-          `${row.code} is listed twice -- "next available" is read from this table, so a duplicate row hides a collision`,
+  /**
+   * #2655: the ADR numbers a row's ADR cell lists, and each fault in it. A
+   * cell with a fault lists none. `adrs` holds the number of every
+   * `docs/decisions/adr-NNN-*.md`.
+   */
+  private static readCell(
+    row: IRegistryRow,
+    adrs: ReadonlySet<string>,
+    retired: boolean,
+  ): { adrs: string[]; faults: string[] } {
+    const numbers = ErrorCodeRegistry.adrNumbers(row.adr);
+    if (numbers === null) {
+      return {
+        adrs: [],
+        faults: [
+          `${row.code}'s ADR cell is "${row.adr}" -- write ADR-NNN entries separated by "${ErrorCodeRegistry.ADR_SEPARATOR}", or ${ErrorCodeRegistry.NO_ADR}`,
+        ],
+      };
+    }
+    const faults: string[] = [];
+    for (let index = 1; index < numbers.length; index += 1) {
+      const [before, adr] = [numbers[index - 1], numbers[index]];
+      if (numbers.indexOf(adr) < index) {
+        faults.push(`${row.code}'s ADR cell names ADR-${adr} twice`);
+      } else if (adr < before) {
+        faults.push(
+          `${row.code}'s ADR cell lists ADR-${adr} after ADR-${before} -- list its ADRs in ascending order`,
         );
       }
+    }
+    for (const adr of new Set(numbers)) {
+      if (!adrs.has(adr)) {
+        faults.push(
+          `${row.code} names ADR-${adr}, but docs/decisions/ has no adr-${adr}-*.md`,
+        );
+      }
+    }
+    if (retired && numbers.length > 0) {
+      faults.push(
+        `${row.code} is retired but names ${row.adr} -- no rule raises a retired code, so its ADR cell is ${ErrorCodeRegistry.NO_ADR}`,
+      );
+    }
+    return { adrs: numbers, faults };
+  }
+
+  /**
+   * #2655: the registry's ADR column, read once: the ADRs each code's cell
+   * lists, and each fault in a cell. A code whose cell has a fault is given
+   * to no ADR. `adrs` holds the number of every `docs/decisions/adr-NNN-*.md`.
+   */
+  static adrColumn(markdown: string, adrs: ReadonlySet<string>): AdrColumn {
+    const retired = ErrorCodeRegistry.retired(markdown);
+    const adrsByCode = new Map<string, readonly string[]>();
+    const faultyCodes = new Set<string>();
+    const faults: string[] = [];
+    const seen = new Set<string>();
+    for (const row of ErrorCodeRegistry.rows(markdown)) {
+      // Two rows for one code are two cells, and the gate cannot tell which
+      // one says what the code's ADRs are, so it is given to no ADR.
+      if (seen.has(row.code)) {
+        faultyCodes.add(row.code);
+        adrsByCode.delete(row.code);
+        faults.push(
+          `${row.code} is listed twice -- "next available" is read from this table, so a duplicate row hides a collision`,
+        );
+        continue;
+      }
+      seen.add(row.code);
+      const cell = ErrorCodeRegistry.readCell(row, adrs, retired.has(row.code));
+      if (cell.faults.length > 0) {
+        faultyCodes.add(row.code);
+        faults.push(...cell.faults);
+      } else {
+        adrsByCode.set(row.code, cell.adrs);
+      }
+    }
+    return new AdrColumn(adrsByCode, faultyCodes, retired, faults);
+  }
+
+  /**
+   * #2655: a code table whose last two columns are not ADR and Source. Its
+   * rows' ADR cells would be read from whatever column stands there.
+   */
+  private static headerFaults(markdown: string): string[] {
+    const faults: string[] = [];
+    for (const line of markdown.split("\n")) {
+      const cells = ErrorCodeRegistry.cells(line);
+      if (cells?.[0] !== "Code") continue;
+      const [adr, source] = cells.slice(-2);
+      if (adr === "ADR" && source === "Source") continue;
+      faults.push(
+        `the code table headed "${line.trim().replace(/\s+/g, " ")}" does not end with ADR and Source columns`,
+      );
+    }
+    return faults;
+  }
+
+  static check(
+    markdown: string,
+    emitted: ReadonlySet<string>,
+    adrs: ReadonlySet<string>,
+  ): string[] {
+    const rows = ErrorCodeRegistry.rows(markdown);
+    const errors: string[] = [
+      ...ErrorCodeRegistry.headerFaults(markdown),
+      ...ErrorCodeRegistry.adrColumn(markdown, adrs).faults,
+    ];
+    const seen = new Set<string>();
+
+    // A code listed twice is a fault of the ADR column (adrColumn).
+    for (const row of rows) {
       seen.add(row.code);
       if (!emitted.has(row.code) && !ErrorCodeRegistry.isUnimplemented(row)) {
         errors.push(

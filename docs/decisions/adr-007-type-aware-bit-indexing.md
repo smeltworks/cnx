@@ -1,8 +1,6 @@
 # ADR-007: Type-Aware Bit Indexing
 
-**Status:** Implemented; section 3 (`.length`) superseded by [ADR-058](adr-058-explicit-length-properties.md)
-**Date:** 2025-12-26
-**Decision Makers:** cnx Language Design Team
+**Status:** WIP; section 3 (`.length`) superseded by [ADR-058](adr-058-explicit-length-properties.md)
 
 ## Context
 
@@ -106,8 +104,8 @@ a 1-bit bitmap field, a `char` and what a one-bit subscript yields take no subsc
 length (E0856, below).
 
 **A compound operator** (`+<-` and the others) takes an array subscript of length 1, which is
-one element (ADR-036). On a bit subscript of any length, on an array subscript longer than 1 or
-a whole array ([ADR-035](adr-035-array-initializers.md)), and on a string, it is E0857.
+one element (ADR-036). On a bit subscript of any length, on an array subscript longer than 1 and
+on a string, it is E0857. A whole array is [ADR-035](adr-035-array-initializers.md)'s case.
 
 **A constant subscript is checked at any length** against what it indexes: past an integer's
 or a float's width it is E0920, past an array's dimension E0854 (ADR-036), and past a
@@ -500,6 +498,11 @@ With `u8[8][8][8] r`, `u8[8] buf`, `u8[4] four` and `u32 magic`:
 | `buf[0, 4] <- magic`       | E0861: a `u32` is not a `u8[4]`               |
 | `buf[0, 1] <- 7`           | `buf[0] <- 7`, one element                    |
 
+`cnx@0.4.1` takes no sub-array as a value. It reports E0866 for `u8[2][8][8] b <- r[2, 2];`, and
+it emits `r[2, 2][1]` as a bit range of the whole array, which a C compiler rejects. It reports
+E0861 for `buf[0, 4] <- four` and accepts `buf[0, 4] <- magic`. It accepts `r[2]`,
+`r[0][0][0][0, 4]` and `buf[0, 1] <- 7` as the table gives them.
+
 - **Type:** on an array, a length of 1 yields the element, never a one-element array:
   `buf[i, 1]` is `buf[i]`, a `u8`. A length of n > 1 yields an array whose first dimension
   is n. A string differs only because its unit is itself a string: `s[i, 1]` is a
@@ -544,6 +547,9 @@ void fill(u32 offset) {
     packetArray[254, 4] <- header; // ERROR E0854: elements 254-257 run past 255
 }
 ```
+
+`cnx@0.4.1` rejects the first three lines: it takes no array as a slice's source, so the first
+two are E0861, and the third is E0859. It reports the last as E0860.
 
 #### Rejected: integer serialization (#234, #1081, #272)
 
@@ -615,10 +621,11 @@ E0857 (§1).
 ## Scope-context matrix
 
 Declared per diagnostic code: each code this ADR names has its own matrix,
-occupied only by fixtures asserting that code. The slice codes are **array
-slice** rules (Array Slices, above): the length must fold (E0859), a string's
-span must fit (E0860), and the source must be exactly the slice's type (E0861).
-E0858 is retired: every array dimension can be sliced.
+occupied only by fixtures asserting that code. The slice codes' rules are under
+Array Slices, above. Every array dimension can be sliced there, so this decision
+gives E0858 no cause. `cnx@0.4.1` reports E0858 for a slice of an array of more
+than one dimension, `r[2, 2] <- r[4, 2]` with `u8[8][8][8] r`, and E0858's
+matrix records where `cnx@0.4.1` reports it.
 
 <!-- MATRIX-SEVERITY code: E0856 -->
 

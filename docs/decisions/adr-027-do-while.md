@@ -180,6 +180,8 @@ do {
 | 14.4 | Boolean controlling expression | Enforced (E0701)                                                 |
 | 15.6 | Braces required on loop body   | Enforced (grammar for `do`; E0716 for `if`/`else`/`while`/`for`) |
 
+<!-- MATRIX-NONE -->
+
 ## References
 
 - [MISRA C:2023 Rule 14.4](https://www.mathworks.com/help/bugfinder/ref/misrac2023rule14.4.html) - Boolean controlling expressions

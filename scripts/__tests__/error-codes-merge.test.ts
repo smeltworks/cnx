@@ -24,6 +24,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import ErrorCodeRegistry from "../diagnostics/ErrorCodeRegistry";
+import AdrDeclarationReader from "../matrix/AdrDeclarationReader";
 import GeneratedMarkdown from "../utils/GeneratedMarkdown";
 import SourceModule from "../utils/SourceModule";
 import MergeTestHelpers from "./mergeTestHelpers";
@@ -41,11 +42,17 @@ const committed = readFileSync(
 /** Where a new check's own section goes: after the highest code. */
 const AFTER_EVERY_CODE = "## Adding New Error Codes";
 
+/** The committed decisions, which the ADR column names (#2655). */
+const adrs = AdrDeclarationReader.numbers(
+  join(SourceModule.rootDir, "docs", "decisions"),
+);
+
 /** Every code holds a row, so the check has only the registry's shape to judge. */
 const errors = (markdown: string): string[] =>
   ErrorCodeRegistry.check(
     markdown,
     new Set(ErrorCodeRegistry.rows(markdown).map((row) => row.code)),
+    adrs,
   );
 
 /** The highest code a range holds: `E0603` for `E06`. */
@@ -66,7 +73,7 @@ function next(markdown: string, range: string): string {
  * Register `code` as its range's next row: under the highest one, in its table.
  *
  * The row is padded to the table's columns here, as the pre-commit hook would
- * store it. Calling the formatter instead costs seconds a registration: it
+ * store it. Its ADR cell (#2655) is `—`, as for a code no ADR states. Calling the formatter instead costs seconds a registration: it
  * reformats every table of the registry to pad one row.
  */
 function registerRow(markdown: string, code: string): string {
@@ -80,8 +87,8 @@ function registerRow(markdown: string, code: string): string {
     .slice(1, -1)
     .split("|")
     .map((cell) => cell.length);
-  const middle = new Array<string>(widths.length - 2).fill("x");
-  const row = [code, ...middle, "`a.ts`"].map((cell, column) =>
+  const middle = new Array<string>(widths.length - 3).fill("x");
+  const row = [code, ...middle, "—", "`a.ts`"].map((cell, column) =>
     ` ${cell}`.padEnd(widths[column]),
   );
   lines.splice(above + 1, 0, `|${row.join("|")}|`);
@@ -93,9 +100,9 @@ function registerSection(markdown: string, code: string): string {
   const section = [
     `## ${code} — A New Check`,
     "",
-    "| Code  | Message | Help | Source |",
-    "| ----- | ------- | ---- | ------ |",
-    `| ${code} | x       | x    | \`a.ts\` |`,
+    "| Code  | Message | Help | ADR | Source |",
+    "| ----- | ------- | ---- | --- | ------ |",
+    `| ${code} | x       | x    | —   | \`a.ts\` |`,
     "",
     "",
   ].join("\n");

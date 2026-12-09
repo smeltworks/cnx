@@ -15,7 +15,6 @@ v2 (so "Research (v2 Roadmap)" holds `1xx` ADRs).
 | ADR                                                        | Title                      | Description                                                                      |
 | ---------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------- |
 | [ADR-001](decisions/adr-001-assignment-operator.md)        | Assignment Operator        | `<-` for assignment, `=` for comparison                                          |
-| [ADR-007](decisions/adr-007-type-aware-bit-indexing.md)    | Type-Aware Bit Indexing    | Integers as bit arrays (`.length` superseded by ADR-058)                         |
 | [ADR-010](decisions/adr-010-c-interoperability.md)         | C Interoperability         | Unified ANTLR parser architecture                                                |
 | [ADR-014](decisions/adr-014-structs.md)                    | Structs                    | Data containers without methods                                                  |
 | [ADR-016](decisions/adr-016-scope.md)                      | Scope                      | `this.`/`global.` explicit qualification                                         |
@@ -65,6 +64,7 @@ v2 (so "Research (v2 Roadmap)" holds `1xx` ADRs).
 
 | ADR                                                       | Title                     | Description                                                                                                                  |
 | --------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| [ADR-007](decisions/adr-007-type-aware-bit-indexing.md)   | Type-Aware Bit Indexing   | Integers as bit arrays (`.length` superseded by ADR-058); array slices specified ahead of the compiler                       |
 | [ADR-068](decisions/adr-068-forever-loops.md)             | Forever Loops             | `forever { }` divergent infinite loop (void-only); core landed (#1074), completes with ADR-069                               |
 | [ADR-044](decisions/adr-044-primitive-types.md)           | Primitive Types           | Fixed-width types with `clamp`/`wrap` overflow; bounded `clamp(low, high)`/`wrap(low, high)` specified ahead of the compiler |
 | [ADR-034](decisions/adr-034-bit-fields.md)                | Bitmap Types              | `bitmap8`/`bitmap16`/`bitmap32` for portable bit-packed data; field bounds and initializers specified ahead of the compiler  |
