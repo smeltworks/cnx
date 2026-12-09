@@ -93,6 +93,8 @@ describe("VisibleSymbols", () => {
       }),
       backingType: "uint8_t",
       bitWidth: 8,
+      declaredFieldBits: 8,
+      repeatedFields: [],
       // #1318: lift at the USE site -- the factory's parameter stays the plain
       // offset/width record its callers pass, so only this line knows fields
       // are symbols now.

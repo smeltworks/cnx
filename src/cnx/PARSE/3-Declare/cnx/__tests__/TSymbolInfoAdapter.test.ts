@@ -335,6 +335,8 @@ describe("TSymbolInfoAdapter", () => {
         }),
         backingType: "uint8_t",
         bitWidth: 8,
+        declaredFieldBits: 8,
+        repeatedFields: [],
         fields: TestMembers.asBitmapFields(
           "Status",
           new Map([["enabled", { offset: 0, width: 1 }]]),
@@ -359,6 +361,8 @@ describe("TSymbolInfoAdapter", () => {
         }),
         backingType: "uint16_t",
         bitWidth: 16,
+        declaredFieldBits: 16,
+        repeatedFields: [],
         fields: TestMembers.asBitmapFields(
           "Control",
           new Map([
@@ -388,6 +392,8 @@ describe("TSymbolInfoAdapter", () => {
         }),
         backingType: "uint8_t",
         bitWidth: 8,
+        declaredFieldBits: 8,
+        repeatedFields: [],
         fields: TestMembers.asBitmapFields(
           "Flags",
           new Map([
@@ -681,6 +687,8 @@ describe("TSymbolInfoAdapter", () => {
         }),
         backingType: "uint8_t",
         bitWidth: 8,
+        declaredFieldBits: 8,
+        repeatedFields: [],
         fields: TestMembers.asBitmapFields(
           "StatusFlags",
           new Map([["ready", { offset: 0, width: 1 }]]),

@@ -97,25 +97,25 @@ describe("DeclaredTypeFacts.registerMemberBitmap", () => {
   });
 
   it("names the bitmap a member is typed by when the file sees it", () => {
-    const seen = view(["Ctl"], [["MOTOR_RW", "Ctl"]]);
+    const seen = view(["Control"], [["MOTOR_RW", "Control"]]);
     expect(DeclaredTypeFacts.registerMemberBitmap(seen, "MOTOR_RW")).toBe(
-      "Ctl",
+      "Control",
     );
   });
 
   it("answers null for a member typed by anything else", () => {
-    const seen = view(["Ctl"], [["MOTOR_DR", "uint8_t"]]);
+    const seen = view(["Control"], [["MOTOR_DR", "uint8_t"]]);
     expect(DeclaredTypeFacts.registerMemberBitmap(seen, "MOTOR_DR")).toBeNull();
   });
 
   it("answers null for a bitmap the file does not see", () => {
-    const seen = view([], [["MOTOR_RW", "Ctl"]]);
+    const seen = view([], [["MOTOR_RW", "Control"]]);
     expect(DeclaredTypeFacts.registerMemberBitmap(seen, "MOTOR_RW")).toBeNull();
   });
 
   it("answers null for a member the file's view does not hold", () => {
     expect(
-      DeclaredTypeFacts.registerMemberBitmap(view(["Ctl"], []), "MOTOR_RW"),
+      DeclaredTypeFacts.registerMemberBitmap(view(["Control"], []), "MOTOR_RW"),
     ).toBeNull();
   });
 });

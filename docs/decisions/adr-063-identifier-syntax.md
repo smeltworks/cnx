@@ -322,6 +322,8 @@ guard 'CNX_MOD_A_H'. Rename one so the generated headers stay distinguishable.
 
 Reported once per colliding pair, before header generation. Reachable only through the residue described in "Include guards": filenames differing solely by characters that sanitize together, or solely by case.
 
+<!-- MATRIX-NONE -->
+
 ## Consequences
 
 ### Breaking

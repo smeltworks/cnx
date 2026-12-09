@@ -52,6 +52,8 @@ function bitmap(name: string, backingType: string): IBitmapSymbol {
     }),
     backingType,
     bitWidth: 8,
+    declaredFieldBits: 8,
+    repeatedFields: [],
     fields: new Map(),
   };
 }

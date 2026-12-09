@@ -428,6 +428,40 @@ are `error` at one hop and at two.
 off: global variable and scope member -- a parameter only exists in a function
 or scope method signature.
 
+E0359 is stated in [Transpilation to C](#transpilation-to-c): an array whose every element has a default is sized by a value cnx can read. [ADR-017](adr-017-enums.md#default-value) gives an enum array the same default.
+
+<!-- MATRIX-SEVERITY code: E0359 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | warn     |
+| top-level function | same file               | warn     |
+| scope member       | same file               | warn     |
+| scope method       | same file               | warn     |
+| for header         | same file               | warn     |
+| global variable    | imported direct         | warn     |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation. The `imported direct` and `imported transitive` cells are unmeasured: cnx@0.4.1 records no declaration for an E0359, so the matrix places no fixture in them, although such a program exists, for example a callback array sized by a macro, from an included header, whose value cnx cannot read.
+
 <!-- MATRIX-SEVERITY code: E0879 -->
 
 | Context            | Relationship            | Severity |

@@ -1045,8 +1045,8 @@ This used to name a third, `buildStructParamMemberAccess()`, "for chains". It ha
 
 ### Changing an ADR — in place until v1, superseded after
 
-**Until v1.0.0, a `0xx` ADR is edited in place:** the change rewrites its own Decision,
-Diagnostics and matrix. Never append a `## Proposal` section beside the Decision of an existing
+**Until v1.0.0, a `0xx` ADR is edited in place:** the change rewrites its own Decision
+and matrix. Never append a `## Proposal` section beside the Decision of an existing
 ADR: it is a second home for the rule, and while it waits for acceptance it sits inside an ADR
 whose Status says working syntax. The open pull request is the proposal. When the merged text runs
 ahead of the compiler, the owner moves an `Implemented` ADR to `WIP`. After v1.0.0 a `0xx` ADR is
@@ -1138,7 +1138,7 @@ and [`docs/WORKFLOW.md`](docs/WORKFLOW.md) for how work moves on the project boa
 A task is NOT complete until:
 
 - [ ] `README.md` updated (if feature-visible)
-- [ ] ADR updated in place: decision, diagnostics, matrix — it reads as the decision, not the record of reaching it (above) — and it still passes the **rewrite test** above. No `src/**` paths, no module lists, no `file:line` citations, no transpiler identifiers, no TypeScript: they are wrong the moment the next merge shifts a line, and an ADR is the decision record, not a map of the code that currently implements it. Implementation detail goes to `docs/architecture/` or `docs/implementation/`. Enforced by `npm run adr:independence:check`
+- [ ] ADR updated in place: decision, matrix — it reads as the decision, not the record of reaching it (above) — and it still passes the **rewrite test** above. No `src/**` paths, no module lists, no `file:line` citations, no transpiler identifiers, no TypeScript: they are wrong the moment the next merge shifts a line, and an ADR is the decision record, not a map of the code that currently implements it. Implementation detail goes to `docs/architecture/` or `docs/implementation/`. Enforced by `npm run adr:independence:check`
 - [ ] `docs/learn-cnx-in-y-minutes.md` updated (if syntax changed)
 - [ ] Memory bank updated
 
