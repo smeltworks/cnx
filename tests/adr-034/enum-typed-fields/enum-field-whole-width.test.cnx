@@ -7,7 +7,8 @@
 // ruling on #2583). A chain, a compound and its form written whole, a
 // `bitmap24` and a `bitmap32` at the top all agree. Before, `(c * 4) >> 2`
 // was computed in `int`, which left MODE on Run, and a `bitmap32` written
-// whole saturated where its compound wrapped.
+// whole saturated where its compound wrapped. `(c * 4) >> 2` fixes MODE,
+// bits 6 and 7, at 0, Idle, so it is judged and not clamped.
 // NEGATIVE CONTROL: a result that fits the width is stored as computed.
 
 enum Mode {

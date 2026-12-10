@@ -450,6 +450,18 @@ function runAnalyzers(
         ),
     },
     {
+      // ADR-051 at a bitmap's width (ADR-034): a whole-bitmap divisor that is
+      // 0 once reduced to the width, which the first pass reads at its own
+      // value. Before the static-storage step, which would call the quotient
+      // unknown (E0909).
+      label: "division by zero at a bitmap's width (ADR-051, E0800/E0802)",
+      run: () =>
+        new DivisionByZeroAnalyzer(
+          context,
+          enumTypeSafety.zeroDivisors(),
+        ).analyze(parsed.program),
+    },
+    {
       label: "slice assignment (ADR-007, E0858-E0861)",
       run: () => new SliceAssignmentAnalyzer(context).analyze(parsed.program),
     },

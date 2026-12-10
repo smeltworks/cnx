@@ -91,6 +91,7 @@ import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IVariableDeclarationSyntax from "../../types/syntax/IVariableDeclarationSyntax";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type TExpression from "../../types/syntax/TExpression";
+import CompoundOperator from "../../utils/CompoundOperator";
 import SourceOrder from "../../utils/SourceOrder";
 
 const ASSIGN_HELP =
@@ -144,6 +145,51 @@ class EnumTypeSafetyCheck {
    */
   public unknownValues(): ReadonlyMap<TExpression, IUnknownBitmapValue> {
     return this.unknown;
+  }
+
+  /**
+   * Each divisor of a whole-bitmap `/` or `%`, in an operation or a compound,
+   * that the fold knows C divides by as 0 (`KnownBits.isZeroDivisor`): one
+   * reduced to the bitmap's width, which the constant fold reads at its own
+   * value, so ADR-051's E0800 and E0802 see it only here
+   */
+  public zeroDivisors(): ReadonlySet<TExpression> {
+    const zero = new Set<TExpression>();
+    for (const [operation, bitmap] of this.wholeBitmap.operations) {
+      if (operation.kind !== "binary") continue;
+      operation.operators.forEach((operator, index) => {
+        const divisor = operation.operands[index + 1];
+        if (this.dividesByZero(bitmap, operator, divisor, operation)) {
+          zero.add(divisor);
+        }
+      });
+    }
+    for (const [site, bitmap] of this.wholeBitmap.compounds) {
+      const operator = CompoundOperator.binaryOf(site.operator) ?? "";
+      if (this.dividesByZero(bitmap, operator, site.value, site)) {
+        zero.add(site.value);
+      }
+    }
+    return zero;
+  }
+
+  private dividesByZero(
+    bitmap: string,
+    operator: string,
+    divisor: TExpression,
+    operation: TExpression | IAssignmentSyntax,
+  ): boolean {
+    if (operator !== "/" && operator !== "%") return false;
+    if (divisor.kind === "missing") return false;
+    const bits = this.knownBitsOf(bitmap, divisor);
+    return (
+      bits !== null &&
+      KnownBits.isZeroDivisor(
+        bits,
+        this.widthOf(bitmap),
+        this.computedAt(operation),
+      )
+    );
   }
 
   /** Every variable declaration: global, scope member, local, `for` header */
@@ -311,16 +357,17 @@ class EnumTypeSafetyCheck {
     const bits = this.knownBitsOf(bitmap, value);
     const known =
       bits !== null && bits.known === KnownBits.full(this.widthOf(bitmap));
-    // The fold's verdict alone decides: a value whose fields it does not
-    // know is clamped, so a write is judged or clamped, never neither
-    if (!known) {
+    // The fold's verdict alone decides: a value whose enum-typed fields'
+    // bits it does not know is clamped, so a write is judged or clamped,
+    // never neither. Its other bits are stored as they are.
+    if (!this.knowsEnumFields(bitmap, bits)) {
       this.checkRunTimeWrite(bitmap, placed);
-    }
-    if (!known && judged) {
-      this.unknown.set(placed, {
-        bitmap,
-        unknownOperands: this.unknownOperandsOf(bitmap, value),
-      });
+      if (judged) {
+        this.unknown.set(placed, {
+          bitmap,
+          unknownOperands: this.unknownOperandsOf(bitmap, value),
+        });
+      }
     }
     if (bits === null) return;
     if (known) this.recordFolded(value, placed, bits.value);
@@ -369,6 +416,21 @@ class EnumTypeSafetyCheck {
         helpText: fixed ? FIXED_HELP : WHOLE_HELP,
       });
     }
+  }
+
+  /**
+   * Whether the fold knows every bit of each enum-typed field of the bitmap:
+   * a value it knows there is judged, not clamped, and a static-storage
+   * initializer of one is written as its expression
+   */
+  private knowsEnumFields(bitmap: string, bits: IKnownBits | null): boolean {
+    const fields = this.enumFieldsOf(bitmap).reduce(
+      (mask, typed) =>
+        mask |
+        (KnownBits.full(typed.field.width) << BigInt(typed.field.offset)),
+      0n,
+    );
+    return bits !== null && (bits.known & fields) === fields;
   }
 
   /** Each field of the bitmap typed by a cnx enum, with its enum's member values */
@@ -752,6 +814,7 @@ class EnumTypeSafetyAnalyzer {
     folded: new Map(),
   };
   private unknown: ReadonlyMap<TExpression, IUnknownBitmapValue> = new Map();
+  private check: EnumTypeSafetyCheck | null = null;
 
   /** #1456: handed in rather than read off shared state. */
   constructor(private readonly context: IAnalysisContext) {}
@@ -773,6 +836,14 @@ class EnumTypeSafetyAnalyzer {
    */
   public unknownValues(): ReadonlyMap<TExpression, IUnknownBitmapValue> {
     return this.unknown;
+  }
+
+  /**
+   * After `analyze`: each whole-bitmap divisor C divides by as 0 once
+   * reduced to the bitmap's width, for ADR-051's second pass
+   */
+  public zeroDivisors(): ReadonlySet<TExpression> {
+    return this.check?.zeroDivisors() ?? new Set();
   }
 
   public analyze(
@@ -797,6 +868,7 @@ class EnumTypeSafetyAnalyzer {
     ProgramAccesses.checkEverything(program, check);
     this.clamped = check.clampedWrites();
     this.unknown = check.unknownValues();
+    this.check = check;
     return check.errors().sort(SourceOrder.bySpan);
   }
 }

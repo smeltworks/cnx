@@ -144,23 +144,48 @@ class KnownBits {
     computed: IComputedOperation,
     shiftWidth: number,
   ): IKnownBits | null {
-    const full = KnownBits.full(width);
-    const exactly = (operand: IKnownBits): bigint | null => {
-      if (operand.exact !== null) return operand.exact;
-      return operand.known === full && operand.fits ? operand.value : null;
-    };
-    const leftValue = exactly(left);
-    const rightValue = exactly(right);
+    const leftValue = KnownBits.exactValue(left, width);
+    const rightValue = KnownBits.exactValue(right, width);
     if (leftValue === null || rightValue === null) return null;
     const shift = operator === "<<" || operator === ">>";
     const l = BigInt.asUintN(computed.bits, leftValue);
     const r = shift ? rightValue : BigInt.asUintN(computed.bits, rightValue);
     const unknown = shift
       ? r < 0n || r >= BigInt(shiftWidth)
-      : (operator === "/" || operator === "%") && r === 0n;
+      : (operator === "/" || operator === "%") &&
+        KnownBits.isZeroDivisor(right, width, computed);
     if (unknown) return null;
     const result = KnownBits.computed(operator, l, r);
-    return KnownBits.bits(full, BigInt.asUintN(computed.bits, result));
+    return KnownBits.bits(
+      KnownBits.full(width),
+      BigInt.asUintN(computed.bits, result),
+    );
+  }
+
+  /**
+   * Whether C divides by 0 with this divisor of a whole-bitmap `/` or `%`:
+   * it is known exactly and is 0 in the type the operation is computed in.
+   * An operation is reduced to the bitmap's width, so `(WIDE + 0)` with WIDE
+   * 0x100 is 0 in a bitmap8, where the constant fold reads 0x100.
+   */
+  static isZeroDivisor(
+    divisor: IKnownBits,
+    width: number,
+    computed: IComputedOperation,
+  ): boolean {
+    const value = KnownBits.exactValue(divisor, width);
+    return value !== null && BigInt.asUintN(computed.bits, value) === 0n;
+  }
+
+  /**
+   * A value known exactly: a constant as the evaluator folds it, or one with
+   * every bit of the width known that has none above it. Null otherwise.
+   */
+  private static exactValue(operand: IKnownBits, width: number): bigint | null {
+    if (operand.exact !== null) return operand.exact;
+    return operand.known === KnownBits.full(width) && operand.fits
+      ? operand.value
+      : null;
   }
 
   private static computed(

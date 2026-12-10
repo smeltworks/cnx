@@ -1470,6 +1470,8 @@ type (MISRA C:2012 Rule 10.3), which drops a carry out of the top bit of a
 `bitmap8`, a `bitmap16` or a `bitmap32`. A `bitmap24`, in a `uint32_t`, is
 masked to its 24 bits as well. Each operand is
 parenthesized when it has an operator, so `p &<- x | 0x10` is `p & (x | 0x10)`.
+A divisor that is 0 once reduced to the width is E0800, or E0802 for `%`
+(ADR-051): `0x05 / (WIDE + 0)` with a `u16 WIDE` of 0x100 into a `bitmap8`.
 A chain is converted at every operator, and a compound assignment is written as
 its form written whole is. None calls an ADR-044 saturating helper, a
 `bitmap32`'s included, since a bitmap wraps. A static-storage initializer whose every operand is a constant is
@@ -1479,7 +1481,10 @@ of a const array or a field of a const struct, is E0909, as it is for a `u8`.
 A static-storage initializer of a bitmap with a field typed by an enum is
 E0909 too when the fold does not know the bits it puts in that field: such a
 value is clamped into the field at run time, and a static initializer cannot
-be:
+be. Only the enum-typed fields' bits count: `(CAST_ONE << 2) | 0x01` fixes a
+two-bit MODE at 1 whatever the macro holds, so a static of it is written as its
+expression and a local of it is not clamped; its other bits are stored as they
+are. The operations are written:
 
 ```c
 // p <- (p * 4) >> 2;  -- bitmap8: the bits * carries past bit 7 are dropped

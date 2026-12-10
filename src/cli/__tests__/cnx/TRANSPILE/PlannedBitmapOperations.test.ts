@@ -164,6 +164,46 @@ describe("2.2 clamps a value written whole to a bitmap with an enum field", () =
     );
   });
 
+  // Only an enum-typed field's bits decide the clamp: a value that fixes
+  // them is written as it is, a static of one included
+  it("clamps only where an enum-typed field's bits are unknown", async () => {
+    const code = await generateWithHeader(
+      `enum Mode { Idle, Run, Fault }\nenum Level { Low, High, Peak }\nbitmap8 Control { Mode MODE[2], COUNT[6] }\nbitmap8 Dual { Mode MODE[2], Level LEVEL[2], COUNT[4] }\nControl S <- (CAST_ONE << 2) | 0x01;\nvoid f(mut Dual d, u8 x) {\n    d <- (x << 4) | 0x01;\n    d <- (x << 2) | 0x01;\n}\n`,
+      "#define CAST_ONE ((unsigned char)1)\n",
+    );
+    expect(code).toContain(
+      "const Control S = (uint8_t)((uint32_t)((uint8_t)((uint64_t)CAST_ONE << 2)) | (uint32_t)0x01);",
+    );
+    expect(code).toContain(
+      "(*d) = (uint8_t)((uint32_t)((uint8_t)((uint32_t)x << 4)) | (uint32_t)0x01);",
+    );
+    expect(code).toContain(
+      "(*d) = cnx_clamp_enum_field_u8(cnx_clamp_enum_field_u8((uint8_t)((uint32_t)((uint8_t)((uint32_t)x << 2)) | (uint32_t)0x01)",
+    );
+  });
+
+  // A divisor that is 0 once reduced to the bitmap's width is ADR-051's
+  // E0800 or E0802, a static's included, which is then not E0909
+  it("rejects a divisor that is 0 at the bitmap's width", async () => {
+    const result = await new Transpiler(
+      { input: "", outDir: "", noCache: true, target: "host" },
+      NodeFileSystem.instance,
+    ).transpile({
+      kind: "source",
+      source: `${CONTROL}${BYTE}u16 WIDE <- 0x100;\nControl S <- 0x05 / (WIDE + 0);\nvoid f(mut Byte b) {\n    b %<- WIDE + 0;\n    b <- b / 0x100;\n}\n`,
+    });
+    expect(result.errors.map((e) => [e.line, e.message])).toEqual([
+      [
+        5,
+        "error[E0800]: Division by zero: the divisor is 0 once reduced to the bitmap's width",
+      ],
+      [
+        7,
+        "error[E0802]: Modulo by zero: the divisor is 0 once reduced to the bitmap's width",
+      ],
+    ]);
+  });
+
   // A register member read whole holds the device's bits, so a copy of it is
   // clamped; a copy of a variable the program wrote is not
   it("clamps a register member copied whole, not a variable", async () => {

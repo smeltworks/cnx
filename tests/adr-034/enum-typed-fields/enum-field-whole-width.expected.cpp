@@ -68,7 +68,8 @@ static inline uint32_t cnx_clamp_enum_field_u32(uint32_t value, uint32_t mask, u
 // ruling on #2583). A chain, a compound and its form written whole, a
 // `bitmap24` and a `bitmap32` at the top all agree. Before, `(c * 4) >> 2`
 // was computed in `int`, which left MODE on Run, and a `bitmap32` written
-// whole saturated where its compound wrapped.
+// whole saturated where its compound wrapped. `(c * 4) >> 2` fixes MODE,
+// bits 6 and 7, at 0, Idle, so it is judged and not clamped.
 // NEGATIVE CONTROL: a result that fits the width is stored as computed.
 uint8_t atRunTime(const uint8_t value) {
     return value;
@@ -80,7 +81,7 @@ uint32_t wideAtRunTime(const uint32_t value) {
 
 int main(void) {
     Control chained = cnx_clamp_enum_field_u8(atRunTime(0x7FU), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
-    chained = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>((static_cast<uint8_t>(static_cast<uint32_t>(chained) * static_cast<uint32_t>(4)))) >> 2), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
+    chained = static_cast<uint8_t>(static_cast<uint32_t>((static_cast<uint8_t>(static_cast<uint32_t>(chained) * static_cast<uint32_t>(4)))) >> 2);
     if (chained != 0x3F) {
         return 1U;
     }
@@ -127,7 +128,7 @@ int main(void) {
         return 9U;
     }
     Control fits = cnx_clamp_enum_field_u8(atRunTime(0x0FU), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
-    fits = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>((static_cast<uint8_t>(static_cast<uint32_t>(fits) * static_cast<uint32_t>(4)))) >> 2), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
+    fits = static_cast<uint8_t>(static_cast<uint32_t>((static_cast<uint8_t>(static_cast<uint32_t>(fits) * static_cast<uint32_t>(4)))) >> 2);
     if (fits != 0x0F) {
         return 10U;
     }

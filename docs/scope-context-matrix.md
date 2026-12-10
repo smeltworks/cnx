@@ -1076,8 +1076,11 @@ Linked fixtures with no derivable context:
 - `adr-034/enum-typed-fields/enum-field-compound-clamp.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-const-path.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-foreign-copy.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-known-fields.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-negated-hex-literal.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-register-copy.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-static-field-unknown-error.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-static-folded.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-whole-clamp.test.cnx`
@@ -1089,6 +1092,8 @@ Linked fixtures with no derivable context:
 - `bitmap/bitmap-compound-operand-precedence.test.cnx`
 - `bitmap/bitmap-error-bits.test.cnx`
 - `bitmap/bitmap-macro-operand-clamp.test.cnx`
+- `bitmap/bitmap-macro-operand-unknown-width.test.cnx`
+- `bitmap/bitmap-macro-operand-width-avr.test.cnx`
 - `bitmap/bitmap-macro-operand-width.test.cnx`
 - `bitmap/bitmap-operand-destination.test.cnx`
 - `bitmap/bitmap-operation-computed-type.test.cnx`
@@ -1109,6 +1114,26 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | ok        | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0800
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0802
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
 | top-level function | ok        | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |

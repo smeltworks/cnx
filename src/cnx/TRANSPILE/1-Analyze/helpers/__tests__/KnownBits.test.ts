@@ -254,6 +254,19 @@ describe("KnownBits", () => {
     }
   });
 
+  // A divisor C divides by as 0: known exactly and 0 in the computed type.
+  // An operation's result is reduced to the width, a constant is not
+  it("finds a divisor that is 0 once reduced to the width", () => {
+    expect(KnownBits.isZeroDivisor(byte(0), 8, IN_32)).toBe(true);
+    expect(KnownBits.isZeroDivisor(byte(0x100), 8, IN_32)).toBe(false);
+    const reduced = combine("+", byte(0x100), byte(0), 8);
+    expect(KnownBits.isZeroDivisor(reduced, 8, IN_32)).toBe(true);
+    expect(KnownBits.isZeroDivisor(partly(0xfe, 0), 8, IN_32)).toBe(false);
+    expect(KnownBits.isZeroDivisor(partly(0xff, 0, false), 8, IN_32)).toBe(
+      false,
+    );
+  });
+
   it("keeps bits a later operator leaves alone: `(x | 0x03) & 0xFF`", () => {
     const fixed = combine("|", KnownBits.unknown(false), byte(0x03), 8);
     const kept = combine("&", fixed, byte(0xff), 8);

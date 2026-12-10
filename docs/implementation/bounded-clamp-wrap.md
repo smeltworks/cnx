@@ -123,7 +123,13 @@ amount is followed below the width E0873 judges it against, the shifted value's 
 value's width, and a value of the bitmap, a later link of a chain included, at the bitmap's
 (derived). A write to an enum-typed bitmap is judged when the fold knows the field's bits and
 clamped when it does not, never neither (derived from the owner's "clamping is a run time only
-behavior"). A value of the bitmap's own type is copied unclamped only when the program wrote it; a register
+behavior"). Only the enum-typed fields' bits decide it, one test (`knowsEnumFields`) for the
+clamp and for a static's E0909: `(CAST_ONE << 2) | 0x01` fixes MODE whatever the macro holds, so it
+is written as its expression (derived by the tech lead, review of #2611). A whole-bitmap divisor
+that is 0 once reduced to the width, `(WIDE + 0)` with WIDE 0x100 in a bitmap8, is E0800 or E0802:
+the fold's divisors (`zeroDivisors`) feed a second pass of ADR-051's analyzer after the enum step,
+so one reporter covers every position and a static is not E0909 (derived by the tech lead). A value
+of the bitmap's own type is copied unclamped only when the program wrote it; a register
 member read whole, a header's variable and a C function's result are clamped (derived by the tech
 lead from the owner's ruling on #2583, a non-member known only at run time is clamped to the nearest
 member). The typer gives a header's value no bitmap type, so the one test is the type and no
