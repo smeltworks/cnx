@@ -655,14 +655,14 @@ describe("EnumTypeSafetyAnalyzer -- a fold in the computed type (#2583)", () => 
   });
 
   // A float operand has no integer width, so it is not converted and C
-  // computes the operation in a type the fold does not know: nothing is
-  // known of its result
-  it("knows nothing of an operation with an operand it does not convert", () => {
+  // computes the operation in double: nothing is known of `0x04 * k`, whose
+  // low two bits an integer product would fix at 0, no Level
+  it("knows nothing of arithmetic with an operand it does not convert", () => {
     expect(
       lines(
-        "void t(mut Small s, f64 k, bool c) {\n    s <- 0x03 | k;\n    s <- 0x03 | ((c = true) ? k : 0x01);\n    s <- 0x03 | ((c = true) ? 0x02 : 0x01);\n}",
+        "enum Level { Low <- 1, High }\nbitmap8 Gauge { Level L[2], U[6] }\nvoid t(mut Small s, mut Gauge g, f64 k, bool c) {\n    g <- 0x04 * k;\n    g <- 0x04 * ((c = true) ? k : 0x01);\n    s <- 0x03 | ((c = true) ? 0x02 : 0x01);\n}",
       ),
-    ).toEqual([["E0428", 8]]);
+    ).toEqual([["E0428", 10]]);
   });
 
   // A shift's amount is judged against the width of the value shifted, as

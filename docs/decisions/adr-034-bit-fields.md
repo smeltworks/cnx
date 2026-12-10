@@ -1444,11 +1444,11 @@ its value: one past `0xFFFFFFFF` is a 64-bit operand. Every integer operand is
 converted to that type, so no operand is promoted to `int`, where `0xFFFF *
 0xFFFF` overflows, which C leaves undefined, and no signed 64-bit operand makes
 the operation signed. An operand whose integer width is not known, such as a C
-macro, is not converted, and C converts it as it would. The operation's value
-is then known at compile time only where every operand's value is and the
-result's bits do not depend on the type C computes it in: `~`, `|`, `&`, `^`,
-`+`, `-`, `*` and `<<` on integer values. Its `/`, `%` and `>>` are not known
-at compile time. A shift's count is not a value operand: it
+macro, is not converted, and C converts it as it would. What is known of the
+operation at compile time is then only what does not depend on the type C
+computes it in: the bits `~`, `|`, `&`, `^` and `<<` fix, since a float is no
+operand of theirs, and the value of `+`, `-` or `*` on constants. Nothing of
+its `/`, `%` or `>>` is known at compile time. A shift's count is not a value operand: it
 is not converted and does not widen the operation. The result is converted back to the backing
 type (MISRA C:2012 Rule 10.3), which drops a carry out of the top bit of a
 `bitmap8`, a `bitmap16` or a `bitmap32`. A `bitmap24`, in a `uint32_t`, is

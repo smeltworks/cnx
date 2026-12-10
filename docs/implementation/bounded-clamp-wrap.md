@@ -107,8 +107,9 @@ widest integer operand's, an integer literal as wide as its value, with every in
 converted to it; a shift's count, a float and an operand of unknown width (a C macro) are not
 converted (derived: C promotes a narrower operand to `int`, where a `bitmap16` product overflows,
 and a signed 64-bit operand would make the operation signed). The fold computes an operation with
-such a value operand only on exact integer values and only for `~ | & ^ + - *` and `<<`, whose low
-bits are the same in any integer type, and leaves its `/`, `%` and `>>` unknown (derived by the tech
+such a value operand only where its low bits are the same in any integer type: `~ | & ^` and `<<`
+bit by bit, since E0925 keeps a float from them, and `+ - *` on exact values only, since an operand
+there may be a float; it leaves its `/`, `%` and `>>` unknown (derived by the tech
 lead from the owner's "anything that can be detected at compile time is an error"). A constant shift
 amount is followed below the width E0873 judges it against, the shifted value's own, one helper
 (`ShiftedWidth`) for both; an unsuffixed literal, which E0873 judges no width of, is shifted at its

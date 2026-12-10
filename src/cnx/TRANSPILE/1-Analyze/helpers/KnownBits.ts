@@ -14,6 +14,15 @@ const TYPE_DEPENDENT: ReadonlySet<TWholeBitmapBinaryOperator> = new Set([
   "%",
   ">>",
 ]);
+/**
+ * The operators that take a float operand: under `| & ^` and `<<` a float is
+ * E0925 (MISRA C:2012 Rule 10.1), so an operand there is an integer
+ */
+const FLOAT_OPERATORS: ReadonlySet<TWholeBitmapBinaryOperator> = new Set([
+  "+",
+  "-",
+  "*",
+]);
 
 /**
  * ADR-034 (#2583): which bits of a value are known at compile time, folded
@@ -66,11 +75,11 @@ class KnownBits {
    * A whole-bitmap binary operation's result, at `width`, computed in the
    * type 2.1 decided for it (`IComputedOperation`). An operation with an
    * operand whose width is not known, such as a C macro, is computed in a
-   * type the fold does not know: its result is folded when every operand's
-   * value is known exactly and the result's low bits are the same in any
-   * integer type, and nothing else is known of it, a `/`, `%` or `>>`
-   * included (derived from the owner's ruling on #2583: what is known at
-   * compile time is an error). `link` is the operator's index in
+   * type the fold does not know. Where the result's low bits are the same in
+   * any integer type it is folded: `| & ^` and `<<` bit by bit, `+ - *`
+   * only on exact values, since an operand there may be a float. Nothing is
+   * known of a `/`, `%` or `>>` (derived from the owner's ruling on #2583:
+   * what is known at compile time is an error). `link` is the operator's index in
    * its level, whose shift width a shift's amount must stay below.
    */
   static combine(
@@ -95,9 +104,12 @@ class KnownBits {
       shiftWidth,
     );
     if (exact !== null) return exact;
-    // An operand of unknown type may be a float, whose bits C does not
-    // compute as an integer's: only exact integer values are folded
-    if (incomplete) return KnownBits.unknown(true);
+    // An operand of unknown type under `+`, `-` or `*` may be a float, whose
+    // bits C does not compute as an integer's: only its exact integer value,
+    // the constant evaluator's, is folded
+    if (incomplete && FLOAT_OPERATORS.has(operator)) {
+      return KnownBits.unknown(true);
+    }
     switch (operator) {
       case "|":
         return KnownBits.or(left, right);

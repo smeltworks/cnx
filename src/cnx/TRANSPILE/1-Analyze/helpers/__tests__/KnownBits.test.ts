@@ -212,10 +212,10 @@ describe("KnownBits", () => {
   });
 
   // An operand 2.1 does not convert, such as a C macro, has a type the
-  // fold does not know, and may be a float: an exact integer value is
-  // folded where the low bits are the same in any integer type, and
-  // nothing else is known
-  it("folds an operation 2.1 converts an operand of not on exact values only", () => {
+  // fold does not know: where the low bits are the same in any integer type
+  // the operation is folded, `+ - *` on exact values only, since an operand
+  // there may be a float
+  it("folds an operation 2.1 converts an operand of not where its type cannot matter", () => {
     const partial: IComputedOperation = {
       bits: 32,
       converted: [true, false],
@@ -247,7 +247,15 @@ describe("KnownBits", () => {
     expect(combine("*", byte(0x04), partly(0, 0), 8, partial)).toEqual(
       KnownBits.unknown(true),
     );
-    expect(combine("|", partly(0x03, 0x03), byte(0x40), 8, partial)).toEqual(
+    // a float is E0925 under `| & ^` and `<<`, so an operand there is an
+    // integer: bit by bit
+    expect(
+      shape(combine("|", partly(0x03, 0x03), byte(0x40), 8, partial)),
+    ).toEqual({ known: 0x43n, value: 0x43n });
+    expect(
+      shape(combine("<<", partly(0x0f, 0x01), byte(4), 8, partial)),
+    ).toEqual({ known: 0xffn, value: 0x10n });
+    expect(combine("+", partly(0x03, 0x03), byte(0x40), 8, partial)).toEqual(
       KnownBits.unknown(true),
     );
   });

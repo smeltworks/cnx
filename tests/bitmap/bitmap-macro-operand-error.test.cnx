@@ -10,8 +10,11 @@
 // is known at compile time is an error). `~MODE_MASK`, `0x03 | MODE_MASK`
 // and `MODE_MASK + 3` put 3 in MODE, and `1 << 9` puts 0 in LEVEL, none a
 // member. Before, each was written to the bitmap at run time, neither
-// judged nor clamped. NEGATIVE CONTROLS: the same operations whose bits are
-// a member: Run, Run, Fault, and Idle in MODE.
+// judged nor clamped. Under `|`, `&`, `^` and `<<` a float is E0925, so a
+// macro there is an integer and is folded bit by bit: `c |<- MODE_LOW` and
+// `c <- c | MODE_LOW` put 3 in MODE whatever c held, where they were
+// clamped at run time. NEGATIVE CONTROLS: the same operations whose bits are
+// a member: Run, Run, Fault and Idle in MODE, and Run set into c's MODE.
 
 enum Mode {
     Idle,
@@ -39,9 +42,12 @@ void configure(mut Control c, mut Gauge g) {
     c <- 0x03 | MODE_MASK;
     c <- MODE_MASK + 3;
     g <- 1 << 9;
+    c |<- MODE_LOW;
+    c <- c | MODE_LOW;
 
     c <- ~MODE_RUN_MASK;
     c <- 0x01 | MODE_MASK;
     c <- MODE_MASK + 2;
     c <- 1 << 9;
+    c <- (c & 0xFC) | MODE_RUN_BIT;
 }
