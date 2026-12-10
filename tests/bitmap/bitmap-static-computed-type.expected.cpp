@@ -68,10 +68,10 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // static folds the same way: `P / NEG8` with an i8 -3 is 0, where it was
 // emitted as an expression on consts, which C rejects at file scope. Each
 // folded value is checked against the same operation computed at run time.
-// NEGATIVE CONTROL: `BASE >> 1` is 0x02, and `P / SMALL` is 0x50.
+// NEGATIVE CONTROL: `BASE >> 1` is 0x02, and `P / SMALL` is 0x1A.
 extern const Control BASE = 0x05;
 
-extern const Plain P = 0xF0;
+extern const Plain P = 0x50;
 
 extern const int8_t NEG8 = -3;
 
@@ -91,7 +91,7 @@ extern const Control halved = 0x2U;
 
 extern const Plain plainNegative = 0x0U;
 
-extern const Plain plainSmall = 0x50U;
+extern const Plain plainSmall = 0x1AU;
 
 uint8_t atRunTime(const uint8_t value) {
     return value;
@@ -137,7 +137,7 @@ int main(void) {
     if (quotientAtRunTime != quotientNegative) {
         return 9U;
     }
-    const Plain p = atRunTime(0xF0U);
+    const Plain p = atRunTime(0x50U);
     const int8_t narrowNegative = narrowNegativeAtRunTime(-3);
     const Plain plainAtRunTimeValue = static_cast<uint8_t>(static_cast<uint32_t>(p) / static_cast<uint32_t>(narrowNegative));
     if (plainAtRunTimeValue != plainNegative) {
@@ -146,7 +146,7 @@ int main(void) {
     if (halved != 0x02) {
         return 5U;
     }
-    if (plainSmall != 0x50) {
+    if (plainSmall != 0x1A) {
         return 11U;
     }
     return 0U;

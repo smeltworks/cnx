@@ -12,7 +12,7 @@
 // static folds the same way: `P / NEG8` with an i8 -3 is 0, where it was
 // emitted as an expression on consts, which C rejects at file scope. Each
 // folded value is checked against the same operation computed at run time.
-// NEGATIVE CONTROL: `BASE >> 1` is 0x02, and `P / SMALL` is 0x50.
+// NEGATIVE CONTROL: `BASE >> 1` is 0x02, and `P / SMALL` is 0x1A.
 
 enum Mode {
     Idle,
@@ -31,7 +31,7 @@ bitmap8 Plain {
 }
 
 Control BASE <- 0x05;
-Plain P <- 0xF0;
+Plain P <- 0x50;
 i8 NEG8 <- -3;
 u8 SMALL <- 3;
 u64 WIDE <- 0x100000001;
@@ -88,7 +88,7 @@ u32 main() {
     if (quotientAtRunTime != quotientNegative) {
         return 9;
     }
-    Plain p <- atRunTime(0xF0);
+    Plain p <- atRunTime(0x50);
     i8 narrowNegative <- narrowNegativeAtRunTime(-3);
     Plain plainAtRunTimeValue <- p / narrowNegative;
     if (plainAtRunTimeValue != plainNegative) {
@@ -98,7 +98,7 @@ u32 main() {
     if (halved != 0x02) {
         return 5;
     }
-    if (plainSmall != 0x50) {
+    if (plainSmall != 0x1A) {
         return 11;
     }
     return 0;
