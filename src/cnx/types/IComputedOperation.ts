@@ -11,7 +11,8 @@ interface IComputedOperation {
    * One entry per operand, in source order, a compound's target first:
    * whether 2.3 converts it to the type. A shift's count is not converted,
    * and neither is an operand whose integer width is not known, such as a
-   * C macro or a float, which C then converts as it would without the cast.
+   * C macro cnx cannot read or a float, which C then converts as it would
+   * without the cast.
    */
   readonly converted: ReadonlyArray<boolean>;
   /**

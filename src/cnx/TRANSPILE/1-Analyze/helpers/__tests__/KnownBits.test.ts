@@ -211,10 +211,10 @@ describe("KnownBits", () => {
     expect(combine("<<", partly(0, 0), byte(16), 8, fromU16).known).toBe(0n);
   });
 
-  // An operand 2.1 does not convert, such as a C macro, has a type the
-  // fold does not know: where the low bits are the same in any integer type
-  // the operation is folded, `+ - *` on exact values only, since an operand
-  // there may be a float
+  // An operand 2.1 does not convert, such as a C macro cnx cannot read, has
+  // a type the fold does not know: where the low bits are the same in any
+  // integer type the operation is folded, `+ - *` on exact values only,
+  // since an operand there may be a float
   it("folds an operation 2.1 converts an operand of not where its type cannot matter", () => {
     const partial: IComputedOperation = {
       bits: 32,

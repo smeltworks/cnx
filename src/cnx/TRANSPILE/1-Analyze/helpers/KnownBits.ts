@@ -74,13 +74,14 @@ class KnownBits {
   /**
    * A whole-bitmap binary operation's result, at `width`, computed in the
    * type 2.1 decided for it (`IComputedOperation`). An operation with an
-   * operand whose width is not known, such as a C macro, is computed in a
-   * type the fold does not know. Where the result's low bits are the same in
-   * any integer type it is folded: `| & ^` and `<<` bit by bit, `+ - *`
-   * only on exact values, since an operand there may be a float. Nothing is
-   * known of a `/`, `%` or `>>` (derived from the owner's ruling on #2583:
-   * what is known at compile time is an error). `link` is the operator's index in
-   * its level, whose shift width a shift's amount must stay below.
+   * operand whose width is not known, such as a C macro cnx cannot read, is
+   * computed in a type the fold does not know. Where the result's low bits
+   * are the same in any integer type it is folded: `| & ^` and `<<` bit by
+   * bit, `+ - *` only on exact values, since an operand there may be a
+   * float. Nothing is known of a `/`, `%` or `>>` (derived from the owner's
+   * ruling on #2583: what is known at compile time is an error). `link` is
+   * the operator's index in its level, whose shift width a shift's amount
+   * must stay below.
    */
   static combine(
     operator: TWholeBitmapBinaryOperator,

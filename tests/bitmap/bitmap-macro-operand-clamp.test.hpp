@@ -18,6 +18,10 @@ typedef enum {
     Mode__Run = 1,
     Mode__Fault = 2
 } Mode;
+typedef enum {
+    Level__Low = 1,
+    Level__High = 2
+} Level;
 
 /* Bitmaps */
 /* Bitmap: Control
@@ -25,9 +29,15 @@ typedef enum {
  *   COUNT: bits 2-7 (6 bits)
  */
 typedef uint8_t Control;
+/* Bitmap: Gauge
+ *   LEVEL: bits 0-1 (2 bits)
+ *   COUNT: bits 2-7 (6 bits)
+ */
+typedef uint8_t Gauge;
 
 /* External variables */
 extern const double ONE;
+extern const uint16_t REG;
 
 #ifdef __cplusplus
 }
