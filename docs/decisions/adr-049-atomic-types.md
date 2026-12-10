@@ -490,13 +490,11 @@ For v1, the simplicity of "all atomics are SeqCst" outweighs micro-optimization.
 
 #### Why a target is required
 
-Atomic lowering (this ADR), selective interrupt masking (ADR-050), the width of a C or C++ header's `int`, `long` and `size_t` operands (ADR-024), and the identifier-significance limits of MISRA C:2012 Rules 5.1 and 5.9 all depend on the platform. A program with no target has no defined meaning, so it is rejected.
+Atomic lowering (this ADR), selective interrupt masking (ADR-050), the width of a C or C++ header's `int`, `long`, `size_t`, `int_fastN_t` and `intmax_t` operands (ADR-024), and the identifier-significance limits of MISRA C:2012 Rules 5.1 and 5.9 all depend on the platform. A program with no target has no defined meaning, so it is rejected.
 
-#### The target description (schema version 2)
+#### The target description (schema version 3)
 
 A target description gives every one of these facts. None is optional, except the two toolchain fields.
-
-_(Schema version 2, 2026-10-17, #1789: adds `interrupt_mask`. A compiler that reads version 1 rejects the new catalog by its version, as the rule below says, rather than for an unknown member.)_
 
 | Field                       | Kind              | Allowed         | Meaning                                                                                                                                                                     |
 | --------------------------- | ----------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -511,6 +509,11 @@ _(Schema version 2, 2026-10-17, #1789: adds `interrupt_mask`. A compiler that re
 | `int_bits`                  | unsigned integer  | 16, 32          |                                                                                                                                                                             |
 | `long_bits`                 | unsigned integer  | 32, 64          |                                                                                                                                                                             |
 | `long_long_bits`            | unsigned integer  | 64              |                                                                                                                                                                             |
+| `int_fast8_bits`            | unsigned integer  | 8, 16, 32, 64   | the width the C library gives `int_fast8_t` and `uint_fast8_t`                                                                                                              |
+| `int_fast16_bits`           | unsigned integer  | 16, 32, 64      | as above, for `int_fast16_t` and `uint_fast16_t`                                                                                                                            |
+| `int_fast32_bits`           | unsigned integer  | 32, 64          | as above, for `int_fast32_t` and `uint_fast32_t`                                                                                                                            |
+| `int_fast64_bits`           | unsigned integer  | 64              | as above, for `int_fast64_t` and `uint_fast64_t`                                                                                                                            |
+| `intmax_bits`               | unsigned integer  | 64              | the width of `intmax_t` and `uintmax_t`                                                                                                                                     |
 | `size_t_bits`               | unsigned integer  | 16, 32, 64      |                                                                                                                                                                             |
 | `pointer_bits`              | unsigned integer  | 16, 32, 64      |                                                                                                                                                                             |
 | `float_bits`                | unsigned integer  | 32              |                                                                                                                                                                             |
@@ -574,6 +577,11 @@ A program's description pragmas together form one description, for a platform th
 #pragma int_bits 32
 #pragma long_bits 32
 #pragma long_long_bits 64
+#pragma int_fast8_bits 32
+#pragma int_fast16_bits 32
+#pragma int_fast32_bits 32
+#pragma int_fast64_bits 64
+#pragma intmax_bits 64
 #pragma size_t_bits 32
 #pragma pointer_bits 32
 #pragma float_bits 32
@@ -595,7 +603,7 @@ A partial description is an error that lists the missing fields. For a file whos
 
 ```
 Error: myfile.cnx:1:0 error[E0514]: incomplete target description
-       help: missing: ldrex_strex, basepri, interrupt_mask, char_bits, char_signed, short_bits, int_bits, long_bits, long_long_bits, size_t_bits, pointer_bits, float_bits, double_bits, long_double_bits, big_endian, short_enums, external_identifier_chars, internal_identifier_chars. Either use '#pragma target <name>' or give every field (ADR-049).
+       help: missing: ldrex_strex, basepri, interrupt_mask, char_bits, char_signed, short_bits, int_bits, long_bits, long_long_bits, int_fast8_bits, int_fast16_bits, int_fast32_bits, int_fast64_bits, intmax_bits, size_t_bits, pointer_bits, float_bits, double_bits, long_double_bits, big_endian, short_enums, external_identifier_chars, internal_identifier_chars. Either use '#pragma target <name>' or give every field (ADR-049).
 ```
 
 #### One target per program
