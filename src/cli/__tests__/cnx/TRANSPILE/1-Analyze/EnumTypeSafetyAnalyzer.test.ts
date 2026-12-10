@@ -532,14 +532,16 @@ describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitma
   });
 
   // The fold follows every whole-bitmap operation, each operator of a level
-  // in turn: `(s | 0x03) + 1 - 1` leaves P at 3 whatever s held
+  // in turn: `(s | 0x03) - 1 + 1` leaves P at 3 whatever s held. Its `+`
+  // and `-` saturate at the width (ADR-044), so `(s | 0x03) + 1 - 1` is
+  // 0xFE of a full `s`, with M2 in P, and nothing is known of it
   it("folds a level of mixed operators through each operator in turn", () => {
     const rejected = found(
-      "void t(mut Small s) {\n    s <- (s | 0x03) + 1 - 1;\n    s <- (s | 0x03) + 1;\n}",
+      "void t(mut Small s) {\n    s <- (s | 0x03) - 1 + 1;\n    s <- (s | 0x03) + 1 - 1;\n    s <- (s | 0x03) - 1;\n}",
     );
     expect(rejected.map((e) => [e.code, e.span.line])).toEqual([["E0428", 6]]);
     expect(rejected[0].message).toBe(
-      "Cannot write the result of '+' to the whole bitmap: field 'P' would hold 3 whatever it held, which is no member of the enum 'Mode'",
+      "Cannot write the result of '-' to the whole bitmap: field 'P' would hold 3 whatever it held, which is no member of the enum 'Mode'",
     );
   });
 
@@ -671,8 +673,8 @@ describe("EnumTypeSafetyAnalyzer -- a fold in the computed type (#2583)", () => 
   // for a nested operation. `REG >> 8` is 0xAB and `TOP >> 8 >> 1` is 0x7F,
   // 3 in P; `(raw + 1) << 9` shifts a bitmap value by more than its width,
   // which #2678 decides, so nothing is known of it and Low is no 0. An
-  // unsuffixed literal is shifted at the width of its value: `1 << 9` puts 0
-  // in L, no Level
+  // unsuffixed literal is shifted at the width of its value: `1 << 9` is
+  // 512, outside the bitmap, which is E0910 and judges no field
   it("judges a shift's amount by the width of the value it shifts", () => {
     expect(
       lines(
@@ -681,7 +683,7 @@ describe("EnumTypeSafetyAnalyzer -- a fold in the computed type (#2583)", () => 
     ).toEqual([
       ["E0428", 10],
       ["E0428", 11],
-      ["E0428", 14],
+      ["E0910", 14],
     ]);
   });
 

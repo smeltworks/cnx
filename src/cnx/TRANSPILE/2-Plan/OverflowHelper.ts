@@ -4,6 +4,7 @@ import OverflowOperation from "../../utils/OverflowOperation";
 import ReservedCnxName from "../../utils/ReservedCnxName";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import ClampTypes from "./ClampTypes";
+import type IClampTypeInfo from "../../types/IClampTypeInfo";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
 
 /**
@@ -35,6 +36,25 @@ class OverflowHelper {
   }
 
   /**
+   * ADR-034: the helper a whole-bitmap `operator` calls, or null for plain
+   * C. A bitmap takes no modifier (E0955), so it has ADR-044's default,
+   * `clamp`: its `+ - *` saturate at its width, as its unsigned integer's
+   * do, and panic under `--debug`.
+   */
+  static ofBitmap(
+    operator: string,
+    bitWidth: number,
+  ): IPlannedOverflowHelper | null {
+    // An unsigned `/` or `%` calls no helper, whatever its divisor
+    const operation = OverflowOperation.of(operator, false, "clamp", null);
+    return OverflowHelper.planned(
+      "clamp",
+      operation,
+      ClampTypes.ofBitmapWidth(bitWidth),
+    );
+  }
+
+  /**
    * A unary `-`'s helper (#2418). `operand` is its value when known at
    * compile time, else null (`OverflowOperation.ofNegation`).
    */
@@ -58,15 +78,16 @@ class OverflowHelper {
   private static planned(
     behavior: TOverflowBehavior,
     operation: string | undefined,
-    cnxType: string,
+    type: string | IClampTypeInfo,
   ): IPlannedOverflowHelper | null {
     if (operation === undefined) return null;
+    const types = typeof type === "string" ? ClampTypes.of(type) : type;
     return {
-      name: ReservedCnxName.overflowHelper(behavior, operation, cnxType),
+      name: ReservedCnxName.overflowHelper(behavior, operation, types.cnxType),
       behavior,
       operation,
-      cnxType,
-      types: ClampTypes.of(cnxType),
+      cnxType: types.cnxType,
+      types,
     };
   }
 }

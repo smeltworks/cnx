@@ -7,8 +7,9 @@
 // member, as for `+` and `-` (owner ruling on #2583, 7557866933). Each
 // compound below leaves MODE holding 3, no Mode, which is clamped to
 // Fault, and its plain form written whole gives the same value. A
-// `bitmap24` drops what carries out of bit 23. Before, `c *<- 3` stored 3
-// in MODE while `d <- d * 3` clamped it.
+// `bitmap24`'s product saturates at 0xFFFFFF (ADR-044), where MODE's 3 is
+// clamped to Fault, and its `<<` drops what it moves past bit 23. Before,
+// `c *<- 3` stored 3 in MODE while `d <- d * 3` clamped it.
 // NEGATIVE CONTROL: a shift that leaves MODE on a member is stored as
 // computed.
 
@@ -99,7 +100,7 @@ u32 main() {
     mut Big b <- wideAtRunTime(0x800001);
     b *<- 2;
     mut u32 raw <- b;
-    if (raw != 0x000002) {
+    if (raw != 0xFFFFFE) {
         return 12;
     }
     b <- wideAtRunTime(0x800001);

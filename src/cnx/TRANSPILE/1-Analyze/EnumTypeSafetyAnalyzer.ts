@@ -62,6 +62,7 @@
 
 import type IClampedBitmapWrites from "../../types/IClampedBitmapWrites";
 import BindingSite from "../../utils/BindingSite";
+import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
 import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import ExpressionShape from "../../utils/ExpressionShape";
 import ConstExprLowering from "../../utils/ConstExprLowering";
@@ -104,6 +105,8 @@ const FIXED_HELP =
   "ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.";
 const NEGATIVE_HELP =
   "A bitmap's backing type is unsigned, as a u8 is (ADR-024). Write the constant as the bits it sets: 0xFF, not -1.";
+const OVERFLOW_HELP =
+  "ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].";
 const COMPARE_HELP =
   "ADR-017: an enum is its own type, not an integer. Compare it with a member of the same enum, or cast explicitly.";
 
@@ -114,6 +117,10 @@ class EnumTypeSafetyCheck {
   private readonly clampedCompounds = new Map<IAssignmentSyntax, string>();
   private readonly folded = new Map<TExpression, bigint>();
   private readonly unknown = new Map<TExpression, IUnknownBitmapValue>();
+  /** E0910 for each operation whose exact result leaves its bitmap's width */
+  private readonly overflowed = new Map<TExpression, IEnumTypeSafetyError>();
+  /** Each negative operand E0868 is reported for, once however often folded */
+  private readonly negative = new Set<TExpression>();
   /** The bitmap consts whose value is being folded, so none is folded twice */
   private readonly folding = new Set<IBitmapConstant>();
 
@@ -126,7 +133,20 @@ class EnumTypeSafetyCheck {
   ) {}
 
   public errors(): IEnumTypeSafetyError[] {
-    return this.found;
+    return [...this.found, ...this.overflowed.values()];
+  }
+
+  /**
+   * E0910 (ADR-044 "Compile time first"): every whole-bitmap operation in
+   * the file is folded, wherever its result goes -- a write, a compound's
+   * value, a comparison's operand -- so one whose exact result leaves its
+   * bitmap's width is reported whether or not a value written whole
+   * reaches it
+   */
+  public checkOperations(): void {
+    for (const [operation, bitmap] of this.wholeBitmap.operations) {
+      if (operation.kind === "binary") this.foldLevel(bitmap, operation);
+    }
   }
 
   /** Each run-time value and compound result clamped into a whole bitmap */
@@ -354,7 +374,8 @@ class EnumTypeSafetyCheck {
     if (judged && this.isNegativeOperand(value, value.span, "written to")) {
       return;
     }
-    const bits = this.knownBitsOf(bitmap, value);
+    const unknownOperands: TExpression[] = [];
+    const bits = this.knownBitsOf(bitmap, value, unknownOperands);
     const known =
       bits !== null && bits.known === KnownBits.full(this.widthOf(bitmap));
     // The fold's verdict alone decides: a value whose enum-typed fields'
@@ -363,10 +384,7 @@ class EnumTypeSafetyCheck {
     if (!this.knowsEnumFields(bitmap, bits)) {
       this.checkRunTimeWrite(bitmap, placed);
       if (judged) {
-        this.unknown.set(placed, {
-          bitmap,
-          unknownOperands: this.unknownOperandsOf(bitmap, value),
-        });
+        this.unknown.set(placed, { bitmap, unknownOperands });
       }
     }
     if (bits === null) return;
@@ -532,40 +550,24 @@ class EnumTypeSafetyCheck {
   /**
    * The bits of `value` known at compile time, at the bitmap's width,
    * unsigned (ADR-034): folded through parentheses and every whole-bitmap
-   * operation of this bitmap, each computed at its width, a constant's every
-   * bit known and any other value's none. Null when a negative constant
-   * operand of `|` is E0868.
+   * operation of this bitmap, each at its width, a constant's every bit
+   * known and any other value's none. Each operand the fold knows nothing
+   * of -- one that is no whole-bitmap operation of the bitmap and no
+   * constant -- is added to `unknown` where the caller gives one, so the one
+   * walk names them. Null when the value is an error already: a negative
+   * constant operand of `|` (E0868), an operation that overflows (E0910).
    */
-  /**
-   * The operands of `value` the fold knows nothing of: each that is no
-   * whole-bitmap operation of the bitmap, walked as `knownBitsOf` walks it,
-   * whose value is not a constant
-   */
-  private unknownOperandsOf(bitmap: string, value: TExpression): TExpression[] {
+  private knownBitsOf(
+    bitmap: string,
+    value: TExpression,
+    unknown: TExpression[] | null = null,
+  ): IKnownBits | null {
     if (value.kind === "parenthesized") {
-      return this.unknownOperandsOf(bitmap, value.expression);
+      return this.knownBitsOf(bitmap, value.expression, unknown);
     }
     if (this.wholeBitmap.operations.get(value) === bitmap) {
       if (value.kind === "unary") {
-        return this.unknownOperandsOf(bitmap, value.operand);
-      }
-      if (value.kind === "binary") {
-        return value.operands.flatMap((operand) =>
-          this.unknownOperandsOf(bitmap, operand),
-        );
-      }
-    }
-    const constant = this.integerConstantOf(value) ?? this.constantOf(value);
-    return constant === null ? [value] : [];
-  }
-
-  private knownBitsOf(bitmap: string, value: TExpression): IKnownBits | null {
-    if (value.kind === "parenthesized") {
-      return this.knownBitsOf(bitmap, value.expression);
-    }
-    if (this.wholeBitmap.operations.get(value) === bitmap) {
-      if (value.kind === "unary") {
-        const operand = this.knownBitsOf(bitmap, value.operand);
+        const operand = this.knownBitsOf(bitmap, value.operand, unknown);
         invariant(
           WholeBitmapOperation.isOperationUnary(value.operator),
           "a prefix whole-bitmap operation is one the role table names",
@@ -574,12 +576,16 @@ class EnumTypeSafetyCheck {
         // `~`'s low bits are the same in any type C computes it in
         return KnownBits.unary(value.operator, operand);
       }
-      if (value.kind === "binary") return this.foldLevel(bitmap, value);
+      if (value.kind === "binary") {
+        return this.foldLevel(bitmap, value, unknown);
+      }
     }
     const constant = this.integerConstantOf(value) ?? this.constantOf(value);
-    return constant === null
-      ? KnownBits.unknown(this.fitsWidth(bitmap, value))
-      : KnownBits.constant(constant, this.widthOf(bitmap));
+    if (constant !== null) {
+      return KnownBits.constant(constant, this.widthOf(bitmap));
+    }
+    unknown?.push(value);
+    return KnownBits.unknown(this.fitsWidth(bitmap, value));
   }
 
   /**
@@ -587,7 +593,7 @@ class EnumTypeSafetyCheck {
    * as the fold knows it from the const's initializer; null when it does
    * not know every bit. The name is bound by the walk every constant fold
    * reads (`constantTargetOf`); the evaluator settles no bitmap const, since
-   * a whole-bitmap operation wraps at the width, which only this fold
+   * a whole-bitmap operation is at the bitmap's width, which only this fold
    * computes. An element or a field is read by neither (#2683).
    */
   private constantOf(value: TExpression): number | null {
@@ -615,6 +621,7 @@ class EnumTypeSafetyCheck {
   private foldLevel(
     bitmap: string,
     level: TBinaryExpression,
+    unknown: TExpression[] | null = null,
   ): IKnownBits | null {
     if (
       level.operators[0] === "|" &&
@@ -625,25 +632,65 @@ class EnumTypeSafetyCheck {
     ) {
       return null;
     }
-    let folded = this.knownBitsOf(bitmap, level.operands[0]);
-    for (let index = 1; index < level.operands.length; index++) {
-      const bits = this.knownBitsOf(bitmap, level.operands[index]);
+    // Every operand is folded, so `unknown` names each the fold does not
+    // know, whatever an earlier one folds to
+    const operands = level.operands.map((operand) =>
+      this.knownBitsOf(bitmap, operand, unknown),
+    );
+    let folded = operands[0];
+    for (let index = 1; index < operands.length; index++) {
+      const bits = operands[index];
       const operator = level.operators[index - 1];
       if (folded === null || bits === null) return null;
       invariant(
         WholeBitmapOperation.isOperationBinary(operator),
         "a level of whole-bitmap operations holds no other operator",
       );
+      const computed = this.computedAt(level);
+      const width = this.widthOf(bitmap);
+      const overflow = KnownBits.overflowOf(
+        operator,
+        folded,
+        bits,
+        width,
+        computed,
+        index - 1,
+      );
+      // The operation is an error already: no field is judged on its result
+      if (overflow !== null) {
+        this.overflows(bitmap, level, overflow);
+        return null;
+      }
       folded = KnownBits.combine(
         operator,
         folded,
         bits,
-        this.widthOf(bitmap),
-        this.computedAt(level),
+        width,
+        computed,
         index - 1,
       );
     }
     return folded;
+  }
+
+  /**
+   * E0910 (ADR-044 "Compile time first", owner ruling on #1618): a
+   * whole-bitmap operation the fold knows exactly whose result leaves the
+   * bitmap's width, once for each operation, however often it is folded
+   */
+  private overflows(
+    bitmap: string,
+    level: TBinaryExpression,
+    result: bigint,
+  ): void {
+    if (this.overflowed.has(level)) return;
+    this.overflowed.set(level, {
+      code: "E0910",
+      span: level.span,
+      declaredAt: BindingSite.ofOperands(level.operands, this.context),
+      message: `Value overflows the bitmap '${bitmap}' at compile time: '${level.written}' is ${result}, outside its ${this.widthOf(bitmap)} bits; ${ConstantDiagnostics.OVERFLOW_CAUSE}`,
+      helpText: OVERFLOW_HELP,
+    });
   }
 
   /** The type 2.1 decided a whole-bitmap operation or compound is computed in */
@@ -680,18 +727,24 @@ class EnumTypeSafetyCheck {
    * E0868, as for a u8: a negative constant has no bits a field of the
    * unsigned bitmap can take, written whole or as a `|` operand. Only a
    * constant written as a number is: `~0xFE` is the bits it sets, folded
-   * unsigned. Reported where `span` says, the operand's own span when null.
+   * unsigned, and `1 - 3` is an operation, whose result the fold judges.
+   * Reported where `span` says, the operand's own span when null.
    */
   private isNegativeOperand(
     operand: TExpression,
     span: IEnumTypeSafetyError["span"] | null,
     how: string,
   ): boolean {
-    if (WholeBitmapOperation.of(operand)?.kind === "bitwise") return false;
+    // An operation's result is judged by the fold: one that is negative
+    // leaves the bitmap's width, which is E0910, as `1 - 3` into a u8 is
+    if (WholeBitmapOperation.of(operand) !== null) return false;
     const constant = this.integerConstantOf(
       ExpressionShape.unparenthesized(operand),
     );
     if (constant === null || constant >= 0) return false;
+    // The fold reaches an operand from each value it is part of: one report
+    if (this.negative.has(operand)) return true;
+    this.negative.add(operand);
     this.found.push({
       code: "E0868",
       span: span ?? operand.span,
@@ -866,6 +919,7 @@ class EnumTypeSafetyAnalyzer {
       }
     }
     ProgramAccesses.checkEverything(program, check);
+    check.checkOperations();
     this.clamped = check.clampedWrites();
     this.unknown = check.unknownValues();
     this.check = check;

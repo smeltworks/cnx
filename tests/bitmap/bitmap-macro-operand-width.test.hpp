@@ -19,6 +19,9 @@ extern "C" {
  */
 typedef uint32_t Word;
 
+/* Function prototypes */
+uint32_t scaled(const uint32_t start);
+
 #ifdef __cplusplus
 }
 #endif

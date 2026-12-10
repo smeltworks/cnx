@@ -3,33 +3,42 @@
 // test-execution
 // test-adr: 034
 // #2583: an operand whose value cnx knows, an integer macro as a literal, is
-// typed by its value's width and converted to the type the whole-bitmap
-// operation is computed in (derived, ADR-034). `BIG_A * BIG_B` into a
-// bitmap32 is computed as `(uint32_t)BIG_A * (uint32_t)BIG_B`, which wraps
-// to 0. Before, the macros were not converted, so C computed the product in
-// signed `int`, where it overflows: GCC's -Woverflow, which -Werror
-// rejects, and the behavior undefined.
-// NEGATIVE CONTROL: `BIG_A * 3` fits, so HIGH holds 3 and LOW 0.
+// typed by its value (derived, ADR-034). One the bitmap's width holds is an
+// operand of ADR-044's saturating helper, whose unsigned parameters take
+// it, so C never computes `BIG_A * 3` or `w * BIG_A` in signed `int`,
+// where a product past INT_MAX overflows: GCC's -Woverflow, which -Werror
+// rejects, and the behavior undefined. `BIG_A * BIG_B` is known at compile
+// time and outside 32 bits, which is E0910, in
+// bitmap-operation-overflow-error.
+// NEGATIVE CONTROL: `0x8000 * BIG_A` at run time fits, so HIGH holds 0x8000.
 
 bitmap32 Word {
     LOW[16],
     HIGH[16]
 }
 
+u32 scaled(u32 start) {
+    mut Word w <- start;
+    w *<- BIG_A;
+    return w;
+}
+
 u32 main() {
-    Word wrapped <- BIG_A * BIG_B;
-    if (wrapped.LOW != 0) {
-        return 1;
-    }
-    if (wrapped.HIGH != 0) {
-        return 2;
-    }
-    // NEGATIVE CONTROL
     Word fits <- BIG_A * 3;
     if (fits.HIGH != 3) {
-        return 3;
+        return 1;
     }
     if (fits.LOW != 0) {
+        return 2;
+    }
+    // 0x10000 * 0x10000 at run time saturates at the bitmap's width
+    u32 saturated <- scaled(0x10000);
+    if (saturated != 0xFFFFFFFF) {
+        return 3;
+    }
+    // NEGATIVE CONTROL
+    u32 exact <- scaled(0x8000);
+    if (exact != 0x80000000) {
         return 4;
     }
     return 0;

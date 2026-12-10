@@ -1,0 +1,59 @@
+// test-execution
+// test-no-warnings
+// test-adr: 034
+// ADR-034: a whole-bitmap `~` flips every bit of the bitmap's width, and is
+// written as `^` with those bits. Written as a C `~` of the converted
+// operand, the `~` of a one-bit value, `~(~c & 0x01)`, is a `~` of what GCC
+// folds to a comparison, which it reports as -Wbool-operation, so a build
+// with -Werror fails.
+// NEGATIVE CONTROL: a `~` of a value with more than one bit set is the same
+// flip, and a bitmap24's keeps no bit above bit 23.
+
+bitmap8 Plain {
+    LOW[4],
+    HIGH[4]
+}
+
+bitmap24 Wide {
+    LOW[12],
+    HIGH[12]
+}
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+i32 main() {
+    u8 x <- atRunTime(0x42);
+    mut Plain c <- atRunTime(0x11);
+    // `~c & 0x01` is 0, whose complement is 0xFF
+    Plain lowBitClear <- ~(~c & 0x01);
+    if (lowBitClear != 0xFF) {
+        return 1;
+    }
+    // `~x & 0x01` is 1, whose complement is 0xFE
+    Plain lowBitSet <- ~(~x & 0x01);
+    if (lowBitSet != 0xFE) {
+        return 2;
+    }
+    Plain flipped <- ~((c ^ 0x01) & 0x01);
+    if (flipped != 0xFF) {
+        return 3;
+    }
+    c <- ~((c >> 3) & 0x01);
+    if (c != 0xFF) {
+        return 4;
+    }
+    // NEGATIVE CONTROLS
+    Plain plain <- atRunTime(0x5A);
+    Plain complement <- ~plain;
+    if (complement != 0xA5) {
+        return 5;
+    }
+    mut Wide w <- atRunTime(0x01);
+    w <- ~(w & 0x01);
+    if (w != 0xFFFFFE) {
+        return 6;
+    }
+    return 0;
+}

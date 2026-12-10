@@ -8,6 +8,19 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
+    if (b > (uint32_t)(UINT8_MAX - a)) return UINT8_MAX;
+    return (uint8_t)(a + (uint8_t)b);
+}
+
 /* ADR-034 / Issue #2583: every value clamped into an enum passes through here: each read
    of a bitmap field typed by an enum, and each such field of a value known only at run
    time written to a whole bitmap. `runs` is the enum's run table: the first and last
@@ -89,7 +102,7 @@ int main(void) {
         return 1U;
     }
     const Control c = cnx_clamp_enum_field_u8(atRunTime(0x06U), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    const uint8_t sum = asByte(cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) + static_cast<uint32_t>(1)), 0x3U, 0U, cnx_enum_runs_Mode, 2U));
+    const uint8_t sum = asByte(cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U));
     if (sum != 0x06) {
         return 2U;
     }

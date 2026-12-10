@@ -82,7 +82,7 @@ int main(void) {
         return 2U;
     }
     b = 0x000001;
-    b = cnx_clamp_enum_field_u32(((uint32_t)~(uint32_t)b & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32(((uint32_t)((uint32_t)b ^ (uint32_t)0xFFFFFFU) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     raw = b;
     if (raw != 0xFFFFFE) {
         return 3U;

@@ -10,29 +10,50 @@
 
 #include <stdint.h>
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
+    if (b != 0 && a > UINT32_MAX / b) return UINT32_MAX;
+    return (uint32_t)(a * (uint32_t)b);
+}
+
 // test-execution
 // test-adr: 034
 // #2583: an operand whose value cnx knows, an integer macro as a literal, is
-// typed by its value's width and converted to the type the whole-bitmap
-// operation is computed in (derived, ADR-034). `BIG_A * BIG_B` into a
-// bitmap32 is computed as `(uint32_t)BIG_A * (uint32_t)BIG_B`, which wraps
-// to 0. Before, the macros were not converted, so C computed the product in
-// signed `int`, where it overflows: GCC's -Woverflow, which -Werror
-// rejects, and the behavior undefined.
-// NEGATIVE CONTROL: `BIG_A * 3` fits, so HIGH holds 3 and LOW 0.
+// typed by its value (derived, ADR-034). One the bitmap's width holds is an
+// operand of ADR-044's saturating helper, whose unsigned parameters take
+// it, so C never computes `BIG_A * 3` or `w * BIG_A` in signed `int`,
+// where a product past INT_MAX overflows: GCC's -Woverflow, which -Werror
+// rejects, and the behavior undefined. `BIG_A * BIG_B` is known at compile
+// time and outside 32 bits, which is E0910, in
+// bitmap-operation-overflow-error.
+// NEGATIVE CONTROL: `0x8000 * BIG_A` at run time fits, so HIGH holds 0x8000.
+uint32_t scaled(const uint32_t start) {
+    Word w = start;
+    w = cnx_clamp_mul_u32(w, BIG_A);
+    return w;
+}
+
 int main(void) {
-    const Word wrapped = (uint32_t)((uint32_t)BIG_A * (uint32_t)BIG_B);
-    if (((wrapped >> 0) & 0xFFFF) != 0) {
+    const Word fits = cnx_clamp_mul_u32(BIG_A, 3);
+    if (((fits >> 16) & 0xFFFF) != 3) {
         return 1U;
     }
-    if (((wrapped >> 16) & 0xFFFF) != 0) {
+    if (((fits >> 0) & 0xFFFF) != 0) {
         return 2U;
     }
-    const Word fits = (uint32_t)((uint32_t)BIG_A * (uint32_t)3);
-    if (((fits >> 16) & 0xFFFF) != 3) {
+    const uint32_t saturated = scaled(0x10000U);
+    if (saturated != 0xFFFFFFFF) {
         return 3U;
     }
-    if (((fits >> 0) & 0xFFFF) != 0) {
+    const uint32_t exact = scaled(0x8000U);
+    if (exact != 0x80000000) {
         return 4U;
     }
     return 0U;

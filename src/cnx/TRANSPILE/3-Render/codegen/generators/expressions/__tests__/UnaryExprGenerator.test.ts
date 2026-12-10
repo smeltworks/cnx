@@ -104,6 +104,7 @@ describe("UnaryExprGenerator", () => {
             widthMask,
             computedType: "uint32_t",
             converted: [true],
+            saturatesAt: null,
           },
         },
         mockInput,
@@ -113,9 +114,11 @@ describe("UnaryExprGenerator", () => {
 
     it("is computed at the bitmap's width, masked where it is narrower than its backing type", () => {
       expect(complement("0xFFFFFFU")).toBe(
-        "((uint32_t)~(uint32_t)w & 0xFFFFFFU)",
+        "((uint32_t)((uint32_t)w ^ (uint32_t)0xFFFFFFU) & 0xFFFFFFU)",
       );
-      expect(complement(null)).toBe("(uint32_t)~(uint32_t)w");
+      expect(complement(null)).toBe(
+        "(uint32_t)((uint32_t)w ^ (uint32_t)0xFFFFFFFFU)",
+      );
     });
   });
 

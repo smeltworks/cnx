@@ -11,6 +11,19 @@
 #include <stdint.h>
 #include <cmsis_gcc.h>
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
+    if (b > (uint32_t)(UINT8_MAX - a)) return UINT8_MAX;
+    return (uint8_t)(a + (uint8_t)b);
+}
+
 /* ADR-034 / Issue #2583: every value clamped into an enum passes through here: each read
    of a bitmap field typed by an enum, and each such field of a value known only at run
    time written to a whole bitmap. `runs` is the enum's run table: the first and last
@@ -72,10 +85,10 @@ volatile Plain counts = 0;
 void tick(const uint8_t raw) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
-        uint8_t __operand = 1;
+        uint32_t __operand = 1;
         do {
             uint8_t __old = __LDREXB(&shared);
-            uint8_t __new = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)__old + (uint32_t)__operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+            uint8_t __new = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(__old, __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
             if (__STREXB(__new, &shared) == 0) {
                 break;
             }
@@ -83,7 +96,7 @@ void tick(const uint8_t raw) {
     }
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
-        uint8_t __operand = raw;
+        uint32_t __operand = raw;
         do {
             uint8_t __old = __LDREXB(&shared);
             uint8_t __new = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)__old | (uint32_t)__operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
@@ -94,10 +107,10 @@ void tick(const uint8_t raw) {
     }
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
-        uint8_t __operand = 1;
+        uint32_t __operand = 1;
         do {
             uint8_t __old = __LDREXB(&counts);
-            uint8_t __new = (uint8_t)((uint32_t)__old + (uint32_t)__operand);
+            uint8_t __new = cnx_clamp_add_u8(__old, __operand);
             if (__STREXB(__new, &counts) == 0) {
                 break;
             }

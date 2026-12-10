@@ -792,6 +792,7 @@ describe("AssignmentClassifier - Special Compound", () => {
       cType: "uint32_t",
       widthMask: "0xFFFFFFU",
       computedType: "uint32_t",
+      saturatesAt: null,
       converted: [true, true],
     };
     const compound = { isCompound: true, cOp: "+=", cnxOp: "+<-" };

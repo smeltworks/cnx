@@ -30,6 +30,7 @@ describe("BitmapWidthMask", () => {
     cType: "uint8_t",
     widthMask: null,
     computedType: "uint32_t",
+    saturatesAt: null,
     converted: BOTH,
   };
 
@@ -48,6 +49,7 @@ describe("BitmapWidthMask", () => {
       cType: "uint16_t",
       widthMask: null,
       computedType: "uint32_t",
+      saturatesAt: null,
       converted: BOTH,
     };
     expect(BitmapWidthMask.operation(half, "h", "*", "h2", C)).toBe(
@@ -57,7 +59,7 @@ describe("BitmapWidthMask", () => {
       "static_cast<uint16_t>(static_cast<uint32_t>(h) * static_cast<uint32_t>(h2))",
     );
     expect(BitmapWidthMask.complement(BYTE, "b", C)).toBe(
-      "(uint8_t)~(uint32_t)b",
+      "(uint8_t)((uint32_t)b ^ (uint32_t)0xFFU)",
     );
   });
 
@@ -67,6 +69,7 @@ describe("BitmapWidthMask", () => {
       cType: "uint32_t",
       widthMask: null,
       computedType: "uint32_t",
+      saturatesAt: null,
       converted: BOTH,
     };
     expect(BitmapWidthMask.operation(word, "a", "*", "b", C)).toBe(
@@ -80,6 +83,7 @@ describe("BitmapWidthMask", () => {
       cType: "uint8_t",
       widthMask: null,
       computedType: "uint64_t",
+      saturatesAt: null,
       converted: BOTH,
     };
     expect(BitmapWidthMask.operation(wide, "p", "/", "big", C)).toBe(
@@ -103,7 +107,7 @@ describe("BitmapWidthMask", () => {
     );
     expect(
       BitmapWidthMask.complement({ ...BYTE, converted: [false] }, "M", C),
-    ).toBe("(uint8_t)~M");
+    ).toBe("(uint8_t)(M ^ (uint32_t)0xFFU)");
   });
 
   // `a * b * MACRO`: the second link's left is the first link's result, a
@@ -130,13 +134,14 @@ describe("BitmapWidthMask", () => {
       cType: "uint32_t",
       widthMask: "0xFFFFFFU",
       computedType: "uint32_t",
+      saturatesAt: null,
       converted: BOTH,
     };
     expect(BitmapWidthMask.operation(tri, "w", "+", "1", C)).toBe(
       "((uint32_t)((uint32_t)w + (uint32_t)1) & 0xFFFFFFU)",
     );
     expect(BitmapWidthMask.complement(tri, "w", C)).toBe(
-      "((uint32_t)~(uint32_t)w & 0xFFFFFFU)",
+      "((uint32_t)((uint32_t)w ^ (uint32_t)0xFFFFFFU) & 0xFFFFFFU)",
     );
   });
 });

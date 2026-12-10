@@ -6,9 +6,14 @@
 // is. A shift by a constant leaves its vacated low bits 0, a product by 4
 // has two low 0 bits, and a sum or a difference knows its low bits up to the
 // first unknown carry. `Level` has no member 0, and 3 is no member either.
+// A `+`, `-` or `*` saturates at the bitmap's width (ADR-044), so its bits
+// are known only where the result in range and the limit agree: a
+// difference that may saturate at 0 still has its two low 0 bits.
 // NEGATIVE CONTROLS: the same operations on `Mode`, whose member Idle is 0;
 // a sum and a difference that land on Low; a product by 2, which fixes one
-// bit of LEVEL only, so it is clamped at run time.
+// bit of LEVEL only, so it is clamped at run time; a product by 4 and a
+// sum that may saturate at 0xFF, whose LEVEL is then 3 and not 0, so each is
+// clamped at run time.
 
 enum Level {
     Low <- 1,
@@ -34,9 +39,9 @@ bitmap8 Control {
 void adjust(mut Gauge g, mut Gauge d, mut Control c) {
     g <<<- 2;
     g <- g << 2;
-    g *<- 4;
-    d <- g * 4;
-    g <- (g | 0x03) + 1;
+    g <- (g & 0x3F) * 4;
+    d <- (g & 0x3F) * 4;
+    g <- ((g & 0x7F) | 0x03) + 1;
     g <- (g & 0xFC) - 4;
     g <- (g & 0xFC) + 0x03;
     c <<<- 2;
@@ -45,4 +50,7 @@ void adjust(mut Gauge g, mut Gauge d, mut Control c) {
     g *<- 2;
     g <- (g & 0xFC) + 1;
     g <- (g | 0x03) - 1;
+    g *<- 4;
+    d <- g * 4;
+    g <- (g | 0x03) + 1;
 }

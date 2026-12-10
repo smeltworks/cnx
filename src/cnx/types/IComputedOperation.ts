@@ -22,6 +22,16 @@ interface IComputedOperation {
    */
   readonly complete: boolean;
   /**
+   * Every value operand is an unsigned integer no wider than the bitmap: a
+   * value of the bitmap, an unsigned integer that narrow, or a constant
+   * from 0 to the bitmap's largest value. A `+`, `-` or `*` of such operands
+   * saturates at the bitmap's width through ADR-044's helper, as a `u8`'s
+   * does. With any other operand, a wider or a signed integer, the
+   * operation is computed in `bits` and reduced to the width, as that
+   * operand written whole to the bitmap is.
+   */
+  readonly operandsFit: boolean;
+  /**
    * Per operator of an operation's level: for a shift of the level's first
    * operand, the width its constant amount must stay below, the shifted
    * value's own, as E0873 judges it (`ShiftedWidth`). Null, or no entry --

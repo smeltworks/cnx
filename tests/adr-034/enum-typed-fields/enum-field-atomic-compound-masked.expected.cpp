@@ -56,6 +56,11 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
+static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
+    if (b > (uint32_t)(UINT8_MAX - a)) return UINT8_MAX;
+    return (uint8_t)(a + (uint8_t)b);
+}
+
 /* ADR-034 / Issue #2583: every value clamped into an enum passes through here: each read
    of a bitmap field typed by an enum, and each such field of a value known only at run
    time written to a whole bitmap. `runs` is the enum's run table: the first and last
@@ -132,7 +137,7 @@ void tick(const uint8_t raw) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(shared) + static_cast<uint32_t>(1)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+        shared = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(shared, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
         __cnx_set_PRIMASK(__primask);
     }
     {
@@ -148,11 +153,11 @@ void tick(const uint8_t raw) {
         __cnx_set_PRIMASK(__primask);
     }
     /* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */
-    { volatile uint8_t* cnx_tmp0 = &flags[pick()]; *cnx_tmp0 = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(*cnx_tmp0) + static_cast<uint32_t>(1)), 0x3U, 0U, cnx_enum_runs_Mode, 2U); }
+    { volatile uint8_t* cnx_tmp0 = &flags[pick()]; *cnx_tmp0 = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(*cnx_tmp0, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U); }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        counts = static_cast<uint8_t>(static_cast<uint32_t>(counts) + static_cast<uint32_t>(1));
+        counts = cnx_clamp_add_u8(counts, 1);
         __cnx_set_PRIMASK(__primask);
     }
 }

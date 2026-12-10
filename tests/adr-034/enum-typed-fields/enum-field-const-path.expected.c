@@ -8,6 +8,19 @@
 
 #include <stdint.h>
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
+    if (b > (uint32_t)(UINT8_MAX - a)) return UINT8_MAX;
+    return (uint8_t)(a + (uint8_t)b);
+}
+
 /* ADR-034 / Issue #2583: every value clamped into an enum passes through here: each read
    of a bitmap field typed by an enum, and each such field of a value known only at run
    time written to a whole bitmap. `runs` is the enum's run table: the first and last
@@ -87,19 +100,19 @@ int main(void) {
     if (viaScope != 0x05) {
         return 1U;
     }
-    const Control local = (uint8_t)((uint32_t)Dev__BASE + (uint32_t)2);
+    const Control local = cnx_clamp_add_u8(Dev__BASE, 2);
     if (local != 0x06) {
         return 2U;
     }
-    const Control viaIndex = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)LIST[0U] + (uint32_t)2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const Control viaIndex = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(LIST[0U], 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (viaIndex != 0x06) {
         return 3U;
     }
-    const Control viaField = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)held.c + (uint32_t)2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const Control viaField = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(held.c, 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (viaField != 0x06) {
         return 4U;
     }
-    const Control fromField = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)((BASE >> 2) & 0x3F) + (uint32_t)2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const Control fromField = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(((BASE >> 2) & 0x3F), 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (fromField != 0x02) {
         return 6U;
     }

@@ -39,6 +39,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 64,
         converted: [true, true],
         complete: true,
+        operandsFit: false,
         shiftWidths: [null],
       },
       {
@@ -46,6 +47,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 64,
         converted: [true, true],
         complete: true,
+        operandsFit: false,
         shiftWidths: [null],
       },
       {
@@ -53,6 +55,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, true],
         complete: true,
+        operandsFit: false,
         shiftWidths: [null],
       },
     ]);
@@ -69,6 +72,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, false],
         complete: true,
+        operandsFit: true,
         shiftWidths: [null],
       },
       {
@@ -76,6 +80,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, false],
         complete: true,
+        operandsFit: true,
         shiftWidths: [],
       },
       {
@@ -83,6 +88,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [false, true],
         complete: false,
+        operandsFit: false,
         shiftWidths: [null],
       },
       {
@@ -90,6 +96,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, false],
         complete: false,
+        operandsFit: false,
         shiftWidths: [],
       },
     ]);
@@ -108,6 +115,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, false],
         complete: true,
+        operandsFit: true,
         shiftWidths: [null],
       },
       {
@@ -115,6 +123,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, true],
         complete: true,
+        operandsFit: true,
         shiftWidths: [null],
       },
       {
@@ -122,6 +131,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 64,
         converted: [true, true],
         complete: true,
+        operandsFit: false,
         shiftWidths: [null],
       },
       {
@@ -129,6 +139,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, false],
         complete: false,
+        operandsFit: false,
         shiftWidths: [null],
       },
     ]);

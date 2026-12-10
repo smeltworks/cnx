@@ -16,10 +16,34 @@ const TYPE_DEPENDENT: ReadonlySet<TWholeBitmapBinaryOperator> = new Set([
 ]);
 
 /**
+ * The operators whose result of two values that fit a width can leave it:
+ * ADR-044's compile-time overflow. `~ | & ^` keep the bits of what fits, and
+ * `/`, `%` and `>>` make a value no larger.
+ */
+const OVERFLOWING: ReadonlySet<TWholeBitmapBinaryOperator> = new Set([
+  "+",
+  "-",
+  "*",
+  "<<",
+]);
+
+/**
+ * The operators that saturate at a bitmap's width when their operands fit
+ * it (ADR-044's default, `IComputedOperation.operandsFit`). A `<<` drops the
+ * bits it moves out, as a `u8`'s does.
+ */
+const SATURATING: ReadonlySet<TWholeBitmapBinaryOperator> = new Set([
+  "+",
+  "-",
+  "*",
+]);
+
+/**
  * ADR-034 (#2583): which bits of a value are known at compile time, folded
  * through every whole-bitmap operation (`WholeBitmapOperation`) at a
- * bitmap's width, unsigned. Each operation is computed at the width,
- * wrapping, so its result fits it. A bit is known when it is the same for
+ * bitmap's width, unsigned. Each operation's result is at the width: a `+`,
+ * `-` or `*` of operands that fit it saturates there (ADR-044), and any
+ * other is computed and reduced to it. A bit is known when it is the same for
  * every run-time value the operands' known bits allow. The fold is sound, not
  * complete: a shift amount or a divisor known only at run time leaves the
  * result unknown. A field typed by an enum whose every bit is known holds a
@@ -99,6 +123,34 @@ class KnownBits {
     if (incomplete) {
       return KnownBits.unknown(true);
     }
+    const inRange = KnownBits.transfer(
+      operator,
+      left,
+      right,
+      width,
+      shiftWidth,
+    );
+    if (
+      !computed.operandsFit ||
+      !KnownBits.maySaturate(operator, left, right, width)
+    ) {
+      return inRange;
+    }
+    // An operand that may not fit has bits above the width the transfer
+    // function does not follow into the helper's wider parameter
+    return left.fits && right.fits
+      ? KnownBits.orLimit(operator, inRange, width)
+      : KnownBits.unknown(true);
+  }
+
+  /** The standard transfer function of each operator, at `width` */
+  private static transfer(
+    operator: TWholeBitmapBinaryOperator,
+    left: IKnownBits,
+    right: IKnownBits,
+    width: number,
+    shiftWidth: number,
+  ): IKnownBits {
     switch (operator) {
       case "|":
         return KnownBits.or(left, right);
@@ -129,12 +181,37 @@ class KnownBits {
   }
 
   /**
+   * ADR-044 "Compile time first": the result of a whole-bitmap `+`, `-`, `*`
+   * or `<<` on two values known exactly, when it is outside 0 to 2^width -
+   * 1, which is E0910 (owner ruling on #1618: anything the compiler can
+   * catch at compile time is a compile error, and a folded value is checked
+   * at the target's width). Null when it fits, when the fold does not know
+   * it exactly, and for any other operator. `link` is as `combine` takes it.
+   */
+  static overflowOf(
+    operator: TWholeBitmapBinaryOperator,
+    left: IKnownBits,
+    right: IKnownBits,
+    width: number,
+    computed: IComputedOperation,
+    link = 0,
+  ): bigint | null {
+    if (!OVERFLOWING.has(operator)) return null;
+    const result = KnownBits.mathematical(
+      operator,
+      left,
+      right,
+      width,
+      computed,
+      computed.shiftWidths[link] ?? width,
+    );
+    if (result === null) return null;
+    return result < 0n || result > KnownBits.full(width) ? result : null;
+  }
+
+  /**
    * The result of an operation on two values known exactly, as C computes
-   * it: each value operand converted to the computed type, a shift's count
-   * as it is, then reduced to the width. Null when an operand is not known
-   * exactly -- a value with every bit of the width known that may not fit
-   * it has unknown bits above -- for a shift by its shift width or more or
-   * by a negative amount, which #2678 decides, and for a division by 0.
+   * it (`mathematical`), reduced to the width
    */
   private static exactOf(
     operator: TWholeBitmapBinaryOperator,
@@ -144,9 +221,99 @@ class KnownBits {
     computed: IComputedOperation,
     shiftWidth: number,
   ): IKnownBits | null {
+    const result = KnownBits.mathematical(
+      operator,
+      left,
+      right,
+      width,
+      computed,
+      shiftWidth,
+    );
+    if (result === null) return null;
+    const saturates = computed.operandsFit && SATURATING.has(operator);
+    return KnownBits.bits(
+      KnownBits.full(width),
+      saturates
+        ? KnownBits.nearest(result, width)
+        : BigInt.asUintN(computed.bits, result),
+    );
+  }
+
+  /**
+   * ADR-044: a `+`, `-` or `*` that may saturate is its result in range or
+   * the width's limit, all ones for `+` and `*` and 0 for `-`, so a bit is
+   * known where the two agree: `(c & 0xFC) - 4` has two low 0 bits either
+   * way, and `(c | 0x03) + 1` has none.
+   */
+  private static orLimit(
+    operator: TWholeBitmapBinaryOperator,
+    inRange: IKnownBits,
+    width: number,
+  ): IKnownBits {
+    const full = KnownBits.full(width);
+    const limit = operator === "-" ? 0n : full;
+    const agreed = inRange.known & ~(inRange.value ^ limit) & full;
+    return KnownBits.bits(agreed, limit & agreed);
+  }
+
+  /** ADR-044: the value of the width nearest to an exact result */
+  private static nearest(result: bigint, width: number): bigint {
+    if (result < 0n) return 0n;
+    const full = KnownBits.full(width);
+    return result > full ? full : result;
+  }
+
+  /**
+   * ADR-044: whether a `+`, `-` or `*` of two operands that fit the width
+   * can leave it for some run-time value their known bits allow, and so
+   * saturate: its largest result is past the width's, or its smallest
+   * below 0. An unknown bit is 1 in an operand's largest value and 0 in its
+   * smallest. An operand that may not fit has no largest value the fold
+   * knows.
+   */
+  private static maySaturate(
+    operator: TWholeBitmapBinaryOperator,
+    left: IKnownBits,
+    right: IKnownBits,
+    width: number,
+  ): boolean {
+    if (!SATURATING.has(operator)) return false;
+    if (!left.fits || !right.fits) return true;
+    const full = KnownBits.full(width);
+    const largest = (operand: IKnownBits): bigint =>
+      (operand.value | ~operand.known) & full;
+    if (operator === "-") return (left.value & full) < largest(right);
+    return operator === "+"
+      ? largest(left) + largest(right) > full
+      : largest(left) * largest(right) > full;
+  }
+
+  /**
+   * The result of an operation on two values known exactly, each value
+   * operand converted to the computed type and a shift's count as it is,
+   * before any reduction: the one exact result the fold and E0910 read.
+   * Null when an operand is not known exactly -- a value with every bit of
+   * the width known that may not fit it has unknown bits above -- for a
+   * shift by its shift width or more or by a negative amount, which #2678
+   * decides, and for a division by 0.
+   */
+  private static mathematical(
+    operator: TWholeBitmapBinaryOperator,
+    left: IKnownBits,
+    right: IKnownBits,
+    width: number,
+    computed: IComputedOperation,
+    shiftWidth: number,
+  ): bigint | null {
     const leftValue = KnownBits.exactValue(left, width);
     const rightValue = KnownBits.exactValue(right, width);
     if (leftValue === null || rightValue === null) return null;
+    // A `+`, `-` or `*` is judged on the numbers written, as a u8's is:
+    // `5 + -3` is 2, and C's unsigned sum of the converted operands is 2
+    // too wherever the result fits
+    if (SATURATING.has(operator)) {
+      return KnownBits.computed(operator, leftValue, rightValue);
+    }
     const shift = operator === "<<" || operator === ">>";
     const l = BigInt.asUintN(computed.bits, leftValue);
     const r = shift ? rightValue : BigInt.asUintN(computed.bits, rightValue);
@@ -155,11 +322,7 @@ class KnownBits {
       : (operator === "/" || operator === "%") &&
         KnownBits.isZeroDivisor(right, width, computed);
     if (unknown) return null;
-    const result = KnownBits.computed(operator, l, r);
-    return KnownBits.bits(
-      KnownBits.full(width),
-      BigInt.asUintN(computed.bits, result),
-    );
+    return KnownBits.computed(operator, l, r);
   }
 
   /**

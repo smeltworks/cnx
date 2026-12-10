@@ -31,17 +31,10 @@ function handleAtomicRMW(ctx: IAssignmentContext): string {
   const target = ctx.renderTarget();
   // #1790 review: ADR-044's rule firing inside the read-modify-write, as
   // handleOverflowHelper records it for the plain compound
-  if (AssignmentClassifier.compoundOverflow(ctx) !== null) {
-    AdrProvenance.record(
-      "044",
-      ctx.targetLine,
-      undefined,
-      ctx.targetDeclaredAt,
-    );
-  }
+  recordOverflow(ctx);
 
-  // ADR-034: a whole bitmap's result is computed at its width, and clamped
-  // where it is computed (#2583)
+  // ADR-034: a whole bitmap's result is at its width, and clamped where it
+  // is computed (#2583); it calls its own overflow helper
   const atWidth = bitmapResult(ctx);
   return ctx.state.requireGenerator().generateAtomicRMW(
     target,
@@ -49,15 +42,30 @@ function handleAtomicRMW(ctx: IAssignmentContext): string {
     ctx.generatedValue,
     // #1179: the value 2.2 found atomic, however the target spells it
     atomic,
-    AssignmentClassifier.compoundOverflow(ctx)?.name ?? null,
+    atWidth === null
+      ? (AssignmentClassifier.compoundOverflow(ctx)?.name ?? null)
+      : null,
     atWidth,
   );
 }
 
 /**
- * ADR-034: a compound on a whole bitmap, `left operator right`, computed at
- * the bitmap's width, then through the clamp of its enum-typed fields where
- * 2.2 planned one (#2583); null when the target is no whole bitmap
+ * #1241: ADR-044's rule firing on a compound write that calls an overflow
+ * helper. The expression form (`a <- a + b`) records in BinaryExprGenerator;
+ * the compound forms reach a different decision and would otherwise leave
+ * every compound-only fixture without a derivable context.
+ */
+function recordOverflow(ctx: IAssignmentContext): void {
+  if (AssignmentClassifier.compoundOverflow(ctx) === null) return;
+  AdrProvenance.record("044", ctx.targetLine, undefined, ctx.targetDeclaredAt);
+}
+
+/**
+ * ADR-034: a compound on a whole bitmap, `left operator right`, at the
+ * bitmap's width -- through the ADR-044 helper 2.2 planned for a `+`, `-`
+ * or `*` that saturates there, else computed and reduced -- then through
+ * the clamp of its enum-typed fields where 2.2 planned one (#2583); null
+ * when the target is no whole bitmap
  */
 function bitmapResult(ctx: IAssignmentContext): TClampResult {
   const width = ctx.plannedBitmapWidth;
@@ -67,14 +75,12 @@ function bitmapResult(ctx: IAssignmentContext): TClampResult {
     "2.2 clamps only a compound it computes at a bitmap's width",
   );
   if (width === null) return null;
+  const saturating = AssignmentClassifier.compoundOverflow(ctx);
   return (left, operator, right) => {
-    const result = BitmapWidthMask.operation(
-      width,
-      left,
-      operator,
-      right,
-      ctx.state,
-    );
+    const result =
+      saturating === null
+        ? BitmapWidthMask.operation(width, left, operator, right, ctx.state)
+        : `${saturating.name}(${left}, ${right})`;
     return clamp === null ? result : EnumFieldClamp.ofAtWidth(clamp, result);
   };
 }
@@ -113,11 +119,7 @@ function handleOverflowHelper(ctx: IAssignmentContext): string {
   );
   const target = ctx.renderTarget();
 
-  // #1241: ADR-044's rule firing on the COMPOUND form. The expression form
-  // (`a <- a + b`) records in BinaryExprGenerator; this is the `a +<- b` path,
-  // which reaches a different decision and would otherwise leave every
-  // compound-only fixture without a derivable context.
-  AdrProvenance.record("044", ctx.targetLine, undefined, ctx.targetDeclaredAt);
+  recordOverflow(ctx);
   const helper = overflow.name;
   if (!ctx.targetIndexHasSideEffect) {
     return `${target} = ${helper}(${target}, ${ctx.generatedValue});`;
@@ -137,12 +139,14 @@ const HOISTED_BITMAP_ANNOTATION =
   "/* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */";
 
 /**
- * ADR-034: a compound assignment to a whole bitmap, `control +<- 1`,
- * computed at the bitmap's width, wrapping, as its form written whole is.
- * Each field takes its own bits of the result, and each enum-typed field's
- * is clamped to its enum's nearest member (#2583).
+ * ADR-034: a compound assignment to a whole bitmap, `control +<- 1`, at
+ * the bitmap's width, as its form written whole is: a `+`, `-` or `*`
+ * saturates there (ADR-044). Each field takes its own bits of the result,
+ * and each enum-typed field's is clamped to its enum's nearest member
+ * (#2583).
  */
 function handleBitmapCompound(ctx: IAssignmentContext): string {
+  recordOverflow(ctx);
   const atWidth = bitmapResult(ctx);
   const width = ctx.plannedBitmapWidth;
   invariant(

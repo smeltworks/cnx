@@ -6,7 +6,7 @@
 // types and converts the macro by its value's width, as it does a literal,
 // and the fold knows the result (derived from the owner's ruling on #2583:
 // what is known at compile time is an error). `~MODE_MASK`, `0x03 |
-// MODE_MASK` and `MODE_MASK + 3` put 3 in MODE, and `1 << 9` puts 0 in
+// MODE_MASK` and `MODE_MASK + 3` put 3 in MODE, and `1 << 2` puts 0 in
 // LEVEL, none a member. `c |<- MODE_LOW` and `c <- c | MODE_LOW` put 3 in
 // MODE whatever c held. A cast macro cnx cannot read is not converted, so C
 // computes the operation in a type the fold does not know. The low bits of
@@ -42,7 +42,7 @@ void configure(mut Control c, mut Gauge g) {
     c <- ~MODE_MASK;
     c <- 0x03 | MODE_MASK;
     c <- MODE_MASK + 3;
-    g <- 1 << 9;
+    g <- 1 << 2;
     c |<- MODE_LOW;
     c <- c | MODE_LOW;
     c <- 0x03 | MODE_CAST_ONE;
@@ -50,7 +50,7 @@ void configure(mut Control c, mut Gauge g) {
     c <- ~MODE_RUN_MASK;
     c <- 0x01 | MODE_MASK;
     c <- MODE_MASK + 2;
-    c <- 1 << 9;
+    c <- 1 << 2;
     c <- (c & 0xFC) | MODE_RUN_BIT;
     c <- 0x01 | MODE_CAST_ONE;
 }

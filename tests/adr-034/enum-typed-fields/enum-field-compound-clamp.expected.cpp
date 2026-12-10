@@ -23,6 +23,11 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
+static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
+    if (b > (uint32_t)(UINT8_MAX - a)) return UINT8_MAX;
+    return (uint8_t)(a + (uint8_t)b);
+}
+
 /* ADR-034 / Issue #2583: every value clamped into an enum passes through here: each read
    of a bitmap field typed by an enum, and each such field of a value known only at run
    time written to a whole bitmap. `runs` is the enum's run table: the first and last
@@ -101,12 +106,12 @@ uint32_t pick(void) {
 
 int main(void) {
     Control c = 0x06;
-    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) + static_cast<uint32_t>(1)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (c != 0x06) {
         return 1U;
     }
     c = 0x04;
-    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) + static_cast<uint32_t>(1)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (c != 0x05) {
         return 2U;
     }
@@ -124,18 +129,18 @@ int main(void) {
         return 5U;
     }
     Holder h = { .control = 0x02 };
-    h.control = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(h.control) + static_cast<uint32_t>(1)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    h.control = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(h.control, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (h.control != 0x02) {
         return 6U;
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
-        uint8_t __operand = 1;
+        uint32_t __operand = 1;
         uint8_t __old;
         uint8_t __new;
         __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
         do {
-            __new = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(__old) + static_cast<uint32_t>(__operand)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+            __new = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(__old, __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
         } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
     if (shared != 0x02) {
@@ -143,7 +148,7 @@ int main(void) {
     }
     Control many[2] = {0x00, 0x06};
     /* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */
-    { volatile uint8_t* cnx_tmp0 = &many[pick()]; *cnx_tmp0 = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(*cnx_tmp0) + static_cast<uint32_t>(1)), 0x3U, 0U, cnx_enum_runs_Mode, 2U); }
+    { volatile uint8_t* cnx_tmp0 = &many[pick()]; *cnx_tmp0 = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(*cnx_tmp0, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U); }
     if (many[1U] != 0x06) {
         return 8U;
     }
@@ -151,7 +156,7 @@ int main(void) {
         return 9U;
     }
     c = 0x02;
-    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) + static_cast<uint32_t>(2)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (c != 0x04) {
         return 10U;
     }

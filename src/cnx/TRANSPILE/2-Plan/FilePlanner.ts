@@ -1903,7 +1903,7 @@ class FilePlanner {
     const clamps = this.planClamps(
       program,
       unwritten,
-      wholeBitmap.operations,
+      wholeBitmap,
       decidedCTypes,
       requirements,
     );
@@ -1912,6 +1912,7 @@ class FilePlanner {
       bitmapFieldWrites,
       floatBits.writes,
       clamps.compound,
+      wholeBitmap.compounds,
       decidedCTypes,
       requirements,
     );
@@ -2766,20 +2767,18 @@ class FilePlanner {
     const behavior = this.compositeClampBehavior(expr);
     if (behavior === null) return null;
     const typing = this.state.typingContext();
-    const operations = expr.operators.map((operator, index) =>
-      OverflowHelper.of(
-        behavior,
-        operator,
-        cnxType,
-        PlanTyping.constantValue(expr.operands[index + 1], typing),
-        this.state.debugMode,
+    return this.chainOf(
+      expr,
+      expr.operators.map((operator, index) =>
+        OverflowHelper.of(
+          behavior,
+          operator,
+          cnxType,
+          PlanTyping.constantValue(expr.operands[index + 1], typing),
+          this.state.debugMode,
+        ),
       ),
     );
-    if (operations.every((helper) => helper === null)) return null;
-    return {
-      operations,
-      declaredAt: BindingSite.ofOperands(expr.operands, typing),
-    };
   }
 
   /**
@@ -2790,7 +2789,13 @@ class FilePlanner {
   private planClamps(
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
-    wholeBitmapOperations: ReadonlyMap<TExpression, IPlannedBitmapOperation>,
+    wholeBitmap: {
+      readonly operations: ReadonlyMap<TExpression, IPlannedBitmapOperation>;
+      readonly compounds: ReadonlyMap<
+        IAssignmentSyntax,
+        IPlannedBitmapOperation
+      >;
+    },
     cTypes: Set<string>,
     requirements: PlannedRequirements,
   ): {
@@ -2822,11 +2827,13 @@ class FilePlanner {
       if (expr.level !== "additive" && expr.level !== "multiplicative") {
         continue;
       }
-      // ADR-034: a whole-bitmap operation wraps at its width, and calls no
-      // overflow helper
-      const chain = wholeBitmapOperations.has(expr)
-        ? null
-        : this.overflowChain(expr);
+      // ADR-034: a whole bitmap's value is its unsigned integer, so its
+      // chain saturates at the bitmap's width, not at its operands' types
+      const atBitmap = wholeBitmap.operations.get(expr);
+      const chain =
+        atBitmap === undefined
+          ? this.overflowChain(expr)
+          : this.bitmapOverflowChain(expr, atBitmap);
       chains.set(expr, chain);
       chain?.operations.forEach((helper) => {
         if (helper !== null) use(helper);
@@ -2841,20 +2848,83 @@ class FilePlanner {
     for (const site of FilePlanner.assignmentSites(program)) {
       compound.set(site, null);
       if (site.operator === "<-") continue;
-      const clamp = AssignmentClassifier.overflowOfWrite(
-        OperandTyper.writtenType(site.target, typing),
-        site.operator,
-        () => site.value.kind !== "missing" && this.hasFloatingLeaf(site.value),
-        site.value.kind === "missing"
-          ? null
-          : PlanTyping.constantValue(site.value, typing),
-        this.state.debugMode,
-      );
+      const atBitmap = wholeBitmap.compounds.get(site);
+      const clamp =
+        atBitmap === undefined
+          ? this.overflowOfIntegerWrite(site, typing)
+          : FilePlanner.bitmapOverflowHelper(
+              WholeBitmapOperation.ofCompound(site.operator),
+              atBitmap,
+            );
       if (clamp === null) continue;
       use(clamp);
       compound.set(site, clamp);
     }
     return { chains, negations, compound };
+  }
+
+  /**
+   * ADR-044: the helper a compound write to an integer calls, from the type
+   * the write stores (`AssignmentClassifier.overflowOfWrite`)
+   */
+  private overflowOfIntegerWrite(
+    site: IAssignmentSyntax,
+    typing: ReturnType<TranspileState["typingContext"]>,
+  ): IPlannedOverflowHelper | null {
+    return AssignmentClassifier.overflowOfWrite(
+      OperandTyper.writtenType(site.target, typing),
+      site.operator,
+      () => site.value.kind !== "missing" && this.hasFloatingLeaf(site.value),
+      site.value.kind === "missing"
+        ? null
+        : PlanTyping.constantValue(site.value, typing),
+      this.state.debugMode,
+    );
+  }
+
+  /**
+   * ADR-034: the ADR-044 helper one operator of a whole-bitmap operation
+   * calls: its bitmap's unsigned integer's, when every operand fits the
+   * bitmap's width (`saturatesAt`); null for an operator that cannot
+   * overflow, and for an operation with a wider operand
+   */
+  private static bitmapOverflowHelper(
+    operator: string | null,
+    planned: IPlannedBitmapOperation,
+  ): IPlannedOverflowHelper | null {
+    if (operator === null || planned.saturatesAt === null) return null;
+    return OverflowHelper.ofBitmap(operator, planned.saturatesAt);
+  }
+
+  /**
+   * ADR-034: a whole-bitmap chain's helpers, each operator decided where
+   * it stands, as `overflowChain` decides an integer's
+   */
+  private bitmapOverflowChain(
+    expr: TExpressionOf<"binary">,
+    planned: IPlannedBitmapOperation,
+  ): IPlannedOverflowChain | null {
+    return this.chainOf(
+      expr,
+      expr.operators.map((operator) =>
+        FilePlanner.bitmapOverflowHelper(operator, planned),
+      ),
+    );
+  }
+
+  /** A chain's helpers, or null when no operator of it calls one */
+  private chainOf(
+    expr: TExpressionOf<"binary">,
+    operations: ReadonlyArray<IPlannedOverflowHelper | null>,
+  ): IPlannedOverflowChain | null {
+    if (operations.every((helper) => helper === null)) return null;
+    return {
+      operations,
+      declaredAt: BindingSite.ofOperands(
+        expr.operands,
+        this.state.typingContext(),
+      ),
+    };
   }
 
   /**
@@ -3664,26 +3734,36 @@ class FilePlanner {
     };
   }
 
+  /** ADR-034: the width in bits 1.3 collected for `bitmap` */
+  private bitmapBitsOf(bitmap: string): number {
+    const bitWidth = this.state.symbols?.bitmapBitWidth.get(bitmap);
+    invariant(
+      bitWidth !== undefined,
+      `1.3 collected a width for bitmap '${bitmap}'`,
+    );
+    return bitWidth;
+  }
+
   /** ADR-034: the width 1.3 collected for `bitmap`, and its backing type */
   private bitmapWidthOf(bitmap: string): IPlannedBitmapWidth {
-    const symbols = this.state.symbols;
-    const cType = symbols?.bitmapBackingType.get(bitmap);
-    const bitWidth = symbols?.bitmapBitWidth.get(bitmap);
+    const cType = this.state.symbols?.bitmapBackingType.get(bitmap);
     invariant(
-      cType !== undefined && bitWidth !== undefined,
-      `1.3 collected a backing type and a width for bitmap '${bitmap}'`,
+      cType !== undefined,
+      `1.3 collected a backing type for bitmap '${bitmap}'`,
     );
     return {
       cType,
-      widthMask: BitmapWidthMask.of(bitWidth, cType),
+      widthMask: BitmapWidthMask.of(this.bitmapBitsOf(bitmap), cType),
     };
   }
 
   /**
    * ADR-034: every whole-bitmap operation 2.1 decided that 2.3 writes, each
-   * computed at its bitmap's width, wrapping, one operation at a time: each
-   * binary level, every link of it, each `~`, and each compound assignment.
-   * None calls an ADR-044 overflow helper, so `planClamps` skips them.
+   * at its bitmap's width, one operation at a time: each binary level,
+   * every link of it, each `~`, and each compound assignment. `planClamps`
+   * plans the ADR-044 helper a `+`, `-` or `*` of one saturates through
+   * (`saturatesAt`); every other operator is computed in `computedType` and
+   * reduced to the width.
    */
   private planWholeBitmapOperations(
     program: IProgramSyntax,
@@ -3707,7 +3787,12 @@ class FilePlanner {
       const computedType = WholeBitmapOperation.computedCType(computed.bits);
       cTypes.add(width.cType);
       cTypes.add(computedType);
-      return { ...width, computedType, converted: computed.converted };
+      return {
+        ...width,
+        computedType,
+        converted: computed.converted,
+        saturatesAt: computed.operandsFit ? this.bitmapBitsOf(bitmap) : null,
+      };
     };
     const operations = new Map<TExpression, IPlannedBitmapOperation>();
     for (const expression of FilePlanner.writtenExpressions(
@@ -4003,6 +4088,10 @@ class FilePlanner {
       IAssignmentSyntax,
       IPlannedOverflowHelper | null
     >,
+    wholeBitmapCompounds: ReadonlyMap<
+      IAssignmentSyntax,
+      IPlannedBitmapOperation
+    >,
     cTypes: Set<string>,
     requirements: PlannedRequirements,
   ): ReadonlyMap<IAssignmentSyntax, IPlannedAtomic | null> {
@@ -4024,7 +4113,10 @@ class FilePlanner {
           site,
           bitmapFieldWrites.get(site) ?? null,
           (floatBitWrites.get(site.target) ?? null) !== null,
-          compoundOverflows.get(site)?.cnxType ?? null,
+          FilePlanner.compoundOperandCType(
+            compoundOverflows.get(site) ?? null,
+            wholeBitmapCompounds.get(site),
+          ),
         );
         forms.set(site, atomic);
         if (atomic === null) continue;
@@ -4061,11 +4153,26 @@ class FilePlanner {
    * value is modified, from the typer, whatever spells it (#1179). Null when
    * the write is not atomic.
    */
+  /**
+   * The C type a compound write's operation takes its value in, where 2.2
+   * decided one: an overflow helper's `b`, its type's wider type (#94), or
+   * the type a whole-bitmap operation that calls none is computed in, to
+   * which its value is converted (ADR-034). Null where the value keeps its
+   * own type: a shift's count, a float, any other compound.
+   */
+  private static compoundOperandCType(
+    helper: IPlannedOverflowHelper | null,
+    atBitmap: IPlannedBitmapOperation | undefined,
+  ): string | null {
+    if (helper !== null) return helper.types.widerType;
+    return atBitmap?.converted[1] === true ? atBitmap.computedType : null;
+  }
+
   private atomicFormOf(
     site: IAssignmentSyntax,
     bitmapField: IBitmapFieldTarget | null,
     writesFloatBits: boolean,
-    helperType: string | null,
+    operandCType: string | null,
   ): IPlannedAtomic | null {
     const typing = this.state.typingContext();
     const access = AtomicOwner.ofWrite(site, typing, bitmapField);
@@ -4099,7 +4206,7 @@ class FilePlanner {
         ...planned,
         operandCType: AtomicOperandType.ofCompound(
           access,
-          helperType,
+          operandCType,
           valueCType,
         ),
       };

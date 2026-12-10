@@ -12,9 +12,20 @@ import { tmpdir } from "node:os";
 import Transpiler from "../../../Transpiler";
 import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 
-async function generate(source: string, cppRequired = false): Promise<string> {
+async function generate(
+  source: string,
+  cppRequired = false,
+  debugMode = false,
+): Promise<string> {
   const transpiler = new Transpiler(
-    { input: "", outDir: "", noCache: true, target: "host", cppRequired },
+    {
+      input: "",
+      outDir: "",
+      noCache: true,
+      target: "host",
+      cppRequired,
+      debugMode,
+    },
     NodeFileSystem.instance,
   );
   const result = await transpiler.transpile({ kind: "source", source });
@@ -45,16 +56,86 @@ async function generateWithHeader(
   }
 }
 
+/** Each error's line and message for `source`, transpiled for host */
+async function transpileErrors(
+  source: string,
+): Promise<Array<[number, string]>> {
+  const result = await new Transpiler(
+    { input: "", outDir: "", noCache: true, target: "host" },
+    NodeFileSystem.instance,
+  ).transpile({ kind: "source", source });
+  return result.errors.map((e) => [e.line, e.message]);
+}
+
 const BYTE = "bitmap8 Byte { LOW[4], HIGH[4] }\n";
 const CONTROL =
   "enum Mode { Idle, Run, Fault }\nbitmap8 Control { Mode MODE[2], COUNT[6] }\n";
 
 describe("2.2 plans each whole-bitmap operation in the type 2.1 decided", () => {
-  it("converts every integer operand, a bitmap32 of u16 operands included", async () => {
+  // ADR-044: operands the bitmap's width holds saturate there, through the
+  // helper of that width, whose parameters take a `u16` product's operands
+  // with no promotion to `int`
+  it("saturates a `+`, `-` or `*` of operands that fit, a bitmap32 of u16 operands included", async () => {
     const code = await generate(
-      "bitmap32 Word { LOW[16], HIGH[16] }\nvoid f(mut Word w, u16 a, u16 b) { w <- a * b; }\n",
+      "bitmap32 Word { LOW[16], HIGH[16] }\nvoid f(mut Word w, u16 a, u16 b) {\n    w <- a * b;\n    w <- w - a;\n    w +<- b;\n}\n",
     );
-    expect(code).toContain("(*w) = (uint32_t)((uint32_t)a * (uint32_t)b);");
+    expect(code).toContain("(*w) = cnx_clamp_mul_u32(a, b);");
+    expect(code).toContain("(*w) = cnx_clamp_sub_u32((*w), a);");
+    expect(code).toContain("(*w) = cnx_clamp_add_u32((*w), b);");
+  });
+
+  // An operand wider than the bitmap, or signed, is no value of it: the
+  // operation is computed in the wider type and reduced to the width
+  it("computes and reduces a `+`, `-` or `*` with an operand that does not fit", async () => {
+    const code = await generate(
+      `${BYTE}void f(mut Byte p, u16 wide, i8 signed) {\n    p <- p + wide;\n    p <- p - signed;\n    p *<- wide;\n}\n`,
+    );
+    expect(code).toContain(
+      "(*p) = (uint8_t)((uint32_t)(*p) + (uint32_t)wide);",
+    );
+    expect(code).toContain(
+      "(*p) = (uint8_t)((uint32_t)(*p) - (uint32_t)signed);",
+    );
+    expect(code).toContain(
+      "(*p) = (uint8_t)((uint32_t)(*p) * (uint32_t)wide);",
+    );
+    expect(code).not.toContain("cnx_clamp_");
+  });
+
+  // ADR-044: under `--debug` an overflow panics, and a bitmap's is the
+  // helper an integer's is, a bitmap24's naming its own width
+  it("panics on a whole-bitmap overflow under --debug", async () => {
+    const code = await generate(
+      `${BYTE}bitmap24 Wide { LOW[12], HIGH[12] }\nvoid f(mut Byte p, mut Wide w, u8 x) {\n    p +<- x;\n    w <- w * x;\n}\n`,
+      false,
+      true,
+    );
+    expect(code).toContain("(*p) = cnx_clamp_add_u8((*p), x);");
+    expect(code).toContain("(*w) = cnx_clamp_mul_u24((*w), x);");
+    expect(code).toContain(
+      'fprintf(stderr, "PANIC: Integer overflow in u8 addition\\n");',
+    );
+    expect(code).toContain(
+      'fprintf(stderr, "PANIC: Integer overflow in u24 multiplication\\n");',
+    );
+    expect(code).not.toContain("return UINT8_MAX;");
+    expect(code).not.toContain("return 0xFFFFFFU;");
+  });
+
+  // A bitmap24 saturates at 24 bits, in its 32-bit backing type
+  it("saturates a bitmap24 at 0xFFFFFF", async () => {
+    const code = await generate(
+      "bitmap24 Wide { LOW[12], HIGH[12] }\nvoid f(mut Wide w, u16 a) {\n    w <- w + a;\n    w -<- a;\n    w <- w * a;\n}\n",
+    );
+    expect(code).toContain(
+      "static inline uint32_t cnx_clamp_add_u24(uint32_t a, uint64_t b) {",
+    );
+    expect(code).toContain(
+      "if (b > (uint64_t)(0xFFFFFFU - a)) return 0xFFFFFFU;",
+    );
+    expect(code).toContain("(*w) = cnx_clamp_add_u24((*w), a);");
+    expect(code).toContain("(*w) = cnx_clamp_sub_u24((*w), a);");
+    expect(code).toContain("(*w) = cnx_clamp_mul_u24((*w), a);");
   });
 
   it("computes in uint64_t for a 64-bit operand or a literal past 32 bits", async () => {
@@ -82,18 +163,18 @@ describe("2.2 plans each whole-bitmap operation in the type 2.1 decided", () => 
 
   // A nested operation is a value of the bitmap: `(uint8_t)` promoted to
   // `int` and shifted would overflow a bitmap16's `<< 15`
-  it("converts a nested operation, a conditional and each later link", async () => {
+  it("takes a nested operation, a conditional and each later link as values of the bitmap", async () => {
     const code = await generate(
       `bitmap16 Half { LOW[8], HIGH[8] }\n${BYTE}void f(mut Half h, mut Byte p, bool c) {\n    h <- (h * h) << 15;\n    p <- p + ((c = true) ? 2 : 4);\n    p <- p * 2 * p;\n}\n`,
     );
     expect(code).toContain(
-      "(*h) = (uint16_t)((uint32_t)((uint16_t)((uint32_t)(*h) * (uint32_t)(*h))) << 15);",
+      "(*h) = (uint16_t)((uint32_t)(cnx_clamp_mul_u16((*h), (*h))) << 15);",
     );
     expect(code).toContain(
-      "(*p) = (uint8_t)((uint32_t)(*p) + (uint32_t)((c == true) ? 2 : 4));",
+      "(*p) = cnx_clamp_add_u8((*p), ((c == true) ? 2 : 4));",
     );
     expect(code).toContain(
-      "(*p) = (uint8_t)((uint32_t)(uint8_t)((uint32_t)(*p) * (uint32_t)2) * (uint32_t)(*p));",
+      "(*p) = cnx_clamp_mul_u8(cnx_clamp_mul_u8((*p), 2), (*p));",
     );
   });
 
@@ -117,7 +198,7 @@ describe("2.2 clamps a value written whole to a bitmap with an enum field", () =
       "(*c) = cnx_clamp_enum_field_u8(raw, 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
     );
     expect(code).toContain(
-      "(*c) = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)(*c) + (uint32_t)1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
+      "(*c) = cnx_clamp_enum_field_u8(cnx_clamp_add_u8((*c), 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
     );
     expect(code).toContain(
       "(*c) = cnx_clamp_enum_field_u8((uint8_t)((k == true) ? raw : 0x01), 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
@@ -125,37 +206,38 @@ describe("2.2 clamps a value written whole to a bitmap with an enum field", () =
     expect(code).toContain("static inline uint8_t cnx_clamp_enum_field_u8(");
   });
 
-  it("plans no clamp for a field its enum fills, and masks a bitmap24", async () => {
+  it("plans no clamp for a field its enum fills, and clamps a saturated bitmap24", async () => {
     const code = await generate(
       "enum Four { A, B, C, D }\nbitmap8 Full { Four F[2], U[6] }\nenum Mode { Idle, Run, Fault }\nbitmap24 Wide { Mode MODE[2], U[22] }\nvoid f(mut Full g, mut Wide w, u8 raw) {\n    g <- raw;\n    w +<- raw;\n}\n",
     );
     expect(code).toContain("(*g) = raw;");
     expect(code).toContain(
-      "(*w) = cnx_clamp_enum_field_u32(((uint32_t)((uint32_t)(*w) + (uint32_t)raw) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
+      "(*w) = cnx_clamp_enum_field_u32(cnx_clamp_add_u24((*w), raw), 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
     );
     expect(code).not.toContain("cnx_clamp_enum_field_u8(");
   });
 
   it("writes a static initializer on constants as the value it folds to", async () => {
     const code = await generate(
-      `${CONTROL}${BYTE}Control ONE <- 1;\nControl SUM <- ONE + 1;\nu8 A <- 1;\nu8 B <- 5;\nByte WRAPPED <- A - B;\n`,
+      `${CONTROL}${BYTE}Control ONE <- 1;\nControl SUM <- ONE + 1;\nu8 A <- 5;\nu8 B <- 1;\nByte DIFFERENCE <- A - B;\n`,
     );
     expect(code).toContain("const Control SUM = 0x2U;");
-    expect(code).toContain("const Byte WRAPPED = 0xFCU;");
+    expect(code).toContain("const Byte DIFFERENCE = 0x4U;");
   });
 
   // An integer macro cnx reads, and a length property, is typed by its
-  // value's width, as a literal is, and converted: C does not compute
-  // `BIG * BIG` in a signed `int`, where it overflows. A cast macro, and one
+  // value, as a literal is: one the bitmap holds is an operand of the
+  // saturating helper, whose unsigned parameters take it, so C does not
+  // compute `BIG * 3` in a signed `int`. A cast macro, and one
   // past `INT_MAX`, which cnx does not read, are integers of unknown width:
   // the operation is computed in `uint64_t`, each operand converted
   it("converts every integer macro, read or not", async () => {
     const code = await generateWithHeader(
-      `${BYTE}bitmap32 Word { LOW[16], HIGH[16] }\nu8[4] buffer <- [0*];\nvoid f(mut Word w, mut Byte p) {\n    w <- BIG * BIG;\n    p <- p * buffer.type_element_count;\n    p <- p / CAST_ONE;\n    p <- p / WIDE;\n}\n`,
+      `${BYTE}bitmap32 Word { LOW[16], HIGH[16] }\nu8[4] buffer <- [0*];\nvoid f(mut Word w, mut Byte p) {\n    w <- BIG * 3;\n    p <- p * buffer.type_element_count;\n    p <- p / CAST_ONE;\n    p <- p / WIDE;\n}\n`,
       "#define BIG 0x10000\n#define CAST_ONE ((unsigned char)1)\n#define WIDE 0x100000001ULL\n",
     );
-    expect(code).toContain("(*w) = (uint32_t)((uint32_t)BIG * (uint32_t)BIG);");
-    expect(code).toContain("(*p) = (uint8_t)((uint32_t)(*p) * (uint32_t)4);");
+    expect(code).toContain("(*w) = cnx_clamp_mul_u32(BIG, 3);");
+    expect(code).toContain("(*p) = cnx_clamp_mul_u8((*p), 4);");
     expect(code).toContain(
       "(*p) = (uint8_t)((uint64_t)(*p) / (uint64_t)CAST_ONE);",
     );
@@ -182,24 +264,39 @@ describe("2.2 clamps a value written whole to a bitmap with an enum field", () =
     );
   });
 
-  // A divisor that is 0 once reduced to the bitmap's width is ADR-051's
-  // E0800 or E0802, a static's included, which is then not E0909
-  it("rejects a divisor that is 0 at the bitmap's width", async () => {
-    const result = await new Transpiler(
-      { input: "", outDir: "", noCache: true, target: "host" },
-      NodeFileSystem.instance,
-    ).transpile({
-      kind: "source",
-      source: `${CONTROL}${BYTE}u16 WIDE <- 0x100;\nControl S <- 0x05 / (WIDE + 0);\nvoid f(mut Byte b) {\n    b %<- WIDE + 0;\n    b <- b / 0x100;\n}\n`,
-    });
-    expect(result.errors.map((e) => [e.line, e.message])).toEqual([
+  // A divisor the known-bits fold knows is 0 is ADR-051's E0800 or E0802,
+  // a static's included, which is then not E0909
+  it("rejects a divisor the fold knows is 0", async () => {
+    const result = await transpileErrors(
+      `${CONTROL}${BYTE}Byte NOTHING <- 0x00;\nControl S <- 0x05 / NOTHING;\nvoid f(mut Byte b, u8 x) {\n    b %<- x & 0x00;\n    b <- b / (x | 0x01);\n}\n`,
+    );
+    expect(result).toEqual([
       [
         5,
-        "error[E0800]: Division by zero: the divisor is 0 once reduced to the bitmap's width",
+        "error[E0800]: Division by zero: the divisor is 0 at the bitmap's width",
       ],
       [
         7,
-        "error[E0802]: Modulo by zero: the divisor is 0 once reduced to the bitmap's width",
+        "error[E0802]: Modulo by zero: the divisor is 0 at the bitmap's width",
+      ],
+    ]);
+  });
+
+  // ADR-044 "Compile time first": an operation the fold knows exactly whose
+  // result leaves the bitmap's width is E0910, at file scope and in a
+  // function; one that fits, and a run-time operand, are not
+  it("rejects an exact whole-bitmap result past the bitmap's width", async () => {
+    const result = await transpileErrors(
+      `${BYTE}u8 A <- 1;\nu8 B <- 5;\nByte S <- A - B;\nByte FITS <- 0x7F << 1;\nvoid f(mut Byte b, u8 x) {\n    b <- 0x81 << 1;\n    b <- 0xFE + 1;\n    b <- x + 0xFF;\n}\n`,
+    );
+    expect(result).toEqual([
+      [
+        4,
+        "error[E0910]: Value overflows the bitmap 'Byte' at compile time: 'A - B' is -4, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)",
+      ],
+      [
+        7,
+        "error[E0910]: Value overflows the bitmap 'Byte' at compile time: '0x81 << 1' is 258, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)",
       ],
     ]);
   });

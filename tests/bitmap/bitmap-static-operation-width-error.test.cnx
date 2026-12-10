@@ -6,7 +6,8 @@
 // has no value fixed at compile time (E0909), and an operand that is a cast
 // of arithmetic that overflows its own type is E0910 for the arithmetic, not
 // for the cast: `(u32)(A - B)` with u8 consts overflows u8 inside the cast.
-// NEGATIVE CONTROL: `HIGH_BIT + 0x80` written to the bitmap wraps to 0.
+// NEGATIVE CONTROL: `HIGH_BIT + 0x7F` written to the bitmap is 0xFF, which
+// it holds.
 
 bitmap8 Plain {
     LOW[4],
@@ -17,7 +18,7 @@ u8 HIGH_BIT <- 0x80;
 u8 A <- 1;
 u8 B <- 5;
 mut u8 counter <- 0;
-Plain accepted <- HIGH_BIT + 0x80;
+Plain accepted <- HIGH_BIT + 0x7F;
 Plain viaVariable <- counter + 1;
 Plain viaCast <- (u32)(A - B) + 1;
 

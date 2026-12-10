@@ -1,4 +1,6 @@
-21:22 error[E0868]: Negative value -2 cannot be written to the whole bitmap: its fields hold no negative values
-       help: A bitmap's backing type is unsigned, as a u8 is (ADR-024). Write the constant as the bits it sets: 0xFF, not -1.
-22:15 error[E0868]: Negative value -2 cannot be written to the whole bitmap: its fields hold no negative values
+23:22 error[E0910]: Value overflows the bitmap 'Control' at compile time: '1 - 3' is -2, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+24:15 error[E0910]: Value overflows the bitmap 'Control' at compile time: '1 + -3' is -2, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+25:19 error[E0868]: Negative value -2 cannot be written to the whole bitmap: its fields hold no negative values
        help: A bitmap's backing type is unsigned, as a u8 is (ADR-024). Write the constant as the bits it sets: 0xFF, not -1.

@@ -8,30 +8,47 @@
 
 #include <stdint.h>
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
+    if (b > (uint32_t)(UINT16_MAX - a)) return UINT16_MAX;
+    return (uint16_t)(a + (uint16_t)b);
+}
+
+static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
+    if (b > (uint32_t)a) return 0;
+    return (uint8_t)(a - (uint8_t)b);
+}
+
 // test-execution
 // test-adr: 034
-// A whole-bitmap operation in a static initializer is computed at the
-// bitmap's width, wrapping, as it is in a function, so it is judged by the
-// bitmap's width and not its operands' types (derived): `A - B` of two u8
-// consts wraps to 0xFC, and a static is written as the value it folds to.
-// Before, `A - B` was E0910 at file scope though it wrapped in a function.
+// A whole-bitmap operation in a static initializer is the operation it is
+// in a function, judged by the bitmap's width and not its operands' types
+// (derived): `HIGH_BIT + 0x80` of a u8 const is 0x100, which a bitmap16
+// holds though a u8 does not, and a static is written as the value it folds
+// to. A result that leaves the bitmap's width is E0910, in
+// bitmap-operation-overflow-error.
 // A shift's amount is judged against its left operand's own width, so a
 // wider operand shifted down into a bitmap8 is no E0873: `reg >> 8` of a u16
 // and `wide >> 24` of a u32.
 // NEGATIVE CONTROL: the same operations in a function give the same values.
-extern const uint8_t A = 1U;
+extern const uint8_t A = 5U;
 
-extern const uint8_t B = 5U;
+extern const uint8_t B = 1U;
 
 extern const uint8_t HIGH_BIT = 0x80U;
 
-extern const Control wrapped = 0xFCU;
+extern const Control difference = 0x4U;
 
-extern const Plain carried = 0x0U;
+extern const Half carried = 0x100U;
 
-uint8_t atRunTime(const uint8_t value) {
-    return value;
-}
+extern const Plain full = 0xFFU;
 
 uint16_t atRunTime16(const uint16_t value) {
     return value;
@@ -42,11 +59,14 @@ uint32_t atRunTime32(const uint32_t value) {
 }
 
 int main(void) {
-    if (wrapped != 0xFC) {
+    if (difference != 0x04) {
         return 1U;
     }
-    if (carried != 0x00) {
+    if (carried != 0x0100) {
         return 2U;
+    }
+    if (full != 0xFF) {
+        return 3U;
     }
     const uint16_t reg = atRunTime16(0xAB00U);
     const Plain moved = static_cast<uint8_t>(static_cast<uint32_t>(reg) >> 8);
@@ -58,11 +78,11 @@ int main(void) {
     if (top != 0x12) {
         return 7U;
     }
-    const Control local = static_cast<uint8_t>(static_cast<uint32_t>(A) - static_cast<uint32_t>(B));
-    if (local != wrapped) {
+    const Control local = cnx_clamp_sub_u8(A, B);
+    if (local != difference) {
         return 5U;
     }
-    const Plain localCarried = static_cast<uint8_t>(static_cast<uint32_t>(HIGH_BIT) + static_cast<uint32_t>(0x80));
+    const Half localCarried = cnx_clamp_add_u16(HIGH_BIT, 0x80);
     if (localCarried != carried) {
         return 6U;
     }

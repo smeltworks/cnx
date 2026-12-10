@@ -12,6 +12,7 @@ import type TWholeBitmapBinaryOperator from "./types/TWholeBitmapBinaryOperator"
 import type TWholeBitmapUnaryOperator from "./types/TWholeBitmapUnaryOperator";
 import type TWholeBitmapRole from "./types/TWholeBitmapRole";
 import type IComputedOperation from "../types/IComputedOperation";
+import type IOperandWidth from "./types/IOperandWidth";
 
 /**
  * ADR-034: the one decision of which operators are whole-bitmap operations,
@@ -139,26 +140,54 @@ class WholeBitmapOperation {
 
   /**
    * The type one whole-bitmap operation is computed in, from the bitmap's
-   * width and each operand's integer width in source order, null for an
-   * operand that is no value of the operation (a shift's count) or whose
-   * integer width is not known. Only the widths known take part, and only
-   * those operands are converted; an operand of unknown width keeps the
-   * conversion C gives it, so the fold computes such an operation only
-   * where its result does not depend on the type (`KnownBits.combine`). A
-   * shift's amount must stay below its `shiftWidths` entry.
+   * width and what 2.1 knows of each operand's width, in source order, null
+   * for an operand that is no value of the operation (a shift's count).
+   * Only the integer widths known take part, and only those operands are
+   * converted; a float keeps the conversion C gives it, so the fold computes
+   * such an operation only where its result does not depend on the type
+   * (`KnownBits.combine`). A shift's amount must stay below its
+   * `shiftWidths` entry.
    */
   static computedOf(
     bitmapBits: number,
-    operandBits: ReadonlyArray<number | null>,
+    operands: ReadonlyArray<IOperandWidth | null>,
     valueOperandCount: number,
     shiftWidths: ReadonlyArray<number | null> = [],
   ): IComputedOperation {
-    const known = operandBits.filter((bits): bits is number => bits !== null);
+    const values = operands.filter(
+      (operand): operand is IOperandWidth => operand !== null,
+    );
+    const known = values
+      .map((operand) => operand.bits)
+      .filter((bits): bits is number => bits !== null);
     return {
       bits: WholeBitmapOperation.computedBits([bitmapBits, ...known]),
-      converted: operandBits.map((bits) => bits !== null),
+      converted: operands.map((operand) => operand?.bits != null),
       complete: known.length === valueOperandCount,
+      operandsFit:
+        values.length === valueOperandCount &&
+        values.every(
+          ({ unsignedBits }) =>
+            unsignedBits !== null && unsignedBits <= bitmapBits,
+        ),
       shiftWidths,
+    };
+  }
+
+  /** An operand that is a value of a bitmap, or of its width: unsigned */
+  static unsignedWidth(bits: number): IOperandWidth {
+    return { bits, unsignedBits: bits };
+  }
+
+  /**
+   * The width of an operand whose value cnx knows, as a literal is typed:
+   * computed at `literalBits`, and an unsigned integer of the bits it
+   * needs when it is not negative
+   */
+  static knownValueWidth(value: number): IOperandWidth {
+    return {
+      bits: WholeBitmapOperation.literalBits(value),
+      unsignedBits: value < 0 ? null : BigInt(value).toString(2).length,
     };
   }
 

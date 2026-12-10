@@ -44,6 +44,19 @@ static inline void __cnx_disable_irq(void) { cli(); }
 #error "cnx: the IRQ wrappers have no arm for this compiler, so a critical section has no lowering (ADR-050)"
 #endif
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
+    if (b > (uint32_t)(UINT8_MAX - a)) return UINT8_MAX;
+    return (uint8_t)(a + (uint8_t)b);
+}
+
 // test-adr: 034
 // A compound on an `atomic` whole bitmap on cortex-m0, whose
 // read-modify-write is an interrupt-masked region, and on a register's
@@ -58,7 +71,7 @@ void tick(const uint8_t x) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = static_cast<uint8_t>(static_cast<uint32_t>(shared) + static_cast<uint32_t>((flag == true) ? 2 : 4));
+        shared = cnx_clamp_add_u8(shared, (flag == true) ? 2 : 4);
         __cnx_set_PRIMASK(__primask);
     }
     {
@@ -67,12 +80,12 @@ void tick(const uint8_t x) {
         shared = static_cast<uint8_t>(static_cast<uint32_t>(shared) & static_cast<uint32_t>(static_cast<uint8_t>(static_cast<uint32_t>(x) | static_cast<uint32_t>(0x10))));
         __cnx_set_PRIMASK(__primask);
     }
-    DEVICE__BYTE = static_cast<uint8_t>(static_cast<uint32_t>(DEVICE__BYTE) + static_cast<uint32_t>((flag == true) ? 2 : 4));
+    DEVICE__BYTE = cnx_clamp_add_u8(DEVICE__BYTE, (flag == true) ? 2 : 4);
     DEVICE__BYTE = static_cast<uint8_t>(static_cast<uint32_t>(DEVICE__BYTE) & static_cast<uint32_t>(static_cast<uint8_t>(static_cast<uint32_t>(x) | static_cast<uint32_t>(0x10))));
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = static_cast<uint8_t>(static_cast<uint32_t>(shared) + static_cast<uint32_t>(x));
+        shared = cnx_clamp_add_u8(shared, x);
         __cnx_set_PRIMASK(__primask);
     }
 }

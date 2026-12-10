@@ -1,14 +1,13 @@
 #pragma target host
 // test-execution
 // test-adr: 034
-// A whole-bitmap operation on a backing type narrower than 32 bits is
-// computed in `uint32_t`, then reduced to the bitmap's width: C would
-// promote a `uint16_t` to `int`, where 0xFFFF * 0xFFFF overflows, which is
-// undefined behavior, and so would a `uint8_t` product where `int` has 16
-// bits. The product of a `bitmap16` at all ones is 1 at its width, as a
-// compound, written whole and in a chain. The C computed in `int` gives the
-// same value at -O0, -O2 and -O3, so execution alone cannot fail here: the
-// snapshot and the `BitmapWidthMask` unit test guard the conversion.
+// A whole-bitmap product on a backing type narrower than 32 bits is never
+// computed in `int`: C would promote a `uint16_t` to `int`, where 0xFFFF *
+// 0xFFFF overflows, which is undefined behavior, and so would a `uint8_t`
+// product where `int` has 16 bits. ADR-044's saturating helper takes the
+// operands unsigned and checks before it multiplies, so the product of a
+// `bitmap16` at all ones saturates at 0xFFFF, as a compound, written whole
+// and in a chain, whose `<<` then keeps bit 15 alone.
 // NEGATIVE CONTROL: a product that fits the width is stored as computed.
 
 bitmap16 Half {
@@ -24,11 +23,11 @@ u32 main() {
     Half full <- atRunTime(0xFFFF);
     mut Half compound <- atRunTime(0xFFFF);
     compound *<- full;
-    if (compound != 0x0001) {
+    if (compound != 0xFFFF) {
         return 1;
     }
     Half whole <- full * full;
-    if (whole != 0x0001) {
+    if (whole != 0xFFFF) {
         return 2;
     }
     Half chained <- (full * full) << 15;

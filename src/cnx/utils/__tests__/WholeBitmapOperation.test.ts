@@ -205,25 +205,98 @@ describe("WholeBitmapOperation", () => {
   });
 
   it("converts each operand whose width is known, and widens by those only", () => {
-    expect(WholeBitmapOperation.computedOf(8, [8, 64], 2)).toEqual({
+    const u8 = WholeBitmapOperation.unsignedWidth(8);
+    const u16 = WholeBitmapOperation.unsignedWidth(16);
+    const u64 = WholeBitmapOperation.unsignedWidth(64);
+    expect(WholeBitmapOperation.computedOf(8, [u8, u64], 2)).toEqual({
       bits: 64,
       converted: [true, true],
       complete: true,
+      operandsFit: false,
       shiftWidths: [],
     });
     // a shift's count is no value operand: never converted, never widening
-    expect(WholeBitmapOperation.computedOf(8, [8, null], 1, [16])).toEqual({
+    expect(WholeBitmapOperation.computedOf(8, [u8, null], 1, [16])).toEqual({
       bits: 32,
       converted: [true, false],
       complete: true,
+      operandsFit: true,
       shiftWidths: [16],
     });
-    // a C macro or a float: left as it is, and the fold knows nothing of it
-    expect(WholeBitmapOperation.computedOf(16, [null, 16], 2)).toEqual({
+    // a float: left as it is, and the fold knows nothing of it
+    const float = { bits: null, unsignedBits: null };
+    expect(WholeBitmapOperation.computedOf(16, [float, u16], 2)).toEqual({
       bits: 32,
       converted: [false, true],
       complete: false,
+      operandsFit: false,
       shiftWidths: [],
+    });
+  });
+
+  // ADR-044: a `+`, `-` or `*` saturates at the bitmap's width only when
+  // every operand is a value the width holds
+  it("finds the operands fit when each is an unsigned integer no wider than the bitmap", () => {
+    const fits = (
+      bitmapBits: number,
+      ...operands: Array<{ bits: number | null; unsignedBits: number | null }>
+    ): boolean =>
+      WholeBitmapOperation.computedOf(bitmapBits, operands, operands.length)
+        .operandsFit;
+    const bitmap16 = WholeBitmapOperation.unsignedWidth(16);
+    expect(fits(16, bitmap16, WholeBitmapOperation.unsignedWidth(8))).toBe(
+      true,
+    );
+    expect(fits(16, bitmap16, WholeBitmapOperation.unsignedWidth(16))).toBe(
+      true,
+    );
+    // a wider unsigned integer, and a signed one of any width
+    expect(fits(16, bitmap16, WholeBitmapOperation.unsignedWidth(32))).toBe(
+      false,
+    );
+    expect(fits(16, bitmap16, { bits: 8, unsignedBits: null })).toBe(false);
+    // a constant by its value: 0 to the bitmap's largest fits
+    expect(fits(16, bitmap16, WholeBitmapOperation.knownValueWidth(0))).toBe(
+      true,
+    );
+    expect(
+      fits(16, bitmap16, WholeBitmapOperation.knownValueWidth(0xffff)),
+    ).toBe(true);
+    expect(
+      fits(16, bitmap16, WholeBitmapOperation.knownValueWidth(0x10000)),
+    ).toBe(false);
+    expect(fits(16, bitmap16, WholeBitmapOperation.knownValueWidth(-1))).toBe(
+      false,
+    );
+    // a bitmap24 holds a 24-bit constant, in its 32-bit backing type
+    expect(
+      fits(
+        24,
+        WholeBitmapOperation.unsignedWidth(24),
+        WholeBitmapOperation.knownValueWidth(0xffffff),
+      ),
+    ).toBe(true);
+    expect(
+      fits(
+        24,
+        WholeBitmapOperation.unsignedWidth(24),
+        WholeBitmapOperation.knownValueWidth(0x1000000),
+      ),
+    ).toBe(false);
+  });
+
+  it("types a known value as a literal is typed", () => {
+    expect(WholeBitmapOperation.knownValueWidth(0x100)).toEqual({
+      bits: 32,
+      unsignedBits: 9,
+    });
+    expect(WholeBitmapOperation.knownValueWidth(-1)).toEqual({
+      bits: 32,
+      unsignedBits: null,
+    });
+    expect(WholeBitmapOperation.knownValueWidth(0x100000000)).toEqual({
+      bits: 64,
+      unsignedBits: 33,
     });
   });
 

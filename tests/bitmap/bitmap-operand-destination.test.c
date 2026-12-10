@@ -84,7 +84,7 @@ int main(void) {
         return 6U;
     }
     const Byte top = atRunTime(0x80U);
-    const bool carried = ((uint8_t)((uint32_t)top + (uint32_t)top)) > 0;
+    const bool carried = (cnx_clamp_add_u8(top, top)) > 0xFF;
     if (carried == true) {
         return 7U;
     }
@@ -94,8 +94,8 @@ int main(void) {
         return 8U;
     }
     const uint8_t step = atRunTime(0x20U);
-    const Byte wrapped = (uint8_t)((uint32_t)step + (uint32_t)0xF0);
-    if (wrapped != 0x10) {
+    const Byte saturated = cnx_clamp_add_u8(step, 0xF0);
+    if (saturated != 0xFF) {
         return 9U;
     }
     return 0U;

@@ -1,14 +1,14 @@
-35:11 error[E0428]: Cannot use '<<<-' on the whole bitmap: field 'LEVEL' would hold 0 whatever it held, which is no member of the enum 'Level'
+40:11 error[E0428]: Cannot use '<<<-' on the whole bitmap: field 'LEVEL' would hold 0 whatever it held, which is no member of the enum 'Level'
        help: ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.
-36:9 error[E0428]: Cannot write the result of '<<' to the whole bitmap: field 'LEVEL' would hold 0 whatever it held, which is no member of the enum 'Level'
+41:9 error[E0428]: Cannot write the result of '<<' to the whole bitmap: field 'LEVEL' would hold 0 whatever it held, which is no member of the enum 'Level'
        help: ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.
-37:10 error[E0428]: Cannot use '*<-' on the whole bitmap: field 'LEVEL' would hold 0 whatever it held, which is no member of the enum 'Level'
+42:9 error[E0428]: Cannot write the result of '*' to the whole bitmap: field 'LEVEL' would hold 0 whatever it held, which is no member of the enum 'Level'
        help: ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.
-38:9 error[E0428]: Cannot write the result of '*' to the whole bitmap: field 'LEVEL' would hold 0 whatever it held, which is no member of the enum 'Level'
+43:9 error[E0428]: Cannot write the result of '*' to the whole bitmap: field 'LEVEL' would hold 0 whatever it held, which is no member of the enum 'Level'
        help: ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.
-39:9 error[E0428]: Cannot write the result of '+' to the whole bitmap: field 'LEVEL' would hold 0 whatever it held, which is no member of the enum 'Level'
+44:9 error[E0428]: Cannot write the result of '+' to the whole bitmap: field 'LEVEL' would hold 0 whatever it held, which is no member of the enum 'Level'
        help: ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.
-40:9 error[E0428]: Cannot write the result of '-' to the whole bitmap: field 'LEVEL' would hold 0 whatever it held, which is no member of the enum 'Level'
+45:9 error[E0428]: Cannot write the result of '-' to the whole bitmap: field 'LEVEL' would hold 0 whatever it held, which is no member of the enum 'Level'
        help: ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.
-41:9 error[E0428]: Cannot write the result of '+' to the whole bitmap: field 'LEVEL' would hold 3 whatever it held, which is no member of the enum 'Level'
+46:9 error[E0428]: Cannot write the result of '+' to the whole bitmap: field 'LEVEL' would hold 3 whatever it held, which is no member of the enum 'Level'
        help: ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.

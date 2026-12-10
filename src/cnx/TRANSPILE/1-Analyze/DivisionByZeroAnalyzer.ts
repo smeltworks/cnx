@@ -157,7 +157,7 @@ class DivisionByZeroAnalyzer {
       operator,
       span,
       message: this.zeroAtWidth.has(divisor)
-        ? `${opName} by zero: the divisor is 0 once reduced to the bitmap's width`
+        ? `${opName} by zero: the divisor is 0 at the bitmap's width`
         : `${opName} by zero`,
       helpText: atRunTime
         ? `Consider using ${builtin}(output, numerator, divisor, defaultValue) for runtime safety`

@@ -8,6 +8,24 @@
 
 #include <stdint.h>
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint32_t cnx_clamp_mul_u24(uint32_t a, uint64_t b) {
+    if (b != 0 && a > 0xFFFFFFU / b) return 0xFFFFFFU;
+    return (uint32_t)(a * (uint32_t)b);
+}
+
+static inline uint8_t cnx_clamp_mul_u8(uint8_t a, uint32_t b) {
+    if (b != 0 && a > UINT8_MAX / b) return UINT8_MAX;
+    return (uint8_t)(a * (uint8_t)b);
+}
+
 /* ADR-034 / Issue #2583: every value clamped into an enum passes through here: each read
    of a bitmap field typed by an enum, and each such field of a value known only at run
    time written to a whole bitmap. `runs` is the enum's run table: the first and last
@@ -68,8 +86,9 @@ static inline uint32_t cnx_clamp_enum_field_u32(uint32_t value, uint32_t mask, u
 // member, as for `+` and `-` (owner ruling on #2583, 7557866933). Each
 // compound below leaves MODE holding 3, no Mode, which is clamped to
 // Fault, and its plain form written whole gives the same value. A
-// `bitmap24` drops what carries out of bit 23. Before, `c *<- 3` stored 3
-// in MODE while `d <- d * 3` clamped it.
+// `bitmap24`'s product saturates at 0xFFFFFF (ADR-044), where MODE's 3 is
+// clamped to Fault, and its `<<` drops what it moves past bit 23. Before,
+// `c *<- 3` stored 3 in MODE while `d <- d * 3` clamped it.
 // NEGATIVE CONTROL: a shift that leaves MODE on a member is stored as
 // computed.
 uint8_t atRunTime(const uint8_t value) {
@@ -83,8 +102,8 @@ uint32_t wideAtRunTime(const uint32_t value) {
 int main(void) {
     Control c = cnx_clamp_enum_field_u8(atRunTime(0x01U), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     Control d = cnx_clamp_enum_field_u8(atRunTime(0x01U), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) * static_cast<uint32_t>(3)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    d = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(d) * static_cast<uint32_t>(3)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8(cnx_clamp_mul_u8(c, 3), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    d = cnx_clamp_enum_field_u8(cnx_clamp_mul_u8(d, 3), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (c != 0x02) {
         return 1U;
     }
@@ -137,9 +156,9 @@ int main(void) {
         return 11U;
     }
     Big b = cnx_clamp_enum_field_u32(wideAtRunTime(0x800001U) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) * static_cast<uint32_t>(2)) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32(cnx_clamp_mul_u24(b, 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     uint32_t raw = b;
-    if (raw != 0x000002) {
+    if (raw != 0xFFFFFE) {
         return 12U;
     }
     b = cnx_clamp_enum_field_u32(wideAtRunTime(0x800001U) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);

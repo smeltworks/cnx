@@ -10,6 +10,19 @@
 
 #include <stdint.h>
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint8_t cnx_clamp_mul_u8(uint8_t a, uint32_t b) {
+    if (b != 0 && a > UINT8_MAX / b) return UINT8_MAX;
+    return (uint8_t)(a * (uint8_t)b);
+}
+
 // test-execution
 // test-adr: 034
 // #2583: an operand whose type or width cnx cannot settle, and which is not
@@ -45,7 +58,7 @@ int main(void) {
     if (scaled != 0) {
         return 4U;
     }
-    const Byte literal = (uint8_t)((uint32_t)atRunTime(3U) * (uint32_t)5);
+    const Byte literal = cnx_clamp_mul_u8(atRunTime(3U), 5);
     if (literal != 0x0F) {
         return 5U;
     }

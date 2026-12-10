@@ -10,6 +10,19 @@
 
 #include <stdint.h>
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
+    if (b != 0 && a > UINT32_MAX / b) return UINT32_MAX;
+    return (uint32_t)(a * (uint32_t)b);
+}
+
 // test-execution
 // test-adr: 034
 // A whole-bitmap operation is computed unsigned, in at least 32 bits and at
@@ -44,17 +57,17 @@ int64_t wideAtRunTime(const int64_t value) {
 }
 
 int main(void) {
-    const Word literal = (uint32_t)((uint32_t)0xFFFF * (uint32_t)0xFFFF);
+    const Word literal = cnx_clamp_mul_u32(0xFFFF, 0xFFFF);
     if (literal != 0xFFFE0001) {
         return 1U;
     }
-    const Word named = (uint32_t)((uint32_t)HALF_A * (uint32_t)HALF_B);
+    const Word named = cnx_clamp_mul_u32(HALF_A, HALF_B);
     if (named != 0xFFFE0001) {
         return 2U;
     }
     const uint16_t a = halfAtRunTime(0xFFFFU);
     const uint16_t b = halfAtRunTime(0xFFFFU);
-    const Word product = (uint32_t)((uint32_t)a * (uint32_t)b);
+    const Word product = cnx_clamp_mul_u32(a, b);
     if (product != 0xFFFE0001) {
         return 3U;
     }

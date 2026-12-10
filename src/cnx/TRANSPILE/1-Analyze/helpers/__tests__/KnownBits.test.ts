@@ -5,13 +5,19 @@ import type IKnownBits from "../../types/IKnownBits";
 import type TWholeBitmapBinaryOperator from "../../../../utils/types/TWholeBitmapBinaryOperator";
 import type IComputedOperation from "../../../../types/IComputedOperation";
 
-/** An operation 2.1 computes in `uint32_t`, both operands converted */
+/**
+ * An operation 2.1 computes in `uint32_t`, both operands converted, one of
+ * them wider than the bitmap or signed: computed and reduced to the width
+ */
 const IN_32: IComputedOperation = {
   bits: 32,
   converted: [true, true],
   complete: true,
+  operandsFit: false,
   shiftWidths: [],
 };
+/** One whose operands fit the bitmap's width: its `+ - *` saturate there */
+const AT_WIDTH: IComputedOperation = { ...IN_32, operandsFit: true };
 const combine = (
   operator: TWholeBitmapBinaryOperator,
   left: IKnownBits,
@@ -219,6 +225,7 @@ describe("KnownBits", () => {
       bits: 32,
       converted: [true, false],
       complete: false,
+      operandsFit: false,
       shiftWidths: [],
     };
     for (const [operator, expected] of [
@@ -265,6 +272,78 @@ describe("KnownBits", () => {
     expect(KnownBits.isZeroDivisor(partly(0xff, 0, false), 8, IN_32)).toBe(
       false,
     );
+  });
+
+  // ADR-044: operands that fit the width saturate there, so a result that
+  // may leave the width is its sum or all ones, and the fold claims no bit
+  it("knows nothing of a `+`, `-` or `*` that may saturate", () => {
+    const high = partly(0xf0, 0xf0);
+    expect(shape(combine("+", high, byte(0x10), 8, AT_WIDTH)).known).toBe(0n);
+    expect(shape(combine("*", high, byte(2), 8, AT_WIDTH)).known).toBe(0n);
+    const low = partly(0xf0, 0x00);
+    expect(shape(combine("-", low, byte(0x10), 8, AT_WIDTH)).known).toBe(0n);
+    // Computed and reduced, the same operations keep their low bits
+    expect(shape(combine("+", high, byte(0x10), 8))).toEqual({
+      known: 0xe0n,
+      value: 0x00n,
+    });
+  });
+
+  // Saturated, a sum or a product is all ones and a difference is 0, so a
+  // bit the result in range shares with that limit is known either way
+  it("keeps the bits a result that may saturate shares with its limit", () => {
+    // 0x?C - 4 is 0x?8 with two low 0 bits, and 0 when it saturates
+    expect(
+      shape(combine("-", partly(0x03, 0x00), byte(0x04), 8, AT_WIDTH)),
+    ).toEqual({ known: 0x03n, value: 0x00n });
+    // 0x?F + 0x10 is 0x?F, and 0xFF when it saturates
+    expect(
+      shape(combine("+", partly(0x0f, 0x0f), byte(0x10), 8, AT_WIDTH)),
+    ).toEqual({ known: 0x0fn, value: 0x0fn });
+    // 0x?C + 4 has two low 0 bits in range, and two low 1 bits saturated
+    expect(
+      shape(combine("+", partly(0x03, 0x00), byte(0x04), 8, AT_WIDTH)).known,
+    ).toBe(0n);
+  });
+
+  // A `+`, `-` or `*` is judged on the numbers written: C's unsigned sum of
+  // the converted operands is the same value wherever the result fits
+  it("computes a sum with a negative constant as the numbers written", () => {
+    const minusThree = KnownBits.constant(-3, 8);
+    expect(KnownBits.overflowOf("+", byte(5), minusThree, 8, IN_32)).toBeNull();
+    expect(shape(combine("+", byte(5), minusThree, 8)).value).toBe(2n);
+    expect(KnownBits.overflowOf("+", byte(1), minusThree, 8, IN_32)).toBe(-2n);
+    expect(KnownBits.overflowOf("*", byte(2), minusThree, 8, IN_32)).toBe(-6n);
+  });
+
+  it("knows the bits of a `+`, `-` or `*` that cannot leave the width", () => {
+    // 0x?5 + 1 is at most 0xF6, and 0x?5 - 4 at least 0x01
+    expect(
+      shape(combine("+", partly(0x0f, 0x05), byte(0x01), 8, AT_WIDTH)),
+    ).toEqual({ known: 0x0fn, value: 0x06n });
+    expect(
+      shape(combine("-", partly(0x0f, 0x05), byte(0x04), 8, AT_WIDTH)),
+    ).toEqual({ known: 0x0fn, value: 0x01n });
+    // 0x0? * 4 is at most 0x3C: its two low bits are 0
+    expect(
+      shape(combine("*", partly(0xf0, 0x00), byte(4), 8, AT_WIDTH)),
+    ).toEqual({ known: 0x03n, value: 0x00n });
+  });
+
+  it("gives an exact result that leaves the width its nearest value", () => {
+    expect(shape(combine("+", byte(0xff), byte(1), 8, AT_WIDTH)).value).toBe(
+      0xffn,
+    );
+    expect(shape(combine("-", byte(1), byte(2), 8, AT_WIDTH)).value).toBe(0n);
+    expect(shape(combine("*", byte(0x80), byte(2), 8, AT_WIDTH)).value).toBe(
+      0xffn,
+    );
+    // `<<` drops the bits it moves out, as a `u8`'s does
+    expect(shape(combine("<<", byte(0x81), byte(1), 8, AT_WIDTH)).value).toBe(
+      0x02n,
+    );
+    // Computed and reduced, the carry out of the width is dropped
+    expect(shape(combine("+", byte(0xff), byte(1), 8)).value).toBe(0n);
   });
 
   it("keeps bits a later operator leaves alone: `(x | 0x03) & 0xFF`", () => {
@@ -332,12 +411,16 @@ describe("KnownBits", () => {
       "/": (l, r) => (r === 0 ? null : Math.trunc(l / r)),
       "%": (l, r) => (r === 0 ? null : l % r),
     };
+    /** A result reduced to 8 bits, as an operation computed and reduced is */
+    const reduced = (result: number): number => result & 0xff;
     const check = (
       operator: TWholeBitmapBinaryOperator,
       left: IKnownBits,
       right: IKnownBits,
+      computed: IComputedOperation = IN_32,
+      stored: (result: number) => number = reduced,
     ) => {
-      const claim = combine(operator, left, right, 8);
+      const claim = combine(operator, left, right, 8, computed);
       const known = Number(claim.known);
       const value = Number(claim.value);
       const rights =
@@ -346,7 +429,7 @@ describe("KnownBits", () => {
         for (const r of rights) {
           const result = inC[operator](l, r);
           if (result === null) continue;
-          const sound = (result & 0xff & known) === value && claim.fits;
+          const sound = (stored(result) & known) === value && claim.fits;
           if (!sound) {
             expect.fail(`${l} ${operator} ${r} = ${result} breaks the claim`);
           }
@@ -365,6 +448,34 @@ describe("KnownBits", () => {
         }
       });
     }
+
+    /**
+     * ADR-044: with operands that fit the width, a `+`, `-` or `*` gives
+     * the value of the width nearest its exact result, and every other
+     * operator's result is reduced as before
+     */
+    describe("of operands that fit the width, whose `+ - *` saturate", () => {
+      const fitting = operands.filter((operand) => operand.fits);
+      const nearest = (result: number): number =>
+        Math.min(Math.max(result, 0), 0xff);
+      for (const operator of Object.keys(inC) as TWholeBitmapBinaryOperator[]) {
+        const stored =
+          operator === "+" || operator === "-" || operator === "*"
+            ? nearest
+            : reduced;
+        it(`under \`${operator}\``, () => {
+          for (const left of fitting) {
+            for (const constant of constants.filter((each) => each <= 0xff)) {
+              check(operator, left, byte(constant), AT_WIDTH, stored);
+            }
+            if (operator === "<<" || operator === ">>") continue;
+            for (const right of fitting.slice(0, 12)) {
+              check(operator, left, right, AT_WIDTH, stored);
+            }
+          }
+        });
+      }
+    });
 
     it("under `~`", () => {
       for (const operand of operands) {

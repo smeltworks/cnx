@@ -1,11 +1,12 @@
 #pragma target host
 // test-execution
 // test-adr: 034
-// A whole-bitmap operation in a static initializer is computed at the
-// bitmap's width, wrapping, as it is in a function, so it is judged by the
-// bitmap's width and not its operands' types (derived): `A - B` of two u8
-// consts wraps to 0xFC, and a static is written as the value it folds to.
-// Before, `A - B` was E0910 at file scope though it wrapped in a function.
+// A whole-bitmap operation in a static initializer is the operation it is
+// in a function, judged by the bitmap's width and not its operands' types
+// (derived): `HIGH_BIT + 0x80` of a u8 const is 0x100, which a bitmap16
+// holds though a u8 does not, and a static is written as the value it folds
+// to. A result that leaves the bitmap's width is E0910, in
+// bitmap-operation-overflow-error.
 // A shift's amount is judged against its left operand's own width, so a
 // wider operand shifted down into a bitmap8 is no E0873: `reg >> 8` of a u16
 // and `wide >> 24` of a u32.
@@ -27,15 +28,17 @@ bitmap8 Plain {
     HIGH[4]
 }
 
-u8 A <- 1;
-u8 B <- 5;
-u8 HIGH_BIT <- 0x80;
-Control wrapped <- A - B;
-Plain carried <- HIGH_BIT + 0x80;
-
-u8 atRunTime(u8 value) {
-    return value;
+bitmap16 Half {
+    LOW[8],
+    HIGH[8]
 }
+
+u8 A <- 5;
+u8 B <- 1;
+u8 HIGH_BIT <- 0x80;
+Control difference <- A - B;
+Half carried <- HIGH_BIT + 0x80;
+Plain full <- HIGH_BIT + 0x7F;
 
 u16 atRunTime16(u16 value) {
     return value;
@@ -46,11 +49,14 @@ u32 atRunTime32(u32 value) {
 }
 
 u32 main() {
-    if (wrapped != 0xFC) {
+    if (difference != 0x04) {
         return 1;
     }
-    if (carried != 0x00) {
+    if (carried != 0x0100) {
         return 2;
+    }
+    if (full != 0xFF) {
+        return 3;
     }
     u16 reg <- atRunTime16(0xAB00);
     Plain moved <- reg >> 8;
@@ -64,10 +70,10 @@ u32 main() {
     }
     // NEGATIVE CONTROL
     Control local <- A - B;
-    if (local != wrapped) {
+    if (local != difference) {
         return 5;
     }
-    Plain localCarried <- HIGH_BIT + 0x80;
+    Half localCarried <- HIGH_BIT + 0x80;
     if (localCarried != carried) {
         return 6;
     }
