@@ -61,6 +61,7 @@
  */
 
 import type IClampedBitmapWrites from "../../types/IClampedBitmapWrites";
+import AdrProvenance from "../../instrumentation/AdrProvenance";
 import BindingSite from "../../utils/BindingSite";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
 import ConstantEvaluator from "../../utils/ConstantEvaluator";
@@ -95,6 +96,11 @@ import type TExpression from "../../types/syntax/TExpression";
 import CompoundOperator from "../../utils/CompoundOperator";
 import SourceOrder from "../../utils/SourceOrder";
 
+/**
+ * ADR-034's matrix rule for E0428 on a value whose bits at an enum-typed
+ * field are known and are no member, the name its rule table carries
+ */
+const ENUM_FIELD_CONSTANT = "enum-field-constant";
 const ASSIGN_HELP =
   "ADR-017: an enum is its own type, not an integer. Assign one of its members, or convert explicitly with a cast.";
 const BITS_HELP =
@@ -426,10 +432,13 @@ class EnumTypeSafetyCheck {
       const held = KnownBits.fieldOf(bits, field.offset, field.width);
       if (held === null || typed.members.includes(held)) continue;
       const whatever = fixed ? " whatever it held" : "";
+      const declaredAt = BindingSite.ofCName(typed.enumType, this.context);
+      // ADR-034's rule table for this cause of E0428 is occupied from here
+      AdrProvenance.record("034", span.line, ENUM_FIELD_CONSTANT, declaredAt);
       this.found.push({
         code: "E0428",
         span,
-        declaredAt: BindingSite.ofCName(typed.enumType, this.context),
+        declaredAt,
         message: `${action}: field '${typed.name}' would hold ${held}${whatever}, which is no member of the enum '${typed.enumType}'`,
         helpText: fixed ? FIXED_HELP : WHOLE_HELP,
       });

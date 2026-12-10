@@ -431,12 +431,22 @@ is defined the same way everywhere; being inside a struct changes nothing.
 **The result of a whole-bitmap operation.** A bitmap's value is its backing unsigned integer, so
 every operator that takes an unsigned integer and gives one takes a whole bitmap too, plain or
 compound, and its result is a value of the bitmap's own type. One rule covers that result, whatever
-its operator. It is computed at the bitmap's width, wrapping, one operation at a time: a carry or a
-borrow passes from one field into the next, as it does between the digits of any number, a shift
-moves bits across fields, and what passes out of the top bit is dropped. In a chain such as
-`(c * 4) >> 2` each operator's result is at the width before the next operator reads it, as a
-`u8` chain saturates at each operator ([ADR-044](adr-044-primitive-types.md)), except that a
-bitmap drops the carry where a `u8` saturates.
+its operator. It is the arithmetic of an unsigned integer of the bitmap's width, one operation at a
+time: a carry or a borrow passes from one field into the next, as it does between the digits of any
+number, and a shift moves bits across fields. A bitmap is `clamp`, the default of every type
+([ADR-044](adr-044-primitive-types.md)), and takes no `wrap`. So a `+`, `-` or `*` whose result
+does not fit the width saturates there, as a `u8`'s does: a `bitmap8` holding 0xFF stays 0xFF under
+`+<- 1`, and one holding 0 stays 0 under `-<- 1`. The width is the bitmap's own, so a `bitmap24`
+saturates at 0xFFFFFF. Under `--debug` the operation panics instead, as an integer's does. Clamping
+is for a value known only at run time: an operation whose operands are all known at compile time
+and whose result leaves the width is E0910, as it is for an integer
+([ADR-044](adr-044-primitive-types.md#compile-time-first-clamp-and-wrap-are-for-runtime-values-only)).
+A `<<` loses the bits it moves past the top, as an integer's `<<` does, and no other operator's
+result leaves the width. In a chain such as `(c * 4) >> 2` each operator's result is at the width
+before the next operator reads it, as a `u8` chain saturates at each operator. An operand wider
+than the bitmap, or signed, is not a value of that width: an operation with one is computed in the
+wider type and keeps the low bits of its result, as that operand written whole to the bitmap keeps
+its low bits.
 
 The place a result goes decides its type, and a smaller operand is converted to it, as for every
 integer ([ADR-044](adr-044-primitive-types.md)). An operation is a whole-bitmap operation when its
@@ -500,16 +510,25 @@ void main() {
     c.COUNT *<- 2; // OK: COUNT 7 becomes 14
     c <- -c; // ERROR E0925: a prefix - takes no unsigned operand
     c <- ~c; // OK: LOW 0 becomes 3, and COUNT 14 becomes 49
+    pair <- 0xF0;
+    pair +<- 0x20; // 0x110 does not fit 8 bits: saturates at 0xFF, LOW 15, HIGH 15
+    pair -<- pair; // 0
+    pair -<- 1; // -1 does not fit: saturates at 0
+    pair <- 0xF0 + 0x20; // ERROR E0910: 272 is known at compile time and outside 8 bits
 }
 ```
 
 `cnx@0.4.1` does the arithmetic on the backing integers, `pair +<- 1`, `c *<- 2`, `c <<<- 2` and
 `c /<- 2` included, but not one operation at a time at the width. It computes a chain in `int`
-and converts it once, so `(c * 4) >> 2` keeps the bits `*` carries past bit 7. It keeps the carry
-above bit 23 of a `bitmap24`, compound or written whole, and of its `~`. A `bitmap32` written
-whole saturates where its compound wraps, and a bitmap beside a `u8` operand saturates as a `u8`,
-which cuts a `bitmap24` or a `bitmap32` to its low 8 bits. It parses no bounds on a field, so
-`Timing` does not parse. It accepts `c <- -c`, and reports E0857 for `c.COUNT *<- 2`.
+and converts it once, so `(c * 4) >> 2` keeps the bits `*` carries past bit 7. A compound
+assignment wraps where it should saturate, so `pair +<- 0x20` stores 0x10 and `pair -<- 1` stores
+0xFF, and it accepts `pair <- 0xF0 + 0x20`. It keeps the carry above bit 23 of a `bitmap24`,
+compound or written whole, and of its `~`. A `bitmap32` written whole saturates where its compound
+wraps, and a bitmap beside a `u8` operand saturates as a `u8`, which cuts a `bitmap24` or a
+`bitmap32` to its low 8 bits. It parses no bounds on a field, so `Timing` does not parse. It
+accepts `c <- -c`, as it accepts `-x` on a `u8`, and reports E0857 for `c.COUNT *<- 2`. In C it
+passes a whole-bitmap operation written as an argument by value where the parameter is a pointer,
+`asByte((*c) + 1)`, which makes a pointer from an integer.
 
 A whole-bitmap operator's other operand is an integer or a bitmap of the same type. Two bitmap
 types are two types, so a value of one where the other is expected is E0958: an operand beside the
@@ -623,10 +642,10 @@ enum later breaks no program.
    write the same integer gets. With `GpioModePair pair`,
    `pair.MODE1 <- GpioMode.Output` and `pair.MODE1 <- 1` on an untyped twin of
    the field emit the same C.
-2. **Wrong value.** A value whose bits in the field are known at compile time
-   and are no member is ADR-017's E0428, as for an enum variable. That is an
-   integer, a literal included, or a member of another enum, written to the
-   field. A write to a bit or a bit range of the field (`pair.MODE1[0] <- true`,
+2. **Wrong value.** A field typed by an enum takes a value of its enum and
+   no other, as an enum variable does. An integer, a literal included, or a
+   member of another enum, written to the field is ADR-017's E0428, whatever
+   its value. A write to a bit or a bit range of the field (`pair.MODE1[0] <- true`,
    `pair.MODE1[0, 2] <- 3`) puts an integer into the enum, so it is E0428 too.
    A constant flowing into the whole bitmap is judged field by field: on a
    `bitmap16 KeyRegister { IwdgKey KEY[16] }` member, `IWDG.KR <- 0x1234` is
@@ -645,13 +664,19 @@ enum later breaks no program.
    operands' known bits allow, by the standard transfer functions
    ([LLVM's known-bits analysis](https://llvm.org/doxygen/structllvm_1_1KnownBits.html)
    is one). The fold is sound, not complete. A shift amount or a divisor
-   known only at run time, `/` or `%` by a constant other than a power of
-   two, and the high bits `>>`, `/` or `%` would bring down from a left
-   operand that may pass the bitmap's width are left unknown. A constant
+   known only at run time, a `%` by a constant other than a power of two,
+   every bit of a `/` by a constant but the high bits its quotient cannot
+   reach, and the high bits `>>`, `/` or `%` would bring down from a left
+   operand that may pass the bitmap's width are left unknown. So is every
+   bit of a `+`, `-` or `*` that may saturate at run time: its result is
+   then the width's largest value or 0, not the bits of the exact one, so
+   `(c | 0x03) + 1` fixes no bit of a `bitmap8`, and `(c & 0x0F) + 1`,
+   which cannot pass 0x10, is followed. A constant
    shift amount is followed below the width of the value shifted, the width
    a shift amount is judged against: a `u16`'s 16 bits, an integer literal's
-   from its value, and the bitmap's for a value of the bitmap, which a shift
-   by its width or more leaves unknown. A
+   from its value, and the bitmap's for a value of the bitmap. A shift of a
+   value of the bitmap by the bitmap's width or more is E0873, as a `u8`
+   shifted by 8 is. `cnx@0.4.1` accepts it. A
    field whose every bit the fold knows, and whose bits are no member, is
    E0428 too, as a compound assignment, as its binary form, and stored into
    another place. Any other field's bits are clamped at run time (rule 4).
@@ -687,7 +712,8 @@ enum later breaks no program.
    whole or as a constant operand of `|` it is E0868, as `u8 x <- -1` is
    ([ADR-024](adr-024-type-casting.md)): `c <- -1` and `c |<- -1` are E0868.
    A negative operand of `&` is judged by the bits it clears, the bits C
-   gives it: `c &<- -4` clears MODE to Idle and is accepted.
+   gives it: `c &<- -4` clears MODE to Idle and is accepted. `cnx@0.4.1`
+   accepts `p <- -1` and `p |<- -1` on a bitmap.
 
 3. **Width.** The enum's highest value must fit the field's width. `GpioMode`'s
    highest value is 3, which fits `[2]`; a fifth member makes it 4, and the
@@ -844,8 +870,8 @@ as is:
 // c <- raw;  -- Mode's values, 0 to 2, in a [2] field at bit 0
 c = cnx_clamp_enum_field_u8(raw, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
 
-// c +<- 2;  and  c <- c + 2;  -- the sum at the bitmap's width, then clamped
-c = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)c + (uint32_t)2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+// c +<- 2;  and  c <- c + 2;  -- the sum saturates at the bitmap's width, then MODE is clamped
+c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
 
 static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint32_t offset, const uint32_t runs[], uint32_t length) {
     const uint32_t whole = (uint32_t)value;
@@ -1342,8 +1368,8 @@ void main() {
 
 **Each operand is evaluated once** ([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)).
 A compound assignment on a register field reads the register once into a temporary and writes it
-once. A run-time whole-value write evaluates its right side once, and whole-bitmap addition or
-subtraction evaluates its operand once for all the fields, not once for each field. A field
+once. A run-time whole-value write evaluates its right side once, and a whole-bitmap operation
+evaluates each operand once for all the fields, not once for each field. A field
 compound assignment whose subscript has a side effect is E0890, as every bitmap-field write with
 one is ([ADR-007](adr-007-type-aware-bit-indexing.md#bit-access)). A compound
 assignment on a whole bitmap array element is not a field write, and evaluates its subscript once
@@ -1446,39 +1472,51 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 ```
 
 Every whole-bitmap operation is written at the bitmap's width, one operation at
-a time. It is computed in an unsigned type of at least 32 bits that is at least
-as wide as the bitmap and as its widest integer operand: `uint32_t`, or
-`uint64_t` when an operand is a 64-bit type. An operand whose value cnx knows,
-an integer literal, an enum member or an integer C macro whose value cnx
-reads, is as wide as that value: one past `0xFFFFFFFF` is a 64-bit operand.
-Every integer operand is
-converted to that type, so no operand is promoted to `int`, where `0xFFFF *
-0xFFFF` overflows, which C leaves undefined, and no signed 64-bit operand makes
-the operation signed. An operand whose type or width cnx cannot settle, such
-as a C macro whose value cnx cannot read, is an integer of unknown width when
-cnx does not know it to be a float: the operation is computed in `uint64_t`
-and the operand is converted with the others. C converts any integer type to
-`uint64_t`, and the low bits of `~`, `|`, `&`, `^`, `+`, `-`, `*` and `<<`
-are the same in any integer type C could compute them in. Nothing of a `/`,
-`%` or `>>` of such an operand is known at compile time; written whole to a
-field typed by an enum, its result is clamped. A float operand is not
-converted, and only the value of `+`, `-` or `*` on constants is known of an
-operation with one. A float macro cnx cannot read is converted as an integer
-and loses its fraction. A shift's count is not a value operand: it
-is not converted and does not widen the operation. The result is converted back to the backing
-type (MISRA C:2012 Rule 10.3), which drops a carry out of the top bit of a
-`bitmap8`, a `bitmap16` or a `bitmap32`. A `bitmap24`, in a `uint32_t`, is
-masked to its 24 bits as well. Each operand is
-parenthesized when it has an operator, so `p &<- x | 0x10` is `p & (x | 0x10)`.
+a time. A `+`, `-` or `*` whose every operand is a value the bitmap's width
+holds calls ADR-044's saturating helper of that width, the one a `u8`, a `u16`
+or a `u32` calls, which panics under `--debug`. Such an operand is an unsigned
+integer no wider than the bitmap, a value of the bitmap, or a constant from 0
+to the bitmap's largest value. A `bitmap24` has a helper of its own, which
+saturates at 0xFFFFFF in a `uint32_t`. The helper's second parameter is the
+wider type, so no operand is promoted to `int`, where `0xFFFF * 0xFFFF`
+overflows, which C leaves undefined.
+
+Every other operation, and a `+`, `-` or `*` with an operand that is wider
+than the bitmap or signed, is computed in an unsigned type of at least 32 bits
+that is at least as wide as the bitmap and as its widest integer operand:
+`uint32_t`, or `uint64_t` when an operand is a 64-bit type. An operand whose
+value cnx knows, an integer literal, an enum member or an integer C macro whose
+value cnx reads, is as wide as that value: one past `0xFFFFFFFF` is a 64-bit
+operand. Every integer operand is converted to that type, so no operand is
+promoted to `int`, and no signed 64-bit operand makes the operation signed. An
+operand whose type or width cnx cannot settle, such as a C macro whose value
+cnx cannot read, is an integer of unknown width when cnx does not know it to be
+a float: the operation is computed in `uint64_t` and the operand is converted
+with the others. C converts any integer type to `uint64_t`, and the low bits of
+`~`, `|`, `&`, `^`, `+`, `-`, `*` and `<<` are the same in any integer type C
+could compute them in. Nothing of a `/`, `%` or `>>` of such an operand is
+known at compile time; written whole to a field typed by an enum, its result is
+clamped. A float operand is not converted, and only the value of `+`, `-` or
+`*` on constants is known of an operation with one. A float macro cnx cannot
+read is converted as an integer and loses its fraction. A shift's count is not
+a value operand: it is not converted and does not widen the operation. The
+result is converted back to the backing type (MISRA C:2012 Rule 10.3), which
+keeps its low bits. A `bitmap24`, in a `uint32_t`, is masked to its 24 bits as
+well. A `~` is written as `^` with every bit of the width, the same value:
+GCC reports `-Wbool-operation` for a `~` of a converted comparison, which
+`~(c & 0x01)` folds to. Each operand is parenthesized when it has an operator,
+so `p &<- x | 0x10` is `p & (x | 0x10)`.
+
 A divisor that is 0 once reduced to the width is E0800, or E0802 for `%`
 (ADR-051): `0x05 / (WIDE + 0)` with a `u16 WIDE` of 0x100 into a `bitmap8`.
-A chain is converted at every operator, and a compound assignment is written as
-its form written whole is. None calls an ADR-044 saturating helper, a
-`bitmap32`'s included, since a bitmap wraps. A static-storage initializer whose every operand is a constant is
-written as the value it folds to, a named constant read through its scope
-included. An operand there that the fold cannot read, a variable, an element
-of a const array or a field of a const struct, is E0909, as it is for a `u8`.
-A static-storage initializer of a bitmap with a field typed by an enum is
+A chain is written one operator at a time, and a compound assignment is written
+as its form written whole is, so the two store one value. An operation whose
+operands are all known at compile time and whose result leaves the width is
+E0910 ([Usage](#usage)). A static-storage initializer whose every operand is a
+constant is written as the value it folds to, a named constant read through its
+scope included. An operand there that the fold cannot read, a variable, an
+element of a const array or a field of a const struct, is E0909, as it is for a
+`u8`. A static-storage initializer of a bitmap with a field typed by an enum is
 E0909 too when the fold does not know the bits it puts in that field: such a
 value is clamped into the field at run time, and a static initializer cannot
 be. Only the enum-typed fields' bits count: `(CAST_ONE << 2) | 0x01` fixes a
@@ -1487,26 +1525,34 @@ expression and a local of it is not clamped; its other bits are stored as they
 are. The operations are written:
 
 ```c
-// p <- (p * 4) >> 2;  -- bitmap8: the bits * carries past bit 7 are dropped
-p = (uint8_t)((uint32_t)((uint8_t)((uint32_t)p * (uint32_t)4)) >> 2);
+// p <- (p * 4) >> 2;  -- bitmap8: the product saturates at 0xFF before the shift reads it
+p = (uint8_t)((uint32_t)(cnx_clamp_mul_u8(p, 4)) >> 2);
 
-// h *<- h;  and  h <- h * h;  -- bitmap16: computed unsigned
-h = (uint16_t)((uint32_t)h * (uint32_t)h);
+// h *<- h;  and  h <- h * h;  -- bitmap16: saturates at 0xFFFF
+h = cnx_clamp_mul_u16(h, h);
 
-// w +<- 1;  and  w <- w + 1;  -- bitmap24: masked to 24 bits
-w = ((uint32_t)((uint32_t)w + (uint32_t)1) & 0xFFFFFFU);
+// w +<- 1;  and  w <- w + 1;  -- bitmap24: saturates at 0xFFFFFF
+w = cnx_clamp_add_u24(w, 1);
 
-// w <- ~w;
-w = ((uint32_t)~(uint32_t)w & 0xFFFFFFU);
+static inline uint32_t cnx_clamp_add_u24(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(0xFFFFFFU - a)) return 0xFFFFFFU;
+    return (uint32_t)(a + (uint32_t)b);
+}
 
-// d <- d + x;  and  d +<- x;  -- bitmap32: wraps
-d = (uint32_t)((uint32_t)d + (uint32_t)x);
+// w <- ~w;  -- every bit of the width flipped, masked to 24 bits
+w = ((uint32_t)((uint32_t)w ^ (uint32_t)0xFFFFFFU) & 0xFFFFFFU);
 
-// d <- BIG * BIG;  -- #define BIG 0x10000, read as a literal: wraps to 0
-d = (uint32_t)((uint32_t)BIG * (uint32_t)BIG);
+// d <- d + x;  and  d +<- x;  -- bitmap32, a u32 x: saturates at 0xFFFFFFFF
+d = cnx_clamp_add_u32(d, x);
+
+// d <- BIG * 3;  -- #define BIG 0x10000, read as a literal
+d = cnx_clamp_mul_u32(BIG, 3);
 
 // bool carried <- (p * 4) > 0;  -- a comparison reads the operation at the width
-const bool carried = ((uint8_t)((uint32_t)p * (uint32_t)4)) > 0;
+const bool carried = (cnx_clamp_mul_u8(p, 4)) > 0;
+
+// p <- p + wide;  -- a u16 operand of a bitmap8: computed in uint32_t, low bits kept
+p = (uint8_t)((uint32_t)p + (uint32_t)wide);
 
 // p <- p / big;  -- an i64 operand: computed in uint64_t
 p = (uint8_t)((uint64_t)p / (uint64_t)big);
@@ -1688,6 +1734,40 @@ error: a global variable's initializer can write the bitmap a file declares, and
 
 warn: a scope member's initializer and the transitive, one-away and chain cells are reachable, and the matrix places no fixture in them.
 
+<!-- MATRIX-SEVERITY code: E0910 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+error: this table's E0910 is a whole-bitmap operation known at compile time whose result leaves the bitmap's width ([Usage](#usage)). It can stand wherever a value is written to a bitmap: a file-scope or scope member's initializer, a function, a scope's method and a `for` header's declaration. Its operands can be consts of the same file, of an included file or of one two include hops away, and the operation is judged on their values alike.
+
+warn: the operation can stand in an included file that another file includes, and no fixture occupies those cells.
+
 <!-- MATRIX-SEVERITY code: E0881 -->
 
 | Context            | Relationship            | Severity |
@@ -1760,20 +1840,20 @@ warn: a constant can be written to a bounded field in every context, an initiali
 
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |
-| global variable    | same file               | warn     |
-| top-level function | same file               | warn     |
-| scope member       | same file               | warn     |
-| scope method       | same file               | warn     |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
 | for header         | same file               | warn     |
-| global variable    | imported direct         | warn     |
-| top-level function | imported direct         | warn     |
-| scope member       | imported direct         | warn     |
-| scope method       | imported direct         | warn     |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
 | for header         | imported direct         | warn     |
-| global variable    | imported transitive     | warn     |
-| top-level function | imported transitive     | warn     |
-| scope member       | imported transitive     | warn     |
-| scope method       | imported transitive     | warn     |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
 | for header         | imported transitive     | warn     |
 | global variable    | exercised from one away | warn     |
 | top-level function | exercised from one away | warn     |
@@ -1786,7 +1866,9 @@ warn: a constant can be written to a bounded field in every context, an initiali
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: a constant can be written whole to a bitmap in every context, an initializer included, and the bitmap or the enum can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
+error: a constant can be written whole to a bitmap in a file-scope or scope member's initializer and in a function or a scope's method, and the enum can be declared in the same file, in an included file or two include hops away. The rule is one judgment of the field's bits against its enum's members, whichever file declares the enum.
+
+warn: a `for` header's declaration can hold the write too, and the rule can fire inside an included file that another file includes; no fixture occupies those cells.
 
 `whole-bitmap-operator` is E0925 for a whole bitmap under an operator that does not take one ([Usage](#usage)).
 
