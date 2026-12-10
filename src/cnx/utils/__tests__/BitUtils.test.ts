@@ -375,6 +375,27 @@ describe("BitUtils.zeroToClearMultiBit", () => {
     ).toBe("SR = ~((uint32_t)0xFU << 4);");
   });
 
+  // #2583: a field typed by an enum. The member passes no fold, so only the
+  // number 2.2 planned can fold it
+  it.each([
+    [
+      "a member as its number, as the integer write would",
+      { kind: "enumMember", value: 1 } as const,
+      "Mode__Run",
+      "SR = ~((uint32_t)0x2U << 0);",
+    ],
+    [
+      "any other enum value converted before `~` (MISRA 10.1)",
+      { kind: "enum" } as const,
+      "m",
+      "SR = ~((~(uint32_t)m & (uint32_t)0x3U) << 0);",
+    ],
+  ])("writes a field typed by an enum: %s", (_name, written, value, store) => {
+    expect(
+      BitUtils.zeroToClearMultiBit("SR", 0, 2, value, "uint32_t", written),
+    ).toBe(store);
+  });
+
   it("inverts a runtime value under the field's mask, each operand once", () => {
     expect(
       BitUtils.zeroToClearMultiBit("SR", "i", 4, "a + b", "uint32_t"),
