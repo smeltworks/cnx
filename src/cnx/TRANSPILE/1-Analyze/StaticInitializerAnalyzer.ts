@@ -9,11 +9,16 @@
 import BindingSite from "../../utils/BindingSite";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IValuePositions from "../../types/IValuePositions";
+import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
+import type IUnknownBitmapValue from "./types/IUnknownBitmapValue";
+import WholeBitmapOperation from "../../utils/WholeBitmapOperation";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import StaticInitializers from "./helpers/StaticInitializers";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IStaticInitializerError from "./types/IStaticInitializerError";
+import type IStaticValue from "./types/IStaticValue";
+import type TExpression from "../../types/syntax/TExpression";
 
 class StaticInitializerAnalyzer {
   constructor(private readonly context: IAnalysisContext) {}
@@ -21,16 +26,76 @@ class StaticInitializerAnalyzer {
   public analyze(
     program: IProgramSyntax,
     valuePositions: IValuePositions,
+    wholeBitmap: IWholeBitmapOperations,
+    unknownValues: ReadonlyMap<TExpression, IUnknownBitmapValue>,
   ): IStaticInitializerError[] {
     const errors: IStaticInitializerError[] = [];
-    const { program: resolved, sourceFile } = this.context;
-    for (const value of StaticInitializers.values(
+    for (const placed of StaticInitializers.values(
       program,
       valuePositions.positions,
     )) {
+      const reported = errors.length;
+      this.checkValues(
+        StaticInitializers.checked(placed, wholeBitmap, this.context),
+        errors,
+      );
+      if (errors.length === reported) {
+        this.checkUnknown(placed.value, unknownValues, errors);
+      }
+    }
+    return errors;
+  }
+
+  /**
+   * E0909 (derived from ADR-034 and the owner's ruling on #2583, what can be
+   * detected at compile time is an error): a value written to a bitmap with
+   * an enum-typed field whose field bits the known-bits fold does not know.
+   * 2.2 would clamp it into the field at run time, by a call, which no
+   * static initializer takes (C11 6.7.9p4). Reported only where no operand
+   * of the value has its own E0909 or E0910. The reason names the operands
+   * the fold knows nothing of, or else the operation whose result it does
+   * not know.
+   */
+  private checkUnknown(
+    value: TExpression,
+    unknownValues: ReadonlyMap<TExpression, IUnknownBitmapValue>,
+    errors: IStaticInitializerError[],
+  ): void {
+    const unknown = unknownValues.get(value);
+    if (unknown === undefined) return;
+    const operator = WholeBitmapOperation.of(value)?.operator;
+    const named = unknown.unknownOperands.map(
+      (operand) => `'${operand.written}'`,
+    );
+    let cause = `cnx does not know the value '${value.written}'`;
+    if (named.length > 0 && unknown.unknownOperands[0] !== value) {
+      cause = `cnx does not know ${named.join(", ")} in '${value.written}'`;
+    } else if (named.length === 0 && operator !== undefined) {
+      cause = `cnx does not know the result of '${operator}' in '${value.written}'`;
+    }
+    errors.push({
+      code: "E0909",
+      span: value.span,
+      declaredAt: BindingSite.ofOperands([value], this.context),
+      message: `Static initializer must be known at compile time: ${cause}, so not the bits it puts in the enum-typed fields of '${unknown.bitmap}', which only a clamp at run time could keep to their enums (ADR-034)`,
+      helpText:
+        "Build it from literals, cnx consts and integer macros cnx can read; a macro cnx cannot read, a '/', '%' or '>>' on one, a shift of the bitmap by its width or more, and a const from another file are not known at compile time",
+    });
+  }
+
+  /** E0909 and E0910 for each value the evaluator checks */
+  private checkValues(
+    values: IStaticValue[],
+    errors: IStaticInitializerError[],
+  ): void {
+    const { program: resolved, sourceFile } = this.context;
+    for (const value of values) {
       const settled = StaticInitializers.check(value, resolved, sourceFile);
       if (settled?.kind === "overflow") {
-        const form = StaticInitializers.formOf(value);
+        const form = StaticInitializerAnalyzer.overflowForm(
+          value,
+          settled.typeName,
+        );
         errors.push({
           code: "E0910",
           span: value.value.span,
@@ -71,7 +136,21 @@ class StaticInitializerAnalyzer {
         });
       }
     }
-    return errors;
+  }
+
+  /**
+   * The form whose overflow E0910 names. An operand of a whole-bitmap
+   * operation that is a cast to another type than the one that overflows,
+   * `(u32)(A - B)` with `u8` operands, overflows in the arithmetic inside
+   * it, not in the cast.
+   */
+  private static overflowForm(value: IStaticValue, typeName: string): string {
+    const form = StaticInitializers.formOf(value);
+    return form === "cast" &&
+      value.bitmapOperand === true &&
+      value.typeName !== typeName
+      ? "arithmetic"
+      : form;
   }
 
   private static overflowCause(form: string, typeName: string): string {

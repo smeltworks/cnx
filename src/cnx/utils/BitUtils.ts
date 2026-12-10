@@ -418,6 +418,12 @@ class BitUtils {
     written: TPlannedBitValue | null,
   ): string {
     if (written?.kind === "fits") return BitUtils.widen(value, storage);
+    if (written?.kind === "enumMember") {
+      return BitUtils.widen(`${written.value}U`, storage);
+    }
+    if (written?.kind === "enum") {
+      return `(${BitUtils.unsignedOperand(value, storage)} & ${mask})`;
+    }
     const own = BitUtils.ownMask(written, storage) ?? mask;
     return `(${CExpression.operand(value)} & ${own})`;
   }
@@ -455,7 +461,7 @@ class BitUtils {
   /**
    * The value as an operand in an unsigned type at least as wide as
    * `unsigned int`, so `~` and `&` take it unsigned: `&` or `~` of a signed
-   * operand is MISRA C:2012 Rule 10.1's violation.
+   * operand, or of an enum (#2583), is MISRA C:2012 Rule 10.1's violation.
    *
    * Storage narrower than 32 bits is worked in `uint32_t`, not its own type:
    * where `int` is wider than the storage, C promotes a `uint8_t` or
@@ -464,7 +470,8 @@ class BitUtils {
    * back (#2630). Where `int` is 16 bits (AVR), a `uint16_t` is already
    * `unsigned int` and the widening changes nothing there. The store's final
    * cast narrows the result to the storage. Storage of unfixed width is
-   * worked in `uintmax_t`, as `widen` works it.
+   * worked in `uintmax_t`, as `widen` works it, and storage the caller
+   * does not name in `uint32_t`.
    *
    * A composite value is cast whole, so it stores the bits an `rw` store
    * gives it: `(uint32_t)(a << 2U)` keeps the bits `a << 2U` has in `int`.
@@ -480,9 +487,8 @@ class BitUtils {
     const operand = CExpression.operand(value);
     if (BitUtils.isUnfixed(storage)) return `(uintmax_t)${operand}`;
     const bits = BitUtils.bitsOf(storage);
-    if (bits <= 0) return operand;
     const work = Math.max(bits, 32);
-    if (bits < work) source?.cast("promoted");
+    if (bits > 0 && bits < work) source?.cast("promoted");
     // TODO(#1754): leaves widen to the work type once #1754 renders at a
     // destination type: `((uint32_t)a << 2U)`, the same bits with no Rule
     // 10.8 finding

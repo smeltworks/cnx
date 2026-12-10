@@ -182,7 +182,15 @@ bitmapType
     ;
 
 bitmapMember
-    : memberName ('[' INTEGER_LITERAL ']')?  // FieldName or FieldName[N]
+    : bitmapFieldType? memberName ('[' INTEGER_LITERAL ']')?  // [Enum] FieldName or FieldName[N]
+    ;
+
+// #2583: the enum a field holds -- a type's name, spelled as ADR-016/057 spell one
+bitmapFieldType
+    : scopedType
+    | globalType
+    | qualifiedType
+    | userType
     ;
 
 // ----------------------------------------------------------------------------

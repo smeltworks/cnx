@@ -237,7 +237,7 @@ class LengthProperty {
     if (kind === "memory") {
       return subject.isBitField
         ? LengthProperty.error(
-            `${property} is not available on the bit-field '${on}'`,
+            `${property} is not available on the bit-field '${subject.fieldName ?? on}'`,
             "A bit-field shares its storage with its neighbors, so it has no memory of its own; ask the struct or bitmap that holds it.",
           )
         : { kind: "memory" };

@@ -1,0 +1,55 @@
+#pragma target host
+#include "unknown_width_macros.h"
+// test-execution
+// test-adr: 034
+// #2583: an operand whose type or width cnx cannot settle, and which is not
+// known to be a float -- here a cast macro -- is an integer of unknown width,
+// so the whole-bitmap operation is computed in `uint64_t` and the operand is
+// converted with the others (derived, ADR-034). C converts any integer type
+// to `uint64_t` exactly in its low bits. Before, such an operand was not
+// converted, so C computed in the macro's own signed type:
+// `CAST_ONE << 31` shifted into the sign bit of `int`, and `CAST_BIG * 4`
+// overflowed `long long` (GCC's -Woverflow, which -Werror rejects).
+// `CAST_NEGATIVE / 3` is computed unsigned, as every whole-bitmap operation
+// is: (2^64 - 7) / 3 ends in the byte 0x53.
+// NEGATIVE CONTROL: a literal operand is converted as before.
+
+bitmap32 Word {
+    LOW[16],
+    HIGH[16]
+}
+
+bitmap8 Byte {
+    LOW[4],
+    HIGH[4]
+}
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 main() {
+    Word top <- CAST_ONE << 31;
+    if (top.HIGH != 0x8000) {
+        return 1;
+    }
+    Byte product <- CAST_BIG * 4;
+    if (product != 0) {
+        return 2;
+    }
+    Byte quotient <- CAST_NEGATIVE / 3;
+    if (quotient != 0x53) {
+        return 3;
+    }
+    mut Byte scaled <- atRunTime(2);
+    scaled <- scaled * CAST_BIG;
+    if (scaled != 0) {
+        return 4;
+    }
+    // NEGATIVE CONTROL
+    Byte literal <- atRunTime(3) * 5;
+    if (literal != 0x0F) {
+        return 5;
+    }
+    return 0;
+}

@@ -1,0 +1,88 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// An operation is a whole-bitmap operation when its result goes to a
+// bitmap: the place the result goes decides its type, and a smaller
+// operand is converted to it (owner rulings on #1754). A bitmap operand
+// of a result that goes to a `u32` is widened, as a `u8` is, and a `u8`
+// compound with a bitmap operand saturates as its form written whole
+// does. A result that goes to no place, a comparison's operand, is a
+// bitmap's only when every operand that is not a literal is that
+// bitmap's; a shift's amount is a count, not such an operand. Before,
+// `u32 r <- big + p` was cut to 8 bits, `(p + big) > 0x100` was always
+// false, and `whole <- whole + p` wrapped where `compound +<- p`
+// saturated.
+// NEGATIVE CONTROL: a result that goes to a bitmap is computed at its
+// width, whatever its operands are.
+
+bitmap8 Byte {
+    LOW[4],
+    HIGH[4]
+}
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 wideAtRunTime(u32 value) {
+    return value;
+}
+
+u32 scaled(Byte value) {
+    return value * 1000;
+}
+
+u32 main() {
+    Byte p <- atRunTime(0x02);
+    u32 big <- wideAtRunTime(0x1000);
+    // A result that goes to a `u32`
+    u32 sum <- big + p;
+    if (sum != 0x1002) {
+        return 1;
+    }
+    u32 product <- p * 1000;
+    if (product != 2000) {
+        return 2;
+    }
+    u32 returned <- scaled(p);
+    if (returned != 2000) {
+        return 3;
+    }
+    // A `u8` compound and its form written whole
+    mut u8 compound <- atRunTime(0xFF);
+    mut u8 whole <- atRunTime(0xFF);
+    compound +<- p;
+    whole <- whole + p;
+    if (compound != 0xFF) {
+        return 4;
+    }
+    if (whole != compound) {
+        return 5;
+    }
+    // A comparison that mixes a bitmap and a `u32`
+    bool above <- (p + big) > 0x100;
+    if (above != true) {
+        return 6;
+    }
+    // A comparison of the bitmap's values alone is at its width: the sum
+    // saturates at 0xFF there, and is 0x100 in `int`
+    Byte top <- atRunTime(0x80);
+    bool carried <- (top + top) > 0xFF;
+    if (carried = true) {
+        return 7;
+    }
+    // A shift's amount is a count, not an operand of another type
+    u8 count <- atRunTime(1);
+    bool shifted <- (top << count) > 0;
+    if (shifted = true) {
+        return 8;
+    }
+    // NEGATIVE CONTROL: a result that goes to a bitmap is at its width,
+    // where 0x110 saturates at 0xFF
+    u8 step <- atRunTime(0x20);
+    Byte saturated <- step + 0xF0;
+    if (saturated != 0xFF) {
+        return 9;
+    }
+    return 0;
+}

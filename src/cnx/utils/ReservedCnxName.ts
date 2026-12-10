@@ -73,6 +73,32 @@ class ReservedCnxName {
     return `${ReservedCnxName.PREFIX}${behavior}_${operation}_${cnxType}`;
   }
 
+  /**
+   * ADR-034 (#2583): a value clamped into an enum, to its nearest member: a
+   * bitmap field's read, and each enum-typed field of a whole-bitmap write.
+   * An ADR-044 helper is `cnx_clamp_<operation>_<type>`, and no operation is
+   * `enum` with no type after it, so the two `cnx_clamp_` names cannot meet.
+   */
+  static readonly ENUM_CLAMP_HELPER = `${ReservedCnxName.PREFIX}clamp_enum`;
+
+  /**
+   * ADR-034 (#2583): a value known only at run time written to a whole
+   * bitmap, its enum-typed field clamped to the enum's nearest member,
+   * `cnx_clamp_enum_field_u8`. No ADR-044 operation is `enum_field`.
+   */
+  static enumFieldClampHelper(backingType: string): string {
+    return `${ReservedCnxName.PREFIX}clamp_enum_field_${backingType}`;
+  }
+
+  /**
+   * ADR-034: an enum's member values as runs of consecutive values, the
+   * table every clamp into the enum reads, `cnx_enum_runs_Mode`. No ADR-044
+   * helper starts `cnx_enum_`.
+   */
+  static enumRunsTable(enumCName: string): string {
+    return `${ReservedCnxName.PREFIX}enum_runs_${enumCName}`;
+  }
+
   /** #1668: a single-evaluation saturating cast, `cnx_cast_sat_f32_u8` */
   static castHelper(sourceType: string, targetType: string): string {
     return `${ReservedCnxName.PREFIX}cast_sat_${sourceType}_${targetType}`;

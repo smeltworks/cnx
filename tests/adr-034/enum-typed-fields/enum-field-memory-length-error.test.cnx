@@ -1,0 +1,40 @@
+// test-error
+// test-adr: 034
+// #2583 (owner's ruling on #2611): a field typed by an enum shares its byte
+// with its neighbors, so it has no memory of its own and
+// `s.P.memory_byte_length` is E0867, as on a field holding an integer. The
+// enum itself has memory: `m.memory_byte_length` is the negative control.
+// Round 4 of #2611: the message names the field as written, through a
+// subscript (`bank[0].P`) and a scope's `this.` too.
+
+enum Mode {
+    M0,
+    M1,
+    M2,
+    M3
+}
+
+bitmap8 Small {
+    Mode P[3],
+    U[5]
+}
+
+Small[2] bank;
+
+scope Panel {
+    Small inner;
+
+    u32 measure() {
+        return this.inner.P.memory_byte_length;
+    }
+}
+
+u32 measureBank() {
+    return bank[0].P.memory_byte_length;
+}
+
+u32 measure(Mode m, Small s) {
+    u32 enumBytes <- m.memory_byte_length;
+    u32 fieldBytes <- s.P.memory_byte_length;
+    return enumBytes + fieldBytes;
+}

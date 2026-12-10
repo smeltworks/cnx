@@ -1,0 +1,20 @@
+32:18 error[E0910]: Value overflows the bitmap 'Plain' at compile time: 'A - B' is -4, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+33:17 error[E0910]: Value overflows the bitmap 'Plain' at compile time: 'HIGH_BIT + 0x80' is 256, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+34:18 error[E0910]: Value overflows the bitmap 'Plain' at compile time: 'SHARED_HIGH + SHARED_HIGH' is 256, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+35:16 error[E0910]: Value overflows the bitmap 'Word' at compile time: 'BIG_A * BIG_B' is 4294967296, outside its 32 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+44:9 error[E0910]: Value overflows the bitmap 'Plain' at compile time: '0xF0 + 0x20' is 272, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+45:9 error[E0910]: Value overflows the bitmap 'Plain' at compile time: '0x81 << 1' is 258, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+46:9 error[E0910]: Value overflows the bitmap 'Plain' at compile time: 'HIGH_BIT * 2' is 256, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+47:11 error[E0910]: Value overflows the bitmap 'Plain' at compile time: '0x80 + 0x80' is 256, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+48:19 error[E0910]: Value overflows the bitmap 'Plain' at compile time: 'TOP + 0x80' is 256, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+49:14 error[E0910]: Value overflows the bitmap 'Plain' at compile time: 'HIGH_BIT * 2' is 256, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].

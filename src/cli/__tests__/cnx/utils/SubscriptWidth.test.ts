@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import SubscriptWidth from "../../../../cnx/utils/SubscriptWidth";
-import type IBitmapFieldLayout from "../../../../cnx/types/IBitmapFieldLayout";
+import type IBitmapFieldProjection from "../../../../cnx/types/IBitmapFieldProjection";
 import type TExpression from "../../../../cnx/types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../../cnx/types/syntax/TPostfixOpSyntax";
 import testAnalysisContextFor from "../TRANSPILE/1-Analyze/testAnalysisContextFor";
@@ -53,7 +53,12 @@ describe("SubscriptWidth.written", () => {
   const widths = new Map([[length, 8]]);
 
   it("is a field's declared width", () => {
-    const layout = { offset: 2, width: 3 } as IBitmapFieldLayout;
+    const layout: IBitmapFieldProjection = {
+      offset: 2,
+      width: 3,
+      typeName: null,
+      enumType: null,
+    };
     expect(
       SubscriptWidth.written(
         { bitmapType: "Flags", fieldName: "Mode", layout },

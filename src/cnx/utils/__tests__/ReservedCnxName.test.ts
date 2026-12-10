@@ -65,6 +65,7 @@ describe("ReservedCnxName", () => {
         ReservedCnxName.temporary(3),
         ReservedCnxName.stringLengthCache("msg"),
         ReservedCnxName.overflowHelper("clamp", "sub", "u16"),
+        ReservedCnxName.ENUM_CLAMP_HELPER,
       ];
 
       for (const name of generated) {
@@ -79,5 +80,15 @@ describe("ReservedCnxName", () => {
         ReservedCnxName.temporary(1),
       );
     });
+  });
+});
+
+describe("ReservedCnxName.ENUM_CLAMP_HELPER (#2583)", () => {
+  // An ADR-044 helper always names a type after its operation
+  it("is no overflow helper's name", () => {
+    expect(ReservedCnxName.ENUM_CLAMP_HELPER).toBe("cnx_clamp_enum");
+    expect(ReservedCnxName.ENUM_CLAMP_HELPER).not.toMatch(
+      /^cnx_clamp_[a-z]+_[a-z]\d+$/,
+    );
   });
 });

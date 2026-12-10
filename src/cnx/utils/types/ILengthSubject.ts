@@ -18,6 +18,11 @@ interface ILengthSubject {
   readonly isBitField: boolean;
   /** The subject as a message names it: `u32`, `u8[4]`, `string<8>` */
   readonly spelling: string;
+  /**
+   * #2583 review: how a message names a bit-field, as the program spells it
+   * (`s.MODE`); its type's spelling where absent
+   */
+  readonly fieldName?: string;
 }
 
 export default ILengthSubject;

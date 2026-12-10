@@ -1,0 +1,28 @@
+// test-error
+// test-adr: 034
+// #2583: an enum member is no number (ADR-017), so a bare member as an
+// operand of a whole-bitmap operation is E0925, as under any arithmetic,
+// bitwise or shift operator. E0925 is decided before the fields a value puts
+// in an enum-typed field are judged, so `0x03 | Mode.Idle`, which would put
+// 3 in MODE, is E0925 and not E0428. NEGATIVE CONTROL: the member cast to an
+// integer is a constant operand, judged field by field
+// (enum-field-whole-write-error).
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+void configure(mut Control c) {
+    c <- 0x03 | Mode.Idle;
+    c <- 0x04 | Mode.Run;
+    c <- ~Mode.Idle;
+    c |<- Mode.Run;
+    c <- 0x04 | (u8)Mode.Run;
+}

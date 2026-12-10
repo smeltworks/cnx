@@ -136,6 +136,7 @@ describe("BitmapHandlers", () => {
             beforeNamesType: false,
             beforeIsBitField: false,
             fieldBits: null,
+            enumField: null,
             beforeRegisterMember: null,
             beforeRegister: null,
             register: null,
@@ -153,7 +154,17 @@ describe("BitmapHandlers", () => {
     ) =>
       HandlerTestUtils.setupMockSymbols(state, {
         bitmapBackingType: new Map([[bitmapType, storage]]),
-        bitmapFields: new Map([[bitmapType, new Map(fields)]]),
+        bitmapFields: new Map([
+          [
+            bitmapType,
+            new Map(
+              fields.map(([name, layout]) => [
+                name,
+                { ...layout, typeName: null, enumType: null },
+              ]),
+            ),
+          ],
+        ]),
       });
 
     // #1760 second review: the target was rebuilt from the source spelling,
@@ -252,6 +263,7 @@ describe("BitmapHandlers", () => {
             beforeNamesType: false,
             beforeIsBitField: false,
             fieldBits: null,
+            enumField: null,
             beforeRegisterMember: member,
             beforeRegister: null,
             register: null,
@@ -269,7 +281,14 @@ describe("BitmapHandlers", () => {
     ) =>
       HandlerTestUtils.setupMockSymbols(state, {
         bitmapBackingType: new Map([["Bits", "uint8_t"]]),
-        bitmapFields: new Map([["Bits", new Map([field])]]),
+        bitmapFields: new Map([
+          [
+            "Bits",
+            new Map([
+              [field[0], { ...field[1], typeName: null, enumType: null }],
+            ]),
+          ],
+        ]),
         knownBitmaps: new Set(["Bits"]),
         registerMemberCTypes: new Map([[member, "Bits"]]),
         registerMemberAccess: new Map(

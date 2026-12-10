@@ -13,6 +13,7 @@
  */
 import type IFloatBitWrite from "./IFloatBitWrite";
 import type IPlannedAtomic from "./IPlannedAtomic";
+import type TClampResult from "./TClampResult";
 
 interface ICodeGenApi {
   /**
@@ -20,6 +21,8 @@ interface ICodeGenApi {
    * helper the inner operation calls, or null for plain arithmetic;
    * `form` is the one 2.2 planned (ADR-049); `valueType` is the value's
    * cnx type, which a retry loop's `__operand` may need to stay wide.
+   * `clampResult` clamps a whole bitmap's computed result into each
+   * enum-typed field's enum (ADR-034), or is null.
    */
   generateAtomicRMW(
     target: string,
@@ -27,6 +30,7 @@ interface ICodeGenApi {
     value: string,
     atomic: IPlannedAtomic,
     overflowHelper: string | null,
+    clampResult: TClampResult,
   ): string;
 
   /**

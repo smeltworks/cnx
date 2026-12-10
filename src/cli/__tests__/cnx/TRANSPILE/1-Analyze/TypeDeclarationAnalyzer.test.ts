@@ -12,7 +12,49 @@ const errors = (source: string, helpers?: Record<string, string>) => {
   return new TypeDeclarationAnalyzer(context).analyze();
 };
 
+/** The field-type findings on `source` (#2583) */
+const fieldErrors = (source: string) => {
+  const { context } = testAnalysisContextFor(source, { cppMode: false });
+  return new TypeDeclarationAnalyzer(context).analyzeFieldTypes();
+};
+
 describe("TypeDeclarationAnalyzer", () => {
+  describe("E0950/E0951 -- a bitmap field's enum (ADR-034, #2583)", () => {
+    it("reports a field typed by a struct and by a bitmap, at the field", () => {
+      const found = fieldErrors(
+        "struct Point {\n    u8 x;\n}\nbitmap8 Inner {\n    v[8]\n}\n" +
+          "bitmap16 Fields {\n    Point AT[4],\n    Inner NESTED[8],\n    Reserved[4]\n}\n",
+      );
+
+      expect(found.map((e) => [e.code, e.span.line, e.span.column])).toEqual([
+        ["E0950", 8, 4],
+        ["E0950", 9, 4],
+      ]);
+      expect(found[0].message).toBe(
+        "Bitmap field 'Fields.AT' is typed by 'Point', which is not a cnx enum",
+      );
+    });
+
+    it("reports an enum whose highest value the field cannot hold", () => {
+      const found = fieldErrors(
+        "enum Five {\n    A, B, C, D, E\n}\nbitmap8 Fields {\n    Five WIDE[2],\n    Five FITS[3],\n    Reserved[3]\n}\n",
+      );
+
+      expect(found.map((e) => [e.code, e.span.line])).toEqual([["E0951", 5]]);
+      expect(found[0].message).toBe(
+        "Enum 'Five' does not fit bitmap field 'Fields.WIDE': its highest value 4 needs 3 bits, and the field has 2",
+      );
+    });
+
+    it("stays silent on untyped fields and an enum that fits exactly", () => {
+      expect(
+        fieldErrors(
+          "enum Mode {\n    A, B, C, D\n}\nbitmap8 Fields {\n    Mode MODE[2],\n    Reserved[6]\n}\n",
+        ),
+      ).toEqual([]);
+    });
+  });
+
   describe("E0893 -- a bitmap's field widths add up to its size (ADR-034)", () => {
     it("reports too few bits and too many, each at its own bitmap", () => {
       const found = errors(

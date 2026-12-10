@@ -1,0 +1,46 @@
+// test-execution
+// test-adr: 034
+// #2583: a bitmap field typed by an enum declared ONE include hop away, at file
+// level and in a scope. The write is the integer's, and the read is the enum.
+
+#include "enum-field-declarations.cnx"
+
+// WIDE sits in the low bits so the whole-bitmap write below stays under 128
+// (#2601: a larger literal written to a bitmap has no U suffix)
+bitmap8 Port {
+    Pins.Level WIDE[3],
+    GpioMode MODE[2],
+    Pins.Level LEVEL,
+    GpioMode SPARE[2]
+}
+
+// A pattern known only at run time. Written whole, it is clamped into each
+// typed field's enum (ADR-034), so the field reads back that member and the
+// read's own clamp, which a register's hardware value needs, changes nothing.
+u8 atRunTime(u8 bits) {
+    return bits;
+}
+
+u32 main() {
+    mut Port port <- 0;
+    port.MODE <- GpioMode.Alternate;
+    port.LEVEL <- Pins.Level.High;
+    port.SPARE <- GpioMode.Output;
+    if (port != 0x70) {
+        return 1;
+    }
+    GpioMode mode <- port.MODE;
+    if (mode != GpioMode.Alternate) {
+        return 2;
+    }
+    if (port.LEVEL != Pins.Level.High) {
+        return 3;
+    }
+    // A three-bit field holding a one-bit enum reads 0b111 as High
+    port <- atRunTime(0x07);
+    Pins.Level wide <- port.WIDE;
+    if (wide != Pins.Level.High) {
+        return 4;
+    }
+    return 0;
+}

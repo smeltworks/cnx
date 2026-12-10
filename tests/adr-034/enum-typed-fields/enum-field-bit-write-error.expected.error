@@ -1,0 +1,8 @@
+46:23 error[E0428]: Cannot write bits of field 'P': it holds the enum 'Mode'
+       help: ADR-034: a field typed by an enum takes a whole member of its enum, and a bit or a bit range of it is an integer. Assign a member to the whole field.
+47:25 error[E0428]: Cannot write bits of field 'KEY': it holds the enum 'IwdgKey'
+       help: ADR-034: a field typed by an enum takes a whole member of its enum, and a bit or a bit range of it is an integer. Assign a member to the whole field.
+48:14 error[E0428]: Cannot write bits of field 'P': it holds the enum 'Mode'
+       help: ADR-034: a field typed by an enum takes a whole member of its enum, and a bit or a bit range of it is an integer. Assign a member to the whole field.
+49:17 error[E0428]: Cannot write bits of field 'P': it holds the enum 'Mode'
+       help: ADR-034: a field typed by an enum takes a whole member of its enum, and a bit or a bit range of it is an integer. Assign a member to the whole field.

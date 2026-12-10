@@ -1,0 +1,4 @@
+27:20 error[E0428]: Cannot write 19 to the whole bitmap: field 'MODE' would hold 3, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
+33:24 error[E0428]: Cannot write 19 to the whole bitmap: field 'MODE' would hold 3, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.

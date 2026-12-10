@@ -1,0 +1,4 @@
+32:4 error[E0951]: Enum 'GpioMode5' does not fit bitmap field 'Fields.WIDE': its highest value 4 needs 3 bits, and the field has 2
+       help: Every value of a field's enum must fit the field (ADR-034). Widen the field, or type it by an enum whose values fit
+33:4 error[E0951]: Enum 'Sparse' does not fit bitmap field 'Fields.NARROW': its highest value 8 needs 4 bits, and the field has 3
+       help: Every value of a field's enum must fit the field (ADR-034). Widen the field, or type it by an enum whose values fit

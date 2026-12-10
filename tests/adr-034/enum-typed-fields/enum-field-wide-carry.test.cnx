@@ -1,0 +1,57 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// #2583: whole-bitmap arithmetic runs at the bitmap's width, carry
+// included, and a carry out of the top bit is dropped. A `bitmap24` is
+// stored in a `uint32_t`, so its result is masked to 24 bits before each
+// enum-typed field is clamped to its nearest member. `+<-` from 0xFFFFFE
+// carries out of bit 23 and leaves 0; `-<-` from 0 borrows into every bit,
+// so MODE holds 3, no Mode, and is clamped to Fault; `~` and a sum written
+// whole are masked the same way. Before, `+<-` stored 0x1000000.
+// NEGATIVE CONTROL: a sum that stays inside 24 bits is stored as computed.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap24 Big {
+    Mode MODE[2],
+    COUNT[22]
+}
+
+u32 atRunTime(u32 value) {
+    return value;
+}
+
+u32 main() {
+    mut Big b <- 0xFFFFFE;
+    b +<- atRunTime(2);
+    mut u32 raw <- b;
+    if (raw != 0x000000) {
+        return 1;
+    }
+    b -<- atRunTime(1);
+    raw <- b;
+    if (raw != 0xFFFFFE) {
+        return 2;
+    }
+    b <- 0x000001;
+    b <- ~b;
+    raw <- b;
+    if (raw != 0xFFFFFE) {
+        return 3;
+    }
+    b <- b + atRunTime(3);
+    raw <- b;
+    if (raw != 0x000001) {
+        return 4;
+    }
+    b +<- atRunTime(4);
+    raw <- b;
+    if (raw != 0x000005) {
+        return 5;
+    }
+    return 0;
+}

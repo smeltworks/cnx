@@ -1,0 +1,56 @@
+// test-adr: 034
+#pragma target cortex-m7
+// #2583: a register member of a bitmap with an enum-typed field, read whole,
+// holds bits the device wrote, so MODE can be 3, no member of Mode. Copied
+// whole into RAM, returned, or chosen by a conditional, it is clamped to the
+// nearest member, as any value the program did not write is (derived from
+// the owner's ruling on #2583: a non-member known only at run time is
+// clamped to the nearest member). Before, `copy <- DEV.SR` emitted
+// `copy = DEV__SR;`, and a whole read or a write-back exposed the
+// non-member. `ro` and `rw` members, a `bitmap16` member and a `return` are
+// each clamped.
+// NEGATIVE CONTROLS: a cnx variable copied into another, and written back to
+// the register, is not clamped again: the writes that made it were judged
+// or clamped.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap32 Status {
+    Mode MODE[2],
+    Reserved[30]
+}
+
+bitmap16 Half {
+    Mode MODE[2],
+    COUNT[14]
+}
+
+register Dev {
+    0x00 ro Status SR,
+    0x04 rw Status CR,
+    0x08 rw Half HR,
+}
+
+Dev DEV(0x40000000);
+
+mut Status copy;
+mut Status other;
+mut Half half;
+
+Status latest() {
+    return DEV.SR;
+}
+
+void sample(bool pick) {
+    copy <- DEV.SR;
+    copy <- DEV.CR;
+    copy <- (pick = true) ? DEV.SR : copy;
+    half <- DEV.HR;
+    // NEGATIVE CONTROLS
+    other <- copy;
+    DEV.CR <- copy;
+}

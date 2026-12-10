@@ -95,6 +95,9 @@ class BitmapAccessCheck {
     const field = this.checkChain(site.target);
     // A one-bit bitmap field is a bool, so E0945 judges what it takes
     if (field !== null && field.layout.width === 1) return;
+    // #2583: a field typed by an enum takes that enum's values, which E0428
+    // judges and E0951 has made fit
+    if (field !== null && field.layout.enumType !== null) return;
     const bits =
       field === null
         ? this.headerBitField(site.target)

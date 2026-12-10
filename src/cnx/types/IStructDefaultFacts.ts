@@ -10,6 +10,8 @@ interface IStructDefaultFacts {
   readonly isCallbackField: (structName: string, fieldName: string) => boolean;
   /** ADR-017 / #1971: an enum's zero enumerator, or null for a non-enum. */
   readonly enumZeroOf: (typeName: string) => string | null;
+  /** ADR-034 (#2583): a bitmap's default (`BitmapDefault`), or null when it is 0 */
+  readonly bitmapDefaultOf: (typeName: string) => string | null;
 }
 
 export default IStructDefaultFacts;

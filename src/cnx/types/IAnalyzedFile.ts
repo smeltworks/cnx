@@ -1,5 +1,7 @@
 import type TExpression from "./syntax/TExpression";
+import type IClampedBitmapWrites from "./IClampedBitmapWrites";
 import type IValuePositions from "./IValuePositions";
+import type IWholeBitmapOperations from "./IWholeBitmapOperations";
 import type IProgramSyntax from "./syntax/IProgramSyntax";
 
 /**
@@ -23,6 +25,17 @@ interface IAnalyzedFile {
    * `valuePositions` is
    */
   readonly subscriptWidths: ReadonlyMap<TExpression, number> | null;
+  /**
+   * ADR-034 (#2583): the writes 2.1 found to a whole bitmap with a field
+   * typed by an enum, which 2.2 clamps field by field; null when
+   * `valuePositions` is
+   */
+  readonly clampedBitmapWrites: IClampedBitmapWrites | null;
+  /**
+   * ADR-034: the file's whole-bitmap operations 2.1 decided, which 2.2
+   * computes at each bitmap's width; null when `valuePositions` is
+   */
+  readonly wholeBitmapOperations: IWholeBitmapOperations | null;
 }
 
 export default IAnalyzedFile;

@@ -280,6 +280,7 @@ class CnxResolver {
         sourceFile,
         globalScopePath,
         ScopeUtils.getTopLevelVisibility(),
+        typeFacts,
       );
       symbols.push(symbol);
       return;

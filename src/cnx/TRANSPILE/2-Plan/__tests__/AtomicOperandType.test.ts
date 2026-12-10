@@ -8,16 +8,30 @@ const F32 = { typeName: "f32", cType: "float", bits: 32 };
 const HEADER = { typeName: null, cType: "int_fast16_t", bits: 16 };
 
 describe("AtomicOperandType.ofCompound", () => {
-  // #2120 review 2: the temporary must not narrow before the clamp helper
-  it("holds a saturating value in the helper's wider type", () => {
-    expect(AtomicOperandType.ofCompound(U8, "u8", "uint8_t")).toBe("uint32_t");
+  // #2120 review 2: the temporary must not narrow before the clamp helper,
+  // whose `b` is its type's wider type (`IPlannedOverflowHelper.types`)
+  it("holds a saturating value in the type its helper takes it in", () => {
+    expect(AtomicOperandType.ofCompound(U8, "uint32_t", "uint8_t")).toBe(
+      "uint32_t",
+    );
   });
 
   // #1790 review: a signed `/<-` helper's `b` is wider too, so an i32's
   // `__operand` is the int64_t it takes, not narrowed (-Wconversion)
-  it("holds a signed division's divisor in the helper's wider type", () => {
+  it("holds a signed division's divisor in the type its helper takes it in", () => {
     const I32 = { typeName: "i32", cType: "int32_t", bits: 32 };
-    expect(AtomicOperandType.ofCompound(I32, "i32", "int32_t")).toBe("int64_t");
+    expect(AtomicOperandType.ofCompound(I32, "int64_t", "int32_t")).toBe(
+      "int64_t",
+    );
+  });
+
+  // ADR-034: a whole-bitmap operation converts its value to the type it is
+  // computed in, so `shared +<- x * 2` holds the product, not a `u8` of it
+  it("holds a whole-bitmap operation's value in the type it is computed in", () => {
+    const BITMAP16 = { typeName: "Word", cType: "uint16_t", bits: 16 };
+    expect(AtomicOperandType.ofCompound(BITMAP16, "uint32_t", "uint8_t")).toBe(
+      "uint32_t",
+    );
   });
 
   it("keeps a wider float value's precision", () => {

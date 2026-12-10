@@ -1,0 +1,41 @@
+// test-execution
+// test-adr: 017
+// #2623: a member of the enum reaches every place a value lands -- an
+// argument, a return, a struct literal's field, each arm of a ternary and
+// each element of a list -- and the C and the C++ output both compile and
+// run. The same places given an integer are E0428
+// (enum-error-flow-sites.test.cnx).
+
+enum Mode {
+    M0,
+    M1,
+    M2
+}
+
+struct Holder {
+    Mode m;
+}
+
+Mode echo(Mode m) {
+    return m;
+}
+
+Mode pick(bool c) {
+    return (c = true) ? Mode.M2 : Mode.M0;
+}
+
+u32 main() {
+    mut Holder h <- { m: Mode.M0 };
+    h <- { m: echo(Mode.M1) };
+    Mode[2] pair <- [Mode.M2, pick(false)];
+    if (h.m != Mode.M1) {
+        return 1;
+    }
+    if (pair[0] != Mode.M2) {
+        return 2;
+    }
+    if (pair[1] != Mode.M0) {
+        return 3;
+    }
+    return 0;
+}

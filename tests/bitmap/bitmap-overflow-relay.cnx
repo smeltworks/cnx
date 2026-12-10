@@ -1,0 +1,8 @@
+// Helper (not a test): puts bitmap-overflow-constants.cnx two hops away from
+// bitmap-operation-overflow-imported-transitive-error, covering the
+// `imported transitive` column. It declares something of its own so a
+// header is written for it.
+
+#include "bitmap-overflow-constants.cnx"
+
+u32 BITMAP_OVERFLOW_RELAY_MARKER <- 2;

@@ -73,10 +73,12 @@ import SliceAssignmentAnalyzer from "./SliceAssignmentAnalyzer";
 import ControllingExpressionAnalyzer from "./ControllingExpressionAnalyzer";
 import IntegerConversionAnalyzer from "./IntegerConversionAnalyzer";
 import ValuePositions from "./helpers/ValuePositions";
+import WholeBitmapOperations from "./helpers/WholeBitmapOperations";
 import type IFileAnalysis from "./types/IFileAnalysis";
 import type IValuePositions from "../../types/IValuePositions";
 import type TExpression from "../../types/syntax/TExpression";
 import SubscriptWidth from "../../utils/SubscriptWidth";
+import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import LengthPropertyAnalyzer from "./LengthPropertyAnalyzer";
 import TypeNameValueAnalyzer from "./TypeNameValueAnalyzer";
 import MemberAccessAnalyzer from "./MemberAccessAnalyzer";
@@ -214,6 +216,18 @@ function runAnalyzers(
     return folded;
   };
 
+  // ADR-034: which operations are whole-bitmap operations, decided once from
+  // the positions, for the known-bits fold and for 2.2
+  let decided: IWholeBitmapOperations | null = null;
+  const wholeBitmapOperations = (): IWholeBitmapOperations => {
+    decided ??= WholeBitmapOperations.of(parsed.program, positions(), context);
+    return decided;
+  };
+
+  // ADR-034 (#2583): its judgment of each value written to a whole bitmap
+  // also names the run-time ones 2.2 clamps, handed on with the positions
+  const enumTypeSafety = new EnumTypeSafetyAnalyzer(context);
+
   const steps: readonly TAnalyzerStep[] = [
     {
       // #1322: before anything reads a declaration. A file's directives
@@ -302,6 +316,12 @@ function runAnalyzers(
       run: () => new UndeclaredTypeAnalyzer(context).analyze(parsed.program),
     },
     {
+      // #2583: after the undefined-type check, so every field type reaching
+      // here denotes something, and before anything reads or writes a field
+      label: "bitmap field types (ADR-034, E0950/E0951)",
+      run: () => new TypeDeclarationAnalyzer(context).analyzeFieldTypes(),
+    },
+    {
       // After the type check, so a file whose type is undefined reports the
       // type rather than every use of it.
       label: "undefined value references (#1353)",
@@ -342,7 +362,11 @@ function runAnalyzers(
     {
       label:
         "shift operands and amounts (MISRA C:2012 Rules 10.1 and 12.2, E0805/E0873)",
-      run: () => new ShiftAnalyzer(context).analyze(parsed.program),
+      run: () =>
+        new ShiftAnalyzer(context).analyze(
+          parsed.program,
+          wholeBitmapOperations(),
+        ),
     },
     {
       // Before the Rule 10.4 check, so an operand its operator does not take
@@ -431,7 +455,24 @@ function runAnalyzers(
     },
     {
       label: "enum type safety (ADR-017, E0428/E0434)",
-      run: () => new EnumTypeSafetyAnalyzer(context).analyze(parsed.program),
+      run: () =>
+        enumTypeSafety.analyze(
+          parsed.program,
+          positions(),
+          wholeBitmapOperations(),
+        ),
+    },
+    {
+      // ADR-051 at a bitmap's width (ADR-034): a whole-bitmap divisor that is
+      // 0 once reduced to the width, which the first pass reads at its own
+      // value. Before the static-storage step, which would call the quotient
+      // unknown (E0909).
+      label: "division by zero at a bitmap's width (ADR-051, E0800/E0802)",
+      run: () =>
+        new DivisionByZeroAnalyzer(
+          context,
+          enumTypeSafety.zeroDivisors(),
+        ).analyze(parsed.program),
     },
     {
       label: "slice assignment (ADR-007, E0858-E0861)",
@@ -567,6 +608,8 @@ function runAnalyzers(
         new StaticInitializerAnalyzer(context).analyze(
           parsed.program,
           positions(),
+          wholeBitmapOperations(),
+          enumTypeSafety.unknownValues(),
         ),
     },
     {
@@ -600,8 +643,20 @@ function runAnalyzers(
   }
 
   return halted
-    ? { errors, valuePositions: null, subscriptWidths: null }
-    : { errors, valuePositions: positions(), subscriptWidths: widths() };
+    ? {
+        errors,
+        valuePositions: null,
+        subscriptWidths: null,
+        clampedBitmapWrites: null,
+        wholeBitmapOperations: null,
+      }
+    : {
+        errors,
+        valuePositions: positions(),
+        subscriptWidths: widths(),
+        clampedBitmapWrites: enumTypeSafety.clampedWrites(),
+        wholeBitmapOperations: wholeBitmapOperations(),
+      };
 }
 
 export default runAnalyzers;

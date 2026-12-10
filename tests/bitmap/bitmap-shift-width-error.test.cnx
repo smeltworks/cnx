@@ -1,0 +1,24 @@
+#pragma target host
+// test-error
+// test-adr: 034
+// A shift's amount is judged against an integer left operand's own width,
+// wherever the result goes: a u8 shifted by 24 is E0873 against 8 bits into
+// a bitmap32 as into a u32, as on main. A bitmap's own shift is #2678's.
+// NEGATIVE CONTROL: `one << 7` into the bitmap32 is accepted.
+
+bitmap32 Word {
+    LOW[16],
+    HIGH[16]
+}
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 main() {
+    u8 one <- atRunTime(1);
+    Word accepted <- one << 7;
+    Word widened <- one << 24;
+    u32 narrow <- one << 24;
+    return 0;
+}

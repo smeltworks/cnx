@@ -4,7 +4,8 @@
  *
  * A callback field holds the function its type was defined from, an enum
  * field its zero enumerator (ADR-017, #1971: the member whose value is 0, else
- * the first), and a field whose type is itself such a struct holds that
+ * the first), a bitmap field each enum-typed field's enumerator (ADR-034,
+ * #2583), and a field whose type is itself such a struct holds that
  * struct's default -- at any depth, and for every element of an array field.
  * Every other field is zero (ADR-015), which the aggregate brace already gives.
  *
@@ -24,6 +25,7 @@ import type IProgram from "../types/IProgram";
 import TTypeUtils from "./TTypeUtils";
 import SettledCallback from "./SettledCallback";
 import EnumZeroValue from "./EnumZeroValue";
+import BitmapDefault from "./BitmapDefault";
 
 class StructDefault {
   /**
@@ -62,7 +64,11 @@ class StructDefault {
   static factsOf(
     symbols: Pick<
       ICodeGenSymbols,
-      "structFields" | "knownEnums" | "enumMembers" | "memberCNames"
+      | "structFields"
+      | "knownEnums"
+      | "enumMembers"
+      | "memberCNames"
+      | "bitmapFields"
     >,
     program: Pick<IProgram, "symbolByCName">,
   ): IStructDefaultFacts {
@@ -74,6 +80,7 @@ class StructDefault {
         symbols.knownEnums.has(typeName)
           ? EnumZeroValue.of(symbols, typeName)
           : null,
+      bitmapDefaultOf: (typeName) => BitmapDefault.of(symbols, typeName),
     };
   }
 
@@ -116,6 +123,10 @@ class StructDefault {
     const enumerator = facts.enumZeroOf(typeName);
     if (enumerator !== null) {
       return { kind: "enum", enumerator };
+    }
+    const bitmap = facts.bitmapDefaultOf(typeName);
+    if (bitmap !== null) {
+      return { kind: "bitmap", literal: bitmap };
     }
     // E0426 rejects a type named before its definition (ADR-030, #1981), so a
     // struct cannot hold itself by value and this recursion is bounded by the

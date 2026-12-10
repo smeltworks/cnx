@@ -1,0 +1,67 @@
+#pragma target host
+#include "mode_mask.h"
+// test-execution
+// test-adr: 034
+// #2583: cnx cannot read a cast macro's value or know its type, so it is an
+// integer of unknown width: a whole-bitmap operation is computed in
+// `uint64_t`, the macro converted (derived). Nothing is known of a quotient
+// of a divisor it holds, so it is clamped at run time, into each enum-typed
+// field's enum. A write to
+// an enum-typed bitmap is judged or clamped, never neither (derived from the
+// owner's ruling on #2583: clamping is a run time only behavior).
+// An `f64` const divisor is not converted either, and nothing is known of
+// the quotient, so it is clamped too.
+// `REG >> 8 >> 8` shifts the 8-bit link by its width, which the fold leaves
+// unknown until #2678 decides it, though cnx's constant evaluator knows the
+// result, 0. The fold's verdict alone decides, so it is clamped: LEVEL
+// holds Low, not 0, which is no member of Level, so the byte is 0x01.
+// NEGATIVE CONTROL: a quotient whose MODE bits are a member, `0x41 /
+// MODE_CAST_ONE`, holds Run.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+enum Level {
+    Low <- 1,
+    High
+}
+
+bitmap8 Gauge {
+    Level LEVEL[2],
+    COUNT[6]
+}
+
+f64 ONE <- 1.0;
+u16 REG <- 0xAB00;
+
+u32 main() {
+    Control clamped <- 0xFF / MODE_CAST_ONE;
+    if (clamped.MODE != Mode.Fault) {
+        return 1;
+    }
+    Control byFloat <- 0xFF / ONE;
+    if (byFloat.MODE != Mode.Fault) {
+        return 3;
+    }
+    // TODO(#2678): a shift of the bitmap by its width may become an error
+    Gauge byWidth <- REG >> 8 >> 8;
+    // The whole byte, since a read of LEVEL is clamped too
+    u8 widthBits <- byWidth;
+    if (widthBits != 0x01) {
+        return 4;
+    }
+    // NEGATIVE CONTROL
+    Control member <- 0x41 / MODE_CAST_ONE;
+    if (member.MODE != Mode.Run) {
+        return 2;
+    }
+    return 0;
+}

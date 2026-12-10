@@ -1,0 +1,38 @@
+// test-error
+// test-adr: 034
+// #2583: a bitmap's backing type is unsigned, so a negative constant has no
+// bits a field can take, and whether an enum-typed field's bits are a member
+// cannot be judged. On a bitmap with a field typed by an enum it is E0868,
+// as the same constant is on a u8, wherever a slice of it would be judged:
+// a constant written whole, and the operand of `|`, as a compound operator
+// and as its binary spelling.
+// NEGATIVE CONTROLS: the same writes with positive constants; `&` with a
+// negative constant, whose zero bits are judged as they are (`c &<- -4`
+// clears MODE to Idle); and `+` and `-` with a negative step, whose result
+// is clamped.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+void adjust(mut Control c) {
+    c <- -1;
+    c |<- -1;
+    c <- c | -1;
+
+    c <- 0x02;
+    c |<- 0x01;
+    c &<- 0xFC;
+    c <- c | 0x01;
+    c +<- -1;
+    c -<- -3;
+    c <- c + -1;
+    c &<- -4;
+}

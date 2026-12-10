@@ -265,6 +265,7 @@ function memberStep(
     beforeNamesType: false,
     beforeIsBitField: false,
     fieldBits: null,
+    enumField: null,
     beforeRegisterMember: null,
     beforeRegister: null,
     register: null,
@@ -461,6 +462,7 @@ function withPropertySteps(
               beforeNamesType: false,
               beforeIsBitField: false,
               fieldBits: null,
+              enumField: null,
               beforeRegisterMember: null,
               beforeRegister: null,
               register: null,
@@ -1067,7 +1069,15 @@ describe("PostfixExpressionGenerator", () => {
     it("generates bitmap field read", () => {
       const symbols = createMockSymbols({
         bitmapFields: new Map([
-          ["Status", new Map([["Running", { offset: 0, width: 1 }]])],
+          [
+            "Status",
+            new Map([
+              [
+                "Running",
+                { offset: 0, width: 1, typeName: null, enumType: null },
+              ],
+            ]),
+          ],
         ]),
       });
       const typeRegistry = new Map<string, TTypeInfo>([
@@ -1396,7 +1406,15 @@ describe("PostfixExpressionGenerator", () => {
         registerMemberCTypes: new Map([["GPIO__CTRL", "CtrlBits"]]),
         memberCNames: new Map([["GPIO", new Map([["CTRL", "GPIO__CTRL"]])]]),
         bitmapFields: new Map([
-          ["CtrlBits", new Map([["ENABLE", { offset: 0, width: 1 }]])],
+          [
+            "CtrlBits",
+            new Map([
+              [
+                "ENABLE",
+                { offset: 0, width: 1, typeName: null, enumType: null },
+              ],
+            ]),
+          ],
         ]),
       });
       const ctx = createMockPostfixExpressionContext("GPIO", [
@@ -1997,7 +2015,15 @@ describe("PostfixExpressionGenerator", () => {
         knownBitmaps: new Set(["CtrlBits"]),
         registerMemberCTypes: new Map([["MOTOR__CTRL", "CtrlBits"]]),
         bitmapFields: new Map([
-          ["CtrlBits", new Map([["Running", { offset: 0, width: 1 }]])],
+          [
+            "CtrlBits",
+            new Map([
+              [
+                "Running",
+                { offset: 0, width: 1, typeName: null, enumType: null },
+              ],
+            ]),
+          ],
         ]),
       });
       const ctx = createMockPostfixExpressionContext("MOTOR__CTRL", [
@@ -2038,7 +2064,15 @@ describe("PostfixExpressionGenerator", () => {
     it("generates bitmap field access on struct member", () => {
       const symbols = createMockSymbols({
         bitmapFields: new Map([
-          ["StatusBits", new Map([["Active", { offset: 0, width: 1 }]])],
+          [
+            "StatusBits",
+            new Map([
+              [
+                "Active",
+                { offset: 0, width: 1, typeName: null, enumType: null },
+              ],
+            ]),
+          ],
         ]),
       });
       const typeRegistry = new Map<string, TTypeInfo>([
@@ -2194,6 +2228,19 @@ describe("PostfixExpressionGenerator", () => {
               ["Green", 1],
               ["Blue", 2],
             ]),
+          ],
+        ]),
+        // #2583: the width 1.3 measured the enum at, which render reads
+        enumValueRanges: new Map([
+          [
+            "Color",
+            {
+              lowest: 0,
+              highest: 2,
+              runs: [{ first: 0, last: 2 }],
+              tableLength: 2,
+              bits: 2,
+            },
           ],
         ]),
       });
@@ -2932,6 +2979,19 @@ describe("PostfixExpressionGenerator", () => {
               ["Green", 1],
               ["Blue", 2],
             ]),
+          ],
+        ]),
+        // #2583: the width 1.3 measured the enum at, which render reads
+        enumValueRanges: new Map([
+          [
+            "Color",
+            {
+              lowest: 0,
+              highest: 2,
+              runs: [{ first: 0, last: 2 }],
+              tableLength: 2,
+              bits: 2,
+            },
           ],
         ]),
       });

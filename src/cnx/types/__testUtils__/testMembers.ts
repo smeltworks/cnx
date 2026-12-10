@@ -101,7 +101,9 @@ class TestMembers {
       line += 1;
       out.set(name, {
         ...TestMembers.base("bitmap_field", name, ownerScopedName, line),
-        ...rest,
+        offset: rest.offset,
+        width: rest.width,
+        type: null,
         kind: "bitmap_field",
       });
     }

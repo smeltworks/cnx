@@ -1,0 +1,42 @@
+#pragma target host
+// test-error
+// test-adr: 034
+// ADR-034: a whole-bitmap `+` or `*` on consts declared two include hops away is known at
+// compile time, so a result that leaves the bitmap's width is E0910
+// (ADR-044, "Compile time first") in each context it can stand in: a
+// file-scope initializer, a function, a scope member's initializer, a
+// scope's method and a `for` header's declaration.
+// NEGATIVE CONTROLS: `SHARED_HIGH + SHARED_LOW` is 0x81, which the bitmap
+// holds, accepted beside each overflowing operation, the `for` header's
+// update included.
+
+#include "bitmap-overflow-relay.cnx"
+
+bitmap8 Plain {
+    LOW[4],
+    HIGH[4]
+}
+
+Plain OVER <- SHARED_HIGH + SHARED_HIGH;
+Plain FITS <- SHARED_HIGH + SHARED_LOW;
+
+void write(mut Plain p) {
+    p <- SHARED_HIGH * 2;
+    p <- SHARED_HIGH + SHARED_LOW;
+}
+
+scope Board {
+    Plain held <- SHARED_HIGH + SHARED_HIGH;
+    Plain kept <- SHARED_HIGH + SHARED_LOW;
+
+    public void set(mut Plain p) {
+        p <- SHARED_HIGH * 2;
+        p <- SHARED_HIGH + SHARED_LOW;
+    }
+}
+
+void count(mut Plain p) {
+    for (mut Plain step <- SHARED_HIGH + SHARED_HIGH; step != 0x81; step <- SHARED_HIGH + SHARED_LOW) {
+        p <- step;
+    }
+}
