@@ -12,6 +12,7 @@
 
 ## Where this stands (2026-12-09)
 
+- **2026-12-10: Gate 0 answered, PR 1 built.** The owner answered on #1754 on 2026-12-09: Q1 B, Q2 A, Q3 confirmed, Q4 A, and Q5 "works for me, let's go". PR 1 (Tasks 0.3 and 0.4) is on `docs/1754-order-of-operations`, merged with `main` after #2611. Two departures from the tasks below are recorded in them: the range position is `range-write`, not `bit-range-write`, and `learn-cnx-in-y-minutes.md` moves to Task 5.
 - **Not started, and blocked on the owner.** Nothing here starts without the owner's word. The owner wants one PR at a time (2026-12-07) and said to "focus on the existing open PRs first" (2026-12-09); #2611 is in flight.
 - **Gate 0** needs answers to Q1–Q5 below. Q6 was answered on 2026-12-09 (relayed); its rule lives in ADR-034, through PR #2611. Every code task is blocked on Gate 0.
 - **Task 0.1 is done.** The measurements (X2–X5, X8) and questions Q1–Q5 were posted on #1754 on 2026-12-09, with the owner's OK: https://github.com/smeltworks/cnx/issues/1754#issuecomment-7553545278. #2670's reference to Q2 now resolves. The owner answers Q1–Q5 there.
@@ -263,7 +264,7 @@ interface IEvaluations {
 - Modify: `docs/decisions/adr-044-primitive-types.md` ("An operation happens at …", the literal-fit bullet, "Compile time first"); each becomes a link to ADR-024.
 - Modify: `docs/decisions/adr-007-type-aware-bit-indexing.md`: the bit rows and the write sentence, per Q2.
 - Modify: `docs/error-codes.md`: the cause text of E0810, E0868, E0869, E0873, E0910 and E0945, per Q1. **Leave the ADR cells as they are.** A cell may name ADR-024 only if ADR-024 holds a `MATRIX-SEVERITY` table for that code. E0810, E0868, E0869 and E0945 already name it; E0873 (`—`) and E0910 (`ADR-017, ADR-036, ADR-044`) do not, and listing every ADR whose text states a case is #2666.
-- Modify: `docs/learn-cnx-in-y-minutes.md`: the widening section.
+- ~~Modify: `docs/learn-cnx-in-y-minutes.md`: the widening section.~~ Moved to Task 5 (2026-12-10). Its widening sample, `u32 large <- small;`, holds under both rules, and the docs-first precedents `de8136407`, `8d7884fa3` and `a21a9d993` changed neither it nor the CHANGELOG.
 
 - [ ] **Step 1:** Rebuild the text on `origin/main` from the ledger as answered, borrowing prose from `dc1f7cae3` where it still holds. Each rule is stated once. Every position on the card's "What the full definition has to cover" list gets its sentence, as do the slice write (a link to ADR-007's rule), the bit-range write (Q2), the unknown-width destination (Q4) and a whole bitmap as destination (Q6: a link to ADR-034's rule, which PR #2611 writes; never a restatement).
 - [ ] **Step 2:** Format the samples with `npx prettier --write` for cnx and `clang-format -i` for C, then copy them back.
@@ -275,16 +276,16 @@ interface IEvaluations {
 
 **Files:**
 
-- Modify: `scripts/matrix/MatrixCell.ts`: add `"cast-operand"` and `"bit-range-write"` to `POSITIONS`.
+- Modify: `scripts/matrix/MatrixCell.ts`: add `"cast-operand"` and `"range-write"` to `POSITIONS`. The parse tree cannot tell a scalar's bit range from an array's or a string's range, so the position is named for what the classifier sees (2026-12-10).
 - Modify: `scripts/matrix/FixturePosition.ts`: classify a diagnostic inside a cast's operand, and one on a bit-range write's value.
 - Test: the position test beside it in `scripts/__tests__/`.
 - Modify: ADR-024's E0868 and E0869 `MATRIX-POSITION` tables. Add both rows at `warn`, since an unmeasured cell is `warn`, never `off`.
 
-**Interfaces:** produces the position names `cast-operand` and `bit-range-write`, which Tasks 7 and 11 occupy.
+**Interfaces:** produces the position names `cast-operand` and `range-write`, which Tasks 7 and 11 occupy.
 
 - [ ] **Step 1:** Write the failing tests:
   - `classifies a diagnostic inside (u8)(w + 1) as cast-operand`
-  - `classifies a diagnostic on the value of reg[0, 4] <- a as bit-range-write`
+  - `classifies a diagnostic on the value of reg[0, 4] <- a as range-write`
   - the control: `still classifies u8 r <- a + w as declaration-initializer`
 - [ ] **Step 2:** Run `npx vitest run scripts/__tests__/<that file>`. Expected: the two new tests fail.
 - [ ] **Step 3:** Implement the two classifications.
@@ -384,6 +385,7 @@ The pass criterion for every task in this stage is that `npm run test:update` le
   - `~` renders as `(uint16_t)~(uint16_t)a`.
 - Create: `tests/adr-024/destination-type-execution.test.cnx` and `tests/adr-024/destination-literal-execution.test.cnx` (`// test-execution`, `// test-adr: 024`).
 - Create: `tests/adr-024/destination-type-evaluate-once.test.cnx`.
+- Modify: `docs/learn-cnx-in-y-minutes.md`: the widening section gains a destination-first example (`u16 sum <- a + b;` adds at `u16`), moved here from Task 0.3 because this task makes the compiler do it.
 - Create: `tests/adr-024/destination-type-wrap-leaf-casts.test.cnx`.
 
 - [ ] **Step 1:** Write the execution fixture. The return codes are unique, and each row has its control beside it:
