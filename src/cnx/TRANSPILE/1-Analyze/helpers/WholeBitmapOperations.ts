@@ -32,6 +32,12 @@ const OTHER: TValueDestination = { kind: "other" };
  * amount and an index go to no place. An operation that is not a bitmap's computes its operands as
  * C converts them, so they go to a place of another type.
  */
+/**
+ * The width of an integer operand whose width cnx cannot settle: the widest
+ * a whole-bitmap operation is computed in (derived)
+ */
+const UNKNOWN_INTEGER_BITS = 64;
+
 class WholeBitmapOperationWalk {
   readonly operations = new Map<TExpression, string>();
   readonly compounds = new Map<IAssignmentSyntax, string>();
@@ -265,9 +271,12 @@ class WholeBitmapOperationWalk {
    * the operation is computed at least as wide as: a bitmap's width, that
    * of the bitmap a whole-bitmap operation is computed at, an integer
    * type's, a known value's (`valueBits`), or the wider of a conditional's
-   * arms. Null for any other operand -- a float, a character, an enum value
-   * read at run time, a C macro cnx cannot read, anything the typer cannot
-   * settle -- which is not converted (derived).
+   * arms. An operand whose type or width cnx cannot settle and which is not
+   * known to be a float -- a C macro cnx cannot read, a header's integer of
+   * a width the target decides -- is an integer of unknown width: 64 bits,
+   * so the operation is computed in `uint64_t`, to which C converts any
+   * integer type exactly in its low bits (derived). Null for a float, which
+   * is not converted; nor is a conditional with a float arm.
    */
   private operandBits(operand: TExpression): number | null {
     const inner = ExpressionShape.unparenthesized(operand);
@@ -286,7 +295,9 @@ class WholeBitmapOperationWalk {
     }
     // The typer gives a width to an integer type only
     if (type?.bitWidth != null) return type.bitWidth;
-    return this.valueBits(operand);
+    const known = this.valueBits(operand);
+    if (known !== null) return known;
+    return type?.category === "floating" ? null : UNKNOWN_INTEGER_BITS;
   }
 
   /**

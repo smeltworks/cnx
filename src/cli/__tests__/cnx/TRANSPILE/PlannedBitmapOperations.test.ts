@@ -145,18 +145,23 @@ describe("2.2 clamps a value written whole to a bitmap with an enum field", () =
   });
 
   // An integer macro cnx reads, and a length property, is typed by its
-  // value's width, as a literal is, and converted: C does not compute `BIG * BIG` in a signed `int`,
-  // where it overflows. A cast macro, and one past `INT_MAX`, which cnx
-  // does not read, stay as written
-  it("converts an integer macro cnx reads, as it does a literal", async () => {
+  // value's width, as a literal is, and converted: C does not compute
+  // `BIG * BIG` in a signed `int`, where it overflows. A cast macro, and one
+  // past `INT_MAX`, which cnx does not read, are integers of unknown width:
+  // the operation is computed in `uint64_t`, each operand converted
+  it("converts every integer macro, read or not", async () => {
     const code = await generateWithHeader(
       `${BYTE}bitmap32 Word { LOW[16], HIGH[16] }\nu8[4] buffer <- [0*];\nvoid f(mut Word w, mut Byte p) {\n    w <- BIG * BIG;\n    p <- p * buffer.type_element_count;\n    p <- p / CAST_ONE;\n    p <- p / WIDE;\n}\n`,
       "#define BIG 0x10000\n#define CAST_ONE ((unsigned char)1)\n#define WIDE 0x100000001ULL\n",
     );
     expect(code).toContain("(*w) = (uint32_t)((uint32_t)BIG * (uint32_t)BIG);");
     expect(code).toContain("(*p) = (uint8_t)((uint32_t)(*p) * (uint32_t)4);");
-    expect(code).toContain("(*p) = (uint8_t)((uint32_t)(*p) / CAST_ONE);");
-    expect(code).toContain("(*p) = (uint8_t)((uint32_t)(*p) / WIDE);");
+    expect(code).toContain(
+      "(*p) = (uint8_t)((uint64_t)(*p) / (uint64_t)CAST_ONE);",
+    );
+    expect(code).toContain(
+      "(*p) = (uint8_t)((uint64_t)(*p) / (uint64_t)WIDE);",
+    );
   });
 
   // A register member read whole holds the device's bits, so a copy of it is

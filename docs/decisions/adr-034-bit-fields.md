@@ -1454,13 +1454,17 @@ reads, is as wide as that value: one past `0xFFFFFFFF` is a 64-bit operand.
 Every integer operand is
 converted to that type, so no operand is promoted to `int`, where `0xFFFF *
 0xFFFF` overflows, which C leaves undefined, and no signed 64-bit operand makes
-the operation signed. An operand whose integer width is not known, such as a C
-macro whose value cnx cannot read, is not converted, and C converts it as it
-would. What is known of the
-operation at compile time is then only what does not depend on the type C
-computes it in: the bits `~`, `|`, `&`, `^` and `<<` fix, since a float is no
-operand of theirs, and the value of `+`, `-` or `*` on constants. Nothing of
-its `/`, `%` or `>>` is known at compile time. A shift's count is not a value operand: it
+the operation signed. An operand whose type or width cnx cannot settle, such
+as a C macro whose value cnx cannot read, is an integer of unknown width when
+cnx does not know it to be a float: the operation is computed in `uint64_t`
+and the operand is converted with the others. C converts any integer type to
+`uint64_t`, and the low bits of `~`, `|`, `&`, `^`, `+`, `-`, `*` and `<<`
+are the same in any integer type C could compute them in. Nothing of a `/`,
+`%` or `>>` of such an operand is known at compile time; written whole to a
+field typed by an enum, its result is clamped. A float operand is not
+converted, and only the value of `+`, `-` or `*` on constants is known of an
+operation with one. A float macro cnx cannot read is converted as an integer
+and loses its fraction. A shift's count is not a value operand: it
 is not converted and does not widen the operation. The result is converted back to the backing
 type (MISRA C:2012 Rule 10.3), which drops a carry out of the top bit of a
 `bitmap8`, a `bitmap16` or a `bitmap32`. A `bitmap24`, in a `uint32_t`, is

@@ -2,10 +2,11 @@
 #include "mode_mask.h"
 // test-execution
 // test-adr: 034
-// #2583: cnx cannot read a cast macro's value or know its type, so a
-// whole-bitmap operation does not convert it, and the quotient of a divisor
-// it holds depends on the type C computes it in. Nothing is known of it, so
-// it is clamped at run time, into each enum-typed field's enum. A write to
+// #2583: cnx cannot read a cast macro's value or know its type, so it is an
+// integer of unknown width: a whole-bitmap operation is computed in
+// `uint64_t`, the macro converted (derived). Nothing is known of a quotient
+// of a divisor it holds, so it is clamped at run time, into each enum-typed
+// field's enum. A write to
 // an enum-typed bitmap is judged or clamped, never neither (derived from the
 // owner's ruling on #2583: clamping is a run time only behavior).
 // An `f64` const divisor is not converted either, and nothing is known of

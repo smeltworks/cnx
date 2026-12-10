@@ -60,10 +60,11 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 
 // test-execution
 // test-adr: 034
-// #2583: cnx cannot read a cast macro's value or know its type, so a
-// whole-bitmap operation does not convert it, and the quotient of a divisor
-// it holds depends on the type C computes it in. Nothing is known of it, so
-// it is clamped at run time, into each enum-typed field's enum. A write to
+// #2583: cnx cannot read a cast macro's value or know its type, so it is an
+// integer of unknown width: a whole-bitmap operation is computed in
+// `uint64_t`, the macro converted (derived). Nothing is known of a quotient
+// of a divisor it holds, so it is clamped at run time, into each enum-typed
+// field's enum. A write to
 // an enum-typed bitmap is judged or clamped, never neither (derived from the
 // owner's ruling on #2583: clamping is a run time only behavior).
 // An `f64` const divisor is not converted either, and nothing is known of
@@ -79,7 +80,7 @@ extern const double ONE = 1.0;
 extern const uint16_t REG = 0xAB00U;
 
 int main(void) {
-    const Control clamped = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(0xFF) / MODE_CAST_ONE), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const Control clamped = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint64_t>(0xFF) / static_cast<uint64_t>(MODE_CAST_ONE)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (static_cast<Mode>(cnx_clamp_enum(((static_cast<uint32_t>(clamped) >> 0) & 0x3U), cnx_enum_runs_Mode, 2U)) != Mode__Fault) {
         return 1U;
     }
@@ -92,7 +93,7 @@ int main(void) {
     if (widthBits != 0x01) {
         return 4U;
     }
-    const Control member = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(0x41) / MODE_CAST_ONE), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const Control member = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint64_t>(0x41) / static_cast<uint64_t>(MODE_CAST_ONE)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (static_cast<Mode>(cnx_clamp_enum(((static_cast<uint32_t>(member) >> 0) & 0x3U), cnx_enum_runs_Mode, 2U)) != Mode__Run) {
         return 2U;
     }

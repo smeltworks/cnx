@@ -1,9 +1,9 @@
 #pragma target host
 // test-error
 // test-adr: 034
-// A shift's amount is judged against its left operand's own width, a
-// bitmap's or an integer's, wherever the result goes: a u8 shifted by 24 is
-// E0873 against 8 bits into a bitmap32 as into a u32, as on main.
+// A shift's amount is judged against an integer left operand's own width,
+// wherever the result goes: a u8 shifted by 24 is E0873 against 8 bits into
+// a bitmap32 as into a u32, as on main. A bitmap's own shift is #2678's.
 // NEGATIVE CONTROL: `one << 7` into the bitmap32 is accepted.
 
 bitmap32 Word {

@@ -81,9 +81,10 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // plain, a bitmap with an enum-typed field, an element reached once
 // through a temporary, and an atomic. Before, the operand was pasted in
 // as written, so `u & x | 0x10` stored 0x12, and the conditional's
-// condition took the sum. A conditional of two cast macros, which cnx does
-// not convert, is one operand too: `plain *<- (flag = false) ? CAST_TWO :
-// CAST_THREE`, whose condition is false here, multiplies by 3.
+// condition took the sum. A conditional of two cast macros, an integer of a
+// width cnx does not know, is converted whole: `plain *<- (flag = false) ?
+// CAST_TWO : CAST_THREE`, whose condition is false here, multiplies by 3. A
+// conditional of floats, which is not converted, is one operand too.
 // NEGATIVE CONTROL: an operand that is one operand is stored the same.
 Plain elements[2] = {0};
 
@@ -174,9 +175,14 @@ int main(void) {
         return 11U;
     }
     plain = atRunTime(0x03U);
-    plain = (uint8_t)((uint32_t)plain * ((flag == false) ? CAST_TWO : CAST_THREE));
+    plain = (uint8_t)((uint64_t)plain * (uint64_t)((flag == false) ? CAST_TWO : CAST_THREE));
     if (plain != 0x09) {
         return 13U;
+    }
+    plain = atRunTime(0x03U);
+    plain = (uint8_t)((uint32_t)plain * ((flag == false) ? 2.5 : 3.0));
+    if (plain != 0x09) {
+        return 14U;
     }
     plain = atRunTime(0x01U);
     plain = (uint8_t)((uint32_t)plain + (uint32_t)x);

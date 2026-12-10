@@ -10,15 +10,15 @@ interface IComputedOperation {
   /**
    * One entry per operand, in source order, a compound's target first:
    * whether 2.3 converts it to the type. A shift's count is not converted,
-   * and neither is an operand whose integer width is not known, such as a
-   * C macro cnx cannot read or a float, which C then converts as it would
-   * without the cast.
+   * and neither is a float, which C then converts as it would without the
+   * cast. An integer of unknown width, such as a C macro cnx cannot read, is
+   * converted, the operation computed in 64 bits.
    */
   readonly converted: ReadonlyArray<boolean>;
   /**
    * Every value operand is converted, so the fold knows the type C computes
-   * the operation in. When one is not, the fold leaves the operation's
-   * result unknown.
+   * the operation in. When one is not, a float, the fold knows only the
+   * operation's exact value on constants.
    */
   readonly complete: boolean;
   /**

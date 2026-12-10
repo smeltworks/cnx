@@ -14,15 +14,6 @@ const TYPE_DEPENDENT: ReadonlySet<TWholeBitmapBinaryOperator> = new Set([
   "%",
   ">>",
 ]);
-/**
- * The operators that take a float operand: under `| & ^` and `<<` a float is
- * E0925 (MISRA C:2012 Rule 10.1), so an operand there is an integer
- */
-const FLOAT_OPERATORS: ReadonlySet<TWholeBitmapBinaryOperator> = new Set([
-  "+",
-  "-",
-  "*",
-]);
 
 /**
  * ADR-034 (#2583): which bits of a value are known at compile time, folded
@@ -73,15 +64,13 @@ class KnownBits {
 
   /**
    * A whole-bitmap binary operation's result, at `width`, computed in the
-   * type 2.1 decided for it (`IComputedOperation`). An operation with an
-   * operand whose width is not known, such as a C macro cnx cannot read, is
-   * computed in a type the fold does not know. Where the result's low bits
-   * are the same in any integer type it is folded: `| & ^` and `<<` bit by
-   * bit, `+ - *` only on exact values, since an operand there may be a
-   * float. Nothing is known of a `/`, `%` or `>>` (derived from the owner's
-   * ruling on #2583: what is known at compile time is an error). `link` is
-   * the operator's index in its level, whose shift width a shift's amount
-   * must stay below.
+   * type 2.1 decided for it (`IComputedOperation`). An operation 2.1 does
+   * not convert an operand of has a float operand, computed in a type the
+   * fold does not know: E0925 keeps a float from `| & ^` and `<<`, so it is
+   * `+ - *`, folded only on exact values, or `/`, `%` or `>>`, of which
+   * nothing is known (derived from the owner's ruling on #2583: what is
+   * known at compile time is an error). `link` is the operator's index in
+   * its level, whose shift width a shift's amount must stay below.
    */
   static combine(
     operator: TWholeBitmapBinaryOperator,
@@ -105,10 +94,9 @@ class KnownBits {
       shiftWidth,
     );
     if (exact !== null) return exact;
-    // An operand of unknown type under `+`, `-` or `*` may be a float, whose
-    // bits C does not compute as an integer's: only its exact integer value,
-    // the constant evaluator's, is folded
-    if (incomplete && FLOAT_OPERATORS.has(operator)) {
+    // A float's bits are not an integer's: only an exact integer value, the
+    // constant evaluator's, is folded
+    if (incomplete) {
       return KnownBits.unknown(true);
     }
     switch (operator) {

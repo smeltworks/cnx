@@ -107,13 +107,16 @@ widest integer operand's, with every integer operand converted to it. An operand
 knows, an integer literal, an enum member or an integer C macro cnx reads, is as wide as its value,
 in the one helper that types a literal (derived by the tech lead: cnx reads the macro's value, so
 `BIG_A * BIG_B` of two `0x10000` macros is computed in `uint32_t` and wraps to 0, where C's `int`
-overflows). A shift's count, a float and an operand of unknown width (a C macro cnx cannot read,
-such as a cast, or a value past `INT_MAX`, which the macro reader does not read) are not
-converted (derived: C promotes a narrower operand to `int`, where a `bitmap16` product overflows,
-and a signed 64-bit operand would make the operation signed). The fold computes an operation with
-such a value operand only where its low bits are the same in any integer type: `~ | & ^` and `<<`
-bit by bit, since E0925 keeps a float from them, and `+ - *` on exact values only, since an operand
-there may be a float; it leaves its `/`, `%` and `>>` unknown (derived by the tech
+overflows). A shift's count and a float are not converted. An operand of unknown width (a C macro
+cnx cannot read, such as a cast, or a value past `INT_MAX`, which the macro reader does not read)
+that is not known to be a float is an integer of unknown width: 64 bits, so the operation is
+computed in `uint64_t` and the operand converted (derived by the tech lead: before, such an operand
+was not converted, and C computed in the macro's own type, where `CAST_ONE << 31` shifts into the
+sign bit of `int` and AVR's 16-bit `unsigned int` wraps `HALF_WORD + HALF_WORD` to 0). A float
+macro cnx cannot read is converted as an integer and loses its fraction: a known limit, beside
+#2684, which covers the float operands cnx can see.
+The fold computes an operation with a float operand on exact values only, and leaves its `/`, `%`
+and `>>` unknown (derived by the tech
 lead from the owner's "anything that can be detected at compile time is an error"). A constant shift
 amount is followed below the width E0873 judges it against, the shifted value's own, one helper
 (`ShiftedWidth`) for both; an unsuffixed literal, which E0873 judges no width of, is shifted at its

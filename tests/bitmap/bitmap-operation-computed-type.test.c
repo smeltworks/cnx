@@ -21,8 +21,9 @@
 // computed signed, so `p / negative` gave 0x01, and one cut to 32 bits
 // would make `p / 0x100000001` 0xFF. An integer literal's width is its
 // value's, so `p / 0x100000001` is computed in 64 bits too, and `p %
-// 0x100000000` keeps p where 32 bits would divide by 0. A C macro's type is
-// not known, so it is not converted and C widens the operation itself.
+// 0x100000000` keeps p where 32 bits would divide by 0. A C macro whose type
+// is not known is an integer of unknown width, so the operation is computed
+// in 64 bits and the macro converted.
 // NEGATIVE CONTROL: a shift's count is no value operand, so neither a u8
 // count nor a u64 one moves a bitmap8 shift out of 32 bits. A shift gives
 // the same value in 32 and 64 bits, so only the snapshot guards that.
@@ -90,7 +91,7 @@ int main(void) {
     if (literalCompound != 0x00) {
         return 12U;
     }
-    const Byte viaMacro = (uint8_t)((uint32_t)p / WIDE_DIVISOR);
+    const Byte viaMacro = (uint8_t)((uint64_t)p / (uint64_t)WIDE_DIVISOR);
     if (viaMacro != 0x00) {
         return 13U;
     }
