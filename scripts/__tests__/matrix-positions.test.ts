@@ -32,6 +32,7 @@ const LINES = [
   "    u32[1] m <- [take2({ x: wide })];",
   "    u32 k <- (u32)(wide + 1);",
   "    b[0, 4] <- wide;",
+  "    b[0, 4] +<- wide;",
   "    take((u32)(wide + 1));",
   "    return wide;",
   "}",
@@ -61,6 +62,7 @@ describe("FixturePosition.at (#1618)", () => {
     ["return", "return-statement"],
     ["u32 k <-", "cast-operand"],
     ["b[0, 4] <-", "range-write"],
+    ["b[0, 4] +<-", "compound-assignment"],
   ])("reads `%s` as %s", (text, position) => {
     expect(positionAt(text)).toBe(position);
   });
