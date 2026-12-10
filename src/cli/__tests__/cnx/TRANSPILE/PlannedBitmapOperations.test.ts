@@ -1,0 +1,120 @@
+/**
+ * ADR-034 (#2583): 2.2 plans each whole-bitmap operation in the type 2.1
+ * decided for it, and each value written whole to a bitmap with an
+ * enum-typed field through that field's clamp. These run the whole
+ * transpile, so they fail if 2.2 decides the type again, or 2.3 converts
+ * an operand 2.1 left alone.
+ */
+import { describe, it, expect } from "vitest";
+import Transpiler from "../../../Transpiler";
+import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
+
+async function generate(source: string, cppRequired = false): Promise<string> {
+  const transpiler = new Transpiler(
+    { input: "", outDir: "", noCache: true, target: "host", cppRequired },
+    NodeFileSystem.instance,
+  );
+  const result = await transpiler.transpile({ kind: "source", source });
+  expect(result.errors.map((e) => e.message)).toEqual([]);
+  return result.files[0]?.code ?? "";
+}
+
+const BYTE = "bitmap8 Byte { LOW[4], HIGH[4] }\n";
+const CONTROL =
+  "enum Mode { Idle, Run, Fault }\nbitmap8 Control { Mode MODE[2], COUNT[6] }\n";
+
+describe("2.2 plans each whole-bitmap operation in the type 2.1 decided", () => {
+  it("converts every integer operand, a bitmap32 of u16 operands included", async () => {
+    const code = await generate(
+      "bitmap32 Word { LOW[16], HIGH[16] }\nvoid f(mut Word w, u16 a, u16 b) { w <- a * b; }\n",
+    );
+    expect(code).toContain("(*w) = (uint32_t)((uint32_t)a * (uint32_t)b);");
+  });
+
+  it("computes in uint64_t for a 64-bit operand or a literal past 32 bits", async () => {
+    const code = await generate(
+      `${BYTE}void f(mut Byte p, i64 big) {\n    p <- p / big;\n    p <- p % 0x100000000;\n    p /<- 0x100000001;\n}\n`,
+    );
+    expect(code).toContain("(*p) = (uint8_t)((uint64_t)(*p) / (uint64_t)big);");
+    expect(code).toContain(
+      "(*p) = (uint8_t)((uint64_t)(*p) % (uint64_t)0x100000000);",
+    );
+    expect(code).toContain(
+      "(*p) = (uint8_t)((uint64_t)(*p) / (uint64_t)0x100000001);",
+    );
+  });
+
+  it("leaves a float operand and a shift's count as they are, on either side", async () => {
+    const code = await generate(
+      `${BYTE}void f(mut Byte p, f64 k, u64 n) {\n    p <- p * k;\n    p <- k * p;\n    p <- p << n;\n    p >><- n;\n}\n`,
+    );
+    expect(code).toContain("(*p) = (uint8_t)((uint32_t)(*p) * k);");
+    expect(code).toContain("(*p) = (uint8_t)(k * (uint32_t)(*p));");
+    expect(code).toContain("(*p) = (uint8_t)((uint32_t)(*p) << n);");
+    expect(code).toContain("(*p) = (uint8_t)((uint32_t)(*p) >> n);");
+  });
+
+  // A nested operation is a value of the bitmap: `(uint8_t)` promoted to
+  // `int` and shifted would overflow a bitmap16's `<< 15`
+  it("converts a nested operation, a conditional and each later link", async () => {
+    const code = await generate(
+      `bitmap16 Half { LOW[8], HIGH[8] }\n${BYTE}void f(mut Half h, mut Byte p, bool c) {\n    h <- (h * h) << 15;\n    p <- p + ((c = true) ? 2 : 4);\n    p <- p * 2 * p;\n}\n`,
+    );
+    expect(code).toContain(
+      "(*h) = (uint16_t)((uint32_t)((uint16_t)((uint32_t)(*h) * (uint32_t)(*h))) << 15);",
+    );
+    expect(code).toContain(
+      "(*p) = (uint8_t)((uint32_t)(*p) + (uint32_t)((c == true) ? 2 : 4));",
+    );
+    expect(code).toContain(
+      "(*p) = (uint8_t)((uint32_t)(uint8_t)((uint32_t)(*p) * (uint32_t)2) * (uint32_t)(*p));",
+    );
+  });
+
+  it("writes the same conversions in C++", async () => {
+    const code = await generate(
+      `${BYTE}void f(mut Byte p, i64 big) { p <- p / big; }\n`,
+      true,
+    );
+    expect(code).toContain(
+      "p = static_cast<uint8_t>(static_cast<uint64_t>(p) / static_cast<uint64_t>(big));",
+    );
+  });
+});
+
+describe("2.2 clamps a value written whole to a bitmap with an enum field", () => {
+  it("clamps a run-time value, an operation at the width, and a conditional", async () => {
+    const code = await generate(
+      `${CONTROL}void f(mut Control c, u8 raw, bool k) {\n    c <- raw;\n    c <- c + 1;\n    c <- (k = true) ? raw : 0x01;\n}\n`,
+    );
+    expect(code).toContain(
+      "(*c) = cnx_clamp_enum_field_u8(raw, 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
+    );
+    expect(code).toContain(
+      "(*c) = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)(*c) + (uint32_t)1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
+    );
+    expect(code).toContain(
+      "(*c) = cnx_clamp_enum_field_u8((uint8_t)((k == true) ? raw : 0x01), 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
+    );
+    expect(code).toContain("static inline uint8_t cnx_clamp_enum_field_u8(");
+  });
+
+  it("plans no clamp for a field its enum fills, and masks a bitmap24", async () => {
+    const code = await generate(
+      "enum Four { A, B, C, D }\nbitmap8 Full { Four F[2], U[6] }\nenum Mode { Idle, Run, Fault }\nbitmap24 Wide { Mode MODE[2], U[22] }\nvoid f(mut Full g, mut Wide w, u8 raw) {\n    g <- raw;\n    w +<- raw;\n}\n",
+    );
+    expect(code).toContain("(*g) = raw;");
+    expect(code).toContain(
+      "(*w) = cnx_clamp_enum_field_u32(((uint32_t)((uint32_t)(*w) + (uint32_t)raw) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
+    );
+    expect(code).not.toContain("cnx_clamp_enum_field_u8(");
+  });
+
+  it("writes a static initializer on constants as the value it folds to", async () => {
+    const code = await generate(
+      `${CONTROL}${BYTE}Control ONE <- 1;\nControl SUM <- ONE + 1;\nu8 A <- 1;\nu8 B <- 5;\nByte WRAPPED <- A - B;\n`,
+    );
+    expect(code).toContain("const Control SUM = 0x2U;");
+    expect(code).toContain("const Byte WRAPPED = 0xFCU;");
+  });
+});

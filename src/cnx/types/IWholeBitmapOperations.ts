@@ -1,5 +1,6 @@
 import type IAssignmentSyntax from "./syntax/IAssignmentSyntax";
 import type TExpression from "./syntax/TExpression";
+import type IComputedOperation from "./IComputedOperation";
 
 /**
  * ADR-034: which operations of one file are whole-bitmap operations, each
@@ -12,6 +13,11 @@ interface IWholeBitmapOperations {
   readonly operations: ReadonlyMap<TExpression, string>;
   /** Each compound assignment whose operation is one */
   readonly compounds: ReadonlyMap<IAssignmentSyntax, string>;
+  /** The type each of those operations and compounds is computed in */
+  readonly computed: ReadonlyMap<
+    TExpression | IAssignmentSyntax,
+    IComputedOperation
+  >;
 }
 
 export default IWholeBitmapOperations;

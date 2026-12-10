@@ -2,6 +2,7 @@ import type IPlannedBitmapClamp from "./2-Plan/types/IPlannedBitmapClamp";
 import EnumFieldClamp from "./3-Render/codegen/helpers/EnumFieldClamp";
 import BitmapWidthMask from "./2-Plan/BitmapWidthMask";
 import type IPlannedBitmapWidth from "./2-Plan/types/IPlannedBitmapWidth";
+import type IPlannedBitmapOperation from "./2-Plan/types/IPlannedBitmapOperation";
 import type IPlannedLinksAtWidth from "./3-Render/codegen/types/IPlannedLinksAtWidth";
 import RegisterInstance from "../utils/RegisterInstance";
 import BindingSite from "../utils/BindingSite";
@@ -1047,13 +1048,14 @@ class CodeGenWalker {
     const planned = this.plannedWholeBitmapOperation(expr);
     if (planned === null) return null;
     return {
-      render: (left, operator, right) =>
+      render: (left, operator, right, link) =>
         BitmapWidthMask.operation(
           planned,
           left,
           operator,
           right,
           this.host.state,
+          link,
         ),
     };
   }
@@ -1061,7 +1063,7 @@ class CodeGenWalker {
   /** ADR-034: the whole-bitmap operation 2.2 planned at `expr`, recorded as rendered */
   private plannedWholeBitmapOperation(
     expr: TExpression,
-  ): IPlannedBitmapWidth | null {
+  ): IPlannedBitmapOperation | null {
     const planned = this.filePlan.wholeBitmapOperations.get(expr);
     if (planned === undefined) return null;
     this.rendering.wholeBitmapOperations.add(expr);
@@ -1769,7 +1771,7 @@ class CodeGenWalker {
   /** ADR-034: the width 2.2 planned a compound on a whole bitmap at, recorded as rendered */
   private plannedBitmapWidthAt(
     site: IAssignmentSyntax,
-  ): IPlannedBitmapWidth | null {
+  ): IPlannedBitmapOperation | null {
     const width = this.filePlan.wholeBitmapCompounds.get(site);
     if (width === undefined) return null;
     this.rendering.wholeBitmapCompounds.add(site);

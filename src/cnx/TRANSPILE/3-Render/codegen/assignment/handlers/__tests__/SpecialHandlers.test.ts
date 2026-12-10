@@ -115,6 +115,7 @@ describe("SpecialHandlers", () => {
       cType: "uint8_t",
       widthMask: null,
       computedType: "uint32_t",
+      converted: [true, true],
     };
     const plannedBitmapClamp = {
       ...plannedBitmapWidth,
@@ -165,6 +166,7 @@ describe("SpecialHandlers", () => {
           cType: "uint32_t",
           widthMask: "0xFFFFFFU",
           computedType: "uint32_t",
+          converted: [true, true],
         },
         renderTarget: () => "wide",
       });

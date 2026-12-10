@@ -9,15 +9,6 @@ import testAnalysisContextFor from "./testAnalysisContextFor";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
-import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
-import WholeBitmapOperations from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/WholeBitmapOperations";
-
-/** ADR-034: the whole-bitmap operations 2.1 decides, which E0873 reads */
-const wholeBitmapOf = (
-  syntax: Parameters<typeof ValuePositions.of>[0],
-  context: Parameters<typeof ValuePositions.of>[1],
-) =>
-  WholeBitmapOperations.of(syntax, ValuePositions.of(syntax, context), context);
 
 describe("ShiftAnalyzer", () => {
   // ========================================================================
@@ -36,7 +27,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -55,7 +46,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -72,7 +63,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -89,7 +80,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -112,7 +103,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -130,7 +121,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -152,7 +143,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -168,7 +159,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -192,7 +183,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -215,7 +206,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -231,7 +222,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -247,7 +238,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -263,7 +254,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -278,7 +269,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -299,7 +290,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -322,7 +313,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors[0].helpText).toContain("undefined");
       expect(errors[0].helpText).toContain("unsigned types");
@@ -337,7 +328,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors[0].span.line).toBe(3);
     });
@@ -361,7 +352,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(2);
     });
@@ -378,7 +369,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -394,7 +385,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -413,7 +404,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -435,7 +426,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -452,7 +443,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -474,7 +465,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -493,7 +484,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -511,7 +502,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -528,7 +519,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -545,7 +536,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -562,7 +553,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -578,7 +569,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -596,7 +587,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(2);
       expect(errors[0].message).toContain("<<<-");
@@ -621,7 +612,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -648,10 +639,7 @@ describe("ShiftAnalyzer", () => {
       const { syntax, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const errors = new ShiftAnalyzer(context).analyze(
-        syntax,
-        wholeBitmapOf(syntax, context),
-      );
+      const errors = new ShiftAnalyzer(context).analyze(syntax);
       expect(errors.map((e) => [e.code, e.span.line])).toEqual([["E0805", 5]]);
     });
 
@@ -667,7 +655,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(0);
     });
@@ -685,7 +673,7 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, wholeBitmapOf(syntax, context));
+      const errors = analyzer.analyze(syntax);
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -699,10 +687,7 @@ describe("ShiftAnalyzer -- E0873 shift amount (MISRA C:2012 Rule 12.2)", () => {
     const { syntax, context } = testAnalysisContextFor(code, {
       cppMode: false,
     });
-    return new ShiftAnalyzer(context).analyze(
-      syntax,
-      wholeBitmapOf(syntax, context),
-    );
+    return new ShiftAnalyzer(context).analyze(syntax);
   };
   const inMain = (body: string) => `void main() {\n    u8 a <- 1;\n${body}\n}`;
 
@@ -818,10 +803,7 @@ describe("ShiftAnalyzer -- operands typed by the one operand typer", () => {
       cppMode: false,
       symbolTable,
     });
-    return new ShiftAnalyzer(context).analyze(
-      syntax,
-      wholeBitmapOf(syntax, context),
-    );
+    return new ShiftAnalyzer(context).analyze(syntax);
   }
 
   it.each([
@@ -878,10 +860,7 @@ describe("ShiftAnalyzer -- positions and for headers", () => {
       `void main() {\n${body}\n}`,
       { cppMode: false },
     );
-    return new ShiftAnalyzer(context).analyze(
-      syntax,
-      wholeBitmapOf(syntax, context),
-    );
+    return new ShiftAnalyzer(context).analyze(syntax);
   };
   const where = (body: string) =>
     errors(body).map((e) => [e.code, e.span.line, e.span.column]);
@@ -911,10 +890,7 @@ describe("ShiftAnalyzer -- positions and for headers", () => {
       const { syntax, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      return new ShiftAnalyzer(context).analyze(
-        syntax,
-        wholeBitmapOf(syntax, context),
-      );
+      return new ShiftAnalyzer(context).analyze(syntax);
     }
 
     it("is an i32 in its own member values, so shifting it is E0805", () => {
@@ -931,37 +907,6 @@ describe("ShiftAnalyzer -- positions and for headers", () => {
         void main() { u32 x <- (u32)Perm.READ << 1; }
       `),
       ).toEqual([]);
-    });
-  });
-
-  // ADR-034 (derived): a whole-bitmap shift is computed at the bitmap's width
-  describe("a whole-bitmap shift", () => {
-    const amountErrors = (body: string) => {
-      const { syntax, context } = testAnalysisContextFor(
-        `bitmap32 Word { LOW[16], HIGH[16] }
-        void main() { u8 c <- 1; ${body} }`,
-        { cppMode: false },
-      );
-      return new ShiftAnalyzer(context)
-        .analyze(syntax, wholeBitmapOf(syntax, context))
-        .filter((error) => error.code === "E0873")
-        .map((error) => error.message);
-    };
-
-    it("judges the amount against the bitmap's width, not its operand's", () => {
-      expect(amountErrors("Word s <- c << 24;")).toEqual([]);
-    });
-
-    it("still rejects an amount of the bitmap's width or more", () => {
-      expect(amountErrors("Word s <- c << 32;")).toEqual([
-        expect.stringContaining("exceeds type width (32 bits) for type 'Word'"),
-      ]);
-    });
-
-    it("judges a shift whose result goes to no bitmap by its own type", () => {
-      expect(amountErrors("u32 r <- c << 24;")).toEqual([
-        expect.stringContaining("exceeds type width (8 bits)"),
-      ]);
     });
   });
 });

@@ -194,4 +194,41 @@ describe("WholeBitmapOperation", () => {
       expect(unplaced("b = c")).toBeNull();
     });
   });
+
+  // Derived: at least 32 bits, so nothing is promoted to a signed `int`,
+  // and at least the widest operand, so none is cut before the operation
+  it("computes in 32 bits unless the bitmap or an operand is wider", () => {
+    expect(WholeBitmapOperation.computedBits([8])).toBe(32);
+    expect(WholeBitmapOperation.computedBits([32, 16, 16])).toBe(32);
+    expect(WholeBitmapOperation.computedBits([8, 64])).toBe(64);
+    expect(WholeBitmapOperation.computedCType(64)).toBe("uint64_t");
+  });
+
+  it("converts each operand whose width is known, and widens by those only", () => {
+    expect(WholeBitmapOperation.computedOf(8, [8, 64], 2)).toEqual({
+      bits: 64,
+      converted: [true, true],
+      complete: true,
+    });
+    // a shift's count is no value operand: never converted, never widening
+    expect(WholeBitmapOperation.computedOf(8, [8, null], 1)).toEqual({
+      bits: 32,
+      converted: [true, false],
+      complete: true,
+    });
+    // a C macro or a float: left as it is, and the fold knows nothing of it
+    expect(WholeBitmapOperation.computedOf(16, [null, 16], 2)).toEqual({
+      bits: 32,
+      converted: [false, true],
+      complete: false,
+    });
+  });
+
+  it("gives an integer literal the width its value needs", () => {
+    expect(WholeBitmapOperation.literalBits(0)).toBe(32);
+    expect(WholeBitmapOperation.literalBits(0xffffffff)).toBe(32);
+    expect(WholeBitmapOperation.literalBits(-(2 ** 31))).toBe(32);
+    expect(WholeBitmapOperation.literalBits(0x100000000)).toBe(64);
+    expect(WholeBitmapOperation.literalBits(-(2 ** 31) - 1)).toBe(64);
+  });
 });

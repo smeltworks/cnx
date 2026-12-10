@@ -1,18 +1,22 @@
 import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
 import type IProgramSyntax from "../../../types/syntax/IProgramSyntax";
 import type TExpression from "../../../types/syntax/TExpression";
+import type IComputedOperation from "../../../types/IComputedOperation";
 import type IOperandType from "../../../types/IOperandType";
 import type IValuePositions from "../../../types/IValuePositions";
 import type IWholeBitmapOperations from "../../../types/IWholeBitmapOperations";
 import type TValueDestination from "../../../utils/types/TValueDestination";
 import WHOLE_BITMAP_BINARY_ROLES from "../../../utils/constants/WHOLE_BITMAP_BINARY_ROLES";
 import ExpressionChildren from "../../../utils/ExpressionChildren";
+import ExpressionShape from "../../../utils/ExpressionShape";
+import LiteralUtils from "../../../utils/LiteralUtils";
 import OperandTyper from "../../../utils/OperandTyper";
 import ProgramAccesses from "../../../utils/ProgramAccesses";
 import StatementNodes from "../../../utils/StatementNodes";
 import TypeText from "../../../utils/TypeText";
 import VariableDeclarations from "../../../utils/VariableDeclarations";
 import WholeBitmapOperation from "../../../utils/WholeBitmapOperation";
+import invariant from "../../../utils/invariant";
 import type IAnalysisContext from "../types/IAnalysisContext";
 
 const OTHER: TValueDestination = { kind: "other" };
@@ -29,6 +33,20 @@ const OTHER: TValueDestination = { kind: "other" };
 class WholeBitmapOperationWalk {
   readonly operations = new Map<TExpression, string>();
   readonly compounds = new Map<IAssignmentSyntax, string>();
+  /**
+   * Each operation and compound, its operands in source order, null for
+   * one that is no value of it, and how many are values: decided once the
+   * walk has found every operation, since an operand may be one
+   */
+  private readonly operandsOf = new Map<
+    TExpression | IAssignmentSyntax,
+    {
+      readonly bitmap: string;
+      readonly operands: ReadonlyArray<TExpression | null>;
+      readonly values: number;
+      readonly compound: boolean;
+    }
+  >();
   private readonly visited = new Set<TExpression>();
 
   constructor(
@@ -47,12 +65,19 @@ class WholeBitmapOperationWalk {
       return;
     }
     const bitmap = WholeBitmapOperation.bitmapAt(destination, [], () => null);
-    if (bitmap !== null) this.compounds.set(site, bitmap);
+    const counted = WholeBitmapOperation.isCountOperand(operator);
+    if (bitmap !== null) {
+      this.compounds.set(site, bitmap);
+      this.operandsOf.set(site, {
+        bitmap,
+        operands: [site.target, counted ? null : site.value],
+        values: counted ? 1 : 2,
+        compound: true,
+      });
+    }
     this.walk(
       site.value,
-      WholeBitmapOperation.isCountOperand(operator)
-        ? null
-        : this.operandDestination(bitmap, destination),
+      counted ? null : this.operandDestination(bitmap, destination),
     );
   }
 
@@ -139,7 +164,18 @@ class WholeBitmapOperationWalk {
       values,
       (operand) => WholeBitmapOperation.bitmapOf(operand, this.leafBitmap),
     );
-    if (bitmap !== null) this.operations.set(expr, bitmap);
+    if (bitmap !== null) {
+      this.operations.set(expr, bitmap);
+      const operands = expr.kind === "unary" ? [expr.operand] : expr.operands;
+      this.operandsOf.set(expr, {
+        bitmap,
+        operands: operands.map((operand) =>
+          values.includes(operand) ? operand : null,
+        ),
+        values: values.length,
+        compound: false,
+      });
+    }
     const operandDestination = this.operandDestination(bitmap, destination);
     for (const child of children) {
       this.walk(child, values.includes(child) ? operandDestination : null);
@@ -157,6 +193,83 @@ class WholeBitmapOperationWalk {
   ): TValueDestination {
     if (bitmap !== null) return { kind: "bitmap", bitmap };
     return destination ?? OTHER;
+  }
+
+  /**
+   * The type each operation and compound the walk found is computed in
+   * (`WholeBitmapOperation.computedOf`); a compound's target is a value of
+   * its bitmap
+   */
+  computed(): ReadonlyMap<TExpression | IAssignmentSyntax, IComputedOperation> {
+    const computed = new Map<
+      TExpression | IAssignmentSyntax,
+      IComputedOperation
+    >();
+    for (const [operation, entry] of this.operandsOf) {
+      const { bitmap, operands, values, compound } = entry;
+      computed.set(
+        operation,
+        WholeBitmapOperation.computedOf(
+          this.bitmapBits(bitmap),
+          operands.map((operand, index) => {
+            if (operand === null) return null;
+            if (compound && index === 0) return this.bitmapBits(bitmap);
+            return this.operandBits(operand);
+          }),
+          values,
+        ),
+      );
+    }
+    return computed;
+  }
+
+  private bitmapBits(bitmap: string): number {
+    const bits = this.context.symbols.bitmapBitWidth.get(bitmap);
+    invariant(bits !== undefined, `1.3 collected the width of '${bitmap}'`);
+    return bits;
+  }
+
+  /**
+   * The integer width of a whole-bitmap operation's value operand, which
+   * the operation is computed at least as wide as: a bitmap's width, that
+   * of the bitmap a whole-bitmap operation is computed at, an integer
+   * type's, an integer literal's from its value, or the wider of a
+   * conditional's arms. Null for any other operand -- a float, a
+   * character, an enum, a C macro, anything the typer cannot settle --
+   * which is not converted (derived).
+   */
+  private operandBits(operand: TExpression): number | null {
+    const inner = ExpressionShape.unparenthesized(operand);
+    const operation = this.operations.get(inner);
+    if (operation !== undefined) return this.bitmapBits(operation);
+    if (inner.kind === "ternary") {
+      const whenTrue = this.operandBits(inner.whenTrue);
+      const whenFalse = this.operandBits(inner.whenFalse);
+      return whenTrue === null || whenFalse === null
+        ? null
+        : Math.max(whenTrue, whenFalse);
+    }
+    const type = OperandTyper.typeOf(operand, this.context);
+    if (type === null) return null;
+    if (type.bitmapTypeName !== null) {
+      return this.bitmapBits(type.bitmapTypeName);
+    }
+    // The typer gives a width to an integer type only
+    if (type.bitWidth !== null) return type.bitWidth;
+    const value = WholeBitmapOperationWalk.integerLiteralOf(operand);
+    return value === null ? null : WholeBitmapOperation.literalBits(value);
+  }
+
+  /** An integer literal's value, `-` before it included; null for any other operand */
+  private static integerLiteralOf(operand: TExpression): number | null {
+    const inner = ExpressionShape.unparenthesized(operand);
+    if (inner.kind === "unary" && inner.operator === "-") {
+      const value = WholeBitmapOperationWalk.integerLiteralOf(inner.operand);
+      return value === null ? null : -value;
+    }
+    return inner.kind === "literal"
+      ? LiteralUtils.integerValue(inner.text)
+      : null;
   }
 
   /** The bitmap a value is of, as the operand typer types it; null for none */
@@ -220,7 +333,11 @@ class WholeBitmapOperations {
     for (const expr of ProgramAccesses.expressions(program)) {
       walk.unplaced(expr);
     }
-    return { operations: walk.operations, compounds: walk.compounds };
+    return {
+      operations: walk.operations,
+      compounds: walk.compounds,
+      computed: walk.computed(),
+    };
   }
 }
 

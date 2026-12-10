@@ -9,7 +9,8 @@
 // An element of a const array and a field of a const struct are read by no
 // constant fold yet (#2683), so in a function their operation is clamped
 // at run time: `LIST[0] + 2` would put 3, no Mode, in MODE and is clamped
-// to Fault.
+// to Fault. A field of a bitmap const is no constant either: `BASE.COUNT +
+// 2` is 1 + 2, which puts 3 in MODE, clamped to Fault, and not BASE + 2.
 // TODO(#2683): `LIST[0] + 2` and `held.c + 2` are E0428 once the evaluator
 // reads an element and a field.
 // NEGATIVE CONTROL: the bare const reads the same value as the scope's.
@@ -54,6 +55,10 @@ u32 main() {
     Control viaField <- held.c + 2;
     if (viaField != 0x06) {
         return 4;
+    }
+    Control fromField <- BASE.COUNT + 2;
+    if (fromField != 0x02) {
+        return 6;
     }
     // NEGATIVE CONTROL
     if (viaBare != viaScope) {

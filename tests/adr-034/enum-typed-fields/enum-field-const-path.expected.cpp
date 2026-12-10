@@ -67,7 +67,8 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // An element of a const array and a field of a const struct are read by no
 // constant fold yet (#2683), so in a function their operation is clamped
 // at run time: `LIST[0] + 2` would put 3, no Mode, in MODE and is clamped
-// to Fault.
+// to Fault. A field of a bitmap const is no constant either: `BASE.COUNT +
+// 2` is 1 + 2, which puts 3 in MODE, clamped to Fault, and not BASE + 2.
 // TODO(#2683): `LIST[0] + 2` and `held.c + 2` are E0428 once the evaluator
 // reads an element and a field.
 // NEGATIVE CONTROL: the bare const reads the same value as the scope's.
@@ -99,6 +100,10 @@ int main(void) {
     const Control viaField = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(held.c) + static_cast<uint32_t>(2)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (viaField != 0x06) {
         return 4U;
+    }
+    const Control fromField = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(((BASE >> 2) & 0x3F)) + static_cast<uint32_t>(2)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    if (fromField != 0x02) {
+        return 6U;
     }
     if (viaBare != viaScope) {
         return 5U;

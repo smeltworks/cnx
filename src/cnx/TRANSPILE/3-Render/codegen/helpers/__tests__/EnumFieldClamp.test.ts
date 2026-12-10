@@ -8,7 +8,6 @@ describe("EnumFieldClamp", () => {
     helper: "cnx_clamp_enum_field_u8",
     cType: "uint8_t",
     widthMask: null,
-    computedType: "uint32_t",
     fields: [
       {
         mask: "0x3U",

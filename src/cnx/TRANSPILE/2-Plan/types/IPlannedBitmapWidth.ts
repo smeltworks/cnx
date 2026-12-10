@@ -13,12 +13,6 @@ interface IPlannedBitmapWidth {
    * conversion to the backing type drops it
    */
   readonly widthMask: string | null;
-  /**
-   * The unsigned C type the operation is computed in before that
-   * (`WholeBitmapOperation.computedBits`): `uint32_t`, or `uint64_t` for an
-   * operand wider than 32 bits
-   */
-  readonly computedType: string;
 }
 
 export default IPlannedBitmapWidth;

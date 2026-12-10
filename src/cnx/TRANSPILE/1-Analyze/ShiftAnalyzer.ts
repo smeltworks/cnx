@@ -40,14 +40,12 @@ import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type IOperandType from "../../types/IOperandType";
-import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import SourceOrder from "../../utils/SourceOrder";
 
 class ShiftCheck {
   constructor(
     private readonly analyzer: ShiftAnalyzer,
     private readonly context: IAnalysisContext,
-    private readonly wholeBitmap: IWholeBitmapOperations,
   ) {}
 
   /** Each `<<` / `>>` of one shift level, between adjacent operands */
@@ -74,7 +72,6 @@ class ShiftCheck {
         ShiftCheck.shiftedType(left, this.context, enumBeingDeclared),
         level.operands[i + 1],
         level.written,
-        this.wholeBitmap.operations.get(level) ?? null,
       );
     }
   }
@@ -139,16 +136,12 @@ class ShiftCheck {
    * E0873: a compile-time shift amount that is negative or not below the
    * width of the shifted operand's type. Silent when either side is unknown
    * -- a runtime amount, or an operand with no integer width. A bit of a
-   * scalar is not an integer operand of its own (ADR-024). A whole-bitmap
-   * shift (`bitmap`) is computed at the bitmap's width, whatever its left
-   * operand's type, so that is the width its amount is judged against
-   * (derived, ADR-034).
+   * scalar is not an integer operand of its own (ADR-024).
    */
   private checkAmount(
     shifted: IOperandType | null,
     amountExpr: TExpression,
     written: string,
-    bitmap: string | null = null,
   ): void {
     if (shifted === null) return;
     if (shifted.form.kind === "bitRange") {
@@ -156,12 +149,9 @@ class ShiftCheck {
     }
     const integer =
       shifted.category === "signed" || shifted.category === "unsigned";
-    const width =
-      bitmap === null
-        ? shifted.bitWidth
-        : (this.context.symbols.bitmapBitWidth.get(bitmap) ?? null);
+    const width = shifted.bitWidth;
     if (!integer || width === null || shifted.dimensions.length > 0) return;
-    const leftType = bitmap ?? shifted.typeName ?? shifted.category;
+    const leftType = shifted.typeName ?? shifted.category;
     const amount = OperandTyper.constantOf(amountExpr, this.context);
     if (amount === null) return;
     const span = amountExpr.span;
@@ -195,12 +185,9 @@ class ShiftAnalyzer {
   constructor(private readonly context: IAnalysisContext) {}
 
   /** #1991: reads 1.2's syntax, not the parse tree */
-  public analyze(
-    program: IProgramSyntax,
-    wholeBitmap: IWholeBitmapOperations,
-  ): IShiftError[] {
+  public analyze(program: IProgramSyntax): IShiftError[] {
     this.errors = [];
-    const check = new ShiftCheck(this, this.context, wholeBitmap);
+    const check = new ShiftCheck(this, this.context);
 
     for (const [expr, enumBeingDeclared] of EnumMemberValue.expressions(
       program,

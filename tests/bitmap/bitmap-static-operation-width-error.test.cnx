@@ -3,7 +3,9 @@
 // test-adr: 034
 // Only a whole-bitmap operation is judged by the bitmap's width; what its
 // operands are worth is still checked: an operand that reads a variable
-// has no value fixed at compile time (E0909).
+// has no value fixed at compile time (E0909), and an operand that is a cast
+// of arithmetic that overflows its own type is E0910 for the arithmetic, not
+// for the cast: `(u32)(A - B)` with u8 consts overflows u8 inside the cast.
 // NEGATIVE CONTROL: `HIGH_BIT + 0x80` written to the bitmap wraps to 0.
 
 bitmap8 Plain {
@@ -12,9 +14,12 @@ bitmap8 Plain {
 }
 
 u8 HIGH_BIT <- 0x80;
+u8 A <- 1;
+u8 B <- 5;
 mut u8 counter <- 0;
 Plain accepted <- HIGH_BIT + 0x80;
 Plain viaVariable <- counter + 1;
+Plain viaCast <- (u32)(A - B) + 1;
 
 u32 main() {
     counter <- 1;

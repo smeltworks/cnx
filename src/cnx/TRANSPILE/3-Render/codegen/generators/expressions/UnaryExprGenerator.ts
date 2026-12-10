@@ -13,7 +13,7 @@ import IOrchestrator from "../IOrchestrator";
 import TGeneratorFn from "../TGeneratorFn";
 import CppModeHelper from "../../../../2-Plan/CppModeHelper";
 import BitmapWidthMask from "../../../../2-Plan/BitmapWidthMask";
-import type IPlannedBitmapWidth from "../../../../2-Plan/types/IPlannedBitmapWidth";
+import type IPlannedBitmapOperation from "../../../../2-Plan/types/IPlannedBitmapOperation";
 import invariant from "../../../../../utils/invariant";
 import type TNegativeMinimum from "../../../../2-Plan/types/TNegativeMinimum";
 
@@ -69,7 +69,7 @@ interface IPlannedUnary {
   readonly negation: string | null;
 
   /** 2.2's decision: the bitmap width this `~` of a bitmap is computed at (ADR-034) */
-  readonly atWidth: IPlannedBitmapWidth | null;
+  readonly atWidth: IPlannedBitmapOperation | null;
 }
 
 const generateUnaryExpr: TGeneratorFn<IPlannedUnary> = (

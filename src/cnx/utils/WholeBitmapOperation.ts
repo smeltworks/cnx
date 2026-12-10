@@ -11,6 +11,7 @@ import type IWholeBitmapOperation from "./types/IWholeBitmapOperation";
 import type TWholeBitmapBinaryOperator from "./types/TWholeBitmapBinaryOperator";
 import type TWholeBitmapUnaryOperator from "./types/TWholeBitmapUnaryOperator";
 import type TWholeBitmapRole from "./types/TWholeBitmapRole";
+import type IComputedOperation from "../types/IComputedOperation";
 
 /**
  * ADR-034: the one decision of which operators are whole-bitmap operations,
@@ -134,6 +135,39 @@ class WholeBitmapOperation {
   static computedBits(widths: ReadonlyArray<number>): number {
     const narrowest = WholeBitmapOperation.NARROWEST_COMPUTED_BITS;
     return Math.max(narrowest, ...widths) > narrowest ? 64 : narrowest;
+  }
+
+  /**
+   * The type one whole-bitmap operation is computed in, from the bitmap's
+   * width and each operand's integer width in source order, null for an
+   * operand that is no value of the operation (a shift's count) or whose
+   * integer width is not known. Only the widths known take part, and only
+   * those operands are converted; an operand of unknown width keeps the
+   * conversion C gives it, so the fold computes no such operation.
+   */
+  static computedOf(
+    bitmapBits: number,
+    operandBits: ReadonlyArray<number | null>,
+    valueOperandCount: number,
+  ): IComputedOperation {
+    const known = operandBits.filter((bits): bits is number => bits !== null);
+    return {
+      bits: WholeBitmapOperation.computedBits([bitmapBits, ...known]),
+      converted: operandBits.map((bits) => bits !== null),
+      complete: known.length === valueOperandCount,
+    };
+  }
+
+  /**
+   * The integer width an integer literal's value needs, in bits, as the
+   * operation it is an operand of is computed (derived): 32 for a value C
+   * converts to a `uint32_t` without changing it, from -2^31 to 2^32 - 1,
+   * and 64 for any other
+   */
+  static literalBits(value: number): number {
+    const narrowest = WholeBitmapOperation.NARROWEST_COMPUTED_BITS;
+    const fits = value >= -(2 ** (narrowest - 1)) && value < 2 ** narrowest;
+    return fits ? narrowest : 64;
   }
 
   /** The C type `computedBits` names: `uint32_t` or `uint64_t` */

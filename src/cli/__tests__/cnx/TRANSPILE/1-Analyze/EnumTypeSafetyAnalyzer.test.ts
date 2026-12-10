@@ -620,3 +620,48 @@ describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitma
     ]);
   });
 });
+
+// The fold reads a bitmap const by the walk every constant fold reads, and
+// computes each operation in the type 2.1 decided for it
+describe("EnumTypeSafetyAnalyzer -- a fold in the computed type (#2583)", () => {
+  const SMALL =
+    "enum Mode { M0, M1, M2 }\nbitmap8 Small { Mode P[2], U[6] }\nSmall BASE <- 0x06;\nscope Dev { public Small BASE <- 0x06; }\n";
+  const lines = (source: string) =>
+    errors(`${SMALL}${source}`).map((e) => [e.code, e.span.line]);
+
+  // `BASE.U + 1` is 2, not `BASE + 1`, which would put 3 in P
+  it("folds a bitmap const bare and through its scope, and no field of it", () => {
+    expect(
+      lines(
+        "void t(mut Small s) {\n    s <- BASE | 0x03;\n    s <- Dev.BASE | 0x03;\n    s <- BASE.U + 1;\n}",
+      ),
+    ).toEqual([
+      ["E0428", 6],
+      ["E0428", 7],
+    ]);
+  });
+
+  // -1 converted to `uint32_t` is 0xFFFFFFFF, so `0x07 % NEG` is 7; a
+  // `u64` operand keeps its bits above 32, so `WIDE % 0x100000000` is 3
+  it("computes a negative operand and a 64-bit one as C converts them", () => {
+    expect(
+      lines(
+        "i32 NEG <- -1;\nu64 WIDE <- 0x100000003;\nvoid t(mut Small s) {\n    s <- 0x07 % NEG;\n    s <- WIDE % 0x100000000;\n    s <- 0x06 % NEG;\n}",
+      ),
+    ).toEqual([
+      ["E0428", 8],
+      ["E0428", 9],
+    ]);
+  });
+
+  // A float operand, or an enum member, has no integer width, so it is not
+  // converted and C computes the operation in a type the fold does not
+  // know: nothing is known of its result, `~` included
+  it("knows nothing of an operation with an operand it does not convert", () => {
+    expect(
+      lines(
+        "void t(mut Small s, f64 k, bool c) {\n    s <- 0x03 | k;\n    s <- 0x03 | ((c = true) ? k : 0x01);\n    s <- 0x03 | ((c = true) ? 0x02 : 0x01);\n    s <- ~Mode.M0;\n    s <- 0x03 | Mode.M0;\n}",
+      ),
+    ).toEqual([["E0428", 8]]);
+  });
+});

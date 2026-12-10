@@ -1,6 +1,6 @@
+import type IComputedOperation from "../../../types/IComputedOperation";
 import type IKnownBits from "../types/IKnownBits";
 import invariant from "../../../utils/invariant";
-import WholeBitmapOperation from "../../../utils/WholeBitmapOperation";
 import type TWholeBitmapBinaryOperator from "../../../utils/types/TWholeBitmapBinaryOperator";
 import type TWholeBitmapUnaryOperator from "../../../utils/types/TWholeBitmapUnaryOperator";
 
@@ -15,17 +15,6 @@ import type TWholeBitmapUnaryOperator from "../../../utils/types/TWholeBitmapUna
  * value fixed at compile time, which E0428 judges; any other field is
  * clamped at run time.
  */
-/**
- * The narrowest width C computes a whole-bitmap operation in, which the
- * exact fold computes in (`WholeBitmapOperation.computedBits`)
- */
-const COMPUTED_WIDTH = WholeBitmapOperation.NARROWEST_COMPUTED_BITS;
-/** The operators whose result a wider computed type would change */
-const WIDTH_DEPENDENT: ReadonlySet<TWholeBitmapBinaryOperator> = new Set([
-  "/",
-  "%",
-  ">>",
-]);
 
 class KnownBits {
   /** A value none of whose bits are known; `fits` as `IKnownBits` says */
@@ -62,14 +51,21 @@ class KnownBits {
     }
   }
 
-  /** A whole-bitmap binary operation's result, at `width` */
+  /**
+   * A whole-bitmap binary operation's result, at `width`, computed in the
+   * type 2.1 decided for it (`IComputedOperation`). An operation with an
+   * operand whose width is not known is computed in a type the fold does
+   * not know, so nothing is known of its result.
+   */
   static combine(
     operator: TWholeBitmapBinaryOperator,
     left: IKnownBits,
     right: IKnownBits,
     width: number,
+    computed: IComputedOperation,
   ): IKnownBits {
-    const exact = KnownBits.exactOf(operator, left, right, width);
+    if (!computed.complete) return KnownBits.unknown(true);
+    const exact = KnownBits.exactOf(operator, left, right, width, computed);
     if (exact !== null) return exact;
     switch (operator) {
       case "|":
@@ -102,21 +98,18 @@ class KnownBits {
 
   /**
    * The result of an operation on two values known exactly, as C computes
-   * it: in `uint32_t` (`WholeBitmapOperation.computedBits`), a constant
-   * operand at its own value, then reduced to the width. Below the width,
-   * `+`, `-`, `*`, the bitwise operators and `<<` give the same bits in any
-   * wider type, so the fold computes them in 32 bits; `/`, `%` and `>>` of
-   * an operand outside 32 bits, which C computes in `uint64_t`, are left
-   * unknown. Null too when an operand is not known exactly -- a value with
-   * every bit of the width known that may not fit it has unknown bits
-   * above -- for a shift by the width or more, which #2678 decides, and for
-   * a division by 0.
+   * it: each value operand converted to the computed type, a shift's count
+   * as it is, then reduced to the width. Null when an operand is not known
+   * exactly -- a value with every bit of the width known that may not fit
+   * it has unknown bits above -- for a shift by the width or more, which
+   * #2678 decides, and for a division by 0.
    */
   private static exactOf(
     operator: TWholeBitmapBinaryOperator,
     left: IKnownBits,
     right: IKnownBits,
     width: number,
+    computed: IComputedOperation,
   ): IKnownBits | null {
     const full = KnownBits.full(width);
     const exactly = (operand: IKnownBits): bigint | null => {
@@ -126,18 +119,15 @@ class KnownBits {
     const leftValue = exactly(left);
     const rightValue = exactly(right);
     if (leftValue === null || rightValue === null) return null;
-    const l = BigInt.asUintN(COMPUTED_WIDTH, leftValue);
-    const r = BigInt.asUintN(COMPUTED_WIDTH, rightValue);
-    const wider =
-      WIDTH_DEPENDENT.has(operator) &&
-      (l !== leftValue || (operator !== ">>" && r !== rightValue));
-    const unknown =
-      operator === "<<" || operator === ">>"
-        ? r >= BigInt(width)
-        : (operator === "/" || operator === "%") && r === 0n;
-    if (wider || unknown) return null;
-    const computed = KnownBits.computed(operator, l, r);
-    return KnownBits.bits(full, BigInt.asUintN(COMPUTED_WIDTH, computed));
+    const shift = operator === "<<" || operator === ">>";
+    const l = BigInt.asUintN(computed.bits, leftValue);
+    const r = shift ? rightValue : BigInt.asUintN(computed.bits, rightValue);
+    const unknown = shift
+      ? r < 0n || r >= BigInt(width)
+      : (operator === "/" || operator === "%") && r === 0n;
+    if (unknown) return null;
+    const result = KnownBits.computed(operator, l, r);
+    return KnownBits.bits(full, BigInt.asUintN(computed.bits, result));
   }
 
   private static computed(

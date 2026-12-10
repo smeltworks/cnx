@@ -25,7 +25,13 @@ describe("BitmapWidthMask", () => {
 
   const C = { cppMode: false };
   const CPP = { cppMode: true };
-  const BYTE = { cType: "uint8_t", widthMask: null, computedType: "uint32_t" };
+  const BOTH = [true, true];
+  const BYTE = {
+    cType: "uint8_t",
+    widthMask: null,
+    computedType: "uint32_t",
+    converted: BOTH,
+  };
 
   it("keeps each operand one operand, whatever its precedence", () => {
     expect(BitmapWidthMask.operation(BYTE, "u", "&", "x | 0x10", C)).toBe(
@@ -42,6 +48,7 @@ describe("BitmapWidthMask", () => {
       cType: "uint16_t",
       widthMask: null,
       computedType: "uint32_t",
+      converted: BOTH,
     };
     expect(BitmapWidthMask.operation(half, "h", "*", "h2", C)).toBe(
       "(uint16_t)((uint32_t)h * (uint32_t)h2)",
@@ -60,6 +67,7 @@ describe("BitmapWidthMask", () => {
       cType: "uint32_t",
       widthMask: null,
       computedType: "uint32_t",
+      converted: BOTH,
     };
     expect(BitmapWidthMask.operation(word, "a", "*", "b", C)).toBe(
       "(uint32_t)((uint32_t)a * (uint32_t)b)",
@@ -72,19 +80,49 @@ describe("BitmapWidthMask", () => {
       cType: "uint8_t",
       widthMask: null,
       computedType: "uint64_t",
+      converted: BOTH,
     };
     expect(BitmapWidthMask.operation(wide, "p", "/", "big", C)).toBe(
       "(uint8_t)((uint64_t)p / (uint64_t)big)",
     );
   });
 
-  it("converts a shift's left operand, never its count", () => {
-    expect(BitmapWidthMask.operation(BYTE, "p", "<<", "n + 1", C)).toBe(
+  // 2.1 converts neither a shift's count nor an operand of unknown width,
+  // such as a C macro or a float
+  it("leaves an operand 2.1 does not convert as it is, one operand", () => {
+    const shift = { ...BYTE, converted: [true, false] };
+    expect(BitmapWidthMask.operation(shift, "p", "<<", "n + 1", C)).toBe(
       "(uint8_t)((uint32_t)p << (n + 1))",
     );
-    expect(BitmapWidthMask.operation(BYTE, "p", ">>", "n", C)).toBe(
+    expect(BitmapWidthMask.operation(shift, "p", ">>", "n", C)).toBe(
       "(uint8_t)((uint32_t)p >> n)",
     );
+    const floatFirst = { ...BYTE, converted: [false, true] };
+    expect(BitmapWidthMask.operation(floatFirst, "k", "*", "p", C)).toBe(
+      "(uint8_t)(k * (uint32_t)p)",
+    );
+    expect(
+      BitmapWidthMask.complement({ ...BYTE, converted: [false] }, "M", C),
+    ).toBe("(uint8_t)~M");
+  });
+
+  // `a * b * MACRO`: the second link's left is the first link's result, a
+  // value of the backing type, so it is converted though `a` is not
+  it("converts a later link's left operand, and reads its right operand's flag", () => {
+    const chain = { ...BYTE, converted: [false, true, false] };
+    expect(BitmapWidthMask.operation(chain, "a", "*", "b", C, 0)).toBe(
+      "(uint8_t)(a * (uint32_t)b)",
+    );
+    expect(
+      BitmapWidthMask.operation(
+        chain,
+        "(uint8_t)(a * (uint32_t)b)",
+        "*",
+        "M",
+        C,
+        1,
+      ),
+    ).toBe("(uint8_t)((uint32_t)(uint8_t)(a * (uint32_t)b) * M)");
   });
 
   it("masks a bitmap24 to its width after the operation", () => {
@@ -92,6 +130,7 @@ describe("BitmapWidthMask", () => {
       cType: "uint32_t",
       widthMask: "0xFFFFFFU",
       computedType: "uint32_t",
+      converted: BOTH,
     };
     expect(BitmapWidthMask.operation(tri, "w", "+", "1", C)).toBe(
       "((uint32_t)((uint32_t)w + (uint32_t)1) & 0xFFFFFFU)",

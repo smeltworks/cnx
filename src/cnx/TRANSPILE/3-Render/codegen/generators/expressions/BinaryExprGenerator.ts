@@ -88,7 +88,7 @@ const foldLinks = (
     }
     result =
       atWidth !== null
-        ? atWidth.render(result, operatorOf(index), right)
+        ? atWidth.render(result, operatorOf(index), right, index)
         : `${result} ${operatorOf(index)} ${right}`;
   }
   return result;

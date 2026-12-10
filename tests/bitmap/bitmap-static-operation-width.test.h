@@ -30,23 +30,18 @@ typedef uint8_t Control;
  *   HIGH: bits 4-7 (4 bits)
  */
 typedef uint8_t Plain;
-/* Bitmap: Word
- *   LOW: bits 0-15 (16 bits)
- *   HIGH: bits 16-31 (16 bits)
- */
-typedef uint32_t Word;
 
 /* External variables */
 extern const uint8_t A;
 extern const uint8_t B;
 extern const uint8_t HIGH_BIT;
-extern const uint8_t ONE;
 extern const Control wrapped;
 extern const Plain carried;
-extern const Word shifted;
 
 /* Function prototypes */
 uint8_t atRunTime(const uint8_t value);
+uint16_t atRunTime16(const uint16_t value);
+uint32_t atRunTime32(const uint32_t value);
 
 #ifdef __cplusplus
 }

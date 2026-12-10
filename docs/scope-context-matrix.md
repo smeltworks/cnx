@@ -1088,6 +1088,8 @@ Linked fixtures with no derivable context:
 - `bitmap/bitmap-error-bits.test.cnx`
 - `bitmap/bitmap-operand-destination.test.cnx`
 - `bitmap/bitmap-operation-computed-type.test.cnx`
+- `bitmap/bitmap-operation-float-operand.test.cnx`
+- `bitmap/bitmap-static-computed-type.test.cnx`
 - `bitmap/bitmap-static-operation-width.test.cnx`
 - `bitmap/bitmap-whole-width.test.cnx`
 - `bitmap/bitmap16-operation-unsigned.test.cnx`
@@ -1209,6 +1211,16 @@ Linked fixtures with no derivable context:
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-034 E0909
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0910
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |

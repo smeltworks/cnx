@@ -80,6 +80,7 @@ import ValuePositions from "./helpers/ValuePositions";
 import type IBitmapFieldLayout from "../../types/IBitmapFieldLayout";
 import type IFlowTarget from "./types/IFlowTarget";
 import type IKnownBits from "./types/IKnownBits";
+import type IComputedOperation from "../../types/IComputedOperation";
 import type IValuePositions from "../../types/IValuePositions";
 import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import IEnumTypeSafetyError from "./types/IEnumTypeSafetyError";
@@ -429,6 +430,7 @@ class EnumTypeSafetyCheck {
         KnownBits.unknown(true),
         operand,
         this.widthOf(bitmap),
+        this.computedAt(site),
       ),
       site.value.span,
       `Cannot use '${site.operator}' on the whole bitmap`,
@@ -454,9 +456,10 @@ class EnumTypeSafetyCheck {
           WholeBitmapOperation.isOperationUnary(value.operator),
           "a prefix whole-bitmap operation is one the role table names",
         );
-        return operand === null
-          ? null
-          : KnownBits.unary(value.operator, operand);
+        if (operand === null) return null;
+        return this.computedAt(value).complete
+          ? KnownBits.unary(value.operator, operand)
+          : KnownBits.unknown(true);
       }
       if (value.kind === "binary") return this.foldLevel(bitmap, value);
     }
@@ -518,9 +521,27 @@ class EnumTypeSafetyCheck {
         WholeBitmapOperation.isOperationBinary(operator),
         "a level of whole-bitmap operations holds no other operator",
       );
-      folded = KnownBits.combine(operator, folded, bits, this.widthOf(bitmap));
+      folded = KnownBits.combine(
+        operator,
+        folded,
+        bits,
+        this.widthOf(bitmap),
+        this.computedAt(level),
+      );
     }
     return folded;
+  }
+
+  /** The type 2.1 decided a whole-bitmap operation or compound is computed in */
+  private computedAt(
+    operation: TExpression | IAssignmentSyntax,
+  ): IComputedOperation {
+    const computed = this.wholeBitmap.computed.get(operation);
+    invariant(
+      computed !== undefined,
+      "2.1 decided the computed type of every whole-bitmap operation",
+    );
+    return computed;
   }
 
   /**

@@ -4,4 +4,4 @@
 
 - `tests/bitmap/bitmap-error-bits.test.cnx`: E0893
 - `tests/bitmap/bitmap-shift-width-error.test.cnx`: E0873
-- `tests/bitmap/bitmap-static-operation-width-error.test.cnx`: E0909
+- `tests/bitmap/bitmap-static-operation-width-error.test.cnx`: E0909, E0910

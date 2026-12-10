@@ -1,6 +1,7 @@
 import C_TYPE_WIDTH from "./types/C_TYPE_WIDTH";
 import CppModeHelper from "./CppModeHelper";
 import CExpression from "../../utils/CExpression";
+import type IPlannedBitmapOperation from "./types/IPlannedBitmapOperation";
 import type IPlannedBitmapWidth from "./types/IPlannedBitmapWidth";
 import type TranspileState from "../TranspileState";
 
@@ -35,50 +36,61 @@ class BitmapWidthMask {
 
   /**
    * One binary whole-bitmap operation, `left operator right`, at the
-   * bitmap's width. Each value operand is converted to the type the
+   * bitmap's width: the link at `link` of its level, 0 for the first or a
+   * compound. Each operand 2.1 converts is converted to the type the
    * operation is computed in (`computedType`, unsigned and at least 32
    * bits), so C promotes none of them to a signed `int`, where `0xFFFF *
-   * 0xFFFF` overflows, which is undefined behavior. A shift's count is
-   * not converted (derived): it is no value of the bitmap, and C computes
-   * a shift in its left operand's type. Each operand stays one operand
-   * whatever its precedence: `u & (x | 0x10)`.
+   * 0xFFFF` overflows, which is undefined behavior. A later link's left
+   * operand is the link before it, a value of the backing type, so it is
+   * converted. Each operand stays one operand whatever its precedence:
+   * `u & (x | 0x10)`.
    */
   static operation(
-    width: IPlannedBitmapWidth,
+    operation: IPlannedBitmapOperation,
     left: string,
     operator: string,
     right: string,
     mode: Pick<TranspileState, "cppMode">,
+    link = 0,
   ): string {
-    const counted = operator === "<<" || operator === ">>";
-    const computed = `${BitmapWidthMask.unsigned(width, left, mode)} ${operator} ${
-      counted
-        ? CExpression.operand(right)
-        : BitmapWidthMask.unsigned(width, right, mode)
-    }`;
-    return BitmapWidthMask.atWidth(width, computed, mode);
+    const convertedLeft = link > 0 || operation.converted[0] === true;
+    const computed = `${BitmapWidthMask.converted(operation, left, convertedLeft, mode)} ${operator} ${BitmapWidthMask.converted(
+      operation,
+      right,
+      operation.converted[link + 1] === true,
+      mode,
+    )}`;
+    return BitmapWidthMask.atWidth(operation, computed, mode);
   }
 
   /** `~operand` at the bitmap's width, computed as `operation` is */
   static complement(
-    width: IPlannedBitmapWidth,
+    operation: IPlannedBitmapOperation,
     operand: string,
     mode: Pick<TranspileState, "cppMode">,
   ): string {
-    return BitmapWidthMask.atWidth(
-      width,
-      `~${BitmapWidthMask.unsigned(width, operand, mode)}`,
+    const converted = BitmapWidthMask.converted(
+      operation,
+      operand,
+      operation.converted[0] === true,
       mode,
     );
+    return BitmapWidthMask.atWidth(operation, `~${converted}`, mode);
   }
 
-  /** `operand` converted to the type the operation is computed in */
-  private static unsigned(
-    width: IPlannedBitmapWidth,
+  /**
+   * `operand` converted to the type the operation is computed in, or as
+   * it is, one operand, where 2.1 converts it not
+   */
+  private static converted(
+    operation: IPlannedBitmapOperation,
     operand: string,
+    converted: boolean,
     mode: Pick<TranspileState, "cppMode">,
   ): string {
-    return CppModeHelper.cast(width.computedType, operand, mode);
+    return converted
+      ? CppModeHelper.cast(operation.computedType, operand, mode)
+      : CExpression.operand(operand);
   }
 
   /**

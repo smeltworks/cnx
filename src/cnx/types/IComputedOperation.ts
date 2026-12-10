@@ -1,0 +1,25 @@
+/**
+ * ADR-034: the unsigned type one whole-bitmap operation is computed in, and
+ * which of its operands are converted to it. 2.1 decides it once
+ * (`WholeBitmapOperation.computedOf`); 2.1's known-bits fold computes in it
+ * and 2.2 plans the conversions from it, so neither decides it again.
+ */
+interface IComputedOperation {
+  /** The width of the unsigned type, in bits: 32 or 64 */
+  readonly bits: number;
+  /**
+   * One entry per operand, in source order, a compound's target first:
+   * whether 2.3 converts it to the type. A shift's count is not converted,
+   * and neither is an operand whose integer width is not known, such as a
+   * C macro or a float, which C then converts as it would without the cast.
+   */
+  readonly converted: ReadonlyArray<boolean>;
+  /**
+   * Every value operand is converted, so the fold knows the type C computes
+   * the operation in. When one is not, the fold leaves the operation's
+   * result unknown.
+   */
+  readonly complete: boolean;
+}
+
+export default IComputedOperation;

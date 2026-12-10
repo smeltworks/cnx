@@ -1,10 +1,10 @@
 #pragma target host
 // test-error
 // test-adr: 034
-// A whole-bitmap shift is judged against the bitmap's width (derived), so a
-// u8 shifted by 32 into a bitmap32 is E0873 against 32 bits, and a u8
-// shifted by 24 whose result goes to a u32 is E0873 against its own 8.
-// NEGATIVE CONTROL: `ONE << 24` into the bitmap32 is accepted.
+// A shift's amount is judged against its left operand's own width, a
+// bitmap's or an integer's, wherever the result goes: a u8 shifted by 24 is
+// E0873 against 8 bits into a bitmap32 as into a u32, as on main.
+// NEGATIVE CONTROL: `one << 7` into the bitmap32 is accepted.
 
 bitmap32 Word {
     LOW[16],
@@ -17,8 +17,8 @@ u8 atRunTime(u8 value) {
 
 u32 main() {
     u8 one <- atRunTime(1);
-    Word accepted <- one << 24;
-    Word tooFar <- one << 32;
+    Word accepted <- one << 7;
+    Word widened <- one << 24;
     u32 narrow <- one << 24;
     return 0;
 }

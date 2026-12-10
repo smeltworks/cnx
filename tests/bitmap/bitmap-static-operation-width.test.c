@@ -14,10 +14,10 @@
 // bitmap's width, wrapping, as it is in a function, so it is judged by the
 // bitmap's width and not its operands' types (derived): `A - B` of two u8
 // consts wraps to 0xFC, and a static is written as the value it folds to.
-// A whole-bitmap shift's amount is judged against the bitmap's width, so
-// `c << 24` with a u8 `c` into a bitmap32 is no E0873. Before, `A - B` was
-// E0910 at file scope though it wrapped in a function, and `c << 24` was
-// E0873 against 8 bits.
+// Before, `A - B` was E0910 at file scope though it wrapped in a function.
+// A shift's amount is judged against its left operand's own width, so a
+// wider operand shifted down into a bitmap8 is no E0873: `reg >> 8` of a u16
+// and `wide >> 24` of a u32.
 // NEGATIVE CONTROL: the same operations in a function give the same values.
 const uint8_t A = 1U;
 
@@ -25,15 +25,19 @@ const uint8_t B = 5U;
 
 const uint8_t HIGH_BIT = 0x80U;
 
-const uint8_t ONE = 0x01U;
-
 const Control wrapped = 0xFCU;
 
 const Plain carried = 0x0U;
 
-const Word shifted = 0x1000000U;
-
 uint8_t atRunTime(const uint8_t value) {
+    return value;
+}
+
+uint16_t atRunTime16(const uint16_t value) {
+    return value;
+}
+
+uint32_t atRunTime32(const uint32_t value) {
     return value;
 }
 
@@ -44,13 +48,15 @@ int main(void) {
     if (carried != 0x00) {
         return 2U;
     }
-    if (shifted != 0x01000000) {
-        return 3U;
-    }
-    const uint8_t c = atRunTime(1U);
-    const Word moved = (uint32_t)((uint32_t)c << 24);
-    if (moved != 0x01000000) {
+    const uint16_t reg = atRunTime16(0xAB00U);
+    const Plain moved = (uint8_t)((uint32_t)reg >> 8);
+    if (moved != 0xAB) {
         return 4U;
+    }
+    const uint32_t wide = atRunTime32(0x12345678U);
+    const Plain top = (uint8_t)((uint32_t)wide >> 24);
+    if (top != 0x12) {
+        return 7U;
     }
     const Control local = (uint8_t)((uint32_t)A - (uint32_t)B);
     if (local != wrapped) {

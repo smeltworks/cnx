@@ -1,4 +1,5 @@
 #pragma target host
+#include "wide_divisor.h"
 // test-execution
 // test-adr: 034
 // A whole-bitmap operation is computed unsigned, in at least 32 bits and at
@@ -8,9 +9,13 @@
 // computed in `int`: `0xFFFF * 0xFFFF` failed the build as a literal and
 // was undefined behavior at run time. An `i64` operand of a bitmap8 was
 // computed signed, so `p / negative` gave 0x01, and one cut to 32 bits
-// would make `p / 0x100000001` 0xFF.
+// would make `p / 0x100000001` 0xFF. An integer literal's width is its
+// value's, so `p / 0x100000001` is computed in 64 bits too, and `p %
+// 0x100000000` keeps p where 32 bits would divide by 0. A C macro's type is
+// not known, so it is not converted and C widens the operation itself.
 // NEGATIVE CONTROL: a shift's count is no value operand, so neither a u8
-// count nor a u64 one moves a bitmap8 shift out of 32 bits.
+// count nor a u64 one moves a bitmap8 shift out of 32 bits. A shift gives
+// the same value in 32 and 64 bits, so only the snapshot guards that.
 
 bitmap32 Word {
     LOW[16],
@@ -75,6 +80,25 @@ u32 main() {
     if (uncut != 0x00) {
         return 8;
     }
+    // An integer literal is as wide as its value
+    Byte literalQuotient <- p / 0x100000001;
+    if (literalQuotient != 0x00) {
+        return 10;
+    }
+    Byte literalRemainder <- p % 0x100000000;
+    if (literalRemainder != 0xFF) {
+        return 11;
+    }
+    mut Byte literalCompound <- atRunTime(0xFF);
+    literalCompound /<- 0x100000001;
+    if (literalCompound != 0x00) {
+        return 12;
+    }
+    // A macro of unknown type is left to C
+    Byte viaMacro <- p / WIDE_DIVISOR;
+    if (viaMacro != 0x00) {
+        return 13;
+    }
     // NEGATIVE CONTROL
     u8 count <- atRunTime(4);
     Byte shifted <- p << count;
@@ -82,6 +106,10 @@ u32 main() {
         return 7;
     }
     u64 wideCount <- 4;
+    Byte wideShifted <- p << wideCount;
+    if (wideShifted != 0xF0) {
+        return 14;
+    }
     mut Byte compoundShifted <- atRunTime(0xFF);
     compoundShifted >><- wideCount;
     if (compoundShifted != 0x0F) {

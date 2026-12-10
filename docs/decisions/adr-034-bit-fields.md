@@ -1434,22 +1434,22 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 
 Every whole-bitmap operation is written at the bitmap's width, one operation at
 a time. It is computed in an unsigned type of at least 32 bits that is at least
-as wide as the bitmap and as its widest value operand: `uint32_t`, or
-`uint64_t` when an operand is a 64-bit type. Every value operand is converted
-to that type, so no operand is promoted to `int`, where `0xFFFF * 0xFFFF`
-overflows, which C leaves undefined, and no signed 64-bit operand makes the
-operation signed. A shift's count is not a value operand: it is not converted
-and does not widen the operation. The result is converted back to the backing
+as wide as the bitmap and as its widest integer operand: `uint32_t`, or
+`uint64_t` when an operand is a 64-bit type. An integer literal is as wide as
+its value: one past `0xFFFFFFFF` is a 64-bit operand. Every integer operand is
+converted to that type, so no operand is promoted to `int`, where `0xFFFF *
+0xFFFF` overflows, which C leaves undefined, and no signed 64-bit operand makes
+the operation signed. An operand whose integer width is not known, such as a C
+macro, is not converted, and C converts it as it would; the operation's value
+is then not known at compile time. A shift's count is not a value operand: it
+is not converted and does not widen the operation. The result is converted back to the backing
 type (MISRA C:2012 Rule 10.3), which drops a carry out of the top bit of a
 `bitmap8`, a `bitmap16` or a `bitmap32`. A `bitmap24`, in a `uint32_t`, is
 masked to its 24 bits as well. Each operand is
 parenthesized when it has an operator, so `p &<- x | 0x10` is `p & (x | 0x10)`.
 A chain is converted at every operator, and a compound assignment is written as
 its form written whole is. None calls an ADR-044 saturating helper, a
-`bitmap32`'s included, since a bitmap wraps. A shift of a whole bitmap by a
-constant count of at least the bitmap's width is E0873, as a shift of an
-integer by its width is: `c << 24` into a `bitmap32` is accepted wherever `c`
-is narrower. A static-storage initializer whose every operand is a constant is
+`bitmap32`'s included, since a bitmap wraps. A static-storage initializer whose every operand is a constant is
 written as the value it folds to, a named constant read through its scope
 included. An operand there that the fold cannot read, a variable, an element
 of a const array or a field of a const struct, is E0909, as it is for a `u8`:

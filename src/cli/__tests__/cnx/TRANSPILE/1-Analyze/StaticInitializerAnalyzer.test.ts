@@ -207,4 +207,45 @@ describe("StaticInitializers", () => {
       StaticInitializers.cText(value!, context.program, context.sourceFile),
     ).toBe("36");
   });
+
+  // ADR-034: a whole-bitmap operation is computed at the bitmap's width and
+  // wraps, so only its operands are checked, each at its own type
+  it("checks the operands below a whole-bitmap operation, not the operation", () => {
+    expect(
+      codes(
+        [
+          "bitmap8 Plain { LOW[4], HIGH[4] }",
+          "u8 A <- 1;",
+          "u8 B <- 5;",
+          "mut u8 counter <- 0;",
+          "Plain wrapped <- A - B;",
+          "Plain viaVariable <- counter + 1;",
+          "Plain viaCast <- (u32)(A - B) + 1;",
+          "u8 narrow <- A - B;",
+        ].join("\n"),
+      ),
+    ).toEqual(["6:E0909", "7:E0910", "8:E0910"]);
+  });
+
+  // `(u32)(A - B)` overflows u8 in the arithmetic inside the cast, so E0910
+  // names the arithmetic; a cast to the type that overflows names the cast
+  it("names the arithmetic, not a cast to another type, as what overflows", () => {
+    const { syntax, context, positions, wholeBitmap } = setUp(
+      [
+        "bitmap8 Plain { LOW[4], HIGH[4] }",
+        "u8 A <- 1;",
+        "u8 B <- 5;",
+        "Plain wider <- (u32)(A - B) + 1;",
+        "Plain same <- (u8)(A - B) + 1;",
+      ].join("\n"),
+    );
+    expect(
+      new StaticInitializerAnalyzer(context)
+        .analyze(syntax, positions, wholeBitmap)
+        .map((e) => e.message.split(": ")[1]),
+    ).toEqual([
+      "the arithmetic would clamp or wrap (ADR-044)",
+      "the value cast to u8 does not fit it (ADR-024, ADR-044)",
+    ]);
+  });
 });

@@ -99,7 +99,12 @@ describe("UnaryExprGenerator", () => {
       generateUnaryExpr(
         {
           ...planned("~", "w", null),
-          atWidth: { cType: "uint32_t", widthMask, computedType: "uint32_t" },
+          atWidth: {
+            cType: "uint32_t",
+            widthMask,
+            computedType: "uint32_t",
+            converted: [true],
+          },
         },
         mockInput,
         mockState,
