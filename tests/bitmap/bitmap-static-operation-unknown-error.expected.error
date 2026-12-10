@@ -1,12 +1,26 @@
-34:13 error[E0909]: Static initializer must be known at compile time: cnx does not know 'CAST_ONE' in '(CAST_ONE << 2) + 1', so it cannot check that the arithmetic does not clamp or wrap at the width of 'Plain' (ADR-044)
-       help: Build it from literals, cnx consts and integer macros cnx can read; a macro cnx cannot read, a '/', '%' or '>>' on one, a shift of the bitmap by its width or more, and a const from another file are not known at compile time
-35:13 error[E0909]: Static initializer must be known at compile time: cnx does not know 'CAST_ONE' in '(1 = 1) ? (CAST_ONE << 2) + 1 : 0', so it cannot check that the arithmetic does not clamp or wrap at the width of 'Plain' (ADR-044)
-       help: Build it from literals, cnx consts and integer macros cnx can read; a macro cnx cannot read, a '/', '%' or '>>' on one, a shift of the bitmap by its width or more, and a const from another file are not known at compile time
-36:20 error[E0909]: Static initializer must be known at compile time: cnx does not know 'CAST_ONE' in '(1 + 2) | CAST_ONE', so it cannot check that the arithmetic does not clamp or wrap at the width of 'Plain' (ADR-044)
-       help: Build it from literals, cnx consts and integer macros cnx can read; a macro cnx cannot read, a '/', '%' or '>>' on one, a shift of the bitmap by its width or more, and a const from another file are not known at compile time
-37:15 error[E0909]: Static initializer must be known at compile time: cnx does not know 'CAST_ONE' in 'CAST_ONE * 2', so it cannot check that the arithmetic does not clamp or wrap at the width of 'Plain' (ADR-044)
-       help: Build it from literals, cnx consts and integer macros cnx can read; a macro cnx cannot read, a '/', '%' or '>>' on one, a shift of the bitmap by its width or more, and a const from another file are not known at compile time
-38:17 error[E0909]: Static initializer must be known at compile time: cnx does not know 'CAST_ONE' in '(CAST_ONE << 2) | 0x01', so it cannot check that the arithmetic does not clamp or wrap at the width of 'Plain' (ADR-044)
-       help: Build it from literals, cnx consts and integer macros cnx can read; a macro cnx cannot read, a '/', '%' or '>>' on one, a shift of the bitmap by its width or more, and a const from another file are not known at compile time
-39:17 error[E0909]: Static initializer must be known at compile time: cnx does not know 'CAST_ONE' in '(CAST_ONE << 2) + 0x01', so it cannot check that the arithmetic does not clamp or wrap at the width of 'Control' (ADR-044)
-       help: Build it from literals, cnx consts and integer macros cnx can read; a macro cnx cannot read, a '/', '%' or '>>' on one, a shift of the bitmap by its width or more, and a const from another file are not known at compile time
+45:14 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+46:13 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+47:13 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+48:20 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+49:15 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+50:17 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+51:17 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+52:18 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+53:16 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+54:27 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+55:22 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+56:20 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+59:19 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read

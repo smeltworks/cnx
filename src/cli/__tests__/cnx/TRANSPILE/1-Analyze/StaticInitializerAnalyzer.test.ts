@@ -7,16 +7,18 @@ import WholeBitmapOperations from "../../../../../cnx/TRANSPILE/1-Analyze/helper
 import EnumTypeSafetyAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/EnumTypeSafetyAnalyzer";
 import PrivateConstSpelling from "../../../../../cnx/TRANSPILE/2-Plan/PrivateConstSpelling";
 import testAnalysisContextFor from "./testAnalysisContextFor";
+import type THeaderMacro from "../../../../../cnx/types/THeaderMacro";
 
 /**
  * #1735: a static-storage initializer is a value fixed at compile time, so
  * each value in it is folded at the type its position holds it at -- E0910
  * where that would clamp or wrap, E0909 where it has no value.
  */
-const setUp = (source: string) => {
-  const { syntax, context } = testAnalysisContextFor(source, {
-    cppMode: false,
-  });
+const setUp = (source: string, macros?: Record<string, THeaderMacro>) => {
+  const { syntax, context } = testAnalysisContextFor(
+    source,
+    macros === undefined ? { cppMode: false } : { cppMode: false, macros },
+  );
   const positions = ValuePositions.of(syntax, context);
   const wholeBitmap = WholeBitmapOperations.of(syntax, positions, context);
   // The clamps 2.1 decided, which the static-initializer step reads after it
@@ -26,8 +28,20 @@ const setUp = (source: string) => {
   return { syntax, context, positions, wholeBitmap, clamped };
 };
 
-const codes = (source: string): string[] => {
-  const { syntax, context, positions, wholeBitmap, clamped } = setUp(source);
+/** Two macros cnx cannot read: each is a cast */
+const UNREAD: Record<string, THeaderMacro> = {
+  RAW: { kind: "unreadable" },
+  OTHER: { kind: "unreadable" },
+};
+
+const codes = (
+  source: string,
+  macros?: Record<string, THeaderMacro>,
+): string[] => {
+  const { syntax, context, positions, wholeBitmap, clamped } = setUp(
+    source,
+    macros,
+  );
   return new StaticInitializerAnalyzer(context)
     .analyze(syntax, positions, wholeBitmap, clamped)
     .map((e) => `${e.span.line}:${e.code}`);
@@ -332,25 +346,28 @@ describe("StaticInitializers", () => {
     );
   });
 
-  // ADR-044, as for a `u8`: a `+`, `-`, `*` or `<<` cnx cannot check is
-  // E0909 in a static, where a bitmap's `+` would saturate by a call.
-  // `PLAIN >> 8` is a result the fold does not know. Line 7 fixes MODE, so
-  // it is this E0909 and not the enum-typed field's. Lines 8 and 9 have no
-  // operator that can clamp or wrap, and line 10 is known: silent.
-  it("rejects a static bitmap whose arithmetic the fold cannot check", () => {
+  // ADR-044, one test for a `u8` and a bitmap: a `+`, `-`, `*` or `<<` in a
+  // static that settles on a header value cnx cannot read is E0909. A
+  // whole-bitmap operation is checked operand by operand, and no operand is
+  // its arithmetic, so the test is asked of the whole value. Line 7 fixes
+  // MODE, so it is this E0909 and not the enum-typed field's.
+  // NEGATIVE CONTROL: lines 8 and 9 have no operator that can clamp or wrap,
+  // and line 10 is known.
+  it("rejects a static bitmap's arithmetic over a macro cnx cannot read, as a u8's", () => {
     const { syntax, context, positions, wholeBitmap, clamped } = setUp(
       [
         "enum Mode { Idle, Run, Fault }",
         "bitmap8 Control { Mode MODE[2], COUNT[6] }",
         "bitmap8 Plain { LOW[4], HIGH[4] }",
-        "Plain PLAIN <- 0x05;",
-        "Plain sum <- (PLAIN >> 8) + 1;",
-        "Plain shifted <- (PLAIN >> 8) << 1;",
-        "Control typed <- (((PLAIN >> 8) & 0x3F) << 2) + 0x01;",
-        "Plain masked <- (PLAIN >> 8) | 0x01;",
-        "Control fixed <- ((PLAIN >> 8) & 0xFC) | 0x01;",
+        "u8 integer <- (RAW << 2) + 1;",
+        "Plain sum <- (RAW << 2) + 1;",
+        "Plain link <- (1 + 2) | RAW;",
+        "Control typed <- (RAW << 2) + 0x01;",
+        "Plain masked <- RAW | 0x01;",
+        "Control fixed <- (RAW & 0xFC) | 0x01;",
         "Plain folded <- (1 + 2) | 0x10;",
       ].join("\n"),
+      UNREAD,
     );
     const errors = new StaticInitializerAnalyzer(context).analyze(
       syntax,
@@ -359,19 +376,122 @@ describe("StaticInitializers", () => {
       clamped,
     );
     expect(errors.map((e) => `${e.span.line}:${e.code}`)).toEqual([
+      "4:E0909",
       "5:E0909",
       "6:E0909",
       "7:E0909",
     ]);
     expect(errors[0]?.message).toContain(
-      "cnx does not know the result of '+' in '(PLAIN >> 8) + 1', so it cannot check that the arithmetic does not clamp or wrap at the width of 'Plain' (ADR-044)",
+      "cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)",
     );
-    expect(errors[2]?.message).toContain("at the width of 'Control' (ADR-044)");
+    // The bitmap's message is the `u8`'s
+    expect(errors[1]?.message).toBe(errors[0]?.message);
+    expect(errors[3]?.message).toBe(errors[0]?.message);
   });
 
-  // A conditional is placed once and judged arm by arm: the arm whose
-  // enum-typed field the fold does not know decides the reason, whichever
-  // arm it is, and each arm's operands are named
+  // A static conditional settles on the arm a condition cnx knows selects,
+  // for a bitmap as for a `u8`: the arm it does not select is not what the
+  // value comes from. Each initializer is given to both, and both answer
+  // alike. The last has a condition cnx cannot read.
+  it.each([
+    ["(1 = 1) ? 1 + 2 : RAW | 0x01", false],
+    ["(1 = 1) ? 1 + 2 : RAW", false],
+    ["(1 = 1) ? 0x01 : (RAW << 2) + 1", false],
+    ["(1 = 0) ? (RAW << 2) + 1 : 0x01", false],
+    ["(1 = 1) ? RAW | 0x01 : 1 + 2", true],
+    ["(1 = 0) ? 1 + 2 : RAW | 0x01", true],
+    ["(1 = 1) ? (RAW << 2) + 1 : 0", true],
+    ["(RAW = 1) ? 1 + 2 : 0x01", true],
+  ])("settles a static conditional as a u8's does: %s", (value, rejected) => {
+    expect(
+      codes(
+        [
+          "bitmap8 Plain { LOW[4], HIGH[4] }",
+          `u8 integer <- ${value};`,
+          `Plain bitmap <- ${value};`,
+        ].join("\n"),
+        UNREAD,
+      ),
+    ).toEqual(rejected ? ["2:E0909", "3:E0909"] : []);
+  });
+
+  // The arm a known condition does not select may hold an enum-typed
+  // field's bits cnx knows, and arithmetic over a macro it cannot read:
+  // neither is what the value comes from
+  it("accepts a static of an enum-typed bitmap whose unselected arm reads a macro", () => {
+    expect(
+      codes(
+        [
+          "enum Mode { Idle, Run, Fault }",
+          "bitmap8 Control { Mode MODE[2], COUNT[6] }",
+          "Control arms <- (1 = 1) ? 1 + 4 : ((RAW << 2) + 1) | 0x01;",
+        ].join("\n"),
+        UNREAD,
+      ),
+    ).toEqual([]);
+  });
+
+  // What is below an arm a known condition does not select stays
+  // unselected. Only this test gives the analyzer a conditional inside a
+  // conditional: 2.1 rejects one (E0710) at an earlier stage.
+  it("keeps what is below an unselected arm unselected", () => {
+    expect(
+      codes(
+        [
+          "bitmap8 Plain { LOW[4], HIGH[4] }",
+          "Plain below <- (1 = 1) ? 1 + 2 : ((1 = 1) ? (RAW << 2) + 1 : 0);",
+          "Plain taken <- (1 = 0) ? 1 + 2 : ((1 = 1) ? (RAW << 2) + 1 : 0);",
+        ].join("\n"),
+        UNREAD,
+      ),
+    ).toEqual(["3:E0909"]);
+  });
+
+  // A value past `i32` beside the macro: the whole value, folded with no
+  // type, would be an overflow of `i32` that hides the macro
+  it("rejects arithmetic over a macro beside a value past i32", () => {
+    expect(
+      codes(
+        [
+          "bitmap32 Wide { LOW[16], HIGH[16] }",
+          "Wide top <- (0x80000000 | 1) + RAW;",
+          "Wide arm <- (1 = 1) ? (0x80000000 | 1) + RAW : 0;",
+          "Wide known <- (0x80000000 | 1) + 1;",
+        ].join("\n"),
+        UNREAD,
+      ),
+    ).toEqual(["2:E0909", "3:E0909"]);
+  });
+
+  // The enum-typed field's E0909 names each operand the fold knows nothing
+  // of once: the arms of a conditional share one entry
+  it.each([
+    ["(1 = 1) ? RAW & 0x03 : OTHER & 0x03", "'RAW', 'OTHER'"],
+    ["(1 = 1) ? RAW & 0x03 : RAW & 0x01", "'RAW'"],
+    ["(RAW & 0x01) | (RAW & 0x02)", "'RAW'"],
+  ])("names the operands of both arms once: %s", (value, named) => {
+    const { syntax, context, positions, wholeBitmap, clamped } = setUp(
+      [
+        "enum Mode { Idle, Run, Fault }",
+        "bitmap8 Control { Mode MODE[2], COUNT[6] }",
+        `Control arms <- ${value};`,
+      ].join("\n"),
+      UNREAD,
+    );
+    const errors = new StaticInitializerAnalyzer(context).analyze(
+      syntax,
+      positions,
+      wholeBitmap,
+      clamped,
+    );
+    expect(errors.map((e) => `${e.span.line}:${e.code}`)).toEqual(["3:E0909"]);
+    expect(errors[0]?.message).toContain(
+      `cnx does not know ${named} in '${value}', so not the bits it puts in the enum-typed fields of 'Control'`,
+    );
+  });
+
+  // A conditional is placed once and judged arm by arm: an arm whose
+  // enum-typed field the fold does not know is E0909, whichever arm it is
   it.each([
     "(1 = 1) ? BASE >> 8 : ((BASE >> 8) & 0xFC) | 0x01",
     "(1 = 1) ? ((BASE >> 8) & 0xFC) | 0x01 : BASE >> 8",

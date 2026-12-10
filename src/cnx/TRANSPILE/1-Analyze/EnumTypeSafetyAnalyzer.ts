@@ -165,8 +165,8 @@ class EnumTypeSafetyCheck {
   }
 
   /**
-   * Each value written whole to a bitmap that the fold does not know every
-   * bit of, as placed, with the operands it knows nothing of
+   * Each value written whole to a bitmap with an enum-typed field that the
+   * fold does not know, as placed, with the operands it knows nothing of
    */
   public unknownValues(): ReadonlyMap<TExpression, IUnknownBitmapValue> {
     return this.unknown;
@@ -351,20 +351,19 @@ class EnumTypeSafetyCheck {
   }
 
   /**
-   * A value placed that the fold does not know every bit of. A conditional
-   * is placed once and judged arm by arm, so its arms share the entry.
+   * A value placed whose enum-typed fields' bits the fold does not know. A
+   * conditional is placed once and judged arm by arm, so its arms share the
+   * entry, which names the operands of both.
    */
   private recordUnknown(
     placed: TExpression,
     bitmap: string,
     unknownOperands: readonly TExpression[],
-    enumFields: boolean,
   ): void {
     const other = this.unknown.get(placed);
     this.unknown.set(placed, {
       bitmap,
       unknownOperands: [...(other?.unknownOperands ?? []), ...unknownOperands],
-      enumFields: enumFields || other?.enumFields === true,
     });
   }
 
@@ -397,10 +396,9 @@ class EnumTypeSafetyCheck {
     // The fold's verdict alone decides: a value whose enum-typed fields'
     // bits it does not know is clamped, so a write is judged or clamped,
     // never neither. Its other bits are stored as they are.
-    const clamped = !this.knowsEnumFields(bitmap, bits);
-    if (clamped) this.checkRunTimeWrite(bitmap, placed);
-    if ((judged && clamped) || (bits !== null && !known)) {
-      this.recordUnknown(placed, bitmap, unknownOperands, judged && clamped);
+    if (!this.knowsEnumFields(bitmap, bits)) {
+      this.checkRunTimeWrite(bitmap, placed);
+      if (judged) this.recordUnknown(placed, bitmap, unknownOperands);
     }
     if (bits === null) return;
     if (known) this.recordFolded(value, bits.value);
@@ -458,7 +456,7 @@ class EnumTypeSafetyCheck {
    * Whether the fold knows every bit of each enum-typed field of the bitmap:
    * a value it knows there is judged, not clamped, and a static-storage
    * initializer of one is written as its expression, unless it does
-   * arithmetic cnx cannot check (`IUnknownBitmapValue`)
+   * arithmetic over a header value cnx cannot read (ADR-044)
    */
   private knowsEnumFields(bitmap: string, bits: IKnownBits | null): boolean {
     const fields = this.enumFieldsOf(bitmap).reduce(

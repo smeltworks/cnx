@@ -1,0 +1,64 @@
+#include "unknown_width_macros.h"
+// test-execution
+// test-no-warnings
+// test-adr: 034
+// #2697: a static-storage conditional settles on the arm a condition cnx
+// knows selects, for a bitmap as for a `u8`. The other arm is not what the
+// value comes from, so a macro cnx cannot read there, alone, masked or
+// under a `+`, is no E0909: the initializer is written with the selected
+// arm folded, and C does not evaluate the other.
+// NEGATIVE CONTROL: `tests/bitmap/bitmap-static-operation-unknown-error`
+// has the same conditionals with the macro's arm selected, each E0909, and
+// `INTEGER` here is the `u8` that settles the same way.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Plain {
+    LOW[4],
+    HIGH[4]
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+u8 INTEGER <- (1 = 1) ? 1 + 2 : CAST_ONE | 0x01;
+Plain FIRST_KNOWN <- (1 = 1) ? 1 + 2 : CAST_ONE | 0x01;
+Plain FIRST_ALONE <- (1 = 1) ? 1 + 2 : CAST_ONE;
+Plain SECOND_KNOWN <- (1 = 0) ? CAST_ONE | 0x01 : 3 * 4;
+Plain DEAD_SUM <- (1 = 1) ? 0x01 : (CAST_ONE << 2) + 1;
+Plain DEAD_CAST <- (1 = 1) ? 0x01 : (u8)(CAST_ONE + 1) | 0x02;
+Control TYPED_KNOWN <- (1 = 1) ? 1 + 4 : (CAST_ONE & 0xFC) | 0x01;
+
+u32 main() {
+    if (INTEGER != 3) {
+        return 1;
+    }
+    if (FIRST_KNOWN != 3) {
+        return 2;
+    }
+    if (FIRST_ALONE != 3) {
+        return 3;
+    }
+    if (SECOND_KNOWN != 12) {
+        return 4;
+    }
+    if (DEAD_SUM != 0x01) {
+        return 5;
+    }
+    if (DEAD_CAST != 0x01) {
+        return 6;
+    }
+    if (TYPED_KNOWN.MODE != Mode.Run) {
+        return 7;
+    }
+    if (TYPED_KNOWN.COUNT != 1) {
+        return 8;
+    }
+    return 0;
+}

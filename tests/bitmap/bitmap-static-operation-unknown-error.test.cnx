@@ -2,18 +2,24 @@
 #include "unknown_width_macros.h"
 // test-error
 // test-adr: 034
-// #2583: a static-storage initializer of a bitmap that has a `+`, `-`, `*`
-// or `<<` and a value the known-bits fold does not know is E0909, as a
-// `u8`'s is (ADR-044): cnx cannot check that the arithmetic does not clamp
-// or wrap. Before, `(CAST_ONE << 2) + 1` was written as a call to ADR-044's
-// saturating helper at file scope, in an arm of a conditional too, which C
-// rejects (C11 6.7.9p4, GCC's "initializer element is not constant"), and
-// `CAST_ONE * 2` was written as a product reduced to the width with no
-// check. `TYPED`'s MODE is known, Run, so it is this E0909 and not the one
-// for an enum-typed field the fold does not know.
+// #2697: a static-storage initializer of a bitmap follows ADR-044's rule for
+// a macro cnx cannot read exactly as a `u8`'s does: a `+`, `-`, `*` or `<<`
+// in a value that settles on such a macro is E0909, because cnx cannot check
+// that the arithmetic does not clamp or wrap. `INTEGER` is the `u8`, with
+// the message every line below has. Before, `(CAST_ONE << 2) + 1` was
+// written as a call to ADR-044's saturating helper at file scope, in an arm
+// of a conditional too, which C rejects (C11 6.7.9p4, GCC's "initializer
+// element is not constant"), and `CAST_ONE * 2` was written as a product
+// reduced to the width with no check. `TYPED`'s MODE is known, Run, so it is
+// this E0909 and not the one for an enum-typed field the fold does not know.
+// A conditional settles on the arm a condition cnx knows selects: `SELECTED`
+// and `SECOND` take their value from the macro's arm, and have a `+`.
 // NEGATIVE CONTROL: `(CAST_ONE & 0xF0) | 0x01` has no operator that can
 // clamp or wrap, and is written as its expression; `(1 + 2) | 0x10` is
-// known, and written as 0x13; `CAST_ONE` alone is written as it stands.
+// known, and written as 0x13; `CAST_ONE` alone is written as it stands. A
+// conditional whose known condition selects the arm cnx knows is silent,
+// whatever the other arm holds: `tests/bitmap/bitmap-static-macro-arm`
+// compiles and runs those.
 
 enum Mode {
     Idle,
@@ -31,16 +37,34 @@ bitmap8 Control {
     COUNT[6]
 }
 
+struct Holder {
+    Plain held;
+    u8 count;
+}
+
+u8 INTEGER <- (CAST_ONE << 2) + 1;
 Plain SUM <- (CAST_ONE << 2) + 1;
 Plain ARM <- (1 = 1) ? (CAST_ONE << 2) + 1 : 0;
 Plain KNOWN_LINK <- (1 + 2) | CAST_ONE;
 Plain WIDER <- CAST_ONE * 2;
 Plain SHIFTED <- (CAST_ONE << 2) | 0x01;
 Control TYPED <- (CAST_ONE << 2) + 0x01;
+Plain SELECTED <- (1 = 1) ? CAST_ONE | 0x01 : 1 + 2;
+Plain SECOND <- (1 = 0) ? 1 + 2 : CAST_ONE | 0x01;
+Plain UNKNOWN_CONDITION <- (CAST_ONE = 1) ? 1 + 2 : 0x01;
+Holder HELD <- { held: (CAST_ONE << 2) + 1, count: 0 };
+Plain[2] LISTED <- [(CAST_ONE << 2) + 1, 0x01];
+
+scope Config {
+    Plain flags <- (CAST_ONE << 2) + 1;
+}
+
 // NEGATIVE CONTROL
 Plain MASKED <- (CAST_ONE & 0xF0) | 0x01;
 Plain FOLDED <- (1 + 2) | 0x10;
 Plain ALONE <- CAST_ONE;
+Plain FIRST_KNOWN <- (1 = 1) ? 1 + 2 : CAST_ONE | 0x01;
+Plain DEAD_SUM <- (1 = 1) ? 0x01 : (CAST_ONE << 2) + 1;
 
 u32 main() {
     return 0;
