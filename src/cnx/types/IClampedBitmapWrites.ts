@@ -21,9 +21,11 @@ interface IClampedBitmapWrites {
    */
   readonly compounds: ReadonlyMap<IAssignmentSyntax, string>;
   /**
-   * Each whole-bitmap operation written to the whole bitmap whose every bit
-   * is known at compile time, with its value at the bitmap's width. 2.2
-   * writes a static-storage initializer as that value, which C takes there.
+   * Each whole-bitmap operation written to the whole bitmap, or an arm of a
+   * conditional written to it, whose every bit is known at compile time,
+   * with its value at the bitmap's width; keyed by the operation, inside any
+   * parentheses. 2.2 writes one in a static-storage initializer as that
+   * value, which C takes there.
    */
   readonly folded: ReadonlyMap<TExpression, bigint>;
 }

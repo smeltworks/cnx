@@ -214,8 +214,9 @@ describe("StaticInitializers", () => {
     ).toBe("36");
   });
 
-  // ADR-034: a whole-bitmap operation is computed at the bitmap's width and
-  // wraps, so only its operands are checked, each at its own type
+  // ADR-034: a whole-bitmap operation is the known-bits fold's to judge, at
+  // the bitmap's width, so only its operands are checked here, each at its
+  // own type
   it("checks the operands below a whole-bitmap operation, not the operation", () => {
     expect(
       codes(
@@ -231,6 +232,29 @@ describe("StaticInitializers", () => {
         ].join("\n"),
       ),
     ).toEqual(["6:E0909", "7:E0910", "8:E0910"]);
+  });
+
+  // A conditional with an arm that is a whole-bitmap operation is checked
+  // part by part. Given whole, the arm's `0x80000000 | 1` was folded as an
+  // `i32` and reported as an overflow the bitmap's 32 bits do not have. The
+  // condition's own arithmetic, and an operand below the arm's operation,
+  // are still checked. NEGATIVE CONTROL: a conditional into an `i32`, which
+  // holds no bitmap operation, is judged whole as before.
+  it("checks a conditional's arms apart when one is a whole-bitmap operation", () => {
+    expect(
+      codes(
+        [
+          "bitmap32 Wide { LOW[16], HIGH[16] }",
+          "u8 A <- 1;",
+          "u8 B <- 5;",
+          "Wide arm <- (1 = 1) ? 0x80000000 | 1 : 0;",
+          "Wide grouped <- (1 = 1) ? 0 : (0x80000000 | 1);",
+          "Wide condition <- (2147483647 + 1 > 3) ? 0x80000000 | 1 : 0;",
+          "Wide operand <- (1 = 1) ? (u32)(A - B) | 1 : 0;",
+          "i32 whole <- (1 = 1) ? 2147483647 + 1 : 0;",
+        ].join("\n"),
+      ),
+    ).toEqual(["6:E0910", "7:E0910", "8:E0910"]);
   });
 
   // `(u32)(A - B)` overflows u8 in the arithmetic inside the cast, so E0910

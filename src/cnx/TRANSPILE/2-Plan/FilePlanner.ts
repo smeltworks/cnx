@@ -1558,21 +1558,14 @@ class FilePlanner {
     )) {
       // ADR-034: a whole-bitmap operation on constants, which 2.1 folded at
       // the bitmap's width, is written as that value: a call to its field
-      // clamp is no constant C takes here
-      const bitmapValue = foldedBitmaps.get(value.value);
-      if (bitmapValue !== undefined) {
-        values.set(value.value, {
-          spelling: {
-            text: `0x${bitmapValue.toString(16).toUpperCase()}U`,
-            typeName: null,
-            verbatim: true,
-            casts: [],
-          },
-          narrowing: null,
-          clamps: [],
-        });
-        continue;
-      }
+      // clamp, or to ADR-044's helper, is no constant C takes here. An arm
+      // of a conditional is written so too.
+      const foldedHere = FilePlanner.foldedBitmapValues(
+        value.value,
+        foldedBitmaps,
+      );
+      for (const [written, planned] of foldedHere) values.set(written, planned);
+      if (foldedHere.length > 0) continue;
       const planned = FilePlanner.staticValueOf(
         value,
         typing.program,
@@ -1605,6 +1598,48 @@ class FilePlanner {
       }
     }
     return { values, notes };
+  }
+
+  /**
+   * ADR-034: the parts of a static-storage value that are whole-bitmap
+   * operations 2.1 folded, each with the constant it is written as: the
+   * value itself, parentheses and all, or each such arm of the conditional
+   * it is
+   */
+  private static foldedBitmapValues(
+    value: TExpression,
+    foldedBitmaps: ReadonlyMap<TExpression, bigint>,
+  ): Array<readonly [TExpression, IPlannedStaticValue]> {
+    const planned = (
+      written: TExpression,
+    ): Array<readonly [TExpression, IPlannedStaticValue]> => {
+      const folded = foldedBitmaps.get(
+        ExpressionShape.unparenthesized(written),
+      );
+      return folded === undefined
+        ? []
+        : [
+            [
+              written,
+              {
+                spelling: {
+                  text: `0x${folded.toString(16).toUpperCase()}U`,
+                  typeName: null,
+                  verbatim: true,
+                  casts: [],
+                },
+                narrowing: null,
+                clamps: [],
+              },
+            ],
+          ];
+    };
+    const whole = planned(value);
+    if (whole.length > 0) return whole;
+    const inner = ExpressionShape.unparenthesized(value);
+    return inner.kind === "ternary"
+      ? [...planned(inner.whenTrue), ...planned(inner.whenFalse)]
+      : [];
   }
 
   /**

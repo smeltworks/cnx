@@ -1517,7 +1517,9 @@ as its form written whole is, so the two store one value. An operation whose
 operands are all known at compile time and whose result leaves the width is
 E0910 ([Usage](#usage)). A static-storage initializer whose every operand is a
 constant is written as the value it folds to, a named constant read through its
-scope included. An operand there that the fold cannot read, a variable, an
+scope included. An arm of a conditional there is written so too:
+`Wide S <- (1 = 1) ? 1 + 2 : 0` is `(1 == 1) ? 0x3U : 0`, since C takes no
+call to a saturating helper in a static initializer. An operand there that the fold cannot read, a variable, an
 element of a const array or a field of a const struct, is E0909, as it is for a
 `u8`. A static-storage initializer of a bitmap with a field typed by an enum is
 E0909 too when the fold does not know the bits it puts in that field: such a

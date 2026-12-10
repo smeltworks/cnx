@@ -225,6 +225,33 @@ describe("2.2 clamps a value written whole to a bitmap with an enum field", () =
     expect(code).toContain("const Byte DIFFERENCE = 0x4U;");
   });
 
+  // An arm of a conditional is a value written to the bitmap too: its `+`
+  // would be a call to ADR-044's helper, which C takes in no static
+  // initializer, so it is written as the value it folds to, in a struct's
+  // field and a list's element as well. An arm that is no operation, and
+  // the condition, are written as they are.
+  it("writes a static conditional's arm as the value it folds to", async () => {
+    const code = await generate(
+      `${BYTE}struct Holder { Byte b; }\nByte ARM <- (1 = 1) ? 1 + 2 : 0;\nByte GROUPED <- (1 = 1) ? (0xF0 | 1) : 3 * 4;\nHolder HELD <- { b: (1 = 1) ? 1 + 2 : 0 };\nByte[2] LISTED <- [(1 = 1) ? 1 + 2 : 0, 0x10 + 1];\n`,
+    );
+    expect(code).toContain("const Byte ARM = (1 == 1) ? 0x3U : 0;");
+    expect(code).toContain("const Byte GROUPED = (1 == 1) ? 0xF1U : 0xCU;");
+    expect(code).toContain("const Holder HELD = { .b = (1 == 1) ? 0x3U : 0 };");
+    expect(code).toContain(
+      "const Byte LISTED[2] = {(1 == 1) ? 0x3U : 0, 0x11U};",
+    );
+    expect(code).not.toContain("cnx_clamp_add_u8");
+  });
+
+  // NEGATIVE CONTROL: the same conditional in a function is no static
+  // initializer, and saturates through the helper
+  it("leaves a local conditional's arm to the helper", async () => {
+    const code = await generate(
+      `${BYTE}void f(u8 x) {\n    Byte local <- (x > 1) ? x + 2 : 0;\n}\n`,
+    );
+    expect(code).toContain("(x > 1) ? cnx_clamp_add_u8(x, 2) : 0;");
+  });
+
   // An integer macro cnx reads, and a length property, is typed by its
   // value, as a literal is: one the bitmap holds is an operand of the
   // saturating helper, whose unsigned parameters take it, so C does not

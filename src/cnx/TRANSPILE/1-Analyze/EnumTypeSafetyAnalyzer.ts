@@ -341,20 +341,13 @@ class EnumTypeSafetyCheck {
   /**
    * A whole-bitmap operation whose every operand is a constant is judged
    * here, at compile time, at the bitmap's width; a static-storage
-   * initializer is written as its value, parentheses and all, since C takes
-   * neither a const object nor a call there
+   * initializer is written as its value, since C takes neither a const
+   * object nor a call there. `value` is the value placed, or an arm of the
+   * conditional placed: an arm's `1 + 2` is as much a call as the whole
+   * value's would be.
    */
-  private recordFolded(
-    value: TExpression,
-    placed: TExpression,
-    bits: bigint,
-  ): void {
-    if (
-      ExpressionShape.unparenthesized(placed) === value &&
-      this.wholeBitmap.operations.has(value)
-    ) {
-      this.folded.set(placed, bits);
-    }
+  private recordFolded(value: TExpression, bits: bigint): void {
+    if (this.wholeBitmap.operations.has(value)) this.folded.set(value, bits);
   }
 
   /**
@@ -393,7 +386,7 @@ class EnumTypeSafetyCheck {
       }
     }
     if (bits === null) return;
-    if (known) this.recordFolded(value, placed, bits.value);
+    if (known) this.recordFolded(value, bits.value);
     if (!judged) return;
     if (known) {
       this.checkFixedFields(

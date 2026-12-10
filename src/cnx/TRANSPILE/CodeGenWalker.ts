@@ -488,6 +488,17 @@ class CodeGenWalker {
    * An expression that is not a ternary is a plain value. The arms go over as thunks
    * because Issue #992's rule is the generator's: see `TPlannedTernary`.
    */
+  /**
+   * A conditional's arm: the static value 2.2 planned for it, where it
+   * planned one (ADR-034: a whole-bitmap operation in a static-storage
+   * initializer is written as its value), else the arm as written
+   */
+  private renderArm(arm: TExpression): string {
+    return this.filePlan.staticValues.has(arm)
+      ? this.renderValue(arm)
+      : this.renderBinary(arm);
+  }
+
   private planTernary(expr: TExpression): TPlannedTernary {
     if (expr.kind !== "ternary") {
       return { kind: "value", code: this.renderBinary(expr) };
@@ -497,8 +508,8 @@ class CodeGenWalker {
       return {
         kind: "ternary",
         renderCondition: () => this.renderBinary(expr.condition),
-        renderTrue: () => this.renderBinary(expr.whenTrue),
-        renderFalse: () => this.renderBinary(expr.whenFalse),
+        renderTrue: () => this.renderArm(expr.whenTrue),
+        renderFalse: () => this.renderArm(expr.whenFalse),
       };
     }
     this.rendering.lazyTernaries.add(expr);
@@ -506,10 +517,8 @@ class CodeGenWalker {
     if (planned.kind === "buffer") {
       return this.renderBufferTernary(expr, planned, condition);
     }
-    const whenTrue = this.renderQueuing(() => this.renderBinary(expr.whenTrue));
-    const whenFalse = this.renderQueuing(() =>
-      this.renderBinary(expr.whenFalse),
-    );
+    const whenTrue = this.renderQueuing(() => this.renderArm(expr.whenTrue));
+    const whenFalse = this.renderQueuing(() => this.renderArm(expr.whenFalse));
     invariant(
       whenTrue.queued.length + whenFalse.queued.length > 0,
       `2.2's lazy ternary on line ${expr.span.line} builds a temporary in an arm`,

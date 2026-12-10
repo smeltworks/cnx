@@ -1104,6 +1104,7 @@ Linked fixtures with no derivable context:
 - `bitmap/bitmap-operation-float-operand.test.cnx`
 - `bitmap/bitmap-saturate.test.cnx`
 - `bitmap/bitmap-static-computed-type.test.cnx`
+- `bitmap/bitmap-static-conditional-arm.test.cnx`
 - `bitmap/bitmap-static-operation-width.test.cnx`
 - `bitmap/bitmap-whole-width.test.cnx`
 - `bitmap/bitmap16-operation-unsigned.test.cnx`

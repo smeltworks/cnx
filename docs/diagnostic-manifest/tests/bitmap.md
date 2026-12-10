@@ -10,4 +10,5 @@
 - `tests/bitmap/bitmap-operation-overflow-imported-transitive-error.test.cnx`: E0910
 - `tests/bitmap/bitmap-operation-shift-width-error.test.cnx`: E0873
 - `tests/bitmap/bitmap-shift-width-error.test.cnx`: E0873
+- `tests/bitmap/bitmap-static-conditional-arm-error.test.cnx`: E0910
 - `tests/bitmap/bitmap-static-operation-width-error.test.cnx`: E0909, E0910

@@ -154,7 +154,13 @@ register member on the chain. A static-storage initializer cannot call a clamp, 
 enum-typed field that the fold does not know is E0909 (derived by the tech lead from the same
 two rulings); before, it was written as a clamp call, which C rejects in a static initializer.
 That includes `Gauge Y <- BASE >> 8` (#2678) and a const another file declares (#2681), whose
-issues stay open for the fold that would know them. 2.1 decides the type once, and the fold and the plan both read it. The fold follows every whole-bitmap operation, arithmetic included (derived by
+issues stay open for the fold that would know them. Nor can it call ADR-044's saturating helper:
+2.1 records the folded value of each whole-bitmap operation placed there, an arm of a conditional
+included (`IClampedBitmapWrites.folded`, keyed by the operation), 2.2 plans each as a static value
+(`FilePlanner.foldedBitmapValues`) and 2.3 writes an arm through that plan
+(`CodeGenWalker.renderArm`). `StaticInitializers.checked` hands the evaluator such a conditional
+part by part, since the evaluator folds an arm's `0x80000000 | 1` as an `i32`. A bitmap const
+named alone is still written as its name (#2695). 2.1 decides the type once, and the fold and the plan both read it. The fold follows every whole-bitmap operation, arithmetic included (derived by
 the tech lead from the owner's "anything that can be detected at compile time is an error" and
 "every operator should be covered"), so `g <<<- 2` that leaves a field at no member is E0428. A prefix `-` takes no unsigned operand, so `-c` on a whole bitmap is E0925 (owner
 ruling on #2652, 7560538197), and #2652 implements it. On a bitmap with a `Reserved` field, each

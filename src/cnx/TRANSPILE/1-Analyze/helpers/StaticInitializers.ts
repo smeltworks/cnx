@@ -87,17 +87,24 @@ class StaticInitializers {
   /**
    * The values 2.1 checks for `value`: the value itself, or, for a
    * whole-bitmap operation, each operand below its whole-bitmap operations,
-   * at the operand's own type (derived, ADR-034). The operation is computed
-   * at the bitmap's width, wrapping, and the known-bits fold settles it
-   * there; only what its operands are worth is the evaluator's to check,
-   * so `A - B` of two `u8` consts written to a bitmap wraps where `u8 x <-
-   * A - B` is E0910. A literal is written as it stands.
+   * at the operand's own type (derived, ADR-034). The operation is the
+   * bitmap's, at the bitmap's width, and the known-bits fold settles it
+   * there, an overflow included; only what its operands are worth is the
+   * evaluator's to check. A literal is written as it stands.
+   *
+   * A conditional with an arm that is a whole-bitmap operation is checked
+   * part by part, its condition as a `bool` and each arm as a value of its
+   * own: the evaluator, given the whole conditional, would fold the arm's
+   * `0x80000000 | 1` as an `i32` and report an overflow the bitmap's
+   * 32 bits do not have.
    */
   static checked(
     value: IStaticValue,
     wholeBitmap: IWholeBitmapOperations,
     context: IAnalysisContext,
   ): IStaticValue[] {
+    const isOperation = (expr: TExpression): boolean =>
+      wholeBitmap.operations.has(ExpressionShape.unparenthesized(expr));
     const operands = (expr: TExpression): TExpression[] => {
       const inner = ExpressionShape.unparenthesized(expr);
       if (!wholeBitmap.operations.has(inner)) return [inner];
@@ -105,6 +112,23 @@ class StaticInitializers {
       return inner.kind === "unary" ? operands(inner.operand) : [inner];
     };
     const inner = ExpressionShape.unparenthesized(value.value);
+    if (
+      inner.kind === "ternary" &&
+      (isOperation(inner.whenTrue) || isOperation(inner.whenFalse))
+    ) {
+      return [
+        { ...value, value: inner.condition, typeName: "bool" },
+        ...[inner.whenTrue, inner.whenFalse]
+          .filter((arm) => !StaticInitializers.isLiteral(arm))
+          .flatMap((arm) =>
+            StaticInitializers.checked(
+              { ...value, value: arm },
+              wholeBitmap,
+              context,
+            ),
+          ),
+      ];
+    }
     if (!wholeBitmap.operations.has(inner)) return [value];
     return operands(inner)
       .filter((operand) => !StaticInitializers.isLiteral(operand))
