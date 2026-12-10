@@ -560,7 +560,7 @@ The rules, each the mirror of the `w1c` rule above:
   the value's spelling; over a width known only at run time they are judged
   across the member, so `TIM2.SR[0, w] <- ~0` is an error too. It has no
   effect, so the statement cannot do what it appears to do. This is the same
-  rule, and the same diagnostic, as a zero written to a `w1c` bit: a bit write
+  rule, and the same diagnostic, E0872, as a zero written to a `w1c` bit: a bit write
   of the one value the member's hardware ignores. A value known only at run time is written as it
   is, as a runtime zero is to a `w1c` bit.
 - **A read is a normal read.** A status register is read to see which flags
@@ -1039,11 +1039,7 @@ Part 1 (register types and fixed instances):
 | E0942 | A register instance or register parameter is read, assigned or stored whole, where a value goes                                             | `tests/adr-072/register-as-value-error.test.cnx`                                                                                                        |
 | E0943 | A register parameter is declared `mut`; a member's access mode governs its writes (ruling 12)                                               | `tests/adr-072/register-mut-parameter-error.test.cnx`                                                                                                   |
 
-Part 2 (access modes):
-
-| Code  | Meaning                                                                                                                                                                                                                                                                                                | Asserted by                                                                                                                                                                               |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0872 | A bit, a bit range or a bitmap field of a register member is assigned a compile-time value its hardware ignores: 0 on a `wo` / `w1s` / `w1c` member, 1 in every bit written on a `w0c` member. ADR-004 defines it for the write-1 modes and holds their matrix; the table below is the `w0c` fixtures' | `tests/adr-072/register-w0c-write-one-error.test.cnx`, `register-w0c-imported-direct-error.test.cnx`, `register-w0c-imported-transitive-error.test.cnx`; for the write-1 modes, ADR-004's |
+E0872 is reported where a bit, a bit range or a bitmap field of a `w0c` member is written a compile-time value that is 1 in every bit the write stores ([`w0c`: Write-0-to-Clear](#w0c-write-0-to-clear)). ADR-004 holds the matrix of the write-1 modes.
 
 <!-- MATRIX-SEVERITY code: E0872 -->
 
