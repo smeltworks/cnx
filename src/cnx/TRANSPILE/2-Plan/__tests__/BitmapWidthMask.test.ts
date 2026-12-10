@@ -25,38 +25,79 @@ describe("BitmapWidthMask", () => {
 
   const C = { cppMode: false };
   const CPP = { cppMode: true };
-  const BYTE = { cType: "uint8_t", widthMask: null };
+  const BYTE = { cType: "uint8_t", widthMask: null, computedType: "uint32_t" };
 
   it("keeps each operand one operand, whatever its precedence", () => {
     expect(BitmapWidthMask.operation(BYTE, "u", "&", "x | 0x10", C)).toBe(
-      "(uint8_t)((uint32_t)u & (x | 0x10))",
+      "(uint8_t)((uint32_t)u & (uint32_t)(x | 0x10))",
     );
     expect(BitmapWidthMask.operation(BYTE, "a - 1", "*", "b", C)).toBe(
-      "(uint8_t)((uint32_t)(a - 1) * b)",
+      "(uint8_t)((uint32_t)(a - 1) * (uint32_t)b)",
     );
   });
 
-  // `0xFFFFU * 0xFFFFU` in `int` overflows: undefined behavior
-  it("computes a backing type narrower than 32 bits in uint32_t", () => {
-    const half = { cType: "uint16_t", widthMask: null };
+  // `0xFFFF * 0xFFFF` in `int` overflows: undefined behavior
+  it("converts every value operand to the computed type", () => {
+    const half = {
+      cType: "uint16_t",
+      widthMask: null,
+      computedType: "uint32_t",
+    };
     expect(BitmapWidthMask.operation(half, "h", "*", "h2", C)).toBe(
-      "(uint16_t)((uint32_t)h * h2)",
+      "(uint16_t)((uint32_t)h * (uint32_t)h2)",
     );
     expect(BitmapWidthMask.operation(half, "h", "*", "h2", CPP)).toBe(
-      "static_cast<uint16_t>(static_cast<uint32_t>(h) * h2)",
+      "static_cast<uint16_t>(static_cast<uint32_t>(h) * static_cast<uint32_t>(h2))",
     );
     expect(BitmapWidthMask.complement(BYTE, "b", C)).toBe(
       "(uint8_t)~(uint32_t)b",
     );
   });
 
-  it("computes a 32-bit backing type as it is, masked to the width", () => {
-    const wide = { cType: "uint32_t", widthMask: "0xFFFFFFU" };
-    expect(BitmapWidthMask.operation(wide, "w", "+", "1", C)).toBe(
-      "((uint32_t)(w + 1) & 0xFFFFFFU)",
+  // A `bitmap32` of two `u16` operands was `(uint32_t)(a * b)`, in `int`
+  it("computes a 32-bit backing type in uint32_t too", () => {
+    const word = {
+      cType: "uint32_t",
+      widthMask: null,
+      computedType: "uint32_t",
+    };
+    expect(BitmapWidthMask.operation(word, "a", "*", "b", C)).toBe(
+      "(uint32_t)((uint32_t)a * (uint32_t)b)",
     );
-    expect(BitmapWidthMask.complement(wide, "w", C)).toBe(
-      "((uint32_t)~w & 0xFFFFFFU)",
+  });
+
+  // A narrower computed type would change `/`, `%` and `>>` of `big`
+  it("computes in the planned type, which an operand may widen", () => {
+    const wide = {
+      cType: "uint8_t",
+      widthMask: null,
+      computedType: "uint64_t",
+    };
+    expect(BitmapWidthMask.operation(wide, "p", "/", "big", C)).toBe(
+      "(uint8_t)((uint64_t)p / (uint64_t)big)",
+    );
+  });
+
+  it("converts a shift's left operand, never its count", () => {
+    expect(BitmapWidthMask.operation(BYTE, "p", "<<", "n + 1", C)).toBe(
+      "(uint8_t)((uint32_t)p << (n + 1))",
+    );
+    expect(BitmapWidthMask.operation(BYTE, "p", ">>", "n", C)).toBe(
+      "(uint8_t)((uint32_t)p >> n)",
+    );
+  });
+
+  it("masks a bitmap24 to its width after the operation", () => {
+    const tri = {
+      cType: "uint32_t",
+      widthMask: "0xFFFFFFU",
+      computedType: "uint32_t",
+    };
+    expect(BitmapWidthMask.operation(tri, "w", "+", "1", C)).toBe(
+      "((uint32_t)((uint32_t)w + (uint32_t)1) & 0xFFFFFFU)",
+    );
+    expect(BitmapWidthMask.complement(tri, "w", C)).toBe(
+      "((uint32_t)~(uint32_t)w & 0xFFFFFFU)",
     );
   });
 });

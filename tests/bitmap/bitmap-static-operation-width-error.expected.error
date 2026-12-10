@@ -1,0 +1,2 @@
+17:21 error[E0909]: Static initializer must be known at compile time: 'counter' is a variable
+       help: A file-scope or scope variable's initializer is a value fixed at compile time (ADR-044), in C++ as in C: literals, read-only bindings that are not `volatile` (ADR-064), length properties (.type_byte_length) and casts

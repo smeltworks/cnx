@@ -50,6 +50,8 @@ import type ILengthName from "../../utils/types/ILengthName";
 import type TLengthRule from "../../utils/types/TLengthRule";
 import LengthSubject from "../../utils/LengthSubject";
 import OperandTyper from "../../utils/OperandTyper";
+import C_TYPE_WIDTH from "./types/C_TYPE_WIDTH";
+import WholeBitmapOperation from "../../utils/WholeBitmapOperation";
 import TYPE_WIDTH from "../../types/TYPE_WIDTH";
 import CStringArgument from "../../utils/CStringArgument";
 import ScanfFormat from "../../utils/ScanfFormat";
@@ -3670,7 +3672,28 @@ class FilePlanner {
       cType !== undefined && bitWidth !== undefined,
       `1.3 collected a backing type and a width for bitmap '${bitmap}'`,
     );
-    return { cType, widthMask: BitmapWidthMask.of(bitWidth, cType) };
+    return {
+      cType,
+      widthMask: BitmapWidthMask.of(bitWidth, cType),
+      computedType: this.computedTypeOf(cType, []),
+    };
+  }
+
+  /**
+   * The type a whole-bitmap operation on a bitmap backed by `cType` is
+   * computed in, given its value operands (`WholeBitmapOperation.computedBits`)
+   */
+  private computedTypeOf(
+    cType: string,
+    valueOperands: ReadonlyArray<TExpression>,
+  ): string {
+    const typing = this.state.typingContext();
+    const widths = valueOperands.map(
+      (operand) => OperandTyper.typeOf(operand, typing)?.bitWidth ?? 0,
+    );
+    return WholeBitmapOperation.computedCType(
+      WholeBitmapOperation.computedBits([C_TYPE_WIDTH[cType] ?? 0, ...widths]),
+    );
   }
 
   /**
@@ -3688,10 +3711,15 @@ class FilePlanner {
     readonly operations: ReadonlyMap<TExpression, IPlannedBitmapWidth>;
     readonly compounds: ReadonlyMap<IAssignmentSyntax, IPlannedBitmapWidth>;
   } {
-    const at = (bitmap: string): IPlannedBitmapWidth => {
+    const at = (
+      bitmap: string,
+      valueOperands: ReadonlyArray<TExpression>,
+    ): IPlannedBitmapWidth => {
       const width = this.bitmapWidthOf(bitmap);
+      const computedType = this.computedTypeOf(width.cType, valueOperands);
       cTypes.add(width.cType);
-      return width;
+      cTypes.add(computedType);
+      return { ...width, computedType };
     };
     const operations = new Map<TExpression, IPlannedBitmapWidth>();
     for (const expression of FilePlanner.writtenExpressions(
@@ -3699,12 +3727,18 @@ class FilePlanner {
       unwritten,
     )) {
       const bitmap = decided.operations.get(expression);
-      if (bitmap !== undefined) operations.set(expression, at(bitmap));
+      if (bitmap === undefined) continue;
+      const operands = WholeBitmapOperation.valueOperands(expression) ?? [];
+      operations.set(expression, at(bitmap, operands));
     }
     const compounds = new Map<IAssignmentSyntax, IPlannedBitmapWidth>();
     for (const site of FilePlanner.assignmentSites(program)) {
       const bitmap = decided.compounds.get(site);
-      if (bitmap !== undefined) compounds.set(site, at(bitmap));
+      if (bitmap === undefined) continue;
+      const operator = WholeBitmapOperation.ofCompound(site.operator);
+      const counts =
+        operator !== null && WholeBitmapOperation.isCountOperand(operator);
+      compounds.set(site, at(bitmap, counts ? [] : [site.value]));
     }
     return { operations, compounds };
   }

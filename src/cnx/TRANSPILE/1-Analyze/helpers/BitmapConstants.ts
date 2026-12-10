@@ -7,9 +7,10 @@ import type IAnalysisContext from "../types/IAnalysisContext";
 import type IBitmapConstant from "../types/IBitmapConstant";
 
 /**
- * ADR-034: each read-only bitmap in a file with an initializer, by the
- * declaration a name binds to, so the known-bits fold can read a bitmap
- * const's value, which the evaluator does not settle
+ * ADR-034: the initializer of each read-only bitmap the file declares, by the
+ * declaration itself. It resolves no name: the fold binds a name by the walk
+ * every constant fold reads (`constantTargetOf`), then folds the initializer
+ * of the declaration that names, which a symbol keeps only lowered.
  */
 class BitmapConstants {
   static of(

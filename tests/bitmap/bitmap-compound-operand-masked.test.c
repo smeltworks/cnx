@@ -58,21 +58,21 @@ void tick(const uint8_t x) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = (uint8_t)((uint32_t)shared + ((flag == true) ? 2 : 4));
+        shared = (uint8_t)((uint32_t)shared + (uint32_t)((flag == true) ? 2 : 4));
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = (uint8_t)((uint32_t)shared & (uint8_t)((uint32_t)x | 0x10));
+        shared = (uint8_t)((uint32_t)shared & (uint32_t)(uint8_t)((uint32_t)x | (uint32_t)0x10));
         __cnx_set_PRIMASK(__primask);
     }
-    DEVICE__BYTE = (uint8_t)((uint32_t)DEVICE__BYTE + ((flag == true) ? 2 : 4));
-    DEVICE__BYTE = (uint8_t)((uint32_t)DEVICE__BYTE & (uint8_t)((uint32_t)x | 0x10));
+    DEVICE__BYTE = (uint8_t)((uint32_t)DEVICE__BYTE + (uint32_t)((flag == true) ? 2 : 4));
+    DEVICE__BYTE = (uint8_t)((uint32_t)DEVICE__BYTE & (uint32_t)(uint8_t)((uint32_t)x | (uint32_t)0x10));
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = (uint8_t)((uint32_t)shared + x);
+        shared = (uint8_t)((uint32_t)shared + (uint32_t)x);
         __cnx_set_PRIMASK(__primask);
     }
 }

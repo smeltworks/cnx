@@ -58,21 +58,21 @@ void tick(const uint8_t x) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = static_cast<uint8_t>(static_cast<uint32_t>(shared) + ((flag == true) ? 2 : 4));
+        shared = static_cast<uint8_t>(static_cast<uint32_t>(shared) + static_cast<uint32_t>((flag == true) ? 2 : 4));
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = static_cast<uint8_t>(static_cast<uint32_t>(shared) & static_cast<uint8_t>(static_cast<uint32_t>(x) | 0x10));
+        shared = static_cast<uint8_t>(static_cast<uint32_t>(shared) & static_cast<uint32_t>(static_cast<uint8_t>(static_cast<uint32_t>(x) | static_cast<uint32_t>(0x10))));
         __cnx_set_PRIMASK(__primask);
     }
-    DEVICE__BYTE = static_cast<uint8_t>(static_cast<uint32_t>(DEVICE__BYTE) + ((flag == true) ? 2 : 4));
-    DEVICE__BYTE = static_cast<uint8_t>(static_cast<uint32_t>(DEVICE__BYTE) & static_cast<uint8_t>(static_cast<uint32_t>(x) | 0x10));
+    DEVICE__BYTE = static_cast<uint8_t>(static_cast<uint32_t>(DEVICE__BYTE) + static_cast<uint32_t>((flag == true) ? 2 : 4));
+    DEVICE__BYTE = static_cast<uint8_t>(static_cast<uint32_t>(DEVICE__BYTE) & static_cast<uint32_t>(static_cast<uint8_t>(static_cast<uint32_t>(x) | static_cast<uint32_t>(0x10))));
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = static_cast<uint8_t>(static_cast<uint32_t>(shared) + x);
+        shared = static_cast<uint8_t>(static_cast<uint32_t>(shared) + static_cast<uint32_t>(x));
         __cnx_set_PRIMASK(__primask);
     }
 }

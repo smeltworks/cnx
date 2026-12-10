@@ -80,15 +80,15 @@ uint32_t wideAtRunTime(const uint32_t value) {
 
 int main(void) {
     Control chained = cnx_clamp_enum_field_u8(atRunTime(0x7FU), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
-    chained = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)((uint8_t)((uint32_t)chained * 4)) >> 2), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
+    chained = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)((uint8_t)((uint32_t)chained * (uint32_t)4)) >> 2), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
     if (chained != 0x3F) {
         return 1U;
     }
     Control compound = cnx_clamp_enum_field_u8(atRunTime(0xBFU), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
     Control whole = cnx_clamp_enum_field_u8(atRunTime(0xBFU), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
     const uint8_t step = atRunTime(0x41U);
-    compound = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)compound + step), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
-    whole = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)whole + step), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
+    compound = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)compound + (uint32_t)step), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
+    whole = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)whole + (uint32_t)step), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
     if (compound != 0) {
         return 2U;
     }
@@ -97,8 +97,8 @@ int main(void) {
     }
     Big bigCompound = cnx_clamp_enum_field_u32(wideAtRunTime(0xFFFFFCU) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     Big bigWhole = cnx_clamp_enum_field_u32(wideAtRunTime(0xFFFFFCU) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    bigCompound = cnx_clamp_enum_field_u32(((uint32_t)(bigCompound + 4) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    bigWhole = cnx_clamp_enum_field_u32(((uint32_t)(bigWhole + 4) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    bigCompound = cnx_clamp_enum_field_u32(((uint32_t)((uint32_t)bigCompound + (uint32_t)4) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    bigWhole = cnx_clamp_enum_field_u32(((uint32_t)((uint32_t)bigWhole + (uint32_t)4) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (bigCompound != 0) {
         return 4U;
     }
@@ -106,20 +106,20 @@ int main(void) {
         return 5U;
     }
     Big complement = cnx_clamp_enum_field_u32(wideAtRunTime(0U) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    complement = cnx_clamp_enum_field_u32(((uint32_t)~complement & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    complement = cnx_clamp_enum_field_u32(((uint32_t)~(uint32_t)complement & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (complement != 0xFFFFFE) {
         return 6U;
     }
     Big bigChained = cnx_clamp_enum_field_u32(wideAtRunTime(0xFFFFFCU) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    bigChained = cnx_clamp_enum_field_u32(((uint32_t)((((uint32_t)(bigChained * 2) & 0xFFFFFFU)) >> 1) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    bigChained = cnx_clamp_enum_field_u32(((uint32_t)((uint32_t)(((uint32_t)((uint32_t)bigChained * (uint32_t)2) & 0xFFFFFFU)) >> 1) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (bigChained != 0x7FFFFC) {
         return 7U;
     }
     Huge hugeCompound = cnx_clamp_enum_field_u32(wideAtRunTime(0xFFFFFFFCU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     Huge hugeWhole = cnx_clamp_enum_field_u32(wideAtRunTime(0xFFFFFFFCU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     const uint32_t four = wideAtRunTime(4U);
-    hugeCompound = cnx_clamp_enum_field_u32((uint32_t)(hugeCompound + four), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    hugeWhole = cnx_clamp_enum_field_u32((uint32_t)(hugeWhole + four), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    hugeCompound = cnx_clamp_enum_field_u32((uint32_t)((uint32_t)hugeCompound + (uint32_t)four), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    hugeWhole = cnx_clamp_enum_field_u32((uint32_t)((uint32_t)hugeWhole + (uint32_t)four), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (hugeCompound != 0) {
         return 8U;
     }
@@ -127,7 +127,7 @@ int main(void) {
         return 9U;
     }
     Control fits = cnx_clamp_enum_field_u8(atRunTime(0x0FU), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
-    fits = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)((uint8_t)((uint32_t)fits * 4)) >> 2), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
+    fits = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)((uint8_t)((uint32_t)fits * (uint32_t)4)) >> 2), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
     if (fits != 0x0F) {
         return 10U;
     }

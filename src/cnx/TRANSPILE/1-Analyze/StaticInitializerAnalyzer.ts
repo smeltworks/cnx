@@ -9,6 +9,7 @@
 import BindingSite from "../../utils/BindingSite";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IValuePositions from "../../types/IValuePositions";
+import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import StaticInitializers from "./helpers/StaticInitializers";
@@ -21,13 +22,17 @@ class StaticInitializerAnalyzer {
   public analyze(
     program: IProgramSyntax,
     valuePositions: IValuePositions,
+    wholeBitmap: IWholeBitmapOperations,
   ): IStaticInitializerError[] {
     const errors: IStaticInitializerError[] = [];
     const { program: resolved, sourceFile } = this.context;
-    for (const value of StaticInitializers.values(
+    const values = StaticInitializers.values(
       program,
       valuePositions.positions,
-    )) {
+    ).flatMap((value) =>
+      StaticInitializers.checked(value, wholeBitmap, this.context),
+    );
+    for (const value of values) {
       const settled = StaticInitializers.check(value, resolved, sourceFile);
       if (settled?.kind === "overflow") {
         const form = StaticInitializers.formOf(value);

@@ -136,6 +136,27 @@ describe("KnownBits", () => {
     ).toBe(0x03n);
   });
 
+  // C computes an operand outside 32 bits in `uint64_t`, where these differ
+  it("does not fold `/`, `%` or `>>` of an operand outside 32 bits exactly", () => {
+    const wide = KnownBits.constant(0x1_0000_0004, 8);
+    const negative = KnownBits.constant(-7, 8);
+    for (const operator of ["/", "%"] as const) {
+      expect(KnownBits.combine(operator, wide, byte(1), 8).known).toBe(0n);
+    }
+    // `>>` knows only the bits that move down from the width, not bit 7,
+    // which comes from above it
+    expect(shape(KnownBits.combine(">>", wide, byte(1), 8))).toEqual({
+      known: 0x7fn,
+      value: 0x02n,
+    });
+    expect(KnownBits.combine("/", byte(0xff), negative, 8).known).toBe(0n);
+    expect(KnownBits.combine("%", byte(0xff), negative, 8).known).toBe(0n);
+    // `>>` reads its count, not a value: a count in range is still folded
+    expect(KnownBits.combine(">>", byte(0xf0), byte(4), 8).known).toBe(0xffn);
+    // the same bits below the width in any wider type
+    expect(shape(KnownBits.combine("+", wide, byte(1), 8)).value).toBe(0x05n);
+  });
+
   it("keeps bits a later operator leaves alone: `(x | 0x03) & 0xFF`", () => {
     const fixed = KnownBits.combine(
       "|",

@@ -1,5 +1,6 @@
 import type IKnownBits from "../types/IKnownBits";
 import invariant from "../../../utils/invariant";
+import WholeBitmapOperation from "../../../utils/WholeBitmapOperation";
 import type TWholeBitmapBinaryOperator from "../../../utils/types/TWholeBitmapBinaryOperator";
 import type TWholeBitmapUnaryOperator from "../../../utils/types/TWholeBitmapUnaryOperator";
 
@@ -14,8 +15,17 @@ import type TWholeBitmapUnaryOperator from "../../../utils/types/TWholeBitmapUna
  * value fixed at compile time, which E0428 judges; any other field is
  * clamped at run time.
  */
-/** The width C computes a whole-bitmap operation in (`BitmapWidthMask`) */
-const COMPUTED_WIDTH = 32;
+/**
+ * The narrowest width C computes a whole-bitmap operation in, which the
+ * exact fold computes in (`WholeBitmapOperation.computedBits`)
+ */
+const COMPUTED_WIDTH = WholeBitmapOperation.NARROWEST_COMPUTED_BITS;
+/** The operators whose result a wider computed type would change */
+const WIDTH_DEPENDENT: ReadonlySet<TWholeBitmapBinaryOperator> = new Set([
+  "/",
+  "%",
+  ">>",
+]);
 
 class KnownBits {
   /** A value none of whose bits are known; `fits` as `IKnownBits` says */
@@ -92,11 +102,15 @@ class KnownBits {
 
   /**
    * The result of an operation on two values known exactly, as C computes
-   * it: in `uint32_t` (`BitmapWidthMask`), a constant operand at its own
-   * value, then reduced to the width. Null when an operand is not known
-   * exactly -- a value with every bit of the width known that may not fit
-   * it has unknown bits above -- and for what C does not define: a shift by the width or more
-   * (#2678), and a division by 0.
+   * it: in `uint32_t` (`WholeBitmapOperation.computedBits`), a constant
+   * operand at its own value, then reduced to the width. Below the width,
+   * `+`, `-`, `*`, the bitwise operators and `<<` give the same bits in any
+   * wider type, so the fold computes them in 32 bits; `/`, `%` and `>>` of
+   * an operand outside 32 bits, which C computes in `uint64_t`, are left
+   * unknown. Null too when an operand is not known exactly -- a value with
+   * every bit of the width known that may not fit it has unknown bits
+   * above -- for a shift by the width or more, which #2678 decides, and for
+   * a division by 0.
    */
   private static exactOf(
     operator: TWholeBitmapBinaryOperator,
@@ -114,11 +128,14 @@ class KnownBits {
     if (leftValue === null || rightValue === null) return null;
     const l = BigInt.asUintN(COMPUTED_WIDTH, leftValue);
     const r = BigInt.asUintN(COMPUTED_WIDTH, rightValue);
-    const undefinedInC =
+    const wider =
+      WIDTH_DEPENDENT.has(operator) &&
+      (l !== leftValue || (operator !== ">>" && r !== rightValue));
+    const unknown =
       operator === "<<" || operator === ">>"
         ? r >= BigInt(width)
         : (operator === "/" || operator === "%") && r === 0n;
-    if (undefinedInC) return null;
+    if (wider || unknown) return null;
     const computed = KnownBits.computed(operator, l, r);
     return KnownBits.bits(full, BigInt.asUintN(COMPUTED_WIDTH, computed));
   }
@@ -252,8 +269,9 @@ class KnownBits {
   }
 
   /**
-   * A constant shift amount below the width. A shift by the width or more is
-   * one C does not define (#2678), so nothing is known of it: null.
+   * A constant shift amount below the width. Whether a shift by the width or
+   * more is an error is #2678's to decide, so until then nothing is known of
+   * it: null.
    */
   private static shiftAmountOf(
     right: IKnownBits,
@@ -273,8 +291,8 @@ class KnownBits {
   }
 
   /**
-   * `<<` or `>>` by a constant. A shift by the width or more is one C does
-   * not define (#2678), so nothing is known of it.
+   * `<<` or `>>` by a constant. A shift by the width or more is left
+   * unknown until #2678 decides whether it is an error.
    *
    * - `<<`: the vacated low bits are 0, the rest move up.
    * - `>>`: the bits that move down keep what was known of them. The vacated

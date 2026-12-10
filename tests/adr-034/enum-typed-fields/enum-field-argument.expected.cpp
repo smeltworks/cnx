@@ -89,7 +89,7 @@ int main(void) {
         return 1U;
     }
     const Control c = cnx_clamp_enum_field_u8(atRunTime(0x06U), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    const uint8_t sum = asByte(cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) + 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U));
+    const uint8_t sum = asByte(cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) + static_cast<uint32_t>(1)), 0x3U, 0U, cnx_enum_runs_Mode, 2U));
     if (sum != 0x06) {
         return 2U;
     }

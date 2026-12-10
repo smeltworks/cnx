@@ -6,7 +6,9 @@
 // promote a `uint16_t` to `int`, where 0xFFFF * 0xFFFF overflows, which is
 // undefined behavior, and so would a `uint8_t` product where `int` has 16
 // bits. The product of a `bitmap16` at all ones is 1 at its width, as a
-// compound, written whole and in a chain.
+// compound, written whole and in a chain. The C computed in `int` gives the
+// same value at -O0, -O2 and -O3, so execution alone cannot fail here: the
+// snapshot and the `BitmapWidthMask` unit test guard the conversion.
 // NEGATIVE CONTROL: a product that fits the width is stored as computed.
 
 bitmap16 Half {

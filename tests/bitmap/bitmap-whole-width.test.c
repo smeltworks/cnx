@@ -35,15 +35,15 @@ uint32_t wideAtRunTime(const uint32_t value) {
 
 int main(void) {
     Byte chained = atRunTime(0x7FU);
-    chained = (uint8_t)((uint32_t)((uint8_t)((uint32_t)chained * 4)) >> 2);
+    chained = (uint8_t)((uint32_t)((uint8_t)((uint32_t)chained * (uint32_t)4)) >> 2);
     if (chained != 0x3F) {
         return 1U;
     }
     Byte compound = atRunTime(0xF0U);
     Byte whole = atRunTime(0xF0U);
     const uint8_t step = atRunTime(0x20U);
-    compound = (uint8_t)((uint32_t)compound + step);
-    whole = (uint8_t)((uint32_t)whole + step);
+    compound = (uint8_t)((uint32_t)compound + (uint32_t)step);
+    whole = (uint8_t)((uint32_t)whole + (uint32_t)step);
     if (compound != 0x10) {
         return 2U;
     }
@@ -52,8 +52,8 @@ int main(void) {
     }
     Wide wideCompound = wideAtRunTime(0xFFFFFFU);
     Wide wideWhole = wideAtRunTime(0xFFFFFFU);
-    wideCompound = ((uint32_t)(wideCompound + 1) & 0xFFFFFFU);
-    wideWhole = ((uint32_t)(wideWhole + 1) & 0xFFFFFFU);
+    wideCompound = ((uint32_t)((uint32_t)wideCompound + (uint32_t)1) & 0xFFFFFFU);
+    wideWhole = ((uint32_t)((uint32_t)wideWhole + (uint32_t)1) & 0xFFFFFFU);
     if (wideCompound != 0) {
         return 4U;
     }
@@ -61,20 +61,20 @@ int main(void) {
         return 5U;
     }
     Wide complement = wideAtRunTime(0U);
-    complement = ((uint32_t)~complement & 0xFFFFFFU);
+    complement = ((uint32_t)~(uint32_t)complement & 0xFFFFFFU);
     if (complement != 0xFFFFFF) {
         return 6U;
     }
     Wide wideChained = wideAtRunTime(0xFFFFFFU);
-    wideChained = ((uint32_t)((((uint32_t)(wideChained * 2) & 0xFFFFFFU)) >> 1) & 0xFFFFFFU);
+    wideChained = ((uint32_t)((uint32_t)(((uint32_t)((uint32_t)wideChained * (uint32_t)2) & 0xFFFFFFU)) >> 1) & 0xFFFFFFU);
     if (wideChained != 0x7FFFFF) {
         return 7U;
     }
     Word wordCompound = wideAtRunTime(0xFFFFFFFFU);
     Word wordWhole = wideAtRunTime(0xFFFFFFFFU);
     const uint32_t one = wideAtRunTime(1U);
-    wordCompound = (uint32_t)(wordCompound + one);
-    wordWhole = (uint32_t)(wordWhole + one);
+    wordCompound = (uint32_t)((uint32_t)wordCompound + (uint32_t)one);
+    wordWhole = (uint32_t)((uint32_t)wordWhole + (uint32_t)one);
     if (wordCompound != 0) {
         return 8U;
     }
@@ -83,23 +83,23 @@ int main(void) {
     }
     const uint8_t small = atRunTime(0x20U);
     Byte right = atRunTime(0xF0U);
-    right = (uint8_t)((uint32_t)small + right);
+    right = (uint8_t)((uint32_t)small + (uint32_t)right);
     if (right != 0x10) {
         return 10U;
     }
     Wide mixed = wideAtRunTime(0x123456U);
-    mixed = ((uint32_t)(mixed + small) & 0xFFFFFFU);
+    mixed = ((uint32_t)((uint32_t)mixed + (uint32_t)small) & 0xFFFFFFU);
     if (mixed != 0x123476) {
         return 11U;
     }
     Holder holder = { .wide = wideAtRunTime(0xFFFFFFU) };
-    holder.wide = ((uint32_t)(holder.wide + 1) & 0xFFFFFFU);
+    holder.wide = ((uint32_t)((uint32_t)holder.wide + (uint32_t)1) & 0xFFFFFFU);
     if (holder.wide != 0) {
         return 12U;
     }
     Wide elements[2] = {wideAtRunTime(0xFFFFFFU), 0};
     /* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */
-    { volatile uint32_t* cnx_tmp0 = &elements[atRunTime(0U)]; *cnx_tmp0 = ((uint32_t)(*cnx_tmp0 + 1) & 0xFFFFFFU); }
+    { volatile uint32_t* cnx_tmp0 = &elements[atRunTime(0U)]; *cnx_tmp0 = ((uint32_t)((uint32_t)*cnx_tmp0 + (uint32_t)1) & 0xFFFFFFU); }
     if (elements[0U] != 0) {
         return 13U;
     }
@@ -110,19 +110,19 @@ int main(void) {
         uint32_t __new;
         __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
         do {
-            __new = ((uint32_t)(__old + __operand) & 0xFFFFFFU);
+            __new = ((uint32_t)((uint32_t)__old + (uint32_t)__operand) & 0xFFFFFFU);
         } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
     if (shared != 0) {
         return 14U;
     }
     const Byte top = atRunTime(0x40U);
-    const bool carried = ((uint8_t)((uint32_t)top * 4)) > 0;
+    const bool carried = ((uint8_t)((uint32_t)top * (uint32_t)4)) > 0;
     if (carried == true) {
         return 15U;
     }
     Byte fits = atRunTime(0x0FU);
-    fits = (uint8_t)((uint32_t)((uint8_t)((uint32_t)fits * 4)) >> 2);
+    fits = (uint8_t)((uint32_t)((uint8_t)((uint32_t)fits * (uint32_t)4)) >> 2);
     if (fits != 0x0F) {
         return 16U;
     }

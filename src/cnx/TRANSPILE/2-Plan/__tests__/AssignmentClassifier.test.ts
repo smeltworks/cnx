@@ -788,7 +788,11 @@ describe("AssignmentClassifier - Special Compound", () => {
 
   // ADR-034: 2.2 planned a whole bitmap's compound at its width
   it("classifies a compound on a whole bitmap, and an atomic first", () => {
-    const plannedBitmapWidth = { cType: "uint32_t", widthMask: "0xFFFFFFU" };
+    const plannedBitmapWidth = {
+      cType: "uint32_t",
+      widthMask: "0xFFFFFFU",
+      computedType: "uint32_t",
+    };
     const compound = { isCompound: true, cOp: "+=", cnxOp: "+<-" };
     expect(
       classify(createMockContext(state, { ...compound, plannedBitmapWidth })),

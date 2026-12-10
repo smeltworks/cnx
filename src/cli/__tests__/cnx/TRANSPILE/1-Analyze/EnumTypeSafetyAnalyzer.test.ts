@@ -602,7 +602,7 @@ describe("EnumTypeSafetyAnalyzer -- a constant compound operand on a whole bitma
   it("leaves a negative step, and a bitmap with no enum field, to other rules", () => {
     expect(
       found(
-        "bitmap8 Plain { L[2], U[6] }\nvoid t(mut Small s, mut Plain p) {\n    s +<- -1;\n    s -<- -3;\n    s <- s + -1;\n    p +<- -1;\n    p |<- -1;\n    p <- -4;\n}",
+        "bitmap8 Plain { L[2], U[6] }\nvoid t(mut Small s, mut Plain p) {\n    s +<- -1;\n    s -<- -3;\n    s <- s + -1;\n    p +<- -1;\n    p |<- -1;\n    p <- -4;\n    p <- p | -1;\n}",
       ),
     ).toEqual([]);
   });

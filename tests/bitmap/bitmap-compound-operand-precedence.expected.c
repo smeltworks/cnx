@@ -101,42 +101,42 @@ int main(void) {
     const bool flag = x == 2;
     const uint8_t y = atRunTime(3U);
     Plain plain = atRunTime(0x0FU);
-    plain = (uint8_t)((uint32_t)plain & (uint8_t)((uint32_t)x | 0x10));
+    plain = (uint8_t)((uint32_t)plain & (uint32_t)(uint8_t)((uint32_t)x | (uint32_t)0x10));
     if (plain != 0x02) {
         return 1U;
     }
     plain = atRunTime(0x10U);
-    plain = (uint8_t)((uint32_t)plain - (uint8_t)((uint32_t)y - 1));
+    plain = (uint8_t)((uint32_t)plain - (uint32_t)(uint8_t)((uint32_t)y - (uint32_t)1));
     if (plain != 0x0E) {
         return 2U;
     }
     plain = atRunTime(0x01U);
-    plain = (uint8_t)((uint32_t)plain + ((flag == true) ? 2 : 4));
+    plain = (uint8_t)((uint32_t)plain + (uint32_t)((flag == true) ? 2 : 4));
     if (plain != 0x03) {
         return 3U;
     }
     plain = atRunTime(0x01U);
-    plain = (uint8_t)((uint32_t)plain | (uint8_t)((uint32_t)x << 2));
+    plain = (uint8_t)((uint32_t)plain | (uint32_t)(uint8_t)((uint32_t)x << 2));
     if (plain != 0x09) {
         return 4U;
     }
     Control control = cnx_clamp_enum_field_u8(atRunTime(0x01U), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
-    control = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)control + ((flag == true) ? 2 : 4)), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
+    control = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)control + (uint32_t)((flag == true) ? 2 : 4)), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
     if (control != 0x03) {
         return 5U;
     }
-    control = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)control & (uint8_t)((uint32_t)x | 0x10)), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
+    control = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)control & (uint32_t)(uint8_t)((uint32_t)x | (uint32_t)0x10)), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
     if (control != 0x02) {
         return 6U;
     }
     elements[1] = atRunTime(0x01U);
     /* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */
-    { volatile uint8_t* cnx_tmp0 = &elements[nextIndex()]; *cnx_tmp0 = (uint8_t)((uint32_t)*cnx_tmp0 + ((flag == true) ? 2 : 4)); }
+    { volatile uint8_t* cnx_tmp0 = &elements[nextIndex()]; *cnx_tmp0 = (uint8_t)((uint32_t)*cnx_tmp0 + (uint32_t)((flag == true) ? 2 : 4)); }
     if (elements[1U] != 0x03) {
         return 7U;
     }
     /* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */
-    { volatile uint8_t* cnx_tmp1 = &elements[nextIndex()]; *cnx_tmp1 = (uint8_t)((uint32_t)*cnx_tmp1 & (uint8_t)((uint32_t)x | 0x10)); }
+    { volatile uint8_t* cnx_tmp1 = &elements[nextIndex()]; *cnx_tmp1 = (uint8_t)((uint32_t)*cnx_tmp1 & (uint32_t)(uint8_t)((uint32_t)x | (uint32_t)0x10)); }
     if (elements[1U] != 0x02) {
         return 8U;
     }
@@ -150,7 +150,7 @@ int main(void) {
         uint8_t __new;
         __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
         do {
-            __new = (uint8_t)((uint32_t)__old + __operand);
+            __new = (uint8_t)((uint32_t)__old + (uint32_t)__operand);
         } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
     if (shared != 0x03) {
@@ -158,19 +158,19 @@ int main(void) {
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
-        uint8_t __operand = (uint8_t)((uint32_t)x | 0x10);
+        uint8_t __operand = (uint8_t)((uint32_t)x | (uint32_t)0x10);
         uint8_t __old;
         uint8_t __new;
         __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
         do {
-            __new = (uint8_t)((uint32_t)__old & __operand);
+            __new = (uint8_t)((uint32_t)__old & (uint32_t)__operand);
         } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
     if (shared != 0x02) {
         return 11U;
     }
     plain = atRunTime(0x01U);
-    plain = (uint8_t)((uint32_t)plain + x);
+    plain = (uint8_t)((uint32_t)plain + (uint32_t)x);
     if (plain != 0x03) {
         return 12U;
     }

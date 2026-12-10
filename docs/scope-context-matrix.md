@@ -1074,6 +1074,7 @@ Linked fixtures with no derivable context:
 - `adr-034/enum-typed-fields/enum-field-atomic-compound-exclusive.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-atomic-compound-masked.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-compound-clamp.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-const-path.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-static-folded.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`
@@ -1086,6 +1087,8 @@ Linked fixtures with no derivable context:
 - `bitmap/bitmap-compound-operand-precedence.test.cnx`
 - `bitmap/bitmap-error-bits.test.cnx`
 - `bitmap/bitmap-operand-destination.test.cnx`
+- `bitmap/bitmap-operation-computed-type.test.cnx`
+- `bitmap/bitmap-static-operation-width.test.cnx`
 - `bitmap/bitmap-whole-width.test.cnx`
 - `bitmap/bitmap16-operation-unsigned.test.cnx`
 - `bugs/issue-1514-cross-file-bitmap-register/cross-file-bitmap-register.test.cnx`
@@ -1155,6 +1158,16 @@ Linked fixtures with no derivable context:
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-034 E0873
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-034 E0881
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -1190,6 +1203,16 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0909
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | -      | -          | -           | -          |
 | top-level function | -         | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |

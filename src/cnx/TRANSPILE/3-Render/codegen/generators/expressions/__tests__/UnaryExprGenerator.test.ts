@@ -99,7 +99,7 @@ describe("UnaryExprGenerator", () => {
       generateUnaryExpr(
         {
           ...planned("~", "w", null),
-          atWidth: { cType: "uint32_t", widthMask },
+          atWidth: { cType: "uint32_t", widthMask, computedType: "uint32_t" },
         },
         mockInput,
         mockState,
@@ -107,8 +107,10 @@ describe("UnaryExprGenerator", () => {
       ).code;
 
     it("is computed at the bitmap's width, masked where it is narrower than its backing type", () => {
-      expect(complement("0xFFFFFFU")).toBe("((uint32_t)~w & 0xFFFFFFU)");
-      expect(complement(null)).toBe("(uint32_t)~w");
+      expect(complement("0xFFFFFFU")).toBe(
+        "((uint32_t)~(uint32_t)w & 0xFFFFFFU)",
+      );
+      expect(complement(null)).toBe("(uint32_t)~(uint32_t)w");
     });
   });
 

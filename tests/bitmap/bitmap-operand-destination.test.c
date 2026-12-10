@@ -84,7 +84,7 @@ int main(void) {
         return 6U;
     }
     const Byte top = atRunTime(0x80U);
-    const bool carried = ((uint8_t)((uint32_t)top + top)) > 0;
+    const bool carried = ((uint8_t)((uint32_t)top + (uint32_t)top)) > 0;
     if (carried == true) {
         return 7U;
     }
@@ -94,7 +94,7 @@ int main(void) {
         return 8U;
     }
     const uint8_t step = atRunTime(0x20U);
-    const Byte wrapped = (uint8_t)((uint32_t)step + 0xF0);
+    const Byte wrapped = (uint8_t)((uint32_t)step + (uint32_t)0xF0);
     if (wrapped != 0x10) {
         return 9U;
     }

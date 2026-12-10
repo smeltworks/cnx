@@ -6,6 +6,8 @@
 - `tests/adr-034/enum-typed-fields/enum-field-bit-write-error.test.cnx`: E0428
 - `tests/adr-034/enum-typed-fields/enum-field-compound-error.test.cnx`: E0428
 - `tests/adr-034/enum-typed-fields/enum-field-compound-on-field-error.test.cnx`: E0925
+- `tests/adr-034/enum-typed-fields/enum-field-const-element-error.test.cnx`: E0909
+- `tests/adr-034/enum-typed-fields/enum-field-const-path-error.test.cnx`: E0428
 - `tests/adr-034/enum-typed-fields/enum-field-flow-error.test.cnx`: E0428
 - `tests/adr-034/enum-typed-fields/enum-field-gap-constant-error.test.cnx`: E0428
 - `tests/adr-034/enum-typed-fields/enum-field-memory-length-error.test.cnx`: E0867

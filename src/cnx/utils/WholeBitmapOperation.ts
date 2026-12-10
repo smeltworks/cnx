@@ -119,6 +119,28 @@ class WholeBitmapOperation {
       : inner.operands;
   }
 
+  /** The narrowest width a whole-bitmap operation is computed in */
+  static readonly NARROWEST_COMPUTED_BITS = 32;
+
+  /**
+   * The width, in bits, of the unsigned type a whole-bitmap operation is
+   * computed in, from the widths of the bitmap's backing type and of each
+   * value operand (derived, #2583): at least 32, so C never promotes it to a
+   * signed `int`, where `0xFFFF * 0xFFFF` overflows; and at least the widest
+   * of them, so no operand is cut before the operation, which would change
+   * `/`, `%` and `>>`. A shift's count is no value operand. The result is
+   * reduced to the bitmap's width after it.
+   */
+  static computedBits(widths: ReadonlyArray<number>): number {
+    const narrowest = WholeBitmapOperation.NARROWEST_COMPUTED_BITS;
+    return Math.max(narrowest, ...widths) > narrowest ? 64 : narrowest;
+  }
+
+  /** The C type `computedBits` names: `uint32_t` or `uint64_t` */
+  static computedCType(bits: number): string {
+    return `uint${bits}_t`;
+  }
+
   /** Whether a compound operator's operand is a count rather than a value */
   static isCountOperand(operator: TWholeBitmapBinaryOperator): boolean {
     return WHOLE_BITMAP_BINARY_ROLES[operator] === "shift";

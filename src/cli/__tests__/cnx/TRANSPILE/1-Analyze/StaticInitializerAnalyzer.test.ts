@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import StaticInitializerAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/StaticInitializerAnalyzer";
 import StaticInitializers from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/StaticInitializers";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import WholeBitmapOperations from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/WholeBitmapOperations";
 import PrivateConstSpelling from "../../../../../cnx/TRANSPILE/2-Plan/PrivateConstSpelling";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
@@ -16,13 +17,14 @@ const setUp = (source: string) => {
     cppMode: false,
   });
   const positions = ValuePositions.of(syntax, context);
-  return { syntax, context, positions };
+  const wholeBitmap = WholeBitmapOperations.of(syntax, positions, context);
+  return { syntax, context, positions, wholeBitmap };
 };
 
 const codes = (source: string): string[] => {
-  const { syntax, context, positions } = setUp(source);
+  const { syntax, context, positions, wholeBitmap } = setUp(source);
   return new StaticInitializerAnalyzer(context)
-    .analyze(syntax, positions)
+    .analyze(syntax, positions, wholeBitmap)
     .map((e) => `${e.span.line}:${e.code}`);
 };
 
@@ -162,10 +164,12 @@ describe("StaticInitializers", () => {
   });
 
   it("names the cast when a cast's value does not fit", () => {
-    const { syntax, context, positions } = setUp("u8 X <- (u8)300;");
+    const { syntax, context, positions, wholeBitmap } =
+      setUp("u8 X <- (u8)300;");
     const [error] = new StaticInitializerAnalyzer(context).analyze(
       syntax,
       positions,
+      wholeBitmap,
     );
     expect(error?.code).toBe("E0910");
     expect(error?.message).toContain("the value cast to u8 does not fit it");

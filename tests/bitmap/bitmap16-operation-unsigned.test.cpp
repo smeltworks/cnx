@@ -15,7 +15,9 @@
 // promote a `uint16_t` to `int`, where 0xFFFF * 0xFFFF overflows, which is
 // undefined behavior, and so would a `uint8_t` product where `int` has 16
 // bits. The product of a `bitmap16` at all ones is 1 at its width, as a
-// compound, written whole and in a chain.
+// compound, written whole and in a chain. The C computed in `int` gives the
+// same value at -O0, -O2 and -O3, so execution alone cannot fail here: the
+// snapshot and the `BitmapWidthMask` unit test guard the conversion.
 // NEGATIVE CONTROL: a product that fits the width is stored as computed.
 uint16_t atRunTime(const uint16_t value) {
     return value;
@@ -24,20 +26,20 @@ uint16_t atRunTime(const uint16_t value) {
 int main(void) {
     const Half full = atRunTime(0xFFFFU);
     Half compound = atRunTime(0xFFFFU);
-    compound = static_cast<uint16_t>(static_cast<uint32_t>(compound) * full);
+    compound = static_cast<uint16_t>(static_cast<uint32_t>(compound) * static_cast<uint32_t>(full));
     if (compound != 0x0001) {
         return 1U;
     }
-    const Half whole = static_cast<uint16_t>(static_cast<uint32_t>(full) * full);
+    const Half whole = static_cast<uint16_t>(static_cast<uint32_t>(full) * static_cast<uint32_t>(full));
     if (whole != 0x0001) {
         return 2U;
     }
-    const Half chained = static_cast<uint16_t>(static_cast<uint32_t>((static_cast<uint16_t>(static_cast<uint32_t>(full) * full))) << 15);
+    const Half chained = static_cast<uint16_t>(static_cast<uint32_t>((static_cast<uint16_t>(static_cast<uint32_t>(full) * static_cast<uint32_t>(full)))) << 15);
     if (chained != 0x8000) {
         return 3U;
     }
     const Half small = atRunTime(0x00FFU);
-    const Half fits = static_cast<uint16_t>(static_cast<uint32_t>(small) * small);
+    const Half fits = static_cast<uint16_t>(static_cast<uint32_t>(small) * static_cast<uint32_t>(small));
     if (fits != 0xFE01) {
         return 4U;
     }

@@ -101,9 +101,11 @@ must be of type u16, so anything on the equation side that is smaller can be aut
 one, and one whose result goes to no place, such as a comparison's operand, is one only when every
 operand that is not a literal is that bitmap's. Also derived: a call argument whose parameter type
 is not known goes to no place, an operand of another bitmap under a bitmap destination is
-converted to it, and "literal" means a literal as written, not a named const. A backing type
-narrower than 32 bits is computed in `uint32_t` (derived: C promotes it to `int`, where a
-`bitmap16` product overflows). The fold follows every whole-bitmap operation, arithmetic included (derived by
+converted to it, and "literal" means a literal as written, not a named const. An operation is
+computed in an unsigned type of at least 32 bits, at least the bitmap's width and at least its
+widest value operand's, with every value operand converted to it; a shift's count is not converted
+(derived: C promotes a narrower operand to `int`, where a `bitmap16` product overflows, and a
+signed 64-bit operand would make the operation signed). The fold follows every whole-bitmap operation, arithmetic included (derived by
 the tech lead from the owner's "anything that can be detected at compile time is an error" and
 "every operator should be covered"), so `g <<<- 2` that leaves a field at no member is E0428. A prefix `-` takes no unsigned operand, so `-c` on a whole bitmap is E0925 (owner
 ruling on #2652, 7560538197), and #2652 implements it. On a bitmap with a `Reserved` field, each

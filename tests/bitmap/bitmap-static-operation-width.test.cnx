@@ -1,0 +1,72 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// A whole-bitmap operation in a static initializer is computed at the
+// bitmap's width, wrapping, as it is in a function, so it is judged by the
+// bitmap's width and not its operands' types (derived): `A - B` of two u8
+// consts wraps to 0xFC, and a static is written as the value it folds to.
+// A whole-bitmap shift's amount is judged against the bitmap's width, so
+// `c << 24` with a u8 `c` into a bitmap32 is no E0873. Before, `A - B` was
+// E0910 at file scope though it wrapped in a function, and `c << 24` was
+// E0873 against 8 bits.
+// NEGATIVE CONTROL: the same operations in a function give the same values.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault <- 3
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+bitmap8 Plain {
+    LOW[4],
+    HIGH[4]
+}
+
+bitmap32 Word {
+    LOW[16],
+    HIGH[16]
+}
+
+u8 A <- 1;
+u8 B <- 5;
+u8 HIGH_BIT <- 0x80;
+u8 ONE <- 0x01;
+Control wrapped <- A - B;
+Plain carried <- HIGH_BIT + 0x80;
+Word shifted <- ONE << 24;
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 main() {
+    if (wrapped != 0xFC) {
+        return 1;
+    }
+    if (carried != 0x00) {
+        return 2;
+    }
+    if (shifted != 0x01000000) {
+        return 3;
+    }
+    u8 c <- atRunTime(1);
+    Word moved <- c << 24;
+    if (moved != 0x01000000) {
+        return 4;
+    }
+    // NEGATIVE CONTROL
+    Control local <- A - B;
+    if (local != wrapped) {
+        return 5;
+    }
+    Plain localCarried <- HIGH_BIT + 0x80;
+    if (localCarried != carried) {
+        return 6;
+    }
+    return 0;
+}

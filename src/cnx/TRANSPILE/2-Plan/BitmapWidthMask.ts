@@ -4,10 +4,6 @@ import CExpression from "../../utils/CExpression";
 import type IPlannedBitmapWidth from "./types/IPlannedBitmapWidth";
 import type TranspileState from "../TranspileState";
 
-/** The type a whole-bitmap operation on a narrower backing type is computed in */
-const COMPUTED_TYPE = "uint32_t";
-const COMPUTED_WIDTH = 32;
-
 /**
  * Every whole-bitmap operation is computed at the bitmap's width, wrapping,
  * one operation at a time, and a carry out of the top bit is dropped
@@ -39,8 +35,13 @@ class BitmapWidthMask {
 
   /**
    * One binary whole-bitmap operation, `left operator right`, at the
-   * bitmap's width. Each operand is parenthesized when it has an operator,
-   * so it stays one operand whatever its precedence: `u & (x | 0x10)`.
+   * bitmap's width. Each value operand is converted to the type the
+   * operation is computed in (`computedType`, unsigned and at least 32
+   * bits), so C promotes none of them to a signed `int`, where `0xFFFF *
+   * 0xFFFF` overflows, which is undefined behavior. A shift's count is
+   * not converted (derived): it is no value of the bitmap, and C computes
+   * a shift in its left operand's type. Each operand stays one operand
+   * whatever its precedence: `u & (x | 0x10)`.
    */
   static operation(
     width: IPlannedBitmapWidth,
@@ -49,14 +50,16 @@ class BitmapWidthMask {
     right: string,
     mode: Pick<TranspileState, "cppMode">,
   ): string {
-    return BitmapWidthMask.atWidth(
-      width,
-      `${BitmapWidthMask.unsigned(width, left, mode)} ${operator} ${CExpression.operand(right)}`,
-      mode,
-    );
+    const counted = operator === "<<" || operator === ">>";
+    const computed = `${BitmapWidthMask.unsigned(width, left, mode)} ${operator} ${
+      counted
+        ? CExpression.operand(right)
+        : BitmapWidthMask.unsigned(width, right, mode)
+    }`;
+    return BitmapWidthMask.atWidth(width, computed, mode);
   }
 
-  /** `~operand` at the bitmap's width */
+  /** `~operand` at the bitmap's width, computed as `operation` is */
   static complement(
     width: IPlannedBitmapWidth,
     operand: string,
@@ -69,23 +72,13 @@ class BitmapWidthMask {
     );
   }
 
-  /**
-   * The left operand, converted to `uint32_t` when the backing type is
-   * narrower. C would promote it to `int`, where `0xFFFFU * 0xFFFFU`
-   * overflows, which is undefined behavior; so would a `uint8_t` product
-   * on a target whose `int` has 16 bits. The other operand converts to
-   * `uint32_t` with it, so the operation is computed unsigned, and the
-   * result is the same at the bitmap's width.
-   */
+  /** `operand` converted to the type the operation is computed in */
   private static unsigned(
     width: IPlannedBitmapWidth,
     operand: string,
     mode: Pick<TranspileState, "cppMode">,
   ): string {
-    const backing = C_TYPE_WIDTH[width.cType];
-    return backing !== undefined && backing < COMPUTED_WIDTH
-      ? CppModeHelper.cast(COMPUTED_TYPE, operand, mode)
-      : CExpression.operand(operand);
+    return CppModeHelper.cast(width.computedType, operand, mode);
   }
 
   /**

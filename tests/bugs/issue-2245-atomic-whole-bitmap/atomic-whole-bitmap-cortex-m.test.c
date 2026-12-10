@@ -24,7 +24,7 @@ void set(const uint8_t m) {
         uint16_t __operand = 1;
         do {
             uint16_t __old = __LDREXH(&fl);
-            uint16_t __new = (uint16_t)((uint32_t)__old + __operand);
+            uint16_t __new = (uint16_t)((uint32_t)__old + (uint32_t)__operand);
             if (__STREXH(__new, &fl) == 0) {
                 break;
             }

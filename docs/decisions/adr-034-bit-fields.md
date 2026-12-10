@@ -832,7 +832,7 @@ as is:
 c = cnx_clamp_enum_field_u8(raw, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
 
 // c +<- 2;  and  c <- c + 2;  -- the sum at the bitmap's width, then clamped
-c = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)c + 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+c = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)c + (uint32_t)2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
 
 static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint32_t offset, const uint32_t runs[], uint32_t length) {
     const uint32_t whole = (uint32_t)value;
@@ -1433,36 +1433,51 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 ```
 
 Every whole-bitmap operation is written at the bitmap's width, one operation at
-a time. A backing type narrower than 32 bits would be promoted to `int`, where
-`0xFFFF * 0xFFFF` overflows, which C leaves undefined, so its left operand is
-converted to `uint32_t` and the operation is computed unsigned. The result is
-converted back to the backing type (MISRA C:2012 Rule 10.3), which drops a
-carry out of the top bit of a `bitmap8`, a `bitmap16` or a `bitmap32`. A
-`bitmap24`, in a `uint32_t`, is masked to its 24 bits as well. Each operand is
+a time. It is computed in an unsigned type of at least 32 bits that is at least
+as wide as the bitmap and as its widest value operand: `uint32_t`, or
+`uint64_t` when an operand is a 64-bit type. Every value operand is converted
+to that type, so no operand is promoted to `int`, where `0xFFFF * 0xFFFF`
+overflows, which C leaves undefined, and no signed 64-bit operand makes the
+operation signed. A shift's count is not a value operand: it is not converted
+and does not widen the operation. The result is converted back to the backing
+type (MISRA C:2012 Rule 10.3), which drops a carry out of the top bit of a
+`bitmap8`, a `bitmap16` or a `bitmap32`. A `bitmap24`, in a `uint32_t`, is
+masked to its 24 bits as well. Each operand is
 parenthesized when it has an operator, so `p &<- x | 0x10` is `p & (x | 0x10)`.
 A chain is converted at every operator, and a compound assignment is written as
 its form written whole is. None calls an ADR-044 saturating helper, a
-`bitmap32`'s included, since a bitmap wraps. A static-storage initializer whose
-every operand is a constant is written as the value it folds to:
+`bitmap32`'s included, since a bitmap wraps. A shift of a whole bitmap by a
+constant count of at least the bitmap's width is E0873, as a shift of an
+integer by its width is: `c << 24` into a `bitmap32` is accepted wherever `c`
+is narrower. A static-storage initializer whose every operand is a constant is
+written as the value it folds to, a named constant read through its scope
+included. An operand there that the fold cannot read, a variable, an element
+of a const array or a field of a const struct, is E0909, as it is for a `u8`:
 
 ```c
 // p <- (p * 4) >> 2;  -- bitmap8: the bits * carries past bit 7 are dropped
-p = (uint8_t)((uint32_t)((uint8_t)((uint32_t)p * 4)) >> 2);
+p = (uint8_t)((uint32_t)((uint8_t)((uint32_t)p * (uint32_t)4)) >> 2);
 
 // h *<- h;  and  h <- h * h;  -- bitmap16: computed unsigned
-h = (uint16_t)((uint32_t)h * h);
+h = (uint16_t)((uint32_t)h * (uint32_t)h);
 
 // w +<- 1;  and  w <- w + 1;  -- bitmap24: masked to 24 bits
-w = ((uint32_t)(w + 1) & 0xFFFFFFU);
+w = ((uint32_t)((uint32_t)w + (uint32_t)1) & 0xFFFFFFU);
 
 // w <- ~w;
-w = ((uint32_t)~w & 0xFFFFFFU);
+w = ((uint32_t)~(uint32_t)w & 0xFFFFFFU);
 
 // d <- d + x;  and  d +<- x;  -- bitmap32: wraps
-d = (uint32_t)(d + x);
+d = (uint32_t)((uint32_t)d + (uint32_t)x);
 
 // bool carried <- (p * 4) > 0;  -- a comparison reads the operation at the width
-const bool carried = ((uint8_t)((uint32_t)p * 4)) > 0;
+const bool carried = ((uint8_t)((uint32_t)p * (uint32_t)4)) > 0;
+
+// p <- p / big;  -- an i64 operand: computed in uint64_t
+p = (uint8_t)((uint64_t)p / (uint64_t)big);
+
+// p <- p << n;  -- a count of any type leaves the shift in uint32_t
+p = (uint8_t)((uint32_t)p << n);
 
 // Control SUM <- ONE + 1;  -- a static initializer on constants, folded
 const Control SUM = 0x2U;

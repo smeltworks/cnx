@@ -64,6 +64,7 @@ import type IClampedBitmapWrites from "../../types/IClampedBitmapWrites";
 import BindingSite from "../../utils/BindingSite";
 import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import ExpressionShape from "../../utils/ExpressionShape";
+import ConstExprLowering from "../../utils/ConstExprLowering";
 import WholeBitmapOperation from "../../utils/WholeBitmapOperation";
 import TYPE_WIDTH from "../../types/TYPE_WIDTH";
 import invariant from "../../utils/invariant";
@@ -256,6 +257,25 @@ class EnumTypeSafetyCheck {
   }
 
   /**
+   * A whole-bitmap operation whose every operand is a constant is judged
+   * here, at compile time, at the bitmap's width; a static-storage
+   * initializer is written as its value, parentheses and all, since C takes
+   * neither a const object nor a call there
+   */
+  private recordFolded(
+    value: TExpression,
+    placed: TExpression,
+    bits: bigint,
+  ): void {
+    if (
+      ExpressionShape.unparenthesized(placed) === value &&
+      this.wholeBitmap.operations.has(value)
+    ) {
+      this.folded.set(placed, bits);
+    }
+  }
+
+  /**
    * E0428 (#2583): a value flowing into a whole bitmap is judged field by
    * field, so it is rejected where a field typed by an enum would hold no
    * member of it whatever the bitmap held: the field's bits are known at
@@ -272,11 +292,12 @@ class EnumTypeSafetyCheck {
       return;
     }
     const folded = OperandTyper.constantResultOf(value, this.context);
-    if (this.enumFieldsOf(bitmap).length === 0) {
-      if (folded.kind !== "value") this.checkRunTimeWrite(bitmap, placed);
+    // A bitmap with no enum-typed field has no field to judge: its value is
+    // only folded, for a static-storage initializer
+    const judged = this.enumFieldsOf(bitmap).length > 0;
+    if (judged && this.isNegativeOperand(value, value.span, "written to")) {
       return;
     }
-    if (this.isNegativeOperand(value, value.span, "written to")) return;
     const bits = this.knownBitsOf(bitmap, value);
     const known =
       bits !== null && bits.known === KnownBits.full(this.widthOf(bitmap));
@@ -284,16 +305,9 @@ class EnumTypeSafetyCheck {
       this.checkRunTimeWrite(bitmap, placed);
     }
     if (bits === null) return;
+    if (known) this.recordFolded(value, placed, bits.value);
+    if (!judged) return;
     if (known) {
-      // Every operand is a constant, so the value is judged here, at compile
-      // time, and a static-storage initializer is written as it, parentheses
-      // and all
-      if (
-        ExpressionShape.unparenthesized(placed) === value &&
-        this.wholeBitmap.operations.has(value)
-      ) {
-        this.folded.set(placed, bits.value);
-      }
       this.checkFixedFields(
         bitmap,
         bits,
@@ -453,19 +467,22 @@ class EnumTypeSafetyCheck {
   }
 
   /**
-   * The value of a bitmap const named bare, as the fold knows it from the
-   * const's initializer; null when it does not know every bit. The
-   * evaluator settles no bitmap const.
+   * The value of a bitmap const a name reads -- `N`, `this.N`, `Scope.N` --
+   * as the fold knows it from the const's initializer; null when it does
+   * not know every bit. The name is bound by the walk every constant fold
+   * reads (`constantTargetOf`); the evaluator settles no bitmap const, since
+   * a whole-bitmap operation wraps at the width, which only this fold
+   * computes. An element or a field is read by neither (#2683).
    */
   private constantOf(value: TExpression): number | null {
-    if (value.kind !== "identifier") return null;
-    const binding = this.context.program.bindValue(
+    const name = ConstExprLowering.lower(value);
+    if (name.kind !== "name") return null;
+    const target = this.context.program.constantTargetOf(
       this.context.sourceFile,
-      null,
-      value.name,
-      value.span,
+      name,
     );
-    const identity = BitmapConstants.identityOf(binding);
+    if (target === null || target.rest.length > 0) return null;
+    const identity = BitmapConstants.identityOf(target.binding);
     const constant =
       identity === null ? undefined : this.constants.get(identity);
     if (constant === undefined || this.folding.has(constant)) return null;
@@ -485,6 +502,7 @@ class EnumTypeSafetyCheck {
   ): IKnownBits | null {
     if (
       level.operators[0] === "|" &&
+      this.enumFieldsOf(bitmap).length > 0 &&
       level.operands.some((operand) =>
         this.isNegativeOperand(operand, level.span, "used with '|' on"),
       )

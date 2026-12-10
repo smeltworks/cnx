@@ -1,0 +1,22 @@
+#pragma target host
+// test-error
+// test-adr: 034
+// Only a whole-bitmap operation is judged by the bitmap's width; what its
+// operands are worth is still checked: an operand that reads a variable
+// has no value fixed at compile time (E0909).
+// NEGATIVE CONTROL: `HIGH_BIT + 0x80` written to the bitmap wraps to 0.
+
+bitmap8 Plain {
+    LOW[4],
+    HIGH[4]
+}
+
+u8 HIGH_BIT <- 0x80;
+mut u8 counter <- 0;
+Plain accepted <- HIGH_BIT + 0x80;
+Plain viaVariable <- counter + 1;
+
+u32 main() {
+    counter <- 1;
+    return 0;
+}
