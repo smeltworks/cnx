@@ -134,7 +134,7 @@ CNX does not allow implicit narrowing conversions:
 u32 big <- 1000;
 u8 small <- big; // ERROR: Cannot implicitly convert u32 to u8
 
-u8 small <- (u8)big; // OK: Explicit cast (see ADR-024)
+u8 small <- big[0, 8]; // OK: the low 8 bits, written out (see ADR-024)
 ```
 
 This prevents subtle truncation bugs common in C.
@@ -160,11 +160,14 @@ i64 f <- 2147483647 + 1; // 2147483648: each literal takes i64, its context's ty
 
 ### Floating Point Literals
 
-Floating point literals default to `f64` unless explicitly typed:
+An unsuffixed floating literal takes the floating type its expression is evaluated at, as an
+integer literal does ([ADR-024](adr-024-type-casting.md#order-of-operations-the-destinations-type-comes-first)).
+A suffixed literal has its suffix's type:
 
 ```cnx
-f32 temp <- 23.5; // OK: f64 literal narrowed to f32 (loses precision)
-f64 precise <- 23.5; // OK: f64 literal assigned to f64
+f32 temp <- 23.5; // OK: an f32 literal
+f64 precise <- 23.5; // OK: an f64 literal
+f32 wide <- 23.5f64; // ERROR E0959: an f64 into f32
 ```
 
 ### Integer Overflow Behavior
@@ -374,7 +377,7 @@ skill rather than ruling on it, so this is the principle applied, not a further 
   inside such an operand is still checked: `a &<- (b + 300)` is rejected.
 - A literal operand of `+`, `-` or `*` must also fit the type its arithmetic runs at, since the
   clamp acts there. [ADR-024's order of operations](adr-024-type-casting.md#order-of-operations-the-destinations-type-comes-first) decides that type: with `u8 b`,
-  `u32 r <- b + 300` adds at `u32` and compiles, while `b > 300` is E0868.
+  `u32 r <- b + 300` adds at `u32` and compiles. A literal in a comparison is ADR-024's too.
 - A value the compiler folds, bound names included, is checked as one value, at the target's
   width. A name that is not `mut` is a constant, and so is arithmetic over it
   ([owner ruling, 2026-10-24](https://github.com/smeltworks/cnx/issues/1618#issuecomment-6379394725)): inside a function too, `u8 a <- 250; u8 c <- a + a;` is
@@ -432,7 +435,8 @@ same.
 
 A cast keeps its operand's behavior: `(u16)w` of a `wrap` value wraps. To
 choose another, write it in the cast: `(clamp u16)w` clamps and `(wrap u16)a`
-wraps _(owner ruling, 2026-10-29, #1703)_. A cast of a literal is a literal,
+wraps. A cast that names a modifier gives it to every operand it encloses
+([ADR-024's _Overflow_](adr-024-type-casting.md#overflow)). A cast of a literal is a literal,
 and counts no more than one does.
 
 ```cnx

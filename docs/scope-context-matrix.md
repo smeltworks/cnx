@@ -824,6 +824,16 @@ Linked fixtures with no derivable context:
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
 
+## ADR-024 E0959
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
 ## ADR-025
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -2760,5 +2770,22 @@ ADR declares a position table.
 | array element initializer | error    | ok (5)   |
 | struct field initializer  | error    | ok (6)   |
 | ternary branch            | error    | ok (5)   |
+| cast operand              | warn     | warn     |
+| range write               | warn     | warn     |
+
+### ADR-024 E0959
+
+| Position                  | Severity | Fixtures |
+| ------------------------- | -------- | -------- |
+| declaration initializer   | warn     | warn     |
+| assignment                | warn     | warn     |
+| array element assignment  | warn     | warn     |
+| struct field assignment   | warn     | warn     |
+| compound assignment       | warn     | warn     |
+| return statement          | warn     | warn     |
+| call argument             | warn     | warn     |
+| array element initializer | warn     | warn     |
+| struct field initializer  | warn     | warn     |
+| ternary branch            | warn     | warn     |
 | cast operand              | warn     | warn     |
 | range write               | warn     | warn     |

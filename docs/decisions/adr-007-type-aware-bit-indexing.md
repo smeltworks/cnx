@@ -170,7 +170,16 @@ u32 i <- 3;
 flags[i] <- true; // in range: i is read-only 3, and u8 has 8 bits
 ```
 
-Variable indices are supported but not compile-time validated. Future work may add runtime bounds checking or restrict to compile-time constants for memory safety.
+A variable index is accepted and not checked. A range's width may be a run-time
+value only when its type is bounded
+([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)) so that every
+width it can hold keeps the range inside the value from its start. With a
+`u32 b`, `b[0, n]` takes a `clamp(1, 32) u8 n`, and `b[4, n]` one bounded at
+28 or less. A width of any other type is E0920, as a constant range past the
+value is, since a plain `u8 n` can hold 255.
+[ADR-024](adr-024-type-casting.md#bit-ranges-take-the-type-they-are-evaluated-at)
+says how such a range is read and written. A slice's length is a constant
+(_Array Slices_, below).
 
 ---
 
