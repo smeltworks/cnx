@@ -457,7 +457,8 @@ class EnumTypeSafetyCheck {
   /**
    * Whether the fold knows every bit of each enum-typed field of the bitmap:
    * a value it knows there is judged, not clamped, and a static-storage
-   * initializer of one is written as its expression
+   * initializer of one is written as its expression, unless it does
+   * arithmetic cnx cannot check (`IUnknownBitmapValue`)
    */
   private knowsEnumFields(bitmap: string, bits: IKnownBits | null): boolean {
     const fields = this.enumFieldsOf(bitmap).reduce(
