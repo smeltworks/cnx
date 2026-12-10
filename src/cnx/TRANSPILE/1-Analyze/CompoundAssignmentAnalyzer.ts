@@ -111,8 +111,8 @@ class CompoundAssignmentCheck {
       return "bit index";
     }
     // #2159: a bitmap field is a bit or a run of bits of its backing value, as
-    // a bit index is (ADR-007), whatever spells its prefix; the owner's ruling
-    // on #2159 put it in ADR-034's Diagnostics table
+    // a bit index is (ADR-007), whatever spells its prefix. ADR-034 now gives
+    // every field but an enum-typed one compound assignment; #2592 lifts this
     if (
       BitmapFieldStep.fieldOf(
         typing.steps.at(-1),

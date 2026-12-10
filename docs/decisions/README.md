@@ -99,7 +99,7 @@ Precedent: commit `a2277b87` (2026-01-07) moved ADR-051 → ADR-104 and ADR-046 
 ## Changing an existing ADR
 
 **Until v1.0.0 ships, a `0xx` ADR is edited in place.** A change rewrites the ADR's own sections, its
-Decision, Diagnostics and scope-context matrix, so that the file always reads as the one current
+Decision and scope-context matrix, so that the file always reads as the one current
 decision. There is no `## Proposal`, `## Amendment` or similar section appended beside the
 Decision. A section like that is a second home for the same rule, and while it waits for acceptance
 it sits inside an ADR whose Status tells readers it is working syntax. The open pull request is the
@@ -130,19 +130,20 @@ the test is an invariant and restating it is harmless, but the list is derived f
 the part that will change, so it gets one home. The rule this replaces reached seven copies
 before anyone noticed.
 
-| In an ADR                                               | Not in an ADR                                                      |
-| ------------------------------------------------------- | ------------------------------------------------------------------ |
-| cnx snippets; generated C/C++ snippets                  | TypeScript/JavaScript source                                       |
-| EBNF grammar productions                                | ANTLR-only directives (`-> skip`, `channel()`)                     |
-| Prior art in any language, including TS and JS          | `src/**` paths; transpiler class/method names                      |
-| Diagnostics, messages, the scope-context matrix         | npm, `package.json`, CI config, tool commands                      |
-| Rejected alternatives and why                           | Phasing, checklists, migration plans                               |
-| Each rule, stated once, as a decision                   | cnx issue or pull-request numbers and links                        |
-| A link to another ADR's rule                            | A restatement of another ADR's rule                                |
-| Fixture paths that exist                                | Fixture plans, open-bug lists, files to update with the code       |
-| Another project's issue, cited as prior art             | Who ruled, when, quoted rulings, "owner ruling" / "derived" labels |
-| Current behavior, labelled with its release `cnx@0.x.y` | History of the change: earlier drafts, review rounds, its commits  |
-| `Status` and `Related ADRs` in the header               | `Date`, `Decision Makers` and `Related Issues` header fields       |
+| In an ADR                                                            | Not in an ADR                                                               |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| cnx snippets; generated C/C++ snippets                               | TypeScript/JavaScript source                                                |
+| EBNF grammar productions                                             | ANTLR-only directives (`-> skip`, `channel()`)                              |
+| Prior art in any language, including TS and JS                       | `src/**` paths; transpiler class/method names                               |
+| A code named where its rule is stated, plus the scope-context matrix | A diagnostics table: codes and their causes live in `docs/error-codes.md`   |
+| Rejected alternatives and why                                        | Phasing, checklists, migration plans                                        |
+| Each rule, stated once, as a decision                                | cnx issue or pull-request numbers and links                                 |
+| A link to another ADR's rule                                         | A restatement of another ADR's rule                                         |
+| Another project's issue, cited as prior art                          | Who ruled, when, quoted rulings, "owner ruling" / "derived" labels          |
+| Current behavior, labelled with its release `cnx@0.x.y`              | History of the change: earlier drafts, review rounds, its commits           |
+| `Status` and `Related ADRs` in the header                            | `Date`, `Decision Makers` and `Related Issues` header fields                |
+|                                                                      | Fixture paths, fixture plans, open-bug lists, files to update with the code |
+|                                                                      | npm, `package.json`, CI config, tool commands                               |
 
 Implementation detail belongs in `docs/architecture/` (how the transpiler is structured) or
 `docs/implementation/` (how one decision is carried out).
@@ -152,10 +153,10 @@ the test judges a passage, which is what was needed — **40 of 76** ADRs had dr
 un-testable version of the rule, five of them filed after it was written down (#1403). A hand
 audit of the same corpus found 29; the gate found the rest.
 
-An ADR therefore **points at nothing in `src/`**. Its strongest citation is a fixture path: a
-rewrite keeps the conformance corpus and discards every module name, and a fixture is the one
-reference an ADR can hold that _fails_ when the decision it documents stops being true.
-[ADR-063](adr-063-identifier-syntax.md) is the worked example.
+An ADR therefore **points at nothing in `src/`, and names no fixture**. A fixture path is how
+one implementation shows that it conforms, which makes it implementation detail. The fixtures
+that hold a decision to account carry the ADR's `// test-adr:` tag, and its scope-context matrix
+fails when a cell it declares `error` loses its fixture, so the ADR needs no list of them.
 
 ### A decision, not the record of reaching it
 
@@ -202,17 +203,49 @@ would make of it:
 ### Sections
 
 `Context`, `Decision`, and `References` appear in nearly every existing ADR and
-the template treats them as required. Two sections are easy to skip and
+the template treats them as required. Two things are easy to skip and
 expensive to skip:
 
-- **Diagnostics** — every error code the ADR introduces, allocated in
-  `docs/error-codes.md` in the same change. A code reserved and never allocated
-  reads as implemented when it is not.
-- **Scope-Context Matrix (#1219)** — required for any ADR whose behavior a
-  fixture can observe. Undeclared cells default to `off`, so an ADR without a
-  matrix is indistinguishable from one claiming its feature cannot occur
-  anywhere, and nothing in the gate will tell you. `off` is a claim that a cell
-  **cannot exist**, and it is reviewed as one.
+- **Error codes** — where a code is named is in the table above. Every code an
+  ADR introduces is allocated in `docs/error-codes.md` in the same change, with
+  its cause, and its row's ADR cell is filled in as the top of
+  [`docs/error-codes.md`](../error-codes.md) describes. A code reserved and
+  never allocated reads as implemented when it is not.
+- **Scope-Context Matrix** — required for any ADR whose behavior a fixture can
+  observe. Undeclared cells default to `off`, so an ADR without a matrix is
+  indistinguishable from one claiming its feature cannot occur anywhere, and for
+  an ADR the ADR column does not name, nothing in the gate will tell you. `off`
+  is a claim that a cell **cannot exist**, and it is reviewed as one.
+
+  An ADR that [the ADR column](../error-codes.md) names holds a
+  `<!-- MATRIX-SEVERITY code: E0nnn -->` table for each code the column gives
+  it, and an ADR with a matrix holds a code table for no other code. An ADR the
+  column names that has no matrix yet carries this line instead, on a line of
+  its own, where its Scope-Context Matrix section would go:
+
+  ```markdown
+  <!-- MATRIX-NONE -->
+  ```
+
+  The line makes "no matrix" a stated fact, so deleting an ADR's last table
+  fails the gate unless the line is added in the same change. It does not lift
+  the requirement above: it records where the requirement is unmet. The gate
+  fails the line beside a `MATRIX-SEVERITY` or `MATRIX-POSITION` table, since
+  either is a matrix, and the line in an ADR the column gives no code, so the
+  line cannot outlive the codes it stands for. The line stands only for a code
+  the column gives that ADR alone ([what a cell names](../error-codes.md)). A
+  marker inside a fenced code block, like the one above, is an example: the gate
+  reads none there, and it fails a fenced block left open, which would hide the
+  markers after it: one that never closes, or one still open where another block
+  opens. A block that shows a fence uses a longer outer fence. The gate reads a
+  marker only alone on its line, from the first column, so prose that names one
+  carries none; a line that starts like a marker but is not one fails. A table
+  follows its marker before the next heading or marker, so a marker whose table
+  was deleted fails rather than taking the next table's rows. A matrix table
+  is one whose header row starts with `Context` and has at least three
+  columns, or with `Position` and at least two. A matrix table that no marker
+  claims fails too, so a table whose marker is misspelled or deleted is not
+  lost.
 
 The template carries the tooling limits and the two dimensions the axes cannot
 see. [ADR-051](adr-051-division-by-zero.md) section 5 is the worked example,

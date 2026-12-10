@@ -180,6 +180,8 @@ A new compile-time check that:
 - **ADR-039**: Null Safety - Emergent from design
 - **ADR-103**: Stream Handling (Research) - FILE\* and fopen patterns
 
+<!-- MATRIX-NONE -->
+
 ## References
 
 - [Tony Hoare: Null References - The Billion Dollar Mistake](https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/)

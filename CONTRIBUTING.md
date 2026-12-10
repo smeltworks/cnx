@@ -397,7 +397,7 @@ Update if your changes affect:
 **Documentation Sync Order:**
 When implementing a feature, update in this order:
 
-1. **ADR file** (`docs/decisions/adr-NNN.md`) — Record the decision, its diagnostics and its scope-context matrix. It must pass the **rewrite test**: still fully applicable if the transpiler were rebuilt in another language and stack. So `## References` cites fixtures, standards and prior art — never `src/` paths or transpiler identifiers. What an ADR admits is listed once, in `docs/decisions/README.md`; implementation detail goes to `docs/architecture/` or `docs/implementation/`. Mark Implemented
+1. **ADR file** (`docs/decisions/adr-NNN.md`) — Record the decision and its scope-context matrix. It must pass the **rewrite test**: still fully applicable if the transpiler were rebuilt in another language and stack. So `## References` cites standards and prior art — never `src/` paths or transpiler identifiers. What an ADR admits is listed once, in `docs/decisions/README.md`; implementation detail goes to `docs/architecture/` or `docs/implementation/`. Mark Implemented
 2. **README.md** — Update feature list to reflect ADR is Implemented
 3. **learn-cnx-in-y-minutes.md** — Add syntax examples
 
@@ -457,7 +457,7 @@ git status
 
 # 4. Documentation
 # - README.md updated (if feature-visible)
-# - ADR passes the rewrite test; References cite fixtures, not src/
+# - ADR passes the rewrite test (docs/decisions/README.md)
 # - learn-cnx-in-y-minutes.md updated (if syntax changed)
 # - Test README created (tests/[feature]/README.md)
 ```
@@ -537,7 +537,7 @@ Docs: Update contributing guide with PR workflow
 ## Documentation
 
 - [ ] README.md updated (if feature-visible)
-- [ ] ADR passes the rewrite test; References cite the asserting fixtures — not `src/` paths, not a Files-Modified inventory
+- [ ] ADR passes the rewrite test ([`docs/decisions/README.md`](docs/decisions/README.md#the-rewrite-test))
 - [ ] learn-cnx-in-y-minutes.md updated (if syntax changed)
 - [ ] Test README created
 
@@ -683,7 +683,7 @@ on the board — see [`docs/WORKFLOW.md`](./docs/WORKFLOW.md).
 #### 3. Documentation
 
 - [ ] README.md updated if feature is user-visible
-- [ ] ADR passes the rewrite test; References cite fixtures, not `src/` (if applicable)
+- [ ] ADR passes the rewrite test ([`docs/decisions/README.md`](docs/decisions/README.md#the-rewrite-test)) (if applicable)
 - [ ] ADR status changes have explicit approval (if applicable)
 - [ ] learn-cnx-in-y-minutes.md updated if syntax changed
 - [ ] Code comments explain "why", not "what"
@@ -738,7 +738,7 @@ Added `critical { }` block syntax with PRIMASK save/restore:
 
 Documentation:
 - Updated README.md with critical section example
-- Updated ADR-050: decision, E0853 diagnostic, References cite the asserting fixtures
+- Updated ADR-050: the decision, E0853 named where its rule is stated, and its scope-context matrix
 - Added examples to learn-cnx-in-y-minutes.md
 
 Testing:
@@ -853,7 +853,7 @@ git push origin feature/my-feature
 
 # Documentation
 □ README.md updated (if needed)
-□ ADR passes the rewrite test; References cite fixtures, not src/
+□ ADR passes the rewrite test (docs/decisions/README.md)
 □ learn-cnx-in-y-minutes.md updated (if syntax changed)
 □ Test README created
 

@@ -320,6 +320,8 @@ The compiler determines nullability via:
 4. **Simpler rules** — No special exemptions needed (removes E0702 workaround)
 5. **Clear errors** — Compiler guides correct usage
 
+<!-- MATRIX-NONE -->
+
 ## Consequences
 
 - ADR-047 is superseded
