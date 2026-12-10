@@ -83,9 +83,11 @@ What one unit of `length` is, and what a subscript yields, depends only on the t
 | an array `T[N]`, of any element type and any dimension                     | an element of its first dimension | the element, a `T` (ADR-036)       | a `T[n]` (Array Slices, below)                         |
 
 The bit rows type a range as a bitmap field of the same width reads (ADR-034): one bit is a
-`bool`, and more bits are unsigned. A write `x[start, n] <-` takes what the read yields: n
-bits take an integer that fits them, and one bit takes a `bool` as well; a string range
-takes what ADR-045 lists; an array range takes exactly its own type.
+`bool`, and more bits are unsigned. As an operand, a range takes the type its expression is
+evaluated at ([ADR-024](adr-024-type-casting.md#order-of-operations-the-destinations-type-comes-first)).
+A write `x[start, n] <-` takes what the read yields: n bits take an unsigned integer no wider
+than n bits, a signed value being a sign change, and one bit takes a `bool` as well; a string
+range takes what ADR-045 lists; an array range takes exactly its own type.
 
 | written                                       | is               | yields                                            |
 | --------------------------------------------- | ---------------- | ------------------------------------------------- |
