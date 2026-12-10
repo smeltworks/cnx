@@ -34,6 +34,7 @@ import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import CompoundOperator from "../../utils/CompoundOperator";
 import EnumMemberValue from "./EnumMemberValue";
+import ShiftedWidth from "./helpers/ShiftedWidth";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
@@ -143,14 +144,8 @@ class ShiftCheck {
     amountExpr: TExpression,
     written: string,
   ): void {
-    if (shifted === null) return;
-    if (shifted.form.kind === "bitRange") {
-      return;
-    }
-    const integer =
-      shifted.category === "signed" || shifted.category === "unsigned";
-    const width = shifted.bitWidth;
-    if (!integer || width === null || shifted.dimensions.length > 0) return;
+    const width = ShiftedWidth.of(shifted);
+    if (shifted === null || width === null) return;
     const leftType = shifted.typeName ?? shifted.category;
     const amount = OperandTyper.constantOf(amountExpr, this.context);
     if (amount === null) return;

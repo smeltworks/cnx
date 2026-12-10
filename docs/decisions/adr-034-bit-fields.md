@@ -647,7 +647,11 @@ enum later breaks no program.
    is one). The fold is sound, not complete. A shift amount or a divisor
    known only at run time, `/` or `%` by a constant other than a power of
    two, and the high bits `>>`, `/` or `%` would bring down from a left
-   operand that may pass the bitmap's width are left unknown. A
+   operand that may pass the bitmap's width are left unknown. A constant
+   shift amount is followed below the width of the value shifted, the width
+   a shift amount is judged against: a `u16`'s 16 bits, an integer literal's
+   from its value, and the bitmap's for a value of the bitmap, which a shift
+   by its width or more leaves unknown. A
    field whose every bit the fold knows, and whose bits are no member, is
    E0428 too, as a compound assignment, as its binary form, and stored into
    another place. Any other field's bits are clamped at run time (rule 4).
@@ -1440,8 +1444,11 @@ its value: one past `0xFFFFFFFF` is a 64-bit operand. Every integer operand is
 converted to that type, so no operand is promoted to `int`, where `0xFFFF *
 0xFFFF` overflows, which C leaves undefined, and no signed 64-bit operand makes
 the operation signed. An operand whose integer width is not known, such as a C
-macro, is not converted, and C converts it as it would; the operation's value
-is then not known at compile time. A shift's count is not a value operand: it
+macro, is not converted, and C converts it as it would. The operation's value
+is then known at compile time only where every operand's value is and the
+result's bits do not depend on the type C computes it in: `~`, `|`, `&`, `^`,
+`+`, `-`, `*` and `<<` on integer values. Its `/`, `%` and `>>` are not known
+at compile time. A shift's count is not a value operand: it
 is not converted and does not widen the operation. The result is converted back to the backing
 type (MISRA C:2012 Rule 10.3), which drops a carry out of the top bit of a
 `bitmap8`, a `bitmap16` or a `bitmap32`. A `bitmap24`, in a `uint32_t`, is

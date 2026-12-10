@@ -20,6 +20,14 @@ interface IComputedOperation {
    * result unknown.
    */
   readonly complete: boolean;
+  /**
+   * Per operator of an operation's level: for a shift of the level's first
+   * operand, the width its constant amount must stay below, the shifted
+   * value's own, as E0873 judges it (`ShiftedWidth`). Null, or no entry --
+   * a compound has none -- where the shifted value is the bitmap's: the
+   * fold then uses the bitmap's width.
+   */
+  readonly shiftWidths: ReadonlyArray<number | null>;
 }
 
 export default IComputedOperation;

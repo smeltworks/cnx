@@ -1,0 +1,47 @@
+#pragma target host
+#include "mode_mask.h"
+// test-error
+// test-adr: 034
+// #2583: a C macro's type is not known, so a whole-bitmap operation does not
+// convert it, and C computes the operation in a type the fold does not know.
+// The low bits of `~`, `|`, `&`, `^`, `+`, `-`, `*` and `<<` are the same in
+// any such type, so they are folded from the macro's value, which cnx knows,
+// and judged field by field (derived from the owner's ruling on #2583: what
+// is known at compile time is an error). `~MODE_MASK`, `0x03 | MODE_MASK`
+// and `MODE_MASK + 3` put 3 in MODE, and `1 << 9` puts 0 in LEVEL, none a
+// member. Before, each was written to the bitmap at run time, neither
+// judged nor clamped. NEGATIVE CONTROLS: the same operations whose bits are
+// a member: Run, Run, Fault, and Idle in MODE.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+enum Level {
+    Low <- 1,
+    High
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+bitmap8 Gauge {
+    Level LEVEL[2],
+    COUNT[6]
+}
+
+void configure(mut Control c, mut Gauge g) {
+    c <- ~MODE_MASK;
+    c <- 0x03 | MODE_MASK;
+    c <- MODE_MASK + 3;
+    g <- 1 << 9;
+
+    c <- ~MODE_RUN_MASK;
+    c <- 0x01 | MODE_MASK;
+    c <- MODE_MASK + 2;
+    c <- 1 << 9;
+}

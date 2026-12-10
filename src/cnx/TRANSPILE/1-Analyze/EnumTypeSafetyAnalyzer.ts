@@ -292,7 +292,6 @@ class EnumTypeSafetyCheck {
     if (value.kind === "missing" || this.isStoredValueOf(bitmap, value)) {
       return;
     }
-    const folded = OperandTyper.constantResultOf(value, this.context);
     // A bitmap with no enum-typed field has no field to judge: its value is
     // only folded, for a static-storage initializer
     const judged = this.enumFieldsOf(bitmap).length > 0;
@@ -302,7 +301,9 @@ class EnumTypeSafetyCheck {
     const bits = this.knownBitsOf(bitmap, value);
     const known =
       bits !== null && bits.known === KnownBits.full(this.widthOf(bitmap));
-    if (folded.kind !== "value" && !known) {
+    // The fold's verdict alone decides: a value whose fields it does not
+    // know is clamped, so a write is judged or clamped, never neither
+    if (!known) {
       this.checkRunTimeWrite(bitmap, placed);
     }
     if (bits === null) return;
@@ -457,9 +458,8 @@ class EnumTypeSafetyCheck {
           "a prefix whole-bitmap operation is one the role table names",
         );
         if (operand === null) return null;
-        return this.computedAt(value).complete
-          ? KnownBits.unary(value.operator, operand)
-          : KnownBits.unknown(true);
+        // `~`'s low bits are the same in any type C computes it in
+        return KnownBits.unary(value.operator, operand);
       }
       if (value.kind === "binary") return this.foldLevel(bitmap, value);
     }
@@ -527,6 +527,7 @@ class EnumTypeSafetyCheck {
         bits,
         this.widthOf(bitmap),
         this.computedAt(level),
+        index - 1,
       );
     }
     return folded;

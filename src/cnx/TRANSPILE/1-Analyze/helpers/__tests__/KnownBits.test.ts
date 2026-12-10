@@ -10,6 +10,7 @@ const IN_32: IComputedOperation = {
   bits: 32,
   converted: [true, true],
   complete: true,
+  shiftWidths: [],
 };
 const combine = (
   operator: TWholeBitmapBinaryOperator,
@@ -17,7 +18,9 @@ const combine = (
   right: IKnownBits,
   width: number,
   computed: IComputedOperation = IN_32,
-): IKnownBits => KnownBits.combine(operator, left, right, width, computed);
+  link = 0,
+): IKnownBits =>
+  KnownBits.combine(operator, left, right, width, computed, link);
 
 /**
  * ADR-034 (#2583): the bits of a value written to a whole bitmap known at
@@ -176,13 +179,75 @@ describe("KnownBits", () => {
     expect(combine("<<", byte(0x01), pastWord, 8).known).toBe(0n);
   });
 
-  it("knows nothing of an operation 2.1 converts an operand of not", () => {
+  // E0873 judges the amount against the shifted value's own width, so the
+  // fold follows every shift below it: a u16 shifted at a bitmap8
+  it("follows a shift below the left operand's own width, not the bitmap's", () => {
+    const fromU16: IComputedOperation = { ...IN_32, shiftWidths: [16] };
+    const register = KnownBits.constant(0xab00, 8);
+    expect(shape(combine(">>", register, byte(8), 8, fromU16))).toEqual({
+      known: 0xffn,
+      value: 0xabn,
+    });
+    expect(shape(combine(">>", register, byte(12), 8, fromU16))).toEqual({
+      known: 0xffn,
+      value: 0x0an,
+    });
+    expect(combine(">>", register, byte(16), 8, fromU16).known).toBe(0n);
+    // only the link the width is recorded for: a later link's left is the
+    // bitmap's
+    expect(combine(">>", register, byte(8), 8, fromU16, 1).known).toBe(0n);
+    // bit by bit, an amount past the bitmap's width moves every bit out
+    expect(shape(combine("<<", partly(0, 0), byte(9), 8, fromU16))).toEqual({
+      known: 0xffn,
+      value: 0n,
+    });
+    expect(shape(combine(">>", partly(0, 0), byte(9), 8, fromU16))).toEqual({
+      known: 0xffn,
+      value: 0n,
+    });
+    expect(combine(">>", partly(0, 0, false), byte(9), 8, fromU16).known).toBe(
+      0n,
+    );
+    expect(combine("<<", partly(0, 0), byte(16), 8, fromU16).known).toBe(0n);
+  });
+
+  // An operand 2.1 does not convert, such as a C macro, has a type the
+  // fold does not know, and may be a float: an exact integer value is
+  // folded where the low bits are the same in any integer type, and
+  // nothing else is known
+  it("folds an operation 2.1 converts an operand of not on exact values only", () => {
     const partial: IComputedOperation = {
       bits: 32,
       converted: [true, false],
       complete: false,
+      shiftWidths: [],
     };
-    expect(combine("|", byte(0x01), byte(0x02), 8, partial)).toEqual(
+    for (const [operator, expected] of [
+      ["|", 0x43n],
+      ["&", 0x00n],
+      ["^", 0x43n],
+      ["+", 0x43n],
+      ["-", 0xc3n],
+      ["*", 0xc0n],
+    ] as const) {
+      expect(
+        shape(combine(operator, byte(0x03), byte(0x40), 8, partial)),
+        operator,
+      ).toEqual({ known: 0xffn, value: expected });
+    }
+    expect(shape(combine("<<", byte(0x03), byte(0x03), 8, partial))).toEqual({
+      known: 0xffn,
+      value: 0x18n,
+    });
+    for (const operator of ["/", "%", ">>"] as const) {
+      expect(combine(operator, byte(0x40), byte(0x02), 8, partial)).toEqual(
+        KnownBits.unknown(true),
+      );
+    }
+    expect(combine("*", byte(0x04), partly(0, 0), 8, partial)).toEqual(
+      KnownBits.unknown(true),
+    );
+    expect(combine("|", partly(0x03, 0x03), byte(0x40), 8, partial)).toEqual(
       KnownBits.unknown(true),
     );
   });

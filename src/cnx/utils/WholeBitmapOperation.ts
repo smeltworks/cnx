@@ -143,18 +143,22 @@ class WholeBitmapOperation {
    * operand that is no value of the operation (a shift's count) or whose
    * integer width is not known. Only the widths known take part, and only
    * those operands are converted; an operand of unknown width keeps the
-   * conversion C gives it, so the fold computes no such operation.
+   * conversion C gives it, so the fold computes such an operation only
+   * where its result does not depend on the type (`KnownBits.combine`). A
+   * shift's amount must stay below its `shiftWidths` entry.
    */
   static computedOf(
     bitmapBits: number,
     operandBits: ReadonlyArray<number | null>,
     valueOperandCount: number,
+    shiftWidths: ReadonlyArray<number | null> = [],
   ): IComputedOperation {
     const known = operandBits.filter((bits): bits is number => bits !== null);
     return {
       bits: WholeBitmapOperation.computedBits([bitmapBits, ...known]),
       converted: operandBits.map((bits) => bits !== null),
       complete: known.length === valueOperandCount,
+      shiftWidths,
     };
   }
 

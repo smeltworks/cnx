@@ -209,18 +209,21 @@ describe("WholeBitmapOperation", () => {
       bits: 64,
       converted: [true, true],
       complete: true,
+      shiftWidths: [],
     });
     // a shift's count is no value operand: never converted, never widening
-    expect(WholeBitmapOperation.computedOf(8, [8, null], 1)).toEqual({
+    expect(WholeBitmapOperation.computedOf(8, [8, null], 1, [16])).toEqual({
       bits: 32,
       converted: [true, false],
       complete: true,
+      shiftWidths: [16],
     });
     // a C macro or a float: left as it is, and the fold knows nothing of it
     expect(WholeBitmapOperation.computedOf(16, [null, 16], 2)).toEqual({
       bits: 32,
       converted: [false, true],
       complete: false,
+      shiftWidths: [],
     });
   });
 

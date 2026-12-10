@@ -10,7 +10,10 @@
 // member in every typed field, a named key written to the field, and a
 // pattern in an untyped field. A runtime value written to a whole bitmap is
 // clamped, not judged (enum-field-whole-clamp), and an initializer is judged
-// in enum-field-flow-error.
+// in enum-field-flow-error. An enum member cast to an integer is a constant
+// operand of a whole-bitmap operation, so `0x03 | (u8)Mode.M0` puts 3 in P,
+// no member, and is E0428; `0x04 | (u8)Mode.M1` puts M1 there (NEGATIVE
+// CONTROL). A bare member there is E0925 (enum-member-operand-error).
 
 enum Mode {
     M0,
@@ -44,9 +47,11 @@ void configure(mut Small s) {
     s <- 0x03;
     s <- 0x07;
     s <- PATTERN;
+    s <- 0x03 | (u8)Mode.M0;
 
     IWDG.KR <- 0xAAAA;
     IWDG.KR.KEY <- IwdgKey.Enable;
     s <- 0x02;
     s <- 0x7C;
+    s <- 0x04 | (u8)Mode.M1;
 }

@@ -66,11 +66,16 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // clamp, which C rejects at file scope. A negative const cannot be the left
 // operand of `>>` (E0805), and `BASE >> 1` has none. A plain bitmap's
 // static folds the same way: `P / NEG8` with an i8 -3 is 0, where it was
-// emitted as an expression on consts, which C rejects at file scope. Each
-// folded value is checked against the same operation computed at run time.
+// emitted as an expression on consts, which C rejects at file scope. A
+// shift's amount is judged against its left operand's own width, the width
+// E0873 judges it against: `REG >> 8` of a u16 is 0xAB and `WIDE >> 28` of a
+// u64 is 0x10, where the fold judged the amount against the bitmap's 8 bits
+// and left both unknown. Each folded value is checked against the same
+// operation computed at run time.
 // NEGATIVE CONTROL: `BASE >> 1` is 0x02, and `P / SMALL` is 0x1A.
 const Control BASE = 0x05;
 
+// TODO(#2680): 0xF0 once a bitmap constant gets its U suffix
 const Plain P = 0x50;
 
 const int8_t NEG8 = -3;
@@ -80,6 +85,8 @@ const uint8_t SMALL = 3U;
 const uint64_t WIDE = 0x100000001ULL;
 
 const int32_t NEG = -1;
+
+const uint16_t REG = 0xAB00U;
 
 const Control quotientWide = 0x0U;
 
@@ -92,6 +99,10 @@ const Control halved = 0x2U;
 const Plain plainNegative = 0x0U;
 
 const Plain plainSmall = 0x1AU;
+
+const Plain shiftedRegister = 0xABU;
+
+const Plain shiftedWide = 0x10U;
 
 uint8_t atRunTime(const uint8_t value) {
     return value;
@@ -106,6 +117,10 @@ int8_t narrowNegativeAtRunTime(const int8_t value) {
 }
 
 uint64_t wideAtRunTime(const uint64_t value) {
+    return value;
+}
+
+uint16_t registerAtRunTime(const uint16_t value) {
     return value;
 }
 
@@ -142,6 +157,21 @@ int main(void) {
     const Plain plainAtRunTimeValue = (uint8_t)((uint32_t)p / (uint32_t)narrowNegative);
     if (plainAtRunTimeValue != plainNegative) {
         return 10U;
+    }
+    if (shiftedRegister != 0xAB) {
+        return 12U;
+    }
+    const uint16_t registerValue = registerAtRunTime(0xAB00U);
+    const Plain shiftedRegisterAtRunTime = (uint8_t)((uint32_t)registerValue >> 8);
+    if (shiftedRegisterAtRunTime != shiftedRegister) {
+        return 13U;
+    }
+    if (shiftedWide != 0x10) {
+        return 14U;
+    }
+    const Plain shiftedWideAtRunTime = (uint8_t)((uint64_t)wide >> 28);
+    if (shiftedWideAtRunTime != shiftedWide) {
+        return 15U;
     }
     if (halved != 0x02) {
         return 5U;

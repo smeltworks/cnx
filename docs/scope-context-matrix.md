@@ -1086,6 +1086,7 @@ Linked fixtures with no derivable context:
 - `bitmap/bitmap-compound-operand-masked.test.cnx`
 - `bitmap/bitmap-compound-operand-precedence.test.cnx`
 - `bitmap/bitmap-error-bits.test.cnx`
+- `bitmap/bitmap-macro-operand-clamp.test.cnx`
 - `bitmap/bitmap-operand-destination.test.cnx`
 - `bitmap/bitmap-operation-computed-type.test.cnx`
 - `bitmap/bitmap-operation-float-operand.test.cnx`

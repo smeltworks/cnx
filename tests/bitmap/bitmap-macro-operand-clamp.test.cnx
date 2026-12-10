@@ -1,0 +1,37 @@
+#pragma target host
+#include "mode_mask.h"
+// test-execution
+// test-adr: 034
+// #2583: the quotient of a C macro divisor depends on the type C computes
+// it in, which the fold does not know, so nothing is known of it and it is
+// clamped at run time, into each enum-typed field's enum. Before, cnx's
+// constant evaluator knew `0xFF / MODE_DIVISOR`, so the write was neither
+// clamped nor judged, and MODE held 3, no member of Mode. A write to an
+// enum-typed bitmap is judged or clamped, never neither (derived from the
+// owner's ruling on #2583: clamping is a run time only behavior).
+// NEGATIVE CONTROL: a quotient whose MODE bits are a member, `0x41 /
+// MODE_DIVISOR`, holds Run.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+u32 main() {
+    Control clamped <- 0xFF / MODE_DIVISOR;
+    if (clamped.MODE != Mode.Fault) {
+        return 1;
+    }
+    // NEGATIVE CONTROL
+    Control member <- 0x41 / MODE_DIVISOR;
+    if (member.MODE != Mode.Run) {
+        return 2;
+    }
+    return 0;
+}

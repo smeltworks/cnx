@@ -654,14 +654,50 @@ describe("EnumTypeSafetyAnalyzer -- a fold in the computed type (#2583)", () => 
     ]);
   });
 
-  // A float operand, or an enum member, has no integer width, so it is not
-  // converted and C computes the operation in a type the fold does not
-  // know: nothing is known of its result, `~` included
+  // A float operand has no integer width, so it is not converted and C
+  // computes the operation in a type the fold does not know: nothing is
+  // known of its result
   it("knows nothing of an operation with an operand it does not convert", () => {
     expect(
       lines(
-        "void t(mut Small s, f64 k, bool c) {\n    s <- 0x03 | k;\n    s <- 0x03 | ((c = true) ? k : 0x01);\n    s <- 0x03 | ((c = true) ? 0x02 : 0x01);\n    s <- ~Mode.M0;\n    s <- 0x03 | Mode.M0;\n}",
+        "void t(mut Small s, f64 k, bool c) {\n    s <- 0x03 | k;\n    s <- 0x03 | ((c = true) ? k : 0x01);\n    s <- 0x03 | ((c = true) ? 0x02 : 0x01);\n}",
       ),
     ).toEqual([["E0428", 8]]);
+  });
+
+  // A shift's amount is judged against the width of the value shifted, as
+  // E0873 judges it: a u16's own for the level's first link, the bitmap's
+  // for each later link, which is the link before it cut to the bitmap, and
+  // for a nested operation. `REG >> 8` is 0xAB and `TOP >> 8 >> 1` is 0x7F,
+  // 3 in P; `(raw + 1) << 9` shifts a bitmap value by more than its width,
+  // which #2678 decides, so nothing is known of it and Low is no 0. An
+  // unsuffixed literal is shifted at the width of its value: `1 << 9` puts 0
+  // in L, no Level
+  it("judges a shift's amount by the width of the value it shifts", () => {
+    expect(
+      lines(
+        "u16 REG <- 0xAB00;\nu16 TOP <- 0xFF00;\nenum Level { Low <- 1, High }\nbitmap8 Gauge { Level L[2], U[6] }\nvoid t(mut Small s, mut Gauge g, u16 raw) {\n    s <- REG >> 8;\n    s <- TOP >> 8 >> 1;\n    g <- (raw + 1) << 9;\n    s <- REG >> 16;\n    g <- 1 << 9;\n}",
+      ),
+    ).toEqual([
+      ["E0428", 10],
+      ["E0428", 11],
+      ["E0428", 14],
+    ]);
+  });
+
+  // An enum member is a constant the program knows, so it gets a width from
+  // its value as a literal does, and the fold knows the result: `~M0` and
+  // `0x03 | M0` put 3 in P, no Mode; `0x04 | M1` puts M1 there. E0925
+  // rejects an enum operand as an earlier step of a whole program.
+  it("knows an operation on an enum member, which has the width of its value", () => {
+    expect(
+      lines(
+        "void t(mut Small s, bool c) {\n    s <- ~Mode.M0;\n    s <- 0x03 | Mode.M0;\n    s <- 0x03 | ((c = true) ? Mode.M0 : Mode.M1);\n    s <- 0x04 | Mode.M1;\n}",
+      ),
+    ).toEqual([
+      ["E0428", 6],
+      ["E0428", 7],
+      ["E0428", 8],
+    ]);
   });
 });

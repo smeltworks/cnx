@@ -34,9 +34,27 @@ describe("WholeBitmapOperations -- the computed type", () => {
         "void t(mut Byte p, i64 big, u16 h) {\n    p <- p / big;\n    p <- p % 0x100000000;\n    p <- p * h;\n}",
       ),
     ).toEqual([
-      { line: 4, bits: 64, converted: [true, true], complete: true },
-      { line: 5, bits: 64, converted: [true, true], complete: true },
-      { line: 6, bits: 32, converted: [true, true], complete: true },
+      {
+        line: 4,
+        bits: 64,
+        converted: [true, true],
+        complete: true,
+        shiftWidths: [null],
+      },
+      {
+        line: 5,
+        bits: 64,
+        converted: [true, true],
+        complete: true,
+        shiftWidths: [null],
+      },
+      {
+        line: 6,
+        bits: 32,
+        converted: [true, true],
+        complete: true,
+        shiftWidths: [null],
+      },
     ]);
   });
 
@@ -46,10 +64,34 @@ describe("WholeBitmapOperations -- the computed type", () => {
         "void t(mut Byte p, u64 n, f64 k) {\n    p <- p << n;\n    p >><- n;\n    p <- k * p;\n    p *<- k;\n}",
       ),
     ).toEqual([
-      { line: 4, bits: 32, converted: [true, false], complete: true },
-      { line: 5, bits: 32, converted: [true, false], complete: true },
-      { line: 6, bits: 32, converted: [false, true], complete: false },
-      { line: 7, bits: 32, converted: [true, false], complete: false },
+      {
+        line: 4,
+        bits: 32,
+        converted: [true, false],
+        complete: true,
+        shiftWidths: [null],
+      },
+      {
+        line: 5,
+        bits: 32,
+        converted: [true, false],
+        complete: true,
+        shiftWidths: [],
+      },
+      {
+        line: 6,
+        bits: 32,
+        converted: [false, true],
+        complete: false,
+        shiftWidths: [null],
+      },
+      {
+        line: 7,
+        bits: 32,
+        converted: [true, false],
+        complete: false,
+        shiftWidths: [],
+      },
     ]);
   });
 
@@ -61,10 +103,51 @@ describe("WholeBitmapOperations -- the computed type", () => {
         "void t(mut Half h, mut Byte p, bool c, f64 k) {\n    h <- (h * h) << 15;\n    p <- p + ((c = true) ? 0x100000000 : 1);\n    p <- p + ((c = true) ? k : 1);\n}",
       ),
     ).toEqual([
-      { line: 4, bits: 32, converted: [true, false], complete: true },
-      { line: 4, bits: 32, converted: [true, true], complete: true },
-      { line: 5, bits: 64, converted: [true, true], complete: true },
-      { line: 6, bits: 32, converted: [true, false], complete: false },
+      {
+        line: 4,
+        bits: 32,
+        converted: [true, false],
+        complete: true,
+        shiftWidths: [null],
+      },
+      {
+        line: 4,
+        bits: 32,
+        converted: [true, true],
+        complete: true,
+        shiftWidths: [null],
+      },
+      {
+        line: 5,
+        bits: 64,
+        converted: [true, true],
+        complete: true,
+        shiftWidths: [null],
+      },
+      {
+        line: 6,
+        bits: 32,
+        converted: [true, false],
+        complete: false,
+        shiftWidths: [null],
+      },
+    ]);
+  });
+
+  // E0873 judges a constant amount against the shifted value's own width;
+  // the fold reads the same width, for the shift of a level's first operand
+  it("records a shift's width: the left operand's own or a literal's, else the bitmap's", () => {
+    expect(
+      computedIn(
+        "void t(mut Byte p, u16 reg) {\n    p <- reg >> 8;\n    p <- reg >> 1 >> 2;\n    p <- p << 1;\n    p <- (p + 1) >> 1;\n    p <- 1 << 9;\n}",
+      ).map(({ line, shiftWidths }) => ({ line, shiftWidths })),
+    ).toEqual([
+      { line: 4, shiftWidths: [16] },
+      { line: 5, shiftWidths: [16, null] },
+      { line: 6, shiftWidths: [null] },
+      { line: 7, shiftWidths: [null] },
+      { line: 7, shiftWidths: [null] },
+      { line: 8, shiftWidths: [32] },
     ]);
   });
 });

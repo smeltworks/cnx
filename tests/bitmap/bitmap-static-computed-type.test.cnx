@@ -10,8 +10,12 @@
 // clamp, which C rejects at file scope. A negative const cannot be the left
 // operand of `>>` (E0805), and `BASE >> 1` has none. A plain bitmap's
 // static folds the same way: `P / NEG8` with an i8 -3 is 0, where it was
-// emitted as an expression on consts, which C rejects at file scope. Each
-// folded value is checked against the same operation computed at run time.
+// emitted as an expression on consts, which C rejects at file scope. A
+// shift's amount is judged against its left operand's own width, the width
+// E0873 judges it against: `REG >> 8` of a u16 is 0xAB and `WIDE >> 28` of a
+// u64 is 0x10, where the fold judged the amount against the bitmap's 8 bits
+// and left both unknown. Each folded value is checked against the same
+// operation computed at run time.
 // NEGATIVE CONTROL: `BASE >> 1` is 0x02, and `P / SMALL` is 0x1A.
 
 enum Mode {
@@ -31,17 +35,21 @@ bitmap8 Plain {
 }
 
 Control BASE <- 0x05;
+// TODO(#2680): 0xF0 once a bitmap constant gets its U suffix
 Plain P <- 0x50;
 i8 NEG8 <- -3;
 u8 SMALL <- 3;
 u64 WIDE <- 0x100000001;
 i32 NEG <- -1;
+u16 REG <- 0xAB00;
 Control quotientWide <- BASE / WIDE;
 Control remainderNegative <- BASE % NEG;
 Control quotientNegative <- BASE / NEG;
 Control halved <- BASE >> 1;
 Plain plainNegative <- P / NEG8;
 Plain plainSmall <- P / SMALL;
+Plain shiftedRegister <- REG >> 8;
+Plain shiftedWide <- WIDE >> 28;
 
 u8 atRunTime(u8 value) {
     return value;
@@ -56,6 +64,10 @@ i8 narrowNegativeAtRunTime(i8 value) {
 }
 
 u64 wideAtRunTime(u64 value) {
+    return value;
+}
+
+u16 registerAtRunTime(u16 value) {
     return value;
 }
 
@@ -93,6 +105,21 @@ u32 main() {
     Plain plainAtRunTimeValue <- p / narrowNegative;
     if (plainAtRunTimeValue != plainNegative) {
         return 10;
+    }
+    if (shiftedRegister != 0xAB) {
+        return 12;
+    }
+    u16 registerValue <- registerAtRunTime(0xAB00);
+    Plain shiftedRegisterAtRunTime <- registerValue >> 8;
+    if (shiftedRegisterAtRunTime != shiftedRegister) {
+        return 13;
+    }
+    if (shiftedWide != 0x10) {
+        return 14;
+    }
+    Plain shiftedWideAtRunTime <- wide >> 28;
+    if (shiftedWideAtRunTime != shiftedWide) {
+        return 15;
     }
     // NEGATIVE CONTROL
     if (halved != 0x02) {

@@ -105,9 +105,17 @@ converted to it, and "literal" means a literal as written, not a named const. An
 computed in an unsigned type of at least 32 bits, at least the bitmap's width and at least its
 widest integer operand's, an integer literal as wide as its value, with every integer operand
 converted to it; a shift's count, a float and an operand of unknown width (a C macro) are not
-converted, and the fold leaves an operation with such a value operand unknown (derived: C promotes a
-narrower operand to `int`, where a `bitmap16` product overflows, and a signed 64-bit operand would
-make the operation signed). 2.1 decides the type once, and the fold and the plan both read it. The fold follows every whole-bitmap operation, arithmetic included (derived by
+converted (derived: C promotes a narrower operand to `int`, where a `bitmap16` product overflows,
+and a signed 64-bit operand would make the operation signed). The fold computes an operation with
+such a value operand only on exact integer values and only for `~ | & ^ + - *` and `<<`, whose low
+bits are the same in any integer type, and leaves its `/`, `%` and `>>` unknown (derived by the tech
+lead from the owner's "anything that can be detected at compile time is an error"). A constant shift
+amount is followed below the width E0873 judges it against, the shifted value's own, one helper
+(`ShiftedWidth`) for both; an unsuffixed literal, which E0873 judges no width of, is shifted at its
+value's width, and a value of the bitmap, a later link of a chain included, at the bitmap's
+(derived). A write to an enum-typed bitmap is judged when the fold knows the field's bits and
+clamped when it does not, never neither (derived from the owner's "clamping is a run time only
+behavior"). 2.1 decides the type once, and the fold and the plan both read it. The fold follows every whole-bitmap operation, arithmetic included (derived by
 the tech lead from the owner's "anything that can be detected at compile time is an error" and
 "every operator should be covered"), so `g <<<- 2` that leaves a field at no member is E0428. A prefix `-` takes no unsigned operand, so `-c` on a whole bitmap is E0925 (owner
 ruling on #2652, 7560538197), and #2652 implements it. On a bitmap with a `Reserved` field, each

@@ -38,18 +38,22 @@ extern const int8_t NEG8;
 extern const uint8_t SMALL;
 extern const uint64_t WIDE;
 extern const int32_t NEG;
+extern const uint16_t REG;
 extern const Control quotientWide;
 extern const Control remainderNegative;
 extern const Control quotientNegative;
 extern const Control halved;
 extern const Plain plainNegative;
 extern const Plain plainSmall;
+extern const Plain shiftedRegister;
+extern const Plain shiftedWide;
 
 /* Function prototypes */
 uint8_t atRunTime(const uint8_t value);
 int32_t negativeAtRunTime(const int32_t value);
 int8_t narrowNegativeAtRunTime(const int8_t value);
 uint64_t wideAtRunTime(const uint64_t value);
+uint16_t registerAtRunTime(const uint16_t value);
 
 #ifdef __cplusplus
 }

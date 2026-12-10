@@ -17,6 +17,7 @@ import TypeText from "../../../utils/TypeText";
 import VariableDeclarations from "../../../utils/VariableDeclarations";
 import WholeBitmapOperation from "../../../utils/WholeBitmapOperation";
 import invariant from "../../../utils/invariant";
+import ShiftedWidth from "./ShiftedWidth";
 import type IAnalysisContext from "../types/IAnalysisContext";
 
 const OTHER: TValueDestination = { kind: "other" };
@@ -44,7 +45,8 @@ class WholeBitmapOperationWalk {
       readonly bitmap: string;
       readonly operands: ReadonlyArray<TExpression | null>;
       readonly values: number;
-      readonly compound: boolean;
+      /** The operation's expression; null for a compound, whose left is its target */
+      readonly expression: TExpression | null;
     }
   >();
   private readonly visited = new Set<TExpression>();
@@ -72,7 +74,7 @@ class WholeBitmapOperationWalk {
         bitmap,
         operands: [site.target, counted ? null : site.value],
         values: counted ? 1 : 2,
-        compound: true,
+        expression: null,
       });
     }
     this.walk(
@@ -173,7 +175,7 @@ class WholeBitmapOperationWalk {
           values.includes(operand) ? operand : null,
         ),
         values: values.length,
-        compound: false,
+        expression: expr,
       });
     }
     const operandDestination = this.operandDestination(bitmap, destination);
@@ -206,21 +208,51 @@ class WholeBitmapOperationWalk {
       IComputedOperation
     >();
     for (const [operation, entry] of this.operandsOf) {
-      const { bitmap, operands, values, compound } = entry;
+      const { bitmap, operands, values, expression } = entry;
+      const operandBits = operands.map((operand, index) => {
+        if (operand === null) return null;
+        if (expression === null && index === 0) return this.bitmapBits(bitmap);
+        return this.operandBits(operand);
+      });
       computed.set(
         operation,
         WholeBitmapOperation.computedOf(
           this.bitmapBits(bitmap),
-          operands.map((operand, index) => {
-            if (operand === null) return null;
-            if (compound && index === 0) return this.bitmapBits(bitmap);
-            return this.operandBits(operand);
-          }),
+          operandBits,
           values,
+          expression === null ? [] : this.shiftWidthsOf(expression),
         ),
       );
     }
     return computed;
+  }
+
+  /**
+   * Per operator, the width a shift's constant amount must stay below: the
+   * left operand's own, as E0873 judges it, or an integer literal's from
+   * its value, for a shift of the level's first operand. Null -- the
+   * bitmap's width -- for any other operator, a left operand that is a
+   * whole-bitmap operation, and every later link, whose left is the link
+   * before it reduced to the bitmap's width; a compound's target is the
+   * bitmap.
+   */
+  private shiftWidthsOf(operation: TExpression): Array<number | null> {
+    if (operation.kind !== "binary") return [];
+    const shifted = operation.operands[0];
+    const nested = this.operations.has(
+      ExpressionShape.unparenthesized(shifted),
+    );
+    const literal = WholeBitmapOperationWalk.integerLiteralOf(shifted);
+    // E0873 judges no width of an unsuffixed literal, whose overflow is
+    // E0910's; 2.1 converts it at the width of its value
+    const width =
+      ShiftedWidth.of(OperandTyper.typeOf(shifted, this.context)) ??
+      (literal === null ? null : WholeBitmapOperation.literalBits(literal));
+    return operation.operators.map((operator, link) =>
+      link === 0 && !nested && (operator === "<<" || operator === ">>")
+        ? width
+        : null,
+    );
   }
 
   private bitmapBits(bitmap: string): number {
@@ -233,10 +265,10 @@ class WholeBitmapOperationWalk {
    * The integer width of a whole-bitmap operation's value operand, which
    * the operation is computed at least as wide as: a bitmap's width, that
    * of the bitmap a whole-bitmap operation is computed at, an integer
-   * type's, an integer literal's from its value, or the wider of a
-   * conditional's arms. Null for any other operand -- a float, a
-   * character, an enum, a C macro, anything the typer cannot settle --
-   * which is not converted (derived).
+   * type's, an integer literal's or an enum member's from its value, or the
+   * wider of a conditional's arms. Null for any other operand -- a float, a
+   * character, an enum value read at run time, a C macro, anything the
+   * typer cannot settle -- which is not converted (derived).
    */
   private operandBits(operand: TExpression): number | null {
     const inner = ExpressionShape.unparenthesized(operand);
@@ -256,7 +288,12 @@ class WholeBitmapOperationWalk {
     }
     // The typer gives a width to an integer type only
     if (type.bitWidth !== null) return type.bitWidth;
-    const value = WholeBitmapOperationWalk.integerLiteralOf(operand);
+    // An enum member is a constant whose value the program knows; it gets a
+    // width from that value, the way a literal does (derived)
+    const value =
+      type.form.kind === "enumMember"
+        ? OperandTyper.constantOf(operand, this.context)
+        : WholeBitmapOperationWalk.integerLiteralOf(operand);
     return value === null ? null : WholeBitmapOperation.literalBits(value);
   }
 
