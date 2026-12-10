@@ -1,0 +1,113 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// #2583: `*`, `/`, `%`, `<<` and `>>` on a whole bitmap, compound or
+// written whole, are arithmetic at the bitmap's width, and each enum-typed
+// field then takes its bits of the result, clamped to its enum's nearest
+// member, as for `+` and `-` (owner ruling on #2583, 7557866933). Each
+// compound below leaves MODE holding 3, no Mode, which is clamped to
+// Fault, and its plain form written whole gives the same value. A
+// `bitmap24`'s product saturates at 0xFFFFFF (ADR-044), where MODE's 3 is
+// clamped to Fault, and its `<<` drops what it moves past bit 23. Before,
+// `c *<- 3` stored 3 in MODE while `d <- d * 3` clamped it.
+// NEGATIVE CONTROL: a shift that leaves MODE on a member is stored as
+// computed.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+bitmap8 Middle {
+    LOW[2],
+    Mode MODE[2],
+    HIGH[4]
+}
+bitmap24 Big {
+    Mode MODE[2],
+    COUNT[22]
+}
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 wideAtRunTime(u32 value) {
+    return value;
+}
+
+u32 main() {
+    mut Control c <- atRunTime(0x01);
+    mut Control d <- atRunTime(0x01);
+    c *<- 3;
+    d <- d * 3;
+    if (c != 0x02) {
+        return 1;
+    }
+    if (d != c) {
+        return 2;
+    }
+    c <- atRunTime(0x0E);
+    d <- atRunTime(0x0E);
+    c /<- 2;
+    d <- d / 2;
+    if (c != 0x06) {
+        return 3;
+    }
+    if (d != c) {
+        return 4;
+    }
+    c <- atRunTime(0x2E);
+    d <- atRunTime(0x2E);
+    c %<- 0x0D;
+    d <- d % 0x0D;
+    if (c != 0x06) {
+        return 5;
+    }
+    if (d != c) {
+        return 6;
+    }
+    c <- atRunTime(0x0E);
+    d <- atRunTime(0x0E);
+    c >><- 1;
+    d <- d >> 1;
+    if (c != 0x06) {
+        return 7;
+    }
+    if (d != c) {
+        return 8;
+    }
+    mut Middle m <- atRunTime(0x06);
+    mut Middle n <- atRunTime(0x06);
+    m <<<- 1;
+    n <- n << 1;
+    if (m != 0x08) {
+        return 9;
+    }
+    if (n != m) {
+        return 10;
+    }
+    m <- atRunTime(0x01);
+    m <<<- 2;
+    if (m != 0x04) {
+        return 11;
+    }
+    mut Big b <- wideAtRunTime(0x800001);
+    b *<- 2;
+    mut u32 raw <- b;
+    if (raw != 0xFFFFFE) {
+        return 12;
+    }
+    b <- wideAtRunTime(0x800001);
+    b <<<- 1;
+    raw <- b;
+    if (raw != 0x000002) {
+        return 13;
+    }
+    return 0;
+}

@@ -1,0 +1,44 @@
+// test-execution
+// test-adr: 034
+#pragma target host
+#include "enum_field_foreign_source.h"
+// #2583: a C function's result and a C variable of a bitmap with an
+// enum-typed field hold bits C wrote, so MODE can be 3, no member of Mode.
+// Copied whole, each is clamped to the nearest member, Fault, so the byte
+// is 0x02 (derived from the owner's ruling on #2583: a non-member known
+// only at run time is clamped to the nearest member). The byte is read
+// whole, since a read of MODE is clamped as well.
+// NEGATIVE CONTROL: a cnx variable copied into another is not clamped
+// again, and holds what was written, Run.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+u32 main() {
+    Control fromCall <- readControl();
+    u8 callBits <- fromCall;
+    if (callBits != 0x02) {
+        return 1;
+    }
+    Control fromVariable <- foreignControl;
+    u8 variableBits <- fromVariable;
+    if (variableBits != 0x02) {
+        return 2;
+    }
+    // NEGATIVE CONTROL
+    Control mine <- 0x01;
+    Control copied <- mine;
+    u8 copiedBits <- copied;
+    if (copiedBits != 0x01) {
+        return 3;
+    }
+    return 0;
+}

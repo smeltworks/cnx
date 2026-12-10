@@ -1,0 +1,139 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// #2673, #2675: every whole-bitmap operation is computed at the bitmap's
+// width, one operation at a time, as a `u8` chain is computed one `u8`
+// operation at a time, and a `+`, `-` or `*` saturates there as a `clamp
+// u8`'s does (ADR-044; owner rulings on #2583). A chain, a compound and its
+// form written whole, a `bitmap24` and a `bitmap32` at all ones, a `u8`
+// operand on either side, and a compound reached through a struct, an array
+// and an atomic all agree. Before, `(b * 4) >> 2` was computed in `int`, a
+// `bitmap24` kept the carry above bit 23, a `bitmap32` compound wrapped
+// where its form written whole saturated, and `w + k` with a `u8` `k` cut
+// `w` to 8 bits.
+// NEGATIVE CONTROL: a result that fits the width is stored as computed.
+
+bitmap8 Byte {
+    LOW[4],
+    HIGH[4]
+}
+bitmap24 Wide {
+    LOW[12],
+    HIGH[12]
+}
+bitmap32 Word {
+    LOW[16],
+    HIGH[16]
+}
+
+struct Holder {
+    Wide wide;
+}
+
+atomic Wide shared <- 0xFFFFFF;
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 wideAtRunTime(u32 value) {
+    return value;
+}
+
+u32 main() {
+    // A chain: 0x41 * 4 is 0x104, which saturates at 0xFF before the `>>`
+    mut Byte chained <- atRunTime(0x41);
+    chained <- (chained * 4) >> 2;
+    if (chained != 0x3F) {
+        return 1;
+    }
+    // A compound and its form written whole
+    mut Byte compound <- atRunTime(0xF0);
+    mut Byte whole <- atRunTime(0xF0);
+    u8 step <- atRunTime(0x20);
+    compound +<- step;
+    whole <- whole + step;
+    if (compound != 0xFF) {
+        return 2;
+    }
+    if (whole != 0xFF) {
+        return 3;
+    }
+    // A `bitmap24` saturates at 0xFFFFFF, its own width
+    mut Wide wideCompound <- wideAtRunTime(0xFFFFFF);
+    mut Wide wideWhole <- wideAtRunTime(0xFFFFFF);
+    wideCompound +<- 1;
+    wideWhole <- wideWhole + 1;
+    if (wideCompound != 0xFFFFFF) {
+        return 4;
+    }
+    if (wideWhole != 0xFFFFFF) {
+        return 5;
+    }
+    // `~` sets no bit above bit 23
+    mut Wide complement <- wideAtRunTime(0);
+    complement <- ~complement;
+    if (complement != 0xFFFFFF) {
+        return 6;
+    }
+    // 0x800001 * 2 is 0x1000002: 0xFFFFFF before the `>>`
+    mut Wide wideChained <- wideAtRunTime(0x800001);
+    wideChained <- (wideChained * 2) >> 1;
+    if (wideChained != 0x7FFFFF) {
+        return 7;
+    }
+    // A `bitmap32` saturates written whole as it does compound
+    mut Word wordCompound <- wideAtRunTime(0xFFFFFFFF);
+    mut Word wordWhole <- wideAtRunTime(0xFFFFFFFF);
+    u32 one <- wideAtRunTime(1);
+    wordCompound +<- one;
+    wordWhole <- wordWhole + one;
+    if (wordCompound != 0xFFFFFFFF) {
+        return 8;
+    }
+    if (wordWhole != 0xFFFFFFFF) {
+        return 9;
+    }
+    // A `u8` on the left is an operation on the bitmap too
+    u8 small <- atRunTime(0x20);
+    mut Byte right <- atRunTime(0xF0);
+    right <- small + right;
+    if (right != 0xFF) {
+        return 10;
+    }
+    // A `u8` operand leaves the bits above 8 alone
+    mut Wide mixed <- wideAtRunTime(0x123456);
+    mixed <- mixed + small;
+    if (mixed != 0x123476) {
+        return 11;
+    }
+    // Reached through a struct, an array and an atomic
+    mut Holder holder <- { wide: wideAtRunTime(0xFFFFFF) };
+    holder.wide +<- 1;
+    if (holder.wide != 0xFFFFFF) {
+        return 12;
+    }
+    mut Wide[2] elements <- [wideAtRunTime(0xFFFFFF), 0];
+    elements[atRunTime(0)] +<- 1;
+    if (elements[0] != 0xFFFFFF) {
+        return 13;
+    }
+    shared +<- 1;
+    if (shared != 0xFFFFFF) {
+        return 14;
+    }
+    // A comparison reads the operation at the width: 0x40 * 4 is 0xFF
+    // there, and 0x100 in `int`
+    Byte top <- atRunTime(0x40);
+    bool past <- (top * 4) > 0xFF;
+    if (past = true) {
+        return 15;
+    }
+    // NEGATIVE CONTROL: a result that fits is stored as computed
+    mut Byte fits <- atRunTime(0x0F);
+    fits <- (fits * 4) >> 2;
+    if (fits != 0x0F) {
+        return 16;
+    }
+    return 0;
+}

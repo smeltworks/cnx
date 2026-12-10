@@ -1,0 +1,43 @@
+#pragma target host
+// test-error
+// test-adr: 051, 034
+// #2583: a divisor of a whole-bitmap operation that the known-bits fold
+// knows is 0 is E0800, or E0802 for `%`, though the constant fold does not
+// know it: `x & 0x00` is 0 whatever x holds, and a bitmap const is read by
+// the known-bits fold only. In a static, in a function, as a compound's
+// operand, and into a bitmap with an enum-typed field, where the quotient
+// is not E0909.
+// NEGATIVE CONTROL: `x | 0x01` is never 0, and `b / 0x100` divides by
+// 0x100; neither is an error.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+bitmap8 Byte {
+    LOW[4],
+    HIGH[4]
+}
+
+Byte NOTHING <- 0x00;
+Byte STATIC_BYTE <- 0x05 / NOTHING;
+Control STATIC_CONTROL <- 0x05 / NOTHING;
+
+void divide(mut Byte b, mut Control c, u8 x) {
+    b <- 0x05 / (x & 0x00);
+    b <- b % (x & 0x00);
+    c <- c / (x & 0x00);
+    b /<- x & 0x00;
+    b %<- x & 0x00;
+    // NEGATIVE CONTROL
+    b <- b / (x | 0x01);
+    b /<- 0x100;
+    b <- b % (x | 0x01);
+}

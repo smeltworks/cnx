@@ -1,0 +1,77 @@
+// test-execution
+// test-no-warnings
+// test-adr: 034
+// ADR-034: a whole-bitmap operation in a static-storage initializer is
+// written as the value it folds to, and an arm of a conditional there is
+// such an operation too. C takes no call in a static initializer, so an
+// arm's `+`, which saturates through ADR-044's helper anywhere else, was
+// emitted as `cnx_clamp_add_u8(1, 2)` and the C did not compile. An arm's
+// `0x80000000 | 1` was also rejected as an overflow of `i32`, which the
+// bitmap's 32 bits do not have.
+// NEGATIVE CONTROL: a conditional whose arms are no operations is written
+// as it stands, and the same arm in a function saturates through the helper.
+
+bitmap8 Plain {
+    LOW[4],
+    HIGH[4]
+}
+
+bitmap32 Wide {
+    LOW[16],
+    HIGH[16]
+}
+
+struct Holder {
+    Plain held;
+}
+
+Plain ARM <- (1 = 1) ? 1 + 2 : 0;
+Plain OTHER_ARM <- (1 = 0) ? 1 + 2 : 3 * 4;
+Plain GROUPED <- (1 = 1) ? (0xF0 | 1) : 0;
+Wide TOP_BIT <- (1 = 1) ? 0x80000000 | 1 : 0;
+Wide TOP_SUM <- (1 = 1) ? 0x80000000 + 1 : 0;
+Holder HELD <- { held: (1 = 1) ? 0x10 + 1 : 0 };
+Plain[2] LISTED <- [(1 = 1) ? 1 + 2 : 0, 0x10 + 1];
+// NEGATIVE CONTROL: no arm is an operation
+Plain PLAIN_ARMS <- (1 = 1) ? 5 : 6;
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 main() {
+    if (ARM != 3) {
+        return 1;
+    }
+    if (OTHER_ARM != 12) {
+        return 2;
+    }
+    if (GROUPED != 0xF1) {
+        return 3;
+    }
+    if (TOP_BIT != 0x80000001) {
+        return 4;
+    }
+    if (TOP_SUM != 0x80000001) {
+        return 5;
+    }
+    if (HELD.held != 0x11) {
+        return 6;
+    }
+    if (LISTED[0] != 3) {
+        return 7;
+    }
+    if (LISTED[1] != 0x11) {
+        return 8;
+    }
+    if (PLAIN_ARMS != 5) {
+        return 9;
+    }
+    // NEGATIVE CONTROL: in a function the arm saturates at run time
+    u8 x <- atRunTime(0xF0);
+    Plain local <- (x > 1) ? x + 0x20 : 0;
+    if (local != 0xFF) {
+        return 10;
+    }
+    return 0;
+}

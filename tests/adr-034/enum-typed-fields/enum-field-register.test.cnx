@@ -1,0 +1,63 @@
+// test-adr: 034
+#pragma target cortex-m7
+// #2583: an enum-typed field of an ADR-072 register member. The write is the
+// read-modify-write an integer gets on an `rw` member, and a clamped read of
+// a `volatile` member reads it once, through the clamp helper. A value only
+// known at run time -- a variable, and a ternary of members -- is converted
+// to the unsigned integer the bits are worked in before it is masked.
+
+enum GpioMode {
+    Input,
+    Output,
+    Alternate,
+    Analog
+}
+enum Pull {
+    None,
+    Up
+}
+
+bitmap32 GpioModer {
+    GpioMode MODER0[2],
+    GpioMode MODER1[2],
+    GpioMode MODER2[2],
+    GpioMode MODER3[2],
+    GpioMode MODER4[2],
+    GpioMode MODER5[2],
+    Pull PULL6[2],
+    Reserved[18]
+}
+
+register GpioPort {
+    0x00 rw GpioModer MODER,
+}
+
+GpioPort GPIOA(0x48000000);
+
+GpioMode pin5() {
+    return GPIOA.MODER.MODER5;
+}
+
+Pull pull6() {
+    return GPIOA.MODER.PULL6;
+}
+
+void configure(GpioMode wanted, bool pulled) {
+    GPIOA.MODER.MODER4 <- wanted;
+    GPIOA.MODER.PULL6 <- (pulled = true) ? Pull.Up : Pull.None;
+}
+
+u32 main() {
+    GPIOA.MODER.MODER5 <- GpioMode.Output;
+    GPIOA.MODER.PULL6 <- Pull.Up;
+    configure(GpioMode.Alternate, false);
+    GpioMode mode <- pin5();
+    if (mode != GpioMode.Output) {
+        return 1;
+    }
+    Pull pull <- pull6();
+    if (pull != Pull.Up) {
+        return 2;
+    }
+    return 0;
+}

@@ -1,0 +1,60 @@
+#pragma target host
+#include "big_macros.h"
+#include "bitmap-overflow-constants.cnx"
+// test-error
+// test-adr: 034
+// ADR-044 "Compile time first": clamping is for a value known only at run
+// time, so a whole-bitmap `+`, `-`, `*` or `<<` whose operands are all
+// known at compile time and whose result leaves the bitmap's width is
+// E0910, as it is into a u8 (ADR-034). It is judged wherever the operation
+// stands: a static initializer, a write, a compound assignment's value, a
+// comparison's operand and an operand of another operation, on consts of
+// this file, of an included one and on macros cnx reads.
+// NEGATIVE CONTROLS: the same operations with a result the bitmap holds,
+// its largest value included; a sum with a negative constant that the
+// bitmap holds; an operand known only at run time, which saturates at run
+// time instead.
+
+bitmap8 Plain {
+    LOW[4],
+    HIGH[4]
+}
+
+bitmap32 Word {
+    LOW[16],
+    HIGH[16]
+}
+
+u8 A <- 1;
+u8 B <- 5;
+u8 HIGH_BIT <- 0x80;
+Plain TOP <- 0x80;
+Plain NEGATIVE <- A - B;
+Plain CARRIED <- HIGH_BIT + 0x80;
+Plain IMPORTED <- SHARED_HIGH + SHARED_HIGH;
+Word PRODUCT <- BIG_A * BIG_B;
+
+Plain DIFFERENCE <- B - A;
+Plain LARGEST <- HIGH_BIT + 0x7F;
+Plain IMPORTED_FITS <- SHARED_HIGH + SHARED_LOW;
+Plain POSITIVE <- 5 + -3;
+Word PRODUCT_FITS <- BIG_A * 3;
+
+void adjust(mut Plain p, u8 x) {
+    p <- 0xF0 + 0x20;
+    p <- 0x81 << 1;
+    p <- HIGH_BIT * 2;
+    p +<- (0x80 + 0x80);
+    bool above <- (TOP + 0x80) > p;
+    p <- p + (HIGH_BIT * 2);
+
+    p <- 0xF0 + 0x0F;
+    p <- 0x7F << 1;
+    p <- x + 0xFF;
+    p +<- (0x7F + 0x80);
+    bool below <- (TOP + 0x7F) > p;
+    p <- p + (HIGH_BIT * 1);
+    if (above = below) {
+        p <- 0;
+    }
+}

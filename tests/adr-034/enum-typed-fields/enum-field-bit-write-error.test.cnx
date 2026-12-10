@@ -1,0 +1,57 @@
+// test-error
+// test-adr: 034
+#pragma target cortex-m7
+// #2583, derived from rule 2 by the tech lead of #2585 (not an owner ruling):
+// a field typed by an enum takes a whole member of its enum, so a write to a
+// bit or a bit range of it puts an integer into the enum and is E0428. Each
+// one below compiled before: `CR.P[0, 2] <- 3` stored 3 into a Mode whose
+// highest value is 2, `KR.KEY[0, 8] <- 0x55` stored a byte that is no key
+// into the write-only key register rule 5 lets a gapped enum type, and
+// `s.P[2] <- true` made P equal 4. NEGATIVE CONTROLS: the same subscripted
+// writes to an untyped neighbor field, and whole members written to the
+// typed fields.
+
+enum Mode {
+    M0,
+    M1,
+    M2
+}
+enum IwdgKey {
+    Unlock <- 0x5555,
+    Reload <- 0xAAAA,
+    Enable <- 0xCCCC
+}
+
+bitmap16 KeyRegister {
+    IwdgKey KEY[16]
+}
+bitmap8 Control {
+    Mode P[2],
+    Q[6]
+}
+bitmap8 Small {
+    U[3],
+    Mode P[3],
+    V[2]
+}
+
+register Iwdg {
+    0x00 wo KeyRegister KR,
+    0x04 rw Control CR,
+}
+
+Iwdg IWDG(0x58004800);
+
+void configure(mut Small s) {
+    IWDG.CR.P[0, 2] <- 3;
+    IWDG.KR.KEY[0, 8] <- 0x55;
+    s.P[2] <- true;
+    s.P[1, 2] <- 3;
+
+    IWDG.CR.Q[0, 2] <- 3;
+    s.V[1] <- true;
+    s.U[0, 2] <- 3;
+    IWDG.CR.P <- Mode.M2;
+    IWDG.KR.KEY <- IwdgKey.Reload;
+    s.P <- Mode.M1;
+}

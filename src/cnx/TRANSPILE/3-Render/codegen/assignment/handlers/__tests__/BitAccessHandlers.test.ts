@@ -394,6 +394,7 @@ describe("BitAccessHandlers", () => {
             beforeNamesType: false,
             beforeIsBitField: false,
             fieldBits: null,
+            enumField: null,
             beforeRegisterMember: null,
             beforeRegister: null,
             register: null,

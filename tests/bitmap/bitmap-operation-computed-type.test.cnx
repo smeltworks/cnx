@@ -1,0 +1,121 @@
+#pragma target host
+#include "wide_divisor.h"
+// test-execution
+// test-adr: 034
+// A whole-bitmap operation is computed unsigned, in at least 32 bits and at
+// least the widest of the bitmap's backing type and its value operands,
+// then reduced to the bitmap's width (derived). Each value operand is
+// converted to that type. Before, a bitmap32 of two u16 operands was
+// computed in `int`: `0xFFFF * 0xFFFF` failed the build as a literal and
+// was undefined behavior at run time. An `i64` operand of a bitmap8 was
+// computed signed, so `p / negative` gave 0x01, and one cut to 32 bits
+// would make `p / 0x100000001` 0xFF. An integer literal's width is its
+// value's, so `p / 0x100000001` is computed in 64 bits too, and `p %
+// 0x100000000` keeps p where 32 bits would divide by 0. A C macro whose type
+// is not known is an integer of unknown width, so the operation is computed
+// in 64 bits and the macro converted.
+// NEGATIVE CONTROL: a shift's count is no value operand, so neither a u8
+// count nor a u64 one moves a bitmap8 shift out of 32 bits. A shift gives
+// the same value in 32 and 64 bits, so only the snapshot guards that.
+
+bitmap32 Word {
+    LOW[16],
+    HIGH[16]
+}
+
+bitmap8 Byte {
+    LOW[4],
+    HIGH[4]
+}
+
+u16 HALF_A <- 0xFFFF;
+u16 HALF_B <- 0xFFFF;
+
+u16 halfAtRunTime(u16 value) {
+    return value;
+}
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+i64 wideAtRunTime(i64 value) {
+    return value;
+}
+
+u32 main() {
+    // A bitmap32 of u16 operands
+    Word literal <- 0xFFFF * 0xFFFF;
+    if (literal != 0xFFFE0001) {
+        return 1;
+    }
+    Word named <- HALF_A * HALF_B;
+    if (named != 0xFFFE0001) {
+        return 2;
+    }
+    u16 a <- halfAtRunTime(0xFFFF);
+    u16 b <- halfAtRunTime(0xFFFF);
+    Word product <- a * b;
+    if (product != 0xFFFE0001) {
+        return 3;
+    }
+    // A bitmap8 of an i64 operand: computed in 64 bits, unsigned
+    Byte p <- atRunTime(0xFF);
+    i64 negative <- wideAtRunTime(-1);
+    Byte quotient <- p / negative;
+    if (quotient != 0x00) {
+        return 4;
+    }
+    mut Byte compound <- atRunTime(0xFF);
+    compound /<- negative;
+    if (compound != 0x00) {
+        return 5;
+    }
+    Byte called <- p / wideAtRunTime(-1);
+    if (called != 0x00) {
+        return 6;
+    }
+    // 0x100000001 cut to 32 bits would be 1, and `p / 1` 0xFF
+    i64 above <- wideAtRunTime(0x100000001);
+    Byte uncut <- p / above;
+    if (uncut != 0x00) {
+        return 8;
+    }
+    // An integer literal is as wide as its value
+    Byte literalQuotient <- p / 0x100000001;
+    if (literalQuotient != 0x00) {
+        return 10;
+    }
+    Byte literalRemainder <- p % 0x100000000;
+    if (literalRemainder != 0xFF) {
+        return 11;
+    }
+    mut Byte literalCompound <- atRunTime(0xFF);
+    literalCompound /<- 0x100000001;
+    if (literalCompound != 0x00) {
+        return 12;
+    }
+    // A macro of unknown type is an integer of unknown width: computed in
+    // `uint64_t`
+    Byte viaMacro <- p / WIDE_DIVISOR;
+    if (viaMacro != 0x00) {
+        return 13;
+    }
+    // NEGATIVE CONTROL
+    u8 count <- atRunTime(4);
+    Byte shifted <- p << count;
+    if (shifted != 0xF0) {
+        return 7;
+    }
+    u64 wideCount <- 4;
+    Byte wideShifted <- p << wideCount;
+    if (wideShifted != 0xF0) {
+        return 14;
+    }
+    mut Byte compoundShifted <- atRunTime(0xFF);
+    compoundShifted >><- wideCount;
+    if (compoundShifted != 0x0F) {
+        return 9;
+    }
+    return 0;
+}

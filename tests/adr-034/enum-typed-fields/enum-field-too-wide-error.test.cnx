@@ -1,0 +1,36 @@
+// test-error
+// test-adr: 034
+// #2583 rule 4: the enum's highest value must fit the field. GpioMode5's fifth
+// member is 4, which a [2] field cannot hold: E0951 at that field. Sparse's
+// highest value, 8, needs 4 bits. GpioMode fits [2] and Small fits one bit:
+// the negative controls.
+
+enum GpioMode {
+    Input,
+    Output,
+    Alternate,
+    Analog
+}
+enum GpioMode5 {
+    Input,
+    Output,
+    Alternate,
+    Analog,
+    Extra
+}
+enum Sparse {
+    First <- 1,
+    Last <- 8
+}
+enum Small {
+    Off,
+    On
+}
+
+bitmap16 Fields {
+    GpioMode FITS[2],
+    GpioMode5 WIDE[2],
+    Sparse NARROW[3],
+    Small BIT,
+    Reserved[8]
+}

@@ -15,6 +15,8 @@ import BITMAP_BACKING_TYPE from "./BITMAP_BACKING_TYPE";
 import ScopeUtils from "../../../../utils/ScopeUtils";
 import TVisibility from "../../../../types/TVisibility";
 import MemberSymbolBase from "../utils/MemberSymbolBase";
+import TypeUtils from "../utils/TypeUtils";
+import type IDeclareTypeFacts from "../../types/IDeclareTypeFacts";
 
 class BitmapCollector {
   /**
@@ -24,6 +26,7 @@ class BitmapCollector {
    * @param sourceFile Source file path
    * @param scopePath The path of the scope this bitmap belongs to (dotted path, "" at file scope)
    * @param visibility ADR-016 visibility as declared (#1300)
+   * @param typeFacts ADR-057 predicate: is this *qualified* name a scope type?
    * @returns The bitmap symbol with proper scope reference. Fields that do not
    *          fill its width are recorded as written: whether they must is
    *          ADR-034's rule, and 2.1 Analyze reports it as E0893 (#1531)
@@ -37,6 +40,7 @@ class BitmapCollector {
     sourceFile: string,
     scopePath: string,
     visibility: TVisibility,
+    typeFacts?: IDeclareTypeFacts,
   ): IBitmapSymbol {
     const name = syntax.name;
     const bitmapType = syntax.bitmapType;
@@ -72,6 +76,13 @@ class BitmapCollector {
         }),
         offset: totalBits,
         width,
+        // #2583: recorded, not judged, as a register member's type is
+        // (#1514): whether it names an enum may be a fact of an included
+        // file, and a bare name inside a scope settles in 1.4 (ADR-057)
+        type:
+          member.type === null
+            ? null
+            : TypeUtils.resolveType(member.type, scopePath, typeFacts),
       };
       const first = fields.get(fieldName);
       if (first === undefined) {

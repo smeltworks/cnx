@@ -1,0 +1,6 @@
+24:16 error[E0910]: Value overflows the bitmap 'Control' at compile time: '0xF0 + 0x20' is 272, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+28:9 error[E0910]: Value overflows the bitmap 'Control' at compile time: '0xF0 * 2' is 480, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+30:9 error[E0428]: Cannot write 99 to the whole bitmap: field 'MODE' would hold 3, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.

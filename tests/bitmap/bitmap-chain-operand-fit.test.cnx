@@ -1,0 +1,68 @@
+#pragma target host
+// test-execution
+// test-no-warnings
+// test-adr: 034
+// ADR-034: each operator of a whole-bitmap chain is one operation, decided
+// where it stands, so parentheses that change no precedence change no
+// result. `p + x - wide` saturates `p + x`, whose operands the bitmap's
+// width holds, exactly as `(p + x) - wide` does; only the `-`, whose
+// operand is wider than the bitmap, is computed in the wider type and
+// reduced (#2690 tracks that operand). Before, one wide operand anywhere in
+// a level stopped every operator of the level from saturating, so the
+// chain stored 0x0F where its parenthesized twin stored 0xFE.
+// NEGATIVE CONTROL: a chain that leaves the width nowhere is stored as
+// computed.
+
+bitmap8 Plain {
+    LOW[4],
+    HIGH[4]
+}
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 wideAtRunTime(u32 value) {
+    return value;
+}
+
+u32 main() {
+    u8 x <- atRunTime(0x20);
+    u32 one <- wideAtRunTime(1);
+    u32 two <- wideAtRunTime(2);
+    // 0xF0 + 0x20 saturates at 0xFF, and 0xFF - 1 is 0xFE
+    mut Plain chained <- atRunTime(0xF0);
+    mut Plain grouped <- atRunTime(0xF0);
+    chained <- chained + x - one;
+    grouped <- (grouped + x) - one;
+    if (chained != 0xFE) {
+        return 1;
+    }
+    if (grouped != 0xFE) {
+        return 2;
+    }
+    // The wide operand first: 1 + 0xF0 is 0xF1, and 0xF1 + 0x20 saturates
+    mut Plain first <- atRunTime(0xF0);
+    first <- one + first + x;
+    if (first != 0xFF) {
+        return 3;
+    }
+    // A multiplicative level: 0x80 * 0x20 saturates, and 0xFF / 2 is 0x7F
+    mut Plain scaled <- atRunTime(0x80);
+    mut Plain scaledGrouped <- atRunTime(0x80);
+    scaled <- scaled * x / two;
+    scaledGrouped <- (scaledGrouped * x) / two;
+    if (scaled != 0x7F) {
+        return 4;
+    }
+    if (scaledGrouped != 0x7F) {
+        return 5;
+    }
+    // NEGATIVE CONTROL: 0x10 + 0x20 - 1 is 0x2F
+    mut Plain fits <- atRunTime(0x10);
+    fits <- fits + x - one;
+    if (fits != 0x2F) {
+        return 6;
+    }
+    return 0;
+}

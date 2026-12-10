@@ -1,0 +1,29 @@
+// test-error
+// test-adr: 034
+// A whole-bitmap operation on constants is judged at compile time: every
+// operand is known, so a value whose field typed by an enum holds no member
+// of it is E0428, for each operator: `+`, `*`, `>>`, `|` and `~`, on a
+// bitmap const. Before, the value was clamped at run time.
+// NEGATIVE CONTROL: the member forms are enum-field-static-folded; here a
+// value with the same operators that lands on a member is accepted.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+Control ONE <- 0x01;
+Control RUNNING <- 0x41;
+Control BOTTOM <- 0xFC;
+Control SUM <- ONE + 2;
+Control PRODUCT <- RUNNING * 3;
+Control SHIFTED <- BOTTOM >> 2;
+Control JOINED <- ONE | 0x02;
+Control FLIPPED <- ~BOTTOM;
+Control ACCEPTED <- ONE + 1;

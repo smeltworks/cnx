@@ -12,23 +12,38 @@ class EnumZeroValue {
     symbols: Pick<ICodeGenSymbols, "enumMembers" | "memberCNames">,
     enumName: string,
   ): string {
+    const member = EnumZeroValue.memberNameOf(symbols, enumName);
+    return member === null
+      ? `(${enumName})0`
+      : EnumZeroValue.memberOf(symbols, enumName, member);
+  }
+
+  /**
+   * The same member's value: what an enum-typed bitmap field holds in a
+   * bitmap declared with no initializer (ADR-034, #2583). Null when the enum
+   * has no member with a value.
+   */
+  static valueOf(
+    symbols: Pick<ICodeGenSymbols, "enumMembers">,
+    enumName: string,
+  ): number | null {
+    const member = EnumZeroValue.memberNameOf(symbols, enumName);
+    return member === null
+      ? null
+      : (symbols.enumMembers.get(enumName)?.get(member) ?? null);
+  }
+
+  /** The member whose value is 0, else the first member, else null */
+  private static memberNameOf(
+    symbols: Pick<ICodeGenSymbols, "enumMembers">,
+    enumName: string,
+  ): string | null {
     const members = symbols.enumMembers.get(enumName);
-    if (!members) {
-      return `(${enumName})0`;
-    }
-
+    if (!members) return null;
     for (const [memberName, value] of members.entries()) {
-      if (value === 0) {
-        return EnumZeroValue.memberOf(symbols, enumName, memberName);
-      }
+      if (value === 0) return memberName;
     }
-
-    const firstMember = members.keys().next().value;
-    if (firstMember) {
-      return EnumZeroValue.memberOf(symbols, enumName, firstMember);
-    }
-
-    return `(${enumName})0`;
+    return members.keys().next().value ?? null;
   }
 
   /**

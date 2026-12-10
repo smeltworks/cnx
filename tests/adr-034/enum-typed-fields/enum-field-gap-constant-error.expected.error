@@ -1,0 +1,2 @@
+19:9 error[E0428]: Cannot write 1 to the whole bitmap: field 'L' would hold 1, which is no member of the enum 'Level'
+       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.

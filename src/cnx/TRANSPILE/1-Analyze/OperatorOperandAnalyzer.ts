@@ -322,13 +322,25 @@ class OperatorOperandCheck {
     }
     const admits = BINARY.get(operator);
     if (admits === undefined) return;
+    // ADR-034 (#2583): a field typed by an enum reads as the enum, so a
+    // compound operator on it is an enum operand, E0925, and not E0857
+    const enumField =
+      OperandTyper.chainOf(site.target, this.context).steps.at(-1)?.enumField ??
+      null;
     // A whole-array or string target is E0857's whatever its value (#2193)
-    if (CompoundAssignmentAnalyzer.rejectsTarget(site.target, this.context)) {
+    if (
+      enumField === null &&
+      CompoundAssignmentAnalyzer.rejectsTarget(site.target, this.context)
+    ) {
       return;
     }
     const rejection = this.rejection(operator, admits, site.value, null);
     if (rejection !== null) {
       this.analyzer.addError(site.value, site.operator, rejection);
+      return;
+    }
+    if (enumField !== null) {
+      this.analyzer.addEnumFieldCompoundError(site, enumField.enumType);
       return;
     }
     // An enum target, `m +<- 1`, is #2264's open question, so it is left as
@@ -527,10 +539,36 @@ class OperatorOperandAnalyzer {
     message: string,
     helpText: string,
   ): void {
-    const position = `${span.line}:${span.column}`;
-    if (this.reportedAt.has(position)) return;
-    this.reportedAt.add(position);
+    if (!this.claim(span)) return;
     this.errors.push({ code: "E0807", span, message, helpText });
+  }
+
+  /**
+   * ADR-034 (#2583): a compound operator on a field typed by an enum. The
+   * field reads as the enum, so this is E0925 as for any enum operand (ADR-017).
+   * A field cannot be cast, so the help names the member write.
+   */
+  public addEnumFieldCompoundError(
+    site: IAssignmentSyntax,
+    enumType: string,
+  ): void {
+    const span = site.target.span;
+    if (!this.claim(span)) return;
+    this.errors.push({
+      code: "E0925",
+      span,
+      declaredAt: BindingSite.ofOperands([site.target], this.context),
+      message: `Operator '${site.operator}' is not valid on an enum: field '${site.target.written}' holds a '${enumType}'`,
+      helpText: `MISRA C:2012 Rule 10.1: an enum is not a number (ADR-017). Assign the field a member of '${enumType}' instead, e.g. ${site.target.written} <- ${enumType}.<member>.`,
+    });
+  }
+
+  /** One error per source position; whether this span is still unreported */
+  private claim(span: ISourceSpan): boolean {
+    const position = `${span.line}:${span.column}`;
+    if (this.reportedAt.has(position)) return false;
+    this.reportedAt.add(position);
+    return true;
   }
 
   public addError(
@@ -540,9 +578,7 @@ class OperatorOperandAnalyzer {
     isTarget = false,
   ): void {
     const span = at.span;
-    const position = `${span.line}:${span.column}`;
-    if (this.reportedAt.has(position)) return;
-    this.reportedAt.add(position);
+    if (!this.claim(span)) return;
     if (rejection === "bool") {
       this.errors.push({
         code: "E0807",

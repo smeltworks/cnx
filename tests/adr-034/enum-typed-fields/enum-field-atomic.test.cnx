@@ -1,0 +1,40 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// #2583: a field typed by an enum of an `atomic` bitmap, on a target with no
+// interrupt mask or LDREX/STREX (the cortex-m7 form is
+// enum-field-atomic-exclusive). The retry loop holds
+// the written value as the enum and converts it where it is masked, as the
+// plain write does (MISRA C:2012 Rules 10.1 and 10.3).
+
+enum GpioMode {
+    Input,
+    Output,
+    Alternate,
+    Analog
+}
+
+bitmap8 Pair {
+    GpioMode MODE0[2],
+    GpioMode MODE1[2],
+    Reserved[4]
+}
+
+atomic Pair shared <- 0;
+
+void set(GpioMode mode) {
+    shared.MODE0 <- GpioMode.Output;
+    shared.MODE1 <- mode;
+}
+
+u32 main() {
+    set(GpioMode.Analog);
+    if (shared != 0x0D) {
+        return 1;
+    }
+    GpioMode read <- shared.MODE1;
+    if (read != GpioMode.Analog) {
+        return 2;
+    }
+    return 0;
+}

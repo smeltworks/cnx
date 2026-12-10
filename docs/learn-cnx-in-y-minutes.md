@@ -516,6 +516,23 @@ flags.Mode <- requested[0, 3];  // A u8 is wider than 3 bits: name the bits (E08
 bool isRunning <- flags.Running;
 u8 mode <- flags.Mode;
 
+// A field may hold an enum: write its type before its name (ADR-034, #2583)
+enum GpioMode { Input, Output, Alternate, Analog }
+bitmap8 GpioModePair {
+    GpioMode MODE0[2],
+    GpioMode MODE1[2],
+    Reserved[4]
+}
+mut GpioModePair pair <- 0;
+pair.MODE1 <- GpioMode.Output;  // the same C as `<- 1` on an untyped field
+GpioMode m <- pair.MODE1;       // a read is the enum
+// pair.MODE1 <- 1;             // ERROR E0428: the field takes its enum only
+// u8 n <- pair.MODE1;          // ERROR E0945: write (u8)pair.MODE1 instead
+// pair.MODE1[0] <- true;      // ERROR E0428: a bit of it is an integer too
+// An enum too wide for its field is E0951. A value the field's enum has no
+// member for, from a register or written whole at run time, is clamped to
+// the nearest member, the lower one on a tie.
+
 // =============================================================================
 // 13. SCOPES
 // =============================================================================

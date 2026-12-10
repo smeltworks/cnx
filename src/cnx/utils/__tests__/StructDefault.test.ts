@@ -21,6 +21,7 @@ function facts(
     isCallbackField: (structName, fieldName) =>
       callbacks.includes(structs[structName]?.[fieldName] ?? ""),
     enumZeroOf: (typeName) => (typeName === "Mode" ? "Mode__IDLE" : null),
+    bitmapDefaultOf: (typeName) => (typeName === "Ranked" ? "0x1U" : null),
   };
 }
 
@@ -34,6 +35,19 @@ describe("StructDefault", () => {
         value: { kind: "callback", functionName: "onTick" },
       },
     ]);
+  });
+
+  // ADR-034 (#2583): a bitmap whose enum-typed field's default is not 0
+  it("gives a bitmap field its bitmap's default, and a bitmap its own", () => {
+    const f = facts({ Job: { task: "Ranked", flags: "Plain" } });
+
+    expect(StructDefault.fieldsOf("Job", f)).toEqual([
+      { fieldName: "task", value: { kind: "bitmap", literal: "0x1U" } },
+    ]);
+    expect(StructDefault.defaultOf("Ranked", false, f)).toEqual({
+      kind: "bitmap",
+      literal: "0x1U",
+    });
   });
 
   it("gives a nested struct field its struct's default (#1570)", () => {
@@ -92,6 +106,7 @@ describe("StructDefault", () => {
           knownEnums: new Set(["Mode"]),
           enumMembers: new Map([["Mode", new Map([["IDLE", 0]])]]),
           memberCNames: new Map([["Mode", new Map([["IDLE", "Mode__IDLE"]])]]),
+          bitmapFields: new Map(),
         },
         {
           symbolByCName: (cName) => (cName === "Ticker" ? ticker : undefined),
@@ -105,6 +120,7 @@ describe("StructDefault", () => {
       expect(f.isCallbackField("Other", "handler")).toBe(false);
       expect(f.enumZeroOf("Mode")).toBe("Mode__IDLE");
       expect(f.enumZeroOf("Ticker")).toBeNull();
+      expect(f.bitmapDefaultOf("Ticker")).toBeNull();
     });
   });
 

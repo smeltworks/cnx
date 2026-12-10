@@ -11,6 +11,19 @@
 #include <stdint.h>
 #include <cmsis_gcc.h>
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
+    if (b > (uint32_t)(UINT16_MAX - a)) return UINT16_MAX;
+    return (uint16_t)(a + (uint16_t)b);
+}
+
 // test-adr: 049
 // #2245: on Cortex-M, a compound write to a whole `atomic` bitmap and a
 // write to its field take the same form, an `__LDREXH` loop on the backing
@@ -21,10 +34,10 @@ volatile F fl = {};
 void set(const uint8_t m) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
-        uint16_t __operand = 1;
+        uint32_t __operand = 1;
         do {
             uint16_t __old = __LDREXH(&fl);
-            uint16_t __new = __old + __operand;
+            uint16_t __new = cnx_clamp_add_u16(__old, __operand);
             if (__STREXH(__new, &fl) == 0) {
                 break;
             }

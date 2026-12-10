@@ -1,0 +1,44 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// A whole-bitmap product on a backing type narrower than 32 bits is never
+// computed in `int`: C would promote a `uint16_t` to `int`, where 0xFFFF *
+// 0xFFFF overflows, which is undefined behavior, and so would a `uint8_t`
+// product where `int` has 16 bits. ADR-044's saturating helper takes the
+// operands unsigned and checks before it multiplies, so the product of a
+// `bitmap16` at all ones saturates at 0xFFFF, as a compound, written whole
+// and in a chain, whose `<<` then keeps bit 15 alone.
+// NEGATIVE CONTROL: a product that fits the width is stored as computed.
+
+bitmap16 Half {
+    LOW[8],
+    HIGH[8]
+}
+
+u16 atRunTime(u16 value) {
+    return value;
+}
+
+u32 main() {
+    Half full <- atRunTime(0xFFFF);
+    mut Half compound <- atRunTime(0xFFFF);
+    compound *<- full;
+    if (compound != 0xFFFF) {
+        return 1;
+    }
+    Half whole <- full * full;
+    if (whole != 0xFFFF) {
+        return 2;
+    }
+    Half chained <- (full * full) << 15;
+    if (chained != 0x8000) {
+        return 3;
+    }
+    // NEGATIVE CONTROL
+    Half small <- atRunTime(0x00FF);
+    Half fits <- small * small;
+    if (fits != 0xFE01) {
+        return 4;
+    }
+    return 0;
+}

@@ -1,0 +1,6 @@
+28:27 error[E0867]: .memory_byte_length is not available on the bit-field 'this.inner.P'
+       help: A bit-field shares its storage with its neighbors, so it has no memory of its own; ask the struct or bitmap that holds it.
+33:20 error[E0867]: .memory_byte_length is not available on the bit-field 'bank[0].P'
+       help: A bit-field shares its storage with its neighbors, so it has no memory of its own; ask the struct or bitmap that holds it.
+38:25 error[E0867]: .memory_byte_length is not available on the bit-field 's.P'
+       help: A bit-field shares its storage with its neighbors, so it has no memory of its own; ask the struct or bitmap that holds it.
