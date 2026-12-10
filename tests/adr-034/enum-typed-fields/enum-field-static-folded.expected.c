@@ -19,8 +19,7 @@
 // static initializer.
 // NEGATIVE CONTROL: the bitmap const the operations read is written as
 // declared. Its non-member forms are enum-field-static-folded-error.
-// Each bitmap const here is at most 0x7F: a larger one is written with no
-// `U` suffix, a defect of its own (MISRA 10.3).
+// TODO(#2680): constants above 0x7F once a bitmap constant gets its U suffix
 const Control ONE = 0x01;
 
 const Control SHIFTABLE = 0x78;
