@@ -78,9 +78,9 @@ class KnownBits {
       case "*":
         return KnownBits.multiply(left, right, width);
       case "<<":
-        return KnownBits.shiftLeft(left, right, width);
+        return KnownBits.shift(left, right, width, "<<");
       case ">>":
-        return KnownBits.shiftRight(left, right, width);
+        return KnownBits.shift(left, right, width, ">>");
       case "/":
         return KnownBits.divide(left, right, width);
       case "%":
@@ -252,41 +252,49 @@ class KnownBits {
   }
 
   /**
-   * `<<` by a constant: the vacated low bits are 0, the rest move up. A
-   * shift by the width or more is one C does not define (#2678), so nothing
-   * is known of it.
+   * A constant shift amount below the width. A shift by the width or more is
+   * one C does not define (#2678), so nothing is known of it: null.
    */
-  private static shiftLeft(
-    left: IKnownBits,
+  private static shiftAmountOf(
     right: IKnownBits,
     width: number,
-  ): IKnownBits {
+  ): bigint | null {
     const amount = KnownBits.amountOf(right);
-    if (amount === null || amount >= BigInt(width)) {
-      return KnownBits.unknown(true);
-    }
-    const full = KnownBits.full(width);
-    const vacated = (1n << amount) - 1n;
-    const known = ((left.known << amount) | vacated) & full;
-    return KnownBits.bits(known, left.value << amount);
+    return amount === null || amount >= BigInt(width) ? null : amount;
   }
 
   /**
-   * `>>` by a constant: the bits that move down keep what was known of them.
-   * The vacated high bits are 0 only when the left fits the width; a left
-   * of a wider type brings its own higher bits down into them. Nothing is
-   * known of a shift by the width or more, as for `<<`.
+   * A constant, non-zero divisor of a left that fits the width; null
+   * otherwise, since only such a left has a largest value the fold knows.
    */
-  private static shiftRight(
+  private static divisorOf(left: IKnownBits, right: IKnownBits): bigint | null {
+    const divisor = KnownBits.amountOf(right);
+    return !left.fits || divisor === null || divisor === 0n ? null : divisor;
+  }
+
+  /**
+   * `<<` or `>>` by a constant. A shift by the width or more is one C does
+   * not define (#2678), so nothing is known of it.
+   *
+   * - `<<`: the vacated low bits are 0, the rest move up.
+   * - `>>`: the bits that move down keep what was known of them. The vacated
+   *   high bits are 0 only when the left fits the width; a left of a wider
+   *   type brings its own higher bits down into them.
+   */
+  private static shift(
     left: IKnownBits,
     right: IKnownBits,
     width: number,
+    operator: "<<" | ">>",
   ): IKnownBits {
-    const amount = KnownBits.amountOf(right);
-    if (amount === null || amount >= BigInt(width)) {
-      return KnownBits.unknown(true);
-    }
+    const amount = KnownBits.shiftAmountOf(right, width);
+    if (amount === null) return KnownBits.unknown(true);
     const full = KnownBits.full(width);
+    if (operator === "<<") {
+      const vacated = (1n << amount) - 1n;
+      const known = ((left.known << amount) | vacated) & full;
+      return KnownBits.bits(known, left.value << amount);
+    }
     const moved = (left.known >> amount) & (full >> amount);
     const vacated = left.fits ? full & ~(full >> amount) : 0n;
     return KnownBits.bits(moved | vacated, left.value >> amount);
@@ -302,10 +310,8 @@ class KnownBits {
     right: IKnownBits,
     width: number,
   ): IKnownBits {
-    const divisor = KnownBits.amountOf(right);
-    if (!left.fits || divisor === null || divisor === 0n) {
-      return KnownBits.unknown(true);
-    }
+    const divisor = KnownBits.divisorOf(left, right);
+    if (divisor === null) return KnownBits.unknown(true);
     const full = KnownBits.full(width);
     const largest = (left.value | (~left.known & full)) / divisor;
     const used = (1n << BigInt(largest.toString(2).length)) - 1n;
@@ -318,10 +324,8 @@ class KnownBits {
     right: IKnownBits,
     width: number,
   ): IKnownBits {
-    const divisor = KnownBits.amountOf(right);
-    if (!left.fits || divisor === null || divisor === 0n) {
-      return KnownBits.unknown(true);
-    }
+    const divisor = KnownBits.divisorOf(left, right);
+    if (divisor === null) return KnownBits.unknown(true);
     if ((divisor & (divisor - 1n)) !== 0n) return KnownBits.unknown(true);
     const below = KnownBits.bits(KnownBits.full(width), divisor - 1n);
     return KnownBits.and(left, below);
