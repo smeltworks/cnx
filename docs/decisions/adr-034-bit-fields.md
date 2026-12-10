@@ -1523,11 +1523,14 @@ scope included. An arm of a conditional there is written so too:
 `Wide S <- (1 = 1) ? 1 + 2 : 0` is `(1 == 1) ? 0x3U : 0`, since C takes no
 call to a saturating helper in a static initializer. An operand there that the
 fold cannot read, a variable, an element of a const array or a field of a const
-struct, is E0909, as it is for a `u8`. So is a static-storage initializer that
-has a `+`, `-`, `*` or `<<` and a value the fold does not know, such as a macro
-cnx cannot read: cnx cannot check that the arithmetic does not clamp or wrap
-(ADR-044). `(CAST_ONE << 2) + 1` is one, and so is `(1 + 2) | CAST_ONE`; without
-such an operator, `CAST_ONE | 0x01` is written as its expression. A
+struct, is E0909, as it is for a `u8`. A header macro stands there as ADR-044
+has it stand in a `u8`'s initializer, by one rule for both: arithmetic over a
+macro cnx cannot read is E0909, because cnx cannot check that it does not clamp
+or wrap. `(CAST_ONE << 2) + 1` and `CAST_ONE * 2` are; `CAST_ONE | 0x01`, which
+can do neither, is written as its expression. A conditional there takes its
+value from the arm its condition selects, where cnx knows the condition, as a
+`u8`'s does: `(1 = 1) ? 1 + 2 : CAST_ONE | 0x01` is written
+`(1 == 1) ? 0x3U : …`, its other arm as its expression. A
 static-storage initializer of a bitmap with a field typed by an enum is E0909
 too when the fold does not know the bits it puts in that field: such a value is
 clamped into the field at run time, and a static initializer cannot be. Only
@@ -1740,7 +1743,7 @@ warn: a write that changes a `Reserved` bit can stand in every context, an initi
 | scope method       | exercised through chain | off      |
 | for header         | exercised through chain | off      |
 
-off: this table's E0909 is a static-storage initializer of a bitmap whose enum-typed field bits are not known, or whose `+`, `-`, `*` or `<<` cnx cannot check, and a function or a `for` header holds no static-storage initializer.
+off: this table's E0909 is a static-storage initializer of a bitmap whose enum-typed field bits are not known, or whose arithmetic is over a macro cnx cannot read (ADR-044), and a function or a `for` header holds no static-storage initializer.
 
 error: a global variable's initializer can write the bitmap a file declares, and one it includes, with a const from that file.
 

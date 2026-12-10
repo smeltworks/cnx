@@ -379,7 +379,10 @@ and E0802 for `%`:
 u16 WIDE <- 0x100;
 Byte b <- 0x05 / (WIDE | 0);  // ❌ (WIDE | 0) is 0 in a bitmap8
 Byte c <- 0x05 / 0x100;       // ✅ a literal operand is not reduced
-b <- b / (x & 0x00);          // ❌ 0 whatever x holds
+
+void scale(mut Byte value, u8 x) {
+    value <- value / (x & 0x00);  // ❌ 0 whatever x holds
+}
 ```
 
 ### 2. Normal Division (Fast Path)
