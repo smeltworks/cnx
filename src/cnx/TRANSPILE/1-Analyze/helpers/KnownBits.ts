@@ -330,8 +330,9 @@ class KnownBits {
   /**
    * Whether C divides by 0 with this divisor of a whole-bitmap `/` or `%`:
    * it is known exactly and is 0 in the type the operation is computed in.
-   * An operation is reduced to the bitmap's width, so `(WIDE + 0)` with WIDE
-   * 0x100 is 0 in a bitmap8, where the constant fold reads 0x100.
+   * An operation is reduced to the bitmap's width, so `(WIDE | 0)` with WIDE
+   * 0x100 is 0 in a bitmap8, where the constant fold reads 0x100. `(WIDE + 0)`
+   * is E0910 before any divisor is judged: the sum is outside the width.
    */
   static isZeroDivisor(
     divisor: IKnownBits,

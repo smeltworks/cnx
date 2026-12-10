@@ -19,11 +19,6 @@ extern "C" {
  */
 typedef uint32_t Word;
 
-/* External variables */
-extern const Word wrapped;
-extern const Word doubled;
-extern const Word small;
-
 /* Function prototypes */
 uint32_t total(void);
 

@@ -165,8 +165,8 @@ class EnumTypeSafetyCheck {
   }
 
   /**
-   * Each value written whole to a bitmap with an enum-typed field that the
-   * fold does not know, as placed, with the operands it knows nothing of
+   * Each value written whole to a bitmap that the fold does not know every
+   * bit of, as placed, with the operands it knows nothing of
    */
   public unknownValues(): ReadonlyMap<TExpression, IUnknownBitmapValue> {
     return this.unknown;
@@ -351,6 +351,24 @@ class EnumTypeSafetyCheck {
   }
 
   /**
+   * A value placed that the fold does not know every bit of. A conditional
+   * is placed once and judged arm by arm, so its arms share the entry.
+   */
+  private recordUnknown(
+    placed: TExpression,
+    bitmap: string,
+    unknownOperands: readonly TExpression[],
+    enumFields: boolean,
+  ): void {
+    const other = this.unknown.get(placed);
+    this.unknown.set(placed, {
+      bitmap,
+      unknownOperands: [...(other?.unknownOperands ?? []), ...unknownOperands],
+      enumFields: enumFields || other?.enumFields === true,
+    });
+  }
+
+  /**
    * E0428 (#2583): a value flowing into a whole bitmap is judged field by
    * field, so it is rejected where a field typed by an enum would hold no
    * member of it whatever the bitmap held: the field's bits are known at
@@ -379,11 +397,10 @@ class EnumTypeSafetyCheck {
     // The fold's verdict alone decides: a value whose enum-typed fields'
     // bits it does not know is clamped, so a write is judged or clamped,
     // never neither. Its other bits are stored as they are.
-    if (!this.knowsEnumFields(bitmap, bits)) {
-      this.checkRunTimeWrite(bitmap, placed);
-      if (judged) {
-        this.unknown.set(placed, { bitmap, unknownOperands });
-      }
+    const clamped = !this.knowsEnumFields(bitmap, bits);
+    if (clamped) this.checkRunTimeWrite(bitmap, placed);
+    if ((judged && clamped) || (bits !== null && !known)) {
+      this.recordUnknown(placed, bitmap, unknownOperands, judged && clamped);
     }
     if (bits === null) return;
     if (known) this.recordFolded(value, bits.value);

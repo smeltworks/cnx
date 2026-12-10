@@ -1,0 +1,6 @@
+20:13 error[E0909]: Static initializer must be known at compile time: 'BIG_A' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+21:16 error[E0909]: Static initializer must be known at compile time: cnx does not know 'BIG_A', 'BIG_B' in 'BIG_A * BIG_B', so it cannot check that the arithmetic does not clamp or wrap at the width of 'Word' (ADR-044)
+       help: Build it from literals, cnx consts and integer macros cnx can read; a macro cnx cannot read, a '/', '%' or '>>' on one, a shift of the bitmap by its width or more, and a const from another file are not known at compile time
+22:16 error[E0909]: Static initializer must be known at compile time: cnx does not know 'HALF_WORD', 'HALF_WORD' in 'HALF_WORD + HALF_WORD', so it cannot check that the arithmetic does not clamp or wrap at the width of 'Word' (ADR-044)
+       help: Build it from literals, cnx consts and integer macros cnx can read; a macro cnx cannot read, a '/', '%' or '>>' on one, a shift of the bitmap by its width or more, and a const from another file are not known at compile time

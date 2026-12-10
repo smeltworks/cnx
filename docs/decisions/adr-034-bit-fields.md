@@ -1511,8 +1511,9 @@ GCC reports `-Wbool-operation` for a `~` of a converted comparison, which
 `~(c & 0x01)` folds to. Each operand is parenthesized when it has an operator,
 so `p &<- x | 0x10` is `p & (x | 0x10)`.
 
-A divisor that is 0 once reduced to the width is E0800, or E0802 for `%`
-(ADR-051): `0x05 / (WIDE + 0)` with a `u16 WIDE` of 0x100 into a `bitmap8`.
+A divisor the fold knows to be 0 at the width is E0800, or E0802 for `%`
+(ADR-051): `b / (x & 0x00)`, and `0x05 / (WIDE | 0)` with a `u16 WIDE` of 0x100
+into a `bitmap8`.
 A chain is written one operator at a time, and a compound assignment is written
 as its form written whole is, so the two store one value. An operation whose
 operands are all known at compile time and whose result leaves the width is
@@ -1520,13 +1521,18 @@ E0910 ([Usage](#usage)). A static-storage initializer whose every operand is a
 constant is written as the value it folds to, a named constant read through its
 scope included. An arm of a conditional there is written so too:
 `Wide S <- (1 = 1) ? 1 + 2 : 0` is `(1 == 1) ? 0x3U : 0`, since C takes no
-call to a saturating helper in a static initializer. An operand there that the fold cannot read, a variable, an
-element of a const array or a field of a const struct, is E0909, as it is for a
-`u8`. A static-storage initializer of a bitmap with a field typed by an enum is
-E0909 too when the fold does not know the bits it puts in that field: such a
-value is clamped into the field at run time, and a static initializer cannot
-be. Only the enum-typed fields' bits count: `(CAST_ONE << 2) | 0x01` fixes a
-two-bit MODE at 1 whatever the macro holds, so a static of it is written as its
+call to a saturating helper in a static initializer. An operand there that the
+fold cannot read, a variable, an element of a const array or a field of a const
+struct, is E0909, as it is for a `u8`. So is a static-storage initializer that
+has a `+`, `-`, `*` or `<<` and a value the fold does not know, such as a macro
+cnx cannot read: cnx cannot check that the arithmetic does not clamp or wrap
+(ADR-044). `(CAST_ONE << 2) + 1` is one, and so is `(1 + 2) | CAST_ONE`; without
+such an operator, `CAST_ONE | 0x01` is written as its expression. A
+static-storage initializer of a bitmap with a field typed by an enum is E0909
+too when the fold does not know the bits it puts in that field: such a value is
+clamped into the field at run time, and a static initializer cannot be. Only
+the enum-typed fields' bits count: `(CAST_ONE & 0xFC) | 0x01` fixes a two-bit
+MODE at 1 whatever the macro holds, so a static of it is written as its
 expression and a local of it is not clamped; its other bits are stored as they
 are. The operations are written:
 
@@ -1734,7 +1740,7 @@ warn: a write that changes a `Reserved` bit can stand in every context, an initi
 | scope method       | exercised through chain | off      |
 | for header         | exercised through chain | off      |
 
-off: this table's E0909 is a static-storage initializer of a bitmap with an enum-typed field whose field bits are not known, and a function or a `for` header holds no static-storage initializer.
+off: this table's E0909 is a static-storage initializer of a bitmap whose enum-typed field bits are not known, or whose `+`, `-`, `*` or `<<` cnx cannot check, and a function or a `for` header holds no static-storage initializer.
 
 error: a global variable's initializer can write the bitmap a file declares, and one it includes, with a const from that file.
 

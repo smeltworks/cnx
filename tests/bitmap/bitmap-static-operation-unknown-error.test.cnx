@@ -1,0 +1,47 @@
+#pragma target host
+#include "unknown_width_macros.h"
+// test-error
+// test-adr: 034
+// #2583: a static-storage initializer of a bitmap that has a `+`, `-`, `*`
+// or `<<` and a value the known-bits fold does not know is E0909, as a
+// `u8`'s is (ADR-044): cnx cannot check that the arithmetic does not clamp
+// or wrap. Before, `(CAST_ONE << 2) + 1` was written as a call to ADR-044's
+// saturating helper at file scope, in an arm of a conditional too, which C
+// rejects (C11 6.7.9p4, GCC's "initializer element is not constant"), and
+// `CAST_ONE * 2` was written as a product reduced to the width with no
+// check. `TYPED`'s MODE is known, Run, so it is this E0909 and not the one
+// for an enum-typed field the fold does not know.
+// NEGATIVE CONTROL: `(CAST_ONE & 0xF0) | 0x01` has no operator that can
+// clamp or wrap, and is written as its expression; `(1 + 2) | 0x10` is
+// known, and written as 0x13; `CAST_ONE` alone is written as it stands.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Plain {
+    LOW[4],
+    HIGH[4]
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+Plain SUM <- (CAST_ONE << 2) + 1;
+Plain ARM <- (1 = 1) ? (CAST_ONE << 2) + 1 : 0;
+Plain KNOWN_LINK <- (1 + 2) | CAST_ONE;
+Plain WIDER <- CAST_ONE * 2;
+Plain SHIFTED <- (CAST_ONE << 2) | 0x01;
+Control TYPED <- (CAST_ONE << 2) + 0x01;
+// NEGATIVE CONTROL
+Plain MASKED <- (CAST_ONE & 0xF0) | 0x01;
+Plain FOLDED <- (1 + 2) | 0x10;
+Plain ALONE <- CAST_ONE;
+
+u32 main() {
+    return 0;
+}

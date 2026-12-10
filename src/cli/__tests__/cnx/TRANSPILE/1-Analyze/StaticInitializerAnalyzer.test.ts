@@ -331,4 +331,68 @@ describe("StaticInitializers", () => {
       "cnx does not know 'ONE' in '0xFF / ONE', so not the bits",
     );
   });
+
+  // ADR-044, as for a `u8`: a `+`, `-`, `*` or `<<` cnx cannot check is
+  // E0909 in a static, where a bitmap's `+` would saturate by a call.
+  // `PLAIN >> 8` is a result the fold does not know. Line 7 fixes MODE, so
+  // it is this E0909 and not the enum-typed field's. Lines 8 and 9 have no
+  // operator that can clamp or wrap, and line 10 is known: silent.
+  it("rejects a static bitmap whose arithmetic the fold cannot check", () => {
+    const { syntax, context, positions, wholeBitmap, clamped } = setUp(
+      [
+        "enum Mode { Idle, Run, Fault }",
+        "bitmap8 Control { Mode MODE[2], COUNT[6] }",
+        "bitmap8 Plain { LOW[4], HIGH[4] }",
+        "Plain PLAIN <- 0x05;",
+        "Plain sum <- (PLAIN >> 8) + 1;",
+        "Plain shifted <- (PLAIN >> 8) << 1;",
+        "Control typed <- (((PLAIN >> 8) & 0x3F) << 2) + 0x01;",
+        "Plain masked <- (PLAIN >> 8) | 0x01;",
+        "Control fixed <- ((PLAIN >> 8) & 0xFC) | 0x01;",
+        "Plain folded <- (1 + 2) | 0x10;",
+      ].join("\n"),
+    );
+    const errors = new StaticInitializerAnalyzer(context).analyze(
+      syntax,
+      positions,
+      wholeBitmap,
+      clamped,
+    );
+    expect(errors.map((e) => `${e.span.line}:${e.code}`)).toEqual([
+      "5:E0909",
+      "6:E0909",
+      "7:E0909",
+    ]);
+    expect(errors[0]?.message).toContain(
+      "cnx does not know the result of '+' in '(PLAIN >> 8) + 1', so it cannot check that the arithmetic does not clamp or wrap at the width of 'Plain' (ADR-044)",
+    );
+    expect(errors[2]?.message).toContain("at the width of 'Control' (ADR-044)");
+  });
+
+  // A conditional is placed once and judged arm by arm: the arm whose
+  // enum-typed field the fold does not know decides the reason, whichever
+  // arm it is, and each arm's operands are named
+  it.each([
+    "(1 = 1) ? BASE >> 8 : ((BASE >> 8) & 0xFC) | 0x01",
+    "(1 = 1) ? ((BASE >> 8) & 0xFC) | 0x01 : BASE >> 8",
+  ])("keeps the enum-typed field's reason for a conditional: %s", (value) => {
+    const { syntax, context, positions, wholeBitmap, clamped } = setUp(
+      [
+        "enum Mode { Idle, Run, Fault }",
+        "bitmap8 Control { Mode MODE[2], COUNT[6] }",
+        "Control BASE <- 0x05;",
+        `Control arms <- ${value};`,
+      ].join("\n"),
+    );
+    const errors = new StaticInitializerAnalyzer(context).analyze(
+      syntax,
+      positions,
+      wholeBitmap,
+      clamped,
+    );
+    expect(errors.map((e) => `${e.span.line}:${e.code}`)).toEqual(["4:E0909"]);
+    expect(errors[0]?.message).toContain(
+      "so not the bits it puts in the enum-typed fields of 'Control'",
+    );
+  });
 });

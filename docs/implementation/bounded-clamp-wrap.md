@@ -141,9 +141,16 @@ against the 16 bits of `x`. A bitmap read from a place and shifted by its width 
 accepted, which #2678 tracks. A write to an enum-typed bitmap is judged when the fold knows the field's bits and
 clamped when it does not, never neither (derived from the owner's "clamping is a run time only
 behavior"). Only the enum-typed fields' bits decide it, one test (`knowsEnumFields`) for the
-clamp and for a static's E0909: `(CAST_ONE << 2) | 0x01` fixes MODE whatever the macro holds, so it
-is written as its expression (derived by the tech lead, review of #2611). A whole-bitmap divisor
-that is 0 once reduced to the width, `(WIDE + 0)` with WIDE 0x100 in a bitmap8, is E0800 or E0802:
+clamp and for a static's E0909: `(CAST_ONE & 0xFC) | 0x01` fixes MODE whatever the macro holds, so it
+is written as its expression (derived by the tech lead, review of #2611). A static with a `+`, `-`,
+`*` or `<<` whose value the fold does not know is E0909 whatever its enum fields, ADR-044's rule for
+a `u8` and one test for both (`StaticInitializers.wraps`): `(CAST_ONE << 2) | 0x01` is one, as in
+`cnx@0.4.1`, and so is `(CAST_ONE << 2) + 1`, whose saturating helper C takes in no static
+initializer. The analyzer records every whole value the fold does not fully know
+(`IUnknownBitmapValue`, with `enumFields` for the first cause), and the static-initializer pass
+reports it. A whole-bitmap divisor
+that is 0 once reduced to the width, `(WIDE | 0)` with WIDE 0x100 in a bitmap8, is E0800 or E0802
+(`(WIDE + 0)` is E0910 before that: the sum is known and outside the width):
 the fold's divisors (`zeroDivisors`) feed a second pass of ADR-051's analyzer after the enum step,
 so one reporter covers every position and a static is not E0909 (derived by the tech lead). A value
 of the bitmap's own type is copied unclamped only when the program wrote it; a register

@@ -1,0 +1,29 @@
+#pragma target atmega328p
+#include "big_macros.h"
+// test-error
+// test-adr: 034
+// #2583: a static-storage initializer of a bitmap that does arithmetic over
+// a macro cnx cannot read is E0909, as a `u32`'s is (ADR-044): cnx cannot
+// check that the arithmetic does not clamp or wrap. On a target whose `int`
+// is 16 bits a macro past `INT_MAX` is such a macro. Before, `BIG_A * BIG_B`
+// was written `(uint32_t)((uint64_t)BIG_A * (uint64_t)BIG_B)` at file scope,
+// which is 0 and no error.
+// NEGATIVE CONTROL: `0x10 + 0x20` is known, and written as 0x30;
+// `HALF_WORD | 1` has no operator that can clamp or wrap, and is written as
+// its expression.
+
+bitmap32 Word {
+    LOW[16],
+    HIGH[16]
+}
+
+u32 plain <- BIG_A * 2;
+Word wrapped <- BIG_A * BIG_B;
+Word doubled <- HALF_WORD + HALF_WORD;
+// NEGATIVE CONTROL
+Word small <- 0x10 + 0x20;
+Word masked <- HALF_WORD | 1;
+
+u32 total() {
+    return plain + wrapped.HIGH + doubled.HIGH + small.LOW + masked.LOW;
+}
