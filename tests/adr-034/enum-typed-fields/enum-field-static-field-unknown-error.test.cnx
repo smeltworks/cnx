@@ -4,8 +4,11 @@
 // test-adr: 034
 // #2583: a static-storage initializer whose bits in an enum-typed field the
 // fold does not know is E0909, since a clamp cannot run there.
-// `(CAST_ONE << 2) | 0x01` fixes MODE at Run but leaves LEVEL, bits 2 and 3,
-// to CAST_ONE.
+// `(CAST_ONE & 0x0C) | 0x01` fixes MODE at Run but leaves LEVEL, bits 2 and 3,
+// to CAST_ONE. A conditional is judged arm by arm: one arm that leaves LEVEL
+// to the macro is enough, whichever arm it is.
+// NEGATIVE CONTROL: `(CAST_ONE & 0xF0) | 0x01` fixes MODE and LEVEL and has
+// no operator that can clamp or wrap, so it is written as its expression.
 
 enum Mode {
     Idle,
@@ -25,4 +28,8 @@ bitmap8 Dual {
     COUNT[4]
 }
 
-Dual STATIC_DUAL <- (CAST_ONE << 2) | 0x01;
+Dual STATIC_DUAL <- (CAST_ONE & 0x0C) | 0x01;
+Dual FIRST_ARM <- (1 = 1) ? (CAST_ONE & 0x0C) | 0x01 : (CAST_ONE & 0xF0) | 0x01;
+Dual SECOND_ARM <- (1 = 1) ? (CAST_ONE & 0xF0) | 0x01 : (CAST_ONE & 0x0C) | 0x01;
+// NEGATIVE CONTROL
+Dual FIXED <- (CAST_ONE & 0xF0) | 0x01;

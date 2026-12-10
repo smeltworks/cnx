@@ -69,9 +69,12 @@ class StaticInitializerAnalyzer {
     if (unknown === undefined) return;
     if (!unknown.enumFields && !StaticInitializers.wraps(placed)) return;
     const operator = WholeBitmapOperation.of(value)?.operator;
-    const named = unknown.unknownOperands.map(
-      (operand) => `'${operand.written}'`,
-    );
+    // Named once each: `M + M`, or a conditional with `M` in both arms
+    const named = [
+      ...new Set(
+        unknown.unknownOperands.map((operand) => `'${operand.written}'`),
+      ),
+    ];
     let cause = `cnx does not know the value '${value.written}'`;
     if (named.length > 0 && unknown.unknownOperands[0] !== value) {
       cause = `cnx does not know ${named.join(", ")} in '${value.written}'`;
