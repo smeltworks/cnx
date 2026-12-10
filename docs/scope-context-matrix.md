@@ -2545,6 +2545,7 @@ Linked fixtures with no derivable context:
 - `adr-072/register-types-and-instances.test.cnx`
 - `adr-072/register-unaligned-declaration.test.cnx`
 - `adr-072/register-vendor-type-name.test.cnx`
+- `adr-072/register-w0c-enum-field.test.cnx`
 - `adr-072/register-w0c.test.cnx`
 - `adr-072/reserved-member-names.test.cnx`
 

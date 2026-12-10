@@ -323,8 +323,8 @@ class BitUtils {
    * `~(v & mask) & mask` is `~v & mask`, the field's mask is the only mask a
    * value 2.2 planned nothing of needs. A bit range 2.2 planned masked at its
    * own width (#2483) is masked there first, so the bits it does not have are
-   * written 0: `~((~(v & ownMask) & mask) << offset)`. A literal 2.2 found
-   * the field holds is folded to its inverse, the same bits as a literal.
+   * written 0: `~((~(v & ownMask) & mask) << offset)`. A number 2.2 planned
+   * (`plannedNumber`) is folded to its inverse: the same bits as the number.
    *
    * @param target - The register to write
    * @param offset - Starting bit position (0-indexed)
@@ -348,10 +348,11 @@ class BitUtils {
     source?: IZeroToClearSource,
   ): string {
     const fieldWidth = BitUtils.widthOf(width);
-    // 2.2 plans `fits` only over a constant width
+    // 2.2 plans a number only over a constant width
     const bits = CONSTANT_WIDTH.exec(String(fieldWidth));
-    if (written?.kind === "fits" && bits !== null && folded !== undefined) {
-      const inverse = BigInt.asUintN(Number(bits[1]), ~BigInt(folded));
+    const number = BitUtils.plannedNumber(written, folded);
+    if (number !== undefined && bits !== null) {
+      const inverse = BigInt.asUintN(Number(bits[1]), ~BigInt(number));
       return BitUtils.zeroToClearStore(
         target,
         BitUtils.invertedConstant(BitUtils.hexOf(inverse), storage, source),
@@ -371,6 +372,19 @@ class BitUtils {
       offset,
       storage,
     );
+  }
+
+  /**
+   * The number 2.2 planned a write stores, when it planned one: a literal
+   * the target holds, as folded, or a member of the enum typing a field, as
+   * its number (ADR-034). `writtenBits` writes the same two as numbers.
+   */
+  private static plannedNumber(
+    written: TPlannedBitValue | null,
+    folded: number | undefined,
+  ): number | undefined {
+    if (written?.kind === "enumMember") return written.value;
+    return written?.kind === "fits" ? folded : undefined;
   }
 
   /**

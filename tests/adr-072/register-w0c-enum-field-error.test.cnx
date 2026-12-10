@@ -1,0 +1,46 @@
+// test-error
+// test-adr: 072
+#pragma target cortex-m7
+// ADR-072 Part 2, E0872, with ADR-034's fields typed by an enum: a member
+// whose bits are all 1 in the field it is written to changes nothing on a
+// `w0c` member, as any such constant does. A one-bit field typed by an enum
+// is judged by its bits too.
+// NEGATIVE CONTROL -- a member with a 0 among its bits, and a value known
+// only at run time, each in a two-bit and a one-bit field.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault,
+    Halt
+}
+
+enum Pick {
+    Off,
+    On
+}
+
+bitmap32 Status {
+    Mode MODE[2],
+    Pick FLAG,
+    Reserved[29]
+}
+
+register Dev {
+    0x00 w0c Status SR,
+}
+
+Dev DEV(0x40000000);
+
+// NEGATIVE CONTROL
+void okWrites(Mode m, Pick p) {
+    DEV.SR.MODE <- Mode.Fault;
+    DEV.SR.MODE <- m;
+    DEV.SR.FLAG <- Pick.Off;
+    DEV.SR.FLAG <- p;
+}
+
+void allOnes() {
+    DEV.SR.MODE <- Mode.Halt;
+    DEV.SR.FLAG <- Pick.On;
+}
