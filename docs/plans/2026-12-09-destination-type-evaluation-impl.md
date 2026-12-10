@@ -541,15 +541,15 @@ Add the ternary arm, `i16 <- s * s` = 10000 and `u64 <- x * x` = 4294967296, eac
 - Modify: `Evaluations.ts`: a bit-range write site is a destination of n bits, of the category Q2 gives.
 - Modify: `IntegerConversionAnalyzer.ts`: E0869 for a wider operand and E0868 for a literal over 2^n - 1 (#2670).
 - Modify: the bit-write lowering, so that the operators run at n bits and clamp saturates at 2^n - 1.
-- Create: `tests/adr-024/bit-range-write-destination-execution.test.cnx`, a `-error` sibling, and register-member variants, a w0c member included.
+- Create: `tests/adr-024/bit-range-write-destination-execution.test.cnx`, a `-error` sibling, and register-member variants. `w0c` is not on `main` until #2604 merges, and #2604 waits for this PR, so the `w0c` variants land in #2604 when it merges this PR's `main`.
 
 - [ ] **Step 1:** Write the fixtures:
   - `reg[0, 12] <- a * a` gives 4095;
   - `reg[0, 4] <- 0xFF` is E0868, with the control `reg[0, 4] <- 0xF`;
   - `reg[0, 4] <- a` is E0869, with the control `reg[0, 4] <- a[0, 4]`;
   - Q2's lines;
-  - the same on `REG.H[0, 12]` of a `w0c` member.
-- [ ] **Step 2:** Implement, run, mutation-check (one mutation per row) and commit. Then run the gate and open PR 5, which closes #2670. Tell #2604 to rebase onto it.
+  - the same on `REG.H[0, 12]` of a `w0c` member, in #2604 (see Files).
+- [ ] **Step 2:** Implement, run, mutation-check (one mutation per row) and commit. Then run the gate and open PR 5, which closes #2670. Tell #2604 to merge `main` once it lands.
 
 ## Close-out
 
