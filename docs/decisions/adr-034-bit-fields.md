@@ -1527,9 +1527,9 @@ struct, is E0909, as it is for a `u8`. A header macro stands there as ADR-044
 has it stand in a `u8`'s initializer, by one rule for both: arithmetic over a
 macro cnx cannot read is E0909, because cnx cannot check that it does not clamp
 or wrap. `(CAST_ONE << 2) + 1` and `CAST_ONE * 2` are; `CAST_ONE | 0x01`, which
-can do neither, is written as its expression. A conditional there takes its
-value from the arm its condition selects, where cnx knows the condition, as a
-`u8`'s does: `(1 = 1) ? 1 + 2 : CAST_ONE | 0x01` is written
+can do neither, is written as its expression. For this rule a conditional takes
+its value from the arm its condition selects, where cnx knows the condition, as
+a `u8`'s does: `(1 = 1) ? 1 + 2 : CAST_ONE | 0x01` is written
 `(1 == 1) ? 0x3U : …`, its other arm as its expression. A
 static-storage initializer of a bitmap with a field typed by an enum is E0909
 too when the fold does not know the bits it puts in that field: such a value is
