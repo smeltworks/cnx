@@ -16,7 +16,7 @@ import invariant from "../../../../../utils/invariant";
 import COMPOUND_TO_BINARY from "../../../../2-Plan/types/COMPOUND_TO_BINARY";
 import EnumFieldClamp from "../../helpers/EnumFieldClamp";
 import BitmapWidthMask from "../../../../2-Plan/BitmapWidthMask";
-import type TClampResult from "../../types/TClampResult";
+import type TClampResult from "../../../../types/TClampResult";
 
 /**
  * Handle atomic read-modify-write: atomic counter +<- 1

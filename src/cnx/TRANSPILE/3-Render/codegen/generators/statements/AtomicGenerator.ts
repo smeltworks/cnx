@@ -16,7 +16,7 @@ import invariant from "../../../../../utils/invariant";
 import COMPOUND_TO_BINARY from "../../../../2-Plan/types/COMPOUND_TO_BINARY";
 import InterruptMask from "../../helpers/InterruptMask";
 import type ICompareExchangeViews from "../../../../types/ICompareExchangeViews";
-import type TClampResult from "../../types/TClampResult";
+import type TClampResult from "../../../../types/TClampResult";
 
 /** The binary operator a compound assignment's operator applies */
 function binaryOperatorOf(cOp: string): string {

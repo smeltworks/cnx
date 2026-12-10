@@ -13,7 +13,7 @@
  */
 import type IFloatBitWrite from "./IFloatBitWrite";
 import type IPlannedAtomic from "./IPlannedAtomic";
-import type TClampResult from "../3-Render/codegen/types/TClampResult";
+import type TClampResult from "./TClampResult";
 
 interface ICodeGenApi {
   /**

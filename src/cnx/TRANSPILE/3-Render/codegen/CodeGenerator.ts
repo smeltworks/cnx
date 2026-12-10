@@ -75,7 +75,7 @@ import StructDefaultInitializer from "./helpers/StructDefaultInitializer";
 import StructDefault from "../../../utils/StructDefault";
 import ElementCount from "../../../utils/ElementCount";
 import type IProgram from "../../../types/IProgram";
-import type TClampResult from "./types/TClampResult";
+import type TClampResult from "../../types/TClampResult";
 
 /**
  * Code Generator - Transpiles cnx to C
