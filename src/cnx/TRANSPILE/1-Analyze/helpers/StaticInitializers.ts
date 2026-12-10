@@ -29,6 +29,7 @@ import ConstantFold from "../../../utils/ConstantFold";
 import LengthProperty from "../../../utils/LengthProperty";
 import TypeCheckUtils from "../../../utils/TypeCheckUtils";
 import TypeText from "../../../utils/TypeText";
+import type ICheckedStaticValue from "../types/ICheckedStaticValue";
 import type IStaticValue from "../types/IStaticValue";
 import ValuePositions from "./ValuePositions";
 import ExpressionShape from "../../../utils/ExpressionShape";
@@ -85,24 +86,36 @@ class StaticInitializers {
   }
 
   /**
-   * The values 2.1 checks for `value`: the value itself, or, for a
-   * whole-bitmap operation, each operand below its whole-bitmap operations,
-   * at the operand's own type (derived, ADR-034). The operation is the
-   * bitmap's, at the bitmap's width, and the known-bits fold settles it
-   * there, an overflow included; only what its operands are worth is the
+   * The values 2.1 checks for `value`, each settled once: the value itself,
+   * or, for a whole-bitmap operation, each operand below its whole-bitmap
+   * operations, at the operand's own type (derived, ADR-034). The operation
+   * is the bitmap's, at the bitmap's width, and the known-bits fold settles
+   * it there, an overflow included; only what its operands are worth is the
    * evaluator's to check. A literal is written as it stands.
    *
    * A conditional with an arm that is a whole-bitmap operation is checked
    * part by part, its condition as a `bool` and each arm as a value of its
    * own: the evaluator, given the whole conditional, would fold the arm's
    * `0x80000000 | 1` as an `i32` and report an overflow the bitmap's
-   * 32 bits do not have.
+   * 32 bits do not have. Where cnx knows the condition, what comes from the
+   * arm it does not select is `unselected`, as the evaluator follows only
+   * the selected arm of a conditional it is given whole.
    */
   static checked(
     value: IStaticValue,
     wholeBitmap: IWholeBitmapOperations,
     context: IAnalysisContext,
-  ): IStaticValue[] {
+    unselected = false,
+  ): ICheckedStaticValue[] {
+    const settled = (checked: IStaticValue): ICheckedStaticValue => ({
+      value: checked,
+      settled: StaticInitializers.check(
+        checked,
+        context.program,
+        context.sourceFile,
+      ),
+      unselected,
+    });
     const isOperation = (expr: TExpression): boolean =>
       wholeBitmap.operations.has(ExpressionShape.unparenthesized(expr));
     const operands = (expr: TExpression): TExpression[] => {
@@ -116,8 +129,17 @@ class StaticInitializers {
       inner.kind === "ternary" &&
       (isOperation(inner.whenTrue) || isOperation(inner.whenFalse))
     ) {
+      const condition = settled({
+        ...value,
+        value: inner.condition,
+        typeName: "bool",
+      });
+      const known = condition.settled;
+      const dead = (arm: TExpression): boolean =>
+        known?.kind === "bool" &&
+        arm === (known.value ? inner.whenFalse : inner.whenTrue);
       return [
-        { ...value, value: inner.condition, typeName: "bool" },
+        condition,
         ...[inner.whenTrue, inner.whenFalse]
           .filter((arm) => !StaticInitializers.isLiteral(arm))
           .flatMap((arm) =>
@@ -125,21 +147,24 @@ class StaticInitializers {
               { ...value, value: arm },
               wholeBitmap,
               context,
+              unselected || dead(arm),
             ),
           ),
       ];
     }
-    if (!wholeBitmap.operations.has(inner)) return [value];
+    if (!wholeBitmap.operations.has(inner)) return [settled(value)];
     return operands(inner)
       .filter((operand) => !StaticInitializers.isLiteral(operand))
-      .map((operand) => ({
-        declaration: value.declaration,
-        value: operand,
-        typeName: StaticInitializers.numberTypeOf(
-          OperandTyper.typeOf(operand, context)?.typeName ?? null,
-        ),
-        bitmapOperand: true,
-      }));
+      .map((operand) =>
+        settled({
+          declaration: value.declaration,
+          value: operand,
+          typeName: StaticInitializers.numberTypeOf(
+            OperandTyper.typeOf(operand, context)?.typeName ?? null,
+          ),
+          bitmapOperand: true,
+        }),
+      );
   }
 
   /**

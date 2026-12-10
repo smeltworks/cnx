@@ -1097,6 +1097,7 @@ Linked fixtures with no derivable context:
 - `bitmap/bitmap-error-bits.test.cnx`
 - `bitmap/bitmap-macro-operand-clamp.test.cnx`
 - `bitmap/bitmap-macro-operand-unknown-width.test.cnx`
+- `bitmap/bitmap-macro-operand-width-avr-error.test.cnx`
 - `bitmap/bitmap-macro-operand-width-avr.test.cnx`
 - `bitmap/bitmap-macro-operand-width.test.cnx`
 - `bitmap/bitmap-operand-destination.test.cnx`
@@ -1105,6 +1106,8 @@ Linked fixtures with no derivable context:
 - `bitmap/bitmap-saturate.test.cnx`
 - `bitmap/bitmap-static-computed-type.test.cnx`
 - `bitmap/bitmap-static-conditional-arm.test.cnx`
+- `bitmap/bitmap-static-macro-arm.test.cnx`
+- `bitmap/bitmap-static-operation-unknown-error.test.cnx`
 - `bitmap/bitmap-static-operation-width.test.cnx`
 - `bitmap/bitmap-whole-width.test.cnx`
 - `bitmap/bitmap16-operation-unsigned.test.cnx`

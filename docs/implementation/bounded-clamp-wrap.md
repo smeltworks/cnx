@@ -141,9 +141,21 @@ against the 16 bits of `x`. A bitmap read from a place and shifted by its width 
 accepted, which #2678 tracks. A write to an enum-typed bitmap is judged when the fold knows the field's bits and
 clamped when it does not, never neither (derived from the owner's "clamping is a run time only
 behavior"). Only the enum-typed fields' bits decide it, one test (`knowsEnumFields`) for the
-clamp and for a static's E0909: `(CAST_ONE << 2) | 0x01` fixes MODE whatever the macro holds, so it
-is written as its expression (derived by the tech lead, review of #2611). A whole-bitmap divisor
-that is 0 once reduced to the width, `(WIDE + 0)` with WIDE 0x100 in a bitmap8, is E0800 or E0802:
+clamp and for a static's E0909: `(CAST_ONE & 0xFC) | 0x01` fixes MODE whatever the macro holds, so it
+is written as its expression (derived by the tech lead, review of #2611). ADR-044's rule for a
+macro cnx cannot read is one test for every static, a bitmap's included
+(`StaticInitializerAnalyzer.unchecked`): the value has a `+`, `-`, `*` or `<<`
+(`StaticInitializers.wraps`) and settles on a header value the evaluator calls foreign. A `u8`'s
+value is settled whole. A whole-bitmap operation is settled operand by operand
+(`StaticInitializers.checked`, each value settled once), so the test is asked of the whole value for
+each operand, and not for one in the arm a known condition does not select, which the evaluator does
+not follow for a `u8` either. `(CAST_ONE << 2) | 0x01` is E0909 so, as in `cnx@0.4.1`, and so is
+`(CAST_ONE << 2) + 1`, whose saturating helper C takes in no static initializer (#2697). The enum
+step records only a value whose enum-typed field bits the fold does not know
+(`IUnknownBitmapValue`), the arms of a conditional in one entry, and the static-initializer pass
+reports it. A whole-bitmap divisor
+that is 0 once reduced to the width, `(WIDE | 0)` with WIDE 0x100 in a bitmap8, is E0800 or E0802
+(`(WIDE + 0)` is E0910 before that: the sum is known and outside the width):
 the fold's divisors (`zeroDivisors`) feed a second pass of ADR-051's analyzer after the enum step,
 so one reporter covers every position and a static is not E0909 (derived by the tech lead). A value
 of the bitmap's own type is copied unclamped only when the program wrote it; a register

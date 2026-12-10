@@ -8,8 +8,9 @@
 // known at compile time and whose result leaves the bitmap's width is
 // E0910, as it is into a u8 (ADR-034). It is judged wherever the operation
 // stands: a static initializer, a write, a compound assignment's value, a
-// comparison's operand and an operand of another operation, on consts of
-// this file, of an included one and on macros cnx reads.
+// comparison's operand and an operand of another operation, a divisor
+// included, which is no E0800 (ADR-051) for being 0 at the width; on consts
+// of this file, of an included one and on macros cnx reads.
 // NEGATIVE CONTROLS: the same operations with a result the bitmap holds,
 // its largest value included; a sum with a negative constant that the
 // bitmap holds; an operand known only at run time, which saturates at run
@@ -47,6 +48,7 @@ void adjust(mut Plain p, u8 x) {
     p +<- (0x80 + 0x80);
     bool above <- (TOP + 0x80) > p;
     p <- p + (HIGH_BIT * 2);
+    p <- 0x05 / (HIGH_BIT + 0x80);
 
     p <- 0xF0 + 0x0F;
     p <- 0x7F << 1;

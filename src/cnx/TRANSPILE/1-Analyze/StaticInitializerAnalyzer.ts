@@ -17,6 +17,7 @@ import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import StaticInitializers from "./helpers/StaticInitializers";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IStaticInitializerError from "./types/IStaticInitializerError";
+import type ICheckedStaticValue from "./types/ICheckedStaticValue";
 import type IStaticValue from "./types/IStaticValue";
 import type TExpression from "../../types/syntax/TExpression";
 
@@ -35,15 +36,56 @@ class StaticInitializerAnalyzer {
       valuePositions.positions,
     )) {
       const reported = errors.length;
-      this.checkValues(
-        StaticInitializers.checked(placed, wholeBitmap, this.context),
-        errors,
+      const checked = StaticInitializers.checked(
+        placed,
+        wholeBitmap,
+        this.context,
       );
+      this.checkValues(checked, errors);
       if (errors.length === reported) {
         this.checkUnknown(placed.value, unknownValues, errors);
       }
+      if (errors.length === reported) {
+        // A whole-bitmap operation is checked operand by operand, and no
+        // operand is the operation's own arithmetic
+        const unchecked = checked
+          .map((from) => this.unchecked(placed, from))
+          .find((error) => error !== null);
+        if (unchecked) errors.push(unchecked);
+      }
     }
     return errors;
+  }
+
+  /**
+   * E0909 (ADR-044): `whole` does arithmetic that can clamp or wrap, and
+   * `from`, the value itself or a value it settles on, is a header value cnx
+   * cannot read, so cnx cannot check that the arithmetic does not. One test
+   * for every static-storage initializer, a bitmap's included: a bitmap's
+   * settles on each operand of its whole-bitmap operations, and like any
+   * conditional not on the arm a condition cnx knows does not select.
+   */
+  private unchecked(
+    whole: IStaticValue,
+    from: ICheckedStaticValue,
+  ): IStaticInitializerError | null {
+    const { settled } = from;
+    if (
+      from.unselected ||
+      settled?.kind !== "foreign" ||
+      settled.why === "target" ||
+      !StaticInitializers.wraps(whole)
+    ) {
+      return null;
+    }
+    return {
+      code: "E0909",
+      span: whole.value.span,
+      declaredAt: BindingSite.ofOperands([whole.value], this.context),
+      message: `Static initializer must be known at compile time: ${ConstantDiagnostics.why(settled)}, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)`,
+      helpText:
+        "Declare the value in cnx, or #define it as an integer literal cnx can read",
+    };
   }
 
   /**
@@ -64,9 +106,12 @@ class StaticInitializerAnalyzer {
     const unknown = unknownValues.get(value);
     if (unknown === undefined) return;
     const operator = WholeBitmapOperation.of(value)?.operator;
-    const named = unknown.unknownOperands.map(
-      (operand) => `'${operand.written}'`,
-    );
+    // Named once each: `M | M`, or a conditional with `M` in both arms
+    const named = [
+      ...new Set(
+        unknown.unknownOperands.map((operand) => `'${operand.written}'`),
+      ),
+    ];
     let cause = `cnx does not know the value '${value.written}'`;
     if (named.length > 0 && unknown.unknownOperands[0] !== value) {
       cause = `cnx does not know ${named.join(", ")} in '${value.written}'`;
@@ -85,12 +130,12 @@ class StaticInitializerAnalyzer {
 
   /** E0909 and E0910 for each value the evaluator checks */
   private checkValues(
-    values: IStaticValue[],
+    values: readonly ICheckedStaticValue[],
     errors: IStaticInitializerError[],
   ): void {
-    const { program: resolved, sourceFile } = this.context;
-    for (const value of values) {
-      const settled = StaticInitializers.check(value, resolved, sourceFile);
+    for (const checked of values) {
+      const { value, settled } = checked;
+      const unchecked = this.unchecked(value, checked);
       if (settled?.kind === "overflow") {
         const form = StaticInitializerAnalyzer.overflowForm(
           value,
@@ -106,19 +151,8 @@ class StaticInitializerAnalyzer {
               ? "Write a value the type holds, or cast to a type wide enough for it"
               : ConstantDiagnostics.OVERFLOW_HELP,
         });
-      } else if (
-        settled?.kind === "foreign" &&
-        settled.why !== "target" &&
-        StaticInitializers.wraps(value)
-      ) {
-        errors.push({
-          code: "E0909",
-          span: value.value.span,
-          declaredAt: BindingSite.ofOperands([value.value], this.context),
-          message: `Static initializer must be known at compile time: ${ConstantDiagnostics.why(settled)}, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)`,
-          helpText:
-            "Declare the value in cnx, or #define it as an integer literal cnx can read",
-        });
+      } else if (unchecked !== null) {
+        errors.push(unchecked);
       } else if (
         settled !== null &&
         settled.kind === "notConstant" &&

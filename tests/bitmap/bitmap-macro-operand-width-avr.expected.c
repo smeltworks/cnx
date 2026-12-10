@@ -23,6 +23,11 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
     return (uint16_t)(a + (uint16_t)b);
 }
 
+static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
+    return (uint32_t)(a + (uint32_t)b);
+}
+
 // test-adr: 034
 // #2583: on a target whose `int` is 16 bits, a macro past `INT_MAX` is an
 // integer of a width cnx does not settle there, so the whole-bitmap operation
@@ -30,14 +35,14 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
 // the macro was not converted: `BIG_A * BIG_B` overflowed AVR's 32-bit `long`
 // (GCC's -Woverflow, which -Werror rejects), and `HALF_WORD + HALF_WORD`
 // wrapped in AVR's 16-bit `unsigned int` to 0, where HIGH must hold 1.
-// NEGATIVE CONTROL: `0x10 + 0x20` fits any `int` and is converted as before.
-const Word wrapped = (uint32_t)((uint64_t)BIG_A * (uint64_t)BIG_B);
-
-const Word doubled = (uint32_t)((uint64_t)HALF_WORD + (uint64_t)HALF_WORD);
-
-// NEGATIVE CONTROL
-const Word small = 0x30U;
-
+// The operations stand in a function: in a static-storage initializer,
+// arithmetic over a macro cnx cannot read is E0909
+// (bitmap-macro-operand-width-avr-error).
+// NEGATIVE CONTROL: `0x10 + 0x20` fits any `int`; both operands fit the
+// bitmap, so it saturates through ADR-044's helper.
 uint32_t total(void) {
+    const Word wrapped = (uint32_t)((uint64_t)BIG_A * (uint64_t)BIG_B);
+    const Word doubled = (uint32_t)((uint64_t)HALF_WORD + (uint64_t)HALF_WORD);
+    const Word small = cnx_clamp_add_u32(0x10, 0x20);
     return cnx_clamp_add_u16(cnx_clamp_add_u16(((wrapped >> 16) & 0xFFFF), ((doubled >> 16) & 0xFFFF)), ((small >> 0) & 0xFFFF));
 }

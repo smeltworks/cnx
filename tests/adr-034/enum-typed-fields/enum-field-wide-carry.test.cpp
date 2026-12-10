@@ -57,13 +57,15 @@ static inline uint32_t cnx_clamp_enum_field_u32(uint32_t value, uint32_t mask, u
 
 // test-execution
 // test-adr: 034
-// #2583: whole-bitmap arithmetic runs at the bitmap's width, carry
-// included, and a carry out of the top bit is dropped. A `bitmap24` is
-// stored in a `uint32_t`, so its result is masked to 24 bits before each
-// enum-typed field is clamped to its nearest member. `+<-` from 0xFFFFFE
-// carries out of bit 23 and leaves 0; `-<-` from 0 borrows into every bit,
-// so MODE holds 3, no Mode, and is clamped to Fault; `~` and a sum written
-// whole are masked the same way. Before, `+<-` stored 0x1000000.
+// #2583: whole-bitmap arithmetic with an operand wider than the bitmap. A
+// `bitmap24` is stored in a `uint32_t`, and a `u32` operand does not fit its
+// 24 bits, so the operation is computed in `uint32_t` and reduced to 24 bits
+// before each enum-typed field is clamped to its nearest member. An operand
+// that fits saturates at the width instead (enum-field-saturate), and
+// #2690 tracks rejecting the wider one, as beside a `u8`. `+<-` from
+// 0xFFFFFE carries out of bit 23 and leaves 0; `-<-` from 0 borrows into
+// every bit, so MODE holds 3, no Mode, and is clamped to Fault; `~` and a
+// sum written whole are masked the same way. Before, `+<-` stored 0x1000000.
 // NEGATIVE CONTROL: a sum that stays inside 24 bits is stored as computed.
 uint32_t atRunTime(const uint32_t value) {
     return value;
