@@ -1,0 +1,34 @@
+#pragma target host
+// test-error
+// test-adr: 034
+// ADR-034: a constant written whole to a bitmap is judged field by field,
+// whatever its operands' size. A literal past 2^53 is a value the fold
+// knows as it knows a smaller one: before, it took the literal for unknown,
+// so a static initializer built from one was E0909, and a local one put 3,
+// no Mode, into MODE with only the run-time clamp to move it.
+// NEGATIVE CONTROL: the same literals with a member's bits in MODE are
+// accepted, at file scope and in a function, so the literal is known and
+// not merely rejected.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+// NEGATIVE CONTROL: 0x11 puts Run in MODE
+Control ACCEPTED <- 0x20000000000011 & 0x11;
+// 0x13 puts 3 in MODE: E0428, and no E0909
+Control REJECTED <- 0x20000000000013 & 0x13;
+
+void locals() {
+    // NEGATIVE CONTROL
+    Control accepted <- 0x20000000000011 & 0x11;
+    // E0428
+    Control rejected <- 0x20000000000013 & 0x13;
+}

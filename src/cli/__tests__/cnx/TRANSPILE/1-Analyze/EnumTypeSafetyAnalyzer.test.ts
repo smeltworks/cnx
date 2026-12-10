@@ -337,6 +337,20 @@ describe("EnumTypeSafetyAnalyzer -- a constant flowing into a bitmap (#2583)", (
       ["E0428", 7],
     ]);
   });
+
+  // A literal past 2^53 is a value no `number` holds. The fold reads the
+  // evaluator's own value, so the literal is as known as a smaller one: a
+  // static initializer built from one is no E0909, and its bits are judged.
+  it("knows a literal past 2^53, in a static initializer and a local one", () => {
+    expect(
+      lines(
+        "Small kept <- 0x20000000000012 & 0x12;\nSmall bad <- 0x20000000000013 & 0x13;\nvoid t() {\n    Small s <- 0x20000000000013 & 0x13;\n    Small ok <- 0x20000000000012 & 0x12;\n}",
+      ),
+    ).toEqual([
+      ["E0428", 5],
+      ["E0428", 7],
+    ]);
+  });
 });
 
 // Owner ruling on #2583 (7552172740): a field whose enum has a gap is

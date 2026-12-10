@@ -64,7 +64,6 @@ import type IClampedBitmapWrites from "../../types/IClampedBitmapWrites";
 import AdrProvenance from "../../instrumentation/AdrProvenance";
 import BindingSite from "../../utils/BindingSite";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
-import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import ExpressionShape from "../../utils/ExpressionShape";
 import ConstExprLowering from "../../utils/ConstExprLowering";
 import WholeBitmapOperation from "../../utils/WholeBitmapOperation";
@@ -605,7 +604,7 @@ class EnumTypeSafetyCheck {
    * a whole-bitmap operation is at the bitmap's width, which only this fold
    * computes. An element or a field is read by neither (#2683).
    */
-  private constantOf(value: TExpression): number | null {
+  private constantOf(value: TExpression): bigint | null {
     const name = ConstExprLowering.lower(value);
     if (name.kind !== "name") return null;
     const target = this.context.program.constantTargetOf(
@@ -622,7 +621,7 @@ class EnumTypeSafetyCheck {
     this.folding.delete(constant);
     return bits !== null &&
       bits.known === KnownBits.full(this.widthOf(constant.bitmap))
-      ? Number(bits.value)
+      ? bits.value
       : null;
   }
 
@@ -750,7 +749,7 @@ class EnumTypeSafetyCheck {
     const constant = this.integerConstantOf(
       ExpressionShape.unparenthesized(operand),
     );
-    if (constant === null || constant >= 0) return false;
+    if (constant === null || constant >= 0n) return false;
     // The fold reaches an operand from each value it is part of: one report
     if (this.negative.has(operand)) return true;
     this.negative.add(operand);
@@ -773,12 +772,14 @@ class EnumTypeSafetyCheck {
 
   /**
    * A value's integer, folded by the one evaluator that reads a header's
-   * macros too, as E0868 does (`u8 x <- BIG`); null when it does not fold
+   * macros too, as E0868 does (`u8 x <- BIG`); null when it does not fold.
+   * The evaluator's own `bigint`: a literal past 2^53 is as known as a
+   * smaller one.
    */
-  private integerConstantOf(value: TExpression): number | null {
+  private integerConstantOf(value: TExpression): bigint | null {
     const folded = OperandTyper.constantResultOf(value, this.context);
     return folded.kind === "value" && folded.typeName !== "bool"
-      ? (ConstantEvaluator.toNumber(folded.value) ?? null)
+      ? folded.value
       : null;
   }
 

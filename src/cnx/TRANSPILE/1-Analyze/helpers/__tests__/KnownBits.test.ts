@@ -34,7 +34,7 @@ const combine = (
  * bitmap's width, unsigned.
  */
 describe("KnownBits", () => {
-  const byte = (value: number) => KnownBits.constant(value, 8);
+  const byte = (value: number) => KnownBits.constant(BigInt(value), 8);
   /** A run-time value with these bits known, which fits the width or not */
   const partly = (known: number, value: number, fits = true): IKnownBits => ({
     known: BigInt(known),
@@ -50,7 +50,7 @@ describe("KnownBits", () => {
   it("knows every bit of a constant, as C stores it unsigned at the width", () => {
     expect(shape(byte(0x03))).toEqual({ known: 0xffn, value: 0x03n });
     expect(shape(byte(-4))).toEqual({ known: 0xffn, value: 0xfcn });
-    expect(shape(KnownBits.constant(-1, 24))).toEqual({
+    expect(shape(KnownBits.constant(-1n, 24))).toEqual({
       known: 0xffffffn,
       value: 0xffffffn,
     });
@@ -160,8 +160,8 @@ describe("KnownBits", () => {
   // is that type's, reduced to the width
   it("computes an operation on exact values in the type 2.1 decided for it", () => {
     const in64: IComputedOperation = { ...IN_32, bits: 64 };
-    const wide = KnownBits.constant(0x1_0000_0004, 8);
-    const above = KnownBits.constant(0x1_0000_0000, 8);
+    const wide = KnownBits.constant(0x1_0000_0004n, 8);
+    const above = KnownBits.constant(0x1_0000_0000n, 8);
     expect(shape(combine("/", wide, above, 8, in64))).toEqual(shape(byte(1)));
     expect(shape(combine("%", byte(0xff), above, 8, in64))).toEqual(
       shape(byte(0xff)),
@@ -169,7 +169,7 @@ describe("KnownBits", () => {
     // in `uint32_t` the divisor is 0, so nothing is known
     expect(combine("/", wide, above, 8).known).toBe(0n);
     // a negative operand is converted as C converts it: -1 is 0xFFFFFFFF
-    const negative = KnownBits.constant(-1, 8);
+    const negative = KnownBits.constant(-1n, 8);
     expect(shape(combine("%", byte(0x05), negative, 8))).toEqual(
       shape(byte(0x05)),
     );
@@ -181,7 +181,7 @@ describe("KnownBits", () => {
     expect(combine(">>", byte(0xf0), byte(4), 8).known).toBe(0xffn);
     expect(combine("<<", byte(0x01), negative, 8).known).toBe(0n);
     // nor cut to 32 bits: 0x100000001 is no shift by 1
-    const pastWord = KnownBits.constant(0x1_0000_0001, 8);
+    const pastWord = KnownBits.constant(0x1_0000_0001n, 8);
     expect(combine("<<", byte(0x01), pastWord, 8).known).toBe(0n);
   });
 
@@ -189,7 +189,7 @@ describe("KnownBits", () => {
   // fold follows every shift below it: a u16 shifted at a bitmap8
   it("follows a shift below the left operand's own width, not the bitmap's", () => {
     const fromU16: IComputedOperation = { ...IN_32, shiftWidths: [16] };
-    const register = KnownBits.constant(0xab00, 8);
+    const register = KnownBits.constant(0xab00n, 8);
     expect(shape(combine(">>", register, byte(8), 8, fromU16))).toEqual({
       known: 0xffn,
       value: 0xabn,
@@ -309,7 +309,7 @@ describe("KnownBits", () => {
   // A `+`, `-` or `*` is judged on the numbers written: C's unsigned sum of
   // the converted operands is the same value wherever the result fits
   it("computes a sum with a negative constant as the numbers written", () => {
-    const minusThree = KnownBits.constant(-3, 8);
+    const minusThree = KnownBits.constant(-3n, 8);
     expect(KnownBits.overflowOf("+", byte(5), minusThree, 8, IN_32)).toBeNull();
     expect(shape(combine("+", byte(5), minusThree, 8)).value).toBe(2n);
     expect(KnownBits.overflowOf("+", byte(1), minusThree, 8, IN_32)).toBe(-2n);
@@ -361,7 +361,7 @@ describe("KnownBits", () => {
   // JavaScript's own bitwise operators are signed 32-bit; a bitmap32 field
   // at bit 31 is read as its unsigned bits
   it("reads a field at bit 31 of a 32-bit value unsigned", () => {
-    const top = KnownBits.constant(0x80000000, 32);
+    const top = KnownBits.constant(0x80000000n, 32);
     expect(KnownBits.fieldOf(top, 30, 2)).toBe(2);
     expect(KnownBits.fieldOf(KnownBits.unary("~", top), 30, 2)).toBe(1);
   });

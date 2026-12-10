@@ -24,6 +24,7 @@
 - `tests/adr-034/enum-typed-fields/enum-field-static-unknown-error.test.cnx`: E0909
 - `tests/adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`: E0951
 - `tests/adr-034/enum-typed-fields/enum-field-whole-write-error.test.cnx`: E0428
+- `tests/adr-034/enum-typed-fields/enum-field-wide-literal-error.test.cnx`: E0428
 - `tests/adr-034/enum-typed-fields/enum-field-write-one-zero-error.test.cnx`: E0872
 - `tests/adr-034/enum-typed-fields/enum-field-wrong-value-error.test.cnx`: E0428
 - `tests/adr-034/enum-typed-fields/enum-member-operand-error.test.cnx`: E0925

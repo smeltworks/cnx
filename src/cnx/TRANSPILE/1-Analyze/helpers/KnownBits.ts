@@ -62,9 +62,11 @@ class KnownBits {
     return (1n << BigInt(width)) - 1n;
   }
 
-  /** A constant: every bit known, as C stores it in `width` unsigned bits */
-  static constant(constant: number, width: number): IKnownBits {
-    const exact = BigInt(constant);
+  /**
+   * A constant: every bit known, as C stores it in `width` unsigned bits.
+   * A `bigint`, since a literal past 2^53 is a value no `number` holds.
+   */
+  static constant(exact: bigint, width: number): IKnownBits {
     return {
       known: KnownBits.full(width),
       value: BigInt.asUintN(width, exact),
