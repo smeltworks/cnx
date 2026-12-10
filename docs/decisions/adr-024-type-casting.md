@@ -1171,6 +1171,8 @@ literal decide what it must fit; ADR-044's _Compile time first_ lists them.
 | array element initializer | error    |
 | struct field initializer  | error    |
 | ternary branch            | error    |
+| cast operand              | warn     |
+| range write               | warn     |
 
 <!-- MATRIX-POSITION code: E0869 -->
 
@@ -1186,6 +1188,28 @@ literal decide what it must fit; ADR-044's _Compile time first_ lists them.
 | array element initializer | error    |
 | struct field initializer  | error    |
 | ternary branch            | error    |
+| cast operand              | warn     |
+| range write               | warn     |
+
+An operand under an operator meets the type it is evaluated at in each of these
+positions, so E0810 declares a position table as well.
+
+<!-- MATRIX-POSITION code: E0810 -->
+
+| Position                  | Severity |
+| ------------------------- | -------- |
+| declaration initializer   | warn     |
+| assignment                | warn     |
+| array element assignment  | warn     |
+| struct field assignment   | warn     |
+| compound assignment       | warn     |
+| return statement          | warn     |
+| call argument             | warn     |
+| array element initializer | warn     |
+| struct field initializer  | warn     |
+| ternary branch            | warn     |
+| cast operand              | warn     |
+| range write               | warn     |
 
 ## References
 
