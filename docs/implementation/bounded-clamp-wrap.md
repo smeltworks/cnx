@@ -103,8 +103,12 @@ operand that is not a literal is that bitmap's. Also derived: a call argument wh
 is not known goes to no place, an operand of another bitmap under a bitmap destination is
 converted to it, and "literal" means a literal as written, not a named const. An operation is
 computed in an unsigned type of at least 32 bits, at least the bitmap's width and at least its
-widest integer operand's, an integer literal as wide as its value, with every integer operand
-converted to it; a shift's count, a float and an operand of unknown width (a C macro) are not
+widest integer operand's, with every integer operand converted to it. An operand whose value cnx
+knows, an integer literal, an enum member or an integer C macro cnx reads, is as wide as its value,
+in the one helper that types a literal (derived by the tech lead: cnx reads the macro's value, so
+`BIG_A * BIG_B` of two `0x10000` macros is computed in `uint32_t` and wraps to 0, where C's `int`
+overflows). A shift's count, a float and an operand of unknown width (a C macro cnx cannot read,
+such as a cast, or a value past `INT_MAX`, which the macro reader does not read) are not
 converted (derived: C promotes a narrower operand to `int`, where a `bitmap16` product overflows,
 and a signed 64-bit operand would make the operation signed). The fold computes an operation with
 such a value operand only where its low bits are the same in any integer type: `~ | & ^` and `<<`
@@ -116,7 +120,11 @@ amount is followed below the width E0873 judges it against, the shifted value's 
 value's width, and a value of the bitmap, a later link of a chain included, at the bitmap's
 (derived). A write to an enum-typed bitmap is judged when the fold knows the field's bits and
 clamped when it does not, never neither (derived from the owner's "clamping is a run time only
-behavior"). 2.1 decides the type once, and the fold and the plan both read it. The fold follows every whole-bitmap operation, arithmetic included (derived by
+behavior"). A static-storage initializer cannot call a clamp, so one of a bitmap with an
+enum-typed field that the fold does not know is E0909 (derived by the tech lead from the same
+two rulings); before, it was written as a clamp call, which C rejects in a static initializer.
+That includes `Gauge Y <- BASE >> 8` (#2678) and a const another file declares (#2681), whose
+issues stay open for the fold that would know them. 2.1 decides the type once, and the fold and the plan both read it. The fold follows every whole-bitmap operation, arithmetic included (derived by
 the tech lead from the owner's "anything that can be detected at compile time is an error" and
 "every operator should be covered"), so `g <<<- 2` that leaves a field at no member is E0428. A prefix `-` takes no unsigned operand, so `-c` on a whole bitmap is E0925 (owner
 ruling on #2652, 7560538197), and #2652 implements it. On a bitmap with a `Reserved` field, each

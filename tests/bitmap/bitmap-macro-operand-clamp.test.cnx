@@ -2,15 +2,16 @@
 #include "mode_mask.h"
 // test-execution
 // test-adr: 034
-// #2583: the quotient of a C macro divisor depends on the type C computes
-// it in, which the fold does not know, so nothing is known of it and it is
-// clamped at run time, into each enum-typed field's enum. Before, cnx's
-// constant evaluator knew `0xFF / MODE_DIVISOR`, so the write was neither
-// clamped nor judged, and MODE held 3, no member of Mode. A write to an
-// enum-typed bitmap is judged or clamped, never neither (derived from the
+// #2583: cnx cannot read a cast macro's value or know its type, so a
+// whole-bitmap operation does not convert it, and the quotient of a divisor
+// it holds depends on the type C computes it in. Nothing is known of it, so
+// it is clamped at run time, into each enum-typed field's enum. A write to
+// an enum-typed bitmap is judged or clamped, never neither (derived from the
 // owner's ruling on #2583: clamping is a run time only behavior).
+// An `f64` const divisor is not converted either, and nothing is known of
+// the quotient, so it is clamped too.
 // NEGATIVE CONTROL: a quotient whose MODE bits are a member, `0x41 /
-// MODE_DIVISOR`, holds Run.
+// MODE_CAST_ONE`, holds Run.
 
 enum Mode {
     Idle,
@@ -23,13 +24,19 @@ bitmap8 Control {
     COUNT[6]
 }
 
+f64 ONE <- 1.0;
+
 u32 main() {
-    Control clamped <- 0xFF / MODE_DIVISOR;
+    Control clamped <- 0xFF / MODE_CAST_ONE;
     if (clamped.MODE != Mode.Fault) {
         return 1;
     }
+    Control byFloat <- 0xFF / ONE;
+    if (byFloat.MODE != Mode.Fault) {
+        return 3;
+    }
     // NEGATIVE CONTROL
-    Control member <- 0x41 / MODE_DIVISOR;
+    Control member <- 0x41 / MODE_CAST_ONE;
     if (member.MODE != Mode.Run) {
         return 2;
     }

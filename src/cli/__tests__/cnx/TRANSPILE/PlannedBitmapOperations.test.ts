@@ -6,6 +6,9 @@
  * an operand 2.1 left alone.
  */
 import { describe, it, expect } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 import Transpiler from "../../../Transpiler";
 import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 
@@ -17,6 +20,29 @@ async function generate(source: string, cppRequired = false): Promise<string> {
   const result = await transpiler.transpile({ kind: "source", source });
   expect(result.errors.map((e) => e.message)).toEqual([]);
   return result.files[0]?.code ?? "";
+}
+
+/** The C for `source`, transpiled beside a header `macros.h` holding `macros` */
+async function generateWithHeader(
+  source: string,
+  macros: string,
+): Promise<string> {
+  const directory = mkdtempSync(join(tmpdir(), "cnx-2583-"));
+  try {
+    writeFileSync(join(directory, "macros.h"), macros);
+    const result = await new Transpiler(
+      { input: "", outDir: "", noCache: true, target: "host" },
+      NodeFileSystem.instance,
+    ).transpile({
+      kind: "source",
+      source: `#include "macros.h"\n${source}`,
+      sourcePath: join(directory, "main.cnx"),
+    });
+    expect(result.errors.map((e) => e.message)).toEqual([]);
+    return result.files[0]?.code ?? "";
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }
 
 const BYTE = "bitmap8 Byte { LOW[4], HIGH[4] }\n";
@@ -116,5 +142,20 @@ describe("2.2 clamps a value written whole to a bitmap with an enum field", () =
     );
     expect(code).toContain("const Control SUM = 0x2U;");
     expect(code).toContain("const Byte WRAPPED = 0xFCU;");
+  });
+
+  // An integer macro cnx reads, and a length property, is typed by its
+  // value's width, as a literal is, and converted: C does not compute `BIG * BIG` in a signed `int`,
+  // where it overflows. A cast macro, and one past `INT_MAX`, which cnx
+  // does not read, stay as written
+  it("converts an integer macro cnx reads, as it does a literal", async () => {
+    const code = await generateWithHeader(
+      `${BYTE}bitmap32 Word { LOW[16], HIGH[16] }\nu8[4] buffer <- [0*];\nvoid f(mut Word w, mut Byte p) {\n    w <- BIG * BIG;\n    p <- p * buffer.type_element_count;\n    p <- p / CAST_ONE;\n    p <- p / WIDE;\n}\n`,
+      "#define BIG 0x10000\n#define CAST_ONE ((unsigned char)1)\n#define WIDE 0x100000001ULL\n",
+    );
+    expect(code).toContain("(*w) = (uint32_t)((uint32_t)BIG * (uint32_t)BIG);");
+    expect(code).toContain("(*p) = (uint8_t)((uint32_t)(*p) * (uint32_t)4);");
+    expect(code).toContain("(*p) = (uint8_t)((uint32_t)(*p) / CAST_ONE);");
+    expect(code).toContain("(*p) = (uint8_t)((uint32_t)(*p) / WIDE);");
   });
 });

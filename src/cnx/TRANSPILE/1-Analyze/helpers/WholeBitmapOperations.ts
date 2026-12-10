@@ -16,6 +16,7 @@ import StatementNodes from "../../../utils/StatementNodes";
 import TypeText from "../../../utils/TypeText";
 import VariableDeclarations from "../../../utils/VariableDeclarations";
 import WholeBitmapOperation from "../../../utils/WholeBitmapOperation";
+import ConstantEvaluator from "../../../utils/ConstantEvaluator";
 import invariant from "../../../utils/invariant";
 import ShiftedWidth from "./ShiftedWidth";
 import type IAnalysisContext from "../types/IAnalysisContext";
@@ -229,8 +230,8 @@ class WholeBitmapOperationWalk {
 
   /**
    * Per operator, the width a shift's constant amount must stay below: the
-   * left operand's own, as E0873 judges it, or an integer literal's from
-   * its value, for a shift of the level's first operand. Null -- the
+   * left operand's own, as E0873 judges it, or the width of a value cnx
+   * knows (`valueBits`), for a shift of the level's first operand. Null -- the
    * bitmap's width -- for any other operator, a left operand that is a
    * whole-bitmap operation, and every later link, whose left is the link
    * before it reduced to the bitmap's width; a compound's target is the
@@ -242,12 +243,10 @@ class WholeBitmapOperationWalk {
     const nested = this.operations.has(
       ExpressionShape.unparenthesized(shifted),
     );
-    const literal = WholeBitmapOperationWalk.integerLiteralOf(shifted);
-    // E0873 judges no width of an unsuffixed literal, whose overflow is
-    // E0910's; 2.1 converts it at the width of its value
-    const width =
-      ShiftedWidth.of(OperandTyper.typeOf(shifted, this.context)) ??
-      (literal === null ? null : WholeBitmapOperation.literalBits(literal));
+    const type = OperandTyper.typeOf(shifted, this.context);
+    // E0873 judges no width of an unsuffixed literal or a macro, whose
+    // overflow is E0910's; 2.1 converts it at the width of its value
+    const width = ShiftedWidth.of(type) ?? this.valueBits(shifted);
     return operation.operators.map((operator, link) =>
       link === 0 && !nested && (operator === "<<" || operator === ">>")
         ? width
@@ -265,10 +264,10 @@ class WholeBitmapOperationWalk {
    * The integer width of a whole-bitmap operation's value operand, which
    * the operation is computed at least as wide as: a bitmap's width, that
    * of the bitmap a whole-bitmap operation is computed at, an integer
-   * type's, an integer literal's or an enum member's from its value, or the
-   * wider of a conditional's arms. Null for any other operand -- a float, a
-   * character, an enum value read at run time, a C macro, anything the
-   * typer cannot settle -- which is not converted (derived).
+   * type's, a known value's (`valueBits`), or the wider of a conditional's
+   * arms. Null for any other operand -- a float, a character, an enum value
+   * read at run time, a C macro cnx cannot read, anything the typer cannot
+   * settle -- which is not converted (derived).
    */
   private operandBits(operand: TExpression): number | null {
     const inner = ExpressionShape.unparenthesized(operand);
@@ -282,18 +281,30 @@ class WholeBitmapOperationWalk {
         : Math.max(whenTrue, whenFalse);
     }
     const type = OperandTyper.typeOf(operand, this.context);
-    if (type === null) return null;
-    if (type.bitmapTypeName !== null) {
+    if (type?.bitmapTypeName != null) {
       return this.bitmapBits(type.bitmapTypeName);
     }
     // The typer gives a width to an integer type only
-    if (type.bitWidth !== null) return type.bitWidth;
-    // An enum member is a constant whose value the program knows; it gets a
-    // width from that value, the way a literal does (derived)
+    if (type?.bitWidth != null) return type.bitWidth;
+    return this.valueBits(operand);
+  }
+
+  /**
+   * The width of an operand whose value cnx knows, from that value, as a
+   * literal is typed: an integer literal, an enum member, a length property,
+   * or an integer C macro whose value cnx reads (derived). 32 bits from
+   * -2^31 to 2^32 - 1, 64 past that. Null for a value cnx does not know -- a
+   * macro it cannot read. The evaluator knows no float or character value,
+   * and a Boolean is no operand of a whole-bitmap operation (E0807).
+   */
+  private valueBits(operand: TExpression): number | null {
+    // The evaluator reads an integer header macro's value as it reads a
+    // literal's (ADR-024)
+    const folded = OperandTyper.constantResultOf(operand, this.context);
     const value =
-      type.form.kind === "enumMember"
-        ? OperandTyper.constantOf(operand, this.context)
-        : WholeBitmapOperationWalk.integerLiteralOf(operand);
+      (folded.kind === "value"
+        ? ConstantEvaluator.toNumber(folded.value)
+        : undefined) ?? WholeBitmapOperationWalk.integerLiteralOf(operand);
     return value === null ? null : WholeBitmapOperation.literalBits(value);
   }
 

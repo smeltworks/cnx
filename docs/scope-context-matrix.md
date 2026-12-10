@@ -1087,6 +1087,7 @@ Linked fixtures with no derivable context:
 - `bitmap/bitmap-compound-operand-precedence.test.cnx`
 - `bitmap/bitmap-error-bits.test.cnx`
 - `bitmap/bitmap-macro-operand-clamp.test.cnx`
+- `bitmap/bitmap-macro-operand-width.test.cnx`
 - `bitmap/bitmap-operand-destination.test.cnx`
 - `bitmap/bitmap-operation-computed-type.test.cnx`
 - `bitmap/bitmap-operation-float-operand.test.cnx`
@@ -1215,9 +1216,9 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | ok        | -      | -          | -           | -          |
+| global variable    | ok        | ok     | warn       | warn        | warn       |
 | top-level function | -         | -      | -          | -           | -          |
-| scope member       | -         | -      | -          | -           | -          |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 

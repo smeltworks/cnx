@@ -1,12 +1,14 @@
-41:9 error[E0428]: Cannot write 191 to the whole bitmap: field 'MODE' would hold 3, which is no member of the enum 'Mode'
-       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
-42:9 error[E0428]: Cannot write 67 to the whole bitmap: field 'MODE' would hold 3, which is no member of the enum 'Mode'
+42:9 error[E0428]: Cannot write 191 to the whole bitmap: field 'MODE' would hold 3, which is no member of the enum 'Mode'
        help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
 43:9 error[E0428]: Cannot write 67 to the whole bitmap: field 'MODE' would hold 3, which is no member of the enum 'Mode'
        help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
-44:9 error[E0428]: Cannot write 0 to the whole bitmap: field 'LEVEL' would hold 0, which is no member of the enum 'Level'
+44:9 error[E0428]: Cannot write 67 to the whole bitmap: field 'MODE' would hold 3, which is no member of the enum 'Mode'
        help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
-45:10 error[E0428]: Cannot use '|<-' on the whole bitmap: field 'MODE' would hold 3 whatever it held, which is no member of the enum 'Mode'
+45:9 error[E0428]: Cannot write 0 to the whole bitmap: field 'LEVEL' would hold 0, which is no member of the enum 'Level'
+       help: ADR-034: a field typed by an enum holds a member of its enum. Write a constant whose bits there are a member's, or write the member to the field.
+46:10 error[E0428]: Cannot use '|<-' on the whole bitmap: field 'MODE' would hold 3 whatever it held, which is no member of the enum 'Mode'
        help: ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.
-46:9 error[E0428]: Cannot write the result of '|' to the whole bitmap: field 'MODE' would hold 3 whatever it held, which is no member of the enum 'Mode'
+47:9 error[E0428]: Cannot write the result of '|' to the whole bitmap: field 'MODE' would hold 3 whatever it held, which is no member of the enum 'Mode'
+       help: ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.
+48:9 error[E0428]: Cannot write the result of '|' to the whole bitmap: field 'MODE' would hold 3 whatever it held, which is no member of the enum 'Mode'
        help: ADR-034: a field typed by an enum holds a member of its enum, and the constants in this value fix every bit of the field whatever the bitmap held. Use constants that leave some of the field's bits to the bitmap, or write the member to the field.

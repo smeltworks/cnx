@@ -1439,12 +1439,15 @@ uint8_t mode = ((status.flags >> 3) & 0x7);
 Every whole-bitmap operation is written at the bitmap's width, one operation at
 a time. It is computed in an unsigned type of at least 32 bits that is at least
 as wide as the bitmap and as its widest integer operand: `uint32_t`, or
-`uint64_t` when an operand is a 64-bit type. An integer literal is as wide as
-its value: one past `0xFFFFFFFF` is a 64-bit operand. Every integer operand is
+`uint64_t` when an operand is a 64-bit type. An operand whose value cnx knows,
+an integer literal, an enum member or an integer C macro whose value cnx
+reads, is as wide as that value: one past `0xFFFFFFFF` is a 64-bit operand.
+Every integer operand is
 converted to that type, so no operand is promoted to `int`, where `0xFFFF *
 0xFFFF` overflows, which C leaves undefined, and no signed 64-bit operand makes
 the operation signed. An operand whose integer width is not known, such as a C
-macro, is not converted, and C converts it as it would. What is known of the
+macro whose value cnx cannot read, is not converted, and C converts it as it
+would. What is known of the
 operation at compile time is then only what does not depend on the type C
 computes it in: the bits `~`, `|`, `&`, `^` and `<<` fix, since a float is no
 operand of theirs, and the value of `+`, `-` or `*` on constants. Nothing of
@@ -1459,7 +1462,11 @@ its form written whole is. None calls an ADR-044 saturating helper, a
 `bitmap32`'s included, since a bitmap wraps. A static-storage initializer whose every operand is a constant is
 written as the value it folds to, a named constant read through its scope
 included. An operand there that the fold cannot read, a variable, an element
-of a const array or a field of a const struct, is E0909, as it is for a `u8`:
+of a const array or a field of a const struct, is E0909, as it is for a `u8`.
+A static-storage initializer of a bitmap with a field typed by an enum is
+E0909 too when the fold does not know the bits it puts in that field: such a
+value is clamped into the field at run time, and a static initializer cannot
+be:
 
 ```c
 // p <- (p * 4) >> 2;  -- bitmap8: the bits * carries past bit 7 are dropped
@@ -1476,6 +1483,9 @@ w = ((uint32_t)~(uint32_t)w & 0xFFFFFFU);
 
 // d <- d + x;  and  d +<- x;  -- bitmap32: wraps
 d = (uint32_t)((uint32_t)d + (uint32_t)x);
+
+// d <- BIG * BIG;  -- #define BIG 0x10000, read as a literal: wraps to 0
+d = (uint32_t)((uint32_t)BIG * (uint32_t)BIG);
 
 // bool carried <- (p * 4) > 0;  -- a comparison reads the operation at the width
 const bool carried = ((uint8_t)((uint32_t)p * (uint32_t)4)) > 0;
@@ -1623,6 +1633,42 @@ warn: the fixture reads and writes the header bit-field in a same-file top-level
 | for header         | exercised through chain | warn     |
 
 warn: a write that changes a `Reserved` bit can stand in every context, an initializer included, and the bitmap or register can be declared in an included file. `cnx@0.4.1` does not implement the check, so no fixture occupies a cell.
+
+<!-- MATRIX-SEVERITY code: E0909 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | error    |
+| top-level function | same file               | off      |
+| scope member       | same file               | warn     |
+| scope method       | same file               | off      |
+| for header         | same file               | off      |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | off      |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | off      |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | off      |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | off      |
+| for header         | exercised through chain | off      |
+
+off: this table's E0909 is a static-storage initializer of a bitmap with an enum-typed field whose field bits are not known, and a function or a `for` header holds no static-storage initializer.
+
+error: a global variable's initializer can write the bitmap a file declares, and one it includes, with a const from that file.
+
+warn: a scope member's initializer and the transitive, one-away and chain cells are reachable, and the matrix places no fixture in them.
 
 <!-- MATRIX-SEVERITY code: E0881 -->
 

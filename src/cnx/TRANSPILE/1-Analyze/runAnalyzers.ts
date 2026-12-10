@@ -583,6 +583,7 @@ function runAnalyzers(
           parsed.program,
           positions(),
           wholeBitmapOperations(),
+          enumTypeSafety.unknownValues(),
         ),
     },
     {

@@ -4,6 +4,7 @@ import StaticInitializerAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/St
 import StaticInitializers from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/StaticInitializers";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import WholeBitmapOperations from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/WholeBitmapOperations";
+import EnumTypeSafetyAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/EnumTypeSafetyAnalyzer";
 import PrivateConstSpelling from "../../../../../cnx/TRANSPILE/2-Plan/PrivateConstSpelling";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
@@ -18,13 +19,17 @@ const setUp = (source: string) => {
   });
   const positions = ValuePositions.of(syntax, context);
   const wholeBitmap = WholeBitmapOperations.of(syntax, positions, context);
-  return { syntax, context, positions, wholeBitmap };
+  // The clamps 2.1 decided, which the static-initializer step reads after it
+  const enumTypeSafety = new EnumTypeSafetyAnalyzer(context);
+  enumTypeSafety.analyze(syntax, positions, wholeBitmap);
+  const clamped = enumTypeSafety.unknownValues();
+  return { syntax, context, positions, wholeBitmap, clamped };
 };
 
 const codes = (source: string): string[] => {
-  const { syntax, context, positions, wholeBitmap } = setUp(source);
+  const { syntax, context, positions, wholeBitmap, clamped } = setUp(source);
   return new StaticInitializerAnalyzer(context)
-    .analyze(syntax, positions, wholeBitmap)
+    .analyze(syntax, positions, wholeBitmap, clamped)
     .map((e) => `${e.span.line}:${e.code}`);
 };
 
@@ -164,12 +169,13 @@ describe("StaticInitializers", () => {
   });
 
   it("names the cast when a cast's value does not fit", () => {
-    const { syntax, context, positions, wholeBitmap } =
+    const { syntax, context, positions, wholeBitmap, clamped } =
       setUp("u8 X <- (u8)300;");
     const [error] = new StaticInitializerAnalyzer(context).analyze(
       syntax,
       positions,
       wholeBitmap,
+      clamped,
     );
     expect(error?.code).toBe("E0910");
     expect(error?.message).toContain("the value cast to u8 does not fit it");
@@ -230,7 +236,7 @@ describe("StaticInitializers", () => {
   // `(u32)(A - B)` overflows u8 in the arithmetic inside the cast, so E0910
   // names the arithmetic; a cast to the type that overflows names the cast
   it("names the arithmetic, not a cast to another type, as what overflows", () => {
-    const { syntax, context, positions, wholeBitmap } = setUp(
+    const { syntax, context, positions, wholeBitmap, clamped } = setUp(
       [
         "bitmap8 Plain { LOW[4], HIGH[4] }",
         "u8 A <- 1;",
@@ -241,11 +247,64 @@ describe("StaticInitializers", () => {
     );
     expect(
       new StaticInitializerAnalyzer(context)
-        .analyze(syntax, positions, wholeBitmap)
+        .analyze(syntax, positions, wholeBitmap, clamped)
         .map((e) => e.message.split(": ")[1]),
     ).toEqual([
       "the arithmetic would clamp or wrap (ADR-044)",
       "the value cast to u8 does not fit it (ADR-024, ADR-044)",
     ]);
+  });
+
+  // ADR-034 (#2583): a value the known-bits fold does not know is clamped
+  // into a bitmap's enum-typed fields at run time, and a clamp is no value
+  // a static initializer takes: E0909 there. `BASE >> 8` shifts the bitmap
+  // by its width, which #2678 decides. A plain bitmap has no clamp, and
+  // `BASE >> 2` is folded
+  it("rejects a static of a bitmap with an enum field the fold does not know", () => {
+    const { syntax, context, positions, wholeBitmap, clamped } = setUp(
+      [
+        "enum Mode { Idle, Run, Fault }",
+        "bitmap8 Control { Mode MODE[2], COUNT[6] }",
+        "bitmap8 Plain { LOW[4], HIGH[4] }",
+        "Control BASE <- 0x05;",
+        "Plain PLAIN <- 0x05;",
+        "Control shifted <- BASE >> 8;",
+        "Plain plainShifted <- PLAIN >> 8;",
+        "Control halved <- BASE >> 2;",
+      ].join("\n"),
+    );
+    const errors = new StaticInitializerAnalyzer(context).analyze(
+      syntax,
+      positions,
+      wholeBitmap,
+      clamped,
+    );
+    expect(errors.map((e) => `${e.span.line}:${e.code}`)).toEqual(["6:E0909"]);
+    expect(errors[0]?.message).toContain(
+      "cnx does not know the result of '>>' in 'BASE >> 8', so not the bits it puts in the enum-typed fields of 'Control'",
+    );
+  });
+
+  // The reason names the operand the fold knows nothing of: an `f64`
+  // const, which is not converted, so nothing is known of the quotient
+  it("names the operand of a static the fold does not know", () => {
+    const { syntax, context, positions, wholeBitmap, clamped } = setUp(
+      [
+        "enum Mode { Idle, Run, Fault }",
+        "bitmap8 Control { Mode MODE[2], COUNT[6] }",
+        "f64 ONE <- 1.0;",
+        "Control divided <- 0xFF / ONE;",
+      ].join("\n"),
+    );
+    const [error] = new StaticInitializerAnalyzer(context).analyze(
+      syntax,
+      positions,
+      wholeBitmap,
+      clamped,
+    );
+    expect(error?.code).toBe("E0909");
+    expect(error?.message).toContain(
+      "cnx does not know 'ONE' in '0xFF / ONE', so not the bits",
+    );
   });
 });

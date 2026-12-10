@@ -26,6 +26,9 @@ typedef enum {
  */
 typedef uint8_t Control;
 
+/* External variables */
+extern const double ONE;
+
 #ifdef __cplusplus
 }
 #endif

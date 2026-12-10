@@ -59,21 +59,28 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 
 // test-execution
 // test-adr: 034
-// #2583: the quotient of a C macro divisor depends on the type C computes
-// it in, which the fold does not know, so nothing is known of it and it is
-// clamped at run time, into each enum-typed field's enum. Before, cnx's
-// constant evaluator knew `0xFF / MODE_DIVISOR`, so the write was neither
-// clamped nor judged, and MODE held 3, no member of Mode. A write to an
-// enum-typed bitmap is judged or clamped, never neither (derived from the
+// #2583: cnx cannot read a cast macro's value or know its type, so a
+// whole-bitmap operation does not convert it, and the quotient of a divisor
+// it holds depends on the type C computes it in. Nothing is known of it, so
+// it is clamped at run time, into each enum-typed field's enum. A write to
+// an enum-typed bitmap is judged or clamped, never neither (derived from the
 // owner's ruling on #2583: clamping is a run time only behavior).
+// An `f64` const divisor is not converted either, and nothing is known of
+// the quotient, so it is clamped too.
 // NEGATIVE CONTROL: a quotient whose MODE bits are a member, `0x41 /
-// MODE_DIVISOR`, holds Run.
+// MODE_CAST_ONE`, holds Run.
+const double ONE = 1.0;
+
 int main(void) {
-    const Control clamped = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)0xFF / MODE_DIVISOR), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const Control clamped = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)0xFF / MODE_CAST_ONE), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if ((Mode)cnx_clamp_enum((((uint32_t)clamped >> 0) & 0x3U), cnx_enum_runs_Mode, 2U) != Mode__Fault) {
         return 1U;
     }
-    const Control member = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)0x41 / MODE_DIVISOR), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const Control byFloat = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)0xFF / ONE), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    if ((Mode)cnx_clamp_enum((((uint32_t)byFloat >> 0) & 0x3U), cnx_enum_runs_Mode, 2U) != Mode__Fault) {
+        return 3U;
+    }
+    const Control member = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)0x41 / MODE_CAST_ONE), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if ((Mode)cnx_clamp_enum((((uint32_t)member >> 0) & 0x3U), cnx_enum_runs_Mode, 2U) != Mode__Run) {
         return 2U;
     }

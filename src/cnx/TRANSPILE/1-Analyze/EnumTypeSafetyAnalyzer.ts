@@ -73,6 +73,7 @@ import ProgramAccesses from "../../utils/ProgramAccesses";
 import StatementNodes from "../../utils/StatementNodes";
 import EnumValueResolver from "./EnumValueResolver";
 import FlowTarget from "./helpers/FlowTarget";
+import type IUnknownBitmapValue from "./types/IUnknownBitmapValue";
 import BitmapConstants from "./helpers/BitmapConstants";
 import KnownBits from "./helpers/KnownBits";
 import type IBitmapConstant from "./types/IBitmapConstant";
@@ -111,6 +112,7 @@ class EnumTypeSafetyCheck {
   private readonly clampedArguments = new Map<TExpression, string>();
   private readonly clampedCompounds = new Map<IAssignmentSyntax, string>();
   private readonly folded = new Map<TExpression, bigint>();
+  private readonly unknown = new Map<TExpression, IUnknownBitmapValue>();
   /** The bitmap consts whose value is being folded, so none is folded twice */
   private readonly folding = new Set<IBitmapConstant>();
 
@@ -134,6 +136,14 @@ class EnumTypeSafetyCheck {
       compounds: this.clampedCompounds,
       folded: this.folded,
     };
+  }
+
+  /**
+   * Each value written whole to a bitmap with an enum-typed field that the
+   * fold does not know, as placed, with the operands it knows nothing of
+   */
+  public unknownValues(): ReadonlyMap<TExpression, IUnknownBitmapValue> {
+    return this.unknown;
   }
 
   /** Every variable declaration: global, scope member, local, `for` header */
@@ -306,6 +316,12 @@ class EnumTypeSafetyCheck {
     if (!known) {
       this.checkRunTimeWrite(bitmap, placed);
     }
+    if (!known && judged) {
+      this.unknown.set(placed, {
+        bitmap,
+        unknownOperands: this.unknownOperandsOf(bitmap, value),
+      });
+    }
     if (bits === null) return;
     if (known) this.recordFolded(value, placed, bits.value);
     if (!judged) return;
@@ -446,6 +462,29 @@ class EnumTypeSafetyCheck {
    * bit known and any other value's none. Null when a negative constant
    * operand of `|` is E0868.
    */
+  /**
+   * The operands of `value` the fold knows nothing of: each that is no
+   * whole-bitmap operation of the bitmap, walked as `knownBitsOf` walks it,
+   * whose value is not a constant
+   */
+  private unknownOperandsOf(bitmap: string, value: TExpression): TExpression[] {
+    if (value.kind === "parenthesized") {
+      return this.unknownOperandsOf(bitmap, value.expression);
+    }
+    if (this.wholeBitmap.operations.get(value) === bitmap) {
+      if (value.kind === "unary") {
+        return this.unknownOperandsOf(bitmap, value.operand);
+      }
+      if (value.kind === "binary") {
+        return value.operands.flatMap((operand) =>
+          this.unknownOperandsOf(bitmap, operand),
+        );
+      }
+    }
+    const constant = this.integerConstantOf(value) ?? this.constantOf(value);
+    return constant === null ? [value] : [];
+  }
+
   private knownBitsOf(bitmap: string, value: TExpression): IKnownBits | null {
     if (value.kind === "parenthesized") {
       return this.knownBitsOf(bitmap, value.expression);
@@ -700,6 +739,7 @@ class EnumTypeSafetyAnalyzer {
     compounds: new Map(),
     folded: new Map(),
   };
+  private unknown: ReadonlyMap<TExpression, IUnknownBitmapValue> = new Map();
 
   /** #1456: handed in rather than read off shared state. */
   constructor(private readonly context: IAnalysisContext) {}
@@ -711,6 +751,16 @@ class EnumTypeSafetyAnalyzer {
    */
   public clampedWrites(): IClampedBitmapWrites {
     return this.clamped;
+  }
+
+  /**
+   * After `analyze`: each value written whole to a bitmap with an enum-typed
+   * field whose field bits the fold does not know, with the operands it
+   * knows nothing of. 2.1 rejects one in a static-storage initializer
+   * (E0909), which cannot call the clamp.
+   */
+  public unknownValues(): ReadonlyMap<TExpression, IUnknownBitmapValue> {
+    return this.unknown;
   }
 
   public analyze(
@@ -734,6 +784,7 @@ class EnumTypeSafetyAnalyzer {
     }
     ProgramAccesses.checkEverything(program, check);
     this.clamped = check.clampedWrites();
+    this.unknown = check.unknownValues();
     return check.errors().sort(SourceOrder.bySpan);
   }
 }
