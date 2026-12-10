@@ -665,8 +665,8 @@ enum later breaks no program.
    ([LLVM's known-bits analysis](https://llvm.org/doxygen/structllvm_1_1KnownBits.html)
    is one). The fold is sound, not complete. A shift amount or a divisor
    known only at run time, a `%` by a constant other than a power of two,
-   every bit of a `/` by a constant but the high bits its quotient cannot
-   reach, and the high bits `>>`, `/` or `%` would bring down from a left
+   every bit of a `/` by such a constant but the high bits its quotient
+   cannot reach, and the high bits `>>`, `/` or `%` would bring down from a left
    operand that may pass the bitmap's width are left unknown. So is every
    bit of a `+`, `-` or `*` that may saturate at run time: its result is
    then the width's largest value or 0, not the bits of the exact one, so
@@ -700,6 +700,7 @@ enum later breaks no program.
        c <- ~0xFE; // OK: 0x01, so MODE holds Run
        c &<- 0xFC; // OK: MODE holds 0, Idle, whatever it held
        c <- (c | 0x03) + 4; // ERROR E0428: the sum leaves MODE at 3
+       c <- (c | 0x0C) / 4; // ERROR E0428: a / by a power of two moves the bits down, as >> 2 does
        c <<<- 2; // OK: MODE holds 0, Idle, whatever it held
        c |<- 0x02; // OK: MODE's low bit is c's, so the result is clamped
        c ^<- 0x07; // OK: clamped

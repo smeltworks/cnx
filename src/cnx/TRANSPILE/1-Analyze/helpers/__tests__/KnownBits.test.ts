@@ -112,6 +112,23 @@ describe("KnownBits", () => {
       known: 0xfcn,
       value: 0n,
     });
+    // A power of two divides as `>>` shifts: the left's bits 2 and 3, known
+    // set, are the quotient's bits 0 and 1, and its top two bits are 0
+    expect(shape(combine("/", partly(0x0c, 0x0c), byte(4), 8))).toEqual({
+      known: 0xc3n,
+      value: 0x03n,
+    });
+    expect(shape(combine("/", partly(0x0c, 0x0c), byte(4), 8))).toEqual(
+      shape(combine(">>", partly(0x0c, 0x0c), byte(2), 8)),
+    );
+    // NEGATIVE CONTROL: any other divisor moves no bit, so only the high
+    // bits its quotient cannot reach are known
+    expect(shape(combine("/", partly(0x0c, 0x0c), byte(5), 8))).toEqual({
+      known: 0xc0n,
+      value: 0n,
+    });
+    // and a left that may pass the width has no bit the fold can move
+    expect(combine("/", partly(0x0c, 0x0c, false), byte(4), 8).known).toBe(0n);
     expect(shape(combine("%", partly(0x01, 0x01), byte(4), 8))).toEqual({
       known: 0xfdn,
       value: 0x01n,

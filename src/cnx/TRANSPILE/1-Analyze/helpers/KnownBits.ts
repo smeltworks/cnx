@@ -538,7 +538,9 @@ class KnownBits {
   /**
    * `/` by a constant: the quotient is at most the left's largest value
    * divided by it, so the bits above that are 0. Only a left that fits the
-   * width has a largest value the fold knows.
+   * width has a largest value the fold knows. A power of two divides as a
+   * `>>` shifts, so each bit of the left moves down with what was known of
+   * it: `(c | 0x0C) / 4` has its low two bits set, as `(c | 0x0C) >> 2` has.
    */
   private static divide(
     left: IKnownBits,
@@ -550,7 +552,11 @@ class KnownBits {
     const full = KnownBits.full(width);
     const largest = (left.value | (~left.known & full)) / divisor;
     const used = (1n << BigInt(largest.toString(2).length)) - 1n;
-    return KnownBits.bits(full & ~used, 0n);
+    const high = full & ~used;
+    if ((divisor & (divisor - 1n)) !== 0n) return KnownBits.bits(high, 0n);
+    const amount = BigInt(divisor.toString(2).length - 1);
+    const moved = (left.known >> amount) & (full >> amount);
+    return KnownBits.bits(high | moved, left.value >> amount);
   }
 
   /** `%` by a constant power of two: the bits of the left below it */
