@@ -34,8 +34,11 @@ typedef uint8_t Plain;
 /* External variables */
 extern volatile Control shared;
 extern volatile Plain counts;
+extern volatile Control flags[2];
+extern uint32_t calls;
 
 /* Function prototypes */
+uint32_t pick(void);
 void tick(const uint8_t raw);
 
 #ifdef __cplusplus

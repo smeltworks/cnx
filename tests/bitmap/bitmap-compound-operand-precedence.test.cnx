@@ -1,4 +1,5 @@
 #pragma target host
+#include "compound_operand_macros.h"
 // test-execution
 // test-adr: 034
 // A compound on a whole bitmap keeps its operand one operand, whatever
@@ -7,7 +8,9 @@
 // plain, a bitmap with an enum-typed field, an element reached once
 // through a temporary, and an atomic. Before, the operand was pasted in
 // as written, so `u & x | 0x10` stored 0x12, and the conditional's
-// condition took the sum.
+// condition took the sum. A conditional of two cast macros, which cnx does
+// not convert, is one operand too: `plain *<- (flag = false) ? CAST_TWO :
+// CAST_THREE`, whose condition is false here, multiplies by 3.
 // NEGATIVE CONTROL: an operand that is one operand is stored the same.
 
 enum Mode {
@@ -94,6 +97,12 @@ u32 main() {
     shared &<- x | 0x10;
     if (shared != 0x02) {
         return 11;
+    }
+    // An operand cnx does not convert
+    plain <- atRunTime(0x03);
+    plain *<- (flag = false) ? CAST_TWO : CAST_THREE;
+    if (plain != 0x09) {
+        return 13;
     }
     // NEGATIVE CONTROL: an operand that is one operand
     plain <- atRunTime(0x01);

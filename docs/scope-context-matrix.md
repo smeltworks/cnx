@@ -1075,7 +1075,9 @@ Linked fixtures with no derivable context:
 - `adr-034/enum-typed-fields/enum-field-atomic-compound-masked.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-compound-clamp.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-const-path.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-foreign-copy.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-register-copy.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-static-folded.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-whole-clamp.test.cnx`

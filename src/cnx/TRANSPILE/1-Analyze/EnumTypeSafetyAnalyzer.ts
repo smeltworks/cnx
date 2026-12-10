@@ -299,7 +299,7 @@ class EnumTypeSafetyCheck {
     value: TExpression,
     placed: TExpression,
   ): void {
-    if (value.kind === "missing" || this.isStoredValueOf(bitmap, value)) {
+    if (value.kind === "missing" || this.isWrittenByProgram(bitmap, value)) {
       return;
     }
     // A bitmap with no enum-typed field has no field to judge: its value is
@@ -399,13 +399,25 @@ class EnumTypeSafetyCheck {
   }
 
   /**
-   * A value the bitmap already holds, read whole: a name, a member, an
-   * element or a call of the same bitmap type. Its fields were judged by the
-   * writes that made it. An operator's result (`~s`, `s + 1`) is a new value.
+   * A value the program wrote, of the bitmap's own type, read whole: a name,
+   * a member, an element or a call. Its fields were judged or clamped by the
+   * writes that made it, so it is not clamped again. Any other value is new
+   * to the program and is clamped (derived from the owner's ruling on
+   * #2583: a non-member known only at run time is clamped to the nearest
+   * member):
+   * - an operator's result (`~s`, `s + 1`);
+   * - a register member, `ro` or `rw`, whose bits the device writes;
+   * - a header's variable or a C function's result, which the typer gives no
+   *   bitmap type, so the type test below already leaves it out.
    */
-  private isStoredValueOf(bitmap: string, value: TExpression): boolean {
+  private isWrittenByProgram(bitmap: string, value: TExpression): boolean {
     if (value.kind !== "identifier" && value.kind !== "postfix") return false;
-    return OperandTyper.typeOf(value, this.context)?.bitmapTypeName === bitmap;
+    if (OperandTyper.typeOf(value, this.context)?.bitmapTypeName !== bitmap) {
+      return false;
+    }
+    return OperandTyper.chainOf(value, this.context).steps.every(
+      (step) => step.registerMember === null,
+    );
   }
 
   /**

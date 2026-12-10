@@ -1,0 +1,27 @@
+// test-error
+// test-adr: 034
+#pragma target cortex-m7
+// #2583: a register member read whole into a static-storage initializer of a
+// bitmap with an enum-typed field is E0909. Its bits are the device's, known
+// only at run time, so they would be clamped, and a static initializer
+// cannot call the clamp. Before, it emitted `const Status SNAPSHOT =
+// DEV__SR;`, which C rejects at file scope.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap32 Status {
+    Mode MODE[2],
+    Reserved[30]
+}
+
+register Dev {
+    0x00 ro Status SR,
+}
+
+Dev DEV(0x40000000);
+
+Status SNAPSHOT <- DEV.SR;

@@ -120,7 +120,11 @@ amount is followed below the width E0873 judges it against, the shifted value's 
 value's width, and a value of the bitmap, a later link of a chain included, at the bitmap's
 (derived). A write to an enum-typed bitmap is judged when the fold knows the field's bits and
 clamped when it does not, never neither (derived from the owner's "clamping is a run time only
-behavior"). A static-storage initializer cannot call a clamp, so one of a bitmap with an
+behavior"). A value of the bitmap's own type is copied unclamped only when the program wrote it; a register
+member read whole, a header's variable and a C function's result are clamped (derived by the tech
+lead from the owner's ruling on #2583, a non-member known only at run time is clamped to the nearest
+member). The typer gives a header's value no bitmap type, so the one test is the type and no
+register member on the chain. A static-storage initializer cannot call a clamp, so one of a bitmap with an
 enum-typed field that the fold does not know is E0909 (derived by the tech lead from the same
 two rulings); before, it was written as a clamp call, which C rejects in a static initializer.
 That includes `Gauge Y <- BASE >> 8` (#2678) and a const another file declares (#2681), whose

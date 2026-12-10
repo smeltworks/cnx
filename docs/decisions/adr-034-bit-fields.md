@@ -708,6 +708,15 @@ enum later breaks no program.
    `c +<- 2` with MODE at Fault stores Idle in MODE and adds 1 to COUNT, and
    `c +<- 1` stores 3 in MODE, which is clamped to Fault.
 
+   A value of the bitmap's own type that the program wrote is copied as it
+   is, since each write that made it was judged or clamped. A value the
+   program did not write is clamped when it is written to the whole bitmap
+   or returned: a register member read whole, `ro` or `rw`, whose bits are
+   the device's, and a header's variable or a C function's result, whose
+   bits are C's. `c <- DEVICE.CONTROL` stores Fault in MODE where the
+   device's bits hold 3. Such a value is known only at run time, so in a
+   static-storage initializer it is E0909.
+
    A `[2]` field typed by `{ Low, High }` reads `0b10` and `0b11` as High, and
    one typed by `{ Low <- 1, Medium, High }` reads `0b00` as Low. One typed by
    `{ Off, High <- 2 }` reads `0b01` as Off, as far from High as from Off, and

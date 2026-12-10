@@ -43,6 +43,19 @@ static inline void __cnx_disable_irq(void) { cli(); }
 #error "cnx: the IRQ wrappers have no arm for this compiler, so a critical section has no lowering (ADR-050)"
 #endif
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
+    return (uint32_t)(a + (uint32_t)b);
+}
+
 /* ADR-034 / Issue #2583: every value clamped into an enum passes through here: each read
    of a bitmap field typed by an enum, and each such field of a value known only at run
    time written to a whole bitmap. `runs` is the enum's run table: the first and last
@@ -95,11 +108,25 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // read-modify-write is an interrupt-masked region. The result is clamped into
 // MODE's enum inside it, where it is computed (ADR-049), so no other context
 // sees 3, no Mode, in MODE. The host form is enum-field-compound-clamp.
+// `shared &<- raw | 0x10` keeps its operand one operand inside the masked
+// region: `shared & (raw | 0x10)`. An element of an `atomic` array with a
+// subscript that has a side effect is reached once, through a temporary,
+// so `pick()` is called once; such an element takes no masked region yet
+// (#2687).
 // NEGATIVE CONTROL: a bitmap with no enum-typed field computes its result
 // unclamped.
 volatile Control shared = 0x02;
 
 volatile Plain counts = 0;
+
+volatile Control flags[2] = {};
+
+uint32_t calls = 0U;
+
+uint32_t pick(void) {
+    calls = cnx_clamp_add_u32(calls, 1U);
+    return calls % 2U;
+}
 
 void tick(const uint8_t raw) {
     {
@@ -114,6 +141,14 @@ void tick(const uint8_t raw) {
         shared = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(shared) | static_cast<uint32_t>(raw)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
         __cnx_set_PRIMASK(__primask);
     }
+    {
+        uint32_t __primask = __cnx_get_PRIMASK();
+        __cnx_disable_irq();
+        shared = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(shared) & static_cast<uint32_t>(static_cast<uint8_t>(static_cast<uint32_t>(raw) | static_cast<uint32_t>(0x10)))), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+        __cnx_set_PRIMASK(__primask);
+    }
+    /* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */
+    { volatile uint8_t* cnx_tmp0 = &flags[pick()]; *cnx_tmp0 = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(*cnx_tmp0) + static_cast<uint32_t>(1)), 0x3U, 0U, cnx_enum_runs_Mode, 2U); }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();

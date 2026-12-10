@@ -158,4 +158,16 @@ describe("2.2 clamps a value written whole to a bitmap with an enum field", () =
     expect(code).toContain("(*p) = (uint8_t)((uint32_t)(*p) / CAST_ONE);");
     expect(code).toContain("(*p) = (uint8_t)((uint32_t)(*p) / WIDE);");
   });
+
+  // A register member read whole holds the device's bits, so a copy of it is
+  // clamped; a copy of a variable the program wrote is not
+  it("clamps a register member copied whole, not a variable", async () => {
+    const code = await generate(
+      `enum Mode { Idle, Run, Fault }\nbitmap32 Status { Mode MODE[2], Reserved[30] }\nregister Dev { 0x00 ro Status SR, }\nDev DEV(0x40000000);\nmut Status copy;\nmut Status other;\nvoid sample() {\n    copy <- DEV.SR;\n    other <- copy;\n}\n`,
+    );
+    expect(code).toContain(
+      "copy = cnx_clamp_enum_field_u32(DEV__SR, 0x3U, 0U, cnx_enum_runs_Mode, 2U);",
+    );
+    expect(code).toContain("other = copy;");
+  });
 });
