@@ -104,7 +104,7 @@ describe("UnaryExprGenerator", () => {
             widthMask,
             computedType: "uint32_t",
             converted: [true],
-            saturatesAt: null,
+            saturatesAt: [],
           },
         },
         mockInput,

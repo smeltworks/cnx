@@ -98,8 +98,10 @@ ADR-044's saturating helper of that width, the one a `u8`, `u16` or `u32` calls
 (`OverflowHelper.ofBitmap`), and a `bitmap24` one that saturates at 0xFFFFFF in a `uint32_t`
 (`ClampTypes.ofBitmapWidth`). The helper panics under `--debug`, and an operation the fold knows
 exactly whose result leaves the width is E0910 (ADR-044, "Compile time first"). 2.1 decides once
-whether the operands fit (`IComputedOperation.operandsFit`): each an unsigned integer no wider
-than the bitmap, a value of the bitmap, or a constant from 0 to its largest value. 2.2 plans the
+whether the operands fit (`IComputedOperation.operandsFit`), per operator of a chain: each an
+unsigned integer no wider than the bitmap, a value of the bitmap, or a constant from 0 to its
+largest value. The left value of a later operator is the result before it, so `p + x - wide`
+saturates `p + x` as `(p + x) - wide` does. 2.2 plans the
 helper beside the integer ones (`planClamps`), 2.3 writes its call, and the fold leaves a result
 that may saturate unknown. An operation with an operand wider than the bitmap, or signed, is not
 saturated: it is computed in the wider type and reduced to the width (derived by the tech lead:

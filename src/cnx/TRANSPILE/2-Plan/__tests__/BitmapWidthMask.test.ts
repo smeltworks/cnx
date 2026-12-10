@@ -30,7 +30,7 @@ describe("BitmapWidthMask", () => {
     cType: "uint8_t",
     widthMask: null,
     computedType: "uint32_t",
-    saturatesAt: null,
+    saturatesAt: [],
     converted: BOTH,
   };
 
@@ -49,7 +49,7 @@ describe("BitmapWidthMask", () => {
       cType: "uint16_t",
       widthMask: null,
       computedType: "uint32_t",
-      saturatesAt: null,
+      saturatesAt: [],
       converted: BOTH,
     };
     expect(BitmapWidthMask.operation(half, "h", "*", "h2", C)).toBe(
@@ -69,7 +69,7 @@ describe("BitmapWidthMask", () => {
       cType: "uint32_t",
       widthMask: null,
       computedType: "uint32_t",
-      saturatesAt: null,
+      saturatesAt: [],
       converted: BOTH,
     };
     expect(BitmapWidthMask.operation(word, "a", "*", "b", C)).toBe(
@@ -83,7 +83,7 @@ describe("BitmapWidthMask", () => {
       cType: "uint8_t",
       widthMask: null,
       computedType: "uint64_t",
-      saturatesAt: null,
+      saturatesAt: [],
       converted: BOTH,
     };
     expect(BitmapWidthMask.operation(wide, "p", "/", "big", C)).toBe(
@@ -134,7 +134,7 @@ describe("BitmapWidthMask", () => {
       cType: "uint32_t",
       widthMask: "0xFFFFFFU",
       computedType: "uint32_t",
-      saturatesAt: null,
+      saturatesAt: [],
       converted: BOTH,
     };
     expect(BitmapWidthMask.operation(tri, "w", "+", "1", C)).toBe(

@@ -109,6 +109,7 @@ class KnownBits {
       return KnownBits.unknown(true);
     }
     const shiftWidth = computed.shiftWidths[link] ?? width;
+    const fits = computed.operandsFit[link] === true;
     const exact = KnownBits.exactOf(
       operator,
       left,
@@ -116,6 +117,7 @@ class KnownBits {
       width,
       computed,
       shiftWidth,
+      fits,
     );
     if (exact !== null) return exact;
     // A float's bits are not an integer's: only an exact integer value, the
@@ -130,10 +132,7 @@ class KnownBits {
       width,
       shiftWidth,
     );
-    if (
-      !computed.operandsFit ||
-      !KnownBits.maySaturate(operator, left, right, width)
-    ) {
+    if (!fits || !KnownBits.maySaturate(operator, left, right, width)) {
       return inRange;
     }
     // An operand that may not fit has bits above the width the transfer
@@ -220,6 +219,7 @@ class KnownBits {
     width: number,
     computed: IComputedOperation,
     shiftWidth: number,
+    fits: boolean,
   ): IKnownBits | null {
     const result = KnownBits.mathematical(
       operator,
@@ -230,7 +230,7 @@ class KnownBits {
       shiftWidth,
     );
     if (result === null) return null;
-    const saturates = computed.operandsFit && SATURATING.has(operator);
+    const saturates = fits && SATURATING.has(operator);
     return KnownBits.bits(
       KnownBits.full(width),
       saturates

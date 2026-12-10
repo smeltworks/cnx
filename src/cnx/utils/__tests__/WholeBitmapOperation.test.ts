@@ -212,15 +212,16 @@ describe("WholeBitmapOperation", () => {
       bits: 64,
       converted: [true, true],
       complete: true,
-      operandsFit: false,
+      operandsFit: [false],
       shiftWidths: [],
     });
-    // a shift's count is no value operand: never converted, never widening
+    // a shift's count is no value operand: never converted, never widening,
+    // and its operator joins no two values that could saturate
     expect(WholeBitmapOperation.computedOf(8, [u8, null], 1, [16])).toEqual({
       bits: 32,
       converted: [true, false],
       complete: true,
-      operandsFit: true,
+      operandsFit: [false],
       shiftWidths: [16],
     });
     // a float: left as it is, and the fold knows nothing of it
@@ -229,9 +230,25 @@ describe("WholeBitmapOperation", () => {
       bits: 32,
       converted: [false, true],
       complete: false,
-      operandsFit: false,
+      operandsFit: [false],
       shiftWidths: [],
     });
+  });
+
+  // Each operator of a chain joins the result before it, a value of the
+  // bitmap, and the next operand: one wide operand stops only its own
+  // operator from saturating
+  it("decides the fit per operator, the left of a later one being the bitmap's", () => {
+    const u8 = WholeBitmapOperation.unsignedWidth(8);
+    const u32 = WholeBitmapOperation.unsignedWidth(32);
+    const fit = (...operands: Array<typeof u8>): ReadonlyArray<boolean> =>
+      WholeBitmapOperation.computedOf(8, operands, operands.length).operandsFit;
+    expect(fit(u8, u8, u32)).toEqual([true, false]);
+    expect(fit(u32, u8, u8)).toEqual([false, true]);
+    expect(fit(u8, u32, u8)).toEqual([false, true]);
+    expect(fit(u8, u8, u8)).toEqual([true, true]);
+    // a `~` joins nothing
+    expect(fit(u8)).toEqual([]);
   });
 
   // ADR-044: a `+`, `-` or `*` saturates at the bitmap's width only when
@@ -242,7 +259,7 @@ describe("WholeBitmapOperation", () => {
       ...operands: Array<{ bits: number | null; unsignedBits: number | null }>
     ): boolean =>
       WholeBitmapOperation.computedOf(bitmapBits, operands, operands.length)
-        .operandsFit;
+        .operandsFit[0];
     const bitmap16 = WholeBitmapOperation.unsignedWidth(16);
     expect(fits(16, bitmap16, WholeBitmapOperation.unsignedWidth(8))).toBe(
       true,

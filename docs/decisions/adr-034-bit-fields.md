@@ -1476,7 +1476,10 @@ a time. A `+`, `-` or `*` whose every operand is a value the bitmap's width
 holds calls ADR-044's saturating helper of that width, the one a `u8`, a `u16`
 or a `u32` calls, which panics under `--debug`. Such an operand is an unsigned
 integer no wider than the bitmap, a value of the bitmap, or a constant from 0
-to the bitmap's largest value. A `bitmap24` has a helper of its own, which
+to the bitmap's largest value. Each operator of a chain is one operation, and
+the result of the one before it is a value of the bitmap, so `p + x - wide`
+with a `u8` `x` and a `u32` `wide` saturates `p + x`, as `(p + x) - wide`
+does. A `bitmap24` has a helper of its own, which
 saturates at 0xFFFFFF in a `uint32_t`. The helper's second parameter is the
 wider type, so no operand is promoted to `int`, where `0xFFFF * 0xFFFF`
 overflows, which C leaves undefined.

@@ -14,12 +14,13 @@ interface IPlannedBitmapOperation extends IPlannedBitmapWidth {
    */
   readonly converted: ReadonlyArray<boolean>;
   /**
-   * The bitmap's width in bits when its `+`, `-` and `*` saturate at it
-   * through ADR-044's helper (`IComputedOperation.operandsFit`); null when
-   * an operand does not fit the width, and the operation is computed in
-   * `computedType` and reduced
+   * Per operator, a compound's one: the bitmap's width in bits when a `+`,
+   * `-` or `*` there saturates at it through ADR-044's helper
+   * (`IComputedOperation.operandsFit`); null when a value it joins does not
+   * fit the width, and the operator is computed in `computedType` and
+   * reduced
    */
-  readonly saturatesAt: number | null;
+  readonly saturatesAt: ReadonlyArray<number | null>;
 }
 
 export default IPlannedBitmapOperation;

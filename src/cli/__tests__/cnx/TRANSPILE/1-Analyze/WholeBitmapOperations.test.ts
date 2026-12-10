@@ -39,7 +39,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 64,
         converted: [true, true],
         complete: true,
-        operandsFit: false,
+        operandsFit: [false],
         shiftWidths: [null],
       },
       {
@@ -47,7 +47,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 64,
         converted: [true, true],
         complete: true,
-        operandsFit: false,
+        operandsFit: [false],
         shiftWidths: [null],
       },
       {
@@ -55,7 +55,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, true],
         complete: true,
-        operandsFit: false,
+        operandsFit: [false],
         shiftWidths: [null],
       },
     ]);
@@ -72,7 +72,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, false],
         complete: true,
-        operandsFit: true,
+        operandsFit: [false],
         shiftWidths: [null],
       },
       {
@@ -80,7 +80,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, false],
         complete: true,
-        operandsFit: true,
+        operandsFit: [false],
         shiftWidths: [],
       },
       {
@@ -88,7 +88,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [false, true],
         complete: false,
-        operandsFit: false,
+        operandsFit: [false],
         shiftWidths: [null],
       },
       {
@@ -96,7 +96,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, false],
         complete: false,
-        operandsFit: false,
+        operandsFit: [false],
         shiftWidths: [],
       },
     ]);
@@ -115,7 +115,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, false],
         complete: true,
-        operandsFit: true,
+        operandsFit: [false],
         shiftWidths: [null],
       },
       {
@@ -123,7 +123,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, true],
         complete: true,
-        operandsFit: true,
+        operandsFit: [true],
         shiftWidths: [null],
       },
       {
@@ -131,7 +131,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 64,
         converted: [true, true],
         complete: true,
-        operandsFit: false,
+        operandsFit: [false],
         shiftWidths: [null],
       },
       {
@@ -139,7 +139,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         bits: 32,
         converted: [true, false],
         complete: false,
-        operandsFit: false,
+        operandsFit: [false],
         shiftWidths: [null],
       },
     ]);
@@ -160,5 +160,24 @@ describe("WholeBitmapOperations -- the computed type", () => {
       { line: 7, shiftWidths: [null] },
       { line: 8, shiftWidths: [32] },
     ]);
+  });
+
+  // ADR-044: each operator of a chain decides alone whether it saturates,
+  // so parentheses that change no precedence change no result. The left
+  // value of a later operator is the result before it, a value of the bitmap.
+  it("decides whether the operands fit per operator of a chain", () => {
+    const fitsIn = (body: string): ReadonlyArray<ReadonlyArray<boolean>> =>
+      computedIn(`void t(mut Byte p, u8 x, u32 wide) {\n    ${body}\n}`).map(
+        (computed) => computed.operandsFit,
+      );
+    expect(fitsIn("p <- p + x - wide;")).toEqual([[true, false]]);
+    expect(fitsIn("p <- wide + p + x;")).toEqual([[false, true]]);
+    expect(fitsIn("p <- p + x + x;")).toEqual([[true, true]]);
+    // the parenthesized twin: two operations of one line, one operator each
+    expect(
+      fitsIn("p <- (p + x) - wide;")
+        .map(([fits]) => fits)
+        .sort((a, b) => Number(a) - Number(b)),
+    ).toEqual([false, true]);
   });
 });

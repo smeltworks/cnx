@@ -2855,6 +2855,7 @@ class FilePlanner {
           : FilePlanner.bitmapOverflowHelper(
               WholeBitmapOperation.ofCompound(site.operator),
               atBitmap,
+              0,
             );
       if (clamp === null) continue;
       use(clamp);
@@ -2884,16 +2885,19 @@ class FilePlanner {
 
   /**
    * ADR-034: the ADR-044 helper one operator of a whole-bitmap operation
-   * calls: its bitmap's unsigned integer's, when every operand fits the
-   * bitmap's width (`saturatesAt`); null for an operator that cannot
-   * overflow, and for an operation with a wider operand
+   * calls: its bitmap's unsigned integer's, when both values the operator
+   * joins fit the bitmap's width (`saturatesAt`); null for an operator that
+   * cannot overflow, and for one with a wider operand. `link` is the
+   * operator's index in its level, 0 for a compound.
    */
   private static bitmapOverflowHelper(
     operator: string | null,
     planned: IPlannedBitmapOperation,
+    link: number,
   ): IPlannedOverflowHelper | null {
-    if (operator === null || planned.saturatesAt === null) return null;
-    return OverflowHelper.ofBitmap(operator, planned.saturatesAt);
+    const bits = planned.saturatesAt[link] ?? null;
+    if (operator === null || bits === null) return null;
+    return OverflowHelper.ofBitmap(operator, bits);
   }
 
   /**
@@ -2906,8 +2910,8 @@ class FilePlanner {
   ): IPlannedOverflowChain | null {
     return this.chainOf(
       expr,
-      expr.operators.map((operator) =>
-        FilePlanner.bitmapOverflowHelper(operator, planned),
+      expr.operators.map((operator, link) =>
+        FilePlanner.bitmapOverflowHelper(operator, planned, link),
       ),
     );
   }
@@ -3791,7 +3795,9 @@ class FilePlanner {
         ...width,
         computedType,
         converted: computed.converted,
-        saturatesAt: computed.operandsFit ? this.bitmapBitsOf(bitmap) : null,
+        saturatesAt: computed.operandsFit.map((fits) =>
+          fits ? this.bitmapBitsOf(bitmap) : null,
+        ),
       };
     };
     const operations = new Map<TExpression, IPlannedBitmapOperation>();

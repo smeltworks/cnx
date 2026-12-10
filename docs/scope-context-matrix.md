@@ -1090,6 +1090,7 @@ Linked fixtures with no derivable context:
 - `adr-034/width-by-including-file-cpp/width-by-including-file-cpp.test.cnx`
 - `adr-034/width-by-including-file/width-by-including-file.test.cnx`
 - `bitmap/bitmap-atomic-compound-operand.test.cnx`
+- `bitmap/bitmap-chain-operand-fit.test.cnx`
 - `bitmap/bitmap-complement-masked.test.cnx`
 - `bitmap/bitmap-compound-operand-masked.test.cnx`
 - `bitmap/bitmap-compound-operand-precedence.test.cnx`

@@ -164,14 +164,28 @@ class WholeBitmapOperation {
       bits: WholeBitmapOperation.computedBits([bitmapBits, ...known]),
       converted: operands.map((operand) => operand?.bits != null),
       complete: known.length === valueOperandCount,
-      operandsFit:
-        values.length === valueOperandCount &&
-        values.every(
-          ({ unsignedBits }) =>
-            unsignedBits !== null && unsignedBits <= bitmapBits,
-        ),
+      operandsFit: WholeBitmapOperation.linksFit(bitmapBits, operands),
       shiftWidths,
     };
+  }
+
+  /**
+   * `IComputedOperation.operandsFit`: per operator, whether the two values
+   * it joins fit the bitmap's width. The first operator joins the first two
+   * operands; each later one joins the result before it, which is a value
+   * of the bitmap, and the next operand. A shift's count is no value.
+   */
+  private static linksFit(
+    bitmapBits: number,
+    operands: ReadonlyArray<IOperandWidth | null>,
+  ): boolean[] {
+    const fits = (operand: IOperandWidth | null): boolean =>
+      operand !== null &&
+      operand.unsignedBits !== null &&
+      operand.unsignedBits <= bitmapBits;
+    return operands
+      .slice(1)
+      .map((operand, link) => fits(operand) && (link > 0 || fits(operands[0])));
   }
 
   /** An operand that is a value of a bitmap, or of its width: unsigned */

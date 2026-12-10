@@ -13,11 +13,11 @@ const IN_32: IComputedOperation = {
   bits: 32,
   converted: [true, true],
   complete: true,
-  operandsFit: false,
+  operandsFit: [false],
   shiftWidths: [],
 };
 /** One whose operands fit the bitmap's width: its `+ - *` saturate there */
-const AT_WIDTH: IComputedOperation = { ...IN_32, operandsFit: true };
+const AT_WIDTH: IComputedOperation = { ...IN_32, operandsFit: [true] };
 const combine = (
   operator: TWholeBitmapBinaryOperator,
   left: IKnownBits,
@@ -225,7 +225,7 @@ describe("KnownBits", () => {
       bits: 32,
       converted: [true, false],
       complete: false,
-      operandsFit: false,
+      operandsFit: [false],
       shiftWidths: [],
     };
     for (const [operator, expected] of [
