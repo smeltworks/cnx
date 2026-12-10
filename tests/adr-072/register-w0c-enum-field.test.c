@@ -6,23 +6,31 @@
 #include "register-w0c-enum-field.test.h"
 
 // test-adr: 072
+// test-no-warnings
 
 #include <stdint.h>
 
 // ADR-072 Part 2 with ADR-034's fields typed by an enum: a field of a `w0c`
 // member that holds an enum is stored as any field is, whole and never read,
 // with 1 in every bit outside it. A member of the enum is written as its
-// number, folded to its inverse as an integer literal is. A value known only
-// at run time is cast whole to the work type before `~` and `&`, since an
-// enum is no operand of either (MISRA C:2012 Rule 10.1). A one-bit field
-// typed by an enum holds the enum, not a `bool`, so it is stored as a field
-// one bit wide, not as a flag.
+// number, folded to its inverse as an integer literal is. A value that reads
+// a local is written as the local, which keeps its reader (#2705). It and a
+// value known only at run time are cast whole to the work type before `~`
+// and `&`, since an enum is no operand of either (MISRA C:2012 Rule 10.1).
+// A one-bit field typed by an enum holds the enum, not a `bool`, so it is
+// stored as a field one bit wide, not as a flag.
 void writeMember(void) {
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
     DEV__SR = ~((uint32_t)0x2U << 0);
 }
 
 void writeRuntime(const Mode m) {
+    /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
+    DEV__SR = ~((~(uint32_t)m & (uint32_t)0x3U) << 0);
+}
+
+void writeLocal(void) {
+    const Mode m = Mode__Run;
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
     DEV__SR = ~((~(uint32_t)m & (uint32_t)0x3U) << 0);
 }

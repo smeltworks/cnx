@@ -39,6 +39,7 @@ typedef uint32_t Status;
 /* Function prototypes */
 void writeMember(void);
 void writeRuntime(const Mode m);
+void writeLocal(void);
 void writeOneBitMember(void);
 void writeOneBitRuntime(const Pick p);
 

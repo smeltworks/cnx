@@ -1,0 +1,45 @@
+#pragma target cortex-m7
+// test-no-warnings
+// Issue #2705: a field typed by an enum, written from a read-only local, was
+// folded to the member's number, so the local's declaration had no reader
+// and `-Wunused-variable` rejected the C. The local is now written as it is,
+// converted to an unsigned integer before it is masked (MISRA C:2012 Rule
+// 10.1), as any other value of the enum is: into a bitmap variable and into
+// a register member alike.
+// NEGATIVE CONTROL -- a member written directly is still folded to its
+// number, as an integer literal is.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault,
+    Halt
+}
+
+bitmap32 Status {
+    Mode MODE[2],
+    Reserved[30]
+}
+
+register Dev {
+    0x04 rw Status CR,
+}
+
+Dev DEV(0x40000000);
+
+mut Status plain;
+
+void writeLocalRegister() {
+    Mode m <- Mode.Run;
+    DEV.CR.MODE <- m;
+}
+
+void writeLocalVariable() {
+    Mode m <- Mode.Run;
+    plain.MODE <- m;
+}
+
+// NEGATIVE CONTROL
+void writeMemberVariable() {
+    plain.MODE <- Mode.Fault;
+}

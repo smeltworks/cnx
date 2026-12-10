@@ -4075,10 +4075,12 @@ class FilePlanner {
   /**
    * ADR-034 (#2583): a write of a field typed by an enum is the integer
    * write -- a member as its number, which E0951 made fit, and any other
-   * value of the enum converted before it is masked
+   * value of the enum converted before it is masked. A member is folded as
+   * every bit write folds (`foldWrittenValue`): a value that reads a local is
+   * written as it is, so the local keeps its reader (#2705)
    */
   private enumFieldWriteValue(site: IAssignmentSyntax): TPlannedBitValue {
-    const folded = this.constantOf(site.value);
+    const folded = this.foldWrittenValue(site.value);
     return folded === undefined
       ? { kind: "enum" }
       : { kind: "enumMember", value: folded };
