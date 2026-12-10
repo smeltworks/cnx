@@ -717,8 +717,9 @@ actually lands in — not the variable its name starts with. Every position
 in E0868's and E0869's position tables below -- a declaration's initializer, an
 assignment (to a variable, an element or a field), a compound assignment, a
 return value, a call argument, an array element initializer, a struct field
-initializer and either arm of a ternary -- and a cast are all conversions, all
-checked the same way. A field of a C or C++ header struct written by
+initializer, either arm of a ternary, the operand of a cast and the value of a
+bit-range write -- is a conversion, and each is checked the same way. A cast
+also converts the category of a lone value (_Nesting_, above). A field of a C or C++ header struct written by
 `{ field: value }` is a struct field initializer like a cnx struct's, typed by
 its C type: with `uint8_t small;`, `{ small: big }` (a `u32`) is E0869, which C
 would store as `big & 0xFF` _(owner ruling 2026-11-25, #2484: a plain
@@ -768,39 +769,6 @@ is floating arithmetic, so integer saturation (ADR-044) never applies to it, and
 it has no integer width to check. Rule 10.4 above rejects the mix wherever the
 float's type is known, so what this sentence still decides is an operand the
 program states no type for, such as a header's float macro (#1688).
-
-Two exceptions to that were live until #1322 and are recorded because the code
-they permitted is the code this decision exists to reject:
-
-- a composite was typed on a declaration and not on an assignment, so
-  `u8 s <- large + 1;` was rejected while `t <- large + 1;` was accepted;
-- an assignment was checked against the ROOT name's declared type, so
-  `c.col <- wide` — a `u32` into a `u8` field — was never checked at all,
-  because `c` is a struct. It emitted `c.col = wide;`.
-
-Until #1618 the integer rules (E0868, E0869) were checked at only four of the
-positions a value lands in -- a declaration's initializer, an assignment, and
-an element or field reached through an assignment's chain -- while E0891 was
-checked at all of them. These all accepted a `u64 wide` into a `u32`:
-
-- a compound assignment, `a +<- wide`, which lands `a + wide`;
-- a return value, `return wide;` in a `u32` function;
-- an argument, `take(wide)`, direct or through a callback field
-  (`h.handler(wide)`);
-- an array element, listed or filled: `[wide, 0]`, `[wide*]`;
-- a struct field's initializer, `{ x: wide }`;
-- either arm of a ternary, `(c = 1) ? wide : 0`.
-
-A C function's result (`global.cWide()`) leaked at the return and the
-argument the same way. Each position is now asked the type its position gives
-the value, the one question E0891 already asked, so the three rules are
-checked at the same places. The bit extraction (`wide[0, 32]`) stays silent at
-every one, because it takes no more bits than a `u32` holds. An extraction is
-judged by the bits it takes at each of these positions, the same as a variable
-is judged by its type (ADR-072 ruling 18 on #2449): with a `u32 w`, `u8 x <- w[0, 16]`,
-`u16 z <- w[0, 32]`, `take(w[0, 16])` into a `u8` parameter, `return w[0, 16];`
-in a `u8` function and `(u8)w[0, 16]` are each E0869 (narrowing), and the help
-reads `Extract no more bits than the target holds: [start, 8]`.
 
 ---
 
@@ -1144,21 +1112,14 @@ The value is judged by the bits it carries the same way: a 4-bit field copied in
 field's own width: with a 12-bit `Field12`, `u8 y <- b.Field12` is E0869 (narrowing), and
 `i8 x <- f.Mode` is E0869 (sign change).
 
-### Positions (#1618)
+### Positions
 
 A context cell says which declaration encloses a diagnostic, not which part of
-the statement it reports. E0869 at `u32 a <- wide;` and silence at
-`return wide;` in the same function both landed in `top-level function | same
-file`, so the declaration's fixture greened the cell while every return leaked.
-E0868 and E0869 therefore also declare a position table: each position a value
+the statement it reports: `u32 a <- wide;` and `return wide;` in one function
+share the cell `top-level function | same file`. E0810, E0868 and E0869
+therefore also declare a position table: each position a value
 lands in must be reached by a fixture asserting that code, whatever context
 the fixture is in.
-
-A literal operand is checked as a lone literal is (owner ruling on #1618):
-a value known at compile time that does not fit the target is E0868, and
-ADR-044's clamp is for runtime values only. `u8 a +<- 300` and
-`a <- a + 300` are both rejected; `a +<- 255` is not. The operators beside a
-literal decide what it must fit; ADR-044's _Compile time first_ lists them.
 
 <!-- MATRIX-POSITION code: E0868 -->
 
@@ -1193,9 +1154,6 @@ literal decide what it must fit; ADR-044's _Compile time first_ lists them.
 | ternary branch            | error    |
 | cast operand              | warn     |
 | range write               | warn     |
-
-An operand under an operator meets the type it is evaluated at in each of these
-positions, so E0810 declares a position table as well.
 
 <!-- MATRIX-POSITION code: E0810 -->
 

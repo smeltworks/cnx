@@ -449,7 +449,7 @@ wider type and keeps the low bits of its result, as that operand written whole t
 its low bits.
 
 The place a result goes decides its type, and a smaller operand is converted to it, as for every
-integer ([ADR-044](adr-044-primitive-types.md)). An operation is a whole-bitmap operation when its
+integer ([ADR-024](adr-024-type-casting.md#order-of-operations-the-destinations-type-comes-first)). An operation is a whole-bitmap operation when its
 result goes to a bitmap: an assignment or a compound assignment to one, an initializer, an argument,
 a `return`, a conditional's arm, and an operand of another whole-bitmap operation in the same
 expression. So `c <- k + 1` with a `u8` `k` is one, and `u32 r <- big + c` is not: `c` is
