@@ -93,26 +93,29 @@ wider type (_Generated C_, below).
 
 #### Destinations
 
-| Value                                                  | Destination                                                                                                     |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| a declaration's initializer, a `for` header's included | the declared type                                                                                               |
-| an assignment, to a variable, an element or a field    | the type of what it writes                                                                                      |
-| a compound assignment (`+<-` and the others)           | the target's type: `t +<- e` is `t <- t + e`                                                                    |
-| a call argument                                        | the parameter's type                                                                                            |
-| `return`                                               | the function's return type                                                                                      |
-| an array element or struct field initializer           | the element's or the field's type                                                                               |
-| either value arm of a ternary                          | the ternary's own destination                                                                                   |
-| a register member write                                | the member's type ([ADR-072](adr-072-safe-hardware-abstraction.md))                                             |
-| a bitmap field write, a register field's included      | an unsigned integer of the field's width, or a `bool` for one bit ([ADR-034](adr-034-bit-fields.md))            |
-| a whole bitmap                                         | an unsigned integer of the bitmap's width; [ADR-034](adr-034-bit-fields.md) says how its fields take the result |
-| a bit-range write, `x[start, n] <-`                    | an unsigned integer of `n` bits, or a `bool` for one bit ([ADR-007](adr-007-type-aware-bit-indexing.md))        |
-| an array slice write, `buf[start, n] <-`               | exactly the slice's type, with no widening ([ADR-007](adr-007-type-aware-bit-indexing.md))                      |
-| a cast, `(T)e`                                         | `T` (_Nesting_, below)                                                                                          |
+| Value                                                  | Destination                                                                                                              |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| a declaration's initializer, a `for` header's included | the declared type                                                                                                        |
+| an assignment, to a variable, an element or a field    | the type of what it writes                                                                                               |
+| a compound assignment (`+<-` and the others)           | the target's type: `t +<- e` is `t <- t + e`                                                                             |
+| a call argument                                        | the parameter's type                                                                                                     |
+| `return`                                               | the function's return type                                                                                               |
+| an array element or struct field initializer           | the element's or the field's type                                                                                        |
+| either value arm of a ternary                          | the ternary's own destination                                                                                            |
+| a register member write                                | the member's type ([ADR-072](adr-072-safe-hardware-abstraction.md))                                                      |
+| a bitmap field write, a register field's included      | an unsigned integer of the field's width, or a `bool` for one bit ([ADR-034](adr-034-bit-fields.md))                     |
+| a whole bitmap                                         | an unsigned integer of the bitmap's width, by [ADR-034's rule for a whole-bitmap operation](adr-034-bit-fields.md#usage) |
+| a bit-range write, `x[start, n] <-`                    | an unsigned integer of `n` bits, or a `bool` for one bit ([ADR-007](adr-007-type-aware-bit-indexing.md))                 |
+| an array slice write, `buf[start, n] <-`               | exactly the slice's type, with no widening ([ADR-007](adr-007-type-aware-bit-indexing.md))                               |
+| a cast, `(T)e`                                         | `T` (_Nesting_, below)                                                                                                   |
 
 A C type whose width the target sets, such as a header's `int`, `long` or
 `size_t` parameter, has that width on the program's target (_Where a conversion
 is checked_, below). A C type whose width no rule fixes is under _Overflow_,
 below.
+
+A whole bitmap's operand that is wider than the bitmap or signed follows
+[ADR-034](adr-034-bit-fields.md#usage), not the operand rules below.
 
 #### Each operand is checked at the type it is evaluated at
 
