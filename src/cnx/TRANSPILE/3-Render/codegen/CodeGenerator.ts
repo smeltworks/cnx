@@ -75,6 +75,7 @@ import StructDefaultInitializer from "./helpers/StructDefaultInitializer";
 import StructDefault from "../../../utils/StructDefault";
 import ElementCount from "../../../utils/ElementCount";
 import type IProgram from "../../../types/IProgram";
+import type TClampResult from "../../types/TClampResult";
 
 /**
  * Code Generator - Transpiles cnx to C
@@ -730,6 +731,7 @@ export default class CodeGenerator implements IOrchestrator {
     value: string,
     atomic: IPlannedAtomic,
     overflowHelper: string | null,
+    clampResult: TClampResult,
   ): string {
     const result = atomicGenerators.generateAtomicRMW(
       target,
@@ -737,6 +739,7 @@ export default class CodeGenerator implements IOrchestrator {
       value,
       atomic,
       overflowHelper,
+      clampResult,
     );
     this.applyEffects(result.effects);
     return result.code;

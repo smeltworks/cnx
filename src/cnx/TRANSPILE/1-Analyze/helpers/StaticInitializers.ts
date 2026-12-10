@@ -31,6 +31,10 @@ import TypeCheckUtils from "../../../utils/TypeCheckUtils";
 import TypeText from "../../../utils/TypeText";
 import type IStaticValue from "../types/IStaticValue";
 import ValuePositions from "./ValuePositions";
+import ExpressionShape from "../../../utils/ExpressionShape";
+import OperandTyper from "../../../utils/OperandTyper";
+import type IWholeBitmapOperations from "../../../types/IWholeBitmapOperations";
+import type IAnalysisContext from "../types/IAnalysisContext";
 
 type TConstName = Extract<TConstExpr, { kind: "name" }>;
 
@@ -42,6 +46,17 @@ const UNTYPED_WITHOUT_VALUE: ReadonlySet<TReason> = new Set<TReason>([
   "variable",
   "parameter",
   "call",
+]);
+
+/**
+ * What an operand of a whole-bitmap operation has no value for C by: as a
+ * number's, an element or a field too, which the evaluator does not read
+ * (#2683). A bitmap const's own value is the known-bits fold's to read.
+ */
+const OPERAND_WITHOUT_VALUE: ReadonlySet<TReason> = new Set<TReason>([
+  ...UNTYPED_WITHOUT_VALUE,
+  "subscript",
+  "member",
 ]);
 
 class StaticInitializers {
@@ -67,6 +82,64 @@ class StaticInitializers {
               ];
         }),
       );
+  }
+
+  /**
+   * The values 2.1 checks for `value`: the value itself, or, for a
+   * whole-bitmap operation, each operand below its whole-bitmap operations,
+   * at the operand's own type (derived, ADR-034). The operation is the
+   * bitmap's, at the bitmap's width, and the known-bits fold settles it
+   * there, an overflow included; only what its operands are worth is the
+   * evaluator's to check. A literal is written as it stands.
+   *
+   * A conditional with an arm that is a whole-bitmap operation is checked
+   * part by part, its condition as a `bool` and each arm as a value of its
+   * own: the evaluator, given the whole conditional, would fold the arm's
+   * `0x80000000 | 1` as an `i32` and report an overflow the bitmap's
+   * 32 bits do not have.
+   */
+  static checked(
+    value: IStaticValue,
+    wholeBitmap: IWholeBitmapOperations,
+    context: IAnalysisContext,
+  ): IStaticValue[] {
+    const isOperation = (expr: TExpression): boolean =>
+      wholeBitmap.operations.has(ExpressionShape.unparenthesized(expr));
+    const operands = (expr: TExpression): TExpression[] => {
+      const inner = ExpressionShape.unparenthesized(expr);
+      if (!wholeBitmap.operations.has(inner)) return [inner];
+      if (inner.kind === "binary") return inner.operands.flatMap(operands);
+      return inner.kind === "unary" ? operands(inner.operand) : [inner];
+    };
+    const inner = ExpressionShape.unparenthesized(value.value);
+    if (
+      inner.kind === "ternary" &&
+      (isOperation(inner.whenTrue) || isOperation(inner.whenFalse))
+    ) {
+      return [
+        { ...value, value: inner.condition, typeName: "bool" },
+        ...[inner.whenTrue, inner.whenFalse]
+          .filter((arm) => !StaticInitializers.isLiteral(arm))
+          .flatMap((arm) =>
+            StaticInitializers.checked(
+              { ...value, value: arm },
+              wholeBitmap,
+              context,
+            ),
+          ),
+      ];
+    }
+    if (!wholeBitmap.operations.has(inner)) return [value];
+    return operands(inner)
+      .filter((operand) => !StaticInitializers.isLiteral(operand))
+      .map((operand) => ({
+        declaration: value.declaration,
+        value: operand,
+        typeName: StaticInitializers.numberTypeOf(
+          OperandTyper.typeOf(operand, context)?.typeName ?? null,
+        ),
+        bitmapOperand: true,
+      }));
   }
 
   /**
@@ -127,9 +200,12 @@ class StaticInitializers {
    */
   static lacksValue(value: IStaticValue, settled: TSettledConst): boolean {
     if (settled.kind !== "notConstant") return false;
-    return value.typeName === null
-      ? UNTYPED_WITHOUT_VALUE.has(settled.reason)
-      : !StaticInitializers.cHasValue(settled);
+    if (value.typeName !== null) return !StaticInitializers.cHasValue(settled);
+    return (
+      value.bitmapOperand === true
+        ? OPERAND_WITHOUT_VALUE
+        : UNTYPED_WITHOUT_VALUE
+    ).has(settled.reason);
   }
 
   /**
@@ -306,11 +382,17 @@ class StaticInitializers {
     value: TExpression,
   ): string | null {
     const typeText = ValuePositions.at(positions, value).typeText;
-    if (typeText === null) return null;
-    const typeName = TypeText.withoutDimensions(typeText);
-    return TypeCheckUtils.isInteger(typeName) ||
-      TypeCheckUtils.isFloat(typeName) ||
-      typeName === "bool"
+    return typeText === null
+      ? null
+      : StaticInitializers.numberTypeOf(TypeText.withoutDimensions(typeText));
+  }
+
+  /** `typeName` when it is a number or bool type, which the evaluator folds at */
+  private static numberTypeOf(typeName: string | null): string | null {
+    return typeName !== null &&
+      (TypeCheckUtils.isInteger(typeName) ||
+        TypeCheckUtils.isFloat(typeName) ||
+        typeName === "bool")
       ? typeName
       : null;
   }

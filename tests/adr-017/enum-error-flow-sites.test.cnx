@@ -1,0 +1,61 @@
+// test-error
+// test-adr: 017
+// #2623: E0428 is one judgment of a value flowing into an enum, wherever the
+// value lands. `Mode m <- 3` was the only place it was checked: an integer
+// passed as an argument, returned, given to a struct literal's field, as a
+// ternary's arm or a list's element, and an integer header macro anywhere,
+// compiled, and the C++ output failed g++ ("invalid conversion from 'int'").
+// An integer header macro is the integer it expands to (ADR-024, #2424).
+// NEGATIVE CONTROLS: a member at each of those places, and a cast, the
+// sanctioned conversion.
+
+#include "enum-flow-macros.h"
+
+enum Mode {
+    M0,
+    M1,
+    M2
+}
+
+struct Holder {
+    Mode m;
+}
+
+void takeMode(Mode m) {}
+
+Mode giveInteger() {
+    return 3;
+}
+
+Mode giveMacro() {
+    return RAW_MODE;
+}
+
+scope Panel {
+    void set(Mode m) {}
+
+    void poke() {
+        set(1);
+    }
+}
+
+void flows(mut Holder h, mut Mode m, bool c) {
+    takeMode(3);
+    takeMode(RAW_MODE);
+    m <- RAW_MODE_SUM;
+    h <- { m: 3 };
+    m <- (c = true) ? Mode.M1 : 2;
+    mut Mode[2] pair <- [Mode.M0, 1];
+    Panel.set(2);
+
+    takeMode(Mode.M1);
+    takeMode((Mode)2);
+    h <- { m: Mode.M2 };
+    m <- (c = true) ? Mode.M1 : Mode.M2;
+    pair <- [Mode.M0, Mode.M1];
+    Panel.set(Mode.M0);
+}
+
+Mode giveMember() {
+    return Mode.M2;
+}

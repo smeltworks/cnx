@@ -1,0 +1,27 @@
+// test-error
+// test-adr: 034
+// A constant arithmetic result written to a whole bitmap that is negative
+// leaves the bitmap's width, which is E0910 (ADR-044, "Compile time
+// first"), as it is into a u8: `1 - 3` and `1 + -3` are -2, judged on the
+// numbers written. A negative constant written as a number is E0868. A
+// bitwise result is the bits it sets, never a negative constant, so the
+// roles of `+` and `-` (arithmetic) and `&` (bitwise) are told apart here.
+// NEGATIVE CONTROLS: `~0x00 & 0xFE` is a bitwise result, accepted, and
+// `5 + -3` is 2, which the bitmap holds.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+Control DIFFERENCE <- 1 - 3;
+Control SUM <- 1 + -3;
+Control LITERAL <- -2;
+Control ACCEPTED <- ~0x00 & 0xFE;
+Control POSITIVE <- 5 + -3;

@@ -1,0 +1,4 @@
+30:20 error[E0909]: Static initializer must be known at compile time: 'LIST[0]' is an array element
+       help: A file-scope or scope variable's initializer is a value fixed at compile time (ADR-044), in C++ as in C: literals, read-only bindings that are not `volatile` (ADR-064), length properties (.type_byte_length) and casts
+31:20 error[E0909]: Static initializer must be known at compile time: 'held.c' is a member access
+       help: A file-scope or scope variable's initializer is a value fixed at compile time (ADR-044), in C++ as in C: literals, read-only bindings that are not `volatile` (ADR-064), length properties (.type_byte_length) and casts

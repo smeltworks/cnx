@@ -531,6 +531,42 @@ describe("OperatorOperandAnalyzer -- operands outside the operator's set", () =>
     expect(run("row +<- 1;")).toEqual([]);
   });
 
+  describe("a compound operator on a field typed by an enum (ADR-034, #2583)", () => {
+    const fields = (body: string) =>
+      analyze(
+        `enum Mode { Idle, Run, Fault }
+         bitmap8 Control { Mode MODE[2], COUNT[6] }
+         void g(mut Control c, bool flag) { ${body} }`,
+      ).map((e) => [e.code, e.message, e.helpText]);
+
+    it.each(["+<-", "-<-", "*<-", "|<-", "&<-", "<<<-"])(
+      "is E0925 under %s, as an enum operand",
+      (operator) => {
+        expect(fields(`c.MODE ${operator} 1;`)).toEqual([
+          [
+            "E0925",
+            `Operator '${operator}' is not valid on an enum: field 'c.MODE' holds a 'Mode'`,
+            "MISRA C:2012 Rule 10.1: an enum is not a number (ADR-017). Assign the field a member of 'Mode' instead, e.g. c.MODE <- Mode.<member>.",
+          ],
+        ]);
+      },
+    );
+
+    it("judges the value first, so a bool value stays E0807", () => {
+      expect(fields("c.MODE +<- flag;").map(([code]) => code)).toEqual([
+        "E0807",
+      ]);
+    });
+
+    it("leaves a field with no enum to E0857", () => {
+      expect(fields("c.COUNT +<- 1;")).toEqual([]);
+    });
+
+    it("takes a compound operator on the whole bitmap", () => {
+      expect(fields("c +<- 1;")).toEqual([]);
+    });
+  });
+
   it("takes an unsized string parameter under + and <, not under -", () => {
     const codes = (body: string) =>
       analyze(`void g(string p) { ${body} }`).map((e) => [e.code, e.message]);

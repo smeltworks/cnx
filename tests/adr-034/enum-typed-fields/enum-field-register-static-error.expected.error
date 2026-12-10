@@ -1,0 +1,2 @@
+27:19 error[E0909]: Static initializer must be known at compile time: cnx does not know the value 'DEV.SR', so not the bits it puts in the enum-typed fields of 'Status', which only a clamp at run time could keep to their enums (ADR-034)
+       help: Build it from literals, cnx consts and integer macros cnx can read; a macro cnx cannot read, a '/', '%' or '>>' on one, a shift of the bitmap by its width or more, and a const from another file are not known at compile time

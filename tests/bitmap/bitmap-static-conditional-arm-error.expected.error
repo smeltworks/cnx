@@ -1,0 +1,4 @@
+18:23 error[E0910]: Value overflows the bitmap 'Wide' at compile time: '0xFFFFFFFF + 1' is 4294967296, outside its 32 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+20:28 error[E0910]: Value overflows the bitmap 'Wide' at compile time: '1 - 2' is -1, outside its 32 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].

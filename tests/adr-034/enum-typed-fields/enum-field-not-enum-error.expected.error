@@ -1,0 +1,6 @@
+25:4 error[E0950]: Bitmap field 'Fields.AT' is typed by 'Point', which is not a cnx enum
+       help: A bitmap field holds an integer, or the value of an enum declared in cnx (ADR-034). Name an enum, or drop the type
+26:4 error[E0950]: Bitmap field 'Fields.NESTED' is typed by 'Inner', which is not a cnx enum
+       help: A bitmap field holds an integer, or the value of an enum declared in cnx (ADR-034). Name an enum, or drop the type
+27:4 error[E0950]: Bitmap field 'Fields.FROM_HEADER' is typed by 'HeaderMode', which is not a cnx enum
+       help: A bitmap field holds an integer, or the value of an enum declared in cnx (ADR-034). Name an enum, or drop the type

@@ -15,6 +15,7 @@ import IBitmapSymbol from "../../../types/symbols/IBitmapSymbol";
 import TestSymbolUtils from "../../3-Declare/cnx/__tests__/testSymbolUtils";
 import TestSourceSpan from "../../../types/__testUtils__/testSourceSpan";
 import TestMembers from "../../../types/__testUtils__/testMembers";
+import TestEnumMembers from "../../../types/__testUtils__/testEnumMembers";
 import CnxSourceParser from "../../2-Parse/CnxSourceParser";
 import CnxResolver from "../../3-Declare/cnx/index";
 import SymbolRegistry from "../../3-Declare/SymbolRegistry";
@@ -111,6 +112,8 @@ describe("VisibleSymbols", () => {
       expect(merged.bitmapFields.get("Flags")?.get("Mode")).toEqual({
         offset: 1,
         width: 3,
+        typeName: null,
+        enumType: null,
       });
       expect(merged.bitmapBackingType.get("Flags")).toBe("uint8_t");
       expect(merged.bitmapBitWidth.get("Flags")).toBe(8);
@@ -131,8 +134,85 @@ describe("VisibleSymbols", () => {
       expect(merged.bitmapFields.get("Flags")?.get("Ready")).toEqual({
         offset: 7,
         width: 1,
+        typeName: null,
+        enumType: null,
       });
       expect(merged.bitmapFields.get("Flags")?.has("Mode")).toBe(false);
+    });
+
+    // #2583: a field's enum is resolved against every enum the file sees,
+    // so a bitmap typed by an enum an included file declares holds that enum
+    it("resolves a field's enum from an included file once it is merged", () => {
+      const own = TSymbolInfoAdapter.convert([]);
+      const base = {
+        ...own,
+        bitmapFields: new Map([
+          [
+            "Pins",
+            new Map([
+              [
+                "MODE",
+                { offset: 0, width: 2, typeName: "Mode", enumType: null },
+              ],
+            ]),
+          ],
+        ]),
+      };
+      const external = TSymbolInfoAdapter.convert([
+        {
+          ...TestSymbolUtils.base({
+            kind: "enum",
+            name: "Mode",
+            scopePath: "",
+            sourceFile: "other.cnx",
+            span: TestSourceSpan.at(1),
+            sourceLanguage: ESourceLanguage.Cnx,
+            visibility: "public",
+          }),
+          members: TestEnumMembers.of("Mode", { Off: 0, On: 1 }),
+        },
+      ]);
+
+      const merged = VisibleSymbols.mergeExternalSymbols(base, [external]);
+
+      expect(merged.bitmapFields.get("Pins")?.get("MODE")?.enumType).toBe(
+        "Mode",
+      );
+    });
+
+    // #2583: an enum-typed field's rules ask the enum's range of an enum an
+    // included file may declare
+    it("carries an enum's value range across the boundary", () => {
+      const external = TSymbolInfoAdapter.convert([
+        {
+          ...TestSymbolUtils.base({
+            kind: "enum",
+            name: "Mode",
+            scopePath: "",
+            sourceFile: "other.cnx",
+            span: TestSourceSpan.at(1),
+            sourceLanguage: ESourceLanguage.Cnx,
+            visibility: "public",
+          }),
+          members: TestEnumMembers.of("Mode", { Off: 0, On: 1, Fast: 3 }),
+        },
+      ]);
+
+      const merged = VisibleSymbols.mergeExternalSymbols(
+        TSymbolInfoAdapter.convert([]),
+        [external],
+      );
+
+      expect(merged.enumValueRanges.get("Mode")).toEqual({
+        lowest: 0,
+        highest: 3,
+        runs: [
+          { first: 0, last: 1 },
+          { first: 3, last: 3 },
+        ],
+        tableLength: 4,
+        bits: 2,
+      });
     });
 
     it("returns the base unchanged when there are no external sources", () => {

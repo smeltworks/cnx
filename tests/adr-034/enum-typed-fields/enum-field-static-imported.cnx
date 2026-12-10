@@ -1,0 +1,14 @@
+// The bitmap and const enum-field-static-unknown-error reads from another
+// file (#2583): a bitmap with an enum-typed field, and a const of it.
+
+enum Level {
+    Low <- 1,
+    High
+}
+
+bitmap8 Gauge {
+    Level LEVEL[2],
+    COUNT[6]
+}
+
+Gauge IMPORTED <- 0x05;

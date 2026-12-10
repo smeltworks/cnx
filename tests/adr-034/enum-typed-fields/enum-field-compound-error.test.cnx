@@ -1,0 +1,77 @@
+// test-error
+// test-adr: 034
+// #2583: an enum-typed field whose result bits are known at compile time
+// and are no member is E0428; a result that depends on the bitmap's value
+// at run time is clamped, not rejected (owner ruling on #2583, 7552172740,
+// "anything that can be detected at compile time is an error"). Reading
+// derived from that ruling: `|` with a constant that sets every bit of the
+// field, and `&` with one that clears every bit, fix the field whatever it
+// held, so each is E0428 where the fixed value is no member, as a compound
+// operator, as its binary spelling, and written into another place. One
+// fold over the value decides it, so a chain of operators, a nested one and
+// `~` of a constant, folded at the bitmap's width unsigned, are judged the
+// same way: `c <- ~0x00` writes 0xFF and `c |<- ~0xFC` sets MODE to 3.
+// NEGATIVE CONTROLS: `+` and `-`, whose result depends on the bitmap and
+// carries, so each is clamped whatever the step; `^`; `|` and `&` that
+// leave some of the field's bits to the bitmap; and `|` and `&` whose fixed
+// value is a member; and `c <- ~0xFE`, which writes 0x01, Run. Before,
+// `c <- c | 0x01 | 0x02` compiled and `c <- ~0xFE` was E0868.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+enum Rank {
+    First <- 1,
+    Second,
+    Third
+}
+enum Level {
+    Off,
+    High <- 2
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+bitmap8 Ranked {
+    Rank RANK[2],
+    TALLY[6]
+}
+bitmap8 Gapped {
+    Level L[2],
+    U[6]
+}
+
+void adjust(mut Control c, mut Control d, mut Ranked r, mut Gapped g) {
+    c |<- 0x03;
+    c <- c | 0x03;
+    d <- c | 0x03;
+    d <- 0x03 | c;
+    r &<- 0xFC;
+    r <- r & 0xFC;
+    g |<- 0x03;
+    c <- c | 0x01 | 0x02;
+    c <- (c | 0x03) & 0xFF;
+    c <- 0x03 | c | 0x00;
+    c <- ~0x00;
+    c |<- ~0xFC;
+
+    c +<- 3;
+    c -<- 3;
+    c <- c + 3;
+    d <- c + 0x03;
+    r +<- 3;
+    c ^<- 0x07;
+    c |<- 0x02;
+    c |<- 0x01;
+    c &<- 0x03;
+    c &<- 0xFC;
+    r &<- 0xFE;
+    r |<- 0x03;
+    g |<- 0x02;
+    g &<- 0xFC;
+    c <- ~0xFE;
+}

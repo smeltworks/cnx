@@ -27,6 +27,9 @@ const NOTHING: IEmissionFacts = {
   overflowHelpers: new Map(),
   stringCopyHelper: false,
   castHelpers: new Set<string>(),
+  enumClampHelper: false,
+  enumRunTables: new Map(),
+  enumFieldClampHelpers: new Set(),
   lengthHelpers: new Set<string>(),
   safeDivOps: new Map(),
   floatAssertSites: [],
@@ -48,6 +51,39 @@ const facts = (over: Partial<IEmissionFacts>): IEmissionFacts => ({
 });
 
 describe("EmissionPlan (2.2 Plan)", () => {
+  it.each([true, false])(
+    "carries whether a field is read clamped to its enum: %s (#2583)",
+    (needed) => {
+      expect(
+        EmissionPlan.build(facts({ enumClampHelper: needed })).enumClampHelper,
+      ).toBe(needed);
+    },
+  );
+
+  it("orders the enum run tables by the enum's C name (#2583)", () => {
+    expect(
+      EmissionPlan.build(
+        facts({
+          enumRunTables: new Map([
+            ["Sparse", [1, 1, 4, 5]],
+            ["Mode", [0, 2]],
+          ]),
+        }),
+      ).enumRunTables,
+    ).toEqual([
+      ["Mode", [0, 2]],
+      ["Sparse", [1, 1, 4, 5]],
+    ]);
+  });
+
+  it("orders the whole-bitmap clamp helpers by width (#2583)", () => {
+    expect(
+      EmissionPlan.build(
+        facts({ enumFieldClampHelpers: new Set(["u32", "u8", "u16"]) }),
+      ).enumFieldClampHelpers,
+    ).toEqual(["u8", "u16", "u32"]);
+  });
+
   describe("system includes", () => {
     it.each([
       ["needsString", "<string.h>"],

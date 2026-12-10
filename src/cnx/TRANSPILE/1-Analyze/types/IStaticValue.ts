@@ -12,6 +12,11 @@ interface IStaticValue {
   >;
   readonly value: TExpression;
   readonly typeName: string | null;
+  /**
+   * Whether it is an operand of a whole-bitmap operation, checked on its
+   * own (`StaticInitializers.checked`)
+   */
+  readonly bitmapOperand?: boolean;
 }
 
 export default IStaticValue;

@@ -152,11 +152,15 @@ class ProgramLowering {
       kind: "bitmap",
       name: ctx.IDENTIFIER().getText(),
       bitmapType: ctx.bitmapType().getText(),
-      members: ctx.bitmapMember().map((member) => ({
-        name: member.memberName().getText(),
-        width: member.INTEGER_LITERAL()?.getText() ?? null,
-        ...SyntaxLowering.node(member),
-      })),
+      members: ctx.bitmapMember().map((member) => {
+        const type = member.bitmapFieldType();
+        return {
+          type: type ? SyntaxLowering.bitmapFieldType(type) : null,
+          name: member.memberName().getText(),
+          width: member.INTEGER_LITERAL()?.getText() ?? null,
+          ...SyntaxLowering.node(member),
+        };
+      }),
       ...SyntaxLowering.node(ctx),
     };
   }

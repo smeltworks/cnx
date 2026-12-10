@@ -25,6 +25,13 @@ function ctx(cppMode: boolean): IStructDefaultRenderContext {
         ]),
       ],
       ["Plain", new Map([["v", "u8"]])],
+      [
+        "Job",
+        new Map([
+          ["id", "u8"],
+          ["task", "Ranked"],
+        ]),
+      ],
       ["Sized", new Map([["handlers", "onTick"]])],
     ]),
     fieldElementCounts: (structName, fieldName) => {
@@ -36,10 +43,27 @@ function ctx(cppMode: boolean): IStructDefaultRenderContext {
       ["handler", "handlers"].includes(fieldName),
     cppMode,
     enumZeroOf: (typeName) => (typeName === "Mode" ? "Mode__IDLE" : null),
+    bitmapDefaultOf: (typeName) => (typeName === "Ranked" ? "0x1U" : null),
   };
 }
 
 describe("StructDefaultInitializer", () => {
+  // ADR-034 (#2583): a bitmap whose enum-typed field's default is not 0
+  it("spells a bitmap's default, alone, per element, and as a struct's field", () => {
+    expect(
+      StructDefaultInitializer.render("Ranked", false, [], ctx(false)),
+    ).toBe("0x1U");
+    expect(
+      StructDefaultInitializer.render("Ranked", false, [2], ctx(false)),
+    ).toBe("{ 0x1U, 0x1U }");
+    expect(StructDefaultInitializer.render("Job", false, [], ctx(false))).toBe(
+      "{ .task = 0x1U }",
+    );
+    expect(StructDefaultInitializer.render("Job", false, [], ctx(true))).toBe(
+      "{ {}, 0x1U }",
+    );
+  });
+
   it("is null for a struct whose default is all zero", () => {
     expect(
       StructDefaultInitializer.render("Plain", false, [], ctx(false)),

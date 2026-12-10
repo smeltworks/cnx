@@ -1,0 +1,4 @@
+24:20 error[E0873]: Shift amount (32) exceeds type width (32 bits) for type 'Word' (expression: (b * x) >> 32)
+       help: Shift amount must be < 32 for 32-bit types; shifting by the width or more is undefined behavior (MISRA C:2012 Rule 12.2).
+25:20 error[E0873]: Shift amount (16) exceeds type width (16 bits) for type 'Half' (expression: (h * y) << 16)
+       help: Shift amount must be < 16 for 16-bit types; shifting by the width or more is undefined behavior (MISRA C:2012 Rule 12.2).

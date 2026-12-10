@@ -1,0 +1,28 @@
+#pragma target host
+#include "enum_field_cast_macros.h"
+// test-error
+// test-adr: 034
+// #2583: a static-storage initializer whose bits in an enum-typed field the
+// fold does not know is E0909, since a clamp cannot run there.
+// `(CAST_ONE << 2) | 0x01` fixes MODE at Run but leaves LEVEL, bits 2 and 3,
+// to CAST_ONE.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+enum Level {
+    Low,
+    High,
+    Peak
+}
+
+bitmap8 Dual {
+    Mode MODE[2],
+    Level LEVEL[2],
+    COUNT[4]
+}
+
+Dual STATIC_DUAL <- (CAST_ONE << 2) | 0x01;

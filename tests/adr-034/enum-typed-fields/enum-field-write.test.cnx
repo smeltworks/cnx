@@ -1,0 +1,60 @@
+// test-execution
+// test-adr: 034
+// #2583: a bitmap field typed by an enum. Writing a member emits the masked
+// write the same integer gets on an untyped field of the same layout
+// (`twin.MODE1 <- 1` beside `pair.MODE1 <- GpioMode.Output`), and a read
+// gives the enum. GpioMode fills [2], so the read needs no clamp.
+
+enum GpioMode {
+    Input,
+    Output,
+    Alternate,
+    Analog
+}
+
+bitmap8 GpioModePair {
+    GpioMode MODE0[2],
+    GpioMode MODE1[2],
+    Reserved[4]
+}
+
+bitmap8 UntypedPair {
+    MODE0[2],
+    MODE1[2],
+    Reserved[4]
+}
+
+GpioMode passThrough(GpioMode mode) {
+    return mode;
+}
+
+i32 main() {
+    mut GpioModePair pair <- 0;
+    mut UntypedPair twin <- 0;
+
+    pair.MODE1 <- GpioMode.Output;
+    twin.MODE1 <- 1;
+    if (pair != twin) {
+        return 1;
+    }
+
+    // An enum value that is not a constant
+    GpioMode analog <- passThrough(GpioMode.Analog);
+    pair.MODE0 <- analog;
+    if (pair != 0x07) {
+        return 2;
+    }
+
+    GpioMode read <- pair.MODE1;
+    if (read != GpioMode.Output) {
+        return 3;
+    }
+    if (pair.MODE0 != GpioMode.Analog) {
+        return 4;
+    }
+    u8 raw <- (u8)pair.MODE0;
+    if (raw != 3) {
+        return 5;
+    }
+    return 0;
+}

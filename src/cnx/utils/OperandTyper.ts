@@ -17,6 +17,7 @@ import ExpressionCalls from "./ExpressionCalls";
 import ExpressionShape from "./ExpressionShape";
 import ConstExprLowering from "./ConstExprLowering";
 import ConstantEvaluator from "./ConstantEvaluator";
+import BitmapFieldStep from "./BitmapFieldStep";
 import ConstantFold from "./ConstantFold";
 import TTypeUtils from "./TTypeUtils";
 import PrimitiveKindUtils from "./PrimitiveKindUtils";
@@ -443,7 +444,7 @@ class OperandTyper {
     ctx: ITypingContext,
   ): { typing: IChainTyping; last: IOperandType | null } {
     const start = OperandTyper.chainStart(chain, ctx);
-    const steps: IChainStep[] = [];
+    const steps: Array<Omit<IChainStep, "enumField">> = [];
     let current = start.value;
     let bitField = false;
     for (const op of start.ops) {
@@ -495,8 +496,19 @@ class OperandTyper {
       bitField = OperandTyper.isBitField(current, op, ctx);
       current = next;
     }
+    // A field typed by an enum is judged by the steps after it (#2583)
+    const typed = steps.map(
+      (step, index): IChainStep => ({
+        ...step,
+        enumField: BitmapFieldStep.enumFieldUse(
+          steps,
+          index,
+          ctx.symbols.bitmapFields,
+        ),
+      }),
+    );
     return {
-      typing: { root: start.binding, steps, endsOnBitField: bitField },
+      typing: { root: start.binding, steps: typed, endsOnBitField: bitField },
       last: current.k === "value" ? current.t : null,
     };
   }
@@ -1969,7 +1981,7 @@ class OperandTyper {
    * or any other subscript
    */
   private static fieldBitsOf(
-    fieldStep: IChainStep | undefined,
+    fieldStep: Omit<IChainStep, "enumField"> | undefined,
     subscript: TSubscriptKind | null,
     ctx: ITypingContext,
   ): IFieldBits | null {
@@ -2004,7 +2016,10 @@ class OperandTyper {
     return info?.bitWidth !== undefined;
   }
 
-  /** A bitmap field: a Boolean bit, or an unsigned run of bits */
+  /**
+   * A bitmap field: the enum it names (#2583), else a Boolean bit or an
+   * unsigned run of bits
+   */
   private static bitmapFieldOf(
     t: IOperandType,
     bitmapTypeName: string,
@@ -2013,6 +2028,23 @@ class OperandTyper {
   ): TChainValue {
     const field = ctx.symbols.bitmapFields.get(bitmapTypeName)?.get(member);
     if (!field) return UNKNOWN;
+    const enumName = field.enumType;
+    if (enumName !== null) {
+      return {
+        k: "value",
+        registerMember: null,
+        t: {
+          ...OperandTyper.plain(enumName),
+          category: "enum",
+          enumTypeName: enumName,
+          // The field's own width, which a subscript of the read is measured
+          // against (E0856), as an integer field's is
+          bitWidth: field.width,
+          hasSideEffect: t.hasSideEffect,
+          volatileAccess: t.volatileAccess,
+        },
+      };
+    }
     const width = field.width;
     const typeName = width === 1 ? "bool" : OperandTyper.unsignedFor(width);
     return {

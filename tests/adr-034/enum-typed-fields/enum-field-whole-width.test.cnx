@@ -1,0 +1,104 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// #2673, #2675: every whole-bitmap operation is computed at the bitmap's
+// width, one operation at a time, a `+`, `-` or `*` saturating there
+// (ADR-044), and each enum-typed field then takes its bits of the result,
+// clamped to its enum's nearest member (owner ruling on #2583). A chain, a
+// compound and its form written whole, a `bitmap24` and a `bitmap32` at the
+// top all agree. Before, `(c * 4) >> 2` was computed in `int`, which left
+// MODE on Run, a `bitmap24` kept a carry above bit 23, and a `bitmap32`
+// written whole saturated where its compound wrapped. `(c * 4) >> 2` fixes
+// MODE, bits 6 and 7, at 0, Idle, so it is judged and not clamped.
+// NEGATIVE CONTROL: a result that fits the width is stored as computed.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    COUNT[6],
+    Mode MODE[2]
+}
+bitmap24 Big {
+    Mode MODE[2],
+    COUNT[22]
+}
+bitmap32 Huge {
+    Mode MODE[2],
+    COUNT[30]
+}
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 wideAtRunTime(u32 value) {
+    return value;
+}
+
+u32 main() {
+    // A chain: 0x41 * 4 is 0x104, which saturates at 0xFF before the `>>`
+    mut Control chained <- atRunTime(0x41);
+    chained <- (chained * 4) >> 2;
+    if (chained != 0x3F) {
+        return 1;
+    }
+    // A compound and its form written whole
+    mut Control compound <- atRunTime(0xBF);
+    mut Control whole <- atRunTime(0xBF);
+    u8 step <- atRunTime(0x41);
+    // 0xBF + 0x41 is 0x100: 0xFF, where MODE's 3 is clamped to Fault
+    compound +<- step;
+    whole <- whole + step;
+    if (compound != 0xBF) {
+        return 2;
+    }
+    if (whole != 0xBF) {
+        return 3;
+    }
+    // A `bitmap24` saturates at 0xFFFFFF, its own width
+    mut Big bigCompound <- wideAtRunTime(0xFFFFFC);
+    mut Big bigWhole <- wideAtRunTime(0xFFFFFC);
+    bigCompound +<- 4;
+    bigWhole <- bigWhole + 4;
+    if (bigCompound != 0xFFFFFE) {
+        return 4;
+    }
+    if (bigWhole != 0xFFFFFE) {
+        return 5;
+    }
+    // `~` sets no bit above bit 23; MODE's 3 is clamped to Fault
+    mut Big complement <- wideAtRunTime(0);
+    complement <- ~complement;
+    if (complement != 0xFFFFFE) {
+        return 6;
+    }
+    mut Big bigChained <- wideAtRunTime(0xFFFFFC);
+    // 0xFFFFFF >> 1 is 0x7FFFFF, where MODE's 3 is clamped to Fault
+    bigChained <- (bigChained * 2) >> 1;
+    if (bigChained != 0x7FFFFE) {
+        return 7;
+    }
+    // A `bitmap32` saturates written whole as it does compound
+    mut Huge hugeCompound <- wideAtRunTime(0xFFFFFFFC);
+    mut Huge hugeWhole <- wideAtRunTime(0xFFFFFFFC);
+    u32 four <- wideAtRunTime(4);
+    hugeCompound +<- four;
+    hugeWhole <- hugeWhole + four;
+    if (hugeCompound != 0xFFFFFFFE) {
+        return 8;
+    }
+    if (hugeWhole != 0xFFFFFFFE) {
+        return 9;
+    }
+    // NEGATIVE CONTROL: a result that fits is stored as computed
+    mut Control fits <- atRunTime(0x0F);
+    fits <- (fits * 4) >> 2;
+    if (fits != 0x0F) {
+        return 10;
+    }
+    return 0;
+}

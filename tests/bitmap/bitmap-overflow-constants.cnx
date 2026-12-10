@@ -1,0 +1,5 @@
+// The consts bitmap-operation-overflow-error reads from another file
+// (ADR-034): a whole-bitmap operation on them is known at compile time.
+
+u8 SHARED_HIGH <- 0x80;
+u8 SHARED_LOW <- 0x01;

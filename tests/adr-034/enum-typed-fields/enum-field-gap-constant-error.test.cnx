@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 034
+// #2583: a constant written whole whose bits at a field typed by an enum
+// fall in a gap between two members is E0428, as one outside the members
+// is: `Level` has 0 and 2, so 1 is no member although it lies between them.
+// NEGATIVE CONTROLS: each member, written whole.
+
+enum Level {
+    Off,
+    High <- 2
+}
+
+bitmap8 Gapped {
+    Level L[2],
+    U[6]
+}
+
+void set(mut Gapped g) {
+    g <- 0x01;
+    g <- 0x00;
+    g <- 0x02;
+}

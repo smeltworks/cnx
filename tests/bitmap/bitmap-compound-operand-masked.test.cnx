@@ -1,0 +1,29 @@
+#pragma target cortex-m0
+// test-adr: 034
+// A compound on an `atomic` whole bitmap on cortex-m0, whose
+// read-modify-write is an interrupt-masked region, and on a register's
+// bitmap keeps its operand one operand, whatever the operand's
+// precedence: `shared +<- (flag = true) ? 2 : 4` adds 2. The host form is
+// bitmap-compound-operand-precedence.
+// NEGATIVE CONTROL: an operand that is one operand is written as it is.
+
+bitmap8 Plain {
+    LOW[4],
+    HIGH[4]
+}
+
+register Device {
+    0x00 rw Plain BYTE,
+}
+
+Device DEVICE(0x40000000);
+atomic Plain shared <- 0x01;
+
+void tick(u8 x) {
+    bool flag <- x = 2;
+    shared +<- (flag = true) ? 2 : 4;
+    shared &<- x | 0x10;
+    DEVICE.BYTE +<- (flag = true) ? 2 : 4;
+    DEVICE.BYTE &<- x | 0x10;
+    shared +<- x;
+}

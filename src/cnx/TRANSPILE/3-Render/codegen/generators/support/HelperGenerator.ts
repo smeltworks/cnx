@@ -209,6 +209,112 @@ const generateCastHelpers = (
   return lines;
 };
 
+/**
+ * ADR-034 (#2583): the one clamp into an enum, to its nearest member by the
+ * enum's run table: every read of a bitmap field typed by an enum, which
+ * changes nothing for a field the enum fills with no gap, and each such
+ * field of a whole-bitmap write (`generateEnumFieldClampHelpers`). The loop
+ * stops at the first run that ends at or above the value, so an enum with
+ * no gap, one run, costs one pass. The conversion to the enum takes this call as its operand, never a
+ * composite expression (MISRA C:2012 Rule 10.8).
+ * The field's bits arrive as the parameter, so a `volatile` register member is
+ * read once; a conditional over the read itself would read it twice. It works
+ * in `uint32_t`, not the enum, so it needs no enum declared above it -- one
+ * declared in the `.c` comes after the helpers -- and one serves every enum.
+ */
+const generateEnumClampHelper = (needed: boolean): string[] => {
+  if (!needed) return [];
+  return [
+    "/* ADR-034 / Issue #2583: every value clamped into an enum passes through here: each read",
+    "   of a bitmap field typed by an enum, and each such field of a value known only at run",
+    "   time written to a whole bitmap. `runs` is the enum's run table: the first and last",
+    "   value of each run of consecutive members, lowest first, `length` values in all. A value",
+    "   below the lowest member becomes the lowest, one above the highest becomes the highest,",
+    "   and one in a gap between two members becomes the closer of the two, the lower one on a",
+    "   tie. Every value this returns is a member of the enum.",
+    "   MISRA C:2012 Rule 10.5 deviation: the result is converted to the enum where a field's",
+    "   value is read. A bit or bit range of the field is taken from the result itself,",
+    "   unconverted, since an enum operand of a shift breaks MISRA C:2012 Rule 10.1. */",
+    `static inline uint32_t ${ReservedCnxName.ENUM_CLAMP_HELPER}(uint32_t bits, const uint32_t runs[], uint32_t length) {`,
+    "    uint32_t clamped = runs[length - 1U];",
+    "    uint32_t below = runs[0U];",
+    "    for (uint32_t i = 0U; i < length; i += 2U) {",
+    "        const uint32_t first = runs[i];",
+    "        const uint32_t last = runs[i + 1U];",
+    "        if (bits <= last) {",
+    "            if (bits >= first) {",
+    "                clamped = bits;",
+    "            } else if ((i == 0U) || ((first - bits) < (bits - below))) {",
+    "                clamped = first;",
+    "            } else {",
+    "                clamped = below;",
+    "            }",
+    "            break;",
+    "        }",
+    "        below = last;",
+    "    }",
+    "    return clamped;",
+    "}",
+    "",
+  ];
+};
+
+/**
+ * ADR-034 (#2583): each clamped enum's run table, the first and last value
+ * of each run of consecutive members, which the clamp helper reads
+ */
+const generateEnumRunTables = (
+  tables: readonly (readonly [string, readonly number[]])[],
+): string[] => {
+  if (tables.length === 0) return [];
+  return [
+    ...tables.map(
+      ([enumCName, values]) =>
+        `static const uint32_t ${ReservedCnxName.enumRunsTable(enumCName)}[${values.length}U] = {${values.map((value) => `${value}U`).join(", ")}};`,
+    ),
+    "",
+  ];
+};
+
+/**
+ * ADR-034 (#2583): a value known only at run time written to a whole bitmap
+ * is clamped field by field to each enum-typed field's nearest member, one
+ * call per field, nested, so the value is evaluated once. One helper per
+ * backing type (`"u8"`) takes and returns the bitmap's own type; the field
+ * is clamped by the one clamp helper.
+ */
+const generateEnumFieldClampHelpers = (
+  backingTypes: readonly string[],
+  cppMode: boolean,
+): string[] => {
+  if (backingTypes.length === 0) return [];
+  const lines: string[] = [
+    "/* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes",
+    "   through here once for each field typed by an enum it can hold a non-member of.",
+    "   `mask` is the field's mask at bit 0, and `offset` its lowest bit. The field's bits are",
+    "   clamped to the enum's nearest member by the clamp helper, and every other bit is kept.",
+    "   MISRA C:2012 Rule 10.8: the value is widened before it is shifted, and only the",
+    "   result, of the same essential type, is narrowed back to the backing type.",
+    "   MISRA C:2012 Rule 10.3: a compound operator's result is converted to the backing",
+    "   type by an explicit cast at the call site, so nothing is narrowed implicitly. */",
+  ];
+  for (const backing of backingTypes) {
+    const cType = TYPE_MAP[backing];
+    if (cType === undefined) continue;
+    const cast = (type: string, expr: string): string =>
+      CppModeHelper.cast(type, expr, { cppMode });
+    lines.push(
+      `static inline ${cType} ${ReservedCnxName.enumFieldClampHelper(backing)}(${cType} value, uint32_t mask, uint32_t offset, const uint32_t runs[], uint32_t length) {`,
+      `    const uint32_t whole = ${cast("uint32_t", "value")};`,
+      `    const uint32_t clamped = ${ReservedCnxName.ENUM_CLAMP_HELPER}((whole >> offset) & mask, runs, length);`,
+      `    return ${cast(cType, "(whole & ~(mask << offset)) | (clamped << offset)")};`,
+      "}",
+    );
+  }
+  lines.push("");
+  return lines;
+};
+
 // Export as an object for consistent module pattern
 /**
  * ADR-058: the runtime integer lengths. Each is a loop over the value, not a
@@ -303,6 +409,9 @@ const helperGenerators = {
   generateOverflowHelpers,
   generateSafeDivHelpers,
   generateCastHelpers,
+  generateEnumClampHelper,
+  generateEnumRunTables,
+  generateEnumFieldClampHelpers,
 };
 
 export default helperGenerators;
