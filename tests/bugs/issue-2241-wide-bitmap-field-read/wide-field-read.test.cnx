@@ -16,8 +16,8 @@
 // fails here.
 //
 // `h.High`, a 16-bit field, is the NEGATIVE CONTROL: it was always read
-// correctly, and must stay so. `e.Big`, an enum-typed 32-bit field, is read
-// through its own branch, which always computed the mask exactly.
+// correctly, and must stay so. `e.Big`, an enum-typed 32-bit field, is
+// widened to uint32_t before the same mask is applied.
 #include "lib/wide.cnx"
 
 enum Two {
