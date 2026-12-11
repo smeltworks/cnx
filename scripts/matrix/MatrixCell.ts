@@ -39,6 +39,8 @@ const POSITIONS: readonly TMatrixPosition[] = [
   "array-element-initializer",
   "struct-field-initializer",
   "ternary-branch",
+  "cast-operand",
+  "range-write",
 ];
 
 function isPosition(value: string): value is TMatrixPosition {

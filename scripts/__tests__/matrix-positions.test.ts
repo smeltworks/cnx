@@ -30,6 +30,10 @@ const LINES = [
   "    for (u32 i <- wide; i < 1; i +<- 1) {}",
   "    take((c = 1) ? wide : 0);",
   "    u32[1] m <- [take2({ x: wide })];",
+  "    u32 k <- (u32)(wide + 1);",
+  "    b[0, 4] <- wide;",
+  "    b[0, 4] +<- wide;",
+  "    take((u32)(wide + 1));",
   "    return wide;",
   "}",
 ];
@@ -56,8 +60,19 @@ describe("FixturePosition.at (#1618)", () => {
     ["u32 t <-", "ternary-branch"],
     ["for (", "declaration-initializer"],
     ["return", "return-statement"],
+    ["u32 k <-", "cast-operand"],
+    ["b[0, 4] <-", "range-write"],
+    ["b[0, 4] +<-", "compound-assignment"],
   ])("reads `%s` as %s", (text, position) => {
     expect(positionAt(text)).toBe(position);
+  });
+
+  it("reads a diagnostic on a cast itself, not inside it, as the cast's position", () => {
+    const index = LINES.indexOf("    u32 k <- (u32)(wide + 1);");
+    const cast = LINES[index].indexOf("(u32)");
+    expect(FixturePosition.at(TREE, index + 1, cast)).toBe(
+      "declaration-initializer",
+    );
   });
 
   it("does not read a ternary's condition as a branch", () => {
@@ -67,6 +82,7 @@ describe("FixturePosition.at (#1618)", () => {
   it("takes the innermost position", () => {
     expect(positionAt("take((c")).toBe("ternary-branch");
     expect(positionAt("u32[1] m <-")).toBe("struct-field-initializer");
+    expect(positionAt("take((u32)")).toBe("cast-operand");
   });
 
   it("finds no position on an assignment's target", () => {
@@ -99,7 +115,7 @@ describe("AdrMatrixDeclaration.parsePositions (#1618)", () => {
       "E0869",
     );
     expect(parsed.errors).toEqual([]);
-    expect(parsed.severities.size).toBe(10);
+    expect(parsed.severities.size).toBe(MatrixCell.POSITIONS.length);
     expect(AdrMatrixDeclaration.positionCodesIn(table(EVERY_ROW))).toEqual([
       "E0869",
     ]);
@@ -116,7 +132,7 @@ describe("AdrMatrixDeclaration.parsePositions (#1618)", () => {
       "E0869",
     );
     expect(parsed.errors).toEqual([]);
-    expect(parsed.severities.size).toBe(10);
+    expect(parsed.severities.size).toBe(MatrixCell.POSITIONS.length);
   });
 
   it("rejects a missing, unknown or repeated row", () => {
