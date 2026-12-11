@@ -90,7 +90,7 @@ class Evaluations {
     return {
       type,
       origin: Evaluations.originOf(positions.sites.get(node)),
-      overflow: OverflowBehaviorUtils.ofLeaves(leaves),
+      ...OverflowBehaviorUtils.operationOf(leaves),
     };
   }
 
@@ -189,6 +189,7 @@ class Evaluations {
     return {
       ...(same ? whenTrue : Evaluations.floatingArms(whenTrue, whenFalse)),
       overflow: null,
+      overflowBounds: null,
       binding: null,
       hasSideEffect,
       volatileAccess: false,
@@ -231,7 +232,14 @@ class Evaluations {
       node.operator === "-" && t.form.kind === "literal"
         ? { ...t.form, negated: !t.form.negated }
         : t.form;
-    return { ...t, form, overflow: null, binding: null, hasSideEffect };
+    return {
+      ...t,
+      form,
+      overflow: null,
+      overflowBounds: null,
+      binding: null,
+      hasSideEffect,
+    };
   }
 
   /**
@@ -239,7 +247,9 @@ class Evaluations {
    * target's type and the value's leaves; a shift's count is no leaf of it,
    * and has no part in its side effect, as in `y << n`. Its overflow
    * behavior is the target's own (#2621: ADR-044 saturates a mix), and a
-   * target that declares none calls no helper.
+   * target that declares none calls no helper. Its bounds are the
+   * operation's, `y op b`'s (ADR-044): the target's, when the value's
+   * leaves that count carry the same ones.
    */
   private static compound(
     site: IAssignmentSyntax,
@@ -250,17 +260,19 @@ class Evaluations {
     const destination = at?.destination ?? null;
     const binary = CompoundOperator.binaryOf(site.operator);
     const shift = binary === "<<" || binary === ">>";
+    const leaves = [
+      destination,
+      ...(shift ? [] : OperandTyper.valueLeaves(site.value, typing)),
+    ];
     return {
       type: Evaluations.compositeOf(
-        [
-          destination,
-          ...(shift ? [] : OperandTyper.valueLeaves(site.value, typing)),
-        ],
+        leaves,
         (destination?.hasSideEffect ?? false) ||
           (!shift && OperandTyper.sideEffectOf(site.value, typing)),
       ),
       origin: Evaluations.originOf(at),
       overflow: destination?.overflow ?? null,
+      overflowBounds: OverflowBehaviorUtils.operationOf(leaves).overflowBounds,
     };
   }
 
@@ -278,16 +290,14 @@ class Evaluations {
     const numerator = args[1];
     const at =
       numerator === undefined ? undefined : positions.sites.get(numerator);
+    const operation = OverflowBehaviorUtils.operationOf(
+      args.slice(1, 3).flatMap((arg) => OperandTyper.valueLeaves(arg, typing)),
+    );
     return {
       type: at?.destination ?? null,
       origin: Evaluations.originOf(at),
-      overflow: OverflowBehaviorUtils.fromModifier(
-        OverflowBehaviorUtils.ofLeaves(
-          args
-            .slice(1, 3)
-            .flatMap((arg) => OperandTyper.valueLeaves(arg, typing)),
-        ),
-      ),
+      overflow: OverflowBehaviorUtils.fromModifier(operation.overflow),
+      overflowBounds: operation.overflowBounds,
     };
   }
 

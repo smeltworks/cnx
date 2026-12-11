@@ -60,6 +60,17 @@ class OverflowBounds {
     };
   }
 
+  /**
+   * Whether two bounds are the same range, by their settled values: two
+   * places written `clamp(0, N)` and `clamp(0, 9)` with `N` at 9 agree. A
+   * bound with no value matches nothing, and is E0955's to report
+   */
+  static same(a: IOverflowBounds, b: IOverflowBounds): boolean {
+    const values = [a.low, a.high, b.low, b.high].map(OverflowBounds.valueOf);
+    if (values.includes(null)) return false;
+    return values[0] === values[2] && values[1] === values[3];
+  }
+
   /** A settled bound's value; null when it has none */
   static valueOf(bound: TSettledBound | null): bigint | null {
     return bound?.kind === "value" ? BigInt(bound.digits) : null;

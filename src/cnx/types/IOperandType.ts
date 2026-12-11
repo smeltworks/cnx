@@ -2,6 +2,7 @@ import type IUnreadBitWidth from "./IUnreadBitWidth";
 import type TEssentialCategory from "./TEssentialCategory";
 import type TOverflowBehavior from "./TOverflowBehavior";
 import type TValueBinding from "./TValueBinding";
+import type IOverflowBounds from "./IOverflowBounds";
 
 /**
  * What kind of expression produced an operand's type (#1668). The typer
@@ -98,6 +99,12 @@ interface IOperandType {
    * C header's value or call carries none.
    */
   readonly overflow: TOverflowBehavior | null;
+  /**
+   * ADR-044: the bounds of a bounded `overflow`, as 1.4 settled them, taken
+   * with it from the same declaration, field, result or cast -- never set
+   * apart from `overflow`. Null for a bare modifier and for none.
+   */
+  readonly overflowBounds: IOverflowBounds | null;
   /** Evaluating it calls a function, or reads a volatile or atomic declaration */
   readonly hasSideEffect: boolean;
   /**

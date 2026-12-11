@@ -1,6 +1,7 @@
 import type IOperandType from "./IOperandType";
 import type TEvaluationOrigin from "./TEvaluationOrigin";
 import type TOverflowBehavior from "./TOverflowBehavior";
+import type IOverflowBounds from "./IOverflowBounds";
 
 /**
  * The type one operation runs at, and what it does on overflow, decided
@@ -20,6 +21,12 @@ interface IEvaluation {
    * compound's target declares no behavior
    */
   readonly overflow: TOverflowBehavior | null;
+  /**
+   * ADR-044: the bounds the operation's exact value is reduced into, when
+   * every operand that carries a modifier carries the same bounded one;
+   * null otherwise ("A mix saturates")
+   */
+  readonly overflowBounds: IOverflowBounds | null;
 }
 
 export default IEvaluation;

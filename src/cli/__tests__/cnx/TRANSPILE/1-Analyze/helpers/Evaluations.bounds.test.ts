@@ -1,0 +1,133 @@
+/**
+ * ADR-044 (#2602), "An operation follows its operands' modifiers": 2.1
+ * decides with each operation's behavior the bounds its exact value is
+ * reduced into, from its operands' modifiers, and a compound assignment's
+ * from its target and its value's operands, as `y <- y op b`.
+ */
+import { describe, expect, it } from "vitest";
+import Evaluations from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/Evaluations";
+import ValuePositions from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import ExpressionNodes from "../../../../../../cnx/utils/ExpressionNodes";
+import OverflowBounds from "../../../../../../cnx/utils/OverflowBounds";
+import testAnalysisContextFor from "../testAnalysisContextFor";
+import type IEvaluation from "../../../../../../cnx/types/IEvaluation";
+import type IEvaluations from "../../../../../../cnx/types/IEvaluations";
+import type IProgramSyntax from "../../../../../../cnx/types/syntax/IProgramSyntax";
+
+/** Declarations every case reads: ADR-044's own places */
+const PLACES = [
+  "u8 NINE <- 9;",
+  "mut wrap(0, 9) u8 digit <- 0;",
+  "mut wrap(0, NINE) u8 other <- 0;",
+  "mut wrap(10, 20) u8 circle <- 20;",
+  "mut clamp(0, 100) u8 level <- 0;",
+  "mut wrap u8 bare <- 0;",
+  "mut wrap u8 bareToo <- 0;",
+].join("\n");
+
+const evaluate = (
+  body: string,
+): { syntax: IProgramSyntax; evaluations: IEvaluations } => {
+  const { syntax, undecidedContext } = testAnalysisContextFor(
+    `${PLACES}\nvoid run(u8 k) {\n${body}\n}`,
+    { cppMode: false },
+  );
+  return {
+    syntax,
+    evaluations: Evaluations.of(
+      syntax,
+      ValuePositions.of(syntax, undecidedContext),
+      undecidedContext,
+    ),
+  };
+};
+
+/** `behavior low..high`, or the behavior alone where no bounds apply */
+const spelled = (evaluation: IEvaluation | undefined): string => {
+  expect(evaluation).toBeDefined();
+  const { overflow, overflowBounds } = evaluation!;
+  if (overflowBounds === null) return `${overflow}`;
+  const low = OverflowBounds.valueOf(overflowBounds.low);
+  const high = OverflowBounds.valueOf(overflowBounds.high);
+  return `${overflow} ${low}..${high}`;
+};
+
+/** The one operator node of `u8 r <- <expression>;` */
+const operation = (expression: string): string => {
+  const { syntax, evaluations } = evaluate(`    u8 r <- ${expression};`);
+  const nodes = ExpressionNodes.ofProgram(syntax).filter(
+    (node) => evaluations.of.has(node) && node.kind === "binary",
+  );
+  expect(nodes).toHaveLength(1);
+  return spelled(evaluations.of.get(nodes[0]!));
+};
+
+/** The one compound assignment of `body` */
+const compound = (body: string): string => {
+  const { evaluations } = evaluate(body);
+  const all = [...evaluations.compounds.values()];
+  expect(all).toHaveLength(1);
+  return spelled(all[0]);
+};
+
+describe("Evaluations -- an operation's bounds (ADR-044, #2602)", () => {
+  it("reduces into one wrap's bounds when every counted operand carries them", () => {
+    // A literal carries no modifier: `digit - 1` is digit's alone
+    expect(operation("digit - 1")).toBe("wrap 0..9");
+  });
+
+  it("compares bounds by their settled values, not their spelling", () => {
+    expect(operation("digit + other")).toBe("wrap 0..9");
+  });
+
+  it("saturates a bounded operand beside a plain one, a mix", () => {
+    expect(operation("digit - k")).toBe("clamp");
+  });
+
+  it("saturates operands with different bounds", () => {
+    expect(operation("digit + circle")).toBe("clamp");
+  });
+
+  it("saturates a bounded wrap beside a bare one", () => {
+    expect(operation("digit + bare")).toBe("clamp");
+  });
+
+  it("wraps at the type's limits when every counted operand is a bare wrap", () => {
+    expect(operation("bare + bareToo")).toBe("wrap");
+  });
+
+  it("reduces into one clamp's bounds", () => {
+    expect(operation("level + 1")).toBe("clamp 0..100");
+  });
+
+  it("reads a cast's own bounds as its operand's modifier", () => {
+    expect(operation("(wrap(0, 9) u8)k + 1")).toBe("wrap 0..9");
+  });
+
+  it("gives a negation's and a conditional's value no bounds of its own", () => {
+    // As each drops its operand's behavior: the value is no bounded place,
+    // so an operation over it does not reduce into its operand's bounds
+    const { syntax, evaluations } = evaluate(
+      "    i16 n <- -digit;\n    u8 t <- (k > 1) ? digit : other;",
+    );
+    const types = ExpressionNodes.ofProgram(syntax)
+      .filter((node) => node.kind === "unary" || node.kind === "ternary")
+      .map((node) => evaluations.of.get(node)?.type);
+    expect(types.map((type) => type?.overflow)).toEqual([null, null]);
+    expect(types.map((type) => type?.overflowBounds)).toEqual([null, null]);
+  });
+});
+
+describe("Evaluations -- a compound assignment's bounds (ADR-044, #2602)", () => {
+  it("is the operation `y op b`: the target's when the value adds no modifier", () => {
+    expect(compound("    digit -<- 1;")).toBe("wrap 0..9");
+  });
+
+  it("has none for a mix, which the store then narrows (`circle +<- m`)", () => {
+    expect(compound("    circle +<- k;")).toBe("wrap");
+  });
+
+  it("leaves a shift's count out, as `y << n` does", () => {
+    expect(compound("    digit <<<- k;")).toBe("wrap 0..9");
+  });
+});

@@ -55,6 +55,7 @@ import type TExpressionOf from "../types/syntax/TExpressionOf";
 import type TPostfixOpSyntax from "../types/syntax/TPostfixOpSyntax";
 import type TTypeSyntax from "../types/syntax/TTypeSyntax";
 import DeclaredTypeFacts from "./DeclaredTypeFacts";
+import type IOverflowBounds from "../types/IOverflowBounds";
 
 /** Where a chain walk stands between operations */
 type TChainValue =
@@ -84,6 +85,7 @@ type TChainValue =
       readonly cName: string;
       readonly returnType: TType;
       readonly returnOverflow: TOverflowBehavior;
+      readonly returnOverflowBounds: IOverflowBounds | null;
     }
   /**
    * An unresolved name path: a C/C++ namespace, class or function. `owner` is
@@ -1041,8 +1043,23 @@ class OperandTyper {
     if (target === null) return null;
     return {
       ...target,
-      // ADR-044: a cast keeps its operand's behavior unless it writes its own
-      overflow: expr.overflow ?? inner?.overflow ?? null,
+      // ADR-044: a cast keeps its operand's behavior unless it writes its own,
+      // and its bounds with it
+      ...(expr.overflow === null
+        ? {
+            overflow: inner?.overflow ?? null,
+            overflowBounds: inner?.overflowBounds ?? null,
+          }
+        : {
+            overflow: expr.overflow,
+            overflowBounds:
+              expr.overflowBounds === null
+                ? null
+                : ctx.program.overflowBoundsAt(
+                    ctx.sourceFile,
+                    expr.overflowBounds.span,
+                  ),
+          }),
       binding: null,
       hasSideEffect: inner?.hasSideEffect ?? false,
       volatileAccess: false,
@@ -1144,6 +1161,7 @@ class OperandTyper {
         return {
           ...OperandTyper.fromType(d.type, d.arrayDimensions, ctx),
           overflow: d.overflowBehavior,
+          overflowBounds: d.overflowBounds,
           hasSideEffect: d.isVolatile || d.isAtomic,
           volatileAccess: d.isVolatile,
           binding,
@@ -1154,6 +1172,7 @@ class OperandTyper {
         return {
           ...OperandTyper.fromType(s.type, s.arrayDimensions ?? [], ctx),
           overflow: s.overflowBehavior,
+          overflowBounds: s.overflowBounds,
           hasSideEffect: s.isVolatile || s.isAtomic,
           volatileAccess: s.isVolatile,
           binding,
@@ -1412,6 +1431,7 @@ class OperandTyper {
             cName: fn.fullyQualifiedCName,
             returnType: fn.returnType,
             returnOverflow: fn.returnOverflowBehavior,
+            returnOverflowBounds: fn.returnOverflowBounds,
           },
           ops,
         };
@@ -1604,6 +1624,7 @@ class OperandTyper {
           cName: symbol.fullyQualifiedCName,
           returnType: symbol.returnType,
           returnOverflow: symbol.returnOverflowBehavior,
+          returnOverflowBounds: symbol.returnOverflowBounds,
         };
       case "enum":
         return { k: "enumType", name: symbol.fullyQualifiedCName };
@@ -1906,6 +1927,7 @@ class OperandTyper {
             ctx,
           ),
           overflow: field.overflowBehavior,
+          overflowBounds: field.overflowBounds,
           hasSideEffect: t.hasSideEffect,
           volatileAccess: t.volatileAccess,
         },
@@ -2200,7 +2222,13 @@ class OperandTyper {
           next: {
             k: "value",
             registerMember: null,
-            t: { ...t, overflow: null, binding: null, ...keep },
+            t: {
+              ...t,
+              overflow: null,
+              overflowBounds: null,
+              binding: null,
+              ...keep,
+            },
           },
         };
       case "bit_range": {
@@ -2266,6 +2294,7 @@ class OperandTyper {
         t: {
           ...OperandTyper.fromType(current.returnType, [], ctx),
           overflow: current.returnOverflow,
+          overflowBounds: current.returnOverflowBounds,
           hasSideEffect: true,
           form: call,
         },
@@ -2281,6 +2310,7 @@ class OperandTyper {
           t: {
             ...OperandTyper.fromType(definer.returnType, [], ctx),
             overflow: definer.returnOverflowBehavior,
+            overflowBounds: definer.returnOverflowBounds,
             hasSideEffect: true,
             form: call,
           },

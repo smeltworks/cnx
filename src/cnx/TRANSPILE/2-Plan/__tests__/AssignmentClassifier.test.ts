@@ -137,6 +137,7 @@ function typedLast(
     bitmapTypeName: null,
     callbackTypeName: null,
     overflow: null,
+    overflowBounds: null,
     hasSideEffect: false,
     volatileAccess: false,
     signChosenByCompiler: false,
