@@ -1,0 +1,7 @@
+// #2618: a bitmap declared in an included file
+bitmap8 SharedNibbles {
+    LO[4],
+    HI[4]
+}
+
+mut SharedNibbles shared;
