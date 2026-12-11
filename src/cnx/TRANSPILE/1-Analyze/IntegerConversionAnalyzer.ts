@@ -177,13 +177,21 @@ class IntegerConversionCheck {
   public checkDeclaration(declaration: IVariableDeclarationSyntax): void {
     if (!declaration.initializer) return;
     if (this.checkStringsAt(declaration.initializer)) return;
-    const target = declaration.type.text;
+    // The declared type as 2.1 settled it, so a C typedef is checked at the
+    // integer it names, as an assignment to the variable is (#2721). A whole
+    // array's elements are checked where each one lands (#1618).
+    const destination = ValuePositions.destinationOf(
+      this.sites,
+      declaration.initializer,
+    );
+    if (destination === null || destination.dimensions.length > 0) return;
+    const target = destination.typeName;
     const declaredAt = BindingSite.ofSpan(declaration.span, this.context);
     if (target === "bool") {
       this.checkBoolean(declaration.initializer, declaredAt);
       return;
     }
-    if (!TypeCheckUtils.isInteger(target)) return;
+    if (target === null || !TypeCheckUtils.isInteger(target)) return;
     this.check(target, declaration.initializer, true, declaredAt);
   }
 
