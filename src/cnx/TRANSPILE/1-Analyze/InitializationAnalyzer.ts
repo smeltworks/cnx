@@ -247,7 +247,7 @@ class InitializationWalk {
   }
 
   private variableParts(declaration: IVariableDeclarationSyntax): void {
-    this.part({ kind: "type", type: declaration.type });
+    this.part(DeclarationParts.variableType(declaration));
     for (const part of TypeParts.dimensions(declaration.dimensions)) {
       this.part(part);
     }

@@ -17,7 +17,6 @@ import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import StatementChildren from "../../utils/StatementChildren";
-import TypeParts from "../../utils/TypeParts";
 import type TType from "../../types/TType";
 import TTypeUtils from "../../utils/TTypeUtils";
 import IFunctionCallError from "./types/IFunctionCallError";
@@ -75,13 +74,7 @@ class FunctionCallWalk {
     const fullName = symbol.fullyQualifiedCName;
     this.analyzer.enterFunction(fullName);
     this.analyzer.defineFunction(fullName);
-    this.part({ kind: "type", type: fn.returnType }, scope);
-    for (const parameter of fn.parameters ?? []) {
-      this.part({ kind: "type", type: parameter.type }, scope);
-      for (const part of TypeParts.dimensions(parameter.dimensions)) {
-        this.part(part, scope);
-      }
-    }
+    for (const part of DeclarationParts.signature(fn)) this.part(part, scope);
     this.statements(fn.body.statements, scope);
     this.analyzer.exitFunction();
   }

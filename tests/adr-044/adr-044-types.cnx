@@ -1,0 +1,16 @@
+// Types the ADR-044 E0955 fixtures name across a .cnx include: an enum, a
+// struct and a bitmap, none of them an integer, so a `clamp` or `wrap` on
+// any of them is E0955 (#1988).
+enum Mode {
+    IDLE,
+    RUN
+}
+
+struct Point {
+    u8 x;
+}
+
+bitmap8 Flags {
+    LO[4],
+    HI[4]
+}

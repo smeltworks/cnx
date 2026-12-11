@@ -7,14 +7,15 @@ class TypeParts {
   static of(type: TTypeSyntax): readonly TSyntaxPart[] {
     switch (type.kind) {
       case "array":
+        // A modifier on an array is its declaration's, on the array's part
         return [
-          { kind: "type", type: type.element },
+          { kind: "type", type: type.element, overflow: null },
           ...TypeParts.dimensions(type.dimensions),
         ];
       case "template":
         return type.arguments.flatMap((argument): TSyntaxPart[] =>
           argument.kind === "type"
-            ? [{ kind: "type", type: argument.type }]
+            ? [{ kind: "type", type: argument.type, overflow: null }]
             : [],
         );
       case "primitive":

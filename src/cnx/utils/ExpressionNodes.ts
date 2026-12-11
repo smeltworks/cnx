@@ -40,9 +40,11 @@ class ExpressionNodes {
     ]);
   }
 
-  /** The types an expression names: a cast's */
+  /** The types an expression names: a cast's, with the modifier written on it */
   static namedTypes(expr: TExpression): readonly TSyntaxPart[] {
-    if (expr.kind === "cast") return [{ kind: "type", type: expr.type }];
+    if (expr.kind === "cast") {
+      return [{ kind: "type", type: expr.type, overflow: expr.overflow }];
+    }
     return [];
   }
 }
