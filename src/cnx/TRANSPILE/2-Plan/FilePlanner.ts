@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type IClampedBitmapWrites from "../../types/IClampedBitmapWrites";
 import type IRegisterSymbol from "../../types/symbols/IRegisterSymbol";
 import RegisterInstance from "../../utils/RegisterInstance";
@@ -1968,6 +1969,7 @@ class FilePlanner {
     );
     const clamps = this.planClamps(
       program,
+      valuePositions,
       unwritten,
       wholeBitmap,
       decidedCTypes,
@@ -2860,6 +2862,7 @@ class FilePlanner {
    */
   private planClamps(
     program: IProgramSyntax,
+    valuePositions: IValuePositions,
     unwritten: IUnwrittenSyntax,
     wholeBitmap: {
       readonly operations: ReadonlyMap<TExpression, IPlannedBitmapOperation>;
@@ -2923,7 +2926,7 @@ class FilePlanner {
       const atBitmap = wholeBitmap.compounds.get(site);
       const clamp =
         atBitmap === undefined
-          ? this.overflowOfIntegerWrite(site, typing)
+          ? this.overflowOfIntegerWrite(site, valuePositions, typing)
           : FilePlanner.bitmapOverflowHelper(
               WholeBitmapOperation.ofCompound(site.operator),
               atBitmap,
@@ -2938,13 +2941,24 @@ class FilePlanner {
 
   /**
    * ADR-044: the helper a compound write to an integer calls, from the type
-   * the write stores (`AssignmentClassifier.overflowOfWrite`)
+   * the write stores, which 2.1's walk settled as the value's destination
+   * (#1754), and the behavior 2.1 evaluated for the compound
+   * (`AssignmentClassifier.overflowOfWrite`)
    */
   private overflowOfIntegerWrite(
     site: IAssignmentSyntax,
+    valuePositions: IValuePositions,
     typing: ReturnType<TranspileState["typingContext"]>,
   ): IPlannedOverflowHelper | null {
-    const written = OperandTyper.writtenType(site.target, typing);
+    const written = ValuePositions.destinationOf(
+      valuePositions.sites,
+      site.value,
+    );
+    // #1754 side by side: the walk's destination against the typer's
+    invariant(
+      isDeepStrictEqual(written, OperandTyper.writtenType(site.target, typing)),
+      `#1754 side by side: the compound target at ${site.span.line}:${site.span.column} in ${typing.sourceFile}`,
+    );
     const behavior = Evaluated.compound(site, typing).overflow;
     // #1754 side by side: the evaluation against the target's own behavior
     invariant(
