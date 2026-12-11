@@ -19,6 +19,7 @@ import ScopeUtils from "../utils/ScopeUtils";
 import type ITypeBindingDeps from "../types/ITypeBindingDeps";
 import type IProgram from "../types/IProgram";
 import type ITypingContext from "../types/ITypingContext";
+import type IEvaluations from "../types/IEvaluations";
 import type IDeclarationPlan from "../types/IDeclarationPlan";
 import type IEmissionPlan from "../types/IEmissionPlan";
 import type IFunctionSignature from "../types/IFunctionSignature";
@@ -320,7 +321,20 @@ class TranspileState {
       symbols: this.symbols,
       program: this.program,
       symbolTable: this.symbolTable,
+      evaluations: this.evaluations,
     };
+  }
+
+  /**
+   * #1754: 2.1's evaluations of the file being planned or rendered, the type
+   * every operation runs at. Read through `typingContext()`, never decided
+   * here.
+   */
+  private evaluations: IEvaluations | null = null;
+
+  /** 2.2 starts a file with 2.1's evaluations of it, before typing anything */
+  useEvaluations(evaluations: IEvaluations | null): void {
+    this.evaluations = evaluations;
   }
 
   /**
@@ -1081,6 +1095,7 @@ class TranspileState {
       targetDescription: this.targetDescription,
       includeRewrites: this.includeRewrites,
       includeKinds: this.includeKinds,
+      evaluations: this.evaluations,
       selfIncludeAdded: decided.selfIncludeAdded,
       needsISR: decided.needsISR,
       declarationPlan: decided.declarationPlan,
@@ -1106,6 +1121,7 @@ class TranspileState {
   beginRender(setup: IFileSetup, emission: IEmissionPlan): void {
     this.clearFileData(setup.targetDescription);
     this.useInputs(setup);
+    this.useEvaluations(setup.evaluations);
     this.useCallbackTypes(setup.callbackTypes);
     this.useFunctionCatalog(setup);
     this.needsISR = setup.needsISR;
@@ -1117,6 +1133,9 @@ class TranspileState {
   private clearFileData(targetDescription: ITargetDescription): void {
     // Generator reference
     this.generator = null;
+
+    // #1754: the evaluations of the file 2.1 decided
+    this.evaluations = null;
 
     // Symbol data
     this.symbols = null;

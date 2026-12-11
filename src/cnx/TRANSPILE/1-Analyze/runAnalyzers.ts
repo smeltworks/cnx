@@ -73,9 +73,12 @@ import SliceAssignmentAnalyzer from "./SliceAssignmentAnalyzer";
 import ControllingExpressionAnalyzer from "./ControllingExpressionAnalyzer";
 import IntegerConversionAnalyzer from "./IntegerConversionAnalyzer";
 import ValuePositions from "./helpers/ValuePositions";
+import Evaluations from "./helpers/Evaluations";
 import WholeBitmapOperations from "./helpers/WholeBitmapOperations";
 import type IFileAnalysis from "./types/IFileAnalysis";
 import type IValuePositions from "../../types/IValuePositions";
+import type IEvaluations from "../../types/IEvaluations";
+import type IAnalysisContext from "./types/IAnalysisContext";
 import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import LengthPropertyAnalyzer from "./LengthPropertyAnalyzer";
 import TypeNameValueAnalyzer from "./TypeNameValueAnalyzer";
@@ -196,15 +199,31 @@ function runAnalyzers(
     CodedErrorText.of(e.code, e.message, e.severity);
 
   // #1456: the caller's, always. No fallback to shared state -- see the field.
-  const context = options.context;
+  // The walk and the decider type with it as it came, with no evaluations, so
+  // an operation typed there throws instead of re-entering them (#1754).
+  const base: IAnalysisContext = { ...options.context, evaluations: null };
   // #1991: one walk, shared by every step that types a value by its
   // position, and handed on to 2.2. Walked when the first such step runs, as
   // each step walked it itself before; an earlier step's error stops the run
   // first.
   let walked: IValuePositions | null = null;
   const positions = (): IValuePositions => {
-    walked ??= ValuePositions.of(parsed.program, context);
+    walked ??= ValuePositions.of(parsed.program, base);
     return walked;
+  };
+  // #1754: the type every operation runs at, decided once from the walk, the
+  // first time a step types an operation, and handed on to 2.2
+  let decidedEvaluations: IEvaluations | null = null;
+  const evaluations = (): IEvaluations => {
+    decidedEvaluations ??= Evaluations.of(parsed.program, positions(), base);
+    return decidedEvaluations;
+  };
+  // Every step types with them
+  const context: IAnalysisContext = {
+    ...base,
+    get evaluations(): IEvaluations {
+      return evaluations();
+    },
   };
 
   // ADR-034: which operations are whole-bitmap operations, decided once from
@@ -650,12 +669,14 @@ function runAnalyzers(
         valuePositions: null,
         clampedBitmapWrites: null,
         wholeBitmapOperations: null,
+        evaluations: null,
       }
     : {
         errors,
         valuePositions: positions(),
         clampedBitmapWrites: enumTypeSafety.clampedWrites(),
         wholeBitmapOperations: wholeBitmapOperations(),
+        evaluations: evaluations(),
       };
 }
 

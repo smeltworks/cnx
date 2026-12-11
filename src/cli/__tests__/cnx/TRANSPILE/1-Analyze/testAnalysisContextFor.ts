@@ -1,5 +1,8 @@
 import ProgramLowering from "../../../../../cnx/PARSE/2-Parse/ProgramLowering";
 import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
+import type IEvaluations from "../../../../../cnx/types/IEvaluations";
+import Evaluations from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/Evaluations";
+import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import CnxSourceParser from "../../../../../cnx/PARSE/2-Parse/CnxSourceParser";
 import type * as Parser from "../../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
 import CnxResolver from "../../../../../cnx/PARSE/3-Declare/cnx/index";
@@ -174,16 +177,32 @@ function testAnalysisContextFor(
   const symbols = program.codeGenSymbolsFor(TEST_SOURCE);
   invariant(symbols, "1.4 built this file's symbol view");
 
+  const base: IAnalysisContext = {
+    symbols,
+    program,
+    symbolTable,
+    includesForeignHeader: true,
+    sourceFile: TEST_SOURCE,
+    evaluations: null,
+    ...options.overrides,
+  };
+  // #1754: 2.1's evaluations, decided as runAnalyzers decides them -- from
+  // the real walk, the first time something types an operation
+  let decided: IEvaluations | null = null;
+  const syntax = main.parsed.program;
   return {
     tree: main.parsed.tree,
-    syntax: main.parsed.program,
+    syntax,
     context: {
-      symbols,
-      program,
-      symbolTable,
-      includesForeignHeader: true,
-      sourceFile: TEST_SOURCE,
-      ...options.overrides,
+      ...base,
+      get evaluations(): IEvaluations {
+        decided ??= Evaluations.of(
+          syntax,
+          ValuePositions.of(syntax, base),
+          base,
+        );
+        return decided;
+      },
     },
   };
 }

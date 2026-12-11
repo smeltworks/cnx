@@ -38,6 +38,8 @@ const testAnalysisContext = (
   // through `overrides`, which is where the fact travels in production too.
   includesForeignHeader: true,
   sourceFile: "test.cnx",
+  // #1754: a state carries no 2.1 evaluations, so typing an operation throws
+  evaluations: null,
   ...overrides,
 });
 

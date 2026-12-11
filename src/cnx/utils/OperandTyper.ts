@@ -13,7 +13,10 @@
  * or C++ header's operand is typed by `ForeignTypeFacts` from its spelling
  * and the run's target.
  */
+import { isDeepStrictEqual } from "node:util";
 import ExpressionCalls from "./ExpressionCalls";
+import Evaluated from "./Evaluated";
+import invariant from "./invariant";
 import ExpressionShape from "./ExpressionShape";
 import ConstExprLowering from "./ConstExprLowering";
 import ConstantEvaluator from "./ConstantEvaluator";
@@ -128,10 +131,58 @@ class OperandTyper {
    * the expression twice (E0890).
    */
   static hasSideEffect(expr: TExpression, ctx: ITypingContext): boolean {
-    return (
-      ExpressionCalls.callsAtTop(expr) ||
-      OperandTyper.typeOf(expr, ctx)?.hasSideEffect === true
-    );
+    const decided =
+      ExpressionCalls.callsAtTop(expr) || OperandTyper.sideEffectOf(expr, ctx);
+    // #1754 side by side: the structural rule against the typed one it replaces
+    if (ctx.evaluations !== null) {
+      invariant(
+        decided ===
+          (ExpressionCalls.callsAtTop(expr) ||
+            OperandTyper.typeOf(expr, ctx)?.hasSideEffect === true),
+        `#1754 side by side: the side effect of the ${expr.kind} at ${expr.span.line}:${expr.span.column} in ${ctx.sourceFile}`,
+      );
+    }
+    return decided;
+  }
+
+  /**
+   * Whether evaluating an expression's value reads something with a side
+   * effect, decided without typing any operation (#1754): the walk that places
+   * every value asks it before 2.1 decides what any operation is. A Boolean
+   * operation has none of its own; a shift has its shifted value's; a cast its
+   * operand's, when the cast's type is known; any other operation its value
+   * leaves'. Anything else has the side effect its type carries.
+   */
+  static sideEffectOf(expr: TExpression, ctx: ITypingContext): boolean {
+    switch (expr.kind) {
+      case "parenthesized":
+        return OperandTyper.sideEffectOf(expr.expression, ctx);
+      case "unary":
+        return OperandTyper.sideEffectOf(expr.operand, ctx);
+      case "cast":
+        return (
+          OperandTyper.typeOfWritten(
+            expr.type,
+            ctx,
+            OperandTyper.positionOf(expr),
+          ) !== null && OperandTyper.sideEffectOf(expr.operand, ctx)
+        );
+      case "ternary":
+        return (
+          OperandTyper.sideEffectOf(expr.whenTrue, ctx) ||
+          OperandTyper.sideEffectOf(expr.whenFalse, ctx)
+        );
+      case "binary":
+        if (OperandTyper.isBooleanLevel(expr)) return false;
+        if (expr.level === "shift") {
+          return OperandTyper.sideEffectOf(expr.operands[0], ctx);
+        }
+        return OperandTyper.valueLeafExpressions(expr).some((leaf) =>
+          OperandTyper.sideEffectOf(leaf, ctx),
+        );
+      default:
+        return OperandTyper.typeOf(expr, ctx)?.hasSideEffect === true;
+    }
   }
 
   /**
@@ -182,6 +233,40 @@ class OperandTyper {
       case "cast":
         return OperandTyper.castType(expr, ctx);
       case "unary":
+      case "ternary":
+      case "binary":
+        return OperandTyper.evaluatedType(expr, ctx);
+      default:
+        return null;
+    }
+  }
+
+  /** #1754: an operation's type is 2.1's evaluation of it */
+  private static evaluatedType(
+    expr: TExpressionOf<"unary" | "ternary" | "binary">,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    const stored = Evaluated.operation(expr, ctx).type;
+    // #1754 side by side: the decision against the derivation it replaces
+    invariant(
+      isDeepStrictEqual(stored, OperandTyper.operatorType(expr, ctx)),
+      `#1754 side by side: the type of the ${expr.kind} at ${expr.span.line}:${expr.span.column} in ${ctx.sourceFile}`,
+    );
+    return stored;
+  }
+
+  /**
+   * The type an operation runs at, by today's rule: a Boolean level is
+   * `bool`, a shift its shifted value's type, a ternary its arms', a unary
+   * its operand's, and any other level the composite of its value leaves.
+   * `Evaluations` decides every operation's with it, once (#1754).
+   */
+  static operatorType(
+    expr: TExpressionOf<"unary" | "ternary" | "binary">,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    switch (expr.kind) {
+      case "unary":
         return OperandTyper.unaryType(expr, ctx);
       case "ternary":
         return OperandTyper.ternaryType(expr, ctx);
@@ -194,8 +279,6 @@ class OperandTyper {
           return OperandTyper.typeOf(expr.operands[0], ctx);
         }
         return OperandTyper.compositeType(expr, ctx);
-      default:
-        return null;
     }
   }
 
@@ -930,7 +1013,15 @@ class OperandTyper {
     expr: TExpressionOf<"binary">,
     ctx: ITypingContext,
   ): IOperandType {
-    const leaves = OperandTyper.valueLeaves(expr, ctx);
+    return OperandTyper.compositeOf(OperandTyper.valueLeaves(expr, ctx));
+  }
+
+  /**
+   * The composite of these value leaves (#1668): their one category and name
+   * if they share them, and the integer type `CompositeType` computes them
+   * in, with its width
+   */
+  static compositeOf(leaves: ReadonlyArray<IOperandType | null>): IOperandType {
     const typed = leaves.filter((leaf): leaf is IOperandType => leaf !== null);
     const categories = new Set(
       typed.map((leaf) => leaf.category).filter((c) => c !== "none"),

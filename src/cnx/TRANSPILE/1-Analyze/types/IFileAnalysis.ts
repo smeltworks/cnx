@@ -1,4 +1,5 @@
 import type IClampedBitmapWrites from "../../../types/IClampedBitmapWrites";
+import type IEvaluations from "../../../types/IEvaluations";
 import type ITranspileError from "../../../types/ITranspileError";
 import type IValuePositions from "../../../types/IValuePositions";
 import type IWholeBitmapOperations from "../../../types/IWholeBitmapOperations";
@@ -19,6 +20,11 @@ interface IFileAnalysis {
    * bitmap's width; null when an error stopped the analysis
    */
   readonly wholeBitmapOperations: IWholeBitmapOperations | null;
+  /**
+   * #1754: the type every operation runs at, decided once for 2.2 and 2.3 to
+   * read; null when an error stopped the analysis
+   */
+  readonly evaluations: IEvaluations | null;
 }
 
 export default IFileAnalysis;

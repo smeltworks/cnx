@@ -273,6 +273,8 @@ class CodeGenWalker {
     const state = this.host.state;
     const inputs = FilePlanner.planInputs(options);
     state.beginPlan(inputs, this.host);
+    // #1754: 2.1's evaluations, before anything here types an operation
+    state.useEvaluations(file.evaluations);
     AdrProvenance.beginFile(inputs.sourcePath);
     // ADR-029: every function-as-type this file can see, before anything can
     // reference one

@@ -48,6 +48,7 @@ class Analyze {
         valuePositions: analysis?.valuePositions ?? null,
         clampedBitmapWrites: analysis?.clampedBitmapWrites ?? null,
         wholeBitmapOperations: analysis?.wholeBitmapOperations ?? null,
+        evaluations: analysis?.evaluations ?? null,
       });
     }
     return {
@@ -83,6 +84,7 @@ class Analyze {
         symbolTable: program.symbolTableFor(sourcePath),
         includesForeignHeader: file.includesForeignHeader,
         sourceFile: sourcePath,
+        evaluations: null,
       },
       includes: {
         resolutions: includes.resolutions,
@@ -104,6 +106,7 @@ class Analyze {
         valuePositions: null,
         clampedBitmapWrites: null,
         wholeBitmapOperations: null,
+        evaluations: null,
       };
     }
   }
