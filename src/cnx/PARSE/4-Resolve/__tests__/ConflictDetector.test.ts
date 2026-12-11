@@ -68,6 +68,7 @@ describe("ConflictDetector", () => {
         }),
         returnType: TTypeUtils.createPrimitive("void"),
         returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
         parameters: [],
         visibility: "public",
       } as IFunctionSymbol);
@@ -192,6 +193,7 @@ describe("ConflictDetector", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
       for (const line of [3, 10]) {
         cnx.push({
@@ -232,6 +234,7 @@ describe("ConflictDetector", () => {
           isAtomic: false,
           isVolatile: false,
           overflowBehavior: "clamp",
+          overflowBounds: null,
         });
       }
 
@@ -259,6 +262,7 @@ describe("ConflictDetector", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
 
       // Add 'enabled' variable in scope Bar
@@ -278,6 +282,7 @@ describe("ConflictDetector", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
 
       // These are NOT conflicts - they generate Foo_enabled and Bar_enabled
@@ -299,6 +304,7 @@ describe("ConflictDetector", () => {
         }),
         returnType: TTypeUtils.createPrimitive("void"),
         returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
         parameters: [],
         visibility: "public",
       } as IFunctionSymbol);
@@ -316,6 +322,7 @@ describe("ConflictDetector", () => {
         }),
         returnType: TTypeUtils.createPrimitive("void"),
         returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
         parameters: [],
         visibility: "public",
       } as IFunctionSymbol);
@@ -343,6 +350,7 @@ describe("ConflictDetector", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
 
       cnx.push({
@@ -361,6 +369,7 @@ describe("ConflictDetector", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
 
       // Same name in SAME scope IS a conflict
@@ -397,6 +406,7 @@ describe("ConflictDetector", () => {
           isAtomic: false,
           isVolatile: false,
           overflowBehavior: "clamp",
+          overflowBounds: null,
         });
       }
 
@@ -425,6 +435,7 @@ describe("ConflictDetector", () => {
           isAtomic: false,
           isVolatile: false,
           overflowBehavior: "clamp",
+          overflowBounds: null,
         });
       }
 
@@ -455,6 +466,7 @@ describe("ConflictDetector", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
 
       cnx.push({
@@ -473,6 +485,7 @@ describe("ConflictDetector", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
 
       // Two globals with same name IS a conflict
@@ -496,6 +509,7 @@ describe("ConflictDetector", () => {
         }),
         returnType: TTypeUtils.createPrimitive("u8"),
         returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
         parameters: [],
         visibility: "public",
       } as IFunctionSymbol);
@@ -536,6 +550,7 @@ describe("ConflictDetector", () => {
         }),
         returnType: TTypeUtils.createPrimitive("u8"),
         returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
         parameters: [],
         visibility: "public",
       } as IFunctionSymbol);

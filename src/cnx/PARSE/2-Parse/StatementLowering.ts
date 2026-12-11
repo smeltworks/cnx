@@ -176,6 +176,7 @@ class StatementLowering {
         mut: writtenMut || atomic,
         atomicMut: writtenMut && atomic,
         overflow: SyntaxLowering.overflow(ctx.overflowModifier()),
+        overflowBounds: SyntaxLowering.overflowBounds(ctx.overflowModifier()),
       },
       type: SyntaxLowering.type(ctx.type()),
       name: identifier.getText(),

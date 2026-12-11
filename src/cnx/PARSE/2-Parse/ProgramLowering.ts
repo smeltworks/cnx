@@ -262,6 +262,9 @@ class ProgramLowering {
     return {
       returnType: SyntaxLowering.type(ctx.type()),
       returnOverflow: SyntaxLowering.overflow(ctx.overflowModifier()),
+      returnOverflowBounds: SyntaxLowering.overflowBounds(
+        ctx.overflowModifier(),
+      ),
       name: ctx.IDENTIFIER().getText(),
       nameSpan: ParserUtils.getSpan({
         start: ctx.IDENTIFIER().symbol,
@@ -288,6 +291,8 @@ class ProgramLowering {
     return {
       const: ctx.constModifier() !== null,
       mut: ctx.mutModifier() !== null,
+      overflow: SyntaxLowering.overflow(ctx.overflowModifier()),
+      overflowBounds: SyntaxLowering.overflowBounds(ctx.overflowModifier()),
       type: SyntaxLowering.type(ctx.type()),
       name: ctx.IDENTIFIER().getText(),
       nameSpan: ProgramLowering.spanOf(ctx.IDENTIFIER()),
@@ -342,6 +347,9 @@ class ProgramLowering {
         ),
         dimensions: member.arrayDimension().map(ProgramLowering.dimensionOf),
         overflow: SyntaxLowering.overflow(member.overflowModifier()),
+        overflowBounds: SyntaxLowering.overflowBounds(
+          member.overflowModifier(),
+        ),
         ...SyntaxLowering.node(member),
       })),
       ...SyntaxLowering.node(ctx),

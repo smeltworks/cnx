@@ -48,6 +48,7 @@ class FunctionUtils {
       parameters: options.parameters,
       returnType: options.returnType,
       returnOverflowBehavior: "clamp",
+      returnOverflowBounds: null,
       visibility: options.visibility,
       sourceFile: options.sourceFile,
       span: options.span,

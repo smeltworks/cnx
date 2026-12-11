@@ -26,6 +26,7 @@ import TYPE_FORMING_KINDS from "../TYPE_FORMING_KINDS";
 import TSymbolKindCnx from "../../../types/symbol-kinds/TSymbolKindCnx";
 import QualifiedTypeNames from "./QualifiedTypeNames";
 import type IDeclareTypeFacts from "../types/IDeclareTypeFacts";
+import OverflowBounds from "../../../utils/OverflowBounds";
 
 /** A declaration a scope may hold */
 type TScopeMemberSyntax = Extract<
@@ -148,6 +149,7 @@ class CnxResolver {
       symbols,
       declaredScopeTypes,
       lexicalScopes,
+      castBounds: OverflowBounds.ofCasts(program),
       parameterLists,
       callbackUses,
       qualifiedTypeNames,

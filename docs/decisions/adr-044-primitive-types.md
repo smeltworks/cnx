@@ -1448,21 +1448,21 @@ off: a file-scope or scope variable's initializer, or a `for` header's declarati
 
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |
-| global variable    | same file               | warn     |
-| top-level function | same file               | warn     |
-| scope member       | same file               | warn     |
-| scope method       | same file               | warn     |
-| for header         | same file               | warn     |
-| global variable    | imported direct         | warn     |
-| top-level function | imported direct         | warn     |
-| scope member       | imported direct         | warn     |
-| scope method       | imported direct         | warn     |
-| for header         | imported direct         | warn     |
-| global variable    | imported transitive     | warn     |
-| top-level function | imported transitive     | warn     |
-| scope member       | imported transitive     | warn     |
-| scope method       | imported transitive     | warn     |
-| for header         | imported transitive     | warn     |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
 | global variable    | exercised from one away | warn     |
 | top-level function | exercised from one away | warn     |
 | scope member       | exercised from one away | warn     |
@@ -1474,7 +1474,7 @@ off: a file-scope or scope variable's initializer, or a `for` header's declarati
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: a bounded modifier can be written in every context, and its bounds can name a constant from an included file. `cnx@0.4.1` does not implement the check, so no fixture occupies a cell.
+error: a bounded modifier can be written in every context. off: the error is about the bounds where they are written, whatever file a constant they name is declared in, so it is never about a declaration one or two includes away. warn: the provider-side cells, a bounded modifier that is itself in an included file, have no fixture yet.
 
 <!-- MATRIX-SEVERITY code: E0955 -->
 

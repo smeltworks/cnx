@@ -1,0 +1,79 @@
+import ConstantEvaluator from "./ConstantEvaluator";
+import ConstExprLowering from "./ConstExprLowering";
+import type IConstantEnvironment from "./types/IConstantEnvironment";
+import type IOverflowBounds from "../types/IOverflowBounds";
+import type TConstExpr from "../types/TConstExpr";
+import type TSettledBound from "../types/TSettledBound";
+import type IOverflowBoundsSyntax from "../types/syntax/IOverflowBoundsSyntax";
+import ExpressionNodes from "./ExpressionNodes";
+import type IProgramSyntax from "../types/syntax/IProgramSyntax";
+
+/**
+ * ADR-044: a bounded `clamp` or `wrap`'s bounds, from what 1.2 lowered to what
+ * 1.4 settled. 1.3 records them on a declaration with `declared`, and 1.4
+ * folds them with `settled`, once, by the rule every value fixed at compile
+ * time follows ("Values fixed at compile time").
+ */
+class OverflowBounds {
+  /** The bounds as written, not yet settled; null for a bare modifier or none */
+  static declared(
+    syntax: IOverflowBoundsSyntax | null,
+  ): IOverflowBounds | null {
+    if (syntax === null) return null;
+    return {
+      at: { line: syntax.span.line, column: syntax.span.column },
+      lowExpr: ConstExprLowering.lower(syntax.low),
+      highExpr: ConstExprLowering.lower(syntax.high),
+      low: null,
+      high: null,
+    };
+  }
+
+  /**
+   * Every cast's bounds in a file, `(clamp(0, 100) u8)x`, as written. A
+   * cast declares nothing, so 1.3 hands its bounds to 1.4 this way, and 1.4
+   * settles them as it settles a declaration's.
+   */
+  static ofCasts(program: IProgramSyntax): readonly IOverflowBounds[] {
+    return ExpressionNodes.ofProgram(program).flatMap((expr) => {
+      const bounds =
+        expr.kind === "cast"
+          ? OverflowBounds.declared(expr.overflowBounds)
+          : null;
+      return bounds === null ? [] : [bounds];
+    });
+  }
+
+  /**
+   * Both bounds folded where the declaration stands. The same object when
+   * both were settled already, so a symbol rebuilt from it keeps its identity
+   */
+  static settled(
+    bounds: IOverflowBounds,
+    env: IConstantEnvironment,
+  ): IOverflowBounds {
+    if (bounds.low !== null && bounds.high !== null) return bounds;
+    return {
+      ...bounds,
+      low: OverflowBounds.bound(bounds.lowExpr, env),
+      high: OverflowBounds.bound(bounds.highExpr, env),
+    };
+  }
+
+  /** A settled bound's value; null when it has none */
+  static valueOf(bound: TSettledBound | null): bigint | null {
+    return bound?.kind === "value" ? BigInt(bound.digits) : null;
+  }
+
+  private static bound(
+    expr: TConstExpr,
+    env: IConstantEnvironment,
+  ): TSettledBound {
+    const result = ConstantEvaluator.evaluate(expr, env);
+    return result.kind === "value"
+      ? { kind: "value", digits: result.value.toString() }
+      : result;
+  }
+}
+
+export default OverflowBounds;

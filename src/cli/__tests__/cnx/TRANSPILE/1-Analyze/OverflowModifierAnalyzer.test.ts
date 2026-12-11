@@ -113,6 +113,105 @@ describe("OverflowModifierAnalyzer", () => {
     });
   });
 
+  describe("E0954 -- bounds that are not valid on their type (#2602)", () => {
+    /** Each finding as `code line:column: message`, in order */
+    const found = (source: string) =>
+      errors(source).map(
+        (e) => `${e.code} ${e.span.line}:${e.span.column}: ${e.message}`,
+      );
+
+    it("names each cause: low above high, outside the type, its whole range", () => {
+      const source = [
+        "mut clamp(10, 5) u8 backwards <- 7;",
+        "mut clamp(0, 300) u8 tooWide <- 0;",
+        "mut wrap(-129, 0) i8 tooLow <- 0;",
+        "mut clamp(0, 255) u8 sameAsBare <- 0;",
+        "mut wrap(-32768, 32767) i16 signedWhole <- 0;",
+      ].join("\n");
+      expect(found(source)).toEqual([
+        "E0954 1:9: 'clamp(10, 5)' on 'u8' has invalid bounds: the low bound, 10, is above the high bound, 5",
+        "E0954 2:9: 'clamp(0, 300)' on 'u8' has invalid bounds: 300 does not fit 'u8', which holds 0 to 255",
+        "E0954 3:8: 'wrap(-129, 0)' on 'i8' has invalid bounds: -129 does not fit 'i8', which holds -128 to 127",
+        "E0954 4:9: 'clamp(0, 255)' on 'u8' has invalid bounds: 0 to 255 is the whole range of 'u8'",
+        "E0954 5:8: 'wrap(-32768, 32767)' on 'i16' has invalid bounds: -32768 to 32767 is the whole range of 'i16'",
+      ]);
+    });
+
+    it("accepts bounds inside the type, equal bounds and a folded constant", () => {
+      const source = [
+        "u8 COUNT <- 20;",
+        "mut clamp(0, COUNT - 1) u8 channel <- 0;",
+        "mut clamp(5, 5) u8 single <- 5;",
+        "mut wrap(-100, 100) i8 signed <- 0;",
+        "mut clamp(0, 254) u8 oneShort <- 0;",
+        "mut clamp(1, 0xFFFFFFFFFFFFFFFF) u64 wide <- 1;",
+      ].join("\n");
+      expect(errors(source)).toEqual([]);
+    });
+
+    it("reads a cast's and a parameter's bounds as 1.4 settled them", () => {
+      const source = [
+        "u8 TOP <- 9;",
+        "u16 BIG <- 900;",
+        "u8 pick(clamp(TOP, 1) u8 step) {",
+        "    return (wrap(0, BIG) u8)step;",
+        "}",
+      ].join("\n");
+      expect(found(source)).toEqual([
+        "E0954 3:13: 'clamp(TOP, 1)' on 'u8' has invalid bounds: the low bound, 9, is above the high bound, 1",
+        "E0954 4:16: 'wrap(0, BIG)' on 'u8' has invalid bounds: 900 does not fit 'u8', which holds 0 to 255",
+      ]);
+    });
+
+    it("folds a bound at its operands' type, where it can overflow (E0955)", () => {
+      // TOP is a u8, so TOP * 100 overflows it, as an array dimension would
+      expect(
+        found("u8 TOP <- 9;\nmut wrap(0, TOP * 100) u16 wide <- 0;"),
+      ).toEqual([
+        "E0955 2:12: the bound 'TOP * 100' of a 'wrap' is not a value fixed at compile time: the arithmetic would clamp or wrap (ADR-044)",
+      ]);
+    });
+
+    it("is about the bounds where they are written", () => {
+      const [error] = errors("mut clamp(9, 1) u8 level <- 1;");
+      expect(error.aboutItsPosition).toBe(true);
+      expect(error.declaredAt).toBeUndefined();
+    });
+  });
+
+  describe("E0955 -- a bound that is not fixed at compile time (#2602)", () => {
+    it("says why each bound has no value, and checks no further", () => {
+      const source = [
+        "mut u8 limit <- 9;",
+        "u8 top() { return 7; }",
+        "mut clamp(0, limit) u8 index <- 0;",
+        "u8 cap(u8 n) {",
+        "    clamp(n, 300) u8 byParameter <- 0;",
+        "    clamp(0, top()) u8 byCall <- 0;",
+        "    return byParameter + byCall;",
+        "}",
+      ].join("\n");
+      expect(errors(source).map((e) => `${e.code} ${e.message}`)).toEqual([
+        "E0955 the bound 'limit' of a 'clamp' is not a value fixed at compile time: 'limit' is a variable",
+        "E0955 the bound 'n' of a 'clamp' is not a value fixed at compile time: 'n' is a parameter",
+        "E0955 the bound 'top()' of a 'clamp' is not a value fixed at compile time: 'top()' is a function call",
+      ]);
+    });
+
+    it("leaves a bound whose reason is another code's to that code", () => {
+      // An undeclared name is E0427's, which reports it once
+      expect(errors("mut clamp(0, NOWHERE) u8 index <- 0;")).toEqual([]);
+    });
+
+    it("reports a bounded modifier on a type that is not an integer for the type alone", () => {
+      expect(
+        errors("clamp(0.0, 1.0) f32 gain <- 0.5;").map((e) => e.message),
+      ).toEqual([
+        "'clamp' cannot stand on 'f32', which is not an integer type",
+      ]);
+    });
+  });
+
   describe("E0955 -- what the error is about", () => {
     it("is about the declaration of a named type", () => {
       const [found] = errors(

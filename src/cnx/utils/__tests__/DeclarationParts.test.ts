@@ -39,6 +39,15 @@ describe("DeclarationParts -- the modifier written on a type (ADR-044, #1988)", 
     ]);
   });
 
+  it("carries a parameter's (#2602)", () => {
+    expect(typeParts("void f(mut wrap u8 x, clamp u16 y, u32 z) {}")).toEqual([
+      "void:none",
+      "u8:wrap",
+      "u16:clamp",
+      "u32:none",
+    ]);
+  });
+
   it("is none where nothing is written", () => {
     expect(typeParts("u8 a <- 0;\nstruct S { u16 b; }")).toEqual([
       "u8:none",
@@ -57,5 +66,57 @@ describe("DeclarationParts -- the modifier written on a type (ADR-044, #1988)", 
     expect(
       inner.flatMap((p) => (p.kind === "type" ? [p.overflow] : [])),
     ).toEqual([null]);
+  });
+});
+
+/** What is inside one type part, as `written:kind` */
+const insideOf = (part: TSyntaxPart): string[] =>
+  part.kind === "type"
+    ? TypeParts.inside(part).map((inner) =>
+        inner.kind === "type"
+          ? `${inner.type.text}:type`
+          : `${inner.expression.written}:${inner.constant ? "constant" : "value"}`,
+      )
+    : [];
+
+/** Each type part of the first declaration, by what is inside it */
+const inside = (source: string): string[][] => {
+  const parsed = CnxSourceParser.parse(source);
+  expect(parsed.parseErrors).toEqual([]);
+  return DeclarationParts.of(parsed.program.members[0].declaration)
+    .filter((part) => part.kind === "type")
+    .map(insideOf);
+};
+
+describe("TypeParts.inside -- a modifier's bounds are constant parts (ADR-044, #2602)", () => {
+  it("gives the bounds first, then the type's element and dimensions", () => {
+    expect(inside("mut clamp(0, COUNT - 1) u8[4] a <- [0*];")).toEqual([
+      ["0:constant", "COUNT - 1:constant", "u8:type", "4:constant"],
+    ]);
+  });
+
+  it("gives a result's and a parameter's bounds", () => {
+    expect(
+      inside("wrap(1, 9) u8 f(clamp(2, LIMIT) u8 p) { return p; }"),
+    ).toEqual([
+      ["1:constant", "9:constant"],
+      ["2:constant", "LIMIT:constant"],
+    ]);
+  });
+
+  it("gives a cast's bounds through the type it names", () => {
+    const parsed = CnxSourceParser.parse(
+      "u8 f(u8 x) { return (clamp(0, MAX) u8)x; }",
+    );
+    expect(parsed.parseErrors).toEqual([]);
+    const written = parsed.program.members
+      .flatMap((member) => DeclarationParts.of(member.declaration))
+      .flatMap(ExpressionNodes.of)
+      .map((expr) => expr.written);
+    expect(written).toContain("MAX");
+  });
+
+  it("is nothing for a bare modifier", () => {
+    expect(inside("mut wrap u8 a <- 0;")).toEqual([[]]);
   });
 });

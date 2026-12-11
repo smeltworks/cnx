@@ -98,6 +98,8 @@ import type IConstTarget from "../../types/IConstTarget";
 import type TEnumMemberValue from "../../types/TEnumMemberValue";
 import type TSettledConst from "../../types/TSettledConst";
 import type THeaderMacro from "../../types/THeaderMacro";
+import OverflowBounds from "../../utils/OverflowBounds";
+import type IOverflowBounds from "../../types/IOverflowBounds";
 
 /** Shared empty result, so a miss does not allocate. */
 const EMPTY_NAMES: ReadonlySet<string> = new Set<string>();
@@ -224,6 +226,11 @@ class Program {
     const constants = settled.constants;
     const framesByFile = settled.framesByFile;
     const symbolsByFile = settled.symbolsByFile;
+    const overflowBoundsByFile = Program.indexOverflowBounds(
+      symbolsByFile,
+      framesByFile,
+      settled.castBoundsByFile,
+    );
     const symbolsByCName = Program.indexByCName(symbolsByFile);
     const symbolsByIdentity = Program.indexByIdentity(symbolsByFile);
     const bound: IBindingFacts = {
@@ -355,6 +362,12 @@ class Program {
         invariant(root, `${sourceFile} is a file of this program`);
         return LexicalFrames.frameAt(root, at);
       },
+      overflowBoundsAt: (
+        sourceFile: string,
+        at: TPosition,
+      ): IOverflowBounds | null =>
+        overflowBoundsByFile.get(sourceFile)?.get(Program.declarationKey(at)) ??
+        null,
       lexicalDeclarationAt: (
         sourceFile: string,
         name: string,
@@ -706,9 +719,26 @@ class Program {
         ),
       RegisterLayout.widthsOf(target),
     );
+    // ADR-044: each cast's bounds, settled where the cast stands. A
+    // declaration's settled with its symbol or its frame, above.
+    const castBoundsByFile = new Map(
+      files.map((file) => {
+        const env = Program.environment(
+          Program.nameFacts(dimensioned, file.sourceFile, constants, {
+            settledLocal: (declaration) => settledLocals.get(declaration),
+            files: fileFacts,
+          }),
+        );
+        return [
+          file.sourceFile,
+          file.castBounds.map((bounds) => OverflowBounds.settled(bounds, env)),
+        ];
+      }),
+    );
     return {
       symbolsByFile,
       framesByFile,
+      castBoundsByFile,
       constants,
       isScopeTypeVisibleFrom,
       fileFacts,
@@ -1458,10 +1488,14 @@ class Program {
       Program.collectSettledParameters(frames, parametersByFunction);
       const rebuilt = new Map<TSymbol, TSymbol>();
       const settled = symbols.map((symbol) => {
-        if (symbol.kind !== "function") return symbol;
-        const result = Program.withEmittedParameterNames(
-          Program.withResolvedDimensions(symbol, env),
-          parametersByFunction,
+        const result = Program.withSettledBounds(
+          symbol.kind === "function"
+            ? Program.withEmittedParameterNames(
+                Program.withResolvedDimensions(symbol, env),
+                parametersByFunction,
+              )
+            : symbol,
+          env,
         );
         rebuilt.set(symbol, result);
         return result;
@@ -1497,7 +1531,8 @@ class Program {
   /**
    * #1290: a function's parameters, each carrying the C name its frame
    * settled -- the one ADR-057 decision, which the `.h` prototype reads as
-   * the `.c` does
+   * the `.c` does. ADR-044: and the bounds its frame settled, so a caller in
+   * another file narrows an argument by the bounds the body was written for.
    */
   private static withEmittedParameterNames(
     symbol: TSymbol,
@@ -1521,13 +1556,118 @@ class Program {
         return {
           ...parameter,
           emittedName: emittedLocalName(settled[index]),
+          overflowBounds: settled[index].overflowBounds,
         };
       }),
     };
   }
 
+  /**
+   * ADR-044: a variable's, a struct field's and a function result's bounds,
+   * settled once where the declaration stands. A parameter's are its frame's
+   * (`withEmittedParameterNames`). The same symbol when it carries none.
+   */
+  private static withSettledBounds(
+    symbol: TSymbol,
+    env: IConstantEnvironment,
+  ): TSymbol {
+    if (symbol.kind === "variable" && symbol.overflowBounds !== null) {
+      return {
+        ...symbol,
+        overflowBounds: OverflowBounds.settled(symbol.overflowBounds, env),
+      };
+    }
+    if (symbol.kind === "function" && symbol.returnOverflowBounds !== null) {
+      return {
+        ...symbol,
+        returnOverflowBounds: OverflowBounds.settled(
+          symbol.returnOverflowBounds,
+          env,
+        ),
+      };
+    }
+    if (symbol.kind !== "struct") return symbol;
+    const bounded = [...symbol.fields.values()].some(
+      (field) => field.overflowBounds !== null,
+    );
+    if (!bounded) return symbol;
+    return {
+      ...symbol,
+      fields: new Map(
+        [...symbol.fields].map(([name, field]) => [
+          name,
+          field.overflowBounds === null
+            ? field
+            : {
+                ...field,
+                overflowBounds: OverflowBounds.settled(
+                  field.overflowBounds,
+                  env,
+                ),
+              },
+        ]),
+      ),
+    };
+  }
+
+  /**
+   * ADR-044: every settled bounds in each file, by where `(low, high)` is
+   * written -- a variable's, a struct field's, a function result's, a local's
+   * or parameter's (its frame's), and a cast's. Each was folded once, where
+   * its declaration settled; this only finds it again.
+   */
+  private static indexOverflowBounds(
+    symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>,
+    framesByFile: ReadonlyMap<string, ILexicalFrame>,
+    castBoundsByFile: ReadonlyMap<string, ReadonlyArray<IOverflowBounds>>,
+  ): Map<string, Map<string, IOverflowBounds>> {
+    const index = new Map<string, Map<string, IOverflowBounds>>();
+    for (const [sourceFile, symbols] of symbolsByFile) {
+      const bounds = [
+        ...symbols.flatMap(Program.symbolBounds),
+        ...Program.frameBounds(framesByFile.get(sourceFile)),
+        ...(castBoundsByFile.get(sourceFile) ?? []),
+      ];
+      index.set(
+        sourceFile,
+        new Map(bounds.map((one) => [Program.declarationKey(one.at), one])),
+      );
+    }
+    return index;
+  }
+
+  /** A symbol's own bounds: a parameter's are its frame's */
+  private static symbolBounds(symbol: TSymbol): IOverflowBounds[] {
+    switch (symbol.kind) {
+      case "variable":
+        return symbol.overflowBounds === null ? [] : [symbol.overflowBounds];
+      case "function":
+        return symbol.returnOverflowBounds === null
+          ? []
+          : [symbol.returnOverflowBounds];
+      case "struct":
+        return [...symbol.fields.values()].flatMap((field) =>
+          field.overflowBounds === null ? [] : [field.overflowBounds],
+        );
+      default:
+        return [];
+    }
+  }
+
+  private static frameBounds(
+    frame: ILexicalFrame | undefined,
+  ): IOverflowBounds[] {
+    if (frame === undefined) return [];
+    return [
+      ...frame.declarations.flatMap((declaration) =>
+        declaration.overflowBounds === null ? [] : [declaration.overflowBounds],
+      ),
+      ...frame.children.flatMap((child) => Program.frameBounds(child)),
+    ];
+  }
+
   /** A function frame and its symbol share the declaration's span */
-  private static declarationKey(span: ISourceSpan): string {
+  private static declarationKey(span: TPosition): string {
     return `${span.line}:${span.column}`;
   }
 

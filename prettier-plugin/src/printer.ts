@@ -535,9 +535,21 @@ function printParameter(cursor: ChildCursor): Doc {
   if (constModifier !== null) parts.push(constModifier, " ");
   const mutModifier = cursor.takeIfRule(CnxParser.RULE_mutModifier);
   if (mutModifier !== null) parts.push(mutModifier, " ");
+  const overflowModifier = cursor.takeIfRule(CnxParser.RULE_overflowModifier);
+  if (overflowModifier !== null) parts.push(overflowModifier, " ");
   parts.push(cursor.take(), " ", cursor.take());
   parts.push(...printDimensions(cursor, CnxParser.RULE_arrayDimension));
   return parts;
+}
+
+/** ADR-044's bounds, `(low, high)`, which the modifier's keyword runs into */
+function printOverflowBounds(cursor: ChildCursor): Doc {
+  const open = cursor.take();
+  const low = cursor.take();
+  const comma = cursor.take();
+  const high = cursor.take();
+  const close = cursor.take();
+  return [open, low, comma, " ", high, close];
 }
 
 function printVariableDeclaration(cursor: ChildCursor): Doc {
@@ -905,6 +917,7 @@ const RULE_LAYOUTS: ReadonlyMap<number, (cursor: ChildCursor) => Doc> = new Map(
     [CnxParser.RULE_functionDeclaration, printFunctionDeclaration],
     [CnxParser.RULE_castExpression, printCastExpression],
     [CnxParser.RULE_parameter, printParameter],
+    [CnxParser.RULE_overflowBounds, printOverflowBounds],
     [CnxParser.RULE_variableDeclaration, printVariableDeclaration],
     [CnxParser.RULE_block, printBlock],
     [CnxParser.RULE_criticalStatement, printKeywordBlock],

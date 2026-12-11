@@ -26,6 +26,8 @@ import type TDeclarationSyntax from "../../../../types/syntax/TDeclarationSyntax
 import type TExpression from "../../../../types/syntax/TExpression";
 import type TStatement from "../../../../types/syntax/TStatement";
 import type IDeclareTypeFacts from "../../types/IDeclareTypeFacts";
+import type IOverflowBounds from "../../../../types/IOverflowBounds";
+import OverflowBounds from "../../../../utils/OverflowBounds";
 
 /** A declaration 1.2 lowered from `variableDeclaration`, with or without a constructor */
 type TVariableSyntax = Extract<
@@ -105,6 +107,7 @@ class VariableCollector {
         mut: true,
         atomicMut: false,
         overflow: null,
+        overflowBounds: null,
       },
       type: declaration.type,
       name: declaration.name,
@@ -137,6 +140,7 @@ class VariableCollector {
     isAtomic: boolean;
     isVolatile: boolean;
     overflowBehavior: TOverflowBehavior;
+    overflowBounds: IOverflowBounds | null;
     isArray: boolean;
     arrayDimensions: (number | string)[];
     arrayDimensionExprs: (TConstExpr | null)[];
@@ -187,6 +191,9 @@ class VariableCollector {
       // only in codegen meant it existed for the declaring file and nowhere else.
       overflowBehavior: OverflowBehaviorUtils.fromModifier(
         declaration.modifiers.overflow,
+      ),
+      overflowBounds: OverflowBounds.declared(
+        declaration.modifiers.overflowBounds,
       ),
       isArray: sizes.length > 0,
       arrayDimensions: declaredDimensions.map((dim) => dim.size),
@@ -274,6 +281,7 @@ class VariableCollector {
       isAtomic: facts.isAtomic,
       isVolatile: facts.isVolatile,
       overflowBehavior: facts.overflowBehavior,
+      overflowBounds: facts.overflowBounds,
       isArray: facts.isArray,
       arrayDimensions:
         facts.arrayDimensions.length > 0 ? facts.arrayDimensions : undefined,

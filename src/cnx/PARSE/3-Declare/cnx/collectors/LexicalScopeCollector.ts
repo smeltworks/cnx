@@ -17,7 +17,6 @@
 import FunctionCollector from "./FunctionCollector";
 import VariableCollector from "./VariableCollector";
 import type SymbolRegistry from "../../SymbolRegistry";
-import OverflowBehaviorUtils from "../../../../utils/OverflowBehaviorUtils";
 import ScopeUtils from "../../../../utils/ScopeUtils";
 import type ILexicalFrame from "../../../../types/ILexicalFrame";
 import type ILocalDeclaration from "../../../../types/ILocalDeclaration";
@@ -116,8 +115,8 @@ class FrameWalker {
         isConst: info.isConst,
         isAtomic: false,
         isVolatile: false,
-        // A parameter has no overflow modifier in the grammar
-        overflowBehavior: OverflowBehaviorUtils.fromModifier(null),
+        overflowBehavior: info.overflowBehavior,
+        overflowBounds: info.overflowBounds,
         initialValue: null,
         initialValueExpr: null,
         spellsOwnName: false,
@@ -230,6 +229,7 @@ class FrameWalker {
       isAtomic: facts.isAtomic,
       isVolatile: facts.isVolatile,
       overflowBehavior: facts.overflowBehavior,
+      overflowBounds: facts.overflowBounds,
       initialValue: facts.initialValue ?? null,
       initialValueExpr: facts.initialValueExpr,
       spellsOwnName: declaration.spellsOwnName,

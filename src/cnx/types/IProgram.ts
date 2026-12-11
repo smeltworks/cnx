@@ -20,6 +20,7 @@ import type ICodeGenSymbols from "./ICodeGenSymbols";
 import type THeaderMacro from "./THeaderMacro";
 import type IResolvedSymbols from "./IResolvedSymbols";
 import type IForeignOrigin from "./IForeignOrigin";
+import type IOverflowBounds from "./IOverflowBounds";
 
 /**
  * `Program` — the artifact 1.4 Resolve emits, and the only place a cross-file
@@ -279,6 +280,17 @@ interface IProgram {
    * The local, parameter or `for` variable `name` binds to at `at`, or null.
    * The lexical half of binding only; `bindValue` is the whole decision.
    */
+  /**
+   * ADR-044: the bounds written at `at`, `(low, high)` after a `clamp` or
+   * `wrap`, as 1.4 settled them -- a declaration's or a cast's. Null where
+   * no bounds are written. Every later pass reads a bound here, so none
+   * folds one again.
+   */
+  overflowBoundsAt(
+    sourceFile: string,
+    at: Pick<ISourceSpan, "line" | "column">,
+  ): IOverflowBounds | null;
+
   lexicalDeclarationAt(
     sourceFile: string,
     name: string,

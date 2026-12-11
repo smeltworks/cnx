@@ -23,6 +23,7 @@ import type TDefinedAt from "../../utils/types/TDefinedAt";
 import QualifiedCName from "../../utils/QualifiedCName";
 import type TNameMove from "../../types/TNameMove";
 import SourceOrder from "../../utils/SourceOrder";
+import OverflowBounds from "../../utils/OverflowBounds";
 
 /** A use's position */
 type TPosition = Pick<ISourceSpan, "line" | "column">;
@@ -287,6 +288,11 @@ class LexicalFrames {
       ...declaration,
       type,
       arrayDimensions: Object.freeze(arrayDimensions),
+      // ADR-044: a bound is fixed at compile time, so it settles as a dimension does
+      overflowBounds:
+        declaration.overflowBounds === null
+          ? null
+          : OverflowBounds.settled(declaration.overflowBounds, env),
       constValue,
       ...LexicalFrames.emittedName(
         declaration,

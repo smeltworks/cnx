@@ -2,6 +2,7 @@ import type IBaseSymbol from "./IBaseSymbol";
 import type TType from "../TType";
 import type TOverflowBehavior from "../TOverflowBehavior";
 import type TConstExpr from "../TConstExpr";
+import type IOverflowBounds from "../IOverflowBounds";
 
 /**
  * Symbol representing a variable (global, static, or extern).
@@ -42,6 +43,12 @@ interface IVariableSymbol extends IBaseSymbol {
    * site that has lost the fact, and should not be able to compile.
    */
   readonly overflowBehavior: TOverflowBehavior;
+  /**
+   * ADR-044: the bounds its `clamp(low, high)` or `wrap(low, high)` carries;
+   * null for a bare modifier or none. Required, as the behavior beside it is,
+   * so a site that builds one cannot lose them (#2602).
+   */
+  readonly overflowBounds: IOverflowBounds | null;
 
   /** Whether this variable is an array */
   readonly isArray: boolean;

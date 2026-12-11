@@ -1,5 +1,6 @@
 /**
- * ADR-044 overflow modifiers: where a `clamp` or `wrap` may stand (E0955).
+ * ADR-044 overflow modifiers: where a `clamp` or `wrap` may stand (E0955),
+ * and whether a bounded one's bounds are valid (E0954, E0955).
  *
  * #1988. A modifier on a type that is not an integer was accepted and dropped:
  * `mut wrap bool flag <- false;`, `mut clamp f32 level <- 0.0;`, a `wrap` on
@@ -14,16 +15,32 @@
  * (`wrap uint8_t a` wraps and `clamp size_t s` calls a clamp helper), so it
  * keeps its modifier; an array's elements decide for the array.
  *
+ * #2602. A bounded modifier's bounds are read as 1.4 settled them
+ * (`IProgram.overflowBoundsAt`), never folded here. Each is a value fixed at
+ * compile time, or E0955 says why it is not; then `low` is not above `high`,
+ * each fits the type, and together they are not the type's own limits, or
+ * E0954 says which.
+ *
  * Every type position comes from `DeclarationParts`, and a cast's through
  * `ExpressionNodes`, each carrying the modifier written on it, so this file
  * keeps no list of the places a modifier can be written.
  */
 
 import BindingSite from "../../utils/BindingSite";
+import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
 import DeclarationParts from "../../utils/DeclarationParts";
 import EssentialCategory from "../../utils/EssentialCategory";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
+import OverflowBounds from "../../utils/OverflowBounds";
+import TypeCheckUtils from "../../utils/TypeCheckUtils";
+import invariant from "../../utils/invariant";
+import type IOperandType from "../../types/IOperandType";
+import type IOverflowBounds from "../../types/IOverflowBounds";
+import type TOverflowBehavior from "../../types/TOverflowBehavior";
+import type TSettledBound from "../../types/TSettledBound";
+import type IOverflowBoundsSyntax from "../../types/syntax/IOverflowBoundsSyntax";
+import type TExpression from "../../types/syntax/TExpression";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 import type TTypeSyntax from "../../types/syntax/TTypeSyntax";
@@ -53,7 +70,20 @@ class OverflowModifierAnalyzer {
     if (part.kind !== "type" || part.overflow === null) return;
     const type = part.type;
     const typed = OperandTyper.typeOfWritten(type, this.context, type.span);
-    if (typed !== null && EssentialCategory.isInteger(typed.category)) return;
+    if (typed === null || !EssentialCategory.isInteger(typed.category)) {
+      this.notInteger(part.overflow, type, typed);
+      return;
+    }
+    if (part.overflowBounds !== null) {
+      this.checkBounds(part.overflow, part.overflowBounds, typed, type.text);
+    }
+  }
+
+  private notInteger(
+    overflow: TOverflowBehavior,
+    type: TTypeSyntax,
+    typed: IOperandType | null,
+  ): void {
     const declaredAt = OverflowModifierAnalyzer.isNamed(type)
       ? BindingSite.ofCName(typed?.typeName ?? null, this.context)
       : undefined;
@@ -61,10 +91,111 @@ class OverflowModifierAnalyzer {
       code: "E0955",
       span: type.span,
       ...(declaredAt ? { declaredAt } : { aboutItsPosition: true }),
-      message: `'${part.overflow}' cannot stand on '${type.text}', which is not an integer type`,
+      message: `'${overflow}' cannot stand on '${type.text}', which is not an integer type`,
       helpText:
         "A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).",
     });
+  }
+
+  /**
+   * The bounds as 1.4 settled them: each fixed at compile time (E0955), then
+   * valid for the type (E0954). One report per modifier, the first that holds.
+   */
+  private checkBounds(
+    overflow: TOverflowBehavior,
+    syntax: IOverflowBoundsSyntax,
+    typed: IOperandType,
+    typeText: string,
+  ): void {
+    const settled = this.context.program.overflowBoundsAt(
+      this.context.sourceFile,
+      syntax.span,
+    );
+    invariant(settled, "1.4 settles every bounds 1.2 lowered");
+    if (!this.fixed(overflow, syntax.low, settled.low)) return;
+    if (!this.fixed(overflow, syntax.high, settled.high)) return;
+    const cause = OverflowModifierAnalyzer.invalidBecause(
+      settled,
+      typed,
+      typeText,
+    );
+    if (cause === null) return;
+    this.found.push({
+      code: "E0954",
+      span: syntax.span,
+      aboutItsPosition: true,
+      message: `'${overflow}${syntax.written}' on '${typeText}' has invalid bounds: ${cause.message}`,
+      helpText: `${cause.help} (ADR-044).`,
+    });
+  }
+
+  /**
+   * Whether a bound has a value. When it has none, E0955 says why -- unless
+   * the reason is another code's (an undeclared name is E0427's, a zero
+   * divisor E0800's), which reports it instead, so it is said once.
+   */
+  private fixed(
+    overflow: TOverflowBehavior,
+    expr: TExpression,
+    bound: TSettledBound | null,
+  ): boolean {
+    invariant(bound, "1.4 settles both bounds");
+    if (bound.kind === "value") return true;
+    const why =
+      bound.kind === "overflow"
+        ? ConstantDiagnostics.OVERFLOW_CAUSE
+        : ConstantDiagnostics.why(bound);
+    if (why !== null) {
+      this.found.push({
+        code: "E0955",
+        span: expr.span,
+        aboutItsPosition: true,
+        message: `the bound '${expr.written}' of a '${overflow}' is not a value fixed at compile time: ${why}`,
+        helpText:
+          "Each bound is a value fixed at compile time: a literal, a name without `mut`, or arithmetic over them (ADR-044).",
+      });
+    }
+    return false;
+  }
+
+  /**
+   * Why two settled bounds are not valid on the type, or null: `low` above
+   * `high`, a bound the type cannot hold, or the type's own limits, which is
+   * the bare modifier written a second way. A C integer whose width the
+   * target decides and no header fixes has no limits to hold the bounds to.
+   */
+  private static invalidBecause(
+    bounds: IOverflowBounds,
+    typed: IOperandType,
+    typeText: string,
+  ): { message: string; help: string } | null {
+    const low = OverflowBounds.valueOf(bounds.low)!;
+    const high = OverflowBounds.valueOf(bounds.high)!;
+    if (low > high) {
+      return {
+        message: `the low bound, ${low}, is above the high bound, ${high}`,
+        help: "Write the lower bound first, `clamp(low, high)`",
+      };
+    }
+    if (typed.bitWidth === null) return null;
+    const [min, max] = TypeCheckUtils.rangeOfWidth(
+      typed.category === "signed",
+      typed.bitWidth,
+    );
+    const outside = [low, high].find((bound) => bound < min || bound > max);
+    if (outside !== undefined) {
+      return {
+        message: `${outside} does not fit '${typeText}', which holds ${min} to ${max}`,
+        help: `Use bounds '${typeText}' can hold, or a wider type`,
+      };
+    }
+    if (low === min && high === max) {
+      return {
+        message: `${low} to ${high} is the whole range of '${typeText}'`,
+        help: "Write the bare modifier, which means the same",
+      };
+    }
+    return null;
   }
 
   /** A type a declaration elsewhere names, so the error is about that one */

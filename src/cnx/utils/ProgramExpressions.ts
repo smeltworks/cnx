@@ -33,7 +33,7 @@ class ProgramExpressions {
   static inPart(part: TSyntaxPart): readonly TExpression[] {
     return part.kind === "expression"
       ? [part.expression]
-      : TypeParts.of(part.type).flatMap(ProgramExpressions.inPart);
+      : TypeParts.inside(part).flatMap(ProgramExpressions.inPart);
   }
 }
 

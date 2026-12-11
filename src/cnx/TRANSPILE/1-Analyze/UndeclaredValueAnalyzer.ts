@@ -66,7 +66,7 @@ class UndeclaredValueWalk {
 
   part(part: TSyntaxPart): void {
     if (part.kind === "type") {
-      for (const inner of TypeParts.of(part.type)) this.part(inner);
+      for (const inner of TypeParts.inside(part)) this.part(inner);
       return;
     }
     this.expression(part.expression);

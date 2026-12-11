@@ -1,0 +1,20 @@
+16:9 error[E0954]: 'clamp(10, 5)' on 'u8' has invalid bounds: the low bound, 10, is above the high bound, 5
+       help: Write the lower bound first, `clamp(low, high)` (ADR-044).
+17:9 error[E0954]: 'clamp(0, 300)' on 'u8' has invalid bounds: 300 does not fit 'u8', which holds 0 to 255
+       help: Use bounds 'u8' can hold, or a wider type (ADR-044).
+18:9 error[E0954]: 'clamp(0, 255)' on 'u8' has invalid bounds: 0 to 255 is the whole range of 'u8'
+       help: Write the bare modifier, which means the same (ADR-044).
+19:8 error[E0954]: 'wrap(-128, 127)' on 'i8' has invalid bounds: -128 to 127 is the whole range of 'i8'
+       help: Write the bare modifier, which means the same (ADR-044).
+23:4 error[E0954]: 'wrap(0, 65535)' on 'u16' has invalid bounds: 0 to 65535 is the whole range of 'u16'
+       help: Write the bare modifier, which means the same (ADR-044).
+23:51 error[E0954]: 'clamp(2, 1)' on 'u8' has invalid bounds: the low bound, 2, is above the high bound, 1
+       help: Write the lower bound first, `clamp(low, high)` (ADR-044).
+25:21 error[E0954]: 'clamp(0, 0x1FF)' on 'u8' has invalid bounds: 511 does not fit 'u8', which holds 0 to 255
+       help: Use bounds 'u8' can hold, or a wider type (ADR-044).
+30:13 error[E0954]: 'clamp(100, 0)' on 'u8' has invalid bounds: the low bound, 100, is above the high bound, 0
+       help: Write the lower bound first, `clamp(low, high)` (ADR-044).
+34:13 error[E0954]: 'clamp(-1, 2)' on 'u8' has invalid bounds: -1 does not fit 'u8', which holds 0 to 255
+       help: Use bounds 'u8' can hold, or a wider type (ADR-044).
+40:17 error[E0954]: 'wrap(1, 0)' on 'u8' has invalid bounds: the low bound, 1, is above the high bound, 0
+       help: Write the lower bound first, `clamp(low, high)` (ADR-044).
