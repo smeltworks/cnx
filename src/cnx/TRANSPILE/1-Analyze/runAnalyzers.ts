@@ -499,7 +499,7 @@ function runAnalyzers(
       run: () =>
         new IntegerConversionAnalyzer(context).analyze(
           parsed.program,
-          positions().positions,
+          positions(),
         ),
     },
     {

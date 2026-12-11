@@ -1256,8 +1256,11 @@ class OperandTyper {
     }
   }
 
-  /** A cnx type, as a declaration states it */
-  private static fromType(
+  /**
+   * A cnx type, as a declaration states it: a bound variable's, and the
+   * parameter a call argument lands in (#1754)
+   */
+  static fromType(
     type: TType,
     dimensions: ReadonlyArray<number | string>,
     ctx: ITypingContext,
@@ -1931,6 +1934,25 @@ class OperandTyper {
   }
 
   /** A field of a struct, a bitmap field, or a property */
+  /**
+   * The type a struct's member holds, by the one rule a member read is typed
+   * by: a field initializer's destination (#1754). Null for a member the
+   * struct does not declare.
+   */
+  static memberTypeOf(
+    structTypeName: string,
+    member: string,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    const value = OperandTyper.fieldOf(
+      OperandTyper.plain(structTypeName),
+      member,
+      ctx,
+      false,
+    );
+    return value.k === "value" ? value.t : null;
+  }
+
   private static fieldOf(
     t: IOperandType,
     member: string,

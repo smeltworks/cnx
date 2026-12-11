@@ -3358,7 +3358,7 @@ class FilePlanner {
       const position = valuePositions.positions.get(value);
       const dimensions = position?.dimensions ?? [];
       if (site.value !== value || dimensions.length === 0) continue;
-      const written = OperandTyper.typeOfTarget(site.target, typing);
+      const written = at.destination;
       const typeName = written?.typeName ?? null;
       invariant(
         written !== null && typeName !== null,

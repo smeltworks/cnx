@@ -14,10 +14,12 @@ import FunctionReference from "./FunctionReference";
 import StructInitializerType from "./StructInitializerType";
 import TypeText from "../../../utils/TypeText";
 import TypeCheckUtils from "../../../utils/TypeCheckUtils";
+import invariant from "../../../utils/invariant";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type IValuePosition from "../../../types/IValuePosition";
 import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
+import type IOperandType from "../../../types/IOperandType";
 import type IFunctionDeclarationSyntax from "../../../types/syntax/IFunctionDeclarationSyntax";
 
 const NOWHERE: IValuePosition = {
@@ -41,7 +43,11 @@ type TStructInitializer = Extract<TExpression, { kind: "structInitializer" }>;
  * establishing parent. A `for`'s init and update assignments establish
  * nothing, as their parse-tree rules were not assignment statements.
  */
-const TARGET: IValueSite = { site: { kind: "target" }, outer: null };
+const TARGET: IValueSite = {
+  site: { kind: "target" },
+  outer: null,
+  destination: null,
+};
 
 class ValuePositionWalk {
   private readonly forClauses = new Set<IAssignmentSyntax>();
@@ -114,7 +120,15 @@ class ValuePositionWalk {
               // #1209: an array's return is a whole array, copied out
               isArray: fn.returnType.kind === "array",
             },
-            { site: { kind: "return", function: fn }, outer: null },
+            {
+              site: { kind: "return", function: fn },
+              outer: null,
+              destination: OperandTyper.typeOfWritten(
+                fn.returnType,
+                this.context,
+                fn.span,
+              ),
+            },
           );
         }
         return;
@@ -139,7 +153,15 @@ class ValuePositionWalk {
           TypeText.withoutDimensions(typeText) !== typeText,
         isDeclaration: true,
       },
-      { site: { kind: "declaration", declaration }, outer: null },
+      {
+        site: { kind: "declaration", declaration },
+        outer: null,
+        destination: OperandTyper.typeOfWritten(
+          declaration.type,
+          this.context,
+          declaration.span,
+        ),
+      },
     );
   }
 
@@ -163,18 +185,32 @@ class ValuePositionWalk {
         isArray: dimensions.length > 0,
         dimensions,
       },
-      ValuePositionWalk.assigned(site),
+      ValuePositionWalk.assigned(site, target),
     );
   }
 
   /** A `for` clause's: no position for 2.1, the target's type for 2.2 */
   private unplacedAssignment(site: IAssignmentSyntax): void {
     this.place(site.target, NOWHERE, TARGET);
-    this.place(site.value, NOWHERE, ValuePositionWalk.assigned(site));
+    this.place(
+      site.value,
+      NOWHERE,
+      ValuePositionWalk.assigned(
+        site,
+        OperandTyper.typeOfTarget(site.target, this.context),
+      ),
+    );
   }
 
-  private static assigned(assignment: IAssignmentSyntax): IValueSite {
-    return { site: { kind: "assignment", assignment }, outer: null };
+  private static assigned(
+    assignment: IAssignmentSyntax,
+    destination: IOperandType | null,
+  ): IValueSite {
+    return {
+      site: { kind: "assignment", assignment },
+      outer: null,
+      destination,
+    };
   }
 
   private place(
@@ -193,7 +229,7 @@ class ValuePositionWalk {
       case "binary": {
         const operandSite: IValueSite | null =
           expr.level === "equality" || expr.level === "relational"
-            ? { site: { kind: "comparison" }, outer: site }
+            ? { site: { kind: "comparison" }, outer: site, destination: null }
             : site;
         for (const operand of expr.operands) {
           this.place(operand, at, operandSite);
@@ -232,15 +268,20 @@ class ValuePositionWalk {
     site: IValueSite | null,
   ): void {
     this.place(chain.primary, at, site);
-    const indexed: IValueSite = { site: { kind: "index" }, outer: site };
+    const indexed: IValueSite = {
+      site: { kind: "index" },
+      outer: site,
+      destination: null,
+    };
     chain.ops.forEach((op, opIndex) => {
       if (op.kind === "subscript") {
         for (const index of [op.start, op.length]) {
           this.place(index, NOWHERE, indexed);
         }
       } else if (op.kind === "call") {
-        op.arguments.forEach((argument, index) =>
-          this.place(argument, this.parameter(chain, opIndex, index), {
+        op.arguments.forEach((argument, index) => {
+          const parameter = this.parameter(chain, opIndex, index);
+          this.place(argument, parameter.position, {
             site: {
               kind: "argument",
               call: chain,
@@ -248,8 +289,9 @@ class ValuePositionWalk {
               argument: index,
             },
             outer: site,
-          }),
-        );
+            destination: parameter.destination,
+          });
+        });
       }
     });
   }
@@ -258,13 +300,17 @@ class ValuePositionWalk {
     chain: TPostfix,
     callAt: number,
     index: number,
-  ): IValuePosition {
+  ): { position: IValuePosition; destination: IOperandType | null } {
     const safeDivision = SafeDivision.callOf(chain);
     if (safeDivision !== null) {
       const output = SafeDivision.landsInOutput(index)
-        ? SafeDivision.outputTypeOf(safeDivision.args, this.context)
+        ? SafeDivision.outputOf(safeDivision.args, this.context)
         : null;
-      return output === null ? NO_TYPE : { ...NO_TYPE, typeText: output };
+      const typeText = output?.typeName ?? null;
+      return {
+        position: typeText === null ? NO_TYPE : { ...NO_TYPE, typeText },
+        destination: output,
+      };
     }
     const callee = FunctionReference.ofCall(
       chain,
@@ -273,14 +319,17 @@ class ValuePositionWalk {
       callAt,
     );
     const param = callee?.parameters[index];
-    return param === undefined
-      ? NO_TYPE
-      : {
-          ...NO_TYPE,
-          typeText: TypeResolver.getTypeName(param.type),
-          isArray: param.isArray,
-          dimensions: param.arrayDimensions ?? [],
-        };
+    if (param === undefined) return { position: NO_TYPE, destination: null };
+    const dimensions = param.arrayDimensions ?? [];
+    return {
+      position: {
+        ...NO_TYPE,
+        typeText: TypeResolver.getTypeName(param.type),
+        isArray: param.isArray,
+        dimensions,
+      },
+      destination: OperandTyper.fromType(param.type, dimensions, this.context),
+    };
   }
 
   private fields(
@@ -307,16 +356,22 @@ class ValuePositionWalk {
           )
         : null;
     for (const field of init.fields) {
+      const header =
+        structName === null && headerStruct !== null
+          ? this.headerField(headerStruct, field.name)
+          : null;
       this.place(
         field.value,
         structName !== null
           ? fieldPosition(symbols, structName, field.name)
-          : headerStruct === null
-            ? NO_TYPE
-            : this.headerFieldPosition(headerStruct, field.name),
+          : (header?.position ?? NO_TYPE),
         {
           site: { kind: "field", initializer: init, field: field.name },
           outer: site,
+          destination:
+            structName !== null
+              ? OperandTyper.memberTypeOf(structName, field.name, this.context)
+              : (header?.destination ?? null),
         },
       );
     }
@@ -327,10 +382,10 @@ class ValuePositionWalk {
    * its width, as `<-` judges it (ADR-072 ruling 19), or the C type a nested
    * initializer builds, an array field's shape too
    */
-  private headerFieldPosition(
+  private headerField(
     structName: string,
     fieldName: string,
-  ): IValuePosition {
+  ): { position: IValuePosition; destination: IOperandType | null } {
     const field = ForeignTypeFacts.fieldOperand(
       structName,
       fieldName,
@@ -338,13 +393,18 @@ class ValuePositionWalk {
       OperandTyper.target(this.context),
     );
     const typeText = BitFieldIntegerType.of(field);
-    if (field === null || typeText === "") return NO_TYPE;
+    if (field === null || typeText === "") {
+      return { position: NO_TYPE, destination: null };
+    }
     return {
-      ...NO_TYPE,
-      typeText,
-      isArray: field.dimensions.length > 0,
-      dimensions: field.dimensions,
-      headerField: field,
+      position: {
+        ...NO_TYPE,
+        typeText,
+        isArray: field.dimensions.length > 0,
+        dimensions: field.dimensions,
+        headerField: field,
+      },
+      destination: field,
     };
   }
 }
@@ -397,6 +457,20 @@ class ValuePositions {
       walk.declaration(member.declaration);
     }
     return { positions, sites };
+  }
+
+  /**
+   * The type `value`'s site lands it in, as the walk decided it once
+   * (#1754). Every value the walk gave a site has one; asking about a value
+   * it never reached is the caller's error.
+   */
+  static destinationOf(
+    sites: ReadonlyMap<TExpression, IValueSite>,
+    value: TExpression,
+  ): IOperandType | null {
+    const at = sites.get(value);
+    invariant(at !== undefined, "2.1's value walk gave this value a site");
+    return at.destination;
   }
 
   /** `expr`'s position; one the walk never placed stands nowhere */

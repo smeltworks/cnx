@@ -85,6 +85,8 @@ import ValuePositions from "./helpers/ValuePositions";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
 import IIntegerConversionError from "./types/IIntegerConversionError";
 import type IAnalysisContext from "./types/IAnalysisContext";
+import type IValuePositions from "../../types/IValuePositions";
+import type IValueSite from "../../types/IValueSite";
 import type IValuePosition from "../../types/IValuePosition";
 import type IOperandType from "../../types/IOperandType";
 import SourceOrder from "../../utils/SourceOrder";
@@ -157,10 +159,16 @@ class IntegerConversionCheck {
 
   private readonly found: IIntegerConversionError[] = [];
 
+  private readonly positions: ReadonlyMap<TExpression, IValuePosition>;
+  private readonly sites: ReadonlyMap<TExpression, IValueSite>;
+
   public constructor(
     private readonly context: IAnalysisContext,
-    private readonly positions: ReadonlyMap<TExpression, IValuePosition>,
-  ) {}
+    walked: IValuePositions,
+  ) {
+    this.positions = walked.positions;
+    this.sites = walked.sites;
+  }
 
   public errors(): IIntegerConversionError[] {
     return this.found;
@@ -243,7 +251,7 @@ class IntegerConversionCheck {
     ) {
       return;
     }
-    const targetTyping = OperandTyper.typeOfTarget(target, this.context);
+    const targetTyping = ValuePositions.destinationOf(this.sites, site.value);
     const targetType = BitFieldIntegerType.of(targetTyping);
     if (targetType === "bool" && site.operator === "<-") {
       this.checkBoolean(site.value, BindingSite.ofChain(target, this.context));
@@ -258,7 +266,7 @@ class IntegerConversionCheck {
       this.check(targetType, site.value, true, declaredAt, targetWidth);
       return;
     }
-    this.checkCompound(targetType, site, declaredAt);
+    this.checkCompound(targetType, targetTyping, site, declaredAt);
   }
 
   /**
@@ -268,13 +276,14 @@ class IntegerConversionCheck {
    */
   private checkCompound(
     targetType: string,
+    targetTyping: IOperandType | null,
     site: IAssignmentSyntax,
     declaredAt: ISourceSite | undefined,
   ): void {
     const binary = CompoundOperator.binaryOf(site.operator);
     const shift = binary === "<<" || binary === ">>";
     const integer = CompositeType.integerOf([
-      OperandTyper.typeOfTarget(site.target, this.context),
+      targetTyping,
       ...(shift ? [] : OperandTyper.valueLeaves(site.value, this.context)),
     ]);
     const source =
@@ -960,7 +969,7 @@ class IntegerConversionAnalyzer {
   /** #1991: reads 1.2's syntax, not the parse tree */
   public analyze(
     program: IProgramSyntax,
-    positions: ReadonlyMap<TExpression, IValuePosition>,
+    positions: IValuePositions,
   ): IIntegerConversionError[] {
     const check = new IntegerConversionCheck(this.context, positions);
     for (const { declaration } of program.members) {

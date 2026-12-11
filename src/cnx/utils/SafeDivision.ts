@@ -15,6 +15,7 @@
  * `discards 'const' qualifier`, at exit 0.
  */
 
+import type IOperandType from "../types/IOperandType";
 import type TExpression from "../types/syntax/TExpression";
 import ExpressionShape from "./ExpressionShape";
 import OperandTyper from "./OperandTyper";
@@ -65,9 +66,17 @@ class SafeDivision {
     args: readonly TExpression[],
     ctx: ITypingContext,
   ): string | null {
+    return SafeDivision.outputOf(args, ctx)?.typeName ?? null;
+  }
+
+  /** The output's operand type: the destination its numerator and default land in (#1754) */
+  static outputOf(
+    args: readonly TExpression[],
+    ctx: ITypingContext,
+  ): IOperandType | null {
     const output = args[0];
     if (output === undefined) return null;
-    return OperandTyper.typeOf(output, ctx)?.typeName ?? null;
+    return OperandTyper.typeOf(output, ctx);
   }
 
   /** Whether argument `index` lands in the output's type: numerator, default */
