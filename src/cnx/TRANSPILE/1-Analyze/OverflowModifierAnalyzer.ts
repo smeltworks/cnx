@@ -36,6 +36,7 @@ import OverflowBounds from "../../utils/OverflowBounds";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import invariant from "../../utils/invariant";
 import type IOperandType from "../../types/IOperandType";
+import type ISourceSite from "../../types/ISourceSite";
 import type IOverflowBounds from "../../types/IOverflowBounds";
 import type TOverflowBehavior from "../../types/TOverflowBehavior";
 import type TSettledBound from "../../types/TSettledBound";
@@ -75,7 +76,12 @@ class OverflowModifierAnalyzer {
       return;
     }
     if (part.overflowBounds !== null) {
-      this.checkBounds(part.overflow, part.overflowBounds, typed, type.text);
+      this.checkBounds(
+        part.overflow,
+        part.overflowBounds,
+        typed,
+        OverflowModifierAnalyzer.elementOf(type).text,
+      );
     }
   }
 
@@ -115,6 +121,7 @@ class OverflowModifierAnalyzer {
     if (!this.fixed(overflow, syntax.low, settled.low)) return;
     if (!this.fixed(overflow, syntax.high, settled.high)) return;
     const cause = OverflowModifierAnalyzer.invalidBecause(
+      overflow,
       settled,
       typed,
       typeText,
@@ -123,7 +130,7 @@ class OverflowModifierAnalyzer {
     this.found.push({
       code: "E0954",
       span: syntax.span,
-      aboutItsPosition: true,
+      ...this.aboutOperands([syntax.low, syntax.high]),
       message: `'${overflow}${syntax.written}' on '${typeText}' has invalid bounds: ${cause.message}`,
       helpText: `${cause.help} (ADR-044).`,
     });
@@ -141,15 +148,24 @@ class OverflowModifierAnalyzer {
   ): boolean {
     invariant(bound, "1.4 settles both bounds");
     if (bound.kind === "value") return true;
-    const why =
-      bound.kind === "overflow"
-        ? ConstantDiagnostics.OVERFLOW_CAUSE
-        : ConstantDiagnostics.why(bound);
+    if (bound.kind === "overflow") {
+      // ADR-044, "Values fixed at compile time": arithmetic that would clamp
+      // or wrap there is rejected, a bound's as an array dimension's
+      this.found.push({
+        code: "E0910",
+        span: expr.span,
+        declaredAt: BindingSite.ofOperands([expr], this.context),
+        message: `The bound '${expr.written}' of a '${overflow}' overflows ${bound.typeName} at compile time: ${ConstantDiagnostics.OVERFLOW_CAUSE}`,
+        helpText: ConstantDiagnostics.OVERFLOW_HELP,
+      });
+      return false;
+    }
+    const why = ConstantDiagnostics.why(bound);
     if (why !== null) {
       this.found.push({
         code: "E0955",
         span: expr.span,
-        aboutItsPosition: true,
+        ...this.aboutOperands([expr]),
         message: `the bound '${expr.written}' of a '${overflow}' is not a value fixed at compile time: ${why}`,
         helpText:
           "Each bound is a value fixed at compile time: a literal, a name without `mut`, or arithmetic over them (ADR-044).",
@@ -165,6 +181,7 @@ class OverflowModifierAnalyzer {
    * target decides and no header fixes has no limits to hold the bounds to.
    */
   private static invalidBecause(
+    overflow: TOverflowBehavior,
     bounds: IOverflowBounds,
     typed: IOperandType,
     typeText: string,
@@ -174,7 +191,7 @@ class OverflowModifierAnalyzer {
     if (low > high) {
       return {
         message: `the low bound, ${low}, is above the high bound, ${high}`,
-        help: "Write the lower bound first, `clamp(low, high)`",
+        help: `Write the lower bound first, \`${overflow}(low, high)\``,
       };
     }
     if (typed.bitWidth === null) return null;
@@ -196,6 +213,24 @@ class OverflowModifierAnalyzer {
       };
     }
     return null;
+  }
+
+  /**
+   * What a bound's error is about: the declaration of a name it reads, as
+   * E0910's on an array dimension is, else the bound where it is written
+   */
+  private aboutOperands(
+    operands: readonly TExpression[],
+  ): { declaredAt: ISourceSite } | { aboutItsPosition: true } {
+    const declaredAt = BindingSite.ofOperands(operands, this.context);
+    return declaredAt ? { declaredAt } : { aboutItsPosition: true };
+  }
+
+  /** The type each element holds: an array's bounds are its elements' */
+  private static elementOf(type: TTypeSyntax): TTypeSyntax {
+    return type.kind === "array"
+      ? OverflowModifierAnalyzer.elementOf(type.element)
+      : type;
   }
 
   /** A type a declaration elsewhere names, so the error is about that one */

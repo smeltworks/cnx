@@ -1453,16 +1453,16 @@ off: a file-scope or scope variable's initializer, or a `for` header's declarati
 | scope member       | same file               | error    |
 | scope method       | same file               | error    |
 | for header         | same file               | error    |
-| global variable    | imported direct         | off      |
-| top-level function | imported direct         | off      |
-| scope member       | imported direct         | off      |
-| scope method       | imported direct         | off      |
-| for header         | imported direct         | off      |
-| global variable    | imported transitive     | off      |
-| top-level function | imported transitive     | off      |
-| scope member       | imported transitive     | off      |
-| scope method       | imported transitive     | off      |
-| for header         | imported transitive     | off      |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
 | global variable    | exercised from one away | warn     |
 | top-level function | exercised from one away | warn     |
 | scope member       | exercised from one away | warn     |
@@ -1474,7 +1474,7 @@ off: a file-scope or scope variable's initializer, or a `for` header's declarati
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-error: a bounded modifier can be written in every context. off: the error is about the bounds where they are written, whatever file a constant they name is declared in, so it is never about a declaration one or two includes away. warn: the provider-side cells, a bounded modifier that is itself in an included file, have no fixture yet.
+error: a bounded modifier can be written in every context, and a bound can read a constant declared one or two includes away, where the error is about that declaration. warn: the provider-side cells, a bounded modifier that is itself in an included file, are reachable and have no fixture yet.
 
 <!-- MATRIX-SEVERITY code: E0955 -->
 

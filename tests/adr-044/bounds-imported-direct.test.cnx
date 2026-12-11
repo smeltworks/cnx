@@ -1,0 +1,42 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): a bound may read a constant
+// declared in an included file, and a declaration error is then about that
+// constant. Read across one .cnx include: `BASE` (200) as a low bound above
+// its high bound is E0954, in each context a bounded modifier can be written;
+// a `mut` variable as a bound has no value at compile time, E0955; and
+// `BASE + BASE`, at BASE's u8, overflows at compile time, E0910.
+//
+// NEGATIVE CONTROLS stay silent: `clamp(0, BASE)` and `wrap(0, BASE)`, which
+// u8 holds, beside each E0954.
+#include "adr-044-values.cnx"
+
+mut clamp(BASE, 100) u8 tooLow <- 100;
+mut clamp(0, BASE) u8 fits <- 0;
+mut clamp(0, counter) u32 unfixed <- 0;
+mut clamp(0, BASE + BASE) u16 overflowing <- 0;
+
+scope Holder {
+    mut clamp(BASE, 100) u8 level <- 100;
+    mut clamp(0, BASE) u8 fine <- 0;
+
+    public void set(u8 raw) {
+        clamp(BASE, 100) u8 scaled <- raw;
+        clamp(0, BASE) u8 scaledFits <- raw;
+        level <- scaled;
+        fine <- scaledFits;
+    }
+}
+
+void run() {
+    clamp(BASE, 100) u8 local <- 100;
+    clamp(0, BASE) u8 localFits <- 0;
+    Holder.set(local);
+    Holder.set(localFits);
+    for (mut wrap(BASE, 1) u8 i <- 1; i < 3; i +<- 1) {
+        Holder.set(i);
+    }
+    for (mut wrap(0, BASE) u8 j <- 0; j < 3; j +<- 1) {
+        Holder.set(j);
+    }
+}

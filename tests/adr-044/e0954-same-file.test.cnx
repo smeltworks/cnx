@@ -4,8 +4,8 @@
 // modifier's `low` is not above its `high`, each bound fits the type, and
 // the bounds are not the type's own limits, or it is E0954 (#2602). Each is
 // written on a file-scope variable, in a function body, on a parameter, on a
-// function's result, on a cast, on a scope member, in a scope method and in a
-// for header.
+// function's result, on a cast, on a scope member, in a scope method, in a
+// for header, on a struct field, on an array and on a scope method's result.
 //
 // NEGATIVE CONTROLS stay silent: bounds inside the type, a bound folded from
 // a constant, a signed range, and `low` equal to `high`.
@@ -39,5 +39,23 @@ scope Mixer {
 void run() {
     for (mut wrap(1, 0) u8 i <- 0; i < 3; i +<- 1) {
         Mixer.set(i);
+    }
+}
+
+struct Channel {
+    clamp(100, 0) u8 level;
+    clamp(0, 50) u8 fine;
+}
+
+mut wrap(0, 300) u8[4] digits <- [0*];
+mut wrap(0, 9) u8[4] okDigits <- [0*];
+
+scope Dial {
+    wrap(9, 1) u8 read() {
+        return 1;
+    }
+
+    clamp(0, 9) u8 readOk() {
+        return 1;
     }
 }

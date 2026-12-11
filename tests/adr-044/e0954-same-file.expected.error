@@ -17,4 +17,10 @@
 34:13 error[E0954]: 'clamp(-1, 2)' on 'u8' has invalid bounds: -1 does not fit 'u8', which holds 0 to 255
        help: Use bounds 'u8' can hold, or a wider type (ADR-044).
 40:17 error[E0954]: 'wrap(1, 0)' on 'u8' has invalid bounds: the low bound, 1, is above the high bound, 0
+       help: Write the lower bound first, `wrap(low, high)` (ADR-044).
+46:9 error[E0954]: 'clamp(100, 0)' on 'u8' has invalid bounds: the low bound, 100, is above the high bound, 0
        help: Write the lower bound first, `clamp(low, high)` (ADR-044).
+50:8 error[E0954]: 'wrap(0, 300)' on 'u8' has invalid bounds: 300 does not fit 'u8', which holds 0 to 255
+       help: Use bounds 'u8' can hold, or a wider type (ADR-044).
+54:8 error[E0954]: 'wrap(9, 1)' on 'u8' has invalid bounds: the low bound, 9, is above the high bound, 1
+       help: Write the lower bound first, `wrap(low, high)` (ADR-044).

@@ -1,0 +1,14 @@
+14:9 error[E0954]: 'clamp(BASE, 100)' on 'u8' has invalid bounds: the low bound, 200, is above the high bound, 100
+       help: Write the lower bound first, `clamp(low, high)` (ADR-044).
+16:13 error[E0955]: the bound 'counter' of a 'clamp' is not a value fixed at compile time: 'counter' is a variable
+       help: Each bound is a value fixed at compile time: a literal, a name without `mut`, or arithmetic over them (ADR-044).
+17:13 error[E0910]: The bound 'BASE + BASE' of a 'clamp' overflows u8 at compile time: the arithmetic would clamp or wrap (ADR-044)
+       help: Do the arithmetic at a width that holds the result, for example by casting the operands to a wider type
+20:13 error[E0954]: 'clamp(BASE, 100)' on 'u8' has invalid bounds: the low bound, 200, is above the high bound, 100
+       help: Write the lower bound first, `clamp(low, high)` (ADR-044).
+24:13 error[E0954]: 'clamp(BASE, 100)' on 'u8' has invalid bounds: the low bound, 200, is above the high bound, 100
+       help: Write the lower bound first, `clamp(low, high)` (ADR-044).
+32:9 error[E0954]: 'clamp(BASE, 100)' on 'u8' has invalid bounds: the low bound, 200, is above the high bound, 100
+       help: Write the lower bound first, `clamp(low, high)` (ADR-044).
+36:17 error[E0954]: 'wrap(BASE, 1)' on 'u8' has invalid bounds: the low bound, 200, is above the high bound, 1
+       help: Write the lower bound first, `wrap(low, high)` (ADR-044).

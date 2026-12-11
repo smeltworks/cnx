@@ -163,13 +163,20 @@ describe("OverflowModifierAnalyzer", () => {
       ]);
     });
 
-    it("folds a bound at its operands' type, where it can overflow (E0955)", () => {
+    it("rejects a bound whose arithmetic overflows, as a dimension's (E0910)", () => {
       // TOP is a u8, so TOP * 100 overflows it, as an array dimension would
       expect(
         found("u8 TOP <- 9;\nmut wrap(0, TOP * 100) u16 wide <- 0;"),
       ).toEqual([
-        "E0955 2:12: the bound 'TOP * 100' of a 'wrap' is not a value fixed at compile time: the arithmetic would clamp or wrap (ADR-044)",
+        "E0910 2:12: The bound 'TOP * 100' of a 'wrap' overflows u8 at compile time: the arithmetic would clamp or wrap (ADR-044)",
       ]);
+    });
+
+    it("is about the declaration of a constant a bound reads", () => {
+      const [error] = errors("u8 TOP <- 9;\nmut clamp(TOP, 1) u8 level <- 1;");
+      expect(error.code).toBe("E0954");
+      expect(error.declaredAt?.line).toBe(1);
+      expect(error.aboutItsPosition).toBeUndefined();
     });
 
     it("is about the bounds where they are written", () => {
