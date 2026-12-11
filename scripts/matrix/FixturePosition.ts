@@ -4,7 +4,8 @@
  * Answers "which part of its statement does this diagnostic report?" from the
  * parse tree, as FixtureContext answers which declaration encloses it. The
  * innermost position wins: an argument inside a ternary arm is a ternary
- * branch, a field inside an array initializer is a struct field initializer.
+ * branch, a field inside an array initializer is a struct field initializer,
+ * and an argument's cast operand is a cast operand.
  */
 
 import * as antlr from "antlr4ng";
@@ -13,6 +14,7 @@ import {
   ArgumentListContext,
   ArrayInitializerContext,
   AssignmentStatementContext,
+  CastExpressionContext,
   FieldInitializerContext,
   ForAssignmentContext,
   ForUpdateContext,
@@ -36,8 +38,9 @@ function assignmentPosition(node: TAssignmentNode): TMatrixPosition {
   }
   const last = node.assignmentTarget().postfixTargetOp().at(-1);
   if (last === undefined) return "assignment";
-  return last.LBRACKET() === null
-    ? "struct-field-assignment"
+  if (last.LBRACKET() === null) return "struct-field-assignment";
+  return last.expression().length > 1
+    ? "range-write"
     : "array-element-assignment";
 }
 
@@ -55,6 +58,9 @@ function positionOf(
     return inside(node.orExpression(1)) || inside(node.orExpression(2))
       ? "ternary-branch"
       : null;
+  }
+  if (node instanceof CastExpressionContext) {
+    return inside(node.unaryExpression()) ? "cast-operand" : null;
   }
   if (node instanceof FieldInitializerContext) {
     return "struct-field-initializer";

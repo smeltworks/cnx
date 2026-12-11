@@ -65,63 +65,397 @@ MISRA C has extensive rules about type conversions:
 
 CNX eliminates dangerous casts by design:
 
-1. **Widening conversions**: Implicit for a **value**; a **composite expression**
-   requires an explicit cast (see the correction below)
+1. **Widening conversions**: Implicit, and applied to each operand before any
+   operator runs: an expression is evaluated at its destination's type (see
+   _Order of operations_ below)
 2. **Narrowing conversions**: **Compiler error** - use bit indexing instead
 3. **Signed/unsigned conversions**: **Compiler error** - be explicit about intent
 
-### Correction: widening a composite expression is not safe
+### Order of operations: the destination's type comes first
 
-> **This corrects the original decision, which stated widening is implicit in all
-> cases. Raised in #1152.**
-
-The original rationale is _"widening never loses data"_. That is true of a
-**value** conversion and false of a **composite expression**:
-
-```cnx
-u8 a <- 250;
-u8 b <- 250;
-u16 wide <- a + b;    // 500? No -- a + b is computed at u8 width first
-```
-
-`a + b` is an operation between two `u8` operands, so it is evaluated at `u8`
-width and has already lost data **before** the widening happens. Widening the
-result cannot recover it. The ADR proved the claim for values and then applied
-the conclusion to expressions, where it does not hold.
-
-This is exactly what **MISRA C:2012 Rule 10.8** prohibits: _"The value of a
-composite expression shall not be cast to a different essential type category or
-a wider essential type."_ cnx already claims to address Rule 10.8;
-`docs/misra-compliance.md` lists it as **Not Enforced**, and #846 reports 37
-violations in generated output. So the original decision is in conflict with a
-rule the project has already committed to, not merely with a preference.
-
-**Corrected rule:**
-
-| conversion                                             | status                     |
-| ------------------------------------------------------ | -------------------------- |
-| widening a **value** (`u8 x; u16 y <- x`)              | implicit, unchanged        |
-| widening a **composite expression** (`u16 y <- a + b`) | **explicit cast required** |
-
-The two intents then have two distinct spellings, and neither is silent:
+An expression is evaluated at the type of its **destination**, the typed place
+its value lands in. The destination's type is fixed first. Each operand is then
+checked against that type and converted to it, and only then do the operators
+run, at that type.
 
 ```cnx
-u16 narrow <- (u16)(a + b);      // add at u8 (saturating), then widen  -> 255
-u16 full   <- (u16)a + (u16)b;   // widen operands, then add at u16     -> 500
+u16 sum(u8 a, u8 b) {
+    return a + b; // (u16)a + (u16)b: sum(250, 250) is 500
+}
 ```
 
-This composes with `clamp` (ADR-044): once arithmetic on a `clamp` type
-saturates (#1152), `a + b` yields 255 rather than a wrapped 244, so the first
-spelling is both safe and predictable.
+Widening a value never loses data. Widening the result of an operation can: an
+operation run at its operands' width has already lost whatever overflowed before
+a wider type could hold it. Widening the operands instead of the result keeps
+the claim true of every expression. It is also what MISRA C:2012 Rules 10.6 and
+10.8 ask: no composite expression is assigned to a wider object or cast to a
+wider type (_Generated C_, below).
 
-**Same-category widening of a composite is included.** The statement below that
-_"same-category widening stays implicit"_ holds for a value operand; for a
-composite expression it is superseded by this correction, because the loss
-occurs in the operation rather than in the conversion.
+#### Destinations
+
+| Value                                                  | Destination                                                                                                                                   |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| a declaration's initializer, a `for` header's included | the declared type                                                                                                                             |
+| an assignment, to a variable, an element or a field    | the type of what it writes                                                                                                                    |
+| a compound assignment (`+<-` and the others)           | the target's type: `t +<- e` is `t <- t + e`                                                                                                  |
+| a call argument                                        | the parameter's type                                                                                                                          |
+| `return`                                               | the function's return type                                                                                                                    |
+| an array element or struct field initializer           | the element's or the field's type                                                                                                             |
+| either value arm of a ternary                          | the ternary's own destination                                                                                                                 |
+| a register member write                                | the member's type ([ADR-072](adr-072-safe-hardware-abstraction.md))                                                                           |
+| a bitmap field write, a register field's included      | an unsigned integer of the field's width, or a `bool` for one bit; a field typed by an enum takes its enum ([ADR-034](adr-034-bit-fields.md)) |
+| a whole bitmap                                         | an unsigned integer of the bitmap's width, by [ADR-034's rule for a whole-bitmap operation](adr-034-bit-fields.md#usage)                      |
+| a bit-range write, `x[start, n] <-`                    | an unsigned integer of `n` bits, or a `bool` for one bit ([ADR-007](adr-007-type-aware-bit-indexing.md))                                      |
+| an array slice write, `buf[start, n] <-`               | exactly the slice's type, with no widening ([ADR-007](adr-007-type-aware-bit-indexing.md))                                                    |
+| a cast, `(T)e`                                         | `T` (_Nesting_, below)                                                                                                                        |
+
+A C type whose width the target sets, such as a header's `int`, `long`,
+`size_t`, `int_fast16_t` or `intmax_t` parameter, has that width on the
+program's target (_Where a conversion is checked_, below).
+
+A whole bitmap's operand that is wider than the bitmap or signed follows
+[ADR-034](adr-034-bit-fields.md#usage), not the operand rules below.
+
+#### Each operand is checked at the type it is evaluated at
+
+An operand, for this rule, is a leaf of the expression: a variable, a field, an
+element, a call's result, a literal, a bit range or a cast. Each is converted to
+the type its expression is evaluated at, and is checked at that conversion. The
+code it gets depends on whether an operator stands over it.
+
+**Under an operator**, which is a unary or binary operator, a compound
+assignment, or a conditional with its value arms:
+
+- An operand of the type's category and signedness, and no wider, is widened to
+  it.
+- A wider operand is narrowing, a compile error: E0869 for an integer, written
+  with a bit range (_Narrowing Conversions_, below), and E0959 for a floating
+  operand, written with a cast (_Floating Narrowing_, below).
+- An operand of another category or signedness is E0810. With an `i8 s`,
+  `u16 r <- s + s` is E0810: both operands are `i8`, and the addition runs at
+  `u16`.
+- A floating operand in an integer type is E0891, as a floating value alone is
+  (_Float to Integer Casts_, below), unless an integer cast converts it
+  (_Nesting_, below). Mixed by one operator with an integer operand, it is
+  E0810.
+- MISRA's exception for `+` with a character operand, and the exempt character
+  and integer pair, keep their rules (_Operand Type Categories_, below).
+
+**A lone value**, an operand with no operator over it, parenthesized or not, is
+converted as _Where a conversion is checked_, below, says. With an `i8 s`,
+`u16 r <- s` is E0869, and with a `u32 i`, `f32 r <- i` is E0945.
+
+```cnx
+void operands(u8 a, u8 b, u32 w, i8 s, u32 i, u32 j, f32 k, f64 d) {
+    u16 wide <- a + b; // (u16)a + (u16)b
+    u8 low <- a + w; // ERROR E0869: w is wider than u8
+    f32 product <- k * d; // ERROR E0959: d is wider than f32
+    u16 sum <- s + s; // ERROR E0810: s is signed, and the addition runs at u16
+    u16 alone <- s; // ERROR E0869: a lone value of the other signedness
+    f32 total <- i + j; // ERROR E0810: i and j are integers, and the addition runs at f32
+    f32 converted <- (f32)i + (f32)j; // OK: each operand converted by a cast
+    f32 single <- i; // ERROR E0945: a lone integer into a floating type
+    u32 truncated <- k + 1.0; // ERROR E0891: a floating value into an integer
+}
+```
+
+**An unsuffixed integer literal takes the type its expression is evaluated
+at**, and its value must fit that type (E0868) beside the operators
+[ADR-044's _Compile time first_](adr-044-primitive-types.md#compile-time-first-clamp-and-wrap-are-for-runtime-values-only)
+lists. A suffixed literal is an operand of its suffix's type.
+
+```cnx
+u16 plusWide(u8 a) {
+    return 300 + a; // plusWide(1) is 301
+}
+
+u8 plusNarrow(u8 a) {
+    return 300 + a; // ERROR E0868: 300 does not fit u8
+}
+```
+
+**An unsuffixed floating literal takes the floating type its expression is
+evaluated at**, so `k * 0.1` with an `f32 k` multiplies at `f32`, and
+`f32 t <- 22.3` holds the same `f32` that `t != 22.3` compares it with. In an
+integer type it is a floating operand, as above. With no typed operand at all,
+it is an `f64`, as C has it. A suffixed literal, `0.1f64`, is an operand of its
+suffix's type.
+
+```cnx
+f32 tenth(f32 k) {
+    return k * 0.1; // multiplied at f32: tenth(9.0) is 0.900000036
+}
+```
+
+**A unary operator and a shift run at the type they are evaluated at too.**
+`~a` in a `u16` complements 16 bits, and `-s` in an `i16` negates at `i16`. The
+value a shift moves is an operand, so it is widened before it moves, and its
+count is checked against that type's width (E0873). The count is not an operand
+(_What is an operand of the operator_, below) and has no destination.
+
+```cnx
+void unary(u8 a, i8 s) {
+    u16 inverted <- ~a; // ~(u16)a: a = 0xC8 gives 0xFF37
+    i16 negated <- -s; // -(i16)s: s = -128 gives 128
+    u16 high <- a << 8; // (u16)a << 8: a = 0xC8 gives 0xC800
+    u8 lost <- a << 8; // ERROR E0873: 8 is not below u8's width
+}
+```
+
+#### Bit ranges take the type they are evaluated at
+
+A bit range read as an operand has no type of its own. It takes the type its
+expression is evaluated at, and it may hold no more bits than that type (E0869,
+which names the range's width). A range narrower than the type fills the type's
+low bits, and every bit above it is zero:
+
+- In an unsigned type, `b[0, 8]` in a `u8` is that byte, and `b[0, 1]` is bit 0
+  with seven zero bits above it.
+- In a signed type, the range's bits are the value's bits. A range as wide as
+  the type includes its sign bit, so `i8 r <- b[0, 8]` is -1 when the byte is
+  0xFF. A narrower range has a zero sign bit and is never negative.
+- In a floating type, the range's bits are the value's IEEE-754 encoding, as a
+  float bit write's are ([ADR-007](adr-007-type-aware-bit-indexing.md)). A
+  narrower range fills the encoding's low bits.
+- In a `bool`, a one-bit range is the bit, and a wider one is E0869.
+
+A range is of the category it is evaluated at, so it never makes an operator's
+operands two categories. A range whose width is a run-time value, bounded as
+[ADR-007](adr-007-type-aware-bit-indexing.md#why-not-variable-indices-initially)
+requires, is read at the widest width its bounds allow: with a
+`clamp(1, 16) u8 n`, `u8 r <- b[0, n]` is E0869.
+
+```cnx
+void ranges(u32 b, u8 a, i8 s, i32 t, f32 k) {
+    u16 wide <- b[0, 16] + a; // b[0, 16] + (u16)a
+    u8 bytes <- b[0, 8] + b[8, 8]; // added at u8, clamped
+    u8 bit <- b[0, 1] + a; // bit 0, seven zero bits above it
+    i8 small <- b[0, 8] + s; // b's low byte read as an i8: 0xFF is -1
+    i32 full <- t + b[0, 32]; // b's 32 bits read as an i32
+    f32 scaled <- b[0, 32] * k; // b's bits as an f32: 0x40200000 is 2.5
+    u8 tooWide <- b[0, 16]; // ERROR E0869: 16 bits into u8
+    u8 tooWideSum <- b[0, 16] + a; // ERROR E0869: 16 bits into u8
+    u32 mixed <- b[0, 8] + t; // ERROR E0810: t is signed, and the addition runs at u32
+}
+```
+
+#### Bit-range writes
+
+A bit-range write, `x[start, n] <-`, is a destination of `n` unsigned bits
+([ADR-007](adr-007-type-aware-bit-indexing.md)). Its operators run at `n` bits,
+so `clamp` saturates at the largest value `n` bits hold. A lone signed value is
+a sign change, E0869, and a program that means a signed value's bits writes
+them out. A signed operand under an operator is E0810, as at any unsigned
+destination. This holds for a register member's bit range, whatever its access
+mode ([ADR-072](adr-072-safe-hardware-abstraction.md)).
+
+A write over a run-time width, bounded as ADR-007 requires, must be valid at
+every width its bounds allow: what it writes is checked at the narrowest, and
+`clamp` saturates at the largest value the width holds when the write runs.
+With a `clamp(4, 12) u8 n`, `reg[0, n] <- a` with a `u8 a` is E0869, because
+`n` can be 4.
+
+```cnx
+mut u32 reg <- 0;
+
+void store(u8 a, i8 s, i8 t) {
+    reg[0, 12] <- a << 2; // a = 0xFF stores 0x3FC
+    reg[0, 12] <- a * a; // a = 200 stores 4095, the most 12 bits hold
+    reg[0, 4] <- a; // ERROR E0869: a has 8 bits, the range 4
+    reg[0, 12] <- s; // ERROR E0869: s is signed, the range unsigned
+    reg[0, 12] <- ((i16)s)[0, 12]; // OK: s = -3 stores 0xFFD
+    reg[0, 12] <- s ^ t; // ERROR E0810: s and t are signed, and ^ runs at 12 unsigned bits
+}
+```
+
+#### Positions without a destination
+
+Some expressions land in no typed place. Their operands meet at the widest of
+their own types, by the rules above: an operand of another category or
+signedness is E0810, and an unsuffixed literal takes that type and must fit it
+(E0868), beside the operators ADR-044's _Compile time first_ lists and in a
+comparison.
+
+- **A comparison** (`=`, `!=`, `<`, `>`, `<=`, `>=`): its two sides meet at the
+  wider of their types. With a `u8 a` and a `u16 w`, `a + a > w` adds at `u16`,
+  and `a > 300` is E0868, because 300 does not fit `u8`. A bit range on one
+  side has no type of its own, so it takes the other side's: with an `i8 s`,
+  `b[0, 8] > s` reads the byte as an `i8`, and `b[0, 16] > a` is E0869.
+- **A condition** is a comparison or a Boolean, and has nothing else to widen.
+- **A subscript's index, a shift's count, a bit range's base, an array's
+  dimension, an enum member's value, a `switch` subject, and an argument with
+  no parameter type to take** are each evaluated on their own. The argument is
+  a variadic one, a function-like macro's, or one whose parameter C++ picks
+  from the argument: of an overload set, or of a template's type parameter. In
+  `u16 r <- (x32 * x64)[0, 16]`, the base `x32 * x64` meets at `u64`, the
+  multiply runs there, and the range takes 16 of its bits as a `u16`.
+- **With no typed operand at all**, literals are folded at compile time
+  ([ADR-044](adr-044-primitive-types.md#values-fixed-at-compile-time)), and a bit
+  range has the type ADR-007 gives it alone.
+
+```cnx
+void noDestination(u8 a, u16 w, u32 x32, u64 x64, i8 s) {
+    bool more <- a + a > w; // added at u16: a = 200, w = 300 is true
+    bool never <- a > 300; // ERROR E0868: 300 does not fit u8
+    u16 low <- (x32 * x64)[0, 16]; // multiplied at u64, then 16 bits as a u16
+    bool above <- x32[0, 8] > s; // the byte as an i8: 0xFF is -1, not above 5
+    bool wide <- x32[0, 16] > a; // ERROR E0869: 16 bits into u8
+}
+```
+
+#### Nesting
+
+- **Parentheses group operands and start no destination.** `(a + a) + w` in a
+  `u16` evaluates every operand at `u16`.
+- **A cast is the destination of what it encloses.** `(T)e` evaluates `e` at
+  `T` by every rule above, so `(u16)(a + a)` is `(u16)a + (u16)a`. An operand
+  the cast's type cannot take is an error inside a cast as anywhere else:
+  `(u8)(w + w)` with a `u32 w` is E0869, written `(w + w)[0, 8]`, and
+  `(f32)(i + j)` with `u32` operands is E0810, written `(f32)i + (f32)j`. A cast
+  of a lone value converts that value, so `(f32)i` and `(u8)'A'` are written
+  conversions. An integer cast of an expression whose typed operands are all
+  floating converts that expression too: it is floating arithmetic, its
+  operands meeting at the widest of their own types as at a position without a
+  destination, and the cast truncates and clamps its result as it does a
+  floating value (_Float to Integer Casts_, below). With an `f32 duty`,
+  `(u8)(duty * 255.0)` multiplies in floating point and converts the product.
+  A bit range takes the cast's type as it takes any other:
+  `(f32)b[0, 8]` is the byte as a float's low 8 bits, and `(f32)(u8)b[0, 8]`
+  converts the byte's value. The cast is then an operand of type `T` in the
+  expression around it.
+- **A call starts a destination for each argument**, its parameter, and its
+  result is an operand of the expression around it.
+- **A ternary's value arms share the ternary's destination.** Its condition has
+  none.
+- **A comparison or a `!` inside arithmetic is one Boolean operand** (_What is
+  an operand of the operator_, below).
+
+```cnx
+u8 identity(u8 v) {
+    return v;
+}
+
+void nesting(u8 a, u16 w, u32 big, u32 i, u32 j) {
+    u16 grouped <- (a + a) + w; // every operand at u16
+    u16 cast <- (u16)(a + a); // (u16)a + (u16)a: a = 200 is 400
+    u8 narrowCast <- (u8)(big + big); // ERROR E0869: big is wider than u8
+    f32 floatCast <- (f32)(i + j); // ERROR E0810: write (f32)i + (f32)j
+    u32 call <- identity(a + a) + big; // the argument at u8, clamped to 255; the result at u32
+}
+```
+
+#### Overflow
+
+The operators run at the type they are evaluated at, so `clamp` saturates at
+that type's bounds and `wrap` wraps at its width
+([ADR-044](adr-044-primitive-types.md)). A destination of `n` bits saturates at
+`n` bits. Which of the two applies is decided by the operands, as ADR-044 says:
+a widened operand keeps its own modifier, and a cast that names one, as
+`(clamp u16)(c - d)` does, gives it to every operand it encloses, whether or
+not the cast widens it. The exempt character and integer pair keeps its own
+rule (_Operand Type Categories_, below).
+
+A value known at compile time is checked at the type it is evaluated at. With a
+read-only `u8 A <- 200`, `u16 w <- A + A` is 400, and `u8 n <- A + A` is E0910.
+
+A C type whose width the C library chooses, `int_fastN_t`, `uint_fastN_t`,
+`intmax_t` or `uintmax_t`, has the width the program's target gives it
+([ADR-049](adr-049-atomic-types.md)), as `size_t` does, and every rule above
+applies at that width. A C parameter `int_fast16_t v` takes `x * y` with `i16`
+operands at its width on the target, so `x = y = 200` passes 40000 where that
+width is 32 or 64 bits and 32767 where it is 16. A `uint_fast16_t` operand of
+64 bits is wider than a `u32` destination, E0869.
+
+```cnx
+mut wrap u8 c <- 200;
+mut wrap u8 d <- 201;
+
+void overflow(u8 a) {
+    u16 sum <- a + a; // a = 200 is 400
+    u16 wrapped <- c - d; // wraps at u16: 65535
+    u8 wrappedNarrow <- c - d; // wraps at u8: 255
+    u16 clamped <- (clamp u16)(c - d); // saturates at u16: 0
+    u8 clampedNarrow <- (clamp u8)(c - d); // saturates at u8: 0
+}
+```
+
+#### Generated C
+
+Each operand is converted where it is read, so none of the expression's
+composites is cast or assigned to a wider type (MISRA C:2012 Rules 10.6 and
+10.8):
+
+```c
+uint16_t sum(const uint8_t a, const uint8_t b) {
+    return cnx_clamp_add_u16((uint16_t)a, (uint16_t)b);
+}
+```
+
+A bit-range write converts its operands to the C type its store is computed in:
+in a `u32`, `reg[0, 12] <- a << 2` shifts `((uint32_t)a << 2U)`.
+
+#### Rejected: an explicit cast to widen a composite
+
+Requiring `(u16)a + (u16)b` whenever a composite reaches a wider destination
+would also keep Rule 10.8, but it makes the obvious spelling,
+`u16 sum <- a + b`, an error, and it leaves `(u16)(a + b)` meaning "add at
+`u8`, then widen". Both spellings would differ from what a reader expects.
+Evaluating at the destination gives `a + b` the value a reader expects, and
+gives the cast the same meaning as any other destination.
+
+#### What changes from cnx@0.4.1
+
+cnx@0.4.1 runs an operation at its operands' type, with the category of the
+first integer operand and the width of the widest, not at its destination's.
+With a `u8 a` holding 200 unless stated:
+
+| cnx                                                                    | cnx@0.4.1                           | this decision                                         |
+| ---------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------- |
+| `u16 r <- a + a`, at every position with a destination                 | `cnx_clamp_add_u8(a, a)`: 255       | 400                                                   |
+| `i16 r <- s * s` (`i8 s` = -100)                                       | 127                                 | 10000                                                 |
+| `u64 r <- x * x` (`u32 x` = 0x10000)                                   | 4294967295                          | 4294967296                                            |
+| `u16 r <- 300 + a` (`a` = 1)                                           | E0868                               | 301                                                   |
+| `u16 r <- (u16)(a + a)`                                                | 255                                 | 400                                                   |
+| `u8 r <- (u8)(w + w)` (`u32 w` = 3)                                    | 6                                   | E0869                                                 |
+| `u16 r <- s + s`, `-s` or `(c = true) ? s : s` (`i8 s`)                | E0869                               | E0810                                                 |
+| `u8 r <- (c = true) ? 'a' : 'b'`                                       | E0945 at each arm                   | E0810                                                 |
+| `f32 r <- i + j`, `f32 r <- (f32)(i + j)` (`u32`)                      | the `u32` sum, converted            | E0810                                                 |
+| `f32 r <- i` (`u32 i`)                                                 | `(float)i`                          | E0945                                                 |
+| `f32 r <- d`, `k * d` or `(f32)(d + d)` (`f64 d`, `f32 k`)             | accepted                            | E0959                                                 |
+| `f32 v <- VREF` (`#define VREF 3.3`)                                   | accepted                            | E0959                                                 |
+| `f32 r <- k * 0.1` (`f32 k` = 9)                                       | multiplied in `double`: 0.899999976 | 0.900000036                                           |
+| `u8 r <- (u8)(k * 0.7)` (`f32 k` = 90)                                 | multiplied in `double`: 62          | 63                                                    |
+| `bool r <- t != 22.3` (`f32 t <- 22.3`)                                | true                                | false                                                 |
+| `u16 r <- ~a` (`a` = 0xC8)                                             | `(uint8_t)~a`: 0x37                 | 0xFF37                                                |
+| `i16 r <- -s` (`i8 s` = -128)                                          | 127                                 | 128                                                   |
+| `u16 r <- a << 8`                                                      | E0873                               | 0xC800 (`a` = 0xC8)                                   |
+| `i8 r <- b[0, 8] + s`                                                  | E0869                               | the byte as an `i8`                                   |
+| `u32 r <- w[0, 8] + t` (`i32 t` = -2, `w` = 3)                         | 4294967295                          | E0810                                                 |
+| `i32 r <- t + w[0, 32]` (`t` = -2, `w` = 0xFFFFFFFF)                   | 2147483647                          | -3                                                    |
+| `f32 r <- b[0, 32] * k` (`b` = 0x40200000, `k` = 2.5)                  | 2689597440.0                        | 6.25                                                  |
+| `f32 r <- (f32)b[0, 8] * k` (`b` = 0x40, `k` = 2.5)                    | the byte's value, times `k`: 160.0  | the byte as a float's low 8 bits, times `k`           |
+| `bool r <- a + a > w` (`u16 w` = 300)                                  | false                               | true                                                  |
+| `bool r <- a > 300`                                                    | accepted, always false              | E0868                                                 |
+| `bool r <- b[0, 16] > a`                                               | accepted                            | E0869                                                 |
+| `bool r <- b[0, 8] > s` (`b` = 0xFF, `i8 s` = 5)                       | true                                | false                                                 |
+| `bool r <- b[0, 8] > s` (`b` = 0x7F, `s` = -1)                         | false                               | true                                                  |
+| `u16 r <- A + A` (read-only `u8 A` = 200)                              | E0910                               | 400                                                   |
+| `u16 r <- (clamp u16)(c - d)` (`wrap u8` 200 and 201)                  | 65535                               | 0                                                     |
+| `u8 r <- (clamp u8)(c - d)`                                            | 255                                 | 0                                                     |
+| `takeSize(a + a)` (`size_t` parameter)                                 | 255                                 | 400                                                   |
+| `takeFastS(x * y)` (`int_fast16_t` parameter, `i16` 200 and 200)       | 32767                               | 40000 where the type is 32 or 64 bits, 32767 where 16 |
+| `u32 r <- f + a` (`uint_fast16_t f` of 64 bits = 0x100000005, `a` = 1) | 6                                   | E0869                                                 |
+| `reg[0, 12] <- a * a` (`mut u32 reg`)                                  | 255                                 | 4095                                                  |
+| `reg[0, 4] <- a`                                                       | the low 4 bits: 8                   | E0869                                                 |
+| `reg[0, 12] <- s` (`i8 s` = -3)                                        | 0xFFD                               | E0869                                                 |
+| `reg[0, 12] <- s ^ t` (`i8` -3 and 1)                                  | 0xFFC                               | E0810                                                 |
+| `u8 r <- b[0, n]` (`u32 n` = 16, `b` = 0x1234)                         | 0x34                                | E0920                                                 |
+| `reg[0, n] <- a` (`u8 n`)                                              | accepted                            | E0920                                                 |
 
 ### Widening Conversions (Implicit, Safe)
 
-Widening never loses data, so it's allowed implicitly:
+Widening a value never loses data, so it is implicit. An expression is widened
+operand by operand (_Order of operations_, above):
 
 ```cnx
 u8 byte <- 42;
@@ -166,6 +500,30 @@ uint8_t lowByte = (large >> 0) & 0xFF;   // Bits 0-7
 uint8_t highByte = (large >> 24) & 0xFF; // Bits 24-31
 ```
 
+### Floating Narrowing (Error - Use a Cast)
+
+An `f64` value into an `f32` place is narrowing too, E0959: alone at every
+position _Where a conversion is checked_ names, a compound assignment included,
+and as an operand under an operator that runs at `f32` (_Order of operations_,
+above). It is written as a cast, which rounds to the nearest `f32`. A bit range
+does not narrow a float: `d[0, 32]` is the low half of the double's encoding.
+
+```cnx
+f32 narrow(f64 d, f32 k) {
+    f32 alone <- d; // ERROR E0959: d is wider than f32
+    f32 product <- k * d; // ERROR E0959: d is wider than f32
+    f32 sum <- (f32)(d + d); // ERROR E0959: the cast evaluates d + d at f32
+    f32 rounded <- (f32)d; // OK: d rounded to the nearest f32
+    return k * (f32)d; // OK
+}
+```
+
+A header's floating source is the same. A floating macro has the type C gives
+it (_Operand Type Categories_, below), so with `#define VREF 3.3`,
+`f32 v <- VREF` is E0959, written `(f32)VREF`, and so is a header `double`
+variable. A suffixed literal is a source of its suffix's type, so
+`f32 x <- 2.5f64` is E0959, while an unsuffixed `2.5` takes `f32`.
+
 ### Signed/Unsigned Conversions (Error)
 
 Converting between signed and unsigned is dangerous:
@@ -202,7 +560,7 @@ To combine values of different categories, reinterpret one operand's bits to the
 u32 c <- a + b[0, 32];   // OK: b reinterpreted as 32 unsigned bits, then added
 ```
 
-**Unsuffixed integer literals are exempt.** A bare integer literal has no fixed essential category; it is contextually typed to the other operand (ADR-052), so `a + 5` generates `a + 5U` (the literal adopts `a`'s category) and never trips Rule 10.4. _(2026-09-26, #1668: "integer literals" narrowed to **unsuffixed** ones, by owner ruling; see the suffixed-literal paragraph below.)_ The rule fires only when **both** operands resolve to concrete, fixed-width types of different category (variable + variable, struct field, array element, function-call result, …).
+**Unsuffixed integer literals are exempt.** A bare integer literal has no essential category of its own: it takes the type its expression is evaluated at (_Order of operations_, above), so `a + 5` never trips Rule 10.4. The rule fires for a typed operand, such as a variable, a struct field, an array element or a function-call result, whose category or signedness differs from another operand's. One that differs from the type its operator runs at is E0810 too, by the order of operations rather than by this rule, which compares operands only: in `u16 r <- s + s` with an `i8 s`, both operands are signed. A floating operand in an integer type is E0891 (_Order of operations_, above).
 
 **Same-category widening stays implicit** — `u8 + u32` combines two unsigned values and needs no cast (only the width widens, the category is unchanged).
 
@@ -212,7 +570,7 @@ u32 c <- a + b[0, 32];   // OK: b reinterpreted as 32 unsigned bits, then added
 u32 i <- 3;
 f32 k <- 2.5;
 f32 x <- i * k;       // ERROR: mixed essential type category (u32 * f32)
-f32 y <- i * 2.5;     // ERROR: a float literal is floating
+f32 y <- i * 2.5;     // ERROR: i is an integer, and the product runs at f32
 bool b <- (i < 2.5);  // ERROR: in a comparison too
 ```
 
@@ -223,7 +581,7 @@ f32 x <- (f32)i * k;     // OK
 f32 y <- (f32)i * 2.5;   // OK: 7.5
 ```
 
-**A float literal is not exempt.** The exemption above rests on an integer literal adopting the other operand's category, and no integer operand can adopt a float literal, so `i * 2.5` mixes unsigned with floating. An integer literal beside a floating operand stays exempt: `k * 3` is floating arithmetic.
+**A float literal is floating wherever it stands.** It takes the floating type its expression is evaluated at and never an integer one, so beside an integer operand it is the mix: `u32 r <- i * 2.5` and `i < 2.5` are E0810. An integer literal beside a floating operand takes the floating type: `k * 3` is floating arithmetic.
 
 Until this ruling the mix was accepted, and it computed the wrong value. The integer operand selected integer saturating arithmetic (ADR-044), which converted the float operand to the integer type before multiplying, so `u32` 3 × 2.5 evaluated to 6.0.
 
@@ -275,7 +633,7 @@ u32 w <- (s > 0) ? i : j;   // OK: both arms unsigned; s appears only in the con
 - the value arms of a ternary, but never its condition;
 - a variable, struct field or function declared in a C or C++ header. Its category comes from its C type, following typedefs such as `float32_t`: signed and unsigned integers, `float` and `double`, `_Bool`, plain `char`, and a named C enum. Its width comes from a fixed-width name (`uint16_t`, `int32_t`, …), or, for `short`, `int`, `long`, `long long`, `size_t`, `ptrdiff_t` and `intptr_t`, from the program's target description (ADR-049). A bit-field's width is the number after its `:`, the bits it holds, as a bitmap field's is: `unsigned int mode : 3` is 3 bits on every target, and its C type gives only its signedness (ADR-072 ruling 19 on #2449; ADR-034). A bit-field whose C type, typedefs followed, says neither `signed` nor `unsigned` has no signedness cnx can know, since the compiler and `-funsigned-bitfields` choose it, so reading or writing it is E0944 (ADR-072 ruling 20). A width written as an expression or a header macro, `1 + 2` or `MODE_BITS`, is read as C reads it; one cnx cannot read, such as `sizeof(uint8_t)`, gives the field no range, so reading or writing it is E0946 (#2494). `int_fastN_t` and `intmax_t` are integers of unknown width. A pointer is not an integer operand. Three such operands are not typed yet; see below. _(Widened 2026-09-26, #1668, by owner ruling, from "when its type is floating".)_
 
-A subscript into a scalar is a bit index and has no declared type, so the bit-indexed reinterpretation `b[0, 32]` stays exempt from this rule. Its width is still the bits it takes, so `u8 x <- b[0, 16]` is E0869 (ADR-072 ruling 18 on #2449). A Boolean holds one bit, so `bool on <- b[0, 3]` and a one-bit field's `f.Enable <- b[0, 3]` are E0869 too, while `b[3, 1]` compiles. That includes a subscript of a C header scalar integer. An array or pointer keeps element access. Each of these used to contribute no category, so `u32 + p.offset` (a signed field) compiled, and `u8 x <- arr[0] * 2.5` was rejected only by accident, as a `u32` narrowing.
+A subscript into a scalar is a bit range, which has no type of its own: it takes the type its expression is evaluated at (_Order of operations_, above), so a range such as `b[0, 32]` never makes this rule's operands two categories. Its width is still the bits it takes, so `u8 x <- b[0, 16]` is E0869. A Boolean holds one bit, so `bool on <- b[0, 3]` and a one-bit field's `f.Enable <- b[0, 3]` are E0869 too, while `b[3, 1]` compiles. That includes a subscript of a C header scalar integer. An array or pointer keeps element access.
 
 **What is an operand of the operator, for this rule** (consequences of the rulings above, #1668; none is a new decision):
 
@@ -420,11 +778,14 @@ CNX does not support:
 | u8 → u32 (widen)        | Implicit                                 | No data loss possible         |
 | i8 → i32 (widen)        | Implicit                                 | No data loss possible         |
 | u32 → u8 (narrow)       | **Error** - use `val[0, 8]`              | Potential data loss           |
+| f64 → f32 (narrow)      | **Error** (E0959) - `(f32)val`           | Potential precision loss      |
 | i32 → u32 (sign change) | **Error** - use `val[0, 32]`             | Sign semantics change         |
 | u32 → i32 (sign change) | **Error** - use `val[0, 32]`             | Sign semantics change         |
 | f32 → u32 (truncate)    | Supported - `(u32)floatVal`              | Truncates fractional part     |
 | f32 → u32 (no cast)     | **Error** (E0891) - `(u32)floatVal`      | Only the cast is defined      |
 | u32 × f32 (mixed)       | **Error** - use `(f32)intVal * floatVal` | Rule 10.4 category mix        |
+| u32 → f32 (no cast)     | **Error** (E0945) - `(f32)intVal`        | Rule 10.3 category change     |
+| u8 + u8 → u16           | Operands widened, added at u16           | Destination's type first      |
 | f32 → u32 (reinterpret) | Use float bit indexing `floatVal[0, 32]` | Raw IEEE-754 access (ADR-007) |
 | int → pointer           | **Not supported**                        | Use `register` (ADR-004)      |
 
@@ -435,8 +796,9 @@ actually lands in — not the variable its name starts with. Every position
 in E0868's and E0869's position tables below -- a declaration's initializer, an
 assignment (to a variable, an element or a field), a compound assignment, a
 return value, a call argument, an array element initializer, a struct field
-initializer and either arm of a ternary -- and a cast are all conversions, all
-checked the same way. A field of a C or C++ header struct written by
+initializer, either arm of a ternary, the operand of a cast and the value of a
+bit-range write -- is a conversion, and each is checked the same way. A cast
+also converts the category of a lone value (_Nesting_, above). A field of a C or C++ header struct written by
 `{ field: value }` is a struct field initializer like a cnx struct's, typed by
 its C type: with `uint8_t small;`, `{ small: big }` (a `u32`) is E0869, which C
 would store as `big & 0xFF` _(owner ruling 2026-11-25, #2484: a plain
@@ -449,74 +811,43 @@ the end of an unterminated one; a `u8` array is not a string and takes
 `"ABCD"` into `u8[4]`.
 
 **A conversion keeps the value's essential type category** (MISRA C:2012 Rule
-10.3, #2372, #2492). At every position above, an integer target takes no bool,
-character or enum value, and a bool takes no number, a literal included. A
+10.3). At every position above, an integer target takes no bool, character or
+enum value, a floating target takes no integer but an unsuffixed literal, and a
+bool takes no number, a literal included. A
 bitmap field wider than one bit is an unsigned integer and a one-bit field is a
 bool (see the register-member rule above), so `f.Mode <- 'a'`, `f.Mode <- b`
-and `f.Enable <- 1` are rejected like `u8 d <- 'a'` and `b <- n`. Each is E0945.
+and `f.Enable <- 1` are rejected like `u8 d <- 'a'` and `b <- n`. Each is E0945
+as a lone value; under an operator it is E0810 (_Order of operations_, above).
 The conversion is written instead: `(u8)'a'` or `(u8)color` for a character or
-an enum, `(flag = true) ? 1 : 0` for a bool, and `n != 0` for a number into a
-bool. A bit extraction (`w[0, 3]`) carries no category, so it is judged by its
-width alone, and MISRA's exception for `+` holds for `+<-`: `a +<- 'x'` adds a
+an enum, `(f32)i` for an integer into a float, `(flag = true) ? 1 : 0` for a
+bool, and `n != 0` for a number into a bool. A bit extraction (`w[0, 3]`)
+carries no category: it takes the type it is evaluated at, so it is judged by
+its width alone. MISRA's exception for `+` holds for `+<-`: `a +<- 'x'` adds a
 character to an integer. A cast of a character literal is a C constant
 expression, so `u8 CH <- (u8)'A';` stays a const C can fold into a static
 initializer as `(uint8_t)'A'`; cnx does not fold the character itself, whose
 value is the execution character set's. E0428 still reports a bare enum member
 where it applies.
 
-**Every program names a target (ADR-049)**, and every platform-dependent width in this ADR is read from it. A suffixed literal is typed by its suffix, so `u8 x <- 300u16` is a narrowing. A header integer of unknown width never selects saturating arithmetic (ADR-044).
+**Every program names a target (ADR-049)**, and every platform-dependent width in this ADR is read from it. A suffixed literal is typed by its suffix, so `u8 x <- 300u16` is a narrowing.
 
-**A composite source (`a + b`) is typed** — category from the first integer
-operand, width from the widest — in every position except a cast, where writing
-`(u8)(a + b)` is the author stating the width they mean.
+**A composite source (`a + b`) is checked operand by operand**, at every
+position above and in a cast (_Order of operations_, above).
 
-**The source is typed as an operand is** (#1668). A call's result, an
-ADR-029 callback's result, and `-x` or `~x` (the type of `x`) are checked like
-a variable: with a `u32 get()` and a `u32 w`, `u8 n <- get();` and
-`u8 m <- ~w;` both narrow. A `.value_char_count` read at runtime is a `u32`
-operand (ADR-058, #1742), so `u8 n <- s.value_char_count;` narrows, and with
-a `u8 a`, `a + s.value_char_count` is a `u32` composite. The memory row is a
-`u32` operand too (ADR-058, #1806): `a + buf.memory_byte_length` is a `u32`
-composite. The other lengths read at runtime have no type yet (#2401).
+**A call's result, a callback's result and a length read at run time are
+operands of their own type.** With a `u32 get()`, `u8 n <- get();` narrows, as
+an ADR-029 callback's result does. A `.value_char_count` or
+`.memory_byte_length` read at run time is a `u32` operand (ADR-058), so
+`u8 n <- s.value_char_count;` narrows, and with a `u8 a`,
+`a + buf.memory_byte_length` has a `u32` operand. `-x` and `~x` are operators
+over `x` (_Order of operations_, above). The other lengths read at run time
+have no type yet.
 
 **A composite with a floating operand is not an integer composite** (#1668). It
 is floating arithmetic, so integer saturation (ADR-044) never applies to it, and
 it has no integer width to check. Rule 10.4 above rejects the mix wherever the
 float's type is known, so what this sentence still decides is an operand the
 program states no type for, such as a header's float macro (#1688).
-
-Two exceptions to that were live until #1322 and are recorded because the code
-they permitted is the code this decision exists to reject:
-
-- a composite was typed on a declaration and not on an assignment, so
-  `u8 s <- large + 1;` was rejected while `t <- large + 1;` was accepted;
-- an assignment was checked against the ROOT name's declared type, so
-  `c.col <- wide` — a `u32` into a `u8` field — was never checked at all,
-  because `c` is a struct. It emitted `c.col = wide;`.
-
-Until #1618 the integer rules (E0868, E0869) were checked at only four of the
-positions a value lands in -- a declaration's initializer, an assignment, and
-an element or field reached through an assignment's chain -- while E0891 was
-checked at all of them. These all accepted a `u64 wide` into a `u32`:
-
-- a compound assignment, `a +<- wide`, which lands `a + wide`;
-- a return value, `return wide;` in a `u32` function;
-- an argument, `take(wide)`, direct or through a callback field
-  (`h.handler(wide)`);
-- an array element, listed or filled: `[wide, 0]`, `[wide*]`;
-- a struct field's initializer, `{ x: wide }`;
-- either arm of a ternary, `(c = 1) ? wide : 0`.
-
-A C function's result (`global.cWide()`) leaked at the return and the
-argument the same way. Each position is now asked the type its position gives
-the value, the one question E0891 already asked, so the three rules are
-checked at the same places. The bit extraction (`wide[0, 32]`) stays silent at
-every one, because it takes no more bits than a `u32` holds. An extraction is
-judged by the bits it takes at each of these positions, the same as a variable
-is judged by its type (ADR-072 ruling 18 on #2449): with a `u32 w`, `u8 x <- w[0, 16]`,
-`u16 z <- w[0, 32]`, `take(w[0, 16])` into a `u8` parameter, `return w[0, 16];`
-in a `u8` function and `(u8)w[0, 16]` are each E0869 (narrowing), and the help
-reads `Extract no more bits than the target holds: [start, 8]`.
 
 ---
 
@@ -536,38 +867,6 @@ Casts are primarily removed from the language. Bit indexing (ADR-007) handles na
 1. Detect widening conversions → generate implicit C conversion
 2. Detect narrowing conversions → emit compiler error with suggestion
 3. Detect sign conversions → emit compiler error with suggestion
-
-### Error Messages
-
-| Code  | Meaning                                                                                                           | Fixtures                                                                                                                                                                                              |
-| ----- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0810 | Operands of different essential type categories, under one operator or in a conditional's arms                    | `tests/adr-024/category-*-error`, `tests/bugs/issue-1668-int-float-clamp/`                                                                                                                            |
-| E0811 | An integer combined by `+`, `-` or `*` with a header macro whose type cnx cannot read                             | `tests/adr-024/category-*-error`, `tests/bugs/issue-1688-float-macro/unreadable-macro-error`                                                                                                          |
-| E0812 | An integer combined with such a macro by any other operator E0810 covers, or in a conditional                     | `tests/adr-024/category-*-error`, `tests/bugs/issue-1688-float-macro/unreadable-macro-error`                                                                                                          |
-| E0868 | An integer literal does not fit its target's range                                                                | `tests/adr-024/literal-*-error`                                                                                                                                                                       |
-| E0869 | An implicit narrowing or sign-changing integer conversion, a cast included                                        | `tests/adr-024/conversion-*-error`, `narrowing-*-error`, `sign-*-error`, `composite-narrowing-error`, `tests/adr-034/bitmap-field-narrowing-error`, `tests/adr-072/register-bitmap-field-width-error` |
-| E0891 | An implicit conversion from a floating value to an integer                                                        | `tests/adr-024/float-*-error`                                                                                                                                                                         |
-| E0945 | A value assigned across essential type categories: a bool, character or enum to an integer, or a number to a bool | `tests/bugs/issue-2372-category-conversion/`                                                                                                                                                          |
-
-```
-ERROR: Cannot narrow u32 to u8 (potential data loss)
-  --> src/main.cnx:10:5
-   |
-10 | u8 byte <- (u8)large;
-   |            ^^^^^^^^^
-   |
-   = help: Use bit indexing to specify which bits: large[0, 8]
-```
-
-```
-ERROR: Cannot convert i32 to u32 (sign change)
-  --> src/main.cnx:15:5
-   |
-15 | u32 x <- (u32)signed_val;
-   |          ^^^^^^^^^^^^^^^
-   |
-   = help: Use bit indexing to reinterpret: signed_val[0, 32]
-```
 
 ---
 
@@ -854,6 +1153,38 @@ No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obl
 
 warn: the fixture assigns across categories in a same-file top-level function; every other context reaches the same category check at the same conversion positions, so it is the same decision.
 
+<!-- MATRIX-SEVERITY code: E0959 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | warn     |
+| top-level function | same file               | warn     |
+| scope member       | same file               | warn     |
+| scope method       | same file               | warn     |
+| for header         | same file               | warn     |
+| global variable    | imported direct         | warn     |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+warn: an `f64` value can reach an `f32` place in every context, a `for` header's initializer included, and no fixture asserts E0959 yet.
+
 A conversion happens wherever a value meets a typed target, so it reaches an
 initializer as well as a function body -- all four same-file contexts. The two
 scope contexts are where the rule had been SILENT: `u8 narrow <- this.wide;`
@@ -892,21 +1223,14 @@ The value is judged by the bits it carries the same way: a 4-bit field copied in
 field's own width: with a 12-bit `Field12`, `u8 y <- b.Field12` is E0869 (narrowing), and
 `i8 x <- f.Mode` is E0869 (sign change).
 
-### Positions (#1618)
+### Positions
 
 A context cell says which declaration encloses a diagnostic, not which part of
-the statement it reports. E0869 at `u32 a <- wide;` and silence at
-`return wide;` in the same function both landed in `top-level function | same
-file`, so the declaration's fixture greened the cell while every return leaked.
-E0868 and E0869 therefore also declare a position table: each position a value
+the statement it reports: `u32 a <- wide;` and `return wide;` in one function
+share the cell `top-level function | same file`. E0810, E0868, E0869 and
+E0959 therefore also declare a position table: each position a value
 lands in must be reached by a fixture asserting that code, whatever context
 the fixture is in.
-
-A literal operand is checked as a lone literal is (owner ruling on #1618):
-a value known at compile time that does not fit the target is E0868, and
-ADR-044's clamp is for runtime values only. `u8 a +<- 300` and
-`a <- a + 300` are both rejected; `a +<- 255` is not. The operators beside a
-literal decide what it must fit; ADR-044's _Compile time first_ lists them.
 
 <!-- MATRIX-POSITION code: E0868 -->
 
@@ -922,6 +1246,8 @@ literal decide what it must fit; ADR-044's _Compile time first_ lists them.
 | array element initializer | error    |
 | struct field initializer  | error    |
 | ternary branch            | error    |
+| cast operand              | warn     |
+| range write               | warn     |
 
 <!-- MATRIX-POSITION code: E0869 -->
 
@@ -937,6 +1263,42 @@ literal decide what it must fit; ADR-044's _Compile time first_ lists them.
 | array element initializer | error    |
 | struct field initializer  | error    |
 | ternary branch            | error    |
+| cast operand              | warn     |
+| range write               | warn     |
+
+<!-- MATRIX-POSITION code: E0810 -->
+
+| Position                  | Severity |
+| ------------------------- | -------- |
+| declaration initializer   | warn     |
+| assignment                | warn     |
+| array element assignment  | warn     |
+| struct field assignment   | warn     |
+| compound assignment       | warn     |
+| return statement          | warn     |
+| call argument             | warn     |
+| array element initializer | warn     |
+| struct field initializer  | warn     |
+| ternary branch            | warn     |
+| cast operand              | warn     |
+| range write               | warn     |
+
+<!-- MATRIX-POSITION code: E0959 -->
+
+| Position                  | Severity |
+| ------------------------- | -------- |
+| declaration initializer   | warn     |
+| assignment                | warn     |
+| array element assignment  | warn     |
+| struct field assignment   | warn     |
+| compound assignment       | warn     |
+| return statement          | warn     |
+| call argument             | warn     |
+| array element initializer | warn     |
+| struct field initializer  | warn     |
+| ternary branch            | warn     |
+| cast operand              | warn     |
+| range write               | warn     |
 
 ## References
 

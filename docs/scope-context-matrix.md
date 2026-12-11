@@ -824,6 +824,16 @@ Linked fixtures with no derivable context:
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
 
+## ADR-024 E0959
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
 ## ADR-025
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -2715,6 +2725,23 @@ Linked fixtures with no derivable context:
 Which part of its statement each code's diagnostics land in, for a code whose
 ADR declares a position table.
 
+### ADR-024 E0810
+
+| Position                  | Severity | Fixtures |
+| ------------------------- | -------- | -------- |
+| declaration initializer   | warn     | ok (26)  |
+| assignment                | warn     | warn     |
+| array element assignment  | warn     | warn     |
+| struct field assignment   | warn     | warn     |
+| compound assignment       | warn     | ok (3)   |
+| return statement          | warn     | ok (5)   |
+| call argument             | warn     | warn     |
+| array element initializer | warn     | warn     |
+| struct field initializer  | warn     | warn     |
+| ternary branch            | warn     | ok (4)   |
+| cast operand              | warn     | warn     |
+| range write               | warn     | warn     |
+
 ### ADR-024 E0868
 
 | Position                  | Severity | Fixtures |
@@ -2729,6 +2756,8 @@ ADR declares a position table.
 | array element initializer | error    | ok (1)   |
 | struct field initializer  | error    | ok (4)   |
 | ternary branch            | error    | ok (1)   |
+| cast operand              | warn     | warn     |
+| range write               | warn     | warn     |
 
 ### ADR-024 E0869
 
@@ -2744,3 +2773,22 @@ ADR declares a position table.
 | array element initializer | error    | ok (5)   |
 | struct field initializer  | error    | ok (6)   |
 | ternary branch            | error    | ok (5)   |
+| cast operand              | warn     | warn     |
+| range write               | warn     | warn     |
+
+### ADR-024 E0959
+
+| Position                  | Severity | Fixtures |
+| ------------------------- | -------- | -------- |
+| declaration initializer   | warn     | warn     |
+| assignment                | warn     | warn     |
+| array element assignment  | warn     | warn     |
+| struct field assignment   | warn     | warn     |
+| compound assignment       | warn     | warn     |
+| return statement          | warn     | warn     |
+| call argument             | warn     | warn     |
+| array element initializer | warn     | warn     |
+| struct field initializer  | warn     | warn     |
+| ternary branch            | warn     | warn     |
+| cast operand              | warn     | warn     |
+| range write               | warn     | warn     |
