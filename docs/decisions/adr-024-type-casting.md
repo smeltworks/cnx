@@ -424,6 +424,7 @@ With a `u8 a` holding 200 unless stated:
 | `f32 r <- d`, `k * d` or `(f32)(d + d)` (`f64 d`, `f32 k`)             | accepted                            | E0959                                                 |
 | `f32 v <- VREF` (`#define VREF 3.3`)                                   | accepted                            | E0959                                                 |
 | `f32 r <- k * 0.1` (`f32 k` = 9)                                       | multiplied in `double`: 0.899999976 | 0.900000036                                           |
+| `u8 r <- (u8)(k * 0.7)` (`f32 k` = 90)                                 | multiplied in `double`: 62          | 63                                                    |
 | `bool r <- t != 22.3` (`f32 t <- 22.3`)                                | true                                | false                                                 |
 | `u16 r <- ~a` (`a` = 0xC8)                                             | `(uint8_t)~a`: 0x37                 | 0xFF37                                                |
 | `i16 r <- -s` (`i8 s` = -128)                                          | 127                                 | 128                                                   |
