@@ -222,8 +222,6 @@ import FilePlanner from "./2-Plan/FilePlanner";
 import type TPlannedLazyTernary from "./2-Plan/types/TPlannedLazyTernary";
 import ParameterPassing from "./2-Plan/ParameterPassing";
 import ValuePositions from "./1-Analyze/helpers/ValuePositions";
-/** What render folds a constant chain at: wide enough to hold any i64 */
-const WIDEST_SIGNED = "i64";
 
 /** A syntax node a render-time check can name the line of */
 type TSpanned = { readonly span: { readonly line: number } };
@@ -1102,35 +1100,20 @@ class CodeGenWalker {
   }
 
   /**
-   * #1175: an arithmetic chain's value when it is a constant expression, by
-   * the one evaluator, where the tree is in hand. Render used to fold the
+   * #1175: an arithmetic chain's value when it is a constant expression:
+   * 2.1's fold of it (#1754), at the widest signed type, so `i64 big <-
+   * 2147483647 + 1` is 2147483648 (#1863 review). Render used to fold the
    * generated C operand text with `parseInt`.
-   *
-   * Whether the chain overflows is 2.1's decision, at its destination's type
-   * (E0910, ADR-044): one that reaches here fits it. So the value is computed
-   * at the widest signed type, which then holds it exactly, and render needs
-   * no destination of its own -- `i64 big <- 2147483647 + 1` is 2147483648,
-   * which no i32 step could give (#1863 review).
    */
   private constantValue(expr: TExpression): string | null {
-    const typing = this.host.state.typingContext();
-    const constant = Evaluated.operation(expr, typing).constant;
+    const constant = Evaluated.operation(
+      expr,
+      this.host.state.typingContext(),
+    ).constant;
     const value =
       constant?.kind === "value"
         ? ConstantEvaluator.toNumber(constant.value)
         : undefined;
-    const result = ConstantEvaluator.evaluate(
-      ConstExprLowering.lower(expr),
-      dimensionEvalOptions(this.planner.transpileState),
-      WIDEST_SIGNED,
-    );
-    invariant(
-      value ===
-        (result.kind === "value"
-          ? ConstantEvaluator.toNumber(result.value)
-          : undefined),
-      `#1754 side by side: the constant of the ${expr.kind} at ${expr.span.line}:${expr.span.column} in ${typing.sourceFile}`,
-    );
     return value === undefined ? null : String(value);
   }
 

@@ -7,9 +7,7 @@
 import type IOperandType from "../../types/IOperandType";
 import type ITypingContext from "../../types/ITypingContext";
 import type TExpression from "../../types/syntax/TExpression";
-import ConstantFold from "../../utils/ConstantFold";
 import Evaluated from "../../utils/Evaluated";
-import invariant from "../../utils/invariant";
 
 class PlanTyping {
   /**
@@ -20,15 +18,7 @@ class PlanTyping {
     expr: TExpression,
     typing: ITypingContext,
   ): number | null {
-    const value = Evaluated.operandValue(expr, typing);
-    invariant(
-      Object.is(
-        value,
-        ConstantFold.expressionValue(typing.program, typing.sourceFile, expr),
-      ),
-      `#1754 side by side: the value of the ${expr.kind} operand at ${expr.span.line}:${expr.span.column} in ${typing.sourceFile}`,
-    );
-    return value;
+    return Evaluated.operandValue(expr, typing);
   }
 
   /**

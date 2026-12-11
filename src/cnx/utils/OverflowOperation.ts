@@ -21,7 +21,7 @@ class OverflowOperation {
   /**
    * The helper's operation (`add`, `div`, ...), or undefined for plain C.
    * `divisor` is the right operand's value when it is known at compile time
-   * (`ConstantFold.numberValue`), else null. A `/` or `%` overflows only at
+   * (2.1's fold, `Evaluated.operandValue`), else null. A `/` or `%` overflows only at
    * `MIN / -1`, so one by a known divisor other than -1 is plain C, which
    * keeps C's multiply for a constant (#1790 review).
    */

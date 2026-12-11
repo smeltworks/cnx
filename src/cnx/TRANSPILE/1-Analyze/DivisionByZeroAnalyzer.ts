@@ -25,12 +25,9 @@ import CompoundOperator from "../../utils/CompoundOperator";
 import SourceOrder from "../../utils/SourceOrder";
 import IDivisionByZeroError from "./types/IDivisionByZeroError";
 import OperandTyper from "../../utils/OperandTyper";
-import ConstantFold from "../../utils/ConstantFold";
-import ConstExprLowering from "../../utils/ConstExprLowering";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import BindingSite from "../../utils/BindingSite";
 import Evaluated from "../../utils/Evaluated";
-import invariant from "../../utils/invariant";
 
 /** #1991: reads 1.2's syntax, not the parse tree */
 class DivisionByZeroAnalyzer {
@@ -95,24 +92,12 @@ class DivisionByZeroAnalyzer {
 
   private isZero(divisor: TExpression): boolean {
     if (this.zeroAtWidth.has(divisor)) return true;
-    const value = Evaluated.operandValue(divisor, this.context);
-    invariant(
-      Object.is(
-        value,
-        ConstantFold.numberValue(
-          this.context.program,
-          this.context.sourceFile,
-          ConstExprLowering.lower(divisor),
-        ),
-      ),
-      `#1754 side by side: the value of the ${divisor.kind} divisor at ${divisor.span.line}:${divisor.span.column} in ${this.context.sourceFile}`,
-    );
     const numeric = OperandTyper.valueLeaves(divisor, this.context).every(
       (leaf) =>
         leaf === null ||
         (leaf.enumTypeName == null && leaf.category !== "boolean"),
     );
-    return numeric && value === 0;
+    return numeric && Evaluated.operandValue(divisor, this.context) === 0;
   }
 
   /**
