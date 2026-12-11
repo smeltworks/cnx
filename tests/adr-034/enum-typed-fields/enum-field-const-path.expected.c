@@ -112,7 +112,7 @@ int main(void) {
     if (viaField != 0x06) {
         return 4U;
     }
-    const Control fromField = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(((BASE >> 2) & 0x3F), 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const Control fromField = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(((BASE >> 2) & 0x3FU), 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
     if (fromField != 0x02) {
         return 6U;
     }

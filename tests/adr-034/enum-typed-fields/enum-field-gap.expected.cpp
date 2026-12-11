@@ -102,7 +102,7 @@ uint32_t clampedTo(const uint8_t raw, const Sparse expected, const uint8_t rest)
     if (kind != expected) {
         failed = 1U;
     }
-    if (((h >> 4) & 0xF) != rest) {
+    if (((h >> 4) & 0xFU) != rest) {
         failed = 1U;
     }
     return failed;

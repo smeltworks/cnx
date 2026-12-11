@@ -72,7 +72,7 @@ uint32_t S__inside(void) {
     if (n != 3) {
         return 3U;
     }
-    const bool fa = ((((S__cfg.f >> 0) & 1)) != 0U);
+    const bool fa = ((((S__cfg.f >> 0) & 0x1U)) != 0U);
     if (fa != true) {
         return 4U;
     }
@@ -101,11 +101,11 @@ int main(void) {
     if (n != 3) {
         return 4U;
     }
-    const bool fa = ((((S__cfg.f >> 0) & 1)) != 0U);
+    const bool fa = ((((S__cfg.f >> 0) & 0x1U)) != 0U);
     if (fa != true) {
         return 5U;
     }
-    const bool fb = ((((S__cfg.f >> 1) & 1)) != 0U);
+    const bool fb = ((((S__cfg.f >> 1) & 0x1U)) != 0U);
     if (fb != false) {
         return 6U;
     }

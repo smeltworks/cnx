@@ -42,7 +42,7 @@ uint8_t atRunTime(const uint8_t value) {
 
 int main(void) {
     const Word top = (uint32_t)((uint64_t)CAST_ONE << 31);
-    if (((top >> 16) & 0xFFFF) != 0x8000) {
+    if (((top >> 16) & 0xFFFFU) != 0x8000) {
         return 1U;
     }
     const Byte product = (uint8_t)((uint64_t)CAST_BIG * (uint64_t)4);

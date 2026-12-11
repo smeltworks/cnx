@@ -61,16 +61,16 @@ void set(const uint8_t m) {
 
 int main(void) {
     set(2U);
-    if (((fl >> 0) & 1) != true) {
+    if (((fl >> 0) & 0x1U) != true) {
         return 1U;
     }
-    if (((fl >> 1) & 0x7) != 2) {
+    if (((fl >> 1) & 0x7U) != 2) {
         return 2U;
     }
-    if (((pl >> 0) & 1) != true) {
+    if (((pl >> 0) & 0x1U) != true) {
         return 3U;
     }
-    if (((pl >> 1) & 0x7) != 2) {
+    if (((pl >> 1) & 0x7U) != 2) {
         return 4U;
     }
     return 0U;

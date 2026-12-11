@@ -13,6 +13,7 @@ import CArgumentAddress from "./CArgumentAddress";
 import type IPlannedArgument from "./types/IPlannedArgument";
 import PRIMASK_C_TYPE from "./types/PRIMASK_C_TYPE";
 import FloatBits from "../../utils/FloatBits";
+import BitUtils from "../../utils/BitUtils";
 import type IPlannedBitmapClamp from "./types/IPlannedBitmapClamp";
 import type IPlannedBitmapWidth from "./types/IPlannedBitmapWidth";
 import type IPlannedBitmapOperation from "./types/IPlannedBitmapOperation";
@@ -3761,7 +3762,7 @@ class FilePlanner {
         }
         return [
           {
-            mask: `0x${full.toString(16).toUpperCase()}U`,
+            mask: BitUtils.maskHex(field.width),
             offset: `${field.offset}U`,
             runs: requirements.noteEnumClamp(enumType, range.runs),
             length: `${range.tableLength}U`,

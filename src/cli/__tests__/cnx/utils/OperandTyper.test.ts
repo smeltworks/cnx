@@ -572,6 +572,12 @@ void main() {
     expect(t?.form).toEqual({ kind: "bitRange", width: 8 });
   });
 
+  it("gives a bit range wider than 64 bits no integer type", () => {
+    const t = typeOf(inMain("u64 w <- 1;\nu64 r <- w[0, 72];"));
+    expect(t).toMatchObject({ typeName: null, bitWidth: null });
+    expect(t?.form).toEqual({ kind: "bitRange", width: 72 });
+  });
+
   it("types a variable of an enum, and an enum member", () => {
     const source = `enum Color { RED, GREEN }
 void main() {

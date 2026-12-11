@@ -31,24 +31,24 @@ uint8_t Sc__method(void) {
     /* C11 6.2.1p4, C++ [basic.scope.hiding]: `fl` emitted as `Sc__method__fl` (a plain `fl` would hide the file-scope `fl` for the rest of its scope, so `global.fl` would reach the local). */
     Sm Sc__method__fl = 0;
     Sc__method__fl = (uint8_t)((Sc__method__fl & ~(0xFU << 4)) | (5U << 4));
-    return static_cast<uint8_t>(((Sc__method__fl >> 4) & 0xF));
+    return static_cast<uint8_t>(((Sc__method__fl >> 4) & 0xFU));
 }
 
 int main(void) {
     /* C11 6.2.1p4, C++ [basic.scope.hiding]: `fl` emitted as `main__fl` (a plain `fl` would hide the file-scope `fl` for the rest of its scope, so `global.fl` would reach the local). */
     Sm main__fl = 0;
     main__fl = (uint8_t)((main__fl & ~(0xFU << 4)) | (5U << 4));
-    const uint8_t local = static_cast<uint8_t>(((main__fl >> 4) & 0xF));
+    const uint8_t local = static_cast<uint8_t>(((main__fl >> 4) & 0xFU));
     if (local != 5) {
         return 1U;
     }
-    const uint8_t outer = static_cast<uint8_t>(((fl >> 4) & 0xF));
+    const uint8_t outer = static_cast<uint8_t>(((fl >> 4) & 0xFU));
     if (outer != 0) {
         return 2U;
     }
     Sm fa[2] = {0};
     fa[1] = (uint8_t)((fa[1] & ~(1U << 0)) | (1U << 0));
-    if (((fa[1U] >> 0) & 1) != true) {
+    if (((fa[1U] >> 0) & 0x1U) != true) {
         return 3U;
     }
     const uint8_t inScope = Sc__method();
@@ -57,12 +57,12 @@ int main(void) {
     }
     Sm byRef = 0;
     wf(byRef);
-    if (((byRef >> 0) & 1) != true) {
+    if (((byRef >> 0) & 0x1U) != true) {
         return 5U;
     }
     Holder h = { .s = 0 };
     wp(h);
-    if (((h.s >> 4) & 0xF) != 0xF) {
+    if (((h.s >> 4) & 0xFU) != 0xF) {
         return 6U;
     }
     return 0U;

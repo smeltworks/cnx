@@ -24,6 +24,7 @@ import PrimitiveKindUtils from "./PrimitiveKindUtils";
 import TypeCheckUtils from "./TypeCheckUtils";
 import TYPE_WIDTH from "../types/TYPE_WIDTH";
 import ForeignTypeFacts from "./ForeignTypeFacts";
+import HoldingWidth from "./HoldingWidth";
 import BareOperand from "./BareOperand";
 import LiteralUtils from "./LiteralUtils";
 import CompositeType from "./CompositeType";
@@ -2417,11 +2418,8 @@ class OperandTyper {
   }
 
   private static unsignedFor(width: number): string | null {
-    if (width <= 8) return "u8";
-    if (width <= 16) return "u16";
-    if (width <= 32) return "u32";
-    if (width <= 64) return "u64";
-    return null;
+    const held = HoldingWidth.of(width);
+    return held === null ? null : `u${held}`;
   }
 
   private static widthOf(typeName: string | null): number | null {

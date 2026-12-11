@@ -137,7 +137,7 @@ void LED__off(void) {
 }
 
 void LED__toggle(void) {
-    if (((STM32F446__GPIOA__OutputData >> 5) & 1) == true) {
+    if (((STM32F446__GPIOA__OutputData >> 5) & 0x1U) == true) {
         LED__off();
     } else {
         LED__on();
@@ -145,7 +145,7 @@ void LED__toggle(void) {
 }
 
 bool LED__isOn(void) {
-    return ((((STM32F446__GPIOA__OutputData >> 5) & 1)) != 0U);
+    return ((((STM32F446__GPIOA__OutputData >> 5) & 0x1U)) != 0U);
 }
 
 // =============================================================================

@@ -83,7 +83,7 @@ uint32_t stringPass(const char* stringPass__label) {
 
 /* C11 6.2.1p4, C++ [basic.scope.hiding]: `flags` emitted as `readFlag__flags` (a plain `flags` would hide the file-scope `flags` for the rest of its scope, so `global.flags` would reach the local). */
 bool readFlag(const Flags* readFlag__flags) {
-    const bool r = (((((*readFlag__flags) >> 2) & 1)) != 0U);
+    const bool r = (((((*readFlag__flags) >> 2) & 0x1U)) != 0U);
     return r;
 }
 
@@ -128,10 +128,10 @@ int main(void) {
         return 7U;
     }
     writeFlag(&fl);
-    if (((fl >> 3) & 1) != true) {
+    if (((fl >> 3) & 0x1U) != true) {
         return 8U;
     }
-    if (((flags >> 3) & 1) != false) {
+    if (((flags >> 3) & 0x1U) != false) {
         return 9U;
     }
     uint32_t c = 1U;
