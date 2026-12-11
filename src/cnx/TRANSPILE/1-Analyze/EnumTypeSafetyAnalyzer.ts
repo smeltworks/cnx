@@ -351,6 +351,23 @@ class EnumTypeSafetyCheck {
   }
 
   /**
+   * A value placed whose enum-typed fields' bits the fold does not know. A
+   * conditional is placed once and judged arm by arm, so its arms share the
+   * entry, which names the operands of both.
+   */
+  private recordUnknown(
+    placed: TExpression,
+    bitmap: string,
+    unknownOperands: readonly TExpression[],
+  ): void {
+    const other = this.unknown.get(placed);
+    this.unknown.set(placed, {
+      bitmap,
+      unknownOperands: [...(other?.unknownOperands ?? []), ...unknownOperands],
+    });
+  }
+
+  /**
    * E0428 (#2583): a value flowing into a whole bitmap is judged field by
    * field, so it is rejected where a field typed by an enum would hold no
    * member of it whatever the bitmap held: the field's bits are known at
@@ -381,9 +398,7 @@ class EnumTypeSafetyCheck {
     // never neither. Its other bits are stored as they are.
     if (!this.knowsEnumFields(bitmap, bits)) {
       this.checkRunTimeWrite(bitmap, placed);
-      if (judged) {
-        this.unknown.set(placed, { bitmap, unknownOperands });
-      }
+      if (judged) this.recordUnknown(placed, bitmap, unknownOperands);
     }
     if (bits === null) return;
     if (known) this.recordFolded(value, bits.value);
@@ -440,7 +455,8 @@ class EnumTypeSafetyCheck {
   /**
    * Whether the fold knows every bit of each enum-typed field of the bitmap:
    * a value it knows there is judged, not clamped, and a static-storage
-   * initializer of one is written as its expression
+   * initializer of one is written as its expression, unless it does
+   * arithmetic over a header value cnx cannot read (ADR-044)
    */
   private knowsEnumFields(bitmap: string, bits: IKnownBits | null): boolean {
     const fields = this.enumFieldsOf(bitmap).reduce(

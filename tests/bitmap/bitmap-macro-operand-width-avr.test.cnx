@@ -7,18 +7,21 @@
 // the macro was not converted: `BIG_A * BIG_B` overflowed AVR's 32-bit `long`
 // (GCC's -Woverflow, which -Werror rejects), and `HALF_WORD + HALF_WORD`
 // wrapped in AVR's 16-bit `unsigned int` to 0, where HIGH must hold 1.
-// NEGATIVE CONTROL: `0x10 + 0x20` fits any `int` and is converted as before.
+// The operations stand in a function: in a static-storage initializer,
+// arithmetic over a macro cnx cannot read is E0909
+// (bitmap-macro-operand-width-avr-error).
+// NEGATIVE CONTROL: `0x10 + 0x20` fits any `int`; both operands fit the
+// bitmap, so it saturates through ADR-044's helper.
 
 bitmap32 Word {
     LOW[16],
     HIGH[16]
 }
 
-Word wrapped <- BIG_A * BIG_B;
-Word doubled <- HALF_WORD + HALF_WORD;
-// NEGATIVE CONTROL
-Word small <- 0x10 + 0x20;
-
 u32 total() {
+    Word wrapped <- BIG_A * BIG_B;
+    Word doubled <- HALF_WORD + HALF_WORD;
+    // NEGATIVE CONTROL
+    Word small <- 0x10 + 0x20;
     return wrapped.HIGH + doubled.HIGH + small.LOW;
 }

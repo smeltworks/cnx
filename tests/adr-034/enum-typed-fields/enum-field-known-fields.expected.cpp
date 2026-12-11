@@ -62,13 +62,15 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // test-adr: 034
 // #2583: a value written whole is clamped where the fold does not know the
 // bits of an enum-typed field, and only there; its other bits are stored as
-// they are (derived). `(CAST_ONE << 2) | 0x01` fixes MODE at Run whatever
+// they are (derived). `(~CAST_ONE & 0xFC) | 0x01` fixes MODE at Run whatever
 // CAST_ONE holds, so a static of it is written as its expression, not
-// E0909, and a local is written with no clamp. `(x << 4) | 0x01` into Dual
+// E0909: no operator of it can clamp or wrap, which a static's `<<` of the
+// macro could (bitmap-static-operation-unknown-error). A local
+// `(x << 2) | 0x01` is written with no clamp. `(x << 4) | 0x01` into Dual
 // fixes MODE at Run and LEVEL at Low: no clamp. COUNT takes the rest.
 // NEGATIVE CONTROL: `(x << 2) | 0x01` into Dual leaves LEVEL to x, so it is
 // clamped: x = 3 puts 3 in LEVEL, clamped to Peak, so the byte is 0x09.
-extern const Control STATIC_CONTROL = static_cast<uint8_t>(static_cast<uint32_t>((static_cast<uint8_t>(static_cast<uint64_t>(CAST_ONE) << 2))) | static_cast<uint32_t>(0x01));
+extern const Control STATIC_CONTROL = static_cast<uint8_t>(static_cast<uint32_t>((static_cast<uint8_t>(static_cast<uint32_t>(static_cast<uint8_t>(static_cast<uint64_t>(CAST_ONE) ^ static_cast<uint64_t>(0xFFU))) & static_cast<uint32_t>(0xFC)))) | static_cast<uint32_t>(0x01));
 
 uint8_t atRunTime(const uint8_t value) {
     return value;
@@ -76,7 +78,7 @@ uint8_t atRunTime(const uint8_t value) {
 
 int main(void) {
     const uint8_t staticBits = STATIC_CONTROL;
-    if (staticBits != 0x05) {
+    if (staticBits != 0xFD) {
         return 1U;
     }
     const uint8_t x = atRunTime(3U);

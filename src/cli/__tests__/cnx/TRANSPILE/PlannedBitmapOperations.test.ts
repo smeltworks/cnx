@@ -274,14 +274,16 @@ describe("2.2 clamps a value written whole to a bitmap with an enum field", () =
   });
 
   // Only an enum-typed field's bits decide the clamp: a value that fixes
-  // them is written as it is, a static of one included
+  // them is written as it is, a static of one included. The static has no
+  // operator that can clamp or wrap: with one, such as `CAST_ONE << 2`, it
+  // is E0909 (ADR-044)
   it("clamps only where an enum-typed field's bits are unknown", async () => {
     const code = await generateWithHeader(
-      `enum Mode { Idle, Run, Fault }\nenum Level { Low, High, Peak }\nbitmap8 Control { Mode MODE[2], COUNT[6] }\nbitmap8 Dual { Mode MODE[2], Level LEVEL[2], COUNT[4] }\nControl S <- (CAST_ONE << 2) | 0x01;\nvoid f(mut Dual d, u8 x) {\n    d <- (x << 4) | 0x01;\n    d <- (x << 2) | 0x01;\n}\n`,
+      `enum Mode { Idle, Run, Fault }\nenum Level { Low, High, Peak }\nbitmap8 Control { Mode MODE[2], COUNT[6] }\nbitmap8 Dual { Mode MODE[2], Level LEVEL[2], COUNT[4] }\nControl S <- (CAST_ONE & 0xFC) | 0x01;\nvoid f(mut Dual d, u8 x) {\n    d <- (x << 4) | 0x01;\n    d <- (x << 2) | 0x01;\n}\n`,
       "#define CAST_ONE ((unsigned char)1)\n",
     );
     expect(code).toContain(
-      "const Control S = (uint8_t)((uint32_t)((uint8_t)((uint64_t)CAST_ONE << 2)) | (uint32_t)0x01);",
+      "const Control S = (uint8_t)((uint32_t)((uint8_t)((uint64_t)CAST_ONE & (uint64_t)0xFC)) | (uint32_t)0x01);",
     );
     expect(code).toContain(
       "(*d) = (uint8_t)((uint32_t)((uint8_t)((uint32_t)x << 4)) | (uint32_t)0x01);",

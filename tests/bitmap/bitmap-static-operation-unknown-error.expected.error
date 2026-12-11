@@ -1,0 +1,26 @@
+45:14 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+46:13 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+47:13 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+48:20 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+49:15 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+50:17 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+51:17 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+52:18 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+53:16 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+54:27 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+55:23 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+56:20 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+59:19 error[E0909]: Static initializer must be known at compile time: 'CAST_ONE' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
