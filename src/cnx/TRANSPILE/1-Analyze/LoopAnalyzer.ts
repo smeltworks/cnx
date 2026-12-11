@@ -50,6 +50,8 @@ import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
 import type TExpression from "../../types/syntax/TExpression";
 import type TStatement from "../../types/syntax/TStatement";
+import ValuePositions from "./helpers/ValuePositions";
+import type IValueSite from "../../types/IValueSite";
 
 const FOREVER_HELP = "write 'forever { ... }' for an intentional infinite loop";
 
@@ -71,6 +73,7 @@ class LoopCheck {
   public constructor(
     private readonly context: IAnalysisContext,
     private readonly cnxBuilt: ReadonlySet<TExpression>,
+    private readonly sites: ReadonlyMap<TExpression, IValueSite>,
   ) {}
 
   public errors(): ILoopError[] {
@@ -152,7 +155,11 @@ class LoopCheck {
 
   /** E0715: the assignment forms ADR-068 keeps out of a header clause */
   private checkHeaderAssignment(site: IAssignmentSyntax, help: string): void {
-    const form = ForHeaderAssignment.rejectedForm(site, this.context);
+    const form = ForHeaderAssignment.rejectedForm(
+      site,
+      ValuePositions.destinationOf(this.sites, site.value),
+      this.context,
+    );
     if (form === null) return;
     this.found.push({
       code: "E0715",
@@ -278,6 +285,7 @@ class LoopAnalyzer {
     const check = new LoopCheck(
       this.context,
       BuiltStringArgument.forCnx(positions, this.context),
+      positions.sites,
     );
     for (const member of program.members) {
       check.declaration(member.declaration);

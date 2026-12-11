@@ -56,6 +56,9 @@ import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type TExpression from "../../types/syntax/TExpression";
+import ValuePositions from "./helpers/ValuePositions";
+import type IValuePositions from "../../types/IValuePositions";
+import type IValueSite from "../../types/IValueSite";
 
 type TCategories = ReadonlySet<TEssentialCategory>;
 
@@ -144,6 +147,7 @@ class OperatorOperandCheck {
   constructor(
     private readonly analyzer: OperatorOperandAnalyzer,
     private readonly context: IAnalysisContext,
+    private readonly sites: ReadonlyMap<TExpression, IValueSite>,
   ) {}
 
   private rejection(
@@ -315,7 +319,7 @@ class OperatorOperandCheck {
   public checkAssignment(site: IAssignmentSyntax): void {
     const operator = CompoundOperator.binaryOf(site.operator);
     if (operator === null) return;
-    const target = OperandTyper.typeOfTarget(site.target, this.context);
+    const target = ValuePositions.destinationOf(this.sites, site.value);
     if (OperandTyper.isBoolean(target)) {
       this.analyzer.addCompoundAssignmentError(site.target);
       return;
@@ -330,7 +334,11 @@ class OperatorOperandCheck {
     // A whole-array or string target is E0857's whatever its value (#2193)
     if (
       enumField === null &&
-      CompoundAssignmentAnalyzer.rejectsTarget(site.target, this.context)
+      CompoundAssignmentAnalyzer.rejectsTarget(
+        site.target,
+        target,
+        this.context,
+      )
     ) {
       return;
     }
@@ -515,10 +523,13 @@ class OperatorOperandAnalyzer {
   }
 
   /** #1991: reads 1.2's syntax, not the parse tree */
-  public analyze(program: IProgramSyntax): IOperatorOperandError[] {
+  public analyze(
+    program: IProgramSyntax,
+    positions: IValuePositions,
+  ): IOperatorOperandError[] {
     this.errors = [];
     this.reportedAt.clear();
-    const check = new OperatorOperandCheck(this, this.context);
+    const check = new OperatorOperandCheck(this, this.context, positions.sites);
 
     for (const [expr, enumBeingDeclared] of EnumMemberValue.expressions(
       program,

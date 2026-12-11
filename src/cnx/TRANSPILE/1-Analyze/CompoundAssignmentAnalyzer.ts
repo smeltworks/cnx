@@ -37,6 +37,10 @@ import OperandTyper from "../../utils/OperandTyper";
 import BitmapFieldStep from "../../utils/BitmapFieldStep";
 import ICompoundAssignmentError from "./types/ICompoundAssignmentError";
 import type IAnalysisContext from "./types/IAnalysisContext";
+import ValuePositions from "./helpers/ValuePositions";
+import type IValuePositions from "../../types/IValuePositions";
+import type IValueSite from "../../types/IValueSite";
+import type IOperandType from "../../types/IOperandType";
 
 /** What made a target unusable, in words the message can name. */
 type TRejection =
@@ -50,7 +54,10 @@ type TRejection =
 class CompoundAssignmentCheck {
   private readonly found: ICompoundAssignmentError[] = [];
 
-  public constructor(private readonly context: IAnalysisContext) {}
+  public constructor(
+    private readonly context: IAnalysisContext,
+    private readonly sites: ReadonlyMap<TExpression, IValueSite>,
+  ) {}
 
   public errors(): ICompoundAssignmentError[] {
     return this.found;
@@ -63,7 +70,11 @@ class CompoundAssignmentCheck {
     // enumeration that let E0853 miss `switch`.
     if (site.operator === "<-") return;
 
-    const reason = this.rejectionFor(site.target);
+    const reason = CompoundAssignmentCheck.rejectionFor(
+      site.target,
+      ValuePositions.destinationOf(this.sites, site.value),
+      this.context,
+    );
     if (reason === null) return;
 
     this.found.push({
@@ -87,10 +98,14 @@ class CompoundAssignmentCheck {
    * and never rejects: a name this pass cannot resolve is another
    * diagnostic's to report, not this one's to guess at.
    */
-  public rejectionFor(target: TExpression): TRejection | null {
+  public static rejectionFor(
+    target: TExpression,
+    written: IOperandType | null,
+    context: IAnalysisContext,
+  ): TRejection | null {
     // A range or a slice is never one storage location, whatever it
     // indexes, so this needs no resolved shape.
-    const typing = OperandTyper.chainOf(target, this.context);
+    const typing = OperandTyper.chainOf(target, context);
     const oneBit = (step: (typeof typing.steps)[number]): boolean =>
       BitmapFieldStep.writesOneBit(step, null);
     if (
@@ -104,7 +119,7 @@ class CompoundAssignmentCheck {
     }
     // #2193: a whole array is no one location either; C has no array
     // assignment, and a list is given to one with `<-` alone (ADR-035)
-    if (OperandTyper.wholeArrayDimensions(target, this.context).length > 0) {
+    if (OperandTyper.wholeArrayDimensions(target, context).length > 0) {
       return "whole array";
     }
     if (typing.steps.some((step) => step.subscript === "bit_range")) {
@@ -116,7 +131,7 @@ class CompoundAssignmentCheck {
     if (
       BitmapFieldStep.fieldOf(
         typing.steps.at(-1),
-        this.context.symbols.bitmapFields,
+        context.symbols.bitmapFields,
       ) !== null
     ) {
       return "bitmap field";
@@ -129,8 +144,8 @@ class CompoundAssignmentCheck {
     // `name` is a `string<32>` field. A string is a buffer copied by
     // `cnx_string_copy`, not a value `+` can be applied to, wherever it is reached
     // from.
-    const last = OperandTyper.typeOfTarget(target, this.context);
-    return OperandTyper.isScalarString(last) ? "string" : null;
+    // `written` is the target's type as 2.1's walk settled it (#2722)
+    return OperandTyper.isScalarString(written) ? "string" : null;
   }
 }
 
@@ -144,14 +159,20 @@ class CompoundAssignmentAnalyzer {
    */
   static rejectsTarget(
     target: TExpression,
+    written: IOperandType | null,
     context: IAnalysisContext,
   ): boolean {
-    return new CompoundAssignmentCheck(context).rejectionFor(target) !== null;
+    return (
+      CompoundAssignmentCheck.rejectionFor(target, written, context) !== null
+    );
   }
 
   /** #1991: reads 1.2's syntax, not the parse tree */
-  public analyze(program: IProgramSyntax): ICompoundAssignmentError[] {
-    const check = new CompoundAssignmentCheck(this.context);
+  public analyze(
+    program: IProgramSyntax,
+    positions: IValuePositions,
+  ): ICompoundAssignmentError[] {
+    const check = new CompoundAssignmentCheck(this.context, positions.sites);
     for (const member of program.members) {
       for (const site of StatementNodes.assignments(member.declaration)) {
         check.checkSite(site);

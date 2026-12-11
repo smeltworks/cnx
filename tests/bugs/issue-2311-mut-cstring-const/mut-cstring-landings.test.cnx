@@ -25,5 +25,11 @@ u32 main() {
     text_ptr[2] ptrs <- [text, text];
     // A ternary's two C string arms are each reported once
     g_name <- (a = 1) ? text : text;
+    // An assignment lands in the variable's own type: a cstring variable
+    // takes it, and a text_ptr one is E0900, as its declaration is
+    mut cstring kept <- stored;
+    kept <- text;
+    mut text_ptr q <- g_name;
+    q <- text;
     return a;
 }

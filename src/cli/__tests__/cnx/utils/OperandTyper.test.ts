@@ -19,6 +19,7 @@ import TestSourceSpan from "../../../../cnx/types/__testUtils__/testSourceSpan";
 import testAnalysisContextFor from "../TRANSPILE/1-Analyze/testAnalysisContextFor";
 import type IOperandType from "../../../../cnx/types/IOperandType";
 import type ITypingContext from "../../../../cnx/types/ITypingContext";
+import type TExpression from "../../../../cnx/types/syntax/TExpression";
 import type TSubscriptKind from "../../../../cnx/types/TSubscriptKind";
 import ExpressionUnwrapper from "../../../../cnx/PARSE/2-Parse/ExpressionUnwrapper";
 
@@ -58,8 +59,12 @@ function initializerOf(
   name: string,
   symbolTable?: SymbolTable,
   helpers?: Record<string, string>,
-): { node: Parser.ExpressionContext; ctx: ITypingContext } {
-  const { tree, context } = testAnalysisContextFor(source, {
+): {
+  node: Parser.ExpressionContext;
+  ctx: ITypingContext;
+  nodeOf: (node: ParserRuleContext) => TExpression;
+} {
+  const { tree, context, nodeOf } = testAnalysisContextFor(source, {
     cppMode: false,
     symbolTable,
     helpers,
@@ -76,7 +81,11 @@ function initializerOf(
     tree,
   );
   expect(found).not.toBeNull();
-  return { node: found!, ctx: { ...context, sourceFile: "test.cnx" } };
+  return {
+    node: found!,
+    ctx: { ...context, sourceFile: "test.cnx" },
+    nodeOf,
+  };
 }
 
 function typeOf(
@@ -85,11 +94,13 @@ function typeOf(
   symbolTable?: SymbolTable,
   helpers?: Record<string, string>,
 ): IOperandType | null {
-  const { node, ctx } = initializerOf(source, name, symbolTable, helpers);
-  return OperandTyper.typeOf(
-    SyntaxLowering.expressionNode(node as ParserRuleContext),
-    ctx,
+  const { node, ctx, nodeOf } = initializerOf(
+    source,
+    name,
+    symbolTable,
+    helpers,
   );
+  return OperandTyper.typeOf(nodeOf(node as ParserRuleContext), ctx);
 }
 
 /** The facts a row asserts */
@@ -278,11 +289,8 @@ describe("OperandTyper.typeOfWritten (#1668)", () => {
 
 describe("OperandTyper.constantOf (#1668)", () => {
   function constantOf(source: string): number | null {
-    const { node, ctx } = initializerOf(source, "r");
-    return OperandTyper.constantOf(
-      SyntaxLowering.expressionNode(node as ParserRuleContext),
-      ctx,
-    );
+    const { node, ctx, nodeOf } = initializerOf(source, "r");
+    return OperandTyper.constantOf(nodeOf(node as ParserRuleContext), ctx);
   }
 
   it.each([
@@ -733,11 +741,10 @@ describe("OperandTyper.typeOf: C and C++ operands (R4)", () => {
 
 describe("OperandTyper.valueLeaves", () => {
   function leaves(source: string) {
-    const { node, ctx } = initializerOf(source, "r");
-    return OperandTyper.valueLeaves(
-      SyntaxLowering.expressionNode(node as ParserRuleContext),
-      ctx,
-    ).map((leaf) => leaf?.typeName ?? null);
+    const { node, ctx, nodeOf } = initializerOf(source, "r");
+    return OperandTyper.valueLeaves(nodeOf(node as ParserRuleContext), ctx).map(
+      (leaf) => leaf?.typeName ?? null,
+    );
   }
 
   it("collects every value leaf of a composite", () => {
@@ -773,12 +780,9 @@ describe("OperandTyper.valueLeaves", () => {
 
 describe("CompositeType.integerOf", () => {
   function integerOf(source: string, table?: SymbolTable) {
-    const { node, ctx } = initializerOf(source, "r", table);
+    const { node, ctx, nodeOf } = initializerOf(source, "r", table);
     return CompositeType.integerOf(
-      OperandTyper.valueLeaves(
-        SyntaxLowering.expressionNode(node as ParserRuleContext),
-        ctx,
-      ),
+      OperandTyper.valueLeaves(nodeOf(node as ParserRuleContext), ctx),
     );
   }
 
@@ -1053,13 +1057,10 @@ void main() {
 
     /** The last step of the postfix chain that initializes `name` */
     function lastStepOf(source: string, name: string, table: SymbolTable) {
-      const { node, ctx } = initializerOf(source, name, table);
+      const { node, ctx, nodeOf } = initializerOf(source, name, table);
       const postfix = ExpressionUnwrapper.getPostfixExpression(node);
       expect(postfix).not.toBeNull();
-      return OperandTyper.chainOf(
-        SyntaxLowering.expressionNode(postfix!),
-        ctx,
-      ).steps.at(-1);
+      return OperandTyper.chainOf(nodeOf(postfix!), ctx).steps.at(-1);
     }
 
     const c = header(`#include <stdint.h>
@@ -1202,13 +1203,14 @@ void f(Rec rec, bytes_t p) {
 // the typer's, recorded on the step for 2.1 and render (ADR-058)
 describe("OperandTyper.chainOf: a field named like a property", () => {
   function lastStep(body: string, table: SymbolTable, decls = "") {
-    const { node, ctx } = initializerOf(`${decls}${inMain(body)}`, "r", table);
+    const { node, ctx, nodeOf } = initializerOf(
+      `${decls}${inMain(body)}`,
+      "r",
+      table,
+    );
     const postfix = ExpressionUnwrapper.getPostfixExpression(node);
     expect(postfix).not.toBeNull();
-    return OperandTyper.chainOf(
-      SyntaxLowering.expressionNode(postfix!),
-      ctx,
-    ).steps.at(-1);
+    return OperandTyper.chainOf(nodeOf(postfix!), ctx).steps.at(-1);
   }
 
   it("types a cnx struct's field as the field", () => {

@@ -29,9 +29,9 @@
  * no essential type category, so neither E0868 nor E0945 judges it, but it
  * is judged by the bits it takes (ADR-072 ruling 18): `large[0, 8]` lands in
  * a `u8` and is E0869 at a 3-bit field. A composite's integer type is the
- * typer's, which settles it by `CompositeType.integerOf` over its value
- * leaves -- category from the first integer operand, width from the widest
- * -- the one rule 2.2 sizes its clamp helper by (#1668).
+ * one 2.1 evaluated it at (#1754), settled by `CompositeType.integerOf` over
+ * its value leaves -- category from the first integer operand, width from
+ * the widest -- the one rule 2.2 sizes its clamp helper by (#1668).
  *
  * ## Two holes codegen had, both closed
  *
@@ -79,12 +79,15 @@ import TYPE_WIDTH from "../../types/TYPE_WIDTH";
 import invariant from "../../utils/invariant";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import CompositeType from "../../utils/CompositeType";
+import Evaluated from "../../utils/Evaluated";
 import CompoundOperator from "../../utils/CompoundOperator";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ValuePositions from "./helpers/ValuePositions";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
 import IIntegerConversionError from "./types/IIntegerConversionError";
 import type IAnalysisContext from "./types/IAnalysisContext";
+import type IValuePositions from "../../types/IValuePositions";
+import type IValueSite from "../../types/IValueSite";
 import type IValuePosition from "../../types/IValuePosition";
 import type IOperandType from "../../types/IOperandType";
 import SourceOrder from "../../utils/SourceOrder";
@@ -157,10 +160,16 @@ class IntegerConversionCheck {
 
   private readonly found: IIntegerConversionError[] = [];
 
+  private readonly positions: ReadonlyMap<TExpression, IValuePosition>;
+  private readonly sites: ReadonlyMap<TExpression, IValueSite>;
+
   public constructor(
     private readonly context: IAnalysisContext,
-    private readonly positions: ReadonlyMap<TExpression, IValuePosition>,
-  ) {}
+    walked: IValuePositions,
+  ) {
+    this.positions = walked.positions;
+    this.sites = walked.sites;
+  }
 
   public errors(): IIntegerConversionError[] {
     return this.found;
@@ -169,13 +178,21 @@ class IntegerConversionCheck {
   public checkDeclaration(declaration: IVariableDeclarationSyntax): void {
     if (!declaration.initializer) return;
     if (this.checkStringsAt(declaration.initializer)) return;
-    const target = declaration.type.text;
+    // The declared type as 2.1 settled it, so a C typedef is checked at the
+    // integer it names, as an assignment to the variable is (#2721). A whole
+    // array's elements are checked where each one lands (#1618).
+    const destination = ValuePositions.destinationOf(
+      this.sites,
+      declaration.initializer,
+    );
+    if (destination === null || destination.dimensions.length > 0) return;
+    const target = destination.typeName;
     const declaredAt = BindingSite.ofSpan(declaration.span, this.context);
     if (target === "bool") {
       this.checkBoolean(declaration.initializer, declaredAt);
       return;
     }
-    if (!TypeCheckUtils.isInteger(target)) return;
+    if (target === null || !TypeCheckUtils.isInteger(target)) return;
     this.check(target, declaration.initializer, true, declaredAt);
   }
 
@@ -243,7 +260,7 @@ class IntegerConversionCheck {
     ) {
       return;
     }
-    const targetTyping = OperandTyper.typeOfTarget(target, this.context);
+    const targetTyping = ValuePositions.destinationOf(this.sites, site.value);
     const targetType = BitFieldIntegerType.of(targetTyping);
     if (targetType === "bool" && site.operator === "<-") {
       this.checkBoolean(site.value, BindingSite.ofChain(target, this.context));
@@ -273,10 +290,9 @@ class IntegerConversionCheck {
   ): void {
     const binary = CompoundOperator.binaryOf(site.operator);
     const shift = binary === "<<" || binary === ">>";
-    const integer = CompositeType.integerOf([
-      OperandTyper.typeOfTarget(site.target, this.context),
-      ...(shift ? [] : OperandTyper.valueLeaves(site.value, this.context)),
-    ]);
+    const integer = CompositeType.integerNameOf(
+      Evaluated.compound(site, this.context).type,
+    );
     const source =
       integer === null ? null : IntegerConversionCheck.named(integer);
     if (!shift) {
@@ -377,8 +393,8 @@ class IntegerConversionCheck {
     ) {
       return range;
     }
-    const level = CompositeType.integerOf(
-      OperandTyper.valueLeaves(expr, this.context),
+    const level = CompositeType.integerNameOf(
+      Evaluated.operation(expr, this.context).type,
     );
     return level !== null && TYPE_WIDTH[level] < TYPE_WIDTH[range]
       ? level
@@ -960,7 +976,7 @@ class IntegerConversionAnalyzer {
   /** #1991: reads 1.2's syntax, not the parse tree */
   public analyze(
     program: IProgramSyntax,
-    positions: ReadonlyMap<TExpression, IValuePosition>,
+    positions: IValuePositions,
   ): IIntegerConversionError[] {
     const check = new IntegerConversionCheck(this.context, positions);
     for (const { declaration } of program.members) {

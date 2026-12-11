@@ -20,9 +20,11 @@ import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import ExpressionShape from "../../utils/ExpressionShape";
 import LengthProperty from "../../utils/LengthProperty";
-import OperandTyper from "../../utils/OperandTyper";
 import StatementNodes from "../../utils/StatementNodes";
 import type TEssentialCategory from "../../types/TEssentialCategory";
+import ValuePositions from "../1-Analyze/helpers/ValuePositions";
+import type IValueSite from "../../types/IValueSite";
+import type IOperandType from "../../types/IOperandType";
 
 /** The categories of a scalar that holds no characters */
 const SCALAR_CATEGORIES: ReadonlySet<TEssentialCategory> = new Set([
@@ -76,15 +78,16 @@ class StringLengthCounter {
     region: readonly TStatement[],
     counts: Map<string, number>,
     at: ISourcePosition,
+    sites: ReadonlyMap<TExpression, IValueSite>,
     state: TranspileState,
   ): void {
     const writes = StatementNodes.assignmentsIn(region).map((assignment) => ({
-      target: assignment.target,
+      value: assignment.value,
       parts: AssignmentTarget.parts(assignment.target),
     }));
     const assigned = new Set(writes.map(({ parts }) => parts.identifier));
     const writesNonLocalString = writes.some(
-      ({ target, parts }) =>
+      ({ value, parts }) =>
         (parts.root !== null ||
           (parts.identifier !== null &&
             !StringLengthCounter.isLocal(
@@ -92,7 +95,9 @@ class StringLengthCounter {
               parts.position,
               state,
             ))) &&
-        StringLengthCounter.mayWriteString(target, state),
+        StringLengthCounter.mayWriteString(
+          ValuePositions.destinationOf(sites, value),
+        ),
     );
     const calls = DeclarationParts.statements(region)
       .flatMap(ExpressionNodes.of)
@@ -116,12 +121,9 @@ class StringLengthCounter {
   /**
    * Whether a write may change a string's characters: anything but a write
    * to a scalar number, bool or enum, and anything the typer cannot type.
+   * `written` is the target's type, the destination 2.1's walk stored (#2722).
    */
-  private static mayWriteString(
-    target: TExpression,
-    state: TranspileState,
-  ): boolean {
-    const written = OperandTyper.typeOfTarget(target, state.typingContext());
+  private static mayWriteString(written: IOperandType | null): boolean {
     return (
       written === null ||
       written.dimensions.length > 0 ||

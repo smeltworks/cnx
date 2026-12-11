@@ -15,6 +15,7 @@
  * `discards 'const' qualifier`, at exit 0.
  */
 
+import type IOperandType from "../types/IOperandType";
 import type TExpression from "../types/syntax/TExpression";
 import ExpressionShape from "./ExpressionShape";
 import OperandTyper from "./OperandTyper";
@@ -56,18 +57,24 @@ class SafeDivision {
   }
 
   /**
-   * The type a call divides in, its output's: the helper is written in it
-   * (2.2), and the numerator and default land in it as a call argument
-   * lands in its parameter (ADR-024, #2424). The divisor does not land:
-   * it is a `/` divisor (ADR-044) and the helper takes it wider (#2415).
+   * The output's operand type, the type a call divides in (#1754): the
+   * helper is written in it (2.2), and the numerator and default land in it
+   * as a call argument lands in its parameter (ADR-024, #2424). The divisor
+   * does not land: it is a `/` divisor (ADR-044) and the helper takes it
+   * wider (#2415).
    */
-  static outputTypeOf(
+  static outputOf(
     args: readonly TExpression[],
     ctx: ITypingContext,
-  ): string | null {
+  ): IOperandType | null {
     const output = args[0];
-    if (output === undefined) return null;
-    return OperandTyper.typeOf(output, ctx)?.typeName ?? null;
+    // Only a variable is an output (E0885's own test): an expression has no
+    // address to write to, so no type a value lands in -- and the walk that
+    // asks types no operation (#1754)
+    if (output === undefined || SafeDivision.outputName(args) === null) {
+      return null;
+    }
+    return OperandTyper.typeOf(output, ctx);
   }
 
   /** Whether argument `index` lands in the output's type: numerator, default */

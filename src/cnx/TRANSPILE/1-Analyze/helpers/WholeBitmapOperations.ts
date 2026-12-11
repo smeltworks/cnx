@@ -1,3 +1,4 @@
+import ValuePositions from "./ValuePositions";
 import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
 import type IProgramSyntax from "../../../types/syntax/IProgramSyntax";
 import type TExpression from "../../../types/syntax/TExpression";
@@ -67,7 +68,7 @@ class WholeBitmapOperationWalk {
   /** `<-` writes the value to the target; a compound is the target's operation */
   assignment(site: IAssignmentSyntax): void {
     const destination = this.destinationOfType(
-      OperandTyper.typeOfTarget(site.target, this.context),
+      ValuePositions.destinationOf(this.positions.sites, site.value),
     );
     const operator = WholeBitmapOperation.ofCompound(site.operator);
     if (operator === null) {
@@ -405,20 +406,18 @@ class WholeBitmapOperations {
       if (declaration.initializer === null) continue;
       walk.typed(
         declaration.initializer,
-        OperandTyper.typeOfWritten(declaration.type, context, declaration.span),
+        ValuePositions.destinationOf(positions.sites, declaration.initializer),
       );
     }
     for (const site of ProgramAccesses.writes(program)) walk.assignment(site);
     for (const { declaration } of program.members) {
       if (declaration.kind !== "function") continue;
-      const returned = OperandTyper.typeOfWritten(
-        declaration.returnType,
-        context,
-        declaration.span,
-      );
       for (const statement of StatementNodes.in(declaration)) {
         if (statement.kind === "return" && statement.value) {
-          walk.typed(statement.value, returned);
+          walk.typed(
+            statement.value,
+            ValuePositions.destinationOf(positions.sites, statement.value),
+          );
         }
       }
     }

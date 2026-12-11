@@ -5,6 +5,7 @@
 import { describe, it, expect } from "vitest";
 import OperatorOperandAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/OperatorOperandAnalyzer";
 import testAnalysisContextFor from "./testAnalysisContextFor";
+import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 
 describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
   // ========================================================================
@@ -23,7 +24,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0804");
@@ -41,7 +45,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0804");
@@ -58,7 +65,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0804");
@@ -76,7 +86,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0804");
@@ -98,7 +111,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0804");
@@ -114,7 +130,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0804");
@@ -136,7 +155,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0804");
@@ -152,7 +174,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0804");
@@ -176,7 +201,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -191,7 +219,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -208,7 +239,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -230,7 +264,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -246,7 +283,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -262,7 +302,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -278,7 +321,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -300,7 +346,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors[0].helpText).toContain("fmod()");
     });
@@ -314,7 +363,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors[0].span.line).toBe(3);
     });
@@ -338,7 +390,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(2);
     });
@@ -355,7 +410,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -371,7 +429,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -388,7 +449,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       // Integer operands with parenthesized expression: isFloatOperand
       // falls through to return false (neither float literal nor float identifier)
@@ -411,7 +475,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -427,7 +494,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -443,7 +513,10 @@ describe("OperatorOperandAnalyzer -- % on a float (E0804)", () => {
         cppMode: false,
       });
       const analyzer = new OperatorOperandAnalyzer(context);
-      const errors = analyzer.analyze(syntax);
+      const errors = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });

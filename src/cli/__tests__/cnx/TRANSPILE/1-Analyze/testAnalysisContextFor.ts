@@ -1,5 +1,13 @@
+import { isDeepStrictEqual } from "node:util";
+import type { ParserRuleContext } from "antlr4ng";
 import ProgramLowering from "../../../../../cnx/PARSE/2-Parse/ProgramLowering";
+import SyntaxLowering from "../../../../../cnx/PARSE/2-Parse/SyntaxLowering";
+import ExpressionNodes from "../../../../../cnx/utils/ExpressionNodes";
+import type TExpression from "../../../../../cnx/types/syntax/TExpression";
 import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
+import type IEvaluations from "../../../../../cnx/types/IEvaluations";
+import Evaluations from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/Evaluations";
+import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import CnxSourceParser from "../../../../../cnx/PARSE/2-Parse/CnxSourceParser";
 import type * as Parser from "../../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
 import CnxResolver from "../../../../../cnx/PARSE/3-Declare/cnx/index";
@@ -70,6 +78,17 @@ function testAnalysisContextFor(
   tree: Parser.ProgramContext;
   syntax: IProgramSyntax;
   context: IAnalysisContext;
+  /**
+   * The context 2.1 receives before it decides any evaluation, as `Analyze`
+   * hands it to `runAnalyzers`, which decides them itself
+   */
+  undecidedContext: IAnalysisContext;
+  /**
+   * The program's own node for a parse node of `tree`: 2.1 decided the
+   * evaluations of the nodes 1.2 lowered into the program, and a second
+   * lowering of the same parse node has none (#1754)
+   */
+  nodeOf: (node: ParserRuleContext) => TExpression;
 } {
   const registry = new SymbolRegistry();
   const symbolTable = options.symbolTable ?? new SymbolTable();
@@ -174,16 +193,43 @@ function testAnalysisContextFor(
   const symbols = program.codeGenSymbolsFor(TEST_SOURCE);
   invariant(symbols, "1.4 built this file's symbol view");
 
+  const base: IAnalysisContext = {
+    symbols,
+    program,
+    symbolTable,
+    includesForeignHeader: true,
+    sourceFile: TEST_SOURCE,
+    evaluations: null,
+    ...options.overrides,
+  };
+  // #1754: 2.1's evaluations, decided as runAnalyzers decides them -- from
+  // the real walk, the first time something types an operation
+  let decided: IEvaluations | null = null;
+  const syntax = main.parsed.program;
   return {
     tree: main.parsed.tree,
-    syntax: main.parsed.program,
+    syntax,
+    undecidedContext: base,
+    nodeOf: (node) => {
+      const lowered = SyntaxLowering.expressionNode(node);
+      const own = ExpressionNodes.ofProgram(syntax).filter(
+        (candidate) =>
+          candidate.kind === lowered.kind &&
+          isDeepStrictEqual(candidate.span, lowered.span),
+      );
+      invariant(own.length === 1, "the program holds this node once");
+      return own[0]!;
+    },
     context: {
-      symbols,
-      program,
-      symbolTable,
-      includesForeignHeader: true,
-      sourceFile: TEST_SOURCE,
-      ...options.overrides,
+      ...base,
+      get evaluations(): IEvaluations {
+        decided ??= Evaluations.of(
+          syntax,
+          ValuePositions.of(syntax, base),
+          base,
+        );
+        return decided;
+      },
     },
   };
 }

@@ -191,4 +191,24 @@ describe("CLandingType: where a cstring may land (#2348 review)", () => {
       ),
     ).toEqual([]);
   });
+
+  // #2722: an assignment to a cnx variable lands in the variable's type, the
+  // destination 2.1's walk stored; a cstring variable is const char* and
+  // takes it, a variable of a char* typedef does not, as its declaration
+  // does not
+  it("judges an assignment to a cnx variable at the variable's type", () => {
+    expect(
+      errors(
+        [
+          "void t() {",
+          '    cstring text <- "a";',
+          '    mut cstring kept <- "b";',
+          "    kept <- text;",
+          "    mut text_ptr p <- g_name;",
+          "    p <- text;",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["E0900@6:9"]);
+  });
 });

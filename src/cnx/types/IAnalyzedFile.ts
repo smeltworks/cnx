@@ -1,4 +1,5 @@
 import type IClampedBitmapWrites from "./IClampedBitmapWrites";
+import type IEvaluations from "./IEvaluations";
 import type IValuePositions from "./IValuePositions";
 import type IWholeBitmapOperations from "./IWholeBitmapOperations";
 import type IProgramSyntax from "./syntax/IProgramSyntax";
@@ -29,6 +30,11 @@ interface IAnalyzedFile {
    * computes at each bitmap's width; null when `valuePositions` is
    */
   readonly wholeBitmapOperations: IWholeBitmapOperations | null;
+  /**
+   * #1754: 2.1's evaluations, the type every operation in the file runs at;
+   * null when an error stopped the analysis
+   */
+  readonly evaluations: IEvaluations | null;
 }
 
 export default IAnalyzedFile;

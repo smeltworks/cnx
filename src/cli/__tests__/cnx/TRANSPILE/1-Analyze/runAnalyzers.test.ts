@@ -52,7 +52,8 @@ function parseWithComments(source: string) {
      * #1428: a C run, stated -- the analyzers read the mode from the program.
      */
     contextWith: (symbolTable: SymbolTable) =>
-      testAnalysisContextFor(source, { symbolTable, cppMode: false }).context,
+      testAnalysisContextFor(source, { symbolTable, cppMode: false })
+        .undecidedContext,
   };
 }
 

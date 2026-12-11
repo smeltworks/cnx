@@ -1,0 +1,10 @@
+// test-error
+// #2721: `size_t` is 32 bits on this target, so a declaration is checked at
+// that width, as an assignment is. size-host.test.cnx is the same
+// declaration on a 64-bit target, where it fits.
+#pragma target cortex-m7
+#include <stddef.h>
+
+// NEGATIVE CONTROL -- the widest value a 32-bit size_t holds
+size_t widest <- 4294967295;
+size_t count <- 5000000000;

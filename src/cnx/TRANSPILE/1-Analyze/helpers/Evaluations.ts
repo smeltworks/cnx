@@ -1,0 +1,312 @@
+import CompositeType from "../../../utils/CompositeType";
+import CompoundOperator from "../../../utils/CompoundOperator";
+import DeclarationParts from "../../../utils/DeclarationParts";
+import Evaluated from "../../../utils/Evaluated";
+import ExpressionNodes from "../../../utils/ExpressionNodes";
+import OperandTyper from "../../../utils/OperandTyper";
+import OverflowBehaviorUtils from "../../../utils/OverflowBehaviorUtils";
+import SafeDivision from "../../../utils/SafeDivision";
+import StatementNodes from "../../../utils/StatementNodes";
+import type IEvaluation from "../../../types/IEvaluation";
+import type IEvaluations from "../../../types/IEvaluations";
+import type IOperandType from "../../../types/IOperandType";
+import type TEssentialCategory from "../../../types/TEssentialCategory";
+import type ITypingContext from "../../../types/ITypingContext";
+import type IValuePositions from "../../../types/IValuePositions";
+import type IValueSite from "../../../types/IValueSite";
+import type TEvaluationOrigin from "../../../types/TEvaluationOrigin";
+import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
+import type IProgramSyntax from "../../../types/syntax/IProgramSyntax";
+import type TExpression from "../../../types/syntax/TExpression";
+import type TExpressionOf from "../../../types/syntax/TExpressionOf";
+
+/**
+ * #1754: the one decider of the type each operation runs at (ADR-024's order
+ * of operations) and of what it does on overflow (ADR-044), for every
+ * operator node, compound assignment and safe division in one file. 2.1
+ * decides them once, straight after the walk that places every value, and
+ * every later reader -- 2.1's checks, 2.2's helpers, 2.3 -- reads them.
+ */
+class Evaluations {
+  static of(
+    program: IProgramSyntax,
+    positions: IValuePositions,
+    context: ITypingContext,
+  ): IEvaluations {
+    const of = new Map<TExpression, IEvaluation>();
+    // An operation's leaves are typed with the operations already decided:
+    // each node's after the nodes inside it, so reading one not yet decided
+    // throws rather than deciding it a second way
+    const typing: ITypingContext = {
+      ...context,
+      evaluations: { of, compounds: new Map(), divisions: new Map() },
+    };
+    const nodes = Evaluations.nodesInsideOut(program);
+    for (const node of nodes) {
+      if (Evaluated.isOperation(node)) {
+        of.set(node, Evaluations.operation(node, positions, typing));
+      }
+    }
+    const compounds = new Map<IAssignmentSyntax, IEvaluation>();
+    for (const member of program.members) {
+      for (const site of StatementNodes.assignments(member.declaration)) {
+        if (site.operator === "<-") continue;
+        compounds.set(site, Evaluations.compound(site, positions, typing));
+      }
+    }
+    const divisions = new Map<TExpression, IEvaluation>();
+    for (const node of nodes) {
+      const call = SafeDivision.callOf(node);
+      if (call !== null) {
+        divisions.set(node, Evaluations.division(call.args, positions, typing));
+      }
+    }
+    return { of, compounds, divisions };
+  }
+
+  /**
+   * Every expression node of the program, its declarations in source order
+   * and each outermost expression's nodes inside out: a node after every
+   * node inside it
+   */
+  private static nodesInsideOut(program: IProgramSyntax): TExpression[] {
+    return program.members.flatMap((member) =>
+      DeclarationParts.of(member.declaration).flatMap((part) =>
+        [...ExpressionNodes.of(part)].reverse(),
+      ),
+    );
+  }
+
+  private static operation(
+    node: TExpressionOf<"unary" | "ternary" | "binary">,
+    positions: IValuePositions,
+    typing: ITypingContext,
+  ): IEvaluation {
+    const type = Evaluations.typeOf(node, typing);
+    // A Boolean operation, `!` and a negated literal are their own one leaf
+    const leaves = OperandTyper.valueLeafExpressions(node).map((leaf) =>
+      leaf === node ? type : OperandTyper.typeOf(leaf, typing),
+    );
+    return {
+      type,
+      origin: Evaluations.originOf(positions.sites.get(node)),
+      overflow: OverflowBehaviorUtils.ofLeaves(leaves),
+    };
+  }
+
+  /**
+   * The type an operation runs at (ADR-024): a Boolean level is `bool`, a
+   * shift its shifted value's type -- the count is never an operand (C01) --
+   * a ternary its value arms', a unary its operand's, and any other level the
+   * composite of its value leaves. Its side effect is the one structural
+   * test's, `OperandTyper.sideEffectOf`.
+   */
+  private static typeOf(
+    node: TExpressionOf<"unary" | "ternary" | "binary">,
+    typing: ITypingContext,
+  ): IOperandType | null {
+    const sideEffect = OperandTyper.sideEffectOf(node, typing);
+    switch (node.kind) {
+      case "unary":
+        return Evaluations.unaryType(node, sideEffect, typing);
+      case "ternary":
+        return Evaluations.ternaryType(node, sideEffect, typing);
+      case "binary": {
+        if (OperandTyper.isBooleanLevel(node)) {
+          return OperandTyper.booleanValue(sideEffect);
+        }
+        if (node.level === "shift") {
+          const shifted = OperandTyper.typeOf(node.operands[0], typing);
+          return shifted === null
+            ? null
+            : { ...shifted, hasSideEffect: sideEffect };
+        }
+        return Evaluations.compositeOf(
+          OperandTyper.valueLeaves(node, typing),
+          sideEffect,
+        );
+      }
+    }
+  }
+
+  /**
+   * The composite of these value leaves (#1668): their one category and name
+   * if they share them, and the integer type `CompositeType` computes them
+   * in, with its width
+   */
+  private static compositeOf(
+    leaves: ReadonlyArray<IOperandType | null>,
+    hasSideEffect: boolean,
+  ): IOperandType {
+    const typed = leaves.filter((leaf): leaf is IOperandType => leaf !== null);
+    const categories = new Set(
+      typed.map((leaf) => leaf.category).filter((c) => c !== "none"),
+    );
+    const names = new Set(typed.map((leaf) => leaf.typeName));
+    const category =
+      categories.size === 1 ? ([...categories][0] ?? "none") : "none";
+    // The integer type the composite computes in, settled here once (#1760
+    // second review): four consumers each re-derived it from the leaves
+    const integer = CompositeType.integerOf(leaves);
+    return {
+      ...OperandTyper.plain(
+        integer ?? Evaluations.compositeName(names, category, leaves),
+      ),
+      category,
+      bitWidth: integer === null ? null : OperandTyper.widthOf(integer),
+      hasSideEffect,
+      form: { kind: "composite", leaves },
+    };
+  }
+
+  /**
+   * A non-integer composite's type name: its leaves' one name, or for
+   * floating leaves of different names C's usual arithmetic conversion
+   * (`CompositeType`). An integer composite is typed by `CompositeType.
+   * integerOf`, with its width, and its `bitWidth` says it is one.
+   */
+  private static compositeName(
+    names: ReadonlySet<string | null>,
+    category: TEssentialCategory,
+    leaves: ReadonlyArray<IOperandType | null>,
+  ): string | null {
+    if (names.size === 1) return [...names][0] ?? null;
+    return category === "floating" ? CompositeType.floatingOf(leaves) : null;
+  }
+
+  private static ternaryType(
+    node: TExpressionOf<"ternary">,
+    hasSideEffect: boolean,
+    typing: ITypingContext,
+  ): IOperandType {
+    const whenTrue = OperandTyper.typeOf(node.whenTrue, typing);
+    const whenFalse = OperandTyper.typeOf(node.whenFalse, typing);
+    const same =
+      whenTrue !== null &&
+      whenFalse !== null &&
+      whenTrue.typeName === whenFalse.typeName &&
+      whenTrue.category === whenFalse.category;
+    return {
+      ...(same ? whenTrue : Evaluations.floatingArms(whenTrue, whenFalse)),
+      overflow: null,
+      binding: null,
+      hasSideEffect,
+      volatileAccess: false,
+      form: { kind: "ternary", arms: [whenTrue, whenFalse] },
+    };
+  }
+
+  /**
+   * Two arms of different types: C's usual arithmetic conversion when every
+   * arm with an essential category is floating (`c ? k : 2.0` is f64), and
+   * untyped otherwise -- E0810 rejects the mixes in 2.1.
+   */
+  private static floatingArms(
+    whenTrue: IOperandType | null,
+    whenFalse: IOperandType | null,
+  ): IOperandType {
+    const arms = [whenTrue, whenFalse];
+    const categorized = arms.filter(
+      (arm): arm is IOperandType => arm !== null && arm.category !== "none",
+    );
+    const allFloating =
+      categorized.length > 0 &&
+      categorized.every((arm) => arm.category === "floating");
+    if (!allFloating) return OperandTyper.plain(null);
+    return {
+      ...OperandTyper.plain(CompositeType.floatingOf(arms)),
+      category: "floating",
+    };
+  }
+
+  private static unaryType(
+    node: TExpressionOf<"unary">,
+    hasSideEffect: boolean,
+    typing: ITypingContext,
+  ): IOperandType | null {
+    if (node.operator === "!") return OperandTyper.booleanValue(hasSideEffect);
+    const t = OperandTyper.typeOf(node.operand, typing);
+    if (t === null) return null;
+    const form =
+      node.operator === "-" && t.form.kind === "literal"
+        ? { ...t.form, negated: !t.form.negated }
+        : t.form;
+    return { ...t, form, overflow: null, binding: null, hasSideEffect };
+  }
+
+  /**
+   * ADR-024: `y op<- b` is `y <- y op b`, so it runs at the composite of the
+   * target's type and the value's leaves; a shift's count is no leaf of it,
+   * and has no part in its side effect, as in `y << n`. Its overflow
+   * behavior is the target's own (#2621: ADR-044 saturates a mix), and a
+   * target that declares none calls no helper.
+   */
+  private static compound(
+    site: IAssignmentSyntax,
+    positions: IValuePositions,
+    typing: ITypingContext,
+  ): IEvaluation {
+    const at = positions.sites.get(site.value);
+    const destination = at?.destination ?? null;
+    const binary = CompoundOperator.binaryOf(site.operator);
+    const shift = binary === "<<" || binary === ">>";
+    return {
+      type: Evaluations.compositeOf(
+        [
+          destination,
+          ...(shift ? [] : OperandTyper.valueLeaves(site.value, typing)),
+        ],
+        (destination?.hasSideEffect ?? false) ||
+          (!shift && OperandTyper.sideEffectOf(site.value, typing)),
+      ),
+      origin: Evaluations.originOf(at),
+      overflow: destination?.overflow ?? null,
+    };
+  }
+
+  /**
+   * ADR-051: a safe division divides at its output's type, where its
+   * numerator lands -- none when the output is no variable, which E0885
+   * reports -- and saturates or wraps as `/` would over its numerator and
+   * divisor, ADR-044's default when only literals are there (#2409)
+   */
+  private static division(
+    args: readonly TExpression[],
+    positions: IValuePositions,
+    typing: ITypingContext,
+  ): IEvaluation {
+    const numerator = args[1];
+    const at =
+      numerator === undefined ? undefined : positions.sites.get(numerator);
+    return {
+      type: at?.destination ?? null,
+      origin: Evaluations.originOf(at),
+      overflow: OverflowBehaviorUtils.fromModifier(
+        OverflowBehaviorUtils.ofLeaves(
+          args
+            .slice(1, 3)
+            .flatMap((arg) => OperandTyper.valueLeaves(arg, typing)),
+        ),
+      ),
+    };
+  }
+
+  /**
+   * Where an evaluation's type comes from, by the site the walk placed it at:
+   * a comparison's sides meet; an index, or a value the walk placed nowhere,
+   * stands alone; any other site is the destination it lands in
+   */
+  private static originOf(at: IValueSite | undefined): TEvaluationOrigin {
+    if (at === undefined) return { kind: "standalone" };
+    switch (at.site.kind) {
+      case "comparison":
+        return { kind: "meeting" };
+      case "index":
+        return { kind: "standalone" };
+      default:
+        return { kind: "destination", site: at.site };
+    }
+  }
+}
+
+export default Evaluations;

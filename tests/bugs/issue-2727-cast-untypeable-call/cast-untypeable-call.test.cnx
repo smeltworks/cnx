@@ -1,0 +1,22 @@
+// test-execution
+// Issue #2727: a saturating cast whose operand calls something the typer
+// cannot type -- a C header's function-like macro -- evaluates that operand
+// once, through ADR-024's helper, as it does an operand whose call it types.
+//
+// NEGATIVE CONTROL: an operand with no side effect keeps the bounded ternary,
+// and saturates as the helper would.
+#include "reads.h"
+
+i32 main() {
+    f32 start <- 0.0;
+    u8 counted <- (u8)(start + NEXT_READ());
+    if (counted != 1) {
+        return 1;
+    }
+    f32 big <- 300.0;
+    u8 saturated <- (u8)(big + start);
+    if (saturated != 255) {
+        return 2;
+    }
+    return 0;
+}
