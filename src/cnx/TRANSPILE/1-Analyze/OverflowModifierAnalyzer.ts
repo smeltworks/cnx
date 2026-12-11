@@ -154,7 +154,7 @@ class OverflowModifierAnalyzer {
       this.found.push({
         code: "E0910",
         span: expr.span,
-        declaredAt: BindingSite.ofOperands([expr], this.context),
+        ...this.aboutOperands([expr]),
         message: `The bound '${expr.written}' of a '${overflow}' overflows ${bound.typeName} at compile time: ${ConstantDiagnostics.OVERFLOW_CAUSE}`,
         helpText: ConstantDiagnostics.OVERFLOW_HELP,
       });
