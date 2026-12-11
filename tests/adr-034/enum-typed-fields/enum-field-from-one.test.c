@@ -60,7 +60,7 @@ int main(void) {
     if (high != Priority__High) {
         return 2U;
     }
-    if (((task >> 2) & 0x3F) != 5) {
+    if (((task >> 2) & 0x3FU) != 5) {
         return 3U;
     }
     return 0U;

@@ -102,7 +102,7 @@ int main(void) {
     if (static_cast<Mode>(cnx_clamp_enum(((static_cast<uint32_t>(TYPED_KNOWN) >> 0) & 0x3U), cnx_enum_runs_Mode, 2U)) != Mode__Run) {
         return 7U;
     }
-    if (((TYPED_KNOWN >> 2) & 0x3F) != 1) {
+    if (((TYPED_KNOWN >> 2) & 0x3FU) != 1) {
         return 8U;
     }
     return 0U;

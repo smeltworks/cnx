@@ -26,10 +26,10 @@ void go(const uint8_t a, const uint8_t b) {
 
 int main(void) {
     go(4U, 1U);
-    if (((f >> 0) & 1) != true) {
+    if (((f >> 0) & 0x1U) != true) {
         return 1U;
     }
-    if (((f >> 2) & 0x7) != 0) {
+    if (((f >> 2) & 0x7U) != 0) {
         return 2U;
     }
     if (w != 1) {

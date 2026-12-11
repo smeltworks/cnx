@@ -21,70 +21,70 @@ int main(void) {
     color = (color & ~((uint32_t)0xFFU << 0)) | ((uint32_t)255U << 0);
     color = (color & ~((uint32_t)0xFFU << 8)) | ((uint32_t)128U << 8);
     color = (color & ~((uint32_t)0xFFU << 16)) | ((uint32_t)64U << 16);
-    if (((color >> 0) & 0xFF) != 255) {
+    if (((color >> 0) & 0xFFU) != 255) {
         return 1U;
     }
-    if (((color >> 8) & 0xFF) != 128) {
+    if (((color >> 8) & 0xFFU) != 128) {
         return 2U;
     }
-    if (((color >> 16) & 0xFF) != 64) {
+    if (((color >> 16) & 0xFFU) != 64) {
         return 3U;
     }
     color = (color & ~((uint32_t)0xFFU << 0)) | ((uint32_t)0U << 0);
-    if (((color >> 0) & 0xFF) != 0) {
+    if (((color >> 0) & 0xFFU) != 0) {
         return 4U;
     }
-    if (((color >> 8) & 0xFF) != 128) {
+    if (((color >> 8) & 0xFFU) != 128) {
         return 5U;
     }
-    if (((color >> 16) & 0xFF) != 64) {
+    if (((color >> 16) & 0xFFU) != 64) {
         return 6U;
     }
     sensor = (sensor & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
     sensor = (sensor & ~((uint32_t)1U << 1)) | ((uint32_t)0U << 1);
     sensor = (sensor & ~((uint32_t)1U << 2)) | ((uint32_t)1U << 2);
-    if (((sensor >> 0) & 1) != true) {
+    if (((sensor >> 0) & 0x1U) != true) {
         return 7U;
     }
-    if (((sensor >> 1) & 1) != false) {
+    if (((sensor >> 1) & 0x1U) != false) {
         return 8U;
     }
-    if (((sensor >> 2) & 1) != true) {
+    if (((sensor >> 2) & 0x1U) != true) {
         return 9U;
     }
     sensor = (sensor & ~((uint32_t)0xFFU << 8)) | ((uint32_t)100U << 8);
     sensor = (sensor & ~((uint32_t)0xFFU << 16)) | ((uint32_t)50U << 16);
-    if (((sensor >> 8) & 0xFF) != 100) {
+    if (((sensor >> 8) & 0xFFU) != 100) {
         return 10U;
     }
-    if (((sensor >> 16) & 0xFF) != 50) {
+    if (((sensor >> 16) & 0xFFU) != 50) {
         return 11U;
     }
-    const uint8_t rate = (uint8_t)((sensor >> 8) & 0xFF);
+    const uint8_t rate = (uint8_t)((sensor >> 8) & 0xFFU);
     if (rate != 100) {
         return 12U;
     }
-    const uint8_t thresh = (uint8_t)((sensor >> 16) & 0xFF);
+    const uint8_t thresh = (uint8_t)((sensor >> 16) & 0xFFU);
     if (thresh != 50) {
         return 13U;
     }
     sensor = (sensor & ~((uint32_t)0xFFU << 8)) | ((uint32_t)200U << 8);
-    if (((sensor >> 8) & 0xFF) != 200) {
+    if (((sensor >> 8) & 0xFFU) != 200) {
         return 14U;
     }
-    if (((sensor >> 16) & 0xFF) != 50) {
+    if (((sensor >> 16) & 0xFFU) != 50) {
         return 15U;
     }
     color = (color & ~((uint32_t)0xFFU << 0)) | ((uint32_t)255U << 0);
     color = (color & ~((uint32_t)0xFFU << 8)) | ((uint32_t)255U << 8);
     color = (color & ~((uint32_t)0xFFU << 16)) | ((uint32_t)255U << 16);
-    if (((color >> 0) & 0xFF) != 255) {
+    if (((color >> 0) & 0xFFU) != 255) {
         return 16U;
     }
-    if (((color >> 8) & 0xFF) != 255) {
+    if (((color >> 8) & 0xFFU) != 255) {
         return 17U;
     }
-    if (((color >> 16) & 0xFF) != 255) {
+    if (((color >> 16) & 0xFFU) != 255) {
         return 18U;
     }
     return 0U;

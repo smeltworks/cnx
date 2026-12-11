@@ -9,6 +9,7 @@
  * two passes cannot count a different set.
  */
 import type IOperandType from "../types/IOperandType";
+import HoldingWidth from "./HoldingWidth";
 
 class CompositeType {
   /**
@@ -23,7 +24,11 @@ class CompositeType {
    *   the helper would be sized by a guess;
    * - leaves with no essential category (an unsuffixed literal, a struct),
    *   Boolean leaves and single bits are not counted;
-   * - a bit range counts at its width; a suffixed literal at its suffix's.
+   * - a leaf counts at the integer type that holds its bits: a bitmap
+   *   field, or a header's bit-field, at its read type, `u8` for a field of
+   *   at most 8 bits (ADR-034, #2618); a bit range at the unsigned type that
+   *   holds it (ADR-007); a suffixed literal at its suffix's. A field's own
+   *   width still judges the field alone, as a lone value (ADR-024).
    */
   static integerOf(leaves: ReadonlyArray<IOperandType | null>): string | null {
     if (CompositeType.anyFloating(leaves)) return null;
@@ -32,9 +37,11 @@ class CompositeType {
     for (const leaf of leaves) {
       if (leaf === null) continue;
       if (leaf.category !== "signed" && leaf.category !== "unsigned") continue;
-      if (leaf.bitWidth === null) return null;
+      const held =
+        leaf.bitWidth === null ? null : HoldingWidth.of(leaf.bitWidth);
+      if (held === null) return null;
       sign ??= leaf.category === "signed" ? "i" : "u";
-      width = Math.max(width, leaf.bitWidth);
+      width = Math.max(width, held);
     }
     return sign !== null && width > 0 ? `${sign}${width}` : null;
   }

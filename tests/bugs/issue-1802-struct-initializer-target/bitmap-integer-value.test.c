@@ -15,24 +15,24 @@
 // struct's field.
 int main(void) {
     const Flags standalone = 3;
-    if (((standalone >> 0) & 1) != true) {
+    if (((standalone >> 0) & 0x1U) != true) {
         return 1U;
     }
-    if (((standalone >> 1) & 1) != true) {
+    if (((standalone >> 1) & 0x1U) != true) {
         return 2U;
     }
     Cfg c = { .word = 7U, .f = 3 };
-    if (((c.f >> 0) & 1) != true) {
+    if (((c.f >> 0) & 0x1U) != true) {
         return 3U;
     }
-    if (((c.f >> 1) & 1) != true) {
+    if (((c.f >> 1) & 0x1U) != true) {
         return 4U;
     }
-    if (((c.f >> 2) & 0x3F) != 0) {
+    if (((c.f >> 2) & 0x3FU) != 0) {
         return 5U;
     }
     c.f = (uint8_t)((c.f & ~(0x3FU << 2)) | (5U << 2));
-    if (((c.f >> 2) & 0x3F) != 5) {
+    if (((c.f >> 2) & 0x3FU) != 5) {
         return 6U;
     }
     if (c.word != 7) {

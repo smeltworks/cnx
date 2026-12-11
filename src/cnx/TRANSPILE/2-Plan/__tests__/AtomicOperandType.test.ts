@@ -93,6 +93,12 @@ describe("AtomicOperandType.valueCTypeOf", () => {
     expect(AtomicOperandType.valueCTypeOf(literal, 5, U32)).toBe("uint32_t");
   });
 
+  it("holds a constant wider than 64 bits in the widest unsigned type", () => {
+    expect(AtomicOperandType.valueCTypeOf(literal, 2 ** 70, U8)).toBe(
+      "uint64_t",
+    );
+  });
+
   it("holds a negative constant in the atomic's type", () => {
     expect(AtomicOperandType.valueCTypeOf(literal, -1, I8)).toBe("int8_t");
   });

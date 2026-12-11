@@ -39,7 +39,7 @@ void Dev__go(void) {
 }
 
 bool Dev__busy(void) {
-    return ((((Dev__CTRL__STATUS >> 0) & 1)) != 0U);
+    return ((((Dev__CTRL__STATUS >> 0) & 0x1U)) != 0U);
 }
 
 /* Scope: Bus */
@@ -66,10 +66,10 @@ void Chip__set(void) {
 int main(void) {
     LREG__RW = (uint8_t)((LREG__RW & ~(1U << 0)) | (1U << 0));
     LREG__RW = (uint8_t)((LREG__RW & ~(0x7U << 1)) | (5U << 1));
-    const bool en = ((((LREG__RW >> 0) & 1)) != 0U);
+    const bool en = ((((LREG__RW >> 0) & 0x1U)) != 0U);
     OWNREG__RW = (uint8_t)((OWNREG__RW & ~(1U << 0)) | (1U << 0));
     OWNREG__RW = (uint8_t)((OWNREG__RW & ~(0x7U << 1)) | (5U << 1));
-    const bool sen = ((((OWNREG__RW >> 0) & 1)) != 0U);
+    const bool sen = ((((OWNREG__RW >> 0) & 0x1U)) != 0U);
     Dev__go();
     const bool b = Dev__busy();
     Chip__set();

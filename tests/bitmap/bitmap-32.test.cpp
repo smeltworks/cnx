@@ -25,85 +25,85 @@ int main(void) {
     ip = (ip & ~((uint32_t)0xFFU << 8)) | ((uint32_t)168U << 8);
     ip = (ip & ~((uint32_t)0xFFU << 16)) | ((uint32_t)1U << 16);
     ip = (ip & ~((uint32_t)0xFFU << 24)) | ((uint32_t)100U << 24);
-    if (((ip >> 0) & 0xFF) != 192) {
+    if (((ip >> 0) & 0xFFU) != 192) {
         return 1U;
     }
-    if (((ip >> 8) & 0xFF) != 168) {
+    if (((ip >> 8) & 0xFFU) != 168) {
         return 2U;
     }
-    if (((ip >> 16) & 0xFF) != 1) {
+    if (((ip >> 16) & 0xFFU) != 1) {
         return 3U;
     }
-    if (((ip >> 24) & 0xFF) != 100) {
+    if (((ip >> 24) & 0xFFU) != 100) {
         return 4U;
     }
     status = (status & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
     status = (status & ~((uint32_t)1U << 1)) | ((uint32_t)1U << 1);
     status = (status & ~((uint32_t)1U << 2)) | ((uint32_t)0U << 2);
     status = (status & ~((uint32_t)1U << 3)) | ((uint32_t)1U << 3);
-    if (((status >> 0) & 1) != true) {
+    if (((status >> 0) & 0x1U) != true) {
         return 5U;
     }
-    if (((status >> 1) & 1) != true) {
+    if (((status >> 1) & 0x1U) != true) {
         return 6U;
     }
-    if (((status >> 2) & 1) != false) {
+    if (((status >> 2) & 0x1U) != false) {
         return 7U;
     }
-    if (((status >> 3) & 1) != true) {
+    if (((status >> 3) & 0x1U) != true) {
         return 8U;
     }
     status = (status & ~((uint32_t)0xFU << 4)) | ((uint32_t)7U << 4);
     status = (status & ~((uint32_t)0xFFU << 8)) | ((uint32_t)0x5AU << 8);
     status = (status & ~((uint32_t)0xFFU << 16)) | ((uint32_t)12U << 16);
-    if (((status >> 4) & 0xF) != 7) {
+    if (((status >> 4) & 0xFU) != 7) {
         return 9U;
     }
-    if (((status >> 8) & 0xFF) != 0x5A) {
+    if (((status >> 8) & 0xFFU) != 0x5A) {
         return 10U;
     }
-    if (((status >> 16) & 0xFF) != 12) {
+    if (((status >> 16) & 0xFFU) != 12) {
         return 11U;
     }
     config = (config & ~((uint32_t)0xFFU << 0)) | ((uint32_t)0xFFU << 0);
     config = (config & ~((uint32_t)0xFFFFU << 8)) | ((uint32_t)0x1234U << 8);
     config = (config & ~((uint32_t)0xFFU << 24)) | ((uint32_t)0xABU << 24);
-    if (((config >> 0) & 0xFF) != 0xFF) {
+    if (((config >> 0) & 0xFFU) != 0xFF) {
         return 12U;
     }
-    if (((config >> 8) & 0xFFFF) != 0x1234) {
+    if (((config >> 8) & 0xFFFFU) != 0x1234) {
         return 13U;
     }
-    if (((config >> 24) & 0xFF) != 0xAB) {
+    if (((config >> 24) & 0xFFU) != 0xAB) {
         return 14U;
     }
-    const uint8_t oct1 = static_cast<uint8_t>(((ip >> 0) & 0xFF));
+    const uint8_t oct1 = static_cast<uint8_t>(((ip >> 0) & 0xFFU));
     if (oct1 != 192) {
         return 15U;
     }
-    const uint16_t addr = static_cast<uint16_t>(((config >> 8) & 0xFFFF));
+    const uint16_t addr = static_cast<uint16_t>(((config >> 8) & 0xFFFFU));
     if (addr != 0x1234) {
         return 16U;
     }
     ip = (ip & ~((uint32_t)0xFFU << 16)) | ((uint32_t)0U << 16);
-    if (((ip >> 0) & 0xFF) != 192) {
+    if (((ip >> 0) & 0xFFU) != 192) {
         return 17U;
     }
-    if (((ip >> 8) & 0xFF) != 168) {
+    if (((ip >> 8) & 0xFFU) != 168) {
         return 18U;
     }
-    if (((ip >> 16) & 0xFF) != 0) {
+    if (((ip >> 16) & 0xFFU) != 0) {
         return 19U;
     }
-    if (((ip >> 24) & 0xFF) != 100) {
+    if (((ip >> 24) & 0xFFU) != 100) {
         return 20U;
     }
     status = (status & ~((uint32_t)0xFU << 4)) | ((uint32_t)15U << 4);
     status = (status & ~((uint32_t)0xFFU << 8)) | ((uint32_t)255U << 8);
-    if (((status >> 4) & 0xF) != 15) {
+    if (((status >> 4) & 0xFU) != 15) {
         return 21U;
     }
-    if (((status >> 8) & 0xFF) != 255) {
+    if (((status >> 8) & 0xFFU) != 255) {
         return 22U;
     }
     return 0U;

@@ -7,6 +7,7 @@ import type ITargetWidths from "../types/ITargetWidths";
 import type TRunTarget from "../types/TRunTarget";
 import TYPE_WIDTH from "../types/TYPE_WIDTH";
 import RegisterAddress from "./RegisterAddress";
+import HoldingWidth from "./HoldingWidth";
 import type IRegisterMemberSymbol from "../types/symbols/IRegisterMemberSymbol";
 
 class RegisterLayout {
@@ -53,7 +54,7 @@ class RegisterLayout {
   /** The bits of the unsigned integer a bitmap of `bits` is typedef'd to */
   private static backingBits(bits: number | undefined): number | undefined {
     if (bits === undefined) return undefined;
-    return [8, 16, 32, 64].find((width) => bits <= width) ?? bits;
+    return HoldingWidth.of(bits) ?? bits;
   }
 
   /**

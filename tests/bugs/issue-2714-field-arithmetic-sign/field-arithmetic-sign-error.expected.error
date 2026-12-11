@@ -1,0 +1,14 @@
+34:21 error[E0869]: Cannot assign u8 to i64 (sign change)
+       help: Use bit indexing to reinterpret the bits explicitly: value[0, 8]
+35:23 error[E0869]: Cannot assign u8 to i32 (sign change)
+       help: Use bit indexing to reinterpret the bits explicitly: value[0, 8]
+36:22 error[E0869]: Cannot assign u8 to i64 (sign change)
+       help: Use bit indexing to reinterpret the bits explicitly: value[0, 8]
+37:24 error[E0869]: Cannot assign u8 to i32 (sign change)
+       help: Use bit indexing to reinterpret the bits explicitly: value[0, 8]
+38:19 error[E0869]: Cannot assign u8 to i64 (sign change)
+       help: Use bit indexing to reinterpret the bits explicitly: value[0, 8]
+39:21 error[E0869]: Cannot assign u8 to i32 (sign change)
+       help: Use bit indexing to reinterpret the bits explicitly: value[0, 8]
+40:22 error[E0869]: Cannot assign u8 to i64 (sign change)
+       help: Use bit indexing to reinterpret the bits explicitly: value[0, 8]

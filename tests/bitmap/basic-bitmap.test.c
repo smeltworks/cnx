@@ -8,6 +8,19 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint8_t cnx_clamp_mul_u8(uint8_t a, uint32_t b) {
+    if (b != 0 && a > UINT8_MAX / b) return UINT8_MAX;
+    return (uint8_t)(a * (uint8_t)b);
+}
+
 // ADR-034: Basic Bitmap Test
 // Tests bitmap declaration, field access, and code generation
 // 8-bit bitmap with various field widths
@@ -19,11 +32,11 @@ int main(void) {
     flags = (uint8_t)((flags & ~(1U << 1)) | (0U << 1));
     flags = (uint8_t)((flags & ~(1U << 2)) | (1U << 2));
     flags = (uint8_t)((flags & ~(0x7U << 3)) | (5U << 3));
-    const bool isRunning = ((((flags >> 0) & 1)) != 0U);
-    const bool hasFault = ((((flags >> 2) & 1)) != 0U);
-    const uint8_t mode = (uint8_t)((flags >> 3) & 0x7);
-    if (((flags >> 0) & 1) == true) {
+    const bool isRunning = ((((flags >> 0) & 0x1U)) != 0U);
+    const bool hasFault = ((((flags >> 2) & 0x1U)) != 0U);
+    const uint8_t mode = (uint8_t)((flags >> 3) & 0x7U);
+    if (((flags >> 0) & 0x1U) == true) {
         flags = (uint8_t)((flags & ~(0x7U << 3)) | (3U << 3));
     }
-    const uint8_t doubleMode = (uint8_t)((flags >> 3) & 0x7) * 2U;
+    const uint8_t doubleMode = cnx_clamp_mul_u8((uint8_t)((flags >> 3) & 0x7U), 2U);
 }

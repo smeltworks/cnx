@@ -24,7 +24,7 @@ void configureUART(void) {
 }
 
 bool isUARTReady(void) {
-    return ((((UART__STATUS >> 0) & 1)) != 0U);
+    return ((((UART__STATUS >> 0) & 0x1U)) != 0U);
 }
 
 void configureTimer(const uint8_t prescale) {
@@ -42,7 +42,7 @@ int main(void) {
         UART__DATA = 0x55U;
     }
     configureTimer(100U);
-    const bool hasError = ((((UART__STATUS >> 4) & 1)) != 0U);
-    const bool isBusy = ((((UART__STATUS >> 7) & 1)) != 0U);
-    const uint8_t dataBits = static_cast<uint8_t>(((UART__CTRL >> 5) & 0x3));
+    const bool hasError = ((((UART__STATUS >> 4) & 0x1U)) != 0U);
+    const bool isBusy = ((((UART__STATUS >> 7) & 0x1U)) != 0U);
+    const uint8_t dataBits = static_cast<uint8_t>(((UART__CTRL >> 5) & 0x3U));
 }

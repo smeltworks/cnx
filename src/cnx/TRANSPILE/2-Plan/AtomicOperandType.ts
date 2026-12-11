@@ -2,6 +2,7 @@ import type IAtomicAccess from "../../types/IAtomicAccess";
 import type IOperandType from "../../types/IOperandType";
 import invariant from "../../utils/invariant";
 import FloatBitType from "./FloatBitType";
+import HoldingWidth from "../../utils/HoldingWidth";
 import TYPE_MAP from "./types/TYPE_MAP";
 
 /**
@@ -76,7 +77,7 @@ class AtomicOperandType {
         AtomicOperandType.bitsFor(folded),
         access.bits ?? 8,
       );
-      const unsigned = [8, 16, 32, 64].find((bits) => bits >= least) ?? 64;
+      const unsigned = HoldingWidth.of(least) ?? 64;
       return TYPE_MAP[`u${unsigned}`];
     }
     return typed ?? value?.cType ?? null;

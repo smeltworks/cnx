@@ -44,5 +44,5 @@ uint32_t total(void) {
     const Word wrapped = (uint32_t)((uint64_t)BIG_A * (uint64_t)BIG_B);
     const Word doubled = (uint32_t)((uint64_t)HALF_WORD + (uint64_t)HALF_WORD);
     const Word small = cnx_clamp_add_u32(0x10, 0x20);
-    return cnx_clamp_add_u16(cnx_clamp_add_u16(((wrapped >> 16) & 0xFFFF), ((doubled >> 16) & 0xFFFF)), ((small >> 0) & 0xFFFF));
+    return cnx_clamp_add_u16(cnx_clamp_add_u16(((wrapped >> 16) & 0xFFFFU), ((doubled >> 16) & 0xFFFFU)), ((small >> 0) & 0xFFFFU));
 }

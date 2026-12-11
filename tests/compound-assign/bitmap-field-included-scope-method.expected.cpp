@@ -24,10 +24,10 @@ void Sc__set(void) {
 
 int main(void) {
     Sc__set();
-    if (((shared >> 0) & 1) != true) {
+    if (((shared >> 0) & 0x1U) != true) {
         return 1U;
     }
-    if (((shared >> 1) & 0x7F) != 5) {
+    if (((shared >> 1) & 0x7FU) != 5) {
         return 2U;
     }
     return 0U;

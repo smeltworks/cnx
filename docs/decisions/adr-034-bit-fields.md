@@ -1463,13 +1463,13 @@ void main() {
 typedef uint8_t MotorFlags;
 
 // status.flags.Running <- true becomes:
-status.flags = (status.flags & ~(1 << 0)) | ((1) << 0);
+status.flags = (uint8_t)((status.flags & ~(1U << 0)) | (1U << 0));
 
 // status.flags.Mode <- 5 becomes:
-status.flags = (status.flags & ~(0x7 << 3)) | ((5 & 0x7) << 3);
+status.flags = (uint8_t)((status.flags & ~(0x7U << 3)) | (5U << 3));
 
 // u8 mode <- status.flags.Mode becomes:
-uint8_t mode = ((status.flags >> 3) & 0x7);
+const uint8_t mode = (uint8_t)((status.flags >> 3) & 0x7U);
 ```
 
 Every whole-bitmap operation is written at the bitmap's width, one operation at

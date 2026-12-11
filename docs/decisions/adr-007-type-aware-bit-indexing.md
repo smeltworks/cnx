@@ -130,8 +130,8 @@ u8 field <- flags[4, 4]; // bits 4-7
 uint8_t flags = 0U;
 flags = (uint8_t)((flags & ~(1U << 3)) | (1U << 3));
 flags = (uint8_t)((flags & ~(1U << 3)) | (0U << 3));
-const bool isSet = ((((flags >> 3U) & 1)) != 0U);
-flags = (uint8_t)((flags & ~(0x7U << 0)) | ((5U & 0x7U) << 0));
+const bool isSet = ((((flags >> 3U) & 0x1U)) != 0U);
+flags = (uint8_t)((flags & ~(0x7U << 0)) | (5U << 0));
 const uint8_t field = (uint8_t)((flags >> 4U) & 0xFU);
 ```
 
@@ -220,13 +220,16 @@ register GpioPort {
 GpioPort GPIO7(0x42004000);
 
 u32 LED_BIT <- 3;
-bool isOn <- GPIO7.DR[LED_BIT];   // Read bit 3 of DR register
+
+void main() {
+    bool isOn <- GPIO7.DR[LED_BIT]; // Read bit 3 of DR register
+}
 ```
 
 **Generated C:**
 
 ```c
-bool isOn = ((GPIO7_DR >> LED_BIT) & 1);
+const bool isOn = ((((GPIO7__DR >> LED_BIT) & 0x1U)) != 0U);
 ```
 
 ---

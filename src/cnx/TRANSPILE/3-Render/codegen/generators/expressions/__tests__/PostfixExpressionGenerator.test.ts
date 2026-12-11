@@ -1103,7 +1103,7 @@ describe("PostfixExpressionGenerator", () => {
       });
 
       const result = runPostfix(ctx, input, state, orchestrator);
-      expect(result.code).toBe("((status >> 0) & 1)");
+      expect(result.code).toBe("((status >> 0) & 0x1U)");
     });
 
     it("asserts the invariant for an unknown bitmap field", () => {
@@ -2036,7 +2036,7 @@ describe("PostfixExpressionGenerator", () => {
       });
 
       const result = runPostfix(ctx, input, state, orchestrator);
-      expect(result.code).toBe("((MOTOR__CTRL >> 0) & 1)");
+      expect(result.code).toBe("((MOTOR__CTRL >> 0) & 0x1U)");
     });
 
     it("asserts the invariant for an unknown field on a register bitmap member", () => {
@@ -2110,7 +2110,7 @@ describe("PostfixExpressionGenerator", () => {
       });
 
       const result = runPostfix(ctx, input, state, orchestrator);
-      expect(result.code).toBe("((device.flags >> 0) & 1)");
+      expect(result.code).toBe("((device.flags >> 0) & 0x1U)");
     });
 
     it("asserts the invariant for an unknown bitmap field on a struct member", () => {

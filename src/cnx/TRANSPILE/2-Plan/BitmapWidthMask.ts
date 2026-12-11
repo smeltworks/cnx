@@ -1,6 +1,7 @@
 import C_TYPE_WIDTH from "./types/C_TYPE_WIDTH";
 import CppModeHelper from "./CppModeHelper";
 import CExpression from "../../utils/CExpression";
+import BitUtils from "../../utils/BitUtils";
 import invariant from "../../utils/invariant";
 import type IPlannedBitmapOperation from "./types/IPlannedBitmapOperation";
 import type IPlannedBitmapWidth from "./types/IPlannedBitmapWidth";
@@ -24,8 +25,7 @@ class BitmapWidthMask {
   static of(bitWidth: number, cType: string): string | null {
     const backing = C_TYPE_WIDTH[cType];
     if (backing === undefined || bitWidth >= backing) return null;
-    const mask = (1n << BigInt(bitWidth)) - 1n;
-    return `0x${mask.toString(16).toUpperCase()}U`;
+    return BitUtils.maskHex(bitWidth);
   }
 
   /**
@@ -99,7 +99,7 @@ class BitmapWidthMask {
       backing !== undefined,
       `${width.cType} is a bitmap's backing type, whose width cnx knows`,
     );
-    return `0x${((1n << BigInt(backing)) - 1n).toString(16).toUpperCase()}U`;
+    return BitUtils.maskHex(backing);
   }
 
   /**

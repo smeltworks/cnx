@@ -23,30 +23,30 @@ int main(void) {
     device.flags = (uint8_t)((device.flags & ~(1U << 0)) | (1U << 0));
     device.flags = (uint8_t)((device.flags & ~(1U << 1)) | (1U << 1));
     device.flags = (uint8_t)((device.flags & ~(1U << 2)) | (0U << 2));
-    if (((device.flags >> 0) & 1) != true) {
+    if (((device.flags >> 0) & 0x1U) != true) {
         return 1U;
     }
-    if (((device.flags >> 1) & 1) != true) {
+    if (((device.flags >> 1) & 0x1U) != true) {
         return 2U;
     }
-    if (((device.flags >> 2) & 1) != false) {
+    if (((device.flags >> 2) & 0x1U) != false) {
         return 3U;
     }
     device.flags = (uint8_t)((device.flags & ~(0x1FU << 3)) | (15U << 3));
-    if (((device.flags >> 3) & 0x1F) != 15) {
+    if (((device.flags >> 3) & 0x1FU) != 15) {
         return 4U;
     }
     device.status = (uint16_t)((device.status & ~(1U << 0)) | (1U << 0));
     device.status = (uint16_t)((device.status & ~(1U << 1)) | (0U << 1));
     device.status = (uint16_t)((device.status & ~(1U << 2)) | (0U << 2));
     device.status = (uint16_t)((device.status & ~(0xFFU << 8)) | (50U << 8));
-    if (((device.status >> 0) & 1) != true) {
+    if (((device.status >> 0) & 0x1U) != true) {
         return 5U;
     }
-    if (((device.status >> 1) & 1) != false) {
+    if (((device.status >> 1) & 0x1U) != false) {
         return 6U;
     }
-    if (((device.status >> 8) & 0xFF) != 50) {
+    if (((device.status >> 8) & 0xFFU) != 50) {
         return 7U;
     }
     if (device.id != 12345) {
@@ -58,10 +58,10 @@ int main(void) {
     ctrl.counter = 999U;
     ctrl.controlFlags = (uint8_t)((ctrl.controlFlags & ~(1U << 0)) | (1U << 0));
     ctrl.controlFlags = (uint8_t)((ctrl.controlFlags & ~(0x1FU << 3)) | (7U << 3));
-    if (((ctrl.controlFlags >> 0) & 1) != true) {
+    if (((ctrl.controlFlags >> 0) & 0x1U) != true) {
         return 10U;
     }
-    if (((ctrl.controlFlags >> 3) & 0x1F) != 7) {
+    if (((ctrl.controlFlags >> 3) & 0x1FU) != 7) {
         return 11U;
     }
     if (ctrl.counter != 999) {
@@ -69,24 +69,24 @@ int main(void) {
     }
     device.status = (uint16_t)((device.status & ~(0xFFU << 8)) | (100U << 8));
     device.status = (uint16_t)((device.status & ~(1U << 2)) | (1U << 2));
-    if (((device.status >> 8) & 0xFF) != 100) {
+    if (((device.status >> 8) & 0xFFU) != 100) {
         return 13U;
     }
-    if (((device.status >> 2) & 1) != true) {
+    if (((device.status >> 2) & 0x1U) != true) {
         return 14U;
     }
-    if (((device.status >> 0) & 1) != true) {
+    if (((device.status >> 0) & 0x1U) != true) {
         return 15U;
     }
-    const bool isActive = ((((device.flags >> 0) & 1)) != 0U);
+    const bool isActive = ((((device.flags >> 0) & 0x1U)) != 0U);
     if (isActive != true) {
         return 16U;
     }
-    const uint8_t progress = (uint8_t)((device.status >> 8) & 0xFF);
+    const uint8_t progress = (uint8_t)((device.status >> 8) & 0xFFU);
     if (progress != 100) {
         return 17U;
     }
-    const uint8_t mode = (uint8_t)((device.flags >> 3) & 0x1F);
+    const uint8_t mode = (uint8_t)((device.flags >> 3) & 0x1FU);
     if (mode != 15) {
         return 18U;
     }

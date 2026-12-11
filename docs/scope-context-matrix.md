@@ -703,6 +703,8 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1806-memory-length-u32/memory-length-imported-transitive-narrowing-error.test.cnx`
 - `bugs/issue-2372-category-conversion/integer-macro-bool-arithmetic-error.test.cnx`
 - `bugs/issue-2499-char-literal-integer-operand/char-literal-cast-control.test.cnx`
+- `bugs/issue-2618-field-read-arithmetic/field-read-narrowing-error.test.cnx`
+- `bugs/issue-2714-field-arithmetic-sign/field-arithmetic-sign-error.test.cnx`
 
 ## ADR-024 E0807
 
@@ -1127,6 +1129,9 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2584-duplicate-bitmap-field/cross-file-duplicate-field.test.cnx`
 - `bugs/issue-2584-duplicate-bitmap-field/duplicate-field-width.test.cnx`
 - `bugs/issue-2584-duplicate-bitmap-field/duplicate-field.test.cnx`
+- `bugs/issue-2618-field-read-arithmetic/field-read-narrowing-error.test.cnx`
+- `bugs/issue-2618-field-read-arithmetic/register-field-arithmetic.test.cnx`
+- `bugs/issue-2714-field-arithmetic-sign/field-arithmetic-sign-error.test.cnx`
 
 ## ADR-034 E0428
 
@@ -2763,7 +2768,7 @@ ADR declares a position table.
 
 | Position                  | Severity | Fixtures |
 | ------------------------- | -------- | -------- |
-| declaration initializer   | error    | ok (22)  |
+| declaration initializer   | error    | ok (24)  |
 | assignment                | error    | ok (3)   |
 | array element assignment  | error    | ok (1)   |
 | struct field assignment   | error    | ok (2)   |

@@ -1,0 +1,35 @@
+// test-execution
+// test-adr: 034
+#pragma target cortex-m7
+// #2618: a register member's bitmap field read in arithmetic is an operand
+// of its read type, `u8` for a 4-bit field (ADR-034), so ADR-044 clamps it:
+// `d.CFG.Chan0Err + 250` is `cnx_clamp_add_u8`, read through a register
+// parameter and through a fixed instance. It was plain C, so 15 + 250
+// stored 9.
+
+bitmap32 DmaConfig {
+    Chan0Err[4],
+    Chan1Err[4],
+    Reserved[24]
+}
+
+register Dma {
+    0x00 rw DmaConfig CFG,
+}
+
+Dma DMA(0x40000000);
+
+u8 sum(Dma d) {
+    u8 r <- d.CFG.Chan0Err + 250;
+    return r;
+}
+
+u8 product() {
+    u8 r <- DMA.CFG.Chan1Err * 20;
+    return r;
+}
+
+void main() {
+    u8 s <- sum(DMA);
+    u8 p <- product();
+}

@@ -22,40 +22,40 @@ int main(void) {
     pl = (uint16_t)((pl & ~(0xFFFU << 4)) | (0xFFFU << 4));
     pl = (uint16_t)((pl & ~(1U << 0)) | (1U << 0));
     pl = (uint16_t)((pl & ~(0x7U << 1)) | (((m) & 0x7U) << 1));
-    if (((pl >> 1) & 0x7) != 5) {
+    if (((pl >> 1) & 0x7U) != 5) {
         return 1U;
     }
-    if (((pl >> 4) & 0xFFF) != 0xFFF) {
+    if (((pl >> 4) & 0xFFFU) != 0xFFF) {
         return 2U;
     }
-    if (((pl >> 0) & 1) != true) {
+    if (((pl >> 0) & 0x1U) != true) {
         return 3U;
     }
     pl = (uint16_t)((pl & ~(0x7U << 1)) | (((h >> 2U) & 0x7U) << 1));
-    if (((pl >> 1) & 0x7) != 3) {
+    if (((pl >> 1) & 0x7U) != 3) {
         return 4U;
     }
     pl = (uint16_t)((pl & ~(0x7U << 1)) | (((m >> 1U) & 0x3U) << 1));
-    if (((pl >> 1) & 0x7) != 2) {
+    if (((pl >> 1) & 0x7U) != 2) {
         return 5U;
     }
-    if (((pl >> 4) & 0xFFF) != 0xFFF) {
+    if (((pl >> 4) & 0xFFFU) != 0xFFF) {
         return 6U;
     }
     pl = (uint16_t)((pl & ~(0x7U << 1)) | (6U << 1));
-    if (((pl >> 1) & 0x7) != 6) {
+    if (((pl >> 1) & 0x7U) != 6) {
         return 7U;
     }
     wd = (wd & ~((uint32_t)0x1FFFFFFFU << 0)) | ((uint32_t)0x1FFFFFFFU << 0);
     wd = (wd & ~((uint32_t)0x7U << 29)) | (((m) & (uint32_t)0x7U) << 29);
-    if (((wd >> 29) & 0x7) != 5) {
+    if (((wd >> 29) & 0x7U) != 5) {
         return 8U;
     }
-    if (((wd >> 0) & 0x1FFFFFFF) != 0x1FFFFFFF) {
+    if (((wd >> 0) & 0x1FFFFFFFU) != 0x1FFFFFFF) {
         return 9U;
     }
     wd = (wd & ~((uint32_t)0x7U << 29)) | ((uint32_t)7U << 29);
-    if (((wd >> 29) & 0x7) != 7) {
+    if (((wd >> 29) & 0x7U) != 7) {
         return 10U;
     }
     w = (uint16_t)((w & ~(0x7U << 4)) | (((m) & 0x7U) << 4));

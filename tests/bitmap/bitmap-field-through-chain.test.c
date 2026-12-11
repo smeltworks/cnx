@@ -31,7 +31,7 @@ void Sc__setC(void) {
 }
 
 bool Sc__getC(void) {
-    return ((((Sc__gs.fls[0U] >> 5) & 1)) != 0U);
+    return ((((Sc__gs.fls[0U] >> 5) & 0x1U)) != 0U);
 }
 
 void Sc__setA(void) {
@@ -39,7 +39,7 @@ void Sc__setA(void) {
 }
 
 bool Sc__getA(void) {
-    return ((((Sc__fl >> 0) & 1)) != 0U);
+    return ((((Sc__fl >> 0) & 0x1U)) != 0U);
 }
 
 void viaParam(Holder* h) {
@@ -55,53 +55,53 @@ uint8_t writeShadow(void) {
     Flags writeShadow__shadowed = {0};
     writeShadow__shadowed = (uint8_t)((writeShadow__shadowed & ~(1U << 0)) | (1U << 0));
     writeShadow__shadowed = (uint8_t)((writeShadow__shadowed & ~(0x7U << 2)) | (6U << 2));
-    return (uint8_t)((writeShadow__shadowed >> 2) & 0x7);
+    return (uint8_t)((writeShadow__shadowed >> 2) & 0x7U);
 }
 
 int main(void) {
     gss[1].fl = (uint8_t)((gss[1].fl & ~(0x7U << 2)) | (5U << 2));
-    if (((gss[1U].fl >> 2) & 0x7) != 5) {
+    if (((gss[1U].fl >> 2) & 0x7U) != 5) {
         return 1U;
     }
-    if (((gss[0U].fl >> 2) & 0x7) != 0) {
+    if (((gss[0U].fl >> 2) & 0x7U) != 0) {
         return 2U;
     }
-    if (((gss[1U].fl >> 0) & 1) != false) {
+    if (((gss[1U].fl >> 0) & 0x1U) != false) {
         return 3U;
     }
     gs.fls[1] = (uint8_t)((gs.fls[1] & ~(1U << 0)) | (1U << 0));
-    if (((gs.fls[1U] >> 0) & 1) != true) {
+    if (((gs.fls[1U] >> 0) & 0x1U) != true) {
         return 4U;
     }
-    if (((gs.fls[0U] >> 0) & 1) != false) {
+    if (((gs.fls[0U] >> 0) & 0x1U) != false) {
         return 5U;
     }
-    if (((gs.fls[1U] >> 1) & 1) != false) {
+    if (((gs.fls[1U] >> 1) & 0x1U) != false) {
         return 6U;
     }
     gs.fl = (uint8_t)((gs.fl & ~(1U << 1)) | (1U << 1));
-    if (((gs.fl >> 1) & 1) != true) {
+    if (((gs.fl >> 1) & 0x1U) != true) {
         return 7U;
     }
     Sc__pfl = (uint8_t)((Sc__pfl & ~(1U << 1)) | (1U << 1));
-    if (((Sc__pfl >> 1) & 1) != true) {
+    if (((Sc__pfl >> 1) & 0x1U) != true) {
         return 8U;
     }
-    if (((Sc__pfl >> 0) & 1) != false) {
+    if (((Sc__pfl >> 0) & 0x1U) != false) {
         return 9U;
     }
     Sc__ps.fl = (uint8_t)((Sc__ps.fl & ~(0x7U << 2)) | (2U << 2));
-    if (((Sc__ps.fl >> 2) & 0x7) != 2) {
+    if (((Sc__ps.fl >> 2) & 0x7U) != 2) {
         return 10U;
     }
-    if (((Sc__ps.fl >> 5) & 1) != false) {
+    if (((Sc__ps.fl >> 5) & 0x1U) != false) {
         return 11U;
     }
     Sc__ps.fls[1] = (uint8_t)((Sc__ps.fls[1] & ~(0x7U << 2)) | (7U << 2));
-    if (((Sc__ps.fls[1U] >> 2) & 0x7) != 7) {
+    if (((Sc__ps.fls[1U] >> 2) & 0x7U) != 7) {
         return 12U;
     }
-    if (((Sc__ps.fls[0U] >> 2) & 0x7) != 0) {
+    if (((Sc__ps.fls[0U] >> 2) & 0x7U) != 0) {
         return 13U;
     }
     Sc__setA();
@@ -113,30 +113,30 @@ int main(void) {
     if (localMode != 6) {
         return 15U;
     }
-    if (((shadowed >> 0) & 1) != false) {
+    if (((shadowed >> 0) & 0x1U) != false) {
         return 16U;
     }
-    if (((shadowed >> 2) & 0x7) != 0) {
+    if (((shadowed >> 2) & 0x7U) != 0) {
         return 17U;
     }
     viaParam(&gs);
-    if (((gs.fls[1U] >> 2) & 0x7) != 3) {
+    if (((gs.fls[1U] >> 2) & 0x7U) != 3) {
         return 18U;
     }
-    if (((gs.fls[1U] >> 0) & 1) != true) {
+    if (((gs.fls[1U] >> 0) & 0x1U) != true) {
         return 19U;
     }
-    if (((gs.fls[0U] >> 2) & 0x7) != 0) {
+    if (((gs.fls[0U] >> 2) & 0x7U) != 0) {
         return 20U;
     }
     viaParamArray(gss);
-    if (((gss[1U].fl >> 1) & 1) != true) {
+    if (((gss[1U].fl >> 1) & 0x1U) != true) {
         return 21U;
     }
-    if (((gss[1U].fl >> 2) & 0x7) != 5) {
+    if (((gss[1U].fl >> 2) & 0x7U) != 5) {
         return 22U;
     }
-    if (((gss[0U].fl >> 1) & 1) != false) {
+    if (((gss[0U].fl >> 1) & 0x1U) != false) {
         return 23U;
     }
     Sc__setC();
@@ -144,7 +144,7 @@ int main(void) {
     if (scopeC != true) {
         return 24U;
     }
-    if (((gs.fls[0U] >> 5) & 1) != false) {
+    if (((gs.fls[0U] >> 5) & 0x1U) != false) {
         return 25U;
     }
     return 0U;
