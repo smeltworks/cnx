@@ -551,7 +551,7 @@ class FilePlanner {
       planned.set(expression, {
         operandType,
         clampForm: FilePlanner.clampFormOf(
-          operand,
+          OperandTyper.hasSideEffect(expression.operand, typing),
           operandType,
           expression.type.text,
         ),
@@ -5143,18 +5143,19 @@ class FilePlanner {
   /**
    * ADR-024's saturation, and #1668's single-evaluation form of it: a cast
    * whose operand has a side effect -- a call, or a volatile or atomic read,
-   * as the one operand typer reports -- calls a helper, so the operand is
+   * by the one test, `OperandTyper.hasSideEffect`, which counts a call the
+   * typer cannot type too (#2727) -- calls a helper, so the operand is
    * evaluated once. A pure operand keeps the bounded ternary.
    */
   private static clampFormOf(
-    operand: IOperandType | null,
+    operandHasSideEffect: boolean,
     operandType: string | null,
     targetTypeName: string,
   ): IPlannedCast["clampForm"] {
     if (!CastRequirement.requiresClamping(operandType, targetTypeName)) {
       return null;
     }
-    return operand?.hasSideEffect ? "helper" : "inline";
+    return operandHasSideEffect ? "helper" : "inline";
   }
 
   /**
