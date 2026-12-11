@@ -36,7 +36,7 @@ int main(void) {
     v.ISR = w.ISR;
     GPIO1__ISR = 0x01U;
     GPIO1__scope = GPIO1__atomic;
-    s = (uint8_t)((s & ~(1U << 1)) | ((((((s >> 0) & 1)) != 0U) ? 1U : 0U) << 1));
+    s = (uint8_t)((s & ~(1U << 1)) | ((((((s >> 0) & 0x1U)) != 0U) ? 1U : 0U) << 1));
     const Vector x = { .ISR = 1U, .scope = 2U, .u8 = 3U, .wrap = 4U };
     v.u8 = cnx_clamp_add_u16(x.u8, x.scope);
     v.wrap = x.wrap;

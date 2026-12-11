@@ -1,0 +1,90 @@
+// test-execution
+// test-no-warnings
+// test-adr: 034
+// #2241: reading a bitmap field 31 or 32 bits wide emitted a broken mask.
+//
+//     w.All    (32 bits)  ->  ((w >> 0) & 0x0)            always 0, exit 0
+//     n.Rest   (31 bits)  ->  ((n >> 1) & 0x-80000001)    not C
+//
+// The read built its mask in JavaScript's 32-bit integers, where `1 << 32`
+// is 1 and `1 << 31` is negative. The write side builds the mask from the
+// width exactly, so a field read back what was never written.
+//
+// Each read is reached in a different context: a global, a read-only
+// parameter, a `mut` parameter, and a bitmap declared in an included file.
+// Every value written sets the field's top bit, so a mask that drops it
+// fails here.
+//
+// `h.High`, a 16-bit field, is the NEGATIVE CONTROL: it was always read
+// correctly, and must stay so. `e.Big`, an enum-typed 32-bit field, is read
+// through its own branch, which always computed the mask exactly.
+#include "lib/wide.cnx"
+
+enum Two {
+    A,
+    B
+}
+
+bitmap32 Whole {
+    All[32]
+}
+
+bitmap32 Near {
+    One,
+    Rest[31]
+}
+
+bitmap32 Halves {
+    Low[16],
+    High[16]
+}
+
+bitmap32 EnumWide {
+    Two Big[32]
+}
+
+mut Whole w;
+mut Near n;
+mut Halves h;
+mut EnumWide e;
+
+u32 readAll(Whole value) {
+    return value.All;
+}
+
+u32 readRest(mut Near value) {
+    value.One <- true;
+    return value.Rest;
+}
+
+i32 main() {
+    w.All <- 0x80000005;
+    if (w.All != 0x80000005) {
+        return 1;
+    }
+    n.Rest <- 0x7FFFFFFF;
+    if (n.Rest != 0x7FFFFFFF) {
+        return 2;
+    }
+    h.High <- 0xBEEF;
+    if (h.High != 0xBEEF) {
+        return 3;
+    }
+    u32 all <- readAll(w);
+    if (all != 0x80000005) {
+        return 4;
+    }
+    u32 rest <- readRest(n);
+    if (rest != 0x7FFFFFFF) {
+        return 5;
+    }
+    shared.Count <- 0xFFFFFFFE;
+    if (shared.Count != 0xFFFFFFFE) {
+        return 6;
+    }
+    e.Big <- Two.B;
+    if (e.Big != Two.B) {
+        return 7;
+    }
+    return 0;
+}

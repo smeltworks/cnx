@@ -1,0 +1,6 @@
+// #2241: a 32-bit field of a bitmap declared in an included file
+bitmap32 SharedWide {
+    Count[32]
+}
+
+mut SharedWide shared;

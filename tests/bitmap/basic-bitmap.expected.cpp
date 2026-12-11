@@ -19,11 +19,11 @@ int main(void) {
     flags = (uint8_t)((flags & ~(1U << 1)) | (0U << 1));
     flags = (uint8_t)((flags & ~(1U << 2)) | (1U << 2));
     flags = (uint8_t)((flags & ~(0x7U << 3)) | (5U << 3));
-    const bool isRunning = ((((flags >> 0) & 1)) != 0U);
-    const bool hasFault = ((((flags >> 2) & 1)) != 0U);
-    const uint8_t mode = static_cast<uint8_t>(((flags >> 3) & 0x7));
-    if (((flags >> 0) & 1) == true) {
+    const bool isRunning = ((((flags >> 0) & 0x1U)) != 0U);
+    const bool hasFault = ((((flags >> 2) & 0x1U)) != 0U);
+    const uint8_t mode = static_cast<uint8_t>(((flags >> 3) & 0x7U));
+    if (((flags >> 0) & 0x1U) == true) {
         flags = (uint8_t)((flags & ~(0x7U << 3)) | (3U << 3));
     }
-    const uint8_t doubleMode = static_cast<uint8_t>(((flags >> 3) & 0x7)) * 2U;
+    const uint8_t doubleMode = static_cast<uint8_t>(((flags >> 3) & 0x7U)) * 2U;
 }

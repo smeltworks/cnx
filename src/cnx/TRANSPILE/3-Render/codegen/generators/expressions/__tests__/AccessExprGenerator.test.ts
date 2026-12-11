@@ -44,101 +44,31 @@ describe("AccessExprGenerator", () => {
   });
 
   describe("generateBitmapFieldAccess", () => {
-    it("generates single bit access", () => {
-      const result = accessGenerators.generateBitmapFieldAccess(
-        "status",
-        {
-          offset: 0,
-          width: 1,
-        },
-        null,
-        new TranspileState(),
-      );
-      expect(result.code).toBe("((status >> 0) & 1)");
-      expect(result.effects).toHaveLength(0);
-    });
-
-    it("generates single bit access at different offsets", () => {
-      const result = accessGenerators.generateBitmapFieldAccess(
-        "flags",
-        {
-          offset: 7,
-          width: 1,
-        },
-        null,
-        new TranspileState(),
-      );
-      expect(result.code).toBe("((flags >> 7) & 1)");
-    });
-
-    it("generates multi-bit access with correct mask", () => {
-      const result = accessGenerators.generateBitmapFieldAccess(
-        "control",
-        {
-          offset: 4,
-          width: 4,
-        },
-        null,
-        new TranspileState(),
-      );
-      // 4-bit mask: (1 << 4) - 1 = 15 = 0xF
-      expect(result.code).toBe("((control >> 4) & 0xF)");
-    });
-
-    it("generates 2-bit field access", () => {
-      const result = accessGenerators.generateBitmapFieldAccess(
-        "reg",
-        {
-          offset: 2,
-          width: 2,
-        },
-        null,
-        new TranspileState(),
-      );
-      // 2-bit mask: (1 << 2) - 1 = 3
-      expect(result.code).toBe("((reg >> 2) & 0x3)");
-    });
-
-    it("generates 8-bit field access", () => {
-      const result = accessGenerators.generateBitmapFieldAccess(
-        "data",
-        {
-          offset: 8,
-          width: 8,
-        },
-        null,
-        new TranspileState(),
-      );
-      // 8-bit mask: (1 << 8) - 1 = 255 = 0xFF
-      expect(result.code).toBe("((data >> 8) & 0xFF)");
-    });
-
-    it("handles complex expressions as result", () => {
-      const result = accessGenerators.generateBitmapFieldAccess(
-        "arr[i].field",
-        {
-          offset: 0,
-          width: 3,
-        },
-        null,
-        new TranspileState(),
-      );
-      // 3-bit mask: (1 << 3) - 1 = 7
-      expect(result.code).toBe("((arr[i].field >> 0) & 0x7)");
-    });
-
-    it("generates 16-bit field access", () => {
-      const result = accessGenerators.generateBitmapFieldAccess(
-        "word",
-        {
-          offset: 0,
-          width: 16,
-        },
-        null,
-        new TranspileState(),
-      );
-      // 16-bit mask: (1 << 16) - 1 = 65535 = 0xFFFF
-      expect(result.code).toBe("((word >> 0) & 0xFFFF)");
-    });
+    // #2241: the mask is BitUtils.maskHex, the write side's, at every width.
+    // It was computed in 32-bit JavaScript, so a 32-bit field read `& 0x0`
+    // and a 31-bit one `& 0x-80000001`
+    it.each([
+      ["status", 0, 1, "((status >> 0) & 0x1U)"],
+      ["flags", 7, 1, "((flags >> 7) & 0x1U)"],
+      ["reg", 2, 2, "((reg >> 2) & 0x3U)"],
+      ["arr[i].field", 0, 3, "((arr[i].field >> 0) & 0x7U)"],
+      ["control", 4, 4, "((control >> 4) & 0xFU)"],
+      ["data", 8, 8, "((data >> 8) & 0xFFU)"],
+      ["word", 0, 16, "((word >> 0) & 0xFFFFU)"],
+      ["near", 1, 31, "((near >> 1) & 0x7FFFFFFFU)"],
+      ["whole", 0, 32, "((whole >> 0) & 0xFFFFFFFFU)"],
+    ])(
+      "reads %s at offset %i, width %i, as %s",
+      (result, offset, width, code) => {
+        const output = accessGenerators.generateBitmapFieldAccess(
+          result,
+          { offset, width },
+          null,
+          new TranspileState(),
+        );
+        expect(output.code).toBe(code);
+        expect(output.effects).toHaveLength(0);
+      },
+    );
   });
 });

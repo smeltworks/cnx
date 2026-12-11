@@ -42,10 +42,10 @@ uint32_t scaled(const uint32_t start) {
 
 int main(void) {
     const Word fits = cnx_clamp_mul_u32(BIG_A, 3);
-    if (((fits >> 16) & 0xFFFF) != 3) {
+    if (((fits >> 16) & 0xFFFFU) != 3) {
         return 1U;
     }
-    if (((fits >> 0) & 0xFFFF) != 0) {
+    if (((fits >> 0) & 0xFFFFU) != 0) {
         return 2U;
     }
     const uint32_t saturated = scaled(0x10000U);
