@@ -29,9 +29,9 @@
  * no essential type category, so neither E0868 nor E0945 judges it, but it
  * is judged by the bits it takes (ADR-072 ruling 18): `large[0, 8]` lands in
  * a `u8` and is E0869 at a 3-bit field. A composite's integer type is the
- * typer's, which settles it by `CompositeType.integerOf` over its value
- * leaves -- category from the first integer operand, width from the widest
- * -- the one rule 2.2 sizes its clamp helper by (#1668).
+ * one 2.1 evaluated it at (#1754), settled by `CompositeType.integerOf` over
+ * its value leaves -- category from the first integer operand, width from
+ * the widest -- the one rule 2.2 sizes its clamp helper by (#1668).
  *
  * ## Two holes codegen had, both closed
  *
@@ -275,7 +275,7 @@ class IntegerConversionCheck {
       this.check(targetType, site.value, true, declaredAt, targetWidth);
       return;
     }
-    this.checkCompound(targetType, targetTyping, site, declaredAt);
+    this.checkCompound(targetType, site, declaredAt);
   }
 
   /**
@@ -285,7 +285,6 @@ class IntegerConversionCheck {
    */
   private checkCompound(
     targetType: string,
-    targetTyping: IOperandType | null,
     site: IAssignmentSyntax,
     declaredAt: ISourceSite | undefined,
   ): void {
@@ -293,15 +292,6 @@ class IntegerConversionCheck {
     const shift = binary === "<<" || binary === ">>";
     const integer = CompositeType.integerNameOf(
       Evaluated.compound(site, this.context).type,
-    );
-    // #1754 side by side: the evaluation against the leaves it replaces
-    invariant(
-      integer ===
-        CompositeType.integerOf([
-          targetTyping,
-          ...(shift ? [] : OperandTyper.valueLeaves(site.value, this.context)),
-        ]),
-      `#1754 side by side: the compound at ${site.span.line}:${site.span.column} in ${this.context.sourceFile}`,
     );
     const source =
       integer === null ? null : IntegerConversionCheck.named(integer);
@@ -405,12 +395,6 @@ class IntegerConversionCheck {
     }
     const level = CompositeType.integerNameOf(
       Evaluated.operation(expr, this.context).type,
-    );
-    // #1754 side by side: the evaluation against the leaves it replaces
-    invariant(
-      level ===
-        CompositeType.integerOf(OperandTyper.valueLeaves(expr, this.context)),
-      `#1754 side by side: the level at ${expr.span.line}:${expr.span.column} in ${this.context.sourceFile}`,
     );
     return level !== null && TYPE_WIDTH[level] < TYPE_WIDTH[range]
       ? level

@@ -1,3 +1,4 @@
+import CompositeType from "../../../utils/CompositeType";
 import CompoundOperator from "../../../utils/CompoundOperator";
 import DeclarationParts from "../../../utils/DeclarationParts";
 import Evaluated from "../../../utils/Evaluated";
@@ -8,6 +9,8 @@ import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
 import type IEvaluation from "../../../types/IEvaluation";
 import type IEvaluations from "../../../types/IEvaluations";
+import type IOperandType from "../../../types/IOperandType";
+import type TEssentialCategory from "../../../types/TEssentialCategory";
 import type ITypingContext from "../../../types/ITypingContext";
 import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
@@ -79,7 +82,7 @@ class Evaluations {
     positions: IValuePositions,
     typing: ITypingContext,
   ): IEvaluation {
-    const type = OperandTyper.operatorType(node, typing);
+    const type = Evaluations.typeOf(node, typing);
     // A Boolean operation, `!` and a negated literal are their own one leaf
     const leaves = OperandTyper.valueLeafExpressions(node).map((leaf) =>
       leaf === node ? type : OperandTyper.typeOf(leaf, typing),
@@ -92,10 +95,151 @@ class Evaluations {
   }
 
   /**
+   * The type an operation runs at (ADR-024): a Boolean level is `bool`, a
+   * shift its shifted value's type -- the count is never an operand (C01) --
+   * a ternary its value arms', a unary its operand's, and any other level the
+   * composite of its value leaves. Its side effect is the one structural
+   * test's, `OperandTyper.sideEffectOf`.
+   */
+  private static typeOf(
+    node: TExpressionOf<"unary" | "ternary" | "binary">,
+    typing: ITypingContext,
+  ): IOperandType | null {
+    const sideEffect = OperandTyper.sideEffectOf(node, typing);
+    switch (node.kind) {
+      case "unary":
+        return Evaluations.unaryType(node, sideEffect, typing);
+      case "ternary":
+        return Evaluations.ternaryType(node, sideEffect, typing);
+      case "binary": {
+        if (OperandTyper.isBooleanLevel(node)) {
+          return OperandTyper.booleanValue(sideEffect);
+        }
+        if (node.level === "shift") {
+          const shifted = OperandTyper.typeOf(node.operands[0], typing);
+          return shifted === null
+            ? null
+            : { ...shifted, hasSideEffect: sideEffect };
+        }
+        return Evaluations.compositeOf(
+          OperandTyper.valueLeaves(node, typing),
+          sideEffect,
+        );
+      }
+    }
+  }
+
+  /**
+   * The composite of these value leaves (#1668): their one category and name
+   * if they share them, and the integer type `CompositeType` computes them
+   * in, with its width
+   */
+  private static compositeOf(
+    leaves: ReadonlyArray<IOperandType | null>,
+    hasSideEffect: boolean,
+  ): IOperandType {
+    const typed = leaves.filter((leaf): leaf is IOperandType => leaf !== null);
+    const categories = new Set(
+      typed.map((leaf) => leaf.category).filter((c) => c !== "none"),
+    );
+    const names = new Set(typed.map((leaf) => leaf.typeName));
+    const category =
+      categories.size === 1 ? ([...categories][0] ?? "none") : "none";
+    // The integer type the composite computes in, settled here once (#1760
+    // second review): four consumers each re-derived it from the leaves
+    const integer = CompositeType.integerOf(leaves);
+    return {
+      ...OperandTyper.plain(
+        integer ?? Evaluations.compositeName(names, category, leaves),
+      ),
+      category,
+      bitWidth: integer === null ? null : OperandTyper.widthOf(integer),
+      hasSideEffect,
+      form: { kind: "composite", leaves },
+    };
+  }
+
+  /**
+   * A non-integer composite's type name: its leaves' one name, or for
+   * floating leaves of different names C's usual arithmetic conversion
+   * (`CompositeType`). An integer composite is typed by `CompositeType.
+   * integerOf`, with its width, and its `bitWidth` says it is one.
+   */
+  private static compositeName(
+    names: ReadonlySet<string | null>,
+    category: TEssentialCategory,
+    leaves: ReadonlyArray<IOperandType | null>,
+  ): string | null {
+    if (names.size === 1) return [...names][0] ?? null;
+    return category === "floating" ? CompositeType.floatingOf(leaves) : null;
+  }
+
+  private static ternaryType(
+    node: TExpressionOf<"ternary">,
+    hasSideEffect: boolean,
+    typing: ITypingContext,
+  ): IOperandType {
+    const whenTrue = OperandTyper.typeOf(node.whenTrue, typing);
+    const whenFalse = OperandTyper.typeOf(node.whenFalse, typing);
+    const same =
+      whenTrue !== null &&
+      whenFalse !== null &&
+      whenTrue.typeName === whenFalse.typeName &&
+      whenTrue.category === whenFalse.category;
+    return {
+      ...(same ? whenTrue : Evaluations.floatingArms(whenTrue, whenFalse)),
+      overflow: null,
+      binding: null,
+      hasSideEffect,
+      volatileAccess: false,
+      form: { kind: "ternary", arms: [whenTrue, whenFalse] },
+    };
+  }
+
+  /**
+   * Two arms of different types: C's usual arithmetic conversion when every
+   * arm with an essential category is floating (`c ? k : 2.0` is f64), and
+   * untyped otherwise -- E0810 rejects the mixes in 2.1.
+   */
+  private static floatingArms(
+    whenTrue: IOperandType | null,
+    whenFalse: IOperandType | null,
+  ): IOperandType {
+    const arms = [whenTrue, whenFalse];
+    const categorized = arms.filter(
+      (arm): arm is IOperandType => arm !== null && arm.category !== "none",
+    );
+    const allFloating =
+      categorized.length > 0 &&
+      categorized.every((arm) => arm.category === "floating");
+    if (!allFloating) return OperandTyper.plain(null);
+    return {
+      ...OperandTyper.plain(CompositeType.floatingOf(arms)),
+      category: "floating",
+    };
+  }
+
+  private static unaryType(
+    node: TExpressionOf<"unary">,
+    hasSideEffect: boolean,
+    typing: ITypingContext,
+  ): IOperandType | null {
+    if (node.operator === "!") return OperandTyper.booleanValue(hasSideEffect);
+    const t = OperandTyper.typeOf(node.operand, typing);
+    if (t === null) return null;
+    const form =
+      node.operator === "-" && t.form.kind === "literal"
+        ? { ...t.form, negated: !t.form.negated }
+        : t.form;
+    return { ...t, form, overflow: null, binding: null, hasSideEffect };
+  }
+
+  /**
    * ADR-024: `y op<- b` is `y <- y op b`, so it runs at the composite of the
-   * target's type and the value's leaves; a shift's count is no leaf of it.
-   * Its overflow behavior is the target's own (#2621: ADR-044 saturates a
-   * mix), and a target that declares none calls no helper.
+   * target's type and the value's leaves; a shift's count is no leaf of it,
+   * and has no part in its side effect, as in `y << n`. Its overflow
+   * behavior is the target's own (#2621: ADR-044 saturates a mix), and a
+   * target that declares none calls no helper.
    */
   private static compound(
     site: IAssignmentSyntax,
@@ -107,10 +251,14 @@ class Evaluations {
     const binary = CompoundOperator.binaryOf(site.operator);
     const shift = binary === "<<" || binary === ">>";
     return {
-      type: OperandTyper.compositeOf([
-        destination,
-        ...(shift ? [] : OperandTyper.valueLeaves(site.value, typing)),
-      ]),
+      type: Evaluations.compositeOf(
+        [
+          destination,
+          ...(shift ? [] : OperandTyper.valueLeaves(site.value, typing)),
+        ],
+        (destination?.hasSideEffect ?? false) ||
+          (!shift && OperandTyper.sideEffectOf(site.value, typing)),
+      ),
       origin: Evaluations.originOf(at),
       overflow: destination?.overflow ?? null,
     };

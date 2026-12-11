@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from "node:util";
 import type IClampedBitmapWrites from "../../types/IClampedBitmapWrites";
 import type IRegisterSymbol from "../../types/symbols/IRegisterSymbol";
 import RegisterInstance from "../../utils/RegisterInstance";
@@ -66,7 +65,6 @@ import headerCType from "../../utils/headerCType";
 import HeaderTypeNames from "./HeaderTypeNames";
 import PublicInterface from "./PublicInterface";
 import PlanTyping from "./PlanTyping";
-import OverflowBehaviorUtils from "../../utils/OverflowBehaviorUtils";
 import CompositeType from "../../utils/CompositeType";
 import Evaluated from "../../utils/Evaluated";
 import type IOperandType from "../../types/IOperandType";
@@ -301,20 +299,7 @@ class FilePlanner {
   private operationBehavior(
     expr: TExpressionOf<"binary" | "unary">,
   ): TOverflowBehavior | null {
-    const typing = this.state.typingContext();
-    const behavior = Evaluated.operation(expr, typing).overflow;
-    // #1754 side by side: the evaluation against the leaves it replaces
-    invariant(
-      behavior ===
-        OverflowBehaviorUtils.ofLeaves(
-          OperandTyper.valueLeaves(
-            expr.kind === "unary" ? expr.operand : expr,
-            typing,
-          ),
-        ),
-      `#1754 side by side: the behavior at ${expr.span.line}:${expr.span.column} in ${typing.sourceFile}`,
-    );
-    return behavior;
+    return Evaluated.operation(expr, this.state.typingContext()).overflow;
   }
 
   static positionOf(expr: TExpression): ISourcePosition {
@@ -680,23 +665,6 @@ class FilePlanner {
       invariant(cnxType !== null, `${call.name}'s output argument is typed`);
       const behavior = division.overflow;
       invariant(behavior !== null, `${call.name} divides with a behavior`);
-      // #1754 side by side: the evaluation against the derivations it replaces
-      const numerator = call.args[1];
-      invariant(numerator !== undefined, `${call.name} has a numerator`);
-      invariant(
-        cnxType ===
-          (ValuePositions.destinationOf(valuePositions.sites, numerator)
-            ?.typeName ?? null) &&
-          behavior ===
-            OverflowBehaviorUtils.fromModifier(
-              OverflowBehaviorUtils.ofLeaves(
-                call.args
-                  .slice(1, 3)
-                  .flatMap((arg) => OperandTyper.valueLeaves(arg, typing)),
-              ),
-            ),
-        `#1754 side by side: the division at ${expression.span.line}:${expression.span.column} in ${typing.sourceFile}`,
-      );
       const operation = SafeDivision.operationOf(call.name);
       const inner = OverflowHelper.of(
         behavior,
@@ -2954,20 +2922,9 @@ class FilePlanner {
       valuePositions.sites,
       site.value,
     );
-    // #1754 side by side: the walk's destination against the typer's
-    invariant(
-      isDeepStrictEqual(written, OperandTyper.writtenType(site.target, typing)),
-      `#1754 side by side: the compound target at ${site.span.line}:${site.span.column} in ${typing.sourceFile}`,
-    );
-    const behavior = Evaluated.compound(site, typing).overflow;
-    // #1754 side by side: the evaluation against the target's own behavior
-    invariant(
-      behavior === (written?.overflow ?? null),
-      `#1754 side by side: the compound behavior at ${site.span.line}:${site.span.column} in ${typing.sourceFile}`,
-    );
     return AssignmentClassifier.overflowOfWrite(
       written,
-      behavior,
+      Evaluated.compound(site, typing).overflow,
       site.operator,
       () => site.value.kind !== "missing" && this.hasFloatingLeaf(site.value),
       site.value.kind === "missing"

@@ -19,13 +19,16 @@ import type TExpression from "../../../../../../cnx/types/syntax/TExpression";
 const evaluate = (
   source: string,
 ): { syntax: IProgramSyntax; evaluations: IEvaluations } => {
-  const { syntax, context } = testAnalysisContextFor(source, {
+  const { syntax, undecidedContext } = testAnalysisContextFor(source, {
     cppMode: false,
   });
-  const base = { ...context, evaluations: null };
   return {
     syntax,
-    evaluations: Evaluations.of(syntax, ValuePositions.of(syntax, base), base),
+    evaluations: Evaluations.of(
+      syntax,
+      ValuePositions.of(syntax, undecidedContext),
+      undecidedContext,
+    ),
   };
 };
 
@@ -51,6 +54,27 @@ const AT_DECLARATION = {
   kind: "destination",
   site: { kind: "declaration" },
 };
+
+// #1754: an operation's type carries the side effect of the one structural
+// test, `OperandTyper.sideEffectOf`, not a second rule over its leaves' types
+describe("Evaluations -- an operation's side effect", () => {
+  const withCall = (body: string) =>
+    `u8 get() {\n    return 1;\n}\nvoid t(u8 a) {\n${body}\n}\n`;
+
+  it("has the side effect of a leaf that calls", () => {
+    expect(
+      evaluationOf(withCall("    u8 r <- a + get();"), atLevel("additive")).type
+        ?.hasSideEffect,
+    ).toBe(true);
+  });
+
+  it("CONTROL: has none over leaves that only read", () => {
+    expect(
+      evaluationOf(withCall("    u8 r <- a + a;"), atLevel("additive")).type
+        ?.hasSideEffect,
+    ).toBe(false);
+  });
+});
 
 describe("Evaluations -- the type each operation runs at", () => {
   it("evaluates a + a over u8 operands at u8", () => {

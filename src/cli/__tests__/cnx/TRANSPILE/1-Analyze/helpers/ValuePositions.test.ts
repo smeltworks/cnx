@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import ValuePositions from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import StatementNodes from "../../../../../../cnx/utils/StatementNodes";
 import testAnalysisContextFor from "../testAnalysisContextFor";
 
 /** Each distinct site the walk recorded: its kind, and its destination's type */
@@ -24,6 +25,39 @@ const destinations = (
 };
 
 describe("ValuePositions -- each site's destination type", () => {
+  // #2160 review: ADR-044's clamp decides from the type a target writes. With
+  // no step, that is the root of the chain walk -- the variable's own type,
+  // its overflow behavior with it -- for `x`, `this.x` and `global.x`
+  it("records a bare, a global. and a this. target's own type, with its behavior, as an assignment's destination", () => {
+    const { syntax, context } = testAnalysisContextFor(
+      [
+        "wrap u8 w <- 0;",
+        "clamp u8 c <- 0;",
+        "scope S {",
+        "    wrap u8 m <- 0;",
+        "    public void f() {",
+        "        this.m <- 1;",
+        "    }",
+        "}",
+        "void f() {",
+        "    w <- 1;",
+        "    global.c <- 1;",
+        "}",
+      ].join("\n"),
+      { cppMode: false },
+    );
+    const { sites } = ValuePositions.of(syntax, context);
+    const written = syntax.members
+      .flatMap((entry) => StatementNodes.assignments(entry.declaration))
+      .map((site) => ValuePositions.destinationOf(sites, site.value));
+
+    expect(written.map((t) => [t?.typeName, t?.overflow])).toEqual([
+      ["u8", "wrap"],
+      ["u8", "wrap"],
+      ["u8", "clamp"],
+    ]);
+  });
+
   it("records the declared type as an initializer's destination", () => {
     expect(destinations("void t() {\n    u16 x <- 5;\n}\n")).toContainEqual({
       kind: "declaration",
