@@ -39,7 +39,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -58,7 +62,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -75,7 +83,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -92,7 +104,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -115,7 +131,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -133,7 +153,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -155,7 +179,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -171,7 +199,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -195,7 +227,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -218,7 +254,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -234,7 +274,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -250,7 +294,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -266,7 +314,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -281,7 +333,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -302,7 +358,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -325,7 +385,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors[0].helpText).toContain("undefined");
       expect(errors[0].helpText).toContain("unsigned types");
@@ -340,7 +404,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors[0].span.line).toBe(3);
     });
@@ -364,7 +432,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(2);
     });
@@ -381,7 +453,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -397,7 +473,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -416,7 +496,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -438,7 +522,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -455,7 +543,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -477,7 +569,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -496,7 +592,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -514,7 +614,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -531,7 +635,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -548,7 +656,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -565,7 +677,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -581,7 +697,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -599,7 +719,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(2);
       expect(errors[0].message).toContain("<<<-");
@@ -624,7 +748,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -654,6 +782,7 @@ describe("ShiftAnalyzer", () => {
       const errors = new ShiftAnalyzer(context).analyze(
         syntax,
         decided(syntax, context),
+        ValuePositions.of(syntax, context),
       );
       expect(errors.map((e) => [e.code, e.span.line])).toEqual([["E0805", 5]]);
     });
@@ -670,7 +799,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -688,7 +821,11 @@ describe("ShiftAnalyzer", () => {
         cppMode: false,
       });
       const analyzer = new ShiftAnalyzer(context);
-      const errors = analyzer.analyze(syntax, decided(syntax, context));
+      const errors = analyzer.analyze(
+        syntax,
+        decided(syntax, context),
+        ValuePositions.of(syntax, context),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0805");
@@ -702,7 +839,11 @@ describe("ShiftAnalyzer -- E0873 shift amount (MISRA C:2012 Rule 12.2)", () => {
     const { syntax, context } = testAnalysisContextFor(code, {
       cppMode: false,
     });
-    return new ShiftAnalyzer(context).analyze(syntax, decided(syntax, context));
+    return new ShiftAnalyzer(context).analyze(
+      syntax,
+      decided(syntax, context),
+      ValuePositions.of(syntax, context),
+    );
   };
   const inMain = (body: string) => `void main() {\n    u8 a <- 1;\n${body}\n}`;
 
@@ -818,7 +959,11 @@ describe("ShiftAnalyzer -- operands typed by the one operand typer", () => {
       cppMode: false,
       symbolTable,
     });
-    return new ShiftAnalyzer(context).analyze(syntax, decided(syntax, context));
+    return new ShiftAnalyzer(context).analyze(
+      syntax,
+      decided(syntax, context),
+      ValuePositions.of(syntax, context),
+    );
   }
 
   it.each([
@@ -875,7 +1020,11 @@ describe("ShiftAnalyzer -- positions and for headers", () => {
       `void main() {\n${body}\n}`,
       { cppMode: false },
     );
-    return new ShiftAnalyzer(context).analyze(syntax, decided(syntax, context));
+    return new ShiftAnalyzer(context).analyze(
+      syntax,
+      decided(syntax, context),
+      ValuePositions.of(syntax, context),
+    );
   };
   const where = (body: string) =>
     errors(body).map((e) => [e.code, e.span.line, e.span.column]);
@@ -908,6 +1057,7 @@ describe("ShiftAnalyzer -- positions and for headers", () => {
       return new ShiftAnalyzer(context).analyze(
         syntax,
         decided(syntax, context),
+        ValuePositions.of(syntax, context),
       );
     }
 
@@ -942,6 +1092,7 @@ describe("ShiftAnalyzer -- positions and for headers", () => {
       return new ShiftAnalyzer(context).analyze(
         syntax,
         decided(syntax, context),
+        ValuePositions.of(syntax, context),
       );
     }
 

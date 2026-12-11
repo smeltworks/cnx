@@ -68,6 +68,7 @@ import CStringArgument from "../../utils/CStringArgument";
 import CLandingType from "./helpers/CLandingType";
 import type IValuePositions from "../../types/IValuePositions";
 import type ILexicalFrame from "../../types/ILexicalFrame";
+import type IValueSite from "../../types/IValueSite";
 
 /** The slot a value fills, for E0880's wording */
 interface ISlot {
@@ -82,6 +83,7 @@ class CallbackAssignmentCheck {
   public constructor(
     private readonly context: IAnalysisContext,
     private readonly positions: ReadonlyMap<TExpression, IValuePosition>,
+    private readonly sites: ReadonlyMap<TExpression, IValueSite>,
   ) {}
 
   public errors(): ICallbackAssignmentError[] {
@@ -91,7 +93,7 @@ class CallbackAssignmentCheck {
   /** An assignment statement, or a `for` loop's init or update */
   public checkSite(site: IAssignmentSyntax): void {
     this.check(
-      OperandTyper.typeOfTarget(site.target, this.context)?.typeName ?? null,
+      ValuePositions.destinationOf(this.sites, site.value)?.typeName ?? null,
       site.value,
       {
         verb: "assign",
@@ -449,6 +451,7 @@ class CallbackAssignmentAnalyzer {
     const check = new CallbackAssignmentCheck(
       this.context,
       positions.positions,
+      positions.sites,
     );
     ProgramAccesses.checkEverything(program, check);
     check.checkCTypedefCallbacks();

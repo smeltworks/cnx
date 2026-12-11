@@ -357,6 +357,7 @@ function runAnalyzers(
         new ShiftAnalyzer(context).analyze(
           parsed.program,
           wholeBitmapOperations(),
+          positions(),
         ),
     },
     {
@@ -369,12 +370,20 @@ function runAnalyzers(
       // reports E0850 first (#1191).
       label:
         "operator operand types (MISRA C:2012 Rule 10.1, E0804/E0806/E0807/E0925)",
-      run: () => new OperatorOperandAnalyzer(context).analyze(parsed.program),
+      run: () =>
+        new OperatorOperandAnalyzer(context).analyze(
+          parsed.program,
+          positions(),
+        ),
     },
     {
       label:
         "mixed essential type category (MISRA C:2012 Rule 10.4, ADR-024 / Issue #1091)",
-      run: () => new MixedTypeCategoryAnalyzer(context).analyze(parsed.program),
+      run: () =>
+        new MixedTypeCategoryAnalyzer(context).analyze(
+          parsed.program,
+          positions(),
+        ),
     },
     {
       label: "string compared with a non-string (ADR-045, E0929)",
@@ -413,7 +422,10 @@ function runAnalyzers(
       label:
         "compound assignment needs a whole storage location (ADR-007, E0857)",
       run: () =>
-        new CompoundAssignmentAnalyzer(context).analyze(parsed.program),
+        new CompoundAssignmentAnalyzer(context).analyze(
+          parsed.program,
+          positions(),
+        ),
     },
     {
       label: "C++ constructor arguments must be read-only (ADR-071, #375)",

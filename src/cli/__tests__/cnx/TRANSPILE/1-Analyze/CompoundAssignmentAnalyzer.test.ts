@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import CompoundAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/CompoundAssignmentAnalyzer";
 import testAnalysisContextFor from "./testAnalysisContextFor";
+import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 
 /**
  * #1322. A compound operator (`+<-`, `|<-`, …) is a read-modify-write, and
@@ -26,7 +27,10 @@ const errors = (source: string) => {
   const { syntax, context } = testAnalysisContextFor(source, {
     cppMode: false,
   });
-  return new CompoundAssignmentAnalyzer(context).analyze(syntax);
+  return new CompoundAssignmentAnalyzer(context).analyze(
+    syntax,
+    ValuePositions.of(syntax, context),
+  );
 };
 
 const inMain = (body: string): string =>

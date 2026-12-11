@@ -64,6 +64,9 @@ import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import EnumMemberValue from "./EnumMemberValue";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import SourceOrder from "../../utils/SourceOrder";
+import ValuePositions from "./helpers/ValuePositions";
+import type IValuePositions from "../../types/IValuePositions";
+import type IValueSite from "../../types/IValueSite";
 
 /**
  * A Rule 10.4 category: `signed`, `unsigned`, `floating`, `character`,
@@ -95,6 +98,7 @@ class MixedCategoryCheck {
   constructor(
     private readonly analyzer: MixedTypeCategoryAnalyzer,
     private readonly context: IAnalysisContext,
+    private readonly sites: ReadonlyMap<TExpression, IValueSite>,
   ) {
     this.enums = new EnumValueResolver(context);
   }
@@ -323,7 +327,7 @@ class MixedCategoryCheck {
     if (operator === null || NOT_RULE_10_4_OPERATORS.has(operator)) return;
 
     const value = site.value;
-    const target = OperandTyper.typeOfTarget(site.target, this.context);
+    const target = ValuePositions.destinationOf(this.sites, value);
     if (
       this.ownedElsewhere(
         operator,
@@ -353,9 +357,12 @@ class MixedTypeCategoryAnalyzer {
 
   private errors: IMixedTypeCategoryError[] = [];
 
-  public analyze(program: IProgramSyntax): IMixedTypeCategoryError[] {
+  public analyze(
+    program: IProgramSyntax,
+    positions: IValuePositions,
+  ): IMixedTypeCategoryError[] {
     this.errors = [];
-    const check = new MixedCategoryCheck(this, this.context);
+    const check = new MixedCategoryCheck(this, this.context, positions.sites);
     const expressions = EnumMemberValue.expressions(
       program,
       this.context.program,

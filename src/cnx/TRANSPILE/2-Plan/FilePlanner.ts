@@ -640,6 +640,7 @@ class FilePlanner {
    */
   private planSafeDivisions(
     program: IProgramSyntax,
+    valuePositions: IValuePositions,
     unwritten: IUnwrittenSyntax,
     cTypes: Set<string>,
     requirements: PlannedRequirements,
@@ -653,8 +654,14 @@ class FilePlanner {
     )) {
       const call = SafeDivision.callOf(expression);
       if (call === null) continue;
-      // E0884 and E0885 stop a call without a typed output before 2.2 runs
-      const cnxType = SafeDivision.outputTypeOf(call.args, typing);
+      // E0884 and E0885 stop a call without a typed output before 2.2 runs.
+      // The numerator lands in the output's type, which 2.1's walk settled
+      // (#2722).
+      const numerator = call.args[1];
+      invariant(numerator !== undefined, `${call.name} has a numerator`);
+      const cnxType =
+        ValuePositions.destinationOf(valuePositions.sites, numerator)
+          ?.typeName ?? null;
       invariant(cnxType !== null, `${call.name}'s output argument is typed`);
       // #1790: a signed quotient divides through ADR-044's helper, whose
       // modifier the numerator and divisor pick as they do for `/`; with
@@ -1750,6 +1757,7 @@ class FilePlanner {
     clampedBitmapWrites: IClampedBitmapWrites,
     decidedWholeBitmap: IWholeBitmapOperations,
   ): IFilePlan {
+    invariant(valuePositions !== null, "2.1 hands 2.2 where each value stands");
     const selfInclude = this.planSelfInclude(options);
     const selfIncludeAdded = selfInclude !== null;
     const requirements = new PlannedRequirements(options.sourcePath);
@@ -1816,6 +1824,7 @@ class FilePlanner {
     this.planLengths(program, unwritten, requirements);
     const safeDivisions = this.planSafeDivisions(
       program,
+      valuePositions,
       unwritten,
       decidedCTypes,
       requirements,
@@ -1879,7 +1888,6 @@ class FilePlanner {
       valuePositions,
       types,
     );
-    invariant(valuePositions !== null, "2.1 hands 2.2 where each value stands");
     const wholeArrayWrites = this.planWholeArrayWrites(
       valuePositions,
       decidedCTypes,
@@ -1962,6 +1970,7 @@ class FilePlanner {
     const compoundCasts = new Map<IAssignmentSyntax, string>();
     this.planAssignmentCTypes(
       program,
+      valuePositions,
       atomicForms,
       clamps.compound,
       sliceSources,
@@ -2706,6 +2715,7 @@ class FilePlanner {
    */
   private planAssignmentCTypes(
     program: IProgramSyntax,
+    valuePositions: IValuePositions,
     atomicForms: ReadonlyMap<IAssignmentSyntax, IPlannedAtomic | null>,
     compoundOverflows: ReadonlyMap<IAssignmentSyntax, unknown>,
     sliceSources: Map<IAssignmentSyntax, IPlannedSliceSource>,
@@ -2761,7 +2771,11 @@ class FilePlanner {
         continue;
       }
       if (AssignmentTarget.parts(site.target).ops.length > 0) continue;
-      const written = OperandTyper.typeOfTarget(site.target, typing);
+      // The target's type as 2.1's walk settled it (#2722)
+      const written = ValuePositions.destinationOf(
+        valuePositions.sites,
+        site.value,
+      );
       const baseType = written?.typeName ?? null;
       if (
         written === null ||

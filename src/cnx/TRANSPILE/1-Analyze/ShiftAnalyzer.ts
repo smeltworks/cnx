@@ -45,12 +45,16 @@ import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import ExpressionShape from "../../utils/ExpressionShape";
 import invariant from "../../utils/invariant";
 import SourceOrder from "../../utils/SourceOrder";
+import ValuePositions from "./helpers/ValuePositions";
+import type IValuePositions from "../../types/IValuePositions";
+import type IValueSite from "../../types/IValueSite";
 
 class ShiftCheck {
   constructor(
     private readonly analyzer: ShiftAnalyzer,
     private readonly context: IAnalysisContext,
     private readonly wholeBitmap: IWholeBitmapOperations,
+    private readonly sites: ReadonlyMap<TExpression, IValueSite>,
   ) {}
 
   /** Each `<<` / `>>` of one shift level, between adjacent operands */
@@ -108,7 +112,7 @@ class ShiftCheck {
     const operator = CompoundOperator.binaryOf(site.operator);
     if (operator !== "<<" && operator !== ">>") return;
 
-    const targetType = OperandTyper.typeOfTarget(site.target, this.context);
+    const targetType = ValuePositions.destinationOf(this.sites, site.value);
     if (targetType?.category === "signed") {
       this.analyzer.addError(site.target.span, site.operator);
       return;
@@ -225,9 +229,15 @@ class ShiftAnalyzer {
   public analyze(
     program: IProgramSyntax,
     wholeBitmap: IWholeBitmapOperations,
+    positions: IValuePositions,
   ): IShiftError[] {
     this.errors = [];
-    const check = new ShiftCheck(this, this.context, wholeBitmap);
+    const check = new ShiftCheck(
+      this,
+      this.context,
+      wholeBitmap,
+      positions.sites,
+    );
 
     for (const [expr, enumBeingDeclared] of EnumMemberValue.expressions(
       program,

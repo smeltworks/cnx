@@ -923,7 +923,7 @@ class EnumTypeSafetyAnalyzer {
       this.context,
       positions,
       wholeBitmap,
-      BitmapConstants.of(program, this.context),
+      BitmapConstants.of(program, positions, this.context),
     );
     for (const { declaration } of program.members) {
       for (const statement of StatementNodes.in(declaration)) {
