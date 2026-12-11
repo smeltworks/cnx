@@ -220,6 +220,7 @@ import CodeGenerator from "./3-Render/codegen/CodeGenerator";
 import FilePlanner from "./2-Plan/FilePlanner";
 import type TPlannedLazyTernary from "./2-Plan/types/TPlannedLazyTernary";
 import ParameterPassing from "./2-Plan/ParameterPassing";
+import ValuePositions from "./1-Analyze/helpers/ValuePositions";
 /** What render folds a constant chain at: wide enough to hold any i64 */
 const WIDEST_SIGNED = "i64";
 
@@ -4180,6 +4181,7 @@ class CodeGenWalker {
       [statement],
       lengthCounts,
       at,
+      this.filePlan.valueSites,
       this.host.state,
     );
     return {
@@ -4271,6 +4273,7 @@ class CodeGenWalker {
       render: () => {
         const form = ForHeaderAssignment.rejectedForm(
           site,
+          ValuePositions.destinationOf(this.filePlan.valueSites, site.value),
           this.host.state.typingContext(),
         );
         invariant(form === null, `E0715 rejects this in a for header: ${form}`);

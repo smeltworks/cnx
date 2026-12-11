@@ -37,6 +37,7 @@ import type IPlannedBitmapClamp from "./IPlannedBitmapClamp";
 import type TStructInitializerForm from "./TStructInitializerForm";
 import type IFileSetup from "../../types/IFileSetup";
 import type IHeaderSetup from "../../types/IHeaderSetup";
+import type IValueSite from "../../../types/IValueSite";
 
 /**
  * 2.2 Plan's artifact for one file: every decision 2.3 Render reads, made
@@ -46,6 +47,13 @@ import type IHeaderSetup from "../../types/IHeaderSetup";
 interface IFilePlan {
   /** 1.2's plain data for the file, which Render writes out */
   readonly program: IProgramSyntax;
+
+  /**
+   * 2.1's value walk: each value's site, and the type the site lands it in,
+   * decided once. Render reads an assignment's destination here rather than
+   * typing its target again (#2722)
+   */
+  readonly valueSites: ReadonlyMap<TExpression, IValueSite>;
 
   /** The file's own header, included first for its public interface, or null (#1164) */
   readonly selfInclude: string | null;

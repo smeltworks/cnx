@@ -1952,6 +1952,7 @@ class FilePlanner {
     );
     const atomicForms = this.planInterruptSafety(
       program,
+      valuePositions,
       bitmapFieldWrites,
       floatBits.writes,
       clamps.compound,
@@ -2003,6 +2004,7 @@ class FilePlanner {
       compoundBitmapClamps,
       wholeBitmapOperations: wholeBitmap.operations,
       wholeBitmapCompounds: wholeBitmap.compounds,
+      valueSites: valuePositions.sites,
       floatBitReads: floatBits.reads,
       floatBitWrites: floatBits.writes,
       bitmapFieldWrites,
@@ -2458,16 +2460,14 @@ class FilePlanner {
         ) ?? type.text
       );
     };
-    const spellSite = (
-      site: TValueSite,
-      outer: string | null,
-    ): string | null => {
+    const spellSite = (at: IValueSite, outer: string | null): string | null => {
+      const site = at.site;
       switch (site.kind) {
         case "declaration":
           return spellDeclared(site.declaration);
         case "assignment":
           return this.assignedValueType(
-            site.assignment.target,
+            at.destination,
             this.targetDeclaration(site.assignment.target),
           );
         case "return": {
@@ -2520,7 +2520,7 @@ class FilePlanner {
       if (at.site.kind === "argument") {
         planned = within(this.argumentExpectedType(at.site), outer, true);
       } else {
-        const spelled = outer === null ? null : spellSite(at.site, outer.type);
+        const spelled = outer === null ? null : spellSite(at, outer.type);
         planned = within(
           spelled,
           outer,
@@ -4134,6 +4134,7 @@ class FilePlanner {
    */
   private planInterruptSafety(
     program: IProgramSyntax,
+    valuePositions: IValuePositions,
     bitmapFieldWrites: ReadonlyMap<
       IAssignmentSyntax,
       IBitmapFieldTarget | null
@@ -4166,6 +4167,7 @@ class FilePlanner {
       for (const site of StatementNodes.assignments(entry.declaration)) {
         const atomic = this.atomicFormOf(
           site,
+          ValuePositions.destinationOf(valuePositions.sites, site.value),
           bitmapFieldWrites.get(site) ?? null,
           (floatBitWrites.get(site.target) ?? null) !== null,
           FilePlanner.compoundOperandCType(
@@ -4225,12 +4227,13 @@ class FilePlanner {
 
   private atomicFormOf(
     site: IAssignmentSyntax,
+    written: IOperandType | null,
     bitmapField: IBitmapFieldTarget | null,
     writesFloatBits: boolean,
     operandCType: string | null,
   ): IPlannedAtomic | null {
     const typing = this.state.typingContext();
-    const access = AtomicOwner.ofWrite(site, typing, bitmapField);
+    const access = AtomicOwner.ofWrite(site, written, typing, bitmapField);
     if (access === null) return null;
     AdrProvenance.record(
       "049",
@@ -5117,7 +5120,7 @@ class FilePlanner {
 
   /**
    * The type an assignment's value is rendered against: what the target
-   * holds, as the typer types it -- its cnx name, or, where cnx does
+   * holds, the destination 2.1's value walk stored (#2722) -- its cnx name, or, where cnx does
    * not fix the width (a header `size_t`), the header's spelling, so the
    * output is the same on every target -- with `::` for a C++ namespace's
    * type. #1760 review: three walkers derived it from the target's shape,
@@ -5127,14 +5130,10 @@ class FilePlanner {
    * its own width, so it has none (#1085).
    */
   private assignedValueType(
-    targetExpr: TExpression,
+    written: IOperandType | null,
     target: IChainBase,
   ): string | null {
     if (target.last?.subscript === "array_slice") return null;
-    const written = OperandTyper.typeOfTarget(
-      targetExpr,
-      this.state.typingContext(),
-    );
     // #2116: a C++ `Ns.T` is already `Ns::T`, as 1.3 stored it
     return written?.cType ?? written?.typeName ?? null;
   }
