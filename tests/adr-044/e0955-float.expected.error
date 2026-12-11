@@ -1,0 +1,10 @@
+10:10 error[E0955]: 'clamp' cannot stand on 'f32', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).
+14:9 error[E0955]: 'wrap' cannot stand on 'f64', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).
+18:6 error[E0955]: 'clamp' cannot stand on 'f32', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).
+29:13 error[E0955]: 'wrap' cannot stand on 'f64', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).
+30:24 error[E0955]: 'wrap' cannot stand on 'f32', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).

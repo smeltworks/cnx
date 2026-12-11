@@ -1,0 +1,34 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`", declaration errors: a bool is not an
+// integer, so a `clamp` or `wrap` on one is E0955 (#1988): on a file-scope
+// variable, a struct field, a function's result, a local and a for header.
+//
+// NEGATIVE CONTROLS stay silent: the same places with a `u8`.
+
+mut wrap bool flag <- false;
+mut wrap u8 count <- 0;
+
+struct Reading {
+    clamp bool valid;
+    clamp u8 level;
+}
+
+clamp bool ready() {
+    return true;
+}
+
+clamp u8 next() {
+    return 1;
+}
+
+void main() {
+    mut wrap bool seen <- false;
+    mut wrap u8 steps <- 0;
+    for (mut clamp bool done <- false; done = false; done <- true) {
+        seen <- true;
+    }
+    for (mut clamp u8 i <- 0; i < 2; i +<- 1) {
+        steps +<- i;
+    }
+}

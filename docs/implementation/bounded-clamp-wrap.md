@@ -19,13 +19,13 @@ Both ADRs describe behavior `cnx@0.4.1` does not have, so they are `WIP` (owner 
 
 ## Codes
 
-| Code  | ADR     | Implemented by  |
-| ----- | ------- | --------------- |
-| E0954 | ADR-044 | #2602           |
-| E0955 | ADR-044 | #2602 and #2592 |
-| E0956 | ADR-044 | #2602           |
-| E0957 | ADR-034 | #2591           |
-| E0958 | ADR-034 | #2648           |
+| Code  | ADR     | Implemented by                           |
+| ----- | ------- | ---------------------------------------- |
+| E0954 | ADR-044 | #2602                                    |
+| E0955 | ADR-044 | #1988 (a bare modifier), #2602 and #2592 |
+| E0956 | ADR-044 | #2602                                    |
+| E0957 | ADR-034 | #2591                                    |
+| E0958 | ADR-034 | #2648                                    |
 
 Each is allocated in `docs/error-codes.md` with the source `Planned`. The implementing change
 replaces `Planned` with the analyzer that raises it and tags its fixtures `// test-adr:` with the
@@ -56,8 +56,6 @@ Measured on `cnx@0.4.1`:
   plain `+=`.
 - **#2622.** A literal argument to a bitmap parameter is passed as a pointer, which matters to the
   by-address rule (E0956) for bitmaps.
-- **#1988.** A bare `clamp` or `wrap` on a type that is not an integer is accepted and dropped:
-  `mut wrap bool flag` and `mut clamp f32 level` exit 0. ADR-044 makes each E0955.
 - **#2646.** A compound assignment whose operand writes its target depends on C's evaluation
   order: `total +<- bump()` emits `total = cnx_clamp_add_u8(total, bump());`, and
   `DEVICE.CONTROL +<- readBus()` emits `DEVICE__CONTROL += readBus();`. Neither cnx nor cppcheck's MISRA addon
@@ -257,7 +255,7 @@ silent.
 | The reproduction, run time       | An execution test stores 100 for 150, and 100 for 100 (the negative control)                                                                                                                                                                                   |
 | `wrap(10, 20)` steps             | An execution test: 20 + the literal 1 is 10, 10 - the literal 1 is 20, a plain run-time 25 stored is 14, and 20 plus a plain run-time 250 is 13                                                                                                                |
 | A mix                            | Execution tests: `wrap(0, 9)` at 0 `-<- k` with a plain `k` of 1 stores 0, and `x +<- k` and `x <- x + k` on a bare `wrap u8` at 250 with a plain `k` of 10 both give 255 (#2621)                                                                              |
-| Operands narrower than the place | An execution test: `clamp(0, 1000) u16 w <- a + b` with plain `u8` operands of 250 is 255, beside a `clamp u16` place, also 255                                                                                                                                |
+| Operands narrower than the place | An execution test: `clamp(0, 1000) u16 w <- a + b` with plain `u8` operands of 250 is 500, beside a `clamp u16` place, also 500. It waits on #1754's destination-first evaluation                                                                              |
 | `wrap` at the type's limits      | Execution tests: `wrap(0, 9)` at 0 `-<- 1` is 9, `wrap(250, 255)` at 255 `+<- 1` is 250, `wrap(0, 254) u8` and `wrap(1, 255) u8` at each end                                                                                                                   |
 | A product                        | Execution tests: `wrap(0, 999) u16` at 301 `*<- 300` is 300, a `u16` product past `INT32_MAX` reduces correctly, and `wrap(1, 4000000000) u32` at 3000000000 `*<- 2` is 2000000000 through `uint64_t`                                                          |
 | 64-bit operands                  | Execution tests: `wrap(-10, 10) i64` at 10 `+<- 1` is -10, `wrap(0, 999) u64` at 999 `+<- 1` is 0, and `wrap(0, 10000000000000000000) u64` at its high `*<- 2` is 9999999999999999999                                                                          |

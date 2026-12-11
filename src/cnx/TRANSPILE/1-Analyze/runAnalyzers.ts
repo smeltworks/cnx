@@ -61,6 +61,7 @@ import SafeDivisionAnalyzer from "./SafeDivisionAnalyzer";
 import CPointerArgumentAnalyzer from "./CPointerArgumentAnalyzer";
 import BitAccessAnalyzer from "./BitAccessAnalyzer";
 import DeclarationModifierAnalyzer from "./DeclarationModifierAnalyzer";
+import OverflowModifierAnalyzer from "./OverflowModifierAnalyzer";
 import SizeofAnalyzer from "./SizeofAnalyzer";
 import NullSpellingAnalyzer from "./NullSpellingAnalyzer";
 import StructLiteralAnalyzer from "./StructLiteralAnalyzer";
@@ -305,6 +306,13 @@ function runAnalyzers(
       // diagnostics after it would name a consequence rather than the cause.
       label: "undefined type references (#1312)",
       run: () => new UndeclaredTypeAnalyzer(context).analyze(parsed.program),
+    },
+    {
+      // After the undefined-type check, so every written type reaching here
+      // denotes something the typer can classify, and before any rule reads
+      // the modifier an operation follows
+      label: "overflow modifiers on non-integer types (ADR-044, E0955)",
+      run: () => new OverflowModifierAnalyzer(context).analyze(parsed.program),
     },
     {
       // #2583: after the undefined-type check, so every field type reaching

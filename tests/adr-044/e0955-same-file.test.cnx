@@ -1,0 +1,54 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`", declaration errors: a `clamp` or
+// `wrap` stands only on an integer type (E0955, #1988). The type here is an
+// enum, a struct or a bitmap in the same file, and the modifier is written on a
+// file-scope variable, in a function body, on a function's result, on a scope
+// member, in a scope method and in a for header.
+//
+// NEGATIVE CONTROLS stay silent: the same places with a `u8` or no modifier.
+
+enum Mode {
+    IDLE,
+    RUN
+}
+
+struct Point {
+    u8 x;
+}
+
+bitmap8 Flags {
+    LO[4],
+    HI[4]
+}
+
+mut wrap Mode fileMode <- Mode.IDLE;
+mut wrap u8 fileCount <- 0;
+
+clamp Point origin() {
+    return { x: 0 };
+}
+
+void run() {
+    mut wrap Flags local <- 0;
+    mut wrap u8 localCount <- 0;
+    for (mut wrap Mode m <- Mode.IDLE; m = Mode.IDLE; m <- Mode.RUN) {
+        localCount +<- 1;
+    }
+    for (mut wrap u8 i <- 0; i < 2; i +<- 1) {
+        localCount +<- i;
+    }
+    local.LO <- localCount[0, 4];
+}
+
+scope Holder {
+    wrap Point member <- { x: 1 };
+    Point memberFine <- { x: 2 };
+
+    public void tick() {
+        clamp Mode current <- Mode.RUN;
+        Mode fine <- current;
+    }
+}
+
+void main() {}
