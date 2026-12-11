@@ -57,12 +57,12 @@ class SafeDivision {
   }
 
   /**
-   * The type a call divides in, its output's: the helper is written in it
-   * (2.2), and the numerator and default land in it as a call argument
-   * lands in its parameter (ADR-024, #2424). The divisor does not land:
-   * it is a `/` divisor (ADR-044) and the helper takes it wider (#2415).
+   * The output's operand type, the type a call divides in (#1754): the
+   * helper is written in it (2.2), and the numerator and default land in it
+   * as a call argument lands in its parameter (ADR-024, #2424). The divisor
+   * does not land: it is a `/` divisor (ADR-044) and the helper takes it
+   * wider (#2415).
    */
-  /** The output's operand type: the destination its numerator and default land in (#1754) */
   static outputOf(
     args: readonly TExpression[],
     ctx: ITypingContext,
