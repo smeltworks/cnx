@@ -768,6 +768,7 @@ describe("AssignmentClassifier - Special Compound", () => {
     const overflowHelperOf = (written: IOperandType | null) =>
       AssignmentClassifier.overflowOfWrite(
         written,
+        written?.overflow ?? null,
         "+<-",
         () => false,
         null,

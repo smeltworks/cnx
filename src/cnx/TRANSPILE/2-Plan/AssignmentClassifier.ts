@@ -479,13 +479,15 @@ class AssignmentClassifier {
   /**
    * 2.2's one decision behind `compoundOverflow`: the helper a compound `cOp`
    * write calls, from the type the write stores -- the typer's
-   * `OperandTyper.writtenType`, which the string copy reads too (#1731 review).
+   * `OperandTyper.writtenType`, which the string copy reads too (#1731 review)
+   * -- and the behavior 2.1 evaluated for the compound (#1754).
    * A field (`p.x`) or an element (`levels[1]`) carries its own overflow
    * behavior (#1411, #1887), and a whole array is no integer the clamp
    * can saturate.
    */
   static overflowOfWrite(
     written: IOperandType | null,
+    behavior: TOverflowBehavior | null,
     cnxOp: string,
     hasFloatingOperand: () => boolean,
     divisor: number | null,
@@ -496,7 +498,7 @@ class AssignmentClassifier {
     }
     return AssignmentClassifier.overflowHelperOf(
       written.typeName,
-      written.overflow,
+      behavior,
       cnxOp,
       hasFloatingOperand,
       divisor,

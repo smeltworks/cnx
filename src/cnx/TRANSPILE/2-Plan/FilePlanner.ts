@@ -67,6 +67,7 @@ import PublicInterface from "./PublicInterface";
 import PlanTyping from "./PlanTyping";
 import OverflowBehaviorUtils from "../../utils/OverflowBehaviorUtils";
 import CompositeType from "../../utils/CompositeType";
+import Evaluated from "../../utils/Evaluated";
 import type IOperandType from "../../types/IOperandType";
 import type TValueBinding from "../../types/TValueBinding";
 import type ILocalDeclaration from "../../types/ILocalDeclaration";
@@ -290,15 +291,29 @@ class FilePlanner {
    * conversion check cannot count a different set of operands
    */
   private compositeClampType(expr: TExpression): string | null {
-    const t = OperandTyper.typeOf(expr, this.state.typingContext());
-    return t?.bitWidth === null ? null : (t?.typeName ?? null);
+    return CompositeType.integerNameOf(
+      OperandTyper.typeOf(expr, this.state.typingContext()),
+    );
   }
 
-  /** #1668 (C6b): ADR-044's behavior for a composite, PlanTyping's row */
-  private compositeClampBehavior(expr: TExpression): TOverflowBehavior | null {
-    return OverflowBehaviorUtils.ofLeaves(
-      OperandTyper.valueLeaves(expr, this.state.typingContext()),
+  /** ADR-044's behavior for an operation, as 2.1 evaluated it (#1754) */
+  private operationBehavior(
+    expr: TExpressionOf<"binary" | "unary">,
+  ): TOverflowBehavior | null {
+    const typing = this.state.typingContext();
+    const behavior = Evaluated.operation(expr, typing).overflow;
+    // #1754 side by side: the evaluation against the leaves it replaces
+    invariant(
+      behavior ===
+        OverflowBehaviorUtils.ofLeaves(
+          OperandTyper.valueLeaves(
+            expr.kind === "unary" ? expr.operand : expr,
+            typing,
+          ),
+        ),
+      `#1754 side by side: the behavior at ${expr.span.line}:${expr.span.column} in ${typing.sourceFile}`,
     );
+    return behavior;
   }
 
   static positionOf(expr: TExpression): ISourcePosition {
@@ -656,25 +671,32 @@ class FilePlanner {
       const call = SafeDivision.callOf(expression);
       if (call === null) continue;
       // E0884 and E0885 stop a call without a typed output before 2.2 runs.
-      // The numerator lands in the output's type, which 2.1's walk settled
-      // (#2722).
+      // 2.1 evaluated the division (#1754): at the output's type, where its
+      // walk lands the numerator (#2722), with ADR-044's behavior over the
+      // numerator and divisor (#1790), its default over literals alone (#2409)
+      const division = Evaluated.division(expression, typing);
+      const cnxType = division.type?.typeName ?? null;
+      invariant(cnxType !== null, `${call.name}'s output argument is typed`);
+      const behavior = division.overflow;
+      invariant(behavior !== null, `${call.name} divides with a behavior`);
+      // #1754 side by side: the evaluation against the derivations it replaces
       const numerator = call.args[1];
       invariant(numerator !== undefined, `${call.name} has a numerator`);
-      const cnxType =
-        ValuePositions.destinationOf(valuePositions.sites, numerator)
-          ?.typeName ?? null;
-      invariant(cnxType !== null, `${call.name}'s output argument is typed`);
-      // #1790: a signed quotient divides through ADR-044's helper, whose
-      // modifier the numerator and divisor pick as they do for `/`; with
-      // only literals there, ADR-044's default (#2409)
-      const operation = SafeDivision.operationOf(call.name);
-      const behavior = OverflowBehaviorUtils.fromModifier(
-        OverflowBehaviorUtils.ofLeaves(
-          call.args
-            .slice(1, 3)
-            .flatMap((arg) => OperandTyper.valueLeaves(arg, typing)),
-        ),
+      invariant(
+        cnxType ===
+          (ValuePositions.destinationOf(valuePositions.sites, numerator)
+            ?.typeName ?? null) &&
+          behavior ===
+            OverflowBehaviorUtils.fromModifier(
+              OverflowBehaviorUtils.ofLeaves(
+                call.args
+                  .slice(1, 3)
+                  .flatMap((arg) => OperandTyper.valueLeaves(arg, typing)),
+              ),
+            ),
+        `#1754 side by side: the division at ${expression.span.line}:${expression.span.column} in ${typing.sourceFile}`,
       );
+      const operation = SafeDivision.operationOf(call.name);
       const inner = OverflowHelper.of(
         behavior,
         operation === "div" ? "/" : "%",
@@ -2814,7 +2836,7 @@ class FilePlanner {
     if (cnxType === null || TypeCheckUtils.usesNativeArithmetic(cnxType)) {
       return null;
     }
-    const behavior = this.compositeClampBehavior(expr);
+    const behavior = this.operationBehavior(expr);
     if (behavior === null) return null;
     const typing = this.state.typingContext();
     return this.chainOf(
@@ -2922,8 +2944,16 @@ class FilePlanner {
     site: IAssignmentSyntax,
     typing: ReturnType<TranspileState["typingContext"]>,
   ): IPlannedOverflowHelper | null {
+    const written = OperandTyper.writtenType(site.target, typing);
+    const behavior = Evaluated.compound(site, typing).overflow;
+    // #1754 side by side: the evaluation against the target's own behavior
+    invariant(
+      behavior === (written?.overflow ?? null),
+      `#1754 side by side: the compound behavior at ${site.span.line}:${site.span.column} in ${typing.sourceFile}`,
+    );
     return AssignmentClassifier.overflowOfWrite(
-      OperandTyper.writtenType(site.target, typing),
+      written,
+      behavior,
       site.operator,
       () => site.value.kind !== "missing" && this.hasFloatingLeaf(site.value),
       site.value.kind === "missing"
@@ -2995,7 +3025,7 @@ class FilePlanner {
     if (operandType?.typeName == null || operandType.bitWidth === null) {
       return null;
     }
-    const behavior = this.compositeClampBehavior(expr.operand);
+    const behavior = this.operationBehavior(expr);
     if (behavior === null) return null;
     return OverflowHelper.ofNegation(
       behavior,

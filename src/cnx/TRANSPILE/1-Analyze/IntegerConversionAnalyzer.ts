@@ -79,6 +79,7 @@ import TYPE_WIDTH from "../../types/TYPE_WIDTH";
 import invariant from "../../utils/invariant";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import CompositeType from "../../utils/CompositeType";
+import Evaluated from "../../utils/Evaluated";
 import CompoundOperator from "../../utils/CompoundOperator";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ValuePositions from "./helpers/ValuePositions";
@@ -290,10 +291,18 @@ class IntegerConversionCheck {
   ): void {
     const binary = CompoundOperator.binaryOf(site.operator);
     const shift = binary === "<<" || binary === ">>";
-    const integer = CompositeType.integerOf([
-      targetTyping,
-      ...(shift ? [] : OperandTyper.valueLeaves(site.value, this.context)),
-    ]);
+    const integer = CompositeType.integerNameOf(
+      Evaluated.compound(site, this.context).type,
+    );
+    // #1754 side by side: the evaluation against the leaves it replaces
+    invariant(
+      integer ===
+        CompositeType.integerOf([
+          targetTyping,
+          ...(shift ? [] : OperandTyper.valueLeaves(site.value, this.context)),
+        ]),
+      `#1754 side by side: the compound at ${site.span.line}:${site.span.column} in ${this.context.sourceFile}`,
+    );
     const source =
       integer === null ? null : IntegerConversionCheck.named(integer);
     if (!shift) {
@@ -394,8 +403,14 @@ class IntegerConversionCheck {
     ) {
       return range;
     }
-    const level = CompositeType.integerOf(
-      OperandTyper.valueLeaves(expr, this.context),
+    const level = CompositeType.integerNameOf(
+      Evaluated.operation(expr, this.context).type,
+    );
+    // #1754 side by side: the evaluation against the leaves it replaces
+    invariant(
+      level ===
+        CompositeType.integerOf(OperandTyper.valueLeaves(expr, this.context)),
+      `#1754 side by side: the level at ${expr.span.line}:${expr.span.column} in ${this.context.sourceFile}`,
     );
     return level !== null && TYPE_WIDTH[level] < TYPE_WIDTH[range]
       ? level

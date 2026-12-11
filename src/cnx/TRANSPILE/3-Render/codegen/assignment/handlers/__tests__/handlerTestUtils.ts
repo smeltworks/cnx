@@ -273,8 +273,10 @@ function plannedClampOf(
   ctx: Pick<IAssignmentContext, "cnxOp" | "valueHasFloatingOperand">,
   target: IChainBase,
 ): IPlannedOverflowHelper | null {
+  const written = writtenOf(target);
   return AssignmentClassifier.overflowOfWrite(
-    writtenOf(target),
+    written,
+    written?.overflow ?? null,
     ctx.cnxOp,
     ctx.valueHasFloatingOperand,
     null,

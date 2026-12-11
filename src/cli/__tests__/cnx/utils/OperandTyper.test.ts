@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 /**
  * #1668: the one operand typer, a row per shape (design §3), through real
  * declared and resolved programs.
@@ -9,6 +10,7 @@ import { CnxListener } from "../../../../cnx/PARSE/2-Parse/grammar/CnxListener";
 import * as Parser from "../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
 import SymbolTable from "../../../../cnx/PARSE/3-Declare/SymbolTable";
 import OperandTyper from "../../../../cnx/utils/OperandTyper";
+import ExpressionNodes from "../../../../cnx/utils/ExpressionNodes";
 import QualifiedCName from "../../../../cnx/utils/QualifiedCName";
 import HeaderParser from "../../../../cnx/PARSE/2-Parse/HeaderParser";
 import CResolver from "../../../../cnx/PARSE/3-Declare/c/index";
@@ -19,6 +21,8 @@ import TestSourceSpan from "../../../../cnx/types/__testUtils__/testSourceSpan";
 import testAnalysisContextFor from "../TRANSPILE/1-Analyze/testAnalysisContextFor";
 import type IOperandType from "../../../../cnx/types/IOperandType";
 import type ITypingContext from "../../../../cnx/types/ITypingContext";
+import type IProgramSyntax from "../../../../cnx/types/syntax/IProgramSyntax";
+import type TExpression from "../../../../cnx/types/syntax/TExpression";
 import type TSubscriptKind from "../../../../cnx/types/TSubscriptKind";
 import ExpressionUnwrapper from "../../../../cnx/PARSE/2-Parse/ExpressionUnwrapper";
 
@@ -58,8 +62,12 @@ function initializerOf(
   name: string,
   symbolTable?: SymbolTable,
   helpers?: Record<string, string>,
-): { node: Parser.ExpressionContext; ctx: ITypingContext } {
-  const { tree, context } = testAnalysisContextFor(source, {
+): {
+  node: Parser.ExpressionContext;
+  ctx: ITypingContext;
+  syntax: IProgramSyntax;
+} {
+  const { tree, context, syntax } = testAnalysisContextFor(source, {
     cppMode: false,
     symbolTable,
     helpers,
@@ -76,7 +84,29 @@ function initializerOf(
     tree,
   );
   expect(found).not.toBeNull();
-  return { node: found!, ctx: { ...context, sourceFile: "test.cnx" } };
+  return {
+    node: found!,
+    ctx: { ...context, sourceFile: "test.cnx" },
+    syntax,
+  };
+}
+
+/**
+ * The program's own node for a parse node: 2.1 decided the evaluations of the
+ * nodes 1.2 lowered into the program, not of a second lowering (#1754)
+ */
+function programNodeOf(
+  syntax: IProgramSyntax,
+  node: ParserRuleContext,
+): TExpression {
+  const lowered = SyntaxLowering.expressionNode(node);
+  const own = ExpressionNodes.ofProgram(syntax).find(
+    (candidate) =>
+      candidate.kind === lowered.kind &&
+      isDeepStrictEqual(candidate.span, lowered.span),
+  );
+  expect(own).toBeDefined();
+  return own!;
 }
 
 function typeOf(
@@ -85,9 +115,14 @@ function typeOf(
   symbolTable?: SymbolTable,
   helpers?: Record<string, string>,
 ): IOperandType | null {
-  const { node, ctx } = initializerOf(source, name, symbolTable, helpers);
+  const { node, ctx, syntax } = initializerOf(
+    source,
+    name,
+    symbolTable,
+    helpers,
+  );
   return OperandTyper.typeOf(
-    SyntaxLowering.expressionNode(node as ParserRuleContext),
+    programNodeOf(syntax, node as ParserRuleContext),
     ctx,
   );
 }
@@ -278,9 +313,9 @@ describe("OperandTyper.typeOfWritten (#1668)", () => {
 
 describe("OperandTyper.constantOf (#1668)", () => {
   function constantOf(source: string): number | null {
-    const { node, ctx } = initializerOf(source, "r");
+    const { node, ctx, syntax } = initializerOf(source, "r");
     return OperandTyper.constantOf(
-      SyntaxLowering.expressionNode(node as ParserRuleContext),
+      programNodeOf(syntax, node as ParserRuleContext),
       ctx,
     );
   }
@@ -733,9 +768,9 @@ describe("OperandTyper.typeOf: C and C++ operands (R4)", () => {
 
 describe("OperandTyper.valueLeaves", () => {
   function leaves(source: string) {
-    const { node, ctx } = initializerOf(source, "r");
+    const { node, ctx, syntax } = initializerOf(source, "r");
     return OperandTyper.valueLeaves(
-      SyntaxLowering.expressionNode(node as ParserRuleContext),
+      programNodeOf(syntax, node as ParserRuleContext),
       ctx,
     ).map((leaf) => leaf?.typeName ?? null);
   }
@@ -773,10 +808,10 @@ describe("OperandTyper.valueLeaves", () => {
 
 describe("CompositeType.integerOf", () => {
   function integerOf(source: string, table?: SymbolTable) {
-    const { node, ctx } = initializerOf(source, "r", table);
+    const { node, ctx, syntax } = initializerOf(source, "r", table);
     return CompositeType.integerOf(
       OperandTyper.valueLeaves(
-        SyntaxLowering.expressionNode(node as ParserRuleContext),
+        programNodeOf(syntax, node as ParserRuleContext),
         ctx,
       ),
     );
@@ -1053,11 +1088,11 @@ void main() {
 
     /** The last step of the postfix chain that initializes `name` */
     function lastStepOf(source: string, name: string, table: SymbolTable) {
-      const { node, ctx } = initializerOf(source, name, table);
+      const { node, ctx, syntax } = initializerOf(source, name, table);
       const postfix = ExpressionUnwrapper.getPostfixExpression(node);
       expect(postfix).not.toBeNull();
       return OperandTyper.chainOf(
-        SyntaxLowering.expressionNode(postfix!),
+        programNodeOf(syntax, postfix!),
         ctx,
       ).steps.at(-1);
     }
@@ -1202,13 +1237,16 @@ void f(Rec rec, bytes_t p) {
 // the typer's, recorded on the step for 2.1 and render (ADR-058)
 describe("OperandTyper.chainOf: a field named like a property", () => {
   function lastStep(body: string, table: SymbolTable, decls = "") {
-    const { node, ctx } = initializerOf(`${decls}${inMain(body)}`, "r", table);
+    const { node, ctx, syntax } = initializerOf(
+      `${decls}${inMain(body)}`,
+      "r",
+      table,
+    );
     const postfix = ExpressionUnwrapper.getPostfixExpression(node);
     expect(postfix).not.toBeNull();
-    return OperandTyper.chainOf(
-      SyntaxLowering.expressionNode(postfix!),
-      ctx,
-    ).steps.at(-1);
+    return OperandTyper.chainOf(programNodeOf(syntax, postfix!), ctx).steps.at(
+      -1,
+    );
   }
 
   it("types a cnx struct's field as the field", () => {
