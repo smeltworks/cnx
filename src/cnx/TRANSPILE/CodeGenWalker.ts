@@ -196,6 +196,7 @@ import BitRangeHelper from "./3-Render/codegen/helpers/BitRangeHelper";
 import type IPlannedType from "./2-Plan/types/IPlannedType";
 import CTypeIncludes from "./2-Plan/CTypeIncludes";
 import WrittenCTypes from "./3-Render/codegen/helpers/WrittenCTypes";
+import Evaluated from "../utils/Evaluated";
 import invariant from "../utils/invariant";
 import StringUtils from "../utils/StringUtils";
 import StringValueForm from "../utils/StringValueForm";
@@ -1112,15 +1113,24 @@ class CodeGenWalker {
    * which no i32 step could give (#1863 review).
    */
   private constantValue(expr: TExpression): string | null {
+    const typing = this.host.state.typingContext();
+    const constant = Evaluated.operation(expr, typing).constant;
+    const value =
+      constant?.kind === "value"
+        ? ConstantEvaluator.toNumber(constant.value)
+        : undefined;
     const result = ConstantEvaluator.evaluate(
       ConstExprLowering.lower(expr),
       dimensionEvalOptions(this.planner.transpileState),
       WIDEST_SIGNED,
     );
-    const value =
-      result.kind === "value"
-        ? ConstantEvaluator.toNumber(result.value)
-        : undefined;
+    invariant(
+      value ===
+        (result.kind === "value"
+          ? ConstantEvaluator.toNumber(result.value)
+          : undefined),
+      `#1754 side by side: the constant of the ${expr.kind} at ${expr.span.line}:${expr.span.column} in ${typing.sourceFile}`,
+    );
     return value === undefined ? null : String(value);
   }
 

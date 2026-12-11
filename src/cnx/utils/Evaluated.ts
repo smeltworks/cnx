@@ -1,3 +1,4 @@
+import ConstantEvaluator from "./ConstantEvaluator";
 import invariant from "./invariant";
 import type IEvaluation from "../types/IEvaluation";
 import type IEvaluations from "../types/IEvaluations";
@@ -50,6 +51,17 @@ class Evaluated {
       "2.1 never decided this safe division's evaluation",
     );
     return evaluation;
+  }
+
+  /**
+   * The value of an operand an operation checks, an integer or a float, when
+   * it is known at compile time; else null. One fold, so E0811 and the
+   * divisor helper 2.2 plans agree (#1790 review).
+   */
+  static operandValue(expr: TExpression, ctx: ITypingContext): number | null {
+    const folded = Evaluated.store(ctx).operands.get(expr);
+    invariant(folded !== undefined, "2.1 never folded this operand's value");
+    return ConstantEvaluator.numberOf(folded);
   }
 
   private static store(ctx: ITypingContext): IEvaluations {

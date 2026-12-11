@@ -72,7 +72,11 @@ class ConstantEvaluator {
     expr: TConstExpr,
     env: IConstantEnvironment,
   ): number | null {
-    const result = ConstantEvaluator.fold(expr, env);
+    return ConstantEvaluator.numberOf(ConstantEvaluator.fold(expr, env));
+  }
+
+  /** A folded result's value as a number, integer or float; null for none */
+  static numberOf(result: TConstResult): number | null {
     if (result.kind === "value") return Number(result.value);
     return result.kind === "float" ? result.value : null;
   }

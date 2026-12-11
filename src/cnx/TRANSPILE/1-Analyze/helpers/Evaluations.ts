@@ -1,5 +1,8 @@
 import CompositeType from "../../../utils/CompositeType";
 import CompoundOperator from "../../../utils/CompoundOperator";
+import ConstantEvaluator from "../../../utils/ConstantEvaluator";
+import ConstantFold from "../../../utils/ConstantFold";
+import ConstExprLowering from "../../../utils/ConstExprLowering";
 import DeclarationParts from "../../../utils/DeclarationParts";
 import Evaluated from "../../../utils/Evaluated";
 import ExpressionNodes from "../../../utils/ExpressionNodes";
@@ -14,11 +17,22 @@ import type TEssentialCategory from "../../../types/TEssentialCategory";
 import type ITypingContext from "../../../types/ITypingContext";
 import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
+import type TConstResult from "../../../types/TConstResult";
 import type TEvaluationOrigin from "../../../types/TEvaluationOrigin";
+import type IConstantEnvironment from "../../../utils/types/IConstantEnvironment";
 import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
 import type IProgramSyntax from "../../../types/syntax/IProgramSyntax";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TExpressionOf from "../../../types/syntax/TExpressionOf";
+
+/**
+ * The type an operation's own value is folded at. 2.1 has already rejected
+ * a chain that does not fit its destination (E0910, ADR-044), so the widest
+ * signed type holds one that reaches render exactly: `i64 big <- 2147483647
+ * + 1` is 2147483648, which no i32 step could give (#1863 review). Stage 2
+ * of #1754 folds it at the evaluation's type.
+ */
+const WIDEST_SIGNED = "i64";
 
 /**
  * #1754: the one decider of the type each operation runs at (ADR-024's order
@@ -33,18 +47,30 @@ class Evaluations {
     positions: IValuePositions,
     context: ITypingContext,
   ): IEvaluations {
+    const environment = ConstantFold.environment(
+      context.program,
+      context.sourceFile,
+    );
     const of = new Map<TExpression, IEvaluation>();
     // An operation's leaves are typed with the operations already decided:
     // each node's after the nodes inside it, so reading one not yet decided
     // throws rather than deciding it a second way
     const typing: ITypingContext = {
       ...context,
-      evaluations: { of, compounds: new Map(), divisions: new Map() },
+      evaluations: {
+        of,
+        compounds: new Map(),
+        divisions: new Map(),
+        operands: new Map(),
+      },
     };
     const nodes = Evaluations.nodesInsideOut(program);
     for (const node of nodes) {
       if (Evaluated.isOperation(node)) {
-        of.set(node, Evaluations.operation(node, positions, typing));
+        of.set(
+          node,
+          Evaluations.operation(node, positions, typing, environment),
+        );
       }
     }
     const compounds = new Map<IAssignmentSyntax, IEvaluation>();
@@ -61,7 +87,57 @@ class Evaluations {
         divisions.set(node, Evaluations.division(call.args, positions, typing));
       }
     }
-    return { of, compounds, divisions };
+    return {
+      of,
+      compounds,
+      divisions,
+      operands: Evaluations.operandsOf(nodes, compounds.keys(), environment),
+    };
+  }
+
+  /**
+   * The value of each operand an operation checks for a known value, folded
+   * with no context, where ADR-044 takes an untyped literal at `i32`: a
+   * binary's operands after its first, which the divisor rule reads (ADR-051,
+   * ADR-044); a unary's operand, which the negation rule reads; a compound
+   * assignment's value. Stage 2 of #1754 folds them at the evaluation's type,
+   * and with them the divisor `65536 * 65536` an `i64` divides by, which
+   * render already writes as 4294967296.
+   */
+  private static operandsOf(
+    nodes: readonly TExpression[],
+    compounds: Iterable<IAssignmentSyntax>,
+    environment: IConstantEnvironment,
+  ): ReadonlyMap<TExpression, TConstResult> {
+    const operands = [
+      ...nodes.flatMap(Evaluations.checkedOperandsOf),
+      ...[...compounds].flatMap((site) =>
+        site.value.kind === "missing" ? [] : [site.value],
+      ),
+    ];
+    return new Map(
+      operands.map((operand) => [
+        operand,
+        Evaluations.fold(operand, environment, null),
+      ]),
+    );
+  }
+
+  private static checkedOperandsOf(node: TExpression): readonly TExpression[] {
+    if (node.kind === "binary") return node.operands.slice(1);
+    return node.kind === "unary" ? [node.operand] : [];
+  }
+
+  private static fold(
+    expr: TExpression,
+    environment: IConstantEnvironment,
+    context: string | null,
+  ): TConstResult {
+    return ConstantEvaluator.fold(
+      ConstExprLowering.lower(expr),
+      environment,
+      context,
+    );
   }
 
   /**
@@ -81,6 +157,7 @@ class Evaluations {
     node: TExpressionOf<"unary" | "ternary" | "binary">,
     positions: IValuePositions,
     typing: ITypingContext,
+    environment: IConstantEnvironment,
   ): IEvaluation {
     const type = Evaluations.typeOf(node, typing);
     // A Boolean operation, `!` and a negated literal are their own one leaf
@@ -89,6 +166,7 @@ class Evaluations {
     );
     return {
       type,
+      constant: Evaluations.fold(node, environment, WIDEST_SIGNED),
       origin: Evaluations.originOf(positions.sites.get(node)),
       overflow: OverflowBehaviorUtils.ofLeaves(leaves),
     };
@@ -259,6 +337,7 @@ class Evaluations {
         (destination?.hasSideEffect ?? false) ||
           (!shift && OperandTyper.sideEffectOf(site.value, typing)),
       ),
+      constant: null,
       origin: Evaluations.originOf(at),
       overflow: destination?.overflow ?? null,
     };
@@ -280,6 +359,7 @@ class Evaluations {
       numerator === undefined ? undefined : positions.sites.get(numerator);
     return {
       type: at?.destination ?? null,
+      constant: null,
       origin: Evaluations.originOf(at),
       overflow: OverflowBehaviorUtils.fromModifier(
         OverflowBehaviorUtils.ofLeaves(

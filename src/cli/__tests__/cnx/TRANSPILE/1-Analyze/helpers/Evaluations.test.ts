@@ -218,3 +218,86 @@ describe("Evaluations -- a safe division", () => {
     expect(divisions[0]?.type).toBeNull();
   });
 });
+
+// #1754: 2.1 folds each constant once, and 2.2 and 2.3 read the fold. Until
+// Stage 2 folds both at the evaluation's type there are two: an operation's
+// own value at the widest signed type, which render writes for a chain, and
+// each operand an operation checks with no context, as the divisor and
+// negation rules read it.
+describe("Evaluations -- constants", () => {
+  /** The binary node at `level`, the one in the file */
+  const binaryAt = (syntax: IProgramSyntax, level: string): TExpression => {
+    const nodes = ExpressionNodes.ofProgram(syntax).filter(atLevel(level));
+    expect(nodes).toHaveLength(1);
+    return nodes[0]!;
+  };
+
+  it("stores 200 + 55 as the constant 255 on the node", () => {
+    expect(
+      evaluationOf("u8 r <- 200 + 55;\n", atLevel("additive")).constant,
+    ).toMatchObject({ kind: "value", value: 255n });
+  });
+
+  it("folds an operation's constant at the widest signed type: 2147483647 + 1 is 2147483648", () => {
+    expect(
+      evaluationOf("i64 big <- 2147483647 + 1;\n", atLevel("additive"))
+        .constant,
+    ).toMatchObject({ kind: "value", value: 2147483648n });
+  });
+
+  it("CONTROL: an operation that reads a variable has no constant value", () => {
+    expect(
+      evaluationOf(
+        "void t(u8 a) {\n    u8 r <- a + 1;\n}\n",
+        atLevel("additive"),
+      ).constant?.kind,
+    ).not.toBe("value");
+  });
+
+  it("stores the value of a divisor, a negated operand and a compound value", () => {
+    const { syntax, evaluations } = evaluate(
+      "u32 K <- 6;\nmut i32 x <- 100;\nvoid t() {\n    x <- x / 4;\n    x <- -K;\n    x /<- 3;\n}\n",
+    );
+    const division = binaryAt(syntax, "multiplicative");
+    expect(division.kind).toBe("binary");
+    const divisor =
+      division.kind === "binary" ? division.operands[1] : undefined;
+    expect(evaluations.operands.get(divisor!)).toMatchObject({
+      kind: "value",
+      value: 4n,
+    });
+    const negation = ExpressionNodes.ofProgram(syntax).find(
+      (node) => node.kind === "unary",
+    );
+    const negated = negation?.kind === "unary" ? negation.operand : undefined;
+    expect(evaluations.operands.get(negated!)).toMatchObject({
+      kind: "value",
+      value: 6n,
+    });
+    const compound = [...evaluations.compounds.keys()][0];
+    expect(evaluations.operands.get(compound!.value)).toMatchObject({
+      kind: "value",
+      value: 3n,
+    });
+  });
+
+  // Flips in Task 9, which folds the divisor at the division's type
+  it("folds an operand with no context: the divisor 65536 * 65536 overflows, though its own constant is 4294967296", () => {
+    const { syntax, evaluations } = evaluate(
+      "mut i64 x <- 100;\nvoid t() {\n    x <- x / (65536 * 65536);\n}\n",
+    );
+    const byOperator = (operator: string) =>
+      ExpressionNodes.ofProgram(syntax).find(
+        (node) => node.kind === "binary" && node.operators[0] === operator,
+      );
+    const division = byOperator("/")!;
+    const product = byOperator("*");
+    expect(evaluations.of.get(product!)?.constant).toMatchObject({
+      kind: "value",
+      value: 4294967296n,
+    });
+    const divisor =
+      division.kind === "binary" ? division.operands[1] : undefined;
+    expect(evaluations.operands.get(divisor!)?.kind).not.toBe("value");
+  });
+});

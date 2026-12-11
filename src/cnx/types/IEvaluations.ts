@@ -1,4 +1,5 @@
 import type IEvaluation from "./IEvaluation";
+import type TConstResult from "./TConstResult";
 import type IAssignmentSyntax from "./syntax/IAssignmentSyntax";
 import type TExpression from "./syntax/TExpression";
 
@@ -13,6 +14,13 @@ interface IEvaluations {
   readonly compounds: ReadonlyMap<IAssignmentSyntax, IEvaluation>;
   /** Each `safe_div` or `safe_mod` call's division, keyed by its call chain */
   readonly divisions: ReadonlyMap<TExpression, IEvaluation>;
+  /**
+   * The value of each operand an operation checks for a known value --
+   * a binary's operands after its first, a unary's operand, a compound
+   * assignment's value -- folded where no context types its literals, as
+   * ADR-051's divisor rule and ADR-044's negation rule read it
+   */
+  readonly operands: ReadonlyMap<TExpression, TConstResult>;
 }
 
 export default IEvaluations;

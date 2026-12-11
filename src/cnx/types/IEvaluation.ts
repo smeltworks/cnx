@@ -1,4 +1,5 @@
 import type IOperandType from "./IOperandType";
+import type TConstResult from "./TConstResult";
 import type TEvaluationOrigin from "./TEvaluationOrigin";
 import type TOverflowBehavior from "./TOverflowBehavior";
 
@@ -13,6 +14,13 @@ interface IEvaluation {
    * operand
    */
   readonly type: IOperandType | null;
+  /**
+   * The operation's value when it folds at compile time, folded once at the
+   * widest signed type, where render writes a chain's value; null for an
+   * evaluation with no node of its own, a compound assignment's or a safe
+   * division's
+   */
+  readonly constant: TConstResult | null;
   readonly origin: TEvaluationOrigin;
   /**
    * ADR-044: whether the operation saturates or wraps; null when it calls no
