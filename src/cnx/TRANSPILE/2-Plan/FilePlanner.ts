@@ -84,6 +84,7 @@ import type TDeclarationSyntax from "../../types/syntax/TDeclarationSyntax";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TBlockSyntax from "../../types/syntax/TBlockSyntax";
 import AssignmentTarget from "../../utils/AssignmentTarget";
+import SubscriptWidth from "../../utils/SubscriptWidth";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import TypeText from "../../utils/TypeText";
 import CArrayDimensions from "../../utils/CArrayDimensions";
@@ -461,7 +462,7 @@ class FilePlanner {
     return this.planFile(
       program,
       options,
-      file.valuePositions,
+      { positions: file.valuePositions, widths: file.subscriptWidths },
       parameters.planned,
       file.clampedBitmapWrites ?? {
         values: new Map(),
@@ -1317,28 +1318,6 @@ class FilePlanner {
   }
 
   /**
-   * #1094: each bit-range width that folds to its value, which 2.3 writes
-   * into a precomputed mask rather than reading the width at runtime
-   */
-  private planFoldedWidths(
-    program: IProgramSyntax,
-  ): ReadonlyMap<TExpression, number> {
-    const widths = new Map<TExpression, number>();
-    const nodes = program.members.flatMap(({ declaration }) =>
-      DeclarationParts.of(declaration).flatMap(ExpressionNodes.of),
-    );
-    for (const node of nodes) {
-      if (node.kind !== "postfix") continue;
-      for (const op of node.ops) {
-        if (op.kind !== "subscript" || op.length === null) continue;
-        const width = this.constantOf(op.length);
-        if (width !== undefined) widths.set(op.length, width);
-      }
-    }
-    return widths;
-  }
-
-  /**
    * #2493: each case label naming a local const, spelled as its value: C
    * switches only on an integer constant expression (C11 6.8.4.2p3), which a
    * const object is not
@@ -1745,11 +1724,22 @@ class FilePlanner {
   private planFile(
     program: IProgramSyntax,
     options: ICodeGeneratorOptions,
-    valuePositions: IValuePositions | null,
+    analysis: {
+      readonly positions: IValuePositions | null;
+      readonly widths: ReadonlyMap<TExpression, number> | null;
+    },
     functionParameters: IFilePlan["functionParameters"],
     clampedBitmapWrites: IClampedBitmapWrites,
     decidedWholeBitmap: IWholeBitmapOperations,
   ): IFilePlan {
+    const valuePositions = analysis.positions;
+    // Third review of #2604: each subscript length as 2.1 folded it once.
+    // 2.2 plans only a file 2.1 analyzed and accepted, so it is always there
+    const foldedWidths = analysis.widths;
+    invariant(
+      foldedWidths !== null,
+      "2.1 hands 2.2 the subscript widths it folded",
+    );
     const selfInclude = this.planSelfInclude(options);
     const selfIncludeAdded = selfInclude !== null;
     const requirements = new PlannedRequirements(options.sourcePath);
@@ -1771,7 +1761,6 @@ class FilePlanner {
       decidedCTypes,
     );
     const inlinedConsts = this.planInlinedConsts(program, decidedCTypes);
-    const foldedWidths = this.planFoldedWidths(program);
     const localLabels = this.planLocalLabels(program);
     const unreadLocals = this.planUnreadLocals(
       program,
@@ -1869,7 +1858,7 @@ class FilePlanner {
     >();
     this.planRegisterAccesses(
       program,
-      valuePositions,
+      { positions: valuePositions, widths: foldedWidths },
       registerAccesses,
       decidedCTypes,
     );
@@ -1953,6 +1942,7 @@ class FilePlanner {
     );
     const bitWrites = this.planBitWriteValues(
       program,
+      foldedWidths,
       bitmapFieldWrites,
       atomicForms,
       floatBits.writes,
@@ -2537,11 +2527,17 @@ class FilePlanner {
    */
   private planRegisterAccesses(
     program: IProgramSyntax,
-    valuePositions: IValuePositions | null,
+    analysis: {
+      readonly positions: IValuePositions | null;
+      readonly widths: ReadonlyMap<TExpression, number>;
+    },
     accesses: Map<IAssignmentSyntax, IPlannedRegisterAccess>,
     cTypes: Set<string>,
   ): void {
-    invariant(valuePositions !== null, "2.1 hands 2.2 where each value stands");
+    invariant(
+      analysis.positions !== null,
+      "2.1 hands 2.2 where each value stands",
+    );
     const symbols = this.state.symbols!;
     const sites = FilePlanner.assignmentSites(program);
     for (const site of sites) {
@@ -2562,14 +2558,18 @@ class FilePlanner {
       const memberAddress = symbols.registerMemberAddresses.get(member);
       if (
         memberAddress === undefined ||
-        !RegisterAccessMode.isWriteOne(symbols.registerMemberAccess.get(member))
+        !RegisterAccessMode.narrowsByteAlignedRange(
+          symbols.registerMemberAccess.get(member),
+        )
       ) {
         continue;
       }
       const start = this.tryEvaluateConstant(range.start);
+      // The width 2.1 folded once and stored, the one E0872 judged (third
+      // review of #2604)
       const cType = RegisterMmio.accessType(
         start,
-        this.tryEvaluateConstant(range.length),
+        SubscriptWidth.written(null, range, analysis.widths) ?? undefined,
       );
       // `accessType` answers only for a known, byte-aligned start
       if (cType === null || start === undefined) continue;
@@ -4000,6 +4000,7 @@ class FilePlanner {
    */
   private planBitWriteValues(
     program: IProgramSyntax,
+    widths: ReadonlyMap<TExpression, number>,
     bitmapFieldWrites: ReadonlyMap<
       IAssignmentSyntax,
       IBitmapFieldTarget | null
@@ -4025,7 +4026,7 @@ class FilePlanner {
         ) {
           continue;
         }
-        const value = this.plannedBitValue(site, field, atomic);
+        const value = this.plannedBitValue(site, field, atomic, widths);
         if (value === null) continue;
         values.set(site, value);
         if (value.kind === "range") ranges.add(value.op);
@@ -4039,8 +4040,9 @@ class FilePlanner {
     site: IAssignmentSyntax,
     field: IBitmapFieldTarget | null,
     atomic: boolean,
+    widths: ReadonlyMap<TExpression, number>,
   ): TPlannedBitValue | null {
-    const width = this.bitWriteWidth(site.target, field);
+    const width = this.bitWriteWidth(site.target, field, widths);
     if (width === null) return null;
     if (!FilePlanner.enumTyped(field)) return this.bitWriteValue(site, width);
     // An atomic write holds its value in `__operand`, of the enum's type
@@ -4057,23 +4059,28 @@ class FilePlanner {
   private bitWriteWidth(
     target: TExpression,
     field: IBitmapFieldTarget | null,
+    widths: ReadonlyMap<TExpression, number>,
   ): number | null {
     const last = this.targetDeclaration(target).last;
     if (BitmapFieldStep.writesOneBit(last, field)) return null;
-    if (field !== null) return field.layout.width;
-    const op = target.kind === "postfix" ? target.ops.at(-1) : undefined;
-    return last?.subscript === "bit_range" && op?.kind === "subscript"
-      ? (this.constantOf(op.length) ?? null)
-      : null;
+    // The field's width, or the range's as 2.1 folded it once and stored
+    // (third review of #2604)
+    return SubscriptWidth.written(
+      field,
+      AssignmentTarget.parts(target).ops.at(-1),
+      widths,
+    );
   }
 
   /**
    * ADR-034 (#2583): a write of a field typed by an enum is the integer
    * write -- a member as its number, which E0951 made fit, and any other
-   * value of the enum converted before it is masked
+   * value of the enum converted before it is masked. A member is folded as
+   * every bit write folds (`foldWrittenValue`): a value that reads a local is
+   * written as it is, so the local keeps its reader (#2705)
    */
   private enumFieldWriteValue(site: IAssignmentSyntax): TPlannedBitValue {
-    const folded = this.constantOf(site.value);
+    const folded = this.foldWrittenValue(site.value);
     return folded === undefined
       ? { kind: "enum" }
       : { kind: "enumMember", value: folded };

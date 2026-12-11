@@ -1,0 +1,57 @@
+// test-adr: 072
+// test-no-warnings
+#pragma target cortex-m7
+// ADR-072 Part 2 with ADR-034's fields typed by an enum: a field of a `w0c`
+// member that holds an enum is stored as any field is, whole and never read,
+// with 1 in every bit outside it. A member of the enum is written as its
+// number, folded to its inverse as an integer literal is. A value that reads
+// a local is written as the local, which keeps its reader (#2705). It and a
+// value known only at run time are cast whole to the work type before `~`
+// and `&`, since an enum is no operand of either (MISRA C:2012 Rule 10.1).
+// A one-bit field typed by an enum holds the enum, not a `bool`, so it is
+// stored as a field one bit wide, not as a flag.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault,
+    Halt
+}
+
+enum Pick {
+    Off,
+    On
+}
+
+bitmap32 Status {
+    Mode MODE[2],
+    Pick FLAG,
+    Reserved[29]
+}
+
+register Dev {
+    0x00 w0c Status SR,
+}
+
+Dev DEV(0x40000000);
+
+void writeMember() {
+    DEV.SR.MODE <- Mode.Run;
+}
+
+void writeRuntime(Mode m) {
+    DEV.SR.MODE <- m;
+}
+
+void writeLocal() {
+    Mode m <- Mode.Run;
+    DEV.SR.MODE <- m;
+}
+
+void writeOneBitMember() {
+    DEV.SR.FLAG <- Pick.Off;
+}
+
+void writeOneBitRuntime(Pick p) {
+    DEV.SR.FLAG <- p;
+}

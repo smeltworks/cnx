@@ -2558,6 +2558,8 @@ Linked fixtures with no derivable context:
 - `adr-072/register-types-and-instances.test.cnx`
 - `adr-072/register-unaligned-declaration.test.cnx`
 - `adr-072/register-vendor-type-name.test.cnx`
+- `adr-072/register-w0c-enum-field.test.cnx`
+- `adr-072/register-w0c.test.cnx`
 - `adr-072/reserved-member-names.test.cnx`
 
 ## ADR-072 E0427
@@ -2578,6 +2580,16 @@ Linked fixtures with no derivable context:
 | top-level function | ok        | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-072 E0872
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | ok     | ok         | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-072 E0897

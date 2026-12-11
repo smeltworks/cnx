@@ -1,0 +1,178 @@
+// test-adr: 072
+#pragma target cortex-m7
+// ADR-072 Part 2 (#2588): a write-0-to-clear (`w0c`) member, the mirror of
+// `w1c`. Each bit write is a direct store of the whole member with 1 in every
+// bit outside the write, never a read-modify-write: reading SR and writing it
+// back would put back the 0 the read saw in a flag the hardware set since,
+// clearing it. Every such store carries the ADR-072 Part 2 note above it.
+
+bitmap32 TimStatus {
+    UIF,
+    CC1IF,
+    CC2IF,
+    CC3IF,
+    ERR[4],
+    Reserved[24]
+}
+
+bitmap8 SmallStatus {
+    READY,
+    FAULT,
+    CODE[3],
+    Reserved[3]
+}
+
+bitmap32 WideStatus {
+    A,
+    B,
+    ERR[8],
+    Reserved[22]
+}
+
+register Tim {
+    0x00 rw u32 CR1,
+    0x10 w0c TimStatus SR,
+    0x14 w0c u32 RAW,
+    0x18 w0c u16 HALF,
+    0x1A w0c u8 BYTE,
+    0x1B w0c SmallStatus SMALL,
+    0x1C w1c TimStatus ICR,
+    0x20 wo u32 DR,
+    0x24 {
+        w0c u32 GROUPED,
+        ro u32 GROUPED_READ,
+    },
+    0x28 w0c u32 RAW2,
+    0x2C w0c WideStatus WIDE,
+}
+
+Tim TIM2(0x40000000);
+
+scope Timer {
+    Tim TIM3(0x40000400);
+
+    public void clear() {
+        // A scope's own register, bare and through `this.`
+        TIM3.SR.UIF <- false;
+        this.TIM3.RAW[2] <- false;
+    }
+}
+
+// A register parameter: `t->SR`, the same store
+void clearThrough(Tim t, bool keep) {
+    t.SR.CC1IF <- false;
+    t.SR.CC2IF <- keep;
+    t.SR.ERR <- 0x5;
+}
+
+// A source narrower than the bits it is written to: the value is masked at
+// its own width, as 2.2 planned it (#2483), so the bits it does not have are
+// written 0, never the bits of `v` beyond it. With v = 0xF3 each field reads
+// 0x03, 0x04 and 0x03 (review of #2604).
+void narrowerSources(u8 v) {
+    TIM2.RAW[0, 8] <- v[0, 4];
+    TIM2.RAW2[4, 8] <- v[2, 3];
+    TIM2.WIDE.ERR <- v[0, 4];
+}
+
+// A width known only at run time: the field's mask is named once, so a call
+// for the width runs once, as on `wo`, which is why E0890 does not restrict
+// a bit write of a member stored without a read (review of #2604)
+u8 fieldWidth() {
+    return 4;
+}
+
+// A signed source into a member of 16 bits or fewer: it is converted to an
+// unsigned type before `~`, which MISRA C:2012 Rule 10.1 allows only on an
+// unsigned operand, and to `uint32_t`, at least as wide as `unsigned int`, so
+// C does not promote it back to a signed `int` before `~` (#2630)
+void signedSources(i8 s) {
+    TIM2.HALF[8, 8] <- s;
+    TIM2.HALF[4, 8] <- s[0, 4];
+    TIM2.SMALL.CODE <- s[0, 3];
+}
+
+void runtimeWidths(u8 v, u8 width) {
+    TIM2.RAW[0, width] <- v;
+    TIM2.RAW2[4, width] <- v[0, 3];
+    TIM2.RAW[8, fieldWidth()] <- v;
+}
+
+// A constant over a width known only at run time, into members narrower than
+// 32 bits: the constant is inverted as a `uint32_t`, never as a `uint8_t` or
+// `uint16_t`, which C promotes to a signed `int` wherever `int` is wider
+// (`~(uint8_t)0x7F` is -128, which gcc's -Wsign-conversion reports) (#2630)
+void narrowRuntimeWidths(u8 width) {
+    TIM2.BYTE[0, width] <- 0x7F;
+    TIM2.HALF[0, width] <- 0x7F;
+}
+
+// A composite `u8` value: cast whole to the work type, so it stores the bits
+// an rw store gives it. Into a member narrower than 32 bits it is widened to
+// `uint32_t` (C11 6.3.1.1p2), and the store says so above it (#2630). The
+// whole-value cast is a MISRA C:2012 Rule 10.8 finding until #1754 widens
+// the leaves instead
+void compositeSources(u8 a, u8 b) {
+    TIM2.BYTE[2, 4] <- a ^ b;
+    TIM2.HALF[4, 8] <- a | b;
+    TIM2.RAW[4, 8] <- a | b;
+}
+
+void main() {
+    // The issue's reproduction: `TIM2__SR = ~((uint32_t)1U << 0);`
+    TIM2.SR.UIF <- false;
+    // A bit index, the mirror of Part 2's `INT.STATUS[3] <- true` row
+    TIM2.RAW[3] <- false;
+    // A multi-bit field: its value at its position, 1 in every other bit
+    TIM2.SR.ERR <- 0x5;
+    TIM2.SR.ERR <- 0;
+    // A bit range, a byte-aligned one included: stored whole, never through
+    // a narrower access
+    TIM2.RAW[0, 4] <- 0x3;
+    TIM2.RAW[8, 8] <- 0x00;
+    // A runtime index and value: each evaluated once (a runtime width is
+    // `runtimeWidths`)
+    u8 index <- 4;
+    u8 nibble <- 3;
+    bool flag <- TIM2.SR.UIF;
+    TIM2.RAW[index] <- flag;
+    TIM2.RAW[index, 4] <- nibble[0, 4];
+    // Members narrower than int, cast back to their type (MISRA C:2012 10.3)
+    TIM2.HALF[3] <- false;
+    TIM2.HALF[4, 4] <- 0x0;
+    TIM2.BYTE[1] <- false;
+    TIM2.SMALL.FAULT <- false;
+    TIM2.SMALL.CODE <- 0b010;
+    // A member of an offset group
+    TIM2.GROUPED[0] <- false;
+    // A whole-member write is a plain store; a read is a normal read
+    u32 all <- TIM2.SR;
+    TIM2.RAW <- all;
+    TIM2.SR <- 0xFFFFFFFE;
+    // In a for header the note goes above the `for`: a clause is one
+    // expression
+    for (mut u8 k <- 0; k < 2; TIM2.RAW[3] <- false) {
+        k +<- 1;
+    }
+    // In the init too, and in both clauses at once: one note above the `for`
+    // (third review of #2604)
+    mut u8 j <- 0;
+    for (TIM2.RAW[2] <- false; j < 2; j +<- 1) {
+        TIM2.CR1[0] <- true;
+    }
+    for (TIM2.RAW[2] <- false; j < 4; TIM2.RAW[3] <- false) {
+        j +<- 1;
+    }
+    // NEGATIVE CONTROLS: a w1c member fills with 0, an rw member is
+    // read-modify-written, and a wo byte range is one narrower access (#187)
+    TIM2.ICR.UIF <- true;
+    TIM2.CR1[0] <- true;
+    TIM2.DR[8, 8] <- 0x12;
+    clearThrough(TIM2, flag);
+    narrowerSources(nibble);
+    runtimeWidths(nibble, index);
+    narrowRuntimeWidths(index);
+    compositeSources(nibble, index);
+    signedSources(-3);
+    Timer.clear();
+}

@@ -52,6 +52,7 @@ interface IContextBuilderDeps extends Pick<
   | "plannedBitmapClamp"
   | "plannedRegisterAccess"
   | "plannedBitValue"
+  | "annotate"
 > {
   /** #1668: what the target writes, bound where it was typed */
   readonly target: IChainBase;
@@ -361,6 +362,7 @@ function buildAssignmentContext(
     plannedBitmapClamp: deps.plannedBitmapClamp,
     plannedRegisterAccess: deps.plannedRegisterAccess,
     plannedBitValue: deps.plannedBitValue,
+    annotate: deps.annotate,
     hasValue: valueExpr.kind !== "missing",
     valueExpressionType: () => deps.expressionType(valueExpr),
     valueIntegerType: () => deps.integerExpressionType(valueExpr),

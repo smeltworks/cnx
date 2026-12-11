@@ -1,3 +1,4 @@
+import type TExpression from "./syntax/TExpression";
 import type IClampedBitmapWrites from "./IClampedBitmapWrites";
 import type IValuePositions from "./IValuePositions";
 import type IWholeBitmapOperations from "./IWholeBitmapOperations";
@@ -18,6 +19,12 @@ interface IAnalyzedFile {
    * when 2.1 analyzed nothing (parse-only mode) or stopped on an error
    */
   readonly valuePositions: IValuePositions | null;
+  /**
+   * Each subscript length that folds, as 2.1 folded it once: 2.2 and 2.3 read
+   * it and never fold a length again (third review of #2604); null when
+   * `valuePositions` is
+   */
+  readonly subscriptWidths: ReadonlyMap<TExpression, number> | null;
   /**
    * ADR-034 (#2583): the writes 2.1 found to a whole bitmap with a field
    * typed by an enum, which 2.2 clamps field by field; null when

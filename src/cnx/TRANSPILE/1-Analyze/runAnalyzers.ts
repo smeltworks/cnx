@@ -76,6 +76,8 @@ import ValuePositions from "./helpers/ValuePositions";
 import WholeBitmapOperations from "./helpers/WholeBitmapOperations";
 import type IFileAnalysis from "./types/IFileAnalysis";
 import type IValuePositions from "../../types/IValuePositions";
+import type TExpression from "../../types/syntax/TExpression";
+import SubscriptWidth from "../../utils/SubscriptWidth";
 import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import LengthPropertyAnalyzer from "./LengthPropertyAnalyzer";
 import TypeNameValueAnalyzer from "./TypeNameValueAnalyzer";
@@ -205,6 +207,13 @@ function runAnalyzers(
   const positions = (): IValuePositions => {
     walked ??= ValuePositions.of(parsed.program, context);
     return walked;
+  };
+  // Third review of #2604: every subscript length folded once, here, and
+  // handed on to 2.2 beside the value positions; nothing after folds one again
+  let folded: ReadonlyMap<TExpression, number> | null = null;
+  const widths = (): ReadonlyMap<TExpression, number> => {
+    folded ??= SubscriptWidth.ofProgram(parsed.program, context);
+    return folded;
   };
 
   // ADR-034: which operations are whole-bitmap operations, decided once from
@@ -516,6 +525,7 @@ function runAnalyzers(
         new RegisterAccessAnalyzer(context).analyze(
           parsed.program,
           positions(),
+          widths(),
         ),
     },
     {
@@ -636,12 +646,14 @@ function runAnalyzers(
     ? {
         errors,
         valuePositions: null,
+        subscriptWidths: null,
         clampedBitmapWrites: null,
         wholeBitmapOperations: null,
       }
     : {
         errors,
         valuePositions: positions(),
+        subscriptWidths: widths(),
         clampedBitmapWrites: enumTypeSafety.clampedWrites(),
         wholeBitmapOperations: wholeBitmapOperations(),
       };

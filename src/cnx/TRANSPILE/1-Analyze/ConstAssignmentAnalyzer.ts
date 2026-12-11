@@ -368,6 +368,9 @@ class ConstAssignmentCheck {
     if (access === "w1c") {
       return `${recipe}; '${written}' is \`w1c\`, so that write clears every flag still set in the local (ADR-071, #2238).`;
     }
+    if (access === "w0c") {
+      return `${recipe}; '${written}' is \`w0c\`, so that write clears every flag clear in the local, including one the hardware set since it was read (ADR-071, ADR-072 Part 2).`;
+    }
     return `${recipe} (ADR-071, #2238).`;
   }
 

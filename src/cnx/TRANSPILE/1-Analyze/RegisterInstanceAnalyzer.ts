@@ -310,7 +310,7 @@ class RegisterInstanceAnalyzer {
 
   /**
    * E0943 (ruling 12): `mut` does not apply to a register. Each member's
-   * access mode (`rw`, `ro`, `wo`, `w1c`, `w1s`) is what governs its writes.
+   * access mode (`rw`, `ro`, `wo`, `w1c`, `w0c`, `w1s`) is what governs its writes.
    */
   private mutRegisterParameters(
     declaration: IFunctionDeclarationSyntax,
@@ -327,7 +327,7 @@ class RegisterInstanceAnalyzer {
         span: parameter.nameSpan,
         message: `register parameter '${parameter.name}' cannot be \`mut\``,
         helpText:
-          "A register's members are written according to their access mode (rw, ro, wo, w1c, w1s), not `mut` (ADR-072). Remove `mut`.",
+          "A register's members are written according to their access mode (rw, ro, wo, w1c, w0c, w1s), not `mut` (ADR-072). Remove `mut`.",
       }));
   }
 

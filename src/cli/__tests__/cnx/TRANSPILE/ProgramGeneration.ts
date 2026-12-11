@@ -18,6 +18,7 @@ import type IAnalyzedFile from "../../../../cnx/types/IAnalyzedFile";
 import type IFilePlan from "../../../../cnx/TRANSPILE/2-Plan/types/IFilePlan";
 import EnumTypeSafetyAnalyzer from "../../../../cnx/TRANSPILE/1-Analyze/EnumTypeSafetyAnalyzer";
 import ValuePositions from "../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import SubscriptWidth from "../../../../cnx/utils/SubscriptWidth";
 import WholeBitmapOperations from "../../../../cnx/TRANSPILE/1-Analyze/helpers/WholeBitmapOperations";
 import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 import noIncludes from "../../../../cnx/PARSE/1-Discover/__testUtils__/noIncludes";
@@ -138,6 +139,9 @@ class ProgramGeneration {
       program,
       declarationCount: program.declarations.length,
       valuePositions,
+      // Third review of #2604: the widths 2.1 folds once, as `Analyze.run`
+      // hands them to 2.2
+      subscriptWidths: SubscriptWidth.ofProgram(program, context),
       clampedBitmapWrites: enumTypeSafety.clampedWrites(),
       wholeBitmapOperations,
     };
