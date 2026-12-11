@@ -642,7 +642,6 @@ class FilePlanner {
    */
   private planSafeDivisions(
     program: IProgramSyntax,
-    valuePositions: IValuePositions,
     unwritten: IUnwrittenSyntax,
     cTypes: Set<string>,
     requirements: PlannedRequirements,
@@ -1816,7 +1815,6 @@ class FilePlanner {
     this.planLengths(program, unwritten, requirements);
     const safeDivisions = this.planSafeDivisions(
       program,
-      valuePositions,
       unwritten,
       decidedCTypes,
       requirements,
