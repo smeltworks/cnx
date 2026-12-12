@@ -357,6 +357,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A critical section on a non-Cortex-M ARM core stops at cnx's `#error`** (ADR-050). The
+  interrupt wrappers' ARM branch was selected by `__arm__` or `__ARM_ARCH`, which AArch64 and
+  32-bit Cortex-A and Cortex-R compilers also define, so they took the PRIMASK code and the
+  assembler rejected it (`unknown mnemonic 'cpsid'`). The branch now requires the M profile
+  (`__ARM_ARCH_PROFILE == 'M'`), and any other core reaches the wrappers' `#error`.
 - **A local const whose every use folds is not declared** (ADR-016, Issues #1791, #1875). A
   local const read only as an array dimension, a bit-range width that folds, a `case` label or
   the initializer of another such const is written as its value at each use, so its declaration
