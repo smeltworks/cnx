@@ -138,6 +138,16 @@ const CONSTANT_FORMS: ReadonlySet<TExpression["kind"]> = new Set([
 type TFold = ReturnType<typeof OperandTyper.constantResultOf>;
 
 /**
+ * Where a value lands: the type it is judged at and the bits that hold it,
+ * read from the destination 2.1's walk decided for its site (#1754)
+ */
+type TLanding = {
+  readonly type: string;
+  readonly width: number;
+  readonly typing: IOperandType;
+};
+
+/**
  * What a source converts from: the bits it carries, whether they are
  * signed -- null for a bit extraction, the explicit reinterpret, whose sign
  * is not judged -- and how a message names it.
@@ -181,19 +191,37 @@ class IntegerConversionCheck {
     // The declared type as 2.1 settled it, so a C typedef is checked at the
     // integer it names, as an assignment to the variable is (#2721). A whole
     // array's elements are checked where each one lands (#1618).
+    const landing = this.landingAt(declaration.initializer);
+    // #2721 side by side: the declaration's own read, until CI has compared
     const destination = ValuePositions.destinationOf(
       this.sites,
       declaration.initializer,
     );
-    if (destination === null || destination.dimensions.length > 0) return;
-    const target = destination.typeName;
+    const was =
+      destination === null || destination.dimensions.length > 0
+        ? null
+        : destination.typeName;
+    if (was === "bool" || (was !== null && TypeCheckUtils.isInteger(was))) {
+      invariant(
+        landing?.type === was &&
+          (was === "bool" || landing.width === TYPE_WIDTH[was]),
+        `#2721 side by side: a declaration at ${declaration.span.line}:${declaration.span.column} was judged as ${was}, now as ${landing?.type}/${landing?.width}`,
+      );
+    }
+    if (landing === null) return;
     const declaredAt = BindingSite.ofSpan(declaration.span, this.context);
-    if (target === "bool") {
+    if (landing.type === "bool") {
       this.checkBoolean(declaration.initializer, declaredAt);
       return;
     }
-    if (target === null || !TypeCheckUtils.isInteger(target)) return;
-    this.check(target, declaration.initializer, true, declaredAt);
+    if (!TypeCheckUtils.isInteger(landing.type)) return;
+    this.check(
+      landing.type,
+      declaration.initializer,
+      true,
+      declaredAt,
+      landing.width,
+    );
   }
 
   /** The values typed by their position: arguments, fields, elements (#1618) */
@@ -233,14 +261,54 @@ class IntegerConversionCheck {
    */
   public checkAt(value: TExpression, declaredAt?: ISourceSite): void {
     if (this.checkStringsAt(value)) return;
+    // The type 2.1 settled for the site, so a C typedef is judged as the type
+    // it names, as its u8 twin is (#2721)
+    const landing = this.landingAt(value);
+    // #2721 side by side: the position's written type, until CI has compared
     const position = ValuePositions.at(this.positions, value);
-    const target = StructInitializerType.valueTypeAt(position);
-    if (target === "bool") this.checkBoolean(value, declaredAt);
-    if (target !== null && TypeCheckUtils.isInteger(target)) {
-      // A header bit-field holds its own width (ADR-072 ruling 19)
-      const width = position.headerField?.bitWidth ?? TYPE_WIDTH[target];
-      this.check(target, value, true, declaredAt, width);
+    const was = StructInitializerType.valueTypeAt(position);
+    if (was === "bool" || (was !== null && TypeCheckUtils.isInteger(was))) {
+      const wasWidth = position.headerField?.bitWidth ?? TYPE_WIDTH[was];
+      invariant(
+        landing?.type === was &&
+          (was === "bool" || landing.width === wasWidth),
+        `#2721 side by side: a value at ${value.span.line}:${value.span.column} was judged as ${was}/${wasWidth}, now as ${landing?.type}/${landing?.width}`,
+      );
     }
+    if (landing === null) return;
+    if (landing.type === "bool") this.checkBoolean(value, declaredAt);
+    if (TypeCheckUtils.isInteger(landing.type)) {
+      this.check(landing.type, value, true, declaredAt, landing.width);
+    }
+  }
+
+  /**
+   * Where one value lands, from its site's destination: null where a whole
+   * array lands, whose elements are judged each where it lands (#1618), and
+   * where the site sets no type. An element's destination carries the
+   * array's sizes; a whole C array typedef's (`Buf`) carries them unwritten.
+   */
+  private landingAt(value: TExpression): TLanding | null {
+    const typing = ValuePositions.destinationOf(this.sites, value);
+    if (typing === null) return null;
+    if (
+      typing.dimensions.length > 0 &&
+      !ValuePositions.at(this.positions, value).inList
+    ) {
+      return null;
+    }
+    return IntegerConversionCheck.landingOf(typing);
+  }
+
+  /**
+   * The type a destination judges a value as, and the bits it holds: a C
+   * typedef's is the type it names (#2721), and a header bit-field or a
+   * bitmap field holds its own width, which the integer holding it is wider
+   * than (ADR-072 rulings 17 and 19)
+   */
+  private static landingOf(typing: IOperandType): TLanding {
+    const type = BitFieldIntegerType.of(typing);
+    return { type, width: typing.bitWidth ?? TYPE_WIDTH[type], typing };
   }
 
   /** An assignment statement, or a `for` loop's init or update */
@@ -261,15 +329,15 @@ class IntegerConversionCheck {
       return;
     }
     const targetTyping = ValuePositions.destinationOf(this.sites, site.value);
-    const targetType = BitFieldIntegerType.of(targetTyping);
+    if (targetTyping === null) return;
+    const landing = IntegerConversionCheck.landingOf(targetTyping);
+    const targetType = landing.type;
     if (targetType === "bool" && site.operator === "<-") {
       this.checkBoolean(site.value, BindingSite.ofChain(target, this.context));
       return;
     }
     if (!TypeCheckUtils.isInteger(targetType)) return;
-    // The bits the target holds: its type's, or a bitmap field's own width,
-    // which a `u8` holding it is wider than (ADR-072 Part 2, ruling 17)
-    const targetWidth = targetTyping?.bitWidth ?? TYPE_WIDTH[targetType];
+    const targetWidth = landing.width;
     const declaredAt = BindingSite.ofChain(target, this.context);
     if (site.operator === "<-") {
       this.check(targetType, site.value, true, declaredAt, targetWidth);
@@ -567,11 +635,21 @@ class IntegerConversionCheck {
    * value is not judged again as a number.
    */
   private checkStringAt(value: TExpression): boolean {
-    const target = StructInitializerType.valueTypeAt(
+    const landing = this.landingAt(value);
+    const scalar =
+      landing !== null && IntegerConversionCheck.isScalar(landing.typing);
+    // The message names the type as the author wrote it: a scope's enum by
+    // its own name, not its C name
+    const written = StructInitializerType.valueTypeAt(
       ValuePositions.at(this.positions, value),
     );
-    if (target === null || !this.isScalar(target, value)) return false;
-    if (!this.landsString(value)) return false;
+    // #2721 side by side: the written type's own test, until CI has compared
+    invariant(
+      scalar || written === null || !this.isScalarNamed(written, value),
+      `#2721 side by side: E0914 at ${value.span.line}:${value.span.column} judged ${written} a scalar, the destination ${landing?.type} not`,
+    );
+    if (!scalar || !this.landsString(value)) return false;
+    const target = written ?? landing.type;
     this.found.push({
       code: "E0914",
       span: value.span,
@@ -583,11 +661,26 @@ class IntegerConversionCheck {
   }
 
   /**
+   * Every cnx type that holds one value and is not a string: an integer, a
+   * float, a bool, an enum or a bitmap, as the destination 2.1 settled says
+   */
+  private static isScalar(typing: IOperandType): boolean {
+    const type = BitFieldIntegerType.of(typing);
+    return (
+      TypeCheckUtils.isInteger(type) ||
+      TypeCheckUtils.isFloat(type) ||
+      type === "bool" ||
+      typing.enumTypeName !== null ||
+      typing.bitmapTypeName !== null
+    );
+  }
+
+  /**
    * Every cnx type that holds one value and is not a string. A named type
    * is the one its spelling names where the value is (ADR-057): `ELocal` in
    * `scope S` is `S__ELocal`.
    */
-  private isScalar(target: string, value: TExpression): boolean {
+  private isScalarNamed(target: string, value: TExpression): boolean {
     if (
       TypeCheckUtils.isInteger(target) ||
       TypeCheckUtils.isFloat(target) ||
