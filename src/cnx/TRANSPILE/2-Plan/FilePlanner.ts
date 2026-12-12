@@ -147,6 +147,7 @@ import type IPlannedExpectedType from "./types/IPlannedExpectedType";
 import type ITypeGenerationDeps from "./types/ITypeGenerationDeps";
 import type IFilePlan from "./types/IFilePlan";
 import type IPlannedOverflowChain from "./types/IPlannedOverflowChain";
+import type IPlannedLinkReduction from "./types/IPlannedLinkReduction";
 import OverflowHelper from "./OverflowHelper";
 import BoundsNarrowing from "./BoundsNarrowing";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
@@ -1973,6 +1974,7 @@ class FilePlanner {
       valuePositions,
       atomicForms,
       clamps.compound,
+      clamps.bounded,
       sliceSources,
       compoundCasts,
       decidedCTypes,
@@ -2018,6 +2020,7 @@ class FilePlanner {
       overflowChains: clamps.chains,
       overflowNegations: clamps.negations,
       compoundOverflows: clamps.compound,
+      boundedCompounds: clamps.bounded,
       compoundCasts,
       registerAccesses,
       bitWriteValues: bitWrites.values,
@@ -2718,6 +2721,7 @@ class FilePlanner {
     valuePositions: IValuePositions,
     atomicForms: ReadonlyMap<IAssignmentSyntax, IPlannedAtomic | null>,
     compoundOverflows: ReadonlyMap<IAssignmentSyntax, unknown>,
+    boundedCompounds: ReadonlyMap<IAssignmentSyntax, unknown>,
     sliceSources: Map<IAssignmentSyntax, IPlannedSliceSource>,
     compoundCasts: Map<IAssignmentSyntax, string>,
     cTypes: Set<string>,
@@ -2770,6 +2774,8 @@ class FilePlanner {
       if (site.operator === "<-" || (atomicForms.get(site) ?? null) !== null) {
         continue;
       }
+      // ADR-044 (#2602): a compound into a bounded place stores a helper's result
+      if (boundedCompounds.has(site)) continue;
       if (AssignmentTarget.parts(site.target).ops.length > 0) continue;
       // The target's type as 2.1's walk settled it (#2722)
       const written = ValuePositions.destinationOf(
@@ -2910,6 +2916,7 @@ class FilePlanner {
       IAssignmentSyntax,
       IPlannedOverflowHelper | null
     >;
+    readonly bounded: ReadonlyMap<IAssignmentSyntax, IPlannedLinkReduction>;
   } {
     const use = (helper: IPlannedOverflowHelper): void =>
       FilePlanner.useOverflowHelper(helper, cTypes, requirements);
@@ -2949,6 +2956,7 @@ class FilePlanner {
       IAssignmentSyntax,
       IPlannedOverflowHelper | null
     >();
+    const bounded = new Map<IAssignmentSyntax, IPlannedLinkReduction>();
     const typing = this.state.typingContext();
     for (const site of FilePlanner.assignmentSites(program)) {
       compound.set(site, null);
@@ -2962,11 +2970,26 @@ class FilePlanner {
               atBitmap,
               0,
             );
-      if (clamp === null) continue;
+      // ADR-044 (#2602): a bitmap takes no bounds (E0955)
+      const reduction =
+        atBitmap === undefined
+          ? BoundsNarrowing.ofCompound(
+              ValuePositions.destinationOf(valuePositions.sites, site.value),
+              Evaluated.compound(site, typing),
+              site.operator,
+              typing,
+            )
+          : null;
+      if (reduction !== null) {
+        bounded.set(site, reduction);
+        use(reduction.narrowing.helper);
+      }
+      // A `wrap` reduction's helper computes the operation itself
+      if (clamp === null || reduction?.ofOperands === true) continue;
       use(clamp);
       compound.set(site, clamp);
     }
-    return { chains, negations, compound };
+    return { chains, negations, compound, bounded };
   }
 
   /**

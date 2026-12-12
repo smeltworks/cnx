@@ -27,6 +27,7 @@
  * Issue #1032 is the cost of getting it wrong: `i32 < 0` emitting
  * `signedIdx < 0U`, promoted to unsigned by C's usual arithmetic conversions.
  */
+import OverflowLink from "../../helpers/OverflowLink";
 import AdrProvenance from "../../../../../instrumentation/AdrProvenance";
 import BinaryExprUtils from "./BinaryExprUtils";
 import IGeneratorInput from "../IGeneratorInput";
@@ -144,20 +145,15 @@ const renderLinks = (
   return foldLinks(
     operandCodes,
     plan.atWidth,
-    (index, left, right) => {
-      const helper = overflow?.operations[index] ?? null;
-      const reduction = overflow?.reductions?.[index] ?? null;
-      if (reduction?.ofOperands === true) {
-        return plan.narrow(reduction.narrowing, [left, right]);
-      }
-      const saturated =
-        helper === null ? null : `${helper.name}(${left}, ${right})`;
-      if (reduction === null) return saturated;
-      // ADR-044 (#2602): a `clamp` link narrowed into its operands' bounds
-      const link =
-        saturated ?? `${left} ${operatorAt(plan.operators, index)} ${right}`;
-      return plan.narrow(reduction.narrowing, [link]);
-    },
+    (index, left, right) =>
+      OverflowLink.render(
+        left,
+        operatorAt(plan.operators, index),
+        right,
+        overflow?.operations[index] ?? null,
+        overflow?.reductions?.[index] ?? null,
+        plan.narrow,
+      ),
     (index) => operatorAt(plan.operators, index),
   );
 };

@@ -1,4 +1,6 @@
 import ClampTypes from "../ClampTypes";
+import OverflowHelper from "../OverflowHelper";
+import type IPlannedLinkReduction from "../types/IPlannedLinkReduction";
 import { readFileSync } from "node:fs";
 import type IOperandType from "../../../types/IOperandType";
 import type TSubscriptKind from "../../../types/TSubscriptKind";
@@ -85,6 +87,8 @@ function createMockContext(
     plannedWholeArray: null,
     plannedBitmapWidth: null,
     plannedBitmapClamp: null,
+    plannedBounds: null,
+    narrowBounds: HandlerTestUtils.narrowBounds,
     ...overrides,
   } as IAssignmentContext;
   // #1668 (C7): what the target writes, as the binder would bind it
@@ -704,6 +708,44 @@ describe("AssignmentClassifier - Special Compound", () => {
   beforeEach(() => {
     state = new TranspileState();
     setupSymbols();
+  });
+
+  // ADR-044 (#2602): a compound into a bounded place is written through its
+  // helper whatever its shape; the same element without bounds is `op=`
+  it("classifies a compound into a bounded element as an overflow helper", () => {
+    declare(
+      "digits",
+      createTypeInfo({
+        isArray: true,
+        arrayDimensions: [4],
+      }),
+    );
+    const element = (plannedBounds: IPlannedLinkReduction | null) =>
+      typedLast(
+        createMockContext(state, {
+          identifiers: ["digits"],
+          subscriptCount: 1,
+          hasArrayAccess: true,
+          isSimpleIdentifier: false,
+          isCompound: true,
+          cOp: "-=",
+          plannedOverflow: null,
+          plannedBounds,
+        }),
+        "array_element",
+      );
+    const bounds: IPlannedLinkReduction = {
+      narrowing: {
+        helper: OverflowHelper.ofBoundedOperation("sub", "u8"),
+        low: { text: "0U", typeName: "u8", verbatim: false, casts: [] },
+        high: { text: "9U", typeName: "u8", verbatim: false, casts: [] },
+        declaredAt: "its-position",
+      },
+      ofOperands: true,
+    };
+
+    expect(classify(element(bounds))).toBe(AssignmentKind.OVERFLOW_HELPER);
+    expect(classify(element(null))).toBe(AssignmentKind.ARRAY_ELEMENT);
   });
 
   it("classifies atomic RMW", () => {

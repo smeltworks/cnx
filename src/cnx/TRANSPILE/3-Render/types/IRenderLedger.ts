@@ -28,6 +28,7 @@ interface IRenderLedger {
   readonly overflowNegations: Set<TExpression>;
   readonly floatBitWrites: Set<TExpression>;
   readonly compoundOverflows: Set<IAssignmentSyntax>;
+  readonly boundedCompounds: Set<IAssignmentSyntax>;
   readonly bitmapFieldWrites: Set<IAssignmentSyntax>;
   readonly atomicForms: Set<IAssignmentSyntax>;
 }

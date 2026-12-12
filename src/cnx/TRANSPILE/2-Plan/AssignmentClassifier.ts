@@ -445,7 +445,12 @@ class AssignmentClassifier {
       return AssignmentKind.BITMAP_COMPOUND;
     }
 
-    if (AssignmentClassifier.compoundOverflow(ctx) !== null) {
+    // ADR-044 (#2602): a bounded place is written through its helper,
+    // whatever its shape
+    if (
+      AssignmentClassifier.compoundOverflow(ctx) !== null ||
+      ctx.plannedBounds !== null
+    ) {
       return AssignmentKind.OVERFLOW_HELPER;
     }
 

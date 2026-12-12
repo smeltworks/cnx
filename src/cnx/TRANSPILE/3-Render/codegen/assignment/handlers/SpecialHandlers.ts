@@ -3,7 +3,8 @@
  *
  * Handles special compound assignment operations:
  * - ATOMIC_RMW: atomic counter +<- 1
- * - OVERFLOW_HELPER: clamp u8 saturated +<- 200, wrap i32 q /<- d
+ * - OVERFLOW_HELPER: clamp u8 saturated +<- 200, wrap i32 q /<- d, and
+ *   any compound into a bounded place, wrap(0, 9) u8 digit -<- 1 (#2602)
  * - BITMAP_COMPOUND: control +<- 1 on a whole bitmap (ADR-034)
  */
 import AssignmentKind from "../../../../../types/AssignmentKind";
@@ -17,6 +18,9 @@ import COMPOUND_TO_BINARY from "../../../../2-Plan/types/COMPOUND_TO_BINARY";
 import EnumFieldClamp from "../../helpers/EnumFieldClamp";
 import BitmapWidthMask from "../../../../2-Plan/BitmapWidthMask";
 import type TClampResult from "../../../../types/TClampResult";
+import OverflowLink from "../../helpers/OverflowLink";
+import type IPlannedLinkReduction from "../../../../2-Plan/types/IPlannedLinkReduction";
+import type IPlannedOverflowHelper from "../../../../../types/IPlannedOverflowHelper";
 
 /**
  * Handle atomic read-modify-write: atomic counter +<- 1
@@ -34,18 +38,22 @@ function handleAtomicRMW(ctx: IAssignmentContext): string {
   recordOverflow(ctx);
 
   // ADR-034: a whole bitmap's result is at its width, and clamped where it
-  // is computed (#2583); it calls its own overflow helper
-  const atWidth = bitmapResult(ctx);
+  // is computed (#2583); ADR-044 (#2602): a bounded place's ends inside its
+  // bounds. Either calls its own overflow helper
+  const reduction = ctx.plannedBounds;
+  const result =
+    bitmapResult(ctx) ??
+    (reduction === null ? null : boundedResult(ctx, reduction));
   return ctx.state.requireGenerator().generateAtomicRMW(
     target,
     ctx.cOp,
     ctx.generatedValue,
     // #1179: the value 2.2 found atomic, however the target spells it
     atomic,
-    atWidth === null
+    result === null
       ? (AssignmentClassifier.compoundOverflow(ctx)?.name ?? null)
       : null,
-    atWidth,
+    result,
   );
 }
 
@@ -56,7 +64,12 @@ function handleAtomicRMW(ctx: IAssignmentContext): string {
  * every compound-only fixture without a derivable context.
  */
 function recordOverflow(ctx: IAssignmentContext): void {
-  if (AssignmentClassifier.compoundOverflow(ctx) === null) return;
+  if (
+    AssignmentClassifier.compoundOverflow(ctx) === null &&
+    ctx.plannedBounds === null
+  ) {
+    return;
+  }
   AdrProvenance.record("044", ctx.targetLine, undefined, ctx.targetDeclaredAt);
 }
 
@@ -86,20 +99,54 @@ function bitmapResult(ctx: IAssignmentContext): TClampResult {
 }
 
 /**
- * A compound write whose target's subscript has a side effect, so the
- * target is reached once through a temporary pointer: the write reads the
+ * ADR-044 (#2602): a compound write into a bounded place, its one link
+ * written as a link of `x <- x op v` is (`OverflowLink`)
+ */
+function boundedResult(
+  ctx: IAssignmentContext,
+  reduction: IPlannedLinkReduction,
+): (left: string, operator: string, right: string) => string {
+  const helper = AssignmentClassifier.compoundOverflow(ctx);
+  return (left, operator, right) =>
+    OverflowLink.reduced(
+      left,
+      operator,
+      right,
+      helper,
+      reduction,
+      ctx.narrowBounds,
+    );
+}
+
+/**
+ * `target = result(target)`, the one way a compound write that reads its
+ * target in a helper is written. A target whose subscript has a side effect
+ * is reached once through a temporary pointer, since the write reads the
  * element as well as writing it. `volatile` because it may address a
  * volatile element, and adding a qualifier to a pointer is always valid C.
  */
-function throughTemporary(
+function writeThrough(
   ctx: IAssignmentContext,
-  target: string,
   cType: string,
   annotation: string,
-  value: (element: string) => string,
+  result: (read: string) => string,
 ): string {
+  const target = ctx.renderTarget();
+  if (!ctx.targetIndexHasSideEffect) {
+    return `${target} = ${result(target)};`;
+  }
   const element = ctx.state.getNextTempVarName();
-  return `${annotation}\n{ volatile ${cType}* ${element} = &${target}; *${element} = ${value(`*${element}`)}; }`;
+  return `${annotation}\n{ volatile ${cType}* ${element} = &${target}; *${element} = ${result(`*${element}`)}; }`;
+}
+
+/** The binary operator of the compound write `ctx` renders */
+function binaryOperatorOf(ctx: IAssignmentContext): string {
+  const operator = COMPOUND_TO_BINARY[ctx.cOp];
+  invariant(
+    operator !== undefined,
+    `2.2 reads a compound write in a helper only with a binary form (${ctx.cOp})`,
+  );
+  return operator;
 }
 
 const HOISTED_CLAMP_ANNOTATION =
@@ -108,31 +155,41 @@ const HOISTED_CLAMP_ANNOTATION =
 /**
  * Handle overflow-clamped compound assignment: clamp u8 saturated +<- 200
  *
- * Generates calls to cnx_clamp_add_u8, cnx_wrap_div_i32, etc. Classified only
- * when `AssignmentClassifier.compoundOverflow` names a helper.
+ * Generates calls to cnx_clamp_add_u8, cnx_wrap_div_i32, etc., and keeps a
+ * bounded place inside its bounds (#2602). Classified only when
+ * `AssignmentClassifier.compoundOverflow` names a helper or 2.2 planned the
+ * place's bounds.
  */
 function handleOverflowHelper(ctx: IAssignmentContext): string {
+  recordOverflow(ctx);
+  const reduction = ctx.plannedBounds;
+  // #1887: `arr[next()] +<- 1` calls next() once, as `+=` did
+  if (reduction !== null) {
+    const bounded = boundedResult(ctx, reduction);
+    const operator = binaryOperatorOf(ctx);
+    return writeThrough(
+      ctx,
+      cTypeOf(reduction.narrowing.helper),
+      HOISTED_CLAMP_ANNOTATION,
+      (read) => bounded(read, operator, ctx.generatedValue),
+    );
+  }
   const overflow = AssignmentClassifier.compoundOverflow(ctx);
   invariant(
     overflow !== null,
-    "OVERFLOW_HELPER is classified only with a helper",
+    "OVERFLOW_HELPER is classified only with a helper or bounds",
   );
-  const target = ctx.renderTarget();
-
-  recordOverflow(ctx);
-  const helper = overflow.name;
-  if (!ctx.targetIndexHasSideEffect) {
-    return `${target} = ${helper}(${target}, ${ctx.generatedValue});`;
-  }
-
-  // #1887: `arr[next()] +<- 1` calls next() once, as `+=` did
-  return throughTemporary(
+  return writeThrough(
     ctx,
-    target,
-    TYPE_MAP[overflow.cnxType] ?? overflow.cnxType,
+    cTypeOf(overflow),
     HOISTED_CLAMP_ANNOTATION,
-    (element) => `${helper}(${element}, ${ctx.generatedValue})`,
+    (read) => `${overflow.name}(${read}, ${ctx.generatedValue})`,
   );
+}
+
+/** The C type a helper reads its target at */
+function cTypeOf(helper: IPlannedOverflowHelper): string {
+  return TYPE_MAP[helper.cnxType] ?? helper.cnxType;
 }
 
 const HOISTED_BITMAP_ANNOTATION =
@@ -153,24 +210,10 @@ function handleBitmapCompound(ctx: IAssignmentContext): string {
     atWidth !== null && width !== null,
     "BITMAP_COMPOUND is classified only with a width",
   );
-  const operator = COMPOUND_TO_BINARY[ctx.cOp];
-  invariant(
-    operator !== undefined,
-    `2.2 computes at a bitmap's width only a compound write with a binary form (${ctx.cOp})`,
-  );
-  const target = ctx.renderTarget();
-  const result = (read: string): string =>
-    atWidth(read, operator, ctx.generatedValue);
-  if (!ctx.targetIndexHasSideEffect) {
-    return `${target} = ${result(target)};`;
-  }
+  const operator = binaryOperatorOf(ctx);
   // `bitmaps[next()] +<- 1` calls next() once, as `+=` would
-  return throughTemporary(
-    ctx,
-    target,
-    width.cType,
-    HOISTED_BITMAP_ANNOTATION,
-    result,
+  return writeThrough(ctx, width.cType, HOISTED_BITMAP_ANNOTATION, (read) =>
+    atWidth(read, operator, ctx.generatedValue),
   );
 }
 

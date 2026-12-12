@@ -58,6 +58,8 @@ function createMockContext(
     plannedStringCapacity: null,
     plannedStringParts: null,
     plannedWholeArray: null,
+    plannedBounds: null,
+    narrowBounds: HandlerTestUtils.narrowBounds,
     ...overrides,
   } as IAssignmentContext;
   // #1668 (C7): what the target writes, as the binder would bind it

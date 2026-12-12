@@ -143,6 +143,44 @@ describe("2.2 narrows every store into a bounded place", () => {
     );
   });
 
+  // `x op<- v` is `x <- x op v` (ADR-044): one decision, so one C value
+  it("a compound write is its expanded form's value", async () => {
+    const pairs: readonly [string, string][] = [
+      ["circle -<- 1", "circle <- circle - 1"],
+      ["circle +<- reading", "circle <- circle + reading"],
+      ["circle |<- 8", "circle <- circle | 8"],
+      ["percentage *<- 2", "percentage <- percentage * 2"],
+      ["percentage +<- level", "percentage <- percentage + level"],
+    ];
+    for (const [compound, expanded] of pairs) {
+      const body = (write: string) =>
+        `${PLACES}\nvoid f(u8 reading, clamp(0, 100) u8 level) {\n    ${write};\n}\n`;
+      const written = (code: string) =>
+        /\n {4}((?:circle|percentage) = .*;)\n/.exec(code)?.[1];
+      const ofCompound = written(await generate(body(compound)));
+      expect(ofCompound).toBeDefined();
+      expect(ofCompound).toBe(written(await generate(body(expanded))));
+    }
+  });
+
+  it("a compound write reduces into its place's bounds, or is narrowed into them", async () => {
+    const code = await generate(
+      `${PLACES}\nvoid f(u8 reading, u8 i) {\n    circle -<- 1;\n    circle +<- reading;\n    digits[i] -<- 1;\n    mixer.level |<- 1;\n}\n`,
+    );
+    expect(code).toContain(
+      "circle = cnx_wrap_bounds_sub_u8(circle, 1U, 10U, 20U);",
+    );
+    expect(code).toContain(
+      "circle = cnx_wrap_bounds_u8(cnx_clamp_add_u8(circle, reading), 10U, 20U);",
+    );
+    expect(code).toContain(
+      "digits[i] = cnx_wrap_bounds_sub_u8(digits[i], 1U, 0U, 9U);",
+    );
+    expect(code).toContain(
+      "mixer.level = cnx_clamp_bounds_u8(mixer.level | 1U, 0U, 100U);",
+    );
+  });
+
   it("a signed bound at the type's minimum is spelled with its limit macro", async () => {
     const code = await generate(
       "mut clamp(-128, 0) i8 low <- 0;\nvoid f(i8 v) {\n    low <- v;\n}\n",

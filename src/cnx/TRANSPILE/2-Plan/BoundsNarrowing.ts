@@ -19,7 +19,9 @@ import type TOverflowBehavior from "../../types/TOverflowBehavior";
 import type TExpression from "../../types/syntax/TExpression";
 
 import type IPlannedLinkReduction from "./types/IPlannedLinkReduction";
+import type IEvaluation from "../../types/IEvaluation";
 import OverflowOperation from "../../utils/OverflowOperation";
+import CompoundOperator from "../../utils/CompoundOperator";
 /**
  * ADR-044 (#2602): "Every store into a bounded place is narrowed into
  * `low..high`." 2.2 decides which stored values a helper narrows, from what
@@ -72,15 +74,35 @@ class BoundsNarrowing {
     if (valueType !== null && valueType.dimensions.length > 0) return null;
     const own = BoundsNarrowing.trustedBoundsOf(value, valueType, typing);
     if (own !== null && OverflowBounds.within(own, bounds)) return null;
-    const cnxType = CompositeType.integerNameOf(destination);
-    invariant(cnxType !== null, "a bounded place holds an integer (E0955)");
+    return BoundsNarrowing.intoPlace(destination, bounds, typing);
+  }
+
+  /** The narrowing into `place`'s own bounds, by its own modifier */
+  private static intoPlace(
+    place: IOperandType,
+    bounds: IOverflowBounds,
+    typing: ITypingContext,
+  ): IPlannedBoundsNarrowing {
     return BoundsNarrowing.of(
-      OverflowBehaviorUtils.fromModifier(destination.overflow),
+      OverflowBehaviorUtils.fromModifier(place.overflow),
       bounds,
-      cnxType,
+      BoundsNarrowing.integerOf(place),
       typing.program,
-      BindingSite.of(destination.binding, typing) ?? "its-position",
+      BoundsNarrowing.declarationOf(place, typing),
     );
+  }
+
+  private static integerOf(place: IOperandType): string {
+    const cnxType = CompositeType.integerNameOf(place);
+    invariant(cnxType !== null, "a bounded place holds an integer (E0955)");
+    return cnxType;
+  }
+
+  private static declarationOf(
+    place: IOperandType,
+    typing: ITypingContext,
+  ): ISourceSite | "its-position" {
+    return BindingSite.of(place.binding, typing) ?? "its-position";
   }
 
   /**
@@ -145,6 +167,46 @@ class BoundsNarrowing {
         ofOperands: true,
       };
     });
+  }
+
+  /**
+   * ADR-044 (#2602): how a compound write into a bounded place, `x op<- v`,
+   * keeps it inside its bounds; null when the place has none. `x op<- v` is
+   * `x <- x op v` (ADR-044), so its one link reduces as a chain's does where
+   * its operands share bounds (`evaluated`, 2.1's `Evaluated.compound`),
+   * which are the target's; otherwise the link saturates or wraps as a mix
+   * does and the store narrows it into the target's bounds.
+   */
+  static ofCompound(
+    written: IOperandType | null,
+    evaluated: IEvaluation,
+    assignmentOperator: string,
+    typing: ITypingContext,
+  ): IPlannedLinkReduction | null {
+    const bounds = written?.overflowBounds ?? null;
+    if (written === null || bounds === null) return null;
+    const own = evaluated.overflowBounds;
+    if (own === null) {
+      return {
+        narrowing: BoundsNarrowing.intoPlace(written, bounds, typing),
+        ofOperands: false,
+      };
+    }
+    const operator = CompoundOperator.binaryOf(assignmentOperator);
+    invariant(
+      operator !== null &&
+        evaluated.overflow !== null &&
+        OverflowBounds.within(own, bounds),
+      "a compound's operands share bounds only when they are its target's",
+    );
+    return BoundsNarrowing.ofLinks(
+      [operator],
+      evaluated.overflow,
+      own,
+      BoundsNarrowing.integerOf(written),
+      typing.program,
+      BoundsNarrowing.declarationOf(written, typing),
+    )[0];
   }
 
   /** `bounds` spelled for `helper`, at its type */

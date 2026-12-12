@@ -34,6 +34,7 @@ import type TPlannedLazyTernary from "./TPlannedLazyTernary";
 import type IPlannedType from "./IPlannedType";
 import type TNegativeMinimum from "./TNegativeMinimum";
 import type IPlannedBitmapClamp from "./IPlannedBitmapClamp";
+import type IPlannedLinkReduction from "./IPlannedLinkReduction";
 import type IPlannedBoundsNarrowing from "./IPlannedBoundsNarrowing";
 import type TStructInitializerForm from "./TStructInitializerForm";
 import type IFileSetup from "../../types/IFileSetup";
@@ -109,6 +110,15 @@ interface IFilePlan {
   readonly bitmapClamps: ReadonlyMap<TExpression, IPlannedBitmapClamp>;
   /** ADR-044 (#2602): each run-time value stored into a bounded place, narrowed into its bounds */
   readonly boundedStores: ReadonlyMap<TExpression, IPlannedBoundsNarrowing>;
+  /**
+   * ADR-044 (#2602): each compound write into a bounded place, with how its
+   * one link reduces into its operands' bounds or is narrowed into the
+   * target's (`BoundsNarrowing.ofCompound`)
+   */
+  readonly boundedCompounds: ReadonlyMap<
+    IAssignmentSyntax,
+    IPlannedLinkReduction
+  >;
   /** ADR-034 (#2583): each compound assignment to a whole bitmap, its result clamped field by field */
   readonly compoundBitmapClamps: ReadonlyMap<
     IAssignmentSyntax,

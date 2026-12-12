@@ -1,4 +1,3 @@
-import type IPlannedBitmapClamp from "./2-Plan/types/IPlannedBitmapClamp";
 import type IPlannedBoundsNarrowing from "./2-Plan/types/IPlannedBoundsNarrowing";
 import type IConstSpelling from "./2-Plan/types/IConstSpelling";
 import EnumFieldClamp from "./3-Render/codegen/helpers/EnumFieldClamp";
@@ -1751,6 +1750,7 @@ class CodeGenWalker {
       overflowNegations: new Set(),
       floatBitWrites: new Set(),
       compoundOverflows: new Set(),
+      boundedCompounds: new Set(),
       bitmapFieldWrites: new Set(),
       atomicForms: new Set(),
     };
@@ -1811,24 +1811,19 @@ class CodeGenWalker {
     return decision;
   }
 
-  /** ADR-034: the width 2.2 planned a compound on a whole bitmap at, recorded as rendered */
-  private plannedBitmapWidthAt(
+  /**
+   * What 2.2 planned at `site` in a map holding only the sites it decided
+   * something for, recorded as rendered; null for a site it holds nothing at
+   */
+  private static decidedAt<V>(
+    planned: ReadonlyMap<IAssignmentSyntax, V>,
     site: IAssignmentSyntax,
-  ): IPlannedBitmapOperation | null {
-    const width = this.filePlan.wholeBitmapCompounds.get(site);
-    if (width === undefined) return null;
-    this.rendering.wholeBitmapCompounds.add(site);
-    return width;
-  }
-
-  /** ADR-034 (#2583): the clamp 2.2 planned for a compound result, recorded as rendered */
-  private plannedBitmapClampAt(
-    site: IAssignmentSyntax,
-  ): IPlannedBitmapClamp | null {
-    const clamp = this.filePlan.compoundBitmapClamps.get(site);
-    if (clamp === undefined) return null;
-    this.rendering.compoundBitmapClamps.add(site);
-    return clamp;
+    rendered: Set<IAssignmentSyntax>,
+  ): V | null {
+    const decision = planned.get(site);
+    if (decision === undefined) return null;
+    rendered.add(site);
+    return decision;
   }
 
   /** MISRA 10.3: the promoted reads 2.2 planned in a value 2.3 renders */
@@ -1988,6 +1983,11 @@ class CodeGenWalker {
       CodeGenWalker.decidedSites(this.filePlan.compoundOverflows),
       this.rendering.compoundOverflows,
       "compound overflow",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.boundedCompounds.keys(),
+      this.rendering.boundedCompounds,
+      "bounded compound",
     );
     CodeGenWalker.assertAllRendered(
       CodeGenWalker.decidedSites(this.filePlan.bitmapFieldWrites),
@@ -3986,6 +3986,13 @@ class CodeGenWalker {
         this.rendering.compoundOverflows,
         "assignment",
       ),
+      plannedBounds: CodeGenWalker.decidedAt(
+        this.filePlan.boundedCompounds,
+        site,
+        this.rendering.boundedCompounds,
+      ),
+      narrowBounds: (narrowing, values) =>
+        this.renderBoundsNarrowing(narrowing, values),
       plannedSliceSource: this.filePlan.sliceSources.get(site) ?? null,
       plannedStringCapacity: this.filePlan.stringCopies.get(site) ?? null,
       plannedStringParts:
@@ -3994,8 +4001,16 @@ class CodeGenWalker {
           : null,
       plannedWholeArray: this.filePlan.wholeArrayWrites.get(site) ?? null,
       plannedCompoundCast: this.filePlan.compoundCasts.get(site) ?? null,
-      plannedBitmapWidth: this.plannedBitmapWidthAt(site),
-      plannedBitmapClamp: this.plannedBitmapClampAt(site),
+      plannedBitmapWidth: CodeGenWalker.decidedAt(
+        this.filePlan.wholeBitmapCompounds,
+        site,
+        this.rendering.wholeBitmapCompounds,
+      ),
+      plannedBitmapClamp: CodeGenWalker.decidedAt(
+        this.filePlan.compoundBitmapClamps,
+        site,
+        this.rendering.compoundBitmapClamps,
+      ),
       plannedRegisterAccess: this.filePlan.registerAccesses.get(site) ?? null,
       plannedBitValue: this.filePlan.bitWriteValues.get(site) ?? null,
       state: this.host.state,
