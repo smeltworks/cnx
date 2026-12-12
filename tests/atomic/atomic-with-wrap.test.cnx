@@ -29,11 +29,11 @@ void nextFrame() {
     frameCounter +<- 1;
 }
 
-void addToTicks(u32 delta) {
+void addToTicks(wrap u32 delta) {
     tick32 +<- delta;
 }
 
-void subtractFromTick8(u8 delta) {
+void subtractFromTick8(wrap u8 delta) {
     tick8 -<- delta; // Wraps below 0
 }
 

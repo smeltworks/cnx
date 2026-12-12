@@ -31,8 +31,9 @@ u8 addToLocal(u8 a) {
     return x;
 }
 
-// NEGATIVE CONTROL: a compound follows its target, and this one wraps
-u8 wrapped(u8 b) {
+// NEGATIVE CONTROL: a compound follows its operands' modifiers (ADR-044),
+// and with the target and the parameter both `wrap` this one wraps
+u8 wrapped(wrap u8 b) {
     mut wrap u8 w <- 200;
     w +<- b;
     return w;

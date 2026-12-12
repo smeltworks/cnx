@@ -21,6 +21,7 @@ const PLACES = [
   "mut wrap(0, NINE) u8 other <- 0;",
   "mut wrap(10, 20) u8 circle <- 20;",
   "mut clamp(0, 100) u8 level <- 0;",
+  "mut clamp(0, 9) u8 capped <- 0;",
   "mut wrap u8 bare <- 0;",
   "mut wrap u8 bareToo <- 0;",
 ].join("\n");
@@ -86,6 +87,10 @@ describe("Evaluations -- an operation's bounds (ADR-044, #2602)", () => {
 
   it("saturates operands with different bounds", () => {
     expect(operation("digit + circle")).toBe("clamp");
+  });
+
+  it("saturates the same bounds under a clamp beside a wrap, a mix", () => {
+    expect(operation("digit + capped")).toBe("clamp");
   });
 
   it("saturates a bounded wrap beside a bare one", () => {
