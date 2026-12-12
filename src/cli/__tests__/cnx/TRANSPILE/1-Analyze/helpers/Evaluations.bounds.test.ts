@@ -104,6 +104,16 @@ describe("Evaluations -- an operation's bounds (ADR-044, #2602)", () => {
     expect(operation("(wrap(0, 9) u8)k + 1")).toBe("wrap 0..9");
   });
 
+  it("reduces nothing for a comparison or a bitwise operator", () => {
+    const { syntax, evaluations } = evaluate(
+      "    bool small <- digit < other;\n    u8 low <- digit & other;",
+    );
+    const bounds = ExpressionNodes.ofProgram(syntax)
+      .filter((node) => node.kind === "binary")
+      .map((node) => evaluations.of.get(node)?.overflowBounds);
+    expect(bounds).toEqual([null, null]);
+  });
+
   it("gives a negation's and a conditional's value no bounds of its own", () => {
     // As each drops its operand's behavior: the value is no bounded place,
     // so an operation over it does not reduce into its operand's bounds
@@ -139,7 +149,7 @@ describe("Evaluations -- a compound assignment is the operation `y op b` (ADR-04
     expect(compound("    bare +<- bareToo;")).toBe("wrap");
   });
 
-  it("leaves a shift's count out, as `y << n` does", () => {
-    expect(compound("    digit <<<- k;")).toBe("wrap 0..9");
+  it("reduces nothing for a shift, whose store then narrows", () => {
+    expect(compound("    digit <<<- k;")).toBe("wrap");
   });
 });

@@ -48,6 +48,19 @@ class OverflowOperation {
   }
 
   /**
+   * ADR-044: whether `operator` is arithmetic, `+ - * / %`, the operators
+   * whose exact value an operation over bounded operands is reduced into
+   * their bounds (#2602). A shift, a bitwise or Boolean operator and a
+   * comparison reduce nothing; a store into a bounded place still narrows.
+   */
+  static isArithmetic(operator: string): boolean {
+    return (
+      CLAMP_HELPER_FOR_OPERATOR[operator] !== undefined ||
+      DIVISION_HELPER_FOR_OPERATOR[operator] !== undefined
+    );
+  }
+
+  /**
    * A unary `-`'s helper operation, `neg`, or undefined for plain C. `operand`
    * is its value when known at compile time, else null: only `-MIN`
    * overflows, so a known operand other than `minimum` is plain C, which

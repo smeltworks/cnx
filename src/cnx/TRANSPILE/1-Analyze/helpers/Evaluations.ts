@@ -8,11 +8,13 @@ import Evaluated from "../../../utils/Evaluated";
 import ExpressionNodes from "../../../utils/ExpressionNodes";
 import OperandTyper from "../../../utils/OperandTyper";
 import OverflowBehaviorUtils from "../../../utils/OverflowBehaviorUtils";
+import OverflowOperation from "../../../utils/OverflowOperation";
 import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
 import type IEvaluation from "../../../types/IEvaluation";
 import type IEvaluations from "../../../types/IEvaluations";
 import type IOperandType from "../../../types/IOperandType";
+import type IOperationOverflow from "../../../types/IOperationOverflow";
 import type TEssentialCategory from "../../../types/TEssentialCategory";
 import type ITypingContext from "../../../types/ITypingContext";
 import type IValuePositions from "../../../types/IValuePositions";
@@ -168,8 +170,26 @@ class Evaluations {
       type,
       constant: Evaluations.fold(node, environment, WIDEST_SIGNED),
       origin: Evaluations.originOf(positions.sites.get(node)),
-      ...OverflowBehaviorUtils.operationOf(leaves),
+      ...Evaluations.overflowOf(
+        node.kind === "binary" ? node.operators : [],
+        leaves,
+      ),
     };
+  }
+
+  /**
+   * ADR-044: an operation's behavior, by its operands' modifiers, and the
+   * bounds its exact value is reduced into -- only for arithmetic, the
+   * operators that compute a value past the operands' own (#2602)
+   */
+  private static overflowOf(
+    operators: readonly string[],
+    leaves: ReadonlyArray<IOperandType | null>,
+  ): IOperationOverflow {
+    const decided = OverflowBehaviorUtils.operationOf(leaves);
+    const reduces =
+      operators.length > 0 && operators.every(OverflowOperation.isArithmetic);
+    return reduces ? decided : { ...decided, overflowBounds: null };
   }
 
   /**
@@ -350,7 +370,7 @@ class Evaluations {
       ),
       constant: null,
       origin: Evaluations.originOf(at),
-      ...OverflowBehaviorUtils.operationOf(leaves),
+      ...Evaluations.overflowOf(binary === null ? [] : [binary], leaves),
     };
   }
 
