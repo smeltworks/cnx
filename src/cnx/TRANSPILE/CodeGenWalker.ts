@@ -393,16 +393,18 @@ class CodeGenWalker {
     // #1241: ADR-044's rule -- every store into a bounded place is
     // narrowed into its bounds -- fired in 2.2, which planned this one
     AdrProvenance.record("044", expr.span.line, undefined, bounded.declaredAt);
-    return this.renderBoundsNarrowing(bounded, this.renderStoredValue(expr));
+    return this.renderBoundsNarrowing(bounded, [this.renderStoredValue(expr)]);
   }
 
   /**
-   * ADR-044 (#2602): `value` narrowed into a bounded place's bounds, by the
-   * helper 2.2 planned, `cnx_clamp_bounds_u8(reading, 0U, 100U)`
+   * ADR-044 (#2602): `values` narrowed into bounds by the helper 2.2
+   * planned, the bounds after them: a stored value,
+   * `cnx_clamp_bounds_u8(reading, 0U, 100U)`, or both operands of a `wrap`
+   * link, `cnx_wrap_bounds_add_u8(a, b, 0U, 9U)`
    */
   private renderBoundsNarrowing(
     narrowing: IPlannedBoundsNarrowing,
-    value: string,
+    values: readonly string[],
   ): string {
     const bound = (spelling: IConstSpelling): string => {
       const written = PrivateConstValue.written(
@@ -414,7 +416,7 @@ class CodeGenWalker {
       this.host.applyEffects(written.effects);
       return written.code;
     };
-    return `${narrowing.helper.name}(${value}, ${bound(narrowing.low)}, ${bound(narrowing.high)})`;
+    return `${narrowing.helper.name}(${[...values, bound(narrowing.low), bound(narrowing.high)].join(", ")})`;
   }
 
   private renderStoredValue(expr: TExpression): string {
@@ -1079,6 +1081,8 @@ class CodeGenWalker {
           atWidth,
           adrLine: expr.span.line,
           renderOperands,
+          narrow: (narrowing, values) =>
+            this.renderBoundsNarrowing(narrowing, values),
         };
       }
     }

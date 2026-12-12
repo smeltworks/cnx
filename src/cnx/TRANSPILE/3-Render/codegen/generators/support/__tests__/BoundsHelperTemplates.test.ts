@@ -13,6 +13,8 @@ import { tmpdir } from "node:os";
 
 import BoundsHelperTemplates from "../BoundsHelperTemplates";
 import ClampTypes from "../../../../../2-Plan/ClampTypes";
+import OverflowHelper from "../../../../../2-Plan/OverflowHelper";
+import invariant from "../../../../../../utils/invariant";
 import ReservedCnxName from "../../../../../../utils/ReservedCnxName";
 
 const TYPES = ["u8", "u16", "u32", "u64", "i8", "i16", "i32", "i64"];
@@ -29,6 +31,26 @@ function helpers(): string {
   ).join("\n");
 }
 
+const OPERATIONS = ["add", "sub", "mul", "div", "mod"] as const;
+
+/**
+ * The `wrap(low, high)` operations, as 2.2 plans them: computed in a wider
+ * type up to 32 bits, by residues at 64
+ */
+function operations(): string {
+  return TYPES.flatMap((cnxType) =>
+    OPERATIONS.map((operation) => {
+      const helper = OverflowHelper.ofBoundedOperation(operation, cnxType);
+      invariant(helper.reduces !== undefined, "an operation helper reduces");
+      return BoundsHelperTemplates.ofOperation(
+        helper.types,
+        helper.name,
+        helper.reduces,
+      );
+    }),
+  ).join("\n");
+}
+
 /**
  * The reference: wrap is `low + ((v - low) mod span)` with a modulo that is
  * never negative, clamp the nearest bound. Bounds that are the type's own
@@ -38,6 +60,9 @@ const CHECKER = String.raw`
 typedef __int128 big;
 static big wrapped(big v, big lo, big hi) { big s = hi - lo + 1; big o = (v - lo) % s; if (o < 0) { o += s; } return lo + o; }
 static big clamped(big v, big lo, big hi) { return v < lo ? lo : (v > hi ? hi : v); }
+typedef unsigned __int128 ubig;
+/* A u64 product reaches 2^128, past a signed 128-bit value */
+static big wrappedProduct(uint64_t a, uint64_t b, uint64_t lo, uint64_t hi) { ubig s = (ubig)hi - lo + 1U; ubig p = (ubig)a * b; return (big)(lo + (ubig)((p % s + s - lo % s) % s)); }
 static unsigned long long state = 88172645463325252ULL;
 static unsigned long long next(void) { state ^= state << 13; state ^= state >> 7; state ^= state << 17; return state; }
 static long long failures = 0;
@@ -47,6 +72,17 @@ static long long failures = 0;
     big c = (big)cnx_clamp_bounds_##sfx((T)(v), (T)(lo), (T)(hi)); \
     if (w != wrapped((big)(T)(v), (big)(T)(lo), (big)(T)(hi)) || c != clamped((big)(T)(v), (big)(T)(lo), (big)(T)(hi))) { \
       if (failures++ < 5) { printf(#sfx " v=%lld lo=%lld hi=%lld wrap=%lld clamp=%lld\n", (long long)(T)(v), (long long)(T)(lo), (long long)(T)(hi), (long long)w, (long long)c); } } } } while (0)
+#define ONE(T, sfx, op, expr, a, b, lo, hi) do { \
+    big got = (big)cnx_wrap_bounds_##op##_##sfx((T)(a), (T)(b), (T)(lo), (T)(hi)); \
+    big want = wrapped((expr), (big)(T)(lo), (big)(T)(hi)); \
+    if (got != want) { if (failures++ < 5) { printf(#op "_" #sfx " a=%lld b=%lld lo=%lld hi=%lld got=%lld\n", (long long)(T)(a), (long long)(T)(b), (long long)(T)(lo), (long long)(T)(hi), (long long)got); } } } while (0)
+#define OPERATE(T, sfx, MIN, MAX, a, b, lo, hi) do { \
+  if ((big)(lo) <= (big)(hi) && !((big)(lo) == (big)(MIN) && (big)(hi) == (big)(MAX))) { \
+    big ea = (big)(T)(a), eb = (big)(T)(b); \
+    ONE(T, sfx, add, ea + eb, a, b, lo, hi); \
+    ONE(T, sfx, sub, ea - eb, a, b, lo, hi); \
+    if (MIN == 0) { ONE(T, sfx, mul, wrappedProduct((uint64_t)(a), (uint64_t)(b), (uint64_t)(lo), (uint64_t)(hi)), a, b, lo, hi); } else { ONE(T, sfx, mul, ea * eb, a, b, lo, hi); } \
+    if (eb != 0) { ONE(T, sfx, div, ea / eb, a, b, lo, hi); ONE(T, sfx, mod, ea % eb, a, b, lo, hi); } } } while (0)
 static unsigned long long pick(unsigned bits) {
   unsigned long long mask = bits == 64U ? ~0ULL : ((1ULL << bits) - 1ULL);
   switch (next() % 6U) { case 0: return 0U; case 1: return mask; case 2: return mask >> 1; case 3: return (mask >> 1) + 1U; case 4: return next() % 5U; default: return next() & mask; }
@@ -65,6 +101,26 @@ int main(void) {
     CHECK(uint64_t, u64, 0, UINT64_MAX, v, a < b ? a : b, a < b ? b : a);
     { int64_t x = (int64_t)a, y = (int64_t)b; CHECK(int64_t, i64, INT64_MIN, INT64_MAX, (int64_t)v, x < y ? x : y, x < y ? y : x); }
   }
+  for (int k = 0; k < 24; k++) {
+    unsigned long long x = pick(8U), y = pick(8U);
+    for (int a = 0; a < 256; a++) { for (int b = 0; b < 256; b++) {
+      OPERATE(uint8_t, u8, 0, UINT8_MAX, a, b, x < y ? x : y, x < y ? y : x);
+      { int8_t sa = (int8_t)a, sb = (int8_t)b, sx = (int8_t)x, sy = (int8_t)y; OPERATE(int8_t, i8, INT8_MIN, INT8_MAX, sa, sb, sx < sy ? sx : sy, sx < sy ? sy : sx); }
+    } }
+  }
+  for (long i = 0; i < 300000; i++) {
+    unsigned long long a = pick(16U), b = pick(16U), x = pick(16U), y = pick(16U);
+    OPERATE(uint16_t, u16, 0, UINT16_MAX, a, b, x < y ? x : y, x < y ? y : x);
+    { int16_t sa = (int16_t)a, sb = (int16_t)b, sx = (int16_t)x, sy = (int16_t)y; OPERATE(int16_t, i16, INT16_MIN, INT16_MAX, sa, sb, sx < sy ? sx : sy, sx < sy ? sy : sx); }
+    a = pick(32U); b = pick(32U); x = pick(32U); y = pick(32U);
+    OPERATE(uint32_t, u32, 0, UINT32_MAX, a, b, x < y ? x : y, x < y ? y : x);
+    { int32_t sa = (int32_t)a, sb = (int32_t)b, sx = (int32_t)x, sy = (int32_t)y; OPERATE(int32_t, i32, INT32_MIN, INT32_MAX, sa, sb, sx < sy ? sx : sy, sx < sy ? sy : sx); }
+  }
+  for (long i = 0; i < 300000; i++) {
+    unsigned long long a = pick(64U), b = pick(64U), x = pick(64U), y = pick(64U);
+    OPERATE(uint64_t, u64, 0, UINT64_MAX, a, b, x < y ? x : y, x < y ? y : x);
+    { int64_t sa = (int64_t)a, sb = (int64_t)b, sx = (int64_t)x, sy = (int64_t)y; OPERATE(int64_t, i64, INT64_MIN, INT64_MAX, sa, sb, sx < sy ? sx : sy, sx < sy ? sy : sx); }
+  }
   printf("failures=%lld\n", failures);
   return failures != 0;
 }
@@ -82,9 +138,9 @@ describe("BoundsHelperTemplates", () => {
   });
 
   it("cites the ADR above each helper, as generated C must", () => {
-    const text = helpers();
+    const text = helpers() + operations();
     expect(text.split("ADR-044 / Issue #2602").length - 1).toBe(
-      TYPES.length * 2,
+      TYPES.length * (2 + OPERATIONS.length),
     );
   });
 
@@ -94,9 +150,13 @@ describe("BoundsHelperTemplates", () => {
       const source = join(directory, "check.c");
       writeFileSync(
         source,
-        ["#include <stdint.h>", "#include <stdio.h>", helpers(), CHECKER].join(
-          "\n",
-        ),
+        [
+          "#include <stdint.h>",
+          "#include <stdio.h>",
+          helpers(),
+          operations(),
+          CHECKER,
+        ].join("\n"),
       );
       const binary = join(directory, "check");
       execFileSync("gcc", [

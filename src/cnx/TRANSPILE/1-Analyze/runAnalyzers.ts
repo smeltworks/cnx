@@ -63,6 +63,7 @@ import BitAccessAnalyzer from "./BitAccessAnalyzer";
 import DeclarationModifierAnalyzer from "./DeclarationModifierAnalyzer";
 import OverflowModifierAnalyzer from "./OverflowModifierAnalyzer";
 import BoundedStoreAnalyzer from "./BoundedStoreAnalyzer";
+import BoundedOperationAnalyzer from "./BoundedOperationAnalyzer";
 import SizeofAnalyzer from "./SizeofAnalyzer";
 import NullSpellingAnalyzer from "./NullSpellingAnalyzer";
 import StructLiteralAnalyzer from "./StructLiteralAnalyzer";
@@ -541,6 +542,12 @@ function runAnalyzers(
           parsed.program,
           positions(),
         ),
+    },
+    {
+      // After integer conversions: arithmetic that leaves its type's range
+      // is E0910 there first, before it is judged by its operands' bounds
+      label: "operations over bounded operands (ADR-044, E0910)",
+      run: () => new BoundedOperationAnalyzer(context).analyze(),
     },
     {
       // After integer conversions: a value its type cannot hold is E0868

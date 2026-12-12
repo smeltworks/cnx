@@ -1,3 +1,4 @@
+import type IPlannedBoundsNarrowing from "../../../2-Plan/types/IPlannedBoundsNarrowing";
 import type IPlannedOverflowChain from "../../../2-Plan/types/IPlannedOverflowChain";
 import type IGeneratorOutput from "../generators/IGeneratorOutput";
 import type IPlannedLinksAtWidth from "./IPlannedLinksAtWidth";
@@ -108,6 +109,14 @@ type TPlannedBinaryExpr =
        * overflow helper; null for none
        */
       readonly atWidth: IPlannedLinksAtWidth | null;
+      /**
+       * ADR-044 (#2602): `values` narrowed into bounds through a reduction's
+       * helper, the store's renderer (`overflow.reductions`)
+       */
+      readonly narrow: (
+        narrowing: IPlannedBoundsNarrowing,
+        values: readonly string[],
+      ) => string;
       readonly adrLine: number | undefined;
       readonly renderOperands: readonly (() => IGeneratorOutput)[];
     };

@@ -33,8 +33,10 @@ ADR. The ADRs have no Diagnostics tables: each names a code where it states the 
 `docs/error-codes.md` holds every cause, a cause not yet implemented marked `Planned`. E0381, E0868
 and E0881 gain the bounded causes the ADRs name, E0428 the enum-field
 constant, each bounded and enum-field cause under its own rule (below, "Scope-context matrix"). A literal or folded
-value outside a bounded place's bounds is E0868; E0910 stays for arithmetic that overflows its own
-type.
+value outside a bounded place's bounds is E0868. E0910 stays for arithmetic that overflows its own
+type, and covers arithmetic over operands of the same bounds, known at compile time, one link of
+which leaves them: that link would be clamped or wrapped, which "Compile time first" forbids
+(`BoundedOperationAnalyzer`).
 
 E0955 and E0957 both depend on which names are `Reserved` fields (ADR-034, "`Reserved` Fields").
 #2614 adds `src/cnx/utils/ReservedGapName.ts` with that predicate, and E0953's numbering hint
@@ -66,6 +68,39 @@ Measured on `cnx@0.4.1`:
 
 The `<resetValue>` mapping in svd2cnx waits on two rulings: #2638. The importer's report of a
 store-only register with gaps is stated in ADR-072 Part 3 and does not wait on them.
+
+## Operations over bounded operands
+
+2.1 decides which operations reduce: an operation's evaluation carries `overflowBounds` only when
+every operator is arithmetic and every operand that carries a modifier carries the same bounds
+(ADR-044's mix table). Everything below reads that one fact.
+
+- **2.2** plans a reduction on every link of such a chain or fails an invariant
+  (`FilePlanner.overflowChain`, `BoundsNarrowing.ofLinks`), at the type the chain's existing
+  helpers use, which becomes the destination's with #1754.
+- **A `clamp` link** keeps its saturating helper and is narrowed by the store's helper:
+  `cnx_clamp_bounds_u8(cnx_clamp_add_u8(a, b), 0U, 100U)`. Clamping at the type's limits and then
+  into the bounds gives the bound nearest the exact value, because the bounds lie inside the type.
+  A link with no helper (an unsigned `/`) is narrowed as written.
+- **A `wrap` link** calls one helper that computes the operation:
+  `cnx_wrap_bounds_sub_u8(digit, 1U, 0U, 9U)`. Up to 32 bits it computes the exact value in the
+  wider type `ClampTypes.wideFor` picks (ADR-044's table, with `/` and `%` beside `+` and `-`)
+  and wraps it there. At 64 bits it reduces each operand modulo the span and operates on the
+  residues in `uint64_t`, so no step overflows. Templates are in `BoundsHelperTemplates`; one
+  test compiles them all under `-Wconversion -Wsign-conversion` and checks them against a 128-bit
+  reference.
+- **The store** skips narrowing a reduced operation whose bounds lie inside its own
+  (`BoundsNarrowing.trustedBoundsOf`), from the same 2.1 fact.
+- **Compile time**: a chain over known operands folds link by link, and a link outside the
+  bounds is E0910, so a folded value and the run-time one agree.
+
+The generated shape differs from ADR-044's sample C, which casts at the call site
+(`(uint8_t)cnx_wrap_bounds_i32((int32_t)digit - 1, 0, 9)`). The ADR calls its helper names
+illustrative and the wide type "only the means".
+
+Still to do: a compound assignment into a bounded target, an atomic read-modify-write, a bounded
+cast, and `--debug`, under which a clamp link panics at its type's limits but nothing panics at the
+bounds yet.
 
 ## Whole-bitmap operations
 
@@ -274,6 +309,8 @@ silent.
 | Evaluate once                    | A call counter shows each operand evaluated once, for a compound assignment, for `digits[next()] -<- 1`, and for a narrowed read. The helper calls are checked on locals or private scope variables, which a read does not narrow                              |
 | A named bound                    | `clamp(0, COUNT - 1)` accepted, and a bound reading a `mut` name rejected                                                                                                                                                                                      |
 | A folded constant                | `p <- LIMIT` with `LIMIT` at 150 on `clamp(0, 100)` is E0868, not E0910                                                                                                                                                                                        |
+| Each link reduces                | `bounded-operations`: `80 + 80 - 70` on `clamp(0, 100)` is 30, and each width's wide type at its boundary; `a \| b` reduces nothing and a mix saturates (the negative controls)                                                                                |
+| A folded bounded operation       | `bounded-operation-constants`: E0910 where a link of known operands leaves the bounds, the first link of a chain included; a chain inside them folds                                                                                                           |
 | Width                            | `p <- big` with a `u32 big` and `u8 small <- wide` with a bounded `u16 wide` stay E0869, and `p <- big[0, 8]` clamps                                                                                                                                           |
 | `--debug`                        | A bounded store, a narrowed argument, a narrowed register read and a bounded wrap each panic                                                                                                                                                                   |
 | Contexts                         | The declaration codes from a scope member and through one and two includes                                                                                                                                                                                     |

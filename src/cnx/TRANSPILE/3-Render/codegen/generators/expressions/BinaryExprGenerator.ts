@@ -146,7 +146,17 @@ const renderLinks = (
     plan.atWidth,
     (index, left, right) => {
       const helper = overflow?.operations[index] ?? null;
-      return helper === null ? null : `${helper.name}(${left}, ${right})`;
+      const reduction = overflow?.reductions?.[index] ?? null;
+      if (reduction?.ofOperands === true) {
+        return plan.narrow(reduction.narrowing, [left, right]);
+      }
+      const saturated =
+        helper === null ? null : `${helper.name}(${left}, ${right})`;
+      if (reduction === null) return saturated;
+      // ADR-044 (#2602): a `clamp` link narrowed into its operands' bounds
+      const link =
+        saturated ?? `${left} ${operatorAt(plan.operators, index)} ${right}`;
+      return plan.narrow(reduction.narrowing, [link]);
     },
     (index) => operatorAt(plan.operators, index),
   );

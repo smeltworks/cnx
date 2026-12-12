@@ -18,6 +18,8 @@ import type ITypingContext from "../../types/ITypingContext";
 import type TOverflowBehavior from "../../types/TOverflowBehavior";
 import type TExpression from "../../types/syntax/TExpression";
 
+import type IPlannedLinkReduction from "./types/IPlannedLinkReduction";
+import OverflowOperation from "../../utils/OverflowOperation";
 /**
  * ADR-044 (#2602): "Every store into a bounded place is narrowed into
  * `low..high`." 2.2 decides which stored values a helper narrows, from what
@@ -68,7 +70,7 @@ class BoundsNarrowing {
     invariant(bounds !== null, "2.1 records only a store into a bounded place");
     const valueType = OperandTyper.typeOf(value, typing);
     if (valueType !== null && valueType.dimensions.length > 0) return null;
-    const own = BoundsNarrowing.trustedBoundsOf(valueType);
+    const own = BoundsNarrowing.trustedBoundsOf(value, valueType, typing);
     if (own !== null && OverflowBounds.within(own, bounds)) return null;
     const cnxType = CompositeType.integerNameOf(destination);
     invariant(cnxType !== null, "a bounded place holds an integer (E0955)");
@@ -94,12 +96,75 @@ class BoundsNarrowing {
     program: IProgram,
     declaredAt: ISourceSite | "its-position",
   ): IPlannedBoundsNarrowing {
-    const helper = OverflowHelper.ofBounds(behavior, cnxType);
+    return BoundsNarrowing.through(
+      OverflowHelper.ofBounds(behavior, cnxType),
+      bounds,
+      program,
+      declaredAt,
+    );
+  }
+
+  /**
+   * ADR-044 (#2602): each link of an operation of `cnxType` that 2.1 found
+   * reducing into `bounds`, its operands' (`Evaluated.operation`). Every
+   * operator of such an operation is arithmetic, so each has a helper.
+   */
+  static ofLinks(
+    operators: readonly string[],
+    behavior: TOverflowBehavior,
+    bounds: IOverflowBounds,
+    cnxType: string,
+    program: IProgram,
+    declaredAt: ISourceSite | "its-position",
+  ): IPlannedLinkReduction[] {
+    return operators.map((operator) => {
+      if (behavior === "clamp") {
+        return {
+          narrowing: BoundsNarrowing.of(
+            "clamp",
+            bounds,
+            cnxType,
+            program,
+            declaredAt,
+          ),
+          ofOperands: false,
+        };
+      }
+      const operation = OverflowOperation.boundedOf(operator);
+      invariant(
+        operation !== undefined,
+        `2.1 reduces only arithmetic into bounds, not ${operator}`,
+      );
+      return {
+        narrowing: BoundsNarrowing.through(
+          OverflowHelper.ofBoundedOperation(operation, cnxType),
+          bounds,
+          program,
+          declaredAt,
+        ),
+        ofOperands: true,
+      };
+    });
+  }
+
+  /** `bounds` spelled for `helper`, at its type */
+  private static through(
+    helper: IPlannedOverflowHelper,
+    bounds: IOverflowBounds,
+    program: IProgram,
+    declaredAt: ISourceSite | "its-position",
+  ): IPlannedBoundsNarrowing {
+    const cnxType = helper.cnxType;
     const range = OverflowBounds.range(bounds);
+    invariant(
+      range.low >= BoundsNarrowing.minimumOf(helper) &&
+        range.high <= BoundsNarrowing.maximumOf(helper),
+      `bounds ${range.low} to ${range.high} lie inside ${cnxType}`,
+    );
     const spelled = (value: bigint): IConstSpelling => {
       if (
         !helper.types.isUnsigned &&
-        value === BoundsNarrowing.minimum(helper)
+        value === BoundsNarrowing.minimumOf(helper)
       ) {
         return {
           text: helper.types.minValue,
@@ -124,23 +189,41 @@ class BoundsNarrowing {
     };
   }
 
-  /** A signed helper type's minimum */
-  private static minimum(helper: IPlannedOverflowHelper): bigint {
-    const bits = BigInt(helper.cnxType.slice(1));
-    return -(2n ** (bits - 1n));
+  /** A helper type's minimum */
+  private static minimumOf(helper: IPlannedOverflowHelper): bigint {
+    if (helper.types.isUnsigned) return 0n;
+    return -(2n ** (BoundsNarrowing.bitsOf(helper) - 1n));
+  }
+
+  /** A helper type's maximum */
+  private static maximumOf(helper: IPlannedOverflowHelper): bigint {
+    const bits = BoundsNarrowing.bitsOf(helper);
+    return 2n ** (helper.types.isUnsigned ? bits : bits - 1n) - 1n;
+  }
+
+  private static bitsOf(helper: IPlannedOverflowHelper): bigint {
+    return BigInt(helper.cnxType.slice(1));
   }
 
   /**
    * The bounds a stored value already lies inside, by what produced it: a
-   * read of a place every cnx store narrows, or a call whose `return`
-   * narrowed. A read C can write is narrowed where it is read (ADR-044, "A
-   * read of a bounded place is always inside its bounds"). Every other form
-   * is narrowed where it is stored: an operation until its chain reduces
-   * into its bounds, and a parameter until it is narrowed on entry.
+   * read of a place every cnx store narrows, a call whose `return`
+   * narrowed, or an operation 2.1 found reducing into its operands' bounds,
+   * which `FilePlanner.overflowChain` reduces at every link. A read C can
+   * write is narrowed where it is read (ADR-044, "A read of a bounded place
+   * is always inside its bounds"). A parameter is narrowed where it is
+   * stored until it is narrowed on entry.
    */
   private static trustedBoundsOf(
+    value: TExpression,
     valueType: IOperandType | null,
+    typing: ITypingContext,
   ): IOverflowBounds | null {
+    let operation = value;
+    while (operation.kind === "parenthesized") operation = operation.expression;
+    if (operation.kind === "binary") {
+      return Evaluated.operation(operation, typing).overflowBounds;
+    }
     if (valueType === null) return null;
     if (valueType.form.kind === "call") return valueType.overflowBounds;
     if (valueType.form.kind !== "declared") return null;

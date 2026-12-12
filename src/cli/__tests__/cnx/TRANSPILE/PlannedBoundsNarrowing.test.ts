@@ -85,15 +85,61 @@ describe("2.2 narrows every store into a bounded place", () => {
     expect(code).toContain("circle = cnx_wrap_bounds_u8(outside, 10U, 20U);");
   });
 
-  it("a parameter and an operation are narrowed, until they narrow themselves", async () => {
+  it("a parameter is narrowed until it narrows itself", async () => {
     const code = await generate(
-      `${PLACES}\nmut clamp(0, 100) u8 other <- 0;\nvoid f(clamp(0, 100) u8 given) {\n    percentage <- given;\n    percentage <- other + other;\n}\n`,
+      `${PLACES}\nvoid f(clamp(0, 100) u8 given) {\n    percentage <- given;\n}\n`,
     );
     expect(code).toContain(
       "percentage = cnx_clamp_bounds_u8(given, 0U, 100U);",
     );
+  });
+
+  it("each link of a clamp operation is narrowed, and its store is not narrowed again", async () => {
+    const code = await generate(
+      `${PLACES}\nmut clamp(0, 100) u8 other <- 0;\nvoid f() {\n    percentage <- other + other - other;\n}\n`,
+    );
     expect(code).toContain(
-      "percentage = cnx_clamp_bounds_u8(cnx_clamp_add_u8(other, other), 0U, 100U);",
+      "percentage = cnx_clamp_bounds_u8(cnx_clamp_sub_u8(cnx_clamp_bounds_u8(cnx_clamp_add_u8(other, other), 0U, 100U), other), 0U, 100U);",
+    );
+  });
+
+  it("a reduced operation is narrowed again into a place of narrower bounds", async () => {
+    const code = await generate(
+      `${PLACES}\nmut clamp(0, 100) u8 other <- 0;\nmut clamp(0, 50) u8 half <- 0;\nvoid f() {\n    half <- other + other;\n}\n`,
+    );
+    expect(code).toContain(
+      "half = cnx_clamp_bounds_u8(cnx_clamp_bounds_u8(cnx_clamp_add_u8(other, other), 0U, 100U), 0U, 50U);",
+    );
+  });
+
+  it("a mix, and a bitwise operation, reduce nothing: only the store narrows", async () => {
+    const code = await generate(
+      `${PLACES}\nmut clamp(0, 100) u8 other <- 0;\nmut clamp(0, 50) u8 half <- 0;\nvoid f(u8 raw) {\n    half <- other + raw;\n    percentage <- other | other;\n}\n`,
+    );
+    expect(code).toContain(
+      "half = cnx_clamp_bounds_u8(cnx_clamp_add_u8(other, raw), 0U, 50U);",
+    );
+    expect(code).toContain(
+      "percentage = cnx_clamp_bounds_u8(other | other, 0U, 100U);",
+    );
+  });
+
+  it("a wrap operation computes each link's exact value in its helper", async () => {
+    const code = await generate(
+      "mut wrap(0, 9) u8 digit <- 0;\nmut wrap(10, 20) u64 big <- 10;\nvoid f() {\n    digit <- digit - 1;\n    big <- big * big - big;\n}\n",
+    );
+    expect(code).toContain(
+      "digit = cnx_wrap_bounds_sub_u8(digit, 1U, 0U, 9U);",
+    );
+    expect(code).toContain(
+      "big = cnx_wrap_bounds_sub_u64(cnx_wrap_bounds_mul_u64(big, big, 10ULL, 20ULL), big, 10ULL, 20ULL);",
+    );
+    expect(code).toContain(
+      "static inline uint8_t cnx_wrap_bounds_sub_u8(uint8_t a, uint8_t b, uint8_t low, uint8_t high)",
+    );
+    expect(code).toContain("const int32_t value = (int32_t)a - (int32_t)b;");
+    expect(code).toContain(
+      "static inline uint64_t cnx_wrap_bounds_mul_u64(uint64_t a, uint64_t b, uint64_t low, uint64_t high)",
     );
   });
 

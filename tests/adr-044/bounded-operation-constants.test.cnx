@@ -1,0 +1,25 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602), "Compile time first": an
+// operation over operands of the same bounds reduces the exact value of
+// each link into them, and a clamp or a wrap never applies to a value known
+// at compile time (owner ruling on #1618). Arithmetic over known operands,
+// one link of which leaves the bounds, is E0910: at file scope, in a
+// function, under `wrap`, and where only the first link of a chain leaves
+// them, 80 + 30 being 110 before 20 is taken away.
+// NEGATIVE CONTROL: a chain whose every link stays inside the bounds folds,
+// 80 + 10 - 5 to 85, and an operation over a run-time operand is reduced
+// where it runs, so neither is reported.
+clamp(0, 100) u8 LEVEL <- 80;
+wrap(0, 9) u8 DIGIT <- 7;
+u8 doubled <- LEVEL + LEVEL;
+u8 wrapped <- DIGIT + DIGIT;
+u8 stepped <- LEVEL + 30 - 20;
+u8 inside <- LEVEL + 10 - 5;
+
+u8 local(clamp(0, 100) u8 given) {
+    clamp(0, 100) u8 known <- 90;
+    u8 over <- known * 2;
+    u8 atRunTime <- given + known;
+    return over + atRunTime;
+}

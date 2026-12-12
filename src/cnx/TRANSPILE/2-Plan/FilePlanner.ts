@@ -72,6 +72,7 @@ import type TValueBinding from "../../types/TValueBinding";
 import type ILocalDeclaration from "../../types/ILocalDeclaration";
 import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
 import type TOverflowBehavior from "../../types/TOverflowBehavior";
+import type IEvaluation from "../../types/IEvaluation";
 import type TDeclarationKind from "../../types/TDeclarationKind";
 import type IEmissionFacts from "../../types/IEmissionFacts";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
@@ -2808,23 +2809,75 @@ class FilePlanner {
   private overflowChain(
     expr: TExpressionOf<"binary">,
   ): IPlannedOverflowChain | null {
+    const typing = this.state.typingContext();
+    const evaluated = Evaluated.operation(expr, typing);
     const cnxType = this.compositeClampType(expr);
+    if (evaluated.overflowBounds !== null) {
+      return this.boundedChain(expr, evaluated, cnxType);
+    }
     if (cnxType === null || TypeCheckUtils.usesNativeArithmetic(cnxType)) {
       return null;
     }
-    const behavior = this.operationBehavior(expr);
+    const behavior = evaluated.overflow;
     if (behavior === null) return null;
+    return this.chainOf(expr, this.linkHelpers(expr, behavior, cnxType));
+  }
+
+  /**
+   * ADR-044 (#2602): an operation over operands of the same bounds reduces
+   * the exact value of every link into them, so 2.2 plans a reduction on
+   * every link or none, and the store reads that 2.1 decided it
+   * (`BoundsNarrowing.trustedBoundsOf`). A `clamp` link keeps its saturating
+   * helper, which the reduction narrows; a `wrap` link's helper computes the
+   * operation itself.
+   */
+  private boundedChain(
+    expr: TExpressionOf<"binary">,
+    evaluated: IEvaluation,
+    cnxType: string | null,
+  ): IPlannedOverflowChain {
+    const behavior = evaluated.overflow;
+    const bounds = evaluated.overflowBounds;
+    invariant(
+      cnxType !== null &&
+        !TypeCheckUtils.usesNativeArithmetic(cnxType) &&
+        behavior !== null &&
+        bounds !== null,
+      `an operation with bounds runs at an integer type (E0955, line ${expr.span.line})`,
+    );
     const typing = this.state.typingContext();
-    return this.chainOf(
-      expr,
-      expr.operators.map((operator, index) =>
-        OverflowHelper.of(
-          behavior,
-          operator,
-          cnxType,
-          PlanTyping.constantValue(expr.operands[index + 1], typing),
-          this.state.debugMode,
-        ),
+    const declaredAt = BindingSite.ofOperands(expr.operands, typing);
+    return {
+      operations:
+        behavior === "clamp"
+          ? this.linkHelpers(expr, behavior, cnxType)
+          : expr.operators.map(() => null),
+      reductions: BoundsNarrowing.ofLinks(
+        expr.operators,
+        behavior,
+        bounds,
+        cnxType,
+        typing.program,
+        declaredAt ?? "its-position",
+      ),
+      declaredAt,
+    };
+  }
+
+  /** The helper each operator of an integer chain calls, or null for plain C */
+  private linkHelpers(
+    expr: TExpressionOf<"binary">,
+    behavior: TOverflowBehavior,
+    cnxType: string,
+  ): (IPlannedOverflowHelper | null)[] {
+    const typing = this.state.typingContext();
+    return expr.operators.map((operator, index) =>
+      OverflowHelper.of(
+        behavior,
+        operator,
+        cnxType,
+        PlanTyping.constantValue(expr.operands[index + 1], typing),
+        this.state.debugMode,
       ),
     );
   }
@@ -2887,6 +2940,9 @@ class FilePlanner {
       chain?.operations.forEach((helper) => {
         if (helper !== null) use(helper);
       });
+      chain?.reductions?.forEach((reduction) =>
+        use(reduction.narrowing.helper),
+      );
     }
 
     const compound = new Map<
@@ -2981,6 +3037,7 @@ class FilePlanner {
     if (operations.every((helper) => helper === null)) return null;
     return {
       operations,
+      reductions: null,
       declaredAt: BindingSite.ofOperands(
         expr.operands,
         this.state.typingContext(),
@@ -3022,6 +3079,8 @@ class FilePlanner {
     requirements.overflowHelper(helper);
     cTypes.add(helper.types.cType);
     cTypes.add(helper.types.widerType);
+    const wide = helper.reduces?.wide ?? null;
+    if (wide !== null) cTypes.add(wide.cType);
   }
 
   /** Every assignment in the file, in source order */

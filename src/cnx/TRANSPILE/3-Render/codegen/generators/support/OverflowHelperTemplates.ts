@@ -388,6 +388,9 @@ function generateHelper(
   if (operation === "bounds") {
     return BoundsHelperTemplates.of(info, name, behavior);
   }
+  if (helper.reduces !== undefined) {
+    return BoundsHelperTemplates.ofOperation(info, name, helper.reduces);
+  }
   if (!info.isUnsigned && operation === "div") {
     return SignedDivisionTemplates.div(info, name, behavior, debugMode);
   }

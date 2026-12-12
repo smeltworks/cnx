@@ -53,7 +53,8 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
         const uint8_t below = (uint8_t)((uint8_t)(low - value) % span);
         offset = (below == 0U) ? 0U : (uint8_t)(span - below);
     }
-    return (uint8_t)(low + offset);
+    const uint8_t result = (uint8_t)(low + offset);
+    return result;
 }
 
 uint8_t digit = 0U;

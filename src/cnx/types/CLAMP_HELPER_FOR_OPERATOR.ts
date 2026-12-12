@@ -1,3 +1,5 @@
+import type TBoundedOperation from "./TBoundedOperation";
+
 /**
  * ADR-044 (#1152): the saturating helper each overflowing binary operator
  * lowers to on a `clamp` integer. `x op<- y` applies `op`, so a compound
@@ -10,7 +12,9 @@
 // Partial: an operator outside this map yields undefined, which callers rely
 // on. Typing it as a total Record made that lookup appear to always produce a
 // string, so the guard read as dead code (S7765).
-const CLAMP_HELPER_FOR_OPERATOR: Readonly<Partial<Record<string, string>>> = {
+const CLAMP_HELPER_FOR_OPERATOR: Readonly<
+  Partial<Record<string, TBoundedOperation>>
+> = {
   "+": "add",
   "-": "sub",
   "*": "mul",

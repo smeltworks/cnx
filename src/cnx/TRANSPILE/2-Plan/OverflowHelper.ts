@@ -1,3 +1,4 @@
+import type TBoundedOperation from "../../types/TBoundedOperation";
 import type TOverflowBehavior from "../../types/TOverflowBehavior";
 import OverflowBehaviorUtils from "../../utils/OverflowBehaviorUtils";
 import OverflowOperation from "../../utils/OverflowOperation";
@@ -92,6 +93,31 @@ class OverflowHelper {
       operation: "bounds",
       cnxType: types.cnxType,
       types,
+    };
+  }
+
+  /**
+   * ADR-044 (#2602): an operation over `wrap(low, high)` operands,
+   * `cnx_wrap_bounds_add_u8`, which computes the exact value and wraps it
+   * into the bounds: in a wider type (`ClampTypes.wideFor`), or at 64 bits
+   * by residues modulo the span
+   */
+  static ofBoundedOperation(
+    operation: TBoundedOperation,
+    cnxType: string,
+  ): IPlannedOverflowHelper {
+    const types = ClampTypes.of(cnxType);
+    const name = `bounds_${operation}`;
+    return {
+      name: ReservedCnxName.overflowHelper("wrap", name, types.cnxType),
+      behavior: "wrap",
+      operation: name,
+      cnxType: types.cnxType,
+      types,
+      reduces: {
+        operation,
+        wide: ClampTypes.wideFor(types.cnxType, operation),
+      },
     };
   }
 
