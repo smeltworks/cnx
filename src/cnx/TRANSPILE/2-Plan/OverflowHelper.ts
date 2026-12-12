@@ -75,6 +75,26 @@ class OverflowHelper {
     return OverflowHelper.planned(behavior, operation, cnxType);
   }
 
+  /**
+   * ADR-044 (#2602): the helper that narrows a value of `cnxType` into a
+   * `clamp(low, high)` or a `wrap(low, high)`, `cnx_clamp_bounds_u8`. It
+   * panics under no `--debug`: what a bounded place does there is #2602's
+   * read-and-panic step, not this one.
+   */
+  static ofBounds(
+    behavior: TOverflowBehavior,
+    cnxType: string,
+  ): IPlannedOverflowHelper {
+    const types = ClampTypes.of(cnxType);
+    return {
+      name: ReservedCnxName.overflowHelper(behavior, "bounds", types.cnxType),
+      behavior,
+      operation: "bounds",
+      cnxType: types.cnxType,
+      types,
+    };
+  }
+
   private static planned(
     behavior: TOverflowBehavior,
     operation: string | undefined,

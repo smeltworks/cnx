@@ -7,6 +7,7 @@
  * 6.7.9p4); C++ would initialize it at run time.
  */
 import BindingSite from "../../utils/BindingSite";
+import Evaluated from "../../utils/Evaluated";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IValuePositions from "../../types/IValuePositions";
 import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
@@ -58,12 +59,16 @@ class StaticInitializerAnalyzer {
   }
 
   /**
-   * E0909 (ADR-044): `whole` does arithmetic that can clamp or wrap, and
-   * `from`, the value itself or a value it settles on, is a header value cnx
-   * cannot read, so cnx cannot check that the arithmetic does not. One test
-   * for every static-storage initializer, a bitmap's included: a bitmap's
-   * settles on each operand of its whole-bitmap operations, and like any
-   * conditional not on the arm a condition cnx knows does not select.
+   * E0909 (ADR-044): `whole` does arithmetic that can clamp or wrap, or it
+   * initializes a bounded place, and `from`, the value itself or a value it
+   * settles on, is a header value cnx cannot read, so cnx cannot check that
+   * the arithmetic does not, or that the value lies inside the bounds. Only
+   * a narrowing at run time could keep it there, by a call no static
+   * initializer takes (C11 6.7.9p4), as the owner ruled for a bitmap's
+   * enum-typed fields on #2583 (#2602). One test for every static-storage
+   * initializer, a bitmap's included: a bitmap's settles on each operand of
+   * its whole-bitmap operations, and like any conditional not on the arm a
+   * condition cnx knows does not select.
    */
   private unchecked(
     whole: IStaticValue,
@@ -73,16 +78,22 @@ class StaticInitializerAnalyzer {
     if (
       from.unselected ||
       settled?.kind !== "foreign" ||
-      settled.why === "target" ||
-      !StaticInitializers.wraps(whole)
+      settled.why === "target"
     ) {
       return null;
     }
+    const wraps = StaticInitializers.wraps(whole);
+    if (!wraps && !Evaluated.boundedStores(this.context).has(whole.value)) {
+      return null;
+    }
+    const check = wraps
+      ? "the arithmetic does not clamp or wrap"
+      : "it lies inside the bounds of the place it initializes";
     return {
       code: "E0909",
       span: whole.value.span,
       declaredAt: BindingSite.ofOperands([whole.value], this.context),
-      message: `Static initializer must be known at compile time: ${ConstantDiagnostics.why(settled)}, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)`,
+      message: `Static initializer must be known at compile time: ${ConstantDiagnostics.why(settled)}, and cnx cannot read its value to check ${check} (ADR-044)`,
       helpText:
         "Declare the value in cnx, or #define it as an integer literal cnx can read",
     };

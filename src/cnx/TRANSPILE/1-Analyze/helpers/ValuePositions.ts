@@ -55,6 +55,7 @@ class ValuePositionWalk {
   public constructor(
     private readonly positions: Map<TExpression, IValuePosition>,
     private readonly sites: Map<TExpression, IValueSite>,
+    private readonly stores: Set<TExpression>,
     private readonly context: IAnalysisContext,
   ) {}
 
@@ -112,6 +113,7 @@ class ValuePositionWalk {
         return;
       case "return":
         if (statement.value) {
+          this.stored(statement.value);
           this.place(
             statement.value,
             {
@@ -123,8 +125,10 @@ class ValuePositionWalk {
             {
               site: { kind: "return", function: fn },
               outer: null,
-              destination: OperandTyper.typeOfWritten(
+              destination: OperandTyper.typeOfDeclared(
                 fn.returnType,
+                fn.returnOverflow,
+                fn.returnOverflowBounds,
                 this.context,
                 fn.span,
               ),
@@ -142,6 +146,7 @@ class ValuePositionWalk {
       if (dimension) this.place(dimension, NOWHERE, null);
     }
     if (!declaration.initializer) return;
+    this.stored(declaration.initializer);
     const typeText = declaration.type.text;
     this.place(
       declaration.initializer,
@@ -156,8 +161,10 @@ class ValuePositionWalk {
       {
         site: { kind: "declaration", declaration },
         outer: null,
-        destination: OperandTyper.typeOfWritten(
+        destination: OperandTyper.typeOfDeclared(
           declaration.type,
+          declaration.modifiers.overflow,
+          declaration.modifiers.overflowBounds,
           this.context,
           declaration.span,
         ),
@@ -170,6 +177,7 @@ class ValuePositionWalk {
       this.unplacedAssignment(site);
       return;
     }
+    if (site.operator === "<-") this.stored(site.value);
     const target = OperandTyper.typeOfTarget(site.target, this.context);
     // A compound operator takes no whole array; E0857 rejects it there
     const dimensions =
@@ -191,6 +199,7 @@ class ValuePositionWalk {
 
   /** A `for` clause's: no position for 2.1, the target's type for 2.2 */
   private unplacedAssignment(site: IAssignmentSyntax): void {
+    if (site.operator === "<-") this.stored(site.value);
     this.place(site.target, NOWHERE, TARGET);
     this.place(
       site.value,
@@ -211,6 +220,20 @@ class ValuePositionWalk {
       outer: null,
       destination,
     };
+  }
+
+  /**
+   * ADR-044 (#2602): a value a store writes whole. An array initializer's
+   * elements and fill are each stored into an element, and a struct
+   * initializer's fields one by one, as `fields` places them.
+   */
+  private stored(value: TExpression): void {
+    if (value.kind === "arrayInitializer") {
+      for (const element of value.elements) this.stored(element);
+      if (value.fill) this.stored(value.fill);
+      return;
+    }
+    if (value.kind !== "structInitializer") this.stores.add(value);
   }
 
   private place(
@@ -360,6 +383,7 @@ class ValuePositionWalk {
         structName === null && headerStruct !== null
           ? this.headerField(headerStruct, field.name)
           : null;
+      this.stored(field.value);
       this.place(
         field.value,
         structName !== null
@@ -452,11 +476,12 @@ class ValuePositions {
   ): IValuePositions {
     const positions = new Map<TExpression, IValuePosition>();
     const sites = new Map<TExpression, IValueSite>();
-    const walk = new ValuePositionWalk(positions, sites, context);
+    const stores = new Set<TExpression>();
+    const walk = new ValuePositionWalk(positions, sites, stores, context);
     for (const member of program.members) {
       walk.declaration(member.declaration);
     }
-    return { positions, sites };
+    return { positions, sites, stores };
   }
 
   /**

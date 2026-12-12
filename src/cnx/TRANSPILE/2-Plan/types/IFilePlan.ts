@@ -34,6 +34,7 @@ import type TPlannedLazyTernary from "./TPlannedLazyTernary";
 import type IPlannedType from "./IPlannedType";
 import type TNegativeMinimum from "./TNegativeMinimum";
 import type IPlannedBitmapClamp from "./IPlannedBitmapClamp";
+import type IPlannedBoundsNarrowing from "./IPlannedBoundsNarrowing";
 import type TStructInitializerForm from "./TStructInitializerForm";
 import type IFileSetup from "../../types/IFileSetup";
 import type IHeaderSetup from "../../types/IHeaderSetup";
@@ -106,6 +107,8 @@ interface IFilePlan {
   readonly complementCasts: ReadonlyMap<TExpressionOf<"unary">, string>;
   /** ADR-034 (#2583): each run-time value written to a whole bitmap, clamped field by field */
   readonly bitmapClamps: ReadonlyMap<TExpression, IPlannedBitmapClamp>;
+  /** ADR-044 (#2602): each run-time value stored into a bounded place, narrowed into its bounds */
+  readonly boundedStores: ReadonlyMap<TExpression, IPlannedBoundsNarrowing>;
   /** ADR-034 (#2583): each compound assignment to a whole bitmap, its result clamped field by field */
   readonly compoundBitmapClamps: ReadonlyMap<
     IAssignmentSyntax,

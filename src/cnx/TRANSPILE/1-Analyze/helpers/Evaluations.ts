@@ -20,6 +20,8 @@ import type ITypingContext from "../../../types/ITypingContext";
 import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
 import type TConstResult from "../../../types/TConstResult";
+import type IBoundedStore from "../../../types/IBoundedStore";
+import ValuePositions from "./ValuePositions";
 import type TEvaluationOrigin from "../../../types/TEvaluationOrigin";
 import type IConstantEnvironment from "../../../utils/types/IConstantEnvironment";
 import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
@@ -64,6 +66,7 @@ class Evaluations {
         compounds: new Map(),
         divisions: new Map(),
         operands: new Map(),
+        stores: new Map(),
       },
     };
     const nodes = Evaluations.nodesInsideOut(program);
@@ -94,7 +97,32 @@ class Evaluations {
       compounds,
       divisions,
       operands: Evaluations.operandsOf(nodes, compounds.keys(), environment),
+      stores: Evaluations.boundedStoresOf(positions, typing),
     };
+  }
+
+  /**
+   * ADR-044 (#2602): each value stored into a bounded place, folded at the
+   * place's type, as a literal written there is typed
+   */
+  private static boundedStoresOf(
+    positions: IValuePositions,
+    typing: ITypingContext,
+  ): ReadonlyMap<TExpression, IBoundedStore> {
+    const stores = new Map<TExpression, IBoundedStore>();
+    for (const value of positions.stores) {
+      const destination = ValuePositions.destinationOf(positions.sites, value);
+      if (destination?.overflowBounds == null) continue;
+      stores.set(value, {
+        destination,
+        folded: OperandTyper.constantResultOf(
+          value,
+          typing,
+          destination.typeName,
+        ),
+      });
+    }
+    return stores;
   }
 
   /**

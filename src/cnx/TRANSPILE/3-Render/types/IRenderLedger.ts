@@ -16,6 +16,7 @@ interface IRenderLedger {
   readonly minimums: Set<TExpression>;
   readonly complementCasts: Set<TExpression>;
   readonly bitmapClamps: Set<TExpression>;
+  readonly boundedStores: Set<TExpression>;
   readonly compoundBitmapClamps: Set<IAssignmentSyntax>;
   readonly wholeBitmapOperations: Set<TExpression>;
   readonly wholeBitmapCompounds: Set<IAssignmentSyntax>;

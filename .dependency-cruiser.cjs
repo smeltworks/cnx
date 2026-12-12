@@ -624,11 +624,12 @@ module.exports = {
         // and IBaseSymbol.scope is an IScopeSymbol because every symbol is
         // declared in a scope. The syntax types (#1932) recurse as the grammar
         // does: an expression holds postfix ops, field initializers and types,
-        // and a type holds template arguments and dimension expressions.
+        // a type holds template arguments and dimension expressions, and a
+        // cast's `clamp(low, high)` holds its bounds' expressions (#2602).
         // Type-only cycles are erased at compile time.
         pathNot: [
           "^src/cnx/types/symbols/I(Scope|Function|Base)Symbol\\.ts$",
-          "^src/cnx/types/syntax/(TExpression|TTypeSyntax|TPostfixOpSyntax|TTemplateArgumentSyntax|IFieldInitializerSyntax)\\.ts$",
+          "^src/cnx/types/syntax/(TExpression|TTypeSyntax|TPostfixOpSyntax|TTemplateArgumentSyntax|IFieldInitializerSyntax|IOverflowBoundsSyntax)\\.ts$",
         ],
       },
       to: { circular: true },

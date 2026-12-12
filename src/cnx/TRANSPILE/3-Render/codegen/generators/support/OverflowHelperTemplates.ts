@@ -8,6 +8,7 @@
  * Issue #707: Extracted from HelperGenerator.ts to reduce code duplication.
  */
 
+import BoundsHelperTemplates from "./BoundsHelperTemplates";
 import type IClampTypeInfo from "../../../../../types/IClampTypeInfo";
 import type IPlannedOverflowHelper from "../../../../../types/IPlannedOverflowHelper";
 import type TOverflowBehavior from "../../../../../types/TOverflowBehavior";
@@ -384,6 +385,9 @@ function generateHelper(
   const debugMode = panic && behavior === "clamp";
   const info = helper.types;
 
+  if (operation === "bounds") {
+    return BoundsHelperTemplates.of(info, name, behavior);
+  }
   if (!info.isUnsigned && operation === "div") {
     return SignedDivisionTemplates.div(info, name, behavior, debugMode);
   }

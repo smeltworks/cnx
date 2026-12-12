@@ -1625,13 +1625,14 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | ok        | ok     | warn       | warn        | warn       |
-| top-level function | ok        | ok     | warn       | warn        | warn       |
+| top-level function | ok        | ok     | ok         | ok          | ok         |
 | scope member       | ok        | ok     | warn       | warn        | warn       |
 | scope method       | ok        | warn   | warn       | ok          | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
 Linked fixtures with no derivable context:
 
+- `adr-044/bounded-static-macro.test.cnx`
 - `bugs/issue-1669-enum-member-values/value-overflow.test.cnx`
 - `bugs/issue-2409-header-arithmetic/header-arithmetic.test.cnx`
 
@@ -1640,7 +1641,7 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | ok        | -      | -          | -           | -          |
-| top-level function | -         | -      | -          | -           | -          |
+| top-level function | -         | ok     | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |

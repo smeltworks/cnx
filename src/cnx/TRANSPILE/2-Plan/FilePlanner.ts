@@ -147,6 +147,7 @@ import type ITypeGenerationDeps from "./types/ITypeGenerationDeps";
 import type IFilePlan from "./types/IFilePlan";
 import type IPlannedOverflowChain from "./types/IPlannedOverflowChain";
 import OverflowHelper from "./OverflowHelper";
+import BoundsNarrowing from "./BoundsNarrowing";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
 import type IPlannedSafeDivision from "../../types/IPlannedSafeDivision";
 import type IPlannedSliceSource from "./types/IPlannedSliceSource";
@@ -1941,6 +1942,12 @@ class FilePlanner {
       decidedCTypes,
       requirements,
     );
+    const boundedStores = BoundsNarrowing.ofStores(
+      new Set(FilePlanner.writtenExpressions(program, unwritten)),
+      this.state.typingContext(),
+      (helper) =>
+        FilePlanner.useOverflowHelper(helper, decidedCTypes, requirements),
+    );
     const atomicForms = this.planInterruptSafety(
       program,
       valuePositions,
@@ -1992,6 +1999,7 @@ class FilePlanner {
       negativeMinimums,
       complementCasts,
       bitmapClamps,
+      boundedStores,
       compoundBitmapClamps,
       wholeBitmapOperations: wholeBitmap.operations,
       wholeBitmapCompounds: wholeBitmap.compounds,

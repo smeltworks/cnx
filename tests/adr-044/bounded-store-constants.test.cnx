@@ -1,0 +1,36 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Compile time first" (#2602): a value known at compile time that
+// is stored into a bounded place lies inside the bounds, or the write is
+// E0868 -- a literal, a named constant, a fill, a field's initializer and
+// a `return`, into places declared here and in a file one include away.
+//
+// NEGATIVE CONTROLS stay silent: each place also takes its bound itself
+// (100, 20, `[10*]`, 0), and a `mut` variable's value, known only at run
+// time, is narrowed instead.
+#include "adr-044-bounded.cnx"
+
+u8 LIMIT <- 150;
+mut clamp(0, 100) u8 local <- 150;
+mut clamp(0, 100) u8 fine <- 100;
+mut wrap(10, 20) u8[3] ring <- [0*];
+mut wrap(10, 20) u8[3] ringFine <- [10*];
+
+clamp(0, 100) u8 tooMuch() {
+    return 200;
+}
+
+clamp(0, 100) u8 enough() {
+    return 100;
+}
+
+void run() {
+    sharedLevel <- LIMIT;
+    sharedLevel <- 100;
+    sharedRing[0] <- 21;
+    sharedRing[1] <- 20;
+    Dial over <- { level: 101 };
+    Dial under <- { level: 0 };
+    local <- fine;
+    sharedLevel <- over.level + under.level;
+}

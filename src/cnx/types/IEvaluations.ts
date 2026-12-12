@@ -1,5 +1,6 @@
 import type IEvaluation from "./IEvaluation";
 import type TConstResult from "./TConstResult";
+import type IBoundedStore from "./IBoundedStore";
 import type IAssignmentSyntax from "./syntax/IAssignmentSyntax";
 import type TExpression from "./syntax/TExpression";
 
@@ -21,6 +22,12 @@ interface IEvaluations {
    * ADR-051's divisor rule and ADR-044's negation rule read it
    */
   readonly operands: ReadonlyMap<TExpression, TConstResult>;
+  /**
+   * ADR-044 (#2602): each value a store writes into a bounded place, folded
+   * at the place's type. A value fixed at compile time is judged against
+   * the bounds (E0868); any other is narrowed into them where it is stored.
+   */
+  readonly stores: ReadonlyMap<TExpression, IBoundedStore>;
 }
 
 export default IEvaluations;

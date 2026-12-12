@@ -1,4 +1,6 @@
 import type IPlannedBitmapClamp from "./2-Plan/types/IPlannedBitmapClamp";
+import type IPlannedBoundsNarrowing from "./2-Plan/types/IPlannedBoundsNarrowing";
+import type IConstSpelling from "./2-Plan/types/IConstSpelling";
 import EnumFieldClamp from "./3-Render/codegen/helpers/EnumFieldClamp";
 import BitmapWidthMask from "./2-Plan/BitmapWidthMask";
 import type IPlannedBitmapWidth from "./2-Plan/types/IPlannedBitmapWidth";
@@ -385,6 +387,37 @@ class CodeGenWalker {
    * to the backing type first (MISRA C:2012 Rule 10.3).
    */
   private renderExpression(expr: TExpression): string {
+    const bounded = this.filePlan.boundedStores.get(expr);
+    if (bounded === undefined) return this.renderStoredValue(expr);
+    this.rendering.boundedStores.add(expr);
+    // #1241: ADR-044's rule -- every store into a bounded place is
+    // narrowed into its bounds -- fired in 2.2, which planned this one
+    AdrProvenance.record("044", expr.span.line, undefined, bounded.declaredAt);
+    return this.renderBoundsNarrowing(bounded, this.renderStoredValue(expr));
+  }
+
+  /**
+   * ADR-044 (#2602): `value` narrowed into a bounded place's bounds, by the
+   * helper 2.2 planned, `cnx_clamp_bounds_u8(reading, 0U, 100U)`
+   */
+  private renderBoundsNarrowing(
+    narrowing: IPlannedBoundsNarrowing,
+    value: string,
+  ): string {
+    const bound = (spelling: IConstSpelling): string => {
+      const written = PrivateConstValue.written(
+        this.host.getState(),
+        this.planner.transpileState,
+        spelling,
+        null,
+      );
+      this.host.applyEffects(written.effects);
+      return written.code;
+    };
+    return `${narrowing.helper.name}(${value}, ${bound(narrowing.low)}, ${bound(narrowing.high)})`;
+  }
+
+  private renderStoredValue(expr: TExpression): string {
     const clamp = this.filePlan.bitmapClamps.get(expr);
     if (clamp === undefined) return this.renderValue(expr);
     this.rendering.bitmapClamps.add(expr);
@@ -1702,6 +1735,7 @@ class CodeGenWalker {
       minimums: new Set(),
       complementCasts: new Set(),
       bitmapClamps: new Set(),
+      boundedStores: new Set(),
       compoundBitmapClamps: new Set(),
       wholeBitmapOperations: new Set(),
       wholeBitmapCompounds: new Set(),
@@ -1887,6 +1921,11 @@ class CodeGenWalker {
       this.filePlan.bitmapClamps.keys(),
       this.rendering.bitmapClamps,
       "whole-bitmap clamp",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.boundedStores.keys(),
+      this.rendering.boundedStores,
+      "bounded store",
     );
     CodeGenWalker.assertAllRendered(
       this.filePlan.compoundBitmapClamps.keys(),

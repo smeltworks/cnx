@@ -8,6 +8,14 @@ interface IValuePositions {
   readonly positions: ReadonlyMap<TExpression, IValuePosition>;
   /** The site each value is rendered against, for 2.2's expected types */
   readonly sites: ReadonlyMap<TExpression, IValueSite>;
+  /**
+   * Each value a store writes whole into its site's destination (ADR-044,
+   * #2602): an initializer, a `<-` value, a return value, a struct
+   * initializer's field value and an array initializer's element or fill. A
+   * compound assignment's value is not one, since the operation is what it
+   * stores, and neither is an argument, which its callee receives.
+   */
+  readonly stores: ReadonlySet<TExpression>;
 }
 
 export default IValuePositions;

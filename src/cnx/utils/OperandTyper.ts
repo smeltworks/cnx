@@ -42,6 +42,7 @@ import type IChainStep from "../types/IChainStep";
 import type IChainTyping from "../types/IChainTyping";
 import type IOperandType from "../types/IOperandType";
 import type TOverflowBehavior from "../types/TOverflowBehavior";
+import type IOverflowBoundsSyntax from "../types/syntax/IOverflowBoundsSyntax";
 import type ITargetDescription from "../types/ITargetDescription";
 import type ICharacterSpan from "../types/ICharacterSpan";
 import type ITypingContext from "../types/ITypingContext";
@@ -1094,6 +1095,31 @@ class OperandTyper {
    * review: `EColor[2]` had no type at all, so its elements' bare enum
    * members lost their anchor).
    */
+  /**
+   * ADR-044: the type a declaration writes, with the modifier written
+   * beside it -- a variable's, or a function's for its result -- and the
+   * bounds 1.4 settled for it (#2602). An array's modifier is each
+   * element's.
+   */
+  static typeOfDeclared(
+    type: TTypeSyntax,
+    overflow: TOverflowBehavior | null,
+    bounds: IOverflowBoundsSyntax | null,
+    ctx: ITypingContext,
+    at: { line: number; column: number },
+  ): IOperandType | null {
+    const written = OperandTyper.typeOfWritten(type, ctx, at);
+    if (written === null || overflow === null) return written;
+    return {
+      ...written,
+      overflow,
+      overflowBounds:
+        bounds === null
+          ? null
+          : ctx.program.overflowBoundsAt(ctx.sourceFile, bounds.span),
+    };
+  }
+
   static typeOfWritten(
     type: TTypeSyntax,
     ctx: ITypingContext,

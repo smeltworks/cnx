@@ -1,3 +1,4 @@
+import invariant from "./invariant";
 import ConstantEvaluator from "./ConstantEvaluator";
 import ConstExprLowering from "./ConstExprLowering";
 import type IConstantEnvironment from "./types/IConstantEnvironment";
@@ -69,6 +70,33 @@ class OverflowBounds {
     const values = [a.low, a.high, b.low, b.high].map(OverflowBounds.valueOf);
     if (values.includes(null)) return false;
     return values[0] === values[2] && values[1] === values[3];
+  }
+
+  /**
+   * Whether every value `inner` admits lies inside `outer`, so a value
+   * already narrowed into `inner` needs no narrowing into `outer`
+   */
+  static within(inner: IOverflowBounds, outer: IOverflowBounds): boolean {
+    const a = OverflowBounds.range(inner);
+    const b = OverflowBounds.range(outer);
+    return a.low >= b.low && a.high <= b.high;
+  }
+
+  /**
+   * Both bounds' values. Past 2.1 every bound has one: E0955 and E0910
+   * reject a bound with none
+   */
+  static range(bounds: IOverflowBounds): {
+    readonly low: bigint;
+    readonly high: bigint;
+  } {
+    const low = OverflowBounds.valueOf(bounds.low);
+    const high = OverflowBounds.valueOf(bounds.high);
+    invariant(
+      low !== null && high !== null,
+      "2.1 rejects a bound with no value (E0955, E0910)",
+    );
+    return { low, high };
   }
 
   /** A settled bound's value; null when it has none */
