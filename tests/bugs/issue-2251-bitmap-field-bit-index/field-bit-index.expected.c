@@ -24,36 +24,36 @@ int main(void) {
     p = (uint8_t)((p & ~(1U << 0)) | (1U << 0));
     p = (uint8_t)((p & ~(1U << 7)) | (1U << 7));
     p = (p & ~(1U << 5U)) | (1U << 5U);
-    if (((p >> 4) & 0x7) != 2) {
+    if (((p >> 4) & 0x7U) != 2) {
         return 1U;
     }
-    const bool b1 = ((((((p >> 4) & 0x7) >> 1U) & 0x1U)) != 0U);
+    const bool b1 = ((((((p >> 4) & 0x7U) >> 1U) & 0x1U)) != 0U);
     if (b1 != true) {
         return 2U;
     }
-    const bool b0 = ((((((p >> 4) & 0x7)) & 0x1U)) != 0U);
+    const bool b0 = ((((((p >> 4) & 0x7U)) & 0x1U)) != 0U);
     if (b0 != false) {
         return 3U;
     }
     setBit(2U);
-    if (((p >> 4) & 0x7) != 6) {
+    if (((p >> 4) & 0x7U) != 6) {
         return 4U;
     }
-    p = (p & ~(0x3U << 4U)) | ((1U & 0x3U) << 4U);
-    if (((p >> 4) & 0x7) != 5) {
+    p = (p & ~(0x3U << 4U)) | (1U << 4U);
+    if (((p >> 4) & 0x7U) != 5) {
         return 5U;
     }
-    const uint8_t low = (uint8_t)((((p >> 4) & 0x7)) & 0x3U);
+    const uint8_t low = (uint8_t)((((p >> 4) & 0x7U)) & 0x3U);
     if (low != 1) {
         return 6U;
     }
-    if (((p >> 0) & 1) != true) {
+    if (((p >> 0) & 0x1U) != true) {
         return 7U;
     }
-    if (((p >> 7) & 1) != true) {
+    if (((p >> 7) & 0x1U) != true) {
         return 8U;
     }
-    if (((p >> 3) & 1) != false) {
+    if (((p >> 3) & 0x1U) != false) {
         return 9U;
     }
     return 0U;

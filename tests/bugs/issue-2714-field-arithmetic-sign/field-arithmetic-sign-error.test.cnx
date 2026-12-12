@@ -1,0 +1,41 @@
+// test-error
+// test-adr: 024, 034
+// #2714: a field read in arithmetic is an operand of its read type, an
+// unsigned integer (ADR-034), so landing the result in a signed destination
+// is a sign change (E0869, ADR-024), as `u8 - 10` into an i64 already was.
+// The field escaped the check inside arithmetic, and its answer depended on
+// the bitmap's backing type: -8 for a bitmap8 field and 4294967288 for a
+// bitmap32 one, the same 3-bit field at 2.
+#include "lib/shared-mode.cnx"
+
+bitmap8 Small {
+    Mode[3],
+    Rest[5]
+}
+
+bitmap16 Middle {
+    Mode[3],
+    Rest[13]
+}
+
+bitmap32 Big {
+    Mode[3],
+    Rest[29]
+}
+
+void land(Small s, Middle m, Big b) {
+    // NEGATIVE CONTROLS -- each stays silent: an unsigned destination.
+    u32 smallCount <- s.Mode + 1;
+    u32 middleCount <- m.Mode + 1;
+    u32 bigCount <- b.Mode + 1;
+    u32 sharedCount <- shared.Mode + 1;
+
+    // ASSERTIONS
+    i64 smallWide <- s.Mode - 10;
+    i32 smallNarrow <- s.Mode - 10;
+    i64 middleWide <- m.Mode - 10;
+    i32 middleNarrow <- m.Mode - 10;
+    i64 bigWide <- b.Mode - 10;
+    i32 bigNarrow <- b.Mode - 10;
+    i64 sharedWide <- shared.Mode - 10;
+}

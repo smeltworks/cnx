@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -6,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import EmittedCodes from "../diagnostics/EmittedCodes";
 import SourceModule from "../utils/SourceModule";
+import TrackedFiles from "../utils/TrackedFiles";
 
 /**
  * #1827 review: `error-codes.ts` skipped `__tests__/` alone, so an `E####` in
@@ -52,11 +52,9 @@ describe("EmittedCodes", () => {
   });
 
   it("reads exactly the codes in the non-test modules of src/", () => {
-    const tracked = execFileSync("git", ["ls-files", "--", "src/*.ts"], {
-      encoding: "utf-8",
-    })
-      .split("\n")
-      .filter((path) => path.length > 0);
+    const tracked = TrackedFiles.list(join(__dirname, "..", ".."), [
+      "src/*.ts",
+    ]);
     // Each exclusion has files to exclude on this tree.
     expect(tracked.some(inTests)).toBe(true);
     expect(tracked.some(inTestUtils)).toBe(true);

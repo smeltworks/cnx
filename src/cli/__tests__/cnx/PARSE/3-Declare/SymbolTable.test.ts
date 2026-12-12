@@ -3,6 +3,7 @@
  * Issue #221: Function parameters should not cause conflicts
  * ADR-055 Phase 7: Fully typed symbol storage using TSymbol, TCSymbol, TCppSymbol
  */
+import UnreadBitWidth from "../../../../../cnx/utils/UnreadBitWidth";
 import { describe, it, expect, beforeEach } from "vitest";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
@@ -180,6 +181,167 @@ describe("SymbolTable", () => {
     });
   });
 
+  describe("seenFrom (#2474)", () => {
+    const stateIn = (sourceFile: string, type: string): TCSymbol => ({
+      kind: "variable",
+      name: "state",
+      sourceFile,
+      span: TestSourceSpan.at(1),
+      sourceLanguage: ESourceLanguage.C,
+      visibility: "public",
+      type,
+      isConst: false,
+      isArray: false,
+    });
+    const classIn = (sourceFile: string): TCppSymbol => ({
+      kind: "class",
+      name: "Widget",
+      unqualifiedName: "Widget",
+      sourceFile,
+      span: TestSourceSpan.at(1),
+      sourceLanguage: ESourceLanguage.Cpp,
+      visibility: "public",
+    });
+
+    beforeEach(() => {
+      symbolTable.addCSymbol(stateIn("/a.h", "volatile uint32_t"));
+      symbolTable.addCSymbol(stateIn("/b.h", "uint32_t"));
+      symbolTable.addCppSymbol(classIn("/a.hpp"));
+      symbolTable.addCppSymbol(classIn("/b.hpp"));
+    });
+
+    it("resolves a name two headers declare to the reading file's own", () => {
+      const fromB = symbolTable.seenFrom(new Set(["/b.h", "/b.hpp"]));
+      expect(fromB.getCSymbol("state")?.sourceFile).toBe("/b.h");
+      expect(fromB.getCppSymbol("Widget")?.sourceFile).toBe("/b.hpp");
+      expect(fromB.getCOverloads("state").map((s) => s.sourceFile)).toEqual([
+        "/b.h",
+        "/a.h",
+      ]);
+      expect(fromB.getCppOverloads("Widget").map((s) => s.sourceFile)).toEqual([
+        "/b.hpp",
+        "/a.hpp",
+      ]);
+    });
+
+    it("leaves the run-wide table and a file that sees neither unchanged", () => {
+      symbolTable.seenFrom(new Set(["/b.h"]));
+      expect(symbolTable.getCSymbol("state")?.sourceFile).toBe("/a.h");
+      const fromNeither = symbolTable.seenFrom(new Set());
+      expect(fromNeither.getCSymbol("state")?.sourceFile).toBe("/a.h");
+    });
+
+    it("shares the table's indexes, so a later symbol is seen too", () => {
+      const fromC = symbolTable.seenFrom(new Set(["/c.h"]));
+      symbolTable.addCSymbol(stateIn("/c.h", "uint8_t"));
+      expect(fromC.getCSymbol("state")?.sourceFile).toBe("/c.h");
+    });
+
+    it("reads the table's struct state live, so a later mark is seen too", () => {
+      const fromB = symbolTable.seenFrom(new Set(["/b.h"]));
+      symbolTable.markOpaqueType("Handle");
+      symbolTable.markPointerTypedef("HandleRef");
+      expect(fromB.isOpaqueType("Handle")).toBe(true);
+      expect(fromB.isPointerTypedef("HandleRef")).toBe(true);
+    });
+  });
+
+  describe("indexBoundsOf (#2474)", () => {
+    const arrayIn = (
+      sourceFile: string,
+      arrayDimensions: ReadonlyArray<number | string> | undefined,
+    ): Extract<TCSymbol, { kind: "variable" }> => ({
+      kind: "variable",
+      name: "samples",
+      sourceFile,
+      span: TestSourceSpan.at(1),
+      sourceLanguage: ESourceLanguage.C,
+      visibility: "public",
+      type: "uint8_t",
+      isConst: false,
+      isArray: true,
+      arrayDimensions,
+    });
+
+    it("gives an unsized first declaration a redeclaration's bound", () => {
+      symbolTable.addCSymbol(arrayIn("/a.h", [""]));
+      symbolTable.addCSymbol(arrayIn("/a.h", [4]));
+      expect(symbolTable.indexBoundsOf("samples")).toEqual([4]);
+      const first = symbolTable.getCSymbol("samples");
+      expect(first?.kind === "variable" && first.arrayDimensions).toEqual([4]);
+    });
+
+    it("keeps a sized first declaration as written", () => {
+      const sized = arrayIn("/a.h", [4]);
+      symbolTable.addCSymbol(sized);
+      symbolTable.addCSymbol(arrayIn("/a.h", [""]));
+      expect(symbolTable.getCSymbol("samples")).toBe(sized);
+    });
+
+    it("leaves the value unsized in a header its files read differently (#2514)", () => {
+      symbolTable.addCSymbol(arrayIn("/a.h", [""]));
+      symbolTable.addCSymbol(arrayIn("/a.h", [4]));
+      symbolTable.markDisputedHeaders(new Set(["/a.h"]));
+      expect(symbolTable.getDisputedHeaders()).toEqual(new Set(["/a.h"]));
+      const first = symbolTable.getCSymbol("samples");
+      expect(first?.kind === "variable" && first.arrayDimensions).toEqual([""]);
+      expect(symbolTable.indexBoundsOf("samples")).toEqual([4]);
+    });
+
+    it("names a dispute only in the reading file's own headers (#2514)", () => {
+      symbolTable.addCSymbol(arrayIn("/a.h", [""]));
+      symbolTable.addCSymbol(arrayIn("/b.h", [""]));
+      symbolTable.markDisputedHeaders(new Set(["/a.h"]));
+      expect(
+        symbolTable.seenFrom(new Set(["/a.h"])).inDisputedHeader("samples"),
+      ).toBe(true);
+      expect(
+        symbolTable.seenFrom(new Set(["/b.h"])).inDisputedHeader("samples"),
+      ).toBe(false);
+      expect(symbolTable.inDisputedHeader("absent")).toBe(false);
+    });
+
+    it("composes only the reading file's own headers' declarations", () => {
+      symbolTable.addCSymbol(arrayIn("/a.h", [""]));
+      symbolTable.addCSymbol(arrayIn("/b.h", [""]));
+      symbolTable.addCSymbol(arrayIn("/b.h", [8]));
+      symbolTable.addCSymbol(arrayIn("/a.h", [4]));
+      expect(
+        symbolTable.seenFrom(new Set(["/b.h"])).indexBoundsOf("samples"),
+      ).toEqual([8]);
+      expect(
+        symbolTable.seenFrom(new Set(["/a.h"])).indexBoundsOf("samples"),
+      ).toEqual([4]);
+    });
+
+    it("reads a C++ header's array when no C header declares the name", () => {
+      symbolTable.addCppSymbol({
+        kind: "variable",
+        name: "frames",
+        unqualifiedName: "frames",
+        sourceFile: "/a.hpp",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.Cpp,
+        visibility: "public",
+        type: "uint8_t",
+        isConst: false,
+        isArray: true,
+        arrayDimensions: [3, 2],
+      });
+      expect(symbolTable.indexBoundsOf("frames")).toEqual([3, 2]);
+    });
+
+    it("has no bounds for a name that is not a header array", () => {
+      symbolTable.addCSymbol({
+        ...arrayIn("/a.h", undefined),
+        name: "count",
+        isArray: false,
+      });
+      expect(symbolTable.indexBoundsOf("count")).toBeUndefined();
+      expect(symbolTable.indexBoundsOf("missing")).toBeUndefined();
+    });
+  });
+
   // ========================================================================
   // TCppSymbol (C++) Operations
   // ========================================================================
@@ -333,8 +495,22 @@ describe("SymbolTable", () => {
 
   describe("struct fields", () => {
     it("should add and retrieve struct field information", () => {
-      symbolTable.addStructField("Point", "x", "int");
-      symbolTable.addStructField("Point", "y", "int");
+      symbolTable.addStructField(
+        "Point",
+        "x",
+        "int",
+        undefined,
+        undefined,
+        "test.h",
+      );
+      symbolTable.addStructField(
+        "Point",
+        "y",
+        "int",
+        undefined,
+        undefined,
+        "test.h",
+      );
 
       expect(symbolTable.getStructFields("Point")?.get("x")?.type).toBe("int");
       expect(symbolTable.getStructFields("Point")?.get("y")?.type).toBe("int");
@@ -346,9 +522,79 @@ describe("SymbolTable", () => {
       ).toBeUndefined();
     });
 
+    // #2494: a width written as an expression is settled once, where read
+    it("settles a bit-field width it can read, and keeps one it cannot", () => {
+      symbolTable.addStructField(
+        "Reg",
+        "sum",
+        "uint32_t",
+        undefined,
+        "1+2",
+        "reg.h",
+      );
+      symbolTable.addStructField(
+        "Reg",
+        "odd",
+        "uint32_t",
+        undefined,
+        "W",
+        "reg.h",
+      );
+      symbolTable.addStructField(
+        "Reg",
+        "lit",
+        "uint32_t",
+        undefined,
+        4,
+        "reg.h",
+      );
+      symbolTable.addStructField(
+        "Reg",
+        "whole",
+        "uint32_t",
+        undefined,
+        undefined,
+        "reg.h",
+      );
+      const seen: string[] = [];
+      symbolTable.settleBitFieldWidths((text) => {
+        seen.push(text);
+        return text === "1+2" ? 3 : UnreadBitWidth.unreadable();
+      });
+      const fields = symbolTable.getStructFields("Reg");
+      expect(fields?.get("sum")?.bitWidth).toBe(3);
+      expect(fields?.get("odd")?.bitWidth).toBe("W");
+      expect(fields?.get("odd")?.bitWidthUnread).toEqual(
+        UnreadBitWidth.unreadable(),
+      );
+      expect(fields?.get("lit")?.bitWidth).toBe(4);
+      expect(fields?.get("whole")?.bitWidth).toBeUndefined();
+      // #2474: the declaring header's own entry, which a file's view reads
+      expect(
+        symbolTable.getStructFieldsDeclaredIn("Reg", "reg.h")?.get("sum")
+          ?.bitWidth,
+      ).toBe(3);
+      // each width once for the run-wide record, once for its own header
+      expect(seen).toEqual(["1+2", "W", "1+2", "W"]);
+    });
+
     it("should get all fields for a struct", () => {
-      symbolTable.addStructField("Point", "x", "int");
-      symbolTable.addStructField("Point", "y", "int");
+      symbolTable.addStructField(
+        "Point",
+        "x",
+        "int",
+        undefined,
+        undefined,
+        "test.h",
+      );
+      symbolTable.addStructField(
+        "Point",
+        "y",
+        "int",
+        undefined,
+        undefined,
+        "test.h",
+      );
 
       const fields = symbolTable.getStructFields("Point");
       expect(fields?.size).toBe(2);
@@ -891,6 +1137,287 @@ describe("SymbolTable", () => {
       expect(table.isCPointerTypedef("count_t")).toBe(false);
       expect(table.isCPointerTypedef("nope_t")).toBe(false);
       expect(table.isCPointerTypedef("loop_a")).toBe(false);
+    });
+
+    it("is false for an array of pointers", () => {
+      const table = new SymbolTable();
+      table.addCSymbol({
+        name: "names_t",
+        kind: "type",
+        sourceLanguage: ESourceLanguage.C,
+        sourceFile: "types.h",
+        span: TestSourceSpan.at(2),
+        visibility: "public",
+        type: "char *",
+        arrayDimensions: [4],
+      });
+      expect(table.isCPointerTypedef("names_t")).toBe(false);
+    });
+  });
+  describe("settleArrayDimensions (#2510)", () => {
+    const variable = (
+      name: string,
+      dims: ReadonlyArray<number | string>,
+    ): TCSymbol => ({
+      kind: "variable",
+      name,
+      sourceFile: "cfg.h",
+      span: TestSourceSpan.at(1),
+      sourceLanguage: ESourceLanguage.C,
+      visibility: "public",
+      type: "uint8_t",
+      arrayDimensions: dims,
+    });
+
+    it("settles a dimension it can read, and keeps one it cannot", () => {
+      symbolTable.addCSymbol(variable("table", ["SENSOR_COUNT"]));
+      symbolTable.addCSymbol(variable("odd", ["UNREAD"]));
+      symbolTable.addCSymbol(variable("fixed", [4]));
+      symbolTable.addCppSymbol({
+        kind: "variable",
+        name: "pins",
+        unqualifiedName: "pins",
+        sourceFile: "pins.hpp",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.Cpp,
+        visibility: "public",
+        type: "uint8_t",
+        arrayDimensions: ["SENSOR_COUNT"],
+      });
+      const asked: string[] = [];
+      symbolTable.settleArrayDimensions((text, header) => {
+        asked.push(`${header}:${text}`);
+        return text === "SENSOR_COUNT"
+          ? 3
+          : { why: `it reads ${text}`, help: "" };
+      });
+
+      const dims = (name: string) => {
+        const symbol = symbolTable.getCSymbol(name);
+        return symbol?.kind === "variable" ? symbol.arrayDimensions : undefined;
+      };
+      expect(dims("table")).toEqual([3]);
+      expect(dims("odd")).toEqual(["UNREAD"]);
+      // the why a dimension stayed text is kept for its uses' E0909
+      expect(
+        symbolTable
+          .getUnreadDimensions()
+          .get(SymbolTable.dimensionKey("cfg.h", "UNREAD"))?.why,
+      ).toBe("it reads UNREAD");
+      expect(
+        symbolTable
+          .getUnreadDimensions()
+          .has(SymbolTable.dimensionKey("cfg.h", "SENSOR_COUNT")),
+      ).toBe(false);
+      expect(dims("fixed")).toEqual([4]);
+      const pins = symbolTable.getCppSymbol("pins");
+      expect(pins?.kind === "variable" && pins.arrayDimensions).toEqual([3]);
+      // one settled symbol, whichever index is asked
+      expect(symbolTable.getCppSymbolsByFile("pins.hpp")[0]).toBe(pins);
+      expect(symbolTable.getCppMembers(undefined, "pins")[0]).toBe(pins);
+      expect(symbolTable.getCSymbolsByFile("cfg.h")[0]).toBe(
+        symbolTable.getCSymbol("table"),
+      );
+      // the fixed dimension is never asked about
+      expect(asked).not.toContain("cfg.h:4");
+      expect(asked).toContain("pins.hpp:SENSOR_COUNT");
+    });
+
+    it("scopeStructEnumerators drops only the enum constants a struct declares (#2510 review)", () => {
+      const member = (name: string, inStruct?: string) => ({
+        kind: "enum_member" as const,
+        name,
+        sourceFile: "packet.h",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.C as const,
+        visibility: "public" as const,
+        parent: null,
+        ...(inStruct !== undefined && { inStruct }),
+      });
+      symbolTable.addCSymbol(member("N", "Packet"));
+      symbolTable.addCSymbol(member("TOP"));
+      symbolTable.scopeStructEnumerators(true);
+      expect(symbolTable.getCSymbol("N")).toBeUndefined();
+      expect(symbolTable.getCSymbol("TOP")?.kind).toBe("enum_member");
+      expect(
+        symbolTable.getCSymbolsByFile("packet.h").map((s) => s.name),
+      ).toEqual(["TOP"]);
+      expect(symbolTable.getStructScopedNames("Packet", "packet.h")).toEqual([
+        "N",
+      ]);
+      // a same-named struct in another header scopes none of them
+      expect(symbolTable.getStructScopedNames("Packet", "other.h")).toEqual([]);
+      expect(symbolTable.getStructScopedNames("Other", "packet.h")).toEqual([]);
+    });
+
+    it("scopeStructEnumerators keeps a C struct's constants at file scope in a C run, and always scopes a C++ class's (#2510 review)", () => {
+      symbolTable.addCSymbol({
+        kind: "enum_member",
+        name: "N",
+        sourceFile: "packet.h",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.C,
+        visibility: "public",
+        parent: "",
+        inStruct: "Packet",
+      });
+      const cpp = (name: string, inStruct?: string): TCppSymbol => ({
+        kind: "enum_member",
+        name: inStruct === undefined ? name : `${inStruct}::${name}`,
+        unqualifiedName: name,
+        sourceFile: "packet.hpp",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.Cpp,
+        visibility: "public",
+        ...(inStruct !== undefined && { inStruct }),
+      });
+      symbolTable.addCppSymbol(cpp("M", "Frame"));
+      symbolTable.addCppSymbol(cpp("TOP"));
+      symbolTable.scopeStructEnumerators(false);
+      expect(symbolTable.getCSymbol("N")?.kind).toBe("enum_member");
+      expect(symbolTable.getCppSymbol("Frame::M")).toBeUndefined();
+      expect(symbolTable.getCppMembers(undefined, "M")).toEqual([]);
+      expect(
+        symbolTable.getCppSymbolsByFile("packet.hpp").map((s) => s.name),
+      ).toEqual(["TOP"]);
+      expect(symbolTable.getStructScopedNames("Frame", "packet.hpp")).toEqual([
+        "M",
+      ]);
+      expect(symbolTable.getStructScopedNames("Packet", "packet.h")).toEqual(
+        [],
+      );
+    });
+
+    it("scopeStructEnumerators gives a derived class its bases' constants, and a base it cannot see none (#2510 review)", () => {
+      const cls = (
+        name: string,
+        bases?: string[],
+        parent?: string,
+      ): TCppSymbol => ({
+        kind: "class",
+        name: parent === undefined ? name : `${parent}::${name}`,
+        unqualifiedName: name,
+        sourceFile: "based.hpp",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.Cpp,
+        visibility: "public",
+        ...(parent !== undefined && { parent }),
+        ...(bases !== undefined && { bases }),
+      });
+      symbolTable.addCppSymbol({
+        kind: "enum_member",
+        name: "cfg::Limits::N",
+        unqualifiedName: "N",
+        sourceFile: "based.hpp",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.Cpp,
+        visibility: "public",
+        inStruct: "cfg::Limits",
+      });
+      symbolTable.addCppSymbol(cls("Limits", undefined, "cfg"));
+      symbolTable.addCppSymbol(cls("Mid", ["Limits"], "cfg"));
+      symbolTable.addCppSymbol(cls("Packet", ["::cfg::Mid"]));
+      symbolTable.addCppSymbol(cls("Plain"));
+      symbolTable.addCppSymbol(cls("Clear", ["Plain"]));
+      symbolTable.addCppSymbol(cls("Templated", ["TLimits<3>"]));
+      symbolTable.addCppSymbol(cls("Loop", ["Loop"]));
+      // cfg::Plain may be another unit's: ::Plain's M still counts
+      symbolTable.addCppSymbol(cls("Plain", undefined, "cfg"));
+      symbolTable.addCppSymbol(cls("Near", ["Plain"], "cfg"));
+      symbolTable.addCppSymbol({
+        kind: "enum_member",
+        name: "Plain::M",
+        unqualifiedName: "M",
+        sourceFile: "based.hpp",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.Cpp,
+        visibility: "public",
+        inStruct: "Plain",
+      });
+      // a diamond 30 deep reaches N along 2^30 paths, and holds it once
+      for (let depth = 0; depth < 30; depth++) {
+        const below = depth === 0 ? "cfg::Mid" : `L${depth - 1}`;
+        symbolTable.addCppSymbol(cls(`A${depth}`, [below]));
+        symbolTable.addCppSymbol(cls(`B${depth}`, [below]));
+        symbolTable.addCppSymbol(cls(`L${depth}`, [`A${depth}`, `B${depth}`]));
+      }
+      symbolTable.scopeStructEnumerators(true);
+      const scoped = (name: string) =>
+        symbolTable.getStructScopedNames(name, "based.hpp");
+      // Mid finds Limits in its own namespace; Packet reads it through Mid
+      expect(scoped("cfg::Mid")).toEqual(["N"]);
+      expect(scoped("Packet")).toEqual(["N"]);
+      expect(scoped("Clear")).toEqual(["M"]);
+      expect(scoped("Templated")).toBeNull();
+      expect(scoped("Loop")).toBeNull();
+      expect(scoped("cfg::Near")).toEqual(["M"]);
+      expect(scoped("L29")).toEqual(["N"]);
+      expect(symbolTable.getStructScopedNames("Packet", "other.hpp")).toEqual(
+        [],
+      );
+    });
+
+    it("settles a header struct's field by its header, and each header's own fields by that header", () => {
+      symbolTable.addCSymbol({
+        kind: "struct",
+        name: "Bank",
+        sourceFile: "bank.h",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.C,
+        visibility: "public",
+        isUnion: false,
+      });
+      symbolTable.addCSymbol({
+        kind: "struct",
+        name: "Bank",
+        sourceFile: "wide-bank.h",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.C,
+        visibility: "public",
+        isUnion: false,
+      });
+      const field = (struct: string, name: string, header: string) =>
+        symbolTable.addStructField(
+          struct,
+          name,
+          "uint8_t",
+          ["SENSOR_COUNT"],
+          undefined,
+          header,
+        );
+      field("Bank", "data", "bank.h");
+      symbolTable.addStructField(
+        "Bank",
+        "flags",
+        "uint8_t",
+        undefined,
+        undefined,
+        "bank.h",
+      );
+      field("Bank", "data", "wide-bank.h");
+      field("Loose", "data", "loose.h");
+      const headers: string[] = [];
+      symbolTable.settleArrayDimensions((_text, header) => {
+        headers.push(header);
+        return header === "wide-bank.h" ? 8 : 3;
+      });
+
+      expect(
+        symbolTable.getStructFields("Bank")?.get("data")?.arrayDimensions,
+      ).toEqual([3]);
+      expect(
+        symbolTable.getStructFields("Loose")?.get("data")?.arrayDimensions,
+      ).toEqual(["SENSOR_COUNT"]);
+      // #2474: each header's own fields, by that header's macros
+      const declaredIn = (header: string) =>
+        symbolTable.getStructFieldsDeclaredIn("Bank", header)?.get("data")
+          ?.arrayDimensions;
+      expect(declaredIn("bank.h")).toEqual([3]);
+      expect(declaredIn("wide-bank.h")).toEqual([8]);
+      expect(
+        symbolTable.getStructFieldsDeclaredIn("Loose", "loose.h")?.get("data")
+          ?.arrayDimensions,
+      ).toEqual([3]);
     });
   });
 });

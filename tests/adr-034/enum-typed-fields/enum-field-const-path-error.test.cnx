@@ -1,0 +1,32 @@
+#pragma target host
+// test-error
+// test-adr: 034
+// A bitmap const read through a scope is a constant, so an operation on it
+// that puts no member in an enum-typed field is E0428, in a function and in
+// a static initializer, as the bare name's is. Before, `Dev.BASE + 3` was
+// clamped at run time in a function, and at file scope was emitted as a
+// call to the field clamp, which C rejects in a static initializer.
+// NEGATIVE CONTROL: `Dev.BASE + 1` puts Run in MODE and is accepted.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+scope Dev {
+    public Control BASE <- 0x04;
+}
+
+Control accepted <- Dev.BASE + 1;
+Control rejected <- Dev.BASE + 3;
+
+u32 main() {
+    Control local <- Dev.BASE + 3;
+    return 0;
+}

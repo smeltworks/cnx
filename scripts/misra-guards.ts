@@ -26,6 +26,7 @@ import MisraBaseline from "./misra-baseline";
 import TargetMatrix from "./TargetMatrix";
 import TestUtils from "./test-utils";
 import Repo from "./utils/Repo";
+import TrackedFiles from "./utils/TrackedFiles";
 import MisraDump from "./misra-dump";
 import MISRA_GUARDS from "./misra-guards/MISRA_GUARDS";
 import MisraGuards from "./misra-guards/MisraGuards";
@@ -39,12 +40,7 @@ const BEGIN = "<!-- BEGIN GENERATED: misra-guards -->";
 const END = "<!-- END GENERATED: misra-guards -->";
 
 function assertedCodes(): Set<string> {
-  const files = execFileSync("git", ["ls-files", "tests/*.expected.error"], {
-    cwd: rootDir,
-    encoding: "utf-8",
-  })
-    .split("\n")
-    .filter((file) => file.length > 0);
+  const files = TrackedFiles.list(rootDir, ["tests/*.expected.error"]);
   const codes = new Set<string>();
   for (const file of files) {
     const text = readFileSync(join(rootDir, file), "utf-8");

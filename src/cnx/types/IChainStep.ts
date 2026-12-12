@@ -1,5 +1,6 @@
 import type IOperandType from "./IOperandType";
 import type TSubscriptKind from "./TSubscriptKind";
+import type IEnumFieldUse from "./IEnumFieldUse";
 import type IFieldBits from "./IFieldBits";
 
 /** One postfix operation of a chain, with the types on either side of it */
@@ -30,6 +31,12 @@ interface IChainStep {
    * `beforeRegisterMember` is then the bitmap's: the bits are the member's.
    */
   readonly fieldBits: IFieldBits | null;
+  /**
+   * ADR-034 (#2583): for a `.field` step that names a bitmap field typed by
+   * an enum, the field and what the rest of the chain does with it; null for
+   * any other step. Decided once, after the whole chain is typed.
+   */
+  readonly enumField: IEnumFieldUse | null;
   /**
    * ADR-004: the prefix is a register member -- its C name, however the
    * register was spelled (`R`, a scope's own bare `R`, `this.R`, `S.R`) -- so

@@ -1,6 +1,7 @@
 import type ISyntaxNode from "./ISyntaxNode";
 import type TBinaryLevel from "./TBinaryLevel";
 import type TBinaryOperator from "./TBinaryOperator";
+import type TUnaryOperator from "./TUnaryOperator";
 import type TLiteralKind from "./TLiteralKind";
 import type TPostfixOpSyntax from "./TPostfixOpSyntax";
 import type TTypeSyntax from "./TTypeSyntax";
@@ -42,7 +43,7 @@ type TExpression = ISyntaxNode &
       }
     | {
         readonly kind: "unary";
-        readonly operator: "!" | "-" | "~";
+        readonly operator: TUnaryOperator;
         readonly operand: TExpression;
       }
     | {

@@ -16,18 +16,6 @@ import type TranspileState from "../TranspileState";
  */
 class CppModeHelper {
   /**
-   * Get address-of expression for struct parameter passing.
-   * C mode: `&expr` (pass pointer to struct)
-   * C++ mode: `expr` (pass reference directly)
-   *
-   * @param expr - The expression to potentially wrap
-   * @returns The expression with address-of operator in C mode
-   */
-  static maybeAddressOf(expr: string, state: TranspileState): string {
-    return state.cppMode ? expr : `&${expr}`;
-  }
-
-  /**
    * Get dereference expression for struct parameter access.
    * C mode: `(*expr)` (dereference pointer)
    * C++ mode: `expr` (reference can be used directly)

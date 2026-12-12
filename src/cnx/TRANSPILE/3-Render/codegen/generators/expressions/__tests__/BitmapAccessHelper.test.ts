@@ -26,7 +26,7 @@ describe("BitmapAccessHelper", () => {
         new TranspileState(),
       );
 
-      expect(result.code).toBe("((status >> 0) & 1)");
+      expect(result.code).toBe("((status >> 0) & 0x1U)");
       expect(result.effects).toHaveLength(0);
     });
 

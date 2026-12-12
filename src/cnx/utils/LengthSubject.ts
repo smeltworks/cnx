@@ -17,11 +17,16 @@ type TIsStruct = (typeName: string) => boolean;
 
 class LengthSubject {
   /** The subject of a property step; null when the typer could not type it */
-  static of(step: IChainStep, isStruct: TIsStruct): ILengthSubject | null {
+  static of(
+    step: IChainStep,
+    isStruct: TIsStruct,
+    fieldName?: string,
+  ): ILengthSubject | null {
     const typed = step.before;
     if (typed === null) return null;
     const isArray = typed.dimensions.length > 0;
     return {
+      ...(step.beforeIsBitField && fieldName !== undefined && { fieldName }),
       namesType: step.beforeNamesType,
       category: typed.category,
       isString: !isArray && OperandTyper.isString(typed),

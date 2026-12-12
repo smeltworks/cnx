@@ -5,6 +5,11 @@
 **Superseded By:** ADR-046 (Nullable C Interop with c\_ Prefix)
 **Decision Makers:** cnx Language Design Team
 
+> **Since #2559 the keyword is spelled `C_NULL`** (owner ruling, 2026-11-30;
+> ADR-046 _Spelling C's Null Pointer_). `NULL` below is the spelling this ADR
+> chose; it is now E0949, and the token `C_NULL` the grammar excerpt names
+> lexes `'C_NULL'`.
+
 ## Context
 
 cnx eliminates null-related bugs by design through:
@@ -174,6 +179,8 @@ A new compile-time check that:
 - **ADR-015**: Null State - Zero initialization
 - **ADR-039**: Null Safety - Emergent from design
 - **ADR-103**: Stream Handling (Research) - FILE\* and fopen patterns
+
+<!-- MATRIX-NONE -->
 
 ## References
 

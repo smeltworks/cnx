@@ -12,7 +12,49 @@ const errors = (source: string, helpers?: Record<string, string>) => {
   return new TypeDeclarationAnalyzer(context).analyze();
 };
 
+/** The field-type findings on `source` (#2583) */
+const fieldErrors = (source: string) => {
+  const { context } = testAnalysisContextFor(source, { cppMode: false });
+  return new TypeDeclarationAnalyzer(context).analyzeFieldTypes();
+};
+
 describe("TypeDeclarationAnalyzer", () => {
+  describe("E0950/E0951 -- a bitmap field's enum (ADR-034, #2583)", () => {
+    it("reports a field typed by a struct and by a bitmap, at the field", () => {
+      const found = fieldErrors(
+        "struct Point {\n    u8 x;\n}\nbitmap8 Inner {\n    v[8]\n}\n" +
+          "bitmap16 Fields {\n    Point AT[4],\n    Inner NESTED[8],\n    Reserved[4]\n}\n",
+      );
+
+      expect(found.map((e) => [e.code, e.span.line, e.span.column])).toEqual([
+        ["E0950", 8, 4],
+        ["E0950", 9, 4],
+      ]);
+      expect(found[0].message).toBe(
+        "Bitmap field 'Fields.AT' is typed by 'Point', which is not a cnx enum",
+      );
+    });
+
+    it("reports an enum whose highest value the field cannot hold", () => {
+      const found = fieldErrors(
+        "enum Five {\n    A, B, C, D, E\n}\nbitmap8 Fields {\n    Five WIDE[2],\n    Five FITS[3],\n    Reserved[3]\n}\n",
+      );
+
+      expect(found.map((e) => [e.code, e.span.line])).toEqual([["E0951", 5]]);
+      expect(found[0].message).toBe(
+        "Enum 'Five' does not fit bitmap field 'Fields.WIDE': its highest value 4 needs 3 bits, and the field has 2",
+      );
+    });
+
+    it("stays silent on untyped fields and an enum that fits exactly", () => {
+      expect(
+        fieldErrors(
+          "enum Mode {\n    A, B, C, D\n}\nbitmap8 Fields {\n    Mode MODE[2],\n    Reserved[6]\n}\n",
+        ),
+      ).toEqual([]);
+    });
+  });
+
   describe("E0893 -- a bitmap's field widths add up to its size (ADR-034)", () => {
     it("reports too few bits and too many, each at its own bitmap", () => {
       const found = errors(
@@ -31,6 +73,14 @@ describe("TypeDeclarationAnalyzer", () => {
       );
     });
 
+    // #2584 review: E0893 is about the declaration it is reported at, so no
+    // other file supplies its subject -- the same fact E0953 states.
+    it("is about the declaration at its own position", () => {
+      const [found] = errors("bitmap8 Few {\n    a\n}\n");
+
+      expect(found).toMatchObject({ code: "E0893", aboutItsPosition: true });
+    });
+
     it("stays silent on a bitmap its fields fill exactly", () => {
       expect(errors("bitmap8 Exact {\n    a[4],\n    b[4]\n}\n")).toEqual([]);
     });
@@ -43,6 +93,124 @@ describe("TypeDeclarationAnalyzer", () => {
       expect(found).toHaveLength(1);
       expect(found[0].message).toContain("'Motor.Flags'");
       expect([found[0].span.line, found[0].span.column]).toEqual([2, 4]);
+    });
+  });
+
+  describe("E0953 -- a bitmap names each field once (ADR-034, #2584)", () => {
+    it("reports the issue's reproduction as a repeated name, not as E0893", () => {
+      const found = errors(
+        "bitmap8 Cr { EN, Reserved[3], MODE[2], Reserved[2] }\n",
+      );
+
+      expect(found.map((e) => [e.code, e.span.line, e.span.column])).toEqual([
+        ["E0953", 1, 39],
+      ]);
+      expect(found[0].message).toBe(
+        "Bitmap 'Cr' names field 'Reserved' more than once: first at 1:17 (bits 1-3), again at 1:39 (bits 6-7)",
+      );
+    });
+
+    it("reports every repeat against the first, and a one-bit field by its bit", () => {
+      const found = errors(
+        "scope Motor {\n    bitmap8 Flags {\n        Run,\n        Run,\n        Mode[5],\n        Run\n    }\n}\n",
+      );
+
+      expect(found.map((e) => e.message)).toEqual([
+        "Bitmap 'Motor.Flags' names field 'Run' more than once: first at 3:8 (bit 0), again at 4:8 (bit 1)",
+        "Bitmap 'Motor.Flags' names field 'Run' more than once: first at 3:8 (bit 0), again at 6:8 (bit 7)",
+      ]);
+    });
+
+    // #2584 review: numbering is the fix for a repeated gap only. A field
+    // that is not a gap wants a name of its own, not `Run1`, `Run2`.
+    it("suggests numbering for a repeated gap, and a name of its own otherwise", () => {
+      const found = errors(
+        "bitmap8 Gap { EN, Reserved[3], MODE[2], Reserved[2] }\nbitmap8 Named { Run, Run, Mode[6] }\n",
+      );
+
+      expect(found.map((e) => e.helpText)).toEqual([
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2",
+        "Give each field of a bitmap its own name (ADR-034)",
+      ]);
+    });
+
+    // A gap is spelled exactly `Reserved`, so `RESERVED` and `reserved` are
+    // ordinary fields: repeating one is E0953 with no numbering hint.
+    it("treats a gap name in another case as an ordinary field", () => {
+      const found = errors(
+        "bitmap8 Upper { RESERVED[4], RESERVED[4] }\nbitmap8 Lower { reserved[4], reserved[4] }\n",
+      );
+
+      expect(found.map((e) => [e.code, e.helpText])).toEqual([
+        ["E0953", "Give each field of a bitmap its own name (ADR-034)"],
+        ["E0953", "Give each field of a bitmap its own name (ADR-034)"],
+      ]);
+    });
+
+    // #2584 review: the suggested numbers are ones the bitmap does not
+    // already use, so following the hint never makes a fresh repeat.
+    it("suggests only gap numbers the bitmap does not already use", () => {
+      const found = errors(
+        "bitmap8 B { Reserved1[2], Reserved[2], Reserved[4] }\nbitmap8 C { Reserved2[2], Reserved[2], Reserved3[2], Reserved[2] }\n",
+      );
+
+      expect(found.map((e) => e.helpText)).toEqual([
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved2, Reserved3",
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved4",
+      ]);
+    });
+
+    // #2584 review: the hint names one number per use of the gap, so a gap
+    // written three times gets three names, not two.
+    it("suggests one gap number per use of the name", () => {
+      const found = errors(
+        "bitmap8 T { Reserved[2], Reserved[2], Reserved[4] }\n",
+      );
+
+      expect(found.map((e) => e.helpText)).toEqual([
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2, Reserved3",
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2, Reserved3",
+      ]);
+    });
+
+    // #2584 review: a gap is `Reserved` and digits only. A field whose name
+    // merely starts with it is a field, and numbering it would rename it into
+    // gap names, which #2591 makes unwritable.
+    // cspell:ignore Reservedx
+    it("gives a field that only starts with Reserved the plain help", () => {
+      const found = errors(
+        "bitmap8 A { ReservedBits[4], ReservedBits[4] }\nbitmap8 B { Reservedx[4], Reservedx[4] }\nbitmap8 C { Reserved1[4], Reserved1[4] }\n",
+      );
+
+      expect(found.map((e) => e.helpText)).toEqual([
+        "Give each field of a bitmap its own name (ADR-034)",
+        "Give each field of a bitmap its own name (ADR-034)",
+        "Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved2, Reserved3",
+      ]);
+    });
+
+    it("counts a repeated field's bits toward the width", () => {
+      // 1 + 2 + 5 + 2 = 10: summing one field per name gave exactly 8.
+      const found = errors("bitmap8 Cr { EN, Pad[2], MODE[5], Pad[2] }\n");
+
+      expect(found.map((e) => e.code)).toEqual(["E0893", "E0953"]);
+      expect(found[0].message).toBe(
+        "Bitmap 'Cr' has 10 bits but bitmap8 requires exactly 8 bits",
+      );
+    });
+
+    it("stays silent on numbered gaps, and on one name in two bitmaps", () => {
+      expect(
+        errors(
+          "bitmap8 A { EN, Reserved1[3], MODE[2], Reserved2[2] }\nbitmap8 B { EN, Reserved[7] }\nbitmap8 C { EN, Reserved[7] }\n",
+        ),
+      ).toEqual([]);
+    });
+
+    // #2584 review: cnx identifiers are case-sensitive everywhere, so names
+    // that differ only in case are different fields.
+    it("compares names case-sensitively", () => {
+      expect(errors("bitmap8 Cased { En, EN, Z[6] }\n")).toEqual([]);
     });
   });
 

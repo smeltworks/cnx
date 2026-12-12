@@ -1,4 +1,5 @@
-import type IBitmapFieldLayout from "./IBitmapFieldLayout";
+import type IBitmapFieldProjection from "./IBitmapFieldProjection";
+import type IEnumValueRange from "./IEnumValueRange";
 /**
  * Read-only symbol collections for code generation.
  * Provides generators with access to type declarations without mutation.
@@ -91,6 +92,13 @@ interface ICodeGenSymbols {
   readonly enumMembers: ReadonlyMap<string, ReadonlyMap<string, number>>;
 
   /**
+   * #2583: what each enum's values span -- its highest, and whether it names
+   * every value up to it: enumName -> range. An enum with no settled value
+   * has none.
+   */
+  readonly enumValueRanges: ReadonlyMap<string, IEnumValueRange>;
+
+  /**
    * The C name 3-Declare gave each enum and register member:
    * ownerCName -> (memberName -> member's `fullyQualifiedCName`). Rendering
    * reads a member's name here rather than spelling it again (#2116).
@@ -99,10 +107,10 @@ interface ICodeGenSymbols {
 
   // === Bitmap Information (ADR-034) ===
 
-  /** Bitmap field info: bitmapName -> (fieldName -> {offset, width}) */
+  /** Bitmap field info: bitmapName -> (fieldName -> {offset, width, typeName}) */
   readonly bitmapFields: ReadonlyMap<
     string,
-    ReadonlyMap<string, IBitmapFieldLayout>
+    ReadonlyMap<string, IBitmapFieldProjection>
   >;
 
   /** Backing type for each bitmap: bitmapName -> typeName (e.g., "uint8_t") */
@@ -113,18 +121,18 @@ interface ICodeGenSymbols {
 
   // === Register Information (ADR-004) ===
 
-  /** Scoped registers: "scopeName.registerName" -> address expression */
-  readonly scopedRegisters: ReadonlyMap<string, bigint>;
+  /** The C names of the registers declared inside a scope (`Motor__GPIO7`) */
+  readonly scopedRegisters: ReadonlySet<string>;
 
   /** Register member access patterns: "scope.reg.field" -> access code */
   readonly registerMemberAccess: ReadonlyMap<string, string>;
 
-  // Issue #187: Register address info for width-appropriate memory access
-  /** Register base addresses: registerName -> base address expression */
-  readonly registerBaseAddresses: ReadonlyMap<string, bigint>;
-
-  /** Register member offsets: "reg_member" -> offset expression */
-  readonly registerMemberOffsets: ReadonlyMap<string, bigint>;
+  /**
+   * Each register instance member's absolute address, by its C name
+   * (`GPIO1__DR`): the instance's whole base plus the member's offset, as 1.4
+   * settled it on the member (#2022). A register type's member has none.
+   */
+  readonly registerMemberAddresses: ReadonlyMap<string, bigint>;
 
   /** Register member C types: "reg_member" -> C type (e.g., "uint32_t") */
   readonly registerMemberCTypes: ReadonlyMap<string, string>;

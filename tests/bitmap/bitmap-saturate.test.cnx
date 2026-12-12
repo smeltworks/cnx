@@ -1,0 +1,265 @@
+// test-execution
+// test-no-warnings
+// test-adr: 034
+// ADR-034: a whole bitmap is `clamp`, the default of every type (ADR-044),
+// so a `+`, `-` or `*` whose result does not fit the bitmap's width
+// saturates there: 0xFF, 0xFFFF, 0xFFFFFF or 0xFFFFFFFF above, and 0 below.
+// A compound assignment and its form written whole store one value, a
+// bitmap32's included, and a chain saturates at each operator.
+// NEGATIVE CONTROLS: a result that fits is stored as it is, a carry from
+// one field into the next included; `<<` loses the bits it moves past the
+// top, as a u8's does.
+
+bitmap8 Byte {
+    LOW[4],
+    HIGH[4]
+}
+
+bitmap16 Half {
+    LOW[8],
+    HIGH[8]
+}
+
+bitmap24 Wide {
+    LOW[12],
+    HIGH[12]
+}
+
+bitmap32 Word {
+    LOW[16],
+    HIGH[16]
+}
+
+u32 byteAdd(u8 start, u8 step) {
+    mut Byte b <- start;
+    b +<- step;
+    return b;
+}
+
+u32 byteAddWhole(u8 start, u8 step) {
+    Byte b <- start;
+    Byte sum <- b + step;
+    return sum;
+}
+
+u32 byteSubtract(u8 start, u8 step) {
+    mut Byte b <- start;
+    b -<- step;
+    return b;
+}
+
+u32 byteMultiply(u8 start, u8 step) {
+    mut Byte b <- start;
+    b *<- step;
+    return b;
+}
+
+u32 byteChain(u8 start, u8 step) {
+    Byte b <- start;
+    Byte result <- b + step - step;
+    return result;
+}
+
+u32 byteProductShifted(u8 start) {
+    Byte b <- start;
+    Byte result <- (b * 4) >> 2;
+    return result;
+}
+
+u32 byteShift(u8 start) {
+    mut Byte b <- start;
+    b <<<- 1;
+    return b;
+}
+
+u32 halfAdd(u16 start, u16 step) {
+    mut Half h <- start;
+    h +<- step;
+    return h;
+}
+
+u32 halfSubtract(u16 start, u16 step) {
+    mut Half h <- start;
+    h -<- step;
+    return h;
+}
+
+u32 halfSquare(u16 start) {
+    Half h <- start;
+    Half square <- h * h;
+    return square;
+}
+
+u32 wideAdd(u16 high, u16 step) {
+    mut Wide w <- 0xFFFF00;
+    w +<- high;
+    w +<- step;
+    return w;
+}
+
+u32 wideAddWhole(u16 high, u16 step) {
+    mut Wide w <- 0xFFFF00;
+    w +<- high;
+    Wide sum <- w + step;
+    return sum;
+}
+
+u32 wideSubtract(u16 start, u16 step) {
+    mut Wide w <- start;
+    w -<- step;
+    return w;
+}
+
+u32 wideMultiply(u16 start, u16 step) {
+    mut Wide w <- start;
+    w *<- step;
+    return w;
+}
+
+u32 wordAdd(u32 start, u32 step) {
+    mut Word d <- start;
+    d +<- step;
+    return d;
+}
+
+u32 wordAddWhole(u32 start, u32 step) {
+    Word d <- start;
+    Word sum <- d + step;
+    return sum;
+}
+
+u32 wordSubtract(u32 start, u32 step) {
+    mut Word d <- start;
+    d -<- step;
+    return d;
+}
+
+u32 wordMultiply(u32 start, u32 step) {
+    mut Word d <- start;
+    d *<- step;
+    return d;
+}
+
+i32 main() {
+    // bitmap8: 0xF0 + 0x20 is 0x110, which saturates at 0xFF, either form
+    u32 byteOver <- byteAdd(0xF0, 0x20);
+    if (byteOver != 0xFF) {
+        return 1;
+    }
+    u32 byteOverWhole <- byteAddWhole(0xF0, 0x20);
+    if (byteOverWhole != 0xFF) {
+        return 2;
+    }
+    // 1 - 2 saturates at 0
+    u32 byteUnder <- byteSubtract(0x01, 0x02);
+    if (byteUnder != 0) {
+        return 3;
+    }
+    // 0x41 * 4 is 0x104
+    u32 byteProduct <- byteMultiply(0x41, 4);
+    if (byteProduct != 0xFF) {
+        return 4;
+    }
+    // Each operator saturates before the next reads it: 0xFF - 0x20
+    u32 chained <- byteChain(0xF0, 0x20);
+    if (chained != 0xDF) {
+        return 5;
+    }
+    // (0x41 * 4) saturates at 0xFF, and 0xFF >> 2 is 0x3F
+    u32 productShifted <- byteProductShifted(0x41);
+    if (productShifted != 0x3F) {
+        return 6;
+    }
+    // CONTROLS: a sum that fits carries from LOW into HIGH, a difference and
+    // a product that fit are exact, and `<<` drops the bit it moves out
+    u32 carried <- byteAdd(0x0F, 0x01);
+    if (carried != 0x10) {
+        return 7;
+    }
+    u32 byteDifference <- byteSubtract(0x30, 0x01);
+    if (byteDifference != 0x2F) {
+        return 8;
+    }
+    u32 byteFits <- byteMultiply(0x21, 4);
+    if (byteFits != 0x84) {
+        return 9;
+    }
+    u32 shifted <- byteShift(0x81);
+    if (shifted != 0x02) {
+        return 10;
+    }
+
+    // bitmap16
+    u32 halfOver <- halfAdd(0xFFF0, 0x0020);
+    if (halfOver != 0xFFFF) {
+        return 11;
+    }
+    u32 halfUnder <- halfSubtract(0x0001, 0x0002);
+    if (halfUnder != 0) {
+        return 12;
+    }
+    u32 halfProduct <- halfSquare(0x0100);
+    if (halfProduct != 0xFFFF) {
+        return 13;
+    }
+    u32 halfFits <- halfAdd(0x00FF, 0x0001);
+    if (halfFits != 0x0100) {
+        return 14;
+    }
+    u32 halfSquareFits <- halfSquare(0x00FF);
+    if (halfSquareFits != 0xFE01) {
+        return 15;
+    }
+
+    // bitmap24 saturates at its own width, not at its uint32_t's:
+    // 0xFFFFF0 + 0x20 is 0x1000010
+    u32 wideOver <- wideAdd(0x00F0, 0x0020);
+    if (wideOver != 0xFFFFFF) {
+        return 16;
+    }
+    u32 wideOverWhole <- wideAddWhole(0x00F0, 0x0020);
+    if (wideOverWhole != 0xFFFFFF) {
+        return 17;
+    }
+    u32 wideUnder <- wideSubtract(0x0001, 0x0002);
+    if (wideUnder != 0) {
+        return 18;
+    }
+    // 0x8000 * 0x0200 is 0x1000000
+    u32 wideProduct <- wideMultiply(0x8000, 0x0200);
+    if (wideProduct != 0xFFFFFF) {
+        return 19;
+    }
+    u32 wideFits <- wideAdd(0x00E0, 0x000F);
+    if (wideFits != 0xFFFFEF) {
+        return 20;
+    }
+    u32 wideProductFits <- wideMultiply(0x8000, 0x0100);
+    if (wideProductFits != 0x800000) {
+        return 21;
+    }
+
+    // bitmap32: the compound and the form written whole are one addition
+    u32 wordOver <- wordAdd(0xFFFFFFF0, 0x20);
+    if (wordOver != 0xFFFFFFFF) {
+        return 22;
+    }
+    u32 wordOverWhole <- wordAddWhole(0xFFFFFFF0, 0x20);
+    if (wordOverWhole != 0xFFFFFFFF) {
+        return 23;
+    }
+    u32 wordUnder <- wordSubtract(0, 1);
+    if (wordUnder != 0) {
+        return 24;
+    }
+    u32 wordProduct <- wordMultiply(0x80000000, 2);
+    if (wordProduct != 0xFFFFFFFF) {
+        return 25;
+    }
+    u32 wordFits <- wordAdd(0x0000FFFF, 1);
+    if (wordFits != 0x00010000) {
+        return 26;
+    }
+
+    return 0;
+}

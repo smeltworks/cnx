@@ -428,34 +428,26 @@ Critical sections must have exactly one exit point: the end of the block. This a
 #### Compile Errors
 
 ```cnx
+u32 shared_value <- 0;
+
 u32 getValue() {
     critical {
-        return shared_value;  // ERROR
+        return shared_value; // ERROR
     }
 }
 ```
 
-```
-error[E0853]: Cannot use 'return' inside critical section
-  --> myfile.cnx:3
-   |
- 3 |         return shared_value;
-   |         ^^^^^^
-   |
-   = note: Critical sections must have exactly one exit point (end of block)
-   = help: Assign to a variable inside critical, then return after:
-   |
-   |     u32 result;
-   |     critical {
-   |         result <- shared_value;
-   |     }
-   |     return result;
+`cnx@0.4.1` prints, for this file as `myfile.cnx` on a target that masks interrupts:
+
+```text
+Error: myfile.cnx:5:8 error[E0853]: Cannot use 'return' inside critical section - would leave interrupts disabled
+       help: The interrupt state is restored after the block; a `return` jumps past that restore. Assign the value to a variable inside the block and return it after the block closes.
+
+Compilation failed
 ```
 
-```
-error[E0854]: Cannot use 'break' inside critical section
-error[E0855]: Cannot use 'continue' inside critical section
-```
+`break` and `continue` are not in cnx at all: each is E0703 ([ADR-026](adr-026-break-continue.md)),
+inside a `critical` block or anywhere else, so neither needs a code of its own here.
 
 | Code  | Meaning                              | Fixtures                                                                                                                                                     |
 | ----- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -795,6 +787,44 @@ Every `error` cell is occupied: `return-in-critical-error` and
 `imported-direct-error` / `imported-transitive-error` for both contexts with the
 guarded value one and two include hops away. The rule is lexical, so an include
 must not change the answer; those two fixtures are what show it does not.
+
+E0916 is stated in [Syntax for Critical Sections](#q1-syntax-for-critical-sections-): a target that does not mask interrupts rejects a `critical` block.
+
+<!-- MATRIX-SEVERITY code: E0916 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | warn     |
+| scope member       | same file               | off      |
+| scope method       | same file               | warn     |
+| for header         | same file               | off      |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | off      |
+
+off: `global variable`, `scope member` and `for header` -- a `critical` block is a statement, so it stands only in a function or a scope method body.
+
+off: `imported direct` and `imported transitive`. Those columns count the include hops to the declaration a diagnostic is about, and E0916 is about no declaration: it is about the `critical` block's own position, on a target that does not mask interrupts. So no imported cell can exist. A `critical` block in an included file is the provider side.
+
+The function and scope method cells for `same file` and the provider side are `warn`: a `critical` block stands in either body, so each is an obligation.
 
 ## References
 

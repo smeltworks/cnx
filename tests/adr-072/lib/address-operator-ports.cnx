@@ -1,0 +1,11 @@
+// #2022: a register type and an instance declared here and written from the
+// includer, so its address reaches the includer's write-only store through the
+// include. Its base is grouped differently from its base plus the offset: the
+// whole base and offset name 0x40000120 for DATA, the ungrouped form 0x40000110.
+
+register Port {
+    0x04 rw u32 DATA,
+    0x08 wo u32 TX,
+}
+
+Port SHARED_PORT(0x40000110 | 0x0C);

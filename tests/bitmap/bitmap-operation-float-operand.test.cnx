@@ -1,0 +1,44 @@
+#pragma target host
+// test-execution
+// test-adr: 034
+// A float operand of a whole-bitmap operation has no integer width, so it
+// is not converted to the computed type, on either side: C computes the
+// operation in `double` and the result is converted back to the bitmap,
+// so `p * k` and `k * p` with p = 0x10 and k = 2.5 are both 0x28. Before,
+// the float was converted to `uint32_t` first, cutting 2.5 to 2, so `p * k`
+// gave 0x20, and `k * p` was cut the same way even before this branch.
+// TODO(#2684): a float operand in bitmap arithmetic is E0810, as it is for
+// a u8; this pins the value until then.
+// NEGATIVE CONTROL: `p * 2` with an integer operand is 0x20.
+
+bitmap8 Byte {
+    LOW[4],
+    HIGH[4]
+}
+
+f64 floatAtRunTime(f64 value) {
+    return value;
+}
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 main() {
+    Byte p <- atRunTime(0x10);
+    f64 k <- floatAtRunTime(2.5);
+    Byte right <- p * k;
+    if (right != 0x28) {
+        return 1;
+    }
+    Byte left <- k * p;
+    if (left != 0x28) {
+        return 2;
+    }
+    // NEGATIVE CONTROL
+    Byte integer <- p * 2;
+    if (integer != 0x20) {
+        return 3;
+    }
+    return 0;
+}

@@ -26,7 +26,7 @@ void forwardFlags(Sm& s, const Sm& o) {
 }
 
 uint8_t fieldOf(const Sm& s) {
-    return static_cast<uint8_t>(((s >> 4) & 0xF));
+    return static_cast<uint8_t>(((s >> 4) & 0xFU));
 }
 
 int main(void) {
@@ -45,14 +45,14 @@ int main(void) {
     }
     Sm f = 0;
     Sm g = 0;
-    g = (uint8_t)((g & ~(0xFU << 4)) | ((6U & 0xFU) << 4));
+    g = (uint8_t)((g & ~(0xFU << 4)) | (6U << 4));
     copyFlags(f, g);
-    if (((f >> 4) & 0xF) != 6) {
+    if (((f >> 4) & 0xFU) != 6) {
         return 3U;
     }
     Sm h = 0;
     forwardFlags(h, g);
-    if (((h >> 4) & 0xF) != 6) {
+    if (((h >> 4) & 0xFU) != 6) {
         return 4U;
     }
     const uint8_t read = fieldOf(g);

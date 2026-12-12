@@ -24,7 +24,7 @@ int main(void) {
     F g = {0};
     uint8_t word = 0U;
     g = (uint8_t)((g & ~(1U << 0)) | (((V != 0) ? 1U : 0U) << 0));
-    if (((g >> 0) & 1) != false) {
+    if (((g >> 0) & 0x1U) != false) {
         return 1U;
     }
     word = (uint8_t)((word & ~(1U << 2)) | ((VB ? 1U : 0U) << 2));
@@ -33,11 +33,11 @@ int main(void) {
     }
     const bool on = true;
     g = (uint8_t)((g & ~(1U << 1)) | ((on ? 1U : 0U) << 1));
-    if (((g >> 1) & 1) != true) {
+    if (((g >> 1) & 0x1U) != true) {
         return 3U;
     }
     g = (uint8_t)((g & ~(1U << 2)) | (1U << 2));
-    if (((g >> 2) & 1) != true) {
+    if (((g >> 2) & 0x1U) != true) {
         return 4U;
     }
     return 0U;

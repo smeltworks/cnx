@@ -1,0 +1,44 @@
+// test-error
+// #2047: E0804 (ADR-024) fires on the compound form `%<-` as on `%`, when
+// the target or the value is floating, in a statement, a for initializer and
+// a for update. `f %<- 2.0` used to emit `f %= 2.0`, which gcc rejects.
+// A floating target is typed per shape, so a field, an element, a scope
+// member and a global from an included file are each a target here.
+// NEGATIVE CONTROL: the integer `x %<- 3` stays silent.
+
+#include "compound-float-modulo-lib.cnx"
+
+struct P {
+    f32 v;
+}
+
+scope S {
+    mut f32 m <- 1.0;
+
+    public void tick() {
+        m %<- 2;
+    }
+}
+
+void main() {
+    mut f32 f <- 5.0;
+    mut f64 d <- 5.0;
+    mut u32 x <- 7;
+    mut P p <- { v: 5.0 };
+    mut f32[3] arr <- [1.0, 2.0, 3.0];
+
+    x %<- 3;
+
+    f %<- 2.0;
+    d %<- 2.0;
+    f %<- 2;
+    x %<- 2.0;
+
+    p.v %<- 2;
+    arr[0] %<- 2;
+    shared %<- 2;
+
+    for (f %<- 2.0; x < 9; d %<- 3.0) {
+        x +<- 1;
+    }
+}

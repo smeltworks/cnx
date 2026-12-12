@@ -19,15 +19,15 @@
 
 void Sc__set(void) {
     shared = (uint8_t)((shared & ~(1U << 0)) | (1U << 0));
-    shared = (uint8_t)((shared & ~(0x7FU << 1)) | ((5U & 0x7FU) << 1));
+    shared = (uint8_t)((shared & ~(0x7FU << 1)) | (5U << 1));
 }
 
 int main(void) {
     Sc__set();
-    if (((shared >> 0) & 1) != true) {
+    if (((shared >> 0) & 0x1U) != true) {
         return 1U;
     }
-    if (((shared >> 1) & 0x7F) != 5) {
+    if (((shared >> 1) & 0x7FU) != 5) {
         return 2U;
     }
     return 0U;

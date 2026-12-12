@@ -1,2 +1,2 @@
-4:13 error[E0903]: NULL can only be used in comparison context
-       help: Use: if (func(...) != NULL) or if (func(...) = NULL)
+4:13 error[E0903]: C_NULL can only be used in comparison context
+       help: Use: if (func(...) != C_NULL) or if (func(...) = C_NULL)

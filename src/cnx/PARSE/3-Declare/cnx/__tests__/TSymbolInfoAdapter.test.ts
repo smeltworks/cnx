@@ -253,6 +253,89 @@ describe("TSymbolInfoAdapter", () => {
     });
   });
 
+  // #2583: what an enum-typed bitmap field's rule (E0951) and every clamp
+  // into the enum ask of it
+  describe("enum value ranges", () => {
+    const rangeOf = (values: Record<string, number>) => {
+      const enumSym: IEnumSymbol = {
+        ...TestSymbolUtils.base({
+          kind: "enum",
+          name: "Mode",
+          scopePath: "",
+          sourceFile: "test.cnx",
+          span: TestSourceSpan.at(1),
+          sourceLanguage: ESourceLanguage.Cnx,
+          visibility: "public",
+        }),
+        members: TestEnumMembers.of("Mode", values),
+      };
+      return TSymbolInfoAdapter.convert([enumSym]).enumValueRanges.get("Mode");
+    };
+
+    it("measures a one-member enum at one bit, the fewest any enum takes", () => {
+      expect(rangeOf({ ONLY: 0 })?.bits).toBe(1);
+    });
+
+    it("measures an enum at the bits its highest value needs", () => {
+      expect(rangeOf({ A: 0, B: 4 })?.bits).toBe(3);
+    });
+
+    it("has no gap when the values run 0 through the highest", () => {
+      expect(rangeOf({ A: 0, B: 1, C: 2, D: 3 })).toEqual({
+        lowest: 0,
+        highest: 3,
+        runs: [{ first: 0, last: 3 }],
+        tableLength: 2,
+        bits: 2,
+      });
+    });
+
+    it("has a gap when a value below the highest is missing", () => {
+      expect(rangeOf({ A: 0, B: 1, D: 3 })).toEqual({
+        lowest: 0,
+        highest: 3,
+        runs: [
+          { first: 0, last: 1 },
+          { first: 3, last: 3 },
+        ],
+        tableLength: 4,
+        bits: 2,
+      });
+    });
+
+    it("has no gap between the lowest and highest values when they do not start at 0", () => {
+      expect(rangeOf({ First: 1, Second: 2 })).toEqual({
+        lowest: 1,
+        highest: 2,
+        runs: [{ first: 1, last: 2 }],
+        tableLength: 2,
+        bits: 2,
+      });
+    });
+
+    it("splits values declared out of order into runs, lowest first", () => {
+      expect(rangeOf({ Nine: 9, One: 1, Five: 5, Four: 4 })?.runs).toEqual([
+        { first: 1, last: 1 },
+        { first: 4, last: 5 },
+        { first: 9, last: 9 },
+      ]);
+    });
+
+    it("counts a value two members share once", () => {
+      expect(rangeOf({ A: 0, Alias: 0, B: 1 })).toEqual({
+        lowest: 0,
+        highest: 1,
+        runs: [{ first: 0, last: 1 }],
+        tableLength: 2,
+        bits: 1,
+      });
+    });
+
+    it("records no range for an enum with no members", () => {
+      expect(rangeOf({})).toBeUndefined();
+    });
+  });
+
   describe("convert bitmaps", () => {
     it("should populate knownBitmaps set", () => {
       const bitmap: IBitmapSymbol = {
@@ -267,6 +350,8 @@ describe("TSymbolInfoAdapter", () => {
         }),
         backingType: "uint8_t",
         bitWidth: 8,
+        declaredFieldBits: 8,
+        repeatedFields: [],
         fields: TestMembers.asBitmapFields(
           "Status",
           new Map([["enabled", { offset: 0, width: 1 }]]),
@@ -291,6 +376,8 @@ describe("TSymbolInfoAdapter", () => {
         }),
         backingType: "uint16_t",
         bitWidth: 16,
+        declaredFieldBits: 16,
+        repeatedFields: [],
         fields: TestMembers.asBitmapFields(
           "Control",
           new Map([
@@ -320,6 +407,8 @@ describe("TSymbolInfoAdapter", () => {
         }),
         backingType: "uint8_t",
         bitWidth: 8,
+        declaredFieldBits: 8,
+        repeatedFields: [],
         fields: TestMembers.asBitmapFields(
           "Flags",
           new Map([
@@ -333,9 +422,24 @@ describe("TSymbolInfoAdapter", () => {
       const info = TSymbolInfoAdapter.convert([bitmap]);
 
       const fields = info.bitmapFields.get("Flags");
-      expect(fields?.get("enabled")).toEqual({ offset: 0, width: 1 });
-      expect(fields?.get("mode")).toEqual({ offset: 1, width: 3 });
-      expect(fields?.get("reserved")).toEqual({ offset: 4, width: 4 });
+      expect(fields?.get("enabled")).toEqual({
+        offset: 0,
+        width: 1,
+        typeName: null,
+        enumType: null,
+      });
+      expect(fields?.get("mode")).toEqual({
+        offset: 1,
+        width: 3,
+        typeName: null,
+        enumType: null,
+      });
+      expect(fields?.get("reserved")).toEqual({
+        offset: 4,
+        width: 4,
+        typeName: null,
+        enumType: null,
+      });
     });
   });
 
@@ -443,7 +547,7 @@ describe("TSymbolInfoAdapter", () => {
       expect(info.knownRegisters.has("GPIO")).toBe(true);
     });
 
-    it("should populate registerBaseAddresses", () => {
+    it("should populate registerMemberAddresses from each instance member's address", () => {
       const register: IRegisterSymbol = {
         ...TestSymbolUtils.base({
           kind: "register",
@@ -471,7 +575,43 @@ describe("TSymbolInfoAdapter", () => {
                   text: "0x00",
                   typeName: null,
                 },
-                offsetValue: 0x00n,
+                offsetValue: 0x04n,
+                // 1.4's whole address: never re-added from the base here
+                address: 0x40001004n,
+                type: TypeResolver.resolve("u32"),
+                access: "wo",
+              },
+            ],
+          ]),
+        ),
+      };
+      // Control: a register type's member has an offset and no address
+      const type: IRegisterSymbol = {
+        ...register,
+        ...TestSymbolUtils.base({
+          kind: "register",
+          name: "Peripheral",
+          scopePath: "",
+          sourceFile: "test.cnx",
+          span: TestSourceSpan.at(2),
+          sourceLanguage: ESourceLanguage.Cnx,
+          visibility: "public",
+        }),
+        registerType: null,
+        baseAddress: null,
+        members: TestMembers.asRegisterMembers(
+          "Peripheral",
+          new Map([
+            [
+              "TX",
+              {
+                offset: {
+                  kind: "literal",
+                  digits: "4",
+                  text: "0x04",
+                  typeName: null,
+                },
+                offsetValue: 0x04n,
                 type: TypeResolver.resolve("u32"),
                 access: "wo",
               },
@@ -480,9 +620,10 @@ describe("TSymbolInfoAdapter", () => {
         ),
       };
 
-      const info = TSymbolInfoAdapter.convert([register]);
+      const info = TSymbolInfoAdapter.convert([register, type]);
 
-      expect(info.registerBaseAddresses.get("UART")).toBe(0x40001000n);
+      expect(info.registerMemberAddresses.get("UART__TX")).toBe(0x40001004n);
+      expect(info.registerMemberAddresses.has("Peripheral__TX")).toBe(false);
     });
 
     it("should populate register member info maps", () => {
@@ -514,6 +655,7 @@ describe("TSymbolInfoAdapter", () => {
                   typeName: null,
                 },
                 offsetValue: 0x00n,
+                address: 0x40002000n,
                 type: TypeResolver.resolve("u32"),
                 access: "rw",
               },
@@ -528,6 +670,7 @@ describe("TSymbolInfoAdapter", () => {
                   typeName: null,
                 },
                 offsetValue: 0x04n,
+                address: 0x40002004n,
                 type: TypeResolver.resolve("u8"),
                 access: "ro",
               },
@@ -540,8 +683,8 @@ describe("TSymbolInfoAdapter", () => {
 
       expect(info.registerMemberAccess.get("SPI__DATA")).toBe("rw");
       expect(info.registerMemberAccess.get("SPI__STATUS")).toBe("ro");
-      expect(info.registerMemberOffsets.get("SPI__DATA")).toBe(0x00n);
-      expect(info.registerMemberOffsets.get("SPI__STATUS")).toBe(0x04n);
+      expect(info.registerMemberAddresses.get("SPI__DATA")).toBe(0x40002000n);
+      expect(info.registerMemberAddresses.get("SPI__STATUS")).toBe(0x40002004n);
       expect(info.registerMemberCTypes.get("SPI__DATA")).toBe("uint32_t");
       expect(info.registerMemberCTypes.get("SPI__STATUS")).toBe("uint8_t");
     });
@@ -559,6 +702,8 @@ describe("TSymbolInfoAdapter", () => {
         }),
         backingType: "uint8_t",
         bitWidth: 8,
+        declaredFieldBits: 8,
+        repeatedFields: [],
         fields: TestMembers.asBitmapFields(
           "StatusFlags",
           new Map([["ready", { offset: 0, width: 1 }]]),

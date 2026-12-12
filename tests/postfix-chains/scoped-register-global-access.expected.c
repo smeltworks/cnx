@@ -19,16 +19,16 @@
 
 void MotorController__start(void) {
     MotorController__MOTOR_REG__CTRL = (uint8_t)((MotorController__MOTOR_REG__CTRL & ~(1U << 0)) | (1U << 0));
-    MotorController__MOTOR_REG__CTRL = (uint8_t)((MotorController__MOTOR_REG__CTRL & ~(0x7U << 3)) | ((3U & 0x7U) << 3));
+    MotorController__MOTOR_REG__CTRL = (uint8_t)((MotorController__MOTOR_REG__CTRL & ~(0x7U << 3)) | (3U << 3));
     MotorController__MOTOR_REG__SPEED = 100U;
 }
 
 bool MotorController__isRunning(void) {
-    return ((((MotorController__MOTOR_REG__CTRL >> 0) & 1)) != 0U);
+    return ((((MotorController__MOTOR_REG__CTRL >> 0) & 0x1U)) != 0U);
 }
 
 uint8_t MotorController__getMode(void) {
-    return (uint8_t)((MotorController__MOTOR_REG__CTRL >> 3) & 0x7);
+    return (uint8_t)((MotorController__MOTOR_REG__CTRL >> 3) & 0x7U);
 }
 
 /* Scope: Board */
@@ -42,16 +42,16 @@ void Board__toggleLed(void) {
 int main(void) {
     MotorController__MOTOR_REG__CTRL = (uint8_t)((MotorController__MOTOR_REG__CTRL & ~(1U << 0)) | (1U << 0));
     MotorController__MOTOR_REG__CTRL = (uint8_t)((MotorController__MOTOR_REG__CTRL & ~(1U << 1)) | (0U << 1));
-    MotorController__MOTOR_REG__CTRL = (uint8_t)((MotorController__MOTOR_REG__CTRL & ~(0x7U << 3)) | ((5U & 0x7U) << 3));
-    const bool running = ((((MotorController__MOTOR_REG__CTRL >> 0) & 1)) != 0U);
-    const uint8_t mode = (uint8_t)((MotorController__MOTOR_REG__CTRL >> 3) & 0x7);
+    MotorController__MOTOR_REG__CTRL = (uint8_t)((MotorController__MOTOR_REG__CTRL & ~(0x7U << 3)) | (5U << 3));
+    const bool running = ((((MotorController__MOTOR_REG__CTRL >> 0) & 0x1U)) != 0U);
+    const uint8_t mode = (uint8_t)((MotorController__MOTOR_REG__CTRL >> 3) & 0x7U);
     Board__GPIO__DR = (Board__GPIO__DR & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
     const bool ledState = ((((Board__GPIO__DR >> 3U) & 0x1U)) != 0U);
     MotorController__start();
     const bool isRun = MotorController__isRunning();
     const uint8_t currentMode = MotorController__getMode();
     Board__toggleLed();
-    if (((MotorController__MOTOR_REG__CTRL >> 2) & 1) == true) {
-        MotorController__MOTOR_REG__CTRL = (uint8_t)((MotorController__MOTOR_REG__CTRL & ~(0x7U << 3)) | ((0U & 0x7U) << 3));
+    if (((MotorController__MOTOR_REG__CTRL >> 2) & 0x1U) == true) {
+        MotorController__MOTOR_REG__CTRL = (uint8_t)((MotorController__MOTOR_REG__CTRL & ~(0x7U << 3)) | (0U << 3));
     }
 }

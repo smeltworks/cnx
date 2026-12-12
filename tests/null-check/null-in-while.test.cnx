@@ -1,5 +1,5 @@
 // test-coverage: 28-null-in-while
-// Tests: NULL check in while loop condition using c_ prefix pattern
+// Tests: C_NULL check in while loop condition using c_ prefix pattern
 #include <stdio.h>
 
 mut string<64> buffer;
@@ -7,18 +7,18 @@ mut string<64> buffer;
 // Read lines until fgets returns NULL (EOF)
 void readAllLines() {
     mut cstring c_result <- fgets(buffer, buffer.size, stdin);
-    while (c_result != NULL) {
+    while (c_result != C_NULL) {
         // Process each line
         (void)printf("Line: %s", buffer);
         c_result <- fgets(buffer, buffer.size, stdin);
     }
 }
 
-// Alternative pattern with = NULL check
+// Alternative pattern with = C_NULL check
 void readUntilEmpty() {
     mut cstring c_result <- fgets(buffer, buffer.size, stdin);
-    while (c_result = NULL) {
-        // This pattern exits on first non-NULL
+    while (c_result = C_NULL) {
+        // This pattern exits on first non-C_NULL
         (void)printf("Got NULL\n");
         c_result <- fgets(buffer, buffer.size, stdin);
     }

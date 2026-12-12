@@ -8,6 +8,7 @@
  * - TCppSymbol: C++ header symbols (string types)
  */
 
+import type IUnreadBitWidth from "../../types/IUnreadBitWidth";
 import DeclarationSite from "../../utils/DeclarationSite";
 import OpaqueTypeResolution from "../../utils/OpaqueTypeResolution";
 import { produce, enableMapSet } from "immer";
@@ -20,11 +21,14 @@ import TJsonSafe from "../../utils/types/TJsonSafe";
 import TSymbol from "../../types/symbols/TSymbol";
 import TCSymbol from "../../types/symbols/c/TCSymbol";
 import TCppSymbol from "../../types/symbols/cpp/TCppSymbol";
+import type ICppClassSymbol from "../../types/symbols/cpp/ICppClassSymbol";
+import ForeignRedeclaration from "../../utils/ForeignRedeclaration";
 import TAnySymbol from "../../types/symbols/TAnySymbol";
 import IStructSymbol from "../../types/symbols/IStructSymbol";
 import TypeResolver from "../../utils/TypeResolver";
 import type ITargetDescription from "../../types/ITargetDescription";
 import invariant from "../../utils/invariant";
+import CppNamespaceUtils from "../../utils/CppNamespaceUtils";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
 
 // Enable immer support for Map and Set (must be called once at module scope)
@@ -111,9 +115,22 @@ class SymbolTable implements IResolvedSymbols {
   // Auxiliary Data (shared across languages)
   // ========================================================================
 
+  /** #2494 review: header path -> the macros it `#undef`s */
+  private readonly undefinedMacrosByFile = new Map<string, readonly string[]>();
+
   /** Struct field information: struct name -> (field name -> field info) */
   private readonly structFields: Map<string, Map<string, IStructFieldInfo>> =
     new Map();
+
+  /**
+   * #2474: each struct's fields by the file that declared them, struct name ->
+   * (declaring file -> fields), so a view answers with the struct its file
+   * reads rather than the last header's
+   */
+  private readonly structFieldsByFile: Map<
+    string,
+    Map<string, Map<string, IStructFieldInfo>>
+  > = new Map();
 
   /**
    * Issue #196 Bug 3: Track C struct names that need the 'struct' keyword
@@ -143,6 +160,22 @@ class SymbolTable implements IResolvedSymbols {
    * C++14 typed enums: enum Name : uint8_t { ... } have explicit bit widths
    */
   private readonly enumBitWidth: Map<string, number> = new Map();
+
+  /**
+   * #2474: the headers the reading file's own C includes bring in. A name two
+   * headers declare is the declaration one of these makes, not the build's
+   * first; null on the run-wide table, which prefers none.
+   */
+  private visibleHeaders: ReadonlySet<string> | null = null;
+
+  /** #2514: the headers two `.cnx` files' compiles read differently */
+  private disputedHeaders: ReadonlySet<string> = new Set();
+  /** #2510 review: `SymbolTable.getStructScopedNames` */
+  private readonly structScopedNames = new Map<string, string[]>();
+  /** #2510 review: the classes with a base cnx cannot see, by `dimensionKey` */
+  private readonly opaqueStructs = new Set<string>();
+  /** #2510 review: why a header array's macro dimension stayed unread, by `dimensionKey` */
+  private readonly unreadDimensions = new Map<string, IUnreadBitWidth>();
 
   // ========================================================================
   // cnx Symbol Methods (TSymbol)
@@ -212,6 +245,8 @@ class SymbolTable implements IResolvedSymbols {
         fieldInfo.dimensions && fieldInfo.dimensions.length > 0
           ? fieldInfo.dimensions
           : undefined,
+        undefined,
+        struct.sourceFile,
       );
     }
   }
@@ -277,13 +312,147 @@ class SymbolTable implements IResolvedSymbols {
    * Add a C symbol to the table
    * Issue #981: Also register struct fields for type resolution
    */
+  /**
+   * #2510 review: a C++ compile reads an enum constant declared inside a
+   * struct as `Packet::N`, not `N`. The C++ resolver's are always the class's;
+   * a C header's (`ICEnumMemberSymbol.inStruct`), which C gives file scope,
+   * are the struct's only in a C++ run. Each is dropped from the file-scope
+   * indexes and kept for its own struct's bounds and widths
+   * (`getStructScopedNames`).
+   */
+  scopeStructEnumerators(cppMode: boolean): void {
+    const scoped = (symbol: TCSymbol | TCppSymbol): boolean =>
+      symbol.kind === "enum_member" &&
+      symbol.inStruct !== undefined &&
+      (cppMode || symbol.sourceLanguage === ESourceLanguage.Cpp);
+    const indexes: Map<string, Array<TCSymbol | TCppSymbol>>[] = [
+      this.cSymbols,
+      this.cSymbolsByFile,
+      this.cppSymbols,
+      this.cppSymbolsByFile,
+      ...this.cppMembers.values(),
+    ];
+    const all = [...this.cSymbols.values(), ...this.cppSymbols.values()];
+    for (const symbol of all.flat()) {
+      if (symbol.kind !== "enum_member" || symbol.inStruct === undefined) {
+        continue;
+      }
+      if (!scoped(symbol)) continue;
+      const name =
+        "unqualifiedName" in symbol ? symbol.unqualifiedName : symbol.name;
+      SymbolTable.appendToIndex(
+        this.structScopedNames,
+        SymbolTable.dimensionKey(symbol.sourceFile, symbol.inStruct),
+        name,
+      );
+    }
+    for (const index of indexes) {
+      for (const [key, list] of index) {
+        const kept = list.filter((symbol) => !scoped(symbol));
+        if (kept.length === list.length) continue;
+        if (kept.length === 0) index.delete(key);
+        else index.set(key, kept);
+      }
+    }
+    this.inheritScopedNames();
+  }
+
+  /**
+   * #2510 review: a C++ class's fields also read its bases' constants, so
+   * `uint8_t data[N]` in `struct Packet : Limits` reads `Limits::N`. A base
+   * cnx has no class for -- a template's, a nested class's, an alias -- may
+   * declare any name, so its class is opaque.
+   */
+  private inheritScopedNames(): void {
+    const keyOf = (cls: ICppClassSymbol): string =>
+      SymbolTable.dimensionKey(cls.sourceFile, cls.name);
+    const inherited = new Map<ICppClassSymbol, string[] | null>();
+    const namesOf = (
+      cls: ICppClassSymbol,
+      seen: ReadonlySet<ICppClassSymbol>,
+    ): string[] | null => {
+      const known = inherited.get(cls);
+      if (known !== undefined) return known;
+      if (seen.has(cls)) return null;
+      const inner = new Set([...seen, cls]);
+      // a set, as a name reached along every path of a diamond is one name
+      const names = new Set(this.structScopedNames.get(keyOf(cls)) ?? []);
+      for (const base of cls.bases ?? []) {
+        const found = this.baseClasses(base, cls.parent);
+        if (found.length === 0) return null;
+        for (const each of found) {
+          const more = namesOf(each, inner);
+          if (more === null) return null;
+          for (const name of more) names.add(name);
+        }
+      }
+      const unique = [...names];
+      inherited.set(cls, unique);
+      return unique;
+    };
+    const derived = [...this.cppSymbols.values()]
+      .flat()
+      .filter(
+        (symbol): symbol is ICppClassSymbol =>
+          symbol.kind === "class" && (symbol.bases?.length ?? 0) > 0,
+      );
+    const results = derived.map((cls) => namesOf(cls, new Set()));
+    derived.forEach((cls, i) => {
+      const names = results[i];
+      if (names === null) this.opaqueStructs.add(keyOf(cls));
+      else this.structScopedNames.set(keyOf(cls), names);
+    });
+  }
+
+  /**
+   * #2510 review: the classes base `base`, written in namespace `parent`, may
+   * name. C++ takes the innermost scope declaring it, but a scope's class may
+   * be another unit's header's, which this one never reads -- so every
+   * enclosing scope's class is counted, and none of the real base's missed.
+   */
+  private baseClasses(
+    base: string,
+    parent: string | undefined,
+  ): ICppClassSymbol[] {
+    const global = base.startsWith("::");
+    const name = global ? base.slice(2) : base;
+    const found: ICppClassSymbol[] = [];
+    const add = (qualified: string): void => {
+      for (const symbol of this.cppSymbols.get(qualified) ?? []) {
+        if (symbol.kind === "class") found.push(symbol);
+      }
+    };
+    let scope = global ? undefined : parent;
+    while (scope) {
+      add(CppNamespaceUtils.qualify(scope, name));
+      const outer = scope.lastIndexOf("::");
+      scope = outer < 0 ? undefined : scope.slice(0, outer);
+    }
+    add(name);
+    return found;
+  }
+
+  /**
+   * #2510 review: the enum constants a C++ run reads inside `header`'s struct
+   * `structName` only, which its own fields' bounds and widths still read,
+   * its bases' among them; null when a base cnx cannot see may declare any
+   */
+  getStructScopedNames(
+    structName: string,
+    header: string,
+  ): readonly string[] | null {
+    const key = SymbolTable.dimensionKey(header, structName);
+    if (this.opaqueStructs.has(key)) return null;
+    return this.structScopedNames.get(key) ?? [];
+  }
+
   addCSymbol(symbol: TCSymbol): void {
     SymbolTable.appendToIndex(this.cSymbols, symbol.name, symbol);
     SymbolTable.appendToIndex(this.cSymbolsByFile, symbol.sourceFile, symbol);
 
     // Issue #981: Register struct fields for the operand typer's field lookups
     if (symbol.kind === "struct" && symbol.fields) {
-      this.registerCStructFields(symbol.name, symbol.fields);
+      this.registerCStructFields(symbol.name, symbol.fields, symbol.sourceFile);
     }
   }
 
@@ -297,6 +466,7 @@ class SymbolTable implements IResolvedSymbols {
       string,
       import("../../types/symbols/c/ICFieldInfo").default
     >,
+    sourceFile: string,
   ): void {
     for (const [fieldName, fieldInfo] of fields) {
       this.addStructField(
@@ -305,6 +475,7 @@ class SymbolTable implements IResolvedSymbols {
         fieldInfo.type,
         fieldInfo.arrayDimensions,
         fieldInfo.bitWidth,
+        sourceFile,
       );
     }
   }
@@ -337,8 +508,128 @@ class SymbolTable implements IResolvedSymbols {
    * Get a C symbol by name (returns first match, or undefined)
    */
   getCSymbol(name: string): TCSymbol | undefined {
-    const symbols = this.cSymbols.get(name);
-    return symbols?.[0];
+    return this.chosen(this.cSymbols.get(name) ?? []);
+  }
+
+  /**
+   * This table as `sourceFile` reads it (#2474): a C or C++ name more than
+   * one header declares resolves to the declaration a header in `headers`
+   * makes. The view shares this table's indexes and never writes them.
+   */
+  seenFrom(headers: ReadonlySet<string>): IResolvedSymbols {
+    // A live view: it reads this table's fields through the prototype chain
+    const view: SymbolTable = Object.create(this);
+    view.visibleHeaders = headers;
+    return view;
+  }
+
+  /** #2514: record the headers two `.cnx` files' compiles read differently */
+  markDisputedHeaders(paths: ReadonlySet<string>): void {
+    this.disputedHeaders = paths;
+  }
+
+  /** #2514: the headers two `.cnx` files' compiles read differently */
+  /** #2510 review: why each header array dimension `settleArrayDimensions` could not read stayed text */
+  getUnreadDimensions(): ReadonlyMap<string, IUnreadBitWidth> {
+    return this.unreadDimensions;
+  }
+
+  /** The key `getUnreadDimensions` holds a dimension's text by, in its header */
+  static dimensionKey(header: string, text: string): string {
+    return `${header}\n${text}`;
+  }
+
+  getDisputedHeaders(): ReadonlySet<string> {
+    return this.disputedHeaders;
+  }
+
+  /** #2514: whether a declaration of `name` this table's reader reads is in a disputed header */
+  inDisputedHeader(name: string): boolean {
+    return this.readerPool(name).some((symbol) =>
+      this.disputedHeaders.has(symbol.sourceFile),
+    );
+  }
+
+  /**
+   * The declaration of a name this table's reader reads (#2474): the first
+   * its own headers make (`ForeignRedeclaration.pool`), its array type the
+   * one C composes from all of them (C11 6.2.7), since cnx reads each header
+   * as the translation unit does (#2504). Not where an including file reads
+   * one of them differently (#2514): which bound it reads, cnx cannot tell.
+   */
+  private chosen<T extends TCSymbol | TCppSymbol>(
+    symbols: readonly T[],
+  ): T | undefined {
+    const pool = this.poolOf(symbols);
+    const first = pool[0];
+    if (
+      first?.kind !== "variable" ||
+      first.arrayDimensions?.includes("") !== true ||
+      pool.some((symbol) => this.disputedHeaders.has(symbol.sourceFile))
+    ) {
+      return first;
+    }
+    return {
+      ...first,
+      arrayDimensions: SymbolTable.composed(first.arrayDimensions, pool),
+    };
+  }
+
+  /** `dimensions` as C composes them with each of `pool`'s array declarations */
+  private static composed(
+    dimensions: readonly (number | string)[],
+    pool: readonly (TCSymbol | TCppSymbol)[],
+  ): (number | string)[] {
+    return ForeignRedeclaration.dimensions(
+      dimensions,
+      pool.flatMap((symbol) =>
+        symbol.kind === "variable" && symbol.arrayDimensions
+          ? [symbol.arrayDimensions]
+          : [],
+      ),
+    );
+  }
+
+  /** A name's declarations its reader's headers make, else every one */
+  private poolOf<T extends TCSymbol | TCppSymbol>(symbols: readonly T[]): T[] {
+    const headers = this.visibleHeaders;
+    return ForeignRedeclaration.pool(
+      symbols,
+      (symbol) => headers?.has(symbol.sourceFile) ?? true,
+    );
+  }
+
+  /**
+   * #2474: the dimensions an index into header array `name` is checked
+   * against: an unsized `[]` takes the bound a redeclaration gives it, as C
+   * composes them, even in a header its including files read differently
+   * (#2514), since a bound can only reject an index there.
+   */
+  indexBoundsOf(name: string): (number | string)[] | undefined {
+    const pool = this.readerPool(name);
+    const first = pool[0];
+    if (first?.kind !== "variable" || !first.arrayDimensions) return undefined;
+    return SymbolTable.composed(first.arrayDimensions, pool);
+  }
+
+  /** The declarations of `name` this table's reader reads: its C ones, else its C++ ones */
+  private readerPool(name: string): (TCSymbol | TCppSymbol)[] {
+    const c = this.cSymbols.get(name) ?? [];
+    return c.length > 0
+      ? this.poolOf(c)
+      : this.poolOf(this.cppSymbols.get(name) ?? []);
+  }
+
+  /** `symbols` with the reading file's headers' declarations first (#2474) */
+  private visibleFirst<T extends { readonly sourceFile: string }>(
+    symbols: readonly T[],
+  ): T[] {
+    const headers = this.visibleHeaders;
+    if (headers === null) return [...symbols];
+    return [
+      ...symbols.filter((symbol) => headers.has(symbol.sourceFile)),
+      ...symbols.filter((symbol) => !headers.has(symbol.sourceFile)),
+    ];
   }
 
   /**
@@ -367,25 +658,43 @@ class SymbolTable implements IResolvedSymbols {
    * followed, qualifiers stripped, until a declared type spells the pointer.
    */
   isCPointerTypedef(typeName: string): boolean {
-    const seen = new Set<string>();
-    let name = typeName;
-    while (!seen.has(name)) {
-      seen.add(name);
-      const sym = this.getCSymbol(name);
-      if (sym?.kind !== "type") return false;
-      if (!("type" in sym) || typeof sym.type !== "string") return false;
-      const type = sym.type.trimEnd();
-      if (type.endsWith("*") || type.includes("(*)")) return true;
-      name = type.replaceAll(/\b(?:const|volatile)\b/g, "").trim();
-    }
-    return false;
+    return this.namesCPointer(typeName, new Set<string>());
+  }
+
+  /**
+   * #2559 review: whether a C declared type is a pointer -- it spells `*` or
+   * `(*)` itself, or names a pointer typedef (`isCPointerTypedef`). The one
+   * pointer decision for a variable's type and a typedef's.
+   */
+  isCPointerType(typeText: string): boolean {
+    return this.spellsCPointer(typeText, new Set<string>());
+  }
+
+  private spellsCPointer(typeText: string, seen: Set<string>): boolean {
+    const type = typeText.trimEnd();
+    if (type.endsWith("*") || type.includes("(*)")) return true;
+    return this.namesCPointer(
+      type.replaceAll(/\b(?:const|volatile)\b/g, "").trim(),
+      seen,
+    );
+  }
+
+  private namesCPointer(name: string, seen: Set<string>): boolean {
+    if (seen.has(name)) return false;
+    seen.add(name);
+    const sym = this.getCSymbol(name);
+    if (sym?.kind !== "type") return false;
+    if (!("type" in sym) || typeof sym.type !== "string") return false;
+    // `typedef char *names_t[4]` is an array of pointers, not a pointer
+    if ((sym.arrayDimensions?.length ?? 0) > 0) return false;
+    return this.spellsCPointer(sym.type, seen);
   }
 
   /**
    * Get all C symbols with a given name
    */
   getCOverloads(name: string): TCSymbol[] {
-    return this.cSymbols.get(name) ?? [];
+    return this.visibleFirst(this.cSymbols.get(name) ?? []);
   }
 
   /**
@@ -438,15 +747,14 @@ class SymbolTable implements IResolvedSymbols {
    * Get a C++ symbol by name (returns first match, or undefined)
    */
   getCppSymbol(name: string): TCppSymbol | undefined {
-    const symbols = this.cppSymbols.get(name);
-    return symbols?.[0];
+    return this.chosen(this.cppSymbols.get(name) ?? []);
   }
 
   /**
    * Get all C++ symbols with a given name
    */
   getCppOverloads(name: string): TCppSymbol[] {
-    return this.cppSymbols.get(name) ?? [];
+    return this.visibleFirst(this.cppSymbols.get(name) ?? []);
   }
 
   /**
@@ -749,13 +1057,15 @@ class SymbolTable implements IResolvedSymbols {
    * @param fieldType Type of the field (e.g., "uint32_t")
    * @param arrayDimensions Optional array dimensions - numbers for resolved, strings for macros
    * @param bitWidth A bit-field's declared width (#1975 review)
+   * @param sourceFile The file that declares the struct (#2474)
    */
   addStructField(
     structName: string,
     fieldName: string,
     fieldType: string,
-    arrayDimensions?: readonly (number | string)[],
-    bitWidth?: number | string,
+    arrayDimensions: readonly (number | string)[] | undefined,
+    bitWidth: number | string | undefined,
+    sourceFile: string,
   ): void {
     let fields = this.structFields.get(structName);
     if (!fields) {
@@ -764,11 +1074,176 @@ class SymbolTable implements IResolvedSymbols {
     }
 
     // Copy to mutable array for storage
-    fields.set(fieldName, {
+    const info: IStructFieldInfo = {
       type: fieldType,
       arrayDimensions: arrayDimensions ? [...arrayDimensions] : undefined,
       ...(bitWidth !== undefined && { bitWidth }),
-    });
+    };
+    fields.set(fieldName, info);
+    this.fieldsDeclaredIn(structName, sourceFile).set(fieldName, info);
+  }
+
+  /** The fields `sourceFile` declares for `structName`, created empty (#2474) */
+  private fieldsDeclaredIn(
+    structName: string,
+    sourceFile: string,
+  ): Map<string, IStructFieldInfo> {
+    let byFile = this.structFieldsByFile.get(structName);
+    if (!byFile) {
+      byFile = new Map();
+      this.structFieldsByFile.set(structName, byFile);
+    }
+    let fields = byFile.get(sourceFile);
+    if (!fields) {
+      fields = new Map();
+      byFile.set(sourceFile, fields);
+    }
+    return fields;
+  }
+
+  /**
+   * The fields `sourceFile` itself declares for `structName` (#2474);
+   * undefined when it declares no such struct
+   */
+  getStructFieldsDeclaredIn(
+    structName: string,
+    sourceFile: string,
+  ): Map<string, IStructFieldInfo> | undefined {
+    return this.structFieldsByFile.get(structName)?.get(sourceFile);
+  }
+
+  /**
+   * A header array's dimension written with its header's macros,
+   * `table[SENSOR_COUNT]`, settled once to the count C reads, the way
+   * `settleBitFieldWidths` settles a width: `countOf` answers for the
+   * dimension's text and the header that declares it, or why cnx cannot
+   * read it, and then the text stays for C to fold and the why is kept for
+   * the error a use of the count earns.
+   */
+  settleArrayDimensions(
+    countOf: (
+      text: string,
+      header: string,
+      structName?: string,
+    ) => number | IUnreadBitWidth,
+  ): void {
+    const settle = (
+      dimensions: ReadonlyArray<number | string>,
+      header: string,
+      structName?: string,
+    ): ReadonlyArray<number | string> => {
+      if (!dimensions.some((d) => typeof d === "string" && d !== "")) {
+        return dimensions;
+      }
+      return dimensions.map((d) => {
+        if (typeof d !== "string" || d === "") return d;
+        const count = countOf(d, header, structName);
+        if (typeof count === "number") return count;
+        this.unreadDimensions.set(SymbolTable.dimensionKey(header, d), count);
+        return d;
+      });
+    };
+    const replaced = new Map<TCSymbol | TCppSymbol, TCSymbol | TCppSymbol>();
+    const settled = <T extends TCSymbol | TCppSymbol>(symbol: T): T => {
+      const known = replaced.get(symbol);
+      if (known !== undefined) return known as T;
+      let next: T = symbol;
+      if (
+        (symbol.kind === "variable" || symbol.kind === "type") &&
+        "arrayDimensions" in symbol &&
+        symbol.arrayDimensions !== undefined
+      ) {
+        const dimensions = settle(symbol.arrayDimensions, symbol.sourceFile);
+        if (dimensions !== symbol.arrayDimensions) {
+          next = { ...symbol, arrayDimensions: dimensions };
+        }
+      }
+      replaced.set(symbol, next);
+      return next;
+    };
+    for (const index of [this.cSymbols, this.cSymbolsByFile]) {
+      for (const list of index.values()) {
+        list.forEach((symbol, i) => (list[i] = settled(symbol)));
+      }
+    }
+    for (const index of [
+      this.cppSymbols,
+      this.cppSymbolsByFile,
+      ...this.cppMembers.values(),
+    ]) {
+      for (const list of index.values()) {
+        list.forEach((symbol, i) => (list[i] = settled(symbol)));
+      }
+    }
+    const settleFields = (
+      fields: Map<string, IStructFieldInfo>,
+      header: string,
+      structName: string,
+    ): void => {
+      for (const [name, info] of fields) {
+        if (info.arrayDimensions === undefined) continue;
+        const dimensions = settle(info.arrayDimensions, header, structName);
+        if (dimensions !== info.arrayDimensions) {
+          fields.set(name, { ...info, arrayDimensions: [...dimensions] });
+        }
+      }
+    };
+    for (const [structName, fields] of this.structFields) {
+      const header =
+        this.getCSymbol(structName)?.sourceFile ??
+        this.getCppSymbol(structName)?.sourceFile;
+      if (header !== undefined) settleFields(fields, header, structName);
+    }
+    // #2474: a file's view reads the fields its own header declares, sized
+    // through the macros of the files that include that header
+    for (const [structName, byFile] of this.structFieldsByFile) {
+      for (const [header, fields] of byFile) {
+        settleFields(fields, header, structName);
+      }
+    }
+  }
+
+  /**
+   * #2494: each bit-field width written as an expression, `1 + 2` or
+   * `MODE_BITS`, settled to the number C reads, where cnx can read it
+   */
+  settleBitFieldWidths(
+    widthOf: (
+      text: string,
+      structName: string,
+      header: string | undefined,
+    ) => number | IUnreadBitWidth,
+  ): void {
+    const settled = new Map<string, number | IUnreadBitWidth>();
+    const settle = (
+      structName: string,
+      fields: Map<string, IStructFieldInfo>,
+      header?: string,
+    ): void => {
+      for (const [name, info] of fields) {
+        if (typeof info.bitWidth !== "string") continue;
+        const key = JSON.stringify([structName, header, info.bitWidth]);
+        const width =
+          settled.get(key) ?? widthOf(info.bitWidth, structName, header);
+        settled.set(key, width);
+        fields.set(
+          name,
+          typeof width === "number"
+            ? { ...info, bitWidth: width }
+            : { ...info, bitWidthUnread: width },
+        );
+      }
+    };
+    for (const [structName, fields] of this.structFields) {
+      settle(structName, fields);
+    }
+    // #2474: a file's view reads the fields its own header declares, whose
+    // width is read through the macros of the files that include that header
+    for (const [structName, byFile] of this.structFieldsByFile) {
+      for (const [header, fields] of byFile) {
+        settle(structName, fields, header);
+      }
+    }
   }
 
   /**
@@ -782,8 +1257,7 @@ class SymbolTable implements IResolvedSymbols {
     structName: string,
     fieldName: string,
   ): IStructFieldInfo | undefined {
-    const fields = this.structFields.get(structName);
-    return fields?.get(fieldName);
+    return this.getStructFields(structName)?.get(fieldName);
   }
 
   /**
@@ -795,6 +1269,24 @@ class SymbolTable implements IResolvedSymbols {
   getStructFields(
     structName: string,
   ): Map<string, IStructFieldInfo> | undefined {
+    // #2474: a view reads the struct a header it reads declares, as
+    // `getCOverloads` puts that header's declaration first
+    const headers = this.visibleHeaders;
+    const byFile = this.structFieldsByFile.get(structName);
+    if (headers !== null) {
+      for (const [file, fields] of byFile ?? []) {
+        if (headers.has(file)) return fields;
+      }
+      // A header it reads that names it otherwise (`typedef uint32_t Pair;`)
+      // says it is no struct here
+      const declared = [
+        ...(this.cSymbols.get(structName) ?? []),
+        ...(this.cppSymbols.get(structName) ?? []),
+      ];
+      if (declared.some((symbol) => headers.has(symbol.sourceFile))) {
+        return undefined;
+      }
+    }
     return this.structFields.get(structName);
   }
 
@@ -805,7 +1297,7 @@ class SymbolTable implements IResolvedSymbols {
    * @returns Map of field names to type strings, or undefined if struct not found
    */
   getStructFieldTypes(structName: string): Map<string, string> | undefined {
-    const fields = this.structFields.get(structName);
+    const fields = this.getStructFields(structName);
     if (!fields) return undefined;
 
     const result = new Map<string, string>();
@@ -827,9 +1319,11 @@ class SymbolTable implements IResolvedSymbols {
    * Restore struct fields from cache
    * Merges cached fields into the existing structFields map
    * @param fields Map of struct name -> (field name -> field info)
+   * @param sourceFile The header that declared them (#2474)
    */
   restoreStructFields(
     fields: Map<string, Map<string, IStructFieldInfo>>,
+    sourceFile: string,
   ): void {
     for (const [structName, fieldMap] of fields) {
       let existingFields = this.structFields.get(structName);
@@ -837,9 +1331,10 @@ class SymbolTable implements IResolvedSymbols {
         existingFields = new Map();
         this.structFields.set(structName, existingFields);
       }
-
+      const declared = this.fieldsDeclaredIn(structName, sourceFile);
       for (const [fieldName, fieldInfo] of fieldMap) {
         existingFields.set(fieldName, fieldInfo);
+        declared.set(fieldName, fieldInfo);
       }
     }
   }
@@ -1011,6 +1506,31 @@ class SymbolTable implements IResolvedSymbols {
     this.structState = produce(this.structState, (draft) => {
       draft.opaqueTypes.add(typeName);
     });
+  }
+
+  /**
+   * #2494 review: the macros the header at `path` `#undef`s. Kept by header,
+   * not in the struct state, so a header's cache record holds its own.
+   * Additive: a recovered slice of the header, already preprocessed, has no
+   * `#undef` left to report, and must not erase the header's.
+   */
+  markUndefinedMacros(path: string, names: readonly string[]): void {
+    const known = this.undefinedMacrosByFile.get(path) ?? [];
+    this.undefinedMacrosByFile.set(path, [...new Set([...known, ...names])]);
+  }
+
+  /** #2494 review: the macros the header at `path` `#undef`s */
+  undefinedMacrosOf(path: string): readonly string[] {
+    return this.undefinedMacrosByFile.get(path) ?? [];
+  }
+
+  /** #2494 review: macros a header `#undef`s, of the headers `counts` keeps */
+  undefinedMacros(counts: (path: string) => boolean): ReadonlySet<string> {
+    return new Set(
+      [...this.undefinedMacrosByFile].flatMap(([path, names]) =>
+        counts(path) ? names : [],
+      ),
+    );
   }
 
   /**

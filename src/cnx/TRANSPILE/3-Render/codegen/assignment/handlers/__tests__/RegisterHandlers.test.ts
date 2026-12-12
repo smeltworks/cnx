@@ -78,6 +78,9 @@ function createMockContext(
     valueHasFloatingOperand: () => false,
     bitmapField: null,
     atomic: null,
+    // 2.2 planned no single memory access unless a case says it did; never
+    // undefined, which production does not produce (#2022)
+    plannedRegisterAccess: null,
     foldValue: () =>
       HandlerTestUtils.planner().tryEvaluateConstant(null as never),
     postfixOps: [],
@@ -234,8 +237,8 @@ describe("RegisterHandlers", () => {
           { mockValue: "8" } as never,
         ]),
         generatedValue: "value",
-        // 2.2 planned this write as one uint8_t access
-        plannedRegisterAccess: "uint8_t",
+        // 2.2 plans no single access for a read-write member
+        plannedRegisterAccess: null,
       });
 
       const result = getHandler()!(ctx);
@@ -261,8 +264,8 @@ describe("RegisterHandlers", () => {
           { mockValue: "8" } as never,
         ]),
         generatedValue: "value",
-        // 2.2 planned this write as one uint8_t access
-        plannedRegisterAccess: "uint8_t",
+        // 2.2 planned no single access, so the range is a masked word
+        plannedRegisterAccess: null,
       });
 
       const result = getHandler()!(ctx);
@@ -307,8 +310,6 @@ describe("RegisterHandlers", () => {
       });
       HandlerTestUtils.setupMockSymbols(state, {
         registerMemberAccess: new Map([["GPIO7__DR_SET", "wo"]]),
-        registerBaseAddresses: new Map([["GPIO7", 0x40000000n]]),
-        registerMemberOffsets: new Map([["GPIO7__DR_SET", 0x04n]]),
       });
       const ctx = createMockContext({
         ...HandlerTestUtils.subscriptsOf([
@@ -316,14 +317,14 @@ describe("RegisterHandlers", () => {
           { mockValue: "8" } as never,
         ]),
         generatedValue: "value",
-        // 2.2 planned this write as one uint8_t access
-        plannedRegisterAccess: "uint8_t",
+        // 2.2 planned this write as one uint8_t access, at the member's address
+        plannedRegisterAccess: { cType: "uint8_t", address: 0x40000004n },
       });
 
       const result = getHandler()!(ctx);
 
       expect(result).toContain("volatile uint8_t*");
-      // ADR-072: base + offset folded to one address
+      // #2022: the planned address, rendered as it is
       expect(result).toContain("(0x40000004U)");
     });
 
@@ -340,8 +341,6 @@ describe("RegisterHandlers", () => {
       });
       HandlerTestUtils.setupMockSymbols(state, {
         registerMemberAccess: new Map([["GPIO7__DR_SET", "wo"]]),
-        registerBaseAddresses: new Map([["GPIO7", 0x40000000n]]),
-        registerMemberOffsets: new Map([["GPIO7__DR_SET", 0x04n]]),
       });
       const ctx = createMockContext({
         ...HandlerTestUtils.subscriptsOf([
@@ -349,8 +348,8 @@ describe("RegisterHandlers", () => {
           { mockValue: "16" } as never,
         ]),
         generatedValue: "value",
-        // 2.2 planned this write as one uint16_t access
-        plannedRegisterAccess: "uint16_t",
+        // 2.2 planned this write as one uint16_t access, a byte into the member
+        plannedRegisterAccess: { cType: "uint16_t", address: 0x40000005n },
       });
 
       const result = getHandler()!(ctx);
@@ -502,8 +501,6 @@ describe("RegisterHandlers", () => {
       });
       HandlerTestUtils.setupMockSymbols(state, {
         registerMemberAccess: new Map([["Motor__GPIO7__ICR1", "wo"]]),
-        registerBaseAddresses: new Map([["Motor__GPIO7", 0x40000000n]]),
-        registerMemberOffsets: new Map([["Motor__GPIO7__ICR1", 0x08n]]),
       });
       const ctx = createMockContext({
         identifiers: ["GPIO7", "ICR1"],
@@ -514,8 +511,8 @@ describe("RegisterHandlers", () => {
         ]),
         hasThis: true,
         generatedValue: "value",
-        // 2.2 planned this write as one uint32_t access
-        plannedRegisterAccess: "uint32_t",
+        // 2.2 planned this write as one uint32_t access, at the member's address
+        plannedRegisterAccess: { cType: "uint32_t", address: 0x40000008n },
       });
 
       const result = getHandler()!(ctx);

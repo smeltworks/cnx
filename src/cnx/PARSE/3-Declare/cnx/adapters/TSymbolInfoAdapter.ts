@@ -8,7 +8,8 @@
  * into the flat map format that CodeGenerator expects via ISymbolInfo.
  */
 
-import type IBitmapFieldLayout from "../../../../types/IBitmapFieldLayout";
+import type IBitmapFieldProjection from "../../../../types/IBitmapFieldProjection";
+import type IEnumValueRange from "../../../../types/IEnumValueRange";
 import ICodeGenSymbols from "../../../../types/ICodeGenSymbols";
 import CNX_TO_C_TYPE_MAP from "../../../../utils/constants/TypeMappings";
 import TSymbol from "../../../../types/symbols/TSymbol";
@@ -20,6 +21,8 @@ import IRegisterSymbol from "../../../../types/symbols/IRegisterSymbol";
 import IScopeSymbol from "../../../../types/symbols/IScopeSymbol";
 import IVariableSymbol from "../../../../types/symbols/IVariableSymbol";
 import TypeResolver from "../../../../utils/TypeResolver";
+import DeclaredTypeFacts from "../../../../utils/DeclaredTypeFacts";
+import LengthProperty from "../../../../utils/LengthProperty";
 import ScopeUtils from "../../../../utils/ScopeUtils";
 
 /**
@@ -28,10 +31,9 @@ import ScopeUtils from "../../../../utils/ScopeUtils";
  */
 interface IRegisterMaps {
   knownRegisters: Set<string>;
-  scopedRegisters: Map<string, bigint>;
+  scopedRegisters: Set<string>;
   registerMemberAccess: Map<string, string>;
-  registerBaseAddresses: Map<string, bigint>;
-  registerMemberOffsets: Map<string, bigint>;
+  registerMemberAddresses: Map<string, bigint>;
   knownRegisterTypes: Set<string>;
   registerMemberCTypes: Map<string, string>;
   memberCNames: Map<string, Map<string, string>>;
@@ -74,18 +76,18 @@ class TSymbolInfoAdapter {
 
     // === Enum Information ===
     const enumMembers = new Map<string, Map<string, number>>();
+    const enumValueRanges = new Map<string, IEnumValueRange>();
     const memberCNames = new Map<string, Map<string, string>>();
 
     // === Bitmap Information ===
-    const bitmapFields = new Map<string, Map<string, IBitmapFieldLayout>>();
+    const bitmapFields = new Map<string, Map<string, IBitmapFieldProjection>>();
     const bitmapBackingType = new Map<string, string>();
     const bitmapBitWidth = new Map<string, number>();
 
     // === Register Information ===
-    const scopedRegisters = new Map<string, bigint>();
+    const scopedRegisters = new Set<string>();
     const registerMemberAccess = new Map<string, string>();
-    const registerBaseAddresses = new Map<string, bigint>();
-    const registerMemberOffsets = new Map<string, bigint>();
+    const registerMemberAddresses = new Map<string, bigint>();
     const knownRegisterTypes = new Set<string>();
     const registerMemberCTypes = new Map<string, string>();
 
@@ -111,6 +113,7 @@ class TSymbolInfoAdapter {
             symbol,
             knownEnums,
             enumMembers,
+            enumValueRanges,
             memberCNames,
           );
           break;
@@ -139,8 +142,7 @@ class TSymbolInfoAdapter {
             knownRegisters,
             scopedRegisters,
             registerMemberAccess,
-            registerBaseAddresses,
-            registerMemberOffsets,
+            registerMemberAddresses,
             knownRegisterTypes,
             registerMemberCTypes,
             memberCNames,
@@ -180,18 +182,21 @@ class TSymbolInfoAdapter {
 
       // Enum info
       enumMembers,
+      enumValueRanges,
       memberCNames,
 
-      // Bitmap info
-      bitmapFields,
+      // Bitmap info: each field's enum resolved against this file's own
+      // enums, once every enum is known (#2583)
+      bitmapFields: DeclaredTypeFacts.resolveFieldEnums(bitmapFields, {
+        knownEnums,
+      }),
       bitmapBackingType,
       bitmapBitWidth,
 
       // Register info
       scopedRegisters,
       registerMemberAccess,
-      registerBaseAddresses,
-      registerMemberOffsets,
+      registerMemberAddresses,
       knownRegisterTypes,
       registerMemberCTypes,
 
@@ -254,6 +259,7 @@ class TSymbolInfoAdapter {
     enumSym: IEnumSymbol,
     knownEnums: Set<string>,
     enumMembers: Map<string, Map<string, number>>,
+    enumValueRanges: Map<string, IEnumValueRange>,
     memberCNames: Map<string, Map<string, string>>,
   ): void {
     const cName = enumSym.fullyQualifiedCName;
@@ -265,18 +271,57 @@ class TSymbolInfoAdapter {
     // #1669: a member with no value has its enum rejected by 2.1 (E0909,
     // E0910, E0911) before codegen reads this, so it is left out rather than
     // handed on as a number it does not have
-    enumMembers.set(
-      cName,
-      new Map(
-        [...enumSym.members].flatMap(([name, member]) =>
-          member.value === null ? [] : [[name, member.value] as const],
-        ),
+    const values = new Map(
+      [...enumSym.members].flatMap(([name, member]) =>
+        member.value === null ? [] : [[name, member.value] as const],
       ),
     );
+    enumMembers.set(cName, values);
+    const range = TSymbolInfoAdapter.valueRangeOf(values.values());
+    if (range !== null) enumValueRanges.set(cName, range);
     memberCNames.set(
       cName,
       TSymbolInfoAdapter.memberCNamesOf(enumSym.members.values()),
     );
+  }
+
+  /**
+   * #2583: what an enum's settled values span, decided here once for every
+   * later pass: its lowest and highest values, and its values as runs of
+   * consecutive ones, which every run-time clamp into the enum reads. Null
+   * when no member has a value, which 2.1 reports (E0909).
+   */
+  private static valueRangeOf(
+    values: Iterable<number>,
+  ): IEnumValueRange | null {
+    const distinct = new Set(values);
+    if (distinct.size === 0) return null;
+    const lowest = Math.min(...distinct);
+    const highest = Math.max(...distinct);
+    const runs = TSymbolInfoAdapter.runsOf(distinct);
+    return {
+      lowest,
+      highest,
+      runs,
+      tableLength: runs.length * 2,
+      bits: LengthProperty.enumBits(distinct),
+    };
+  }
+
+  /** #2583: distinct values as runs of consecutive values, lowest first */
+  private static runsOf(
+    distinct: ReadonlySet<number>,
+  ): { first: number; last: number }[] {
+    const runs: { first: number; last: number }[] = [];
+    for (const value of [...distinct].sort((a, b) => a - b)) {
+      const current = runs.at(-1);
+      if (current?.last === value - 1) {
+        current.last = value;
+      } else {
+        runs.push({ first: value, last: value });
+      }
+    }
+    return runs;
   }
 
   /** Each member's name to the C name 3-Declare gave it (#2116) */
@@ -291,7 +336,7 @@ class TSymbolInfoAdapter {
   private static processBitmap(
     bitmap: IBitmapSymbol,
     knownBitmaps: Set<string>,
-    bitmapFields: Map<string, Map<string, IBitmapFieldLayout>>,
+    bitmapFields: Map<string, Map<string, IBitmapFieldProjection>>,
     bitmapBackingType: Map<string, string>,
     bitmapBitWidth: Map<string, number>,
   ): void {
@@ -300,11 +345,19 @@ class TSymbolInfoAdapter {
     bitmapBackingType.set(cName, bitmap.backingType);
     bitmapBitWidth.set(cName, bitmap.bitWidth);
 
-    const fields = new Map<string, IBitmapFieldLayout>();
+    const fields = new Map<string, IBitmapFieldProjection>();
     for (const [fieldName, fieldInfo] of bitmap.fields) {
       fields.set(fieldName, {
         offset: fieldInfo.offset,
         width: fieldInfo.width,
+        // #2583: the name 1.4 settled the field's type to, as a register
+        // member's C type is recorded. The enum it names is resolved once
+        // every enum is known (`DeclaredTypeFacts.resolveFieldEnums`)
+        typeName:
+          fieldInfo.type === null
+            ? null
+            : TypeResolver.getTypeName(fieldInfo.type),
+        enumType: null,
       });
     }
     bitmapFields.set(cName, fields);
@@ -363,8 +416,10 @@ class TSymbolInfoAdapter {
       const fullName = memberInfo.fullyQualifiedCName;
 
       maps.registerMemberAccess.set(fullName, memberInfo.access);
-      if (memberInfo.offsetValue !== null) {
-        maps.registerMemberOffsets.set(fullName, memberInfo.offsetValue);
+      // #2022: an instance member's address, settled whole by 1.4; a
+      // register type's member has none
+      if (memberInfo.address !== null) {
+        maps.registerMemberAddresses.set(fullName, memberInfo.address);
       }
       // #1514: a bitmap member's C type IS the bitmap's C name, which is
       // what `knownBitmaps` is keyed by -- so whether the member is a bitmap
@@ -382,9 +437,8 @@ class TSymbolInfoAdapter {
       return;
     }
     maps.knownRegisters.add(cName);
-    const baseAddress = register.baseAddress;
-    if (baseAddress === null) return;
-    maps.registerBaseAddresses.set(cName, baseAddress);
+    // An instance whose address did not fold has no members to emit (E0931)
+    if (register.baseAddress === null) return;
     maps.memberCNames.set(
       cName,
       TSymbolInfoAdapter.memberCNamesOf(register.members.values()),
@@ -393,7 +447,7 @@ class TSymbolInfoAdapter {
     // Check if this is a scoped register (has non-global scope)
     const isScoped = !ScopeUtils.isGlobalScopePath(register.scopePath);
     if (isScoped) {
-      maps.scopedRegisters.set(cName, baseAddress);
+      maps.scopedRegisters.add(cName);
     }
   }
 

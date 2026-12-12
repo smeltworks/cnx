@@ -18,8 +18,10 @@
  * published. Composed once now, while the whole program is in hand.
  */
 
-import type IBitmapFieldLayout from "../../types/IBitmapFieldLayout";
+import type IBitmapFieldProjection from "../../types/IBitmapFieldProjection";
+import type IEnumValueRange from "../../types/IEnumValueRange";
 import type ICodeGenSymbols from "../../types/ICodeGenSymbols";
+import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 
 /**
  * The mutable collections mergeExternalSymbols accumulates into.
@@ -33,6 +35,7 @@ interface IMergeAccumulator {
   readonly knownEnums: Set<string>;
   readonly knownScopes: Set<string>;
   readonly enumMembers: Map<string, Map<string, number>>;
+  readonly enumValueRanges: Map<string, IEnumValueRange>;
   readonly memberCNames: Map<string, Map<string, string>>;
   readonly functionReturnTypes: Map<string, string>;
   readonly scopeMemberVisibility: Map<
@@ -42,13 +45,12 @@ interface IMergeAccumulator {
   readonly knownStructs: Set<string>;
   readonly knownBitmaps: Set<string>;
   readonly knownRegisterTypes: Set<string>;
-  readonly bitmapFields: Map<string, Map<string, IBitmapFieldLayout>>;
+  readonly bitmapFields: Map<string, Map<string, IBitmapFieldProjection>>;
   readonly bitmapBackingType: Map<string, string>;
   readonly knownRegisters: Set<string>;
-  readonly scopedRegisters: Map<string, bigint>;
+  readonly scopedRegisters: Set<string>;
   readonly registerMemberAccess: Map<string, string>;
-  readonly registerBaseAddresses: Map<string, bigint>;
-  readonly registerMemberOffsets: Map<string, bigint>;
+  readonly registerMemberAddresses: Map<string, bigint>;
   readonly registerMemberCTypes: Map<string, string>;
   readonly bitmapBitWidth: Map<string, number>;
   readonly structFields: Map<string, Map<string, string>>;
@@ -96,16 +98,16 @@ class VisibleSymbols {
     const mergedBitmapBackingType = new Map(base.bitmapBackingType);
     const mergedBitmapBitWidth = new Map(base.bitmapBitWidth);
     const mergedEnumMembers = VisibleSymbols._copyNestedMap(base.enumMembers);
+    const mergedEnumValueRanges = new Map(base.enumValueRanges);
     const mergedMemberCNames = VisibleSymbols._copyNestedMap(base.memberCNames);
     const mergedFunctionReturnTypes = new Map(base.functionReturnTypes);
     const mergedScopeMemberVisibility = VisibleSymbols._copyNestedMap(
       base.scopeMemberVisibility,
     );
     const mergedKnownRegisters = new Set(base.knownRegisters);
-    const mergedScopedRegisters = new Map(base.scopedRegisters);
+    const mergedScopedRegisters = new Set(base.scopedRegisters);
     const mergedRegisterMemberAccess = new Map(base.registerMemberAccess);
-    const mergedRegisterBaseAddresses = new Map(base.registerBaseAddresses);
-    const mergedRegisterMemberOffsets = new Map(base.registerMemberOffsets);
+    const mergedRegisterMemberAddresses = new Map(base.registerMemberAddresses);
     const mergedRegisterMemberCTypes = new Map(base.registerMemberCTypes);
     const mergedStructFields = VisibleSymbols._copyNestedMap(base.structFields);
     const mergedStructFieldArrays = new Map(
@@ -130,6 +132,7 @@ class VisibleSymbols {
         knownEnums: mergedKnownEnums,
         knownScopes: mergedKnownScopes,
         enumMembers: mergedEnumMembers,
+        enumValueRanges: mergedEnumValueRanges,
         memberCNames: mergedMemberCNames,
         functionReturnTypes: mergedFunctionReturnTypes,
         scopeMemberVisibility: mergedScopeMemberVisibility,
@@ -142,8 +145,7 @@ class VisibleSymbols {
         knownRegisters: mergedKnownRegisters,
         scopedRegisters: mergedScopedRegisters,
         registerMemberAccess: mergedRegisterMemberAccess,
-        registerBaseAddresses: mergedRegisterBaseAddresses,
-        registerMemberOffsets: mergedRegisterMemberOffsets,
+        registerMemberAddresses: mergedRegisterMemberAddresses,
         registerMemberCTypes: mergedRegisterMemberCTypes,
         structFields: mergedStructFields,
         structFieldArrays: mergedStructFieldArrays,
@@ -160,18 +162,22 @@ class VisibleSymbols {
       knownStructs: mergedKnownStructs,
       knownBitmaps: mergedKnownBitmaps,
       knownRegisterTypes: mergedKnownRegisterTypes,
-      bitmapFields: mergedBitmapFields,
+      // #2583: a field typed by an enum an included file declares is resolved
+      // again, against every enum the file now sees
+      bitmapFields: DeclaredTypeFacts.resolveFieldEnums(mergedBitmapFields, {
+        knownEnums: mergedKnownEnums,
+      }),
       bitmapBackingType: mergedBitmapBackingType,
       bitmapBitWidth: mergedBitmapBitWidth,
       enumMembers: mergedEnumMembers,
+      enumValueRanges: mergedEnumValueRanges,
       memberCNames: mergedMemberCNames,
       functionReturnTypes: mergedFunctionReturnTypes,
       scopeMemberVisibility: mergedScopeMemberVisibility,
       knownRegisters: mergedKnownRegisters,
       scopedRegisters: mergedScopedRegisters,
       registerMemberAccess: mergedRegisterMemberAccess,
-      registerBaseAddresses: mergedRegisterBaseAddresses,
-      registerMemberOffsets: mergedRegisterMemberOffsets,
+      registerMemberAddresses: mergedRegisterMemberAddresses,
       registerMemberCTypes: mergedRegisterMemberCTypes,
       structFields: mergedStructFields,
       structFieldArrays: mergedStructFieldArrays,
@@ -215,6 +221,11 @@ class VisibleSymbols {
       external.enumMembers,
       into.enumMembers,
       cloneMap,
+    );
+    // #2583: an enum's value range travels with its members
+    VisibleSymbols._mergePreferringLocal(
+      external.enumValueRanges,
+      into.enumValueRanges,
     );
     VisibleSymbols._mergePreferringLocal(
       external.memberCNames,
@@ -273,24 +284,17 @@ class VisibleSymbols {
     // file including it is ADR-004's whole use case, and the importer reported
     // `'HW' is not defined` (E0427) because nothing carried the name across.
     // Its detail travels with it, as the bitmap maps do: the access modifiers
-    // are what E0870-E0872 read, and the offsets, C types and base addresses
-    // are what codegen spells the access with.
+    // are what E0870-E0872 read, and the member addresses and C types are
+    // what codegen spells the access with.
     VisibleSymbols._mergeNames(external.knownRegisters, into.knownRegisters);
-    VisibleSymbols._mergePreferringLocal(
-      external.scopedRegisters,
-      into.scopedRegisters,
-    );
+    VisibleSymbols._mergeNames(external.scopedRegisters, into.scopedRegisters);
     VisibleSymbols._mergePreferringLocal(
       external.registerMemberAccess,
       into.registerMemberAccess,
     );
     VisibleSymbols._mergePreferringLocal(
-      external.registerBaseAddresses,
-      into.registerBaseAddresses,
-    );
-    VisibleSymbols._mergePreferringLocal(
-      external.registerMemberOffsets,
-      into.registerMemberOffsets,
+      external.registerMemberAddresses,
+      into.registerMemberAddresses,
     );
     VisibleSymbols._mergePreferringLocal(
       external.registerMemberCTypes,

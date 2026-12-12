@@ -15,6 +15,14 @@ type TMatrixPosition =
   | "call-argument"
   | "array-element-initializer"
   | "struct-field-initializer"
-  | "ternary-branch";
+  | "ternary-branch"
+  /** Inside the operand of a cast `(T)e`, which is the destination of `e` (ADR-024) */
+  | "cast-operand"
+  /**
+   * The value of a write through a subscript with a length, `x[start, n] <- v`.
+   * The parse tree cannot tell a scalar's bit range from an array's or a
+   * string's range, so the position covers all three (ADR-007).
+   */
+  | "range-write";
 
 export default TMatrixPosition;

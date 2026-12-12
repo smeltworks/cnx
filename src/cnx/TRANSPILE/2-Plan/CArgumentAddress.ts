@@ -62,7 +62,11 @@ class CArgumentAddress {
       facts.isHandleArrayElement || facts.isHandleField,
     );
     if (valueDepth > 0) {
-      return CArgumentAddress.pointerDepth(param.baseType) === valueDepth + 1;
+      return CPointerParameter.takesAddressOf(
+        param.baseType,
+        argType,
+        valueDepth,
+      );
     }
     return (
       queries.isKnownStruct(argType) ||
@@ -101,16 +105,7 @@ class CArgumentAddress {
       );
     }
     if (argType in C_TYPE_WIDTH) return false;
-    // indexOf/slice instead of a regex, which SonarCloud S5852 flags
-    const starIndex = paramType.indexOf("*");
-    const paramBaseType =
-      starIndex >= 0 ? paramType.slice(0, starIndex).trim() : paramType.trim();
-    return paramBaseType === argType;
-  }
-
-  /** How many levels of pointer a C type spells: `Dev**` is 2, `const Dev*` 1 */
-  private static pointerDepth(cType: string): number {
-    return cType.split("*").length - 1;
+    return CPointerParameter.takesAddressOf(paramType, argType, 0);
   }
 
   /**
@@ -126,7 +121,7 @@ class CArgumentAddress {
     declaredPointer: boolean,
     isHeldHandle: boolean,
   ): number {
-    if (argType.endsWith("*")) return CArgumentAddress.pointerDepth(argType);
+    if (argType.endsWith("*")) return argType.split("*").length - 1;
     return declaredPointer || isHeldHandle ? 1 : 0;
   }
 }

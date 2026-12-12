@@ -1,0 +1,10 @@
+20:14 error[E0910]: Value overflows the bitmap 'Plain' at compile time: 'SHARED_HIGH + SHARED_HIGH' is 256, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+24:9 error[E0910]: Value overflows the bitmap 'Plain' at compile time: 'SHARED_HIGH * 2' is 256, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+29:18 error[E0910]: Value overflows the bitmap 'Plain' at compile time: 'SHARED_HIGH + SHARED_HIGH' is 256, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+33:13 error[E0910]: Value overflows the bitmap 'Plain' at compile time: 'SHARED_HIGH * 2' is 256, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].
+39:27 error[E0910]: Value overflows the bitmap 'Plain' at compile time: 'SHARED_HIGH + SHARED_HIGH' is 256, outside its 8 bits; the arithmetic would clamp or wrap (ADR-044)
+       help: ADR-044: a value known at compile time must fit the bitmap's width. Write a value that fits, or compute it in an integer wide enough and take the bits you mean with [start, width].

@@ -1,0 +1,30 @@
+#pragma target host
+// test-error
+// test-adr: 034
+// ADR-034: a whole-bitmap operation's result is a value of its bitmap, at
+// the bitmap's width whatever its operands' types, so a constant shift of
+// it is judged against that width (MISRA C:2012 Rule 12.2): a shift by the
+// bitmap's width or more is E0873. Before, the amount was judged against
+// the width of the operation's integer operand, so `b * x >> 16` on a
+// bitmap32 with a u16 `x` was rejected against 16 bits.
+// NEGATIVE CONTROLS: the same operations shifted by less than the bitmap's
+// width, each by more than its integer operand's.
+
+bitmap32 Word {
+    LOW[16],
+    HIGH[16]
+}
+
+bitmap16 Half {
+    LOW[8],
+    HIGH[8]
+}
+
+void shift(mut Word d, mut Half h, Word b, u16 x, u8 y) {
+    d <- (b * x) >> 32;
+    h <- (h * y) << 16;
+
+    d <- b * x >> 16;
+    h <- (h * y) << 9;
+    d <- (b * x) >> 31;
+}

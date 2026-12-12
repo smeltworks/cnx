@@ -120,7 +120,9 @@ A member's value is computed while the program compiles, as in C (owner ruling, 
 - members of the same enum declared above it.
 
 It is evaluated with ADR-044's arithmetic, including its rule that a value fixed at compile time
-never overflows. A member written without a value continues from the one before it.
+never overflows: arithmetic that would clamp or wrap is E0910
+([ADR-044](adr-044-primitive-types.md#values-fixed-at-compile-time)). A member written without a
+value continues from the one before it.
 
 ```cnx
 u32 BASE <- 0x10;
@@ -158,7 +160,7 @@ arithmetic, the value it produces must fit `i32`: `A <- 0x80000000` is an error.
 `0`…`2147483647`. On some targets C's `int` is narrower than `i32`, for example 16 bits on an
 8-bit microcontroller. Whether the range narrows there is #1862.
 
-Some things are not a member value, and each is an error at the member:
+Some things are not a member value, and each is E0909 at the member:
 
 - the member itself, or a member declared below it. Neither has a value yet;
 - a variable;
@@ -167,6 +169,14 @@ Some things are not a member value, and each is an error at the member:
   itself: auto-increment continues from it, E0894 checks its sign, and #1862 checks its range.
   Owner ruling, 2026-10-03: a header name is rejected for now. Accepting it later breaks no
   program.
+
+```cnx
+mut u32 limit <- 8;
+enum Bad {
+    B <- 0x7FFFFFFF + 1, // ERROR E0910: overflows i32
+    A <- limit // ERROR E0909: a variable
+}
+```
 
 ### Usage
 

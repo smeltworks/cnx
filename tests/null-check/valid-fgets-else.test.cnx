@@ -1,11 +1,11 @@
-// ADR-046: Valid NULL check with else branch using c_ prefix
+// ADR-046: Valid C_NULL check with else branch using c_ prefix
 #include <stdio.h>
 
 mut string<128> line;
 
 void processLine() {
     cstring c_result <- fgets(line, line.size, stdin);
-    if (c_result != NULL) {
+    if (c_result != C_NULL) {
         (void)printf("Read: %s", line);
     } else {
         (void)printf("No more input\n");

@@ -17,12 +17,15 @@ import ExpressionCalls from "./ExpressionCalls";
 import ExpressionShape from "./ExpressionShape";
 import ConstExprLowering from "./ConstExprLowering";
 import ConstantEvaluator from "./ConstantEvaluator";
+import BitmapFieldStep from "./BitmapFieldStep";
 import ConstantFold from "./ConstantFold";
 import TTypeUtils from "./TTypeUtils";
 import PrimitiveKindUtils from "./PrimitiveKindUtils";
 import TypeCheckUtils from "./TypeCheckUtils";
 import TYPE_WIDTH from "../types/TYPE_WIDTH";
 import ForeignTypeFacts from "./ForeignTypeFacts";
+import HoldingWidth from "./HoldingWidth";
+import BareOperand from "./BareOperand";
 import LiteralUtils from "./LiteralUtils";
 import CompositeType from "./CompositeType";
 import LengthProperty from "./LengthProperty";
@@ -442,7 +445,7 @@ class OperandTyper {
     ctx: ITypingContext,
   ): { typing: IChainTyping; last: IOperandType | null } {
     const start = OperandTyper.chainStart(chain, ctx);
-    const steps: IChainStep[] = [];
+    const steps: Array<Omit<IChainStep, "enumField">> = [];
     let current = start.value;
     let bitField = false;
     for (const op of start.ops) {
@@ -494,8 +497,19 @@ class OperandTyper {
       bitField = OperandTyper.isBitField(current, op, ctx);
       current = next;
     }
+    // A field typed by an enum is judged by the steps after it (#2583)
+    const typed = steps.map(
+      (step, index): IChainStep => ({
+        ...step,
+        enumField: BitmapFieldStep.enumFieldUse(
+          steps,
+          index,
+          ctx.symbols.bitmapFields,
+        ),
+      }),
+    );
     return {
-      typing: { root: start.binding, steps, endsOnBitField: bitField },
+      typing: { root: start.binding, steps: typed, endsOnBitField: bitField },
       last: current.k === "value" ? current.t : null,
     };
   }
@@ -1257,12 +1271,7 @@ class OperandTyper {
     if (
       type.kind === "external" ||
       (OperandTyper.isNamedKind(type) &&
-        !OperandTyper.declaresNamedType(type.name, ctx) &&
-        ForeignTypeFacts.isForeignType(
-          type.name,
-          ctx.symbolTable,
-          OperandTyper.target(ctx),
-        ))
+        OperandTyper.namesHeaderType(type.name, ctx))
     ) {
       const foreign = ForeignTypeFacts.operandType(
         type.name,
@@ -1271,6 +1280,14 @@ class OperandTyper {
         dimensions,
       );
       if (foreign) return { ...foreign, form: DECLARED };
+      // #2497: one the typer cannot read -- `operandType`'s typedef walk
+      // stops at a `*`, so a pointer or function-pointer typedef, and a C++
+      // template's instance (`Vector<uint32_t>`)
+      return {
+        ...OperandTyper.plain(TypeResolver.getTypeName(type)),
+        dimensions,
+        unreadHeaderType: true,
+      };
     }
     if (type.kind === "array") {
       return OperandTyper.fromType(
@@ -1295,6 +1312,21 @@ class OperandTyper {
       default:
         return base;
     }
+  }
+
+  /**
+   * Whether a cnx declaration's type name is a header's type: no cnx struct,
+   * enum or bitmap this file sees, and a C type or a header's
+   */
+  private static namesHeaderType(name: string, ctx: ITypingContext): boolean {
+    return (
+      !OperandTyper.declaresNamedType(name, ctx) &&
+      ForeignTypeFacts.isForeignType(
+        name,
+        ctx.symbolTable,
+        OperandTyper.target(ctx),
+      )
+    );
   }
 
   private static isNamedKind(
@@ -1588,8 +1620,19 @@ class OperandTyper {
     return OperandTyper.macroOperand(unread ? UNREAD_MACRO : macro);
   }
 
-  /** A floating, character or unreadable header macro's type; null for others */
+  /**
+   * A floating, character, Boolean or unreadable header macro's type; null
+   * for an integer one. #2484 review: a macro whose outermost operator is
+   * `&&` or `||` is a Boolean, as the same expression written inline is.
+   */
   private static macroOperand(macro: THeaderMacro | null): IOperandType | null {
+    if (macro?.kind === "integer" && macro.isBoolean === true) {
+      return {
+        ...OperandTyper.plain("bool"),
+        category: "boolean",
+        form: { kind: "foreign", indeterminate: false },
+      };
+    }
     if (macro === null || macro.kind === "integer") return null;
     if (macro.kind === "character") return OperandTyper.characterLiteral();
     if (macro.kind === "unreadable") {
@@ -1939,7 +1982,7 @@ class OperandTyper {
    * or any other subscript
    */
   private static fieldBitsOf(
-    fieldStep: IChainStep | undefined,
+    fieldStep: Omit<IChainStep, "enumField"> | undefined,
     subscript: TSubscriptKind | null,
     ctx: ITypingContext,
   ): IFieldBits | null {
@@ -1974,7 +2017,10 @@ class OperandTyper {
     return info?.bitWidth !== undefined;
   }
 
-  /** A bitmap field: a Boolean bit, or an unsigned run of bits */
+  /**
+   * A bitmap field: the enum it names (#2583), else a Boolean bit or an
+   * unsigned run of bits
+   */
   private static bitmapFieldOf(
     t: IOperandType,
     bitmapTypeName: string,
@@ -1983,6 +2029,23 @@ class OperandTyper {
   ): TChainValue {
     const field = ctx.symbols.bitmapFields.get(bitmapTypeName)?.get(member);
     if (!field) return UNKNOWN;
+    const enumName = field.enumType;
+    if (enumName !== null) {
+      return {
+        k: "value",
+        registerMember: null,
+        t: {
+          ...OperandTyper.plain(enumName),
+          category: "enum",
+          enumTypeName: enumName,
+          // The field's own width, which a subscript of the read is measured
+          // against (E0856), as an integer field's is
+          bitWidth: field.width,
+          hasSideEffect: t.hasSideEffect,
+          volatileAccess: t.volatileAccess,
+        },
+      };
+    }
     const width = field.width;
     const typeName = width === 1 ? "bool" : OperandTyper.unsignedFor(width);
     return {
@@ -2109,7 +2172,9 @@ class OperandTyper {
    * whose bits cnx can see, so a C or C++ header's scalar integer is one
    * (S25). A header's value that is NOT an integer -- a struct, a C++ type
    * with its own `operator[]` -- is left to C and C++: shown as unknown, so
-   * its subscript stays the element access it always was.
+   * its subscript stays the element access it always was. So is a cnx value
+   * whose type is a header's the typer cannot read, such as a C pointer
+   * typedef (#2497: `p[i]` was `((p >> i) & 0x1U)`, a bit of a pointer).
    */
   private static subscriptedShape(
     t: IOperandType | null,
@@ -2120,7 +2185,7 @@ class OperandTyper {
     // `double`'s subscript was read as an element) -- is bit-indexed as a
     // cnx one is (ADR-007); anything else there is untyped
     if (
-      t.form.kind === "foreign" &&
+      (t.form.kind === "foreign" || t.unreadHeaderType) &&
       !isArray &&
       !OperandTyper.hasWritableBits(t)
     ) {
@@ -2331,11 +2396,8 @@ class OperandTyper {
   }
 
   private static unsignedFor(width: number): string | null {
-    if (width <= 8) return "u8";
-    if (width <= 16) return "u16";
-    if (width <= 32) return "u32";
-    if (width <= 64) return "u64";
-    return null;
+    const held = HoldingWidth.of(width);
+    return held === null ? null : `u${held}`;
   }
 
   private static widthOf(typeName: string | null): number | null {
@@ -2364,22 +2426,7 @@ class OperandTyper {
 
   /** An operand with a type name and nothing else settled */
   private static plain(typeName: string | null): IOperandType {
-    return {
-      typeName,
-      cType: null,
-      dimensions: [],
-      category: "none",
-      bitWidth: null,
-      stringCapacity: null,
-      enumTypeName: null,
-      bitmapTypeName: null,
-      callbackTypeName: null,
-      overflow: null,
-      hasSideEffect: false,
-      volatileAccess: false,
-      form: DECLARED,
-      binding: null,
-    };
+    return BareOperand.of(typeName, DECLARED);
   }
 
   /** The run's target description, or null while 1.4 has not resolved it */

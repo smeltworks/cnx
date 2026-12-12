@@ -1,0 +1,7 @@
+// #2714: a bitmap declared in an included file
+bitmap32 SharedMode {
+    Mode[3],
+    Rest[29]
+}
+
+mut SharedMode shared;

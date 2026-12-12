@@ -44,6 +44,7 @@ function planned(
     minimum: null,
     complementCast,
     negation: null,
+    atWidth: null,
   };
 }
 
@@ -90,6 +91,34 @@ describe("UnaryExprGenerator", () => {
 
       expect(result.code).toBe("static_cast<uint8_t>(~c)");
       expect(result.effects).toEqual([]);
+    });
+  });
+
+  describe("bitwise NOT on a whole bitmap (ADR-034)", () => {
+    const complement = (widthMask: string | null) =>
+      generateUnaryExpr(
+        {
+          ...planned("~", "w", null),
+          atWidth: {
+            cType: "uint32_t",
+            widthMask,
+            computedType: "uint32_t",
+            converted: [true],
+            saturatesAt: [],
+          },
+        },
+        mockInput,
+        mockState,
+        mockOrchestrator,
+      ).code;
+
+    it("is computed at the bitmap's width, masked where it is narrower than its backing type", () => {
+      expect(complement("0xFFFFFFU")).toBe(
+        "((uint32_t)((uint32_t)w ^ (uint32_t)0xFFFFFFU) & 0xFFFFFFU)",
+      );
+      expect(complement(null)).toBe(
+        "(uint32_t)((uint32_t)w ^ (uint32_t)0xFFFFFFFFU)",
+      );
     });
   });
 

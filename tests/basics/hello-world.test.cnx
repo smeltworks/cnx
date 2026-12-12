@@ -7,13 +7,13 @@ u32 main(string args[]) {
 
     // ADR-046: c_ prefix required for nullable C pointers
     cstring c_result <- fgets(userName, userName.size, stdin);
-    if (c_result != NULL) {
+    if (c_result != C_NULL) {
         if (userName.value_char_count > 0 && userName[userName.value_char_count - 1] = '\n') {
             userName[userName.value_char_count - 1] <- '\0';
         }
     }
 
-    u8 whoAmIByte <- args[0][0];
+    u8 whoAmIByte <- (u8)args[0][0];
 
     (void)printf("Hello from %s %s! Your special character is %c\n", args[0], userName, whoAmIByte);
 

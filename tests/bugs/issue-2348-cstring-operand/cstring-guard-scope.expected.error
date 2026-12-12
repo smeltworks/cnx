@@ -1,0 +1,10 @@
+19:16 error[E0908]: Nullable variable 'c_a' used without NULL check
+       help: Check for NULL before use: if (c_a != C_NULL) { ... }
+27:16 error[E0908]: Nullable variable 'c_b' used without NULL check
+       help: Check for NULL before use: if (c_b != C_NULL) { ... }
+37:16 error[E0908]: Nullable variable 'c_c' used without NULL check
+       help: Check for NULL before use: if (c_c != C_NULL) { ... }
+45:16 error[E0908]: Nullable variable 'c_e' used without NULL check
+       help: Check for NULL before use: if (c_e != C_NULL) { ... }
+58:16 error[E0908]: Nullable variable 'c_f' used without NULL check
+       help: Check for NULL before use: if (c_f != C_NULL) { ... }

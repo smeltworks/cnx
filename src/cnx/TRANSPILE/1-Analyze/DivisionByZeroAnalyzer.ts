@@ -8,7 +8,9 @@
  * fold, so a name means the declaration ADR-057 names wherever the division
  * is written -- a statement, a member or file initializer, an array dimension,
  * an enum member's value (#1664 box 7, #1268). A compound `/<-` or `%<-`
- * divides by its value the same way (#1770).
+ * divides by its value the same way (#1770). A second pass, after the
+ * enum-field fold, is handed the divisors of whole-bitmap operations that are
+ * 0 only once reduced to the bitmap's width (ADR-034, #2583).
  */
 
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
@@ -30,7 +32,14 @@ import BindingSite from "../../utils/BindingSite";
 
 /** #1991: reads 1.2's syntax, not the parse tree */
 class DivisionByZeroAnalyzer {
-  constructor(private readonly context: IAnalysisContext) {}
+  /**
+   * @param zeroAtWidth - The whole-bitmap divisors the known-bits fold finds
+   *        C divides by as 0 (`EnumTypeSafetyAnalyzer.zeroDivisors`)
+   */
+  constructor(
+    private readonly context: IAnalysisContext,
+    private readonly zeroAtWidth: ReadonlySet<TExpression> = new Set(),
+  ) {}
 
   private errors: IDivisionByZeroError[] = [];
 
@@ -83,6 +92,7 @@ class DivisionByZeroAnalyzer {
   }
 
   private isZero(divisor: TExpression): boolean {
+    if (this.zeroAtWidth.has(divisor)) return true;
     const numeric = OperandTyper.valueLeaves(divisor, this.context).every(
       (leaf) =>
         leaf === null ||
@@ -146,7 +156,9 @@ class DivisionByZeroAnalyzer {
       code,
       operator,
       span,
-      message: `${opName} by zero`,
+      message: this.zeroAtWidth.has(divisor)
+        ? `${opName} by zero: the divisor is 0 at the bitmap's width`
+        : `${opName} by zero`,
       helpText: atRunTime
         ? `Consider using ${builtin}(output, numerator, divisor, defaultValue) for runtime safety`
         : "A divisor known at compile time must not be zero",

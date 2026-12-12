@@ -28,6 +28,8 @@ const value = (
   overflow: null,
   hasSideEffect: false,
   volatileAccess: false,
+  signChosenByCompiler: false,
+  bitWidthUnread: false,
   form: { kind: "declared" },
   binding: null,
 });
@@ -45,6 +47,7 @@ const step = (
   beforeNamesType: false,
   beforeIsBitField,
   fieldBits: null,
+  enumField: null,
   beforeRegisterMember: null,
   beforeRegister: null,
   register: null,

@@ -40,7 +40,7 @@ uint8_t divisor(Uart* u) {
 
 bool enabled(Dev* d) {
     d->AT__0x00.CTRL = (uint8_t)((d->AT__0x00.CTRL & ~(1U << 0)) | (1U << 0));
-    const bool e = ((((d->AT__0x00.CTRL >> 0) & 1)) != 0U);
+    const bool e = ((((d->AT__0x00.CTRL >> 0) & 0x1U)) != 0U);
     return e;
 }
 

@@ -5,9 +5,9 @@ mut string<256> line;
 
 void readFile() {
     mut FILE c_file <- fopen("data.txt", "r");
-    if (c_file != NULL) {
+    if (c_file != C_NULL) {
         mut cstring c_result <- fgets(line, line.size, c_file);
-        while (c_result != NULL) {
+        while (c_result != C_NULL) {
             (void)printf("%s", line);
             c_result <- fgets(line, line.size, c_file);
         }

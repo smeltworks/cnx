@@ -1,0 +1,14 @@
+30:41 error[E0908]: C function pointer 'h_arr[idx()]' is called without a C_NULL check
+       help: It holds a call -- a call's result, or an index a call gives -- so it can be another pointer each time it is read and no check holds for it: store it in a variable and check that for C_NULL first (ADR-046).
+34:17 error[E0908]: Nullable variable 'h_arr[i]' used without NULL check
+       help: Check for NULL before use: if (h_arr[i] != C_NULL) { ... }
+39:17 error[E0908]: Nullable variable 'ops.get' used without NULL check
+       help: Check for NULL before use: if (ops.get != C_NULL) { ... }
+45:13 error[E0908]: Nullable variable 'fp' used without NULL check
+       help: Check for NULL before use: if (fp != C_NULL) { ... }
+50:13 error[E0908]: Nullable variable 'w' used without NULL check
+       help: Check for NULL before use: if (w != C_NULL) { ... }
+60:13 error[E0908]: Nullable variable 's' used without NULL check
+       help: Check for NULL before use: if (s != C_NULL) { ... }
+66:13 error[E0908]: Nullable variable 'u' used without NULL check
+       help: Check for NULL before use: if (u != C_NULL) { ... }

@@ -533,7 +533,7 @@ mut string<64> buffer;
 
 void readInput() {
     // NULL check is REQUIRED - compiler enforces it
-    if (fgets(buffer, buffer.size, stdin) != NULL) {
+    if (fgets(buffer, buffer.size, stdin) != C_NULL) {
         printf("Got: %s", buffer);
     }
 }
@@ -544,6 +544,7 @@ void readInput() {
 - NULL only valid in comparison context (`!= NULL` or `= NULL`)
 - Only whitelisted stream functions: `fgets`, `fputs`, `fgetc`, `fputc`
 - Cannot store C pointer returns in variables
+- A call through a C function pointer (a header variable, array element or struct field) needs a `!= C_NULL` check first (E0908)
 - `fopen` returns a pointer that may be NULL, so it must be checked (E0901)
 - `malloc` and the rest of the dynamic memory family cannot be imported at all
   (E0902): cnx has no heap, so that code belongs in C or C++

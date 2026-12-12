@@ -1,0 +1,32 @@
+12:11 error[E0908]: Nullable variable 'g' used without NULL check
+       help: Check for NULL before use: if (g != C_NULL) { ... }
+20:11 error[E0908]: Nullable variable 'h_getter' used without NULL check
+       help: Check for NULL before use: if (h_getter != C_NULL) { ... }
+26:11 error[E0908]: Nullable variable 'f' used without NULL check
+       help: Check for NULL before use: if (f != C_NULL) { ... }
+36:11 error[E0908]: Nullable variable 'h_getter' used without NULL check
+       help: Check for NULL before use: if (h_getter != C_NULL) { ... }
+40:13 error[E0908]: Nullable variable 'h_getter' used without NULL check
+       help: Check for NULL before use: if (h_getter != C_NULL) { ... }
+41:13 error[E0908]: Nullable variable 'h_inline' used without NULL check
+       help: Check for NULL before use: if (h_inline != C_NULL) { ... }
+42:13 error[E0908]: Nullable variable 'h_ops.get' used without NULL check
+       help: Check for NULL before use: if (h_ops.get != C_NULL) { ... }
+43:13 error[E0908]: Nullable variable 'h_arr[1]' used without NULL check
+       help: Check for NULL before use: if (h_arr[1] != C_NULL) { ... }
+45:17 error[E0908]: Nullable variable 'h_arr[0]' used without NULL check
+       help: Check for NULL before use: if (h_arr[0] != C_NULL) { ... }
+50:17 error[E0908]: Nullable variable 'h_arr[i]' used without NULL check
+       help: Check for NULL before use: if (h_arr[i] != C_NULL) { ... }
+53:17 error[E0908]: Nullable variable 'h_getter' used without NULL check
+       help: Check for NULL before use: if (h_getter != C_NULL) { ... }
+57:13 error[E0908]: Nullable variable 'local' used without NULL check
+       help: Check for NULL before use: if (local != C_NULL) { ... }
+59:17 error[E0908]: C function pointer 'make_ops().get' is called without a C_NULL check
+       help: It holds a call -- a call's result, or an index a call gives -- so it can be another pointer each time it is read and no check holds for it: store it in a variable and check that for C_NULL first (ADR-046).
+61:13 error[E0908]: Nullable variable 'c_cb' used without NULL check
+       help: Check for NULL before use: if (c_cb != C_NULL) { ... }
+62:13 error[E0908]: Nullable variable 'h_getter' used without NULL check
+       help: Check for NULL before use: if (h_getter != C_NULL) { ... }
+67:21 error[E0908]: Nullable variable 'h_arr[j]' used without NULL check
+       help: Check for NULL before use: if (h_arr[j] != C_NULL) { ... }

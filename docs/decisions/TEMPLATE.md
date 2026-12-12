@@ -12,12 +12,15 @@
 > that decision. What that admits and excludes is listed once, in
 > [`README.md`](README.md#the-rewrite-test) — read it before you fill in
 > anything below.
+>
+> **An ADR is the decision, not the record of reaching it**, and its code
+> samples are formatted: see
+> [`README.md`](README.md#a-decision-not-the-record-of-reaching-it). To
+> change an existing `0xx` ADR before v1.0.0, edit it in place rather than
+> copying this file; see [`README.md`](README.md#changing-an-existing-adr).
 
 **Status:** Research
-**Date:** YYYY-MM-DD
-**Decision Makers:**
 **Related ADRs:**
-**Related Issues:**
 
 <!-- Status is one of Research / Accepted / WIP / Implemented / Rejected /
      Superseded. It starts at Research and only the owner moves it. Nobody
@@ -44,26 +47,12 @@
      REJECTED as well as what is chosen: an ADR that lists only the choice
      leaves the next reader re-litigating the alternatives.
 
-     If the decision changes what compiles, say so plainly here. -->
+     If the decision changes what compiles, say so plainly here.
 
-## Diagnostics
+     Where an error code is named, and when it is allocated: the README's
+     rewrite-test table and "Sections". -->
 
-<!-- Every error code this ADR introduces, with the exact message and the fixture
-     that asserts it. Allocate the code in `docs/error-codes.md` in the same
-     change; a code reserved and never allocated reads as implemented when it is
-     not. Omit this section only if the ADR adds no diagnostic.
-
-     Name the FIXTURE, not the module that raises the diagnostic. A rewrite
-     keeps the conformance corpus and discards every module name, so a fixture
-     path is the citation that survives it — and it fails loudly when it stops
-     resolving, which a prose module name never does. ADR-063 is the worked
-     example; ADR-016 names `SymbolTable.detectCnxDuplicate` and is what this
-     guidance exists to prevent. -->
-
-| Code | Meaning | Asserted by |
-| ---- | ------- | ----------- |
-
-## Scope-Context Matrix (#1219)
+## Scope-Context Matrix
 
 <!-- REQUIRED for any ADR whose behavior a fixture can observe. Do not skip it
      because the gate does not force you: undeclared cells default to `off`, so
@@ -98,7 +87,10 @@
      `warn` where its same-file cell is `error` or `warn`, and `off` where it
      is `off`, until their fixtures exist: that staging is #2427.
 
-     Mark each fixture with `// test-adr: NNN`. -->
+     Mark each fixture with `// test-adr: NNN`.
+
+     An ADR with no matrix yet carries a line in place of this section if the
+     registry's ADR column names it: see the README's "Sections". -->
 
 <!-- MATRIX-SEVERITY -->
 
@@ -164,19 +156,16 @@
 ## Open Questions
 
 <!-- Genuinely undecided things. Move them into the Decision as they settle,
-     and say who settled them. An Open Question still open when the ADR reaches
-     Implemented is a contradiction worth catching in review. -->
+     stated as the rule: who settled one, and when, stays on the issue. An Open
+     Question still open when the ADR reaches Implemented is a contradiction
+     worth catching in review. -->
 
 ## References
 
-<!-- Issues, standards clauses, prior art, and the fixtures that hold the
-     decision to account. Cite a path or a command, not recollection.
+<!-- Standards clauses and prior art. What a reference may not be, a fixture
+     path included, is in the README.
 
      NOT the implementing modules. That requirement used to live here and it
      mandated exactly what the rewrite test forbids — see CLAUDE.md. A pointer
      into `src/` belongs in `docs/implementation/`, where going stale is
-     expected and harmless.
-
-     A fixture path is the strongest citation available to an ADR: it survives a
-     rewrite, and it is the one kind of reference that fails when the decision
-     it documents stops being true. -->
+     expected and harmless. -->

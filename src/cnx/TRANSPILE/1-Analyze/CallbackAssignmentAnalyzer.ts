@@ -42,7 +42,7 @@
  * dimension (`u8[4][8]` in a `u8[4][4]` slot) is E0879 for both (#1619).
  */
 
-import type IRegisterSymbol from "../../types/symbols/IRegisterSymbol";
+import type ICTypedefSymbol from "../../types/symbols/c/ICTypedefSymbol";
 import RegisterInstance from "../../utils/RegisterInstance";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import ProgramAccesses from "../../utils/ProgramAccesses";
@@ -56,12 +56,17 @@ import IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import TypeResolver from "../../utils/TypeResolver";
 import CCallbackSignature from "./helpers/CCallbackSignature";
 import FunctionReference from "./helpers/FunctionReference";
+import RegisterArguments from "./helpers/RegisterArguments";
+import type IRegisterArgument from "./types/IRegisterArgument";
 import ValuePositions from "./helpers/ValuePositions";
 import ICallbackAssignmentError from "./types/ICallbackAssignmentError";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IValuePosition from "../../types/IValuePosition";
 import SourceOrder from "../../utils/SourceOrder";
 import TypedefParamParser from "../../utils/TypedefParamParser";
+import CStringArgument from "../../utils/CStringArgument";
+import CLandingType from "./helpers/CLandingType";
+import type IValuePositions from "../../types/IValuePositions";
 import type ILexicalFrame from "../../types/ILexicalFrame";
 
 /** The slot a value fills, for E0880's wording */
@@ -103,7 +108,7 @@ class CallbackAssignmentCheck {
     });
   }
 
-  /** A struct initializer's fields, and the arguments of a chain's first call */
+  /** A struct initializer's fields, and the arguments of each call in a chain */
   public checkExpression(expr: TExpression): void {
     if (expr.kind === "structInitializer") {
       for (const field of expr.fields) {
@@ -116,42 +121,46 @@ class CallbackAssignmentCheck {
       return;
     }
     if (expr.kind !== "postfix") return;
-    const call = expr.ops.find((op) => op.kind === "call");
-    if (call?.kind !== "call") return;
-    const callee = FunctionReference.ofCallChain(
-      expr,
-      OperandTyper.scopePathAt(expr.span, this.context),
-      this.context,
+    const registerArguments = new Map(
+      RegisterArguments.of(expr, this.context).map((register) => [
+        register.arg,
+        register,
+      ]),
     );
-    if (callee === null) return;
-    call.arguments.forEach((arg, index) => {
-      const param = callee.parameters[index];
-      if (param === undefined) return;
-      const layout = RegisterInstance.typeNamedBy(
-        this.context.program,
-        param.type,
-      );
-      if (layout !== null) {
-        this.checkRegisterArgument(arg, param.name, callee, layout);
-        return;
-      }
-      this.check(TypeResolver.getTypeName(param.type), arg, {
-        verb: "pass",
-        description: `parameter '${param.name}' of function '${callee.name}'`,
+    const scopePath = OperandTyper.scopePathAt(expr.span, this.context);
+    for (const chainCall of FunctionReference.callsIn(
+      expr,
+      scopePath,
+      this.context,
+    )) {
+      const callee = chainCall.callee;
+      if (callee === null) continue;
+      chainCall.call.arguments.forEach((arg, index) => {
+        const param = callee.parameters[index];
+        if (param === undefined) return;
+        const register = registerArguments.get(arg);
+        if (register !== undefined) {
+          this.checkRegisterArgument(register);
+          return;
+        }
+        this.check(TypeResolver.getTypeName(param.type), arg, {
+          verb: "pass",
+          description: `parameter '${param.name}' of function '${chainCall.calledAs}'`,
+        });
       });
-    });
+    }
   }
 
   /**
    * E0940 (ADR-072): a register parameter's slot takes an instance of its
    * register type, or a register parameter of that type passed on
    */
-  private checkRegisterArgument(
-    arg: TExpression,
-    paramName: string,
-    callee: IFunctionSymbol,
-    layout: IRegisterSymbol,
-  ): void {
+  private checkRegisterArgument(register: IRegisterArgument): void {
+    const arg = register.arg;
+    const paramName = register.paramName;
+    const callee = register.callee;
+    const calledAs = register.calledAs;
+    const layout = register.layout;
     const passed = OperandTyper.wholeRegisterTypeOf(arg, this.context);
     if (passed === layout.fullyQualifiedCName) return;
     const what =
@@ -162,7 +171,7 @@ class CallbackAssignmentCheck {
     this.found.push({
       code: "E0940",
       span: arg.span,
-      message: `'${arg.written}' ${what}; parameter '${paramName}' of function '${callee.name}' takes a '${wanted}'`,
+      message: `'${arg.written}' ${what}; parameter '${paramName}' of function '${calledAs}' takes a '${wanted}'`,
       helpText: `Pass an instance of '${wanted}' declared at file or scope level (\`${layout.name} NAME(address);\`), or a '${wanted}' parameter (ADR-072).`,
       declaredAt: BindingSite.ofSymbol(callee),
     });
@@ -338,12 +347,12 @@ class CallbackAssignmentCheck {
     const program = this.context.program;
     const typedefs = program.callbackCompatibleFunctions();
     const visit = (frame: ILexicalFrame): void => {
-      const typedefName =
+      const typedef =
         frame.functionCName === null
           ? undefined
           : typedefs.get(frame.functionCName);
-      if (typedefName !== undefined) {
-        this.checkAgainstCTypedef(frame, typedefName);
+      if (typedef !== undefined) {
+        this.checkAgainstCTypedef(frame, typedef);
       }
       for (const child of frame.children) visit(child);
     };
@@ -352,9 +361,7 @@ class CallbackAssignmentCheck {
     );
   }
 
-  private checkAgainstCTypedef(frame: ILexicalFrame, typedefName: string) {
-    const typedef = this.context.symbolTable.getCSymbol(typedefName);
-    if (typedef?.kind !== "type") return;
+  private checkAgainstCTypedef(frame: ILexicalFrame, typedef: ICTypedefSymbol) {
     const parameters = frame.declarations.filter(
       (declaration) => declaration.kind === "parameter",
     );
@@ -368,7 +375,7 @@ class CallbackAssignmentCheck {
       this.found.push({
         code: "E0879",
         span: parameter.span,
-        message: `Function '${frame.functionCName}' signature does not match callback type '${typedefName}': parameter '${parameter.name}' is ${parameter.isConst ? "read-only" : "`mut`"}, and the type's pointer is ${typedefConst ? "const" : "not const"}`,
+        message: `Function '${frame.functionCName}' signature does not match callback type '${typedef.name}': parameter '${parameter.name}' is ${parameter.isConst ? "read-only" : "`mut`"}, and the type's pointer is ${typedefConst ? "const" : "not const"}`,
         helpText:
           "A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).",
         ...(parameter.isConst && {
@@ -381,6 +388,54 @@ class CallbackAssignmentCheck {
       });
     });
   }
+
+  /**
+   * E0879 (#2348 review): a function returning a `cstring`, which is
+   * `const char*` (ADR-046), landing where C calls it through a pointer to a
+   * function returning a `char*` that is not const -- a typedef of one or one
+   * written inline, read through this file's headers, which pair the two.
+   */
+  public checkCStringReturns(positions: IValuePositions): void {
+    for (const [value, site] of positions.sites) {
+      // A variable that shadows the function is a value of its own type
+      const root = OperandTyper.chainOf(value, this.context).root?.kind;
+      if (
+        !CLandingType.isLanding(site.site) ||
+        root === "local" ||
+        root === "variable"
+      ) {
+        continue;
+      }
+      const returned = FunctionReference.ofValue(
+        value,
+        OperandTyper.scopePathAt(value.span, this.context),
+        this.context,
+      )?.returnType;
+      if (
+        returned === undefined ||
+        TypeResolver.getTypeName(returned) !== "cstring"
+      ) {
+        continue;
+      }
+      const cReturn = CLandingType.returnOf(value, positions, this.context);
+      if (
+        cReturn === null ||
+        !CStringArgument.isWritableCharPointer(
+          cReturn,
+          this.context.symbolTable,
+        )
+      ) {
+        continue;
+      }
+      this.found.push({
+        code: "E0879",
+        span: value.span,
+        message: `Function '${value.written}' returns a cstring, which is const char*, and the place it is given to calls it as returning '${cReturn}'`,
+        helpText:
+          "A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's return const char*.",
+      });
+    }
+  }
 }
 
 class CallbackAssignmentAnalyzer {
@@ -389,11 +444,15 @@ class CallbackAssignmentAnalyzer {
   /** #1991: reads 1.2's syntax, not the parse tree */
   public analyze(
     program: IProgramSyntax,
-    positions: ReadonlyMap<TExpression, IValuePosition>,
+    positions: IValuePositions,
   ): ICallbackAssignmentError[] {
-    const check = new CallbackAssignmentCheck(this.context, positions);
+    const check = new CallbackAssignmentCheck(
+      this.context,
+      positions.positions,
+    );
     ProgramAccesses.checkEverything(program, check);
     check.checkCTypedefCallbacks();
+    check.checkCStringReturns(positions);
     return check.errors().sort(SourceOrder.bySpan);
   }
 }

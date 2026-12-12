@@ -13,12 +13,13 @@
  * (`fieldValueByName(name: "${X}")`) is out of its reach.
  */
 
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+
+import TrackedFiles from "../utils/TrackedFiles";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -38,9 +39,9 @@ const DECIDERS = [
 const SELF = "scripts/__tests__/blocked-by-source.test.ts";
 
 function tracked(): string[] {
-  return execFileSync("git", ["ls-files"], { cwd: repoRoot, encoding: "utf8" })
-    .split("\n")
-    .filter((path) => /\.(ts|md|ya?ml|sh)$/.test(path) && path !== SELF);
+  return TrackedFiles.list(repoRoot).filter(
+    (path) => /\.(ts|md|ya?ml|sh)$/.test(path) && path !== SELF,
+  );
 }
 
 describe("the spellings this file recognizes", () => {

@@ -37,11 +37,11 @@ int main(void) {
     low8 = 0x10U;
     const uint8_t one = 0x1U;
     Flags f = 0;
-    f = (uint8_t)((f & ~(0x7U << 1)) | (((low8 | one) & 0x7U) << 1));
-    if (((f >> 1) & 0x7) != 1) {
+    f = (uint8_t)((f & ~(0x7U << 1)) | ((((low8 | one)) & 0x7U) << 1));
+    if (((f >> 1) & 0x7U) != 1) {
         return 4U;
     }
-    if (((f >> 4) & 0xF) != 0) {
+    if (((f >> 4) & 0xFU) != 0) {
         return 5U;
     }
     return 0U;

@@ -92,9 +92,9 @@ class ParameterInfoPlanner {
       !isOpaqueHandle;
 
     // Issue #958: a C-header typedef struct -- an opaque handle, the same fact --
-    // needs pointer semantics, like a callback pointer param
-    const forcePointerSemantics =
-      isCallbackPointerParam || isOpaqueHandle || isRegister;
+    // needs pointer semantics, like a callback pointer param or a register
+    // (ADR-072), which are the pointer a call passes in C++ too (#2140)
+    const forcePointerSemantics = passing.cppPointer || isOpaqueHandle;
 
     return {
       name,

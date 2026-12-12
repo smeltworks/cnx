@@ -16,10 +16,11 @@ class HeaderDeclarationRecord {
   static of(path: string, table: SymbolTable): IHeaderDeclarationRecord {
     const fileSymbols = table.getSymbolsByFile(path);
     const structNames = table.getStructNamesByFile(path);
-    const allFields = table.getAllStructFields();
     const structFields = new Map<string, Map<string, IStructFieldInfo>>();
     for (const name of structNames) {
-      const fields = allFields.get(name);
+      // #2474: this header's own fields, not another header's of that name;
+      // a forward declaration here has none
+      const fields = table.getStructFieldsDeclaredIn(name, path);
       if (fields) structFields.set(name, fields);
     }
     const needsKeyword = table.getAllNeedsStructKeyword();
@@ -37,6 +38,7 @@ class HeaderDeclarationRecord {
         needsKeyword.includes(name),
       ),
       enumBitWidth,
+      undefinedMacros: table.undefinedMacrosOf(path),
       structState: table.serializeStructState(),
     };
   }
@@ -45,7 +47,11 @@ class HeaderDeclarationRecord {
    * Issue #1225: put a record back into `table`. The symbols come back as
    * themselves, so there is nothing to convert and nothing to forget.
    */
-  static restore(record: IHeaderDeclarationRecord, table: SymbolTable): void {
+  static restore(
+    record: IHeaderDeclarationRecord,
+    path: string,
+    table: SymbolTable,
+  ): void {
     for (const symbol of record.symbols) {
       if (symbol.sourceLanguage === ESourceLanguage.C) {
         table.addCSymbol(symbol);
@@ -53,9 +59,23 @@ class HeaderDeclarationRecord {
         table.addCppSymbol(symbol);
       }
     }
-    table.restoreStructFields(record.structFields);
+    // addCSymbol registered a C struct's fields; a C++ class's come from here
+    const cStructs = new Set(
+      record.symbols.flatMap((symbol) =>
+        symbol.sourceLanguage === ESourceLanguage.C &&
+        symbol.kind === "struct" &&
+        symbol.fields
+          ? [symbol.name]
+          : [],
+      ),
+    );
+    table.restoreStructFields(
+      new Map([...record.structFields].filter(([name]) => !cStructs.has(name))),
+      path,
+    );
     table.restoreNeedsStructKeyword(record.needsStructKeyword);
     table.restoreEnumBitWidths(record.enumBitWidth);
+    table.markUndefinedMacros(path, record.undefinedMacros);
     // Issue #1225: the whole struct state at once. It used to be four separate
     // restore calls, which is how #1164's pointerTypedefs was missed.
     table.restoreStructState(record.structState);

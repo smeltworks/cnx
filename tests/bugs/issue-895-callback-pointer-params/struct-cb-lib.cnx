@@ -1,0 +1,12 @@
+// Issue #2140 review: a function wired to a C callback typedef in this file,
+// called directly from the file that includes it.
+
+#include "struct-cb.h"
+
+u32 libHandler(CPt p) {
+    return p.x + p.y;
+}
+
+void wireLib() {
+    global.set_ccb(libHandler);
+}

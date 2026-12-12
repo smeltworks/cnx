@@ -239,9 +239,15 @@ class RegisterInstanceAnalyzer {
     const limit = 1n << BigInt(bits);
     const found: IBaseAnalysisError[] = [];
     for (const member of instance.members.values()) {
-      if (member.offsetValue === null || member.offsetValue < 0n) continue;
-      const last =
-        instance.baseAddress + member.offsetValue + member.bytes! - 1n;
+      if (
+        member.address === null ||
+        member.offsetValue === null ||
+        member.offsetValue < 0n
+      ) {
+        continue;
+      }
+      // #2022: the address 1.4 settled, the one every emitted address reads
+      const last = member.address + member.bytes! - 1n;
       if (last < limit) continue;
       found.push({
         aboutItsPosition: true,

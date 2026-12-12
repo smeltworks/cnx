@@ -9,6 +9,7 @@
  */
 import ExpressionShape from "./ExpressionShape";
 import OperandTyper from "./OperandTyper";
+import StringUtils from "./StringUtils";
 import type ITypingContext from "../types/ITypingContext";
 import type TExpression from "../types/syntax/TExpression";
 import type TStringPart from "../types/TStringPart";
@@ -33,6 +34,75 @@ class StringValueForm {
       : { kind: "copy", value: part.value };
   }
 
+  /**
+   * The most characters one part holds: a literal's length, a `string<N>`'s
+   * `N`, or a substring's length, which `lengthOf` folds (E0922 made it
+   * constant). Null for a part whose length cnx cannot see: a C string or an
+   * unsized `string`.
+   */
+  static partCapacity(
+    part: TStringPart,
+    ctx: ITypingContext,
+    lengthOf: (length: TExpression) => number | null,
+  ): number | null {
+    if (part.kind === "substring") {
+      return part.length === null ? 1 : lengthOf(part.length);
+    }
+    if (ExpressionShape.isStringLiteral(part.value)) {
+      return StringUtils.literalLength(part.value.written);
+    }
+    return OperandTyper.scalarStringCapacity(
+      OperandTyper.typeOf(part.value, ctx),
+    );
+  }
+
+  /**
+   * #2348 review: the capacity a concatenation or a substring is built at
+   * when nothing it lands in has one -- a C `char*` parameter: the sum of its
+   * parts' (`partCapacity`). Null when a part's is unknown, or the form is
+   * neither.
+   */
+  static builtCapacity(
+    form: TStringValueForm,
+    ctx: ITypingContext,
+    lengthOf: (length: TExpression) => number | null,
+  ): number | null {
+    if (!StringValueForm.builds(form)) return null;
+    const parts = form.kind === "concat" ? form.parts : [form.part];
+    let sum = 0;
+    for (const part of parts) {
+      const capacity = StringValueForm.partCapacity(part, ctx, lengthOf);
+      if (capacity === null) return null;
+      sum += capacity;
+    }
+    return sum;
+  }
+
+  /**
+   * #2234, #2263: whether the value is built from its parts rather than
+   * copied whole by one `cnx_string_copy`: a concatenation, a substring, or
+   * a ternary with either as an arm (E0710 nests no ternary in another)
+   */
+  static isBuilt(value: TExpression, ctx: ITypingContext): boolean {
+    const unwrapped = StringValueForm.unwrapped(value);
+    if (unwrapped.kind === "ternary") {
+      return [unwrapped.whenTrue, unwrapped.whenFalse].some((arm) =>
+        StringValueForm.isBuilt(arm, ctx),
+      );
+    }
+    return StringValueForm.builds(StringValueForm.of(unwrapped, ctx));
+  }
+
+  /**
+   * The forms built from their parts, which are never one C expression: the
+   * one place that names them, for 2.1, 2.2 and 2.3 alike
+   */
+  static builds(
+    form: TStringValueForm,
+  ): form is Extract<TStringValueForm, { kind: "concat" | "substring" }> {
+    return form.kind === "concat" || form.kind === "substring";
+  }
+
   private static partOf(value: TExpression, ctx: ITypingContext): TStringPart {
     if (value.kind !== "postfix" || !OperandTyper.isSubstring(value, ctx)) {
       return { kind: "whole", value };
@@ -47,7 +117,7 @@ class StringValueForm {
     };
   }
 
-  private static unwrapped(value: TExpression): TExpression {
+  static unwrapped(value: TExpression): TExpression {
     return value.kind === "parenthesized"
       ? StringValueForm.unwrapped(value.expression)
       : value;

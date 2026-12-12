@@ -1,0 +1,6 @@
+20:13 error[E0909]: Static initializer must be known at compile time: 'BIG_A' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+21:16 error[E0909]: Static initializer must be known at compile time: 'BIG_A' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+22:16 error[E0909]: Static initializer must be known at compile time: 'HALF_WORD' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read

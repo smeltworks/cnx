@@ -23,12 +23,13 @@
  * -- suppressing a rule to write about the rule.
  */
 
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+
+import TrackedFiles from "../utils/TrackedFiles";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -59,11 +60,7 @@ function ignorePaths(): string[] {
 
 /** Top-level dot-directories git tracks — the ones a bare `cspell .` misses. */
 function trackedDotDirectories(): string[] {
-  const tracked = execFileSync("git", ["ls-files", "-z"], {
-    cwd: repoRoot,
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-  }).split("\0");
+  const tracked = TrackedFiles.list(repoRoot);
 
   const directories = tracked
     .filter((path) => path.startsWith(".") && path.includes("/"))

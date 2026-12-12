@@ -46,6 +46,8 @@ class Analyze {
         program: entry.syntax.program,
         declarationCount: entry.syntax.declarationCount,
         valuePositions: analysis?.valuePositions ?? null,
+        clampedBitmapWrites: analysis?.clampedBitmapWrites ?? null,
+        wholeBitmapOperations: analysis?.wholeBitmapOperations ?? null,
       });
     }
     return {
@@ -78,7 +80,7 @@ class Analyze {
       context: {
         symbols,
         program,
-        symbolTable: program.symbolTable(),
+        symbolTable: program.symbolTableFor(sourcePath),
         includesForeignHeader: file.includesForeignHeader,
         sourceFile: sourcePath,
       },
@@ -100,6 +102,8 @@ class Analyze {
       return {
         errors: [CaughtError.asTranspileError(err)],
         valuePositions: null,
+        clampedBitmapWrites: null,
+        wholeBitmapOperations: null,
       };
     }
   }

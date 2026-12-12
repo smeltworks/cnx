@@ -72,11 +72,11 @@ void LED__toggle(void) {
 }
 
 bool LED__isOn(void) {
-    return ((((Teensy4__GPIO7__PadStatusRegister >> 3) & 1)) != 0U);
+    return ((((Teensy4__GPIO7__PadStatusRegister >> 3) & 0x1U)) != 0U);
 }
 
 void LED__configureInterrupt(void) {
-    Teensy4__GPIO7__InterruptConfig1 = (Teensy4__GPIO7__InterruptConfig1 & ~((uint32_t)0x3U << 6)) | (((uint8_t)Teensy4__InterruptType__RISING_EDGE & (uint32_t)0x3U) << 6);
+    Teensy4__GPIO7__InterruptConfig1 = (Teensy4__GPIO7__InterruptConfig1 & ~((uint32_t)0x3U << 6)) | (((((uint8_t)Teensy4__InterruptType__RISING_EDGE)) & (uint32_t)0x3U) << 6);
     Teensy4__GPIO7__InterruptMaskRegister = (Teensy4__GPIO7__InterruptMaskRegister & ~((uint32_t)1U << 3)) | ((uint32_t)1U << 3);
 }
 

@@ -1,0 +1,30 @@
+// test-execution
+// #2559 control: C_NULL is C's null pointer. It checks a c_ pointer in an if,
+// a guard, both sides of && and a ternary, and emits NULL (nullptr in C++).
+#include <string.h>
+
+string<16> haystack <- "hello";
+
+u32 main() {
+    cstring c_pos <- strstr(haystack, "l");
+    if (c_pos = C_NULL) {
+        return 1;
+    }
+    u64 tail <- strlen(c_pos);
+    if (tail != 3) {
+        return 2;
+    }
+    cstring c_none <- strstr(haystack, "z");
+    if (c_none != C_NULL) {
+        return 3;
+    }
+    bool hasText <- c_pos != C_NULL && strlen(c_pos) > 0;
+    if (hasText = false) {
+        return 4;
+    }
+    u64 length <- (c_none = C_NULL) ? 0 : strlen(c_none);
+    if (length != 0) {
+        return 5;
+    }
+    return 0;
+}

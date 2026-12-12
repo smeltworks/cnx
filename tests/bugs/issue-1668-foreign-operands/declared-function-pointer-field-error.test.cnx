@@ -8,6 +8,9 @@
 u32 a <- 3;
 
 void f() {
+    if (dops.getf = C_NULL) {
+        return;
+    }
     u32 out <- dops.getf() * a;
     // Control: the call is a float, so a float operand beside it is fine
     f32 ok <- dops.getf() * 2.0;

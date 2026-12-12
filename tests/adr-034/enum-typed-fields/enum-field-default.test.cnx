@@ -1,0 +1,73 @@
+// test-execution
+// test-adr: 034
+// #2583: a bitmap declared with no initializer gives each enum-typed field
+// its enum's default, the value an enum variable of it gets (ADR-017), and
+// every other bit 0. Priority starts at 1, so a Task holds 0x01 wherever it
+// is declared: a global, an array's elements, a struct's field and a local,
+// whose whole value E0381 keeps from being read before it is written.
+// A field at a non-zero offset holds its default at that offset: a Shifted
+// holds Low in LEVEL, bits 3-4, so 0x08.
+// Before, each held 0, no Priority, in PRIORITY.
+// NEGATIVE CONTROL: Mode starts at 0, so a Control still holds 0, and its C
+// is unchanged.
+
+enum Priority {
+    Low <- 1,
+    Medium,
+    High
+}
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Task {
+    Priority PRIORITY[2],
+    COUNT[6]
+}
+bitmap8 Control {
+    Mode MODE[2],
+    TALLY[6]
+}
+bitmap8 Shifted {
+    FLAGS[3],
+    Priority LEVEL[2],
+    REST[3]
+}
+
+struct Job {
+    Task task;
+    u8 id;
+}
+
+mut Task pending;
+mut Task[2] queue;
+mut Job job;
+mut Control control;
+mut Shifted shifted;
+
+u32 main() {
+    if (pending != 0x01) {
+        return 1;
+    }
+    if (queue[1] != 0x01) {
+        return 2;
+    }
+    if (job.task != 0x01) {
+        return 3;
+    }
+    if (control != 0x00) {
+        return 4;
+    }
+    if (shifted != 0x08) {
+        return 6;
+    }
+    mut Task task;
+    task.COUNT <- 2;
+    Priority level <- task.PRIORITY;
+    if (level != Priority.Low) {
+        return 5;
+    }
+    return 0;
+}

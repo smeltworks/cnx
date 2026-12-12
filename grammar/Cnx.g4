@@ -129,7 +129,7 @@ memberName
     : IDENTIFIER
     | 'scope' | 'struct' | 'enum' | 'this' | 'global' | 'register' | 'private' | 'public'
     | 'const' | 'mut' | 'volatile' | 'void' | 'if' | 'else' | 'while' | 'do' | 'for'
-    | 'forever' | 'switch' | 'case' | 'default' | 'return' | 'true' | 'false' | 'NULL'
+    | 'forever' | 'switch' | 'case' | 'default' | 'return' | 'true' | 'false' | 'C_NULL' | 'NULL'
     | 'string' | 'sizeof' | 'bitmap8' | 'bitmap16' | 'bitmap24' | 'bitmap32'
     | 'rw' | 'ro' | 'wo' | 'w1c' | 'w1s' | 'clamp' | 'wrap' | 'atomic' | 'critical'
     | 'u8' | 'u16' | 'u32' | 'u64' | 'i8' | 'i16' | 'i32' | 'i64' | 'f32' | 'f64'
@@ -181,7 +181,15 @@ bitmapType
     ;
 
 bitmapMember
-    : memberName ('[' INTEGER_LITERAL ']')?  // FieldName or FieldName[N]
+    : bitmapFieldType? memberName ('[' INTEGER_LITERAL ']')?  // [Enum] FieldName or FieldName[N]
+    ;
+
+// #2583: the enum a field holds -- a type's name, spelled as ADR-016/057 spell one
+bitmapFieldType
+    : scopedType
+    | globalType
+    | qualifiedType
+    | userType
     ;
 
 // ----------------------------------------------------------------------------
@@ -621,7 +629,8 @@ literal
     | CHAR_LITERAL
     | 'true'
     | 'false'
-    | 'NULL'      // ADR-047: C library NULL for interop (no lowercase 'null' - ADR-039)
+    | 'C_NULL'    // ADR-046 (#2559): C's null pointer, for C interop only (no lowercase 'null' - ADR-039)
+    | 'NULL'      // #2559: C's spelling, recognized only to be rejected (E0949)
     ;
 
 // ============================================================================
@@ -714,7 +723,8 @@ DEFAULT     : 'default';
 RETURN      : 'return';
 TRUE        : 'true';
 FALSE       : 'false';
-C_NULL      : 'NULL';     // ADR-047: C library NULL for interop (no lowercase 'null' - ADR-039)
+C_NULL      : 'C_NULL';   // ADR-046 (#2559): C's null pointer, for C interop only (no lowercase 'null' - ADR-039)
+BARE_NULL   : 'NULL';     // #2559: reserved, rejected by E0949
 STRING      : 'string';   // ADR-045: Bounded string type
 SIZEOF      : 'sizeof';   // ADR-023: reserved, rejected by E0603
 

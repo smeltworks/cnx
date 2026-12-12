@@ -1,0 +1,38 @@
+// test-execution
+// test-adr: 034
+// #2583: a field typed by an enum with a gap in its values, declared ONE
+// include hop away, is written and read in a top-level function. Gappy is
+// Zero, One and Three, so 2 is in its gap, as far from One as from Three: a
+// value known only at run time written whole puts One in the field, the
+// lower member on a tie (owner ruling on #2583, 7552172740). Before, the
+// read was E0952.
+// NEGATIVE CONTROL: a member written to the field reads back as itself.
+
+#include "enum-field-declarations.cnx"
+
+bitmap8 Codes {
+    Gappy CODE[2],
+    Reserved[6]
+}
+
+u8 atRunTime(u8 bits) {
+    return bits;
+}
+
+u32 main() {
+    mut Codes codes <- 0;
+    codes.CODE <- Gappy.Three;
+    Gappy written <- codes.CODE;
+    if (written != Gappy.Three) {
+        return 1;
+    }
+    codes <- atRunTime(0x02);
+    if (codes != 0x01) {
+        return 3;
+    }
+    Gappy clamped <- codes.CODE;
+    if (clamped != Gappy.One) {
+        return 2;
+    }
+    return 0;
+}
