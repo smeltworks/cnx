@@ -705,6 +705,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2499-char-literal-integer-operand/char-literal-cast-control.test.cnx`
 - `bugs/issue-2618-field-read-arithmetic/field-read-narrowing-error.test.cnx`
 - `bugs/issue-2714-field-arithmetic-sign/field-arithmetic-sign-error.test.cnx`
+- `bugs/issue-2721-typedef-declaration-range/string-error.test.cnx`
 
 ## ADR-024 E0807
 
@@ -820,7 +821,7 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | warn      | warn   | warn       | warn        | warn       |
+| global variable    | ok        | warn   | warn       | warn        | warn       |
 | top-level function | ok        | warn   | warn       | warn        | warn       |
 | scope member       | warn      | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
@@ -2751,15 +2752,15 @@ ADR declares a position table.
 
 | Position                  | Severity | Fixtures |
 | ------------------------- | -------- | -------- |
-| declaration initializer   | error    | ok (12)  |
+| declaration initializer   | error    | ok (13)  |
 | assignment                | error    | ok (3)   |
 | array element assignment  | error    | ok (1)   |
 | struct field assignment   | error    | ok (1)   |
 | compound assignment       | error    | ok (3)   |
-| return statement          | error    | ok (2)   |
-| call argument             | error    | ok (3)   |
-| array element initializer | error    | ok (1)   |
-| struct field initializer  | error    | ok (4)   |
+| return statement          | error    | ok (3)   |
+| call argument             | error    | ok (4)   |
+| array element initializer | error    | ok (2)   |
+| struct field initializer  | error    | ok (5)   |
 | ternary branch            | error    | ok (1)   |
 | cast operand              | warn     | warn     |
 | range write               | warn     | warn     |
