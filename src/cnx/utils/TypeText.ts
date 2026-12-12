@@ -24,6 +24,24 @@ class TypeText {
     const open = typeText.indexOf("[");
     return open < 0 ? typeText : typeText.slice(0, open);
   }
+
+  /**
+   * How many dimensions the text writes: `u8[4][2]` -> 2, `Buf` -> 0. A
+   * dimension's own brackets (`u8[sizes[1]]`) are inside it, not another.
+   */
+  static dimensionCount(typeText: string): number {
+    let count = 0;
+    let depth = 0;
+    for (const character of typeText) {
+      if (character === "[") {
+        if (depth === 0) count += 1;
+        depth += 1;
+      } else if (character === "]") {
+        depth -= 1;
+      }
+    }
+    return count;
+  }
 }
 
 export default TypeText;
