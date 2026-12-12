@@ -1,0 +1,10 @@
+// Issue #2531 helper: Inner and pack_level_t as other-packs.h declares them,
+// used only inside a function body, so this file's generated header includes
+// no C header. lib/packs.cnx names Pack in its interface, as packs-interface.h
+// declares it.
+#include "other-packs.h"
+
+u32 packReaderBits() {
+    u32 inner <- Inner.type_bit_length;
+    return inner + pack_level_t.type_bit_length;
+}

@@ -1850,7 +1850,10 @@ class OperandTyper {
     const struct = ctx.program.symbolByCName(t.typeName);
     if (struct?.kind === "struct") return struct.fields.has(member);
     if (RegisterInstance.isType(struct)) return struct.members.has(member);
-    return ctx.symbolTable.getStructFieldInfo(t.typeName, member) !== undefined;
+    return (
+      ForeignTypeFacts.fieldInfoOf(t, t.typeName, member, ctx.symbolTable) !==
+      undefined
+    );
   }
 
   /**
@@ -1976,8 +1979,41 @@ class OperandTyper {
     }
     const typeName = t.typeName ?? t.cType;
     if (typeName === null) return false;
-    const info = ctx.symbolTable.getStructFieldInfo(typeName, op.name);
+    const info = ForeignTypeFacts.fieldInfoOf(
+      t,
+      typeName,
+      op.name,
+      ctx.symbolTable,
+    );
     return info?.bitWidth !== undefined;
+  }
+
+  /**
+   * A header struct's field: as the record `t` carries reads it (#2531), else
+   * as this file's headers declare it. Undefined for a field the struct does
+   * not declare.
+   */
+  private static headerFieldOf(
+    t: IOperandType,
+    typeName: string,
+    member: string,
+    ctx: ITypingContext,
+  ):
+    | {
+        value: IOperandType | null;
+        call: IOperandType | null | undefined;
+        cType: string;
+      }
+    | undefined {
+    const lookup = ctx.symbolTable;
+    const info = ForeignTypeFacts.fieldInfoOf(t, typeName, member, lookup);
+    if (info === undefined) return undefined;
+    const target = OperandTyper.target(ctx);
+    return {
+      value: ForeignTypeFacts.fieldOf(t, typeName, member, lookup, target),
+      call: ForeignTypeFacts.fieldCallOf(t, typeName, member, lookup, target),
+      cType: info.type,
+    };
   }
 
   /**
@@ -2031,23 +2067,13 @@ class OperandTyper {
     member: string,
     ctx: ITypingContext,
   ): TChainValue {
-    const foreign = ForeignTypeFacts.fieldOperand(
-      typeName,
-      member,
-      ctx.symbolTable,
-      OperandTyper.target(ctx),
-    );
+    const field = OperandTyper.headerFieldOf(t, typeName, member, ctx);
     // A C struct's function-pointer field, `ops.get()` (#1668 review: its
     // call's result was untyped)
-    const pointer = ForeignTypeFacts.fieldCallOperand(
-      typeName,
-      member,
-      ctx.symbolTable,
-      OperandTyper.target(ctx),
-    );
-    if (pointer !== undefined) {
-      return { k: "foreignFunction", result: pointer };
+    if (field?.call !== undefined) {
+      return { k: "foreignFunction", result: field.call };
     }
+    const foreign = field?.value ?? null;
     if (foreign) {
       return {
         k: "value",
@@ -2063,14 +2089,13 @@ class OperandTyper {
     }
     // A field whose type cnx does not read, `char *p`: a value still, so
     // a length property of it is one, and E0867's to reject (#1975)
-    const info = ctx.symbolTable.getStructFieldInfo(typeName, member);
-    if (info !== undefined) {
+    if (field !== undefined) {
       return {
         k: "value",
         registerMember: null,
         t: {
           ...OperandTyper.plain(null),
-          cType: info.type,
+          cType: field.cType,
           hasSideEffect: t.hasSideEffect,
           volatileAccess: t.volatileAccess,
           form: { kind: "foreign", indeterminate: false },

@@ -1,0 +1,30 @@
+// test-error
+// Issue #2531: a header struct named in a cnx declaration has the fields its
+// declaring file's own headers give it, in a file that reads the declaration.
+// lib/packs.cnx names Pack and lib/crates.cnx names Crate in their interfaces.
+// lib/pack-reader.cnx and lib/crate-reader.cnx use the same names, inside a
+// function body, from headers that declare them differently, so their
+// generated headers include no C header and each translation unit sees one
+// declaration.
+// This file includes lib/pack-reader.cnx first and lib/crate-reader.cnx
+// last, so the build's first declaration of pack_level_t and its last of
+// Crate are not the declaring file's.
+// A write to a bit-field whose sign the C compiler chooses is E0944, at the
+// declaring file's fields: packs.cnx's Signal.level is a plain int.
+// header-struct-bit-field-sign-error.test.cnx is this file with its includes
+// in the other order.
+#include "lib/pack-reader.cnx"
+#include "lib/crates.cnx"
+#include "lib/packs.cnx"
+#include "lib/crate-reader.cnx"
+
+void writeEach() {
+    // packs.cnx's Signal.level is a plain int bit-field, whose sign the C
+    // compiler chooses
+    sharedSignal.level <- 1;
+    sharedSignal <- { level: 1 };
+    // NEGATIVE CONTROL -- packs.cnx's Signal.mode is unsigned, which
+    // other-packs.h declares as a plain int
+    sharedSignal.mode <- 1;
+    sharedSignal <- { mode: 1 };
+}

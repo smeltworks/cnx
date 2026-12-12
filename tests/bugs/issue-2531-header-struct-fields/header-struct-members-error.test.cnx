@@ -1,0 +1,27 @@
+// test-error
+// Issue #2531: a header struct named in a cnx declaration has the fields its
+// declaring file's own headers give it, in a file that reads the declaration.
+// lib/packs.cnx names Pack and lib/crates.cnx names Crate in their interfaces.
+// lib/pack-reader.cnx and lib/crate-reader.cnx use the same names, inside a
+// function body, from headers that declare them differently, so their
+// generated headers include no C header and each translation unit sees one
+// declaration.
+// This file includes lib/crate-reader.cnx first and lib/pack-reader.cnx
+// last, so the build's first declaration of Crate and its last of Pack are
+// not the declaring file's.
+// A member of a value whose type has none is E0927, at the declaring file's
+// type: packs.cnx's Tally is an enum, which other-packs.h declares as a
+// struct.
+// header-struct-members-reversed-error.test.cnx is this file with its includes
+// in the other order.
+#include "lib/crate-reader.cnx"
+#include "lib/packs.cnx"
+#include "lib/crates.cnx"
+#include "lib/pack-reader.cnx"
+
+void writeEach() {
+    // packs.cnx's Tally is an enum, which has no members
+    sharedTally.count <- 1;
+    // NEGATIVE CONTROL -- a field of a struct
+    sharedGauge.low <- 3;
+}

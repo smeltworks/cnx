@@ -1,4 +1,5 @@
-import type IOperandType from "./IOperandType";
+import type IHeaderFieldReading from "./IHeaderFieldReading";
+import type TEssentialCategory from "./TEssentialCategory";
 
 /**
  * A header's type named in a cnx declaration, as the file that wrote the
@@ -15,10 +16,11 @@ interface IHeaderTypeReading {
    * Null where the walk names none -- a pointer typedef (#2497), or a type
    * cnx does not read.
    */
-  readonly element: Pick<
-    IOperandType,
-    "typeName" | "category" | "bitWidth"
-  > | null;
+  readonly element: {
+    readonly typeName: string | null;
+    readonly category: TEssentialCategory;
+    readonly bitWidth: number | null;
+  } | null;
   /** The dimensions the typedefs add: `typedef uint8_t buf_t[4]` adds 4 */
   readonly dimensions: ReadonlyArray<number | string>;
   /** Whether a typedef on the way is `volatile`, so each read has a side effect */
@@ -31,6 +33,24 @@ interface IHeaderTypeReading {
   readonly bits: number | null;
   /** ADR-058: a header struct's field count; null for any other type */
   readonly fieldCount: number | null;
+  /**
+   * Whether the typedefs name a struct, a union or an opaque type: one with
+   * members, though an opaque one lists none
+   */
+  readonly namesStruct: boolean;
+  /**
+   * The fields of the struct the typedefs name, each read in the same
+   * headers, so a field of the value is the field the declaring file reads.
+   * Null for a type that is no struct, and for one those headers declare no
+   * fields of: opaque there.
+   */
+  readonly fields: ReadonlyArray<IHeaderFieldReading> | null;
+  /**
+   * One element of a typedef array, read in the same headers: `uint16_t` of
+   * `typedef uint16_t buf_t[4]`, which a field of the type is measured by,
+   * one element at a time. Null where the typedefs add no dimensions.
+   */
+  readonly each: IHeaderTypeReading | null;
 }
 
 export default IHeaderTypeReading;

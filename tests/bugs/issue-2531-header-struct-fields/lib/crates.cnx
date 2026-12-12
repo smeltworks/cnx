@@ -1,0 +1,20 @@
+// Issue #2531 helper: Crate, named in this file's interface, as
+// crates-interface.h declares it. lib/crate-reader.cnx reads Crate from
+// other-crates.h, which declares it differently.
+#include "crates-interface.h"
+
+struct CrateRecord {
+    Crate crate;
+}
+
+scope CrateBox {
+    public mut Crate crate;
+}
+
+mut Crate sharedCrate;
+mut CrateRecord crateRecord;
+
+Crate giveCrate() {
+    Crate crate <- { level: 203 };
+    return crate;
+}

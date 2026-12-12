@@ -8,12 +8,13 @@ import LengthProperty from "./LengthProperty";
 import ForeignTypeFacts from "./ForeignTypeFacts";
 import type TSymbol from "../types/symbols/TSymbol";
 import type IForeignSymbolLookup from "../types/IForeignSymbolLookup";
+import type ITargetDescription from "../types/ITargetDescription";
 import type IChainStep from "../types/IChainStep";
 import type IOperandType from "../types/IOperandType";
 import type ILengthSubject from "./types/ILengthSubject";
 
-/** Whether a C type name is a struct: a cnx one, or a header's */
-type TIsStruct = (typeName: string) => boolean;
+/** Whether a value is a struct: a cnx one, or a header's */
+type TIsStruct = (typed: IOperandType) => boolean;
 
 class LengthSubject {
   /** The subject of a property step; null when the typer could not type it */
@@ -31,7 +32,7 @@ class LengthSubject {
       category: typed.category,
       isString: !isArray && OperandTyper.isString(typed),
       isArray,
-      isStruct: !isArray && typed.typeName !== null && isStruct(typed.typeName),
+      isStruct: !isArray && isStruct(typed),
       isBitField: step.beforeIsBitField,
       spelling: LengthSubject.spelling(typed),
     };
@@ -39,16 +40,25 @@ class LengthSubject {
 
   /**
    * ADR-058's structs, which count their fields (#1535): a cnx struct, or
-   * a header's whose fields cnx counts -- not a union (#1975 review)
+   * a header's whose fields cnx counts -- not a union (#1975 review) -- as
+   * the file that declared the value reads it (#2531)
    */
   static structTest(
     lookup: (cName: string) => TSymbol | undefined,
     headers: IForeignSymbolLookup | null,
+    target: ITargetDescription | null,
   ): TIsStruct {
-    return (typeName) =>
-      LengthProperty.struct(typeName, lookup) !== undefined ||
-      (headers !== null &&
-        ForeignTypeFacts.fieldCount(typeName, headers) !== null);
+    return (typed) => {
+      if (typed.typeName === null) return false;
+      if (LengthProperty.struct(typed.typeName, lookup) !== undefined) {
+        return true;
+      }
+      const header =
+        headers === null
+          ? undefined
+          : ForeignTypeFacts.headerStructOf(typed, headers, target);
+      return (header?.fieldCount ?? null) !== null;
+    };
   }
 
   /** A subject as a message names it, and `.type_char_count` counts: `u32`, `u8[4]` */

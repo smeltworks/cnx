@@ -1213,6 +1213,7 @@ class FilePlanner {
     const isStruct = LengthSubject.structTest(
       (cName) => typing.program.symbolByCName(cName),
       typing.symbolTable,
+      OperandTyper.target(typing),
     );
     for (const expression of FilePlanner.writtenExpressions(
       program,

@@ -8,6 +8,7 @@ import BareOperand from "./BareOperand";
 import type TCSymbol from "../types/symbols/c/TCSymbol";
 import type TCppSymbol from "../types/symbols/cpp/TCppSymbol";
 import type IForeignSymbolLookup from "../types/IForeignSymbolLookup";
+import type IHeaderFieldReading from "../types/IHeaderFieldReading";
 import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import type IOperandType from "../types/IOperandType";
 import type ITargetDescription from "../types/ITargetDescription";
@@ -205,8 +206,10 @@ class ForeignTypeFacts {
     target: ITargetDescription | null,
     dimensions: ReadonlyArray<number | string> = [],
   ): IOperandType | null {
-    return ForeignTypeFacts.walkedOperand(cType, lookup, target, dimensions)
-      .operand;
+    return ForeignTypeFacts.operandOf(
+      ForeignTypeFacts.elementOf(cType, lookup, target),
+      dimensions,
+    );
   }
 
   /**
@@ -220,40 +223,239 @@ class ForeignTypeFacts {
     lookup: IForeignSymbolLookup,
     target: ITargetDescription | null,
   ): IHeaderTypeReading {
+    return ForeignTypeFacts.readingIn(name, lookup, target, new Set());
+  }
+
+  /** `reading`, inside the structs `visiting` reads the fields of */
+  private static readingIn(
+    name: string,
+    lookup: IForeignSymbolLookup,
+    target: ITargetDescription | null,
+    visiting: ReadonlySet<string>,
+  ): IHeaderTypeReading {
     const walked = ForeignTypeFacts.elementOf(name, lookup, target);
+    const element = walked?.element ?? null;
+    const each =
+      walked !== null && walked.dimensions.length > 0 && walked.named !== null
+        ? ForeignTypeFacts.readingIn(walked.named, lookup, target, visiting)
+        : null;
     return {
-      element: walked?.element ?? null,
+      element,
       dimensions: walked?.dimensions ?? [],
       volatile: walked?.volatile ?? false,
       spelling: walked?.spelling ?? null,
       named: walked?.named ?? null,
       bits: ForeignTypeFacts.typeBits(name, lookup, target),
       fieldCount: ForeignTypeFacts.fieldCount(name, lookup),
+      namesStruct: ForeignTypeFacts.namesStruct(element, lookup),
+      // An array typedef's element is read in `each`, fields and all
+      fields:
+        each === null
+          ? ForeignTypeFacts.fieldsOf(element, lookup, target, visiting)
+          : each.fields,
+      each,
     };
+  }
+
+  /** `isStructType` of a walk's element */
+  private static namesStruct(
+    element: TForeignElement | null,
+    lookup: IForeignSymbolLookup,
+  ): boolean {
+    const typeName = element?.typeName ?? null;
+    return typeName !== null && ForeignTypeFacts.isStruct(lookup, typeName);
+  }
+
+  /**
+   * The fields of the struct a walk names, each read in the same headers;
+   * null for an element that is no struct, and for a struct already being
+   * read, which only a tag and a typedef sharing a name can hold again (see
+   * `structBits`); and for a struct the headers declare no fields of
+   */
+  private static fieldsOf(
+    element: TForeignElement | null,
+    lookup: IForeignSymbolLookup,
+    target: ITargetDescription | null,
+    visiting: ReadonlySet<string>,
+  ): ReadonlyArray<IHeaderFieldReading> | null {
+    const structName = element?.typeName ?? null;
+    const fields =
+      structName === null ? undefined : lookup.getStructFields(structName);
+    if (structName === null || fields === undefined) return null;
+    if (visiting.has(structName)) return null;
+    const inside = new Set(visiting).add(structName);
+    return [...fields].map(([name, info]) => ({
+      name,
+      info,
+      type: ForeignTypeFacts.readingIn(info.type, lookup, target, inside),
+      call: ForeignTypeFacts.callReading(info, lookup, target, inside),
+    }));
+  }
+
+  /** What calling a function-pointer field gives, read in the same headers */
+  private static callReading(
+    info: IStructFieldInfo,
+    lookup: IForeignSymbolLookup,
+    target: ITargetDescription | null,
+    visiting: ReadonlySet<string>,
+  ): IHeaderTypeReading | null {
+    const result = ForeignTypeFacts.callResultOf(info, lookup);
+    return result === undefined
+      ? null
+      : ForeignTypeFacts.readingIn(result, lookup, target, visiting);
   }
 
   /**
    * `operandType` of a recorded reading (#2531), the declaration's own
-   * dimensions leading: what the file that wrote the type reads it as
+   * dimensions leading: what the file that wrote the type reads it as. A
+   * struct keeps the reading, so its fields are read from it too.
    */
   static readOperand(
     reading: IHeaderTypeReading,
     dimensions: ReadonlyArray<number | string>,
   ): IOperandType | null {
-    return ForeignTypeFacts.operandOf(reading, dimensions);
+    return ForeignTypeFacts.withReading(
+      ForeignTypeFacts.operandOf(reading, dimensions),
+      reading,
+    );
   }
 
-  /** `operandType`, and the spelling its element was named by */
-  private static walkedOperand(
-    cType: string,
+  /**
+   * A recorded field's value (#2531): its type with its own dimensions
+   * leading, and a bit-field's declared width, by the rule `fieldOperand`
+   * types a field this file's headers declare
+   */
+  static readField(field: IHeaderFieldReading): IOperandType | null {
+    return ForeignTypeFacts.withReading(
+      ForeignTypeFacts.fieldValue(field.info, field.type),
+      field.type,
+    );
+  }
+
+  /**
+   * What calling a recorded function-pointer field gives (#2531), as
+   * `fieldCallOperand`: undefined for a field that is no function pointer
+   */
+  static readCall(field: IHeaderFieldReading): IOperandType | null | undefined {
+    return field.call === null
+      ? undefined
+      : ForeignTypeFacts.readOperand(field.call, []);
+  }
+
+  /**
+   * #2531: a field of the header struct `t` is, as the file that declared
+   * `t`'s value read it. Undefined where `t` carries no record, so the
+   * reading file's headers are asked; null where the record has no such
+   * field, a value of no struct included.
+   */
+  static recordedField(
+    t: IOperandType,
+    member: string,
+  ): IHeaderFieldReading | null | undefined {
+    if (t.header === undefined) return undefined;
+    return t.header.fields?.find((field) => field.name === member) ?? null;
+  }
+
+  /**
+   * A field of the header struct `structName` names, as `fieldOperand` types
+   * it: from the record `t`, the struct's value, carries (#2531), else as
+   * `lookup` declares it
+   */
+  static fieldOf(
+    t: IOperandType | null,
+    structName: string,
+    field: string,
     lookup: IForeignSymbolLookup,
     target: ITargetDescription | null,
-    dimensions: ReadonlyArray<number | string>,
-  ): { operand: IOperandType | null; named: string | null } {
-    const walked = ForeignTypeFacts.elementOf(cType, lookup, target);
-    const named = walked?.named ?? null;
-    const operand = ForeignTypeFacts.operandOf(walked, dimensions);
-    return { operand, named };
+  ): IOperandType | null {
+    const recorded =
+      t === null ? undefined : ForeignTypeFacts.recordedField(t, field);
+    if (recorded === undefined) {
+      return ForeignTypeFacts.fieldOperand(structName, field, lookup, target);
+    }
+    return recorded === null ? null : ForeignTypeFacts.readField(recorded);
+  }
+
+  /**
+   * What calling a function-pointer field of the header struct `structName`
+   * names gives, as `fieldCallOperand` types it: from the record `t` carries
+   * (#2531), else as `lookup` declares it. Undefined for a field that is no
+   * function pointer.
+   */
+  static fieldCallOf(
+    t: IOperandType,
+    structName: string,
+    field: string,
+    lookup: IForeignSymbolLookup,
+    target: ITargetDescription | null,
+  ): IOperandType | null | undefined {
+    const recorded = ForeignTypeFacts.recordedField(t, field);
+    if (recorded === undefined) {
+      return ForeignTypeFacts.fieldCallOperand(
+        structName,
+        field,
+        lookup,
+        target,
+      );
+    }
+    return recorded === null ? undefined : ForeignTypeFacts.readCall(recorded);
+  }
+
+  /**
+   * A field of the header struct `structName` names, as declared: in the
+   * record `t` carries (#2531), else in `lookup`. Undefined for a field the
+   * struct does not declare.
+   */
+  static fieldInfoOf(
+    t: IOperandType,
+    structName: string,
+    field: string,
+    lookup: IForeignSymbolLookup,
+  ): IStructFieldInfo | undefined {
+    const recorded = ForeignTypeFacts.recordedField(t, field);
+    if (recorded === undefined) {
+      return lookup.getStructFieldInfo(structName, field);
+    }
+    return recorded?.info;
+  }
+
+  /**
+   * A value a recorded reading types carries it, for a member step and a
+   * length to read instead of this file's headers: its element's, through
+   * an array typedef, as the value's dimensions already hold the typedef's
+   */
+  private static withReading(
+    operand: IOperandType | null,
+    reading: IHeaderTypeReading,
+  ): IOperandType | null {
+    return operand === null
+      ? operand
+      : { ...operand, header: reading.each ?? reading };
+  }
+
+  /**
+   * The header struct a value is, as ADR-058 measures it (#1975): its
+   * fields' bits together, null where cnx fixes none, and its field count,
+   * null for a layout. From the record the value carries (#2531), else as
+   * `lookup` declares its type; undefined for a value of no header struct
+   * with fields.
+   */
+  static headerStructOf(
+    t: Pick<IOperandType, "typeName" | "header">,
+    lookup: IForeignSymbolLookup,
+    target: ITargetDescription | null,
+  ): Pick<IHeaderTypeReading, "bits" | "fieldCount"> | undefined {
+    if (t.header !== undefined) {
+      return t.header.fields === null ? undefined : t.header;
+    }
+    const name = t.typeName;
+    if (name === null || lookup.getStructFields(name) === undefined) {
+      return undefined;
+    }
+    return {
+      bits: ForeignTypeFacts.typeBits(name, lookup, target),
+      fieldCount: ForeignTypeFacts.fieldCount(name, lookup),
+    };
   }
 
   private static operandOf(
@@ -373,18 +575,34 @@ class ForeignTypeFacts {
   ): IOperandType | null {
     const info = lookup.getStructFieldInfo(structName, field);
     if (!info?.type) return null;
-    const walked = ForeignTypeFacts.walkedOperand(
-      info.type,
-      lookup,
-      target,
+    return ForeignTypeFacts.fieldValue(
+      info,
+      ForeignTypeFacts.elementOf(info.type, lookup, target),
+    );
+  }
+
+  /**
+   * A field's value from the walk of its type: the type with the field's own
+   * dimensions leading, and a bit-field's declared width. The one rule for a
+   * field this file's headers declare and a recorded one (#2531).
+   */
+  private static fieldValue(
+    info: IStructFieldInfo,
+    walked: Pick<
+      IHeaderTypeReading,
+      "element" | "dimensions" | "volatile" | "spelling" | "named"
+    > | null,
+  ): IOperandType | null {
+    if (!info.type) return null;
+    const typed = ForeignTypeFacts.operandOf(
+      walked,
       info.arrayDimensions ?? [],
     );
-    const typed = walked.operand;
     const width = ForeignTypeFacts.bitFieldWidth(info);
     if (typed === null || width === undefined) return typed;
     const signChosenByCompiler = ForeignTypeFacts.signChosenByCompiler(
       typed,
-      walked.named,
+      walked?.named ?? null,
     );
     // A width cnx cannot read gives the field no range (#2494)
     return {
@@ -538,13 +756,28 @@ class ForeignTypeFacts {
     target: ITargetDescription | null,
   ): IOperandType | null | undefined {
     const info = lookup.getStructFieldInfo(structName, field);
-    if (!info?.type || info.arrayDimensions?.length) return undefined;
+    const result =
+      info === undefined
+        ? undefined
+        : ForeignTypeFacts.callResultOf(info, lookup);
+    return result === undefined
+      ? undefined
+      : ForeignTypeFacts.operandType(result, lookup, target);
+  }
+
+  /**
+   * The spelling of what calling a field gives, through any typedefs to its
+   * function pointer; undefined for a field that is no function pointer
+   */
+  private static callResultOf(
+    info: IStructFieldInfo,
+    lookup: IForeignSymbolLookup,
+  ): string | undefined {
+    if (!info.type || info.arrayDimensions?.length) return undefined;
     let type = ForeignTypeFacts.spellingOf(info.type);
     for (let hop = 0; hop < ForeignTypeFacts.MAX_TYPEDEF_HOPS; hop += 1) {
       const result = ForeignTypeFacts.pointedFunctionResult(type);
-      if (result !== null) {
-        return ForeignTypeFacts.operandType(result, lookup, target);
-      }
+      if (result !== null) return result;
       const typedef = ForeignTypeFacts.foreignSymbol(lookup, type);
       if (typedef?.kind !== "type" || !typedef.type) return undefined;
       type = ForeignTypeFacts.spellingOf(typedef.type);

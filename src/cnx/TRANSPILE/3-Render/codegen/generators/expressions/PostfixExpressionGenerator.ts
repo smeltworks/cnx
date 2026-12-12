@@ -488,14 +488,30 @@ const measuredStruct = (
   );
 };
 
-/** #1975 review: a header struct's field count, as 1.4 folds it */
+/**
+ * #1975 review: a header struct's field count, as 1.4 folds it; as the
+ * file that declared the value reads the struct (#2531)
+ */
 const measuredHeaderFields = (
   measured: IOperandType | null,
   input: IGeneratorInput,
-): number | undefined => {
+): number | undefined =>
+  measuredHeaderStruct(measured, input)?.fieldCount ?? undefined;
+
+/** The header struct the measured value is (`ForeignTypeFacts.headerStructOf`) */
+const measuredHeaderStruct = (
+  measured: IOperandType | null,
+  input: IGeneratorInput,
+): ReturnType<typeof ForeignTypeFacts.headerStructOf> => {
   const symbols = input.symbolTable;
-  if (measured?.typeName == null || symbols === null) return undefined;
-  return ForeignTypeFacts.fieldCount(measured.typeName, symbols) ?? undefined;
+  if (measured === null || symbols === null || symbols === undefined) {
+    return undefined;
+  }
+  return ForeignTypeFacts.headerStructOf(
+    measured,
+    symbols,
+    ResolvedTarget.of(input.program?.target()),
+  );
 };
 
 /**
@@ -546,13 +562,13 @@ const elementBitWidth = (
     return bits;
   }
   if (measured.typeName === null) return 0;
-  if (headers?.getStructFields(measured.typeName) !== undefined) {
-    const bits = headerBits?.(measured.typeName) ?? null;
+  const header = measuredHeaderStruct(measured, input);
+  if (header !== undefined) {
     invariant(
-      bits !== null,
+      header.bits !== null,
       `E0867 rejects this in pass 2.1 -- Cannot determine the length of header struct '${measured.typeName}'.`,
     );
-    return bits;
+    return header.bits;
   }
   return getNumericBitWidth(measured.typeName, input);
 };
@@ -588,6 +604,7 @@ const generateLengthProperty = (
           LengthSubject.structTest(
             (cName) => program?.symbolByCName(cName),
             input.symbolTable ?? null,
+            ResolvedTarget.of(program?.target()),
           ),
         );
   invariant(

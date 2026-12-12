@@ -23,6 +23,7 @@ import type ILengthName from "./types/ILengthName";
 import type TLengthKind from "./types/TLengthKind";
 import type TLengthUnit from "./types/TLengthUnit";
 import type TType from "../types/TType";
+import TTypeUtils from "./TTypeUtils";
 
 /** ADR-058 (#1975 review 2): a bool is one bit wide; its memory is C's */
 const BOOL_BITS = 1;
@@ -382,11 +383,11 @@ class LengthProperty {
         if (struct)
           return LengthProperty.structBits(struct, lookup, headerBits);
         // A header's struct, which a cnx field names as a struct (#1975)
-        return headerBits?.(type.name) ?? null;
+        return LengthProperty.headerTypeBits(type, headerBits);
       }
       case "external":
         // A header's type, measured as the header's own struct is (#1975)
-        return headerBits?.(type.name) ?? null;
+        return LengthProperty.headerTypeBits(type, headerBits);
       case "primitive":
         return type.primitive === "bool"
           ? BOOL_BITS
@@ -406,6 +407,20 @@ class LengthProperty {
       default:
         return null;
     }
+  }
+
+  /**
+   * A header's type named in a declaration, as the file that wrote the
+   * declaration reads it, which 1.4 recorded (#2531); else as `headerBits`
+   * reads its name
+   */
+  private static headerTypeBits(
+    type: Extract<TType, { kind: "struct" | "external" }>,
+    headerBits?: THeaderBits,
+  ): number | null {
+    const reading = TTypeUtils.headerReadingOf(type);
+    if (reading !== undefined) return reading.bits;
+    return headerBits?.(type.name) ?? null;
   }
 
   /**

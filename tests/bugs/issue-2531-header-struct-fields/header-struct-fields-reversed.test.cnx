@@ -1,0 +1,160 @@
+// test-execution
+// Issue #2531: a header struct named in a cnx declaration has the fields its
+// declaring file's own headers give it, in a file that reads the declaration.
+// lib/packs.cnx names Pack and lib/crates.cnx names Crate in their interfaces.
+// lib/pack-reader.cnx and lib/crate-reader.cnx use the same names, inside a
+// function body, from headers that declare them differently, so their
+// generated headers include no C header and each translation unit sees one
+// declaration.
+// This file includes lib/pack-reader.cnx first and lib/crate-reader.cnx
+// last, so the build's first declaration of pack_level_t and its last of
+// Crate are not the declaring file's.
+// Each read and write here takes the declaring file's fields.
+// header-struct-fields.test.cnx is this file with its includes
+// in the other order.
+#include "lib/pack-reader.cnx"
+#include "lib/crates.cnx"
+#include "lib/packs.cnx"
+#include "lib/crate-reader.cnx"
+
+u32 main() {
+    // packs.cnx's Pack: a u32 level, a u32 typedef, an Inner of one u8, a
+    // 12-bit field, a u8 that is no bit-field and four u8
+    sharedPack <- {
+        level: 70000,
+        named: 70001,
+        inner: { low: 9 },
+        flags: 4000,
+        mode: 5
+    };
+    if (sharedPack.level != 70000) {
+        return 1;
+    }
+    if (sharedPack.named != 70001) {
+        return 2;
+    }
+    if (sharedPack.inner.low != 9) {
+        return 3;
+    }
+    if (sharedPack.flags != 4000) {
+        return 4;
+    }
+    sharedPack.level +<- 100;
+    if (sharedPack.level != 70100) {
+        return 5;
+    }
+    // A compound add on mode, which the other header makes a 3-bit field,
+    // to a value no 3 bits hold. Whether a header field's compound saturates
+    // is #2617's, so no sum here overflows
+    sharedPack.mode +<- 50;
+    if (sharedPack.mode != 55) {
+        return 6;
+    }
+    PackBox.pack.level <- 70002;
+    if (PackBox.pack.level != 70002) {
+        return 7;
+    }
+    packRecord.pack.level <- 70003;
+    if (packRecord.pack.level != 70003) {
+        return 8;
+    }
+    u32 called <- givePack().level;
+    if (called != 70004) {
+        return 9;
+    }
+    u32 levelBits <- sharedPack.level.type_bit_length;
+    if (levelBits != 32) {
+        return 10;
+    }
+    u32 namedBits <- sharedPack.named.type_bit_length;
+    if (namedBits != 32) {
+        return 11;
+    }
+    u32 innerBits <- sharedPack.inner.type_bit_length;
+    if (innerBits != 8) {
+        return 12;
+    }
+    u32 innerFields <- sharedPack.inner.type_element_count;
+    if (innerFields != 1) {
+        return 13;
+    }
+    u32 flagBits <- sharedPack.flags.type_bit_length;
+    if (flagBits != 12) {
+        return 14;
+    }
+    u32 byteCount <- sharedPack.bytes.type_element_count;
+    if (byteCount != 4) {
+        return 15;
+    }
+    // crates.cnx's Crate: a u8 level and two u8
+    sharedCrate.level <- 200;
+    sharedCrate.level +<- 50;
+    if (sharedCrate.level != 250) {
+        return 16;
+    }
+    CrateBox.crate.level <- 201;
+    if (CrateBox.crate.level != 201) {
+        return 17;
+    }
+    crateRecord.crate.level <- 202;
+    if (crateRecord.crate.level != 202) {
+        return 18;
+    }
+    u32 crateCalled <- giveCrate().level;
+    if (crateCalled != 203) {
+        return 19;
+    }
+    u32 crateBits <- sharedCrate.type_bit_length;
+    if (crateBits != 24) {
+        return 20;
+    }
+    u32 crateFields <- sharedCrate.type_element_count;
+    if (crateFields != 2) {
+        return 21;
+    }
+    u32 crateLevelBits <- sharedCrate.level.type_bit_length;
+    if (crateLevelBits != 8) {
+        return 22;
+    }
+    u32 crateBytes <- sharedCrate.bytes.type_element_count;
+    if (crateBytes != 2) {
+        return 23;
+    }
+    // crates.cnx's CrateRecord holds one Crate, measured as its Crate is
+    u32 recordBits <- crateRecord.type_bit_length;
+    if (recordBits != 24) {
+        return 24;
+    }
+    u32 recordTypeBits <- CrateRecord.type_bit_length;
+    if (recordTypeBits != 24) {
+        return 25;
+    }
+    // packs.cnx's Gauge is two plain u8 fields, which other-packs.h
+    // declares as bit-fields
+    u32 gaugeBits <- sharedGauge.type_bit_length;
+    if (gaugeBits != 16) {
+        return 26;
+    }
+    u32 gaugeFields <- sharedGauge.type_element_count;
+    if (gaugeFields != 2) {
+        return 27;
+    }
+    u32 lowBits <- sharedGauge.low.type_bit_length;
+    if (lowBits != 8) {
+        return 28;
+    }
+    // packs.cnx's samples is a sample_t, three u16
+    u32 sampleCount <- sharedPack.samples.type_element_count;
+    if (sampleCount != 3) {
+        return 29;
+    }
+    u32 sampleBits <- sharedPack.samples.type_bit_length;
+    if (sampleBits != 48) {
+        return 30;
+    }
+    u32 oneSampleBits <- sharedPack.samples[0].type_bit_length;
+    if (oneSampleBits != 16) {
+        return 31;
+    }
+    return 0;
+}
