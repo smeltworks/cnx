@@ -167,15 +167,16 @@ describe("Evaluations -- the type each operation runs at", () => {
 });
 
 describe("Evaluations -- a compound assignment's operation", () => {
-  it("runs at the composite of its target and value, with the target's modifier alone", () => {
-    // #2621: ADR-044 saturates a mix; today the target's modifier decides it
+  it("runs at the composite of its target and value, and saturates a mix", () => {
+    // #2621: ADR-044 makes `w +<- c` the operation `w + c`, a mix of a wrap
+    // target and a plain operand, which saturates
     const { evaluations } = evaluate(
       "void t(u8 c) {\n    mut wrap u8 w <- 250;\n    w +<- c;\n}\n",
     );
     const compounds = [...evaluations.compounds.values()];
     expect(compounds).toHaveLength(1);
     expect(compounds[0]?.type?.typeName).toBe("u8");
-    expect(compounds[0]?.overflow).toBe("wrap");
+    expect(compounds[0]?.overflow).toBe("clamp");
     expect(compounds[0]?.origin).toMatchObject({
       kind: "destination",
       site: { kind: "assignment" },

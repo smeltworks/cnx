@@ -118,13 +118,25 @@ describe("Evaluations -- an operation's bounds (ADR-044, #2602)", () => {
   });
 });
 
-describe("Evaluations -- a compound assignment's bounds (ADR-044, #2602)", () => {
-  it("is the operation `y op b`: the target's when the value adds no modifier", () => {
+describe("Evaluations -- a compound assignment is the operation `y op b` (ADR-044)", () => {
+  it("reduces into the target's bounds when the value adds no modifier", () => {
     expect(compound("    digit -<- 1;")).toBe("wrap 0..9");
   });
 
-  it("has none for a mix, which the store then narrows (`circle +<- m`)", () => {
-    expect(compound("    circle +<- k;")).toBe("wrap");
+  it("saturates a mix, which the store then narrows (`circle +<- m`, #2602)", () => {
+    expect(compound("    circle +<- k;")).toBe("clamp");
+  });
+
+  it("saturates a bare wrap target beside a plain operand, as `y <- y + k` (#2621)", () => {
+    expect(compound("    bare +<- k;")).toBe("clamp");
+  });
+
+  it("wraps a bare wrap target beside a literal, which carries no modifier", () => {
+    expect(compound("    bare +<- 10;")).toBe("wrap");
+  });
+
+  it("wraps a bare wrap target beside another bare wrap", () => {
+    expect(compound("    bare +<- bareToo;")).toBe("wrap");
   });
 
   it("leaves a shift's count out, as `y << n` does", () => {

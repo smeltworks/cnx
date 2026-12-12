@@ -323,11 +323,11 @@ class Evaluations {
   /**
    * ADR-024: `y op<- b` is `y <- y op b`, so it runs at the composite of the
    * target's type and the value's leaves; a shift's count is no leaf of it,
-   * and has no part in its side effect, as in `y << n`. Its overflow
-   * behavior is the target's own (#2621: ADR-044 saturates a mix), and a
-   * target that declares none calls no helper. Its bounds are the
-   * operation's, `y op b`'s (ADR-044): the target's, when the value's
-   * leaves that count carry the same ones.
+   * and has no part in its side effect, as in `y << n`. ADR-044 makes the
+   * two forms one operation, so its behavior and bounds are `y op b`'s, by
+   * the one rule an operation follows: a mix saturates (#2621), a C header
+   * target clamps (#2617), and a bounded target keeps its bounds only when
+   * the value's counted leaves carry the same ones.
    */
   private static compound(
     site: IAssignmentSyntax,
@@ -350,8 +350,7 @@ class Evaluations {
       ),
       constant: null,
       origin: Evaluations.originOf(at),
-      overflow: destination?.overflow ?? null,
-      overflowBounds: OverflowBehaviorUtils.operationOf(leaves).overflowBounds,
+      ...OverflowBehaviorUtils.operationOf(leaves),
     };
   }
 

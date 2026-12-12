@@ -25,8 +25,8 @@ interface IEvaluation {
   readonly origin: TEvaluationOrigin;
   /**
    * ADR-044: whether the operation saturates or wraps; null when it calls no
-   * overflow helper -- no operand counts, as over literals alone, or a
-   * compound's target declares no behavior
+   * overflow helper -- no operand counts, as over literals alone, or over a
+   * target that is no integer
    */
   readonly overflow: TOverflowBehavior | null;
   /**
