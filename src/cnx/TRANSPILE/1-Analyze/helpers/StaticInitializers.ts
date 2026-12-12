@@ -66,22 +66,40 @@ class StaticInitializers {
     program: IProgramSyntax,
     positions: ReadonlyMap<TExpression, IValuePosition>,
   ): IStaticValue[] {
+    return StaticInitializers.placed(program).flatMap(
+      ({ declaration, value }) =>
+        StaticInitializers.isLiteral(value)
+          ? []
+          : [
+              {
+                declaration,
+                value,
+                typeName: StaticInitializers.typeAt(positions, value),
+              },
+            ],
+    );
+  }
+
+  /** Each string the file's static-storage initializers write, as written */
+  static strings(program: IProgramSyntax): TExpression[] {
+    return StaticInitializers.placed(program)
+      .map(({ value }) => value)
+      .filter(ExpressionShape.isStringLiteral);
+  }
+
+  /** Each value in the file's static-storage initializers, below its lists and fields */
+  private static placed(
+    program: IProgramSyntax,
+  ): { declaration: IStaticValue["declaration"]; value: TExpression }[] {
     return program.members
       .flatMap(({ declaration }) =>
         StaticInitializers.declarations(declaration),
       )
       .flatMap((declaration) =>
-        StaticInitializers.leaves(declaration.initializer!).flatMap((value) => {
-          return StaticInitializers.isLiteral(value)
-            ? []
-            : [
-                {
-                  declaration,
-                  value,
-                  typeName: StaticInitializers.typeAt(positions, value),
-                },
-              ];
-        }),
+        StaticInitializers.leaves(declaration.initializer!).map((value) => ({
+          declaration,
+          value,
+        })),
       );
   }
 

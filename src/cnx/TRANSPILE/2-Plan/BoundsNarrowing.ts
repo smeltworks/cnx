@@ -3,6 +3,7 @@ import PrivateConstSpelling from "./PrivateConstSpelling";
 import BindingSite from "../../utils/BindingSite";
 import CompositeType from "../../utils/CompositeType";
 import Evaluated from "../../utils/Evaluated";
+import ExpressionShape from "../../utils/ExpressionShape";
 import OperandTyper from "../../utils/OperandTyper";
 import OverflowBehaviorUtils from "../../utils/OverflowBehaviorUtils";
 import OverflowBounds from "../../utils/OverflowBounds";
@@ -24,7 +25,6 @@ import OverflowOperation from "../../utils/OverflowOperation";
 import CompoundOperator from "../../utils/CompoundOperator";
 import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
-import ExpressionShape from "../../utils/ExpressionShape";
 import type IPlannedStores from "./types/IPlannedStores";
 import TTypeUtils from "../../utils/TTypeUtils";
 import emittedLocalName from "../../utils/emittedLocalName";
@@ -64,9 +64,13 @@ class BoundsNarrowing {
     const arrays = new Map<TExpression, IPlannedBoundsNarrowing>();
     for (const [value, store] of Evaluated.boundedStores(typing)) {
       if (!written.has(value) || store.folded.kind === "value") continue;
+      // A list's elements are stores of their own; another array, or the
+      // string a `u8` array is given, is narrowed element by element
+      if (value.kind === "arrayInitializer") continue;
       const valueType = OperandTyper.typeOf(value, typing);
-      const array = valueType !== null && valueType.dimensions.length > 0;
-      if (array && !ExpressionShape.isArrayValue(value)) continue;
+      const array =
+        ExpressionShape.isStringLiteral(value) ||
+        (valueType !== null && valueType.dimensions.length > 0);
       const narrowing = BoundsNarrowing.ofStore(
         store.destination,
         value,

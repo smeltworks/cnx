@@ -231,6 +231,10 @@ import ValuePositions from "./1-Analyze/helpers/ValuePositions";
 /** A syntax node a render-time check can name the line of */
 type TSpanned = { readonly span: { readonly line: number } };
 
+/** ADR-044: why a string a bounded array is given fills a temporary first */
+const NARROWED_STRING_COMMENT =
+  "/* ADR-044 / Issue #2602: a string given a bounded array fills a temporary, copied in a character at a time, each narrowed into the bounds. */";
+
 /** ADR-044: why each bounded parameter is copied into a local on entry */
 const ENTRY_NARROWING_ANNOTATION =
   "/* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */";
@@ -2978,17 +2982,23 @@ class CodeGenWalker {
     const copied = expr.fields.filter((field) =>
       this.filePlan.stringFields.has(field.value),
     );
+    // ADR-044 (#2602): a string a bounded array field is given is copied in
+    // a character at a time, each narrowed
+    const narrowed = expr.fields.filter((field) =>
+      this.filePlan.narrowedStrings.has(field.value),
+    );
     // #2236: a string field copied in starts zeroed, where it is written, so
     // the list stays whole and in order for C++'s designated initializers
     const fields = expr.fields.map((field) => {
       const fieldName = field.name;
-      const value = copied.includes(field)
-        ? "{ 0 }"
-        : this.renderExpression(field.value);
+      const value =
+        copied.includes(field) || narrowed.includes(field)
+          ? "{ 0 }"
+          : this.renderExpression(field.value);
       return { fieldName, value };
     });
-    if (copied.length > 0) {
-      return this.builtStructInitializer(castType, fields, copied);
+    if (copied.length > 0 || narrowed.length > 0) {
+      return this.builtStructInitializer(castType, fields, copied, narrowed);
     }
 
     // For cnx/C structs, generate designated initializer.
@@ -3081,8 +3091,12 @@ class CodeGenWalker {
     castType: string,
     fields: readonly { readonly fieldName: string; readonly value: string }[],
     copied: readonly { readonly name: string; readonly value: TExpression }[],
+    narrowed: readonly { readonly name: string; readonly value: TExpression }[],
   ): string {
     const temp = this.host.state.getNextTempVarName();
+    const narrowedLines = narrowed.flatMap((field) =>
+      this.narrowedStringFill(`${temp}.${field.name}`, field.value),
+    );
     const lines = copied.flatMap((field) => {
       const capacity = this.filePlan.stringFields.get(field.value);
       const form = this.filePlan.stringValueForms.get(field.value);
@@ -3094,11 +3108,45 @@ class CodeGenWalker {
     });
     const inits = fields.map((f) => `.${f.fieldName} = ${f.value}`);
     this.host.state.pendingTempDeclarations.push(
-      "/* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */",
+      ...(copied.length > 0
+        ? [
+            "/* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */",
+          ]
+        : []),
       `${castType} ${temp} = { ${inits.join(", ")} };`,
       ...lines,
+      ...narrowedLines,
     );
     return temp;
+  }
+
+  /**
+   * ADR-044 (#2602): `literal`, a string a bounded array field is given,
+   * copied into `target` from its temporary a character at a time, each
+   * narrowed
+   */
+  private narrowedStringFill(target: string, literal: TExpression): string[] {
+    const bounds = this.arrayStoreBounds(literal);
+    invariant(
+      bounds !== null,
+      "2.2 plans a temporary only for a string it narrows",
+    );
+    invariant(
+      this.host.state.inFunctionBody,
+      "E0909 rejects a string narrowed in a static initializer in pass 2.1",
+    );
+    const shape = this.narrowedStringShape(literal);
+    const temp = this.narrowedStringTemporary(literal, shape);
+    return [
+      ...temp.lines,
+      ...ArrayInitHelper.elementCopy(
+        target,
+        { text: temp.name, grouped: false },
+        shape.dimensions,
+        this.host.state,
+        this.storedThrough(bounds),
+      ),
+    ];
   }
 
   /**
@@ -3520,6 +3568,9 @@ class CodeGenWalker {
   private planArrayCopy(
     initializer: TExpression,
   ): IPlannedArrayDeclaration["copy"] {
+    if (ExpressionShape.isStringLiteral(initializer)) {
+      return this.planNarrowedStringCopy(initializer);
+    }
     if (!ExpressionShape.isArrayValue(initializer)) return null;
     const value = OperandTyper.typeOf(
       initializer,
@@ -3546,6 +3597,61 @@ class CodeGenWalker {
       renderInto,
       stored: this.storedThrough(bounds),
       zero: this.host.getAggregateZeroInitBrace(),
+    };
+  }
+
+  /**
+   * ADR-044 (#2602): a string a bounded array is declared with fills a
+   * temporary of the array's shape, copied from a character at a time, each
+   * narrowed; null for an array with no bounds, which C initializes from the
+   * string itself
+   */
+  private planNarrowedStringCopy(
+    literal: TExpression,
+  ): IPlannedArrayDeclaration["copy"] {
+    const bounds = this.arrayStoreBounds(literal);
+    if (bounds === null) return null;
+    invariant(
+      this.host.state.inFunctionBody,
+      "E0909 rejects a string narrowed in a static initializer in pass 2.1",
+    );
+    const shape = this.narrowedStringShape(literal);
+    return {
+      dimensions: shape.dimensions,
+      renderSource: () => {
+        const temp = this.narrowedStringTemporary(literal, shape);
+        this.host.state.pendingTempDeclarations.push(...temp.lines);
+        return { text: temp.name, grouped: false };
+      },
+      renderInto: null,
+      stored: this.storedThrough(bounds),
+      zero: this.host.getAggregateZeroInitBrace(),
+    };
+  }
+
+  /** 2.2's temporary for a string a declaration or a field narrows */
+  private narrowedStringShape(literal: TExpression): IPlannedWholeArrayWrite {
+    const shape = this.filePlan.narrowedStrings.get(literal);
+    invariant(
+      shape !== undefined,
+      `2.2 planned the temporary for the string on line ${literal.span.line}`,
+    );
+    return shape;
+  }
+
+  /** The temporary `literal` fills, and the lines that declare it */
+  private narrowedStringTemporary(
+    literal: TExpression,
+    shape: IPlannedWholeArrayWrite,
+  ): { readonly name: string; readonly lines: readonly string[] } {
+    const temp = ArrayInitHelper.temporaryArray(
+      shape,
+      this.renderExpression(literal),
+      this.host.state,
+    );
+    return {
+      name: temp.name,
+      lines: [NARROWED_STRING_COMMENT, temp.declaration],
     };
   }
 
@@ -4370,6 +4476,7 @@ class CodeGenWalker {
         { text: temp.name, grouped: false },
         array.dimensions,
         state,
+        stored,
       ),
     ];
   }

@@ -9,14 +9,24 @@ import { describe, it, expect } from "vitest";
 import Transpiler from "../../../Transpiler";
 import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 
-async function generate(source: string): Promise<string> {
+async function transpiled(source: string) {
   const transpiler = new Transpiler(
     { input: "", outDir: "", noCache: true, target: "host" },
     NodeFileSystem.instance,
   );
-  const result = await transpiler.transpile({ kind: "source", source });
+  return transpiler.transpile({ kind: "source", source });
+}
+
+async function generate(source: string): Promise<string> {
+  const result = await transpiled(source);
   expect(result.errors.map((e) => e.message)).toEqual([]);
   return result.files[0]?.code ?? "";
+}
+
+/** Each error a source is rejected with, as its line and message */
+async function rejected(source: string): Promise<[number, string][]> {
+  const result = await transpiled(source);
+  return result.errors.map((e) => [e.line, e.message]);
 }
 
 const PLACES = [
@@ -277,5 +287,109 @@ void f(u8 raw, u8 by) {
     expect(code).toContain(
       "*output = cnx_wrap_bounds_div_u8(numerator, divisor, low, high);",
     );
+  });
+
+  it("a write of part of a bounded place narrows the whole value it stores", async () => {
+    const code = await generate(
+      `${PLACES}\nvoid f(bool on, u8 nibble, u16 pair) {\n    percentage[7] <- on;\n    circle[0, 4] <- nibble;\n    digits[0, 2] <- pair;\n}\n`,
+    );
+    expect(code).toContain(
+      "percentage = cnx_clamp_bounds_u8((uint8_t)((percentage & ~(1U << 7)) | ((on ? 1U : 0U) << 7)), 0U, 100U);",
+    );
+    expect(code).toContain(
+      "circle = cnx_wrap_bounds_u8((uint8_t)((circle & ~(0xFU << 0)) | ((nibble & 0xFU) << 0)), 10U, 20U);",
+    );
+    expect(code).toMatch(
+      /digits\[1\] = cnx_wrap_bounds_u8\(\(uint8_t\)\(cnx_tmp\d+ >> 8U\), 0U, 9U\);/,
+    );
+  });
+
+  it("a whole array copied into a bounded array is narrowed element by element", async () => {
+    const code = await generate(
+      `${PLACES}
+mut u8[4] raw <- [0*];
+u8[4] filled(u8 v) {
+    return [v, v, v, v];
+}
+wrap(0, 9) u8[4] bounded(u8[4] values) {
+    return values;
+}
+u8 f(u8 v) {
+    digits <- raw;
+    wrap(0, 9) u8[4] local <- raw;
+    wrap(0, 9) u8[4] fromCall <- filled(v);
+    return local[0] + fromCall[0];
+}
+`,
+    );
+    expect(code).toMatch(
+      /digits\[(cnx_tmp\d+)\] = cnx_wrap_bounds_u8\(raw\[\1\], 0U, 9U\);/,
+    );
+    expect(code).toMatch(
+      /local\[(cnx_tmp\d+)\] = cnx_wrap_bounds_u8\(raw\[\1\], 0U, 9U\);/,
+    );
+    expect(code).toMatch(
+      /fromCall\[(cnx_tmp\d+)\] = cnx_wrap_bounds_u8\(cnx_tmp\d+\[\1\], 0U, 9U\);/,
+    );
+    expect(code).toMatch(
+      /cnx_return\[(cnx_tmp\d+)\] = cnx_wrap_bounds_u8\(values\[\1\], 0U, 9U\);/,
+    );
+  });
+
+  it("a negation of a signed bounded operand reduces into its bounds", async () => {
+    const code = await generate(
+      "mut clamp(-10, 5) i8 level <- 0;\nmut wrap(-10, 5) i8 swing <- 0;\nvoid f() {\n    level <- -level;\n    swing <- -swing;\n}\n",
+    );
+    expect(code).toContain(
+      "cnx_clamp_bounds_i8(cnx_clamp_neg_i8(level), (-10), 5)",
+    );
+    expect(code).toContain("cnx_wrap_bounds_sub_i8(0, swing, (-10), 5)");
+  });
+
+  it("a string given a bounded array is copied in, each character narrowed", async () => {
+    const code = await generate(
+      `struct Label {
+    clamp(65, 90) u8[4] letters;
+}
+mut clamp(65, 90) u8[4] upper <- [65*];
+clamp(65, 90) u8[4] shouted() {
+    return "aZ";
+}
+u8 f() {
+    upper <- "aZ";
+    clamp(32, 126) u8[4] text <- "hi";
+    Label label <- { letters: "AB" };
+    return text[0] + label.letters[0];
+}
+`,
+    );
+    expect(code).toMatch(
+      /upper\[(cnx_tmp\d+)\] = cnx_clamp_bounds_u8\(cnx_tmp\d+\[\1\], 65U, 90U\);/,
+    );
+    expect(code).toMatch(
+      /text\[(cnx_tmp\d+)\] = cnx_clamp_bounds_u8\(cnx_tmp\d+\[\1\], 32U, 126U\);/,
+    );
+    expect(code).toContain(".letters = { 0 }");
+    expect(code).toMatch(
+      /cnx_tmp\d+\.letters\[(cnx_tmp\d+)\] = cnx_clamp_bounds_u8\(cnx_tmp\d+\[\1\], 65U, 90U\);/,
+    );
+    expect(code).toMatch(
+      /cnx_return\[(cnx_tmp\d+)\] = cnx_clamp_bounds_u8\(cnx_tmp\d+\[\1\], 65U, 90U\);/,
+    );
+    expect(code).not.toContain('cnx_clamp_bounds_u8("');
+  });
+
+  it("a string given a bounded array in a static initializer is E0909; an unbounded one is not", async () => {
+    const errors = await rejected(
+      'clamp(32, 126) u8[4] TEXT <- "hi";\nu8[4] PLAIN <- "hi";\n',
+    );
+    expect(errors).toEqual([
+      [
+        1,
+        expect.stringContaining(
+          'error[E0909]: Static initializer must be known at compile time: "hi" is a string',
+        ),
+      ],
+    ]);
   });
 });

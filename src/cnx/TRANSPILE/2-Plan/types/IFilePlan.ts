@@ -119,6 +119,12 @@ interface IFilePlan {
     TExpression,
     IPlannedBoundsNarrowing
   >;
+  /**
+   * ADR-044 (#2602): the temporary each string a bounded `u8` array is given
+   * by a declaration or a struct field fills, copied from a character at a
+   * time, each narrowed (`FilePlanner.planNarrowedStrings`)
+   */
+  readonly narrowedStrings: ReadonlyMap<TExpression, IPlannedWholeArrayWrite>;
   /** ADR-044 (#2602): each bounded parameter passed by value, narrowed on entry */
   readonly entryNarrowings: ReadonlyMap<
     IParameterSyntax,

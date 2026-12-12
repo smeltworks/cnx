@@ -763,6 +763,19 @@ void main() {
 }
 ```
 
+A string is not a value known at compile time: cnx does not read a character, whose value is the
+execution character set's. A bounded `u8` array given a string stores each character, the
+terminating zero and the zeros after it, and each is narrowed as it is stored. A static initializer
+cannot narrow at run time, so a string given a bounded array there is E0909:
+
+```cnx
+clamp(32, 126) u8[4] BANNER <- "hi"; // ERROR E0909: cnx cannot check the characters
+mut clamp(65, 90) u8[4] upper <- [65*];
+void main() {
+    upper <- "az"; // each character and the zeros after it are narrowed into 65 to 90
+}
+```
+
 **A literal step must be smaller than the bounds' span.** When a write stores the place plus or
 minus a literal (`p +<- k`, `p -<- k`, `p <- p + k`, `p <- k + p`, `p <- p - k`), the literal's size
 `|k|` must be below the span, `high - low + 1`, or the write is E0868, or E0881 on a bitmap field

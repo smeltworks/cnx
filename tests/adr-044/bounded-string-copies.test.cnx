@@ -1,0 +1,72 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): every store into a bounded
+// place is narrowed into its bounds, and a bounded `u8` array given a string
+// stores each character, the terminating zero and the zeros after it
+// included. Each is narrowed as it is copied in: by an assignment, a
+// declaration, a struct field and a function's bounded result.
+// - Into `clamp(65, 90)` letters, "aZ" is 90 ('a' is 97), 90, 65 and 65.
+// - Into `wrap(0, 9)` digits, "12" is 9 ('1' is 49), 0 ('2' is 50) and 0.
+// NEGATIVE CONTROL: `plain`, a `u8[4]` with no bounds, keeps 97 and its zero.
+struct Label {
+    clamp(65, 90) u8[4] letters;
+}
+
+mut clamp(65, 90) u8[4] upper <- [65*];
+mut wrap(0, 9) u8[3] digits <- [0*];
+
+clamp(65, 90) u8[4] shouted() {
+    return "aZ";
+}
+
+u32 main() {
+    upper <- "aZ";
+    if (upper[0] != 90) {
+        return 1;
+    }
+    if (upper[1] != 90) {
+        return 2;
+    }
+    if (upper[2] != 65) {
+        return 3;
+    }
+    if (upper[3] != 65) {
+        return 4;
+    }
+    digits <- "12";
+    if (digits[0] != 9) {
+        return 5;
+    }
+    if (digits[1] != 0) {
+        return 6;
+    }
+    clamp(65, 90) u8[4] declared <- "aZ";
+    if (declared[0] != 90) {
+        return 7;
+    }
+    if (declared[3] != 65) {
+        return 8;
+    }
+    Label label <- { letters: "aZ" };
+    if (label.letters[0] != 90) {
+        return 9;
+    }
+    if (label.letters[2] != 65) {
+        return 10;
+    }
+    u8[4] returned <- shouted();
+    if (returned[0] != 90) {
+        return 11;
+    }
+    if (returned[3] != 65) {
+        return 12;
+    }
+    u8[4] plain <- "a";
+    if (plain[0] != 97) {
+        return 13;
+    }
+    if (plain[1] != 0) {
+        return 14;
+    }
+    return 0;
+}

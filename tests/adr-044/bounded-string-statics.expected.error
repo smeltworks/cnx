@@ -1,0 +1,6 @@
+16:29 error[E0909]: Static initializer must be known at compile time: "hi" is a string, whose characters cnx does not read, so it cannot check that they lie inside the bounds of the array it initializes (ADR-044)
+       help: Give the array a list of integers, or write the string to it inside a function, where each character is narrowed
+17:26 error[E0909]: Static initializer must be known at compile time: "AB" is a string, whose characters cnx does not read, so it cannot check that they lie inside the bounds of the array it initializes (ADR-044)
+       help: Give the array a list of integers, or write the string to it inside a function, where each character is narrowed
+22:33 error[E0909]: Static initializer must be known at compile time: "hello" is a string, whose characters cnx does not read, so it cannot check that they lie inside the bounds of the array it initializes (ADR-044)
+       help: Give the array a list of integers, or write the string to it inside a function, where each character is narrowed

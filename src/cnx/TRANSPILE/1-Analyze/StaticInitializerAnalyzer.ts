@@ -55,7 +55,32 @@ class StaticInitializerAnalyzer {
         if (unchecked) errors.push(unchecked);
       }
     }
+    for (const value of StaticInitializers.strings(program)) {
+      const unnarrowed = this.unnarrowedString(value);
+      if (unnarrowed) errors.push(unnarrowed);
+    }
     return errors;
+  }
+
+  /**
+   * E0909 (ADR-044, #2602): a string written to a bounded array in a static
+   * initializer. cnx does not read a character, whose value is the execution
+   * character set's (#2372), so it cannot check that each lies inside the
+   * bounds, and only a narrowing at run time, by a call no static
+   * initializer takes (C11 6.7.9p4), could keep it there, the rule
+   * `unchecked` applies to a header value.
+   */
+  private unnarrowedString(value: TExpression): IStaticInitializerError | null {
+    const store = Evaluated.boundedStores(this.context).get(value);
+    if (store === undefined || value.kind !== "literal") return null;
+    return {
+      code: "E0909",
+      span: value.span,
+      declaredAt: store.declaredAt,
+      message: `Static initializer must be known at compile time: ${value.text} is a string, whose characters cnx does not read, so it cannot check that they lie inside the bounds of the array it initializes (ADR-044)`,
+      helpText:
+        "Give the array a list of integers, or write the string to it inside a function, where each character is narrowed",
+    };
   }
 
   /**

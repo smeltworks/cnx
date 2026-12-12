@@ -2048,6 +2048,11 @@ class FilePlanner {
       bitmapClamps,
       boundedStores: boundedStores.values,
       boundedArrayStores: boundedStores.arrays,
+      narrowedStrings: FilePlanner.planNarrowedStrings(
+        boundedStores.arrays,
+        valuePositions,
+        this.state.typingContext(),
+      ),
       entryNarrowings,
       boundedPartialWrites,
       compoundBitmapClamps,
@@ -3538,6 +3543,45 @@ class FilePlanner {
           returned.text,
           null,
           dimensions,
+          value,
+          false,
+        ),
+      );
+    }
+    return planned;
+  }
+
+  /**
+   * ADR-044 (#2602): the temporary of its array's shape that each string a
+   * bounded `u8` array is given fills, to be copied a character at a time,
+   * each narrowed, where a declaration or a struct field takes it. An
+   * assignment and a `return` plan their own whole-array write.
+   */
+  private static planNarrowedStrings(
+    narrowed: ReadonlyMap<TExpression, IPlannedBoundsNarrowing>,
+    valuePositions: IValuePositions,
+    typing: ITypingContext,
+  ): ReadonlyMap<TExpression, IPlannedWholeArrayWrite> {
+    const stores = Evaluated.boundedStores(typing);
+    const planned = new Map<TExpression, IPlannedWholeArrayWrite>();
+    for (const value of narrowed.keys()) {
+      if (!ExpressionShape.isStringLiteral(value)) continue;
+      const site = valuePositions.sites.get(value)?.site.kind;
+      if (site !== "declaration" && site !== "field") continue;
+      // The array the string is stored into, as 2.1 typed it
+      const array = stores.get(value)?.destination;
+      invariant(
+        array !== undefined &&
+          array.typeName !== null &&
+          array.dimensions.length > 0,
+        "2.1 gave a bounded array its string (E0866)",
+      );
+      planned.set(
+        value,
+        FilePlanner.wholeArrayShape(
+          array.typeName,
+          array.cType,
+          array.dimensions,
           value,
           false,
         ),
