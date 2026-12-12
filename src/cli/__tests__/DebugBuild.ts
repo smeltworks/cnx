@@ -11,6 +11,11 @@ import { tmpdir } from "node:os";
 
 import Transpiler from "../Transpiler";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
+import ToolchainDetector from "../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
+import invariant from "../../cnx/utils/invariant";
+
+/** The host's gcc, by its full path, so no call looks it up on PATH */
+const GCC = ToolchainDetector.fromPath("gcc", NodeFileSystem.instance);
 
 class DebugBuild {
   /**
@@ -45,7 +50,8 @@ class DebugBuild {
       writeFileSync(join(directory, "main.c"), file?.code ?? "");
       writeFileSync(join(directory, "main.h"), file?.headerCode ?? "");
       const binary = join(directory, "main");
-      execFileSync("gcc", [
+      invariant(GCC !== null, "a debug build needs the host's gcc");
+      execFileSync(GCC.cc, [
         "-std=c99",
         "-Werror",
         "-I",
