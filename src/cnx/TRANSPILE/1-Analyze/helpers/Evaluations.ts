@@ -1,3 +1,4 @@
+import invariant from "../../../utils/invariant";
 import CompositeType from "../../../utils/CompositeType";
 import CompoundOperator from "../../../utils/CompoundOperator";
 import ConstantEvaluator from "../../../utils/ConstantEvaluator";
@@ -97,22 +98,23 @@ class Evaluations {
       compounds,
       divisions,
       operands: Evaluations.operandsOf(nodes, compounds.keys(), environment),
-      stores: Evaluations.boundedStoresOf(positions, typing),
+      stores: Evaluations.boundedStoresOf(nodes, positions, typing),
     };
   }
 
   /**
    * ADR-044 (#2602): each value stored into a bounded place, folded at the
-   * place's type, as a literal written there is typed
+   * place's type, as a literal written there is typed. A cast that names
+   * bounds is such a place: its operand is stored into them, "the cast
+   * itself" among ADR-044's stores.
    */
   private static boundedStoresOf(
+    nodes: readonly TExpression[],
     positions: IValuePositions,
     typing: ITypingContext,
   ): ReadonlyMap<TExpression, IBoundedStore> {
     const stores = new Map<TExpression, IBoundedStore>();
-    for (const value of positions.stores) {
-      const destination = ValuePositions.destinationOf(positions.sites, value);
-      if (destination?.overflowBounds == null) continue;
+    const store = (value: TExpression, destination: IOperandType): void => {
       stores.set(value, {
         destination,
         folded: OperandTyper.constantResultOf(
@@ -121,6 +123,20 @@ class Evaluations {
           destination.typeName,
         ),
       });
+    };
+    for (const value of positions.stores) {
+      const destination = ValuePositions.destinationOf(positions.sites, value);
+      if (destination?.overflowBounds == null) continue;
+      store(value, destination);
+    }
+    for (const node of nodes) {
+      if (node.kind !== "cast" || node.overflowBounds === null) continue;
+      const destination = OperandTyper.typeOf(node, typing);
+      invariant(
+        destination?.overflowBounds != null,
+        "1.4 settled every bound a cast names",
+      );
+      store(node.operand, destination);
     }
     return stores;
   }

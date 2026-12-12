@@ -181,6 +181,46 @@ describe("2.2 narrows every store into a bounded place", () => {
     );
   });
 
+  it("a cast that names bounds narrows its value into them", async () => {
+    const code = await generate(
+      `${PLACES}\nu8 f(u8 raw) {\n    return (clamp(0, 100) u8)raw;\n}\nu8 g(u8 raw) {\n    return (wrap(0, 9) u8)raw;\n}\n`,
+    );
+    expect(code).toContain(
+      "return cnx_clamp_bounds_u8((uint8_t)raw, 0U, 100U);",
+    );
+    expect(code).toContain("return cnx_wrap_bounds_u8((uint8_t)raw, 0U, 9U);");
+  });
+
+  it("a cast's bounds are trusted by the store it is written to", async () => {
+    const code = await generate(
+      `${PLACES}\nvoid f(u8 raw) {\n    percentage <- (clamp(0, 100) u8)raw;\n    circle <- (wrap(10, 20) u8)raw;\n    percentage <- (wrap(10, 20) u8)raw;\n}\n`,
+    );
+    // narrowed once, by the cast
+    expect(code).toContain(
+      "percentage = cnx_clamp_bounds_u8((uint8_t)raw, 0U, 100U);",
+    );
+    expect(code).toContain(
+      "circle = cnx_wrap_bounds_u8((uint8_t)raw, 10U, 20U);",
+    );
+    // 10 to 20 lies inside 0 to 100
+    expect(code).toContain(
+      "percentage = cnx_wrap_bounds_u8((uint8_t)raw, 10U, 20U);",
+    );
+  });
+
+  it("a bare cast keeps its operand's bounds; a cast that names a modifier does not", async () => {
+    const code = await generate(
+      `${PLACES}\nmut clamp(0, 100) u16 wide <- 0;\nmut clamp(0, 1000) u16 wider <- 0;\nvoid f(u16 raw) {\n    wide <- (u16)percentage;\n    wide <- (clamp u16)percentage;\n    wide <- (u16)wider;\n}\n`,
+    );
+    expect(code).toContain("wide = (uint16_t)percentage;");
+    expect(code).toContain(
+      "wide = cnx_clamp_bounds_u16((uint16_t)percentage, 0U, 100U);",
+    );
+    expect(code).toContain(
+      "wide = cnx_clamp_bounds_u16((uint16_t)wider, 0U, 100U);",
+    );
+  });
+
   it("a signed bound at the type's minimum is spelled with its limit macro", async () => {
     const code = await generate(
       "mut clamp(-128, 0) i8 low <- 0;\nvoid f(i8 v) {\n    low <- v;\n}\n",

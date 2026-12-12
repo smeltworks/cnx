@@ -33,4 +33,7 @@ void run() {
     Dial under <- { level: 0 };
     local <- fine;
     sharedLevel <- over.level + under.level;
+    // a cast that names bounds is a store into them: a constant is judged
+    u8 castOver <- (clamp(0, 100) u8)LIMIT;
+    u8 castFine <- (clamp(0, 100) u8)100;
 }

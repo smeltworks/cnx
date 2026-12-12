@@ -286,6 +286,19 @@ class BoundsNarrowing {
     if (operation.kind === "binary") {
       return Evaluated.operation(operation, typing).overflowBounds;
     }
+    if (operation.kind === "cast") {
+      // A cast that names bounds narrows its value into them; one that names
+      // no modifier passes its operand's value, and bounds, on
+      if (operation.overflowBounds !== null) {
+        return valueType?.overflowBounds ?? null;
+      }
+      if (operation.overflow !== null) return null;
+      return BoundsNarrowing.trustedBoundsOf(
+        operation.operand,
+        OperandTyper.typeOf(operation.operand, typing),
+        typing,
+      );
+    }
     if (valueType === null) return null;
     if (valueType.form.kind === "call") return valueType.overflowBounds;
     if (valueType.form.kind !== "declared") return null;

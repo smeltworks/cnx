@@ -1670,7 +1670,7 @@ class CodeGenWalker {
     );
     switch (expr.kind) {
       case "cast":
-        return generateCast(this.planCast(expr), this.host.state);
+        return this.renderCast(expr);
       case "structInitializer":
         return this.generateStructInitializer(expr);
       case "arrayInitializer":
@@ -4716,6 +4716,20 @@ class CodeGenWalker {
    * #1322: ADR-024's cast rules -- narrowing and sign change -- are E0869 in
    * pass 2.1. They stood here as two throws that reached the user as `1:0`.
    */
+  /**
+   * ADR-044 (#2602): a cast that names bounds narrows its value into them,
+   * as every store into a bounded place does: 2.1 recorded its operand as
+   * stored there, and 2.2 planned the narrowing unless the operand is inside
+   * the bounds already
+   */
+  private renderCast(expr: TExpressionOf<"cast">): string {
+    const code = generateCast(this.planCast(expr), this.host.state);
+    const narrowing = this.filePlan.boundedStores.get(expr.operand);
+    if (narrowing === undefined) return code;
+    this.rendering.boundedStores.add(expr.operand);
+    return this.renderBoundsNarrowing(narrowing, [code]);
+  }
+
   private planCast(expr: TExpressionOf<"cast">): IPlannedCast {
     const planned = this.filePlan.casts.get(expr);
     invariant(

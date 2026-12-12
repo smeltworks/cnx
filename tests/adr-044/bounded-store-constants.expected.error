@@ -10,3 +10,5 @@
        help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 10 to 20.
 32:26 error[E0868]: Value 101 is outside the bounds 0 to 100
        help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
+37:37 error[E0868]: Value 150 is outside the bounds 0 to 100
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
