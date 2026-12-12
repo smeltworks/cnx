@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import LengthProperty from "../LengthProperty";
 import TTypeUtils from "../TTypeUtils";
 import type IElementWidthFacts from "../types/IElementWidthFacts";
+import type IHeaderTypeReading from "../../types/IHeaderTypeReading";
 import type ILengthSubject from "../types/ILengthSubject";
 import type TLengthUnit from "../types/TLengthUnit";
 import type TLengthKind from "../types/TLengthKind";
@@ -93,6 +94,41 @@ describe("LengthProperty (ADR-058, #1175, #1975 review 2)", () => {
       expected,
     );
   });
+
+  it.each(["struct", "external"] as const)(
+    "measures a header's %s type by its record, else by the file's headers (#2531)",
+    (kind) => {
+      const reading: IHeaderTypeReading = {
+        element: null,
+        dimensions: [],
+        volatile: false,
+        spelling: null,
+        named: null,
+        bits: 24,
+        fieldCount: 3,
+        namesStruct: true,
+        fields: null,
+        each: null,
+      };
+      // The reading file's own headers declare Crate at 88 bits
+      const headerBits = (name: string) => (name === "Crate" ? 88 : null);
+
+      expect(
+        LengthProperty.elementBitsOfType(
+          { kind, name: "Crate", header: reading },
+          () => undefined,
+          headerBits,
+        ),
+      ).toBe(24);
+      expect(
+        LengthProperty.elementBitsOfType(
+          { kind, name: "Crate" },
+          () => undefined,
+          headerBits,
+        ),
+      ).toBe(88);
+    },
+  );
 
   it("strips a string field's C buffer, its last dimension", () => {
     const s = TTypeUtils.createString(7);

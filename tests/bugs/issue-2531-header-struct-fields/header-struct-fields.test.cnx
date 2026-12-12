@@ -156,5 +156,28 @@ u32 main() {
     if (oneSampleBits != 16) {
         return 31;
     }
+    // 1.4 folds each length in a dimension as the declaring file reads it:
+    // packs.cnx's named is a u32, its Inner's low a u8, its samples three
+    // and its Gauge two plain u8
+    u8[sharedPack.named.type_bit_length] namedSlots;
+    u8[sharedPack.inner.low.type_bit_length] lowSlots;
+    u8[sharedPack.samples.type_element_count] sampleSlots;
+    u8[sharedGauge.type_bit_length] gaugeSlots;
+    u32 namedSlotCount <- namedSlots.type_element_count;
+    if (namedSlotCount != 32) {
+        return 32;
+    }
+    u32 lowSlotCount <- lowSlots.type_element_count;
+    if (lowSlotCount != 8) {
+        return 33;
+    }
+    u32 sampleSlotCount <- sampleSlots.type_element_count;
+    if (sampleSlotCount != 3) {
+        return 34;
+    }
+    u32 gaugeSlotCount <- gaugeSlots.type_element_count;
+    if (gaugeSlotCount != 16) {
+        return 35;
+    }
     return 0;
 }

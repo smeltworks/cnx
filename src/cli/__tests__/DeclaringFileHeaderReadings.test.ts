@@ -215,6 +215,26 @@ describe("a header type read as its declaring file reads it (#2531, #2736)", () 
   );
 
   it.each(ORDERS.map((order, index) => [index, order] as const))(
+    "holds to the widths packs-types.h gives its bit-fields (order %i)",
+    async (index, order) => {
+      const result = await transpile(
+        `width-${index}`,
+        order,
+        `void writeEach() {
+    sharedPack.kind <- 100;
+    sharedPack <- { kind: 100 };
+    sharedPack.kind <- 7;
+    sharedPack <- { kind: 7 };
+}
+`,
+      );
+
+      expect(result.errors).toEqual(["2:23 E0881", "3:26 E0881"]);
+    },
+    30_000,
+  );
+
+  it.each(ORDERS.map((order, index) => [index, order] as const))(
     "has no length for the struct packs-types.h gives bit-fields (order %i)",
     async (index, order) => {
       const result = await transpile(

@@ -147,5 +147,25 @@ int main(void) {
     if (oneSampleBits != 16) {
         return 31U;
     }
+    const uint8_t namedSlots[32] = {0};
+    const uint8_t lowSlots[8] = {0};
+    const uint8_t sampleSlots[3] = {0};
+    const uint8_t gaugeSlots[16] = {0};
+    const uint32_t namedSlotCount = 32;
+    if (namedSlotCount != 32) {
+        return 32U;
+    }
+    const uint32_t lowSlotCount = 8;
+    if (lowSlotCount != 8) {
+        return 33U;
+    }
+    const uint32_t sampleSlotCount = 3;
+    if (sampleSlotCount != 3) {
+        return 34U;
+    }
+    const uint32_t gaugeSlotCount = 16;
+    if (gaugeSlotCount != 16) {
+        return 35U;
+    }
     return 0U;
 }
