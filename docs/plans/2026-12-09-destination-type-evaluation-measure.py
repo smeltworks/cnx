@@ -11,7 +11,9 @@ Each probe is its own program, so one diagnostic cannot hide another row. A prob
 is transpiled with `--target host`. A probe that names a C call is then compiled
 with a small harness and run, and the value it prints is reported. Every other
 probe reports the diagnostic code and message, or "accepted" and the line of
-generated C that it names.
+generated C that it names. A probe can call the C functions in CALLEES: each
+probe's directory gets a header declaring them, and each harness defines them to
+print the value they receive.
 
 Run it on the commit a claim is about. The plan's table names the commit it came
 from; re-running here is how a reader checks the table instead of trusting it.
@@ -21,6 +23,14 @@ import os
 import re
 import subprocess
 import sys
+
+# C functions a probe can call, to measure what a C parameter receives:
+# name, parameter type, printf arguments.
+CALLEES = [
+    ("takeSize", "size_t", '"%zu", v'),
+    ("takeFast", "uint_fast16_t", '"%u", (unsigned)v'),
+]
+CALLEE_HEADER = "c_callees.h"
 
 PROBES = [
     # name, cnx source, generated-C marker, C prototype, C call printing the value
@@ -163,12 +173,29 @@ PROBES = [
     ("order_range_first_into_u32",
      "u32 p(i32 s, u32 b) {\n    u32 r <- b[0, 16] + s;\n    return r;\n}",
      "r =", "uint32_t p(int32_t s, uint32_t b)", 'printf("%u", (unsigned)p(-2, 1u));'),
+    ("c_parameter_size_t",
+     '#include "' + CALLEE_HEADER + '"\n\nvoid p(u8 a) {\n    takeSize(a + a);\n}',
+     "takeSize(", "void p(uint8_t a)", "p(200);"),
+    ("c_parameter_uint_fast16_t",
+     '#include "' + CALLEE_HEADER + '"\n\nvoid p(u8 a) {\n    takeFast(a + a);\n}',
+     "takeFast(", "void p(uint8_t a)", "p(200);"),
 ]
 
 HARNESS = (
-    "#include <stdbool.h>\n#include <stdint.h>\n#include <stdio.h>\n"
-    "{prototype};\nint main(void) {{ {call} return 0; }}\n"
+    "#include <stdbool.h>\n#include <stddef.h>\n#include <stdint.h>\n#include <stdio.h>\n"
+    "{prototype};\n{callees}int main(void) {{ {call} return 0; }}\n"
 )
+
+
+def callee_header():
+    return "#include <stddef.h>\n#include <stdint.h>\n" + "".join(
+        "void {}({} v);\n".format(name, c_type) for name, c_type, _ in CALLEES)
+
+
+def callee_definitions():
+    return "".join(
+        "void {}({} v) {{ printf({}); }}\n".format(name, c_type, arguments)
+        for name, c_type, arguments in CALLEES)
 
 
 def marked_line(c_text, marker):
@@ -184,6 +211,8 @@ def measure(checkout, scratch, probe):
     c_file = os.path.join(scratch, name + ".c")
     with open(cnx_file, "w") as handle:
         handle.write(source + "\n")
+    with open(os.path.join(scratch, CALLEE_HEADER), "w") as handle:
+        handle.write(callee_header())
     transpile = subprocess.run(
         ["npx", "tsx", "src/cli/index.ts", cnx_file, "--target", "host", "-o", c_file],
         cwd=checkout, capture_output=True, text=True, timeout=300,
@@ -198,7 +227,7 @@ def measure(checkout, scratch, probe):
         return "accepted", emitted
     harness = os.path.join(scratch, name + "_harness.c")
     with open(harness, "w") as handle:
-        handle.write(HARNESS.format(prototype=prototype, call=call))
+        handle.write(HARNESS.format(prototype=prototype, callees=callee_definitions(), call=call))
     binary = os.path.join(scratch, name + ".bin")
     build = subprocess.run(["gcc", "-std=c99", "-w", "-o", binary, c_file, harness],
                            capture_output=True, text=True)
@@ -211,7 +240,8 @@ def measure(checkout, scratch, probe):
 def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
-    checkout, scratch = sys.argv[1], sys.argv[2]
+    # Absolute, because the transpiler runs with the checkout as its directory
+    checkout, scratch = sys.argv[1], os.path.abspath(sys.argv[2])
     os.makedirs(scratch, exist_ok=True)
     head = subprocess.run(["git", "-C", checkout, "rev-parse", "--short=9", "HEAD"],
                           capture_output=True, text=True).stdout.strip()
