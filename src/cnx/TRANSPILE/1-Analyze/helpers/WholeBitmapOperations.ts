@@ -68,7 +68,7 @@ class WholeBitmapOperationWalk {
   /** `<-` writes the value to the target; a compound is the target's operation */
   assignment(site: IAssignmentSyntax): void {
     const destination = this.destinationOfType(
-      ValuePositions.destinationOf(this.positions.sites, site.value),
+      ValuePositions.assignedTo(this.positions.sites, site),
     );
     const operator = WholeBitmapOperation.ofCompound(site.operator);
     if (operator === null) {

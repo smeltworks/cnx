@@ -93,7 +93,7 @@ class CallbackAssignmentCheck {
   /** An assignment statement, or a `for` loop's init or update */
   public checkSite(site: IAssignmentSyntax): void {
     this.check(
-      ValuePositions.destinationOf(this.sites, site.value)?.typeName ?? null,
+      ValuePositions.assignedTo(this.sites, site)?.typeName ?? null,
       site.value,
       {
         verb: "assign",

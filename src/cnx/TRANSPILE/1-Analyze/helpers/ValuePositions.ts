@@ -480,9 +480,28 @@ class ValuePositions {
     sites: ReadonlyMap<TExpression, IValueSite>,
     value: TExpression,
   ): IOperandType | null {
+    return ValuePositions.siteOf(sites, value).destination;
+  }
+
+  /**
+   * The type an assignment writes its target as: `y <- v` and `y op<- v`
+   * land `v` where `y` is, so the walk stores it on the value's site
+   */
+  static assignedTo(
+    sites: ReadonlyMap<TExpression, IValueSite>,
+    assignment: IAssignmentSyntax,
+  ): IOperandType | null {
+    return ValuePositions.destinationOf(sites, assignment.value);
+  }
+
+  /** `value`'s site; every value the walk reached has one */
+  static siteOf(
+    sites: ReadonlyMap<TExpression, IValueSite>,
+    value: TExpression,
+  ): IValueSite {
     const at = sites.get(value);
     invariant(at !== undefined, "2.1's value walk gave this value a site");
-    return at.destination;
+    return at;
   }
 
   /** `expr`'s position; one the walk never placed stands nowhere */

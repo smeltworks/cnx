@@ -49,13 +49,31 @@ describe("ValuePositions -- each site's destination type", () => {
     const { sites } = ValuePositions.of(syntax, context);
     const written = syntax.members
       .flatMap((entry) => StatementNodes.assignments(entry.declaration))
-      .map((site) => ValuePositions.destinationOf(sites, site.value));
+      .map((site) => ValuePositions.assignedTo(sites, site));
 
     expect(written.map((t) => [t?.typeName, t?.overflow])).toEqual([
       ["u8", "wrap"],
       ["u8", "wrap"],
       ["u8", "clamp"],
     ]);
+  });
+
+  // #1754 review: an assignment's destination is read through one accessor,
+  // which refuses a value the walk never reached rather than reading it as
+  // "no destination"
+  it("reads an assignment's destination off its value's site, and refuses an assignment the walk never placed", () => {
+    const { syntax, context } = testAnalysisContextFor(
+      "void f(mut u16 n) {\n    n <- 1;\n}\n",
+      { cppMode: false },
+    );
+    const { sites } = ValuePositions.of(syntax, context);
+    const [site] = syntax.members.flatMap((entry) =>
+      StatementNodes.assignments(entry.declaration),
+    );
+    expect(ValuePositions.assignedTo(sites, site)?.typeName).toBe("u16");
+    expect(() => ValuePositions.assignedTo(new Map(), site)).toThrow(
+      "2.1's value walk gave this value a site",
+    );
   });
 
   it("records the declared type as an initializer's destination", () => {

@@ -319,7 +319,7 @@ class OperatorOperandCheck {
   public checkAssignment(site: IAssignmentSyntax): void {
     const operator = CompoundOperator.binaryOf(site.operator);
     if (operator === null) return;
-    const target = ValuePositions.destinationOf(this.sites, site.value);
+    const target = ValuePositions.assignedTo(this.sites, site);
     if (OperandTyper.isBoolean(target)) {
       this.analyzer.addCompoundAssignmentError(site.target);
       return;

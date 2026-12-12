@@ -243,9 +243,7 @@ class EnumTypeSafetyCheck {
       return;
     }
     this.checkFlow(
-      FlowTarget.ofType(
-        ValuePositions.destinationOf(this.positions.sites, site.value),
-      ),
+      FlowTarget.ofType(ValuePositions.assignedTo(this.positions.sites, site)),
       site.value,
     );
   }

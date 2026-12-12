@@ -327,7 +327,7 @@ class MixedCategoryCheck {
     if (operator === null || NOT_RULE_10_4_OPERATORS.has(operator)) return;
 
     const value = site.value;
-    const target = ValuePositions.destinationOf(this.sites, value);
+    const target = ValuePositions.assignedTo(this.sites, site);
     if (
       this.ownedElsewhere(
         operator,

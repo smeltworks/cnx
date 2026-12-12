@@ -104,7 +104,7 @@ class BitmapAccessCheck {
       field === null
         ? this.headerBitField(
             site.target,
-            ValuePositions.destinationOf(this.sites, site.value),
+            ValuePositions.assignedTo(this.sites, site),
           )
         : BitmapAccessCheck.bitmapBits(field);
     if (bits === null) return;

@@ -157,7 +157,7 @@ class LoopCheck {
   private checkHeaderAssignment(site: IAssignmentSyntax, help: string): void {
     const form = ForHeaderAssignment.rejectedForm(
       site,
-      ValuePositions.destinationOf(this.sites, site.value),
+      ValuePositions.assignedTo(this.sites, site),
       this.context,
     );
     if (form === null) return;

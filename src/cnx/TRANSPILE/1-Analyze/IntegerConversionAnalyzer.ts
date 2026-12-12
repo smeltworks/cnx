@@ -308,7 +308,7 @@ class IntegerConversionCheck {
       return;
     }
     if (window) return;
-    const targetTyping = ValuePositions.destinationOf(this.sites, site.value);
+    const targetTyping = ValuePositions.assignedTo(this.sites, site);
     if (targetTyping === null) return;
     const landing = IntegerConversionCheck.landingOf(targetTyping);
     const targetType = landing.type;

@@ -10,6 +10,7 @@ import OperandTyper from "../../../utils/OperandTyper";
 import OverflowBehaviorUtils from "../../../utils/OverflowBehaviorUtils";
 import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
+import ValuePositions from "./ValuePositions";
 import type IEvaluation from "../../../types/IEvaluation";
 import type IEvaluations from "../../../types/IEvaluations";
 import type IOperandType from "../../../types/IOperandType";
@@ -399,8 +400,8 @@ class Evaluations {
     positions: IValuePositions,
     typing: ITypingContext,
   ): IEvaluation {
-    const at = positions.sites.get(site.value);
-    const destination = at?.destination ?? null;
+    const at = ValuePositions.siteOf(positions.sites, site.value);
+    const destination = at.destination;
     const binary = CompoundOperator.binaryOf(site.operator);
     const shift = binary === "<<" || binary === ">>";
     return {

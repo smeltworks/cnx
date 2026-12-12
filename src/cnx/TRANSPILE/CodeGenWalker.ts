@@ -4267,7 +4267,7 @@ class CodeGenWalker {
       render: () => {
         const form = ForHeaderAssignment.rejectedForm(
           site,
-          ValuePositions.destinationOf(this.filePlan.valueSites, site.value),
+          ValuePositions.assignedTo(this.filePlan.valueSites, site),
           this.host.state.typingContext(),
         );
         invariant(form === null, `E0715 rejects this in a for header: ${form}`);

@@ -2758,10 +2758,7 @@ class FilePlanner {
       }
       if (AssignmentTarget.parts(site.target).ops.length > 0) continue;
       // The target's type as 2.1's walk settled it (#2722)
-      const written = ValuePositions.destinationOf(
-        valuePositions.sites,
-        site.value,
-      );
+      const written = ValuePositions.assignedTo(valuePositions.sites, site);
       const baseType = written?.typeName ?? null;
       if (
         written === null ||
@@ -2917,10 +2914,7 @@ class FilePlanner {
     valuePositions: IValuePositions,
     typing: ReturnType<TranspileState["typingContext"]>,
   ): IPlannedOverflowHelper | null {
-    const written = ValuePositions.destinationOf(
-      valuePositions.sites,
-      site.value,
-    );
+    const written = ValuePositions.assignedTo(valuePositions.sites, site);
     return AssignmentClassifier.overflowOfWrite(
       written,
       evaluation.overflow,
@@ -4169,7 +4163,7 @@ class FilePlanner {
       for (const site of StatementNodes.assignments(entry.declaration)) {
         const atomic = this.atomicFormOf(
           site,
-          ValuePositions.destinationOf(valuePositions.sites, site.value),
+          ValuePositions.assignedTo(valuePositions.sites, site),
           bitmapFieldWrites.get(site) ?? null,
           (floatBitWrites.get(site.target) ?? null) !== null,
           FilePlanner.compoundOperandCType(

@@ -82,12 +82,12 @@ class StringLengthCounter {
     state: TranspileState,
   ): void {
     const writes = StatementNodes.assignmentsIn(region).map((assignment) => ({
-      value: assignment.value,
+      assignment,
       parts: AssignmentTarget.parts(assignment.target),
     }));
     const assigned = new Set(writes.map(({ parts }) => parts.identifier));
     const writesNonLocalString = writes.some(
-      ({ value, parts }) =>
+      ({ assignment, parts }) =>
         (parts.root !== null ||
           (parts.identifier !== null &&
             !StringLengthCounter.isLocal(
@@ -96,7 +96,7 @@ class StringLengthCounter {
               state,
             ))) &&
         StringLengthCounter.mayWriteString(
-          ValuePositions.destinationOf(sites, value),
+          ValuePositions.assignedTo(sites, assignment),
         ),
     );
     const calls = DeclarationParts.statements(region)
