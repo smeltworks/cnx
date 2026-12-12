@@ -136,6 +136,16 @@ narrowed once. A bare cast keeps its operand's bounds, as its type does: E0869 r
 bare cast that narrows or changes sign, so the value is unchanged. A cast that names a modifier
 and no bounds trusts nothing.
 
+A cast that names a modifier gives it to every operand it encloses (ADR-024 "Overflow"), and its
+bounds with it: `(clamp u16)(c - d)` over `wrap u8` operands is `cnx_clamp_sub_u8(c, d)`, and
+`(wrap(0, 9) u8)(e + f)` is `cnx_wrap_bounds_add_u8(e, f, 0U, 9U)`. `Evaluations.enclosingCasts`
+reads once per file which cast encloses each operation, by the descent value leaves are found with
+(`OperandTyper.valueNodes`): a level's operands, a ternary's arms, a wrapper's operand. A cast is a
+leaf of it, so an inner cast's own modifier wins for what it encloses, and a call's arguments and a
+subscript's index land in their own destinations. `Evaluations.operation`'s overflow takes the
+cast's (`OperandTyper.writtenOverflowOf`) in place of the operands', so the store of the cast then
+trusts bounds its operation already reduced into.
+
 ### Parameters
 
 A bounded parameter passed by value, read-only and not an array, is narrowed on entry, whoever
@@ -181,11 +191,6 @@ judged as the literal it folds to.
 
 Still to do:
 
-- A cast's modifier given to the operands it encloses. ADR-024 says `(clamp u16)(c - d)` gives
-  `clamp` to `c` and `d`, and ADR-044 says the same of bounds, so `(wrap(0, 9) u8)(a + b)` would
-  reduce its link. Today an operation inside a cast is decided from its own leaves, bare or
-  bounded, so `(clamp u16)(c - d)` with `wrap u8` operands wraps to 65535 where the ADR says 0.
-  This reproduces on `main` and is #2732; #1754 rewrites the decision it lives in.
 - `--debug`, under which a clamp link panics at its type's limits but nothing panics at the
   bounds yet.
 
@@ -411,6 +416,7 @@ silent.
 | Signed span                      | An execution test: `wrap(-128, 126) i8` at 126 `+<- 1` is -128, and at -128 `-<- 1` is 126                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Literal operands                 | `bounded-store-constants`: `p +<- 101`, `p <- p + STEP`, `p <- 101 + p`, `p <- p - 101` on `clamp(0, 100)`, an element's, a member's written as `level` and `this.level`, and `-<- -101` on `clamp(-50, 50) i16` rejected; a step one below the span, `p <- 200 - p`, `p * 2`, another place's value and a shadowing local's accepted. A `u8` place's `-<- -200` is the type-range E0868 first. `bounded-arguments-imported-transitive` two includes away                                                                                                                                                                                                                                                    |
 | Safe division                    | `bounded-safe-division`: each `safe_div` and `safe_mod` beside its written-out `out <- n / d`, for operands and output of one `clamp` bounds, `wrap(MIN, 0)` `i32` and `i64` at `MIN / -1`, plain operands into `clamp` and `wrap` outputs, `wrap` operands into a plain output and into other bounds, a divisor past the type into a `clamp` output and over `wrap` and `clamp` operands, and a run-time default by a zero divisor; plain into plain is the control. `bounded-store-constants` and `bounded-arguments-imported-transitive` reject a default or a known quotient outside the output's bounds, and `bounded-operation-constants` a known quotient outside the operands' shared bounds (E0910) |
+| A cast's modifier                | `tests/bugs/issue-2732-cast-modifier-encloses`: `(clamp u16)` and `(clamp u8)` over `wrap u8` operands, `(wrap(0, 9) u8)` over a sum past `u8`, a ternary's arm, and a cast inside a cast, each against its value; an argument inside the cast is the negative control                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Each declaration error           | `clamp(10, 5)`, `clamp(0, 300) u8`, `clamp(0, 255) u8`, `clamp(0.0, 1.0) f32`, and a bare `wrap bool` (#1988)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Defined before read              | A global `wrap(10, 20) u8 circle;` read before a write rejected with the initializer hint, and `<- 12` accepted. The C output stores 10                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | A struct left partly out         | Reading an omitted bounded field is E0381, and an omitted unbounded field reads 0. The C initializer holds `low` when the bounds exclude 0, and 0 otherwise. Passing or copying the struct is E0381                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
