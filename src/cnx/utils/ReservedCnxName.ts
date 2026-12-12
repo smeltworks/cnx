@@ -60,6 +60,15 @@ class ReservedCnxName {
   }
 
   /**
+   * ADR-044 (#2602): the `const` local a bounded parameter passed by value is
+   * narrowed into on entry, e.g. `cnx_narrowed_percent`. No other family's
+   * second word is `narrowed`, so it meets none of them.
+   */
+  static narrowedParameter(parameterCName: string): string {
+    return `${ReservedCnxName.PREFIX}narrowed_${parameterCName}`;
+  }
+
+  /**
    * ADR-044 (#1790): an overflow helper of either family, `cnx_wrap_div_i32`.
    *
    * The clamp family already conformed before ADR-063 part 2; both families

@@ -85,15 +85,6 @@ describe("2.2 narrows every store into a bounded place", () => {
     expect(code).toContain("circle = cnx_wrap_bounds_u8(outside, 10U, 20U);");
   });
 
-  it("a parameter is narrowed until it narrows itself", async () => {
-    const code = await generate(
-      `${PLACES}\nvoid f(clamp(0, 100) u8 given) {\n    percentage <- given;\n}\n`,
-    );
-    expect(code).toContain(
-      "percentage = cnx_clamp_bounds_u8(given, 0U, 100U);",
-    );
-  });
-
   it("each link of a clamp operation is narrowed, and its store is not narrowed again", async () => {
     const code = await generate(
       `${PLACES}\nmut clamp(0, 100) u8 other <- 0;\nvoid f() {\n    percentage <- other + other - other;\n}\n`,
@@ -219,6 +210,34 @@ describe("2.2 narrows every store into a bounded place", () => {
     expect(code).toContain(
       "wide = cnx_clamp_bounds_u16((uint16_t)wider, 0U, 100U);",
     );
+  });
+
+  it("a bounded parameter passed by value is narrowed on entry, and its body reads the narrowed local", async () => {
+    const code = await generate(
+      `${PLACES}\nvoid f(clamp(0, 100) u8 given, wrap(1, 12) u8 month, u8 plain) {\n    percentage <- given;\n    digits[0] <- month[0, 3];\n    mixer.tag <- plain;\n}\n`,
+    );
+    expect(code).toContain(
+      "void f(const uint8_t given, const uint8_t month, const uint8_t plain) {",
+    );
+    expect(code).toContain(
+      "const uint8_t cnx_narrowed_given = cnx_clamp_bounds_u8(given, 0U, 100U);",
+    );
+    expect(code).toContain(
+      "const uint8_t cnx_narrowed_month = cnx_wrap_bounds_u8(month, 1U, 12U);",
+    );
+    // the store trusts the narrowed local, which lies inside 0 to 100
+    expect(code).toContain("percentage = cnx_narrowed_given;");
+    expect(code).toContain("cnx_narrowed_month) & 0x7U");
+    // an unbounded parameter is read as it was passed
+    expect(code).toContain("mixer.tag = plain;");
+    expect(code).not.toContain("cnx_narrowed_plain");
+  });
+
+  it("a parameter the body never reads, or passes by address, is not narrowed on entry", async () => {
+    const code = await generate(
+      `${PLACES}\nvoid unread(clamp(0, 100) u8 given) {\n}\nvoid byAddress(mut clamp(0, 100) u8 written) {\n    written <- 5;\n}\n`,
+    );
+    expect(code).not.toContain("cnx_narrowed_");
   });
 
   it("a signed bound at the type's minimum is spelled with its limit macro", async () => {

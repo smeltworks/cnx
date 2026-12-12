@@ -36,6 +36,7 @@ import type TNegativeMinimum from "./TNegativeMinimum";
 import type IPlannedBitmapClamp from "./IPlannedBitmapClamp";
 import type IPlannedLinkReduction from "./IPlannedLinkReduction";
 import type IPlannedBoundsNarrowing from "./IPlannedBoundsNarrowing";
+import type IPlannedEntryNarrowing from "./IPlannedEntryNarrowing";
 import type TStructInitializerForm from "./TStructInitializerForm";
 import type IFileSetup from "../../types/IFileSetup";
 import type IHeaderSetup from "../../types/IHeaderSetup";
@@ -110,6 +111,11 @@ interface IFilePlan {
   readonly bitmapClamps: ReadonlyMap<TExpression, IPlannedBitmapClamp>;
   /** ADR-044 (#2602): each run-time value stored into a bounded place, narrowed into its bounds */
   readonly boundedStores: ReadonlyMap<TExpression, IPlannedBoundsNarrowing>;
+  /** ADR-044 (#2602): each bounded parameter passed by value, narrowed on entry */
+  readonly entryNarrowings: ReadonlyMap<
+    IParameterSyntax,
+    IPlannedEntryNarrowing
+  >;
   /**
    * ADR-044 (#2602): each compound write into a bounded place, with how its
    * one link reduces into its operands' bounds or is narrowed into the

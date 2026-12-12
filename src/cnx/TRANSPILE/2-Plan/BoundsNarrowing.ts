@@ -22,6 +22,16 @@ import type IPlannedLinkReduction from "./types/IPlannedLinkReduction";
 import type IEvaluation from "../../types/IEvaluation";
 import OverflowOperation from "../../utils/OverflowOperation";
 import CompoundOperator from "../../utils/CompoundOperator";
+import DeclarationParts from "../../utils/DeclarationParts";
+import ExpressionNodes from "../../utils/ExpressionNodes";
+import TTypeUtils from "../../utils/TTypeUtils";
+import emittedLocalName from "../../utils/emittedLocalName";
+import type ILocalDeclaration from "../../types/ILocalDeclaration";
+import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
+import type IParameterSyntax from "../../types/syntax/IParameterSyntax";
+import type IPlannedEntryNarrowing from "./types/IPlannedEntryNarrowing";
+
+type TFunctionMember = Extract<TMemberDeclaration, { kind: "function" }>;
 /**
  * ADR-044 (#2602): "Every store into a bounded place is narrowed into
  * `low..high`." 2.2 decides which stored values a helper narrows, from what
@@ -89,6 +99,83 @@ class BoundsNarrowing {
       BoundsNarrowing.integerOf(place),
       typing.program,
       BoundsNarrowing.declarationOf(place, typing),
+    );
+  }
+
+  /**
+   * ADR-044 (#2602): each bounded parameter passed by value that its
+   * function's body reads, narrowed on entry into its bounds whoever calls
+   * it. 1.4 named the local the body reads (`narrowedName`); one the body
+   * never reads is not narrowed, so no local goes unused.
+   */
+  static onEntry(
+    functions: ReadonlyArray<TFunctionMember>,
+    typing: ITypingContext,
+    use: (helper: IPlannedOverflowHelper) => void,
+  ): ReadonlyMap<IParameterSyntax, IPlannedEntryNarrowing> {
+    const entries = new Map<IParameterSyntax, IPlannedEntryNarrowing>();
+    for (const fn of functions) {
+      const reads = BoundsNarrowing.declarationsRead(fn, typing);
+      for (const parameter of fn.parameters ?? []) {
+        const binding = typing.program.declarationOf(
+          typing.sourceFile,
+          parameter.name,
+          parameter.nameSpan,
+        );
+        if (binding?.kind !== "local") continue;
+        const declaration = binding.declaration;
+        if (declaration.narrowedName === null || !reads.has(declaration)) {
+          continue;
+        }
+        const narrowing = BoundsNarrowing.ofParameter(declaration, typing);
+        use(narrowing.helper);
+        entries.set(parameter, {
+          parameterCName: emittedLocalName(declaration),
+          narrowedName: declaration.narrowedName,
+          narrowing,
+        });
+      }
+    }
+    return entries;
+  }
+
+  /** Every local declaration a name in `fn`'s body binds to */
+  private static declarationsRead(
+    fn: TFunctionMember,
+    typing: ITypingContext,
+  ): ReadonlySet<ILocalDeclaration> {
+    const read = new Set<ILocalDeclaration>();
+    for (const node of DeclarationParts.of(fn).flatMap(ExpressionNodes.of)) {
+      if (node.kind !== "identifier") continue;
+      const binding = typing.program.bindValue(
+        typing.sourceFile,
+        null,
+        node.name,
+        node.span,
+      );
+      if (binding?.kind === "local") read.add(binding.declaration);
+    }
+    return read;
+  }
+
+  private static ofParameter(
+    parameter: ILocalDeclaration,
+    typing: ITypingContext,
+  ): IPlannedBoundsNarrowing {
+    invariant(
+      parameter.overflowBounds !== null,
+      "1.4 narrows only a bounded parameter on entry",
+    );
+    invariant(
+      TTypeUtils.isPrimitive(parameter.type),
+      "a bounded parameter holds an integer (E0955)",
+    );
+    return BoundsNarrowing.of(
+      parameter.overflowBehavior,
+      parameter.overflowBounds,
+      parameter.type.primitive,
+      typing.program,
+      BindingSite.ofSpan(parameter.extent, typing),
     );
   }
 
@@ -303,7 +390,12 @@ class BoundsNarrowing {
     if (valueType.form.kind === "call") return valueType.overflowBounds;
     if (valueType.form.kind !== "declared") return null;
     const binding = valueType.binding;
-    if (binding?.kind === "local" && binding.declaration.kind === "parameter") {
+    // A parameter is inside its bounds only once its entry narrowed it
+    if (
+      binding?.kind === "local" &&
+      binding.declaration.kind === "parameter" &&
+      binding.declaration.narrowedName === null
+    ) {
       return null;
     }
     return valueType.overflowBounds;

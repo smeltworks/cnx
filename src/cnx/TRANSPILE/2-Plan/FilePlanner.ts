@@ -1950,6 +1950,14 @@ class FilePlanner {
       (helper) =>
         FilePlanner.useOverflowHelper(helper, decidedCTypes, requirements),
     );
+    const entryNarrowings = BoundsNarrowing.onEntry(
+      program.members.flatMap(({ declaration }) =>
+        declaration.kind === "function" ? [declaration] : [],
+      ),
+      this.state.typingContext(),
+      (helper) =>
+        FilePlanner.useOverflowHelper(helper, decidedCTypes, requirements),
+    );
     const atomicForms = this.planInterruptSafety(
       program,
       valuePositions,
@@ -2003,6 +2011,7 @@ class FilePlanner {
       complementCasts,
       bitmapClamps,
       boundedStores,
+      entryNarrowings,
       compoundBitmapClamps,
       wholeBitmapOperations: wholeBitmap.operations,
       wholeBitmapCompounds: wholeBitmap.compounds,

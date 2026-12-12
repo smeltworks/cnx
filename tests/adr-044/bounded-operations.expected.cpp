@@ -116,6 +116,63 @@ static inline int64_t cnx_wrap_bounds_div_i64(int64_t a, int64_t b, int64_t low,
     return result;
 }
 
+/* ADR-044 / Issue #2602: a value outside wrap(low, high) wraps by the span, low + ((value - low) mod span), computed in uint32_t, where C defines every subtraction. */
+static inline int32_t cnx_wrap_bounds_i32(int32_t value, int32_t low, int32_t high) {
+    const uint32_t span = (uint32_t)((uint32_t)((uint32_t)high - (uint32_t)low) + 1U);
+    uint32_t offset;
+    if (value >= low) {
+        offset = (uint32_t)((uint32_t)((uint32_t)value - (uint32_t)low) % span);
+    } else {
+        const uint32_t below = (uint32_t)((uint32_t)((uint32_t)low - (uint32_t)value) % span);
+        offset = (below == 0U) ? 0U : (uint32_t)(span - below);
+    }
+    int32_t result;
+    if (offset <= (uint32_t)INT32_MAX) {
+        result = (int32_t)(low + (int32_t)offset);
+    } else {
+        result = (int32_t)((int32_t)(low + INT32_MAX) + (int32_t)(offset - (uint32_t)INT32_MAX));
+    }
+    return result;
+}
+
+/* ADR-044 / Issue #2602: a value outside wrap(low, high) wraps by the span, low + ((value - low) mod span), computed in uint64_t, where C defines every subtraction. */
+static inline int64_t cnx_wrap_bounds_i64(int64_t value, int64_t low, int64_t high) {
+    const uint64_t span = (uint64_t)((uint64_t)((uint64_t)high - (uint64_t)low) + 1U);
+    uint64_t offset;
+    if (value >= low) {
+        offset = (uint64_t)((uint64_t)((uint64_t)value - (uint64_t)low) % span);
+    } else {
+        const uint64_t below = (uint64_t)((uint64_t)((uint64_t)low - (uint64_t)value) % span);
+        offset = (below == 0U) ? 0U : (uint64_t)(span - below);
+    }
+    int64_t result;
+    if (offset <= (uint64_t)INT64_MAX) {
+        result = (int64_t)(low + (int64_t)offset);
+    } else {
+        result = (int64_t)((int64_t)(low + INT64_MAX) + (int64_t)(offset - (uint64_t)INT64_MAX));
+    }
+    return result;
+}
+
+/* ADR-044 / Issue #2602: a value outside wrap(low, high) wraps by the span, low + ((value - low) mod span), computed in uint8_t, where C defines every subtraction. */
+static inline int8_t cnx_wrap_bounds_i8(int8_t value, int8_t low, int8_t high) {
+    const uint8_t span = (uint8_t)((uint8_t)((uint8_t)high - (uint8_t)low) + 1U);
+    uint8_t offset;
+    if (value >= low) {
+        offset = (uint8_t)((uint8_t)((uint8_t)value - (uint8_t)low) % span);
+    } else {
+        const uint8_t below = (uint8_t)((uint8_t)((uint8_t)low - (uint8_t)value) % span);
+        offset = (below == 0U) ? 0U : (uint8_t)(span - below);
+    }
+    int8_t result;
+    if (offset <= (uint8_t)INT8_MAX) {
+        result = (int8_t)(low + (int8_t)offset);
+    } else {
+        result = (int8_t)((int8_t)(low + INT8_MAX) + (int8_t)(offset - (uint8_t)INT8_MAX));
+    }
+    return result;
+}
+
 /* ADR-044 / Issue #2602: a * b wrapped into wrap(low, high), the exact value computed in int32_t, which holds it, then wrapped by the span. */
 static inline int8_t cnx_wrap_bounds_mul_i8(int8_t a, int8_t b, int8_t low, int8_t high) {
     const int32_t value = (int32_t)a * (int32_t)b;
@@ -242,6 +299,48 @@ static inline uint8_t cnx_wrap_bounds_sub_u8(uint8_t a, uint8_t b, uint8_t low, 
     return (uint8_t)result;
 }
 
+/* ADR-044 / Issue #2602: a value outside wrap(low, high) wraps by the span, low + ((value - low) mod span), computed in uint16_t, where C defines every subtraction. */
+static inline uint16_t cnx_wrap_bounds_u16(uint16_t value, uint16_t low, uint16_t high) {
+    const uint16_t span = (uint16_t)((uint16_t)(high - low) + 1U);
+    uint16_t offset;
+    if (value >= low) {
+        offset = (uint16_t)((uint16_t)(value - low) % span);
+    } else {
+        const uint16_t below = (uint16_t)((uint16_t)(low - value) % span);
+        offset = (below == 0U) ? 0U : (uint16_t)(span - below);
+    }
+    const uint16_t result = (uint16_t)(low + offset);
+    return result;
+}
+
+/* ADR-044 / Issue #2602: a value outside wrap(low, high) wraps by the span, low + ((value - low) mod span), computed in uint32_t, where C defines every subtraction. */
+static inline uint32_t cnx_wrap_bounds_u32(uint32_t value, uint32_t low, uint32_t high) {
+    const uint32_t span = (uint32_t)((uint32_t)(high - low) + 1U);
+    uint32_t offset;
+    if (value >= low) {
+        offset = (uint32_t)((uint32_t)(value - low) % span);
+    } else {
+        const uint32_t below = (uint32_t)((uint32_t)(low - value) % span);
+        offset = (below == 0U) ? 0U : (uint32_t)(span - below);
+    }
+    const uint32_t result = (uint32_t)(low + offset);
+    return result;
+}
+
+/* ADR-044 / Issue #2602: a value outside wrap(low, high) wraps by the span, low + ((value - low) mod span), computed in uint64_t, where C defines every subtraction. */
+static inline uint64_t cnx_wrap_bounds_u64(uint64_t value, uint64_t low, uint64_t high) {
+    const uint64_t span = (uint64_t)((uint64_t)(high - low) + 1U);
+    uint64_t offset;
+    if (value >= low) {
+        offset = (uint64_t)((uint64_t)(value - low) % span);
+    } else {
+        const uint64_t below = (uint64_t)((uint64_t)(low - value) % span);
+        offset = (below == 0U) ? 0U : (uint64_t)(span - below);
+    }
+    const uint64_t result = (uint64_t)(low + offset);
+    return result;
+}
+
 /* ADR-044 / Issue #2602: a value outside wrap(low, high) wraps by the span, low + ((value - low) mod span), computed in uint8_t, where C defines every subtraction. */
 static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t high) {
     const uint8_t span = (uint8_t)((uint8_t)(high - low) + 1U);
@@ -273,67 +372,105 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // bounded and a plain operand saturates at the type's limits: 250 + 10 is
 // 255, which the store wraps by the span 0..9 to 5.
 uint8_t clampChain(const uint8_t a, const uint8_t b, const uint8_t c) {
-    const uint8_t r = cnx_clamp_bounds_u8(cnx_clamp_sub_u8(cnx_clamp_bounds_u8(cnx_clamp_add_u8(a, b), 0U, 100U), c), 0U, 100U);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint8_t cnx_narrowed_a = cnx_clamp_bounds_u8(a, 0U, 100U);
+    const uint8_t cnx_narrowed_b = cnx_clamp_bounds_u8(b, 0U, 100U);
+    const uint8_t cnx_narrowed_c = cnx_clamp_bounds_u8(c, 0U, 100U);
+    const uint8_t r = cnx_clamp_bounds_u8(cnx_clamp_sub_u8(cnx_clamp_bounds_u8(cnx_clamp_add_u8(cnx_narrowed_a, cnx_narrowed_b), 0U, 100U), cnx_narrowed_c), 0U, 100U);
     return r;
 }
 
 uint8_t wrapSum(const uint8_t a, const uint8_t b) {
-    const uint8_t r = cnx_wrap_bounds_add_u8(a, b, 0U, 9U);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint8_t cnx_narrowed_a = cnx_wrap_bounds_u8(a, 0U, 9U);
+    const uint8_t cnx_narrowed_b = cnx_wrap_bounds_u8(b, 0U, 9U);
+    const uint8_t r = cnx_wrap_bounds_add_u8(cnx_narrowed_a, cnx_narrowed_b, 0U, 9U);
     return r;
 }
 
 uint8_t wrapStep(const uint8_t digit) {
-    const uint8_t r = cnx_wrap_bounds_sub_u8(digit, 1U, 0U, 9U);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint8_t cnx_narrowed_digit = cnx_wrap_bounds_u8(digit, 0U, 9U);
+    const uint8_t r = cnx_wrap_bounds_sub_u8(cnx_narrowed_digit, 1U, 0U, 9U);
     return r;
 }
 
 uint8_t clampQuotient(const uint8_t a, const uint8_t b) {
-    const uint8_t r = cnx_clamp_bounds_u8(a / b, 10U, 100U);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint8_t cnx_narrowed_a = cnx_clamp_bounds_u8(a, 10U, 100U);
+    const uint8_t cnx_narrowed_b = cnx_clamp_bounds_u8(b, 10U, 100U);
+    const uint8_t r = cnx_clamp_bounds_u8(cnx_narrowed_a / cnx_narrowed_b, 10U, 100U);
     return r;
 }
 
 uint16_t productU16(const uint16_t a, const uint16_t b) {
-    const uint16_t r = cnx_wrap_bounds_mul_u16(a, b, 0U, 65534U);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint16_t cnx_narrowed_a = cnx_wrap_bounds_u16(a, 0U, 65534U);
+    const uint16_t cnx_narrowed_b = cnx_wrap_bounds_u16(b, 0U, 65534U);
+    const uint16_t r = cnx_wrap_bounds_mul_u16(cnx_narrowed_a, cnx_narrowed_b, 0U, 65534U);
     return r;
 }
 
 uint32_t productU32(const uint32_t a, const uint32_t b) {
-    const uint32_t r = cnx_wrap_bounds_mul_u32(a, b, 0U, 4294967294U);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint32_t cnx_narrowed_a = cnx_wrap_bounds_u32(a, 0U, 4294967294U);
+    const uint32_t cnx_narrowed_b = cnx_wrap_bounds_u32(b, 0U, 4294967294U);
+    const uint32_t r = cnx_wrap_bounds_mul_u32(cnx_narrowed_a, cnx_narrowed_b, 0U, 4294967294U);
     return r;
 }
 
 uint32_t differenceU32(const uint32_t a, const uint32_t b) {
-    const uint32_t r = cnx_wrap_bounds_sub_u32(a, b, 0U, 4294967294U);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint32_t cnx_narrowed_a = cnx_wrap_bounds_u32(a, 0U, 4294967294U);
+    const uint32_t cnx_narrowed_b = cnx_wrap_bounds_u32(b, 0U, 4294967294U);
+    const uint32_t r = cnx_wrap_bounds_sub_u32(cnx_narrowed_a, cnx_narrowed_b, 0U, 4294967294U);
     return r;
 }
 
 int32_t quotientI32(const int32_t a, const int32_t b) {
-    const int32_t r = cnx_wrap_bounds_div_i32(a, b, INT32_MIN, 0);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const int32_t cnx_narrowed_a = cnx_wrap_bounds_i32(a, INT32_MIN, 0);
+    const int32_t cnx_narrowed_b = cnx_wrap_bounds_i32(b, INT32_MIN, 0);
+    const int32_t r = cnx_wrap_bounds_div_i32(cnx_narrowed_a, cnx_narrowed_b, INT32_MIN, 0);
     return r;
 }
 
 int64_t quotientI64(const int64_t a, const int64_t b) {
-    const int64_t r = cnx_wrap_bounds_div_i64(a, b, INT64_MIN, 0);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const int64_t cnx_narrowed_a = cnx_wrap_bounds_i64(a, INT64_MIN, 0);
+    const int64_t cnx_narrowed_b = cnx_wrap_bounds_i64(b, INT64_MIN, 0);
+    const int64_t r = cnx_wrap_bounds_div_i64(cnx_narrowed_a, cnx_narrowed_b, INT64_MIN, 0);
     return r;
 }
 
 int8_t productI8(const int8_t a, const int8_t b) {
-    const int8_t r = cnx_wrap_bounds_mul_i8(a, b, INT8_MIN, 126);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const int8_t cnx_narrowed_a = cnx_wrap_bounds_i8(a, INT8_MIN, 126);
+    const int8_t cnx_narrowed_b = cnx_wrap_bounds_i8(b, INT8_MIN, 126);
+    const int8_t r = cnx_wrap_bounds_mul_i8(cnx_narrowed_a, cnx_narrowed_b, INT8_MIN, 126);
     return r;
 }
 
 uint64_t productU64(const uint64_t a, const uint64_t b) {
-    const uint64_t r = cnx_wrap_bounds_mul_u64(a, b, 3ULL, 18446744073709551613ULL);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint64_t cnx_narrowed_a = cnx_wrap_bounds_u64(a, 3ULL, 18446744073709551613ULL);
+    const uint64_t cnx_narrowed_b = cnx_wrap_bounds_u64(b, 3ULL, 18446744073709551613ULL);
+    const uint64_t r = cnx_wrap_bounds_mul_u64(cnx_narrowed_a, cnx_narrowed_b, 3ULL, 18446744073709551613ULL);
     return r;
 }
 
 uint8_t bitwise(const uint8_t a, const uint8_t b) {
-    const uint8_t r = cnx_clamp_bounds_u8(a | b, 0U, 9U);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint8_t cnx_narrowed_a = cnx_clamp_bounds_u8(a, 0U, 9U);
+    const uint8_t cnx_narrowed_b = cnx_clamp_bounds_u8(b, 0U, 9U);
+    const uint8_t r = cnx_clamp_bounds_u8(cnx_narrowed_a | cnx_narrowed_b, 0U, 9U);
     return r;
 }
 
 uint8_t mixed(const uint8_t a, const uint8_t b) {
-    const uint8_t r = cnx_wrap_bounds_u8(cnx_clamp_add_u8(a, b), 0U, 9U);
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint8_t cnx_narrowed_a = cnx_wrap_bounds_u8(a, 0U, 9U);
+    const uint8_t r = cnx_wrap_bounds_u8(cnx_clamp_add_u8(cnx_narrowed_a, b), 0U, 9U);
     return r;
 }
 

@@ -123,6 +123,7 @@ class FrameWalker {
         initializerCallee: null,
         constValue: null,
         emittedName: null,
+        narrowedName: null,
         nameMoves: [],
       });
     });
@@ -236,6 +237,7 @@ class FrameWalker {
       initializerCallee: facts.initializerCallee,
       constValue: null,
       emittedName: null,
+      narrowedName: null,
       nameMoves: [],
     });
   }

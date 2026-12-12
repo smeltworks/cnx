@@ -1,3 +1,4 @@
+import type IParameterSyntax from "../../../types/syntax/IParameterSyntax";
 import type IFilePlan from "../../2-Plan/types/IFilePlan";
 import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
 import type TExpression from "../../../types/syntax/TExpression";
@@ -17,6 +18,7 @@ interface IRenderLedger {
   readonly complementCasts: Set<TExpression>;
   readonly bitmapClamps: Set<TExpression>;
   readonly boundedStores: Set<TExpression>;
+  readonly entryNarrowings: Set<IParameterSyntax>;
   readonly compoundBitmapClamps: Set<IAssignmentSyntax>;
   readonly wholeBitmapOperations: Set<TExpression>;
   readonly wholeBitmapCompounds: Set<IAssignmentSyntax>;

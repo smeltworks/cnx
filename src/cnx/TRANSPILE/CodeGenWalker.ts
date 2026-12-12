@@ -170,6 +170,8 @@ import ArgumentGenerator from "./3-Render/codegen/helpers/ArgumentGenerator";
 import VariableDeclHelper from "./3-Render/codegen/helpers/VariableDeclHelper";
 import MemberSeparatorResolver from "./3-Render/codegen/helpers/MemberSeparatorResolver";
 import ParameterDereferenceResolver from "./3-Render/codegen/helpers/ParameterDereferenceResolver";
+import TYPE_MAP from "./2-Plan/types/TYPE_MAP";
+import type IPlannedEntryNarrowing from "./2-Plan/types/IPlannedEntryNarrowing";
 import PostfixChainBuilder from "./3-Render/codegen/helpers/PostfixChainBuilder";
 import SimpleIdentifierResolver from "./3-Render/codegen/helpers/SimpleIdentifierResolver";
 import BaseIdentifierBuilder from "./3-Render/codegen/helpers/BaseIdentifierBuilder";
@@ -226,6 +228,10 @@ import ValuePositions from "./1-Analyze/helpers/ValuePositions";
 
 /** A syntax node a render-time check can name the line of */
 type TSpanned = { readonly span: { readonly line: number } };
+
+/** ADR-044: why each bounded parameter is copied into a local on entry */
+const ENTRY_NARROWING_ANNOTATION =
+  "/* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */";
 
 class CodeGenWalker {
   /**
@@ -1213,9 +1219,57 @@ class CodeGenWalker {
       : this.planner.parameterAt(id, FilePlanner.positionOf(expr));
   }
 
-  private renderBlock(block: Pick<TBlockSyntax, "statements">): string {
+  /**
+   * ADR-044 (#2602): a function's body, opened by the entry narrowing of
+   * each bounded parameter passed by value that it reads
+   */
+  private renderFunctionBody(
+    fn: Pick<IFunctionDeclarationSyntax, "parameters" | "body">,
+  ): string {
+    const entries = (fn.parameters ?? []).flatMap((parameter) => {
+      const entry = this.filePlan.entryNarrowings.get(parameter);
+      return entry === undefined
+        ? []
+        : [this.renderEntryNarrowing(parameter, entry)];
+    });
+    return this.renderBlock(
+      fn.body,
+      entries.length === 0 ? [] : [ENTRY_NARROWING_ANNOTATION, ...entries],
+    );
+  }
+
+  private renderEntryNarrowing(
+    parameter: IParameterSyntax,
+    entry: IPlannedEntryNarrowing,
+  ): string {
+    this.rendering.entryNarrowings.add(parameter);
+    // The value C passed: `(*p)` where a callback typedef made it a pointer
+    const passed = ParameterDereferenceResolver.resolve(
+      {
+        info: this.host.state.plannedParameterAt(parameter.nameSpan),
+        emittedName: entry.parameterCName,
+      },
+      this._buildParameterDereferenceDeps(),
+    );
+    const cnxType = entry.narrowing.helper.cnxType;
+    const cType = TYPE_MAP[cnxType] ?? cnxType;
+    return `const ${cType} ${entry.narrowedName} = ${this.renderBoundsNarrowing(entry.narrowing, [passed])};`;
+  }
+
+  private renderBlock(
+    block: Pick<TBlockSyntax, "statements">,
+    leading: readonly string[] = [],
+  ): string {
     const lines: string[] = ["{"];
     const innerIndent = FormatUtils.indent(1); // One level of relative indentation
+    for (const code of leading) {
+      lines.push(
+        code
+          .split("\n")
+          .map((line) => innerIndent + line)
+          .join("\n"),
+      );
+    }
     for (const stmt of block.statements) {
       this.host.state.indentLevel++;
       const stmtCode = this.renderStatement(stmt);
@@ -1739,6 +1793,7 @@ class CodeGenWalker {
       complementCasts: new Set(),
       bitmapClamps: new Set(),
       boundedStores: new Set(),
+      entryNarrowings: new Set(),
       compoundBitmapClamps: new Set(),
       wholeBitmapOperations: new Set(),
       wholeBitmapCompounds: new Set(),
@@ -1925,6 +1980,11 @@ class CodeGenWalker {
       this.filePlan.boundedStores.keys(),
       this.rendering.boundedStores,
       "bounded store",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.entryNarrowings.keys(),
+      this.rendering.entryNarrowings,
+      "entry narrowing",
     );
     CodeGenWalker.assertAllRendered(
       this.filePlan.compoundBitmapClamps.keys(),
@@ -2438,7 +2498,7 @@ class CodeGenWalker {
               ),
             ),
           planParameters: () => this.planFunctionParameters(params),
-          renderBody: () => this.renderBlock(declaration.body),
+          renderBody: () => this.renderFunctionBody(declaration),
           renderParameterList: () =>
             params ? this.generateParameterList(params) : "void",
         };
@@ -3014,7 +3074,7 @@ class CodeGenWalker {
       isMainWithArgs: this.isMainFunctionWithArgs(fn.name, params),
       firstParameterName: params?.[0]?.name,
       parameters: this.planFunctionParameters(params),
-      renderBody: () => this.renderBlock(fn.body),
+      renderBody: () => this.renderFunctionBody(fn),
       renderParameterList: params
         ? () => this.generateParameterList(params)
         : null,

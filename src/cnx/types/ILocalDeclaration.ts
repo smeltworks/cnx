@@ -70,6 +70,13 @@ interface ILocalDeclaration {
    */
   readonly emittedName: string | null;
   /**
+   * ADR-044 (#2602): a bounded parameter passed by value is narrowed on
+   * entry into a `const` local, and the body reads that local: its C name,
+   * settled by 1.4 with `emittedName`. The signature and the header keep
+   * `emittedName`. Null for anything else, and before 1.4 settles it.
+   */
+  readonly narrowedName: string | null;
+  /**
    * #1643 review: why `emittedName` is not `name`, settled with it -- empty
    * when it is, and before 1.4 settles it
    */

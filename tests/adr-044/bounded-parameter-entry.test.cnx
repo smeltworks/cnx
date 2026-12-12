@@ -1,0 +1,130 @@
+// test-execution
+// test-adr: 044
+// ADR-044 (#2602): a bounded parameter passed by value is narrowed on entry,
+// whoever calls it, and every read in the body sees the narrowed value. A
+// plain parameter beside it is read as it was passed.
+#include "bounded-parameter-entry-cb.h"
+
+mut u8[16] table <- [0*];
+
+u8 plainOf(u8 value) {
+    return value;
+}
+
+// every kind of read: a comparison, a call argument, a bit range, a
+// subscript, a compound's operand and a `for` header
+i32 reads(clamp(0, 100) u8 percent, wrap(1, 12) u8 month, u8 plain) {
+    if (percent > 100) {
+        return 200;
+    }
+    u8 passed <- plainOf(percent);
+    if (passed != percent) {
+        return 201;
+    }
+    u8 low <- percent[0, 4];
+    if (low != 4) {
+        return 202;
+    }
+    table[month] <- 9;
+    if (table[12] != 9) {
+        return 203;
+    }
+    mut u16 total <- plain;
+    total +<- percent;
+    if (total != 300) {
+        return 204;
+    }
+    mut u8 count <- 0;
+    for (mut u8 i <- 0; i < month; i +<- 1) {
+        count +<- 1;
+    }
+    if (count != 12) {
+        return 205;
+    }
+    return 0;
+}
+
+clamp(0, 100) u8 echo(clamp(0, 100) u8 percent) {
+    return percent;
+}
+
+u8 monthOf(wrap(1, 12) u8 month) {
+    return month;
+}
+
+// a block-local of the same name is its own variable, not narrowed
+u8 shadowed(clamp(0, 100) u8 percent) {
+    mut u8 seen <- percent;
+    if (seen = 100) {
+        u8 percent <- 150;
+        seen <- percent;
+    }
+    return seen;
+}
+
+scope Motor {
+    public u8 level(clamp(10, 90) u8 request) {
+        return request;
+    }
+}
+
+// a function C calls through a typedef that passes the value by pointer
+u32 scaled(clamp(0, 1000) u32 v) {
+    return v;
+}
+
+i32 main() {
+    // 200 is outside 0 to 100, and 0 outside 1 to 12, so `wrap` makes it 12
+    i32 result <- reads(200, 0, 200);
+    if (result != 0) {
+        return result;
+    }
+
+    u8 high <- echo(150);
+    if (high != 100) {
+        return 1;
+    }
+    u8 inside <- echo(42);
+    if (inside != 42) {
+        return 2;
+    }
+
+    // `wrap(1, 12)`: 13 is 1, and 0 is 12
+    u8 january <- monthOf(13);
+    if (january != 1) {
+        return 3;
+    }
+    u8 december <- monthOf(0);
+    if (december != 12) {
+        return 4;
+    }
+
+    u8 kept <- shadowed(250);
+    if (kept != 150) {
+        return 5;
+    }
+
+    u8 low <- Motor.level(5);
+    if (low != 10) {
+        return 6;
+    }
+    u8 top <- Motor.level(95);
+    if (top != 90) {
+        return 7;
+    }
+
+    global.set_scale(scaled);
+    u32 big <- 5000;
+    u32 capped <- scaled(big);
+    if (capped != 1000) {
+        return 8;
+    }
+
+    // the plain parameter: 200 read as it was passed
+    u8 plain <- plainOf(200);
+    if (plain != 200) {
+        return 9;
+    }
+
+    return 0;
+}
