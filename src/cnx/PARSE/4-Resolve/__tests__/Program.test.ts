@@ -174,6 +174,30 @@ describe("Program", () => {
       expect(localReading?.bits).toBe(32);
       expect(localReading).toBe(globalReading);
     });
+
+    it("is read in one view of the headers per file, the program's own", () => {
+      const headers = new SymbolTable();
+      headers.addCSymbol({
+        sourceFile: "levels.h",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.C,
+        visibility: "public",
+        kind: "type",
+        name: "Level",
+        type: "uint32_t",
+      });
+      const views = vi.spyOn(headers, "seenFrom");
+      const program = Program.build([declare("Level g;\n", "a.cnx")], {
+        cppMode: false,
+        symbolTable: headers,
+        headerPathsByFile: new Map([["a.cnx", new Set(["levels.h"])]]),
+      });
+
+      // The settle read `Level` in a view; the program's is that view
+      expect(views).toHaveBeenCalledTimes(1);
+      expect(program.symbolTableFor("a.cnx")).toBe(views.mock.results[0].value);
+      expect(views).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("memberOf() (#2116)", () => {
