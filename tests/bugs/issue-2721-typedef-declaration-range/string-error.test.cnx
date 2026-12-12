@@ -1,0 +1,29 @@
+// test-error
+// test-adr: 024
+// #2721: a string value is E0914 at a position a C typedef types as an
+// integer, as at its u8 twin: a declaration, an argument and an element. A
+// string written into a window of an integer -- a slice of an array, a bit
+// range -- is E0914 at the element's type, as it was before 2.1 read the
+// window's destination.
+#include "types.h"
+
+void take(Byte b) {}
+
+// NEGATIVE CONTROL -- a number where a Byte lands
+Byte number <- 1;
+Byte text <- "hi";
+Buf letters <- [1, 2, 3, "hi"];
+mut u8[8] buffer <- [0*];
+mut u8 flags <- 0;
+
+void main() {
+    take("hi");
+    buffer[0, 4] <- "abcd";
+    flags[0, 4] <- "a";
+}
+
+// NEGATIVE CONTROL -- an integer written into the same windows
+void copyIn(u32 value) {
+    buffer[0, 4] <- value;
+    flags[0, 4] <- 3;
+}

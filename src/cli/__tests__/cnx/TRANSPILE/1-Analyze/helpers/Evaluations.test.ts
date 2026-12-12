@@ -6,8 +6,7 @@
  * tests marked below flip with it.
  */
 import { describe, expect, it } from "vitest";
-import Evaluations from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/Evaluations";
-import ValuePositions from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import FileTyping from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/FileTyping";
 import ExpressionNodes from "../../../../../../cnx/utils/ExpressionNodes";
 import testAnalysisContextFor from "../testAnalysisContextFor";
 import type IEvaluation from "../../../../../../cnx/types/IEvaluation";
@@ -24,11 +23,7 @@ const evaluate = (
   });
   return {
     syntax,
-    evaluations: Evaluations.of(
-      syntax,
-      ValuePositions.of(syntax, undecidedContext),
-      undecidedContext,
-    ),
+    evaluations: new FileTyping(syntax, undecidedContext).evaluations(),
   };
 };
 
@@ -163,6 +158,106 @@ describe("Evaluations -- the type each operation runs at", () => {
       atLevel("additive"),
     );
     expect(evaluation.overflow).toBeNull();
+  });
+});
+
+// #1754 review: the walk that places every value types an operation where a
+// postfix chain starts with one -- in an assignment target's index, or as a
+// callee whose type finds the function -- and decides it on that read
+describe("Evaluations -- an operation a postfix chain starts with", () => {
+  const DECLARATIONS = [
+    "u32 onA(u32 input) {",
+    "    return input + 1;",
+    "}",
+    "struct Bank {",
+    "    onA handler;",
+    "}",
+    "struct Pick {",
+    "    u8 idx;",
+    "}",
+    "Bank first;",
+    "Bank second;",
+    "mut Pick picked;",
+    "Pick other;",
+    "mut bool flag <- true;",
+    "mut u8[16] ring;",
+    "mut u8 head <- 0;",
+    "mut u8[4] table;",
+    "mut u8[4] lookup;",
+  ];
+  const STATEMENT_LINE = DECLARATIONS.length + 2;
+  const inFunction = (statement: string): string =>
+    [...DECLARATIONS, "void t() {", `    ${statement}`, "}", ""].join("\n");
+  const inStatement =
+    (kind: TExpression["kind"]) =>
+    (node: TExpression): boolean =>
+      node.kind === kind && node.span.line === STATEMENT_LINE;
+
+  it.each([
+    [
+      "a sum in a target's index",
+      "ring[(head + 1)[0, 4]] <- 7;",
+      "binary",
+      "u8",
+    ],
+    [
+      "a sum in a compound target's index",
+      "ring[(head + 1)[0, 4]] +<- 1;",
+      "binary",
+      "u8",
+    ],
+    [
+      "a complement in a target's index",
+      "ring[(~head)[0, 4]] <- 7;",
+      "unary",
+      "u8",
+    ],
+    [
+      "a selected struct in a target's index",
+      "table[((flag = true) ? picked : other).idx] <- 7;",
+      "ternary",
+      "Pick",
+    ],
+    [
+      "a selected array in a target's index",
+      "table[((flag = true) ? lookup : table)[2]] <- 7;",
+      "ternary",
+      "u8",
+    ],
+    [
+      "a selected struct whose callback is called",
+      "u32 r <- ((flag = true) ? first : second).handler(5);",
+      "ternary",
+      "Bank",
+    ],
+    [
+      "a selected callback that is called",
+      "u32 r <- ((flag = true) ? first.handler : second.handler)(5);",
+      "ternary",
+      "onA",
+    ],
+  ] as const)("decides %s", (_shape, statement, kind, typeName) => {
+    const evaluation = evaluationOf(inFunction(statement), inStatement(kind));
+    expect(evaluation.type?.typeName).toBe(typeName);
+  });
+
+  it("stands a target index's chain primary alone", () => {
+    const evaluation = evaluationOf(
+      inFunction("ring[(head + 1)[0, 4]] <- 7;"),
+      inStatement("binary"),
+    );
+    expect(evaluation.origin).toEqual({ kind: "standalone" });
+  });
+
+  it("gives a callee's chain primary its chain's site, as today's walk places it", () => {
+    // The walk decides it on the read that finds the callee, before that
+    // site is placed: Stage 2 stands a chain's primary alone, as it does a
+    // shift count and a condition, or runs it at a type that read never saw
+    const evaluation = evaluationOf(
+      inFunction("u32 r <- ((flag = true) ? first : second).handler(5);"),
+      inStatement("ternary"),
+    );
+    expect(evaluation.origin).toMatchObject(AT_DECLARATION);
   });
 });
 

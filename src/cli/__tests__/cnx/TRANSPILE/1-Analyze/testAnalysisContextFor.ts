@@ -5,9 +5,7 @@ import SyntaxLowering from "../../../../../cnx/PARSE/2-Parse/SyntaxLowering";
 import ExpressionNodes from "../../../../../cnx/utils/ExpressionNodes";
 import type TExpression from "../../../../../cnx/types/syntax/TExpression";
 import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
-import type IEvaluations from "../../../../../cnx/types/IEvaluations";
-import Evaluations from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/Evaluations";
-import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import FileTyping from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/FileTyping";
 import CnxSourceParser from "../../../../../cnx/PARSE/2-Parse/CnxSourceParser";
 import type * as Parser from "../../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
 import CnxResolver from "../../../../../cnx/PARSE/3-Declare/cnx/index";
@@ -204,8 +202,8 @@ function testAnalysisContextFor(
   };
   // #1754: 2.1's evaluations, decided as runAnalyzers decides them -- from
   // the real walk, the first time something types an operation
-  let decided: IEvaluations | null = null;
   const syntax = main.parsed.program;
+  const typing = new FileTyping(syntax, base);
   return {
     tree: main.parsed.tree,
     syntax,
@@ -220,17 +218,7 @@ function testAnalysisContextFor(
       invariant(own.length === 1, "the program holds this node once");
       return own[0]!;
     },
-    context: {
-      ...base,
-      get evaluations(): IEvaluations {
-        decided ??= Evaluations.of(
-          syntax,
-          ValuePositions.of(syntax, base),
-          base,
-        );
-        return decided;
-      },
-    },
+    context: typing.context,
   };
 }
 

@@ -1,0 +1,22 @@
+// test-error
+// #1754 review: a write to a read-only struct is E0900 when a later target's
+// index selects that struct. The walk that types the index must not stop the
+// file first: before #1754 this reported E0900, and once the walk typed with
+// no evaluations it stopped with an internal error instead.
+//
+// NEGATIVE CONTROL: the table that index writes is `mut`, so that write stays
+// silent.
+struct Pick {
+    u8 idx;
+}
+
+Pick first;
+Pick second;
+mut bool flag <- true;
+mut u8[4] table;
+
+u32 main() {
+    first.idx <- 1;
+    table[((flag = true) ? first : second).idx] <- 7;
+    return 0;
+}

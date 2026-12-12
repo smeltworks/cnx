@@ -100,13 +100,6 @@ class Evaluated {
     return Evaluated.store(ctx).divisions;
   }
 
-  /** Every operation 2.1 evaluated, by its expression (`IEvaluations.of`) */
-  static operations(
-    ctx: ITypingContext,
-  ): ReadonlyMap<TExpression, IEvaluation> {
-    return Evaluated.store(ctx).of;
-  }
-
   private static store(ctx: ITypingContext): IEvaluations {
     invariant(
       ctx.evaluations !== null,

@@ -43,17 +43,25 @@ import type TExpressionOf from "../../../types/syntax/TExpressionOf";
 const WIDEST_SIGNED = "i64";
 
 /**
+ * The origin an operation the walk decides carries until the walk has placed
+ * every value: `of` then gives it the origin its position gives
+ */
+const UNPLACED: TEvaluationOrigin = { kind: "standalone" };
+
+/**
  * #1754: the one decider of the type each operation runs at (ADR-024's order
  * of operations) and of what it does on overflow (ADR-044), for every
  * operator node, compound assignment and safe division in one file. 2.1
- * decides them once, straight after the walk that places every value, and
- * every later reader -- 2.1's checks, 2.2's helpers, 2.3 -- reads them.
+ * decides them once -- an operation the walk that places every value reads,
+ * on that read, and the rest straight after the walk -- and every later
+ * reader -- 2.1's checks, 2.2's helpers, 2.3 -- reads them.
  */
 class Evaluations {
   static of(
     program: IProgramSyntax,
     positions: IValuePositions,
     context: ITypingContext,
+    decidedInWalk: ReadonlyMap<TExpression, IEvaluation>,
   ): IEvaluations {
     const environment = ConstantFold.environment(
       context.program,
@@ -65,22 +73,20 @@ class Evaluations {
     // throws rather than deciding it a second way
     const typing: ITypingContext = {
       ...context,
-      evaluations: {
-        of,
-        compounds: new Map(),
-        divisions: new Map(),
-        operands: new Map(),
-        stores: new Map(),
-        arguments: new Map(),
-        quotients: new Map(),
-      },
+      evaluations: Evaluations.storeOf(of),
     };
     const nodes = Evaluations.nodesInsideOut(program);
     for (const node of nodes) {
       if (Evaluated.isOperation(node)) {
         of.set(
           node,
-          Evaluations.operation(node, positions, typing, environment),
+          Evaluations.operationAfterWalk(
+            node,
+            positions,
+            typing,
+            environment,
+            decidedInWalk,
+          ),
         );
       }
     }
@@ -296,9 +302,77 @@ class Evaluations {
     );
   }
 
-  private static operation(
+  /**
+   * The evaluations the walk that places every value types with (#1754
+   * review). The walk types an operation only where a postfix chain starts
+   * with one: `(head + 1)[0, 4]` in a target's index, or
+   * `(c ? a : b).f(...)` as a callee, whose type finds the function and so
+   * its arguments' parameters. What an operation runs at does not wait on
+   * where the walk places it, so it is decided on that first read, by the
+   * rule every operation is decided by, into `decided`; `of` keeps it and
+   * gives it its origin once the walk has placed every value.
+   */
+  static whileWalking(
+    context: ITypingContext,
+    decided: Map<TExpression, IEvaluation>,
+  ): IEvaluations {
+    let environment: IConstantEnvironment | null = null;
+    const store = Evaluations.storeOf({
+      get: (node: TExpression): IEvaluation | undefined => {
+        const known = decided.get(node);
+        if (known !== undefined || !Evaluated.isOperation(node)) return known;
+        environment ??= ConstantFold.environment(
+          context.program,
+          context.sourceFile,
+        );
+        const evaluation = Evaluations.operation(
+          node,
+          UNPLACED,
+          { ...context, evaluations: store },
+          environment,
+        );
+        decided.set(node, evaluation);
+        return evaluation;
+      },
+    });
+    return store;
+  }
+
+  /** A store whose operations are `of` and which holds nothing else yet */
+  private static storeOf(of: IEvaluations["of"]): IEvaluations {
+    return {
+      of,
+      compounds: new Map(),
+      divisions: new Map(),
+      operands: new Map(),
+      stores: new Map(),
+      arguments: new Map(),
+      quotients: new Map(),
+    };
+  }
+
+  /**
+   * An operation's evaluation once the walk has placed every value: the one
+   * the walk decided when it read the operation, or decided now, each with
+   * the origin its position gives
+   */
+  private static operationAfterWalk(
     node: TExpressionOf<"unary" | "ternary" | "binary">,
     positions: IValuePositions,
+    typing: ITypingContext,
+    environment: IConstantEnvironment,
+    decidedInWalk: ReadonlyMap<TExpression, IEvaluation>,
+  ): IEvaluation {
+    const origin = Evaluations.originOf(positions.sites.get(node));
+    const walked = decidedInWalk.get(node);
+    return walked === undefined
+      ? Evaluations.operation(node, origin, typing, environment)
+      : { ...walked, origin };
+  }
+
+  private static operation(
+    node: TExpressionOf<"unary" | "ternary" | "binary">,
+    origin: TEvaluationOrigin,
     typing: ITypingContext,
     environment: IConstantEnvironment,
   ): IEvaluation {
@@ -310,7 +384,7 @@ class Evaluations {
     return {
       type,
       constant: Evaluations.fold(node, environment, WIDEST_SIGNED),
-      origin: Evaluations.originOf(positions.sites.get(node)),
+      origin,
       ...Evaluations.overflowOf(
         node.kind === "binary" ? node.operators : [],
         leaves,

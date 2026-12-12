@@ -5,8 +5,7 @@
  * from its target and its value's operands, as `y <- y op b`.
  */
 import { describe, expect, it } from "vitest";
-import Evaluations from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/Evaluations";
-import ValuePositions from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import FileTyping from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/FileTyping";
 import ExpressionNodes from "../../../../../../cnx/utils/ExpressionNodes";
 import OverflowBounds from "../../../../../../cnx/utils/OverflowBounds";
 import testAnalysisContextFor from "../testAnalysisContextFor";
@@ -35,11 +34,7 @@ const evaluate = (
   );
   return {
     syntax,
-    evaluations: Evaluations.of(
-      syntax,
-      ValuePositions.of(syntax, undecidedContext),
-      undecidedContext,
-    ),
+    evaluations: new FileTyping(syntax, undecidedContext).evaluations(),
   };
 };
 
@@ -57,7 +52,7 @@ const spelled = (evaluation: IEvaluation | undefined): string => {
 const operation = (expression: string): string => {
   const { syntax, evaluations } = evaluate(`    u8 r <- ${expression};`);
   const nodes = ExpressionNodes.ofProgram(syntax).filter(
-    (node) => evaluations.of.has(node) && node.kind === "binary",
+    (node) => node.kind === "binary" && evaluations.of.get(node) !== undefined,
   );
   expect(nodes).toHaveLength(1);
   return spelled(evaluations.of.get(nodes[0]!));

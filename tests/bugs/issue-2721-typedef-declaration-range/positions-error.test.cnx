@@ -1,0 +1,43 @@
+// test-error
+// test-adr: 024
+// #2721: a value at a position a C typedef types is checked at the integer
+// the typedef names, as at its u8 twin: an array declaration's elements, an
+// argument, a return value and a struct field.
+#include "types.h"
+
+struct Reading {
+    Byte level;
+}
+
+// NEGATIVE CONTROL -- every element fits
+Byte[2] fits <- [1, 255];
+Byte[2] elements <- [1, 300];
+// NEGATIVE CONTROL -- an array typedef's elements that fit
+Buf fitsBuffer <- [1, 2, 3, 255];
+Buf buffer <- [1, 2, 3, 300];
+Byte[2][2] rows <- [[1, 2], [3, 300]];
+Byte[4] filled <- [300*];
+
+void take(Byte b) {}
+
+void takeBuffer(Buf whole) {}
+
+Byte give() {
+    return 300;
+}
+
+// NEGATIVE CONTROL -- a value that fits, returned
+Byte giveFits() {
+    return 255;
+}
+
+void main() {
+    // NEGATIVE CONTROL -- an argument that fits
+    take(255);
+    take(300);
+    // NEGATIVE CONTROL -- a whole array typedef is passed whole
+    takeBuffer(fitsBuffer);
+    // NEGATIVE CONTROL -- a field value that fits
+    Reading fitsReading <- { level: 255 };
+    Reading reading <- { level: 300 };
+}

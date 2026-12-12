@@ -1,5 +1,6 @@
 import BindingSite from "../../utils/BindingSite";
 import Evaluated from "../../utils/Evaluated";
+import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import OverflowBounds from "../../utils/OverflowBounds";
 import SafeDivision from "../../utils/SafeDivision";
@@ -8,6 +9,7 @@ import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IBoundedOperationError from "./types/IBoundedOperationError";
 import type TExpression from "../../types/syntax/TExpression";
+import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 
 /**
  * ADR-044 (#2602), "Compile time first": an operation over operands of the
@@ -23,10 +25,12 @@ class BoundedOperationAnalyzer {
 
   public constructor(private readonly context: IAnalysisContext) {}
 
-  public analyze(): IBoundedOperationError[] {
-    for (const [expr, evaluation] of Evaluated.operations(this.context)) {
+  public analyze(program: IProgramSyntax): IBoundedOperationError[] {
+    for (const expr of ExpressionNodes.ofProgram(program)) {
+      if (expr.kind !== "binary") continue;
+      const evaluation = Evaluated.operation(expr, this.context);
       const bounds = evaluation.overflowBounds;
-      if (expr.kind !== "binary" || bounds === null) continue;
+      if (bounds === null) continue;
       const range = OverflowBounds.range(bounds);
       const left = this.firstLinkOutside(
         expr,
