@@ -192,22 +192,6 @@ class IntegerConversionCheck {
     // integer it names, as an assignment to the variable is (#2721). A whole
     // array's elements are checked where each one lands (#1618).
     const landing = this.landingAt(declaration.initializer);
-    // #2721 side by side: the declaration's own read, until CI has compared
-    const destination = ValuePositions.destinationOf(
-      this.sites,
-      declaration.initializer,
-    );
-    const was =
-      destination === null || destination.dimensions.length > 0
-        ? null
-        : destination.typeName;
-    if (was === "bool" || (was !== null && TypeCheckUtils.isInteger(was))) {
-      invariant(
-        landing?.type === was &&
-          (was === "bool" || landing.width === TYPE_WIDTH[was]),
-        `#2721 side by side: a declaration at ${declaration.span.line}:${declaration.span.column} was judged as ${was}, now as ${landing?.type}/${landing?.width}`,
-      );
-    }
     if (landing === null) return;
     const declaredAt = BindingSite.ofSpan(declaration.span, this.context);
     if (landing.type === "bool") {
@@ -264,16 +248,6 @@ class IntegerConversionCheck {
     // The type 2.1 settled for the site, so a C typedef is judged as the type
     // it names, as its u8 twin is (#2721)
     const landing = this.landingAt(value);
-    // #2721 side by side: the position's written type, until CI has compared
-    const position = ValuePositions.at(this.positions, value);
-    const was = StructInitializerType.valueTypeAt(position);
-    if (was === "bool" || (was !== null && TypeCheckUtils.isInteger(was))) {
-      const wasWidth = position.headerField?.bitWidth ?? TYPE_WIDTH[was];
-      invariant(
-        landing?.type === was && (was === "bool" || landing.width === wasWidth),
-        `#2721 side by side: a value at ${value.span.line}:${value.span.column} was judged as ${was}/${wasWidth}, now as ${landing?.type}/${landing?.width}`,
-      );
-    }
     if (landing === null) return;
     if (landing.type === "bool") this.checkBoolean(value, declaredAt);
     if (TypeCheckUtils.isInteger(landing.type)) {
@@ -649,13 +623,7 @@ class IntegerConversionCheck {
     // The message names the type as the author wrote it: a scope's enum by
     // its own name, not its C name
     const position = ValuePositions.at(this.positions, value);
-    const written = StructInitializerType.valueTypeAt(position);
     if (!this.landsString(value)) return false;
-    // #2721 side by side: the written type's own test, until CI has compared
-    invariant(
-      scalar || written === null || !this.isScalarNamed(written, value),
-      `#2721 side by side: E0914 at ${value.span.line}:${value.span.column} judged ${written} a scalar, the destination ${landing?.type} not`,
-    );
     if (!scalar) return false;
     const target =
       StructInitializerType.writtenElementTypeAt(position, landing.typing) ??
@@ -683,28 +651,6 @@ class IntegerConversionCheck {
       typing.enumTypeName !== null ||
       typing.bitmapTypeName !== null
     );
-  }
-
-  /**
-   * Every cnx type that holds one value and is not a string. A named type
-   * is the one its spelling names where the value is (ADR-057): `ELocal` in
-   * `scope S` is `S__ELocal`.
-   */
-  private isScalarNamed(target: string, value: TExpression): boolean {
-    if (
-      TypeCheckUtils.isInteger(target) ||
-      TypeCheckUtils.isFloat(target) ||
-      target === "bool"
-    ) {
-      return true;
-    }
-    const cName = this.context.program.cTypeNameAt(
-      this.context.sourceFile,
-      target,
-      { line: value.span.line, column: value.span.column },
-    );
-    const symbols = this.context.symbols;
-    return symbols.knownEnums.has(cName) || symbols.knownBitmaps.has(cName);
   }
 
   /**
