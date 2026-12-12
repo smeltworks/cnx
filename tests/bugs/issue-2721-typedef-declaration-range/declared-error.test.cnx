@@ -1,4 +1,5 @@
 // test-error
+// test-adr: 024
 // #2721: a declaration whose type is a C typedef is checked at the integer
 // the typedef names, as an assignment to the same variable already is.
 #include "types.h"
@@ -6,6 +7,17 @@
 // NEGATIVE CONTROL -- the widest value a Byte holds
 Byte widest <- 255;
 Byte atFileScope <- 300;
+
+// Each rule judges the declaration as it judges its u8, bool or i16 twin.
+// NEGATIVE CONTROL -- a Flag holds a bool
+Flag set <- true;
+Flag notBool <- 2;
+// NEGATIVE CONTROL -- the lowest value a Temp holds
+Temp coldest <- -32768;
+Temp tooCold <- -40000;
+Byte negative <- -1;
+Byte character <- 'a';
+Byte fraction <- 1.5;
 
 void main() {
     // NEGATIVE CONTROL -- a value that fits
