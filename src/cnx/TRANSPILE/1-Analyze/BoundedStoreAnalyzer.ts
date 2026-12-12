@@ -5,14 +5,14 @@ import OperandTyper from "../../utils/OperandTyper";
 import OverflowBounds from "../../utils/OverflowBounds";
 import StatementNodes from "../../utils/StatementNodes";
 import invariant from "../../utils/invariant";
+import BoundedConstant from "./helpers/BoundedConstant";
 import BoundedStep from "./helpers/BoundedStep";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IBoundedStoreError from "./types/IBoundedStoreError";
 
-/** ADR-044's rule tables for these two causes of E0868 */
-const BOUNDED_CONSTANT = "bounded-constant";
+/** ADR-044's rule table for a step's cause of E0868 */
 const BOUNDED_LITERAL_STEP = "bounded-literal-step";
 
 /**
@@ -55,22 +55,13 @@ class BoundedStoreAnalyzer {
         bounds !== null,
         "2.1 records only a store into a bounded place",
       );
-      const folded = store.folded.value;
-      if (OverflowBounds.holds(bounds, folded)) continue;
-      const range = OverflowBounds.range(bounds);
-      AdrProvenance.record(
-        "044",
-        value.span.line,
-        BOUNDED_CONSTANT,
-        store.declaredAt ?? "its-position",
+      const error = BoundedConstant.outside(
+        value,
+        store.folded.value,
+        bounds,
+        store.declaredAt,
       );
-      this.found.push({
-        code: "E0868",
-        span: value.span,
-        declaredAt: store.declaredAt,
-        message: `Value ${folded} is outside the bounds ${range.low} to ${range.high}`,
-        helpText: `A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from ${range.low} to ${range.high}.`,
-      });
+      if (error !== null) this.found.push(error);
     }
   }
 

@@ -258,7 +258,7 @@ describe("ArrayHandlers", () => {
   });
 
   // #1322: the twelve `throws ...` cases below now assert INVARIANTS, not
-  // diagnostics. ADR-052's slice rules are E0858-E0861 in pass 2.1, which halts
+  // diagnostics. ADR-007's slice rules are E0858-E0861 in pass 2.1, which halts
   // before codegen runs, so a slice reaching this handler has already been
   // checked. The assertion is the safety net for a DIVERGENCE between the two
   // -- 2.1 accepting something this code cannot emit -- and these cases are
