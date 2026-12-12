@@ -124,7 +124,7 @@ class BoundedStep {
     if (a.kind !== "identifier" || b.kind !== "identifier") return false;
     return (
       a.name === b.name &&
-      OperandTyper.typeOf(a, context)?.hasSideEffect === false &&
+      !OperandTyper.hasSideEffect(a, context) &&
       BoundedStep.sameBinding(a, b, context)
     );
   }
