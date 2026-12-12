@@ -17,8 +17,7 @@ import type IProgramSyntax from "../../../../cnx/types/syntax/IProgramSyntax";
 import type IAnalyzedFile from "../../../../cnx/types/IAnalyzedFile";
 import type IFilePlan from "../../../../cnx/TRANSPILE/2-Plan/types/IFilePlan";
 import EnumTypeSafetyAnalyzer from "../../../../cnx/TRANSPILE/1-Analyze/EnumTypeSafetyAnalyzer";
-import ValuePositions from "../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
-import Evaluations from "../../../../cnx/TRANSPILE/1-Analyze/helpers/Evaluations";
+import FileTyping from "../../../../cnx/TRANSPILE/1-Analyze/helpers/FileTyping";
 import WholeBitmapOperations from "../../../../cnx/TRANSPILE/1-Analyze/helpers/WholeBitmapOperations";
 import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 import noIncludes from "../../../../cnx/PARSE/1-Discover/__testUtils__/noIncludes";
@@ -126,10 +125,11 @@ class ProgramGeneration {
       sourceFile: sourcePath,
       evaluations: null,
     };
-    const valuePositions = ValuePositions.of(program, base);
-    // #1754: the type every operation runs at, decided once from the walk
-    const evaluations = Evaluations.of(program, valuePositions, base);
-    const context = { ...base, evaluations };
+    // #1754: the type every operation runs at, decided once after the walk
+    const typing = new FileTyping(program, base);
+    const valuePositions = typing.positions();
+    const evaluations = typing.evaluations();
+    const context = typing.context;
     // ADR-034: the whole-bitmap operations, and the run-time whole-bitmap
     // writes 2.1's judgment names (#2583)
     const wholeBitmapOperations = WholeBitmapOperations.of(

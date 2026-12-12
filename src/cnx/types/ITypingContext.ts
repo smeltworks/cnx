@@ -17,9 +17,9 @@ interface ITypingContext {
   readonly symbolTable: IForeignSymbolLookup;
   /**
    * 2.1's evaluations for this file (#1754): the type every operation runs
-   * at, decided once. Null until 2.1 decides them -- in the walk that places
-   * every value, which types no operation -- and typing an operation then
-   * throws.
+   * at, decided once. Null where 2.1 has not decided them, and typing an
+   * operation then throws; the walk that places every value types with
+   * evaluations of its own, which decide an operation it reads.
    */
   readonly evaluations: IEvaluations | null;
 }

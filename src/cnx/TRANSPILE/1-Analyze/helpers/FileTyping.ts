@@ -1,0 +1,63 @@
+import Evaluations from "./Evaluations";
+import ValuePositions from "./ValuePositions";
+import type IAnalysisContext from "../types/IAnalysisContext";
+import type IEvaluation from "../../../types/IEvaluation";
+import type IEvaluations from "../../../types/IEvaluations";
+import type IValuePositions from "../../../types/IValuePositions";
+import type IProgramSyntax from "../../../types/syntax/IProgramSyntax";
+import type TExpression from "../../../types/syntax/TExpression";
+
+/**
+ * #1754: one file's typing in 2.1 -- the walk that places every value, then
+ * the evaluations every operation runs at -- each decided once, the first
+ * time a step asks for it, so an earlier step's error stops the file before
+ * either. The walk types with evaluations of its own, which decide an
+ * operation it reads; `evaluations()` reuses those rather than deciding them
+ * again (#1754 review).
+ */
+class FileTyping {
+  /** The operations the walk decided when it read them */
+  private readonly decidedInWalk = new Map<TExpression, IEvaluation>();
+  private walked: IValuePositions | null = null;
+  private decided: IEvaluations | null = null;
+  /** The caller's context, with no evaluations: 2.1 decides them here */
+  private readonly undecided: IAnalysisContext;
+  /** What every step after the walk types with */
+  readonly context: IAnalysisContext;
+
+  constructor(
+    private readonly program: IProgramSyntax,
+    context: IAnalysisContext,
+  ) {
+    this.undecided = { ...context, evaluations: null };
+    const evaluations = (): IEvaluations => this.evaluations();
+    this.context = {
+      ...this.undecided,
+      get evaluations(): IEvaluations {
+        return evaluations();
+      },
+    };
+  }
+
+  /** Where every value lands: walked once, the first time a step asks */
+  positions(): IValuePositions {
+    this.walked ??= ValuePositions.of(this.program, {
+      ...this.undecided,
+      evaluations: Evaluations.whileWalking(this.undecided, this.decidedInWalk),
+    });
+    return this.walked;
+  }
+
+  /** The type every operation runs at: decided once, after the walk */
+  evaluations(): IEvaluations {
+    this.decided ??= Evaluations.of(
+      this.program,
+      this.positions(),
+      this.undecided,
+      this.decidedInWalk,
+    );
+    return this.decided;
+  }
+}
+
+export default FileTyping;

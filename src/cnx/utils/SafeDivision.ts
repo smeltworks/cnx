@@ -69,8 +69,7 @@ class SafeDivision {
   ): IOperandType | null {
     const output = args[0];
     // Only a variable is an output (E0885's own test): an expression has no
-    // address to write to, so no type a value lands in -- and the walk that
-    // asks types no operation (#1754)
+    // address to write to, so no type a value lands in
     if (output === undefined || SafeDivision.outputName(args) === null) {
       return null;
     }

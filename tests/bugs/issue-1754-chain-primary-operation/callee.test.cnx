@@ -1,0 +1,29 @@
+// test-execution
+// #1754 review: a call reached through an operation -- a field of a selected
+// struct, a selected callback -- has its arguments placed by the walk, which
+// types that operation to find the function, and so each argument's
+// parameter. Both transpiled and ran before #1754, and stopped with an
+// internal error once the walk typed with no evaluations.
+u32 onA(u32 input) {
+    return input + 1;
+}
+
+struct Bank {
+    onA handler;
+}
+
+Bank first;
+Bank second;
+mut bool flag <- true;
+
+u32 main() {
+    u32 selected <- ((flag = true) ? first : second).handler(5);
+    if (selected != 6) {
+        return 1;
+    }
+    u32 chosen <- ((flag = true) ? first.handler : second.handler)(5);
+    if (chosen != 6) {
+        return 2;
+    }
+    return 0;
+}

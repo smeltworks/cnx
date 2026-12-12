@@ -135,12 +135,13 @@ class OperandTyper {
 
   /**
    * Whether evaluating an expression's value reads something with a side
-   * effect, decided without typing any operation (#1754): the walk that places
-   * every value asks it before 2.1 decides what any operation is, and 2.1
-   * gives every operation's type this side effect. A Boolean operation has
-   * none of its own; a shift has its shifted value's; a cast its operand's,
-   * when the cast's type is known; any other operation its value leaves'.
-   * Anything else has the side effect its type carries.
+   * effect, decided without typing an operation itself (#1754): 2.1 gives
+   * every operation's type this side effect. A leaf it types may still start
+   * a postfix chain with one, `(head + 1)[0, 4]`, which the walk that places
+   * every value decides on that read. A Boolean operation has none of its
+   * own; a shift has its shifted value's; a cast its operand's, when the
+   * cast's type is known; any other operation its value leaves'. Anything
+   * else has the side effect its type carries.
    */
   static sideEffectOf(expr: TExpression, ctx: ITypingContext): boolean {
     switch (expr.kind) {

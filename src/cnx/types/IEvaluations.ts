@@ -8,8 +8,12 @@ import type TExpression from "./syntax/TExpression";
  * once for every later reader (#1754)
  */
 interface IEvaluations {
-  /** Each operator node's: a binary at any level, a unary, a ternary */
-  readonly of: ReadonlyMap<TExpression, IEvaluation>;
+  /**
+   * Each operator node's: a binary at any level, a unary, a ternary. Read
+   * one node at a time, which is what lets the walk's evaluations decide an
+   * operation on its first read (#1754 review)
+   */
+  readonly of: Pick<ReadonlyMap<TExpression, IEvaluation>, "get">;
   /** Each compound assignment's operation, `y op<- b`, which has no node */
   readonly compounds: ReadonlyMap<IAssignmentSyntax, IEvaluation>;
   /** Each `safe_div` or `safe_mod` call's division, keyed by its call chain */
