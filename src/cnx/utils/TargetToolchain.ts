@@ -9,15 +9,15 @@
  * the same answer, so header preprocessing and the matrix's compile checks
  * choose a compiler by one rule.
  *
- * The `host` row is the build machine (owner ruling, 2026-09-26), so it is
- * compiled by the machine's own `gcc`, whatever triple the row records.
+ * The build machine's row (owner ruling, 2026-09-26) is compiled by the
+ * machine's own `gcc`, whatever triple the row records. Which row that is,
+ * the catalog settles (`host` names it, ADR-049) and the caller passes on:
+ * a build-machine row for another machine is compiled by its triple, like
+ * any other row.
  */
 
 import type IGccToolchain from "./types/IGccToolchain";
 import type ITargetDescription from "../types/ITargetDescription";
-
-/** The build machine's row in the target catalog */
-const HOST = "host";
 
 /** A Cortex-M triple: `thumbv7em-none-eabi`, `thumbv6m-none-eabi`, ... */
 const CORTEX_M_TRIPLE = /^thumbv\d+[a-z]*-none-eabi$/;
@@ -28,10 +28,14 @@ class TargetToolchain {
    * names no toolchain (an `esp32` row), or names an architecture no GCC
    * driver here covers. An inline description never names one (E0512); the
    * target matrix compiles it with the toolchain of the catalog row that
-   * shares its platform facts.
+   * shares its platform facts. `buildMachine`: the description is the row
+   * `host` names on this machine.
    */
-  static gccFor(description: ITargetDescription): IGccToolchain | string {
-    if (description.name === HOST) {
+  static gccFor(
+    description: ITargetDescription,
+    buildMachine: boolean,
+  ): IGccToolchain | string {
+    if (buildMachine) {
       return { driverPrefix: "", archFlags: [], cmsisCore: false };
     }
     const triple = description.toolchain_triple;

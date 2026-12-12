@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`host` names the catalog row for the machine you build on** (ADR-049, schema version 3).
+  The catalog describes build machines as ordinary rows, `linux-x86_64` and `linux-aarch64`,
+  each with a `host_platform`, and `host` names the one matching the running machine. It was
+  one row describing x86-64 Linux, so on AArch64 Linux, where plain `char` is unsigned, it
+  stated a false fact and the target matrix's probe refused to run. On a machine no row
+  describes, `host` is E0510, naming the machine's platform. A diagnostic names the target as
+  the program did, so it reads `host` on every machine.
+
+### Fixed
+
+- **A critical section on a non-Cortex-M ARM core stops at cnx's `#error`** (ADR-050). The
+  interrupt wrappers' ARM branch was selected by `__arm__` or `__ARM_ARCH`, which AArch64 and
+  32-bit Cortex-A and Cortex-R compilers also define, so they took the PRIMASK code and the
+  assembler rejected it (`unknown mnemonic 'cpsid'`). The branch now requires the M profile
+  (`__ARM_ARCH_PROFILE == 'M'`), and any other core reaches the wrappers' `#error`.
+
 ## [0.4.1] - 2026-11-29
 
 ### Added

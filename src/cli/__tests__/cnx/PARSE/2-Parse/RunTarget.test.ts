@@ -5,6 +5,8 @@
 import { describe, it, expect } from "vitest";
 import RunTarget from "../../../../../cnx/PARSE/2-Parse/RunTarget";
 import TargetCatalogFile from "../../../../TargetCatalogFile";
+import TargetDescriptions from "../../../../../cnx/PARSE/2-Parse/TargetDescriptions";
+import TargetCatalogParser from "../../../../../cnx/PARSE/2-Parse/TargetCatalogParser";
 import type ITargetDirective from "../../../../../cnx/types/ITargetDirective";
 import type ITargetDescription from "../../../../../cnx/types/ITargetDescription";
 import type IPlatformIOProject from "../../../../../cnx/types/IPlatformIOProject";
@@ -479,5 +481,108 @@ describe("RunTarget.resolve", () => {
         );
       }
     });
+  });
+});
+
+// ADR-049: `host` names the catalog row whose host_platform is the build
+// machine's. Each catalog here is read as a fixed machine reads it, so the
+// cases do not depend on the machine running them.
+describe("RunTarget.resolve and the build machine", () => {
+  const text = NodeFileSystem.instance.readFile(
+    TargetCatalogFile.locate(NodeFileSystem.instance),
+  );
+  const on = (machine: string) =>
+    TargetDescriptions.catalog(
+      TargetCatalogParser.parse(text),
+      "test",
+      machine,
+    );
+  const arm = on("linux-arm64");
+
+  function resolveOn(
+    targets: ReadonlyMap<string, ITargetDescription>,
+    machine: string,
+    files: ReturnType<typeof file>[],
+    option?: string,
+  ) {
+    return RunTarget.resolve({
+      option,
+      catalog: targets,
+      buildMachine: machine,
+      files,
+    });
+  }
+
+  it("resolves host to this machine's row, keeping the name it was given", () => {
+    expect(
+      resolveOn(arm, "linux-arm64", [file("main.cnx")], "host"),
+    ).toMatchObject({
+      kind: "resolved",
+      name: "host",
+      description: arm.get("linux-aarch64"),
+      buildMachine: true,
+    });
+  });
+
+  it("treats the machine's row as the build machine by any of its names", () => {
+    expect(
+      resolveOn(arm, "linux-arm64", [file("main.cnx", "linux-aarch64")]),
+    ).toMatchObject({ name: "linux-aarch64", buildMachine: true });
+  });
+
+  it("does not treat another machine's row as the build machine", () => {
+    expect(
+      resolveOn(arm, "linux-arm64", [file("main.cnx")], "linux-x86_64"),
+    ).toMatchObject({ name: "linux-x86_64", buildMachine: false });
+  });
+
+  it("does not treat an inline description as the build machine, even with its facts", () => {
+    const row = arm.get("linux-aarch64")!;
+    const directives: ITargetDirective[] =
+      TargetDescriptions.PLATFORM_FACTS.map((key, index) => ({
+        key,
+        values: [String(row[key as keyof ITargetDescription])],
+        line: index + 1,
+        column: 0,
+      }));
+    expect(
+      resolveOn(arm, "linux-arm64", [{ sourcePath: "main.cnx", directives }]),
+    ).toMatchObject({ kind: "resolved", buildMachine: false });
+  });
+
+  it.each([
+    ["the option", [file("main.cnx")], "host"],
+    ["a pragma", [file("main.cnx", "host")], undefined],
+  ])(
+    "rejects host from %s on a machine no row describes, naming the machine (E0510)",
+    (_from, files, option) => {
+      const target = resolveOn(
+        on("darwin-arm64"),
+        "darwin-arm64",
+        files,
+        option,
+      );
+      expect(target).toMatchObject({ kind: "rejected", absent: false });
+      expect(target.kind === "rejected" && target.errors).toEqual([
+        expect.objectContaining({
+          message: expect.stringContaining("error[E0510]"),
+          helpText: expect.stringContaining(
+            "'host' names the catalog row for the build machine, and no row's host_platform is this machine's ('darwin-arm64')",
+          ),
+        }),
+      ]);
+    },
+  );
+
+  it("keeps the plain E0510 help for any other unknown name", () => {
+    const target = resolveOn(
+      on("darwin-arm64"),
+      "darwin-arm64",
+      [file("main.cnx")],
+      "hots",
+    );
+    expect(target.kind === "rejected" && target.errors[0]?.helpText).toMatch(
+      /^Known targets: .* Names match exactly \(ADR-049\)\.$/,
+    );
   });
 });

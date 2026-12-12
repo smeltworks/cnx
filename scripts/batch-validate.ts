@@ -85,7 +85,15 @@ function hostDataModelArgs(): string[] {
 
 const HOST_DATA_MODEL_ARGS = hostDataModelArgs();
 
-const ARM_ARCH_ARGS: readonly string[] = ["-D__arm__=1"];
+/**
+ * The macros a Cortex-M compiler defines that pick the wrappers' ARM arm:
+ * `__arm__`, and the M profile (`__ARM_ARCH_PROFILE`, `'M'` as GCC and Clang
+ * define it), which the arm's guard requires (ADR-050: PRIMASK is M-profile only)
+ */
+const ARM_ARCH_ARGS: readonly string[] = [
+  "-D__arm__=1",
+  "-D__ARM_ARCH_PROFILE='M'",
+];
 
 /**
  * #1147: the critical-section wrappers have an arm for the compilers that can

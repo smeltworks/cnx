@@ -21,6 +21,7 @@ function analyze(members: string) {
       name: "cortex-m7",
       source: "pragma",
       description: { pointer_bits: 32, int_bits: 32 } as ITargetDescription,
+      buildMachine: false,
     },
   );
   return new RegisterInstanceAnalyzer(testAnalysisContext(state)).analyze(

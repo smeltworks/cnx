@@ -23,8 +23,13 @@ function catalogWith(from: string, to: string): string {
   return SHIPPED.replace(from, to);
 }
 
-function validate(text: string) {
-  return TargetDescriptions.catalog(TargetCatalogParser.parse(text), "test");
+/** The catalog as a build machine on `machine` reads it */
+function validate(text: string, machine = "linux-x64") {
+  return TargetDescriptions.catalog(
+    TargetCatalogParser.parse(text),
+    "test",
+    machine,
+  );
 }
 
 describe("the shipped target catalog", () => {
@@ -40,9 +45,47 @@ describe("TargetDescriptions.catalog", () => {
   // #1760 review: a PlatformIO platform's target is the catalog's name, so
   // renaming the row fails the installation, not a user's build (E0510)
   it("refuses a catalog that does not name a PlatformIO platform's target", () => {
+    expect(() => validate(catalogWith('name: "avr"', 'name: "avr8"'))).toThrow(
+      /PlatformIO platform 'atmelavr' maps to 'avr'/,
+    );
+  });
+
+  // ADR-049: `host` names the row whose host_platform is the build machine's
+  it.each([
+    ["linux-x64", "linux-x86_64", "linux-aarch64"],
+    ["linux-arm64", "linux-aarch64", "linux-x86_64"],
+  ])("on %s, names %s host, and not %s", (machine, row, other) => {
+    const targets = validate(SHIPPED, machine);
+    expect(targets.get("host")).toBe(targets.get(row));
+    expect(targets.get("host")).not.toBe(targets.get(other));
+  });
+
+  it("names no host on a machine no row describes, and is still valid", () => {
+    const targets = validate(SHIPPED, "darwin-arm64");
+    expect(targets.has("host")).toBe(false);
+    expect(targets.has("linux-x86_64")).toBe(true);
+  });
+
+  it.each([
+    ["a row", 'name: "esp32"', 'name: "host"'],
+    ["an alias", '{ name: "avr", target', '{ name: "host", target'],
+  ])("refuses %s named host, which is reserved", (_what, from, to) => {
+    expect(() => validate(catalogWith(from, to))).toThrow(
+      /'host' is reserved: it names the row whose host_platform is the build machine's/,
+    );
+  });
+
+  it("refuses two rows giving one host_platform", () => {
     expect(() =>
-      validate(catalogWith('name: "host"', 'name: "build-machine"')),
-    ).toThrow(/PlatformIO platform 'native' maps to 'host'/);
+      validate(
+        catalogWith(
+          'host_platform: "linux-arm64"',
+          'host_platform: "linux-x64"',
+        ),
+      ),
+    ).toThrow(
+      /'linux-x86_64' and 'linux-aarch64' both give host_platform 'linux-x64'/,
+    );
   });
 
   it.each([
@@ -120,9 +163,9 @@ describe("TargetDescriptions.catalog", () => {
     ],
     [
       "an unknown schema version",
-      "TARGET_SCHEMA_VERSION <- 2;",
       "TARGET_SCHEMA_VERSION <- 3;",
-      /TARGET_SCHEMA_VERSION must be 2/,
+      "TARGET_SCHEMA_VERSION <- 4;",
+      /TARGET_SCHEMA_VERSION must be 3/,
     ],
     [
       "a struct member the schema lacks",
@@ -144,14 +187,14 @@ describe("TargetDescriptions.catalog", () => {
     ],
     [
       "a constant of another type",
-      "u8 TARGET_SCHEMA_VERSION <- 2;",
-      "u8 TARGET_SCHEMA_VERSION <- 2;\nu8 EXTRA <- 2;",
+      "u8 TARGET_SCHEMA_VERSION <- 3;",
+      "u8 TARGET_SCHEMA_VERSION <- 3;\nu8 EXTRA <- 2;",
       /'EXTRA' is neither a TargetDescription nor a TargetAlias/,
     ],
     [
       "a function",
-      "u8 TARGET_SCHEMA_VERSION <- 2;",
-      "u8 TARGET_SCHEMA_VERSION <- 2;\nvoid f() { }",
+      "u8 TARGET_SCHEMA_VERSION <- 3;",
+      "u8 TARGET_SCHEMA_VERSION <- 3;\nvoid f() { }",
       /only structs and constants are allowed/,
     ],
   ])("refuses %s", (_why, from, to, message) => {

@@ -27,6 +27,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import TargetResolver from "../src/cli/TargetResolver";
 import TargetToolchain from "../src/cnx/utils/TargetToolchain";
+import BuildMachine from "../src/cnx/utils/BuildMachine";
 import TargetCatalogFile from "../src/cli/TargetCatalogFile";
 import RunTarget from "../src/cnx/PARSE/2-Parse/RunTarget";
 import TargetDescriptions from "../src/cnx/PARSE/2-Parse/TargetDescriptions";
@@ -40,7 +41,7 @@ import InterruptMask from "../src/cnx/TRANSPILE/3-Render/codegen/helpers/Interru
 
 class TargetMatrix {
   /** The build machine: the one target a fixture is executed on */
-  static readonly HOST = "host";
+  static readonly HOST = BuildMachine.TARGET;
 
   /**
    * The compile-checked targets a fixture with no target of its own also runs
@@ -75,7 +76,29 @@ class TargetMatrix {
     if (description === undefined) {
       return `'${target}' is not a catalog target, so no toolchain is known for it`;
     }
-    return TargetToolchain.gccFor(description);
+    return TargetMatrix.gccFor(description);
+  }
+
+  /**
+   * The matrix cell a catalog row is: `host` for the build machine's row,
+   * the row's own name for any other. The build machine's row is the one the
+   * catalog's `host` names here, read from the catalog rather than decided
+   * again; row names are unique, so the name identifies the row.
+   */
+  static cellName(row: ITargetDescription): string {
+    const host = TargetResolver.byName(
+      TargetMatrix.HOST,
+      NodeFileSystem.instance,
+    );
+    return row.name === host?.name ? TargetMatrix.HOST : row.name;
+  }
+
+  /** A catalog row's GCC toolchain: the machine's own for its row */
+  private static gccFor(row: ITargetDescription): IGccToolchain | string {
+    return TargetToolchain.gccFor(
+      row,
+      TargetMatrix.cellName(row) === TargetMatrix.HOST,
+    );
   }
 
   /**
@@ -103,7 +126,7 @@ class TargetMatrix {
     }
     for (const row of new Set(catalog.values())) {
       if (!TargetDescriptions.equal(row, target.description)) continue;
-      const toolchain = TargetToolchain.gccFor(row);
+      const toolchain = TargetMatrix.gccFor(row);
       if (typeof toolchain !== "string") return toolchain;
     }
     return "no catalog row with a toolchain has the inline description's platform facts";
@@ -196,7 +219,7 @@ class TargetMatrix {
         }
       }
       for (const row of TargetMatrix.catalogRows()) {
-        const toolchain = TargetToolchain.gccFor(row);
+        const toolchain = TargetMatrix.gccFor(row);
         if (typeof toolchain === "string") {
           continue;
         }
@@ -225,7 +248,7 @@ class TargetMatrix {
       const description = TargetResolver.byName(name, NodeFileSystem.instance);
       if (
         description !== undefined &&
-        typeof TargetToolchain.gccFor(description) !== "string"
+        typeof TargetMatrix.gccFor(description) !== "string"
       ) {
         rows.set(description.name, description);
       }

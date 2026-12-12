@@ -10,6 +10,11 @@ interface IRunTargetInputs {
   readonly option?: string;
   /** Every name the target catalog defines, to its description */
   readonly catalog: ReadonlyMap<string, ITargetDescription>;
+  /**
+   * The machine the run is on, as a catalog `host_platform`: named in E0510's
+   * help when `host` is unknown because the catalog has no row for it
+   */
+  readonly buildMachine?: string;
   /** The platformio.ini above the entry file, if any */
   readonly platformio?: IPlatformIOProject | null;
   /** The PlatformIO environment being built (`--pio-env`) */

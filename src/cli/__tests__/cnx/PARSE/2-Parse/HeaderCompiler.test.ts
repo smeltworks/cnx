@@ -18,16 +18,19 @@ function row(name: string): ITargetDescription {
 
 describe("HeaderCompiler.of", () => {
   it.each([
-    ["host", "gcc", []],
-    ["atmega328p", "avr-gcc", ["-mmcu=atmega328p"]],
-    ["cortex-m7", "arm-none-eabi-gcc", ["-mthumb", "-mcpu=cortex-m7"]],
-  ])("reads %s's headers with %s", (name, driver, flags) => {
-    expect(HeaderCompiler.of(row(name), null)).toEqual({ driver, flags });
+    ["host", "gcc", true, []],
+    ["atmega328p", "avr-gcc", false, ["-mmcu=atmega328p"]],
+    ["cortex-m7", "arm-none-eabi-gcc", false, ["-mthumb", "-mcpu=cortex-m7"]],
+  ])("reads %s's headers with %s", (name, driver, buildMachine, flags) => {
+    expect(HeaderCompiler.of(row(name), buildMachine, null)).toEqual({
+      driver,
+      flags,
+    });
   });
 
   it("a compiler the project names reads the headers, with the target's flags", () => {
     expect(
-      HeaderCompiler.of(row("cortex-m7"), "/opt/x/arm-none-eabi-gcc"),
+      HeaderCompiler.of(row("cortex-m7"), false, "/opt/x/arm-none-eabi-gcc"),
     ).toEqual({
       driver: "/opt/x/arm-none-eabi-gcc",
       flags: ["-mthumb", "-mcpu=cortex-m7"],
@@ -41,11 +44,11 @@ describe("HeaderCompiler.of", () => {
       toolchain_triple: undefined,
       toolchain_cpu: undefined,
     };
-    expect(HeaderCompiler.of(bare, "xtensa-esp32-elf-gcc")).toEqual({
+    expect(HeaderCompiler.of(bare, false, "xtensa-esp32-elf-gcc")).toEqual({
       driver: "xtensa-esp32-elf-gcc",
       flags: [],
     });
-    expect(typeof HeaderCompiler.of(bare, null)).toBe("string");
+    expect(typeof HeaderCompiler.of(bare, false, null)).toBe("string");
   });
 });
 
@@ -86,29 +89,53 @@ const AVR = {
 describe("HeaderCompiler.disagreement (#1542 ruling 10)", () => {
   it("accepts a compiler that builds for the target's data model", async () => {
     expect(
-      await HeaderCompiler.disagreement(compilerDefining(LP64), row("host")),
+      await HeaderCompiler.disagreement(
+        compilerDefining(LP64),
+        row("host"),
+        "host",
+      ),
     ).toBeNull();
     expect(
       await HeaderCompiler.disagreement(
         compilerDefining(AVR),
         row("atmega328p"),
+        "atmega328p",
       ),
     ).toBeNull();
   });
 
   it("names the first width that differs", async () => {
     expect(
-      await HeaderCompiler.disagreement(compilerDefining(AVR), row("host")),
+      await HeaderCompiler.disagreement(
+        compilerDefining(AVR),
+        row("linux-x86_64"),
+        "linux-x86_64",
+      ),
     ).toBe(
-      "target 'host' has 64-bit pointers, and this compiler's __SIZEOF_POINTER__ gives 16-bit",
+      "target 'linux-x86_64' has 64-bit pointers, and this compiler's __SIZEOF_POINTER__ gives 16-bit",
     );
     expect(
       await HeaderCompiler.disagreement(
         compilerDefining({ ...LP64, __SIZEOF_LONG__: "4" }),
-        row("host"),
+        row("linux-x86_64"),
+        "linux-x86_64",
       ),
     ).toBe(
-      "target 'host' has 64-bit long, and this compiler's __SIZEOF_LONG__ gives 32-bit",
+      "target 'linux-x86_64' has 64-bit long, and this compiler's __SIZEOF_LONG__ gives 32-bit",
+    );
+  });
+
+  // ADR-049: `host` resolves to a row named for the machine; the message
+  // names the target as the run did, so it reads the same on every machine
+  it("names the target as the run gave it, not the row it resolved to", async () => {
+    expect(
+      await HeaderCompiler.disagreement(
+        compilerDefining(AVR),
+        row("linux-x86_64"),
+        "host",
+      ),
+    ).toBe(
+      "target 'host' has 64-bit pointers, and this compiler's __SIZEOF_POINTER__ gives 16-bit",
     );
   });
 
@@ -116,9 +143,10 @@ describe("HeaderCompiler.disagreement (#1542 ruling 10)", () => {
     expect(
       await HeaderCompiler.disagreement(
         compilerDefining({ ...LP64, __BYTE_ORDER__: "__ORDER_BIG_ENDIAN__" }),
-        row("host"),
+        row("linux-x86_64"),
+        "linux-x86_64",
       ),
-    ).toBe("target 'host' is little-endian, and this compiler is not");
+    ).toBe("target 'linux-x86_64' is little-endian, and this compiler is not");
   });
 
   it("reports a compiler that cannot be run", async () => {
@@ -133,7 +161,7 @@ describe("HeaderCompiler.disagreement (#1542 ruling 10)", () => {
           originalFile: "data-model.c",
         }),
     };
-    expect(await HeaderCompiler.disagreement(broken, row("host"))).toBe(
+    expect(await HeaderCompiler.disagreement(broken, row("host"), "host")).toBe(
       "avr-gcc: error: unrecognized option '-mthumb'",
     );
   });

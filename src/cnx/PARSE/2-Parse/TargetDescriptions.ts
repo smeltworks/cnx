@@ -13,6 +13,7 @@
  */
 import TARGET_DESCRIPTION_FIELDS from "./TARGET_DESCRIPTION_FIELDS";
 import invariant from "../../utils/invariant";
+import BuildMachine from "../../utils/BuildMachine";
 import type ITargetCatalogEntry from "../../types/ITargetCatalogEntry";
 import type ITargetCatalogSource from "../../types/ITargetCatalogSource";
 import type ITargetDescription from "../../types/ITargetDescription";
@@ -20,7 +21,7 @@ import type ITargetFieldSpec from "./types/ITargetFieldSpec";
 import type TTargetFieldValue from "../../types/TTargetFieldValue";
 
 /** The catalog schema versions this compiler reads */
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 const DESCRIPTION_STRUCT = "TargetDescription";
 const ALIAS_STRUCT = "TargetAlias";
@@ -171,11 +172,14 @@ class TargetDescriptions {
 
   /**
    * Every name the catalog defines, aliases included, mapped to the
-   * description it denotes. Throws on any defect, listing all of them.
+   * description it denotes, and `host` to the row whose `host_platform` is
+   * `buildMachine` (`BuildMachine.platform()`), when one is. Throws on any
+   * defect, listing all of them.
    */
   static catalog(
     source: ITargetCatalogSource,
     path: string,
+    buildMachine: string,
   ): ReadonlyMap<string, ITargetDescription> {
     const errors = [...source.errors];
     TargetDescriptions.checkSchema(source, errors);
@@ -203,8 +207,19 @@ class TargetDescriptions {
       }
     }
 
+    const host = TargetDescriptions.buildMachineRow(
+      collected.descriptions,
+      buildMachine,
+      errors,
+    );
+    if (host) {
+      targets.set(BuildMachine.TARGET, host);
+    }
+
     for (const [platform, name] of TargetDescriptions.PLATFORM_TARGETS) {
-      if (!targets.has(name)) {
+      // `host` names a row only on a machine the catalog describes; on any
+      // other, naming it is the run's E0510, not an installation defect
+      if (name !== BuildMachine.TARGET && !targets.has(name)) {
         errors.push(
           `PlatformIO platform '${platform}' maps to '${name}', which the catalog does not name`,
         );
@@ -267,7 +282,36 @@ class TargetDescriptions {
     }
   }
 
-  /** Whether `name` may be defined: one pragma word, not defined before */
+  /**
+   * The row describing the build machine: the one whose `host_platform` is
+   * `buildMachine`, or undefined when none is. Two rows giving one
+   * `host_platform` would make `host` ambiguous, so that is a defect.
+   */
+  private static buildMachineRow(
+    descriptions: ReadonlyMap<string, ITargetDescription>,
+    buildMachine: string,
+    errors: string[],
+  ): ITargetDescription | undefined {
+    const byPlatform = new Map<string, ITargetDescription>();
+    for (const row of descriptions.values()) {
+      const platform = row.host_platform;
+      if (platform === undefined) continue;
+      const other = byPlatform.get(platform);
+      if (other) {
+        errors.push(
+          `'${other.name}' and '${row.name}' both give host_platform '${platform}', so '${BuildMachine.TARGET}' would name two rows`,
+        );
+      } else {
+        byPlatform.set(platform, row);
+      }
+    }
+    return byPlatform.get(buildMachine);
+  }
+
+  /**
+   * Whether `name` may be defined: one pragma word, not defined before, and
+   * not `host`, which names the build machine's row (ADR-049)
+   */
   private static claim(
     name: string,
     line: number,
@@ -276,6 +320,12 @@ class TargetDescriptions {
   ): boolean {
     if (!PRAGMA_WORD.test(name)) {
       errors.push(`line ${line}: '${name}' is not one pragma word`);
+      return false;
+    }
+    if (name === BuildMachine.TARGET) {
+      errors.push(
+        `line ${line}: '${name}' is reserved: it names the row whose host_platform is the build machine's`,
+      );
       return false;
     }
     if (collected.names.has(name)) {

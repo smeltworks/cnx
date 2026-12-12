@@ -1227,11 +1227,17 @@ class TestUtils {
     };
   }
 
-  /** The catalog row a target name resolves to, aliases included */
+  /**
+   * The matrix cell a target name denotes: the catalog row it resolves to,
+   * aliases included, which is `host` for the build machine's row whatever
+   * name chose it (`TargetMatrix.cellName`). Markers and cells both resolve
+   * through here, so they cannot name one cell two ways.
+   */
   private static catalogName(target: string): string {
-    return (
-      TargetResolver.byName(target, NodeFileSystem.instance)?.name ?? target
-    );
+    const description = TargetResolver.byName(target, NodeFileSystem.instance);
+    return description === undefined
+      ? target
+      : TargetMatrix.cellName(description);
   }
 
   /**
@@ -1277,7 +1283,7 @@ class TestUtils {
           return `\`// test-target-xfail: ${argument}\` names '${target}', which is not a catalog target`;
         }
         xfails.push({
-          target: description.name,
+          target: TestUtils.catalogName(target),
           mode: modes.at(0),
           issue: Number(issue[1]),
           ...(quoted === null ? {} : { expect: quoted[2] }),

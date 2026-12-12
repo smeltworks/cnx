@@ -22,6 +22,7 @@ import type ISourceSite from "../../types/ISourceSite";
 import TargetDescriptions from "./TargetDescriptions";
 import DeclarationSite from "../../utils/DeclarationSite";
 import CodedErrorText from "../../utils/CodedErrorText";
+import BuildMachine from "../../utils/BuildMachine";
 import FormError from "./FormError";
 import TARGET_DESCRIPTION_FIELDS from "./TARGET_DESCRIPTION_FIELDS";
 import type ITranspileError from "../../types/ITranspileError";
@@ -62,13 +63,15 @@ class RunTarget {
     const errors: ITranspileError[] = [];
     const declared: IDeclaredTarget[] = [];
     for (const file of inputs.files) {
-      RunTarget.readFile(file, inputs.catalog, declared, errors);
+      RunTarget.readFile(file, inputs, declared, errors);
     }
 
     const option = inputs.option;
     const fromOption = option ? inputs.catalog.get(option) : undefined;
     if (option && !fromOption) {
-      errors.push(RunTarget.unknown(option, inputs.catalog, null));
+      errors.push(
+        RunTarget.unknown(option, inputs.catalog, null, inputs.buildMachine),
+      );
     }
 
     const first = declared[0];
@@ -91,20 +94,15 @@ class RunTarget {
     // dependency's.
     const named = declared.at(-1);
     if (named) {
-      return {
-        kind: "resolved",
-        name: named.name,
-        source: "pragma",
-        description: named.description,
-      };
+      return RunTarget.resolved(
+        named.name,
+        "pragma",
+        named.description,
+        inputs.catalog,
+      );
     }
     if (option && fromOption) {
-      return {
-        kind: "resolved",
-        name: option,
-        source: "option",
-        description: fromOption,
-      };
+      return RunTarget.resolved(option, "option", fromOption, inputs.catalog);
     }
     const fromBuild = inputs.platformio
       ? RunTarget.fromPlatformIO(
@@ -171,11 +169,32 @@ class RunTarget {
       return { kind: "rejected", errors, absent: false };
     }
     const first = mapped[0];
+    return RunTarget.resolved(
+      first.name,
+      "platformio",
+      first.description,
+      catalog,
+    );
+  }
+
+  /**
+   * A settled target. Whether it is the build machine is read from the
+   * catalog, whose `host` entry is the row describing this machine: an
+   * inline description never is, and a row is by identity, whichever of its
+   * names chose it (ADR-049).
+   */
+  private static resolved(
+    name: string,
+    source: "pragma" | "option" | "platformio",
+    description: ITargetDescription,
+    catalog: ReadonlyMap<string, ITargetDescription>,
+  ): TRunTarget {
     return {
       kind: "resolved",
-      name: first.name,
-      source: "platformio",
-      description: first.description,
+      name,
+      source,
+      description,
+      buildMachine: description === catalog.get(BuildMachine.TARGET),
     };
   }
 
@@ -292,7 +311,7 @@ class RunTarget {
   /** One file's pragmas: its named targets, and its inline description */
   private static readFile(
     file: IRunTargetInputs["files"][number],
-    catalog: ReadonlyMap<string, ITargetDescription>,
+    inputs: Pick<IRunTargetInputs, "catalog" | "buildMachine">,
     declared: IDeclaredTarget[],
     errors: ITranspileError[],
   ): void {
@@ -308,7 +327,7 @@ class RunTarget {
         continue;
       }
       if (directive.key === "target") {
-        RunTarget.readName(directive, site, catalog, declared, errors);
+        RunTarget.readName(directive, site, inputs, declared, errors);
         continue;
       }
       firstField ??= site;
@@ -335,7 +354,10 @@ class RunTarget {
   private static readName(
     directive: ITargetDirective,
     site: ISourceSite,
-    catalog: ReadonlyMap<string, ITargetDescription>,
+    {
+      catalog,
+      buildMachine,
+    }: Pick<IRunTargetInputs, "catalog" | "buildMachine">,
     declared: IDeclaredTarget[],
     errors: ITranspileError[],
   ): void {
@@ -350,7 +372,7 @@ class RunTarget {
     if (description) {
       declared.push({ name, inline: false, description, site });
     } else {
-      errors.push(RunTarget.unknown(name, catalog, site));
+      errors.push(RunTarget.unknown(name, catalog, site, buildMachine));
     }
   }
 
@@ -439,8 +461,14 @@ class RunTarget {
     name: string,
     catalog: ReadonlyMap<string, ITargetDescription>,
     site: ISourceSite | null,
+    buildMachine: string | undefined,
   ): ITranspileError {
-    const helpText = `Known targets: ${[...catalog.keys()].join(", ")}. Names match exactly (ADR-049).`;
+    const known = `Known targets: ${[...catalog.keys()].join(", ")}.`;
+    // `host` is the one name that is known on some machines and not others
+    const helpText =
+      name === BuildMachine.TARGET
+        ? `'${BuildMachine.TARGET}' names the catalog row for the build machine, and no row's host_platform is this machine's${buildMachine ? ` ('${buildMachine}')` : ""}. Name the target, or add a row for this machine to the catalog (ADR-049). ${known}`
+        : `${known} Names match exactly (ADR-049).`;
     if (!site) {
       return RunTarget.unplaced(
         "E0510",

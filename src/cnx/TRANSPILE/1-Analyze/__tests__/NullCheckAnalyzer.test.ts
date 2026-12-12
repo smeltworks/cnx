@@ -36,6 +36,7 @@ function contextOf(tree: ReturnType<typeof parse>) {
     name: "host",
     source: "pragma",
     description: { pointer_bits: 64, int_bits: 32 } as ITargetDescription,
+    buildMachine: true,
   });
   return testAnalysisContext(state);
 }

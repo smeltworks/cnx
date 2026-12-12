@@ -1,5 +1,6 @@
 /**
- * ADR-049: the target description schema, version 1.
+ * ADR-049: the target description schema, the version the catalog's
+ * `TARGET_SCHEMA_VERSION` names (`TargetDescriptions` checks it).
  *
  * Typed over every key of `ITargetDescription`, so tsc refuses a field this
  * table forgets, and the validator refuses a catalog whose `struct
@@ -37,6 +38,7 @@ const TARGET_DESCRIPTION_FIELDS: {
   internal_identifier_chars: { kind: "unsigned", optional: false, min: 31 },
   toolchain_triple: { kind: "string", optional: true },
   toolchain_cpu: { kind: "string", optional: true },
+  host_platform: { kind: "string", optional: true },
 };
 
 export default TARGET_DESCRIPTION_FIELDS;

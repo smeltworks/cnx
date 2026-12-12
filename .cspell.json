@@ -3,6 +3,7 @@
   "useGitignore": true,
   "language": "en",
   "words": [
+    "AAPCS",
     "Adafruit",
     "ADCH",
     "ADDHLD",
@@ -582,6 +583,7 @@
     "symtab",
     "sysenv",
     "Taskfile",
+    "tdmi",
     "Tedds",
     "teensy",
     "Teensyduino",

@@ -1,5 +1,6 @@
 import Installation from "../Installation";
 import NodeFileSystem from "../NodeFileSystem";
+import BuildMachine from "../../../utils/BuildMachine";
 import noIncludes from "./noIncludes";
 import type IPipelineFile from "../types/IPipelineFile";
 import type ISourceGraph from "../types/ISourceGraph";
@@ -51,6 +52,7 @@ function testSourceGraph(
     targetCatalog: {
       path: catalog,
       text: NodeFileSystem.instance.readFile(catalog),
+      buildMachine: BuildMachine.platform(),
     },
   };
 }

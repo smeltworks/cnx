@@ -37,6 +37,7 @@ import type IFileIncludes from "./types/IFileIncludes";
 import type ISourceGraph from "./types/ISourceGraph";
 import CnxSourcePath from "../../utils/CnxSourcePath";
 import IncludePath from "../../utils/IncludePath";
+import BuildMachine from "../../utils/BuildMachine";
 import CrossCompilerVariable from "./CrossCompilerVariable";
 
 /** The configuration a run's discovery reads. */
@@ -457,10 +458,17 @@ class Discover {
     });
   }
 
-  /** ADR-049: the catalog this compiler ships, found by `Installation` */
+  /**
+   * ADR-049: the catalog this compiler ships, found by `Installation`, and the
+   * machine the run is on, which settles the row `host` names
+   */
   private _targetCatalog(): ITargetCatalogFile {
     const path = Installation.catalog(this.fs);
-    return { path, text: this.fs.readFile(path) };
+    return {
+      path,
+      text: this.fs.readFile(path),
+      buildMachine: BuildMachine.platform(),
+    };
   }
 
   /**

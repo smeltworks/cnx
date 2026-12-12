@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import CnxSourceParser from "../../../PARSE/2-Parse/CnxSourceParser";
 import CriticalSectionAnalyzer from "../CriticalSectionAnalyzer";
 import type ITargetDescription from "../../../types/ITargetDescription";
+import type TRunTarget from "../../../types/TRunTarget";
 
 /**
  * #1322. E0853 -- `return` inside a `critical` block leaves interrupts
@@ -18,14 +19,27 @@ import type ITargetDescription from "../../../types/ITargetDescription";
  * The walk that replaced it descends through `StatementChildren`, which names
  * every statement kind and stops compiling when one is added.
  */
-const target = (name: string, interruptMask: boolean): ITargetDescription =>
-  ({ name, interrupt_mask: interruptMask }) as ITargetDescription;
+/** A run whose target is named `name`, resolving to a row named `row` */
+const target = (
+  name: string,
+  interruptMask: boolean,
+  row = name,
+): TRunTarget => ({
+  kind: "resolved",
+  name,
+  source: "option",
+  description: {
+    name: row,
+    interrupt_mask: interruptMask,
+  } as ITargetDescription,
+  buildMachine: false,
+});
 
 const errors = (
   source: string,
-  description: ITargetDescription | null = target("cortex-m7", true),
+  run: TRunTarget | null = target("cortex-m7", true),
 ) => {
-  return new CriticalSectionAnalyzer(description).analyze(
+  return new CriticalSectionAnalyzer(run).analyze(
     CnxSourceParser.parse(source).program,
   );
 };
@@ -124,6 +138,18 @@ describe("CriticalSectionAnalyzer", () => {
     expect(found).toHaveLength(1);
     expect(found[0].code).toBe("E0916");
     expect(found[0].span.line).toBe(3);
+    expect(found[0].message).toBe(
+      "target 'host' has no critical section: disabling interrupts there does not shut out every other execution context",
+    );
+  });
+
+  // ADR-049: `host` resolves to a row named for the machine; the diagnostic
+  // names the target as the program did, so it reads the same on every machine
+  it("names the target as the run gave it, not the row it resolved to (E0916)", () => {
+    const found = errors(
+      inCritical("        value <- 1;"),
+      target("host", false, "linux-aarch64"),
+    );
     expect(found[0].message).toBe(
       "target 'host' has no critical section: disabling interrupts there does not shut out every other execution context",
     );
