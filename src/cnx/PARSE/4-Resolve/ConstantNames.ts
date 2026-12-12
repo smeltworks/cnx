@@ -460,7 +460,11 @@ class ConstantNames {
     const measured: IMeasured =
       each === null || field.type.named === null
         ? {
-            type: { kind: "external", name: field.info.type, header: field.type },
+            type: {
+              kind: "external",
+              name: field.info.type,
+              header: field.type,
+            },
             dimensions,
           }
         : {

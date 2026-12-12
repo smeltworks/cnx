@@ -322,9 +322,7 @@ function runAnalyzers(
       label:
         "header bit-fields with no range cnx knows (ADR-034, E0944, E0946)",
       run: () =>
-        new BitFieldRangeAnalyzer(context, positions()).analyze(
-          parsed.program,
-        ),
+        new BitFieldRangeAnalyzer(context, positions()).analyze(parsed.program),
     },
     {
       label: "call analysis (ADR-030: define-before-use)",
