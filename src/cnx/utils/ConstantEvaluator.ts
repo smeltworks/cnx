@@ -22,6 +22,7 @@ import LiteralUtils from "./LiteralUtils";
 import IFloatLiteralParts from "../types/IFloatLiteralParts";
 import type TConstExpr from "../types/TConstExpr";
 import type TConstResult from "../types/TConstResult";
+import type TIntegerResult from "../types/TIntegerResult";
 import type IConstantEnvironment from "./types/IConstantEnvironment";
 import SaturationRule from "./SaturationRule";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
@@ -29,7 +30,6 @@ import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 type TBinary = Extract<TConstExpr, { kind: "binary" }>;
 type TValue = Extract<TConstResult, { kind: "value" }>;
 type TFloat = Extract<TConstResult, { kind: "float" }>;
-type TIntegerResult = Exclude<TConstResult, { kind: "float" }>;
 type TComparison = "<" | ">" | "<=" | ">=" | "=" | "!=";
 type TArithmetic = Exclude<TBinary["op"], TComparison | "&&" | "||">;
 

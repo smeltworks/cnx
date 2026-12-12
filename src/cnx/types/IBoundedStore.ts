@@ -1,6 +1,6 @@
 import type IOperandType from "./IOperandType";
 import type ISourceSite from "./ISourceSite";
-import type TConstResult from "./TConstResult";
+import type TIntegerResult from "./TIntegerResult";
 
 /**
  * ADR-044 (#2602): one value a store writes into a bounded place, as 2.1
@@ -9,7 +9,7 @@ import type TConstResult from "./TConstResult";
  */
 interface IBoundedStore {
   readonly destination: IOperandType;
-  readonly folded: TConstResult;
+  readonly folded: TIntegerResult;
   /**
    * The place's declaration: the variable or member a store writes, or the
    * function whose parameter an argument lands in; undefined where the
