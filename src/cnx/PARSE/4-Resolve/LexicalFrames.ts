@@ -12,6 +12,7 @@
  */
 import ConstantFold from "../../utils/ConstantFold";
 import DefinitionPoint from "../../utils/DefinitionPoint";
+import type THeaderTypeReader from "./types/THeaderTypeReader";
 import DeferredTypes from "./DeferredTypes";
 import type IConstantEnvironment from "../../utils/types/IConstantEnvironment";
 import type TConstExpr from "../../types/TConstExpr";
@@ -49,6 +50,8 @@ interface ISettleFacts {
   readonly isFileScopeName: (cName: string) => boolean;
   /** Whether a type name is a function the file can see (#1984) */
   readonly isFunctionType: (cName: string) => boolean;
+  /** A header's type as the file's own headers read it (#2531) */
+  readonly readHeaderType: THeaderTypeReader;
   readonly env: IConstantEnvironment;
   readonly settledOf: Map<ILocalDeclaration, ILocalDeclaration>;
   /** The file's unsettled frames, which the binder walks */
@@ -74,6 +77,8 @@ class LexicalFrames {
     isFileScopeName: (cName: string) => boolean,
     /** Whether a type name is a function the file can see (#1984) */
     isFunctionType: (cName: string) => boolean,
+    /** A header's type as the file's own headers read it (#2531) */
+    readHeaderType: THeaderTypeReader,
     /**
      * Filled with each declaration's settled copy, for a caller that must read
      * the same answer -- a function's parameters, which the header writes
@@ -91,6 +96,7 @@ class LexicalFrames {
       scopeTypeCName,
       isFileScopeName,
       isFunctionType,
+      readHeaderType,
       env,
       settledOf,
       root: frame,
@@ -264,7 +270,13 @@ class LexicalFrames {
   private static settleDeclaration(
     declaration: ILocalDeclaration,
     functionCName: string | null,
-    { scopeTypeCName, env, isFileScopeName, isFunctionType }: ISettleFacts,
+    {
+      scopeTypeCName,
+      env,
+      isFileScopeName,
+      isFunctionType,
+      readHeaderType,
+    }: ISettleFacts,
     /** The settled local its own name binds to inside it, if any */
     shadowed: ILocalDeclaration | undefined,
   ): ILocalDeclaration {
@@ -276,6 +288,7 @@ class LexicalFrames {
       declaration.type,
       scopeTypeCName,
       isFunctionType,
+      readHeaderType,
     );
     const constValue =
       ConstantFold.hasCompileTimeValue(declaration) &&

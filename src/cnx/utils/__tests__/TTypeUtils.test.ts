@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import TTypeUtils from "../TTypeUtils";
+import type TType from "../../types/TType";
+import type IHeaderTypeReading from "../../types/IHeaderTypeReading";
 
 describe("TType", () => {
   describe("createPrimitive", () => {
@@ -241,5 +243,37 @@ describe("TType", () => {
       expect(arrayType.dimensions).toEqual([3, 3]);
       expect(arrayType.elementType).toBe(elemType);
     });
+  });
+});
+
+// #2531: the record 1.4 leaves on a header type named in a declaration
+describe("TTypeUtils.headerReadingOf", () => {
+  const reading: IHeaderTypeReading = {
+    element: { typeName: "u32", category: "unsigned", bitWidth: 32 },
+    dimensions: [],
+    volatile: false,
+    spelling: null,
+    named: "uint32_t",
+    bits: 32,
+    fieldCount: null,
+  };
+
+  it.each<TType>([
+    { kind: "struct", name: "Level", header: reading },
+    { kind: "enum", name: "Level", header: reading },
+    { kind: "external", name: "Level", header: reading },
+  ])("gives a $kind type's record", (type) => {
+    expect(TTypeUtils.headerReadingOf(type)).toBe(reading);
+  });
+
+  it.each<TType>([
+    { kind: "struct", name: "Point" },
+    TTypeUtils.createPrimitive("u32"),
+    TTypeUtils.createArray(
+      { kind: "struct", name: "Level", header: reading },
+      [2],
+    ),
+  ])("gives no record for $kind with none of its own", (type) => {
+    expect(TTypeUtils.headerReadingOf(type)).toBeUndefined();
   });
 });

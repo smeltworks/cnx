@@ -41,6 +41,7 @@ import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import TypeResolver from "../../utils/TypeResolver";
 import TTypeUtils from "../../utils/TTypeUtils";
 import ScopeFunctions from "./ScopeFunctions";
+import type THeaderTypeReader from "./types/THeaderTypeReader";
 
 class DeferredTypes {
   /**
@@ -56,12 +57,15 @@ class DeferredTypes {
    *   a parameter or struct field of it holds a handle (ADR-030, #1722, #1744)
    * @param isFunctionType whether a settled type name is a function the file
    *   can see, so the type is a callback (ADR-029, #1984)
+   * @param readHeaderType a settled type name as the file's own headers read
+   *   it; null for a cnx type or a name no header declares (#2531)
    */
   static settle(
     symbols: ReadonlyArray<TSymbol>,
     scopeTypeCName: (scopePath: string, name: string) => string | undefined,
     isOpaqueType: (typeName: string) => boolean,
     isFunctionType: (cName: string) => boolean,
+    readHeaderType: THeaderTypeReader,
   ): TSymbol[] {
     // Memoized on the ORIGINAL object, so a symbol reached twice yields one
     // settled object rather than two equal ones. A scope's member function is
@@ -79,6 +83,7 @@ class DeferredTypes {
         scopeTypeCName,
         isOpaqueType,
         isFunctionType,
+        readHeaderType,
       );
       settled.set(symbol, result);
       return result;
@@ -111,9 +116,15 @@ class DeferredTypes {
     scopeTypeCName: (scopePath: string, name: string) => string | undefined,
     isOpaqueType: (typeName: string) => boolean,
     isFunctionType: (cName: string) => boolean,
+    readHeaderType: THeaderTypeReader,
   ): TSymbol {
     const settle = (type: TType): TType =>
-      DeferredTypes.settleType(type, scopeTypeCName, isFunctionType);
+      DeferredTypes.settleType(
+        type,
+        scopeTypeCName,
+        isFunctionType,
+        readHeaderType,
+      );
 
     // Identity is preserved wherever nothing was deferred, which is the common
     // case by a wide margin: only a bare name inside a scope can defer, so most
@@ -223,6 +234,39 @@ class DeferredTypes {
     type: TType,
     scopeTypeCName: (scopePath: string, name: string) => string | undefined,
     isFunctionType: (cName: string) => boolean,
+    readHeaderType: THeaderTypeReader,
+  ): TType {
+    if (type.kind === "array") {
+      const elementType = DeferredTypes.settleType(
+        type.elementType,
+        scopeTypeCName,
+        isFunctionType,
+        readHeaderType,
+      );
+      return elementType === type.elementType ? type : { ...type, elementType };
+    }
+    const named = DeferredTypes.settleName(
+      type,
+      scopeTypeCName,
+      isFunctionType,
+    );
+    // #2531: a header's type, read once, as the file that wrote it reads it
+    if (
+      named.kind === "struct" ||
+      named.kind === "enum" ||
+      named.kind === "external"
+    ) {
+      const header = readHeaderType(named);
+      return header === null ? named : { ...named, header };
+    }
+    return named;
+  }
+
+  /** A type's arm, once its name is settled: what `settleType` reads it as */
+  private static settleName(
+    type: TType,
+    scopeTypeCName: (scopePath: string, name: string) => string | undefined,
+    isFunctionType: (cName: string) => boolean,
   ): TType {
     if (type.kind === "deferred") {
       // #2116: the scope type's stored C name, found by identity; a name
@@ -244,16 +288,6 @@ class DeferredTypes {
     ) {
       return TTypeUtils.createCallback(type.name);
     }
-
-    if (type.kind === "array") {
-      const elementType = DeferredTypes.settleType(
-        type.elementType,
-        scopeTypeCName,
-        isFunctionType,
-      );
-      return elementType === type.elementType ? type : { ...type, elementType };
-    }
-
     return type;
   }
 
