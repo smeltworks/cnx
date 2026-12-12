@@ -40,6 +40,7 @@ import ConstantFold from "../../utils/ConstantFold";
 import type TSettledConst from "../../types/TSettledConst";
 import type IHeaderTypeReading from "../../types/IHeaderTypeReading";
 import HeaderReading from "../../utils/HeaderReading";
+import TTypeUtils from "../../utils/TTypeUtils";
 
 type TConstName = Extract<TConstExpr, { kind: "name" }>;
 type TReason = Extract<TConstResult, { kind: "notConstant" }>["reason"];
@@ -221,7 +222,7 @@ class ConstantNames {
     if (rest.length > 0) {
       const measured = settled ?? declaration;
       return ConstantNames.ofMember(
-        { type: measured.type, dimensions: measured.arrayDimensions },
+        ConstantNames.measuredOf(measured.type, measured.arrayDimensions, walk),
         rest,
         walk,
       );
@@ -243,7 +244,11 @@ class ConstantNames {
   ): TConstResult {
     if (rest.length > 0) {
       return ConstantNames.ofMember(
-        { type: symbol.type, dimensions: symbol.arrayDimensions ?? [] },
+        ConstantNames.measuredOf(
+          symbol.type,
+          symbol.arrayDimensions ?? [],
+          walk,
+        ),
         rest,
         walk,
       );
@@ -403,7 +408,11 @@ class ConstantNames {
       const type = walk.facts.headerTypeHead(name);
       return type === null
         ? ConstantNames.without("member", walk)
-        : ConstantNames.ofMember({ type, dimensions: [] }, rest, walk);
+        : ConstantNames.ofMember(
+            ConstantNames.measuredOf(type, [], walk),
+            rest,
+            walk,
+          );
     }
     if (rest.length === 0) return ConstantNames.without("variable", walk);
     // The declaration's own dimensions lead: `buf_t two[2]` is `[2][3]`
@@ -456,6 +465,25 @@ class ConstantNames {
           type: { kind: "external", name: reading.named, header: element },
           dimensions: [...dimensions, ...reading.dimensions],
         };
+  }
+
+  /**
+   * #2531: a cnx value or type of `type`, with `dimensions` of its own, as a
+   * measured walk starts it. A C array typedef is its element, with the
+   * typedef's dimensions after the value's own, as a header value is
+   * (`measuredReading`) and as render types it: `row_t rows`, with
+   * `typedef uint16_t row_t[4]`, counts 4 elements of 16 bits
+   */
+  private static measuredOf(
+    type: TType,
+    dimensions: ReadonlyArray<number | string>,
+    walk: IWalk,
+  ): IMeasured {
+    if (!TTypeUtils.isHeaderNamed(type)) return { type, dimensions };
+    const reading = HeaderReading.ofType(type, walk.facts.headerReading);
+    return reading === null || HeaderReading.elementOf(reading) === reading
+      ? { type, dimensions }
+      : ConstantNames.measuredReading(type.name, reading, dimensions);
   }
 
   /** A recorded field, measured as `measuredReading` measures a header value */
@@ -559,13 +587,11 @@ class ConstantNames {
     const info =
       struct?.kind === "struct" ? struct.fields.get(field) : undefined;
     return info
-      ? {
-          type: info.type,
-          dimensions: LengthProperty.fieldDimensions(
-            info.type,
-            info.dimensions ?? [],
-          ),
-        }
+      ? ConstantNames.measuredOf(
+          info.type,
+          LengthProperty.fieldDimensions(info.type, info.dimensions ?? []),
+          walk,
+        )
       : null;
   }
 
@@ -597,7 +623,11 @@ class ConstantNames {
         ? null
         : TypeHead.ofSymbol(symbol, symbol.fullyQualifiedCName);
     if (type !== null) {
-      return ConstantNames.ofMember({ type, dimensions: [] }, more, walk);
+      return ConstantNames.ofMember(
+        ConstantNames.measuredOf(type, [], walk),
+        more,
+        walk,
+      );
     }
     // A function or a type the scope declares has no value
     return ConstantNames.without(
@@ -640,7 +670,11 @@ class ConstantNames {
     const type = ConstantNames.typeNamed(root, head, cName, symbol, walk);
     return type === null
       ? ConstantNames.unbound(root, head, rest, walk)
-      : ConstantNames.ofMember({ type, dimensions: [] }, rest, walk);
+      : ConstantNames.ofMember(
+          ConstantNames.measuredOf(type, [], walk),
+          rest,
+          walk,
+        );
   }
 
   /** `EMode.RUN`: one name after the enum, a member and not a length of it */
