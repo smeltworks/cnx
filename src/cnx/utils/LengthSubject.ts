@@ -7,8 +7,7 @@ import OperandTyper from "./OperandTyper";
 import LengthProperty from "./LengthProperty";
 import ForeignTypeFacts from "./ForeignTypeFacts";
 import type TSymbol from "../types/symbols/TSymbol";
-import type IForeignSymbolLookup from "../types/IForeignSymbolLookup";
-import type ITargetDescription from "../types/ITargetDescription";
+import type THeaderTypeReader from "../types/THeaderTypeReader";
 import type IChainStep from "../types/IChainStep";
 import type IOperandType from "../types/IOperandType";
 import type ILengthSubject from "./types/ILengthSubject";
@@ -45,18 +44,14 @@ class LengthSubject {
    */
   static structTest(
     lookup: (cName: string) => TSymbol | undefined,
-    headers: IForeignSymbolLookup | null,
-    target: ITargetDescription | null,
+    read: THeaderTypeReader,
   ): TIsStruct {
     return (typed) => {
       if (typed.typeName === null) return false;
       if (LengthProperty.struct(typed.typeName, lookup) !== undefined) {
         return true;
       }
-      const header =
-        headers === null
-          ? undefined
-          : ForeignTypeFacts.headerStructOf(typed, headers, target);
+      const header = ForeignTypeFacts.headerStructOf(typed, read);
       return (header?.fieldCount ?? null) !== null;
     };
   }

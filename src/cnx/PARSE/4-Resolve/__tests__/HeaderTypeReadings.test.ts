@@ -34,7 +34,7 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
       null,
     );
 
-    const reading = read({ kind: "struct", name: "Level" });
+    const reading = read("Level", false);
 
     expect(reading?.element).toEqual({
       typeName: "u32",
@@ -51,19 +51,23 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
       null,
     );
 
-    const first = read({ kind: "struct", name: "Level" });
+    const first = read("Level", false);
 
     expect(first).not.toBeNull();
-    expect(read({ kind: "struct", name: "Level" })).toBe(first);
+    expect(read("Level", false)).toBe(first);
     // A C++ name is a header's whatever the file's cnx types are, so it is
     // a reading of its own
-    expect(read({ kind: "external", name: "Level" })).not.toBe(first);
+    expect(read("Level", true)).not.toBe(first);
   });
 
   it("records nothing when the declaring file reads no header", () => {
-    const read = HeaderTypeReadings.readerFor(null, NO_CNX_TYPES, null);
+    const read = HeaderTypeReadings.readerFor(
+      new SymbolTable().seenFrom(new Set()),
+      NO_CNX_TYPES,
+      null,
+    );
 
-    expect(read({ kind: "struct", name: "Level" })).toBeNull();
+    expect(read("Level", false)).toBeNull();
   });
 
   it("records nothing for a cnx type, though a header names it too", () => {
@@ -73,7 +77,7 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
       null,
     );
 
-    expect(read({ kind: "struct", name: "Level" })).toBeNull();
+    expect(read("Level", false)).toBeNull();
   });
 
   it("records nothing for a name no header declares", () => {
@@ -83,7 +87,7 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
       null,
     );
 
-    expect(read({ kind: "enum", name: "EMode" })).toBeNull();
+    expect(read("EMode", false)).toBeNull();
   });
 
   it("records an external type its headers cannot walk, with no element", () => {
@@ -93,7 +97,7 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
       null,
     );
 
-    expect(read({ kind: "external", name: "Vector<uint32_t>" })).toEqual({
+    expect(read("Vector<uint32_t>", true)).toEqual({
       element: null,
       dimensions: [],
       volatile: false,

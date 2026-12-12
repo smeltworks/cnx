@@ -38,7 +38,6 @@ import BitUtils from "../../../../../utils/BitUtils";
 import AdrProvenance from "../../../../../instrumentation/AdrProvenance";
 import C_TYPE_WIDTH from "../../../../2-Plan/types/C_TYPE_WIDTH";
 import ForeignTypeFacts from "../../../../../utils/ForeignTypeFacts";
-import ResolvedTarget from "../../../../../utils/ResolvedTarget";
 import LengthProperty from "../../../../../utils/LengthProperty";
 import LengthSubject from "../../../../../utils/LengthSubject";
 import type ILengthName from "../../../../../utils/types/ILengthName";
@@ -502,17 +501,10 @@ const measuredHeaderFields = (
 const measuredHeaderStruct = (
   measured: IOperandType | null,
   input: IGeneratorInput,
-): ReturnType<typeof ForeignTypeFacts.headerStructOf> => {
-  const symbols = input.symbolTable;
-  if (measured === null || symbols === null || symbols === undefined) {
-    return undefined;
-  }
-  return ForeignTypeFacts.headerStructOf(
-    measured,
-    symbols,
-    ResolvedTarget.of(input.program?.target()),
-  );
-};
+): ReturnType<typeof ForeignTypeFacts.headerStructOf> =>
+  measured === null
+    ? undefined
+    : ForeignTypeFacts.headerStructOf(measured, input.readHeaderType);
 
 /**
  * The bits one element of the measured value holds; 0 if not known. A
@@ -540,20 +532,12 @@ const elementBitWidth = (
   // #1535: its fields' sizes together, without C padding (ADR-058 q7); a
   // header's struct by the same rule, and a cnx field of one (#1975)
   const program = input.program;
-  const headers = input.symbolTable;
-  const headerBits =
-    headers === null || headers === undefined
-      ? undefined
-      : ForeignTypeFacts.headerBits(
-          headers,
-          ResolvedTarget.of(program?.target()),
-        );
   const struct = measuredStruct(measured, input);
   if (struct !== undefined && program !== null) {
     const bits = LengthProperty.structBits(
       struct,
       (cName) => program.symbolByCName(cName),
-      headerBits,
+      input.readHeaderType,
     );
     invariant(
       bits !== null,
@@ -603,8 +587,7 @@ const generateLengthProperty = (
           step,
           LengthSubject.structTest(
             (cName) => program?.symbolByCName(cName),
-            input.symbolTable ?? null,
-            ResolvedTarget.of(program?.target()),
+            input.readHeaderType,
           ),
         );
   invariant(

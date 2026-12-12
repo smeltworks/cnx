@@ -32,10 +32,9 @@ import type ILocalDeclaration from "../../types/ILocalDeclaration";
 import type ISourceSpan from "../../types/ISourceSpan";
 import type TChainRoot from "../../types/TChainRoot";
 import type TValueBinding from "../../types/TValueBinding";
-import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import ResolvedTarget from "../../utils/ResolvedTarget";
 import HeaderTypeReadings from "./HeaderTypeReadings";
-import type THeaderTypeReader from "./types/THeaderTypeReader";
+import type THeaderTypeReader from "../../types/THeaderTypeReader";
 import TypeHead from "../../utils/TypeHead";
 import ScopeFunctions from "./ScopeFunctions";
 import type TRunTarget from "../../types/TRunTarget";
@@ -291,6 +290,11 @@ class Program {
       isScopeTypeVisibleFrom,
       symbolTable: (): IResolvedSymbols => symbolTable,
       symbolTableFor,
+      headerReadingIn: (
+        sourceFile: string,
+        name: string,
+        knownForeign: boolean,
+      ) => settled.readHeaderTypeIn(sourceFile)(name, knownForeign),
       symbolByCName: (cName: string): TSymbol | undefined =>
         symbolsByCName.get(cName),
       memberOf: (scopePath: string, name: string): TSymbol | undefined =>
@@ -543,7 +547,6 @@ class Program {
     const opaqueTypes = Program.deriveOpaqueTypes(foreign);
     const target = inputs.target ?? null;
     const headers = inputs.symbolTable ?? null;
-    const headersFor = headers === null ? null : symbolTableFor;
     // #2116: each file's written `Scope.T` / `Ns.T`, as 1.3 spelled it for
     // that file -- kept per file, so two files' spellings never meet
     const qualifiedTypeNames = new Map(
@@ -570,6 +573,16 @@ class Program {
       return declared.length > 0 || foreign.macroNames.has(name);
     };
     // #1175: what a constant name's facts read of the files, beside the binder
+    // #2531: each file reads a header's type in its own headers, once: one
+    // reader per file, so every declaration naming the type shares a reading
+    const readHeaderTypeIn = Program.perFile(
+      (sourceFile): THeaderTypeReader =>
+        HeaderTypeReadings.readerFor(
+          symbolTableFor(sourceFile),
+          (cName) => CNX_TYPE_KINDS.has(visibleKind(sourceFile, cName) ?? ""),
+          ResolvedTarget.of(target),
+        ),
+    );
     const fileFacts: IFileConstantFacts = {
       isScopeTypeVisibleFrom,
       qualifiedTypeName: (sourceFile, written) =>
@@ -582,28 +595,8 @@ class Program {
       seesHeaderMacro,
       seesForeignSymbol,
       hidesHeaderName,
-      headerStructFields: (sourceFile, structName) =>
-        headersFor?.(sourceFile).getStructFields(structName),
-      headerTypeBits: (sourceFile, cType) =>
-        headersFor === null
-          ? null
-          : ForeignTypeFacts.typeBits(
-              cType,
-              headersFor(sourceFile),
-              ResolvedTarget.of(target),
-            ),
-      headerTypeArray: (sourceFile, cType) =>
-        headersFor === null
-          ? null
-          : ForeignTypeFacts.typedefArray(
-              cType,
-              headersFor(sourceFile),
-              ResolvedTarget.of(target),
-            ),
-      headerFieldCount: (sourceFile, structName) =>
-        headersFor === null
-          ? null
-          : ForeignTypeFacts.fieldCount(structName, headersFor(sourceFile)),
+      headerReading: (sourceFile, name, knownForeign) =>
+        readHeaderTypeIn(sourceFile)(name, knownForeign),
       headerNeedsStructKeyword: (structName) =>
         headers?.checkNeedsStructKeyword(structName) ?? false,
       headerTypeHead: (name) =>
@@ -611,16 +604,6 @@ class Program {
           ? null
           : TypeHead.header(name, headers, ResolvedTarget.of(target)),
     };
-    // #2531: each file reads a header's type in its own headers, once: one
-    // reader per file, so every declaration naming the type shares a reading
-    const readHeaderTypeIn = Program.perFile(
-      (sourceFile): THeaderTypeReader =>
-        HeaderTypeReadings.readerFor(
-          headersFor === null ? null : headersFor(sourceFile),
-          (cName) => CNX_TYPE_KINDS.has(visibleKind(sourceFile, cName) ?? ""),
-          ResolvedTarget.of(target),
-        ),
-    );
     const settledByFile = Program.settleEveryFile(
       files,
       isScopeTypeVisibleFrom,
@@ -745,6 +728,7 @@ class Program {
       visibility,
       target,
       callbackTypesByFile,
+      readHeaderTypeIn,
     };
   }
 
@@ -1317,15 +1301,11 @@ class Program {
         Program.foreignValueIn(facts.foreignValues.get(name), (origin) =>
           options.files.seesForeignSymbol(file(), origin),
         ),
-      headerStructFields: (structName) =>
-        options.files.headerStructFields(file(), structName),
-      headerTypeBits: (cType) => options.files.headerTypeBits(file(), cType),
-      headerTypeArray: (cType) => options.files.headerTypeArray(file(), cType),
+      headerReading: (name, knownForeign) =>
+        options.files.headerReading(file(), name, knownForeign),
       qualifiedTypeName: (written) =>
         options.files.qualifiedTypeName(file(), written),
       headerTypeHead: (name) => options.files.headerTypeHead(name),
-      headerFieldCount: (structName) =>
-        options.files.headerFieldCount(file(), structName),
       headerNeedsStructKeyword: (structName) =>
         options.files.headerNeedsStructKeyword(structName),
       constValue: (symbol) => {

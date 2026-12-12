@@ -1,5 +1,6 @@
 import type EFileType from "../PARSE/1-Discover/types/EFileType";
 import type ITargetDescription from "../types/ITargetDescription";
+import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
 import ReservedCnxName from "../utils/ReservedCnxName";
 import ICodeGenSymbols from "../types/ICodeGenSymbols";
@@ -540,6 +541,15 @@ class TranspileState {
   get symbolTable(): IResolvedSymbols {
     const bound = this.boundProgram();
     return bound.program.symbolTableFor(bound.sourcePath);
+  }
+
+  /** #2531: a type's name as the file being generated reads it, through 1.4's reader */
+  readHeaderType(
+    name: string,
+    knownForeign: boolean,
+  ): IHeaderTypeReading | null {
+    const bound = this.boundProgram();
+    return bound.program.headerReadingIn(bound.sourcePath, name, knownForeign);
   }
 
   // ===========================================================================

@@ -1207,8 +1207,7 @@ class FilePlanner {
     const typing = this.state.typingContext();
     const isStruct = LengthSubject.structTest(
       (cName) => typing.program.symbolByCName(cName),
-      typing.symbolTable,
-      OperandTyper.target(typing),
+      OperandTyper.headerReader(typing),
     );
     for (const expression of FilePlanner.writtenExpressions(
       program,

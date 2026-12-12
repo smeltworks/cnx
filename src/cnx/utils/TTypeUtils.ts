@@ -4,7 +4,6 @@
  * Provides utilities for creating and inspecting cnx types.
  */
 import type TType from "../types/TType";
-import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import type THeaderNamedType from "../types/THeaderNamedType";
 import HEADER_NAMED_KINDS from "../types/HEADER_NAMED_KINDS";
 import type TPrimitiveKind from "../types/TPrimitiveKind";
@@ -113,15 +112,6 @@ class TTypeUtils {
    */
   static isPrimitive(t: TType): t is TPrimitiveType {
     return t.kind === "primitive";
-  }
-
-  /**
-   * #2531: the header type a declaration's type names, as the file that
-   * wrote it reads it -- 1.4's record. Undefined for a cnx type, and for a
-   * type written after 1.4 in the file reading it.
-   */
-  static headerReadingOf(t: TType): IHeaderTypeReading | undefined {
-    return TTypeUtils.isHeaderNamed(t) ? t.header : undefined;
   }
 
   /** Whether a type arm can name a header's type, and carry its reading (#2531) */

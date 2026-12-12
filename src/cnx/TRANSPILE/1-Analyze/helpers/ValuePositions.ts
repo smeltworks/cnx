@@ -6,6 +6,7 @@ import type TExpression from "../../../types/syntax/TExpression";
 import type TStatement from "../../../types/syntax/TStatement";
 import OperandTyper from "../../../utils/OperandTyper";
 import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
+import HeaderReading from "../../../utils/HeaderReading";
 import BitFieldIntegerType from "../../../utils/BitFieldIntegerType";
 import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
@@ -393,13 +394,16 @@ class ValuePositionWalk {
   ): { position: IValuePosition; destination: IOperandType | null } {
     // #2531: as the file that declared what the initializer writes reads
     // the struct, which `written` carries
-    const field = ForeignTypeFacts.fieldOf(
-      written,
-      structName,
+    const recorded = HeaderReading.fieldIn(
+      HeaderReading.of(
+        written,
+        structName,
+        OperandTyper.headerReader(this.context),
+      ),
       fieldName,
-      this.context.symbolTable,
-      OperandTyper.target(this.context),
     );
+    const field =
+      recorded === undefined ? null : ForeignTypeFacts.readField(recorded);
     const typeText = BitFieldIntegerType.of(field);
     if (field === null || typeText === "") {
       return { position: NO_TYPE, destination: null };

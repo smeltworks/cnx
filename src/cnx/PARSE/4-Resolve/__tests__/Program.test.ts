@@ -1410,6 +1410,7 @@ scope Gauge {
         "headerIntegerType",
         "headerMacro",
         "headerMacrosUnread",
+        "headerReadingIn",
         "hidesHeaderName",
         "isCallbackType",
         "isOpaqueType",

@@ -44,7 +44,6 @@ import CompoundAssignmentAnalyzer from "./CompoundAssignmentAnalyzer";
 import CompoundOperator from "../../utils/CompoundOperator";
 import EnumMemberValue from "./EnumMemberValue";
 import ExpressionShape from "../../utils/ExpressionShape";
-import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import SourceOrder from "../../utils/SourceOrder";
 import SourceSpanRange from "../../utils/SourceSpanRange";
@@ -59,6 +58,7 @@ import type TExpression from "../../types/syntax/TExpression";
 import ValuePositions from "./helpers/ValuePositions";
 import type IValuePositions from "../../types/IValuePositions";
 import type IValueSite from "../../types/IValueSite";
+import HeaderReading from "../../utils/HeaderReading";
 
 type TCategories = ReadonlySet<TEssentialCategory>;
 
@@ -510,15 +510,13 @@ class OperatorOperandAnalyzer {
     const cpp = context.symbolTable.getCppSymbol(typeName);
     if (cpp?.kind === "class" || cpp?.kind === "struct") return null;
     if (context.program.isOpaqueType(typeName)) return null;
-    if (
-      ForeignTypeFacts.isStructType(
-        typeName,
-        context.symbolTable,
-        OperandTyper.target(context),
-      )
-    ) {
-      return "struct";
-    }
+    // #2531: as the file that declared the operand reads its type
+    const header = HeaderReading.of(
+      operand,
+      typeName,
+      OperandTyper.headerReader(context),
+    );
+    if (header?.namesStruct === true) return "struct";
     return "other";
   }
 

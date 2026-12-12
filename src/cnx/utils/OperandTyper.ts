@@ -21,6 +21,8 @@ import ConstantEvaluator from "./ConstantEvaluator";
 import BitmapFieldStep from "./BitmapFieldStep";
 import ConstantFold from "./ConstantFold";
 import TTypeUtils from "./TTypeUtils";
+import HeaderReading from "./HeaderReading";
+import type THeaderTypeReader from "../types/THeaderTypeReader";
 import PrimitiveKindUtils from "./PrimitiveKindUtils";
 import TypeCheckUtils from "./TypeCheckUtils";
 import TYPE_WIDTH from "../types/TYPE_WIDTH";
@@ -589,10 +591,10 @@ class OperandTyper {
     const cName = OperandTyper.scopeTypeCName(name, scopePath, ctx);
     const named = OperandTyper.namedTypeOf(cName, ctx);
     if (named !== null) return named;
-    const target = OperandTyper.target(ctx);
-    return TypeHead.header(name, ctx.symbolTable, target) === null
+    return TypeHead.header(name, ctx.symbolTable, OperandTyper.target(ctx)) ===
+      null
       ? null
-      : ForeignTypeFacts.operandType(name, ctx.symbolTable, target);
+      : OperandTyper.headerTypeNamed(name, ctx);
   }
 
   /** A member of the enum the name names */
@@ -1095,8 +1097,8 @@ class OperandTyper {
     }
     // ADR-057's qualification is the program's one answer, as for every
     // `TypeNameLadder` caller; whether the result is a cnx type this file
-    // sees is `declaresNamedType`, as in `fromType` (#1668 review: the trio
-    // was spelled out here by hand)
+    // sees is `declaresNamedType` (#1668 review: the trio was spelled out
+    // here by hand)
     const cName =
       TypeNameLadder.classifyNamed(
         type,
@@ -1113,11 +1115,7 @@ class OperandTyper {
       return OperandTyper.fromType({ kind: "struct", name: cName }, [], ctx);
     }
     // A header's type, by its spelling
-    return ForeignTypeFacts.operandType(
-      type.text,
-      ctx.symbolTable,
-      OperandTyper.target(ctx),
-    );
+    return OperandTyper.headerTypeNamed(type.text, ctx);
   }
 
   /** A bound name's value: a local, a variable, or a header's variable */
@@ -1170,35 +1168,18 @@ class OperandTyper {
     ctx: ITypingContext,
   ): IOperandType {
     // #2531: a header's type named in a declaration is the one the file
-    // that wrote it reads, which 1.4 recorded. This file's own headers may
-    // declare the name differently.
-    const header = TTypeUtils.headerReadingOf(type);
-    if (header !== undefined) {
+    // that wrote it reads, which 1.4 recorded; this file's own headers may
+    // declare the name differently. One with no record is read by its name
+    // in this file's headers, through 1.4's reader: 1.3 guesses a named
+    // type's kind from its spelling (#1720), so a name no cnx type of this
+    // file claims, and that is a C type or a header's, is a header's too
+    // (#1668 review: it was untyped, and `x * i` went to an integer clamp
+    // helper).
+    const header = HeaderReading.ofType(type, OperandTyper.headerReader(ctx));
+    if (header !== null) {
       return OperandTyper.headerOperand(
         type,
         ForeignTypeFacts.readOperand(header, dimensions),
-        dimensions,
-      );
-    }
-    // A header's type written here with no record -- 1.4 records every
-    // declaration's (`real_t x`, `float32_t v`): 1.3 guesses a named type's
-    // kind from its spelling (#1720), so a name that is no cnx struct, enum
-    // or bitmap, and that is a C type or a header's, is asked of the header
-    // too (#1668 review: it was untyped, and `x * i` went to an integer
-    // clamp helper).
-    if (
-      type.kind === "external" ||
-      (OperandTyper.isNamedKind(type) &&
-        OperandTyper.namesHeaderType(type.name, ctx))
-    ) {
-      return OperandTyper.headerOperand(
-        type,
-        ForeignTypeFacts.operandType(
-          type.name,
-          ctx.symbolTable,
-          OperandTyper.target(ctx),
-          dimensions,
-        ),
         dimensions,
       );
     }
@@ -1242,29 +1223,6 @@ class OperandTyper {
       dimensions,
       unreadHeaderType: true,
     };
-  }
-
-  /**
-   * Whether a cnx declaration's type name is a header's type: no cnx struct,
-   * enum or bitmap this file sees, and a C type or a header's
-   */
-  private static namesHeaderType(name: string, ctx: ITypingContext): boolean {
-    return (
-      !OperandTyper.declaresNamedType(name, ctx) &&
-      ForeignTypeFacts.isForeignType(
-        name,
-        ctx.symbolTable,
-        OperandTyper.target(ctx),
-      )
-    );
-  }
-
-  private static isNamedKind(
-    type: TType,
-  ): type is Extract<TType, { kind: "struct" | "enum" | "bitmap" }> {
-    return (
-      type.kind === "struct" || type.kind === "enum" || type.kind === "bitmap"
-    );
   }
 
   /** Whether this file sees `name` declared as a cnx struct, enum or bitmap */
@@ -1734,11 +1692,7 @@ class OperandTyper {
       return { k: "value", registerMember, t: OperandTyper.plain(null) };
     }
     // A member records its C spelling (`uint16_t`)
-    const foreign = ForeignTypeFacts.operandType(
-      cType,
-      ctx.symbolTable,
-      OperandTyper.target(ctx),
-    );
+    const foreign = OperandTyper.headerTypeNamed(cType, ctx);
     if (foreign !== null) {
       return {
         k: "value",
@@ -1837,8 +1791,10 @@ class OperandTyper {
     if (struct?.kind === "struct") return struct.fields.has(member);
     if (RegisterInstance.isType(struct)) return struct.members.has(member);
     return (
-      ForeignTypeFacts.fieldInfoOf(t, t.typeName, member, ctx.symbolTable) !==
-      undefined
+      HeaderReading.fieldIn(
+        HeaderReading.of(t, t.typeName, OperandTyper.headerReader(ctx)),
+        member,
+      ) !== undefined
     );
   }
 
@@ -1963,21 +1919,20 @@ class OperandTyper {
         ctx.symbols.bitmapFields.get(t.bitmapTypeName)?.has(op.name) ?? false
       );
     }
-    const typeName = t.typeName ?? t.cType;
-    if (typeName === null) return false;
-    const info = ForeignTypeFacts.fieldInfoOf(
-      t,
-      typeName,
+    const field = HeaderReading.fieldIn(
+      HeaderReading.of(
+        t,
+        t.typeName ?? t.cType,
+        OperandTyper.headerReader(ctx),
+      ),
       op.name,
-      ctx.symbolTable,
     );
-    return info?.bitWidth !== undefined;
+    return field?.info.bitWidth !== undefined;
   }
 
   /**
-   * A header struct's field: as the record `t` carries reads it (#2531), else
-   * as this file's headers declare it. Undefined for a field the struct does
-   * not declare.
+   * A header struct's field, as `HeaderReading` reads `t`'s type (#2531).
+   * Undefined for a field the struct does not declare.
    */
   private static headerFieldOf(
     t: IOperandType,
@@ -1991,15 +1946,38 @@ class OperandTyper {
         cType: string;
       }
     | undefined {
-    const lookup = ctx.symbolTable;
-    const info = ForeignTypeFacts.fieldInfoOf(t, typeName, member, lookup);
-    if (info === undefined) return undefined;
-    const target = OperandTyper.target(ctx);
+    const field = HeaderReading.fieldIn(
+      HeaderReading.of(t, typeName, OperandTyper.headerReader(ctx)),
+      member,
+    );
+    if (field === undefined) return undefined;
     return {
-      value: ForeignTypeFacts.fieldOf(t, typeName, member, lookup, target),
-      call: ForeignTypeFacts.fieldCallOf(t, typeName, member, lookup, target),
-      cType: info.type,
+      value: ForeignTypeFacts.readField(field),
+      call: ForeignTypeFacts.readCall(field),
+      cType: field.info.type,
     };
+  }
+
+  /**
+   * #2531: a type's name as the file being typed reads it, through 1.4's
+   * reader for that file -- the reading a declaration there records
+   */
+  static headerReader(ctx: ITypingContext): THeaderTypeReader {
+    return (name, knownForeign) =>
+      ctx.program.headerReadingIn(ctx.sourceFile, name, knownForeign);
+  }
+
+  /**
+   * #2531: a header's type by its C spelling, as this file's headers read it
+   * through 1.4's reader -- one cnx's own types were asked about first, or
+   * that only a header can name
+   */
+  private static headerTypeNamed(
+    cType: string,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    const reading = OperandTyper.headerReader(ctx)(cType, true);
+    return reading === null ? null : ForeignTypeFacts.readOperand(reading, []);
   }
 
   /**

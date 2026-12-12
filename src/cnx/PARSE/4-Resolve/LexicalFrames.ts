@@ -12,7 +12,7 @@
  */
 import ConstantFold from "../../utils/ConstantFold";
 import DefinitionPoint from "../../utils/DefinitionPoint";
-import type THeaderTypeReader from "./types/THeaderTypeReader";
+import type THeaderTypeReader from "../../types/THeaderTypeReader";
 import DeferredTypes from "./DeferredTypes";
 import type IConstantEnvironment from "../../utils/types/IConstantEnvironment";
 import type TConstExpr from "../../types/TConstExpr";

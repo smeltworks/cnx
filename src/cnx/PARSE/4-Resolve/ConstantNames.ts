@@ -22,7 +22,6 @@ import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import type ILengthSubject from "../../utils/types/ILengthSubject";
 import type TEssentialCategory from "../../types/TEssentialCategory";
 import TypeHead from "../../utils/TypeHead";
-import TTypeUtils from "../../utils/TTypeUtils";
 import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import type TSymbol from "../../types/symbols/TSymbol";
 import type TType from "../../types/TType";
@@ -39,6 +38,8 @@ import type IConstTarget from "../../types/IConstTarget";
 import type ISourcePosition from "../../utils/types/ISourcePosition";
 import ConstantFold from "../../utils/ConstantFold";
 import type TSettledConst from "../../types/TSettledConst";
+import type IHeaderTypeReading from "../../types/IHeaderTypeReading";
+import HeaderReading from "../../utils/HeaderReading";
 
 type TConstName = Extract<TConstExpr, { kind: "name" }>;
 type TReason = Extract<TConstResult, { kind: "notConstant" }>["reason"];
@@ -351,24 +352,25 @@ class ConstantNames {
       current.type.kind === "struct"
         ? LengthProperty.struct(current.type.name, lookup)
         : undefined;
-    // #2531: a header's type named in a declaration is measured as the file
-    // that wrote it reads it, which 1.4 recorded
-    const reading = TTypeUtils.headerReadingOf(current.type);
-    const header =
-      reading === undefined
-        ? ConstantNames.headerType(current.type, walk)
-        : null;
+    // #2531: a header's type is measured as `HeaderReading` reads it
+    const reading = HeaderReading.ofType(
+      current.type,
+      walk.facts.headerReading,
+    );
     const element =
-      reading === undefined
-        ? ConstantNames.elementBits(current, header, walk)
-        : (current.bitField ?? reading.bits);
-    let headerFields = reading?.fieldCount ?? null;
-    if (header !== null) headerFields = walk.facts.headerFieldCount(header);
+      current.bitField ??
+      (reading === null
+        ? LengthProperty.elementBitsOfType(
+            current.type,
+            lookup,
+            walk.facts.headerReading,
+          )
+        : reading.bits);
     const value = LengthProperty.of(
       name.unit,
       current.dimensions,
       element,
-      struct?.fields.size ?? headerFields,
+      struct?.fields.size ?? reading?.fieldCount ?? null,
     );
     return value === null
       ? ConstantNames.without("unfolded", walk)
@@ -406,7 +408,11 @@ class ConstantNames {
     if (rest.length === 0) return ConstantNames.without("variable", walk);
     // The declaration's own dimensions lead: `buf_t two[2]` is `[2][3]`
     const result = ConstantNames.ofMember(
-      ConstantNames.headerMeasured(value.type, value.dimensions, walk),
+      ConstantNames.measuredReading(
+        value.type,
+        walk.facts.headerReading(value.type, true),
+        value.dimensions,
+      ),
       rest,
       walk,
     );
@@ -429,49 +435,40 @@ class ConstantNames {
   }
 
   /**
-   * A header value of C type `cType` as a measured walk starts it: through an
-   * array typedef, its element and the typedef's dimensions after the
-   * declaration's own (`buf_t two[2]` is `uint8_t[2][3]`), so neither the
-   * dimensions nor the element's bits count the typedef twice
+   * A header value of C type `cType`, as a measured walk starts it, its type
+   * read as `reading`: through an array typedef, its element, with the
+   * typedef's dimensions after the declaration's own (`buf_t two[2]` is
+   * `uint8_t[2][3]`), so neither the dimensions nor the element's bits count
+   * the typedef twice
    */
-  private static headerMeasured(
+  private static measuredReading(
     cType: string,
+    reading: IHeaderTypeReading | null,
     dimensions: ReadonlyArray<number | string>,
-    walk: IWalk,
   ): IMeasured {
-    const array = walk.facts.headerTypeArray(cType);
-    return array === null
-      ? { type: { kind: "external", name: cType }, dimensions }
+    if (reading === null) {
+      return { type: { kind: "external", name: cType }, dimensions };
+    }
+    const element = HeaderReading.elementOf(reading);
+    return element === reading || reading.named === null
+      ? { type: { kind: "external", name: cType, header: reading }, dimensions }
       : {
-          type: { kind: "external", name: array.element },
-          dimensions: [...dimensions, ...array.dimensions],
+          type: { kind: "external", name: reading.named, header: element },
+          dimensions: [...dimensions, ...reading.dimensions],
         };
   }
 
-  /**
-   * A recorded field, measured as `headerMeasured` measures one this file's
-   * headers declare: through an array typedef, its element, with the
-   * typedef's dimensions after the field's own
-   */
-  private static recordedField(field: IHeaderFieldReading): IMeasured {
+  /** A recorded field, measured as `measuredReading` measures a header value */
+  private static measuredRecordedField(field: IHeaderFieldReading): IMeasured {
     const bitField = ForeignTypeFacts.bitFieldWidth(field.info);
-    const dimensions = field.info.arrayDimensions ?? [];
-    const each = field.type.each;
-    const measured: IMeasured =
-      each === null || field.type.named === null
-        ? {
-            type: {
-              kind: "external",
-              name: field.info.type,
-              header: field.type,
-            },
-            dimensions,
-          }
-        : {
-            type: { kind: "external", name: field.type.named, header: each },
-            dimensions: [...dimensions, ...field.type.dimensions],
-          };
-    return { ...measured, ...(bitField !== undefined && { bitField }) };
+    return {
+      ...ConstantNames.measuredReading(
+        field.info.type,
+        field.type,
+        field.info.arrayDimensions ?? [],
+      ),
+      ...(bitField !== undefined && { bitField }),
+    };
   }
 
   /** One element's memory as C measures it; null for a type cnx cannot name */
@@ -526,35 +523,6 @@ class ConstantNames {
     };
   }
 
-  /** One element's bits of a measured value; null when not known here */
-  private static elementBits(
-    current: IMeasured,
-    header: string | null,
-    walk: IWalk,
-  ): number | null {
-    if (current.bitField !== undefined) return current.bitField;
-    // #2076: a header's type is measured as render measures it
-    if (header !== null) return walk.facts.headerTypeBits(header);
-    return LengthProperty.elementBitsOfType(
-      current.type,
-      (cName) => walk.facts.visibleSymbol(cName),
-      (name) => walk.facts.headerTypeBits(name),
-    );
-  }
-
-  /**
-   * The C type a header gave a measured value; null for a cnx type. 1.3
-   * types a name it does not know as a struct (`Cfg c;`), a header's too.
-   */
-  private static headerType(type: TType, walk: IWalk): string | null {
-    if (type.kind === "external") return type.name;
-    if (type.kind !== "struct") return null;
-    const isCnx = walk.facts.visibleSymbol(type.name) !== undefined;
-    return !isCnx && walk.facts.headerStructFields(type.name) !== undefined
-      ? type.name
-      : null;
-  }
-
   /** One step of a measured walk: into an element, or into a field */
   private static stepInto(
     current: IMeasured,
@@ -575,28 +543,16 @@ class ConstantNames {
     walk: IWalk,
   ): IMeasured | null {
     if (current.dimensions.length > 0) return null;
-    // #2531: a header struct named in a declaration has the fields the file
-    // that wrote the declaration reads, which 1.4 recorded
-    const fields = TTypeUtils.headerReadingOf(current.type)?.fields ?? null;
-    if (fields !== null) {
-      const recorded = fields.find((each) => each.name === field);
+    // #2531: a header struct has the fields `HeaderReading` reads it with
+    const reading = HeaderReading.ofType(
+      current.type,
+      walk.facts.headerReading,
+    );
+    if (reading !== null) {
+      const recorded = HeaderReading.fieldIn(reading, field);
       return recorded === undefined
         ? null
-        : ConstantNames.recordedField(recorded);
-    }
-    const headerType = ConstantNames.headerType(current.type, walk);
-    if (headerType !== null) {
-      const header = walk.facts.headerStructFields(headerType)?.get(field);
-      if (!header) return null;
-      const bitField = ForeignTypeFacts.bitFieldWidth(header);
-      return {
-        ...ConstantNames.headerMeasured(
-          header.type,
-          header.arrayDimensions ?? [],
-          walk,
-        ),
-        ...(bitField !== undefined && { bitField }),
-      };
+        : ConstantNames.measuredRecordedField(recorded);
     }
     if (current.type.kind !== "struct") return null;
     const struct = walk.facts.visibleSymbol(current.type.name);
