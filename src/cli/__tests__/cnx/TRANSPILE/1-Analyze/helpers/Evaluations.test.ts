@@ -50,8 +50,8 @@ const AT_DECLARATION = {
   site: { kind: "declaration" },
 };
 
-// #1754: an operation's type carries the side effect of the one structural
-// test, `OperandTyper.sideEffectOf`, not a second rule over its leaves' types
+// #1754: an operation's type carries the side effect of the one test,
+// `OperandTyper.hasSideEffect`, not a second rule over its leaves' types
 describe("Evaluations -- an operation's side effect", () => {
   const withCall = (body: string) =>
     `u8 get() {\n    return 1;\n}\nvoid t(u8 a) {\n${body}\n}\n`;
@@ -282,6 +282,24 @@ describe("Evaluations -- a compound assignment's operation", () => {
       "void t(u8 c) {\n    mut u8 n <- 0;\n    n +<- c;\n}\n",
     );
     expect([...evaluations.compounds.values()][0]?.overflow).toBe("clamp");
+  });
+
+  it("has the side effect of a shift's count, which is evaluated though it is no operand (#2724)", () => {
+    const { evaluations } = evaluate(
+      "volatile mut u8 v <- 0;\nvoid t() {\n    mut u32 n <- 1;\n    n <<<- v;\n}\n",
+    );
+    expect([...evaluations.compounds.values()][0]?.type?.hasSideEffect).toBe(
+      true,
+    );
+  });
+
+  it("CONTROL: has none over a count that only reads", () => {
+    const { evaluations } = evaluate(
+      "u8 plain <- 0;\nvoid t() {\n    mut u32 n <- 1;\n    n <<<- plain;\n}\n",
+    );
+    expect([...evaluations.compounds.values()][0]?.type?.hasSideEffect).toBe(
+      false,
+    );
   });
 
   it("keys no plain assignment", () => {

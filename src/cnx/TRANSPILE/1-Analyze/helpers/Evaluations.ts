@@ -250,14 +250,15 @@ class Evaluations {
    * The type an operation runs at (ADR-024): a Boolean level is `bool`, a
    * shift its shifted value's type -- the count is never an operand (C01) --
    * a ternary its value arms', a unary its operand's, and any other level the
-   * composite of its value leaves. Its side effect is the one structural
-   * test's, `OperandTyper.sideEffectOf`.
+   * composite of its value leaves. Its side effect is every evaluated
+   * child's, `OperandTyper.hasSideEffect`: a Boolean operation's operands, a
+   * ternary's condition and a shift's count are evaluated too (#2724).
    */
   private static typeOf(
     node: TExpressionOf<"unary" | "ternary" | "binary">,
     typing: ITypingContext,
   ): IOperandType | null {
-    const sideEffect = OperandTyper.sideEffectOf(node, typing);
+    const sideEffect = OperandTyper.hasSideEffect(node, typing);
     switch (node.kind) {
       case "unary":
         return Evaluations.unaryType(node, sideEffect, typing);
@@ -408,8 +409,9 @@ class Evaluations {
           destination,
           ...(shift ? [] : OperandTyper.valueLeaves(site.value, typing)),
         ],
+        // A shift's count is no operand, but it is evaluated (#2724)
         (destination?.hasSideEffect ?? false) ||
-          (!shift && OperandTyper.sideEffectOf(site.value, typing)),
+          OperandTyper.hasSideEffect(site.value, typing),
       ),
       constant: null,
       origin: Evaluations.originOf(at),

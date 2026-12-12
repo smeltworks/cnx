@@ -2,9 +2,11 @@
 // Issue #2727: a saturating cast whose operand calls something the typer
 // cannot type -- a C header's function-like macro -- evaluates that operand
 // once, through ADR-024's helper, as it does an operand whose call it types.
+// So does one whose call sits under another cast, which the side-effect test
+// looks through as it does every child that is evaluated.
 //
 // NEGATIVE CONTROL: an operand with no side effect keeps the bounded ternary,
-// and saturates as the helper would.
+// and saturates as the helper would, under one cast or two.
 #include "reads.h"
 
 i32 main() {
@@ -13,10 +15,18 @@ i32 main() {
     if (counted != 1) {
         return 1;
     }
+    u8 nested <- (u8)((f32)(start + NEXT_READ()));
+    if (nested != 2) {
+        return 3;
+    }
     f32 big <- 300.0;
     u8 saturated <- (u8)(big + start);
     if (saturated != 255) {
         return 2;
+    }
+    u8 nestedSaturated <- (u8)((f32)(big + start));
+    if (nestedSaturated != 255) {
+        return 4;
     }
     return 0;
 }

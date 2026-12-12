@@ -1,0 +1,29 @@
+// test-execution
+// Issue #2724: a compound assignment reaches its target once when the
+// target's subscript calls something under a cast, as it does when the call
+// is the subscript itself.
+//
+// CONTROL: `table[next()]`, whose call the side-effect test always found.
+mut u32 calls <- 0;
+
+u8 next() {
+    calls +<- 1;
+    return 1;
+}
+
+mut u8[4] table <- [0, 0, 0, 0];
+
+u32 main() {
+    table[next()] +<- 200;
+    if (calls != 1) {
+        return 1;
+    }
+    table[(u8)(next() > 0)] +<- 200;
+    if (calls != 2) {
+        return 2;
+    }
+    if (table[1] != 255) {
+        return 3;
+    }
+    return 0;
+}

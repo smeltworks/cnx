@@ -13,7 +13,7 @@
  * or C++ header's operand is typed by `ForeignTypeFacts` from its spelling
  * and the run's target.
  */
-import ExpressionCalls from "./ExpressionCalls";
+import ExpressionChildren from "./ExpressionChildren";
 import Evaluated from "./Evaluated";
 import ExpressionShape from "./ExpressionShape";
 import ConstExprLowering from "./ConstExprLowering";
@@ -121,57 +121,43 @@ const UNREAD_MACRO: THeaderMacro = { kind: "unreadable" };
 
 class OperandTyper {
   /**
-   * Whether evaluating an expression has a side effect: it calls a function
-   * or reads a volatile or atomic declaration. A call the typer cannot type
-   * still counts, found by its spelling. The one test for an element read's
-   * own side effect and for a read-modify-write target that would evaluate
-   * the expression twice (E0890).
+   * Whether evaluating an expression has a side effect: it calls a function,
+   * whether or not the typer can type the call, or reads a volatile or
+   * atomic declaration, anywhere a child of it is evaluated -- a cast's
+   * operand, a comparison's operands, a ternary's condition and a shift's
+   * count included (#2724, #2727). 2.1 stores this answer on every
+   * operation's type, and it is the one test for an element read's own side
+   * effect, for a read-modify-write target that would evaluate the
+   * expression twice (E0890), and for a saturating cast's operand (ADR-024).
    */
   static hasSideEffect(expr: TExpression, ctx: ITypingContext): boolean {
     return (
-      ExpressionCalls.callsAtTop(expr) || OperandTyper.sideEffectOf(expr, ctx)
+      OperandTyper.ownSideEffect(expr, ctx) ||
+      ExpressionChildren.of(expr).some((child) =>
+        OperandTyper.hasSideEffect(child, ctx),
+      )
     );
   }
 
   /**
-   * Whether evaluating an expression's value reads something with a side
-   * effect, decided without typing an operation itself (#1754): 2.1 gives
-   * every operation's type this side effect. A leaf it types may still start
-   * a postfix chain with one, `(head + 1)[0, 4]`, which the walk that places
-   * every value decides on that read. A Boolean operation has none of its
-   * own; a shift has its shifted value's; a cast its operand's, when the
-   * cast's type is known; any other operation its value leaves'. Anything
-   * else has the side effect its type carries.
+   * A side effect an expression has of its own, not through a child: a call,
+   * typed or not, or a read the typer marks volatile or atomic, a name's or a
+   * chain's. An operation has none of its own.
    */
-  static sideEffectOf(expr: TExpression, ctx: ITypingContext): boolean {
+  private static ownSideEffect(
+    expr: TExpression,
+    ctx: ITypingContext,
+  ): boolean {
     switch (expr.kind) {
-      case "parenthesized":
-        return OperandTyper.sideEffectOf(expr.expression, ctx);
-      case "unary":
-        return OperandTyper.sideEffectOf(expr.operand, ctx);
-      case "cast":
+      case "postfix":
         return (
-          OperandTyper.typeOfWritten(
-            expr.type,
-            ctx,
-            OperandTyper.positionOf(expr),
-          ) !== null && OperandTyper.sideEffectOf(expr.operand, ctx)
+          expr.ops.some((op) => op.kind === "call") ||
+          OperandTyper.typeOf(expr, ctx)?.hasSideEffect === true
         );
-      case "ternary":
-        return (
-          OperandTyper.sideEffectOf(expr.whenTrue, ctx) ||
-          OperandTyper.sideEffectOf(expr.whenFalse, ctx)
-        );
-      case "binary":
-        if (OperandTyper.isBooleanLevel(expr)) return false;
-        if (expr.level === "shift") {
-          return OperandTyper.sideEffectOf(expr.operands[0], ctx);
-        }
-        return OperandTyper.valueLeafExpressions(expr).some((leaf) =>
-          OperandTyper.sideEffectOf(leaf, ctx),
-        );
-      default:
+      case "identifier":
         return OperandTyper.typeOf(expr, ctx)?.hasSideEffect === true;
+      default:
+        return false;
     }
   }
 
@@ -1045,7 +1031,7 @@ class OperandTyper {
       // ADR-044: a cast keeps its operand's behavior unless it writes its own
       overflow: expr.overflow ?? inner?.overflow ?? null,
       binding: null,
-      hasSideEffect: inner?.hasSideEffect ?? false,
+      hasSideEffect: OperandTyper.hasSideEffect(expr.operand, ctx),
       volatileAccess: false,
       form: {
         kind: "cast",
