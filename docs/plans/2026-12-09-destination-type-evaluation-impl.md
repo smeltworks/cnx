@@ -8,15 +8,20 @@
 
 **Tech Stack:** TypeScript on Node (`tsx`), the transpiler under `src/cnx/`, vitest unit tests, and `.test.cnx` fixtures. Each fixture runs for host, cortex-m7 and atmega328p, in C and C++; it executes on host only. The ADR gates are in `scripts/adr-matrix.ts` and `scripts/adr-independence.ts`.
 
-**Spec:** issue #1754, its body and its 2026-09-28 comment; #1757's slice ruling; and the rulings ledger below. The draft ADR text on the local branch `docs/1754-destination-type-evaluation` (`dc1f7cae3`) is raw material, **not** the spec, for three reasons. It predates the ADR structure rules (`docs/decisions/README.md`, "A decision, not the record of reaching it"). It names other codes than the card. And it adds rules nobody ruled on.
+**Spec:** issue #1754, its body and its 2026-09-28 comment; #1757's slice ruling; and the rulings ledger below. An earlier draft of the ADR text, never pushed, was raw material and **not** the spec, for three reasons. It predated the ADR structure rules (`docs/decisions/README.md`, "A decision, not the record of reaching it"). It named other codes than the card. And it added rules nobody ruled on. Task 0.3 rebuilt the text from the ledger, and #2704 merged it.
 
-## Where this stands (2026-12-09)
+## Where this stands
 
-- **2026-12-10: Gate 0 answered, PR 1 built.** The owner answered on #1754 on 2026-12-09: Q1 B, Q2 A, Q3 confirmed, Q4 A, and Q5 "works for me, let's go". PR 1 (Tasks 0.3 and 0.4) is on `docs/1754-order-of-operations`, merged with `main` after #2611. Two departures from the tasks below are recorded in them: the range position is `range-write`, not `bit-range-write`, and `learn-cnx-in-y-minutes.md` moves to Task 5.
-- **Not started, and blocked on the owner.** Nothing here starts without the owner's word. The owner wants one PR at a time (2026-12-07) and said to "focus on the existing open PRs first" (2026-12-09); #2611 is in flight.
-- **Gate 0** needs answers to Q1–Q5 below. Q6 was answered on 2026-12-09 (relayed); its rule lives in ADR-034, through PR #2611. Every code task is blocked on Gate 0.
-- **Task 0.1 is done.** The measurements (X2–X5, X8) and questions Q1–Q5 were posted on #1754 on 2026-12-09, with the owner's OK: https://github.com/smeltworks/cnx/issues/1754#issuecomment-7553545278. #2670's reference to Q2 now resolves. The owner answers Q1–Q5 there.
-- **What waits on this card:** #2604 (w0c) and #2588 (owner, 2026-12-06). Task 11 is the part they need.
+Each line here is a dated fact with its evidence. This section is not kept current: #1754 is the live record, and the pull requests below say what has landed. The checkboxes were last kept on 2026-12-10, so Tasks 0.3 and 0.4 show open boxes although #2704 landed them.
+
+- **2026-12-07:** the owner wants one PR at a time.
+- **2026-12-09: Task 0.1 done.** The measurements (X2–X5, X8) and questions Q1–Q5 were posted on #1754 with the owner's OK: https://github.com/smeltworks/cnx/issues/1754#issuecomment-7553545278. #2670's reference to Q2 resolves there.
+- **2026-12-09: Gate 0 answered.** The owner answered on #1754: Q1 B, Q2 A, Q3 confirmed, Q4 A, and Q5 "works for me, let's go". Q6 was answered the same day, on #2583 (Q6 below).
+- **2026-12-10: #2611 merged,** writing Q6's rule into ADR-034.
+- **2026-12-11: PR 1 merged as #2704** (Tasks 0.3 and 0.4). Two departures from the tasks below are recorded in them: the range position is `range-write`, not `bit-range-write`, and `learn-cnx-in-y-minutes.md` moves to Task 5.
+- **2026-12-11: Stage 1 (Tasks 1–3) opened as #2720.** Its rulings are listed in https://github.com/smeltworks/cnx/pull/2720#issuecomment-7656809498.
+- **2026-12-12: the bounded case of Task 9's fold moved to #2602's PR 2,** #2730 (`b3b05010f`). Task 9 inherits the rest: https://github.com/smeltworks/cnx/issues/1754#issuecomment-7655913110 and https://github.com/smeltworks/cnx/issues/1754#issuecomment-7657193896.
+- **What waits on this card (2026-12-12):** #2604 (w0c) and #2588 (owner, 2026-12-06), both open. Task 11 is the part they need.
 - **Measurements and filings:** measured on `main` at `903fd9ece` (`cnx@0.4.1`). #2670 was filed from this survey.
 
 ## Rulings ledger
@@ -142,14 +147,14 @@ void send(u8 a) {
 
 **Q5: how the work splits into PRs, and when.** The recommendation is the five PRs in the PR map at the end, in order. Gate 0's docs PR goes first, and the owner moves ADR-024 to WIP when it merges ahead of the compiler. The owner also picks the slot after #2611.
 
-**Q6: a whole bitmap as destination. Answered; the rule's home is ADR-034, through PR #2611.** The owner confirmed this to the #2611 session on 2026-12-09. It reached this plan relayed by that session and is not yet on the card.
+**Q6: a whole bitmap as destination. Answered; the rule's home is ADR-034, through PR #2611.** The owner confirmed this to the #2611 session on 2026-12-09, and the ruling is recorded on #2583: https://github.com/smeltworks/cnx/issues/2583#issuecomment-7552172740. It reached this plan relayed by that session.
 
 - The constant takes the bitmap's 8-bit type. Ordinary 8-bit arithmetic then runs, carry included, so `c +<- 2` from MODE = Fault and COUNT = 0 gives MODE = Idle and COUNT = 1.
 - The owner's words: "in the bitmap case, if the field is an enum, the normal enum clamping has to apply AFTER deciding which bits fill it."
 
-PR #2611 writes this rule into ADR-034, replacing the per-field and no-carry text on `main`, which had no owner ruling behind it. ADR-024's order-of-operations section links to ADR-034's rule and does not restate it (Task 0.3).
+PR #2611 wrote this rule into ADR-034 and merged on 2026-12-10. It replaced the per-field and no-carry text, which had no owner ruling behind it. ADR-024's order-of-operations section links to ADR-034's rule and does not restate it (Task 0.3).
 
-Still open, and owned by #2611, not by this plan:
+Two questions were left to #2611, not to this plan. ADR-034 answers both as #2611 merged it, in its whole-bitmap section and its Enum-Typed Fields rules:
 
 - what run-time enum treatment means for a non-member, a gap included;
 - whether a constant step that can produce a non-member, such as `c +<- 3` or `c |<- 0x03`, is an error.
@@ -266,7 +271,7 @@ interface IEvaluations {
 - Modify: `docs/error-codes.md`: the cause text of E0810, E0868, E0869, E0873, E0910 and E0945, per Q1. **Leave the ADR cells as they are.** A cell may name ADR-024 only if ADR-024 holds a `MATRIX-SEVERITY` table for that code. E0810, E0868, E0869 and E0945 already name it; E0873 (`—`) and E0910 (`ADR-017, ADR-036, ADR-044`) do not, and listing every ADR whose text states a case is #2666.
 - ~~Modify: `docs/learn-cnx-in-y-minutes.md`: the widening section.~~ Moved to Task 5 (2026-12-10). Its widening sample, `u32 large <- small;`, holds under both rules, and the docs-first precedents `de8136407`, `8d7884fa3` and `a21a9d993` changed neither it nor the CHANGELOG.
 
-- [ ] **Step 1:** Rebuild the text on `origin/main` from the ledger as answered, borrowing prose from `dc1f7cae3` where it still holds. Each rule is stated once. Every position on the card's "What the full definition has to cover" list gets its sentence, as do the slice write (a link to ADR-007's rule), the bit-range write (Q2), the unknown-width destination (Q4) and a whole bitmap as destination (Q6: a link to ADR-034's rule, which PR #2611 writes; never a restatement).
+- [ ] **Step 1:** Rebuild the text on `origin/main` from the ledger as answered, borrowing prose from the earlier draft (see Spec) where it still holds. Each rule is stated once. Every position on the card's "What the full definition has to cover" list gets its sentence, as do the slice write (a link to ADR-007's rule), the bit-range write (Q2), the unknown-width destination (Q4) and a whole bitmap as destination (Q6: a link to ADR-034's rule, which PR #2611 writes; never a restatement).
 - [ ] **Step 2:** Format the samples with `npx prettier --write` for cnx and `clang-format -i` for C, then copy them back.
 - [ ] **Step 3:** Run `npm run adr:independence:check && npm run coverage:matrix:check && npx prettier --check docs`. Expected: all pass.
 - [ ] **Step 4:** In the PR body, map each item on the card's list to its ADR heading. Then list every derived rule that silently changes code `cnx@0.4.1` accepts, each with its before and after values from the measured table, as its own line for the owner to approve: D1 (`~a` 0x37 becomes 0xFF37), D2 (`a > 300` becomes E0868), D7 (`(f32)b[0, 8] * k` 160 becomes the bits' value), D8 (`f32 r <- i` becomes an error), D9 (`A + A` E0910 becomes 400) and D11. A long ADR diff does not count as approval of them.
