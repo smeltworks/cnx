@@ -27,7 +27,7 @@ function classify(ctx: IAssignmentContext): AssignmentKind {
 }
 
 /** Declare `name`'s type for this case's target binding (#1668) */
-/** #1754: what 2.1 evaluates `y *<- 2.5` at -- no integer type */
+/** #1754: a float value's type, as of `2.5` in `y *<- 2.5` -- 2.1 evaluates the compound at no integer type */
 const FLOATING = HandlerTestUtils.operandOf("f32", false, false);
 
 function declare(name: string, info: TTypeInfo): void {
@@ -40,7 +40,7 @@ function declare(name: string, info: TTypeInfo): void {
 function createMockContext(
   state: TranspileState,
   overrides: Partial<IAssignmentContext> = {},
-  valueComputedIn?: IOperandType | null,
+  valueType?: IOperandType | null,
 ): IAssignmentContext {
   // Compute resolvedBaseIdentifier from resolvedTarget if not explicitly provided
   const resolvedTarget = overrides.resolvedTarget ?? "x";
@@ -94,7 +94,7 @@ function createMockContext(
   const target = overrides.target ?? HandlerTestUtils.targetOf(state, ctx);
   const plannedOverflow =
     overrides.plannedOverflow === undefined
-      ? HandlerTestUtils.plannedClampOf(ctx, target, valueComputedIn)
+      ? HandlerTestUtils.plannedClampOf(ctx, target, valueType)
       : overrides.plannedOverflow;
   return withPlannedCopy({ ...ctx, target, plannedOverflow }, overrides);
 }

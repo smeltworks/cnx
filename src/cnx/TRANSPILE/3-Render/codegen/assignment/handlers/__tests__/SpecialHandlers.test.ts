@@ -26,7 +26,7 @@ import enterScope from "../../../../../__tests__/enterScope";
  */
 function createMockContext(
   overrides: Partial<IAssignmentContext> = {},
-  valueComputedIn?: IOperandType | null,
+  valueType?: IOperandType | null,
 ): IAssignmentContext {
   // Default resolved values based on first identifier
   const identifiers = overrides.identifiers ?? ["counter"];
@@ -83,14 +83,14 @@ function createMockContext(
   const target = overrides.target ?? HandlerTestUtils.targetOf(state, ctx);
   const plannedOverflow =
     overrides.plannedOverflow === undefined
-      ? HandlerTestUtils.plannedClampOf(ctx, target, valueComputedIn)
+      ? HandlerTestUtils.plannedClampOf(ctx, target, valueType)
       : overrides.plannedOverflow;
   return { ...ctx, target, plannedOverflow };
 }
 
 let state = new TranspileState();
 
-/** #1754: what 2.1 evaluates `y *<- s.v` at, for a float `s.v` -- no integer type */
+/** #1754: a float value's type, as of `s.v` in `y *<- s.v` -- 2.1 evaluates the compound at no integer type */
 const FLOATING = HandlerTestUtils.operandOf("f32", false, false);
 
 describe("SpecialHandlers", () => {

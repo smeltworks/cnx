@@ -381,35 +381,46 @@ class Evaluations {
     return { ...t, form, overflow: null, binding: null, hasSideEffect };
   }
 
-  /**
-   * ADR-024: `y op<- b` is `y <- y op b`, so it runs at the composite of the
-   * target's type and the value's leaves; a shift's count is no leaf of it,
-   * and has no part in its side effect, as in `y << n`. Its overflow
-   * behavior is the target's own (#2621: ADR-044 saturates a mix), and a
-   * target that declares none calls no helper.
-   */
+  /** A compound assignment's operation, as the walk placed its value */
   private static compound(
     site: IAssignmentSyntax,
     positions: IValuePositions,
     typing: ITypingContext,
   ): IEvaluation {
     const at = ValuePositions.siteOf(positions.sites, site.value);
-    const destination = at.destination;
-    const shift = BinaryOperator.isShift(
-      CompoundOperator.binaryOf(site.operator),
+    return Evaluations.compoundOf(
+      at.destination,
+      site.operator,
+      () => OperandTyper.valueLeaves(site.value, typing),
+      OperandTyper.hasSideEffect(site.value, typing),
+      Evaluations.originOf(at),
     );
+  }
+
+  /**
+   * ADR-024: `y op<- b` is `y <- y op b`, so it runs at the composite of the
+   * target's type, `destination`, and the value's leaves; a shift's count is
+   * no leaf of it, so its leaves are not asked for, but it is evaluated, so
+   * its side effect counts (#2724). Its overflow behavior is the target's own
+   * (#2621: ADR-044 saturates a mix), and a target that declares none calls
+   * no helper. The one rule (#1754 review): 2.1's walk decides each compound
+   * by it, and a test that stands in for the walk asks it too
+   */
+  static compoundOf(
+    destination: IOperandType | null,
+    operator: string,
+    valueLeaves: () => ReadonlyArray<IOperandType | null>,
+    valueHasSideEffect: boolean,
+    origin: TEvaluationOrigin,
+  ): IEvaluation {
+    const shift = BinaryOperator.isShift(CompoundOperator.binaryOf(operator));
     return {
       type: Evaluations.compositeOf(
-        [
-          destination,
-          ...(shift ? [] : OperandTyper.valueLeaves(site.value, typing)),
-        ],
-        // A shift's count is no operand, but it is evaluated (#2724)
-        (destination?.hasSideEffect ?? false) ||
-          OperandTyper.hasSideEffect(site.value, typing),
+        [destination, ...(shift ? [] : valueLeaves())],
+        (destination?.hasSideEffect ?? false) || valueHasSideEffect,
       ),
       constant: null,
-      origin: Evaluations.originOf(at),
+      origin,
       overflow: destination?.overflow ?? null,
     };
   }
