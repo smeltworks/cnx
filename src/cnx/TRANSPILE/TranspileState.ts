@@ -20,7 +20,7 @@ import ScopeUtils from "../utils/ScopeUtils";
 import type ITypeBindingDeps from "../types/ITypeBindingDeps";
 import type IProgram from "../types/IProgram";
 import type ITypingContext from "../types/ITypingContext";
-import type IEvaluations from "../types/IEvaluations";
+import type IFileTyping from "../types/IFileTyping";
 import type IDeclarationPlan from "../types/IDeclarationPlan";
 import type IEmissionPlan from "../types/IEmissionPlan";
 import type IFunctionSignature from "../types/IFunctionSignature";
@@ -322,20 +322,32 @@ class TranspileState {
       symbols: this.symbols,
       program: this.program,
       symbolTable: this.symbolTable,
-      evaluations: this.evaluations,
+      evaluations: this.typingOrNull?.evaluations ?? null,
     };
   }
 
   /**
-   * #1754: 2.1's evaluations of the file being planned or rendered, the type
-   * every operation runs at. Read through `typingContext()`, never decided
-   * here.
+   * #1754: 2.1's typing of the file being planned or rendered, one record
+   * (#1754 review): its evaluations, the type every operation runs at, are
+   * read through `typingContext()`, never decided here
    */
-  private evaluations: IEvaluations | null = null;
+  private typingOrNull: IFileTyping | null = null;
 
-  /** 2.2 starts a file with 2.1's evaluations of it, before typing anything */
-  useEvaluations(evaluations: IEvaluations | null): void {
-    this.evaluations = evaluations;
+  /** 2.2 and 2.3 start a file with 2.1's typing of it, before typing anything */
+  useTyping(typing: IFileTyping): void {
+    this.typingOrNull = typing;
+  }
+
+  /**
+   * 2.1's typing of the file being planned or rendered, the one way 2.2 and
+   * 2.3 reach it; asking before `useTyping` is a bug
+   */
+  fileTyping(): IFileTyping {
+    invariant(
+      this.typingOrNull !== null,
+      "2.2 and 2.3 set the file's typing before reading it",
+    );
+    return this.typingOrNull;
   }
 
   /**
@@ -1105,7 +1117,7 @@ class TranspileState {
       targetDescription: this.targetDescription,
       includeRewrites: this.includeRewrites,
       includeKinds: this.includeKinds,
-      evaluations: this.evaluations,
+      typing: this.fileTyping(),
       selfIncludeAdded: decided.selfIncludeAdded,
       needsISR: decided.needsISR,
       declarationPlan: decided.declarationPlan,
@@ -1131,7 +1143,7 @@ class TranspileState {
   beginRender(setup: IFileSetup, emission: IEmissionPlan): void {
     this.clearFileData(setup.targetDescription);
     this.useInputs(setup);
-    this.useEvaluations(setup.evaluations);
+    this.useTyping(setup.typing);
     this.useCallbackTypes(setup.callbackTypes);
     this.useFunctionCatalog(setup);
     this.needsISR = setup.needsISR;
@@ -1144,8 +1156,8 @@ class TranspileState {
     // Generator reference
     this.generator = null;
 
-    // #1754: the evaluations of the file 2.1 decided
-    this.evaluations = null;
+    // #1754: the file's typing, which 2.1 decided
+    this.typingOrNull = null;
 
     // Symbol data
     this.symbols = null;

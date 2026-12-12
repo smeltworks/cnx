@@ -459,7 +459,7 @@ describe("runAnalyzers", () => {
           : null;
       expect(analysis.errors).toHaveLength(0);
       expect(
-        analysis.valuePositions?.positions.get(initializer!)?.typeText,
+        analysis.typing?.valuePositions.positions.get(initializer!)?.typeText,
       ).toBe("u8");
     });
 
@@ -485,7 +485,7 @@ describe("runAnalyzers", () => {
         includes: NO_INCLUDES,
       });
       expect(analysis.errors.length).toBeGreaterThan(0);
-      expect(analysis.valuePositions).toBeNull();
+      expect(analysis.typing).toBeNull();
     });
   });
 });

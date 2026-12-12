@@ -1,4 +1,3 @@
-import type IClampedBitmapWrites from "../../types/IClampedBitmapWrites";
 import type IRegisterSymbol from "../../types/symbols/IRegisterSymbol";
 import RegisterInstance from "../../utils/RegisterInstance";
 import RegisterAddress from "../../utils/RegisterAddress";
@@ -138,7 +137,7 @@ import TypeParts from "../../utils/TypeParts";
 import type ISourcePosition from "../../utils/types/ISourcePosition";
 import TypeGenerationHelper from "./TypeGenerationHelper";
 import type IPlannedType from "./types/IPlannedType";
-import type IAnalyzedFile from "../../types/IAnalyzedFile";
+import type IFileTyping from "../../types/IFileTyping";
 import type IValuePositions from "../../types/IValuePositions";
 import type IValuePosition from "../../types/IValuePosition";
 import type IValueSite from "../../types/IValueSite";
@@ -449,8 +448,7 @@ class FilePlanner {
    * 2.2 Plan: every decision 2.3 Render reads for this file, made before any
    * of it is written. `render` takes what this returns (#1991).
    */
-  plan(file: IAnalyzedFile, options: ICodeGeneratorOptions): IFilePlan {
-    const program = file.program;
+  plan(program: IProgramSyntax, options: ICodeGeneratorOptions): IFilePlan {
     // ADR-049: 1.4 settled the target; 2.2 reads it off the program
 
     const parameters = this.planParameterInfos(program);
@@ -459,19 +457,8 @@ class FilePlanner {
     return this.planFile(
       program,
       options,
-      file.valuePositions,
+      this.state.fileTyping(),
       parameters.planned,
-      file.clampedBitmapWrites ?? {
-        values: new Map(),
-        arguments: new Map(),
-        compounds: new Map(),
-        folded: new Map(),
-      },
-      file.wholeBitmapOperations ?? {
-        operations: new Map(),
-        compounds: new Map(),
-        computed: new Map(),
-      },
     );
   }
 
@@ -858,7 +845,7 @@ class FilePlanner {
    */
   private static stringWriteCapacities(
     program: IProgramSyntax,
-    valuePositions: IValuePositions | null,
+    valuePositions: IValuePositions,
     stringCopies: {
       readonly copies: ReadonlyMap<IAssignmentSyntax, number>;
     },
@@ -876,10 +863,8 @@ class FilePlanner {
         add(declaration.initializer, Number.parseInt(type.capacity, 10));
       }
     }
-    if (valuePositions !== null) {
-      for (const { value, capacity } of StringWriteSites.of(valuePositions)) {
-        add(value, capacity);
-      }
+    for (const { value, capacity } of StringWriteSites.of(valuePositions)) {
+      add(value, capacity);
     }
     return capacities;
   }
@@ -1536,7 +1521,7 @@ class FilePlanner {
    */
   private planStaticValues(
     program: IProgramSyntax,
-    valuePositions: IValuePositions | null,
+    valuePositions: IValuePositions,
     foldedBitmaps: ReadonlyMap<TExpression, bigint>,
   ): {
     readonly values: ReadonlyMap<TExpression, IPlannedStaticValue>;
@@ -1544,7 +1529,6 @@ class FilePlanner {
   } {
     const values = new Map<TExpression, IPlannedStaticValue>();
     const notes = new Set<TDeclarationSyntax>();
-    invariant(valuePositions !== null, "2.1 hands 2.2 where each value stands");
     const typing = this.state.typingContext();
     for (const value of StaticInitializers.values(
       program,
@@ -1739,12 +1723,12 @@ class FilePlanner {
   private planFile(
     program: IProgramSyntax,
     options: ICodeGeneratorOptions,
-    valuePositions: IValuePositions | null,
+    typing: IFileTyping,
     functionParameters: IFilePlan["functionParameters"],
-    clampedBitmapWrites: IClampedBitmapWrites,
-    decidedWholeBitmap: IWholeBitmapOperations,
   ): IFilePlan {
-    invariant(valuePositions !== null, "2.1 hands 2.2 where each value stands");
+    const valuePositions = typing.valuePositions;
+    const clampedBitmapWrites = typing.clampedBitmapWrites;
+    const decidedWholeBitmap = typing.wholeBitmapOperations;
     const selfInclude = this.planSelfInclude(options);
     const selfIncludeAdded = selfInclude !== null;
     const requirements = new PlannedRequirements(options.sourcePath);
@@ -1991,7 +1975,6 @@ class FilePlanner {
       compoundBitmapClamps,
       wholeBitmapOperations: wholeBitmap.operations,
       wholeBitmapCompounds: wholeBitmap.compounds,
-      valueSites: valuePositions.sites,
       floatBitReads: floatBits.reads,
       floatBitWrites: floatBits.writes,
       bitmapFieldWrites,
@@ -2381,10 +2364,9 @@ class FilePlanner {
   private planExpectedTypes(
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
-    valuePositions: IValuePositions | null,
+    valuePositions: IValuePositions,
     types: ReadonlyMap<TTypeSyntax, IPlannedType>,
   ): ReadonlyMap<TExpression, IPlannedExpectedType> {
-    invariant(valuePositions !== null, "2.1 hands 2.2 where each value stands");
     const typeScopes = new Map(
       TypeSites.of(program, unwritten).map((site) => [site.type, site.scope]),
     );
@@ -2530,11 +2512,10 @@ class FilePlanner {
    */
   private planRegisterAccesses(
     program: IProgramSyntax,
-    valuePositions: IValuePositions | null,
+    valuePositions: IValuePositions,
     accesses: Map<IAssignmentSyntax, IPlannedRegisterAccess>,
     cTypes: Set<string>,
   ): void {
-    invariant(valuePositions !== null, "2.1 hands 2.2 where each value stands");
     const symbols = this.state.symbols!;
     const sites = FilePlanner.assignmentSites(program);
     for (const site of sites) {
@@ -3097,7 +3078,7 @@ class FilePlanner {
    */
   private planStringCopies(
     program: IProgramSyntax,
-    valuePositions: IValuePositions | null,
+    valuePositions: IValuePositions,
     characterWrites: ReadonlyMap<IAssignmentSyntax, IPlannedCharacterWrite>,
     cTypes: Set<string>,
   ): {
@@ -3201,12 +3182,11 @@ class FilePlanner {
 
   private static planStringFields(
     program: IProgramSyntax,
-    valuePositions: IValuePositions | null,
+    valuePositions: IValuePositions,
     typing: ITypingContext,
     forms: Map<TExpression, TStringValueForm>,
   ): ReadonlyMap<TExpression, number> {
     const fields = new Map<TExpression, number>();
-    if (valuePositions === null) return fields;
     const fileScope = VariableDeclarations.fileScopeValues(program);
     for (const { value, write, capacity } of StringWriteSites.of(
       valuePositions,
@@ -3227,12 +3207,11 @@ class FilePlanner {
    * other argument is passed as it is written.
    */
   private planStringArguments(
-    valuePositions: IValuePositions | null,
+    valuePositions: IValuePositions,
     typing: ITypingContext,
     forms: Map<TExpression, TStringValueForm>,
   ): ReadonlyMap<TExpression, number> {
     const built = new Map<TExpression, number>();
-    if (valuePositions === null) return built;
     for (const { value, write, capacity } of StringWriteSites.of(
       valuePositions,
     )) {
@@ -3299,12 +3278,11 @@ class FilePlanner {
    * at the capacity 2.1's E0864 checked it against.
    */
   private static planStringReturns(
-    valuePositions: IValuePositions | null,
+    valuePositions: IValuePositions,
     typing: ITypingContext,
     forms: Map<TExpression, TStringValueForm>,
   ): ReadonlyMap<TExpression, number> {
     const returned = new Map<TExpression, number>();
-    if (valuePositions === null) return returned;
     for (const { value, write, capacity } of StringWriteSites.of(
       valuePositions,
     )) {

@@ -10,6 +10,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import IncludeResolver from "../../../../cnx/PARSE/1-Discover/IncludeResolver";
 import MockFileSystem from "../../MockFileSystem";
 import CodeGenWalker from "../../../../cnx/TRANSPILE/CodeGenWalker";
+import type IAnalysis from "../../../../cnx/TRANSPILE/1-Analyze/types/IAnalysis";
+import type IAnalyzedFile from "../../../../cnx/types/IAnalyzedFile";
 import CodeGenerator from "../../../../cnx/TRANSPILE/3-Render/codegen/CodeGenerator";
 import CnxSourceParser from "../../../../cnx/PARSE/2-Parse/CnxSourceParser";
 import * as Parser from "../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
@@ -141,6 +143,22 @@ describe("CodeGenWalker", () => {
   // the next one -- ADR-057's shadow predicate then read an unrelated local as
   // shadowing something and changed the generated name. There is nothing left
   // to reset.
+
+  describe("plan()", () => {
+    // #1754 review: 2.1 hands on a file's typing as one record, null when
+    // nothing was analyzed or an error stopped the analysis. Neither of those
+    // is planned, so 2.2 refuses a file without one rather than plan from
+    // part of it.
+    it("refuses a file 2.1 handed no typing", () => {
+      const untyped = { typing: null } as unknown as IAnalyzedFile;
+      const analysis = {
+        files: new Map([["a.cnx", untyped]]),
+      } as unknown as IAnalysis;
+      expect(() => new CodeGenWalker().plan("a.cnx", analysis)).toThrow(
+        "2.1 hands 2.2 the typing of a file it plans",
+      );
+    });
+  });
 
   describe("generate()", () => {
     it("should generate basic C code from empty program", () => {
