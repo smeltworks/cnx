@@ -90,9 +90,9 @@ static inline uint8_t cnx_wrap_bounds_add_u8(uint8_t a, uint8_t b, uint8_t low, 
     return (uint8_t)result;
 }
 
-/* ADR-044 / Issue #2602: a / b wrapped into wrap(low, high), the exact value computed in int32_t, which holds it, then wrapped by the span. */
-static inline int8_t cnx_wrap_bounds_div_i8(int8_t a, int8_t b, int8_t low, int8_t high) {
-    const int32_t value = (int32_t)a / (int32_t)b;
+/* ADR-044 / Issue #2602: a / b wrapped into wrap(low, high), the exact value computed in int32_t, which holds it, then wrapped by the span. b is the WIDER type (Issue #94): a divisor past the type reaches it whole, not truncated into it. */
+static inline int8_t cnx_wrap_bounds_div_i8(int8_t a, int32_t b, int8_t low, int8_t high) {
+    const int32_t value = (int32_t)a / b;
     const int32_t wideLow = (int32_t)low;
     const int32_t wideHigh = (int32_t)high;
     const uint32_t span = (uint32_t)((uint32_t)((uint32_t)wideHigh - (uint32_t)wideLow) + 1U);
@@ -131,9 +131,9 @@ static inline int8_t cnx_wrap_bounds_i8(int8_t value, int8_t low, int8_t high) {
     return result;
 }
 
-/* ADR-044 / Issue #2602: a % b wrapped into wrap(low, high), the exact value computed in int32_t, which holds it, then wrapped by the span. */
-static inline int8_t cnx_wrap_bounds_mod_i8(int8_t a, int8_t b, int8_t low, int8_t high) {
-    const int32_t value = (int32_t)a % (int32_t)b;
+/* ADR-044 / Issue #2602: a % b wrapped into wrap(low, high), the exact value computed in int32_t, which holds it, then wrapped by the span. b is the WIDER type (Issue #94): a divisor past the type reaches it whole, not truncated into it. */
+static inline int8_t cnx_wrap_bounds_mod_i8(int8_t a, int32_t b, int8_t low, int8_t high) {
+    const int32_t value = (int32_t)a % b;
     const int32_t wideLow = (int32_t)low;
     const int32_t wideHigh = (int32_t)high;
     const uint32_t span = (uint32_t)((uint32_t)((uint32_t)wideHigh - (uint32_t)wideLow) + 1U);

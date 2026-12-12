@@ -24,6 +24,10 @@ int32_t quotientI32(const int32_t a, const int32_t b);
 int64_t quotientI64(const int64_t a, const int64_t b);
 int8_t productI8(const int8_t a, const int8_t b);
 uint64_t productU64(const uint64_t a, const uint64_t b);
+uint8_t quotientPastU8(const uint8_t a);
+uint8_t remainderPastU8(const uint8_t a);
+int8_t quotientPastI8(const int8_t a);
+uint32_t quotientPastU32(const uint32_t a);
 uint8_t bitwise(const uint8_t a, const uint8_t b);
 uint8_t mixed(const uint8_t a, const uint8_t b);
 

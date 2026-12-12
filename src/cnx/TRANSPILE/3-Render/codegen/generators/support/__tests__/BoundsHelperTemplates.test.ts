@@ -72,17 +72,22 @@ static long long failures = 0;
     big c = (big)cnx_clamp_bounds_##sfx((T)(v), (T)(lo), (T)(hi)); \
     if (w != wrapped((big)(T)(v), (big)(T)(lo), (big)(T)(hi)) || c != clamped((big)(T)(v), (big)(T)(lo), (big)(T)(hi))) { \
       if (failures++ < 5) { printf(#sfx " v=%lld lo=%lld hi=%lld wrap=%lld clamp=%lld\n", (long long)(T)(v), (long long)(T)(lo), (long long)(T)(hi), (long long)w, (long long)c); } } } } while (0)
-#define ONE(T, sfx, op, expr, a, b, lo, hi) do { \
-    big got = (big)cnx_wrap_bounds_##op##_##sfx((T)(a), (T)(b), (T)(lo), (T)(hi)); \
+#define ONE(T, B, sfx, op, expr, a, b, lo, hi) do { \
+    big got = (big)cnx_wrap_bounds_##op##_##sfx((T)(a), (B)(b), (T)(lo), (T)(hi)); \
     big want = wrapped((expr), (big)(T)(lo), (big)(T)(hi)); \
-    if (got != want) { if (failures++ < 5) { printf(#op "_" #sfx " a=%lld b=%lld lo=%lld hi=%lld got=%lld\n", (long long)(T)(a), (long long)(T)(b), (long long)(T)(lo), (long long)(T)(hi), (long long)got); } } } while (0)
+    if (got != want) { if (failures++ < 5) { printf(#op "_" #sfx " a=%lld b=%lld lo=%lld hi=%lld got=%lld\n", (long long)(T)(a), (long long)(B)(b), (long long)(T)(lo), (long long)(T)(hi), (long long)got); } } } while (0)
 #define OPERATE(T, sfx, MIN, MAX, a, b, lo, hi) do { \
   if ((big)(lo) <= (big)(hi) && !((big)(lo) == (big)(MIN) && (big)(hi) == (big)(MAX))) { \
     big ea = (big)(T)(a), eb = (big)(T)(b); \
-    ONE(T, sfx, add, ea + eb, a, b, lo, hi); \
-    ONE(T, sfx, sub, ea - eb, a, b, lo, hi); \
-    if (MIN == 0) { ONE(T, sfx, mul, wrappedProduct((uint64_t)(a), (uint64_t)(b), (uint64_t)(lo), (uint64_t)(hi)), a, b, lo, hi); } else { ONE(T, sfx, mul, ea * eb, a, b, lo, hi); } \
-    if (eb != 0) { ONE(T, sfx, div, ea / eb, a, b, lo, hi); ONE(T, sfx, mod, ea % eb, a, b, lo, hi); } } } while (0)
+    ONE(T, T, sfx, add, ea + eb, a, b, lo, hi); \
+    ONE(T, T, sfx, sub, ea - eb, a, b, lo, hi); \
+    if (MIN == 0) { ONE(T, T, sfx, mul, wrappedProduct((uint64_t)(a), (uint64_t)(b), (uint64_t)(lo), (uint64_t)(hi)), a, b, lo, hi); } else { ONE(T, T, sfx, mul, ea * eb, a, b, lo, hi); } \
+    if (eb != 0) { ONE(T, T, sfx, div, ea / eb, a, b, lo, hi); ONE(T, T, sfx, mod, ea % eb, a, b, lo, hi); } } } while (0)
+/* A divisor is the wider type B (#94), so one past T divides whole */
+#define DIVIDE(T, B, sfx, MIN, MAX, a, b, lo, hi) do { \
+  if ((big)(lo) <= (big)(hi) && !((big)(lo) == (big)(MIN) && (big)(hi) == (big)(MAX))) { \
+    big ea = (big)(T)(a), eb = (big)(B)(b); \
+    if (eb != 0) { ONE(T, B, sfx, div, ea / eb, a, b, lo, hi); ONE(T, B, sfx, mod, ea % eb, a, b, lo, hi); } } } while (0)
 static unsigned long long pick(unsigned bits) {
   unsigned long long mask = bits == 64U ? ~0ULL : ((1ULL << bits) - 1ULL);
   switch (next() % 6U) { case 0: return 0U; case 1: return mask; case 2: return mask >> 1; case 3: return (mask >> 1) + 1U; case 4: return next() % 5U; default: return next() & mask; }
@@ -115,6 +120,17 @@ int main(void) {
     a = pick(32U); b = pick(32U); x = pick(32U); y = pick(32U);
     OPERATE(uint32_t, u32, 0, UINT32_MAX, a, b, x < y ? x : y, x < y ? y : x);
     { int32_t sa = (int32_t)a, sb = (int32_t)b, sx = (int32_t)x, sy = (int32_t)y; OPERATE(int32_t, i32, INT32_MIN, INT32_MAX, sa, sb, sx < sy ? sx : sy, sx < sy ? sy : sx); }
+  }
+  for (long i = 0; i < 300000; i++) {
+    unsigned long long a = pick(8U), b = pick(32U), x = pick(8U), y = pick(8U);
+    DIVIDE(uint8_t, uint32_t, u8, 0, UINT8_MAX, a, b, x < y ? x : y, x < y ? y : x);
+    { int8_t sa = (int8_t)a, sx = (int8_t)x, sy = (int8_t)y; DIVIDE(int8_t, int32_t, i8, INT8_MIN, INT8_MAX, sa, (int32_t)b, sx < sy ? sx : sy, sx < sy ? sy : sx); }
+    a = pick(16U); x = pick(16U); y = pick(16U);
+    DIVIDE(uint16_t, uint32_t, u16, 0, UINT16_MAX, a, b, x < y ? x : y, x < y ? y : x);
+    { int16_t sa = (int16_t)a, sx = (int16_t)x, sy = (int16_t)y; DIVIDE(int16_t, int32_t, i16, INT16_MIN, INT16_MAX, sa, (int32_t)b, sx < sy ? sx : sy, sx < sy ? sy : sx); }
+    a = pick(32U); b = pick(64U); x = pick(32U); y = pick(32U);
+    DIVIDE(uint32_t, uint64_t, u32, 0, UINT32_MAX, a, b, x < y ? x : y, x < y ? y : x);
+    { int32_t sa = (int32_t)a, sx = (int32_t)x, sy = (int32_t)y; DIVIDE(int32_t, int64_t, i32, INT32_MIN, INT32_MAX, sa, (int64_t)b, sx < sy ? sx : sy, sx < sy ? sy : sx); }
   }
   for (long i = 0; i < 300000; i++) {
     unsigned long long a = pick(64U), b = pick(64U), x = pick(64U), y = pick(64U);

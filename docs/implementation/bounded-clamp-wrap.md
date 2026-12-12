@@ -86,7 +86,11 @@ every operator is arithmetic and every operand that carries a modifier carries t
   `cnx_wrap_bounds_sub_u8(digit, 1U, 0U, 9U)`. Up to 32 bits it computes the exact value in the
   wider type `ClampTypes.wideFor` picks (ADR-044's table, with `/` and `%` beside `+` and `-`)
   and wraps it there. At 64 bits it reduces each operand modulo the span and operates on the
-  residues in `uint64_t`, so no step overflows. Templates are in `BoundsHelperTemplates`; one
+  residues in `uint64_t`, so no step overflows. A `/` or `%` helper takes its divisor in the wider
+  type, as every type helper does (#94), so a divisor past the operands' type, which #2415 allows,
+  divides whole: `a / 260` on `wrap(10, 20) u8` is 0, wrapped to 11, not `a / 4`. An unsigned
+  quotient is computed in the divisor's type and converted from a variable (MISRA C:2012 Rule
+  10.8). Templates are in `BoundsHelperTemplates`; one
   test compiles them all under `-Wconversion -Wsign-conversion` and checks them against a 128-bit
   reference.
 - **The store** skips narrowing a reduced operation whose bounds lie inside its own

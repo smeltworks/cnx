@@ -60,9 +60,9 @@ static inline uint8_t cnx_wrap_bounds_add_u8(uint8_t a, uint8_t b, uint8_t low, 
     return (uint8_t)result;
 }
 
-/* ADR-044 / Issue #2602: a / b wrapped into wrap(low, high), the exact value computed in int64_t, which holds it, then wrapped by the span. */
-static inline int32_t cnx_wrap_bounds_div_i32(int32_t a, int32_t b, int32_t low, int32_t high) {
-    const int64_t value = (int64_t)a / (int64_t)b;
+/* ADR-044 / Issue #2602: a / b wrapped into wrap(low, high), the exact value computed in int64_t, which holds it, then wrapped by the span. b is the WIDER type (Issue #94): a divisor past the type reaches it whole, not truncated into it. */
+static inline int32_t cnx_wrap_bounds_div_i32(int32_t a, int64_t b, int32_t low, int32_t high) {
+    const int64_t value = (int64_t)a / b;
     const int64_t wideLow = (int64_t)low;
     const int64_t wideHigh = (int64_t)high;
     const uint64_t span = (uint64_t)((uint64_t)((uint64_t)wideHigh - (uint64_t)wideLow) + 1U);
@@ -114,6 +114,74 @@ static inline int64_t cnx_wrap_bounds_div_i64(int64_t a, int64_t b, int64_t low,
         result = (int64_t)((int64_t)(low + INT64_MAX) + (int64_t)(offset - (uint64_t)INT64_MAX));
     }
     return result;
+}
+
+/* ADR-044 / Issue #2602: a / b wrapped into wrap(low, high), the exact value computed in int32_t, which holds it, then wrapped by the span. b is the WIDER type (Issue #94): a divisor past the type reaches it whole, not truncated into it. */
+static inline int8_t cnx_wrap_bounds_div_i8(int8_t a, int32_t b, int8_t low, int8_t high) {
+    const int32_t value = (int32_t)a / b;
+    const int32_t wideLow = (int32_t)low;
+    const int32_t wideHigh = (int32_t)high;
+    const uint32_t span = (uint32_t)((uint32_t)((uint32_t)wideHigh - (uint32_t)wideLow) + 1U);
+    uint32_t offset;
+    if (value >= wideLow) {
+        offset = (uint32_t)((uint32_t)((uint32_t)value - (uint32_t)wideLow) % span);
+    } else {
+        const uint32_t below = (uint32_t)((uint32_t)((uint32_t)wideLow - (uint32_t)value) % span);
+        offset = (below == 0U) ? 0U : (uint32_t)(span - below);
+    }
+    int32_t result;
+    if (offset <= (uint32_t)INT32_MAX) {
+        result = (int32_t)(wideLow + (int32_t)offset);
+    } else {
+        result = (int32_t)((int32_t)(wideLow + INT32_MAX) + (int32_t)(offset - (uint32_t)INT32_MAX));
+    }
+    return (int8_t)result;
+}
+
+/* ADR-044 / Issue #2602: a / b wrapped into wrap(low, high), the exact value computed in int64_t, which holds it, then wrapped by the span. b is the WIDER type (Issue #94): a divisor past the type reaches it whole, not truncated into it. */
+static inline uint32_t cnx_wrap_bounds_div_u32(uint32_t a, uint64_t b, uint32_t low, uint32_t high) {
+    const uint64_t exact = (uint64_t)a / b;
+    const int64_t value = (int64_t)exact;
+    const int64_t wideLow = (int64_t)low;
+    const int64_t wideHigh = (int64_t)high;
+    const uint64_t span = (uint64_t)((uint64_t)((uint64_t)wideHigh - (uint64_t)wideLow) + 1U);
+    uint64_t offset;
+    if (value >= wideLow) {
+        offset = (uint64_t)((uint64_t)((uint64_t)value - (uint64_t)wideLow) % span);
+    } else {
+        const uint64_t below = (uint64_t)((uint64_t)((uint64_t)wideLow - (uint64_t)value) % span);
+        offset = (below == 0U) ? 0U : (uint64_t)(span - below);
+    }
+    int64_t result;
+    if (offset <= (uint64_t)INT64_MAX) {
+        result = (int64_t)(wideLow + (int64_t)offset);
+    } else {
+        result = (int64_t)((int64_t)(wideLow + INT64_MAX) + (int64_t)(offset - (uint64_t)INT64_MAX));
+    }
+    return (uint32_t)result;
+}
+
+/* ADR-044 / Issue #2602: a / b wrapped into wrap(low, high), the exact value computed in int32_t, which holds it, then wrapped by the span. b is the WIDER type (Issue #94): a divisor past the type reaches it whole, not truncated into it. */
+static inline uint8_t cnx_wrap_bounds_div_u8(uint8_t a, uint32_t b, uint8_t low, uint8_t high) {
+    const uint32_t exact = (uint32_t)a / b;
+    const int32_t value = (int32_t)exact;
+    const int32_t wideLow = (int32_t)low;
+    const int32_t wideHigh = (int32_t)high;
+    const uint32_t span = (uint32_t)((uint32_t)((uint32_t)wideHigh - (uint32_t)wideLow) + 1U);
+    uint32_t offset;
+    if (value >= wideLow) {
+        offset = (uint32_t)((uint32_t)((uint32_t)value - (uint32_t)wideLow) % span);
+    } else {
+        const uint32_t below = (uint32_t)((uint32_t)((uint32_t)wideLow - (uint32_t)value) % span);
+        offset = (below == 0U) ? 0U : (uint32_t)(span - below);
+    }
+    int32_t result;
+    if (offset <= (uint32_t)INT32_MAX) {
+        result = (int32_t)(wideLow + (int32_t)offset);
+    } else {
+        result = (int32_t)((int32_t)(wideLow + INT32_MAX) + (int32_t)(offset - (uint32_t)INT32_MAX));
+    }
+    return (uint8_t)result;
 }
 
 /* ADR-044 / Issue #2602: a value outside wrap(low, high) wraps by the span, low + ((value - low) mod span), computed in uint32_t, where C defines every subtraction. */
@@ -171,6 +239,29 @@ static inline int8_t cnx_wrap_bounds_i8(int8_t value, int8_t low, int8_t high) {
         result = (int8_t)((int8_t)(low + INT8_MAX) + (int8_t)(offset - (uint8_t)INT8_MAX));
     }
     return result;
+}
+
+/* ADR-044 / Issue #2602: a % b wrapped into wrap(low, high), the exact value computed in int32_t, which holds it, then wrapped by the span. b is the WIDER type (Issue #94): a divisor past the type reaches it whole, not truncated into it. */
+static inline uint8_t cnx_wrap_bounds_mod_u8(uint8_t a, uint32_t b, uint8_t low, uint8_t high) {
+    const uint32_t exact = (uint32_t)a % b;
+    const int32_t value = (int32_t)exact;
+    const int32_t wideLow = (int32_t)low;
+    const int32_t wideHigh = (int32_t)high;
+    const uint32_t span = (uint32_t)((uint32_t)((uint32_t)wideHigh - (uint32_t)wideLow) + 1U);
+    uint32_t offset;
+    if (value >= wideLow) {
+        offset = (uint32_t)((uint32_t)((uint32_t)value - (uint32_t)wideLow) % span);
+    } else {
+        const uint32_t below = (uint32_t)((uint32_t)((uint32_t)wideLow - (uint32_t)value) % span);
+        offset = (below == 0U) ? 0U : (uint32_t)(span - below);
+    }
+    int32_t result;
+    if (offset <= (uint32_t)INT32_MAX) {
+        result = (int32_t)(wideLow + (int32_t)offset);
+    } else {
+        result = (int32_t)((int32_t)(wideLow + INT32_MAX) + (int32_t)(offset - (uint32_t)INT32_MAX));
+    }
+    return (uint8_t)result;
 }
 
 /* ADR-044 / Issue #2602: a * b wrapped into wrap(low, high), the exact value computed in int32_t, which holds it, then wrapped by the span. */
@@ -366,7 +457,10 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // its boundary, where saturating at the type's limits, or C's own wrap,
 // would give a different answer: a u16 and a u32 product, a u32
 // difference, an i32 and an i64 `MIN / -1`, an i8 product, and a u64
-// product reduced by residues.
+// product reduced by residues. A divisor past the operands' type divides
+// whole: `20 / 260` is 0, which wraps into 10..20 as 11, and `20 % 260` is
+// 20, where a divisor truncated to the type, 4, would give 16 and 11. The
+// same holds of an i8 divisor of 260 and a u32 one of 4294967300.
 // NEGATIVE CONTROL: `a | b` is not arithmetic, so it reduces nothing; 9 | 6
 // is 15, and only its store into `clamp(0, 9)` narrows it, to 9. A mix of a
 // bounded and a plain operand saturates at the type's limits: 250 + 10 is
@@ -459,6 +553,34 @@ uint64_t productU64(const uint64_t a, const uint64_t b) {
     return r;
 }
 
+uint8_t quotientPastU8(const uint8_t a) {
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint8_t cnx_narrowed_a = cnx_wrap_bounds_u8(a, 10U, 20U);
+    const uint8_t r = cnx_wrap_bounds_div_u8(cnx_narrowed_a, 260U, 10U, 20U);
+    return r;
+}
+
+uint8_t remainderPastU8(const uint8_t a) {
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint8_t cnx_narrowed_a = cnx_wrap_bounds_u8(a, 10U, 20U);
+    const uint8_t r = cnx_wrap_bounds_mod_u8(cnx_narrowed_a, 260U, 10U, 20U);
+    return r;
+}
+
+int8_t quotientPastI8(const int8_t a) {
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const int8_t cnx_narrowed_a = cnx_wrap_bounds_i8(a, (-10), 10);
+    const int8_t r = cnx_wrap_bounds_div_i8(cnx_narrowed_a, 260, (-10), 10);
+    return r;
+}
+
+uint32_t quotientPastU32(const uint32_t a) {
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint32_t cnx_narrowed_a = cnx_wrap_bounds_u32(a, 5U, 1000000U);
+    const uint32_t r = cnx_wrap_bounds_div_u32(cnx_narrowed_a, 4294967300U, 5U, 1000000U);
+    return r;
+}
+
 uint8_t bitwise(const uint8_t a, const uint8_t b) {
     /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
     const uint8_t cnx_narrowed_a = cnx_clamp_bounds_u8(a, 0U, 9U);
@@ -526,6 +648,22 @@ int main(void) {
     const uint8_t mix = mixed(9U, 250U);
     if (mix != 5) {
         return 13;
+    }
+    const uint8_t pastU8 = quotientPastU8(20U);
+    if (pastU8 != 11) {
+        return 14;
+    }
+    const uint8_t remainderU8 = remainderPastU8(20U);
+    if (remainderU8 != 20) {
+        return 15;
+    }
+    const int8_t pastI8 = quotientPastI8(10);
+    if (pastI8 != 0) {
+        return 16;
+    }
+    const uint32_t pastU32 = quotientPastU32(20U);
+    if (pastU32 != 999996) {
+        return 17;
     }
     return 0;
 }

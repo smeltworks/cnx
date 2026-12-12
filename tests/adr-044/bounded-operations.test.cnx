@@ -9,7 +9,10 @@
 // its boundary, where saturating at the type's limits, or C's own wrap,
 // would give a different answer: a u16 and a u32 product, a u32
 // difference, an i32 and an i64 `MIN / -1`, an i8 product, and a u64
-// product reduced by residues.
+// product reduced by residues. A divisor past the operands' type divides
+// whole: `20 / 260` is 0, which wraps into 10..20 as 11, and `20 % 260` is
+// 20, where a divisor truncated to the type, 4, would give 16 and 11. The
+// same holds of an i8 divisor of 260 and a u32 one of 4294967300.
 // NEGATIVE CONTROL: `a | b` is not arithmetic, so it reduces nothing; 9 | 6
 // is 15, and only its store into `clamp(0, 9)` narrows it, to 9. A mix of a
 // bounded and a plain operand saturates at the type's limits: 250 + 10 is
@@ -66,6 +69,26 @@ i8 productI8(wrap(-128, 126) i8 a, wrap(-128, 126) i8 b) {
 
 u64 productU64(wrap(3, 18446744073709551613) u64 a, wrap(3, 18446744073709551613) u64 b) {
     u64 r <- a * b;
+    return r;
+}
+
+u8 quotientPastU8(wrap(10, 20) u8 a) {
+    u8 r <- a / 260;
+    return r;
+}
+
+u8 remainderPastU8(wrap(10, 20) u8 a) {
+    u8 r <- a % 260;
+    return r;
+}
+
+i8 quotientPastI8(wrap(-10, 10) i8 a) {
+    i8 r <- a / 260;
+    return r;
+}
+
+u32 quotientPastU32(wrap(5, 1000000) u32 a) {
+    u32 r <- a / 4294967300;
     return r;
 }
 
@@ -131,6 +154,22 @@ i32 main() {
     u8 mix <- mixed(9, 250);
     if (mix != 5) {
         return 13;
+    }
+    u8 pastU8 <- quotientPastU8(20);
+    if (pastU8 != 11) {
+        return 14;
+    }
+    u8 remainderU8 <- remainderPastU8(20);
+    if (remainderU8 != 20) {
+        return 15;
+    }
+    i8 pastI8 <- quotientPastI8(10);
+    if (pastI8 != 0) {
+        return 16;
+    }
+    u32 pastU32 <- quotientPastU32(20);
+    if (pastU32 != 999996) {
+        return 17;
     }
     return 0;
 }

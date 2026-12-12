@@ -24,6 +24,16 @@ const OPERATOR_SYMBOL: Readonly<Record<TBoundedOperation, string>> = {
  * any two values. The result `low + offset` lies in `low..high`, so it is
  * formed without a conversion C leaves to the implementation.
  */
+/** The operations whose divisor is the wider type (#94) */
+const DIVIDES: ReadonlySet<TBoundedOperation> = new Set(["div", "mod"]);
+
+/**
+ * #94, #2415: a divisor past the type reaches the helper whole, so `a / 300`
+ * on a `u8` is 0 rather than `a / 44`
+ */
+const DIVISOR_NOTE =
+  " b is the WIDER type (Issue #94): a divisor past the type reaches it whole, not truncated into it.";
+
 class BoundsHelperTemplates {
   static of(
     info: IClampTypeInfo,
@@ -111,14 +121,38 @@ ${BoundsHelperTemplates.result(info, u, low)}`;
     const t = info.cType;
     const w = wide.cType;
     const symbol = OPERATOR_SYMBOL[reduces.operation];
-    return `/* ADR-044 / Issue #2602: a ${symbol} b wrapped into wrap(low, high), the exact value computed in ${w}, which holds it, then wrapped by the span. */
-static inline ${t} ${name}(${t} a, ${t} b, ${t} low, ${t} high) {
-    const ${w} value = (${w})a ${symbol} (${w})b;
+    const divides = DIVIDES.has(reduces.operation);
+    const b = divides ? info.widerType : t;
+    return `/* ADR-044 / Issue #2602: a ${symbol} b wrapped into wrap(low, high), the exact value computed in ${w}, which holds it, then wrapped by the span.${divides ? DIVISOR_NOTE : ""} */
+static inline ${t} ${name}(${t} a, ${b} b, ${t} low, ${t} high) {
+${BoundsHelperTemplates.exactValue(info, wide, symbol, divides)}
     const ${w} wideLow = (${w})low;
     const ${w} wideHigh = (${w})high;
 ${BoundsHelperTemplates.wrapped(wide, "value", "wideLow", "wideHigh")}
     return (${t})result;
 }`;
+  }
+
+  /**
+   * The statements that leave `value`, of `wide`'s type, holding the exact
+   * `a op b`. A divisor is the wider type (#94), which `wide` holds when it
+   * is signed. An unsigned quotient or remainder is computed in the
+   * divisor's type, where it is exact and no larger than `a`, and converted
+   * from a variable, not from the composite (MISRA C:2012 Rule 10.8).
+   */
+  private static exactValue(
+    info: IClampTypeInfo,
+    wide: IClampTypeInfo,
+    symbol: string,
+    divides: boolean,
+  ): string {
+    const w = wide.cType;
+    if (!divides) return `    const ${w} value = (${w})a ${symbol} (${w})b;`;
+    if (info.widerType === w)
+      return `    const ${w} value = (${w})a ${symbol} b;`;
+    const b = info.widerType;
+    return `    const ${b} exact = (${b})a ${symbol} b;
+    const ${w} value = (${w})exact;`;
   }
 
   /**
