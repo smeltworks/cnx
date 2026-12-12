@@ -80,7 +80,7 @@ function createMockContext(
     plannedBitmapWidth: null,
     plannedBitmapClamp: null,
     plannedBounds: null,
-    plannedPartialBounds: null,
+    plannedStoreBounds: null,
     narrowBounds: HandlerTestUtils.narrowBounds,
     ...overrides,
   } as IAssignmentContext;

@@ -98,11 +98,12 @@ interface IAssignmentContext {
    */
   readonly plannedBounds: IPlannedLinkReduction | null;
   /**
-   * ADR-044 (#2602): 2.2's decision: the narrowing of what a write of part
-   * of a bounded place stores -- the integer a bit range recomposes, each
-   * element a slice writes -- or null for a place with none
+   * ADR-044 (#2602): 2.2's decision: the narrowing of what a write into a
+   * bounded place stores where its value is not narrowed as it is rendered
+   * -- the integer a bit range recomposes, each element a slice writes, each
+   * element a whole array is copied into -- or null for a place with none
    */
-  readonly plannedPartialBounds: IPlannedBoundsNarrowing | null;
+  readonly plannedStoreBounds: IPlannedBoundsNarrowing | null;
   /** ADR-044 (#2602): writes values narrowed into bounds, as a store's are */
   readonly narrowBounds: TNarrowBounds;
   /** 2.2's decision: how a slice write reads its source (#1081), or null */

@@ -1013,15 +1013,19 @@ class FilePlanner {
    * #1209: the buffer calls a declaration of exactly the return type is
    * initialized by, whole -- `string<16> a <- greet();`. 2.1 made an array
    * declaration's shape and element type its source's (E0866); a string's
-   * capacity is the one thing a declaration may widen.
+   * capacity is the one thing a declaration may widen. ADR-044 (#2602): a
+   * result narrowed into the declaration's bounds (`narrowedArrays`) fills a
+   * temporary, which is copied into the declaration element by element.
    */
   private static planInPlaceCalls(
     valuePositions: IValuePositions,
     bufferCalls: ReadonlyMap<TPostfixOpSyntax, TType>,
+    narrowedArrays: ReadonlyMap<TExpression, unknown>,
   ): ReadonlySet<TPostfixOpSyntax> {
     const calls = new Set<TPostfixOpSyntax>();
     for (const [value, site] of valuePositions.sites) {
       if (site.site.kind !== "declaration" || site.outer !== null) continue;
+      if (narrowedArrays.has(value)) continue;
       // A volatile or atomic declaration is not a buffer parameter's type,
       // so it is filled through a temporary and copied into
       const { modifiers } = site.site.declaration;
@@ -1927,9 +1931,16 @@ class FilePlanner {
     );
     const arrayReturns = this.planArrayReturns(valuePositions);
     const bufferCalls = this.planBufferCalls(program, unwritten);
+    const boundedStores = BoundsNarrowing.ofStores(
+      new Set(FilePlanner.writtenExpressions(program, unwritten)),
+      this.state.typingContext(),
+      (helper) =>
+        FilePlanner.useOverflowHelper(helper, decidedCTypes, requirements),
+    );
     const inPlaceCalls = FilePlanner.planInPlaceCalls(
       valuePositions,
       bufferCalls,
+      boundedStores.arrays,
     );
     const lazy = this.planLazyOperands(
       program,
@@ -1969,12 +1980,6 @@ class FilePlanner {
       wholeBitmap,
       decidedCTypes,
       requirements,
-    );
-    const boundedStores = BoundsNarrowing.ofStores(
-      new Set(FilePlanner.writtenExpressions(program, unwritten)),
-      this.state.typingContext(),
-      (helper) =>
-        FilePlanner.useOverflowHelper(helper, decidedCTypes, requirements),
     );
     const entryNarrowings = BoundsNarrowing.onEntry(
       program.members.flatMap(({ declaration }) =>
@@ -2041,7 +2046,8 @@ class FilePlanner {
       negativeMinimums,
       complementCasts,
       bitmapClamps,
-      boundedStores,
+      boundedStores: boundedStores.values,
+      boundedArrayStores: boundedStores.arrays,
       entryNarrowings,
       boundedPartialWrites,
       compoundBitmapClamps,

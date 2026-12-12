@@ -169,7 +169,7 @@ function buildSliceWrites(
 
   // ADR-044 (#2602): each element a slice writes into a bounded array is
   // narrowed into the array's bounds
-  const bounds = ctx.plannedPartialBounds;
+  const bounds = ctx.plannedStoreBounds;
   return SliceWrites.render({
     element: dest,
     source: src,

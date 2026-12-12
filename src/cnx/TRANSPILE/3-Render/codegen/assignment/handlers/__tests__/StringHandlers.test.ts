@@ -58,7 +58,7 @@ function createMockContext(
     plannedStringParts: null,
     plannedWholeArray: null,
     plannedBounds: null,
-    plannedPartialBounds: null,
+    plannedStoreBounds: null,
     narrowBounds: HandlerTestUtils.narrowBounds,
     ...overrides,
   } as IAssignmentContext;

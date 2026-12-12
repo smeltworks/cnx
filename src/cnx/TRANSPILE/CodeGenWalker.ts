@@ -403,6 +403,28 @@ class CodeGenWalker {
   }
 
   /**
+   * ADR-044 (#2602): the narrowing each element of `value`, a whole array
+   * stored into a bounded array, takes as it is copied; null for a value
+   * 2.2 found needing none
+   */
+  private arrayStoreBounds(value: TExpression): IPlannedBoundsNarrowing | null {
+    const bounded = this.filePlan.boundedArrayStores.get(value);
+    if (bounded === undefined) return null;
+    this.rendering.boundedArrayStores.add(value);
+    // #1241: ADR-044's rule fired in 2.2, which planned this one
+    AdrProvenance.record("044", value.span.line, undefined, bounded.declaredAt);
+    return bounded;
+  }
+
+  /** `element` narrowed by `bounds`, or the identity where there are none */
+  private storedThrough(
+    bounds: IPlannedBoundsNarrowing | null,
+  ): ((element: string) => string) | undefined {
+    if (bounds === null) return undefined;
+    return (element) => this.renderBoundsNarrowing(bounds, [element]);
+  }
+
+  /**
    * ADR-044 (#2602): `values` narrowed into bounds by the helper 2.2
    * planned, the bounds after them: a stored value,
    * `cnx_clamp_bounds_u8(reading, 0U, 100U)`, or both operands of a `wrap`
@@ -1819,6 +1841,7 @@ class CodeGenWalker {
       complementCasts: new Set(),
       bitmapClamps: new Set(),
       boundedStores: new Set(),
+      boundedArrayStores: new Set(),
       entryNarrowings: new Set(),
       compoundBitmapClamps: new Set(),
       wholeBitmapOperations: new Set(),
@@ -2007,6 +2030,11 @@ class CodeGenWalker {
       this.filePlan.boundedStores.keys(),
       this.rendering.boundedStores,
       "bounded store",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.boundedArrayStores.keys(),
+      this.rendering.boundedArrayStores,
+      "bounded array store",
     );
     CodeGenWalker.assertAllRendered(
       this.filePlan.entryNarrowings.keys(),
@@ -3476,13 +3504,22 @@ class CodeGenWalker {
       value !== null && value.dimensions.length > 0,
       "2.1 accepted an array initialized only by a list, a string or an array (E0866)",
     );
+    // ADR-044 (#2602): each element copied into a bounded array is
+    // narrowed, so its call fills a temporary rather than the declaration
+    const bounds = this.arrayStoreBounds(initializer);
+    const renderInto = this.renderInPlace(initializer);
+    invariant(
+      bounds === null || renderInto === null,
+      "2.2 fills no narrowed array in place",
+    );
     return {
       dimensions: CArrayDimensions.of(value.dimensions, value.stringCapacity),
       renderSource: () => ({
         text: this.renderExpression(initializer),
         grouped: ExpressionShape.isOperatorResult(initializer),
       }),
-      renderInto: this.renderInPlace(initializer),
+      renderInto,
+      stored: this.storedThrough(bounds),
       zero: this.host.getAggregateZeroInitBrace(),
     };
   }
@@ -4052,6 +4089,11 @@ class CodeGenWalker {
 
     // ADR-065: Dispatch to assignment handlers
     // Build context, classify, and dispatch - all patterns handled by handlers
+    const partialBounds = CodeGenWalker.decidedAt(
+      this.filePlan.boundedPartialWrites,
+      site,
+      this.rendering.boundedPartialWrites,
+    );
     const assignCtx = buildAssignmentContext(site, {
       target,
       floatBits: CodeGenWalker.plannedAt(
@@ -4083,11 +4125,7 @@ class CodeGenWalker {
         site,
         this.rendering.boundedCompounds,
       ),
-      plannedPartialBounds: CodeGenWalker.decidedAt(
-        this.filePlan.boundedPartialWrites,
-        site,
-        this.rendering.boundedPartialWrites,
-      ),
+      plannedStoreBounds: partialBounds ?? this.arrayStoreBounds(site.value),
       narrowBounds: (narrowing, values) =>
         this.renderBoundsNarrowing(narrowing, values),
       plannedSliceSource: this.filePlan.sliceSources.get(site) ?? null,
@@ -4126,7 +4164,7 @@ class CodeGenWalker {
       toCOperator: (cnxOp, line) =>
         AssignmentOperatorMapper.toCOperator(cnxOp, line),
     });
-    if (assignCtx.plannedPartialBounds !== null) {
+    if (partialBounds !== null) {
       // #1241: ADR-044's rule -- every store into a bounded place is
       // narrowed into its bounds -- fired in 2.2 for this partial write
       AdrProvenance.record(
@@ -4288,12 +4326,15 @@ class CodeGenWalker {
   ): string[] {
     const state = this.host.state;
     const rendered = this.renderExpression(value);
+    // ADR-044 (#2602): each element of a bounded result is narrowed
+    const stored = this.storedThrough(this.arrayStoreBounds(value));
     if (array.fromArray) {
       return ArrayInitHelper.elementCopy(
         ReturnBuffer.NAME,
         { text: rendered, grouped: array.groupedSource },
         array.dimensions,
         state,
+        stored,
       );
     }
     const temp = ArrayInitHelper.temporaryArray(array, rendered, state);

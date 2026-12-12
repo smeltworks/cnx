@@ -141,7 +141,7 @@ function storeBits(
   target: string,
   computed: (read: string, value: string, folded?: number) => string,
 ): string {
-  const bounds = ctx.plannedPartialBounds;
+  const bounds = ctx.plannedStoreBounds;
   const newValue =
     bounds === null
       ? computed

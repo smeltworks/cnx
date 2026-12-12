@@ -44,7 +44,7 @@ interface IContextBuilderDeps extends Pick<
   | "atomic"
   | "plannedOverflow"
   | "plannedBounds"
-  | "plannedPartialBounds"
+  | "plannedStoreBounds"
   | "narrowBounds"
   | "plannedSliceSource"
   | "plannedStringCapacity"
@@ -353,7 +353,7 @@ function buildAssignmentContext(
     atomic: deps.atomic,
     plannedOverflow: deps.plannedOverflow,
     plannedBounds: deps.plannedBounds,
-    plannedPartialBounds: deps.plannedPartialBounds,
+    plannedStoreBounds: deps.plannedStoreBounds,
     narrowBounds: deps.narrowBounds,
     plannedSliceSource: deps.plannedSliceSource,
     plannedStringCapacity: deps.plannedStringCapacity,

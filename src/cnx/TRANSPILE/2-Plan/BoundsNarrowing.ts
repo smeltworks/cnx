@@ -24,6 +24,8 @@ import OverflowOperation from "../../utils/OverflowOperation";
 import CompoundOperator from "../../utils/CompoundOperator";
 import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
+import ExpressionShape from "../../utils/ExpressionShape";
+import type IPlannedStores from "./types/IPlannedStores";
 import TTypeUtils from "../../utils/TTypeUtils";
 import emittedLocalName from "../../utils/emittedLocalName";
 import type ILocalDeclaration from "../../types/ILocalDeclaration";
@@ -47,41 +49,50 @@ class BoundsNarrowing {
    * whose own bounds lie inside the place's needs nothing either: a place
    * cnx alone writes is inside its bounds already, and an operation over it
    * was reduced into them. `use` records each helper.
+   *
+   * A whole array copied from another array, a call's result or a
+   * conditional of arrays, is narrowed element by element as it is copied,
+   * so it is planned apart (`arrays`). A list's elements are stores of their
+   * own, which 2.1 recorded, so the list is not narrowed again.
    */
   static ofStores(
     written: ReadonlySet<TExpression>,
     typing: ITypingContext,
     use: (helper: IPlannedOverflowHelper) => void,
-  ): ReadonlyMap<TExpression, IPlannedBoundsNarrowing> {
-    const planned = new Map<TExpression, IPlannedBoundsNarrowing>();
+  ): IPlannedStores {
+    const values = new Map<TExpression, IPlannedBoundsNarrowing>();
+    const arrays = new Map<TExpression, IPlannedBoundsNarrowing>();
     for (const [value, store] of Evaluated.boundedStores(typing)) {
       if (!written.has(value) || store.folded.kind === "value") continue;
+      const valueType = OperandTyper.typeOf(value, typing);
+      const array = valueType !== null && valueType.dimensions.length > 0;
+      if (array && !ExpressionShape.isArrayValue(value)) continue;
       const narrowing = BoundsNarrowing.ofStore(
         store.destination,
         value,
+        valueType,
         typing,
       );
       if (narrowing === null) continue;
       use(narrowing.helper);
-      planned.set(value, narrowing);
+      (array ? arrays : values).set(value, narrowing);
     }
-    return planned;
+    return { values, arrays };
   }
 
   /**
-   * The helper `value` is narrowed through as it lands in `destination`, or
-   * null: where the value is a whole array, which an element's bounds do
-   * not narrow, and where its own bounds lie inside the destination's
+   * The helper `value` is narrowed through as it lands in `destination`, an
+   * array's elements one by one, or null where its own bounds lie inside the
+   * destination's
    */
   private static ofStore(
     destination: IOperandType,
     value: TExpression,
+    valueType: IOperandType | null,
     typing: ITypingContext,
   ): IPlannedBoundsNarrowing | null {
     const bounds = destination.overflowBounds;
     invariant(bounds !== null, "2.1 records only a store into a bounded place");
-    const valueType = OperandTyper.typeOf(value, typing);
-    if (valueType !== null && valueType.dimensions.length > 0) return null;
     const own = BoundsNarrowing.trustedBoundsOf(value, valueType, typing);
     if (own !== null && OverflowBounds.within(own, bounds)) return null;
     return BoundsNarrowing.intoPlace(destination, bounds, typing);

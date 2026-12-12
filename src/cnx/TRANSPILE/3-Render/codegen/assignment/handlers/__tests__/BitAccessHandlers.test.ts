@@ -65,7 +65,7 @@ function createMockContext(
     // set its facts up on.
     state,
     plannedBounds: null,
-    plannedPartialBounds: null,
+    plannedStoreBounds: null,
     narrowBounds: HandlerTestUtils.narrowBounds,
     ...overrides,
   } as IAssignmentContext;
