@@ -1,7 +1,7 @@
 import CompositeType from "../../../utils/CompositeType";
 import CompoundOperator from "../../../utils/CompoundOperator";
+import BinaryOperator from "../../../utils/BinaryOperator";
 import ConstantEvaluator from "../../../utils/ConstantEvaluator";
-import ConstantFold from "../../../utils/ConstantFold";
 import ConstExprLowering from "../../../utils/ConstExprLowering";
 import DeclarationParts from "../../../utils/DeclarationParts";
 import Evaluated from "../../../utils/Evaluated";
@@ -55,11 +55,8 @@ class Evaluations {
     positions: IValuePositions,
     context: ITypingContext,
     decidedInWalk: ReadonlyMap<TExpression, IEvaluation>,
+    environment: IConstantEnvironment,
   ): IEvaluations {
-    const environment = ConstantFold.environment(
-      context.program,
-      context.sourceFile,
-    );
     const of = new Map<TExpression, IEvaluation>();
     // An operation's leaves are typed with the operations already decided:
     // each node's after the nodes inside it, so reading one not yet decided
@@ -176,16 +173,12 @@ class Evaluations {
   static whileWalking(
     context: ITypingContext,
     decided: Map<TExpression, IEvaluation>,
+    environment: IConstantEnvironment,
   ): IEvaluations {
-    let environment: IConstantEnvironment | null = null;
     const store = Evaluations.storeOf({
       get: (node: TExpression): IEvaluation | undefined => {
         const known = decided.get(node);
         if (known !== undefined || !Evaluated.isOperation(node)) return known;
-        environment ??= ConstantFold.environment(
-          context.program,
-          context.sourceFile,
-        );
         const evaluation = Evaluations.operation(
           node,
           UNPLACED,
@@ -402,8 +395,9 @@ class Evaluations {
   ): IEvaluation {
     const at = ValuePositions.siteOf(positions.sites, site.value);
     const destination = at.destination;
-    const binary = CompoundOperator.binaryOf(site.operator);
-    const shift = binary === "<<" || binary === ">>";
+    const shift = BinaryOperator.isShift(
+      CompoundOperator.binaryOf(site.operator),
+    );
     return {
       type: Evaluations.compositeOf(
         [

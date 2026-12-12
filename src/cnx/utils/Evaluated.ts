@@ -25,32 +25,29 @@ class Evaluated {
 
   /** An operator node's: a binary at any level, a unary or a ternary */
   static operation(expr: TExpression, ctx: ITypingContext): IEvaluation {
-    const evaluation = Evaluated.store(ctx).of.get(expr);
-    invariant(
-      evaluation !== undefined,
+    return Evaluated.decided(
+      Evaluated.store(ctx).of,
+      expr,
       "2.1 never decided this operation's evaluation",
     );
-    return evaluation;
   }
 
   /** A compound assignment's operation, `y op<- b` */
   static compound(site: IAssignmentSyntax, ctx: ITypingContext): IEvaluation {
-    const evaluation = Evaluated.store(ctx).compounds.get(site);
-    invariant(
-      evaluation !== undefined,
+    return Evaluated.decided(
+      Evaluated.store(ctx).compounds,
+      site,
       "2.1 never decided this compound assignment's evaluation",
     );
-    return evaluation;
   }
 
   /** A `safe_div` or `safe_mod` call's division, by its call chain */
   static division(call: TExpression, ctx: ITypingContext): IEvaluation {
-    const evaluation = Evaluated.store(ctx).divisions.get(call);
-    invariant(
-      evaluation !== undefined,
+    return Evaluated.decided(
+      Evaluated.store(ctx).divisions,
+      call,
       "2.1 never decided this safe division's evaluation",
     );
-    return evaluation;
   }
 
   /**
@@ -59,9 +56,24 @@ class Evaluated {
    * divisor helper 2.2 plans agree (#1790 review).
    */
   static operandValue(expr: TExpression, ctx: ITypingContext): number | null {
-    const folded = Evaluated.store(ctx).operands.get(expr);
-    invariant(folded !== undefined, "2.1 never folded this operand's value");
-    return ConstantEvaluator.numberOf(folded);
+    return ConstantEvaluator.numberOf(
+      Evaluated.decided(
+        Evaluated.store(ctx).operands,
+        expr,
+        "2.1 never folded this operand's value",
+      ),
+    );
+  }
+
+  /** What 2.1 decided for `key`; one it never decided is a defect upstream */
+  private static decided<K, V>(
+    store: Pick<ReadonlyMap<K, V>, "get">,
+    key: K,
+    undecided: string,
+  ): V {
+    const value = store.get(key);
+    invariant(value !== undefined, undecided);
+    return value;
   }
 
   private static store(ctx: ITypingContext): IEvaluations {

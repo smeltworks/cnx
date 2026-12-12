@@ -81,6 +81,7 @@ import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import CompositeType from "../../utils/CompositeType";
 import Evaluated from "../../utils/Evaluated";
 import CompoundOperator from "../../utils/CompoundOperator";
+import BinaryOperator from "../../utils/BinaryOperator";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ValuePositions from "./helpers/ValuePositions";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
@@ -333,7 +334,7 @@ class IntegerConversionCheck {
     declaredAt: ISourceSite | undefined,
   ): void {
     const binary = CompoundOperator.binaryOf(site.operator);
-    const shift = binary === "<<" || binary === ">>";
+    const shift = BinaryOperator.isShift(binary);
     const integer = CompositeType.integerNameOf(
       Evaluated.compound(site, this.context).type,
     );

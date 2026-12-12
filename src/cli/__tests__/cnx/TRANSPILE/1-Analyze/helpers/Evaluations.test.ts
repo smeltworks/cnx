@@ -302,6 +302,24 @@ describe("Evaluations -- a compound assignment's operation", () => {
     );
   });
 
+  // ADR-024: a shift's count is no operand of the value, so `y <<<- n` runs
+  // at `y`'s own type whatever `n` is, and `y >><- n` too
+  it("runs a shift at its target's type: a u32 count leaves a u8 target u8", () => {
+    const { evaluations } = evaluate(
+      "void t(u32 n) {\n    mut u8 y <- 1;\n    y <<<- n;\n    mut u8 z <- 128;\n    z >><- n;\n}\n",
+    );
+    expect(
+      [...evaluations.compounds.values()].map((c) => c.type?.typeName),
+    ).toEqual(["u8", "u8"]);
+  });
+
+  it("CONTROL: runs an add at the composite: a u32 value makes a u8 target's add u32", () => {
+    const { evaluations } = evaluate(
+      "void t(u32 n) {\n    mut u8 y <- 1;\n    y +<- n;\n}\n",
+    );
+    expect([...evaluations.compounds.values()][0]?.type?.typeName).toBe("u32");
+  });
+
   it("keys no plain assignment", () => {
     const { evaluations } = evaluate(
       "void t(u8 c) {\n    mut u8 n <- 0;\n    n <- c;\n}\n",
