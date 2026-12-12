@@ -12,6 +12,7 @@ import AssignmentKind from "../../../../../../types/AssignmentKind";
 import IAssignmentContext from "../../../../../2-Plan/types/IAssignmentContext";
 import TranspileState from "../../../../../TranspileState";
 import HandlerTestUtils from "./handlerTestUtils";
+import type IOperandType from "../../../../../../types/IOperandType";
 
 /** 2.2's plan for an atomic `u32` compound write on an LDREX/STREX target */
 const PLANNED_ATOMIC = {
@@ -27,6 +28,7 @@ import enterScope from "../../../../../__tests__/enterScope";
  */
 function createMockContext(
   overrides: Partial<IAssignmentContext> = {},
+  valueComputedIn?: IOperandType | null,
 ): IAssignmentContext {
   // Default resolved values based on first identifier
   const identifiers = overrides.identifiers ?? ["counter"];
@@ -55,7 +57,6 @@ function createMockContext(
     atomic: PLANNED_ATOMIC,
     valueExpressionType: () => null,
     valueIntegerType: () => null,
-    valueHasFloatingOperand: () => false,
     foldValue: () =>
       HandlerTestUtils.planner().tryEvaluateConstant(null as never),
     postfixOps: [],
@@ -86,12 +87,15 @@ function createMockContext(
   const target = overrides.target ?? HandlerTestUtils.targetOf(state, ctx);
   const plannedOverflow =
     overrides.plannedOverflow === undefined
-      ? HandlerTestUtils.plannedClampOf(ctx, target)
+      ? HandlerTestUtils.plannedClampOf(ctx, target, valueComputedIn)
       : overrides.plannedOverflow;
   return { ...ctx, target, plannedOverflow };
 }
 
 let state = new TranspileState();
+
+/** #1754: what 2.1 evaluates `y *<- s.v` at, for a float `s.v` -- no integer type */
+const FLOATING = HandlerTestUtils.operandOf("f32", false, false);
 
 describe("SpecialHandlers", () => {
   beforeEach(() => {
@@ -532,13 +536,15 @@ describe("SpecialHandlers", () => {
       HandlerTestUtils.setupMockGenerator(state, {
         generateAssignmentTarget,
       });
-      const ctx = createMockContext({
-        identifiers: ["scaled"],
-        cnxOp: "*<-",
-        cOp: "*=",
-        generatedValue: "s.v",
-        valueHasFloatingOperand: () => true,
-      });
+      const ctx = createMockContext(
+        {
+          identifiers: ["scaled"],
+          cnxOp: "*<-",
+          cOp: "*=",
+          generatedValue: "s.v",
+        },
+        FLOATING,
+      );
 
       expect(AssignmentClassifier.compoundOverflow(ctx)).toBeNull();
     });
@@ -697,9 +703,7 @@ describe("SpecialHandlers", () => {
           generateAtomicRMW,
           generateAssignmentTarget: vi.fn().mockReturnValue("counter"),
         });
-        const ctx = createMockContext({
-          valueHasFloatingOperand: () => floating,
-        });
+        const ctx = createMockContext({}, floating ? FLOATING : undefined);
 
         getHandler()!(ctx);
 

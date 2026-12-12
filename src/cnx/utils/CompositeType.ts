@@ -76,6 +76,7 @@ class CompositeType {
   static integerNameOf(type: IOperandType | null): string | null {
     return type === null || type.bitWidth === null ? null : type.typeName;
   }
+
   /** Whether a floating or indeterminate leaf makes this non-integer arithmetic */
   static anyFloating(leaves: ReadonlyArray<IOperandType | null>): boolean {
     return leaves.some(

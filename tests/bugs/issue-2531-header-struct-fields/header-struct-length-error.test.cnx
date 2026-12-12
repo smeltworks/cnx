@@ -1,0 +1,30 @@
+// test-error
+// Issue #2531: a header struct named in a cnx declaration has the fields its
+// declaring file's own headers give it, in a file that reads the declaration.
+// lib/packs.cnx names Pack and lib/crates.cnx names Crate in their interfaces.
+// lib/pack-reader.cnx and lib/crate-reader.cnx use the same names, inside a
+// function body, from headers that declare them differently, so their
+// generated headers include no C header and each translation unit sees one
+// declaration.
+// This file includes lib/crate-reader.cnx first and lib/pack-reader.cnx
+// last, so the build's first declaration of Crate and its last of Pack are
+// not the declaring file's.
+// A length property cnx fixes no value of is E0867, at the declaring file's
+// fields: packs.cnx's Pack holds bit-fields, and its Gauge does not.
+// header-struct-length-reversed-error.test.cnx is this file with its includes
+// in the other order.
+#include "lib/crate-reader.cnx"
+#include "lib/packs.cnx"
+#include "lib/crates.cnx"
+#include "lib/pack-reader.cnx"
+
+void measureEach() {
+    // packs.cnx's Pack holds bit-fields, whose storage cnx does not fix
+    u32 packBits <- sharedPack.type_bit_length;
+    // NEGATIVE CONTROL -- packs.cnx's Gauge, which other-packs.h declares as
+    // bit-fields, and crates.cnx's Crate are plain fields, and a bit-field's
+    // own length is its declared width
+    u32 gaugeBits <- sharedGauge.type_bit_length;
+    u32 crateBits <- sharedCrate.type_bit_length;
+    u32 flagBits <- sharedPack.flags.type_bit_length;
+}

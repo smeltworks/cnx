@@ -12,6 +12,7 @@
  * typedef a using file resolved. Every reader takes the record.
  */
 
+import type IHeaderTypeReading from "../../types/IHeaderTypeReading";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
 import type ITargetDescription from "../../types/ITargetDescription";
 import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
@@ -24,6 +25,10 @@ class HeaderTypeReadings {
    * decides it; any other the file's headers declare is theirs. A C++
    * `external` name is always a header's.
    *
+   * A name is read once, and every declaration naming it shares the
+   * reading: the file's headers are all declared by 1.4, so a second read
+   * would give the same record, fields and all.
+   *
    * @param headers the file's own headers, or null for a run with none
    * @param isCnxType whether the file sees a cnx type of that C name
    */
@@ -32,17 +37,34 @@ class HeaderTypeReadings {
     isCnxType: (cName: string) => boolean,
     target: ITargetDescription | null,
   ): THeaderTypeReader {
+    const readings = new Map<string, IHeaderTypeReading | null>();
     return (type) => {
-      if (headers === null) return null;
-      if (
-        type.kind !== "external" &&
-        (isCnxType(type.name) ||
-          !ForeignTypeFacts.isForeignType(type.name, headers, target))
-      ) {
-        return null;
+      const key = JSON.stringify([type.kind === "external", type.name]);
+      let reading = readings.get(key);
+      if (reading === undefined) {
+        reading = HeaderTypeReadings.read(type, headers, isCnxType, target);
+        readings.set(key, reading);
       }
-      return ForeignTypeFacts.reading(type.name, headers, target);
+      return reading;
     };
+  }
+
+  /** `readerFor`'s reading of one name */
+  private static read(
+    type: Parameters<THeaderTypeReader>[0],
+    headers: IResolvedSymbols | null,
+    isCnxType: (cName: string) => boolean,
+    target: ITargetDescription | null,
+  ): IHeaderTypeReading | null {
+    if (headers === null) return null;
+    if (
+      type.kind !== "external" &&
+      (isCnxType(type.name) ||
+        !ForeignTypeFacts.isForeignType(type.name, headers, target))
+    ) {
+      return null;
+    }
+    return ForeignTypeFacts.reading(type.name, headers, target);
   }
 }
 

@@ -645,12 +645,14 @@ class Evaluations {
     typing: ITypingContext,
     environment: IConstantEnvironment,
   ): IEvaluation {
-    const numerator = args[1];
-    const divisor = args[2];
+    const numerator = SafeDivision.numeratorOf(args);
+    const divisor = SafeDivision.divisorOf(args);
     const at =
       numerator === undefined ? undefined : positions.sites.get(numerator);
     const operation = OverflowBehaviorUtils.operationOf(
-      args.slice(1, 3).flatMap((arg) => OperandTyper.valueLeaves(arg, typing)),
+      SafeDivision.operandsOf(args).flatMap((arg) =>
+        OperandTyper.valueLeaves(arg, typing),
+      ),
     );
     return {
       type: at?.destination ?? null,

@@ -114,10 +114,6 @@ class TTypeUtils {
   }
 
   /**
-   * Check if type is a struct
-   * @public member of the TType guard set; tests narrow types with it
-   */
-  /**
    * #2531: the header type a declaration's type names, as the file that
    * wrote it reads it -- 1.4's record. Undefined for a cnx type, and for a
    * type written after 1.4 in the file reading it.
@@ -128,6 +124,10 @@ class TTypeUtils {
       : undefined;
   }
 
+  /**
+   * Check if type is a struct
+   * @public member of the TType guard set; tests narrow types with it
+   */
   static isStruct(t: TType): t is TStructType {
     return t.kind === "struct";
   }

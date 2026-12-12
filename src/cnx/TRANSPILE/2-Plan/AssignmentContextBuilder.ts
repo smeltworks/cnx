@@ -104,9 +104,6 @@ interface IContextBuilderDeps extends Pick<
   /** The value expression's integer type */
   integerExpressionType(expr: TExpression): string | null;
 
-  /** #1668: whether any operand of the value expression is floating */
-  hasFloatingOperand(expr: TExpression): boolean;
-
   /**
    * ADR-001's assignment operator mapping, injected rather than imported.
    *
@@ -368,8 +365,6 @@ function buildAssignmentContext(
     hasValue: valueExpr.kind !== "missing",
     valueExpressionType: () => deps.expressionType(valueExpr),
     valueIntegerType: () => deps.integerExpressionType(valueExpr),
-    valueHasFloatingOperand: () =>
-      valueExpr.kind !== "missing" && deps.hasFloatingOperand(valueExpr),
     foldValue: () => deps.foldWrittenValue(valueExpr),
     identifiers,
     subscriptCount: subscripts.length,

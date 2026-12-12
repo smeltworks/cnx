@@ -46,7 +46,9 @@ class BoundedOperationAnalyzer {
       const quotient = division.constant;
       if (bounds === null || quotient?.kind !== "value") continue;
       if (OverflowBounds.holds(bounds, quotient.value)) continue;
-      const operands = SafeDivision.callOf(call)?.args.slice(1, 3);
+      const args = SafeDivision.callOf(call)?.args;
+      const operands =
+        args === undefined ? undefined : SafeDivision.operandsOf(args);
       invariant(operands !== undefined, "2.1 evaluated a safe division call");
       this.report(
         call.span,

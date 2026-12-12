@@ -13,6 +13,7 @@ import BitmapFieldStep from "../../utils/BitmapFieldStep";
 import OperandTyper from "../../utils/OperandTyper";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import CompoundOperator from "../../utils/CompoundOperator";
+import CompositeType from "../../utils/CompositeType";
 import OverflowHelper from "./OverflowHelper";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
 
@@ -484,8 +485,9 @@ class AssignmentClassifier {
   /**
    * 2.2's one decision behind `compoundOverflow`: the helper a compound `cOp`
    * write calls, from the type the write stores -- its destination, as 2.1's
-   * walk settled it -- and the behavior 2.1 evaluated for the compound
-   * (#1754).
+   * walk settled it -- and what 2.1 evaluated for the compound (#1754): its
+   * behavior, and `computedIn`, the type it computes in. As for `y <- y op b`,
+   * one that computes in no integer type, a floating one, calls no helper.
    * A field (`p.x`) or an element (`levels[1]`) carries its own overflow
    * behavior (#1411, #1887), and a whole array is no integer the clamp
    * can saturate.
@@ -494,7 +496,7 @@ class AssignmentClassifier {
     written: IOperandType | null,
     behavior: TOverflowBehavior | null,
     cnxOp: string,
-    hasFloatingOperand: () => boolean,
+    computedIn: IOperandType | null,
     divisor: number | null,
     debugMode: boolean,
   ): IPlannedOverflowHelper | null {
@@ -505,7 +507,7 @@ class AssignmentClassifier {
       written.typeName,
       behavior,
       cnxOp,
-      hasFloatingOperand,
+      CompositeType.integerNameOf(computedIn) !== null,
       divisor,
       debugMode,
     );
@@ -520,13 +522,13 @@ class AssignmentClassifier {
     baseType: string,
     overflowBehavior: TOverflowBehavior | null,
     cnxOp: string,
-    hasFloatingOperand: () => boolean,
+    computesInInteger: boolean,
     divisor: number | null,
     debugMode: boolean,
   ): IPlannedOverflowHelper | null {
     if (overflowBehavior === null) return null;
     if (!TypeCheckUtils.isInteger(baseType)) return null;
-    if (hasFloatingOperand()) return null;
+    if (!computesInInteger) return null;
     const operator = CompoundOperator.binaryOf(cnxOp);
     return operator === null
       ? null

@@ -18,6 +18,7 @@ import type IPlannedBitmapClamp from "./types/IPlannedBitmapClamp";
 import type IPlannedBitmapWidth from "./types/IPlannedBitmapWidth";
 import type IPlannedBitmapOperation from "./types/IPlannedBitmapOperation";
 import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
+import type IEvaluation from "../../types/IEvaluation";
 import BitmapWidthMask from "./BitmapWidthMask";
 import type IPlannedFloatBits from "./types/IPlannedFloatBits";
 import type IPlannedRegisterAccess from "./types/IPlannedRegisterAccess";
@@ -72,7 +73,6 @@ import type TValueBinding from "../../types/TValueBinding";
 import type ILocalDeclaration from "../../types/ILocalDeclaration";
 import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
 import type TOverflowBehavior from "../../types/TOverflowBehavior";
-import type IEvaluation from "../../types/IEvaluation";
 import type TDeclarationKind from "../../types/TDeclarationKind";
 import type IEmissionFacts from "../../types/IEmissionFacts";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
@@ -377,12 +377,6 @@ class FilePlanner {
     return this.directTypeOf(expr) ?? this.compositeClampType(expr);
   }
 
-  /** Whether any value leaf is floating, or indeterminate (CompositeType) */
-  hasFloatingLeaf(expr: TExpression): boolean {
-    const typing = this.state.typingContext();
-    return CompositeType.anyFloating(OperandTyper.valueLeaves(expr, typing));
-  }
-
   typeNameIn(type: TTypeSyntax, scopePath: string): string {
     // #1285: one ladder. This was the largest of seven copies, and the only one
     // that handled `arrayType` by peeking at two of its six element
@@ -675,7 +669,7 @@ class FilePlanner {
       const bounded = BoundsNarrowing.ofSafeDivision(
         division,
         operator,
-        call.args.slice(1, 3),
+        SafeDivision.operandsOf(call.args),
         cnxType,
         typing,
       );
@@ -1246,6 +1240,7 @@ class FilePlanner {
     const isStruct = LengthSubject.structTest(
       (cName) => typing.program.symbolByCName(cName),
       typing.symbolTable,
+      OperandTyper.target(typing),
     );
     for (const expression of FilePlanner.writtenExpressions(
       program,
@@ -3001,24 +2996,32 @@ class FilePlanner {
       compound.set(site, null);
       if (site.operator === "<-") continue;
       const atBitmap = wholeBitmap.compounds.get(site);
-      const clamp =
-        atBitmap === undefined
-          ? this.overflowOfIntegerWrite(site, valuePositions, typing)
-          : FilePlanner.bitmapOverflowHelper(
-              WholeBitmapOperation.ofCompound(site.operator),
-              atBitmap,
-              0,
-            );
-      // ADR-044 (#2602): a bitmap takes no bounds (E0955)
-      const reduction =
-        atBitmap === undefined
-          ? BoundsNarrowing.ofCompound(
-              ValuePositions.destinationOf(valuePositions.sites, site.value),
-              Evaluated.compound(site, typing),
-              site.operator,
-              typing,
-            )
-          : null;
+      let clamp: IPlannedOverflowHelper | null;
+      let reduction: IPlannedLinkReduction | null = null;
+      if (atBitmap === undefined) {
+        // 2.1's evaluation of the compound, read once for its helper and
+        // its bounds
+        const evaluated = Evaluated.compound(site, typing);
+        clamp = this.overflowOfIntegerWrite(
+          site,
+          evaluated,
+          valuePositions,
+          typing,
+        );
+        reduction = BoundsNarrowing.ofCompound(
+          ValuePositions.destinationOf(valuePositions.sites, site.value),
+          evaluated,
+          site.operator,
+          typing,
+        );
+      } else {
+        // ADR-044 (#2602): a bitmap takes no bounds (E0955)
+        clamp = FilePlanner.bitmapOverflowHelper(
+          WholeBitmapOperation.ofCompound(site.operator),
+          atBitmap,
+          0,
+        );
+      }
       if (reduction !== null) {
         bounded.set(site, reduction);
         use(reduction.narrowing.helper);
@@ -3034,11 +3037,12 @@ class FilePlanner {
   /**
    * ADR-044: the helper a compound write to an integer calls, from the type
    * the write stores, which 2.1's walk settled as the value's destination
-   * (#1754), and the behavior 2.1 evaluated for the compound
-   * (`AssignmentClassifier.overflowOfWrite`)
+   * (#1754), and the evaluation 2.1 decided for the compound: its behavior
+   * and the type it computes in (`AssignmentClassifier.overflowOfWrite`)
    */
   private overflowOfIntegerWrite(
     site: IAssignmentSyntax,
+    evaluation: IEvaluation,
     valuePositions: IValuePositions,
     typing: ReturnType<TranspileState["typingContext"]>,
   ): IPlannedOverflowHelper | null {
@@ -3048,9 +3052,9 @@ class FilePlanner {
     );
     return AssignmentClassifier.overflowOfWrite(
       written,
-      Evaluated.compound(site, typing).overflow,
+      evaluation.overflow,
       site.operator,
-      () => site.value.kind !== "missing" && this.hasFloatingLeaf(site.value),
+      evaluation.type,
       site.value.kind === "missing"
         ? null
         : PlanTyping.constantValue(site.value, typing),
@@ -3359,7 +3363,8 @@ class FilePlanner {
    * by the parameter's capacity -- built apart like an assignment's, by the
    * same value form. One passed to a C `char*` parameter is built the same
    * way, at the sum of its parts' capacities, which 2.1's E0947 saw are
-   * known, for the parameters `CStringArgument` names (#2348 review). Any other argument is passed as it is written.
+   * known, for the parameters `CStringArgument` names (#2348 review). Any
+   * other argument is passed as it is written.
    */
   private planStringArguments(
     valuePositions: IValuePositions | null,
@@ -5249,10 +5254,10 @@ class FilePlanner {
 
   /**
    * The type an assignment's value is rendered against: what the target
-   * holds, the destination 2.1's value walk stored (#2722) -- its cnx name, or, where cnx does
-   * not fix the width (a header `size_t`), the header's spelling, so the
-   * output is the same on every target -- with `::` for a C++ namespace's
-   * type. #1760 review: three walkers derived it from the target's shape,
+   * holds, the destination 2.1's value walk stored (#2722) -- its cnx name,
+   * or, where cnx does not fix the width (a header `size_t`), the header's
+   * spelling, so the output is the same on every target -- with `::` for a
+   * C++ namespace's type. #1760 review: three walkers derived it from the target's shape,
    * and a header `uint8_t` field came back as that spelling, which the
    * MISRA C:2012 Rule 10.3 cast does not read, while a scalar's bit range
    * and a bitmap field had none at all. A slice's value is serialized at

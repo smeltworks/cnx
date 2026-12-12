@@ -411,7 +411,11 @@ class ValuePositionWalk {
     for (const field of init.fields) {
       const header =
         structName === null && headerStruct !== null
-          ? this.headerField(headerStruct, field.name)
+          ? this.headerField(
+              headerStruct,
+              field.name,
+              site?.destination ?? null,
+            )
           : null;
       this.stored(field.value);
       this.place(
@@ -439,8 +443,12 @@ class ValuePositionWalk {
   private headerField(
     structName: string,
     fieldName: string,
+    written: IOperandType | null,
   ): { position: IValuePosition; destination: IOperandType | null } {
-    const field = ForeignTypeFacts.fieldOperand(
+    // #2531: as the file that declared what the initializer writes reads
+    // the struct, which `written` carries
+    const field = ForeignTypeFacts.fieldOf(
+      written,
       structName,
       fieldName,
       this.context.symbolTable,

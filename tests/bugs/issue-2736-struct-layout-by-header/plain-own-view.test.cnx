@@ -1,0 +1,23 @@
+// test-execution
+// Issue #2736: a header struct's layout is the one the file's own header
+// declares. This file includes lib/plain.h, whose Gauge is two plain fields;
+// lib/packed-reader.cnx includes lib/packed.h, whose Gauge is two bit-fields.
+#include "lib/plain.h"
+#include "lib/packed-reader.cnx"
+
+u32 main() {
+    u32 bits <- Gauge.type_bit_length;
+    if (bits != 16) {
+        return 1;
+    }
+    u32 count <- Gauge.type_element_count;
+    if (count != 2) {
+        return 2;
+    }
+    // packed-reader.cnx's own Gauge.low is its 4-bit field
+    u32 packedLow <- packedLowBits();
+    if (packedLow != 4) {
+        return 3;
+    }
+    return 0;
+}

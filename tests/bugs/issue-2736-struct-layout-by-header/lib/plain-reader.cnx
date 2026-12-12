@@ -1,0 +1,7 @@
+// Issue #2736 helper: measures lib/plain.h's Gauge inside a function body,
+// so its generated header includes no C header
+#include "plain.h"
+
+u32 plainBits() {
+    return Gauge.type_bit_length;
+}

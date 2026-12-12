@@ -626,9 +626,12 @@ module.exports = {
         // does: an expression holds postfix ops, field initializers and types,
         // a type holds template arguments and dimension expressions, and a
         // cast's `clamp(low, high)` holds its bounds' expressions (#2602).
+        // A header type's reading (#2531) recurses as a struct does: a field
+        // has a type, which may be a struct with fields of its own.
         // Type-only cycles are erased at compile time.
         pathNot: [
           "^src/cnx/types/symbols/I(Scope|Function|Base)Symbol\\.ts$",
+          "^src/cnx/types/IHeader(Type|Field)Reading\\.ts$",
           "^src/cnx/types/syntax/(TExpression|TTypeSyntax|TPostfixOpSyntax|TTemplateArgumentSyntax|IFieldInitializerSyntax|IOverflowBoundsSyntax)\\.ts$",
         ],
       },

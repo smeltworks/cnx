@@ -256,6 +256,9 @@ describe("TTypeUtils.headerReadingOf", () => {
     named: "uint32_t",
     bits: 32,
     fieldCount: null,
+    namesStruct: false,
+    fields: null,
+    each: null,
   };
 
   it.each<TType>([

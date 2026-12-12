@@ -16,7 +16,6 @@
  */
 import BindingSite from "../../utils/BindingSite";
 import ExpressionNodes from "../../utils/ExpressionNodes";
-import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import OperandTyper from "../../utils/OperandTyper";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ValuePositions from "./helpers/ValuePositions";
@@ -24,7 +23,7 @@ import UnreadBitWidth from "../../utils/UnreadBitWidth";
 import type IOperandType from "../../types/IOperandType";
 import type ISourceSite from "../../types/ISourceSite";
 import type ISourceSpan from "../../types/ISourceSpan";
-import type IValuePosition from "../../types/IValuePosition";
+import type IValuePositions from "../../types/IValuePositions";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import type IAnalysisContext from "./types/IAnalysisContext";
@@ -36,7 +35,7 @@ const SIGN_HELP =
 class BitFieldRangeAnalyzer {
   constructor(
     private readonly context: IAnalysisContext,
-    private readonly positions: ReadonlyMap<TExpression, IValuePosition>,
+    private readonly valuePositions: IValuePositions,
   ) {}
 
   /** Every chain, read or written, and every `{ field: value }` write */
@@ -70,25 +69,19 @@ class BitFieldRangeAnalyzer {
   private checkInitializer(
     expr: Extract<TExpression, { kind: "structInitializer" }>,
   ): IBitFieldRangeError[] {
-    const position = ValuePositions.at(this.positions, expr);
-    const typeText = StructInitializerType.valueTypeAt(position);
-    if (typeText === null) return [];
-    const cName = this.context.program.cTypeNameAt(
-      this.context.sourceFile,
-      typeText,
-      expr.span,
-    );
+    const position = ValuePositions.at(this.valuePositions.positions, expr);
+    if (StructInitializerType.valueTypeAt(position) === null) return [];
     const declaredAt = StructInitializerType.declarationOf(
       position,
       expr.span,
       this.context,
     );
     return expr.fields.flatMap((field) => {
-      const operand = ForeignTypeFacts.fieldOperand(
-        cName,
-        field.name,
-        this.context.symbolTable,
-        OperandTyper.target(this.context),
+      // The field as 2.1's value walk typed it, which reads a header struct
+      // as the file that declared what the initializer writes does (#2531)
+      const operand = ValuePositions.destinationOf(
+        this.valuePositions.sites,
+        field.value,
       );
       return BitFieldRangeAnalyzer.hasNoRange(operand)
         ? [

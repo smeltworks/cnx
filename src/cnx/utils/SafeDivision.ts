@@ -31,6 +31,12 @@ const OPERATIONS: Readonly<Record<TSafeDivisionName, "div" | "mod">> = {
 const isName = (name: string): name is TSafeDivisionName =>
   Object.hasOwn(OPERATIONS, name);
 
+/** ADR-051's arguments, in order: output, numerator, divisor, default */
+const OUTPUT = 0;
+const NUMERATOR = 1;
+const DIVISOR = 2;
+const DEFAULT = 3;
+
 class SafeDivision {
   /**
    * The call this postfix expression is, when it is one of ADR-051's, with the
@@ -72,7 +78,7 @@ class SafeDivision {
     args: readonly TExpression[],
     ctx: ITypingContext,
   ): IOperandType | null {
-    const output = args[0];
+    const output = args[OUTPUT];
     // Only a variable is an output (E0885's own test): an expression has no
     // address to write to, so no type a value lands in
     if (output === undefined || SafeDivision.outputName(args) === null) {
@@ -83,7 +89,22 @@ class SafeDivision {
 
   /** Whether argument `index` lands in the output's type: numerator, default */
   static landsInOutput(index: number): boolean {
-    return index === 1 || index === 3;
+    return index === NUMERATOR || index === DEFAULT;
+  }
+
+  /** The numerator, whose landing in the output's type a division is at */
+  static numeratorOf(args: readonly TExpression[]): TExpression | undefined {
+    return args[NUMERATOR];
+  }
+
+  /** The divisor, when the call has one */
+  static divisorOf(args: readonly TExpression[]): TExpression | undefined {
+    return args[DIVISOR];
+  }
+
+  /** The numerator and the divisor: what the call divides (ADR-044, #1790) */
+  static operandsOf(args: readonly TExpression[]): readonly TExpression[] {
+    return args.slice(NUMERATOR, DIVISOR + 1);
   }
 
   /**
@@ -96,8 +117,10 @@ class SafeDivision {
   }
 
   static outputName(args: readonly TExpression[]): string | null {
-    const first = args[0];
-    return first === undefined ? null : ExpressionShape.simpleIdentifier(first);
+    const output = args[OUTPUT];
+    return output === undefined
+      ? null
+      : ExpressionShape.simpleIdentifier(output);
   }
 }
 

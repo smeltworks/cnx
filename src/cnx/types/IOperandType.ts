@@ -1,3 +1,4 @@
+import type IHeaderTypeReading from "./IHeaderTypeReading";
 import type IUnreadBitWidth from "./IUnreadBitWidth";
 import type TEssentialCategory from "./TEssentialCategory";
 import type TOverflowBehavior from "./TOverflowBehavior";
@@ -132,6 +133,15 @@ interface IOperandType {
   readonly bitWidthUnread: boolean;
   /** Why, when `bitWidthUnread` (#2484 review) */
   readonly bitWidthUnreadWhy?: IUnreadBitWidth;
+  /**
+   * #2531: the header struct the value is, as the file that declared the
+   * value reads it, fields and all. Set where a cnx declaration's recorded
+   * reading types the value, and kept through its fields, elements and calls,
+   * so no member step looks the struct up again in this file's headers, which
+   * may declare it differently. Absent for a value this file's own headers
+   * type
+   */
+  readonly header?: IHeaderTypeReading;
   readonly form: TOperandForm;
   /** For a name-rooted operand, what the root name binds to */
   readonly binding: TValueBinding | null;

@@ -44,6 +44,22 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
     expect(reading?.bits).toBe(32);
   });
 
+  it("reads a name once for every declaration naming it", () => {
+    const read = HeaderTypeReadings.readerFor(
+      headersDeclaring("Level", "uint32_t"),
+      NO_CNX_TYPES,
+      null,
+    );
+
+    const first = read({ kind: "struct", name: "Level" });
+
+    expect(first).not.toBeNull();
+    expect(read({ kind: "struct", name: "Level" })).toBe(first);
+    // A C++ name is a header's whatever the file's cnx types are, so it is
+    // a reading of its own
+    expect(read({ kind: "external", name: "Level" })).not.toBe(first);
+  });
+
   it("records nothing when the declaring file reads no header", () => {
     const read = HeaderTypeReadings.readerFor(null, NO_CNX_TYPES, null);
 
@@ -85,6 +101,9 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
       named: null,
       bits: null,
       fieldCount: null,
+      namesStruct: false,
+      fields: null,
+      each: null,
     });
   });
 });
