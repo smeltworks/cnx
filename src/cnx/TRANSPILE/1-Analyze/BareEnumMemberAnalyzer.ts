@@ -55,7 +55,6 @@ import UndeclaredValueAnalyzer from "./UndeclaredValueAnalyzer";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IValuePositions from "../../types/IValuePositions";
 import type IValueSite from "../../types/IValueSite";
-import type IOperandType from "../../types/IOperandType";
 
 /** The enum a position names, or null when it names none */
 type TExpected = string | null;
@@ -100,9 +99,10 @@ class ExpectedEnums {
           ? null
           : (at.destination?.enumTypeName ?? null);
       case "assignment":
-        return this.forClauses.has(site.assignment)
+        // A slice or bit range writes elements or bits, and names no enum
+        return this.forClauses.has(site.assignment) || site.window !== null
           ? null
-          : this.targetEnum(site.assignment.target, at.destination);
+          : (at.destination?.enumTypeName ?? null);
       case "return":
         return at.destination?.enumTypeName ?? null;
       case "field":
@@ -120,21 +120,6 @@ class ExpectedEnums {
     return field !== null && this.context.symbols.knownEnums.has(field)
       ? field
       : null;
-  }
-
-  /** A slice or bit range writes elements or bits, and names no enum */
-  private targetEnum(
-    target: TExpression,
-    destination: IOperandType | null,
-  ): TExpected {
-    const writesRange =
-      target.kind === "postfix" &&
-      OperandTyper.chainOf(target, this.context).steps.some(
-        (step) =>
-          step.subscript === "bit_range" || step.subscript === "array_slice",
-      );
-    if (writesRange) return null;
-    return destination?.enumTypeName ?? null;
   }
 }
 

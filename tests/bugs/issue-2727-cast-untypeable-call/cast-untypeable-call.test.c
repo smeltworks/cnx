@@ -7,9 +7,11 @@
 // Issue #2727: a saturating cast whose operand calls something the typer
 // cannot type -- a C header's function-like macro -- evaluates that operand
 // once, through ADR-024's helper, as it does an operand whose call it types.
+// So does one whose call sits under another cast, which the side-effect test
+// looks through as it does every child that is evaluated.
 //
 // NEGATIVE CONTROL: an operand with no side effect keeps the bounded ternary,
-// and saturates as the helper would.
+// and saturates as the helper would, under one cast or two.
 #include "reads.h"
 
 #include <stdint.h>
@@ -30,10 +32,18 @@ int main(void) {
     if (counted != 1) {
         return 1;
     }
+    const uint8_t nested = cnx_cast_sat_f32_u8(((float)(start + NEXT_READ())));
+    if (nested != 2) {
+        return 3;
+    }
     const float big = 300.0;
     const uint8_t saturated = (((big + start)) >= ((float)UINT8_MAX) ? (uint8_t)UINT8_MAX : ((big + start)) < 0.0f ? (uint8_t)0 : (uint8_t)((big + start)));
     if (saturated != 255) {
         return 2;
+    }
+    const uint8_t nestedSaturated = ((((float)(big + start))) >= ((float)UINT8_MAX) ? (uint8_t)UINT8_MAX : (((float)(big + start))) < 0.0f ? (uint8_t)0 : (uint8_t)(((float)(big + start))));
+    if (nestedSaturated != 255) {
+        return 4;
     }
     return 0;
 }

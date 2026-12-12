@@ -1,5 +1,7 @@
 import Evaluations from "./Evaluations";
 import ValuePositions from "./ValuePositions";
+import ConstantFold from "../../../utils/ConstantFold";
+import type IConstantEnvironment from "../../../utils/types/IConstantEnvironment";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type IEvaluation from "../../../types/IEvaluation";
 import type IEvaluations from "../../../types/IEvaluations";
@@ -24,6 +26,8 @@ class FileTyping {
   private decided: IEvaluations | null = null;
   /** The caller's context, with no evaluations: 2.1 decides them here */
   private readonly undecided: IAnalysisContext;
+  /** The file's constants, which the walk's evaluations and the rest fold with */
+  private readonly environment: IConstantEnvironment;
   /** What every step after the walk types with */
   readonly context: IAnalysisContext;
 
@@ -33,6 +37,10 @@ class FileTyping {
   ) {
     this.undecided = { ...context, evaluations: null };
     this.casts = Evaluations.enclosingCasts(program);
+    this.environment = ConstantFold.environment(
+      context.program,
+      context.sourceFile,
+    );
     const evaluations = (): IEvaluations => this.evaluations();
     this.context = {
       ...this.undecided,
@@ -50,6 +58,7 @@ class FileTyping {
         this.undecided,
         this.decidedInWalk,
         this.casts,
+        this.environment,
       ),
     });
     return this.walked;
@@ -63,6 +72,7 @@ class FileTyping {
       this.undecided,
       this.decidedInWalk,
       this.casts,
+      this.environment,
     );
     return this.decided;
   }

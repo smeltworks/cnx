@@ -546,7 +546,7 @@ void run(u8 index) {
           : null;
       expect(analysis.errors).toHaveLength(0);
       expect(
-        analysis.valuePositions?.positions.get(initializer!)?.typeText,
+        analysis.typing?.valuePositions.positions.get(initializer!)?.typeText,
       ).toBe("u8");
     });
 
@@ -572,7 +572,7 @@ void run(u8 index) {
         includes: NO_INCLUDES,
       });
       expect(analysis.errors.length).toBeGreaterThan(0);
-      expect(analysis.valuePositions).toBeNull();
+      expect(analysis.typing).toBeNull();
     });
   });
 });

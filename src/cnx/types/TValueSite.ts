@@ -1,6 +1,7 @@
 import type IAssignmentSyntax from "./syntax/IAssignmentSyntax";
 import type IFunctionDeclarationSyntax from "./syntax/IFunctionDeclarationSyntax";
 import type IVariableDeclarationSyntax from "./syntax/IVariableDeclarationSyntax";
+import type TValueWindow from "./TValueWindow";
 import type TExpressionOf from "./syntax/TExpressionOf";
 import type IFunctionSymbol from "./symbols/IFunctionSymbol";
 
@@ -13,12 +14,29 @@ type TValueSite =
       readonly kind: "declaration";
       readonly declaration: IVariableDeclarationSyntax;
     }
-  | { readonly kind: "assignment"; readonly assignment: IAssignmentSyntax }
+  | {
+      readonly kind: "assignment";
+      readonly assignment: IAssignmentSyntax;
+      /**
+       * ADR-007: the window the value lands in -- the target's last step,
+       * when that is a bit range or a slice -- or null when it lands in the
+       * whole target or one element. Decided once, by 2.1's walk (#1754
+       * review): `arr[0, 2][1]` writes one element, as 2.2 lowers it.
+       */
+      readonly window: TValueWindow | null;
+    }
   | { readonly kind: "return"; readonly function: IFunctionDeclarationSyntax }
   | {
       readonly kind: "field";
       readonly initializer: TExpressionOf<"structInitializer">;
       readonly field: string;
+      /**
+       * The initializer builds a C header's struct, whose fields 2.1 types as
+       * the header declares them (#2531): false for a cnx struct's, and for a
+       * struct 2.1 cannot see. Decided once, by 2.1's walk, for every field
+       * of the initializer (#1754 review)
+       */
+      readonly buildsHeaderStruct: boolean;
     }
   | {
       readonly kind: "argument";

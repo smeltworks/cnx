@@ -18,7 +18,6 @@ import BindingSite from "../../utils/BindingSite";
 import ArrayListCount from "./helpers/ArrayListCount";
 import ConstantExpression from "./helpers/ConstantExpression";
 import ForHeaderVariable from "../../utils/ForHeaderVariable";
-import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import OperandTyper from "../../utils/OperandTyper";
 import VariableDeclarations from "../../utils/VariableDeclarations";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
@@ -45,11 +44,9 @@ class ArrayDeclarationCheck {
   public forHeader(declaration: IVariableDeclarationSyntax): void {
     const type = declaration.type;
     if (type.kind !== "user") return;
-    const target = OperandTyper.target(this.context);
-    const lookup = this.context.symbolTable;
-    if (!ForeignTypeFacts.isForeignType(type.name, lookup, target)) return;
-    const typed = ForeignTypeFacts.operandType(type.name, lookup, target);
-    if ((typed?.dimensions.length ?? 0) === 0) return;
+    // #2531: a header's type, as 1.4's reader reads it for this file
+    const reading = OperandTyper.headerReader(this.context)(type.name, false);
+    if ((reading?.dimensions.length ?? 0) === 0) return;
     this.found.push({
       code: "E0917",
       span: declaration.span,

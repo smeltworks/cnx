@@ -81,6 +81,7 @@ import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import CompositeType from "../../utils/CompositeType";
 import Evaluated from "../../utils/Evaluated";
 import CompoundOperator from "../../utils/CompoundOperator";
+import BinaryOperator from "../../utils/BinaryOperator";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ValuePositions from "./helpers/ValuePositions";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
@@ -296,19 +297,15 @@ class IntegerConversionCheck {
     const target = site.target;
     // A bit range or a slice is a window into its target: a value lands in
     // it as one value of the element type, whatever the window's size, and
-    // ADR-007 judges its width, not the integer rules below
-    const window =
-      target.kind === "postfix" &&
-      OperandTyper.chainOf(target, this.context).steps.some(
-        (step) =>
-          step.subscript === "bit_range" || step.subscript === "array_slice",
-      );
+    // ADR-007 judges its width, not the integer rules below. The walk
+    // decided it from the last step: `arr[0, 2][1]` writes one element
+    const window = ValuePositions.windowOf(this.sites, site) !== null;
     if (this.checkStringAt(site.value, window)) return;
     if (this.writesWholeString(site) && this.checkNonStringAt(site.value)) {
       return;
     }
     if (window) return;
-    const targetTyping = ValuePositions.destinationOf(this.sites, site.value);
+    const targetTyping = ValuePositions.assignedTo(this.sites, site);
     if (targetTyping === null) return;
     const landing = IntegerConversionCheck.landingOf(targetTyping);
     const targetType = landing.type;
@@ -337,7 +334,7 @@ class IntegerConversionCheck {
     declaredAt: ISourceSite | undefined,
   ): void {
     const binary = CompoundOperator.binaryOf(site.operator);
-    const shift = binary === "<<" || binary === ">>";
+    const shift = BinaryOperator.isShift(binary);
     const integer = CompositeType.integerNameOf(
       Evaluated.compound(site, this.context).type,
     );

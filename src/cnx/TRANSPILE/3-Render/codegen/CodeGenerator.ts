@@ -109,6 +109,8 @@ export default class CodeGenerator implements IOrchestrator {
       knownStructs: this.state.symbols?.knownStructs ?? new Set(),
       callbackTypes: this.state.callbackTypes,
       program: this.state.program,
+      readHeaderType: (name, knownForeign) =>
+        this.state.readHeaderType(name, knownForeign),
     };
   }
 

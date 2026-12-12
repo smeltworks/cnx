@@ -16,33 +16,41 @@ import type IHeaderTypeReading from "../../types/IHeaderTypeReading";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
 import type ITargetDescription from "../../types/ITargetDescription";
 import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
-import type THeaderTypeReader from "./types/THeaderTypeReader";
+import type THeaderTypeReader from "../../types/THeaderTypeReader";
 
 class HeaderTypeReadings {
   /**
-   * How one file's declarations read a header's type: a name that is a cnx
-   * struct, enum, bitmap or register type there is cnx's, as the typer
-   * decides it; any other the file's headers declare is theirs. A C++
-   * `external` name is always a header's.
+   * How one file reads a header's type: a name its declarations write that
+   * is a cnx struct, enum, bitmap or register type there is cnx's, as the
+   * typer decides it; any other the file's headers declare is theirs. A name
+   * known to be a header's -- a C++ `external` type, or one a header gave --
+   * is read whatever cnx declares (`THeaderTypeReader`).
    *
    * A name is read once, and every declaration naming it shares the
    * reading: the file's headers are all declared by 1.4, so a second read
    * would give the same record, fields and all.
    *
-   * @param headers the file's own headers, or null for a run with none
+   * @param headers the file's own headers: a view of none, in a run that
+   *   read no header
    * @param isCnxType whether the file sees a cnx type of that C name
    */
   static readerFor(
-    headers: IResolvedSymbols | null,
+    headers: IResolvedSymbols,
     isCnxType: (cName: string) => boolean,
     target: ITargetDescription | null,
   ): THeaderTypeReader {
     const readings = new Map<string, IHeaderTypeReading | null>();
-    return (type) => {
-      const key = JSON.stringify([type.kind === "external", type.name]);
+    return (name, knownForeign) => {
+      const key = JSON.stringify([knownForeign, name]);
       let reading = readings.get(key);
       if (reading === undefined) {
-        reading = HeaderTypeReadings.read(type, headers, isCnxType, target);
+        reading = HeaderTypeReadings.read(
+          name,
+          knownForeign,
+          headers,
+          isCnxType,
+          target,
+        );
         readings.set(key, reading);
       }
       return reading;
@@ -51,20 +59,20 @@ class HeaderTypeReadings {
 
   /** `readerFor`'s reading of one name */
   private static read(
-    type: Parameters<THeaderTypeReader>[0],
-    headers: IResolvedSymbols | null,
+    name: string,
+    knownForeign: boolean,
+    headers: IResolvedSymbols,
     isCnxType: (cName: string) => boolean,
     target: ITargetDescription | null,
   ): IHeaderTypeReading | null {
-    if (headers === null) return null;
     if (
-      type.kind !== "external" &&
-      (isCnxType(type.name) ||
-        !ForeignTypeFacts.isForeignType(type.name, headers, target))
+      !knownForeign &&
+      (isCnxType(name) ||
+        !ForeignTypeFacts.isForeignType(name, headers, target))
     ) {
       return null;
     }
-    return ForeignTypeFacts.reading(type.name, headers, target);
+    return ForeignTypeFacts.reading(name, headers, target);
   }
 }
 

@@ -6,6 +6,7 @@ import type TExpression from "../../../types/syntax/TExpression";
 import type TStatement from "../../../types/syntax/TStatement";
 import OperandTyper from "../../../utils/OperandTyper";
 import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
+import HeaderReading from "../../../utils/HeaderReading";
 import BitFieldIntegerType from "../../../utils/BitFieldIntegerType";
 import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
@@ -19,6 +20,7 @@ import type IAnalysisContext from "../types/IAnalysisContext";
 import type IValuePosition from "../../../types/IValuePosition";
 import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
+import type TValueWindow from "../../../types/TValueWindow";
 import type IOperandType from "../../../types/IOperandType";
 import type IFunctionDeclarationSyntax from "../../../types/syntax/IFunctionDeclarationSyntax";
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
@@ -30,7 +32,6 @@ const NOWHERE: IValuePosition = {
   isDeclaration: false,
   inList: false,
   supplied: false,
-  headerField: null,
 };
 
 const NO_TYPE: IValuePosition = { ...NOWHERE, supplied: true };
@@ -194,7 +195,7 @@ class ValuePositionWalk {
         isArray: dimensions.length > 0,
         dimensions,
       },
-      ValuePositionWalk.assigned(site, target),
+      this.assigned(site, target),
     );
   }
 
@@ -205,19 +206,20 @@ class ValuePositionWalk {
     this.place(
       site.value,
       NOWHERE,
-      ValuePositionWalk.assigned(
-        site,
-        OperandTyper.typeOfTarget(site.target, this.context),
-      ),
+      this.assigned(site, OperandTyper.typeOfTarget(site.target, this.context)),
     );
   }
 
-  private static assigned(
+  private assigned(
     assignment: IAssignmentSyntax,
     destination: IOperandType | null,
   ): IValueSite {
     return {
-      site: { kind: "assignment", assignment },
+      site: {
+        kind: "assignment",
+        assignment,
+        window: this.windowOf(assignment.target),
+      },
       outer: null,
       destination,
     };
@@ -235,6 +237,18 @@ class ValuePositionWalk {
       return;
     }
     if (value.kind !== "structInitializer") this.stores.add(value);
+  }
+
+  /**
+   * ADR-007: the window a target's last step writes, if it is one. A range
+   * before the last step is no window, since the value lands in what the
+   * last step writes (#1754 review)
+   */
+  private windowOf(target: TExpression): TValueWindow | null {
+    const last = OperandTyper.chainOf(target, this.context).steps.at(-1);
+    return last?.subscript === "bit_range" || last?.subscript === "array_slice"
+      ? last.subscript
+      : null;
   }
 
   private place(
@@ -410,13 +424,13 @@ class ValuePositionWalk {
         : null;
     for (const field of init.fields) {
       const header =
-        structName === null && headerStruct !== null
-          ? this.headerField(
+        headerStruct === null
+          ? null
+          : this.headerField(
               headerStruct,
               field.name,
               site?.destination ?? null,
-            )
-          : null;
+            );
       this.stored(field.value);
       this.place(
         field.value,
@@ -424,7 +438,12 @@ class ValuePositionWalk {
           ? fieldPosition(symbols, structName, field.name)
           : (header?.position ?? NO_TYPE),
         {
-          site: { kind: "field", initializer: init, field: field.name },
+          site: {
+            kind: "field",
+            initializer: init,
+            field: field.name,
+            buildsHeaderStruct: headerStruct !== null,
+          },
           outer: site,
           destination:
             structName !== null
@@ -447,13 +466,16 @@ class ValuePositionWalk {
   ): { position: IValuePosition; destination: IOperandType | null } {
     // #2531: as the file that declared what the initializer writes reads
     // the struct, which `written` carries
-    const field = ForeignTypeFacts.fieldOf(
-      written,
-      structName,
+    const recorded = HeaderReading.fieldIn(
+      HeaderReading.of(
+        written,
+        structName,
+        OperandTyper.headerReader(this.context),
+      ),
       fieldName,
-      this.context.symbolTable,
-      OperandTyper.target(this.context),
     );
+    const field =
+      recorded === undefined ? null : ForeignTypeFacts.readField(recorded);
     const typeText = BitFieldIntegerType.of(field);
     if (field === null || typeText === "") {
       return { position: NO_TYPE, destination: null };
@@ -464,7 +486,6 @@ class ValuePositionWalk {
         typeText,
         isArray: field.dimensions.length > 0,
         dimensions: field.dimensions,
-        headerField: field,
       },
       destination: field,
     };
@@ -531,9 +552,57 @@ class ValuePositions {
     sites: ReadonlyMap<TExpression, IValueSite>,
     value: TExpression,
   ): IOperandType | null {
+    return ValuePositions.siteOf(sites, value).destination;
+  }
+
+  /**
+   * The type an assignment writes its target as: `y <- v` and `y op<- v`
+   * land `v` where `y` is, so the walk stores it on the value's site
+   */
+  static assignedTo(
+    sites: ReadonlyMap<TExpression, IValueSite>,
+    assignment: IAssignmentSyntax,
+  ): IOperandType | null {
+    return ValuePositions.destinationOf(sites, assignment.value);
+  }
+
+  /** ADR-007: the window an assignment writes its value into, as the walk decided it */
+  static windowOf(
+    sites: ReadonlyMap<TExpression, IValueSite>,
+    assignment: IAssignmentSyntax,
+  ): TValueWindow | null {
+    const at = ValuePositions.siteOf(sites, assignment.value);
+    invariant(
+      at.site.kind === "assignment",
+      "an assignment's value stands at its assignment",
+    );
+    return at.site.window;
+  }
+
+  /** `value`'s site; every value the walk reached has one */
+  static siteOf(
+    sites: ReadonlyMap<TExpression, IValueSite>,
+    value: TExpression,
+  ): IValueSite {
     const at = sites.get(value);
     invariant(at !== undefined, "2.1's value walk gave this value a site");
-    return at.destination;
+    return at;
+  }
+
+  /**
+   * Whether a struct initializer's field `value` lands in a C header's
+   * struct, as the walk decided it once for the initializer (#1754 review)
+   */
+  static buildsHeaderStruct(
+    sites: ReadonlyMap<TExpression, IValueSite>,
+    value: TExpression,
+  ): boolean {
+    const at = ValuePositions.siteOf(sites, value).site;
+    invariant(
+      at.kind === "field",
+      "a struct initializer's field has a field site",
+    );
+    return at.buildsHeaderStruct;
   }
 
   /** `expr`'s position; one the walk never placed stands nowhere */

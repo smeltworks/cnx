@@ -86,8 +86,11 @@ class BitmapAccessCheck {
       this.context,
     );
     for (const field of expr.fields) {
-      const t = ValuePositions.at(this.positions, field.value).headerField;
-      const bits = BitmapAccessCheck.headerBits(t, field.name);
+      // A cnx struct's field is an integer, whose values E0868 judges
+      const written = ValuePositions.buildsHeaderStruct(this.sites, field.value)
+        ? ValuePositions.destinationOf(this.sites, field.value)
+        : null;
+      const bits = BitmapAccessCheck.headerBits(written, field.name);
       if (bits !== null) this.checkFits(declaredAt, bits, field.value);
     }
   }
@@ -104,7 +107,7 @@ class BitmapAccessCheck {
       field === null
         ? this.headerBitField(
             site.target,
-            ValuePositions.destinationOf(this.sites, site.value),
+            ValuePositions.assignedTo(this.sites, site),
           )
         : BitmapAccessCheck.bitmapBits(field);
     if (bits === null) return;

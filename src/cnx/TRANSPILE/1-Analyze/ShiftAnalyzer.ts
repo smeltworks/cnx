@@ -112,7 +112,7 @@ class ShiftCheck {
     const operator = CompoundOperator.binaryOf(site.operator);
     if (operator !== "<<" && operator !== ">>") return;
 
-    const targetType = ValuePositions.destinationOf(this.sites, site.value);
+    const targetType = ValuePositions.assignedTo(this.sites, site);
     if (targetType?.category === "signed") {
       this.analyzer.addError(site.target.span, site.operator);
       return;

@@ -72,7 +72,7 @@ class CompoundAssignmentCheck {
 
     const reason = CompoundAssignmentCheck.rejectionFor(
       site.target,
-      ValuePositions.destinationOf(this.sites, site.value),
+      ValuePositions.assignedTo(this.sites, site),
       this.context,
     );
     if (reason === null) return;

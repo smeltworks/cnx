@@ -41,7 +41,7 @@ import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import TypeResolver from "../../utils/TypeResolver";
 import TTypeUtils from "../../utils/TTypeUtils";
 import ScopeFunctions from "./ScopeFunctions";
-import type THeaderTypeReader from "./types/THeaderTypeReader";
+import type THeaderTypeReader from "../../types/THeaderTypeReader";
 
 class DeferredTypes {
   /**
@@ -251,12 +251,8 @@ class DeferredTypes {
       isFunctionType,
     );
     // #2531: a header's type, read once, as the file that wrote it reads it
-    if (
-      named.kind === "struct" ||
-      named.kind === "enum" ||
-      named.kind === "external"
-    ) {
-      const header = readHeaderType(named);
+    if (TTypeUtils.isHeaderNamed(named)) {
+      const header = readHeaderType(named.name, named.kind === "external");
       return header === null ? named : { ...named, header };
     }
     return named;

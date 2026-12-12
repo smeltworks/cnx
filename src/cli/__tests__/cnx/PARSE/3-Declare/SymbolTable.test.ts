@@ -291,6 +291,51 @@ describe("SymbolTable", () => {
       expect(fromNeither.getStructLayout("Gauge")).toBe("bit-packed");
     });
 
+    it("answers run-wide with any header's layout, whichever header came last", () => {
+      // The run-wide fields merge every header's, so they sum only when
+      // every declaration does: the layout recorded first stands, and a
+      // header declaring Gauge plainly after it does not make the merge sum
+      const packedFirst = new SymbolTable();
+      packedFirst.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        4,
+        "/packed.h",
+      );
+      packedFirst.setStructLayout("Gauge", "bit-packed", "/packed.h");
+      packedFirst.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/plain.h",
+      );
+      expect(packedFirst.getStructLayout("Gauge")).toBe("bit-packed");
+    });
+
+    it("merges a cached header's layout beside the one the table holds", () => {
+      const cached = new SymbolTable();
+      cached.setStructLayout("Gauge", "union", "/union.h");
+
+      symbolTable.restoreStructState(cached.serializeStructState());
+
+      const fromUnion = symbolTable.seenFrom(new Set(["/union.h"]));
+      const fromPacked = symbolTable.seenFrom(new Set(["/packed.h"]));
+      symbolTable.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/union.h",
+      );
+      expect(fromUnion.getStructLayout("Gauge")).toBe("union");
+      expect(fromPacked.getStructLayout("Gauge")).toBe("bit-packed");
+    });
+
     it("carries each header's layout across the cache round trip", () => {
       const warm = new SymbolTable();
       warm.restoreStructState(symbolTable.serializeStructState());
@@ -918,9 +963,7 @@ describe("SymbolTable", () => {
       symbolTable.restoreStructState({
         ...state,
         // A cache written by a build that knew a layout this one does not
-        structLayoutsByFile: JSON.parse(
-          '[["[\\"Un\\",\\"/un.h\\"]", "padded"]]',
-        ),
+        structLayoutsByFile: JSON.parse('[["Un", [["/un.h", "padded"]]]]'),
       });
 
       expect(symbolTable.getStructLayout("Un")).toBeNull();

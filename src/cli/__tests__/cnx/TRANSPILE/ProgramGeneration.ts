@@ -142,10 +142,12 @@ class ProgramGeneration {
     const analyzed: IAnalyzedFile = {
       program,
       declarationCount: program.declarations.length,
-      valuePositions,
-      clampedBitmapWrites: enumTypeSafety.clampedWrites(),
-      wholeBitmapOperations,
-      evaluations,
+      typing: {
+        valuePositions,
+        evaluations,
+        wholeBitmapOperations,
+        clampedBitmapWrites: enumTypeSafety.clampedWrites(),
+      },
     };
     return generator.plan(
       sourcePath,

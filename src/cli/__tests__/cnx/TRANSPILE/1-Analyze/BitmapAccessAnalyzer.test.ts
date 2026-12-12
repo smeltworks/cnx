@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import BitmapAccessAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/BitmapAccessAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import testAnalysisContextFor from "./testAnalysisContextFor";
+import headerFlagsTable from "./headerFlagsTable";
 
 /**
  * #1322. ADR-034's three access rules: E0881 (a literal too wide for the
@@ -265,6 +266,34 @@ describe("BitmapAccessAnalyzer (E0921)", () => {
     ]);
     expect(found[0].message).toBe(
       "Field 'Enable' of an array of 'Flags' names no element",
+    );
+  });
+});
+
+// ADR-072 ruling 19: a header struct's bit-field takes a bitmap field's
+// rules, in an initializer as by `<-`. A cnx struct's field is an integer,
+// whose values E0868 judges, so E0881 leaves it alone.
+describe("BitmapAccessAnalyzer -- a header struct's bit-field in an initializer", () => {
+  it("judges a header struct's bit-field by its width, and not a cnx struct's field", () => {
+    const { syntax, context } = testAnalysisContextFor(
+      [
+        "struct Local {",
+        "    u8 whole;",
+        "}",
+        "void t() {",
+        "    HeaderFlags h <- { whole: 200, part: 9 };",
+        "    Local l <- { whole: 300 };",
+        "}",
+      ].join("\n"),
+      { symbolTable: headerFlagsTable(), cppMode: false },
+    );
+    const found = new BitmapAccessAnalyzer(context).analyze(
+      syntax,
+      ValuePositions.of(syntax, context),
+    );
+    expect(found.map((e) => [e.code, e.span.line])).toEqual([["E0881", 5]]);
+    expect(found[0].message).toBe(
+      "Value 9 exceeds 3-bit field 'part' maximum of 7",
     );
   });
 });

@@ -7,7 +7,7 @@
  * Use TTypeUtils for factory functions and type guards.
  */
 import TPrimitiveKind from "./TPrimitiveKind";
-import type IHeaderTypeReading from "./IHeaderTypeReading";
+import type IHeaderReadable from "./IHeaderReadable";
 
 /**
  * Primitive type (built-in types that map to C types)
@@ -20,29 +20,17 @@ interface TPrimitiveType {
 /**
  * Struct type reference
  */
-interface TStructType {
+interface TStructType extends IHeaderReadable {
   readonly kind: "struct";
   readonly name: string;
-  /**
-   * #2531: a header's type named here, as the file that wrote it reads it.
-   * 1.4 Resolve records it; absent for a cnx type, and for one written
-   * after 1.4 in the file reading it, which reads its own headers.
-   */
-  readonly header?: IHeaderTypeReading;
 }
 
 /**
  * Enum type reference
  */
-interface TEnumType {
+interface TEnumType extends IHeaderReadable {
   readonly kind: "enum";
   readonly name: string;
-  /**
-   * #2531: a header's type named here, as the file that wrote it reads it.
-   * 1.4 Resolve records it; absent for a cnx type, and for one written
-   * after 1.4 in the file reading it, which reads its own headers.
-   */
-  readonly header?: IHeaderTypeReading;
 }
 
 /**
@@ -94,15 +82,9 @@ interface TRegisterType {
  * External type (C++ templates, external classes)
  * Passes through unchanged to generated code
  */
-interface TExternalType {
+interface TExternalType extends IHeaderReadable {
   readonly kind: "external";
   readonly name: string;
-  /**
-   * #2531: a header's type named here, as the file that wrote it reads it.
-   * 1.4 Resolve records it; absent for a cnx type, and for one written
-   * after 1.4 in the file reading it, which reads its own headers.
-   */
-  readonly header?: IHeaderTypeReading;
 }
 
 /**

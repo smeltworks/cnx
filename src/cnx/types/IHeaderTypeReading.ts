@@ -42,7 +42,8 @@ interface IHeaderTypeReading {
    * The fields of the struct the typedefs name, each read in the same
    * headers, so a field of the value is the field the declaring file reads.
    * Null for a type that is no struct, and for one those headers declare no
-   * fields of: opaque there.
+   * fields of: opaque there. Null for a typedef array too, even of structs:
+   * its element's are in `each`, which `HeaderReading.elementOf` reaches.
    */
   readonly fields: ReadonlyArray<IHeaderFieldReading> | null;
   /**

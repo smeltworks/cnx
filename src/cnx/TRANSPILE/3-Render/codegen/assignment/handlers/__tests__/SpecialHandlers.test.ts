@@ -21,6 +21,13 @@ const PLANNED_ATOMIC = {
   cType: "uint32_t",
   operandCType: "uint32_t",
 } as const;
+
+/**
+ * The helper an atomic `u32` `+<-` calls when its target declares no modifier:
+ * the compound rule clamps it (ADR-044's default, and #2617 for a target that
+ * declares none), as `tests/atomic/atomic-compound-ops` emits
+ */
+const CLAMPED_ADD = "cnx_clamp_add_u32";
 import enterScope from "../../../../../__tests__/enterScope";
 
 /**
@@ -28,7 +35,7 @@ import enterScope from "../../../../../__tests__/enterScope";
  */
 function createMockContext(
   overrides: Partial<IAssignmentContext> = {},
-  valueComputedIn?: IOperandType | null,
+  valueType?: IOperandType | null,
 ): IAssignmentContext {
   // Default resolved values based on first identifier
   const identifiers = overrides.identifiers ?? ["counter"];
@@ -88,14 +95,14 @@ function createMockContext(
   const target = overrides.target ?? HandlerTestUtils.targetOf(state, ctx);
   const plannedOverflow =
     overrides.plannedOverflow === undefined
-      ? HandlerTestUtils.plannedClampOf(ctx, target, valueComputedIn)
+      ? HandlerTestUtils.plannedClampOf(ctx, target, valueType)
       : overrides.plannedOverflow;
   return { ...ctx, target, plannedOverflow };
 }
 
 let state = new TranspileState();
 
-/** #1754: what 2.1 evaluates `y *<- s.v` at, for a float `s.v` -- no integer type */
+/** #1754: a float value's type, as of `s.v` in `y *<- s.v` -- 2.1 evaluates the compound at no integer type */
 const FLOATING = HandlerTestUtils.operandOf("f32", false, false);
 
 describe("SpecialHandlers", () => {
@@ -238,7 +245,7 @@ describe("SpecialHandlers", () => {
         "+=",
         "1",
         PLANNED_ATOMIC,
-        null,
+        CLAMPED_ADD,
         null,
       );
       expect(result).toBe("LDREX/STREX pattern");
@@ -269,7 +276,7 @@ describe("SpecialHandlers", () => {
         "+=",
         "1",
         PLANNED_ATOMIC,
-        null,
+        CLAMPED_ADD,
         null,
       );
       expect(result).toBe("atomic result");
@@ -315,7 +322,7 @@ describe("SpecialHandlers", () => {
         "+=",
         "1",
         PLANNED_ATOMIC,
-        null,
+        CLAMPED_ADD,
         null,
       );
     });
@@ -361,6 +368,32 @@ describe("SpecialHandlers", () => {
       expect(generateAtomicRMW).toHaveBeenCalledWith(
         "counter",
         "-=",
+        "1",
+        PLANNED_ATOMIC,
+        "cnx_clamp_sub_u32",
+        null,
+      );
+    });
+
+    it("calls no helper for a target that wraps", () => {
+      HandlerTestUtils.declareTypes(state, [
+        [
+          "counter",
+          { baseType: "u32", isAtomic: true, overflowBehavior: "wrap" },
+        ],
+      ]);
+      const generateAtomicRMW = vi.fn().mockReturnValue("atomic wrap");
+      const generateAssignmentTarget = vi.fn().mockReturnValue("counter");
+      HandlerTestUtils.setupMockGenerator(state, {
+        generateAtomicRMW,
+        generateAssignmentTarget,
+      });
+
+      getHandler()!(createMockContext());
+
+      expect(generateAtomicRMW).toHaveBeenCalledWith(
+        "counter",
+        "+=",
         "1",
         PLANNED_ATOMIC,
         null,

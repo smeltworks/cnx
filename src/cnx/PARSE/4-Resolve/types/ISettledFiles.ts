@@ -20,6 +20,7 @@ import type ISettledConstants from "./ISettledConstants";
 import type IVisibilityInput from "./IVisibilityInput";
 import type TRunTarget from "../../../types/TRunTarget";
 import type IOverflowBounds from "../../../types/IOverflowBounds";
+import type THeaderTypeReader from "../../../types/THeaderTypeReader";
 
 interface ISettledFiles {
   /** Each file's symbols: types, const-folded dimensions, parameter names */
@@ -61,6 +62,11 @@ interface ISettledFiles {
   readonly target: TRunTarget | null;
   /** #1984: per file, the type names 1.4 settled as callbacks */
   readonly callbackTypesByFile: ReadonlyMap<string, ReadonlySet<string>>;
+  /**
+   * #2531: per file, the reader its declarations' header types were read
+   * with, one reading per name, for a name that carries no record
+   */
+  readonly readHeaderTypeIn: (sourceFile: string) => THeaderTypeReader;
 }
 
 export default ISettledFiles;

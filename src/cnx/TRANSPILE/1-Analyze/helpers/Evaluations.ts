@@ -2,8 +2,8 @@ import invariant from "../../../utils/invariant";
 import BindingSite from "../../../utils/BindingSite";
 import CompositeType from "../../../utils/CompositeType";
 import CompoundOperator from "../../../utils/CompoundOperator";
+import BinaryOperator from "../../../utils/BinaryOperator";
 import ConstantEvaluator from "../../../utils/ConstantEvaluator";
-import ConstantFold from "../../../utils/ConstantFold";
 import ConstExprLowering from "../../../utils/ConstExprLowering";
 import DeclarationParts from "../../../utils/DeclarationParts";
 import Evaluated from "../../../utils/Evaluated";
@@ -15,6 +15,7 @@ import OverflowOperation from "../../../utils/OverflowOperation";
 import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
 import TypeCheckUtils from "../../../utils/TypeCheckUtils";
+import ValuePositions from "./ValuePositions";
 import type IEvaluation from "../../../types/IEvaluation";
 import type IEvaluations from "../../../types/IEvaluations";
 import type IOperandType from "../../../types/IOperandType";
@@ -26,7 +27,6 @@ import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
 import type TConstResult from "../../../types/TConstResult";
 import type IBoundedStore from "../../../types/IBoundedStore";
-import ValuePositions from "./ValuePositions";
 import type TEvaluationOrigin from "../../../types/TEvaluationOrigin";
 import type IConstantEnvironment from "../../../utils/types/IConstantEnvironment";
 import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
@@ -67,11 +67,8 @@ class Evaluations {
     context: ITypingContext,
     decidedInWalk: ReadonlyMap<TExpression, IEvaluation>,
     casts: TEnclosingCasts,
+    environment: IConstantEnvironment,
   ): IEvaluations {
-    const environment = ConstantFold.environment(
-      context.program,
-      context.sourceFile,
-    );
     const of = new Map<TExpression, IEvaluation>();
     // An operation's leaves are typed with the operations already decided:
     // each node's after the nodes inside it, so reading one not yet decided
@@ -322,16 +319,12 @@ class Evaluations {
     context: ITypingContext,
     decided: Map<TExpression, IEvaluation>,
     casts: TEnclosingCasts,
+    environment: IConstantEnvironment,
   ): IEvaluations {
-    let environment: IConstantEnvironment | null = null;
     const store = Evaluations.storeOf({
       get: (node: TExpression): IEvaluation | undefined => {
         const known = decided.get(node);
         if (known !== undefined || !Evaluated.isOperation(node)) return known;
-        environment ??= ConstantFold.environment(
-          context.program,
-          context.sourceFile,
-        );
         const evaluation = Evaluations.operation(
           node,
           UNPLACED,
@@ -456,6 +449,18 @@ class Evaluations {
         ? null
         : OperandTyper.writtenOverflowOf(enclosing, typing)) ??
       OverflowBehaviorUtils.operationOf(leaves);
+    return Evaluations.reducedOverflow(operators, decided);
+  }
+
+  /**
+   * ADR-044: an operation keeps the bounds its behavior was decided with only
+   * when every operator in it is arithmetic; a shift, a bitwise operator and
+   * a comparison reduce into none, and the store narrows what they produce
+   */
+  private static reducedOverflow(
+    operators: readonly string[],
+    decided: IOperationOverflow,
+  ): IOperationOverflow {
     const reduces =
       operators.length > 0 && operators.every(OverflowOperation.isArithmetic);
     return reduces ? decided : { ...decided, overflowBounds: null };
@@ -465,14 +470,15 @@ class Evaluations {
    * The type an operation runs at (ADR-024): a Boolean level is `bool`, a
    * shift its shifted value's type -- the count is never an operand (C01) --
    * a ternary its value arms', a unary its operand's, and any other level the
-   * composite of its value leaves. Its side effect is the one structural
-   * test's, `OperandTyper.sideEffectOf`.
+   * composite of its value leaves. Its side effect is every evaluated
+   * child's, `OperandTyper.hasSideEffect`: a Boolean operation's operands, a
+   * ternary's condition and a shift's count are evaluated too (#2724).
    */
   private static typeOf(
     node: TExpressionOf<"unary" | "ternary" | "binary">,
     typing: ITypingContext,
   ): IOperandType | null {
-    const sideEffect = OperandTyper.sideEffectOf(node, typing);
+    const sideEffect = OperandTyper.hasSideEffect(node, typing);
     switch (node.kind) {
       case "unary":
         return Evaluations.unaryType(node, sideEffect, typing);
@@ -609,42 +615,57 @@ class Evaluations {
     };
   }
 
-  /**
-   * ADR-024: `y op<- b` is `y <- y op b`, so it runs at the composite of the
-   * target's type and the value's leaves; a shift's count is no leaf of it,
-   * and has no part in its side effect, as in `y << n`. ADR-044 makes the
-   * two forms one operation, so its behavior and bounds are `y op b`'s, by
-   * the one rule an operation follows: a mix saturates (#2621), a C header
-   * target clamps (#2617), and a bounded target keeps its bounds only when
-   * the value's counted leaves carry the same ones.
-   */
+  /** A compound assignment's operation, as the walk placed its value */
   private static compound(
     site: IAssignmentSyntax,
     positions: IValuePositions,
     typing: ITypingContext,
   ): IEvaluation {
-    const at = positions.sites.get(site.value);
-    const destination = at?.destination ?? null;
-    const binary = CompoundOperator.binaryOf(site.operator);
-    const shift = binary === "<<" || binary === ">>";
+    const at = ValuePositions.siteOf(positions.sites, site.value);
+    return Evaluations.compoundOf(
+      at.destination,
+      site.operator,
+      () => OperandTyper.valueLeaves(site.value, typing),
+      OperandTyper.hasSideEffect(site.value, typing),
+      Evaluations.originOf(at),
+    );
+  }
+
+  /**
+   * ADR-024: `y op<- b` is `y <- y op b`, so it runs at the composite of the
+   * target's type, `destination`, and the value's leaves; a shift's count is
+   * no leaf of it, so its leaves are not asked for, but it is evaluated, so
+   * its side effect counts (#2724). ADR-044 makes the two forms one
+   * operation, so its behavior and bounds are `y op b`'s, by the one rule an
+   * operation follows: a mix saturates (#2621), a C header target clamps
+   * (#2617), and a bounded target keeps its bounds only when the value's
+   * counted leaves carry the same ones. The one rule (#1754 review): 2.1's
+   * walk decides each compound by it, and a test that stands in for the
+   * walk asks it too
+   */
+  static compoundOf(
+    destination: IOperandType | null,
+    operator: string,
+    valueLeaves: () => ReadonlyArray<IOperandType | null>,
+    valueHasSideEffect: boolean,
+    origin: TEvaluationOrigin,
+  ): IEvaluation {
+    const binary = CompoundOperator.binaryOf(operator);
     const leaves = [
       destination,
-      ...(shift ? [] : OperandTyper.valueLeaves(site.value, typing)),
+      ...(BinaryOperator.isShift(binary) ? [] : valueLeaves()),
     ];
     return {
       type: Evaluations.compositeOf(
         leaves,
-        (destination?.hasSideEffect ?? false) ||
-          (!shift && OperandTyper.sideEffectOf(site.value, typing)),
+        (destination?.hasSideEffect ?? false) || valueHasSideEffect,
       ),
       constant: null,
-      origin: Evaluations.originOf(at),
+      origin,
       // A statement, so no cast encloses it
-      ...Evaluations.overflowOf(
+      ...Evaluations.reducedOverflow(
         binary === null ? [] : [binary],
-        leaves,
-        undefined,
-        typing,
+        OverflowBehaviorUtils.operationOf(leaves),
       ),
     };
   }

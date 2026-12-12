@@ -1,7 +1,4 @@
-import type IClampedBitmapWrites from "./IClampedBitmapWrites";
-import type IEvaluations from "./IEvaluations";
-import type IValuePositions from "./IValuePositions";
-import type IWholeBitmapOperations from "./IWholeBitmapOperations";
+import type IFileTyping from "./IFileTyping";
 import type IProgramSyntax from "./syntax/IProgramSyntax";
 
 /**
@@ -15,26 +12,11 @@ interface IAnalyzedFile {
   readonly program: IProgramSyntax;
   readonly declarationCount: number;
   /**
-   * Where 2.1 found each value standing (#1991), which 2.2 plans from; null
-   * when 2.1 analyzed nothing (parse-only mode) or stopped on an error
+   * 2.1's typing of the file, which 2.2 plans from and 2.3 renders with, one
+   * record (#1754 review); null when 2.1 analyzed nothing (parse-only mode)
+   * or stopped on an error, neither of which 2.2 plans
    */
-  readonly valuePositions: IValuePositions | null;
-  /**
-   * ADR-034 (#2583): the writes 2.1 found to a whole bitmap with a field
-   * typed by an enum, which 2.2 clamps field by field; null when
-   * `valuePositions` is
-   */
-  readonly clampedBitmapWrites: IClampedBitmapWrites | null;
-  /**
-   * ADR-034: the file's whole-bitmap operations 2.1 decided, which 2.2
-   * computes at each bitmap's width; null when `valuePositions` is
-   */
-  readonly wholeBitmapOperations: IWholeBitmapOperations | null;
-  /**
-   * #1754: 2.1's evaluations, the type every operation in the file runs at;
-   * null when an error stopped the analysis
-   */
-  readonly evaluations: IEvaluations | null;
+  readonly typing: IFileTyping | null;
 }
 
 export default IAnalyzedFile;

@@ -662,21 +662,17 @@ function runAnalyzers(
     }
   }
 
-  return halted
-    ? {
-        errors,
-        valuePositions: null,
-        clampedBitmapWrites: null,
-        wholeBitmapOperations: null,
-        evaluations: null,
-      }
-    : {
-        errors,
-        valuePositions: positions(),
-        clampedBitmapWrites: enumTypeSafety.clampedWrites(),
-        wholeBitmapOperations: wholeBitmapOperations(),
-        evaluations: typing.evaluations(),
-      };
+  return {
+    errors,
+    typing: halted
+      ? null
+      : {
+          valuePositions: positions(),
+          evaluations: typing.evaluations(),
+          wholeBitmapOperations: wholeBitmapOperations(),
+          clampedBitmapWrites: enumTypeSafety.clampedWrites(),
+        },
+  };
 }
 
 export default runAnalyzers;

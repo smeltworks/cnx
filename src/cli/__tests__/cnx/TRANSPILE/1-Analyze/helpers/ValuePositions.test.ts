@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import ValuePositions from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import StatementNodes from "../../../../../../cnx/utils/StatementNodes";
 import testAnalysisContextFor from "../testAnalysisContextFor";
+import headerFlagsTable from "../headerFlagsTable";
 
 /** Each distinct site the walk recorded: its kind, and its destination's type */
 const destinations = (
@@ -49,13 +50,31 @@ describe("ValuePositions -- each site's destination type", () => {
     const { sites } = ValuePositions.of(syntax, context);
     const written = syntax.members
       .flatMap((entry) => StatementNodes.assignments(entry.declaration))
-      .map((site) => ValuePositions.destinationOf(sites, site.value));
+      .map((site) => ValuePositions.assignedTo(sites, site));
 
     expect(written.map((t) => [t?.typeName, t?.overflow])).toEqual([
       ["u8", "wrap"],
       ["u8", "wrap"],
       ["u8", "clamp"],
     ]);
+  });
+
+  // #1754 review: an assignment's destination is read through one accessor,
+  // which refuses a value the walk never reached rather than reading it as
+  // "no destination"
+  it("reads an assignment's destination off its value's site, and refuses an assignment the walk never placed", () => {
+    const { syntax, context } = testAnalysisContextFor(
+      "void f(mut u16 n) {\n    n <- 1;\n}\n",
+      { cppMode: false },
+    );
+    const { sites } = ValuePositions.of(syntax, context);
+    const [site] = syntax.members.flatMap((entry) =>
+      StatementNodes.assignments(entry.declaration),
+    );
+    expect(ValuePositions.assignedTo(sites, site)?.typeName).toBe("u16");
+    expect(() => ValuePositions.assignedTo(new Map(), site)).toThrow(
+      "2.1's value walk gave this value a site",
+    );
   });
 
   it("records the declared type as an initializer's destination", () => {
@@ -92,6 +111,41 @@ describe("ValuePositions -- each site's destination type", () => {
         "geo.cnx": "struct Point {\n    i16 x;\n    i16 y;\n}\n",
       }),
     ).toContainEqual({ kind: "field", destination: "i16" });
+  });
+
+  // #1754 review: whether an initializer builds a header's struct is decided
+  // once, on each of its fields' sites, for the checks that judge a header
+  // field by the header's rules
+  it("records on each field's site whether its initializer builds a header's struct", () => {
+    const { syntax, context } = testAnalysisContextFor(
+      [
+        "struct Local {",
+        "    u8 whole;",
+        "}",
+        "void t() {",
+        "    HeaderFlags h <- { whole: 200, part: 5 };",
+        "    Local l <- { whole: 200 };",
+        "}",
+      ].join("\n"),
+      { symbolTable: headerFlagsTable(), cppMode: false },
+    );
+    const { sites } = ValuePositions.of(syntax, context);
+    const fields = [...new Set(sites.values())].flatMap((at) =>
+      at.site.kind === "field"
+        ? [
+            [
+              at.site.field,
+              at.site.buildsHeaderStruct,
+              at.destination?.typeName,
+            ],
+          ]
+        : [],
+    );
+    expect(fields).toEqual([
+      ["whole", true, "u8"],
+      ["part", true, "u8"],
+      ["whole", false, "u8"],
+    ]);
   });
 
   it("records no destination for a comparison operand", () => {

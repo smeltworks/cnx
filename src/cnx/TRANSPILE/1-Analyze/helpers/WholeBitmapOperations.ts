@@ -1,3 +1,4 @@
+import BinaryOperator from "../../../utils/BinaryOperator";
 import ValuePositions from "./ValuePositions";
 import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
 import type IProgramSyntax from "../../../types/syntax/IProgramSyntax";
@@ -68,7 +69,7 @@ class WholeBitmapOperationWalk {
   /** `<-` writes the value to the target; a compound is the target's operation */
   assignment(site: IAssignmentSyntax): void {
     const destination = this.destinationOfType(
-      ValuePositions.destinationOf(this.positions.sites, site.value),
+      ValuePositions.assignedTo(this.positions.sites, site),
     );
     const operator = WholeBitmapOperation.ofCompound(site.operator);
     if (operator === null) {
@@ -258,9 +259,7 @@ class WholeBitmapOperationWalk {
     // overflow is E0910's; 2.1 converts it at the width of its value
     const width = ShiftedWidth.of(type) ?? this.valueBits(shifted);
     return operation.operators.map((operator, link) =>
-      link === 0 && !nested && (operator === "<<" || operator === ">>")
-        ? width
-        : null,
+      link === 0 && !nested && BinaryOperator.isShift(operator) ? width : null,
     );
   }
 

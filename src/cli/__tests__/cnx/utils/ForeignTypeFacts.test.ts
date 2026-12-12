@@ -8,6 +8,9 @@ import ESourceLanguage from "../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../cnx/types/__testUtils__/testSourceSpan";
 import ForeignTypeFacts from "../../../../cnx/utils/ForeignTypeFacts";
 import type IHeaderFieldReading from "../../../../cnx/types/IHeaderFieldReading";
+import type IOperandType from "../../../../cnx/types/IOperandType";
+import HeaderReading from "../../../../cnx/utils/HeaderReading";
+import HeaderTypeReadings from "../../../../cnx/PARSE/4-Resolve/HeaderTypeReadings";
 import TargetCatalogFile from "../../../TargetCatalogFile";
 import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 
@@ -323,26 +326,22 @@ describe("ForeignTypeFacts", () => {
         "W",
         "test.h",
       );
-      expect(
-        ForeignTypeFacts.fieldOperand("Bits", "a", symbolTable, null)?.bitWidth,
-      ).toBe(3);
+      /** A field as a reading of its struct gives it (#2531) */
+      const fieldOf = (struct: string, member: string) => {
+        const found = HeaderReading.fieldIn(
+          ForeignTypeFacts.reading(struct, symbolTable, null),
+          member,
+        );
+        return found === undefined ? null : ForeignTypeFacts.readField(found);
+      };
+      expect(fieldOf("Bits", "a")?.bitWidth).toBe(3);
       // #2494: a width 1.4 could not read leaves the field with no range
-      const unread = ForeignTypeFacts.fieldOperand(
-        "Bits",
-        "m",
-        symbolTable,
-        null,
-      );
+      const unread = fieldOf("Bits", "m");
       expect(unread?.bitWidth).toBeNull();
       expect(unread?.bitWidthUnread).toBe(true);
-      expect(
-        ForeignTypeFacts.fieldOperand("Bits", "a", symbolTable, null)
-          ?.bitWidthUnread,
-      ).toBe(false);
+      expect(fieldOf("Bits", "a")?.bitWidthUnread).toBe(false);
       // NEGATIVE CONTROL: a field that is no bit-field keeps its type's width
-      expect(
-        ForeignTypeFacts.fieldOperand("Cfg", "a", symbolTable, null)?.bitWidth,
-      ).toBe(32);
+      expect(fieldOf("Cfg", "a")?.bitWidth).toBe(32);
     });
 
     // #1975 review: `struct bar { bar inner; }` overflowed the stack
@@ -469,12 +468,21 @@ describe("ForeignTypeFacts, a header struct's recorded fields (#2531)", () => {
   });
   const declaring = table.seenFrom(new Set(["api.h"]));
   const reading = table.seenFrom(new Set(["other.h"]));
+  // The reading file's own reader, as 1.4 builds it for that file
+  const readOwn = HeaderTypeReadings.readerFor(reading, () => false, null);
   const pack = ForeignTypeFacts.reading("Pack", declaring, null);
   const fieldNamed = (name: string): IHeaderFieldReading => {
     const found = pack.fields?.find((each) => each.name === name);
     if (found === undefined) throw new Error(`no recorded field ${name}`);
     return found;
   };
+  /** A field of the struct `t` is, as `HeaderReading` reads `t`'s type */
+  const fieldOf = (
+    t: IOperandType | null,
+    structName: string,
+    member: string,
+  ): IHeaderFieldReading | undefined =>
+    HeaderReading.fieldIn(HeaderReading.of(t, structName, readOwn), member);
 
   it("records each field as the declaring file's headers declare it", () => {
     expect(pack.namesStruct).toBe(true);
@@ -486,9 +494,8 @@ describe("ForeignTypeFacts, a header struct's recorded fields (#2531)", () => {
     ]);
     expect(ForeignTypeFacts.readField(fieldNamed("level"))?.bitWidth).toBe(32);
     // The reading file's own headers give it 8
-    expect(
-      ForeignTypeFacts.fieldOperand("Pack", "level", reading, null)?.bitWidth,
-    ).toBe(8);
+    const own = fieldOf(null, "Pack", "level");
+    expect(own && ForeignTypeFacts.readField(own)?.bitWidth).toBe(8);
   });
 
   it("records a bit-field's declared width", () => {
@@ -497,14 +504,12 @@ describe("ForeignTypeFacts, a header struct's recorded fields (#2531)", () => {
 
   it("keeps a struct field's reading, for the next member step", () => {
     const inner = ForeignTypeFacts.readField(fieldNamed("inner"));
+    const bitsOf = (field: IHeaderFieldReading | undefined) =>
+      field && ForeignTypeFacts.readField(field)?.bitWidth;
 
-    expect(
-      ForeignTypeFacts.fieldOf(inner, "Inner", "low", reading, null)?.bitWidth,
-    ).toBe(8);
+    expect(bitsOf(fieldOf(inner, "Inner", "low"))).toBe(8);
     // A value with no record reads the file's own headers
-    expect(
-      ForeignTypeFacts.fieldOf(null, "Inner", "low", reading, null)?.bitWidth,
-    ).toBe(32);
+    expect(bitsOf(fieldOf(null, "Inner", "low"))).toBe(32);
   });
 
   it("records what calling a function-pointer field gives", () => {
@@ -518,9 +523,11 @@ describe("ForeignTypeFacts, a header struct's recorded fields (#2531)", () => {
     const value = ForeignTypeFacts.readOperand(pack, [])!;
     const unrecorded = ForeignTypeFacts.operandType("Pack", reading, null)!;
     const infoOf = (t: typeof value, field: string) =>
-      ForeignTypeFacts.fieldInfoOf(t, "Pack", field, reading);
-    const callOf = (t: typeof value, field: string) =>
-      ForeignTypeFacts.fieldCallOf(t, "Pack", field, reading, null);
+      fieldOf(t, "Pack", field)?.info;
+    const callOf = (t: typeof value, field: string) => {
+      const found = fieldOf(t, "Pack", field);
+      return found && ForeignTypeFacts.readCall(found);
+    };
 
     expect(infoOf(value, "level")?.type).toBe("uint32_t");
     expect(infoOf(unrecorded, "level")?.type).toBe("uint8_t");
@@ -532,34 +539,35 @@ describe("ForeignTypeFacts, a header struct's recorded fields (#2531)", () => {
     expect(callOf(unrecorded, "reader")).toBeUndefined();
   });
 
-  it("reads an array typedef's struct fields once, for the array and its element", () => {
+  it("reads an array typedef's struct fields in its element, which is no struct", () => {
     const inners = ForeignTypeFacts.reading("inners_t", declaring, null);
 
-    expect(inners.fields?.map((each) => each.name)).toEqual(["low"]);
-    expect(inners.fields).toBe(inners.each?.fields);
+    expect(
+      HeaderReading.elementOf(inners).fields?.map((each) => each.name),
+    ).toEqual(["low"]);
+    // An array of structs has no fields of its own
+    expect(inners.fields).toBeNull();
+    expect(HeaderReading.fieldIn(inners, "low")).toBeUndefined();
   });
 
   it("finds no field the record lacks, whatever the file's headers declare", () => {
     const value = ForeignTypeFacts.readOperand(pack, [])!;
 
-    expect(ForeignTypeFacts.recordedField(value, "high")).toBeNull();
-    expect(
-      ForeignTypeFacts.fieldOf(value, "Pack", "high", reading, null),
-    ).toBeNull();
-    // Control: a value with no record asks the file's own headers
+    expect(fieldOf(value, "Pack", "high")).toBeUndefined();
+    // Control: a value with no record asks the file's own headers, whose
+    // Pack has the field
     const unrecorded = ForeignTypeFacts.operandType("Pack", reading, null)!;
-    expect(ForeignTypeFacts.recordedField(unrecorded, "high")).toBeUndefined();
+    expect(fieldOf(unrecorded, "Pack", "high")?.info.type).toBe("uint8_t");
   });
 
   it("measures a header struct from its record, else from the file's headers", () => {
     const value = ForeignTypeFacts.readOperand(pack, [])!;
     const unrecorded = ForeignTypeFacts.operandType("Pack", reading, null)!;
 
-    expect(ForeignTypeFacts.headerStructOf(value, reading, null)).toBe(pack);
-    expect(ForeignTypeFacts.headerStructOf(unrecorded, reading, null)).toEqual({
-      bits: 16,
-      fieldCount: 2,
-    });
+    expect(ForeignTypeFacts.headerStructOf(value, readOwn)).toBe(pack);
+    const own = ForeignTypeFacts.headerStructOf(unrecorded, readOwn);
+    expect(own?.bits).toBe(16);
+    expect(own?.fieldCount).toBe(2);
   });
 
   it("records no fields of a type that is no struct, and no struct to measure", () => {
@@ -569,10 +577,8 @@ describe("ForeignTypeFacts, a header struct's recorded fields (#2531)", () => {
     expect(tally.namesStruct).toBe(false);
     expect(tally.fields).toBeNull();
     expect(value.header).toBe(tally);
-    expect(ForeignTypeFacts.recordedField(value, "count")).toBeNull();
-    expect(
-      ForeignTypeFacts.headerStructOf(value, reading, null),
-    ).toBeUndefined();
+    expect(fieldOf(value, "Tally", "count")).toBeUndefined();
+    expect(ForeignTypeFacts.headerStructOf(value, readOwn)).toBeUndefined();
   });
 
   it("carries an array typedef's element reading, as its dimensions carry the typedef's", () => {

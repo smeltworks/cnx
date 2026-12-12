@@ -50,8 +50,8 @@ const AT_DECLARATION = {
   site: { kind: "declaration" },
 };
 
-// #1754: an operation's type carries the side effect of the one structural
-// test, `OperandTyper.sideEffectOf`, not a second rule over its leaves' types
+// #1754: an operation's type carries the side effect of the one test,
+// `OperandTyper.hasSideEffect`, not a second rule over its leaves' types
 describe("Evaluations -- an operation's side effect", () => {
   const withCall = (body: string) =>
     `u8 get() {\n    return 1;\n}\nvoid t(u8 a) {\n${body}\n}\n`;
@@ -283,6 +283,42 @@ describe("Evaluations -- a compound assignment's operation", () => {
       "void t(u8 c) {\n    mut u8 n <- 0;\n    n +<- c;\n}\n",
     );
     expect([...evaluations.compounds.values()][0]?.overflow).toBe("clamp");
+  });
+
+  it("has the side effect of a shift's count, which is evaluated though it is no operand (#2724)", () => {
+    const { evaluations } = evaluate(
+      "volatile mut u8 v <- 0;\nvoid t() {\n    mut u32 n <- 1;\n    n <<<- v;\n}\n",
+    );
+    expect([...evaluations.compounds.values()][0]?.type?.hasSideEffect).toBe(
+      true,
+    );
+  });
+
+  it("CONTROL: has none over a count that only reads", () => {
+    const { evaluations } = evaluate(
+      "u8 plain <- 0;\nvoid t() {\n    mut u32 n <- 1;\n    n <<<- plain;\n}\n",
+    );
+    expect([...evaluations.compounds.values()][0]?.type?.hasSideEffect).toBe(
+      false,
+    );
+  });
+
+  // ADR-024: a shift's count is no operand of the value, so `y <<<- n` runs
+  // at `y`'s own type whatever `n` is, and `y >><- n` too
+  it("runs a shift at its target's type: a u32 count leaves a u8 target u8", () => {
+    const { evaluations } = evaluate(
+      "void t(u32 n) {\n    mut u8 y <- 1;\n    y <<<- n;\n    mut u8 z <- 128;\n    z >><- n;\n}\n",
+    );
+    expect(
+      [...evaluations.compounds.values()].map((c) => c.type?.typeName),
+    ).toEqual(["u8", "u8"]);
+  });
+
+  it("CONTROL: runs an add at the composite: a u32 value makes a u8 target's add u32", () => {
+    const { evaluations } = evaluate(
+      "void t(u32 n) {\n    mut u8 y <- 1;\n    y +<- n;\n}\n",
+    );
+    expect([...evaluations.compounds.values()][0]?.type?.typeName).toBe("u32");
   });
 
   it("keys no plain assignment", () => {

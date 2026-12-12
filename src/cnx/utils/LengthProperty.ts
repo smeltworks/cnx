@@ -23,15 +23,15 @@ import type ILengthName from "./types/ILengthName";
 import type TLengthKind from "./types/TLengthKind";
 import type TLengthUnit from "./types/TLengthUnit";
 import type TType from "../types/TType";
-import TTypeUtils from "./TTypeUtils";
+import type THeaderNamedType from "../types/THeaderNamedType";
+import HeaderReading from "./HeaderReading";
+import type THeaderTypeReader from "../types/THeaderTypeReader";
 
 /** ADR-058 (#1975 review 2): a bool is one bit wide; its memory is C's */
 const BOOL_BITS = 1;
 
 /** A cnx declaration by C name -- Program's, or what a file can see */
 type TSymbolLookup = (cName: string) => TSymbol | undefined;
-/** #1975 review: a header type's width, for a cnx field of one; null for none */
-type THeaderBits = (typeName: string) => number | null;
 
 const KINDS: ReadonlyArray<TLengthKind> = ["value", "type", "memory"];
 const UNITS: ReadonlyArray<TLengthUnit> = [
@@ -375,19 +375,18 @@ class LengthProperty {
   static elementBitsOfType(
     type: TType,
     lookup: TSymbolLookup,
-    headerBits?: THeaderBits,
+    read: THeaderTypeReader,
   ): number | null {
     switch (type.kind) {
       case "struct": {
         const struct = LengthProperty.struct(type.name, lookup);
-        if (struct)
-          return LengthProperty.structBits(struct, lookup, headerBits);
+        if (struct) return LengthProperty.structBits(struct, lookup, read);
         // A header's struct, which a cnx field names as a struct (#1975)
-        return LengthProperty.headerTypeBits(type, headerBits);
+        return LengthProperty.headerTypeBits(type, read);
       }
       case "external":
         // A header's type, measured as the header's own struct is (#1975)
-        return LengthProperty.headerTypeBits(type, headerBits);
+        return LengthProperty.headerTypeBits(type, read);
       case "primitive":
         return type.primitive === "bool"
           ? BOOL_BITS
@@ -409,18 +408,12 @@ class LengthProperty {
     }
   }
 
-  /**
-   * A header's type named in a declaration, as the file that wrote the
-   * declaration reads it, which 1.4 recorded (#2531); else as `headerBits`
-   * reads its name
-   */
+  /** A header's type named in a declaration, as `HeaderReading` reads it (#2531) */
   private static headerTypeBits(
-    type: Extract<TType, { kind: "struct" | "external" }>,
-    headerBits?: THeaderBits,
+    type: THeaderNamedType,
+    read: THeaderTypeReader,
   ): number | null {
-    const reading = TTypeUtils.headerReadingOf(type);
-    if (reading !== undefined) return reading.bits;
-    return headerBits?.(type.name) ?? null;
+    return HeaderReading.ofType(type, read)?.bits ?? null;
   }
 
   /**
@@ -457,14 +450,14 @@ class LengthProperty {
   static structBits(
     struct: IStructSymbol,
     lookup: TSymbolLookup,
-    headerBits?: THeaderBits,
+    read: THeaderTypeReader,
   ): number | null {
     let bits = 0;
     for (const field of struct.fields.values()) {
       const fieldBits = LengthProperty.of(
         "bit_length",
         LengthProperty.fieldDimensions(field.type, field.dimensions ?? []),
-        LengthProperty.elementBitsOfType(field.type, lookup, headerBits),
+        LengthProperty.elementBitsOfType(field.type, lookup, read),
       );
       if (fieldBits === null) return null;
       bits += fieldBits;

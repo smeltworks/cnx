@@ -78,6 +78,7 @@ function createMockInput(overrides?: {
     constValues: new Map(),
     callbackTypes: new Map(),
     program: null,
+    readHeaderType: () => null,
   } as IGeneratorInput;
 }
 

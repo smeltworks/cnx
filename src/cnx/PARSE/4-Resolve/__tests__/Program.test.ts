@@ -130,6 +130,78 @@ describe("Program", () => {
     });
   });
 
+  // #2531: a header's type is read once per file, so every declaration in
+  // the file that names it, at file scope or in a frame, holds one reading
+  describe("a header type's reading (#2531)", () => {
+    it("is one object for a global and a local naming the same header type", () => {
+      const headers = new SymbolTable();
+      headers.addCSymbol({
+        sourceFile: "levels.h",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.C,
+        visibility: "public",
+        kind: "type",
+        name: "Level",
+        type: "uint32_t",
+      });
+      const program = Program.build(
+        [
+          declare(
+            "Level g;\nvoid f() {\n    Level l;\n    u32 x <- 0;\n}\n",
+            "a.cnx",
+          ),
+        ],
+        {
+          cppMode: false,
+          symbolTable: headers,
+          headerPathsByFile: new Map([["a.cnx", new Set(["levels.h"])]]),
+        },
+      );
+      const inBody = { line: 4, column: 4 };
+
+      const global = program.bindValue("a.cnx", null, "g", inBody);
+      const local = program.lexicalDeclarationAt("a.cnx", "l", inBody);
+
+      expect(global?.kind).toBe("variable");
+      const globalType = (global as { symbol: IVariableSymbol }).symbol.type;
+      const localType = local?.type;
+      const globalReading =
+        "header" in globalType ? globalType.header : undefined;
+      const localReading =
+        localType !== undefined && "header" in localType
+          ? localType.header
+          : undefined;
+      // Both are read, so neither side of the comparison below is missing
+      expect(globalReading?.bits).toBe(32);
+      expect(localReading?.bits).toBe(32);
+      expect(localReading).toBe(globalReading);
+    });
+
+    it("is read in one view of the headers per file, the program's own", () => {
+      const headers = new SymbolTable();
+      headers.addCSymbol({
+        sourceFile: "levels.h",
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.C,
+        visibility: "public",
+        kind: "type",
+        name: "Level",
+        type: "uint32_t",
+      });
+      const views = vi.spyOn(headers, "seenFrom");
+      const program = Program.build([declare("Level g;\n", "a.cnx")], {
+        cppMode: false,
+        symbolTable: headers,
+        headerPathsByFile: new Map([["a.cnx", new Set(["levels.h"])]]),
+      });
+
+      // The settle read `Level` in a view; the program's is that view
+      expect(views).toHaveBeenCalledTimes(1);
+      expect(program.symbolTableFor("a.cnx")).toBe(views.mock.results[0].value);
+      expect(views).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("memberOf() (#2116)", () => {
     it("finds a symbol by its scope path and name, not by an encoded C name", () => {
       const program = Program.build(
@@ -1453,6 +1525,7 @@ scope Gauge {
         "headerIntegerType",
         "headerMacro",
         "headerMacrosUnread",
+        "headerReadingIn",
         "hidesHeaderName",
         "isCallbackType",
         "isOpaqueType",

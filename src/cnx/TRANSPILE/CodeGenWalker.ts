@@ -181,6 +181,7 @@ import ISimpleIdentifierDeps from "./3-Render/codegen/types/ISimpleIdentifierDep
 import IPostfixChainDeps from "./3-Render/codegen/types/IPostfixChainDeps";
 import IPostfixOperation from "./3-Render/codegen/types/IPostfixOperation";
 import type TExpression from "../types/syntax/TExpression";
+import type IValueSite from "../types/IValueSite";
 import type TBinaryExpression from "../types/syntax/TBinaryExpression";
 import type TExpressionOf from "../types/syntax/TExpressionOf";
 import type TPostfixOpSyntax from "../types/syntax/TPostfixOpSyntax";
@@ -258,6 +259,16 @@ class CodeGenWalker {
     return this.rendering.plan;
   }
 
+  /**
+   * 2.1's value walk: each value's site, and the type the site lands it in,
+   * decided once, from the typing the plan carries (#1754 review). Render
+   * reads an assignment's destination here rather than typing its target
+   * again (#2722)
+   */
+  private get valueSites(): ReadonlyMap<TExpression, IValueSite> {
+    return this.filePlan.setup.typing.valuePositions.sites;
+  }
+
   /** What 2.3 has rendered of the plan so far; asking outside `render` is a bug */
   private get rendering(): IRenderLedger {
     invariant(
@@ -281,19 +292,22 @@ class CodeGenWalker {
    */
   plan(sourcePath: string, analysis: IAnalysis): IFilePlan {
     const file = AnalyzedFiles.fileOf(analysis, sourcePath);
+    // A program 2.1 rejected plans nothing, and parse-only mode plans nothing
+    const typing = file.typing;
+    invariant(typing !== null, "2.1 hands 2.2 the typing of a file it plans");
     const options = PlanOptions.of(sourcePath, analysis);
     const state = this.host.state;
     const inputs = FilePlanner.planInputs(options);
     state.beginPlan(inputs, this.host);
-    // #1754: 2.1's evaluations, before anything here types an operation
-    state.useEvaluations(file.evaluations);
+    // #1754: 2.1's typing, before anything here types an operation
+    state.useTyping(typing);
     AdrProvenance.beginFile(inputs.sourcePath);
     // ADR-029: every function-as-type this file can see, before anything can
     // reference one
     const callbackTypes = this.planner.planCallbackTypes();
     state.useCallbackTypes(callbackTypes);
     state.useFunctionCatalog(this.planner.functionCatalog(file.program));
-    return this.planner.plan(file, options);
+    return this.planner.plan(file.program, options);
   }
 
   private typeNameOf(type: TTypeSyntax): string {
@@ -4227,6 +4241,7 @@ class CodeGenWalker {
     );
     const assignCtx = buildAssignmentContext(site, {
       target,
+      window: ValuePositions.windowOf(this.valueSites, site),
       floatBits: CodeGenWalker.plannedAt(
         this.filePlan.floatBitWrites,
         targetExpr,
@@ -4513,7 +4528,7 @@ class CodeGenWalker {
       [statement],
       lengthCounts,
       at,
-      this.filePlan.valueSites,
+      this.valueSites,
       this.host.state,
     );
     return {
@@ -4605,7 +4620,7 @@ class CodeGenWalker {
       render: () => {
         const form = ForHeaderAssignment.rejectedForm(
           site,
-          ValuePositions.destinationOf(this.filePlan.valueSites, site.value),
+          ValuePositions.assignedTo(this.valueSites, site),
           this.host.state.typingContext(),
         );
         invariant(form === null, `E0715 rejects this in a for header: ${form}`);

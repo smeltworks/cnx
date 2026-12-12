@@ -19,6 +19,7 @@ import type IConflict from "./IConflict";
 import type ICodeGenSymbols from "./ICodeGenSymbols";
 import type THeaderMacro from "./THeaderMacro";
 import type IResolvedSymbols from "./IResolvedSymbols";
+import type IHeaderTypeReading from "./IHeaderTypeReading";
 import type IForeignOrigin from "./IForeignOrigin";
 import type IOverflowBounds from "./IOverflowBounds";
 
@@ -113,6 +114,16 @@ interface IProgram {
    * two headers declare is the declaration the file's own C includes bring in.
    */
   symbolTableFor(sourceFile: string): IResolvedSymbols;
+  /**
+   * #2531: a type's name as `sourceFile`'s own headers read it -- the reading
+   * a declaration there naming the type records, one per file and name
+   * (`THeaderTypeReader`)
+   */
+  headerReadingIn(
+    sourceFile: string,
+    name: string,
+    knownForeign: boolean,
+  ): IHeaderTypeReading | null;
 
   /** Every file the program declared, in the order they were declared. */
   sourceFiles(): ReadonlyArray<string>;
