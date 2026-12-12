@@ -671,7 +671,7 @@ class FilePlanner {
       const behavior = division.overflow;
       invariant(behavior !== null, `${call.name} divides with a behavior`);
       const operation = SafeDivision.operationOf(call.name);
-      const operator = operation === "div" ? "/" : "%";
+      const operator = SafeDivision.operatorOf(call.name);
       const bounded = BoundsNarrowing.ofSafeDivision(
         division,
         operator,

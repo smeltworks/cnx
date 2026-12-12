@@ -46,6 +46,7 @@ class BoundedStoreAnalyzer {
     const stores = [
       ...Evaluated.boundedStores(this.context),
       ...Evaluated.boundedArguments(this.context),
+      ...Evaluated.boundedQuotients(this.context),
     ];
     for (const [value, store] of stores) {
       if (store.folded.kind !== "value") continue;
@@ -54,9 +55,9 @@ class BoundedStoreAnalyzer {
         bounds !== null,
         "2.1 records only a store into a bounded place",
       );
-      const range = OverflowBounds.range(bounds);
       const folded = store.folded.value;
-      if (folded >= range.low && folded <= range.high) continue;
+      if (OverflowBounds.holds(bounds, folded)) continue;
+      const range = OverflowBounds.range(bounds);
       AdrProvenance.record(
         "044",
         value.span.line,

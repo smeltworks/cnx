@@ -18,8 +18,10 @@ interface IEvaluation {
   /**
    * The operation's value when it folds at compile time, folded once at the
    * widest signed type, where render writes a chain's value; null for an
-   * evaluation with no node of its own, a compound assignment's or a safe
-   * division's
+   * evaluation with no node of its own, a compound assignment's. A safe
+   * division's is its exact quotient, `n / d` or `n % d`, which 2.1 judges
+   * against the operands' and the output's bounds (ADR-044) and render never
+   * writes
    */
   readonly constant: TConstResult | null;
   readonly origin: TEvaluationOrigin;

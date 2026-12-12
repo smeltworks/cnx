@@ -86,6 +86,12 @@ class OverflowBounds {
    * Both bounds' values. Past 2.1 every bound has one: E0955 and E0910
    * reject a bound with none
    */
+  /** Whether `value` lies inside the bounds, both included */
+  static holds(bounds: IOverflowBounds, value: bigint): boolean {
+    const range = OverflowBounds.range(bounds);
+    return value >= range.low && value <= range.high;
+  }
+
   static range(bounds: IOverflowBounds): {
     readonly low: bigint;
     readonly high: bigint;

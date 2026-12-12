@@ -85,6 +85,21 @@ class Evaluated {
     return Evaluated.store(ctx).arguments;
   }
 
+  /**
+   * ADR-044 (#2602): each safe division's quotient known at compile time,
+   * stored into a bounded output (`IEvaluations.quotients`)
+   */
+  static boundedQuotients(
+    ctx: ITypingContext,
+  ): ReadonlyMap<TExpression, IBoundedStore> {
+    return Evaluated.store(ctx).quotients;
+  }
+
+  /** Every `safe_div` and `safe_mod` 2.1 evaluated, by its call (`IEvaluations.divisions`) */
+  static divisions(ctx: ITypingContext): ReadonlyMap<TExpression, IEvaluation> {
+    return Evaluated.store(ctx).divisions;
+  }
+
   /** Every operation 2.1 evaluated, by its expression (`IEvaluations.of`) */
   static operations(
     ctx: ITypingContext,

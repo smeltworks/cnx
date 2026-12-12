@@ -2,6 +2,8 @@ import BindingSite from "../../utils/BindingSite";
 import Evaluated from "../../utils/Evaluated";
 import OperandTyper from "../../utils/OperandTyper";
 import OverflowBounds from "../../utils/OverflowBounds";
+import SafeDivision from "../../utils/SafeDivision";
+import invariant from "../../utils/invariant";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IBoundedOperationError from "./types/IBoundedOperationError";
@@ -32,15 +34,39 @@ class BoundedOperationAnalyzer {
         range,
       );
       if (left === null) continue;
-      this.found.push({
-        code: "E0910",
-        span: expr.span,
-        declaredAt: BindingSite.ofOperands(expr.operands, this.context),
-        message: `Value ${left} is outside the bounds ${range.low} to ${range.high} at compile time: ${ConstantDiagnostics.OVERFLOW_CAUSE}`,
-        helpText: `Arithmetic known at compile time is never clamped or wrapped into its operands' bounds (ADR-044); keep each step of it from ${range.low} to ${range.high}.`,
-      });
+      this.report(expr.span, expr.operands, left, range);
+    }
+    // A safe division is one `/` or `%` link over its numerator and divisor
+    for (const [call, division] of Evaluated.divisions(this.context)) {
+      const bounds = division.overflowBounds;
+      const quotient = division.constant;
+      if (bounds === null || quotient?.kind !== "value") continue;
+      if (OverflowBounds.holds(bounds, quotient.value)) continue;
+      const operands = SafeDivision.callOf(call)?.args.slice(1, 3);
+      invariant(operands !== undefined, "2.1 evaluated a safe division call");
+      this.report(
+        call.span,
+        operands,
+        quotient.value,
+        OverflowBounds.range(bounds),
+      );
     }
     return this.found;
+  }
+
+  private report(
+    span: TExpression["span"],
+    operands: readonly TExpression[],
+    value: bigint,
+    range: { readonly low: bigint; readonly high: bigint },
+  ): void {
+    this.found.push({
+      code: "E0910",
+      span,
+      declaredAt: BindingSite.ofOperands(operands, this.context),
+      message: `Value ${value} is outside the bounds ${range.low} to ${range.high} at compile time: ${ConstantDiagnostics.OVERFLOW_CAUSE}`,
+      helpText: `Arithmetic known at compile time is never clamped or wrapped into its operands' bounds (ADR-044); keep each step of it from ${range.low} to ${range.high}.`,
+    });
   }
 
   /**

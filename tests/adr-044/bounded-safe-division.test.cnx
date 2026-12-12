@@ -13,7 +13,8 @@
 // - wrap(10, 20) operands into a plain u8: 20 / 15 is 1, which wraps to 12;
 //   into clamp(0, 11), that 12 clamps to 11
 // - a divisor past the type, 300: the quotient 0 clamps into clamp(10, 20)
-//   as 10
+//   as 10; over wrap(10, 20) operands it is computed whole and wraps to 11,
+//   and over clamp(10, 20) ones it clamps to 10, each into a plain u8
 // - safe_mod over wrap(10, 20): 20 % 15 is 5, which wraps to 16; a plain
 //   250 % 7 is 5, which clamps into clamp(10, 100) as 10
 // - a zero divisor writes the default, a run-time 200 narrowed to 100
@@ -126,6 +127,32 @@ u8 pastTypeIntoClamp(u8 n) {
     return viaCall;
 }
 
+u8 pastTypeSharedWrap(wrap(10, 20) u8 n) {
+    mut u8 viaCall <- 0;
+    bool zero <- safe_div(viaCall, n, 300, 10);
+    u8 written <- n / 300;
+    if (zero = true) {
+        return 99;
+    }
+    if (viaCall != written) {
+        return 98;
+    }
+    return viaCall;
+}
+
+u8 pastTypeSharedClamp(clamp(10, 20) u8 n) {
+    mut u8 viaCall <- 0;
+    bool zero <- safe_div(viaCall, n, 300, 10);
+    u8 written <- n / 300;
+    if (zero = true) {
+        return 99;
+    }
+    if (viaCall != written) {
+        return 98;
+    }
+    return viaCall;
+}
+
 u8 sharedWrapRemainder(wrap(10, 20) u8 n, wrap(10, 20) u8 d) {
     mut wrap(10, 20) u8 viaCall <- 10;
     bool zero <- safe_mod(viaCall, n, d, 10);
@@ -218,6 +245,14 @@ i32 main() {
     u8 control <- plain(250, 2);
     if (control != 125) {
         return 12;
+    }
+    u8 pastWrap <- pastTypeSharedWrap(15);
+    if (pastWrap != 11) {
+        return 13;
+    }
+    u8 pastClamp <- pastTypeSharedClamp(15);
+    if (pastClamp != 10) {
+        return 14;
     }
     return 0;
 }

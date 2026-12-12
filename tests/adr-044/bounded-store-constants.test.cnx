@@ -9,14 +9,15 @@
 // A literal step a write adds to or takes from its own place must be
 // smaller than the bounds' span: `+<-`, `-<-`, `p <- p + k`, `p <- k + p`
 // and `p <- p - k`, on a variable, an element and a member. A `safe_div`
-// or `safe_mod` default is stored into the output when the divisor is zero
-// (ADR-051), so it is judged as well.
+// or `safe_mod` stores its quotient into the output, or its default when the
+// divisor is zero (ADR-051), so a known one of either is judged as well.
 //
 // NEGATIVE CONTROLS stay silent: each place also takes its bound itself
 // (100, 20, `[10*]`, 0), and a `mut` variable's value, known only at run
 // time, is narrowed instead. Each parameter takes its bound too, and a step
 // one below the span. `k - p`, `p * k` and a step whose other operand is
-// another place, or a local that shadows the place, are not steps of it.
+// another place, or a local that shadows the place, are not steps of it. A
+// quotient on the bound, 200 / 2, and 250 % 7 are inside.
 #include "adr-044-bounded.cnx"
 
 u8 LIMIT <- 150;
@@ -102,6 +103,16 @@ void run() {
     bool overDefault <- safe_div(local, shadow, shadow, 101);
     bool fineDefault <- safe_mod(local, shadow, shadow, 100);
     if (overDefault = fineDefault) {
+        local <- 0;
+    }
+    // and so is a quotient known at compile time
+    bool overQuotient <- safe_div(local, 250, 2, 0);
+    bool fineQuotient <- safe_div(local, 200, 2, 0);
+    bool fineRemainder <- safe_mod(local, LIMIT, 7, 0);
+    if (overQuotient = fineQuotient) {
+        local <- 0;
+    }
+    if (fineRemainder = true) {
         local <- 0;
     }
 }

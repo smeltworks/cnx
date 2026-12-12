@@ -1,8 +1,10 @@
-15:14 error[E0910]: Value 160 is outside the bounds 0 to 100 at compile time: the arithmetic would clamp or wrap (ADR-044)
+17:14 error[E0910]: Value 160 is outside the bounds 0 to 100 at compile time: the arithmetic would clamp or wrap (ADR-044)
        help: Arithmetic known at compile time is never clamped or wrapped into its operands' bounds (ADR-044); keep each step of it from 0 to 100.
-16:14 error[E0910]: Value 14 is outside the bounds 0 to 9 at compile time: the arithmetic would clamp or wrap (ADR-044)
+18:14 error[E0910]: Value 14 is outside the bounds 0 to 9 at compile time: the arithmetic would clamp or wrap (ADR-044)
        help: Arithmetic known at compile time is never clamped or wrapped into its operands' bounds (ADR-044); keep each step of it from 0 to 9.
-17:14 error[E0910]: Value 110 is outside the bounds 0 to 100 at compile time: the arithmetic would clamp or wrap (ADR-044)
+19:14 error[E0910]: Value 110 is outside the bounds 0 to 100 at compile time: the arithmetic would clamp or wrap (ADR-044)
        help: Arithmetic known at compile time is never clamped or wrapped into its operands' bounds (ADR-044); keep each step of it from 0 to 100.
-22:15 error[E0910]: Value 180 is outside the bounds 0 to 100 at compile time: the arithmetic would clamp or wrap (ADR-044)
+24:15 error[E0910]: Value 180 is outside the bounds 0 to 100 at compile time: the arithmetic would clamp or wrap (ADR-044)
        help: Arithmetic known at compile time is never clamped or wrapped into its operands' bounds (ADR-044); keep each step of it from 0 to 100.
+27:25 error[E0910]: Value 1 is outside the bounds 10 to 20 at compile time: the arithmetic would clamp or wrap (ADR-044)
+       help: Arithmetic known at compile time is never clamped or wrapped into its operands' bounds (ADR-044); keep each step of it from 10 to 20.

@@ -25,6 +25,8 @@ uint8_t plainIntoWrap(const uint8_t n, const uint8_t d);
 uint8_t boundedIntoPlain(const uint8_t n, const uint8_t d);
 uint8_t boundedIntoOther(const uint8_t n, const uint8_t d);
 uint8_t pastTypeIntoClamp(const uint8_t n);
+uint8_t pastTypeSharedWrap(const uint8_t n);
+uint8_t pastTypeSharedClamp(const uint8_t n);
 uint8_t sharedWrapRemainder(const uint8_t n, const uint8_t d);
 uint8_t plainRemainderIntoClamp(const uint8_t n, const uint8_t d);
 uint8_t zeroDivisor(const uint8_t n, const uint8_t d);

@@ -158,3 +158,34 @@ describe("Evaluations -- a compound assignment is the operation `y op b` (ADR-04
     expect(compound("    digit <<<- k;")).toBe("wrap");
   });
 });
+
+/** The quotients 2.1 records as stored into a bounded output, by value */
+const storedQuotients = (call: string): (bigint | string)[] => {
+  const { evaluations } = evaluate(
+    `    clamp(10, 20) u8 teen <- 15;\n    mut u8 plain <- 0;\n    bool failed <- ${call};\n    if (failed = true) {\n        plain <- 1;\n    }`,
+  );
+  return [...evaluations.quotients.values()].map((store) =>
+    store.folded.kind === "value" ? store.folded.value : store.folded.kind,
+  );
+};
+
+describe("Evaluations -- a safe division stores its quotient (ADR-044, ADR-051)", () => {
+  it("records a quotient known at compile time stored into a bounded output", () => {
+    expect(storedQuotients("safe_div(level, 250, 2, 0)")).toEqual([125n]);
+    expect(storedQuotients("safe_mod(level, 250, 7, 0)")).toEqual([5n]);
+  });
+
+  it("records one its operands' shared bounds hold, which reduce it to itself", () => {
+    expect(storedQuotients("safe_div(level, teen, 1, 0)")).toEqual([15n]);
+  });
+
+  it("leaves out one the shared bounds would reduce, which E0910 rejects", () => {
+    expect(storedQuotients("safe_div(level, teen, teen, 0)")).toEqual([]);
+  });
+
+  it("leaves out a plain output, a run-time operand and a zero divisor", () => {
+    expect(storedQuotients("safe_div(plain, 250, 2, 0)")).toEqual([]);
+    expect(storedQuotients("safe_div(level, k, 2, 0)")).toEqual([]);
+    expect(storedQuotients("safe_div(level, 250, 0, 0)")).toEqual([]);
+  });
+});

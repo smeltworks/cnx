@@ -56,6 +56,11 @@ class SafeDivision {
     return OPERATIONS[name];
   }
 
+  /** The operator a call divides with: `safe_div` is `/`, `safe_mod` is `%` */
+  static operatorOf(name: TSafeDivisionName): "/" | "%" {
+    return OPERATIONS[name] === "div" ? "/" : "%";
+  }
+
   /**
    * The output's operand type, the type a call divides in (#1754): the
    * helper is written in it (2.2), and the numerator and default land in it

@@ -35,6 +35,14 @@ interface IEvaluations {
    * narrowed on entry, in the callee, so nothing narrows it at the call.
    */
   readonly arguments: ReadonlyMap<TExpression, IBoundedStore>;
+  /**
+   * ADR-044 (#2602): each `safe_div` or `safe_mod` into a bounded output
+   * whose quotient is known at compile time, by its call: the value it
+   * stores when the divisor is not zero (ADR-051), judged against the
+   * output's bounds (E0868). One the operands' shared bounds would reduce is
+   * not here, since E0910 rejects it.
+   */
+  readonly quotients: ReadonlyMap<TExpression, IBoundedStore>;
 }
 
 export default IEvaluations;

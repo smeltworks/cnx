@@ -10,6 +10,7 @@ import Evaluated from "../../../utils/Evaluated";
 import ExpressionNodes from "../../../utils/ExpressionNodes";
 import OperandTyper from "../../../utils/OperandTyper";
 import OverflowBehaviorUtils from "../../../utils/OverflowBehaviorUtils";
+import OverflowBounds from "../../../utils/OverflowBounds";
 import OverflowOperation from "../../../utils/OverflowOperation";
 import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
@@ -71,6 +72,7 @@ class Evaluations {
         operands: new Map(),
         stores: new Map(),
         arguments: new Map(),
+        quotients: new Map(),
       },
     };
     const nodes = Evaluations.nodesInsideOut(program);
@@ -93,7 +95,16 @@ class Evaluations {
     for (const node of nodes) {
       const call = SafeDivision.callOf(node);
       if (call !== null) {
-        divisions.set(node, Evaluations.division(call.args, positions, typing));
+        divisions.set(
+          node,
+          Evaluations.division(
+            call.args,
+            SafeDivision.operatorOf(call.name),
+            positions,
+            typing,
+            environment,
+          ),
+        );
       }
     }
     return {
@@ -103,6 +114,7 @@ class Evaluations {
       operands: Evaluations.operandsOf(nodes, compounds.keys(), environment),
       stores: Evaluations.boundedStoresOf(nodes, positions, typing),
       arguments: Evaluations.boundedArgumentsOf(positions, typing),
+      quotients: Evaluations.storedQuotientsOf(divisions, typing),
     };
   }
 
@@ -174,6 +186,36 @@ class Evaluations {
           typing,
         ),
       );
+    }
+    return found;
+  }
+
+  /**
+   * ADR-044 (#2602): each safe division into a bounded output whose exact
+   * quotient is known, the value the call stores (`IEvaluations.quotients`).
+   * The operands' shared bounds reduce it first, so one they hold is stored
+   * as it is, and one they do not is E0910's.
+   */
+  private static storedQuotientsOf(
+    divisions: ReadonlyMap<TExpression, IEvaluation>,
+    typing: ITypingContext,
+  ): ReadonlyMap<TExpression, IBoundedStore> {
+    const found = new Map<TExpression, IBoundedStore>();
+    for (const [call, division] of divisions) {
+      const output = division.type;
+      const quotient = division.constant;
+      if (output?.overflowBounds == null || quotient?.kind !== "value") {
+        continue;
+      }
+      const shared = division.overflowBounds;
+      if (shared !== null && !OverflowBounds.holds(shared, quotient.value)) {
+        continue;
+      }
+      found.set(call, {
+        destination: output,
+        folded: quotient,
+        declaredAt: BindingSite.of(output.binding, typing),
+      });
     }
     return found;
   }
@@ -481,10 +523,13 @@ class Evaluations {
    */
   private static division(
     args: readonly TExpression[],
+    operator: "/" | "%",
     positions: IValuePositions,
     typing: ITypingContext,
+    environment: IConstantEnvironment,
   ): IEvaluation {
     const numerator = args[1];
+    const divisor = args[2];
     const at =
       numerator === undefined ? undefined : positions.sites.get(numerator);
     const operation = OverflowBehaviorUtils.operationOf(
@@ -492,7 +537,22 @@ class Evaluations {
     );
     return {
       type: at?.destination ?? null,
-      constant: null,
+      // The exact `n / d` the call stores when `d` is not zero, folded as an
+      // operation is; a zero divisor stores the default, which is a store of
+      // its own (IValuePositions.stores)
+      constant:
+        numerator === undefined || divisor === undefined
+          ? null
+          : ConstantEvaluator.fold(
+              {
+                kind: "binary",
+                op: operator,
+                left: ConstExprLowering.lower(numerator),
+                right: ConstExprLowering.lower(divisor),
+              },
+              environment,
+              WIDEST_SIGNED,
+            ),
       origin: Evaluations.originOf(at),
       overflow: OverflowBehaviorUtils.fromModifier(operation.overflow),
       overflowBounds: operation.overflowBounds,

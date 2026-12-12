@@ -339,7 +339,8 @@ static inline bool cnx_safe_div_i64_wrap_bounds(int64_t* output, int64_t numerat
 // - wrap(10, 20) operands into a plain u8: 20 / 15 is 1, which wraps to 12;
 //   into clamp(0, 11), that 12 clamps to 11
 // - a divisor past the type, 300: the quotient 0 clamps into clamp(10, 20)
-//   as 10
+//   as 10; over wrap(10, 20) operands it is computed whole and wraps to 11,
+//   and over clamp(10, 20) ones it clamps to 10, each into a plain u8
 // - safe_mod over wrap(10, 20): 20 % 15 is 5, which wraps to 16; a plain
 //   250 % 7 is 5, which clamps into clamp(10, 100) as 10
 // - a zero divisor writes the default, a run-time 200 narrowed to 100
@@ -468,6 +469,36 @@ uint8_t pastTypeIntoClamp(const uint8_t n) {
     return viaCall;
 }
 
+uint8_t pastTypeSharedWrap(const uint8_t n) {
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint8_t cnx_narrowed_n = cnx_wrap_bounds_u8(n, 10U, 20U);
+    uint8_t viaCall = 0U;
+    const bool zero = cnx_safe_div_u8_wrap_bounds(&viaCall, cnx_narrowed_n, 300, 10, 10U, 20U);
+    const uint8_t written = cnx_wrap_bounds_div_u8(cnx_narrowed_n, 300U, 10U, 20U);
+    if (zero == true) {
+        return 99U;
+    }
+    if (viaCall != written) {
+        return 98U;
+    }
+    return viaCall;
+}
+
+uint8_t pastTypeSharedClamp(const uint8_t n) {
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
+    const uint8_t cnx_narrowed_n = cnx_clamp_bounds_u8(n, 10U, 20U);
+    uint8_t viaCall = 0U;
+    const bool zero = cnx_safe_div_u8_clamp_bounds(&viaCall, cnx_narrowed_n, 300, 10, 10U, 20U);
+    const uint8_t written = cnx_clamp_bounds_u8(cnx_narrowed_n / 300U, 10U, 20U);
+    if (zero == true) {
+        return 99U;
+    }
+    if (viaCall != written) {
+        return 98U;
+    }
+    return viaCall;
+}
+
 uint8_t sharedWrapRemainder(const uint8_t n, const uint8_t d) {
     /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
     const uint8_t cnx_narrowed_n = cnx_wrap_bounds_u8(n, 10U, 20U);
@@ -563,6 +594,14 @@ int main(void) {
     const uint8_t control = plain(250U, 2U);
     if (control != 125) {
         return 12;
+    }
+    const uint8_t pastWrap = pastTypeSharedWrap(15U);
+    if (pastWrap != 11) {
+        return 13;
+    }
+    const uint8_t pastClamp = pastTypeSharedClamp(15U);
+    if (pastClamp != 10) {
+        return 14;
     }
     return 0;
 }
