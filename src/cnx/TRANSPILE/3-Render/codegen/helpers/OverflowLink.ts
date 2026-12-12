@@ -48,12 +48,49 @@ class OverflowLink {
     reduction: IPlannedLinkReduction,
     narrow: TNarrowBounds,
   ): string {
-    if (reduction.ofOperands) return narrow(reduction.narrowing, [left, right]);
-    const link =
-      helper === null
-        ? `${left} ${operator} ${right}`
-        : OverflowLink.saturated(helper, left, right);
-    return narrow(reduction.narrowing, [link]);
+    return OverflowLink.ofOperands(
+      [left, right],
+      () =>
+        helper === null
+          ? `${left} ${operator} ${right}`
+          : OverflowLink.saturated(helper, left, right),
+      reduction,
+      narrow,
+    );
+  }
+
+  /**
+   * ADR-044 (#2418, #2602): a unary `-` over a bounded operand, the link
+   * `0 - operand`. `written` is the negation as it is written where it does
+   * not reduce: through its saturating helper, or plain C.
+   */
+  static negation(
+    operand: string,
+    written: string,
+    reduction: IPlannedLinkReduction,
+    narrow: TNarrowBounds,
+  ): string {
+    return OverflowLink.ofOperands(
+      ["0", operand],
+      () => written,
+      reduction,
+      narrow,
+    );
+  }
+
+  /**
+   * A reduction's helper over the link's `operands` where it computes the
+   * operation (`wrap`), else over the link as `written`
+   */
+  private static ofOperands(
+    operands: readonly string[],
+    written: () => string,
+    reduction: IPlannedLinkReduction,
+    narrow: TNarrowBounds,
+  ): string {
+    return reduction.ofOperands
+      ? narrow(reduction.narrowing, operands)
+      : narrow(reduction.narrowing, [written()]);
   }
 
   private static saturated(

@@ -14,6 +14,7 @@ import OverflowBounds from "../../../utils/OverflowBounds";
 import OverflowOperation from "../../../utils/OverflowOperation";
 import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
+import TypeCheckUtils from "../../../utils/TypeCheckUtils";
 import type IEvaluation from "../../../types/IEvaluation";
 import type IEvaluations from "../../../types/IEvaluations";
 import type IOperandType from "../../../types/IOperandType";
@@ -413,12 +414,28 @@ class Evaluations {
       constant: Evaluations.fold(node, environment, WIDEST_SIGNED),
       origin,
       ...Evaluations.overflowOf(
-        node.kind === "binary" ? node.operators : [],
+        Evaluations.operatorsOf(node, type),
         leaves,
         casts.get(node),
         typing,
       ),
     };
+  }
+
+  /**
+   * The operators an operation applies: a chain's, and a unary `-` of a
+   * signed integer, which ADR-044 makes an operator of its own (#2418). A
+   * unary `-` of an unsigned one is #2652's error, and `!` and `~` compute
+   * no value past their operand's.
+   */
+  private static operatorsOf(
+    node: TExpressionOf<"unary" | "ternary" | "binary">,
+    type: IOperandType | null,
+  ): readonly string[] {
+    if (node.kind === "binary") return node.operators;
+    if (node.kind !== "unary" || node.operator !== "-") return [];
+    const typeName = type?.typeName ?? null;
+    return typeName !== null && TypeCheckUtils.isSigned(typeName) ? ["-"] : [];
   }
 
   /**

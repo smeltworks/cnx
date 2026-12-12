@@ -183,6 +183,14 @@ interface IFilePlan {
     TExpressionOf<"unary">,
     IPlannedOverflowHelper
   >;
+  /**
+   * ADR-044 (#2418, #2602): each written unary `-` over a bounded operand,
+   * and how its exact value reduces into the operand's bounds
+   */
+  readonly boundedNegations: ReadonlyMap<
+    TExpressionOf<"unary">,
+    IPlannedLinkReduction
+  >;
   /** ADR-044: each assignment, and the overflow helper it calls (null: none) */
   readonly compoundOverflows: ReadonlyMap<
     IAssignmentSyntax,

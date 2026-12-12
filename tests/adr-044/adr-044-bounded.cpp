@@ -28,10 +28,12 @@ static inline uint8_t cnx_clamp_bounds_u8(uint8_t value, uint8_t low, uint8_t hi
 }
 
 // Bounded places the ADR-044 bounded-store fixtures write across a .cnx
-// include (#2602): a variable, an array's elements, a struct's field, a
-// function's result and a function's parameter, each with bounds the
-// including fixtures do not use.
+// include (#2602): a variable, a signed variable, an array's elements, a
+// struct's field, a function's result and a function's parameter, each with
+// bounds the including fixtures do not use.
 uint8_t sharedLevel = 0U;
+
+int8_t sharedSwing = 0;
 
 uint8_t sharedRing[2] = {10U, 10U};
 

@@ -2066,6 +2066,7 @@ class FilePlanner {
       safeDivisions,
       overflowChains: clamps.chains,
       overflowNegations: clamps.negations,
+      boundedNegations: clamps.boundedNegations,
       compoundOverflows: clamps.compound,
       boundedCompounds: clamps.bounded,
       compoundCasts,
@@ -2959,6 +2960,10 @@ class FilePlanner {
       TExpressionOf<"unary">,
       IPlannedOverflowHelper
     >;
+    readonly boundedNegations: ReadonlyMap<
+      TExpressionOf<"unary">,
+      IPlannedLinkReduction
+    >;
     readonly compound: ReadonlyMap<
       IAssignmentSyntax,
       IPlannedOverflowHelper | null
@@ -2970,9 +2975,20 @@ class FilePlanner {
 
     const chains = new Map<TExpression, IPlannedOverflowChain | null>();
     const negations = new Map<TExpressionOf<"unary">, IPlannedOverflowHelper>();
+    const boundedNegations = new Map<
+      TExpressionOf<"unary">,
+      IPlannedLinkReduction
+    >();
     for (const expr of FilePlanner.writtenExpressions(program, unwritten)) {
       if (expr.kind === "unary") {
-        const negation = this.overflowNegation(expr);
+        const reduction = this.boundedNegation(expr);
+        if (reduction !== null) {
+          boundedNegations.set(expr, reduction);
+          use(reduction.narrowing.helper);
+        }
+        // A `wrap` reduction's helper computes the negation itself
+        const negation =
+          reduction?.ofOperands === true ? null : this.overflowNegation(expr);
         if (negation !== null) {
           negations.set(expr, negation);
           use(negation);
@@ -3044,7 +3060,7 @@ class FilePlanner {
       use(clamp);
       compound.set(site, clamp);
     }
-    return { chains, negations, compound, bounded };
+    return { chains, negations, boundedNegations, compound, bounded };
   }
 
   /**
@@ -3122,6 +3138,35 @@ class FilePlanner {
         this.state.typingContext(),
       ),
     };
+  }
+
+  /**
+   * ADR-044 (#2418, #2602): a unary `-` over a bounded operand is one link,
+   * `0 - operand`, that reduces its exact value into the operand's bounds,
+   * which 2.1 found (`Evaluated.operation`); null where it has none
+   */
+  private boundedNegation(
+    expr: TExpressionOf<"unary">,
+  ): IPlannedLinkReduction | null {
+    const typing = this.state.typingContext();
+    const evaluated = Evaluated.operation(expr, typing);
+    const bounds = evaluated.overflowBounds;
+    if (bounds === null) return null;
+    const cnxType = evaluated.type?.typeName ?? null;
+    invariant(
+      cnxType !== null && evaluated.overflow !== null,
+      `a negation with bounds runs at an integer type (line ${expr.span.line})`,
+    );
+    const declaredAt = BindingSite.ofOperands([expr.operand], typing);
+    const [reduction] = BoundsNarrowing.ofLinks(
+      ["-"],
+      evaluated.overflow,
+      bounds,
+      cnxType,
+      typing.program,
+      declaredAt ?? "its-position",
+    );
+    return reduction;
   }
 
   /**

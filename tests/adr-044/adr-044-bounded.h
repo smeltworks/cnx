@@ -19,6 +19,7 @@ typedef struct Dial {
 
 /* External variables */
 extern uint8_t sharedLevel;
+extern int8_t sharedSwing;
 extern uint8_t sharedRing[2];
 
 /* Function prototypes */

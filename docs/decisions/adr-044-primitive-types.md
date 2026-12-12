@@ -555,6 +555,15 @@ i8 negatedSum(i8 n, i8 d) {
 }
 ```
 
+Over a bounded operand it is an operation like any other, so its exact value is reduced into the
+operand's bounds (the table under "Scope", above):
+
+```cnx
+i8 negatedLevel(clamp(-10, 5) i8 n) {
+    return -n; // negatedLevel(-10) is 5: the exact 10, clamped into -10..5
+}
+```
+
 A value fixed at compile time is different: `MIN / -1` and `-MIN` there are rejected, as below.
 
 #### Values fixed at compile time

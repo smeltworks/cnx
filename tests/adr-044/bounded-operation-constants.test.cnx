@@ -31,3 +31,11 @@ u8 local(clamp(0, 100) u8 given) {
     }
     return over + atRunTime + quotient;
 }
+
+// A unary `-` is an operator of its own (#2418), so `-SWING` over a known
+// operand is E0910 where its exact value, 10, leaves -10 to 5.
+// NEGATIVE CONTROL: `-SMALL`, 3, stays inside them and folds.
+clamp(-10, 5) i8 SWING <- -10;
+clamp(-10, 5) i8 SMALL <- -3;
+i8 negated <- -SWING;
+i8 negatedInside <- -SMALL;

@@ -56,4 +56,22 @@ describe("OverflowLink (ADR-044)", () => {
       OverflowLink.render("a", "+", "b", null, reduction(true), narrow),
     ).toBe("cnx_wrap_bounds_add_u8(a, b, 0U, 100U)");
   });
+
+  // #2418: a unary `-` is the link `0 - operand`
+  it("narrows a negation as it is written where it saturates", () => {
+    expect(
+      OverflowLink.negation(
+        "n",
+        "cnx_clamp_neg_i8(n)",
+        reduction(false),
+        narrow,
+      ),
+    ).toBe("cnx_clamp_bounds_u8(cnx_clamp_neg_i8(n), 0U, 100U)");
+  });
+
+  it("computes a `wrap` negation from zero and its operand", () => {
+    expect(
+      OverflowLink.negation("n", "cnx_wrap_neg_i8(n)", reduction(true), narrow),
+    ).toBe("cnx_wrap_bounds_add_u8(0, n, 0U, 100U)");
+  });
 });

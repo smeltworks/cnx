@@ -13,7 +13,8 @@ import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 
 /**
  * ADR-044 (#2602), "Compile time first": an operation over operands of the
- * same bounds reduces the exact value of each link into them, and a clamp or
+ * same bounds -- a chain, or a unary `-` (#2418) -- reduces the exact value
+ * of each link into them, and a clamp or
  * a wrap never applies to a value known at compile time (owner ruling on
  * #1618). So arithmetic whose operands are all known, one link of which
  * leaves the bounds, is E0910, as one that leaves its type's range is. Where
@@ -27,18 +28,23 @@ class BoundedOperationAnalyzer {
 
   public analyze(program: IProgramSyntax): IBoundedOperationError[] {
     for (const expr of ExpressionNodes.ofProgram(program)) {
-      if (expr.kind !== "binary") continue;
+      if (expr.kind !== "binary" && expr.kind !== "unary") continue;
       const evaluation = Evaluated.operation(expr, this.context);
       const bounds = evaluation.overflowBounds;
       if (bounds === null) continue;
       const range = OverflowBounds.range(bounds);
-      const left = this.firstLinkOutside(
-        expr,
-        evaluation.type?.typeName ?? null,
+      const typeName = evaluation.type?.typeName ?? null;
+      const left =
+        expr.kind === "binary"
+          ? this.firstLinkOutside(expr, typeName, range)
+          : this.negationOutside(expr.operand, typeName, range);
+      if (left === null) continue;
+      this.report(
+        expr.span,
+        expr.kind === "binary" ? expr.operands : [expr.operand],
+        left,
         range,
       );
-      if (left === null) continue;
-      this.report(expr.span, expr.operands, left, range);
     }
     // A safe division is one `/` or `%` link over its numerator and divisor
     for (const [call, division] of Evaluated.divisions(this.context)) {
@@ -107,6 +113,26 @@ class BoundedOperationAnalyzer {
       result = linked;
     }
     return null;
+  }
+
+  /**
+   * A unary `-`'s exact value outside `range` (#2418: an operator of its
+   * own); null when its operand is not known at compile time, or the value
+   * lies inside the range
+   */
+  private negationOutside(
+    operand: TExpression,
+    typeName: string | null,
+    range: { readonly low: bigint; readonly high: bigint },
+  ): bigint | null {
+    const folded = OperandTyper.constantResultOf(
+      operand,
+      this.context,
+      typeName,
+    );
+    if (folded.kind !== "value") return null;
+    const negated = -folded.value;
+    return negated < range.low || negated > range.high ? negated : null;
   }
 
   /** One link's exact value, as C computes it; null at a zero divisor */

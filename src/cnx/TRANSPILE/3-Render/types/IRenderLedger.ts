@@ -29,6 +29,7 @@ interface IRenderLedger {
   readonly narrowings: Set<TExpression>;
   readonly overflowChains: Set<TExpression>;
   readonly overflowNegations: Set<TExpression>;
+  readonly boundedNegations: Set<TExpression>;
   readonly floatBitWrites: Set<TExpression>;
   readonly compoundOverflows: Set<IAssignmentSyntax>;
   readonly boundedCompounds: Set<IAssignmentSyntax>;

@@ -104,6 +104,7 @@ import type IPlannedWholeArrayWrite from "./2-Plan/types/IPlannedWholeArrayWrite
 import type TType from "../types/TType";
 import VariableModifierBuilder from "./3-Render/codegen/helpers/VariableModifierBuilder";
 import ArrayInitHelper from "./3-Render/codegen/helpers/ArrayInitHelper";
+import OverflowLink from "./3-Render/codegen/helpers/OverflowLink";
 import generateCriticalStatement from "./3-Render/codegen/generators/statements/CriticalGenerator";
 import generateSwitchStatement from "./3-Render/codegen/generators/statements/SwitchGenerator";
 import type IPlannedSwitch from "./3-Render/codegen/types/IPlannedSwitch";
@@ -823,14 +824,32 @@ class CodeGenWalker {
     const negation = this.filePlan.overflowNegations.get(expr) ?? null;
     if (negation !== null) this.rendering.overflowNegations.add(expr);
     const atWidth = this.plannedWholeBitmapOperation(expr);
-    return this.invokeGenerator(generateUnaryExpr, {
+    const reduction = CodeGenWalker.decidedAt(
+      this.filePlan.boundedNegations,
+      expr,
+      this.rendering.boundedNegations,
+    );
+    const operandCode = this.renderUnary(operand);
+    const written = this.invokeGenerator(generateUnaryExpr, {
       operator: expr.operator,
-      operandCode: this.renderUnary(operand),
+      operandCode,
       minimum,
       complementCast,
       negation: negation?.name ?? null,
       atWidth,
     });
+    if (reduction === null) return written;
+    // #1241: ADR-044's rule -- an operation over operands of the same
+    // bounds reduces into them -- fired in 2.2 for this negation
+    AdrProvenance.record(
+      "044",
+      expr.span.line,
+      undefined,
+      reduction.narrowing.declaredAt,
+    );
+    return OverflowLink.negation(operandCode, written, reduction, (n, v) =>
+      this.renderBoundsNarrowing(n, v),
+    );
   }
 
   /**
@@ -1852,6 +1871,7 @@ class CodeGenWalker {
       narrowings: new Set(),
       overflowChains: new Set(),
       overflowNegations: new Set(),
+      boundedNegations: new Set(),
       floatBitWrites: new Set(),
       compoundOverflows: new Set(),
       boundedCompounds: new Set(),
@@ -1920,10 +1940,10 @@ class CodeGenWalker {
    * What 2.2 planned at `site` in a map holding only the sites it decided
    * something for, recorded as rendered; null for a site it holds nothing at
    */
-  private static decidedAt<V>(
-    planned: ReadonlyMap<IAssignmentSyntax, V>,
-    site: IAssignmentSyntax,
-    rendered: Set<IAssignmentSyntax>,
+  private static decidedAt<K, V>(
+    planned: ReadonlyMap<K, V>,
+    site: K,
+    rendered: Set<K>,
   ): V | null {
     const decision = planned.get(site);
     if (decision === undefined) return null;
@@ -2088,6 +2108,11 @@ class CodeGenWalker {
       this.filePlan.overflowNegations.keys(),
       this.rendering.overflowNegations,
       "overflow negation",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.boundedNegations.keys(),
+      this.rendering.boundedNegations,
+      "bounded negation",
     );
     CodeGenWalker.assertAllRendered(
       CodeGenWalker.decidedSites(this.filePlan.floatBitWrites),
