@@ -10,6 +10,8 @@
 // decision, and the typer leaves it indeterminate. Integer saturation never
 // applies to it: `u * choose(y)` is C++'s own arithmetic, 7.5. Before, it went
 // through the u32 clamp helper, which converted 2.5 to 2 and gave 6.0.
+// `c *<- choose(y)` is the same operator (ADR-024), so it computes 7.5 too
+// and stores 7, where the helper would store 6 (#1754 review).
 #include "ovl.hpp"
 
 #include <stdint.h>
@@ -20,6 +22,11 @@ int main(void) {
     const float r = u * choose(y);
     if (r != 7.5) {
         return 1U;
+    }
+    uint32_t c = 3U;
+    c *= choose(y);
+    if (c != 7) {
+        return 2U;
     }
     return 0U;
 }
