@@ -369,6 +369,27 @@ a callback type because some struct declares a field of it, and that stays true
 in a file that imports the struct. The alternative would make the same
 assignment legal or illegal depending on the include graph.
 
+### Calling a C Header's Function-Pointer Variable (#1741)
+
+A variable a C header declares as a function pointer is called like a C
+function, whether a typedef spells its type (`getter_t h_getter`) or it is
+written inline (`float (*h_inline)(void)`), the same as a struct field of that
+type (`h_ops.get()`). An element of an array of them takes one subscript per
+dimension (`g_ops[1](4)`); any other count is E0422. Each call is checked
+against the C signature the way a call to a C function is: a `cstring` passed
+where C may write is E0900, and a discarded non-void result is E0708. A name
+no header or file declares is still E0422. Until #2509 the typedef'd form was
+E0422 "called before definition", and only the inline form was callable,
+because the header reader happened to collect it as a function. Owner ruling
+on #1741, 2026-11-29.
+
+Each of these can be NULL, so since #2559 a call through one needs a
+`C_NULL` check first, or it is E0908 (ADR-046, _Calling Through a C Function
+Pointer_). Until then none was checked, and an unset one compiled and the
+program crashed. Asserted by `tests/bugs/issue-2559-c-fp-null-check/`,
+`tests/bugs/issue-1741-c-fp-variable-call/` and
+`tests/bugs/issue-2311-mut-cstring-const/inline-callback-*.test.cnx`.
+
 ## Scope-Context Matrix (#1219)
 
 Severity follows the eslint model: `off` records that a cell **cannot exist**,
@@ -406,6 +427,40 @@ are `error` at one hop and at two.
 
 off: global variable and scope member -- a parameter only exists in a function
 or scope method signature.
+
+E0359 is stated in [Transpilation to C](#transpilation-to-c): an array whose every element has a default is sized by a value cnx can read. [ADR-017](adr-017-enums.md#default-value) gives an enum array the same default.
+
+<!-- MATRIX-SEVERITY code: E0359 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | warn     |
+| top-level function | same file               | warn     |
+| scope member       | same file               | warn     |
+| scope method       | same file               | warn     |
+| for header         | same file               | warn     |
+| global variable    | imported direct         | warn     |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation. The `imported direct` and `imported transitive` cells are unmeasured: cnx@0.4.1 records no declaration for an E0359, so the matrix places no fixture in them, although such a program exists, for example a callback array sized by a macro, from an included header, whose value cnx cannot read.
 
 <!-- MATRIX-SEVERITY code: E0879 -->
 

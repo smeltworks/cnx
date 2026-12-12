@@ -1732,7 +1732,14 @@ describe("CodeGenWalker Coverage Tests", () => {
       });
 
       // Register struct field type with underscore (simulates C++ imported struct)
-      symbolTable.addStructField("Outer", "dummy", "SeaDash_Parse_Result");
+      symbolTable.addStructField(
+        "Outer",
+        "dummy",
+        "SeaDash_Parse_Result",
+        undefined,
+        undefined,
+        "test.h",
+      );
 
       // #1445 box 3: the walk and the render-side services are two objects now.
       // The host is constructed here and injected, so assertions about the host.state
@@ -1780,7 +1787,14 @@ describe("CodeGenWalker Coverage Tests", () => {
       const symbols = TSymbolInfoAdapter.convert(tSymbols);
 
       // Register struct field type with underscore but NOT a C++ namespace
-      symbolTable.addStructField("Data", "value", "some_plain_type");
+      symbolTable.addStructField(
+        "Data",
+        "value",
+        "some_plain_type",
+        undefined,
+        undefined,
+        "test.h",
+      );
 
       // #1445 box 3: the walk and the render-side services are two objects now.
       // The host is constructed here and injected, so assertions about the host.state
@@ -2374,5 +2388,130 @@ describe("CodeGenWalker Coverage Tests", () => {
       expect(code).not.toContain("char s[16]");
       expect(code).toContain("char s[17]");
     });
+  });
+});
+
+// ADR-034 (#2583): a bitmap field typed by an enum -- the plan 2.2 makes for
+// its writes and reads, and the type 1.4 settles for a scoped field type
+describe("CodeGenWalker enum-typed bitmap fields (#2583)", () => {
+  const source = `
+    enum GpioMode { Input, Output, Alternate, Analog }
+    enum Polarity { Low, High }
+    bitmap8 Pins {
+      GpioMode MODE[2],
+      Polarity WIDE[2],
+      Reserved[4]
+    }
+    scope Motor {
+      enum Direction { Forward, Reverse }
+      bitmap8 Control {
+        this.Direction DIRECTION,
+        Reserved[7]
+      }
+      public void turn(Direction direction) {
+        mut Control control <- 0;
+        control.DIRECTION <- direction;
+      }
+    }
+    void main(GpioMode mode) {
+      mut Pins pins <- 0;
+      pins.MODE <- GpioMode.Output;
+      pins.MODE <- mode;
+      GpioMode read <- pins.MODE;
+      Polarity wide <- pins.WIDE;
+    }
+  `;
+
+  it("writes a member as its number, the integer write", () => {
+    const { code } = setupGenerator(source, { cppMode: false });
+    expect(code).toContain("(pins & ~(0x3U << 0)) | (1U << 0)");
+  });
+
+  it("converts any other value of the enum before it is masked", () => {
+    const { code } = setupGenerator(source, { cppMode: false });
+    expect(code).toContain("(((uint32_t)mode & 0x3U) << 0)");
+  });
+
+  it("reads a field its enum fills through the helper, by the enum's run table", () => {
+    const { code } = setupGenerator(source, { cppMode: false });
+    expect(code).toContain(
+      "const GpioMode read = (GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), cnx_enum_runs_GpioMode, 2U);",
+    );
+  });
+
+  it("reads a field wider than its enum clamped to the enum's nearest member", () => {
+    const { code } = setupGenerator(source, { cppMode: false });
+    expect(code).toContain(
+      "(Polarity)cnx_clamp_enum((((uint32_t)pins >> 2) & 0x3U), cnx_enum_runs_Polarity, 2U)",
+    );
+    expect(code).toContain("static inline uint32_t cnx_clamp_enum(");
+    expect(code).toContain(
+      "static const uint32_t cnx_enum_runs_Polarity[2U] = {0U, 1U};",
+    );
+  });
+
+  it("spells the read's conversions as C++ casts in C++", () => {
+    const { code } = setupGenerator(source, { cppMode: true });
+    expect(code).toContain(
+      "static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(pins) >> 0) & 0x3U), cnx_enum_runs_GpioMode, 2U))",
+    );
+  });
+
+  it("reads a bit of a typed field out of the clamped bits, never the enum", () => {
+    const { code } = setupGenerator(
+      `
+        enum Polarity { Low, High }
+        bitmap8 Lines { Polarity WIDE[2], Reserved[6] }
+        bool high(Lines lines) {
+          return lines.WIDE[1];
+        }
+      `,
+      { cppMode: false },
+    );
+    // MISRA C:2012 Rule 10.1: the shift's operand is the helper's uint32_t
+    expect(code).toContain(
+      "((cnx_clamp_enum((((uint32_t)(*lines) >> 0) & 0x3U), cnx_enum_runs_Polarity, 2U) >> 1U) & 0x1U)",
+    );
+    expect(code).not.toContain("(Polarity)cnx_clamp_enum");
+  });
+
+  it("settles a this-qualified field type to the scope's enum", () => {
+    const { code } = setupGenerator(source, { cppMode: false });
+    expect(code).toContain("(((uint32_t)direction & 0x1U) << 0)");
+  });
+
+  it("measures a typed field at its declared width, not its enum's", () => {
+    const { code } = setupGenerator(
+      `
+        enum Mode { M0, M1, M2, M3 }
+        bitmap8 Small { Mode P[3], U[5] }
+        u32 measure(Mode m, Small s) {
+          u32 field <- s.P.type_bit_length;
+          u32 value <- s.P.value_bit_length;
+          u32 own <- m.type_bit_length;
+          return field + value + own;
+        }
+      `,
+      { cppMode: false },
+    );
+    expect(code).toContain("const uint32_t field = 3;");
+    expect(code).toContain("const uint32_t value = 3;");
+    expect(code).toContain("const uint32_t own = 2;");
+  });
+
+  // A subscript measured by its type reads none of the field's bits, so it
+  // plans no clamp helper; its value is not pinned here (#2626)
+  it("plans no read for a subscript of a typed field measured by its type", () => {
+    const { code } = setupGenerator(
+      `
+        enum Mode { M0, M1, M2, M3 }
+        bitmap8 Small { Mode P[3], U[5] }
+        u32 measure(Small s) {
+          return s.P[0, 2].type_bit_length;
+        }
+      `,
+      { cppMode: false },
+    );
+    expect(code).not.toContain("cnx_clamp_enum");
   });
 });

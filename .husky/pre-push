@@ -6,6 +6,16 @@
 echo "## Quality Check Results"
 echo ""
 
+# #2563: a checkout that `npm ci` never ran in (a fresh clone or worktree)
+# fails the checks below for reasons none of them names: prettier cannot find
+# its plugin, knip lists every tool as an unlisted binary, and the tests run
+# without a bundle. Stop here, in seconds, and say what to run.
+if [ ! -x node_modules/.bin/tsx ] || [ ! -f prettier-plugin/dist/index.js ]; then
+    echo "❌ This checkout is not installed (no node_modules/.bin/tsx or prettier-plugin/dist/index.js)."
+    echo "   Run: npm ci"
+    exit 1
+fi
+
 # Track overall status
 all_passed=true
 

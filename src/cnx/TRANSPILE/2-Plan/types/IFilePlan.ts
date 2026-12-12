@@ -1,3 +1,4 @@
+import type IPlannedBitmapOperation from "./IPlannedBitmapOperation";
 import type IPlannedCharacterWrite from "./IPlannedCharacterWrite";
 import type IPlannedOverflowHelper from "../../../types/IPlannedOverflowHelper";
 import type IPlannedSafeDivision from "../../../types/IPlannedSafeDivision";
@@ -6,6 +7,7 @@ import type IPlannedArgument from "./IPlannedArgument";
 import type IPlannedFunctionParameter from "./IPlannedFunctionParameter";
 import type IParameterSyntax from "../../../types/syntax/IParameterSyntax";
 import type IPlannedFloatBits from "./IPlannedFloatBits";
+import type IPlannedRegisterAccess from "./IPlannedRegisterAccess";
 import type IEmissionPlan from "../../../types/IEmissionPlan";
 import type TPlannedNarrowing from "./TPlannedNarrowing";
 import type IPlannedAtomic from "../../types/IPlannedAtomic";
@@ -19,6 +21,7 @@ import type TCaseLabelSyntax from "../../../types/syntax/TCaseLabelSyntax";
 import type IConstSpelling from "./IConstSpelling";
 import type TExpressionOf from "../../../types/syntax/TExpressionOf";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
+import type TPlannedBitValue from "../../../types/TPlannedBitValue";
 import type TTypeSyntax from "../../../types/syntax/TTypeSyntax";
 import type IPlannedCast from "./IPlannedCast";
 import type IPlannedOverflowChain from "./IPlannedOverflowChain";
@@ -30,6 +33,7 @@ import type TType from "../../../types/TType";
 import type TPlannedLazyTernary from "./TPlannedLazyTernary";
 import type IPlannedType from "./IPlannedType";
 import type TNegativeMinimum from "./TNegativeMinimum";
+import type IPlannedBitmapClamp from "./IPlannedBitmapClamp";
 import type TStructInitializerForm from "./TStructInitializerForm";
 import type IFileSetup from "../../types/IFileSetup";
 import type IHeaderSetup from "../../types/IHeaderSetup";
@@ -92,6 +96,26 @@ interface IFilePlan {
   >;
   /** MISRA 10.1: each written `~` of an unsigned operand, and the C type it is cast back to */
   readonly complementCasts: ReadonlyMap<TExpressionOf<"unary">, string>;
+  /** ADR-034 (#2583): each run-time value written to a whole bitmap, clamped field by field */
+  readonly bitmapClamps: ReadonlyMap<TExpression, IPlannedBitmapClamp>;
+  /** ADR-034 (#2583): each compound assignment to a whole bitmap, its result clamped field by field */
+  readonly compoundBitmapClamps: ReadonlyMap<
+    IAssignmentSyntax,
+    IPlannedBitmapClamp
+  >;
+  /**
+   * ADR-034: each written binary level or `~` whose operations are
+   * whole-bitmap operations, each computed at its bitmap's width
+   */
+  readonly wholeBitmapOperations: ReadonlyMap<
+    TExpression,
+    IPlannedBitmapOperation
+  >;
+  /** ADR-034: each compound assignment to a whole bitmap, computed at its width */
+  readonly wholeBitmapCompounds: ReadonlyMap<
+    IAssignmentSyntax,
+    IPlannedBitmapOperation
+  >;
   /** ADR-007: each written range read of a float's bits, and its union */
   readonly floatBitReads: ReadonlyMap<TPostfixOpSyntax, IPlannedFloatBits>;
   /** ADR-007: each assignment target, and the union it writes a float's bits through (null: none) */
@@ -169,10 +193,18 @@ interface IFilePlan {
   readonly compoundCasts: ReadonlyMap<IAssignmentSyntax, string>;
 
   /**
-   * ADR-004: the `uintN_t` each byte-aligned write to a write-only register
-   * member is written through, for each write that is one memory access
+   * ADR-004: the `uintN_t` and the address each byte-aligned write to a
+   * write-only register member is written through, for each write that is
+   * one memory access
    */
-  readonly registerAccesses: ReadonlyMap<IAssignmentSyntax, string>;
+  readonly registerAccesses: ReadonlyMap<
+    IAssignmentSyntax,
+    IPlannedRegisterAccess
+  >;
+  /** #2483: each `<-` bit write whose value's bits 2.2 knows, and what it knows */
+  readonly bitWriteValues: ReadonlyMap<IAssignmentSyntax, TPlannedBitValue>;
+  /** #2483: each bit range read that the bit write it is the value of masks */
+  readonly writerMaskedRanges: ReadonlySet<TPostfixOpSyntax>;
   /** ADR-044: every overflow helper the file calls, by the name 2.2 decided */
   readonly overflowHelpers: ReadonlyMap<string, IPlannedOverflowHelper>;
   /** #1927: the C types the file's text uses, which decide `<stdint.h>`/`<stdbool.h>` */

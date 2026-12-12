@@ -1,0 +1,68 @@
+#pragma target host
+#include "enum_field_cast_macros.h"
+// test-execution
+// test-adr: 034
+// #2583: a value written whole is clamped where the fold does not know the
+// bits of an enum-typed field, and only there; its other bits are stored as
+// they are (derived). `(~CAST_ONE & 0xFC) | 0x01` fixes MODE at Run whatever
+// CAST_ONE holds, so a static of it is written as its expression, not
+// E0909: no operator of it can clamp or wrap, which a static's `<<` of the
+// macro could (bitmap-static-operation-unknown-error). A local
+// `(x << 2) | 0x01` is written with no clamp. `(x << 4) | 0x01` into Dual
+// fixes MODE at Run and LEVEL at Low: no clamp. COUNT takes the rest.
+// NEGATIVE CONTROL: `(x << 2) | 0x01` into Dual leaves LEVEL to x, so it is
+// clamped: x = 3 puts 3 in LEVEL, clamped to Peak, so the byte is 0x09.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+enum Level {
+    Low,
+    High,
+    Peak
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+bitmap8 Dual {
+    Mode MODE[2],
+    Level LEVEL[2],
+    COUNT[4]
+}
+
+Control STATIC_CONTROL <- (~CAST_ONE & 0xFC) | 0x01;
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 main() {
+    u8 staticBits <- STATIC_CONTROL;
+    if (staticBits != 0xFD) {
+        return 1;
+    }
+    u8 x <- atRunTime(3);
+    Control local <- (x << 2) | 0x01;
+    u8 localBits <- local;
+    if (localBits != 0x0D) {
+        return 2;
+    }
+    Dual both <- (x << 4) | 0x01;
+    u8 bothBits <- both;
+    if (bothBits != 0x31) {
+        return 3;
+    }
+    // NEGATIVE CONTROL
+    Dual levelUnknown <- (x << 2) | 0x01;
+    u8 levelBits <- levelUnknown;
+    if (levelBits != 0x09) {
+        return 4;
+    }
+    return 0;
+}

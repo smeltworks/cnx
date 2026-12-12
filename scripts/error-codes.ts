@@ -37,14 +37,20 @@ import chalk from "chalk";
 
 import EmittedCodes from "./diagnostics/EmittedCodes";
 import ErrorCodeRegistry from "./diagnostics/ErrorCodeRegistry";
+import AdrDeclarationReader from "./matrix/AdrDeclarationReader";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const registryPath = join(rootDir, "docs", "error-codes.md");
+const decisionsDir = join(rootDir, "docs", "decisions");
 
 function main(): void {
   const markdown = readFileSync(registryPath, "utf-8");
   const emitted = EmittedCodes.read(EmittedCodes.testOwned(markdown));
-  const errors = ErrorCodeRegistry.check(markdown, emitted);
+  const errors = ErrorCodeRegistry.check(
+    markdown,
+    emitted,
+    AdrDeclarationReader.numbers(decisionsDir),
+  );
 
   if (errors.length > 0) {
     console.error(
@@ -58,7 +64,7 @@ function main(): void {
 
   console.log(
     chalk.green(
-      `Error-code registry is consistent (${ErrorCodeRegistry.rows(markdown).length} row(s), ${emitted.size} emitted in src/).`,
+      `Error-code registry is consistent (${ErrorCodeRegistry.summary(markdown)}; ${emitted.size} emitted in src/).`,
     ),
   );
 }

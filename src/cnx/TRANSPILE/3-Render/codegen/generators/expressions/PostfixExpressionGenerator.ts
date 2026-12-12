@@ -469,12 +469,8 @@ const getNumericBitWidth = (typeName: string, input: IGeneratorInput): number =>
   // too; a C header type's width, from a table 1.4 may not read, is render's
   LengthProperty.elementBits(typeName, {
     enumBitWidth: (name) => input.symbolTable?.getEnumBitWidth(name) || null,
-    enumBits: (name) => {
-      const members = input.symbols?.enumMembers?.get(name);
-      return members === undefined
-        ? null
-        : LengthProperty.enumBits(members.values());
-    },
+    // #2583: the bits 1.3 measured the enum at, once (`IEnumValueRange`)
+    enumBits: (name) => input.symbols?.enumValueRanges.get(name)?.bits ?? null,
     bitmapBitWidth: (name) => input.symbols?.bitmapBitWidth?.get(name) || null,
   }) ??
   C_TYPE_WIDTH[typeName] ??
@@ -502,10 +498,14 @@ const measuredHeaderFields = (
   return ForeignTypeFacts.fieldCount(measured.typeName, symbols) ?? undefined;
 };
 
-/** The bits one element of the measured value holds; 0 if not known */
+/**
+ * The bits one element of the measured value holds; 0 if not known. A
+ * bit-field holds the bits it is declared with, whatever type it reads as.
+ */
 const elementBitWidth = (
   measured: IOperandType,
   input: IGeneratorInput,
+  isBitField: boolean,
 ): number => {
   if (OperandTyper.isString(measured)) {
     // ADR-058: a string's buffer, `.size x 8`
@@ -515,8 +515,10 @@ const elementBitWidth = (
     );
     return LengthProperty.stringElementBits(measured.stringCapacity);
   }
-  // an enum's logical width is its members', not the C int it is stored in
-  if (measured.bitWidth !== null && measured.category !== "enum") {
+  // An enum's logical width is its members', not the C int it is stored in.
+  // A bitmap field typed by an enum is as wide as it is declared (#2583).
+  const declared = isBitField || measured.category !== "enum";
+  if (measured.bitWidth !== null && declared) {
     return measured.bitWidth;
   }
   // #1535: its fields' sizes together, without C padding (ADR-058 q7); a
@@ -602,7 +604,12 @@ const generateLengthProperty = (
     case "logical":
       return name.unit === "element_count"
         ? generateElementCount(ctx, input)
-        : measuredLength(ctx, input, name.unit as "bit_length" | "byte_length");
+        : measuredLength(
+            ctx,
+            input,
+            name.unit as "bit_length" | "byte_length",
+            subject.isBitField,
+          );
     case "spelling":
       return String(subject.spelling.length);
     case "memory":
@@ -634,9 +641,10 @@ const measuredLength = (
   ctx: IPropertyContext,
   input: IGeneratorInput,
   unit: "bit_length" | "byte_length",
+  isBitField: boolean,
 ): string => {
   const measured = ctx.measured!;
-  const element = elementBitWidth(measured, input);
+  const element = elementBitWidth(measured, input, isBitField);
   invariant(
     element > 0,
     `E0867 rejects this in pass 2.1 -- Cannot determine the length of unsupported type '${measured.typeName ?? "unknown"}'.`,
@@ -1249,6 +1257,13 @@ const handleBitRangeSubscript = (
       state,
       orchestrator,
     );
+  } else if (ctx.subscript.maskedByWriter) {
+    // #2483: the bit write this range is the value of masks it, at the
+    // range's width, so masking it here too would mask it twice
+    output.result =
+      start === "0" || start === "0U"
+        ? `(${ctx.result})`
+        : `(${ctx.result} >> ${start})`;
   } else {
     invariant(
       ctx.subscript.step?.before?.category !== "floating",

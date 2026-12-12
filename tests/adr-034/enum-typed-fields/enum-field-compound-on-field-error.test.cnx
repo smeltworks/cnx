@@ -1,0 +1,42 @@
+// test-error
+// test-adr: 034
+// #2583: a field typed by an enum reads as the enum, so a compound operator on
+// the field applies an arithmetic, bitwise or shift operator to an enum. That
+// is ADR-017's E0925, as for any other enum operand, and not E0857 (derived by
+// the tech lead of #2585). Before, each was E0857, which said the field was no
+// whole storage location. The field is reached directly, through a struct
+// member, through an array element, and in a `for` header.
+// NEGATIVE CONTROLS: a compound operator on the whole bitmap, `c +<- 1`, is
+// legal and clamped (owner ruling on #2583, 7552172740);
+// enum-field-compound-clamp.test.cnx runs it.
+// A compound operator on a field with no enum stays E0857:
+// ../bitmap-compound-same-file-error.test.cnx.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+struct Holder {
+    Control control;
+}
+
+void adjust(mut Control c, mut Holder holder, mut Control[2] many) {
+    c.MODE +<- 1;
+    c.MODE -<- 1;
+    c.MODE |<- 1;
+    c.MODE <<<- 1;
+    holder.control.MODE +<- 1;
+    many[1].MODE &<- 1;
+    for (mut u8 i <- 0; i < 2; c.MODE +<- 1) {
+        i +<- 1;
+    }
+
+    c +<- 1;
+}

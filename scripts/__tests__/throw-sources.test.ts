@@ -1,9 +1,10 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import ThrowSources from "../diagnostics/ThrowSources";
+import TrackedFiles from "../utils/TrackedFiles";
 
 /**
  * #1531: the throw corpus is every hand-written, non-test `.ts` under `src/`.
@@ -14,11 +15,7 @@ import ThrowSources from "../diagnostics/ThrowSources";
  */
 const GENERATED = /^\/\/ Generated from .* by ANTLR/;
 
-const tracked = execFileSync("git", ["ls-files", "--", "src/*.ts"], {
-  encoding: "utf-8",
-})
-  .split("\n")
-  .filter((path) => path.length > 0);
+const tracked = TrackedFiles.list(join(__dirname, "..", ".."), ["src/*.ts"]);
 
 describe("ThrowSources (#1531)", () => {
   const corpus = ThrowSources.read();

@@ -1,3 +1,9 @@
+import type IPlannedBitmapClamp from "./2-Plan/types/IPlannedBitmapClamp";
+import EnumFieldClamp from "./3-Render/codegen/helpers/EnumFieldClamp";
+import BitmapWidthMask from "./2-Plan/BitmapWidthMask";
+import type IPlannedBitmapWidth from "./2-Plan/types/IPlannedBitmapWidth";
+import type IPlannedBitmapOperation from "./2-Plan/types/IPlannedBitmapOperation";
+import type IPlannedLinksAtWidth from "./3-Render/codegen/types/IPlannedLinksAtWidth";
 import RegisterInstance from "../utils/RegisterInstance";
 import BindingSite from "../utils/BindingSite";
 import InterruptMask from "./3-Render/codegen/helpers/InterruptMask";
@@ -132,10 +138,12 @@ import scopeGenerator from "./3-Render/codegen/generators/declarationGenerators/
 import FormatUtils from "../utils/FormatUtils";
 import CArrayDimensions from "../utils/CArrayDimensions";
 import ExpressionShape from "../utils/ExpressionShape";
+import WholeBitmapOperation from "../utils/WholeBitmapOperation";
 import SafeDivision from "../utils/SafeDivision";
 import helperGenerators from "./3-Render/codegen/generators/support/HelperGenerator";
 import includeGenerators from "./2-Plan/IncludeGenerator";
 import DeclaredTypeInfo from "../PARSE/3-Declare/DeclaredTypeInfo";
+import ConstQualifier from "../utils/ConstQualifier";
 import DeclaredPointer from "../utils/DeclaredPointer";
 import type TTypeInfo from "../types/TTypeInfo";
 import memberAccessChain from "./3-Render/codegen/memberAccessChain";
@@ -190,6 +198,7 @@ import CTypeIncludes from "./2-Plan/CTypeIncludes";
 import WrittenCTypes from "./3-Render/codegen/helpers/WrittenCTypes";
 import invariant from "../utils/invariant";
 import StringUtils from "../utils/StringUtils";
+import StringValueForm from "../utils/StringValueForm";
 import AdrProvenance from "../instrumentation/AdrProvenance";
 import ExpressionNodes from "../utils/ExpressionNodes";
 import ParameterInputAdapter from "./3-Render/codegen/helpers/ParameterInputAdapter";
@@ -364,7 +373,41 @@ class CodeGenWalker {
       : code;
   }
 
+  /**
+   * ADR-034 (#2583): a value known only at run time written to a whole
+   * bitmap passes through the field clamp once per enum-typed field, the
+   * innermost call taking the value, so it is evaluated once. A whole-bitmap
+   * operation of the bitmap's width is already at it, as a compound's
+   * result is: `c <- c + 1` is spelled as `c +<- 1` is. Any other operation
+   * and a conditional are computed in `int` or wider, so they are converted
+   * to the backing type first (MISRA C:2012 Rule 10.3).
+   */
   private renderExpression(expr: TExpression): string {
+    const clamp = this.filePlan.bitmapClamps.get(expr);
+    if (clamp === undefined) return this.renderValue(expr);
+    this.rendering.bitmapClamps.add(expr);
+    const value = this.renderValue(expr);
+    if (this.isComputedAt(expr, clamp)) {
+      return EnumFieldClamp.ofAtWidth(clamp, value);
+    }
+    return WholeBitmapOperation.isComputedWider(expr)
+      ? EnumFieldClamp.ofResult(clamp, value, this.host.state)
+      : EnumFieldClamp.of(clamp, value);
+  }
+
+  /** ADR-034: whether `expr` is a whole-bitmap operation computed at `width` */
+  private isComputedAt(expr: TExpression, width: IPlannedBitmapWidth): boolean {
+    const planned = this.filePlan.wholeBitmapOperations.get(
+      ExpressionShape.unparenthesized(expr),
+    );
+    return (
+      planned !== undefined &&
+      planned.cType === width.cType &&
+      planned.widthMask === width.widthMask
+    );
+  }
+
+  private renderValue(expr: TExpression): string {
     const folded = this.filePlan.staticValues.get(expr);
     if (folded !== undefined) {
       const written = PrivateConstValue.written(
@@ -445,6 +488,17 @@ class CodeGenWalker {
    * An expression that is not a ternary is a plain value. The arms go over as thunks
    * because Issue #992's rule is the generator's: see `TPlannedTernary`.
    */
+  /**
+   * A conditional's arm: the static value 2.2 planned for it, where it
+   * planned one (ADR-034: a whole-bitmap operation in a static-storage
+   * initializer is written as its value), else the arm as written
+   */
+  private renderArm(arm: TExpression): string {
+    return this.filePlan.staticValues.has(arm)
+      ? this.renderValue(arm)
+      : this.renderBinary(arm);
+  }
+
   private planTernary(expr: TExpression): TPlannedTernary {
     if (expr.kind !== "ternary") {
       return { kind: "value", code: this.renderBinary(expr) };
@@ -454,8 +508,8 @@ class CodeGenWalker {
       return {
         kind: "ternary",
         renderCondition: () => this.renderBinary(expr.condition),
-        renderTrue: () => this.renderBinary(expr.whenTrue),
-        renderFalse: () => this.renderBinary(expr.whenFalse),
+        renderTrue: () => this.renderArm(expr.whenTrue),
+        renderFalse: () => this.renderArm(expr.whenFalse),
       };
     }
     this.rendering.lazyTernaries.add(expr);
@@ -463,10 +517,8 @@ class CodeGenWalker {
     if (planned.kind === "buffer") {
       return this.renderBufferTernary(expr, planned, condition);
     }
-    const whenTrue = this.renderQueuing(() => this.renderBinary(expr.whenTrue));
-    const whenFalse = this.renderQueuing(() =>
-      this.renderBinary(expr.whenFalse),
-    );
+    const whenTrue = this.renderQueuing(() => this.renderArm(expr.whenTrue));
+    const whenFalse = this.renderQueuing(() => this.renderArm(expr.whenFalse));
     invariant(
       whenTrue.queued.length + whenFalse.queued.length > 0,
       `2.2's lazy ternary on line ${expr.span.line} builds a temporary in an arm`,
@@ -510,6 +562,22 @@ class CodeGenWalker {
     invariant(declaration !== null, "a buffer ternary has a buffer");
     const indent = FormatUtils.indent(1);
     const fill = (arm: TExpression): string[] => {
+      const form = this.filePlan.stringValueForms.get(arm);
+      if (
+        planned.type.kind === "string" &&
+        form !== undefined &&
+        StringValueForm.builds(form)
+      ) {
+        // #2263: a concatenation or a substring arm is built in the buffer,
+        // the calls of its parts run in its branch
+        const capacity = planned.type.capacity;
+        const rendered = this.renderQueuing(() =>
+          StringUtils.build(temp, capacity, this.renderStringParts(form)),
+        );
+        return [...rendered.queued, ...rendered.code].map(
+          (line) => indent + line,
+        );
+      }
       const call = ExpressionShape.postfixView(arm)?.ops.at(-1);
       const inPlace =
         call !== undefined && FilePlanner.fillsInPlace(arm, planned.calls);
@@ -566,8 +634,10 @@ class CodeGenWalker {
    * #2332: render an operand that runs only sometimes, and hand back the
    * statements it queued to run before its statement instead of queuing them.
    */
-  private renderQueuing(render: () => string): {
-    code: string;
+  private renderQueuing<T = string>(
+    render: () => T,
+  ): {
+    code: T;
     queued: string[];
   } {
     const outer = this.host.state.pendingTempDeclarations;
@@ -653,6 +723,7 @@ class CodeGenWalker {
         minimum: null,
         complementCast: null,
         negation: null,
+        atWidth: null,
       });
     }
 
@@ -663,12 +734,14 @@ class CodeGenWalker {
     if (complementCast !== null) this.rendering.complementCasts.add(expr);
     const negation = this.filePlan.overflowNegations.get(expr) ?? null;
     if (negation !== null) this.rendering.overflowNegations.add(expr);
+    const atWidth = this.plannedWholeBitmapOperation(expr);
     return this.invokeGenerator(generateUnaryExpr, {
       operator: expr.operator,
       operandCode: this.renderUnary(operand),
       minimum,
       complementCast,
       negation: negation?.name ?? null,
+      atWidth,
     });
   }
 
@@ -780,6 +853,7 @@ class CodeGenWalker {
           step,
           floatBits: this.filePlan.floatBitReads.get(op) ?? null,
           narrowing,
+          maskedByWriter: this.filePlan.writerMaskedRanges.has(op),
         };
       }
       case "call": {
@@ -908,6 +982,7 @@ class CodeGenWalker {
     const renderOperands = operands.map(
       (operand) => () => this.renderBinaryLevel(this.planBinaryExpr(operand)),
     );
+    const atWidth = this.plannedLinksAtWidth(expr);
     switch (expr.level) {
       case "or":
         return {
@@ -920,11 +995,11 @@ class CodeGenWalker {
           render: () => this.renderShortCircuit(operands, " && "),
         };
       case "bitwiseOr":
-        return { kind: "join", separator: " | ", renderOperands };
+        return { kind: "join", separator: " | ", atWidth, renderOperands };
       case "bitwiseXor":
-        return { kind: "join", separator: " ^ ", renderOperands };
+        return { kind: "join", separator: " ^ ", atWidth, renderOperands };
       case "bitwiseAnd":
-        return { kind: "join", separator: " & ", renderOperands };
+        return { kind: "join", separator: " & ", atWidth, renderOperands };
       case "equality":
         return {
           kind: "comparison",
@@ -947,7 +1022,7 @@ class CodeGenWalker {
           renderOperands,
         };
       case "shift":
-        return { kind: "shift", operators, renderOperands };
+        return { kind: "shift", operators, atWidth, renderOperands };
       case "additive":
       case "multiplicative": {
         const overflow = CodeGenWalker.plannedAt(
@@ -960,14 +1035,48 @@ class CodeGenWalker {
         // render as integers -- a private const is written as its value
         return {
           kind: "arithmetic",
-          constantValue: overflow === null ? this.constantValue(expr) : null,
+          constantValue:
+            overflow === null && atWidth === null
+              ? this.constantValue(expr)
+              : null,
           operators,
           overflow,
+          atWidth,
           adrLine: expr.span.line,
           renderOperands,
         };
       }
     }
+  }
+
+  /**
+   * ADR-034: the links of `expr` 2.2 planned as whole-bitmap operations,
+   * each written at its bitmap's width; null for none
+   */
+  private plannedLinksAtWidth(expr: TExpression): IPlannedLinksAtWidth | null {
+    const planned = this.plannedWholeBitmapOperation(expr);
+    if (planned === null) return null;
+    return {
+      render: (left, operator, right, link) =>
+        BitmapWidthMask.operation(
+          planned,
+          left,
+          operator,
+          right,
+          this.host.state,
+          link,
+        ),
+    };
+  }
+
+  /** ADR-034: the whole-bitmap operation 2.2 planned at `expr`, recorded as rendered */
+  private plannedWholeBitmapOperation(
+    expr: TExpression,
+  ): IPlannedBitmapOperation | null {
+    const planned = this.filePlan.wholeBitmapOperations.get(expr);
+    if (planned === undefined) return null;
+    this.rendering.wholeBitmapOperations.add(expr);
+    return planned;
   }
 
   /**
@@ -1596,6 +1705,10 @@ class CodeGenWalker {
       casts: new Set(),
       minimums: new Set(),
       complementCasts: new Set(),
+      bitmapClamps: new Set(),
+      compoundBitmapClamps: new Set(),
+      wholeBitmapOperations: new Set(),
+      wholeBitmapCompounds: new Set(),
       structInitializers: new Set(),
       lazyOperands: new Set(),
       lazyTernaries: new Set(),
@@ -1662,6 +1775,26 @@ class CodeGenWalker {
     );
     rendered.add(site);
     return decision;
+  }
+
+  /** ADR-034: the width 2.2 planned a compound on a whole bitmap at, recorded as rendered */
+  private plannedBitmapWidthAt(
+    site: IAssignmentSyntax,
+  ): IPlannedBitmapOperation | null {
+    const width = this.filePlan.wholeBitmapCompounds.get(site);
+    if (width === undefined) return null;
+    this.rendering.wholeBitmapCompounds.add(site);
+    return width;
+  }
+
+  /** ADR-034 (#2583): the clamp 2.2 planned for a compound result, recorded as rendered */
+  private plannedBitmapClampAt(
+    site: IAssignmentSyntax,
+  ): IPlannedBitmapClamp | null {
+    const clamp = this.filePlan.compoundBitmapClamps.get(site);
+    if (clamp === undefined) return null;
+    this.rendering.compoundBitmapClamps.add(site);
+    return clamp;
   }
 
   /** MISRA 10.3: the promoted reads 2.2 planned in a value 2.3 renders */
@@ -1753,6 +1886,26 @@ class CodeGenWalker {
       this.filePlan.complementCasts.keys(),
       this.rendering.complementCasts,
       "complement cast",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.bitmapClamps.keys(),
+      this.rendering.bitmapClamps,
+      "whole-bitmap clamp",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.compoundBitmapClamps.keys(),
+      this.rendering.compoundBitmapClamps,
+      "compound bitmap clamp",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.wholeBitmapOperations.keys(),
+      this.rendering.wholeBitmapOperations,
+      "whole-bitmap operation",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.wholeBitmapCompounds.keys(),
+      this.rendering.wholeBitmapCompounds,
+      "whole-bitmap compound",
     );
     CodeGenWalker.assertAllRendered(
       this.filePlan.structInitializers.keys(),
@@ -2016,6 +2169,19 @@ class CodeGenWalker {
     output.push(
       ...helperGenerators.generateCastHelpers(
         plan.castHelpers,
+        this.host.isCppMode(),
+      ),
+    );
+
+    output.push(
+      ...helperGenerators.generateEnumClampHelper(plan.enumClampHelper),
+    );
+
+    output.push(...helperGenerators.generateEnumRunTables(plan.enumRunTables));
+
+    output.push(
+      ...helperGenerators.generateEnumFieldClampHelpers(
+        plan.enumFieldClampHelpers,
         this.host.isCppMode(),
       ),
     );
@@ -2478,16 +2644,15 @@ class CodeGenWalker {
       members: [...instance.members.values()].map((member) => {
         const cType = cTypes.get(member.fullyQualifiedCName);
         invariant(
-          cType !== undefined && member.offsetValue !== null,
-          "1.4 settles every register member's C type and offset",
+          cType !== undefined && member.address !== null,
+          "1.4 settles every register instance member's C type and address",
         );
         return {
           cName: member.fullyQualifiedCName,
           cType,
           access: member.access,
-          address: RegisterAddress.render(
-            instance.baseAddress! + member.offsetValue,
-          ),
+          // #2022: the address 1.4 settled whole, read and never re-added here
+          address: RegisterAddress.render(member.address),
         };
       }),
     };
@@ -3045,7 +3210,9 @@ class CodeGenWalker {
       emittedName,
       // #1209: an array copied into is written after it is declared
       modifierPrefix: VariableModifierBuilder.toPrefix(
-        array.copy === null ? modifiers : { ...modifiers, const: "" },
+        array.copy === null && !ConstQualifier.isSpelled(type)
+          ? modifiers
+          : { ...modifiers, const: "" },
       ),
       type,
       array,
@@ -3719,8 +3886,7 @@ class CodeGenWalker {
     // value as one C expression is never rendered
     const stringForm = this.filePlan.stringValueForms.get(site.value);
     const builtApart =
-      stringForm !== undefined &&
-      (stringForm.kind === "concat" || stringForm.kind === "substring");
+      stringForm !== undefined && StringValueForm.builds(stringForm);
     const character = this.filePlan.characterWrites.get(site);
     if (character !== undefined) {
       return this.renderCharacterWrite(site, character);
@@ -3789,7 +3955,10 @@ class CodeGenWalker {
           : null,
       plannedWholeArray: this.filePlan.wholeArrayWrites.get(site) ?? null,
       plannedCompoundCast: this.filePlan.compoundCasts.get(site) ?? null,
+      plannedBitmapWidth: this.plannedBitmapWidthAt(site),
+      plannedBitmapClamp: this.plannedBitmapClampAt(site),
       plannedRegisterAccess: this.filePlan.registerAccesses.get(site) ?? null,
+      plannedBitValue: this.filePlan.bitWriteValues.get(site) ?? null,
       state: this.host.state,
       // Already rendered once, above -- never again.
       generatedValue: () => value,
@@ -4472,11 +4641,6 @@ class CodeGenWalker {
       narrowing,
     );
     this.host.applyEffects(result.effects);
-
-    // Issue #304/#644: Transform NULL → nullptr in C++ mode
-    if (result.code === "NULL") {
-      return CppModeHelper.nullLiteral(this.host.state);
-    }
 
     return result.code;
   }

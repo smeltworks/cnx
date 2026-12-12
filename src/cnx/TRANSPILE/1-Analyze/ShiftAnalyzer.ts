@@ -34,18 +34,23 @@ import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import CompoundOperator from "../../utils/CompoundOperator";
 import EnumMemberValue from "./EnumMemberValue";
+import ShiftedWidth from "./helpers/ShiftedWidth";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type IOperandType from "../../types/IOperandType";
+import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
+import ExpressionShape from "../../utils/ExpressionShape";
+import invariant from "../../utils/invariant";
 import SourceOrder from "../../utils/SourceOrder";
 
 class ShiftCheck {
   constructor(
     private readonly analyzer: ShiftAnalyzer,
     private readonly context: IAnalysisContext,
+    private readonly wholeBitmap: IWholeBitmapOperations,
   ) {}
 
   /** Each `<<` / `>>` of one shift level, between adjacent operands */
@@ -60,6 +65,24 @@ class ShiftCheck {
       const left = level.operands[i];
       if (this.isSigned(left, enumBeingDeclared)) {
         this.analyzer.addError(left.span, operator);
+        continue;
+      }
+
+      // ADR-034: a whole-bitmap operation's result is a value of its
+      // bitmap, at the bitmap's width whatever its operands' types, which
+      // is the width 2.1 decided the shift is followed below
+      // (`WholeBitmapOperations.shiftWidthsOf`): `b * x >> 16` shifts a
+      // bitmap32's 32 bits, not the 16 of its `u16` operand
+      const bitmap = this.wholeBitmap.operations.get(
+        ExpressionShape.unparenthesized(left),
+      );
+      if (bitmap !== undefined) {
+        this.checkAmountAt(
+          this.bitmapBits(bitmap),
+          bitmap,
+          level.operands[i + 1],
+          level.written,
+        );
         continue;
       }
 
@@ -143,15 +166,29 @@ class ShiftCheck {
     amountExpr: TExpression,
     written: string,
   ): void {
-    if (shifted === null) return;
-    if (shifted.form.kind === "bitRange") {
-      return;
-    }
-    const integer =
-      shifted.category === "signed" || shifted.category === "unsigned";
-    const width = shifted.bitWidth;
-    if (!integer || width === null || shifted.dimensions.length > 0) return;
-    const leftType = shifted.typeName ?? shifted.category;
+    const width = ShiftedWidth.of(shifted);
+    if (shifted === null || width === null) return;
+    this.checkAmountAt(
+      width,
+      shifted.typeName ?? shifted.category,
+      amountExpr,
+      written,
+    );
+  }
+
+  private bitmapBits(bitmap: string): number {
+    const bits = this.context.symbols.bitmapBitWidth.get(bitmap);
+    invariant(bits !== undefined, `1.3 collected the width of '${bitmap}'`);
+    return bits;
+  }
+
+  /** `checkAmount` against a width already settled, of the type named */
+  private checkAmountAt(
+    width: number,
+    leftType: string,
+    amountExpr: TExpression,
+    written: string,
+  ): void {
     const amount = OperandTyper.constantOf(amountExpr, this.context);
     if (amount === null) return;
     const span = amountExpr.span;
@@ -185,9 +222,12 @@ class ShiftAnalyzer {
   constructor(private readonly context: IAnalysisContext) {}
 
   /** #1991: reads 1.2's syntax, not the parse tree */
-  public analyze(program: IProgramSyntax): IShiftError[] {
+  public analyze(
+    program: IProgramSyntax,
+    wholeBitmap: IWholeBitmapOperations,
+  ): IShiftError[] {
     this.errors = [];
-    const check = new ShiftCheck(this, this.context);
+    const check = new ShiftCheck(this, this.context, wholeBitmap);
 
     for (const [expr, enumBeingDeclared] of EnumMemberValue.expressions(
       program,

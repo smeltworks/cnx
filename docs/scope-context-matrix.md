@@ -35,7 +35,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-8 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `adr-004/register-expression-address-mmio.test.cnx`
 - `adr-004/register-imported-bitmap-member.test.cnx`
@@ -86,7 +86,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-4 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `bugs/issue-1203-non-addressable-mut-argument/c-pointer-parenthesized.test.cnx`
 - `bugs/issue-1203-non-addressable-mut-argument/parenthesized-chain-value.test.cnx`
@@ -113,7 +113,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-2 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `adr-007/subscript-length-one-spellings.test.cnx`
 - `bugs/issue-1114-struct-field-subscript-depth/field-c-header-error.test.cnx`
@@ -137,6 +137,16 @@ cell is declared by the ADR that owns it.
 | scope member       | ok        | ok     | ok         | warn        | warn       |
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | ok        | ok     | ok         | warn        | warn       |
+
+## ADR-007 E0857
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | warn   | warn       | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | ok        | warn   | warn       | warn        | warn       |
+| for header         | -         | -      | -          | -           | -          |
 
 ## ADR-007 E0858
 
@@ -218,7 +228,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | ok     | ok         | ok          | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
-11 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `bugs/issue-1133-guard-collision-diagnostic/guard-collision.test.cnx`
 - `bugs/issue-1833-miscased-cnx-extension/miscased-include-error.test.cnx`
@@ -292,7 +302,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-4 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `bugs/issue-1545-auto-const-one-rule/auto-const-one-rule.test.cnx`
 - `bugs/issue-1545-auto-const-one-rule/callback-arity.test.cnx`
@@ -339,7 +349,7 @@ cell is declared by the ADR that owns it.
 | scope method       | ok        | -      | -          | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
-21 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `adr-014/struct-inferred-every-position.test.cnx`
 - `adr-014/struct-literal-argument-by-value-callback.test.cnx`
@@ -423,7 +433,7 @@ cell is declared by the ADR that owns it.
 | scope method       | ok        | -      | -          | ok          | ok         |
 | for header         | -         | -      | -          | -           | -          |
 
-6 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `bugs/issue-1306-nested-scope-diagnostic/cross-file-nested.test.cnx`
 - `bugs/issue-2380-same-level-names/enum-beside-scope-error.test.cnx`
@@ -512,9 +522,10 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-16 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `adr-017/bare-enum-struct-literal-argument.test.cnx`
+- `adr-017/enum-flow-sites.test.cnx`
 - `bugs/issue-1531-declaration-rejections/cross-file-enum.test.cnx`
 - `bugs/issue-1669-enum-member-values/binary-values.test.cnx`
 - `bugs/issue-1669-enum-member-values/cross-file-const.test.cnx`
@@ -671,7 +682,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-17 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `bugs/issue-1268-qualified-zero-const/float-cast-bit-width.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-const-dimension.test.cnx`
@@ -690,6 +701,10 @@ cell is declared by the ADR that owns it.
 - `bugs/issue-1688-float-macro/unreadable-macro-cast.test.cnx`
 - `bugs/issue-1806-memory-length-u32/memory-length-imported-direct-narrowing-error.test.cnx`
 - `bugs/issue-1806-memory-length-u32/memory-length-imported-transitive-narrowing-error.test.cnx`
+- `bugs/issue-2372-category-conversion/integer-macro-bool-arithmetic-error.test.cnx`
+- `bugs/issue-2499-char-literal-integer-operand/char-literal-cast-control.test.cnx`
+- `bugs/issue-2618-field-read-arithmetic/field-read-narrowing-error.test.cnx`
+- `bugs/issue-2714-field-arithmetic-sign/field-arithmetic-sign-error.test.cnx`
 
 ## ADR-024 E0807
 
@@ -791,6 +806,36 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-024 E0914
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-024 E0945
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | ok        | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-024 E0959
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
 ## ADR-025
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -801,7 +846,7 @@ cell is declared by the ADR that owns it.
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
-1 linked fixture with no derivable context:
+Linked fixtures with no derivable context:
 
 - `bugs/issue-2052-scope-enum-case-label/scope-enum-case-label.test.cnx`
 
@@ -875,7 +920,7 @@ cell is declared by the ADR that owns it.
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
-21 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `adr-029/callback-assign.test.cnx`
 - `adr-029/callback-basic.test.cnx`
@@ -898,6 +943,16 @@ cell is declared by the ADR that owns it.
 - `bugs/issue-1566-struct-init-all-fields/struct-init-all-fields.test.cnx`
 - `bugs/issue-1568-init-designated-position/init-designated-position.test.cnx`
 - `bugs/issue-2157-array-parameter-list/chained-call.test.cnx`
+
+## ADR-029 E0359
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
 
 ## ADR-029 E0422
 
@@ -949,7 +1004,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | ok     | warn       | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
-12 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `bugs/issue-1312-undefined-type-position/transitive-type-resolves.test.cnx`
 - `bugs/issue-1353-undeclared-value-position/declared-value-resolves.test.cnx`
@@ -1024,21 +1079,148 @@ cell is declared by the ADR that owns it.
 | scope method       | ok        | ok     | warn       | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
-4 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
+- `adr-034/enum-typed-fields/enum-field-argument.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-arithmetic.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-atomic-compound-exclusive.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-atomic-compound-masked.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-compound-clamp.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-const-path.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-foreign-copy.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-known-fields.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-negated-hex-literal.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-not-enum-error.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-register-copy.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-saturate.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-static-field-unknown-error.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-static-folded.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-too-wide-error.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-whole-clamp.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-whole-width.test.cnx`
+- `adr-034/enum-typed-fields/enum-field-wide-carry.test.cnx`
+- `adr-034/width-by-including-file-cpp/width-by-including-file-cpp.test.cnx`
+- `adr-034/width-by-including-file/width-by-including-file.test.cnx`
+- `bitmap/bitmap-atomic-compound-operand.test.cnx`
+- `bitmap/bitmap-chain-operand-fit.test.cnx`
+- `bitmap/bitmap-complement-masked.test.cnx`
+- `bitmap/bitmap-compound-operand-masked.test.cnx`
+- `bitmap/bitmap-compound-operand-precedence.test.cnx`
 - `bitmap/bitmap-error-bits.test.cnx`
+- `bitmap/bitmap-macro-operand-clamp.test.cnx`
+- `bitmap/bitmap-macro-operand-unknown-width.test.cnx`
+- `bitmap/bitmap-macro-operand-width-avr-error.test.cnx`
+- `bitmap/bitmap-macro-operand-width-avr.test.cnx`
+- `bitmap/bitmap-macro-operand-width.test.cnx`
+- `bitmap/bitmap-operand-destination.test.cnx`
+- `bitmap/bitmap-operation-computed-type.test.cnx`
+- `bitmap/bitmap-operation-float-operand.test.cnx`
+- `bitmap/bitmap-saturate.test.cnx`
+- `bitmap/bitmap-static-computed-type.test.cnx`
+- `bitmap/bitmap-static-conditional-arm.test.cnx`
+- `bitmap/bitmap-static-macro-arm.test.cnx`
+- `bitmap/bitmap-static-operation-unknown-error.test.cnx`
+- `bitmap/bitmap-static-operation-width.test.cnx`
+- `bitmap/bitmap-whole-width.test.cnx`
+- `bitmap/bitmap16-operation-unsigned.test.cnx`
 - `bugs/issue-1514-cross-file-bitmap-register/cross-file-bitmap-register.test.cnx`
 - `bugs/issue-1531-declaration-rejections/cross-file-bitmap.test.cnx`
 - `bugs/issue-2251-bitmap-field-bit-index/field-bit-index-register.test.cnx`
+- `bugs/issue-2584-duplicate-bitmap-field/cross-file-duplicate-field.test.cnx`
+- `bugs/issue-2584-duplicate-bitmap-field/duplicate-field-width.test.cnx`
+- `bugs/issue-2584-duplicate-bitmap-field/duplicate-field.test.cnx`
+- `bugs/issue-2618-field-read-arithmetic/field-read-narrowing-error.test.cnx`
+- `bugs/issue-2618-field-read-arithmetic/register-field-arithmetic.test.cnx`
+- `bugs/issue-2714-field-arithmetic-sign/field-arithmetic-sign-error.test.cnx`
+
+## ADR-034 E0428
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | ok     | ok         | -           | -          |
+| top-level function | ok        | ok     | ok         | -           | -          |
+| scope member       | ok        | ok     | ok         | -           | -          |
+| scope method       | ok        | ok     | ok         | -           | -          |
+| for header         | ok        | ok     | ok         | -           | -          |
+
+## ADR-034 E0800
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0802
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
 
 ## ADR-034 E0857
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | -         | -      | -          | -           | -          |
-| top-level function | ok        | ok     | ok         | warn        | warn       |
+| top-level function | ok        | ok     | ok         | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
-| scope method       | ok        | ok     | ok         | warn        | warn       |
+| scope method       | ok        | ok     | ok         | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0867
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | ok        | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0868
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0869
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | ok        | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0872
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0873
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-034 E0881
@@ -1081,6 +1263,26 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-034 E0909
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | ok     | warn       | warn        | warn       |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0910
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | ok     | ok         | warn        | warn       |
+| top-level function | ok        | ok     | ok         | warn        | warn       |
+| scope member       | ok        | ok     | ok         | warn        | warn       |
+| scope method       | ok        | ok     | ok         | warn        | warn       |
+| for header         | ok        | ok     | ok         | warn        | warn       |
+
 ## ADR-034 E0921
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -1090,6 +1292,126 @@ cell is declared by the ADR that owns it.
 | scope member       | ok        | ok     | ok         | warn        | warn       |
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | ok        | ok     | ok         | warn        | warn       |
+
+## ADR-034 E0925
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0944
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | ok        | ok     | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-034 E0945
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0946
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | ok        | ok     | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-034 E0950
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0951
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0953
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 E0957
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-034 E0958
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-034 enum-field-constant
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | ok     | ok         | warn        | warn       |
+| top-level function | ok        | ok     | ok         | warn        | warn       |
+| scope member       | ok        | ok     | ok         | warn        | warn       |
+| scope method       | ok        | ok     | ok         | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-034 field-bounds-constant
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-034 whole-bitmap-operator
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
 
 ## ADR-035
 
@@ -1101,8 +1423,12 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-17 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
+- `adr-034/header-array-field-fill.test.cnx`
+- `adr-034/header-array-field-short-error.test.cnx`
+- `adr-034/header-char-array-string-error.test.cnx`
+- `adr-034/header-char-array-string.test.cnx`
 - `adr-035/array-count-included-error.test.cnx`
 - `adr-035/array-count-transitive-error.test.cnx`
 - `adr-035/inferred-size-render.test.cnx`
@@ -1127,6 +1453,16 @@ cell is declared by the ADR that owns it.
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | -         | -      | -          | -           | -          |
 | top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-035 E0864
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
@@ -1171,7 +1507,7 @@ cell is declared by the ADR that owns it.
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
-1 linked fixture with no derivable context:
+Linked fixtures with no derivable context:
 
 - `bugs/issue-1768-variable-dimension/header-variable.test.cnx`
 
@@ -1225,6 +1561,16 @@ cell is declared by the ADR that owns it.
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | ok        | ok     | ok         | warn        | warn       |
 
+## ADR-036 E0913
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
 ## ADR-036 E0917
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -1245,7 +1591,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-6 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `adr-037/conditional-compilation.test.cnx`
 - `adr-037/define-every-rejected-form-error.test.cnx`
@@ -1284,7 +1630,7 @@ cell is declared by the ADR that owns it.
 | scope method       | ok        | warn   | warn       | ok          | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
-2 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `bugs/issue-1669-enum-member-values/value-overflow.test.cnx`
 - `bugs/issue-2409-header-arithmetic/header-arithmetic.test.cnx`
@@ -1329,6 +1675,66 @@ cell is declared by the ADR that owns it.
 | scope method       | ok        | -      | -          | warn        | warn       |
 | for header         | ok        | -      | -          | warn        | warn       |
 
+## ADR-044 E0954
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-044 E0955
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-044 E0956
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-044 bounded-constant
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-044 bounded-define-before-use
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-044 bounded-literal-step
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-045
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -1339,7 +1745,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-9 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `bugs/issue-1209-string-array-return/callback-return.test.cnx`
 - `bugs/issue-1209-string-array-return/cross-file.test.cnx`
@@ -1441,15 +1847,75 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-045 E0896
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-045 E0922
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-045 E0923
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-045 E0928
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | warn      | warn   | warn       | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
+
 ## ADR-045 E0929
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | ok        | -      | -          | -           | -          |
-| top-level function | ok        | -      | -          | -           | -          |
-| scope member       | ok        | -      | -          | -           | -          |
-| scope method       | ok        | -      | -          | -           | -          |
-| for header         | ok        | -      | -          | -           | -          |
+| global variable    | ok        | warn   | warn       | warn        | warn       |
+| top-level function | ok        | warn   | warn       | warn        | warn       |
+| scope member       | ok        | warn   | warn       | warn        | warn       |
+| scope method       | ok        | warn   | warn       | warn        | warn       |
+| for header         | ok        | warn   | warn       | warn        | warn       |
+
+## ADR-045 E0947
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | warn        | warn       |
+| top-level function | ok        | -      | -          | warn        | warn       |
+| scope member       | -         | -      | -          | warn        | warn       |
+| scope method       | ok        | -      | -          | warn        | warn       |
+| for header         | ok        | -      | -          | warn        | warn       |
+
+## ADR-045 E0948
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | -      | -          | warn        | warn       |
+| top-level function | ok        | -      | -          | warn        | warn       |
+| scope member       | ok        | -      | -          | warn        | warn       |
+| scope method       | ok        | -      | -          | warn        | warn       |
+| for header         | ok        | -      | -          | warn        | warn       |
 
 ## ADR-045 string-copy
 
@@ -1591,6 +2057,16 @@ cell is declared by the ADR that owns it.
 | scope method       | ok        | -      | -          | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-050 E0916
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | warn      | -      | -          | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | warn      | -      | -          | warn        | warn       |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-051
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -1601,7 +2077,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-3 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `bugs/issue-1175-constant-dimensions/enum-zero-divisor.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/length-property-divisor-imported.test.cnx`
@@ -1677,7 +2153,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-8 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `adr-057/local-shadows-scope.test.cnx`
 - `adr-057/scope-variable-does-not-capture-type.test.cnx`
@@ -1788,7 +2264,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-13 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `adr-058/kinds-contexts.test.cnx`
 - `adr-058/kinds-header.test.cnx`
@@ -1874,7 +2350,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-1 linked fixture with no derivable context:
+Linked fixtures with no derivable context:
 
 - `bugs/issue-2254-volatile-not-inlined/volatile-read-not-inlined.test.cnx`
 
@@ -1898,8 +2374,9 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-1 linked fixture with no derivable context:
+Linked fixtures with no derivable context:
 
+- `adr-068/for-header-string-copy.test.cnx`
 - `adr-068/forever-basic.test.cnx`
 
 ## ADR-068 E0705
@@ -1932,6 +2409,21 @@ cell is declared by the ADR that owns it.
 | scope method       | ok        | -      | -          | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-070
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+Linked fixtures with no derivable context:
+
+- `bugs/issue-2473-chained-callback-mut-argument/cpp-member-template-discarded-error.test.cnx`
+- `bugs/issue-2473-chained-callback-mut-argument/cpp-overload-discarded-error.test.cnx`
+
 ## ADR-070 E0708
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -1952,7 +2444,7 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-13 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `adr-071/c-callback-mut-match.test.cnx`
 - `adr-071/callback-initializer-wiring.test.cnx`
@@ -1967,6 +2459,11 @@ cell is declared by the ADR that owns it.
 - `adr-071/read-only-by-default.test.cnx`
 - `bugs/issue-2117-address-of/scanf-out-parameter.test.cnx`
 - `bugs/issue-2238-qualified-mut-argument/header-volatile-error.test.cnx`
+- `bugs/issue-2473-chained-callback-mut-argument/cpp-defaulted-writer-runs.test.cnx`
+- `bugs/issue-2473-chained-callback-mut-argument/cpp-defaulted-writer.test.cnx`
+- `bugs/issue-2474-header-name-own-include/helper-order.test.cnx`
+- `bugs/issue-2474-header-name-own-include/own-include-error.test.cnx`
+- `bugs/issue-2474-header-name-own-include/own-include.test.cnx`
 
 ## ADR-071 E0879
 
@@ -2023,7 +2520,7 @@ cell is declared by the ADR that owns it.
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | -         | -      | -          | -           | -          |
-| top-level function | ok        | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | ok          | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | ok        | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
@@ -2048,9 +2545,10 @@ cell is declared by the ADR that owns it.
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-16 linked fixtures with no derivable context:
+Linked fixtures with no derivable context:
 
 - `adr-072/cross-file-register-instance.test.cnx`
+- `adr-072/register-address-operator-grouping.test.cnx`
 - `adr-072/register-isr-member.test.cnx`
 - `adr-072/register-keyword-member.test.cnx`
 - `adr-072/register-layout-generated-names.test.cnx`
@@ -2073,6 +2571,16 @@ cell is declared by the ADR that owns it.
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | ok        | -      | -          | -           | -          |
 | top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-072 E0869
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
@@ -2222,6 +2730,23 @@ cell is declared by the ADR that owns it.
 Which part of its statement each code's diagnostics land in, for a code whose
 ADR declares a position table.
 
+### ADR-024 E0810
+
+| Position                  | Severity | Fixtures |
+| ------------------------- | -------- | -------- |
+| declaration initializer   | warn     | ok (26)  |
+| assignment                | warn     | warn     |
+| array element assignment  | warn     | warn     |
+| struct field assignment   | warn     | warn     |
+| compound assignment       | warn     | ok (3)   |
+| return statement          | warn     | ok (5)   |
+| call argument             | warn     | warn     |
+| array element initializer | warn     | warn     |
+| struct field initializer  | warn     | warn     |
+| ternary branch            | warn     | ok (4)   |
+| cast operand              | warn     | warn     |
+| range write               | warn     | warn     |
+
 ### ADR-024 E0868
 
 | Position                  | Severity | Fixtures |
@@ -2236,18 +2761,39 @@ ADR declares a position table.
 | array element initializer | error    | ok (1)   |
 | struct field initializer  | error    | ok (4)   |
 | ternary branch            | error    | ok (1)   |
+| cast operand              | warn     | warn     |
+| range write               | warn     | warn     |
 
 ### ADR-024 E0869
 
 | Position                  | Severity | Fixtures |
 | ------------------------- | -------- | -------- |
-| declaration initializer   | error    | ok (21)  |
-| assignment                | error    | ok (2)   |
+| declaration initializer   | error    | ok (24)  |
+| assignment                | error    | ok (3)   |
 | array element assignment  | error    | ok (1)   |
 | struct field assignment   | error    | ok (2)   |
 | compound assignment       | error    | ok (4)   |
-| return statement          | error    | ok (6)   |
-| call argument             | error    | ok (6)   |
+| return statement          | error    | ok (7)   |
+| call argument             | error    | ok (7)   |
 | array element initializer | error    | ok (5)   |
-| struct field initializer  | error    | ok (5)   |
+| struct field initializer  | error    | ok (6)   |
 | ternary branch            | error    | ok (5)   |
+| cast operand              | warn     | warn     |
+| range write               | warn     | warn     |
+
+### ADR-024 E0959
+
+| Position                  | Severity | Fixtures |
+| ------------------------- | -------- | -------- |
+| declaration initializer   | warn     | warn     |
+| assignment                | warn     | warn     |
+| array element assignment  | warn     | warn     |
+| struct field assignment   | warn     | warn     |
+| compound assignment       | warn     | warn     |
+| return statement          | warn     | warn     |
+| call argument             | warn     | warn     |
+| array element initializer | warn     | warn     |
+| struct field initializer  | warn     | warn     |
+| ternary branch            | warn     | warn     |
+| cast operand              | warn     | warn     |
+| range write               | warn     | warn     |

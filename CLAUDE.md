@@ -100,9 +100,9 @@ the causal claim, the artifact, the number — not merely the state of the issue
 **Pausing a card is unassigning it.** Unassign yourself and `project-sync.yml` moves it
 `WIP` → `Backlog` (#1572) — only when the **last** assignee leaves, and only from `WIP`, so
 stepping off a shared card changes nothing, and neither does unassigning one already in
-`Grooming`, `Backlog` or `Done`. Note what that does _not_ cover: an issue whose pull request
-is in review is still in `WIP`, because the pull request has its own card — so unassigning
-yourself then does return the issue to `Backlog`. The added "Blocked by" link and the comment
+`Grooming`, `Backlog` or `Done`, and neither does unassigning one an open pull request closes:
+that is a review handed off, not work paused, so the card stays in `WIP` (#1578) until the
+pull request merges, or closes unmerged with nobody assigned and returns it. The added "Blocked by" link and the comment
 carry _why_ it paused; the column carries _that_ it did, which is the part the next person
 reads. Do not write `Status` by hand — `docs/WORKFLOW.md` gives `project-sync.yml` sole
 ownership of that field, and a second writer both duplicates the transition and hides it
@@ -112,8 +112,8 @@ failing.
 assignee.** The rule this replaces leaned on the assignee-based in-flight filter, which is
 unconditional: assigned meant never recommended. The "Blocked by" exclusion is unconditional
 too, but only once Phase 7c **step 1** has actually linked the blocker — so step 4 depends
-on step 1 in a way neither step says. A pause for any other reason — context switch, handoff,
-end of day — returns the card to `Backlog` with no new "Blocked by" link and nothing holding it
+on step 1 in a way neither step says. A pause for any other reason — context switch, handoff
+of work not yet in review, end of day — returns the card to `Backlog` with no new "Blocked by" link and nothing holding it
 back. That is right for those pauses and wrong for a blocked card whose step 1 was skipped.
 
 **A rule derived under a constraint that does not exist reads as principled indefinitely.**
@@ -175,7 +175,7 @@ When in doubt: **ASK.** Syntax changes require ADR discussion and user approval.
 
 1. **Always start with research/planning** before implementation
 2. If unsure about approach, **ask the user**
-3. Update the relevant ADR with research findings, links, and context as you go
+3. Update the relevant ADR with research findings and context as you go, stated as the decision (see "An ADR is the decision" below)
 4. **Never update ADR status or decisions without user direction**
 
 ---
@@ -294,8 +294,8 @@ update step: an `--update` inside it could not fail on a mismatch. `npm run test
 regenerates every snapshot, `tests/bugs/` included (#1142); `npm run test:bugs:update` narrows
 it to the regression fixtures.
 
-**`test:all` is four checks of thirty-eight — run `npm run test:gate` before pushing.**
-`test:all` is `build && unit && test:q && validate:c`. CI runs thirty-four more with no local
+**`test:all` is four checks of thirty-nine — run `npm run test:gate` before pushing.**
+`test:all` is `build && unit && test:q && validate:c`. CI runs thirty-five more with no local
 alias: the whole **`Static Analysis`** job (`prettier:check`, `plugin:test`, `test:hooks`,
 `cspell:check`, `oxlint:check`, `knip`, `depcruise`, `lint:test-location`,
 `analyze:duplication`, `docs:toolchain:check`, `docs:misra-guards:check`, `coverage:matrix:check`,
@@ -304,6 +304,7 @@ alias: the whole **`Static Analysis`** job (`prettier:check`, `plugin:test`, `te
 `typedef-const:parity:check`, `layout:check`, `plan-render-state:check`,
 `gate:roster:check`), plus `typecheck`, `typecheck` for
 `prettier-plugin`, `typecheck` for `scripts` (`typecheck:scripts`), `test:cli`, `cli smoke`,
+`test:fresh-bundle`,
 `coverage:grammar:check`, `format:fidelity`, `headers:standalone:check`, `re-run warm`, and the
 `working tree clean` check that `Verify Clean` performs.
 
@@ -365,13 +366,17 @@ intentional fix were indistinguishable — on the one command a diagnostic migra
 repeatedly, across 287 fixtures. `--update` now **fails** on that transition, keeps the
 `.expected.error`, and writes the `.expected.c` for inspection only.
 
-**`docs/diagnostic-manifest.md`** is the committed record of which fixture asserts which
-codes, gated by `npm run diagnostics:manifest:check` in the **`lint`** job — not `test:all`,
-which must stay update-free to remain a gate. It fails when a listed fixture loses its
-`.expected.error` (`assertion-removed`) or stops asserting a code it used to
-(`code-removed` — the quieter one, since the fixture still errors and the suite stays
-green). Growth never fails it. Removing a diagnostic on purpose means deleting its row in
-the same commit. Regenerate with `npm run diagnostics:manifest`.
+**The diagnostic manifest** is the committed record of which fixture asserts which
+codes: `docs/diagnostic-manifest.md` says what it is, and the rows are in
+`docs/diagnostic-manifest/`, one document per fixture directory (`tests/adr-034/` is
+`docs/diagnostic-manifest/tests/adr-034.md`), so that two PRs that each add a directory
+change no file in common (#2518). It is gated by `npm run diagnostics:manifest:check` in
+the **`lint`** job — not `test:all`, which must stay update-free to remain a gate. It fails
+when a listed fixture loses its `.expected.error` (`assertion-removed`) or stops asserting
+a code it used to (`code-removed` — the quieter one, since the fixture still errors and
+the suite stays green). Growth never fails it. Removing a diagnostic on purpose means
+deleting its row in the same commit. Regenerate with `npm run diagnostics:manifest`, after
+a merge of main as well.
 
 **`docs/error-codes.md` is read in code order**: `error-codes:check` fails a new code placed
 in its thematic section out of sequence. Add it after the highest code, under its own
@@ -540,7 +545,7 @@ with no production caller carries `@public` and a one-line reason saying which k
 - **A member of a guard or factory set** tests narrow or build with -- `SymbolGuards`,
   `TTypeUtils`.
 
-`yaml` is in `ignoreDependencies` because only `sonar-workflow.test.ts` imports it.
+`yaml` is in `ignoreDependencies` because only tests import it, and `knip.json` leaves tests out of `project`.
 
 Mutation-checked, and the check is the point: add a static method nothing calls, or
 remove the one production call of a member a test still calls, and `npx knip` must exit
@@ -634,7 +639,7 @@ E0424 is a 2.1 Analyze diagnostic since #1322, and render asserts it never sees 
 
 ### Key Patterns
 
-- **SymbolTable ownership**: the table is 1.3 Declare's artifact, reached through 1.4's `program.symbolTable()`; `TranspileState.symbolTable` is a getter over it, not a second owner
+- **SymbolTable ownership**: the table is 1.3 Declare's artifact, reached through 1.4's `program.symbolTableFor(sourceFile)`, the file's view (#2474); `TranspileState.symbolTable` is a getter over the file being generated's view, not a second owner
 - **TSymbols use bare names**: `name: "init"` with `scopePath: string` -- the dotted path of the enclosing scope (`""` at file scope), never the scope object. #1298: holding the object gave every symbol a chain to walk and a cycle to represent, which made the graph unserializable and left `getScopePath`'s identity-based guard unable to fire on a proxy chain. The scope object is one `SymbolRegistry.getScope(path)` away where a mutable member list is genuinely needed
 - **Lookup key by layer**: `getOverloads(bareName)` answers "what does `init` mean _here_?" and needs ADR-057 scope context; `getOverloadsByCName("Motor__init")` answers "which symbol _is_ this?" and is an exact canonical identity. Codegen and anything downstream of it holds the latter — asking the bare-name index with a transpiled C name returns empty for every scoped symbol, which reads as "no such symbol" rather than "wrong question" (#1139). Build the key with `ScopeUtils.getTranspiledCName()`, the single encoder; never re-derive a qualified name by hand
 - **Per-file vs run-wide symbol views**: `ICodeGenSymbols.known*` is built by 1.4 Resolve
@@ -649,7 +654,9 @@ E0424 is a 2.1 Analyze diagnostic since #1322, and render asserts it never sees 
   generated declares or includes — the same predicate 1.4 settled that file's types with
   (#1724). It reads the run-wide table no longer, and answers "missing" for every C/C++
   header type, since a scope type is a cnx one. Ask the per-file sets about a cnx name
-  and the run-wide table about a foreign one
+  and `IProgram.symbolTableFor(sourceFile)` about a foreign one: its lookups put the
+  declarations of the file's own headers first (#2474), where the run-wide
+  `symbolTable()` answers with whichever header was read first
 - **Test isolation**: build a fresh `new SymbolRegistry()` per test and pass it to `CnxResolver.resolve(program, file, registry)` — there is no global registry to reset (#1452 box 3 deleted the static and its `reset()`)
 - **Array dimensions**: `IVariableSymbol.arrayDimensions` is `(number | string)[]` — numbers for resolved constants, strings for C macros
 - **What an analyzer may read is `IAnalysisContext`, plus the 1.2 syntax it walks.** #1456
@@ -1032,9 +1039,30 @@ This used to name a third, `buildStructParamMemberAccess()`, "for chains". It ha
 | Rejected    | Decision NOT to implement                             |
 | Superseded  | Replaced by a later ADR                               |
 
-- **DO**: Update ADRs with research, context, links, findings
+- **DO**: Update ADRs with research, context and findings, stated as the decision (see below)
 - **DO NOT**: Change Status or Decision without explicit approval
 - **Sync order**: Update ADR file FIRST, then README.md
+
+### Changing an ADR — in place until v1, superseded after
+
+**Until v1.0.0, a `0xx` ADR is edited in place:** the change rewrites its own Decision
+and matrix. Never append a `## Proposal` section beside the Decision of an existing
+ADR: it is a second home for the rule, and while it waits for acceptance it sits inside an ADR
+whose Status says working syntax. The open pull request is the proposal. When the merged text runs
+ahead of the compiler, the owner moves an `Implemented` ADR to `WIP`. After v1.0.0 a `0xx` ADR is
+final, and a change is a new `1xx`+ ADR that supersedes it. Details:
+[`docs/decisions/README.md`](docs/decisions/README.md#changing-an-existing-adr).
+
+### An ADR is the decision, not the record of reaching it
+
+**An ADR reads as the language's current decision, with no trace of how it was reached.** The
+issue holds the discussion and the rulings, the pull request holds the review, and git holds who
+and when, so a copy of any of them in an ADR only goes stale. What that excludes, and how code
+samples are formatted, is listed once, in
+[`docs/decisions/README.md`](docs/decisions/README.md#a-decision-not-the-record-of-reaching-it).
+Do not copy the list here. #2600 is what this prevents: two `## Proposal` sections in Implemented ADRs, each rule stated
+three times, 84 issue references, and review history naming a commit that existed only on its
+branch. The sweep of existing ADRs and its gate are #2632.
 
 ### What belongs in an ADR — the rewrite test
 
@@ -1110,7 +1138,7 @@ and [`docs/WORKFLOW.md`](docs/WORKFLOW.md) for how work moves on the project boa
 A task is NOT complete until:
 
 - [ ] `README.md` updated (if feature-visible)
-- [ ] ADR updated: decision, diagnostics, matrix — and it still passes the **rewrite test** above. No `src/**` paths, no module lists, no `file:line` citations, no transpiler identifiers, no TypeScript: they are wrong the moment the next merge shifts a line, and an ADR is the decision record, not a map of the code that currently implements it. Implementation detail goes to `docs/architecture/` or `docs/implementation/`. Enforced by `npm run adr:independence:check`
+- [ ] ADR updated in place: decision, matrix — it reads as the decision, not the record of reaching it (above) — and it still passes the **rewrite test** above. No `src/**` paths, no module lists, no `file:line` citations, no transpiler identifiers, no TypeScript: they are wrong the moment the next merge shifts a line, and an ADR is the decision record, not a map of the code that currently implements it. Implementation detail goes to `docs/architecture/` or `docs/implementation/`. Enforced by `npm run adr:independence:check`
 - [ ] `docs/learn-cnx-in-y-minutes.md` updated (if syntax changed)
 - [ ] Memory bank updated
 

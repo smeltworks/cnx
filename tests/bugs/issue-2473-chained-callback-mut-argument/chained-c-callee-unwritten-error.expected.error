@@ -1,0 +1,4 @@
+12:15 error[E0908]: C function pointer 'make_ops(seed).r' is called without a C_NULL check
+       help: It holds a call -- a call's result, or an index a call gives -- so it can be another pointer each time it is read and no check holds for it: store it in a variable and check that for C_NULL first (ADR-046).
+13:4 error[E0908]: C function pointer 'make_ops(seed).w' is called without a C_NULL check
+       help: It holds a call -- a call's result, or an index a call gives -- so it can be another pointer each time it is read and no check holds for it: store it in a variable and check that for C_NULL first (ADR-046).

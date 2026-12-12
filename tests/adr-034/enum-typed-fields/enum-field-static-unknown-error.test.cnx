@@ -1,0 +1,63 @@
+// test-error
+// test-adr: 034
+#pragma target host
+#include "enum_field_static_macros.h"
+#include "enum-field-static-imported.cnx"
+// #2583: a static-storage initializer of a bitmap with an enum-typed field
+// must be known at compile time, since a value the known-bits fold does not
+// know is clamped into each field at run time, and a clamp is no value C
+// takes in a static initializer. Each is E0909 (derived from ADR-034 and
+// the owner's ruling on #2583: what can be detected at compile time is an
+// error). Before, each emitted a call to the field clamp at file scope,
+// which GCC rejects ("initializer element is not constant"): a `/` by a
+// macro cnx cannot read, a bitmap shifted by its width, a const from another
+// file, a list's element, a scope's variable, a struct's field, a list's
+// fill, a conditional's arm, a parenthesized value, a `mut` variable, and
+// the macro alone. The reason names the operand cnx does not know, or the
+// operation whose result it does not know.
+// NEGATIVE CONTROLS: the same `/` into a plain bitmap, which has no field to
+// clamp and is written as C computes it; a `/` by a macro cnx reads, and a
+// shift by less than the width, both folded.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+bitmap8 Plain {
+    LOW[4],
+    HIGH[4]
+}
+
+struct Holder {
+    Control held;
+}
+
+Gauge BASE <- 0x05;
+Control DIVIDED <- 0x41 / UNREAD_ONE;
+// TODO(#2678): decide whether a bitmap shifted by its width is an error
+Gauge SHIFTED <- BASE >> 8;
+// TODO(#2681): fold a const another file declares
+Gauge ACROSS <- IMPORTED + 4;
+Control[2] LISTED <- [0x41 / UNREAD_ONE, 0x01];
+
+scope Dev {
+    public Control VALUE <- 0x41 / UNREAD_ONE;
+}
+
+Holder HOLDER <- { held: 0x41 / UNREAD_ONE };
+Control[4] FILLED <- [0x41 / UNREAD_ONE*];
+Control PICKED <- (1 = 1) ? 0x41 / UNREAD_ONE : 0x01;
+Control WRAPPED <- (0x41 / UNREAD_ONE);
+mut Control CHANGING <- 0x41 / UNREAD_ONE;
+Control BARE <- UNREAD_ONE;
+
+Plain PLAIN <- 0x41 / UNREAD_ONE;
+Control READ <- 0x41 / READ_THREE;
+Gauge HALVED <- BASE >> 2;

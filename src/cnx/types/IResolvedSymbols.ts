@@ -9,7 +9,9 @@ import type TCppSymbol from "./symbols/cpp/TCppSymbol";
 
 /**
  * The run's symbol table as every pass after 1.4 sees it: read-only, reached
- * through `IProgram.symbolTable()` and nowhere else (#1991).
+ * through `IProgram` and nowhere else (#1991). `symbolTableFor(sourceFile)`
+ * is a file's view, whose lookups put its own headers' declarations first
+ * (#2474); `symbolTable()` is the run-wide one.
  *
  * 1.3 declares the header symbols into a `SymbolTable` and 1.4 adds the cnx
  * ones while it builds `Program`; nothing after that writes. Only queries are
@@ -28,6 +30,10 @@ interface IResolvedSymbols {
   getTSymbolsByFile(file: string): TSymbol[];
   getAllTSymbols(): TSymbol[];
   getCSymbol(name: string): TCSymbol | undefined;
+  /** #2514: `SymbolTable.inDisputedHeader` */
+  inDisputedHeader(name: string): boolean;
+  /** #2474: `SymbolTable.indexBoundsOf` */
+  indexBoundsOf(name: string): (number | string)[] | undefined;
   getCOverloads(name: string): TCSymbol[];
   getCSymbolsByFile(file: string): TCSymbol[];
   getAllCSymbols(): TCSymbol[];
@@ -56,6 +62,8 @@ interface IResolvedSymbols {
   isPointerTypedef(typeName: string): boolean;
   /** #1610: whether a C typedef names a pointer type, any pointer */
   isCPointerTypedef(typeName: string): boolean;
+  /** #2559 review: whether a C declared type is a pointer, any pointer */
+  isCPointerType(typeText: string): boolean;
   isOpaqueType(typeName: string): boolean;
   /** #1975: why a header struct has no length, or null when its fields sum */
   getStructLayout(structName: string): TStructLayout | null;

@@ -405,6 +405,17 @@ describe("LengthProperty (ADR-058, #1175, #1975 review 2)", () => {
       ).toBeNull();
     });
 
+    // #2583 review: the message names the field, not the type it holds
+    it("names a bit-field by its spelling in the program", () => {
+      const rule = LengthProperty.rule(
+        LengthProperty.parse("memory_byte_length")!,
+        { ...SCALAR, isBitField: true, fieldName: "s.MODE" },
+      );
+      expect(rule.kind === "error" && rule.message).toBe(
+        ".memory_byte_length is not available on the bit-field 's.MODE'",
+      );
+    });
+
     it("writes the memory row in its own C type", () => {
       expect(LengthProperty.memoryC("sizeof(Cfg)", [3], true)).toBe(
         "((uint32_t)sizeof(Cfg) * 3U * 8U)",

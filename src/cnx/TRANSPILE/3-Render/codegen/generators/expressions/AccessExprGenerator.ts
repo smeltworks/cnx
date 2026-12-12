@@ -15,7 +15,9 @@ import type TPlannedNarrowing from "../../../../2-Plan/types/TPlannedNarrowing";
 import type IBitmapFieldLayout from "../../../../../types/IBitmapFieldLayout";
 import IGeneratorOutput from "../IGeneratorOutput";
 import NarrowingCastHelper from "../../../../2-Plan/NarrowingCastHelper";
+import CppModeHelper from "../../../../2-Plan/CppModeHelper";
 import invariant from "../../../../../utils/invariant";
+import BitUtils from "../../../../../utils/BitUtils";
 import type TranspileState from "../../../../TranspileState";
 
 /**
@@ -58,10 +60,9 @@ const generateSizeProperty = (capacity: number | null): IGeneratorOutput => {
 };
 
 /**
- * Generate code for bitmap field read access.
- *
- * Single bit fields generate: ((value >> offset) & 1)
- * Multi-bit fields generate: ((value >> offset) & mask)
+ * Generate code for bitmap field read access: ((value >> offset) & mask),
+ * where the mask is `BitUtils.maskHex`, the write side's, at every width
+ * (#2241: a mask computed in 32-bit JavaScript read a 32-bit field as 0)
  *
  * MISRA C:2012 Rule 10.3: When target type is known (via state.expectedType),
  * wraps expression with appropriate cast. Bool targets use != 0U comparison.
@@ -72,15 +73,14 @@ const generateBitmapFieldAccess = (
   narrowing: TPlannedNarrowing | null,
   state: TranspileState,
 ): IGeneratorOutput => {
-  let expr: string;
-  if (fieldInfo.width === 1) {
-    // Single bit: ((value >> offset) & 1)
-    expr = `((${result} >> ${fieldInfo.offset}) & 1)`;
-  } else {
-    // Multi-bit: ((value >> offset) & mask)
-    const mask = (1 << fieldInfo.width) - 1;
-    expr = `((${result} >> ${fieldInfo.offset}) & 0x${mask.toString(16).toUpperCase()})`;
-  }
+  // ADR-034 (#2583): a field typed by an enum is read as unsigned 32-bit
+  // bits, the value widened before it is shifted, so no composite
+  // expression is cast wider (MISRA C:2012 Rule 10.8)
+  const whole =
+    narrowing?.kind === "enum"
+      ? CppModeHelper.cast("uint32_t", result, state)
+      : result;
+  const expr = `((${whole} >> ${fieldInfo.offset}) & ${BitUtils.maskHex(fieldInfo.width)})`;
 
   // MISRA 10.3: bitmap operations on small types produce int in C; 2.2
   // decided the cast

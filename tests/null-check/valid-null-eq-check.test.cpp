@@ -5,7 +5,7 @@
 
 #include "valid-null-eq-check.test.hpp"
 
-// ADR-046: Valid NULL check using = (equality) comparison with c_ prefix
+// ADR-046: Valid C_NULL check using = (equality) comparison with c_ prefix
 // cppcheck-suppress misra-c2012-21.6
 #include <stdio.h>
 

@@ -109,6 +109,10 @@ run_check "CLI Tests"         "test:cli"                 npm run test:cli
 # into a missing file, which both this assertion and `working tree clean` catch.
 run_check "CLI Tests"         "cli smoke" \
   bash -c 'rm -f examples/teensy4/blink.c examples/teensy4/blink.h && node dist/index.js examples/teensy4/blink.cnx && test -f examples/teensy4/blink.c && test -f examples/teensy4/blink.h'
+# #2563: deletes dist/ and runs the harness from there. Every other check
+# that runs the harness has a bundle already, as every CI job does. This
+# check leaves a freshly built bundle behind for the checks after it.
+run_check "CLI Tests"         "test:fresh-bundle"        npm run test:fresh-bundle
 run_check "Grammar Coverage"  "coverage:grammar:check"   npm run coverage:grammar:check -- --threshold 80
 run_check "Format Fidelity"   "format:fidelity"          npm run format:fidelity
 

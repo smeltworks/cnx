@@ -46,6 +46,7 @@ import EnumTypeSafetyAnalyzer from "./EnumTypeSafetyAnalyzer";
 import ScopeAccessAnalyzer from "./ScopeAccessAnalyzer";
 import RegisterInstanceAnalyzer from "./RegisterInstanceAnalyzer";
 import RegisterAccessAnalyzer from "./RegisterAccessAnalyzer";
+import BitFieldRangeAnalyzer from "./BitFieldRangeAnalyzer";
 import BracedBodyAnalyzer from "./BracedBodyAnalyzer";
 import RedeclarationAnalyzer from "./RedeclarationAnalyzer";
 import BareEnumMemberAnalyzer from "./BareEnumMemberAnalyzer";
@@ -60,6 +61,7 @@ import CPointerArgumentAnalyzer from "./CPointerArgumentAnalyzer";
 import BitAccessAnalyzer from "./BitAccessAnalyzer";
 import DeclarationModifierAnalyzer from "./DeclarationModifierAnalyzer";
 import SizeofAnalyzer from "./SizeofAnalyzer";
+import NullSpellingAnalyzer from "./NullSpellingAnalyzer";
 import StructLiteralAnalyzer from "./StructLiteralAnalyzer";
 import WholeArrayValueAnalyzer from "./WholeArrayValueAnalyzer";
 import ConstAssignmentAnalyzer from "./ConstAssignmentAnalyzer";
@@ -70,8 +72,10 @@ import SliceAssignmentAnalyzer from "./SliceAssignmentAnalyzer";
 import ControllingExpressionAnalyzer from "./ControllingExpressionAnalyzer";
 import IntegerConversionAnalyzer from "./IntegerConversionAnalyzer";
 import ValuePositions from "./helpers/ValuePositions";
+import WholeBitmapOperations from "./helpers/WholeBitmapOperations";
 import type IFileAnalysis from "./types/IFileAnalysis";
 import type IValuePositions from "../../types/IValuePositions";
+import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import LengthPropertyAnalyzer from "./LengthPropertyAnalyzer";
 import TypeNameValueAnalyzer from "./TypeNameValueAnalyzer";
 import MemberAccessAnalyzer from "./MemberAccessAnalyzer";
@@ -202,6 +206,18 @@ function runAnalyzers(
     return walked;
   };
 
+  // ADR-034: which operations are whole-bitmap operations, decided once from
+  // the positions, for the known-bits fold and for 2.2
+  let decided: IWholeBitmapOperations | null = null;
+  const wholeBitmapOperations = (): IWholeBitmapOperations => {
+    decided ??= WholeBitmapOperations.of(parsed.program, positions(), context);
+    return decided;
+  };
+
+  // ADR-034 (#2583): its judgment of each value written to a whole bitmap
+  // also names the run-time ones 2.2 clamps, handed on with the positions
+  const enumTypeSafety = new EnumTypeSafetyAnalyzer(context);
+
   const steps: readonly TAnalyzerStep[] = [
     {
       // #1322: before anything reads a declaration. A file's directives
@@ -221,6 +237,13 @@ function runAnalyzers(
     {
       label: "#define shape (ADR-037: flag-only defines)",
       run: () => new DefineDirectiveAnalyzer().analyze(parsed.program),
+    },
+    {
+      // #2559: before any step reads a value. Every later step reads both
+      // spellings as C's null, so a NULL they reject (an enum value, E0909)
+      // would otherwise be reported without naming C_NULL.
+      label: "C_NULL spelling (ADR-046, E0949)",
+      run: () => new NullSpellingAnalyzer().analyze(parsed.program),
     },
     {
       // #1322: a C++ class initializer that has nowhere to put its
@@ -268,7 +291,7 @@ function runAnalyzers(
       // A declaration whose own shape is wrong is the cause; a later step
       // reading it would report a consequence.
       label:
-        "declared type shape (ADR-034 bitmap width E0893, ADR-017 enum values E0894, E0909-E0911)",
+        "declared type shape (ADR-034 bitmap width E0893 and repeated field E0953, ADR-017 enum values E0894, E0909-E0911)",
       run: () => new TypeDeclarationAnalyzer(context).analyze(),
     },
     {
@@ -283,18 +306,34 @@ function runAnalyzers(
       run: () => new UndeclaredTypeAnalyzer(context).analyze(parsed.program),
     },
     {
+      // #2583: after the undefined-type check, so every field type reaching
+      // here denotes something, and before anything reads or writes a field
+      label: "bitmap field types (ADR-034, E0950/E0951)",
+      run: () => new TypeDeclarationAnalyzer(context).analyzeFieldTypes(),
+    },
+    {
       // After the type check, so a file whose type is undefined reports the
       // type rather than every use of it.
       label: "undefined value references (#1353)",
       run: () => new UndeclaredValueAnalyzer(context).analyze(parsed.program),
     },
     {
+      // ADR-072 ruling 20, #2494: before every rule that judges a value by
+      // its range, since such a bit-field has no range to judge it by
+      label:
+        "header bit-fields with no range cnx knows (ADR-034, E0944, E0946)",
+      run: () =>
+        new BitFieldRangeAnalyzer(context, positions().positions).analyze(
+          parsed.program,
+        ),
+    },
+    {
       label: "call analysis (ADR-030: define-before-use)",
       run: () => new FunctionCallAnalyzer(context).analyze(parsed.program),
     },
     {
-      label: "NULL checks (ADR-047: C library interop)",
-      run: () => new NullCheckAnalyzer().analyze(parsed.program),
+      label: "NULL checks (ADR-046: C library interop)",
+      run: () => new NullCheckAnalyzer(context).analyze(parsed.program),
     },
     {
       // #1175: before anything that reads a dimension's size -- a slice's
@@ -313,7 +352,11 @@ function runAnalyzers(
     {
       label:
         "shift operands and amounts (MISRA C:2012 Rules 10.1 and 12.2, E0805/E0873)",
-      run: () => new ShiftAnalyzer(context).analyze(parsed.program),
+      run: () =>
+        new ShiftAnalyzer(context).analyze(
+          parsed.program,
+          wholeBitmapOperations(),
+        ),
     },
     {
       // Before the Rule 10.4 check, so an operand its operator does not take
@@ -402,7 +445,24 @@ function runAnalyzers(
     },
     {
       label: "enum type safety (ADR-017, E0428/E0434)",
-      run: () => new EnumTypeSafetyAnalyzer(context).analyze(parsed.program),
+      run: () =>
+        enumTypeSafety.analyze(
+          parsed.program,
+          positions(),
+          wholeBitmapOperations(),
+        ),
+    },
+    {
+      // ADR-051 at a bitmap's width (ADR-034): a whole-bitmap divisor that is
+      // 0 once reduced to the width, which the first pass reads at its own
+      // value. Before the static-storage step, which would call the quotient
+      // unknown (E0909).
+      label: "division by zero at a bitmap's width (ADR-051, E0800/E0802)",
+      run: () =>
+        new DivisionByZeroAnalyzer(
+          context,
+          enumTypeSafety.zeroDivisors(),
+        ).analyze(parsed.program),
     },
     {
       label: "slice assignment (ADR-007, E0858-E0861)",
@@ -462,7 +522,7 @@ function runAnalyzers(
       // already guaranteed a comparison, as it did in codegen.
       label:
         "loops and break/continue (ADR-068/ADR-026, E0703/E0705/E0707/E0715)",
-      run: () => new LoopAnalyzer(context).analyze(parsed.program),
+      run: () => new LoopAnalyzer(context).analyze(parsed.program, positions()),
     },
     {
       label:
@@ -488,7 +548,7 @@ function runAnalyzers(
       run: () =>
         new CallbackAssignmentAnalyzer(context).analyze(
           parsed.program,
-          positions().positions,
+          positions(),
         ),
     },
     {
@@ -514,7 +574,11 @@ function runAnalyzers(
     },
     {
       label: "C pointer parameter arguments (#1977, E0895)",
-      run: () => new CPointerArgumentAnalyzer(context).analyze(parsed.program),
+      run: () =>
+        new CPointerArgumentAnalyzer(context).analyze(
+          parsed.program,
+          positions(),
+        ),
     },
     {
       label: "no sizeof (ADR-023, E0603)",
@@ -533,6 +597,8 @@ function runAnalyzers(
         new StaticInitializerAnalyzer(context).analyze(
           parsed.program,
           positions(),
+          wholeBitmapOperations(),
+          enumTypeSafety.unknownValues(),
         ),
     },
     {
@@ -565,7 +631,19 @@ function runAnalyzers(
     }
   }
 
-  return { errors, valuePositions: halted ? null : positions() };
+  return halted
+    ? {
+        errors,
+        valuePositions: null,
+        clampedBitmapWrites: null,
+        wholeBitmapOperations: null,
+      }
+    : {
+        errors,
+        valuePositions: positions(),
+        clampedBitmapWrites: enumTypeSafety.clampedWrites(),
+        wholeBitmapOperations: wholeBitmapOperations(),
+      };
 }
 
 export default runAnalyzers;

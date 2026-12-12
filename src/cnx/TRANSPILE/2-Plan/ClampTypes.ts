@@ -35,6 +35,17 @@ class ClampTypes {
     };
   }
 
+  /**
+   * ADR-034: the information of the unsigned integer a whole bitmap's value
+   * is, by the bitmap's width, so a `bitmap8` and a `u8` saturate through
+   * one helper. A `bitmap24` has no integer type of its width: it is a
+   * `uint32_t` whose largest value is its 24 bits', named `u24`.
+   */
+  static ofBitmapWidth(bitWidth: number): IClampTypeInfo {
+    if (bitWidth !== 24) return ClampTypes.of(`u${bitWidth}`);
+    return { ...ClampTypes.of("u32"), maxValue: "0xFFFFFFU", cnxType: "u24" };
+  }
+
   /** An integer type's information, which every integer type has */
   static of(cnxType: string): IClampTypeInfo {
     const info = ClampTypes.resolve(cnxType);

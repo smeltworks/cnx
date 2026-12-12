@@ -4,6 +4,7 @@
  * Handles special compound assignment operations:
  * - ATOMIC_RMW: atomic counter +<- 1
  * - OVERFLOW_HELPER: clamp u8 saturated +<- 200, wrap i32 q /<- d
+ * - BITMAP_COMPOUND: control +<- 1 on a whole bitmap (ADR-034)
  */
 import AssignmentKind from "../../../../../types/AssignmentKind";
 import IAssignmentContext from "../../../../2-Plan/types/IAssignmentContext";
@@ -12,6 +13,10 @@ import TAssignmentHandler from "./TAssignmentHandler";
 import AdrProvenance from "../../../../../instrumentation/AdrProvenance";
 import TYPE_MAP from "../../../../2-Plan/types/TYPE_MAP";
 import invariant from "../../../../../utils/invariant";
+import COMPOUND_TO_BINARY from "../../../../2-Plan/types/COMPOUND_TO_BINARY";
+import EnumFieldClamp from "../../helpers/EnumFieldClamp";
+import BitmapWidthMask from "../../../../2-Plan/BitmapWidthMask";
+import type TClampResult from "../../../../types/TClampResult";
 
 /**
  * Handle atomic read-modify-write: atomic counter +<- 1
@@ -26,23 +31,75 @@ function handleAtomicRMW(ctx: IAssignmentContext): string {
   const target = ctx.renderTarget();
   // #1790 review: ADR-044's rule firing inside the read-modify-write, as
   // handleOverflowHelper records it for the plain compound
-  if (AssignmentClassifier.compoundOverflow(ctx) !== null) {
-    AdrProvenance.record(
-      "044",
-      ctx.targetLine,
-      undefined,
-      ctx.targetDeclaredAt,
-    );
-  }
+  recordOverflow(ctx);
 
+  // ADR-034: a whole bitmap's result is at its width, and clamped where it
+  // is computed (#2583); it calls its own overflow helper
+  const atWidth = bitmapResult(ctx);
   return ctx.state.requireGenerator().generateAtomicRMW(
     target,
     ctx.cOp,
     ctx.generatedValue,
     // #1179: the value 2.2 found atomic, however the target spells it
     atomic,
-    AssignmentClassifier.compoundOverflow(ctx)?.name ?? null,
+    atWidth === null
+      ? (AssignmentClassifier.compoundOverflow(ctx)?.name ?? null)
+      : null,
+    atWidth,
   );
+}
+
+/**
+ * #1241: ADR-044's rule firing on a compound write that calls an overflow
+ * helper. The expression form (`a <- a + b`) records in BinaryExprGenerator;
+ * the compound forms reach a different decision and would otherwise leave
+ * every compound-only fixture without a derivable context.
+ */
+function recordOverflow(ctx: IAssignmentContext): void {
+  if (AssignmentClassifier.compoundOverflow(ctx) === null) return;
+  AdrProvenance.record("044", ctx.targetLine, undefined, ctx.targetDeclaredAt);
+}
+
+/**
+ * ADR-034: a compound on a whole bitmap, `left operator right`, at the
+ * bitmap's width -- through the ADR-044 helper 2.2 planned for a `+`, `-`
+ * or `*` that saturates there, else computed and reduced -- then through
+ * the clamp of its enum-typed fields where 2.2 planned one (#2583); null
+ * when the target is no whole bitmap
+ */
+function bitmapResult(ctx: IAssignmentContext): TClampResult {
+  const width = ctx.plannedBitmapWidth;
+  const clamp = ctx.plannedBitmapClamp;
+  invariant(
+    clamp === null || width !== null,
+    "2.2 clamps only a compound it computes at a bitmap's width",
+  );
+  if (width === null) return null;
+  const saturating = AssignmentClassifier.compoundOverflow(ctx);
+  return (left, operator, right) => {
+    const result =
+      saturating === null
+        ? BitmapWidthMask.operation(width, left, operator, right, ctx.state)
+        : `${saturating.name}(${left}, ${right})`;
+    return clamp === null ? result : EnumFieldClamp.ofAtWidth(clamp, result);
+  };
+}
+
+/**
+ * A compound write whose target's subscript has a side effect, so the
+ * target is reached once through a temporary pointer: the write reads the
+ * element as well as writing it. `volatile` because it may address a
+ * volatile element, and adding a qualifier to a pointer is always valid C.
+ */
+function throughTemporary(
+  ctx: IAssignmentContext,
+  target: string,
+  cType: string,
+  annotation: string,
+  value: (element: string) => string,
+): string {
+  const element = ctx.state.getNextTempVarName();
+  return `${annotation}\n{ volatile ${cType}* ${element} = &${target}; *${element} = ${value(`*${element}`)}; }`;
 }
 
 const HOISTED_CLAMP_ANNOTATION =
@@ -62,22 +119,59 @@ function handleOverflowHelper(ctx: IAssignmentContext): string {
   );
   const target = ctx.renderTarget();
 
-  // #1241: ADR-044's rule firing on the COMPOUND form. The expression form
-  // (`a <- a + b`) records in BinaryExprGenerator; this is the `a +<- b` path,
-  // which reaches a different decision and would otherwise leave every
-  // compound-only fixture without a derivable context.
-  AdrProvenance.record("044", ctx.targetLine, undefined, ctx.targetDeclaredAt);
+  recordOverflow(ctx);
   const helper = overflow.name;
   if (!ctx.targetIndexHasSideEffect) {
     return `${target} = ${helper}(${target}, ${ctx.generatedValue});`;
   }
 
-  // #1887: `arr[next()] +<- 1` calls next() once, as `+=` did. The element is
-  // reached through its address; `volatile` because it may address a volatile
-  // element, and adding a qualifier to a pointer is always valid C.
-  const cType = TYPE_MAP[overflow.cnxType] ?? overflow.cnxType;
-  const element = ctx.state.getNextTempVarName();
-  return `${HOISTED_CLAMP_ANNOTATION}\n{ volatile ${cType}* ${element} = &${target}; *${element} = ${helper}(*${element}, ${ctx.generatedValue}); }`;
+  // #1887: `arr[next()] +<- 1` calls next() once, as `+=` did
+  return throughTemporary(
+    ctx,
+    target,
+    TYPE_MAP[overflow.cnxType] ?? overflow.cnxType,
+    HOISTED_CLAMP_ANNOTATION,
+    (element) => `${helper}(${element}, ${ctx.generatedValue})`,
+  );
+}
+
+const HOISTED_BITMAP_ANNOTATION =
+  "/* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */";
+
+/**
+ * ADR-034: a compound assignment to a whole bitmap, `control +<- 1`, at
+ * the bitmap's width, as its form written whole is: a `+`, `-` or `*`
+ * saturates there (ADR-044). Each field takes its own bits of the result,
+ * and each enum-typed field's is clamped to its enum's nearest member
+ * (#2583).
+ */
+function handleBitmapCompound(ctx: IAssignmentContext): string {
+  recordOverflow(ctx);
+  const atWidth = bitmapResult(ctx);
+  const width = ctx.plannedBitmapWidth;
+  invariant(
+    atWidth !== null && width !== null,
+    "BITMAP_COMPOUND is classified only with a width",
+  );
+  const operator = COMPOUND_TO_BINARY[ctx.cOp];
+  invariant(
+    operator !== undefined,
+    `2.2 computes at a bitmap's width only a compound write with a binary form (${ctx.cOp})`,
+  );
+  const target = ctx.renderTarget();
+  const result = (read: string): string =>
+    atWidth(read, operator, ctx.generatedValue);
+  if (!ctx.targetIndexHasSideEffect) {
+    return `${target} = ${result(target)};`;
+  }
+  // `bitmaps[next()] +<- 1` calls next() once, as `+=` would
+  return throughTemporary(
+    ctx,
+    target,
+    width.cType,
+    HOISTED_BITMAP_ANNOTATION,
+    result,
+  );
 }
 
 /**
@@ -86,6 +180,7 @@ function handleOverflowHelper(ctx: IAssignmentContext): string {
 const specialHandlers: ReadonlyArray<[AssignmentKind, TAssignmentHandler]> = [
   [AssignmentKind.ATOMIC_RMW, handleAtomicRMW],
   [AssignmentKind.OVERFLOW_HELPER, handleOverflowHelper],
+  [AssignmentKind.BITMAP_COMPOUND, handleBitmapCompound],
 ];
 
 export default specialHandlers;

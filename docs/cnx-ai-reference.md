@@ -82,11 +82,17 @@ u16 e <- 0xABCDu16;
 i32 f <- 100I32;
 ```
 
-**Char literals** are `u8` — the character's byte value — and work anywhere a `u8` does (init, comparison, array elements, `switch` cases, arithmetic):
+**Char literals** hold the character's byte value, but they are **essentially character**, not `u8` (MISRA C:2012's character category, ADR-024). A character compares directly with another character — a char literal, or one character of a `string<N>` (`s[0] = ':'`). Beside an integer operand (a `u8` local, parameter or array element) a comparison or `-` is `E0810` (unsigned and character): cast the literal to the integer's type. `+` is MISRA's exception and needs no cast, and a `switch` on a `u8` takes `case 'A'` labels. A character takes no other operator (`*`, `/`, `%`, bitwise, shifts: `E0925`, ADR-045).
 
 ```cnx
-u8 ch <- 'A';         // 65
-u8 lo <- 'A' + 32;    // 'a'
+// with u8 c, string<8> s
+u8 ch <- (u8)'A';                             // 65
+bool colon <- c = (u8)':';                    // a u8 beside a character: cast it
+bool digit <- (c >= (u8)'0') && (c <= (u8)'9');
+u8 value <- c - (u8)'0';
+bool first <- s[0] = ':';                     // character beside character: no cast
+u8 lower <- c + 32;
+// E0810, unsigned and character: bool bad <- c = ':';
 ```
 
 Standard char escape sequences work in `'...'` literals: newline (10), tab (9), carriage return (13), null (0), backslash (92), single-quote (39), double-quote (34).
@@ -177,7 +183,7 @@ string VERSION <- "1.0.0";          // read-only, auto-sized
 - **Concat (`+`) and substring (`s[off, len]`) emit runtime code (`cnx_string_copy`)** — they may only appear **inside a function**, never at global/initializer scope (a global string initializes from a literal).
 - Substring `s[off, len]` is bounds-checked at compile time: `off + len` must fit the source's capacity, and the destination string must be large enough to hold `len`.
 
-**Slice assignment into byte buffers:** `buf[byteOffset, byteCount] <- value` copies `byteCount` **little-endian** bytes of an integer `value` into any integer array (`u8[]`/`u16[]`/`u32[]`/`u64[]`) or string buffer. Offset and length must be **compile-time constants** — literals, read-only bindings with a literal value, or expressions of them (a runtime offset/length, or a zero length, is a compile error); the write is bounds-checked at compile time. On a byte _array_, `[off, len]` means BYTES; on a scalar/float, `[start, width]` means BITS. A **single** subscript `s[i]` accesses one element: a `u8` byte value in numeric context (`u8 b <- s[0]`, or passed to a `u8` parameter) and the target of a byte write (`s[i] <- 'X'`); assigned to a `string<1>` it instead yields a one-character substring.
+**Slice assignment into byte buffers:** `buf[byteOffset, byteCount] <- value` copies `byteCount` **little-endian** bytes of an integer `value` into any integer array (`u8[]`/`u16[]`/`u32[]`/`u64[]`) or string buffer. Offset and length must be **compile-time constants** — literals, read-only bindings with a literal value, or expressions of them (a runtime offset/length, or a zero length, is a compile error); the write is bounds-checked at compile time. On a byte _array_, `[off, len]` means BYTES; on a scalar/float, `[start, width]` means BITS. A **single** subscript `s[i]` accesses one element: a byte value in numeric context, cast to the integer type it is read as (`u8 b <- (u8)s[0]`, or `take((u8)s[0])` for a `u8` parameter) and the target of a byte write (`s[i] <- 'X'`); assigned to a `string<1>` it instead yields a one-character substring. Like a char literal it is essentially character: `s[i] = ':'` needs no cast, but `s[i] = b` with a `u8 b` is `E0810`, written `(u8)s[i] = b`.
 
 ```cnx
 mut u8[64] buf;
@@ -297,11 +303,11 @@ x[8, 8] <- hi_byte[0, 4];    // write 4-bit value into 8-bit field
                                // bits [8..11] get the value, [12..15] zeroed
 ```
 
-This eliminates the need to zero the variable first. The generated C clears the full target window via mask:
+This eliminates the need to zero the variable first. The generated C clears the full target window via mask, and masks the value once, at the source range's width (#2483):
 
 ```c
 // x[8,8] <- hi_byte[0,4] generates:
-x = (uint16_t)((x & ~(0xFFU << 8)) | ((((hi_byte) & 0x0F) & 0xFFU) << 8));
+x = (uint16_t)((x & ~(0xFFU << 8)) | (((hi_byte) & 0xFU) << 8));
 ```
 
 ## Type Casting Rules
@@ -951,7 +957,7 @@ void readData() {
     // Nullable C return → requires c_ prefix. mut, because fclose takes a
     // non-const FILE*: a read-only c_file is E0900
     mut FILE c_file <- fopen("data.txt", "r");
-    if (c_file != NULL) {
+    if (c_file != C_NULL) {
         // use c_file
         (void)fclose(c_file);
     }
@@ -967,9 +973,11 @@ void readData() {
 - `c_` prefix REQUIRED for variables holding nullable C pointer returns
 - You must **capture** a NULL-returning C call's result — calling it bare and ignoring the return is `E0901` ("can return NULL - must check result")
 - `c_` prefix FORBIDDEN on non-nullable types (error E0906)
-- A `c_` variable must be **NULL-checked before use** — using it unguarded is `E0908` (`mut FILE c_file <- fopen(...); (void)fclose(c_file);` ✗ → wrap in `if (c_file != NULL) { … }`)
+- A `c_` variable must be **NULL-checked before use** — using it unguarded is `E0908` (`mut FILE c_file <- fopen(...); (void)fclose(c_file);` ✗ → wrap in `if (c_file != C_NULL) { … }`)
 - A `c_` handle passed to a C function whose pointer parameter is not `const` (as `fclose`'s is not) must be `mut` (E0900)
-- NULL comparison only allowed on `c_`-prefixed variables
+- NULL comparison only allowed on `c_`-prefixed variables and C function pointers
+- A call through a C function pointer (a header variable `h_getter`, an array element `h_ops[1]`, a struct field `h_ops.get`) must be **NULL-checked first** — `h_getter()` unguarded is `E0908` → `if (h_getter != C_NULL) { h_getter(); }` (#2559)
+- A file-scope `c_` variable is NULL-checked in each function that uses it (#2569)
 - `malloc`/`calloc`/`realloc`/`free` FORBIDDEN (ADR-003)
 
 ### When c\_ IS Needed

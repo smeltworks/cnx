@@ -7,6 +7,88 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-29
+
+### Added
+
+- **Register types with fixed-address instances** (ADR-072, Issues #2449, #2029). A `register`
+  declaration is now a layout with no address, and each member is written `offset access type name`.
+  `Type NAME(address);` places an instance of the layout, at file level or as a scope member. The
+  address and every offset are compile-time constants (literals, consts and arithmetic over them),
+  so the generated macros hold plain numbers:
+
+  ```cnx
+  u32 GPIO_BASE <- 0x401B8000;
+
+  register GpioPort {
+      0x00 rw u32 DR,
+      0x18 w1c u32 ISR,
+  }
+
+  GpioPort GPIO1(GPIO_BASE);
+  GpioPort GPIO2(GPIO_BASE + 0x4000);
+  ```
+
+  `GPIO2.DR <- 2;` writes through `#define GPIO2__DR (*(volatile uint32_t*)(0x401BC000U))`. Any
+  reserved word may name a register member, a struct field or a bitmap field, so a datasheet's
+  `ISR` is written as it is. Before, that was a raw ANTLR error. The new errors:
+  - E0931: an address that is not constant, is negative, or runs past the target's pointer range.
+  - E0932: an offset that is not constant.
+  - E0934: an instance declared inside a function.
+  - E0936: a register type used anywhere except as an instance's or a parameter's type.
+  - E0937: an instance used as a type.
+  - E0935: a C++ constructor given an expression (`Sensor s(10 + 1);`), which used to be a parse
+    error.
+
+- **Register parameters and offset groups** (ADR-072, Issue #2449). A function can take a register
+  type, `void setPin(GpioPort port, u8 pin)`, and each call binds it to an instance:
+  `setPin(GPIO1, 13)`. The C takes a pointer to a layout struct: `setPin(GpioPort* port, …)`,
+  called as `setPin((GpioPort*)0x401B8000U, 13U)`. Each member's offset and size get a
+  `_Static_assert` (`static_assert` in C++), so a file with a register parameter needs C11. Members
+  that the hardware reaches through one address are written as a group, and each member keeps its
+  own access mode:
+
+  ```cnx
+  register Uart {
+      0x00 {
+          ro u8 RBR,
+          wo u8 THR,
+      },
+      0x05 ro u8 LSR,
+  }
+  ```
+
+  The new errors:
+  - E0938: two members overlap outside a group.
+  - E0939: a member's offset is not a multiple of its size, in a register that has an instance or
+    a parameter.
+  - E0940: the argument is not an instance of the parameter's register type.
+  - E0941: a function with a register parameter is used as a callback type.
+  - E0942: a register instance or parameter is read, assigned or stored whole.
+  - E0943: a register parameter is declared `mut`. A member's access mode controls its writes.
+
+  A member named with a C or C++ keyword is spelled `cnx__<name>` in the layout. An enum member is
+  as wide as the target's compiler makes the enum, so one register map can pass E0938 and E0939 on
+  one target and fail them on another.
+
+- **A function's return type and a cast take `clamp` or `wrap`** (ADR-044, Issue #1703).
+  `wrap u8 ring() { ... }` declares a call result that wraps. This works for a scope method and
+  for a call into another file. A cast chooses its own behavior with `(clamp u16)w` or
+  `(wrap u16)a`. A cast with no modifier keeps its operand's behavior, so `(u16)w` of a `wrap`
+  value wraps.
+- **Inside a function, an array can be copied whole from another array of the same element type
+  and shape** (ADR-035, Issue #1209). A declaration, an assignment target or an argument now takes
+  `u8[4] b <- a;` and is written as an element-by-element copy. Before, any source other than a
+  list was E0866. A different shape is still E0866. At file scope, and for an array whose size is
+  inferred, only a list is accepted, and a struct initializer's array field still takes a list
+  (#2411).
+- **A string range write can have a start known only at run time** (ADR-045, ADR-007, Issue #2373).
+  `s[i, 2] <- "ab";` was E0859. It is now `s[i] = 'a'; s[i + 1U] = 'b';`, and the start is read
+  once. The length must still fold, and a folded start is bounds-checked (E0860).
+- **An `esp32c5` target** (Issue #2550) for the ESP32-C5, a single RV32IMAC core. Its facts are esp32's except
+  `long double`, which is 128 bits on RISC-V ILP32 (64 on Xtensa). Like `esp32`, it names no
+  toolchain, so no compiler in the test matrix checks it.
+
 ### Changed
 
 - **`host` names the catalog row for the machine you build on** (ADR-049, schema version 3).
@@ -56,7 +138,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Mode` at bits 4-6, reads and writes bit 5 of `p`, on a variable and on a register member.
 - **A `volatile` is never a compile-time value** (ADR-064, Issue #2254): a read-only volatile is
   read where it is used, never inlined as its initializer, and does not size an array (E0909).
-
 - **The command is `cnx`** (Issue #2164). No other name is installed, so a script, Makefile or
   `package.json` runs `cnx`. `cnx --version` prints `cnx v<version>`, and `cnx --help` names
   `cnx` throughout. The config file names, the PlatformIO build script and the npm package name
@@ -104,9 +185,175 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cannot disable them from user space, and esp32 has a second core. The IRQ wrappers'
   "assume CMSIS" arm is gone. C compiled for a compiler the wrappers have no arm for
   now stops at an `#error`, so host-side tests can no longer stub `__disable_irq`.
-- **Target descriptions are schema version 2** (ADR-049): every description gives
-  `interrupt_mask`, so an inline description needs `#pragma interrupt_mask true` or
-  `false`.
+- **Target descriptions are schema version 2** (ADR-049, ADR-072): every description gives
+  `interrupt_mask` and `short_enums`. An inline description needs `#pragma interrupt_mask true` or
+  `false`, and `#pragma short_enums true` or `false`, or it is E0514. `short_enums` records whether
+  the target's compiler sizes an enum to the narrowest of 8, 16 or 32 bits that holds its values.
+  That fact decides how wide an enum-typed register member is.
+- **The ADR-004 register form `register NAME @ ADDRESS { MEMBER: TYPE ACCESS @ OFFSET }` is
+  removed** (ADR-072, ADR-004). It is now a parse error, in a scope too. Declare a layout and an
+  instance of it: `register GPIO @ 0x40000000 { DR: u32 rw @ 0x00, }` becomes
+  `register Gpio { 0x00 rw u32 DR, }` and `Gpio GPIO(0x40000000);`. If the instance keeps the old
+  name, the generated macro names (`GPIO__DR`) do not change. ADR-004 is superseded. E0429 is
+  retired, and a register instance in a type position is E0937.
+- **A value wider than a bitmap field is E0869** (ADR-072, ADR-034, ADR-024, Issue #2449). With a
+  `u8 m`, `f.Mode <- m` on a 3-bit field was silently masked to `(m & 0x7U)`. It is now E0869, with
+  the help `value[0, 3]`, on a plain bitmap and on a register member. A typed constant is judged by
+  its type, as a variable is, so `u8 FITS <- 7; f.Mode <- FITS;` compiled before and is now E0869. A
+  literal that fits (`f.Mode <- 7`) still compiles. A bit extraction or a field copy is judged by
+  the bits it carries: `f.Mode <- m[0, 3]` compiles, but `m[0, 4]`, a 4-bit field,
+  `u8 x <- w[0, 16]` and `bool on <- m[0, 3]` are E0869.
+- **A C header bit-field follows a bitmap field's rules** (ADR-034, Issues #2494, #2535, #2536,
+  #2546). With `unsigned int mode : 3` in a header, `r.mode <- 13` is E0881, `r.mode <- m` with a
+  `u8 m` is E0869, and `r.mode +<- 1` is E0857; a header struct initializer is checked field by
+  field. A field whose type does not say `signed` or `unsigned` (`int`, `short`, `char`,
+  `int32_t`) is E0944 when read or written, because `-funsigned-bitfields` changes its range:
+  declare it `signed int` or `unsigned int`. A width written as an expression or a macro (`1 + 2`,
+  `MODE_BITS`) is read through the macros of the files that include the header. If cnx cannot be
+  sure of a width, any access to the field is E0946, and the message names the cause: a macro that
+  a header `#undef`s or redefines, a macro with the name of a declared value, or a value that
+  differs between including files or between a 16-bit and a 32-bit `int`.
+- **A header struct's array field is initialized like a cnx array** (ADR-035, ADR-024).
+  `{ data: [7*] }` fills every element of the field's C size. A short list is E0866. A string
+  literal must leave room for its terminator: `{ tag: "cfg" }` into `char tag[3]` is E0864.
+- **An assignment across essential type categories is E0945** (ADR-024, MISRA C:2012 Rule 10.3,
+  Issues #2372, #2492). These all compiled and are now E0945: `u8 d <- 'a'`, `a <- true`,
+  `a <- color`, `bool b <- n`, `bool b <- 1`, `f.Mode <- 'a'`, and `f.Enable <- 1` on a one-bit
+  field. The check applies at every conversion position: declarations, assignments, returns,
+  arguments, array elements, field initializers and ternary arms. Write the conversion instead:
+  `(u8)'a'`, `(u8)color`, `(flag = true) ? 1 : 0`, `n != 0`, `f.Enable <- true`. `a +<- 'x'` stays
+  valid, because MISRA makes an exception for it.
+- **A `cstring` is an operand of comparisons only** (ADR-046, ADR-006, Issue #2348). Before,
+  `strcmp(c_pos + 1, "lo")` compiled to pointer arithmetic. Now these are E0925 on a cstring:
+  binary `+`, `-`, `*`, `&` and `<<`, unary `-` and `~`, and `+<-`. A `string<N>` or a string
+  literal beside a number (`haystack + 1`, `"hello" + 1`, `haystack + flags`) is also E0925. Pass
+  the cstring whole, or copy it into a `string<N>` and take a substring.
+- **A `cstring` is `const char*`, `mut` or not** (ADR-046, Issue #2311). `mut` reassigns only the
+  pointer. A `mut cstring` used to be `char*`, so assigning it a string literal emitted
+  `char* = "..."`, which ISO C++ forbids. Some places can let C write the characters: a `char*`
+  parameter, field, element or return, or a `void*` or `...` argument. A cstring passed or stored
+  in one of them is now E0900. A function that returns `cstring`, paired with a C function pointer
+  that returns `char*`, is E0879. Declare the C type `const char*`, or copy the value into a
+  `mut string<N>`.
+- **A NULL check holds only where it proves the value is not NULL** (ADR-046, Issue #2060). A
+  `!= NULL` check used to continue into the `else` arm and past the `if`, so `fclose(c_a)` in those
+  places compiled without E0908. It is now E0908. The check now holds through `&&`, `||`, `?:`, `!`
+  and `= false`, and after a guard clause whose every path returns:
+  `if (c_a = NULL || c_b = NULL) { return 0; }` checks both values.
+- **A value read by its own assignment is checked for initialization** (ADR-015, Issues #2035,
+  #1726). `mut u32 x; x <- x + 1;` compiled. It is now E0381, and so are `x +<- f(x)` and a read of
+  an unwritten variable in a `for` header. A `for` update is checked after the body, as a statement
+  is.
+- **E0810 on a character beside an integer names the cast** (ADR-024, Issue #2499). With a `u8 c`,
+  `c = ':'` was already E0810; the help now says to cast the character to the integer operand's
+  type: `c = (u8)':'`.
+- **An array or a string declared in a `for` header is E0917** (ADR-036, Issues #1823, #1646,
+  #2073). A `for` header declares one scalar loop variable. `for (u8[3] v <- [1, 2, 3]; ...)`
+  was emitted as `uint8_t v = {1U, 2U, 3U}`, which gcc rejected at `v[2]`, and
+  `for (string<8> s <- "ab"; ...)` as `const char s = "ab"`. The C-style `for (u32 c[2]; ...)`
+  and a header typedef that names an array (`typedef uint8_t Buf[4];`, `for (mut Buf b; ...)`)
+  compiled until now, and they are E0917 too. Declare the array or string before the loop.
+- **Inside a list, an element must be a list at every level that still has dimensions** (ADR-035,
+  Issue #2195). `u8[2][2] a <- [1, 2]` was accepted as C's brace-elided partial initialization.
+  `[row, row]` and a string array's `[names[1], names[0]]` emitted pointers as elements. Each is
+  now E0866: a row takes a list, and an element of a string array's list is a string literal. A
+  plain fill-all for an array of rows, `u8[4][4] g <- [0*]`, was accepted until now and is E0866
+  too: write `[[0*], [0*], [0*], [0*]]`. `string<8>[4] names <- [0*]` is E0866: write `[""*]`.
+- **A string that does not fit its target is E0864 at every position** (ADR-045, Issues #2191,
+  #2232, #2239, #2236). E0864 checked only a declaration from a literal or a bare name. Each of
+  these truncated silently and is now E0864: an assignment (`s3 <- s8`, `s3 <- a + b` into a
+  `string<3>`), a parenthesized initializer (`("abcdef")`), a declaration from a field or an
+  element (`string<4> t <- c.name` from a `string<8>`), an argument for a `string<N>` parameter,
+  and a string field in a struct initializer. Widen the target, or shorten the value.
+- **A substring's length must be a compile-time constant** (ADR-045, Issue #2240).
+  `string<4> t <- src[0, n]` wrote past `t` when `n` was larger than 4. A run-time length is
+  now E0922 wherever a substring is read. Write the length as a literal or a const. The start
+  can still be computed at run time.
+- **A C header function given to a callback slot is checked against the callback's signature**
+  (ADR-029, Issue #1619). E0879 compared only cnx functions, so a C function with the wrong
+  return type or parameter count was accepted. It is now compared by C type under the target's
+  compiler. With `unsigned long millis(void);` in a header, `{ tick: millis }` for a `u32`
+  callback is accepted on stm32f4 and AVR, where `uint32_t` is `unsigned long`. On host x86-64,
+  where it is `unsigned int`, it is E0879. A variadic C function matches no callback type. In
+  `--cpp`, a C function that takes a pointer where the callback has a `mut` parameter is E0879.
+  A C header parameter whose type name contains `const` (`constants_t c`) is no longer read as
+  `const` (#1377).
+- **Each operator accepts only the operand types MISRA C:2012 Rule 10.1 lists for it** (ADR-017,
+  ADR-045, Issues #1191, #1798, #1772, #1864). Analysis banned a few types and passed every
+  other type to C. With `u8[3] row`, `u8 b <- row + 1;` emitted clamp arithmetic on the array's
+  address. With an `f32 k`, `k << 1`, `k & 1`, `~k` and `k <<<- 1` emitted C that gcc rejects.
+  An operand outside its operator's set is now E0925. That covers an array (whole or partly
+  indexed), a struct, a float under a bitwise or shift operator, an enum outside its own member
+  values, and a char under `* / % & | ^ << >>` or prefix `-`/`~`. Two kinds of code that
+  compiled before are now errors. Enum arithmetic such as `EColor.COUNT + 1` needs a cast:
+  `(u32)EColor.COUNT + 1`. Char arithmetic such as `s[0] >> 4` needs one too:
+  `(u8)s[0] >> 4`. Inside an enum's own member values a member is an `i32`, so
+  `WRITE <- Perm.READ << 1` there is E0805.
+- **A qualified type used above its definition is E0426** (ADR-030, Issue #1332).
+  `struct Top { S.Holder h; }` above `scope S { public struct Holder { u32 x; } }` compiled
+  only because scope structs happened to be defined first. It is now
+  `type 'S.Holder' is not defined here: it is used before its definition`, the same error the
+  bare spelling gets. This applies to `this.T`, `global.T` and `Scope.T`. Move the definition
+  above its use.
+- **A function call anywhere in a controlling expression is E0702** (MISRA C:2012 Rule 13.5,
+  Issue #2332). E0702 saw only calls at the top level of an `if`, `while`, `do-while`, `for`
+  or ternary condition. A call inside a subscript, such as
+  `while ((i < 3) && (arr[w({ s: t, n: 1 })] = 1))`, was accepted. Store the result in a
+  variable first.
+- **A `bool` and a 1-bit bitmap field take no bit index** (ADR-007, Issue #2354). With
+  `mut bool done`, `done[1] <- true` emitted `done = (done & ~(1U << 1)) | (1U << 1)`, which
+  sets the whole bool, and `done[1]` read back as `(done >> 1) & 1`, which is always 0. Both are
+  now E0856, and so is `ready[1][0]` on a `bool[4]`. Write `done` or `ready[1]`.
+- **One level holds one name, whatever declares it** (ADR-057, Issue #2380). A file-level variable,
+  struct, enum or function with the same name as a scope (`u8 LED <- 5;` beside `scope LED { … }`)
+  compiled with no error, because duplicates were grouped by kind. It is now E0425, the same as
+  declaring `u8 LED` twice. Rename one of them. A second `scope X` block still reopens the scope,
+  and a scope member, parameter or local that shares a file-level name still shadows it.
+- **A C header's names are visible only in a `.cnx` whose own `#include` lines bring the header
+  in** (ADR-010, ADR-030, Issue #1881). A macro, function, variable or type that a file reaches
+  only through another `.cnx` file's include is now E0427 for a value or macro, E0426 for a type,
+  and E0422 (`'hw_reset' is not declared in any included header`) for a call. Before, the use was
+  accepted, and the output compiled only when the other file's generated header happened to
+  include the C header. `mut u8[BUF_SIZE] x;`, with `BUF_SIZE` from a header that only `mid.cnx`
+  includes, produced a `main.h` that failed with `'BUF_SIZE' undeclared`. Include the header in
+  the file that uses it. A header still brings in every header it includes, system headers too,
+  and names that a `.cnx` file declares stay visible through `.cnx` includes.
+- **A comparison chain is left-associated, so its later levels compare a `bool`** (ADR-001,
+  ADR-024, Issue #1373). `a = b = c` over integers is `(a = b) = c`, but analysis kept the first
+  operand's category for the whole chain. So the chain compiled where its parenthesized form was
+  rejected. It is now E0810 (`'a = b = c' compares the bool 'a = b' with 'c'`), and `a < b < c` is
+  E0807, the same as the parenthesized forms. Write `(a = b) && (b = c)`.
+- **A string's `.value_char_count` is a `u32`** (ADR-058, ADR-024, Issue #1742). It was a
+  `size_t`. Storing it in a narrower type (`u8 n <- s.value_char_count`) is now E0869, and mixing
+  it with a signed operand is E0810. Store it in a `u32` or wider, or cast explicitly. In the
+  generated C, every string length read is `(uint32_t) strlen(s)`, and the cached length is
+  declared `uint32_t cnx_len_s`. The count of a struct, bool, enum or array spells its type and is
+  typed as `.type_char_count` is.
+- **Arithmetic on C header values saturates as cnx arithmetic does** (ADR-044, Issue #2409). An
+  operator written in cnx is cnx code, even when every operand is a C header function's result, a
+  header variable, or an element or field of one. Such a value has no `clamp` or `wrap` of its own,
+  so it takes the default, `clamp`, and `--debug` panics. `foreign_max() + foreign_one()` is now
+  `INT32_MAX`, where it was C's `int` overflow. `safe_div` and `safe_mod` over such operands divide
+  through ADR-044's helper, and `cnx_safe_plain_*` is gone. A header function's body and a macro's
+  expansion stay C.
+- **An integer header macro is range-checked as the literal it expands to** (ADR-024, Issue #2424).
+  With `#define BIG 300`, `i8 n <- BIG`, `m +<- BIG`, an `i8` argument or return of `BIG`, and
+  `safe_div`'s numerator or default of `BIG` on an `i8` output used to be accepted. Each is now
+  E0868 (`Value 300 exceeds i8 range`). A `/` or `%` divisor is exempt (`m / BIG` is 0).
+- **`x[a]` is `x[a, 1]` for every value** (ADR-007, Issue #1691). There is one subscript form, and
+  a missing length is 1. A one-bit write of an integer stores `v ? 1U : 0U` in both spellings.
+  Before, `x[i, 1] <- v` stored `v & 1`, so with `u32 six <- 6`, `b[3, 1] <- six` left bit 3 clear;
+  it now sets it. On an array, `arr[i, 1]` is the element `arr[i]`, where it was a one-element
+  slice: `arr[i, 1] +<- 1` was E0857 and is now accepted, and `arr[9, 1]` on a `u8[4]` is E0854. A
+  one-bit integer read is masked with `& 0x1U`, not `& 1`.
+- **New errors for writes into a string's characters** (ADR-045, Issues #1748, #2385). Writing a
+  value that is not a character, a string or an integer (`s[2] <- true;`, a float) was accepted
+  and is now E0928 (MISRA C:2012 Rule 10.3). A one-character write past the capacity
+  (`s[9] <- 'x';` on a `string<8>`) was written out of bounds and is now E0860. A string longer
+  than the span (`s[2] <- "xy";`, `s[0, 2] <- "ABC";`) is E0864. `s[1] <- "";` wrote `'\0'` and
+  cut the string; it now writes nothing. A range write writes only the characters the source
+  holds and leaves the rest of the range as it was (`s[0, 4] <- t`, with `t` holding `"je"`, turns
+  `"hello"` into `"jello"`).
 
 ### Fixed
 
@@ -116,7 +363,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   had no reader and `-Wall -Werror` rejected it as unused. Its declaration is now left out, as
   ADR-016 leaves out a private scope const's. A const also read at runtime, passed as a
   constructor argument or named as a C++ template argument keeps its declaration.
-
 - **A local const `case` label compiles in C** (ADR-025, Issues #2493, #2105). It was written by
   name, and C switches only on an integer constant expression (C11 6.8.4.2p3), which a const
   object is not. It is now written as its value, as a file-scope const's label is (#2033). A
@@ -124,7 +370,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   internal error. A float or bool const label, local or file-scope, is now E0717: it has a value
   but not an integer one, and a file-scope bool was written as `case true:`, hiding a duplicate
   `case 1`.
-
 - **A memory length is a `u32` operand** (ADR-058, ADR-024, Issue #1806). `.memory_bit_length`,
   `.memory_byte_length` and a string's `.memory_char_count` took the width of the operand beside
   them: with a `u8[300] buf` and a `u8 b`, `buf.memory_byte_length + b` clamped at `u8` and gave
@@ -133,7 +378,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   signed operand (`buf.memory_byte_length < s`, `+ s` or `* k` with an `i32` is E0810); cast
   explicitly. A string's `.memory_char_count` now sizes an array and initializes a file-scope
   value as its `.memory_byte_length` does, where it was E0909.
-
 - **A concatenation that fills its `string<N>` compiles under `-Werror`** (ADR-045, Issue
   #1902). Its first part was copied with `strncpy` and each later part appended with `strncat`.
   gcc rejected the generated C with `-Wstringop-truncation` when the first part was exactly
@@ -143,19 +387,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   struct initializer's field (`{ name: full + "", id: 1 }`) built from a concatenation compiles
   cleanly, whichever part fills it.
 - **Narrowing, sign change and an out-of-range literal are rejected at every position a value
-  lands in** (ADR-024, Issue #1618). E0868 and E0869 were checked at a declaration and an
+  lands in** (ADR-024, Issues #1618, #2149). E0868 and E0869 were checked at a declaration and an
   assignment only. They now apply to a compound assignment (`a +<- wide`), a return value, an
   argument (also through a callback field), an array element (listed or filled), a struct field
   initializer and either arm of a ternary, and to a C function's result at each of them. Code
   that relied on the gap must say which bits it means: `wide[0, 32]`.
-- **A literal operand that does not fit its target is rejected** (ADR-024, Issue #1618).
+- **A literal operand that does not fit its target is rejected** (ADR-024, Issues #1618, #1154).
   `u8 a +<- 300` and `a <- a + 300` compiled to a saturating clamp; a value known at compile
   time that does not fit is now E0868, and ADR-044's clamp applies to runtime values only. A `|`/`^`
   operand must fit the target's width; `&` and a `/`/`%` divisor are exempt. A value the
   compiler folds, bound names included, is checked at the target's width: with
   `u32 BIG <- 0x10000`, `u32 y <- BIG * BIG` is E0910, the static-initializer overflow code,
   at every position.
-
 - **An atomic read-modify-write compiles on host and esp32** (ADR-049, Issue #1789).
   It is a GNU `__atomic` compare-exchange loop, which esp32's GCC builds as inline
   `s32c1i` for 8-, 16- and 32-bit types. A wider type there needs libatomic, and the
@@ -172,9 +415,367 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (ADR-006, Issues #2124, #2396). `bumpBool(f.a)` emitted `bumpBool(&((f >> 0) & 1))`, and a
   `typedef enum { C_MODE_A }` or `enum { ANON_LIMIT }` constant emitted `&C_MODE_A`, which gcc
   rejects. A scanf-family conversion's argument gets the same check.
-- **An `atomic`, `volatile` or register-member scanf-family target is E0915** (ADR-071,
-  Issue #2398). `global.sscanf("3", "%u", reading)` with a `volatile` `reading` emitted
-  `sscanf("3", "%u", &reading)`, and the write through `...` dropped the qualifier silently.
+- **An `atomic`, `volatile` or register-member argument that C writes through a plain pointer is
+  E0915** (ADR-071, ADR-051, Issues #2238, #2398). C passes a `mut` parameter as a plain pointer:
+  `bump(flag)` with a `volatile` `flag` emitted `bump(&flag)` against `uint32_t*`. gcc warns that
+  this drops `volatile`, and g++ rejects it. `global.sscanf("3", "%u", reading)` emitted
+  `sscanf("3", "%u", &reading)`, and the write through `...` silently dropped the qualifier. Both
+  are now E0915, and so is a `safe_div` or `safe_mod` output. The check also covers a scope member
+  (`S.shared`), a bracketed field (`(cfg).total`), and a header `volatile` global, typedef, field or
+  array element. Copy the value into a `mut` local, pass the local, then assign it back. Do not
+  assign it back to a `ro` register member. For a `w1c` member, the help says that the write-back
+  clears every flag that is still set.
+- **A struct literal passed to a struct parameter compiles in C** (ADR-006, ADR-014, Issue
+  #1530). `sum({ x: 1, y: 2 })` against `uint32_t sum(const Point* p)` emitted
+  `sum((Point){ .x = 1U, .y = 2U })`, which gcc rejected as an incompatible argument. It is now
+  `sum(&(Point){ .x = 1U, .y = 2U })`, also when the literal is in parentheses or inside a
+  larger expression. C++ output is unchanged. A cnx function registered as a C callback whose
+  typedef takes the struct by value is called by value (`vhandler((VPt){ .x = 3U, .y = 4U })`).
+  A read-only scalar under a pointer typedef is passed by address in C (`twice(&n)`).
+- **A parameter of a C typedef type has one signature in the `.c` and the `.h`** (Issues #1639,
+  #1690). `u32 readTicks(ticks_t t)`, with `ticks_t` from a C header, was `const ticks_t t` in the
+  `.c` and `const ticks_t* t` in the `.h`, and gcc rejects that pair as conflicting types (in
+  `--cpp`, every caller failed to link). A parameter typed by a C `typedef enum` had the same split. Each
+  parameter's passing is now decided once, and the `.c`, the `.h`, the callback typedef and
+  every call read that one decision. Both files now have `const ticks_t t`.
+- **An argument that is not a variable, passed to a `mut` parameter, is E0915** (ADR-006, Issues
+  #1203, #2141). A `mut` parameter writes its argument, but `modifies(500)` emitted
+  `modifies(&(uint32_t){500U})` and the write was lost. These were accepted the same way: a
+  call's result, an operator, a cast, a ternary, a struct literal, an enum member, a bit index, a
+  length such as `arr.type_element_count`, a function's name, a C macro (even one that expands to
+  a variable or a register cast, since a `#define` is text replacement) and a tagged C enum
+  constant (which emitted `&LIMIT`, and gcc rejects that). Each is now E0915: assign the value to
+  a `mut` variable and pass that variable. A read-only parameter still takes a literal. A
+  variable in brackets is the variable itself. `modifies((a))` now writes `a`; before, it wrote
+  a temporary and reported `a` as E0899.
+- **A generated header includes each system header once** (Issue #2188). If a source wrote
+  `#include <stdint.h>` or `<stdbool.h>`, its `.h` got the header twice. One filter now drops
+  a system header that the source already writes, for the `.c` and the `.h`.
+- **A bitmap field is written with a mask and shift through any prefix** (ADR-034, Issue #1749).
+  `gss[1].fl.Mode <- 5`, `gs.fls[1].A <- true`, `Sc.pfl.B <- true`, `Sc.ps.fl.Mode <- 2` and
+  `this.fl.A <- true` emitted a C member write on the bitmap's integer, and gcc rejected it. For
+  `this.`, the emitted name `fl` was undeclared. Each is now written the same way as
+  `flags.Mode <- 5`: `gss[1].fl = (uint8_t)((gss[1].fl & ~(0x7U << 2)) | ((5U & 0x7U) << 2));`.
+  A local that shadows a global bitmap is written as the local. An unknown field through such a
+  chain (`gss[1].fl.Nope`) is E0882, where it was an internal error.
+- **A scope's register written by its bare name is that register's member** (ADR-004, Issues
+  #2158, #2185). Inside `scope Drive`, `PWM.FLAGS.Enable <- true` emitted an undeclared
+  identifier. `PWM.FLAGS[0] <- true` on a `w1c` member was read-modify-written, so it wrote back
+  every pending flag. Both are now written as the `this.PWM` spelling is:
+  `Drive__PWM__FLAGS = (uint8_t)(1U << 0);`.
+- **E0872 covers a bitmap field of a write-1 register member** (ADR-004, Issue #2027).
+  `GPIO.DR_SET.LED <- false` on a `wo`, `w1s` or `w1c` member emitted a write of zero, while
+  `GPIO.DR_SET[3] <- false` was already rejected. A `false`, a `0`, a `0x0` or a const that folds
+  to zero, written to such a field, is now E0872 in every spelling (bare inside a scope, `this.`,
+  `Scope.`, `global.`). Use the matching CLEAR register.
+- **A local named like a global register is written as the local** (ADR-057, Issue #2199). In a
+  top-level function, reads of `mut Shadow MOTOR` used the local. But `MOTOR.CONFIG <- 7`, a bit
+  write and a bit-range write went to register `MOTOR`, and the local kept its old value. These
+  writes now go to the local.
+- **Bit and bitmap-field writes to an `atomic` are atomic** (ADR-049, Issues #2200, #2245).
+  `word[1] <- true` on an `atomic` was a plain read-modify-write, but `word +<- 1` was atomic. A
+  bit, bit-range or bitmap-field write now takes the same form as a compound write on that
+  target: an LDREX/STREX loop on Cortex-M, a critical section on atmega328p, a compare-exchange
+  on esp32. A compound operator on a whole `atomic` bitmap (`fl +<- 1`) operates on its backing
+  integer. On host it no longer crashes with `Cannot read properties of undefined (reading
+'split')`. On Cortex-M it uses `__LDREXH`, the same as the bitmap's field writes.
+- **An `atomic` scope member is atomic** (ADR-049, Issue #1179). In
+  `scope S { atomic wrap u32 counter <- 0; }`, `this.counter +<- 1` emitted a read-modify-write
+  that an interrupt could break. The same declaration at file scope got an LDREX/STREX loop.
+  `this.counter`, `S.shared` and `global.S.shared` now get the atomic form too.
+- **A signed `atomic` compiles on Cortex-M** (ADR-049, Issue #2208). `count +<- 1` on an
+  `atomic i32` passed a `volatile int32_t *` to `__LDREXW`/`__STREXW`, which take a
+  `volatile uint32_t *`. g++ rejected it, and so did gcc with `-Wall -Werror`. The access now
+  goes through the unsigned pointer of the same width:
+  `(int32_t)__LDREXW((volatile uint32_t *)&count)`.
+- **An atomic compound's value keeps the type it is computed in** (ADR-049, Issue #2250). For
+  `v %<- d` with `atomic wrap u8 v` and `u32 d`, `d` was copied into a `uint8_t __operand`, so
+  `d = 256` divided by zero. An `f64` value was rounded to `float` in the same way. `__operand`
+  now has the type that the non-atomic form computes in.
+- **A ternary written to one bit is parenthesized** (ADR-034, Issue #2249).
+  `f.A <- (a > b) ? a : b` emitted `(((a > b) ? a : b ? 1U : 0U) << 0)`. C reads that as
+  `(a > b) ? a : (b ? 1U : 0U)`, so `go(4, 1)` set `Mode` and left `A` clear. The ternary is now
+  in parentheses before it is converted to a bit, on a bitmap and on a write-1 register member.
+- **A register member typed by a cnx enum is that enum** (ADR-004, Issue #2258). With
+  `EM: EMode rw @ 0x04`, `EMode m <- DEV.EM` was a false E0428. It is now accepted, and
+  `DEV.EM = EMode.IDLE` compares the member as an `EMode`.
+- **A whole `string<N>` write compiles for any spelling of its target** (ADR-045, Issues #1731,
+  #1256, #1595, #1898, #1903, #1904). The type of the target decides the copy, and the copy is
+  one call: `cnx_string_copy(<target>, <source>, N)`. These writes emitted a C array assignment
+  or other C that gcc rejects, and now compile: `this.cfg.name <- "abc"` (`S__cfg.name = "abc";`),
+  a field of a struct parameter (`cfg.label`, not `cfg->label`), a scope member's string across
+  an include, `o.inner.name`, `this.tags[0]` (which emitted the undeclared `tags[0]`), a cell of
+  a `string<N>[A][B]` field, and `parr[1].name` (which emitted `parr.name[1]`).
+  `string<8> t <- names[1]` now copies element 1. Before, it copied a substring of the array.
+- **A string copied from itself is safe** (ADR-045, Issue #2207). `names[i] <- names[j]` with
+  `i = j` gave `strncpy` arguments that overlap (undefined behavior, MISRA C:2012 Rule 19.1), and
+  `s <- s` failed `-Werror=restrict`. `cnx_string_copy` copies one character at a time and fills
+  the rest of the capacity with zeros.
+- **A concatenation or a substring compiles at every position that takes a string** (ADR-045,
+  Issues #1257, #1954, #1955, #2223, #2232, #2237, #2239, #2236). Each of these was an internal error
+  or C that gcc rejected: an assignment `s <- a + b` or `s <- a[0, 1]`; a declaration from three
+  or more parts (`a + b + c` emitted pointer addition); a part that is a field, an element or a
+  `this.` member; a substring through `this.`, a scope or a field; an initializer in parentheses
+  (`(a + b)`); an argument for a `string<N>` parameter; and a string field in a struct
+  initializer. Each value is now built in a temporary and then copied, so a part that reads the
+  target gives the correct result.
+- **A value that is not a string never goes into a `string<N>`** (ADR-045, Issues #1634, #2236).
+  `string<8> s <- n` with `u8 n` emitted `strncpy(s, n, 8)`, which uses an integer as an address.
+  `{name: n}` in a struct initializer emitted `.name = n`. An integer, float, bool, char, enum,
+  struct or array that is not a C `char` array is now E0923 when it is a declaration's
+  initializer, an assignment's value, an argument, a struct field or a ternary arm. At file
+  scope, a struct initializer's string field that is not a literal (`{name: s}`, which emitted
+  `.name = s`) is E0863.
+- **A whole array is assigned from a list** (ADR-014, ADR-035, Issues #1782, #1899, #2193).
+  `pair <- [pair[1], pair[0]]` emitted `pair = {pair[1U], pair[0U]};`, and C rejects that. The
+  list now fills a temporary of the target's type, and the temporary is copied into the target
+  one element at a time, so a swap through a list works. If the target's subscripts call a
+  function, the call is made once. These are now E0866: a scalar, a list with the wrong count at
+  any level, a single string given to a string array (`names <- "x"`), and a struct
+  initializer's array field given another array or a short list (`{ buf: source }`, which
+  compiled with only a warning and filled the field wrong). A compound operator on a whole array
+  (`a +<- [1, 2]`, which emitted `cnx_clamp_add_u8(a, {1U, 2U})`) is E0857. A whole-array
+  assignment in a `for` clause is E0917.
+- **An array parameter takes a list, and the argument must match the parameter** (ADR-014,
+  ADR-035, Issues #2157, #2194, #2209). `third([1, 2, 3, 4])` passed a compound literal of one
+  element, `&(uint8_t){{1U, 2U, 3U, 4U}}`, and the callee read past it. The list is now passed as
+  an array of the parameter's type: a compound literal in C, or a typedef'd temporary in C++. It
+  is evaluated only when the call itself is evaluated, so `&&` and `?:` still short-circuit. The
+  same applies through an ADR-029 callback (`cb([1, 2])`) and to a call later in a chain
+  (`makeLast().op([1, 2])`). These are now E0866, and each was accepted before and misread by
+  the callee: a scalar (`take(5)`), a C macro (`third(LIMIT)`, which emitted `third(&LIMIT)`), a
+  list with the wrong count, and an array whose size or element type is not the parameter's
+  (`u8[2]` or `u16[4]` for `u8[4]`, `string<4>[2]` for `string<8>[2]`). A ternary whose arms are
+  both arrays is passed as written (`peak((gear > 1) ? highGear : lowGear)`). Before, C got
+  `peak(&(uint8_t){...})`, which gcc rejects.
+- **A fill-all is expanded at every level** (ADR-035, Issues #2110, #2196).
+  `u32[2][3] grid <- [[1*], [2*]]` emitted `{{1U}, {2U}}`, so `grid[1][2]` read 0. Each fill-all
+  is now expanded to the number of slots at its position: in a declaration, a struct field
+  (`{ buf: [7*] }`), an assignment and an argument. `u8[NDIM] a <- [5*]`, with `NDIM` a C macro,
+  emitted `{5U}` and set only `a[0]`. A fill-all other than zero for a size that cnx cannot fold
+  is now E0866. A fill with zero (`[0*]`, `[0x0*]`, `[false*]`, `[""*]`) is valid at any size.
+- **A register member typed by a bitmap from an included file is accessed as a bitmap**
+  (ADR-004, ADR-034, Issue #1514). The bitmap was looked up only in the file that declares the
+  register. With the bitmap in an include, `LREG.RW.En <- true` emitted `LREG__RW__En = true;`,
+  a name gcc rejects as undeclared. It now writes the field's bits of `LREG__RW`, the same C a
+  bitmap in the same file gets. This holds for a bitmap at file scope, in a scope, two includes
+  away and reached through `global.`. A bitmap outside the include closure is E0426.
+- **A file-scope or scope variable's initializer is written as its folded value** (ADR-044,
+  Issues #1735, #1765, #2018, #1218, #1202). C requires a constant expression there (C11
+  6.7.9p4), but cnx wrote the initializer as written. With `u32 A <- 4;`, `u32 B <- A * 2;`
+  emitted `cnx_clamp_mul_u32(A, 2U)`, and a const from this file or an included one was written
+  by name. gcc and avr-gcc rejected both with `initializer element is not constant`. The
+  initializer is now `8U`. This also applies to a `mut` variable and inside an array or struct
+  initializer. An initializer with no compile-time value is E0909: a variable, or a call such
+  as `{ startedAtTick: platformMillis() }`. Arithmetic that would clamp or wrap is E0910, for
+  example `u8 E <- D + 10` with `u8 D <- 250`. g++ accepted these in `--cpp` output as dynamic
+  initialization, so C++ code that compiled before is now an error. Do the computation inside
+  a function.
+- **Generated C that writes `NULL` includes `<stddef.h>`, and an uninitialized pointer starts as
+  the null pointer** (ADR-015, Issue #1610). A file that wrote `NULL` relied on the user's
+  includes to define it, so it failed to compile when none of them did. An uninitialized
+  pointer, such as `cstring s;` or an opaque handle `Dev d;`, was `= {0}` (`{}` in C++), and a
+  scope member's handle in `--cpp` was `= NULL`. This held at file scope, in a scope and in a
+  function. Each is now `= NULL` in C, with a MISRA C:2012 Rule 11.9 comment above it, and
+  `= nullptr` in C++. An array of handles keeps `{0}`.
+- **A C++ class initializer fills the object it builds** (ADR-014, Issues #1534, #2304). A
+  class with a constructor is built as `= {}` and then filled one field at a time, but those
+  assignments were queued for the next declaration. `obj <- { value: 9 }; u32 later <- 1;`
+  emitted `later.value = 9;`, which g++ rejects. A local renamed by ADR-057 was filled under its
+  source name, which names the global. Outside a declaration, the object is now built in a
+  temporary before the statement. A declaration fills its own emitted name. In a `for` header,
+  the object is built before the loop.
+- **A struct initializer built before its statement runs only when its operand runs** (Issue
+  #2332). A struct initializer that copies in a `string<N>` field, or a C++ class one, is built
+  in a temporary before its statement. That build ran even in an `&&`/`||` operand or a `?:` arm
+  that is skipped: `(a = 1) && (v({ value: bump() }) = 1)` called `bump()` when `a` was not 1.
+  Such an operand now runs its statements under its own condition.
+- **A header defines a scope struct after the global struct it holds** (ADR-030, Issues #1332,
+  #2339, #2341). Scope structs were collected before every top-level declaration. So
+  `scope S { public struct Holder { Config c; } }` gave a header that defined `S__Holder` before
+  `Config`, and gcc rejected it with `unknown type name 'Config'`. Declarations are now collected
+  in source order. A struct that holds itself through `this.T`, `global.T` or `Scope.T` crashed
+  with `Maximum call stack size exceeded`. It is now E0426. A bare scope-local type from an
+  included file no longer gets a false E0426 when a global with the same name is declared below
+  it.
+- **A subscript after a struct field is counted against the field's type** (ADR-007, Issue
+  #1114). E0856 counted only the subscripts right after the root name. So `p.header[4][3]` on a
+  `u8 header` field emitted `p.header[4][3] = 5`, which gcc rejects, and the read gave code that
+  is always zero. Every run of subscripts in a chain is now measured. A C header `char` field
+  takes no bit index: `cs.c[1]` emitted `cs.c[1U]`, which gcc rejects, and is now E0856.
+- **An opaque C handle as a struct field is held as a pointer** (ADR-030, Issue #1744). With
+  `typedef struct Dev Dev;`, `struct Motor { Dev d; }` emitted the field by value. That is an
+  incomplete type, which gcc and g++ reject. The field is now `Dev* d;`, as a handle is in every
+  other position, and a C call that takes the field passes `m.d`, not `&m.d`. A header that
+  defines such a struct now includes the header that declares the handle.
+- **A call result clamps by default** (ADR-044, Issue #1703). A call result had no overflow
+  behavior. With `get()` returning 255, `u8 m <- get() + 1;` emitted `get() + 1U` and wrapped to 0. It now clamps to 255, as a variable with no modifier does. Declare the function `wrap` if
+  its result should wrap.
+- **In `--cpp`, a member of a C++ namespace value is joined with `.`** (Issue #1695). After a
+  chain reached a value, such as a namespace function's result or a namespace variable, the
+  next member still joined with `::`. `Dev.read().value` emitted `Dev::read()::value` and
+  `Dev.cfg.value` emitted `Dev::cfg::value`, which g++ rejects. `Dev.cfg.value <- 5` stopped on
+  an internal error. These now emit `Dev::read().value` and `Dev::cfg.value = 5U;`.
+- **A function that returns `string<N>` or an array compiles** (ADR-045, ADR-035, Issue #1209). It
+  emitted C that is not valid (`char[17] greet(void);`, or `uint8_t make(void)` returning an
+  array). It now generates a `void` function whose first parameter is a buffer the caller
+  supplies, and it copies its result into that buffer. A C or C++ caller passes the buffer:
+  `string<16> greet()` is `void greet(char cnx_return[17]);`, `u8[4] make(u8 n)` is
+  `void make(uint8_t cnx_return[4], const uint8_t n);`, and a `string<8>[2]` return is
+  `char cnx_return[2][9]`. A callback typedef has the same shape
+  (`typedef void (*make_fp)(uint8_t cnx_return[4], const uint8_t);`). In cnx, a declaration of
+  exactly the return type is filled in place (`string<16> a <- greet();` is
+  `char a[17] = ""; greet(a);`), and every other call fills a temporary. `make()[1]` reads an
+  element, where it read a bit. A returned array of another shape is E0866, a returned string that
+  does not fit is E0864, `u8[]` as a return type is E0892, and `string` with no capacity is E0862.
+- **Writes into one character or a range of a `string<N>` compile and write characters** (ADR-045,
+  ADR-007, ADR-024, Issues #1748, #2373, #2374, #2375). `gp.name[0] <- "J";` emitted `gp.name[0] = "J";`,
+  which gcc rejects, and now emits `gp.name[0] = 'J';`. `s[0, 2] <- "AB";` cast a pointer to
+  `uint16_t` and is now `s[0] = 'A'; s[1] = 'B';`. `s[0] <- t[1, 1];` read a bit of `t` and now
+  reads its character. `gp.name[0, 2] <- 0x4241;` emitted nothing and now splits the integer into
+  bytes. A source that overlaps its target (`s[1, 3] <- s[0, 3]`) is copied correctly, and
+  `s[0, 2] <- "a" + "b"` no longer stops code generation. `'a' + n` counts as a character.
+- **A qualified type name that names no type is an error** (ADR-057, Issue #1458). In a type
+  position, `this.T`, `global.T` or `Scope.T` that named nothing, a variable or a register was
+  accepted and emitted a C type that nothing defines, so gcc failed with `unknown type name`. It
+  is now E0426 (`type 'global.Nope' is not defined`), or E0429 for a register
+  (`'global.Control' is a register, not a type`).
+- **A scope constructor's argument can name a global** (ADR-057, Issue #1187). In C++,
+  `scope S { Driver d(PIN); }` with a global `PIN` stopped on
+  `Internal: 3-Declare declares every scope member`. The argument now binds local, then scope,
+  then global, so it emits `Driver S__d(PIN);`. A scope member with the same name shadows the
+  global (`Shadowed__pin`).
+- **A member of a value whose type has no members is error E0927** (ADR-057, ADR-058, Issue
+  #1805). `v.get()` on a `u32 v` emitted `v.get()` and gcc rejected it. It is now
+  `'v' is a u32 and has no member 'get'`. A local or parameter named like a scope shadows it before
+  a `.` too: with `u8 Motor` in scope, `Motor.get()` emitted `main__Motor.get()` and is now
+  E0927. Write `global.Motor.get()` to reach the scope.
+- **Calls through callback values typed with a qualified name, and through callback scope members,
+  are accepted** (ADR-029, ADR-057, Issues #1287, #1275, #2005, #1984). A callback value typed
+  `this.T`, `Scope.T` or `global.T` could not be called (`return settings();` was E0422). A
+  callback-typed scope member could not be called as `this.tick()`, `tick()`, `S.tick()` or
+  `global.S.tick()`. Both now work. A callable declared in one function stayed callable in every
+  function after it, so `cb()` in a function with no `cb` passed analysis and failed in gcc. That
+  call is now E0422. E0927 names a function type as written in cnx (`'settings' is a Timing.Config`,
+  not `Timing__Config`).
+- **A string comparison has exactly two string operands** (ADR-045, Issues #1373, #2017).
+  `a = b = c` over strings emitted `strcmp(a, b) == 0` and dropped `= c`. A string compared with a
+  non-string (`x = "abc"` with `u32 x`) emitted `strcmp(x, "abc")`, which gcc rejects. Both are now
+  E0929 (`'x' is a u32, not a string`; `'a = b = c' compares the bool 'a = b' with the string 'c'`).
+  A string is a `string<N>`, a literal, a C `char` array or a `cstring`. `a = b = true` is E0929,
+  and `(a = b) = true` is accepted.
+- **A string written inside an `if` is not read through a stale length cache** (Issue #1958). The
+  cache emitted before an `if` (`cnx_len_label = strlen(label)`) gave the old length to a read
+  after the then-block wrote the string. A string that the `if`, its `else` or its `else if` may
+  write is no longer cached. That includes an assignment, passing the string to a call, and, for a
+  string that is not a local, any call or any write to a non-local that can hold characters.
+- **Each operator of a mixed arithmetic chain saturates by itself** (ADR-044, Issue #1790). One
+  operator that needed no helper cleared the clamp plan of the whole chain, so in `u32 x * o / e`
+  the `*` wrapped. It now emits `cnx_clamp_mul_u32(x, o) / e`.
+- **A signed `MIN / -1` and `MIN % -1` are defined** (ADR-044, ADR-051, Issue #1790). C leaves them
+  undefined, and on x86 they trap. Under `clamp`, `MIN / -1` is MAX. Under `wrap`, it is MIN.
+  `MIN % -1` is 0 under both. This applies to expressions, `/<-`, `%<-` and an atomic `/<-`. Here
+  `safe_div` and `safe_mod` give the same result and return `false`, because the divisor was not
+  zero. A signed `/` or `%` whose divisor is not a known value other than -1 now calls a helper
+  (`cnx_clamp_div_i32`, `cnx_clamp_mod_i32`). Under `--debug`, the `clamp` quotient panics.
+- **A unary `-` saturates or wraps by itself** (ADR-044, Issue #2418). Under `clamp`, `-MIN` is MAX.
+  Under `wrap`, it is MIN, and `--debug` panics. The operator that reads the negation gets that
+  value, not C's promoted one. A signed `-` of a value that is not known calls `cnx_clamp_neg_<t>`
+  or `cnx_wrap_neg_<t>`. A `-` literal stays plain C.
+- **`wrap` arithmetic panics under `--debug`** (ADR-044, Issue #2408). ADR-044 makes every overflow
+  panic in a debug build, but `wrap` did not. With `--debug`, `wrap u8 w +<- 1` at 255 now panics,
+  and so does a `wrap` `MIN / -1`. Normal builds are unchanged.
+- **A divisor wider than the operand is not narrowed** (ADR-044, ADR-051, Issues #2415, #2413).
+  With `#define BIG 300`, `safe_div(q, a, BIG, 7)` on an `i8` divided by 44. It now gives 0, and
+  `#define WIDE_ZERO 256` is not a zero divisor. `atomic i8 shared /<- BIG` now divides by 300.
+- **Arithmetic on a private scope const no longer stops code generation** (ADR-016, Issue #2419).
+  `N * 2`, with `N` a private scope const written as its value, failed on an internal fold
+  invariant. The overflow helper now computes it.
+- **A one-bit read of a float reads its bits** (ADR-007, Issue #1691). `f[1]` on an `f32` emitted
+  `f >> 1U`, which gcc rejects. It now reads the IEEE-754 bits through the same union that a range
+  uses. At file scope, `value[31]` is E0888, as `value[0, 8]` is.
+- **A C struct declared without a typedef is spelled `struct Point` in the header** (Issue #1944).
+  The `.c` wrote `struct Point`, but the `.h` wrote `Point` in prototypes, struct fields, externs
+  and type aliases, so gcc rejected the header (`unknown type name 'Point'`). An array return's
+  buffer had the same error in the `.h` and the `.c` (`Point cnx_return[2]`). They now read
+  `void move(struct Point* p);`, `extern const struct Point origin;` and
+  `void twins(struct Point cnx_return[2]);`. C++ output was not affected.
+- **Ordering two strings compares their contents** (ADR-045, Issue #1956). `"a" < "b"` compared
+  two C pointers, which gcc rejects with `-Werror=address`. `<`, `>`, `<=` and `>=` on two strings,
+  C strings included, are now `strcmp(a, b) < 0`. A string ordered against a value that is not a
+  string is E0929, and a chain such as `a < b < c` is E0807.
+- **A concatenation or substring passed to a C `char` pointer is built first** (ADR-045,
+  Issue #2348). `strcmp(s + "!", "hello!")` passed `s + "!"` to C as pointer addition. The argument
+  is now built into a bounded temporary, as it is for a `string<N>` parameter. This also applies
+  through a `const char*` typedef and a `char` array parameter, and the argument is built only when
+  it is used under `&&`, `||` or `?:`. A part with no known length (an element of main's
+  `string args[]`) is E0947, a callee that returns a pointer that could point into the temporary
+  (`strstr`, `strchr`) is E0948, a `char*` parameter that is not const is E0915, and a substring
+  out of bounds is E0865.
+- **A string built in a `for` update is E0715** (ADR-068, Issue #2402). A concatenation or a
+  substring there was built once, before the loop, so each pass read its parts as they were before
+  the loop.
+- **A whole-string copy in a `for` header compiles** (ADR-068, Issues #2234, #2034, #1726).
+  `for (s <- "ab"; n < 3; s <- "xyz")` was E0715, but a copy is one `cnx_string_copy` call. A
+  concatenation, a substring or a string returned by a call (`s <- next()`) there is still E0715.
+  `mut u32 i; for (i <- 0; i < 3; i +<- 1) { }` no longer gives a false E0381 after the loop. A
+  `c_line <- fgets(…)` update that the condition checks no longer gives a false E0901.
+- **A ternary with a concatenation or substring arm compiles** (ADR-045, Issue #2263).
+  `return (flag = 1) ? a + b : "r";` was emitted as one C expression, which gcc rejects. Now one
+  buffer is filled: the built arm is built into it, and the other arm is copied in. A call in a
+  built arm runs only in that arm's branch, and each arm is checked against the capacity (E0864).
+- **A C function-pointer type keeps the words of its parameters apart** (ADR-029, Issue #2063).
+  `float (*)(int channel)` was recorded as `(intchannel)`. Because of this, a callback parameter
+  whose type name starts with `const` (`constraint_t`) was emitted `const`, and gcc rejected the C.
+  A parameter is now const only when the `const` keyword comes before its first `*`. `char const*`
+  is read-only, and `uint8_t* const buf` is a const pointer to writable bytes.
+- **A C header's function-pointer variable can be called** (ADR-029, Issue #1741). Calling one was
+  a false E0422 "called before definition". This applies whether a typedef gives its type or the
+  type is written inline (`uint32_t (*g_op)(uint32_t)`, or the array `g_ops[2]`). A call through
+  one is checked as a call through a typedef is (E0900, E0708).
+- **A C-style `(void)` parameter list is E0926** (Issue #2366). `u32 main(void)` gave ANTLR's raw
+  message, `missing IDENTIFIER at ')'`. It now says that cnx has no `(void)` parameter: declare a
+  function with no parameters as `main()`.
+- **A subscript on a cnx declaration typed by a C pointer typedef reads an element** (ADR-007,
+  ADR-024, Issue #2497). With `typedef const uint8_t *CsiBytes;` and a struct field
+  `CsiBytes data`, `r.data[i]` emitted `((r->data >> i) & 0x1U)`. That shifts a pointer, and gcc
+  rejects it. `r.out[i] +<- 1` was a false E0857. A field, parameter, global or local of such a type
+  now reads and writes elements (`r->data[i]`). An integer typedef keeps its bit index.
+- **Each call in a chain is checked against its own callee** (ADR-071, ADR-070, ADR-029,
+  Issue #2473). In `make().op(x)`, the checks looked only at `make`. `make().op(5)` to a `mut`
+  parameter stopped on an internal code-generation error and is now E0915; a `volatile` or
+  read-only argument to a `mut` parameter of `op` compiled and is now E0915 or E0900; a callback
+  argument that does not match is E0879; and a discarded non-void result is E0708, naming
+  `make().op`, also through a callback value (`cb(2)`) and a C++ `int read(void) const`. A void
+  `op` or a `typedef` of `void` no longer gives a false E0708. C++ overloads now count default
+  arguments, so `r.put(one)` emits `&one` for `put(int32_t&, int32_t = 0)`; before, it called the
+  by-value overload declared first, and g++ rejected the call.
+- **A header name means the declaration that the naming file's own includes bring in** (Issues
+  #2474, #2515). Two headers declared `state`, one `static volatile uint32_t state;` and the other
+  `static uint32_t state;`. Every file got the first declaration in the build, so whether
+  `bump(state)` was E0915 depended on discovery order. Each file now resolves header names, struct
+  fields, array bounds and bit-field widths through its own includes. A header array declared
+  `samples[]` and then `samples[4]` has 4 elements as a dimension too, where it was E0909.
+  `extern frame_t frames;` followed by `extern uint8_t frames[4];` no longer stops on an internal
+  error.
+- **A header is read with the macros from earlier includes** (Issue #1916). Each header was
+  preprocessed on its own, so a header with `#ifdef SENSOR_WIDE`, where an earlier include defines
+  `SENSOR_WIDE`, was read from the wrong branch: `samples.type_element_count` was 4 where C reads
+  `samples[8]`. Each `.cnx` file's includes are now preprocessed as one unit, as that file's compile
+  reads them. If two files' compiles read a header differently, it keeps its standalone reading
+  (#2514). `#include BOARD_HEADER`, where the macro names a file, is followed as a literal include
+  is. After a header included by another header changes, a warm run reads the outer header again,
+  so the cache no longer gives a false E0422.
+- **A header array sized by a header macro has the count that C reads** (ADR-034, Issue #2064).
+  Take `#define SENSOR_COUNT 3` and `static uint8_t table[SENSOR_COUNT];`. Before,
+  `mut u8[table.type_element_count] copy;` was E0909 and `table[3] <- 1` was not checked. Now
+  `copy` is `uint8_t copy[3]`, and the write is E0854. If cnx cannot be sure of a count (for the
+  same causes as E0946), the count is still E0909, and the message says why. Header array
+  dimensions are read as C literals, so `[010]` is 8. Declarations inside `extern "C"` in a C++
+  header are now collected, so a call to one is no longer a false E0422.
+- **A bit-range value written to a bitmap field is masked once** (ADR-034, Issue #2483).
+  `pl.Mode <- m[0, 3]` emitted `(uint8_t)((m) & 0x7U) & 0x7U`. It is now `((m) & 0x7U) << 1`, and
+  `<- 5` is `5U << 1`.
 
 ## [0.4.0] - 2026-10-17
 
@@ -1759,7 +2360,8 @@ ruling on #1933, 2026-10-17).
 
 - 38 legacy ESLint errors (non-blocking, tracked for future cleanup)
 
-[Unreleased]: https://github.com/smeltworks/cnx/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/smeltworks/cnx/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/smeltworks/cnx/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/smeltworks/cnx/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/smeltworks/cnx/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/smeltworks/cnx/compare/v0.2.18...v0.3.0

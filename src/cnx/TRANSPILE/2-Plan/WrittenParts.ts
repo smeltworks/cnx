@@ -23,6 +23,9 @@ class WrittenParts {
           // ADR-072 Part 1: a register TYPE spells no C; its instances'
           // macros are written from the settled symbol
           declaration.kind !== "register" &&
+          // ADR-034: a bitmap is written as its backing integer, so the enum
+          // a field holds (#2583) is spelled nowhere in its declaration
+          declaration.kind !== "bitmap" &&
           !unwritten.declarations.has(declaration) &&
           (scope === null || !WrittenParts.headerText(declaration)),
       )

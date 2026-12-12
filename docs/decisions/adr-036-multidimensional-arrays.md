@@ -34,6 +34,17 @@ literal (`u8[0]`), folded arithmetic (`u8[1 - 2]`), a negative const, or a
 header macro's value cnx reads (`onSample[N_HANDLERS - 5]`). This holds at
 file scope, for a local, a struct field and a parameter.
 
+A dimension is a value fixed at compile time. A variable or a parameter is E0909, since cnx has
+no variable-length arrays, and arithmetic that would clamp or wrap is E0910
+([ADR-044](adr-044-primitive-types.md#values-fixed-at-compile-time)):
+
+```cnx
+mut u32 count <- 4;
+u8 A <- 200;
+u8[count] buffer; // ERROR E0909: a variable
+u8[A + A] pair; // ERROR E0910: A + A overflows u8
+```
+
 ## Syntax
 
 ### 2D Arrays
@@ -673,6 +684,40 @@ that such a cast is accepted at all is #2306.
 A for header's declaration reaches E0910 through a cast's array type,
 `for (u32 b <- (u8[A + A]) n; ...)`, since an array loop variable is E0917;
 that such a cast is accepted at all is #2306.
+
+E0913 is stated in [Dimension Range](#dimension-range): every dimension's value is at least 1.
+
+<!-- MATRIX-SEVERITY code: E0913 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | warn     |
+| top-level function | same file               | warn     |
+| scope member       | same file               | warn     |
+| scope method       | same file               | warn     |
+| for header         | same file               | warn     |
+| global variable    | imported direct         | warn     |
+| top-level function | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | warn     |
+| top-level function | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obligation. The `imported direct` and `imported transitive` cells are unmeasured: cnx@0.4.1 records no declaration for an E0913, so the matrix places no fixture in them, although such a program exists, for example a dimension named by a constant 0 that an included file declares.
 
 <!-- MATRIX-SEVERITY code: E0917 -->
 

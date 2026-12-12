@@ -17,14 +17,14 @@ scope Board {
 
 u32 main() {
     cstring c_name <- user_device_name();
-    if (c_name != NULL) {
+    if (c_name != C_NULL) {
         witness <- 1;
     }
     gname <- user_device_name();
     Board.load();
     mut cstring c_local;
     c_local <- user_device_name();
-    if (c_local != NULL) {
+    if (c_local != C_NULL) {
         witness <- 2;
     }
     return 0;

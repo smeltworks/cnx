@@ -1,0 +1,31 @@
+// test-error
+// test-adr: 034
+// A whole-bitmap operation cnx knows exactly whose result leaves the
+// bitmap's width is E0910 (ADR-044, "Compile time first"), and E0910 alone:
+// no field is judged on a value the operation never stores. `0xF0 + 0x20`
+// is 0x110, and saturated to 0xFF it would put 3 in MODE, which is no
+// member of `Mode`, so a second diagnostic, E0428, would name a value the
+// program did not write.
+// NEGATIVE CONTROLS: `0x40 + 0x21` is 0x61, which fits and puts Run in
+// MODE, so it is accepted. `0x40 + 0x23` fits and puts 3 in MODE, which is
+// E0428, so the field's own judgment still stands where the result fits.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+Control OVER <- 0xF0 + 0x20;
+Control FITS <- 0x40 + 0x21;
+
+void write(mut Control c) {
+    c <- 0xF0 * 2;
+    c <- 0x40 + 0x21;
+    c <- 0x40 + 0x23;
+}

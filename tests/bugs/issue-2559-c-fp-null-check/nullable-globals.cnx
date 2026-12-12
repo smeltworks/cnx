@@ -1,0 +1,2 @@
+// #2569: a c_ global the file-scope-c-prefix test includes
+mut cstring c_shared;

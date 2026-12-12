@@ -1,6 +1,6 @@
 {
   "name": "@smeltworks/cnx",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "A safer C for embedded systems development. Transpiles to clean, readable C.",
   "packageManager": "npm@11.9.0",
   "type": "module",
@@ -21,6 +21,7 @@
     "typecheck:scripts": "tsc --noEmit -p tsconfig.scripts.json",
     "test": "tsx scripts/test.ts",
     "test:cli": "tsx scripts/test-cli.ts",
+    "test:fresh-bundle": "tsx scripts/fresh-bundle-check.ts",
     "migrate:adr-071": "tsx scripts/migrate-adr-071.ts",
     "test:q": "tsx scripts/test.ts -q",
     "test:update": "tsx scripts/test.ts --update",

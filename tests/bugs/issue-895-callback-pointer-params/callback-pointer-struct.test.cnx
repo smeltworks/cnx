@@ -1,0 +1,78 @@
+// test-execution
+// Issue #2140: a struct parameter of a function used as a C callback whose
+// typedef takes it by pointer is a pointer in C and C++, so a direct call
+// passes the argument by address in both: a variable, a field, an array
+// element, a struct literal and a `mut` argument. A parameter passed on goes
+// as the callee takes it: a C++ reference to the pointer parameter by its
+// address, and the pointer parameter to a C++ reference by its value.
+
+#include "struct-cb.h"
+
+struct Holder {
+    CPt pt;
+    CPt[2] pts;
+}
+
+u32 sumOf(CPt q) {
+    return q.x + q.y;
+}
+
+u32 phandler(CPt p) {
+    return sumOf(p);
+}
+
+void reset(mut CPt p) {
+    p.x <- 10;
+    p.y <- 20;
+}
+
+u32 forward(CPt r) {
+    return phandler(r);
+}
+
+u32 main() {
+    global.set_ccb(phandler);
+    global.set_cfill(reset);
+
+    // A variable argument
+    CPt a <- { x: 1, y: 2 };
+    u32 v <- phandler(a);
+    if (v != 3) {
+        return 1;
+    }
+
+    // A struct literal argument
+    u32 w <- phandler({ x: 3, y: 4 });
+    if (w != 7) {
+        return 2;
+    }
+
+    // A field and an array element
+    Holder h <- { pt: { x: 5, y: 6 }, pts: [{ x: 7, y: 8 }, { x: 9, y: 10 }] };
+    u32 f <- phandler(h.pt);
+    if (f != 11) {
+        return 3;
+    }
+    u32 e <- phandler(h.pts[1]);
+    if (e != 19) {
+        return 4;
+    }
+
+    // A `mut` argument the callee writes through the pointer
+    mut CPt m <- { x: 0, y: 0 };
+    reset(m);
+    if (m.x != 10) {
+        return 5;
+    }
+    if (m.y != 20) {
+        return 6;
+    }
+
+    // A reference parameter passed on to the pointer parameter
+    u32 g <- forward(a);
+    if (g != 3) {
+        return 7;
+    }
+
+    return 0;
+}

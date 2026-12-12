@@ -1,0 +1,35 @@
+#pragma target host
+// test-error
+// test-adr: 034
+// A static initializer whose whole-bitmap operation reads an element of a
+// const array or a field of a const struct is E0909, as a u8's is: no
+// constant fold reads either yet (#2683), and C takes no const object in a
+// static initializer. Before, each was emitted as a call to the field
+// clamp, which C rejects there.
+// NEGATIVE CONTROL: the bitmap const read bare is folded and accepted.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+struct Holder {
+    Control c;
+}
+
+Control BASE <- 0x04;
+Control[2] LIST <- [0x05, 0x04];
+Holder held <- { c: 0x05 };
+Control viaBare <- BASE + 1;
+Control viaIndex <- LIST[0] + 1;
+Control viaField <- held.c + 1;
+
+u32 main() {
+    return 0;
+}

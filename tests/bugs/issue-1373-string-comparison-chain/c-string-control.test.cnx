@@ -19,7 +19,7 @@ i32 main() {
         return 4;
     }
     cstring c_line <- fgets(buffer, buffer.size, stdin);
-    if (c_line != NULL) {
+    if (c_line != C_NULL) {
         if (a = c_line) {
             return 3;
         }

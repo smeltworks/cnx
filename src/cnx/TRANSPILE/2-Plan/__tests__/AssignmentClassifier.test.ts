@@ -83,6 +83,8 @@ function createMockContext(
     isSimpleThisAccess: false,
     isSimpleGlobalAccess: false,
     plannedWholeArray: null,
+    plannedBitmapWidth: null,
+    plannedBitmapClamp: null,
     ...overrides,
   } as IAssignmentContext;
   // #1668 (C7): what the target writes, as the binder would bind it
@@ -137,6 +139,8 @@ function typedLast(
     overflow: null,
     hasSideEffect: false,
     volatileAccess: false,
+    signChosenByCompiler: false,
+    bitWidthUnread: false,
     form: { kind: "declared" },
     binding: null,
   };
@@ -159,6 +163,7 @@ function typedLast(
         beforeNamesType: false,
         beforeIsBitField: false,
         fieldBits: null,
+        enumField: null,
         beforeRegisterMember: null,
         beforeRegister: null,
         register: null,
@@ -212,6 +217,7 @@ function typedStep(
         beforeNamesType: false,
         beforeIsBitField: false,
         fieldBits: null,
+        enumField: null,
         beforeRegisterMember: null,
         beforeRegister: null,
         register: null,
@@ -335,8 +341,8 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
       [
         "StatusFlags",
         new Map([
-          ["Running", { offset: 0, width: 1 }],
-          ["Mode", { offset: 4, width: 4 }],
+          ["Running", { offset: 0, width: 1, typeName: null, enumType: null }],
+          ["Mode", { offset: 4, width: 4, typeName: null, enumType: null }],
         ]),
       ],
     ]);
@@ -352,7 +358,15 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   it("routes on the field 2.2 planned, not on a re-reading of the step", () => {
     setupSymbols({
       bitmapFields: new Map([
-        ["StatusFlags", new Map([["Running", { offset: 0, width: 1 }]])],
+        [
+          "StatusFlags",
+          new Map([
+            [
+              "Running",
+              { offset: 0, width: 1, typeName: null, enumType: null },
+            ],
+          ]),
+        ],
       ]),
     });
     const ctx = fieldOf(["flags", "Running"], bitmapOperand());
@@ -365,7 +379,15 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   it("does not classify a field the bitmap does not have", () => {
     setupSymbols({
       bitmapFields: new Map([
-        ["StatusFlags", new Map([["Running", { offset: 0, width: 1 }]])],
+        [
+          "StatusFlags",
+          new Map([
+            [
+              "Running",
+              { offset: 0, width: 1, typeName: null, enumType: null },
+            ],
+          ]),
+        ],
       ]),
     });
 
@@ -377,7 +399,15 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   it("does not classify a field of a bitmap array that names no element", () => {
     setupSymbols({
       bitmapFields: new Map([
-        ["StatusFlags", new Map([["Running", { offset: 0, width: 1 }]])],
+        [
+          "StatusFlags",
+          new Map([
+            [
+              "Running",
+              { offset: 0, width: 1, typeName: null, enumType: null },
+            ],
+          ]),
+        ],
       ]),
     });
 
@@ -389,7 +419,15 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   it("does not classify a bitmap's subscript as a field", () => {
     setupSymbols({
       bitmapFields: new Map([
-        ["StatusFlags", new Map([["Running", { offset: 0, width: 1 }]])],
+        [
+          "StatusFlags",
+          new Map([
+            [
+              "Running",
+              { offset: 0, width: 1, typeName: null, enumType: null },
+            ],
+          ]),
+        ],
       ]),
     });
     // The typer's last step is the subscript, which reads no field
@@ -443,7 +481,12 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   };
 
   const controlBits = new Map([
-    ["ControlBits", new Map([["Enable", { offset: 0, width: 1 }]])],
+    [
+      "ControlBits",
+      new Map([
+        ["Enable", { offset: 0, width: 1, typeName: null, enumType: null }],
+      ]),
+    ],
   ]);
 
   // ADR-004: the register keeps its own write. Which member the prefix is,
@@ -483,7 +526,12 @@ describe("AssignmentClassifier - Bitmap Fields", () => {
   it("does not classify a register member's unknown field", () => {
     setupSymbols({
       bitmapFields: new Map([
-        ["ControlBits", new Map([["Enable", { offset: 0, width: 1 }]])],
+        [
+          "ControlBits",
+          new Map([
+            ["Enable", { offset: 0, width: 1, typeName: null, enumType: null }],
+          ]),
+        ],
       ]),
       knownBitmaps: new Set(["ControlBits"]),
       registerMemberCTypes: new Map([["MOTOR__CTRL", "ControlBits"]]),
@@ -736,6 +784,33 @@ describe("AssignmentClassifier - Special Compound", () => {
     expect(overflowHelperOf({ ...u8, dimensions: [4] })).toBeNull();
     expect(overflowHelperOf({ ...u8, overflow: "wrap" })).toBeNull();
     expect(overflowHelperOf(null)).toBeNull();
+  });
+
+  // ADR-034: 2.2 planned a whole bitmap's compound at its width
+  it("classifies a compound on a whole bitmap, and an atomic first", () => {
+    const plannedBitmapWidth = {
+      cType: "uint32_t",
+      widthMask: "0xFFFFFFU",
+      computedType: "uint32_t",
+      saturatesAt: [],
+      converted: [true, true],
+    };
+    const compound = { isCompound: true, cOp: "+=", cnxOp: "+<-" };
+    expect(
+      classify(createMockContext(state, { ...compound, plannedBitmapWidth })),
+    ).toBe(AssignmentKind.BITMAP_COMPOUND);
+    expect(
+      classify(
+        createMockContext(state, {
+          ...compound,
+          plannedBitmapWidth,
+          atomic: {} as IAssignmentContext["atomic"],
+        }),
+      ),
+    ).toBe(AssignmentKind.ATOMIC_RMW);
+    expect(classify(createMockContext(state, compound))).not.toBe(
+      AssignmentKind.BITMAP_COMPOUND,
+    );
   });
 
   it("does not classify float as overflow clamp", () => {

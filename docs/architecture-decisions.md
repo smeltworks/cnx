@@ -15,15 +15,12 @@ v2 (so "Research (v2 Roadmap)" holds `1xx` ADRs).
 | ADR                                                        | Title                      | Description                                                                      |
 | ---------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------- |
 | [ADR-001](decisions/adr-001-assignment-operator.md)        | Assignment Operator        | `<-` for assignment, `=` for comparison                                          |
-| [ADR-004](decisions/adr-004-register-bindings.md)          | Register Bindings          | Type-safe hardware access (superseded by ADR-072 once implemented)               |
-| [ADR-007](decisions/adr-007-type-aware-bit-indexing.md)    | Type-Aware Bit Indexing    | Integers as bit arrays (`.length` superseded by ADR-058)                         |
 | [ADR-010](decisions/adr-010-c-interoperability.md)         | C Interoperability         | Unified ANTLR parser architecture                                                |
 | [ADR-014](decisions/adr-014-structs.md)                    | Structs                    | Data containers without methods                                                  |
 | [ADR-016](decisions/adr-016-scope.md)                      | Scope                      | `this.`/`global.` explicit qualification                                         |
 | [ADR-017](decisions/adr-017-enums.md)                      | Enums                      | Type-safe enums with C-style casting                                             |
 | [ADR-030](decisions/adr-030-forward-declarations.md)       | Define-Before-Use          | Functions must be defined before called                                          |
 | [ADR-037](decisions/adr-037-preprocessor.md)               | Preprocessor               | Flag-only defines, const for values                                              |
-| [ADR-044](decisions/adr-044-primitive-types.md)            | Primitive Types            | Fixed-width types with `clamp`/`wrap` overflow                                   |
 | [ADR-024](decisions/adr-024-type-casting.md)               | Type Casting               | Widening implicit, narrowing uses bit indexing                                   |
 | [ADR-022](decisions/adr-022-conditional-expressions.md)    | Conditional Expressions    | Ternary with required parens, boolean condition, no nesting                      |
 | [ADR-025](decisions/adr-025-switch-statements.md)          | Switch Statements          | Safe switch with braces, `\|\|` syntax, counted `default(n)`                     |
@@ -31,7 +28,6 @@ v2 (so "Research (v2 Roadmap)" holds `1xx` ADRs).
 | [ADR-045](decisions/adr-045-string-type.md)                | Bounded Strings            | `string<N>` with compile-time safety                                             |
 | [ADR-035](decisions/adr-035-array-initializers.md)         | Array Initializers         | `[1, 2, 3]` syntax with `[0*]` fill-all                                          |
 | [ADR-036](decisions/adr-036-multidimensional-arrays.md)    | Multi-dim Arrays           | `arr[i][j]` with compile-time bounds enforcement                                 |
-| [ADR-034](decisions/adr-034-bit-fields.md)                 | Bitmap Types               | `bitmap8`/`bitmap16`/`bitmap32` for portable bit-packed data                     |
 | [ADR-049](decisions/adr-049-atomic-types.md)               | Atomic Types               | `atomic` keyword with LDREX/STREX or PRIMASK fallback                            |
 | [ADR-050](decisions/adr-050-critical-sections.md)          | Critical Sections          | `critical { }` blocks with PRIMASK save/restore                                  |
 | [ADR-057](decisions/adr-057-implicit-scope-resolution.md)  | Implicit Scope Resolution  | Bare identifiers resolve local -> scope -> global                                |
@@ -66,30 +62,34 @@ v2 (so "Research (v2 Roadmap)" holds `1xx` ADRs).
 
 ## WIP (Implementation In Progress)
 
-| ADR                                           | Title         | Description                                                                                    |
-| --------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------- |
-| [ADR-068](decisions/adr-068-forever-loops.md) | Forever Loops | `forever { }` divergent infinite loop (void-only); core landed (#1074), completes with ADR-069 |
+| ADR                                                       | Title                     | Description                                                                                                                  |
+| --------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| [ADR-007](decisions/adr-007-type-aware-bit-indexing.md)   | Type-Aware Bit Indexing   | Integers as bit arrays (`.length` superseded by ADR-058); array slices specified ahead of the compiler                       |
+| [ADR-068](decisions/adr-068-forever-loops.md)             | Forever Loops             | `forever { }` divergent infinite loop (void-only); core landed (#1074), completes with ADR-069                               |
+| [ADR-044](decisions/adr-044-primitive-types.md)           | Primitive Types           | Fixed-width types with `clamp`/`wrap` overflow; bounded `clamp(low, high)`/`wrap(low, high)` specified ahead of the compiler |
+| [ADR-034](decisions/adr-034-bit-fields.md)                | Bitmap Types              | `bitmap8`/`bitmap16`/`bitmap32` for portable bit-packed data; field bounds and initializers specified ahead of the compiler  |
+| [ADR-072](decisions/adr-072-safe-hardware-abstraction.md) | Safe Hardware Abstraction | Type-safe hardware abstraction primitives; Part 1 register types and register parameters landed (#2461, #2467)               |
 
 ## Superseded
 
-| ADR                                             | Title              | Description                                                 |
-| ----------------------------------------------- | ------------------ | ----------------------------------------------------------- |
-| [ADR-013](decisions/adr-013-const-qualifier.md) | Const Qualifier    | Opt-in `const` (replaced by ADR-071, read-only by default)  |
-| [ADR-047](decisions/adr-047-nullable-types.md)  | NULL for C Interop | `NULL` keyword for C stream functions (replaced by ADR-046) |
+| ADR                                               | Title              | Description                                                 |
+| ------------------------------------------------- | ------------------ | ----------------------------------------------------------- |
+| [ADR-004](decisions/adr-004-register-bindings.md) | Register Bindings  | Type-safe hardware access (replaced by ADR-072)             |
+| [ADR-013](decisions/adr-013-const-qualifier.md)   | Const Qualifier    | Opt-in `const` (replaced by ADR-071, read-only by default)  |
+| [ADR-047](decisions/adr-047-nullable-types.md)    | NULL for C Interop | `NULL` keyword for C stream functions (replaced by ADR-046) |
 
 ## Research (v1 Roadmap)
 
-| ADR                                                       | Title                         | Description                                      |
-| --------------------------------------------------------- | ----------------------------- | ------------------------------------------------ |
-| [ADR-008](decisions/adr-008-language-bug-prevention.md)   | Language-Level Bug Prevention | Top 15 embedded bugs and prevention              |
-| [ADR-009](decisions/adr-009-isr-safety.md)                | ISR Safety                    | Safe interrupts without `unsafe` blocks          |
-| [ADR-054](decisions/adr-054-array-index-overflow.md)      | Array Index Overflow          | Overflow semantics for array index expressions   |
-| [ADR-056](decisions/adr-056-cast-overflow-behavior.md)    | Cast Overflow Behavior        | Consistent overflow semantics for type casts     |
-| [ADR-066](decisions/adr-066-do178c-compliance.md)         | DO-178C Compliance            | Safety-critical software certification framework |
-| [ADR-069](decisions/adr-069-dead-code-reachability.md)    | Dead-Code / Reachability      | Reject unreachable code (MISRA 2.1/2.2, DO-178C) |
-| [ADR-072](decisions/adr-072-safe-hardware-abstraction.md) | Safe Hardware Abstraction     | Type-safe hardware abstraction primitives        |
-| [ADR-073](decisions/adr-073-scaled-fields.md)             | Scaled Fields                 | Register fields with resolution and units        |
-| [ADR-074](decisions/adr-074-byte-order-reversal.md)       | Byte-Order Reversal           | Reversing big-endian bytes into a data register  |
+| ADR                                                     | Title                         | Description                                      |
+| ------------------------------------------------------- | ----------------------------- | ------------------------------------------------ |
+| [ADR-008](decisions/adr-008-language-bug-prevention.md) | Language-Level Bug Prevention | Top 15 embedded bugs and prevention              |
+| [ADR-009](decisions/adr-009-isr-safety.md)              | ISR Safety                    | Safe interrupts without `unsafe` blocks          |
+| [ADR-054](decisions/adr-054-array-index-overflow.md)    | Array Index Overflow          | Overflow semantics for array index expressions   |
+| [ADR-056](decisions/adr-056-cast-overflow-behavior.md)  | Cast Overflow Behavior        | Consistent overflow semantics for type casts     |
+| [ADR-066](decisions/adr-066-do178c-compliance.md)       | DO-178C Compliance            | Safety-critical software certification framework |
+| [ADR-069](decisions/adr-069-dead-code-reachability.md)  | Dead-Code / Reachability      | Reject unreachable code (MISRA 2.1/2.2, DO-178C) |
+| [ADR-073](decisions/adr-073-scaled-fields.md)           | Scaled Fields                 | Register fields with resolution and units        |
+| [ADR-074](decisions/adr-074-byte-order-reversal.md)     | Byte-Order Reversal           | Reversing big-endian bytes into a data register  |
 
 ## Research (v2 Roadmap)
 

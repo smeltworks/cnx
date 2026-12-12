@@ -1,0 +1,26 @@
+// test-execution
+// Issue #2140 review: the pointer decision is read from the typedef the callee
+// is wired to, even where the wiring is in an included file: a direct call
+// from the includer passes a variable and a struct literal by address.
+
+#include "struct-cb.h"
+#include "struct-cb-lib.cnx"
+
+u32 main() {
+    wireLib();
+
+    // A variable argument
+    CPt a <- { x: 1, y: 2 };
+    u32 v <- libHandler(a);
+    if (v != 3) {
+        return 1;
+    }
+
+    // A struct literal argument
+    u32 w <- libHandler({ x: 3, y: 4 });
+    if (w != 7) {
+        return 2;
+    }
+
+    return 0;
+}

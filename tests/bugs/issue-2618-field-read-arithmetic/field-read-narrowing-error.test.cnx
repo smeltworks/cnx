@@ -1,0 +1,25 @@
+// test-error
+// test-adr: 024, 034
+// #2618: a field read in arithmetic is an operand of its read type (ADR-034),
+// so a sum holding a 12-bit field is a u16, and landing it in a u8 narrows
+// (E0869, ADR-024), as `u8 y <- t.HIGH` alone always was. The field was
+// counted at its own width, a `u12` no integer type has, so the conversion
+// check skipped the sum, and the read was cast to `uint8_t` before the
+// addition: its top four bits were dropped without a word.
+#include "lib/shared-nibbles.cnx"
+
+bitmap16 Twelve {
+    LO[4],
+    HIGH[12]
+}
+
+void land(Twelve t) {
+    // NEGATIVE CONTROLS -- each stays silent.
+    u16 fits <- t.HIGH + 1;
+    u8 small <- t.LO + 1;
+    u32 wider <- t.LO + 1;
+    u8 sharedSmall <- shared.HI + 1;
+
+    // ASSERTION
+    u8 narrowed <- t.HIGH + 1;
+}

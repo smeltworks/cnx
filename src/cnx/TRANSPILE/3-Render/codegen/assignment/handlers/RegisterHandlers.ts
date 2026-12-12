@@ -71,14 +71,12 @@ function writeRegisterBit(ctx: IAssignmentContext, memberName: string): string {
 
 /**
  * A bit range of a register member. A write-1 member takes a plain write,
- * as a byte-aligned memory access when the range allows one.
- *
- * @param regName the register itself, whose base address the memory access uses
+ * as a byte-aligned memory access when 2.2 planned one, at the address it
+ * planned (#2022).
  */
 function writeRegisterBitRange(
   ctx: IAssignmentContext,
   memberName: string,
-  regName: string,
 ): string {
   const accessMod = ctx.state.symbols!.registerMemberAccess.get(memberName);
   const storage = storageOf(ctx, memberName);
@@ -96,12 +94,8 @@ function writeRegisterBitRange(
     );
 
     const mmio = RegisterUtils.tryGenerateMMIO(
-      memberName,
-      regName,
       ctx.plannedRegisterAccess,
-      ctx.foldSubscript(0),
       ctx.generatedValue,
-      ctx.state,
     );
     if (mmio.success) {
       return mmio.statement!;
@@ -113,6 +107,7 @@ function writeRegisterBitRange(
       width,
       ctx.generatedValue,
       storage,
+      ctx.plannedBitValue,
     );
   }
 
@@ -122,6 +117,7 @@ function writeRegisterBitRange(
     width,
     ctx.generatedValue,
     storage,
+    ctx.plannedBitValue,
   );
 }
 
@@ -146,9 +142,7 @@ function handleRegisterBit(ctx: IAssignmentContext): string {
  * Handle register bit range: GPIO7.DR_SET[0, 8] <- value
  */
 function handleRegisterBitRange(ctx: IAssignmentContext): string {
-  const register = ctx.target.last?.beforeRegister;
-  invariant(register, "the typer names a register member's register");
-  return writeRegisterBitRange(ctx, memberOf(ctx), register);
+  return writeRegisterBitRange(ctx, memberOf(ctx));
 }
 
 /**

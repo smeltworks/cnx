@@ -1,0 +1,132 @@
+// test-execution
+// test-no-warnings
+// test-adr: 034
+// #2618: a bitmap field read is an operand of its read type, `u8` for a field
+// of at most 8 bits (ADR-034), so ADR-044 clamps arithmetic on it as it
+// clamps a `u8` operand's. The field was counted at its own width, a `u4` no
+// integer type has, so its arithmetic was plain C:
+//
+//     u8 r <- p.HI + 250;   HI at 15  ->  9, where `v + 250` on a u8 is 255
+//
+// `+`, `-` and `*` are reached through a read-only parameter, a global and a
+// bitmap declared in an included file. A field of a bitmap8 gives the answer
+// its bitmap32 twin gives, so the C type of the field's mask is not
+// observable. A 12-bit field is a u16 operand and clamps at 65535.
+//
+// NEGATIVE CONTROLS: `v + 250` on a plain u8 gives the answer the field
+// gives, and a sum that does not overflow is exact.
+#include "lib/shared-nibbles.cnx"
+
+bitmap8 Nibbles {
+    LO[4],
+    HI[4]
+}
+
+bitmap32 WideNibbles {
+    LO[4],
+    HI[4],
+    Rest[24]
+}
+
+bitmap16 Twelve {
+    LO[4],
+    HIGH[12]
+}
+
+mut Nibbles narrow;
+mut WideNibbles wide;
+mut Twelve twelve;
+
+u8 addNarrow(Nibbles p) {
+    u8 r <- p.HI + 250;
+    return r;
+}
+
+u8 addWide(WideNibbles p) {
+    u8 r <- p.HI + 250;
+    return r;
+}
+
+u8 addPlain(u8 v) {
+    u8 r <- v + 250;
+    return r;
+}
+
+bool decrementedNarrow(Nibbles p) {
+    mut bool taken <- false;
+    if ((p.LO - 1) > 5) {
+        taken <- true;
+    }
+    return taken;
+}
+
+bool decrementedWide(WideNibbles p) {
+    mut bool taken <- false;
+    if ((p.LO - 1) > 5) {
+        taken <- true;
+    }
+    return taken;
+}
+
+i32 main() {
+    narrow.HI <- 15;
+    wide.HI <- 15;
+
+    // ASSERTION: the reproduction, through a parameter
+    u8 sumNarrow <- addNarrow(narrow);
+    if (sumNarrow != 255) {
+        return 1;
+    }
+    u8 sumWide <- addWide(wide);
+    if (sumWide != 255) {
+        return 2;
+    }
+    // NEGATIVE CONTROL: the same sum of a plain u8
+    u8 sumPlain <- addPlain(15);
+    if (sumPlain != 255) {
+        return 3;
+    }
+
+    // ASSERTION: `-` saturates at 0 and `*` at 255, on a global
+    u8 difference <- narrow.HI - 20;
+    if (difference != 0) {
+        return 4;
+    }
+    u8 product <- wide.HI * 20;
+    if (product != 255) {
+        return 5;
+    }
+
+    // ASSERTION: LO at 0, so `LO - 1` saturates at 0 and is not above 5.
+    // Unclamped, it was -1 for a bitmap8 field and 4294967295 for a
+    // bitmap32 one, so the two fields disagreed.
+    bool takenNarrow <- decrementedNarrow(narrow);
+    if (takenNarrow = true) {
+        return 6;
+    }
+    bool takenWide <- decrementedWide(wide);
+    if (takenWide = true) {
+        return 7;
+    }
+
+    // ASSERTION: a 12-bit field is a u16 operand: 4095 + 65000 saturates
+    twelve.HIGH <- 4095;
+    u16 big <- twelve.HIGH + 65000;
+    if (big != 65535) {
+        return 8;
+    }
+
+    // ASSERTION: a field of a bitmap declared in an included file
+    shared.HI <- 15;
+    u8 sharedSum <- shared.HI + 250;
+    if (sharedSum != 255) {
+        return 9;
+    }
+
+    // NEGATIVE CONTROL: a sum that does not overflow is exact
+    u8 exact <- narrow.HI + 5;
+    if (exact != 20) {
+        return 10;
+    }
+    return 0;
+}

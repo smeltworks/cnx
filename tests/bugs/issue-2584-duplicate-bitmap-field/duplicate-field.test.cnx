@@ -1,0 +1,97 @@
+// test-error
+// test-adr: 034
+// Issue #2584 / ADR-034: a field name used again in one bitmap is E0953, at
+// the repeat, naming the field and both positions. The two fields used to
+// merge into one: the second replaced the first, so `Cr` below was reported as
+// E0893 "has 5 bits" although its fields add up to 1 + 3 + 2 + 2 = 8, and the
+// first `Reserved`'s bits were gone from the layout. `Cr` is the issue's
+// reproduction, and must report E0953 and nothing else.
+//
+// A field written three times is reported twice, each against the first.
+// A gap is exactly `Reserved` and digits only (ADR-034), so `Upper`'s
+// `RESERVED`, `ReservedBits` and `Reservedx` are ordinary fields: each repeat
+// is E0953 with the plain help and no numbering hint. `NumberTaken` already
+// has a `Reserved1`, so its hint suggests `Reserved2`, `Reserved3`.
+// `ThreeGaps` writes `Reserved` three times, so each repeat's hint names one
+// number per use: `Reserved1`, `Reserved2`, `Reserved3`.
+// A bitmap declared inside a scope is checked the same way.
+//
+// NEGATIVE CONTROLS, all silent:
+// - `Numbered` spells its gaps `Reserved1`, `Reserved2`, as the ruling asks.
+// - `Other` reuses the name `Reserved` and `EN`: a name is unique within one
+//   bitmap, not across bitmaps.
+// - `Cased` declares `En` and `EN`: names compare case-sensitively, so they
+//   are two fields.
+#pragma target cortex-m7
+bitmap8 Cr {
+    EN,
+    Reserved[3],
+    MODE[2],
+    Reserved[2]
+}
+
+bitmap8 Numbered {
+    EN,
+    Reserved1[3],
+    MODE[2],
+    Reserved2[2]
+}
+
+bitmap8 Other {
+    EN,
+    Reserved[7]
+}
+
+bitmap16 Thrice {
+    Pad[4],
+    Pad[4],
+    Level[4],
+    Pad[4]
+}
+
+scope Motor {
+    bitmap8 Flags {
+        Run,
+        Mode[3],
+        Run,
+        Speed[3]
+    }
+}
+
+void main() {
+    mut Cr c <- 0;
+    c.MODE <- 2;
+}
+
+bitmap8 Cased {
+    En,
+    EN,
+    Z[6]
+}
+
+bitmap8 Upper {
+    RESERVED[4],
+    RESERVED[4]
+}
+
+bitmap8 StartsWithReserved {
+    ReservedBits[4],
+    ReservedBits[4]
+}
+
+bitmap8 ReservedThenLetter {
+    Reservedx[4],
+    Reservedx[4]
+}
+
+bitmap8 NumberTaken {
+    Reserved1[2],
+    Reserved[2],
+    Reserved[4]
+}
+
+bitmap8 ThreeGaps {
+    Reserved[2],
+    Reserved[2],
+    Reserved[4]
+}

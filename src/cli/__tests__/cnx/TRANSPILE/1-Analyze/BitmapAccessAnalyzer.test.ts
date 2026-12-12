@@ -51,9 +51,9 @@ describe("BitmapAccessAnalyzer (E0881)", () => {
     );
   });
 
-  // #1760 second review: a const is its value, folded by the one binder,
-  // and a local const shadows a file-scope one where it is written
-  it("folds a const and a const expression, as the binder binds them", () => {
+  // ADR-072 ruling 17: only an untyped value is judged by its value. A typed
+  // one, a const included, is judged by its type, which E0869 owns.
+  it("folds an untyped constant expression, and leaves a typed const to E0869", () => {
     const found = errors(
       [
         FLAGS,
@@ -63,15 +63,37 @@ describe("BitmapAccessAnalyzer (E0881)", () => {
         "void t() {",
         "    f.Mode <- BIG;",
         "    f.Mode <- FITS + 1;",
-        "    f.Mode <- FITS;",
-        "    u8 BIG <- 3;",
-        "    f.Mode <- BIG;",
+        "    f.Mode <- 7 + 1;",
+        "    f.Mode <- 3 + 4;",
         "}",
       ].join("\n"),
     );
     expect(found.map((e) => [e.code, e.span.line, e.message])).toEqual([
-      ["E0881", 6, "Value 20 exceeds 3-bit field 'Mode' maximum of 7"],
-      ["E0881", 7, "Value 8 exceeds 3-bit field 'Mode' maximum of 7"],
+      ["E0881", 8, "Value 8 exceeds 3-bit field 'Mode' maximum of 7"],
+    ]);
+  });
+
+  // ADR-022: each arm of a ternary lands in the field, so a literal arm of
+  // one that does not fold is judged where it stands, as E0869 judges a typed
+  // arm. A constant condition still folds: `OFF` picks the 1.
+  it("judges each literal arm of a ternary whose condition is not constant", () => {
+    const found = errors(
+      [
+        FLAGS,
+        "Flags f;",
+        "bool OFF <- false;",
+        "void t(u8 m, bool c) {",
+        "    f.Mode <- (c = true) ? 9 : 1;",
+        "    f.Mode <- (c = true) ? m[0, 3] : 12;",
+        "    f.Mode <- (c = true) ? 7 : 0;",
+        "    f.Enable <- (c = true) ? true : false;",
+        "    f.Mode <- (OFF = true) ? 9 : 1;",
+        "}",
+      ].join("\n"),
+    );
+    expect(found.map((e) => [e.code, e.span.line, e.message])).toEqual([
+      ["E0881", 5, "Value 9 exceeds 3-bit field 'Mode' maximum of 7"],
+      ["E0881", 6, "Value 12 exceeds 3-bit field 'Mode' maximum of 7"],
     ]);
   });
 
@@ -83,7 +105,7 @@ describe("BitmapAccessAnalyzer (E0881)", () => {
           "Flags f;",
           "void t(u8 v) {",
           "    f.Mode <- 7;",
-          "    f.Enable <- 1;",
+          "    f.Enable <- true;",
           "    f.Mode <- v;",
           "}",
         ].join("\n"),
@@ -109,6 +131,35 @@ describe("BitmapAccessAnalyzer (E0882)", () => {
     expect(
       errors(
         `${FLAGS}\nFlags f;\nvoid t() {\n    u8 a <- f.type_bit_length;\n    u8 b <- f.type_byte_length;\n}`,
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("BitmapAccessAnalyzer -- a field typed by an enum (#2583)", () => {
+  const CODES =
+    "enum Gappy { Zero, One, Three <- 3 }\nenum Whole { A, B, C, D }\n" +
+    "enum Rank { R1 <- 1, R2, R3 }\n" +
+    "bitmap8 Codes { Gappy GAPPY[2], Whole WHOLE[2], Rank RANK[2], Reserved[2] }";
+
+  it("allows a write of a field whose enum has a gap, and a read of each field", () => {
+    expect(
+      errors(
+        `${CODES}\nmut Codes c;\nvoid t() {\n    c.GAPPY <- Gappy.Three;\n    Whole w <- c.WHOLE;\n    Rank r <- c.RANK;\n}`,
+      ),
+    ).toEqual([]);
+  });
+
+  it("leaves a member's value to E0428, not E0881", () => {
+    expect(
+      errors(`${CODES}\nmut Codes c;\nvoid t() {\n    c.WHOLE <- Whole.D;\n}`),
+    ).toEqual([]);
+  });
+
+  it("reads, indexes and measures a field whose enum has a gap", () => {
+    expect(
+      errors(
+        `${CODES}\nCodes c;\nvoid t() {\n    Gappy g <- c.GAPPY;\n    bool b <- c.GAPPY[0];\n    u32 n <- c.GAPPY.type_bit_length;\n}`,
       ),
     ).toEqual([]);
   });

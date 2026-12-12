@@ -42,42 +42,43 @@
 #include "lib/flags.hpp"
 
 #include <stdint.h>
+#include <stdbool.h>
 
 LocalFlags local = 0;
 
 int main(void) {
     shared = (uint8_t)((shared & ~(1U << 0)) | (1U << 0));
-    shared = (uint8_t)((shared & ~(0x7U << 2)) | ((5U & 0x7U) << 2));
-    sharedHolder.fl = (uint8_t)((sharedHolder.fl & ~(0x7U << 2)) | ((6U & 0x7U) << 2));
+    shared = (uint8_t)((shared & ~(0x7U << 2)) | (5U << 2));
+    sharedHolder.fl = (uint8_t)((sharedHolder.fl & ~(0x7U << 2)) | (6U << 2));
     sharedHolder.fls[1] = (uint8_t)((sharedHolder.fls[1] & ~(1U << 1)) | (1U << 1));
     sharedHolders[1].fl = (uint8_t)((sharedHolders[1].fl & ~(1U << 0)) | (1U << 0));
     local = (uint8_t)((local & ~(1U << 0)) | (1U << 0));
-    local = (uint8_t)((local & ~(0x7U << 1)) | ((3U & 0x7U) << 1));
-    if (((shared >> 0) & 1) != 1) {
+    local = (uint8_t)((local & ~(0x7U << 1)) | (3U << 1));
+    if (((shared >> 0) & 0x1U) != 1) {
         return 1U;
     }
-    if (((shared >> 2) & 0x7) != 5) {
+    if (((shared >> 2) & 0x7U) != 5) {
         return 2U;
     }
-    if (((local >> 0) & 1) != 1) {
+    if (((local >> 0) & 0x1U) != 1) {
         return 3U;
     }
-    if (((local >> 1) & 0x7) != 3) {
+    if (((local >> 1) & 0x7U) != 3) {
         return 4U;
     }
-    if (((sharedHolder.fl >> 2) & 0x7) != 6) {
+    if (((sharedHolder.fl >> 2) & 0x7U) != 6) {
         return 5U;
     }
-    if (((sharedHolder.fls[1U] >> 1) & 1) != 1) {
+    if (((sharedHolder.fls[1U] >> 1) & 0x1U) != 1) {
         return 6U;
     }
-    if (((sharedHolder.fls[0U] >> 1) & 1) != 0) {
+    if (((sharedHolder.fls[0U] >> 1) & 0x1U) != 0) {
         return 7U;
     }
-    if (((sharedHolders[1U].fl >> 0) & 1) != 1) {
+    if (((sharedHolders[1U].fl >> 0) & 0x1U) != 1) {
         return 8U;
     }
-    if (((sharedHolders[0U].fl >> 0) & 1) != 0) {
+    if (((sharedHolders[0U].fl >> 0) & 0x1U) != 0) {
         return 9U;
     }
     return 0U;

@@ -6,12 +6,13 @@
 #include "callback-pointer-scalar.test.h"
 
 // test-execution
-// test-target-xfail: host cortex-m7 atmega328p cpp #2140 "invalid conversion from"
 // Issue #895 (#1530 review): a read-only scalar parameter of a function used
 // as a C callback whose typedef takes it by pointer is a pointer in C, so a
 // call passes the argument by address -- a variable as `&n`, a literal as
 // `&(uint32_t){5U}`.
-// C++ still passes these by value against the pointer parameter (#2140).
+// C++ passes them by address too, and a value by the address of the const
+// temporary it binds where it stands (#2140). A by-value parameter passed on
+// goes by its address too, as a local does (#2575).
 #include "scalar-cb.h"
 
 #include <stdint.h>
@@ -24,6 +25,11 @@
    the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
    uint8_t parameter would return 0 -- the opposite of saturation. */
 
+static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
+    return (uint32_t)(a + (uint32_t)b);
+}
+
 static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     if (b != 0 && a > UINT32_MAX / b) return UINT32_MAX;
     return (uint32_t)(a * (uint32_t)b);
@@ -31,6 +37,10 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 
 uint32_t twice(const uint32_t* v) {
     return cnx_clamp_mul_u32((*v), 2U);
+}
+
+uint32_t outer(const uint32_t k) {
+    return twice(&k);
 }
 
 int main(void) {
@@ -43,6 +53,14 @@ int main(void) {
     const uint32_t s = twice(&(uint32_t){5U});
     if (s != 10) {
         return 2U;
+    }
+    const uint32_t t = twice(&(uint32_t){cnx_clamp_add_u32(n, 1U)});
+    if (t != 44) {
+        return 3U;
+    }
+    const uint32_t o = outer(7U);
+    if (o != 14) {
+        return 4U;
     }
     return 0U;
 }

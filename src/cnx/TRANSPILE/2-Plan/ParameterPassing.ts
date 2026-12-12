@@ -37,7 +37,7 @@ class ParameterPassing {
     const isOpaqueHandle = param.isOpaqueHandle === true;
     // ADR-072: a register argument is the instance's layout, through a pointer
     if (param.isRegister === true) {
-      return ParameterPassing.passing(false, false, false, false);
+      return ParameterPassing.passing(false, false, false, false, true);
     }
 
     // Issue #895: a C callback typedef the function is wired to decides
@@ -56,10 +56,17 @@ class ParameterPassing {
         typedef.isParamPointer,
         typedef.isParamConst,
         isOpaqueHandle,
+        typedef.isParamPointer,
       );
     }
     if (typedef) {
-      return ParameterPassing.passing(false, false, false, isOpaqueHandle);
+      return ParameterPassing.passing(
+        false,
+        false,
+        false,
+        isOpaqueHandle,
+        false,
+      );
     }
 
     return ParameterPassing.passing(
@@ -72,6 +79,7 @@ class ParameterPassing {
       false,
       false,
       isOpaqueHandle,
+      false,
     );
   }
 
@@ -111,11 +119,13 @@ class ParameterPassing {
     typedefPointer: boolean,
     typedefConst: boolean,
     isOpaqueHandle: boolean,
+    cppPointer: boolean,
   ): IParameterPassing {
     return {
       byValue,
       typedefPointer,
       typedefConst,
+      cppPointer,
       argument: byValue || isOpaqueHandle ? "value" : "reference",
     };
   }

@@ -1,0 +1,20 @@
+30:4 error[E0953]: Bitmap 'Cr' names field 'Reserved' more than once: first at 28:4 (bits 1-3), again at 30:4 (bits 6-7)
+       help: Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2
+47:4 error[E0953]: Bitmap 'Thrice' names field 'Pad' more than once: first at 46:4 (bits 0-3), again at 47:4 (bits 4-7)
+       help: Give each field of a bitmap its own name (ADR-034)
+49:4 error[E0953]: Bitmap 'Thrice' names field 'Pad' more than once: first at 46:4 (bits 0-3), again at 49:4 (bits 12-15)
+       help: Give each field of a bitmap its own name (ADR-034)
+56:8 error[E0953]: Bitmap 'Motor.Flags' names field 'Run' more than once: first at 54:8 (bit 0), again at 56:8 (bit 4)
+       help: Give each field of a bitmap its own name (ADR-034)
+74:4 error[E0953]: Bitmap 'Upper' names field 'RESERVED' more than once: first at 73:4 (bits 0-3), again at 74:4 (bits 4-7)
+       help: Give each field of a bitmap its own name (ADR-034)
+79:4 error[E0953]: Bitmap 'StartsWithReserved' names field 'ReservedBits' more than once: first at 78:4 (bits 0-3), again at 79:4 (bits 4-7)
+       help: Give each field of a bitmap its own name (ADR-034)
+84:4 error[E0953]: Bitmap 'ReservedThenLetter' names field 'Reservedx' more than once: first at 83:4 (bits 0-3), again at 84:4 (bits 4-7)
+       help: Give each field of a bitmap its own name (ADR-034)
+90:4 error[E0953]: Bitmap 'NumberTaken' names field 'Reserved' more than once: first at 89:4 (bits 2-3), again at 90:4 (bits 4-7)
+       help: Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved2, Reserved3
+95:4 error[E0953]: Bitmap 'ThreeGaps' names field 'Reserved' more than once: first at 94:4 (bits 0-1), again at 95:4 (bits 2-3)
+       help: Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2, Reserved3
+96:4 error[E0953]: Bitmap 'ThreeGaps' names field 'Reserved' more than once: first at 94:4 (bits 0-1), again at 96:4 (bits 4-7)
+       help: Give each field of a bitmap its own name (ADR-034). Number a gap that occurs more than once: Reserved1, Reserved2, Reserved3

@@ -1,11 +1,11 @@
 // test-error
-// ADR-046: NULL comparison on non-c_ variable
+// ADR-046: C_NULL comparison on non-c_ variable
 #include <stdio.h>
 
 string<64> buffer;
 
 void test() {
-    if (buffer != NULL) { // ERROR: NULL comparison on non-c_ variable
+    if (buffer != C_NULL) { // ERROR: C_NULL comparison on non-c_ variable
         printf("test");
     }
 }

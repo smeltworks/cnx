@@ -5,10 +5,13 @@
  * code for an assignment. Built once by the context extractor, then used
  * by the classifier and handlers.
  */
+import type IPlannedBitmapOperation from "./IPlannedBitmapOperation";
+import type IPlannedBitmapClamp from "./IPlannedBitmapClamp";
 import type ISourceSite from "../../../types/ISourceSite";
 import type IPlannedOverflowHelper from "../../../types/IPlannedOverflowHelper";
 import type TRenderedStringPart from "../../../types/TRenderedStringPart";
 import type IPlannedFloatBits from "./IPlannedFloatBits";
+import type IPlannedRegisterAccess from "./IPlannedRegisterAccess";
 import type IPlannedSliceSource from "./IPlannedSliceSource";
 import type IPlannedAtomic from "../../types/IPlannedAtomic";
 import type IBitmapFieldTarget from "../../../types/IBitmapFieldTarget";
@@ -17,6 +20,7 @@ import type IBitAccessAnalysis from "../../../types/IBitAccessAnalysis";
 import type TPlannedTargetOp from "../../../types/TPlannedTargetOp";
 import type IChainBase from "../../../types/IChainBase";
 import type TranspileState from "../../TranspileState";
+import type TPlannedBitValue from "../../../types/TPlannedBitValue";
 import type TExpression from "../../../types/syntax/TExpression";
 
 /**
@@ -99,8 +103,14 @@ interface IAssignmentContext {
   readonly plannedWholeArray: IPlannedWholeArrayWrite | null;
   /** 2.2's decision: the C type a narrow compound write is cast to, or null */
   readonly plannedCompoundCast: string | null;
-  /** 2.2's decision: the `uintN_t` a write-only register range is written through, or null */
-  readonly plannedRegisterAccess: string | null;
+  /** ADR-034: 2.2's decision: the width a compound on a whole bitmap is computed at, or null */
+  readonly plannedBitmapWidth: IPlannedBitmapOperation | null;
+  /** ADR-034 (#2583): 2.2's decision: the clamp a compound result on a whole bitmap passes through, or null */
+  readonly plannedBitmapClamp: IPlannedBitmapClamp | null;
+  /** 2.2's decision: the `uintN_t` and address a write-only register range is written through, or null */
+  readonly plannedRegisterAccess: IPlannedRegisterAccess | null;
+  /** #2483: 2.2's decision: what a bit write knows of its value's bits, or null */
+  readonly plannedBitValue: TPlannedBitValue | null;
 
   /**
    * The value's essential type, its integer type, and its constant fold.

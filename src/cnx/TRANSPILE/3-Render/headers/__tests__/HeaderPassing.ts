@@ -12,6 +12,7 @@ class HeaderPassing {
       byValue,
       typedefPointer,
       typedefConst,
+      cppPointer: typedefPointer,
       argument: byValue ? "value" : "reference",
     };
   }

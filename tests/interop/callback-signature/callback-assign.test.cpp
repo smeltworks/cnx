@@ -49,7 +49,9 @@ int main(void) {
     handler_sum = 0;
     const PointHandler handler = { .on_point = my_point_handler };
     const Point p2 = { .x = 5, .y = 15 };
-    handler.on_point(p2);
+    if (handler.on_point != nullptr) {
+        handler.on_point(p2);
+    }
     if (handler_sum != 20) {
         return 2;
     }

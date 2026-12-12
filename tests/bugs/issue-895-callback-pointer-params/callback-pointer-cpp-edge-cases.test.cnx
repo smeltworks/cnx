@@ -1,0 +1,44 @@
+// test-cpp-only
+// test-execution
+// Issue #2140 review: in C++, a converted member argument for a read-only
+// pointer callback is evaluated in place, so an untaken ternary arm does not
+// run the getter. C++ only: C passes `&makeBox().val`, the address of an
+// rvalue (#2577).
+
+#include "decay-cb.h"
+
+struct ByteBox {
+    u8 val;
+}
+
+mut u32 boxCalls <- 0;
+
+ByteBox makeBox() {
+    boxCalls +<- 1;
+    ByteBox b <- { val: 7 };
+    return b;
+}
+
+u32 readByte(u8 v) {
+    return v;
+}
+
+u32 main() {
+    global.set_u8cb(readByte);
+
+    // Untaken ternary arm must not evaluate `makeBox()`
+    bool cond <- false;
+    u32 skipped <- (cond = true) ? readByte(makeBox().val) : 9;
+    if (skipped != 9 || boxCalls != 0) {
+        return 1;
+    }
+
+    // Taken ternary arm evaluates `makeBox()` once and passes its value
+    bool taken <- true;
+    u32 got <- (taken = true) ? readByte(makeBox().val) : 9;
+    if (got != 7 || boxCalls != 1) {
+        return 2;
+    }
+
+    return 0;
+}

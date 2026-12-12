@@ -1,8 +1,8 @@
 import type IAtomicAccess from "../../types/IAtomicAccess";
 import type IOperandType from "../../types/IOperandType";
 import invariant from "../../utils/invariant";
-import ClampTypes from "./ClampTypes";
 import FloatBitType from "./FloatBitType";
+import HoldingWidth from "../../utils/HoldingWidth";
 import TYPE_MAP from "./types/TYPE_MAP";
 
 /**
@@ -33,23 +33,22 @@ class AtomicOperandType {
   }
 
   /**
-   * A compound write: an overflow helper's `b` is its type's wider type
+   * A compound write: the type 2.2 decided its operation takes the value
+   * in (`operationCType`) -- an overflow helper's `b`, its type's wider type
    * (`ClampTypes`, #94: `cnx_clamp_add_u8(0, 256)` must give 255), for every
    * helper `OverflowHelperTemplates` writes, clamp or wrap, `+` to `%` (#1790
-   * review); any other value is held
-   * in the type the inline form computes it in (`valueCType`), as `v %<- d`
-   * divides by all of `d` and `f32 +<- d * 2.0` keeps the double (#2250,
-   * #2155 review 9) -- or the atomic's when the value has none.
+   * review), or the type a whole-bitmap operation is computed in (ADR-034).
+   * Any other value is held in the type the inline form computes it in
+   * (`valueCType`), as `v %<- d` divides by all of `d` and `f32 +<- d * 2.0`
+   * keeps the double (#2250, #2155 review 9) -- or the atomic's when the
+   * value has none.
    */
   static ofCompound(
     access: IAtomicAccess,
-    helperType: string | null,
+    operationCType: string | null,
     valueCType: string | null,
   ): string {
-    if (helperType !== null) {
-      return ClampTypes.resolve(helperType)?.widerType ?? access.cType;
-    }
-    return valueCType ?? access.cType;
+    return operationCType ?? valueCType ?? access.cType;
   }
 
   /**
@@ -78,7 +77,7 @@ class AtomicOperandType {
         AtomicOperandType.bitsFor(folded),
         access.bits ?? 8,
       );
-      const unsigned = [8, 16, 32, 64].find((bits) => bits >= least) ?? 64;
+      const unsigned = HoldingWidth.of(least) ?? 64;
       return TYPE_MAP[`u${unsigned}`];
     }
     return typed ?? value?.cType ?? null;

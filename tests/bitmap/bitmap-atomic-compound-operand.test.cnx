@@ -1,0 +1,82 @@
+#pragma target host
+// test-execution
+// test-no-warnings
+// test-adr: 034
+// ADR-034: an `atomic` bitmap's compound assignment is its plain compound
+// inside a read-modify-write (ADR-049), so it stores the value the plain
+// one stores. Its operand is evaluated once, before the loop, into a
+// temporary of the type the operation takes it in. Before, the temporary
+// had the bitmap's backing type or the operand's own, so `shared +<- x * 2`
+// with a u8 `x` of 0xFF added 0xFE to a bitmap16, and `shared /<- big`
+// with a u32 `big` of 0x101 divided a bitmap8 by 1.
+// NEGATIVE CONTROL: an operand its own type holds is added as it is.
+
+bitmap16 Half {
+    LOW[8],
+    HIGH[8]
+}
+
+bitmap8 Byte {
+    LOW[4],
+    HIGH[4]
+}
+
+atomic Half shared <- 0;
+mut Half plain <- 0;
+atomic Byte sharedByte <- 0x40;
+mut Byte plainByte <- 0x40;
+atomic Half sharedMask <- 0x00FF;
+mut Half plainMask <- 0x00FF;
+atomic Half sharedSmall <- 0;
+
+u8 atRunTime(u8 value) {
+    return value;
+}
+
+u32 wideAtRunTime(u32 value) {
+    return value;
+}
+
+bool flagAtRunTime(bool value) {
+    return value;
+}
+
+i32 main() {
+    u8 x <- atRunTime(0xFF);
+    // `x * 2` is 0x1FE at the bitmap's 16 bits
+    shared +<- x * 2;
+    plain +<- x * 2;
+    if (shared != 0x01FE) {
+        return 1;
+    }
+    if (plain != 0x01FE) {
+        return 2;
+    }
+    // 0x40 / 0x101 is 0
+    u32 big <- wideAtRunTime(0x101);
+    bool chosen <- flagAtRunTime(true);
+    sharedByte /<- (chosen = true) ? big : 1;
+    plainByte /<- (chosen = true) ? big : 1;
+    if (sharedByte != 0) {
+        return 3;
+    }
+    if (plainByte != 0) {
+        return 4;
+    }
+    // A constant wider than the bitmap keeps its low 16 bits
+    sharedMask ^<- 0xFFFFFFFF;
+    plainMask ^<- 0xFFFFFFFF;
+    if (sharedMask != 0xFF00) {
+        return 5;
+    }
+    if (plainMask != 0xFF00) {
+        return 6;
+    }
+    // NEGATIVE CONTROL
+    u8 small <- atRunTime(0x21);
+    sharedSmall +<- small;
+    if (sharedSmall != 0x0021) {
+        return 7;
+    }
+    return 0;
+}

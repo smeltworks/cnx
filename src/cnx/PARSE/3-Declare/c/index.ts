@@ -147,6 +147,21 @@ class CResolver {
       },
     );
     if (structSymbol) ctx.symbols.push(structSymbol);
+    // Only the constants: C gives an enum inside a struct file scope, and its
+    // tag names no value, so it must not shadow a same-named variable
+    for (const memberEnum of struct.enums) {
+      const { members } = EnumCollector.collect(
+        memberEnum,
+        ctx.sourceFile,
+        ctx.span,
+      );
+      ctx.symbols.push(
+        ...members.map((member) => ({
+          ...member,
+          inStruct: structSymbol?.name ?? "",
+        })),
+      );
+    }
   }
 
   /** The first declarator's name, else the first typedef name in the specifiers */
@@ -195,7 +210,11 @@ class CResolver {
             ctx.isConst === true,
           ),
         );
-      } else if (declarator.isFunction) {
+      } else if (
+        declarator.isFunction &&
+        // `char* (*g_make)(void)` is a variable whose type is the pointer
+        declarator.functionPointerParams === null
+      ) {
         ctx.symbols.push(
           FunctionCollector.collectFromDeclaration(
             name,
@@ -209,7 +228,14 @@ class CResolver {
         ctx.symbols.push(
           VariableCollector.collect(
             name,
-            CResolver.qualified(baseType, ctx),
+            CResolver.qualified(
+              // A pointer's `const` is its pointee's, which its type spells:
+              // `const char* g` is not `char*` (#2348 review)
+              ctx.isConst === true && declarator.pointerDepth > 0
+                ? `const ${baseType}`
+                : baseType,
+              ctx,
+            ),
             declarator,
             ctx.sourceFile,
             ctx.span,

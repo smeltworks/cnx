@@ -101,7 +101,9 @@ class TestMembers {
       line += 1;
       out.set(name, {
         ...TestMembers.base("bitmap_field", name, ownerScopedName, line),
-        ...rest,
+        offset: rest.offset,
+        width: rest.width,
+        type: null,
         kind: "bitmap_field",
       });
     }
@@ -119,11 +121,13 @@ class TestMembers {
         | "layoutField"
         | "layoutUnion"
         | "bytes"
+        | "address"
       > & {
         readonly group?: number | null;
         readonly layoutField?: string;
         readonly layoutUnion?: string | null;
         readonly bytes?: bigint | null;
+        readonly address?: bigint | null;
       }
     >,
   ): Map<string, IRegisterMemberSymbol> {
@@ -137,6 +141,7 @@ class TestMembers {
         layoutField: name,
         layoutUnion: null,
         bytes: null,
+        address: null,
         ...rest,
         kind: "register_member",
       });

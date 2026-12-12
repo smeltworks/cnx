@@ -438,6 +438,13 @@ class AssignmentClassifier {
       return AssignmentKind.ATOMIC_RMW;
     }
 
+    // ADR-034: 2.2 planned a whole bitmap's result at its width, the
+    // overflow helper it saturates through and the clamp of its enum-typed
+    // fields with it (#2583)
+    if (ctx.plannedBitmapWidth !== null) {
+      return AssignmentKind.BITMAP_COMPOUND;
+    }
+
     if (AssignmentClassifier.compoundOverflow(ctx) !== null) {
       return AssignmentKind.OVERFLOW_HELPER;
     }

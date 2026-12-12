@@ -26,6 +26,15 @@ interface IRegisterMemberSymbol extends IBaseSymbol {
   readonly offsetValue: bigint | null;
 
   /**
+   * ADR-072 Part 1: the member's absolute address -- its instance's whole base
+   * address plus `offsetValue` -- settled once by 1.4, where both are folded.
+   * Every address a later pass emits or checks is read from here (#2022).
+   * Null for a register type's member, which has no address, and where the
+   * base or the offset is not a compile-time constant.
+   */
+  readonly address: bigint | null;
+
+  /**
    * The member's type as written, settled by 1.4 Resolve like any other
    * (#1514). Whether it is a bitmap is asked of the names the file can see
    * (`DeclaredTypeFacts.registerMemberBitmap`), never stored here: Declare

@@ -41,7 +41,14 @@ function setupMockSymbols(
     const table = TestSymbolTable.of(state);
     for (const [structName, fields] of overrides.structFields) {
       for (const [fieldName, fieldType] of fields) {
-        table.addStructField(structName, fieldName, fieldType);
+        table.addStructField(
+          structName,
+          fieldName,
+          fieldType,
+          undefined,
+          undefined,
+          "test.h",
+        );
       }
     }
   }
@@ -233,6 +240,8 @@ function operandOf(
     overflow: null,
     hasSideEffect: false,
     volatileAccess: false,
+    signChosenByCompiler: false,
+    bitWidthUnread: false,
     form: { kind: "declared" },
     binding: null,
   };
@@ -338,6 +347,7 @@ function bitWriteOf(
       beforeNamesType: false,
       beforeIsBitField: false,
       fieldBits: null,
+      enumField: null,
       beforeRegisterMember: null,
       beforeRegister: null,
       register: null,

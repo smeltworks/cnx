@@ -1,0 +1,56 @@
+#pragma target host
+#include "mode_mask.h"
+// test-error
+// test-adr: 034
+// #2583: cnx reads an integer macro's value, so a whole-bitmap operation
+// types and converts the macro by its value's width, as it does a literal,
+// and the fold knows the result (derived from the owner's ruling on #2583:
+// what is known at compile time is an error). `~MODE_MASK`, `0x03 |
+// MODE_MASK` and `MODE_MASK + 3` put 3 in MODE, and `1 << 2` puts 0 in
+// LEVEL, none a member. `c |<- MODE_LOW` and `c <- c | MODE_LOW` put 3 in
+// MODE whatever c held. A cast macro cnx cannot read is not converted, so C
+// computes the operation in a type the fold does not know. The low bits of
+// `|`, `&`, `^` and `<<` are the same in any such type, and a float is E0925
+// under them, so `0x03 | MODE_CAST_ONE` is folded bit by bit: 3 in MODE
+// whatever the macro holds. NEGATIVE CONTROLS: the same operations whose
+// bits are a member: Run, Run, Fault and Idle in MODE, Run set into c's
+// MODE, and `0x01 | MODE_CAST_ONE`, whose MODE bit 1 is not known, so it is
+// clamped at run time.
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+enum Level {
+    Low <- 1,
+    High
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+bitmap8 Gauge {
+    Level LEVEL[2],
+    COUNT[6]
+}
+
+void configure(mut Control c, mut Gauge g) {
+    c <- ~MODE_MASK;
+    c <- 0x03 | MODE_MASK;
+    c <- MODE_MASK + 3;
+    g <- 1 << 2;
+    c |<- MODE_LOW;
+    c <- c | MODE_LOW;
+    c <- 0x03 | MODE_CAST_ONE;
+
+    c <- ~MODE_RUN_MASK;
+    c <- 0x01 | MODE_MASK;
+    c <- MODE_MASK + 2;
+    c <- 1 << 2;
+    c <- (c & 0xFC) | MODE_RUN_BIT;
+    c <- 0x01 | MODE_CAST_ONE;
+}
