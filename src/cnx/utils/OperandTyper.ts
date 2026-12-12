@@ -45,6 +45,7 @@ import type TOverflowBehavior from "../types/TOverflowBehavior";
 import type IOverflowBoundsSyntax from "../types/syntax/IOverflowBoundsSyntax";
 import type ITargetDescription from "../types/ITargetDescription";
 import type ICharacterSpan from "../types/ICharacterSpan";
+import type IOperationOverflow from "../types/IOperationOverflow";
 import type ITypingContext from "../types/ITypingContext";
 import type TEssentialCategory from "../types/TEssentialCategory";
 import type TType from "../types/TType";
@@ -261,20 +262,38 @@ class OperandTyper {
     isLeaf: (expr: TExpression) => boolean = () => false,
   ): TExpression[] {
     if (isLeaf(expr)) return [expr];
-    if (OperandTyper.isCompositeLevel(expr)) {
-      return expr.operands.flatMap((operand) =>
-        OperandTyper.valueLeafExpressions(operand, isLeaf),
-      );
-    }
-    if (expr.kind === "ternary") {
-      return [expr.whenTrue, expr.whenFalse].flatMap((arm) =>
-        OperandTyper.valueLeafExpressions(arm, isLeaf),
-      );
-    }
-    const operand = OperandTyper.wrappedOperand(expr);
-    return operand === null
+    const children = OperandTyper.valueChildren(expr);
+    return children === null
       ? [expr]
-      : OperandTyper.valueLeafExpressions(operand, isLeaf);
+      : children.flatMap((child) =>
+          OperandTyper.valueLeafExpressions(child, isLeaf),
+        );
+  }
+
+  /**
+   * Every node of `expr`'s value, by the descent its value leaves are found
+   * with: `expr`, each level and wrapper inside it, and each leaf. A cast, a
+   * call and a subscript are leaves, so what lands in them is not here.
+   */
+  static valueNodes(expr: TExpression): TExpression[] {
+    const children = OperandTyper.valueChildren(expr);
+    return children === null
+      ? [expr]
+      : [expr, ...children.flatMap(OperandTyper.valueNodes)];
+  }
+
+  /**
+   * The expressions a value is made of, one level down: a composite level's
+   * operands, a ternary's arms -- its condition is not its value -- or the one
+   * a wrapper is. Null for a leaf.
+   */
+  private static valueChildren(
+    expr: TExpression,
+  ): readonly TExpression[] | null {
+    if (OperandTyper.isCompositeLevel(expr)) return expr.operands;
+    if (expr.kind === "ternary") return [expr.whenTrue, expr.whenFalse];
+    const operand = OperandTyper.wrappedOperand(expr);
+    return operand === null ? null : [operand];
   }
 
   /**
@@ -1032,6 +1051,28 @@ class OperandTyper {
     };
   }
 
+  /**
+   * ADR-044: the modifier a cast writes, `(clamp u16)` or `(wrap(0, 9) u8)`,
+   * with its bounds as 1.4 settled them; null for a cast that writes none,
+   * which keeps its operand's
+   */
+  static writtenOverflowOf(
+    cast: TExpressionOf<"cast">,
+    ctx: ITypingContext,
+  ): IOperationOverflow | null {
+    if (cast.overflow === null) return null;
+    return {
+      overflow: cast.overflow,
+      overflowBounds:
+        cast.overflowBounds === null
+          ? null
+          : ctx.program.overflowBoundsAt(
+              ctx.sourceFile,
+              cast.overflowBounds.span,
+            ),
+    };
+  }
+
   private static castType(
     expr: TExpressionOf<"cast">,
     ctx: ITypingContext,
@@ -1047,21 +1088,10 @@ class OperandTyper {
       ...target,
       // ADR-044: a cast keeps its operand's behavior unless it writes its own,
       // and its bounds with it
-      ...(expr.overflow === null
-        ? {
-            overflow: inner?.overflow ?? null,
-            overflowBounds: inner?.overflowBounds ?? null,
-          }
-        : {
-            overflow: expr.overflow,
-            overflowBounds:
-              expr.overflowBounds === null
-                ? null
-                : ctx.program.overflowBoundsAt(
-                    ctx.sourceFile,
-                    expr.overflowBounds.span,
-                  ),
-          }),
+      ...(OperandTyper.writtenOverflowOf(expr, ctx) ?? {
+        overflow: inner?.overflow ?? null,
+        overflowBounds: inner?.overflowBounds ?? null,
+      }),
       binding: null,
       hasSideEffect: inner?.hasSideEffect ?? false,
       volatileAccess: false,

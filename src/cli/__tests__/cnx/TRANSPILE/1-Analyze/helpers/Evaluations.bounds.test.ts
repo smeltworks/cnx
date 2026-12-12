@@ -104,6 +104,25 @@ describe("Evaluations -- an operation's bounds (ADR-044, #2602)", () => {
     expect(operation("(wrap(0, 9) u8)k + 1")).toBe("wrap 0..9");
   });
 
+  // Pinned for #1754's stage 2, which moves a cast into the destination rule
+  it("gives a cast's written modifier to the operation it encloses, in place of the operands' (#2732)", () => {
+    expect(operation("(clamp u8)(bare - bareToo)")).toBe("clamp");
+    expect(operation("(wrap(0, 9) u8)(level + k)")).toBe("wrap 0..9");
+    // an arm of a ternary it encloses, beside a condition that is no value
+    const { syntax, evaluations } = evaluate(
+      "    u8 r <- (clamp u8)((k > 1) ? bare - bareToo : k);",
+    );
+    const arm = ExpressionNodes.ofProgram(syntax).filter(
+      (node) => node.kind === "binary" && node.operators[0] === "-",
+    );
+    expect(arm).toHaveLength(1);
+    expect(spelled(evaluations.of.get(arm[0]!))).toBe("clamp");
+  });
+
+  it("leaves an operation inside a bare cast its operands' modifier", () => {
+    expect(operation("(u8)(bare - bareToo)")).toBe("wrap");
+  });
+
   it("reduces nothing for a comparison or a bitwise operator", () => {
     const { syntax, evaluations } = evaluate(
       "    bool small <- digit < other;\n    u8 low <- digit & other;",

@@ -1,0 +1,49 @@
+// test-execution
+// test-adr: 044
+// ADR-024 "Overflow" and ADR-044 (#2732): a cast that names a modifier
+// gives it to every operand it encloses, whether or not the cast widens it.
+// - `(clamp u16)(c - d)` and `(clamp u8)(c - d)` over `wrap u8` operands
+//   saturate, 200 - 201 being 0, not 65535 or 255
+// - `(wrap(0, 9) u8)(e + f)` reduces its link into 0 to 9: 200 + 100 is 300,
+//   which wraps to 0, not 255 narrowed to 5
+// - an arm of a ternary the cast encloses saturates as well
+// - a cast inside another gives its own modifier to what it encloses:
+//   `(wrap u8)((clamp u8)(c - d) - 1)` is 0 - 1, wrapped to 255
+// NEGATIVE CONTROL: an argument lands in its parameter, not in the cast, so
+// `(clamp u8)(passed(c - d))` passes the wrapped 255 through.
+mut wrap u8 c <- 200;
+mut wrap u8 d <- 201;
+mut u8 e <- 200;
+mut u8 f <- 100;
+
+u8 passed(u8 value) {
+    return value;
+}
+
+i32 main() {
+    u16 clamped <- (clamp u16)(c - d);
+    if (clamped != 0) {
+        return 1;
+    }
+    u8 clampedNarrow <- (clamp u8)(c - d);
+    if (clampedNarrow != 0) {
+        return 2;
+    }
+    u8 reduced <- (wrap(0, 9) u8)(e + f);
+    if (reduced != 0) {
+        return 3;
+    }
+    u8 arm <- (clamp u8)((e > f) ? c - d : d);
+    if (arm != 0) {
+        return 4;
+    }
+    u8 nested <- (wrap u8)((clamp u8)(c - d) - 1);
+    if (nested != 255) {
+        return 5;
+    }
+    u8 argument <- (clamp u8)(passed(c - d));
+    if (argument != 255) {
+        return 6;
+    }
+    return 0;
+}

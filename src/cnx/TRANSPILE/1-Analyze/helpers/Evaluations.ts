@@ -48,6 +48,9 @@ const WIDEST_SIGNED = "i64";
  */
 const UNPLACED: TEvaluationOrigin = { kind: "standalone" };
 
+/** Each operation a modifier cast encloses, with the cast (#2732) */
+type TEnclosingCasts = ReadonlyMap<TExpression, TExpressionOf<"cast">>;
+
 /**
  * #1754: the one decider of the type each operation runs at (ADR-024's order
  * of operations) and of what it does on overflow (ADR-044), for every
@@ -62,6 +65,7 @@ class Evaluations {
     positions: IValuePositions,
     context: ITypingContext,
     decidedInWalk: ReadonlyMap<TExpression, IEvaluation>,
+    casts: TEnclosingCasts,
   ): IEvaluations {
     const environment = ConstantFold.environment(
       context.program,
@@ -86,6 +90,7 @@ class Evaluations {
             typing,
             environment,
             decidedInWalk,
+            casts,
           ),
         );
       }
@@ -315,6 +320,7 @@ class Evaluations {
   static whileWalking(
     context: ITypingContext,
     decided: Map<TExpression, IEvaluation>,
+    casts: TEnclosingCasts,
   ): IEvaluations {
     let environment: IConstantEnvironment | null = null;
     const store = Evaluations.storeOf({
@@ -330,12 +336,31 @@ class Evaluations {
           UNPLACED,
           { ...context, evaluations: store },
           environment,
+          casts,
         );
         decided.set(node, evaluation);
         return evaluation;
       },
     });
     return store;
+  }
+
+  /**
+   * ADR-024 "Overflow", ADR-044 (#2732): each operation a cast that names a
+   * modifier encloses, with that cast -- the nearest, since a cast is a leaf
+   * of the value it is part of. What lands in a call or a subscript inside
+   * it is that call's or subscript's, not the cast's. Read from the syntax
+   * once per file, before any operation is decided.
+   */
+  static enclosingCasts(program: IProgramSyntax): TEnclosingCasts {
+    const found = new Map<TExpression, TExpressionOf<"cast">>();
+    for (const node of ExpressionNodes.ofProgram(program)) {
+      if (node.kind !== "cast" || node.overflow === null) continue;
+      for (const enclosed of OperandTyper.valueNodes(node.operand)) {
+        if (Evaluated.isOperation(enclosed)) found.set(enclosed, node);
+      }
+    }
+    return found;
   }
 
   /** A store whose operations are `of` and which holds nothing else yet */
@@ -362,11 +387,12 @@ class Evaluations {
     typing: ITypingContext,
     environment: IConstantEnvironment,
     decidedInWalk: ReadonlyMap<TExpression, IEvaluation>,
+    casts: TEnclosingCasts,
   ): IEvaluation {
     const origin = Evaluations.originOf(positions.sites.get(node));
     const walked = decidedInWalk.get(node);
     return walked === undefined
-      ? Evaluations.operation(node, origin, typing, environment)
+      ? Evaluations.operation(node, origin, typing, environment, casts)
       : { ...walked, origin };
   }
 
@@ -375,6 +401,7 @@ class Evaluations {
     origin: TEvaluationOrigin,
     typing: ITypingContext,
     environment: IConstantEnvironment,
+    casts: TEnclosingCasts,
   ): IEvaluation {
     const type = Evaluations.typeOf(node, typing);
     // A Boolean operation, `!` and a negated literal are their own one leaf
@@ -388,6 +415,8 @@ class Evaluations {
       ...Evaluations.overflowOf(
         node.kind === "binary" ? node.operators : [],
         leaves,
+        casts.get(node),
+        typing,
       ),
     };
   }
@@ -400,8 +429,16 @@ class Evaluations {
   private static overflowOf(
     operators: readonly string[],
     leaves: ReadonlyArray<IOperandType | null>,
+    enclosing: TExpressionOf<"cast"> | undefined,
+    typing: ITypingContext,
   ): IOperationOverflow {
-    const decided = OverflowBehaviorUtils.operationOf(leaves);
+    // ADR-024 "Overflow", ADR-044 (#2732): a cast that names a modifier
+    // gives it to every operand it encloses, in place of their own
+    const decided =
+      (enclosing === undefined
+        ? null
+        : OperandTyper.writtenOverflowOf(enclosing, typing)) ??
+      OverflowBehaviorUtils.operationOf(leaves);
     const reduces =
       operators.length > 0 && operators.every(OverflowOperation.isArithmetic);
     return reduces ? decided : { ...decided, overflowBounds: null };
@@ -585,7 +622,13 @@ class Evaluations {
       ),
       constant: null,
       origin: Evaluations.originOf(at),
-      ...Evaluations.overflowOf(binary === null ? [] : [binary], leaves),
+      // A statement, so no cast encloses it
+      ...Evaluations.overflowOf(
+        binary === null ? [] : [binary],
+        leaves,
+        undefined,
+        typing,
+      ),
     };
   }
 

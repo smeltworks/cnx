@@ -18,6 +18,8 @@ import type TExpression from "../../../types/syntax/TExpression";
 class FileTyping {
   /** The operations the walk decided when it read them */
   private readonly decidedInWalk = new Map<TExpression, IEvaluation>();
+  /** Each operation a modifier cast encloses (#2732), read once */
+  private readonly casts: ReturnType<typeof Evaluations.enclosingCasts>;
   private walked: IValuePositions | null = null;
   private decided: IEvaluations | null = null;
   /** The caller's context, with no evaluations: 2.1 decides them here */
@@ -30,6 +32,7 @@ class FileTyping {
     context: IAnalysisContext,
   ) {
     this.undecided = { ...context, evaluations: null };
+    this.casts = Evaluations.enclosingCasts(program);
     const evaluations = (): IEvaluations => this.evaluations();
     this.context = {
       ...this.undecided,
@@ -43,7 +46,11 @@ class FileTyping {
   positions(): IValuePositions {
     this.walked ??= ValuePositions.of(this.program, {
       ...this.undecided,
-      evaluations: Evaluations.whileWalking(this.undecided, this.decidedInWalk),
+      evaluations: Evaluations.whileWalking(
+        this.undecided,
+        this.decidedInWalk,
+        this.casts,
+      ),
     });
     return this.walked;
   }
@@ -55,6 +62,7 @@ class FileTyping {
       this.positions(),
       this.undecided,
       this.decidedInWalk,
+      this.casts,
     );
     return this.decided;
   }
