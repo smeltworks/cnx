@@ -1878,7 +1878,6 @@ class OperandTyper {
       : { k: "value", registerMember: null, t: OperandTyper.primitive(type) };
   }
 
-  /** A field of a struct, a bitmap field, or a property */
   /**
    * The type a struct's member holds, by the one rule a member read is typed
    * by: a field initializer's destination (#1754). Null for a member the
@@ -1898,6 +1897,7 @@ class OperandTyper {
     return value.k === "value" ? value.t : null;
   }
 
+  /** A field of a struct, a bitmap field, or a property */
   private static fieldOf(
     t: IOperandType,
     member: string,

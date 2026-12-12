@@ -11,8 +11,10 @@ interface IValueSite {
    * declaration's or a return's type as it is written, an assignment
    * target's, a cnx callee's parameter's, a struct field's. Null where the
    * site sets no type -- a target, an index, a comparison operand -- and
-   * where 2.1 settles none: a string or callback type as written, a C
-   * callee's parameter, a struct it cannot see.
+   * where 2.1 settles none: a declaration's, a return's or an assignment
+   * target's string or callback type as written, a C callee's parameter, a
+   * struct it cannot see. A cnx parameter is typed from its declaration,
+   * a string or callback parameter included.
    */
   readonly destination: IOperandType | null;
 }

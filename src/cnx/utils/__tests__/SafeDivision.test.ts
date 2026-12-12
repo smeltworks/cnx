@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import SafeDivision from "../SafeDivision";
+import ExpressionShape from "../ExpressionShape";
 import CnxSourceParser from "../../PARSE/2-Parse/CnxSourceParser";
 import SyntaxLowering from "../../PARSE/2-Parse/SyntaxLowering";
 
@@ -43,6 +44,15 @@ describe("SafeDivision", () => {
     [3, true],
   ])("argument %i lands in the output's type: %s", (index, lands) => {
     expect(SafeDivision.landsInOutput(index)).toBe(lands);
+  });
+
+  it("names the numerator, and the numerator and divisor it divides", () => {
+    const args = SafeDivision.callOf(lowered("safe_div(r, a, b, 0)"))!.args;
+    const named = (arg: (typeof args)[number] | undefined) =>
+      arg === undefined ? null : ExpressionShape.simpleIdentifier(arg);
+
+    expect(named(SafeDivision.numeratorOf(args))).toBe("a");
+    expect(SafeDivision.operandsOf(args).map(named)).toEqual(["a", "b"]);
   });
 
   it("keeps a wrong argument count a safe-division call, for E0884 to report", () => {

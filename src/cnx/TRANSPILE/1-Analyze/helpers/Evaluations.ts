@@ -428,7 +428,7 @@ class Evaluations {
     positions: IValuePositions,
     typing: ITypingContext,
   ): IEvaluation {
-    const numerator = args[1];
+    const numerator = SafeDivision.numeratorOf(args);
     const at =
       numerator === undefined ? undefined : positions.sites.get(numerator);
     return {
@@ -437,9 +437,9 @@ class Evaluations {
       origin: Evaluations.originOf(at),
       overflow: OverflowBehaviorUtils.fromModifier(
         OverflowBehaviorUtils.ofLeaves(
-          args
-            .slice(1, 3)
-            .flatMap((arg) => OperandTyper.valueLeaves(arg, typing)),
+          SafeDivision.operandsOf(args).flatMap((arg) =>
+            OperandTyper.valueLeaves(arg, typing),
+          ),
         ),
       ),
     };
