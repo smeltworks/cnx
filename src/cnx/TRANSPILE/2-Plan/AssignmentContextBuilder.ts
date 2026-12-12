@@ -29,6 +29,7 @@ import IAssignmentContext from "./types/IAssignmentContext";
 import IBitAccessAnalysis from "../../types/IBitAccessAnalysis";
 import TPlannedTargetOp from "../../types/TPlannedTargetOp";
 import type IChainBase from "../../types/IChainBase";
+import type TValueWindow from "../../types/TValueWindow";
 import type TranspileState from "../TranspileState";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import OperandTyper from "../../utils/OperandTyper";
@@ -55,6 +56,13 @@ interface IContextBuilderDeps extends Pick<
 > {
   /** #1668: what the target writes, bound where it was typed */
   readonly target: IChainBase;
+
+  /**
+   * ADR-007: the window the value lands in, as 2.1's walk decided it from
+   * the target's last step (#1754 review); null for an element or the whole
+   * target
+   */
+  readonly window: TValueWindow | null;
 
   /**
    * 2.3 Render's per-file working state (#1452 box 4), carried onto the built
@@ -192,10 +200,10 @@ function processPostfixOps(
 ): void {
   // ADR-007 §1: the typer's kind decides what a subscript's expressions are,
   // never how many were written. Only the final op is lowered as bits or a
-  // slice; one before it is lowered as an element. 2.1 does not reject a slice
-  // there (`arr[0, 2][1]`), which is #1757's to lower.
-  const lastKind = deps.target.last?.subscript ?? null;
-  const ranged = lastKind === "bit_range" || lastKind === "array_slice";
+  // slice -- the window 2.1's walk recorded -- and one before it as an
+  // element. 2.1 does not reject a slice there (`arr[0, 2][1]`), which is
+  // #1757's to lower.
+  const ranged = deps.window !== null;
   postfixOps.forEach((op, at) => {
     if (op.kind === "member") {
       const name = op.name;

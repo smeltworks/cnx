@@ -142,6 +142,7 @@ import type IAnalyzedFile from "../../types/IAnalyzedFile";
 import type IValuePositions from "../../types/IValuePositions";
 import type IValuePosition from "../../types/IValuePosition";
 import type IValueSite from "../../types/IValueSite";
+import type TValueWindow from "../../types/TValueWindow";
 import type TValueSite from "../../types/TValueSite";
 import type IPlannedExpectedType from "./types/IPlannedExpectedType";
 import type ITypeGenerationDeps from "./types/ITypeGenerationDeps";
@@ -2452,10 +2453,7 @@ class FilePlanner {
         case "declaration":
           return spellDeclared(site.declaration);
         case "assignment":
-          return this.assignedValueType(
-            at.destination,
-            this.targetDeclaration(site.assignment.target),
-          );
+          return this.assignedValueType(at.destination, site.window);
         case "return": {
           // #1209: an array's list is written against its element type
           const returned = site.function.returnType;
@@ -5127,9 +5125,9 @@ class FilePlanner {
    */
   private assignedValueType(
     written: IOperandType | null,
-    target: IChainBase,
+    window: TValueWindow | null,
   ): string | null {
-    if (target.last?.subscript === "array_slice") return null;
+    if (window === "array_slice") return null;
     // #2116: a C++ `Ns.T` is already `Ns::T`, as 1.3 stored it
     return written?.cType ?? written?.typeName ?? null;
   }

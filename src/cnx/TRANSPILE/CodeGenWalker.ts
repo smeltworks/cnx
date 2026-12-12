@@ -3919,6 +3919,7 @@ class CodeGenWalker {
     // Build context, classify, and dispatch - all patterns handled by handlers
     const assignCtx = buildAssignmentContext(site, {
       target,
+      window: ValuePositions.windowOf(this.filePlan.valueSites, site),
       floatBits: CodeGenWalker.plannedAt(
         this.filePlan.floatBitWrites,
         targetExpr,

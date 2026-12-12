@@ -20,6 +20,7 @@ import type IAnalysisContext from "../types/IAnalysisContext";
 import type IValuePosition from "../../../types/IValuePosition";
 import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
+import type TValueWindow from "../../../types/TValueWindow";
 import type IOperandType from "../../../types/IOperandType";
 import type IFunctionDeclarationSyntax from "../../../types/syntax/IFunctionDeclarationSyntax";
 
@@ -186,7 +187,7 @@ class ValuePositionWalk {
         isArray: dimensions.length > 0,
         dimensions,
       },
-      ValuePositionWalk.assigned(site, target),
+      this.assigned(site, target),
     );
   }
 
@@ -196,22 +197,35 @@ class ValuePositionWalk {
     this.place(
       site.value,
       NOWHERE,
-      ValuePositionWalk.assigned(
-        site,
-        OperandTyper.typeOfTarget(site.target, this.context),
-      ),
+      this.assigned(site, OperandTyper.typeOfTarget(site.target, this.context)),
     );
   }
 
-  private static assigned(
+  private assigned(
     assignment: IAssignmentSyntax,
     destination: IOperandType | null,
   ): IValueSite {
     return {
-      site: { kind: "assignment", assignment },
+      site: {
+        kind: "assignment",
+        assignment,
+        window: this.windowOf(assignment.target),
+      },
       outer: null,
       destination,
     };
+  }
+
+  /**
+   * ADR-007: the window a target's last step writes, if it is one. A range
+   * before the last step is no window, since the value lands in what the
+   * last step writes (#1754 review)
+   */
+  private windowOf(target: TExpression): TValueWindow | null {
+    const last = OperandTyper.chainOf(target, this.context).steps.at(-1);
+    return last?.subscript === "bit_range" || last?.subscript === "array_slice"
+      ? last.subscript
+      : null;
   }
 
   private place(
@@ -492,6 +506,19 @@ class ValuePositions {
     assignment: IAssignmentSyntax,
   ): IOperandType | null {
     return ValuePositions.destinationOf(sites, assignment.value);
+  }
+
+  /** ADR-007: the window an assignment writes its value into, as the walk decided it */
+  static windowOf(
+    sites: ReadonlyMap<TExpression, IValueSite>,
+    assignment: IAssignmentSyntax,
+  ): TValueWindow | null {
+    const at = ValuePositions.siteOf(sites, assignment.value);
+    invariant(
+      at.site.kind === "assignment",
+      "an assignment's value stands at its assignment",
+    );
+    return at.site.window;
   }
 
   /** `value`'s site; every value the walk reached has one */

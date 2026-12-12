@@ -2754,7 +2754,7 @@ ADR declares a position table.
 | ------------------------- | -------- | -------- |
 | declaration initializer   | error    | ok (13)  |
 | assignment                | error    | ok (3)   |
-| array element assignment  | error    | ok (1)   |
+| array element assignment  | error    | ok (2)   |
 | struct field assignment   | error    | ok (1)   |
 | compound assignment       | error    | ok (3)   |
 | return statement          | error    | ok (3)   |
