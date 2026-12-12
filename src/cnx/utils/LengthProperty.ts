@@ -23,6 +23,7 @@ import type ILengthName from "./types/ILengthName";
 import type TLengthKind from "./types/TLengthKind";
 import type TLengthUnit from "./types/TLengthUnit";
 import type TType from "../types/TType";
+import type THeaderNamedType from "../types/THeaderNamedType";
 import TTypeUtils from "./TTypeUtils";
 
 /** ADR-058 (#1975 review 2): a bool is one bit wide; its memory is C's */
@@ -415,7 +416,7 @@ class LengthProperty {
    * reads its name
    */
   private static headerTypeBits(
-    type: Extract<TType, { kind: "struct" | "external" }>,
+    type: THeaderNamedType,
     headerBits?: THeaderBits,
   ): number | null {
     const reading = TTypeUtils.headerReadingOf(type);

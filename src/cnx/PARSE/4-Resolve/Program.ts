@@ -220,7 +220,7 @@ class Program {
     // #2036: settling is its own step, which a caller with no run reads
     // alone. Everything below reads the files' settled symbols and the inputs
     // they were settled against, never a second copy of either.
-    const settled = Program.settleFiles(files, inputs);
+    const settled = Program.settleFiles(files, inputs, symbolTableFor);
     const foreign = settled.foreign;
     const visibility = settled.visibility;
     const visibleFiles = settled.visibleFiles;
@@ -495,10 +495,16 @@ class Program {
    * caller without them has none of, so it settles exactly as a run does.
    *
    * @param files one `IFileSymbols` per file, in declaration order
+   * @param symbolTableFor the headers' table as each file reads it: the
+   *   build's own views, so the program and its settle share one per file
    */
   static settleFiles(
     files: ReadonlyArray<IFileSymbols>,
     inputs: TSettleInputs,
+    symbolTableFor = Program.fileViews(
+      inputs.symbolTable ?? new SymbolTable(),
+      inputs.headerPathsByFile,
+    ),
   ): ISettledFiles {
     const foreign = inputs.foreign ?? NO_FOREIGN;
     const visibility = inputs.visibility ?? NO_VISIBILITY;
@@ -537,10 +543,7 @@ class Program {
     const opaqueTypes = Program.deriveOpaqueTypes(foreign);
     const target = inputs.target ?? null;
     const headers = inputs.symbolTable ?? null;
-    const headersFor =
-      headers === null
-        ? null
-        : Program.fileViews(headers, inputs.headerPathsByFile);
+    const headersFor = headers === null ? null : symbolTableFor;
     // #2116: each file's written `Scope.T` / `Ns.T`, as 1.3 spelled it for
     // that file -- kept per file, so two files' spellings never meet
     const qualifiedTypeNames = new Map(
@@ -608,13 +611,16 @@ class Program {
           ? null
           : TypeHead.header(name, headers, ResolvedTarget.of(target)),
     };
-    // #2531: each file reads a header's type in its own headers, once
-    const readHeaderTypeIn = (sourceFile: string): THeaderTypeReader =>
-      HeaderTypeReadings.readerFor(
-        headersFor === null ? null : headersFor(sourceFile),
-        (cName) => CNX_TYPE_KINDS.has(visibleKind(sourceFile, cName) ?? ""),
-        ResolvedTarget.of(target),
-      );
+    // #2531: each file reads a header's type in its own headers, once: one
+    // reader per file, so every declaration naming the type shares a reading
+    const readHeaderTypeIn = Program.perFile(
+      (sourceFile): THeaderTypeReader =>
+        HeaderTypeReadings.readerFor(
+          headersFor === null ? null : headersFor(sourceFile),
+          (cName) => CNX_TYPE_KINDS.has(visibleKind(sourceFile, cName) ?? ""),
+          ResolvedTarget.of(target),
+        ),
+    );
     const settledByFile = Program.settleEveryFile(
       files,
       isScopeTypeVisibleFrom,
@@ -1978,23 +1984,29 @@ class Program {
   }
 
   /**
-   * #2474: `table` as each file reads it, a view built on the file's first
-   * ask -- the one place a file's headers choose among same-named declarations
+   * #2474: `table` as each file reads it -- the one place a file's headers
+   * choose among same-named declarations -- one view per file
    */
   private static fileViews(
     table: SymbolTable,
     headerPathsByFile: ReadonlyMap<string, ReadonlySet<string>> | undefined,
   ): (sourceFile: string) => IResolvedSymbols {
-    const views = new Map<string, IResolvedSymbols>();
+    return Program.perFile((sourceFile) =>
+      table.seenFrom(headerPathsByFile?.get(sourceFile) ?? EMPTY_NAMES),
+    );
+  }
+
+  /**
+   * A fact of one file, built on the file's first ask and kept for the build:
+   * every later ask about the file gets the same object
+   */
+  private static perFile<T>(
+    build: (sourceFile: string) => T,
+  ): (sourceFile: string) => T {
+    const built = new Map<string, T>();
     return (sourceFile) => {
-      let view = views.get(sourceFile);
-      if (view === undefined) {
-        view = table.seenFrom(
-          headerPathsByFile?.get(sourceFile) ?? EMPTY_NAMES,
-        );
-        views.set(sourceFile, view);
-      }
-      return view;
+      if (!built.has(sourceFile)) built.set(sourceFile, build(sourceFile));
+      return built.get(sourceFile) as T;
     };
   }
 

@@ -251,11 +251,7 @@ class DeferredTypes {
       isFunctionType,
     );
     // #2531: a header's type, read once, as the file that wrote it reads it
-    if (
-      named.kind === "struct" ||
-      named.kind === "enum" ||
-      named.kind === "external"
-    ) {
+    if (TTypeUtils.isHeaderNamed(named)) {
       const header = readHeaderType(named);
       return header === null ? named : { ...named, header };
     }
