@@ -121,6 +121,8 @@ describe("Evaluations -- an operation's bounds (ADR-044, #2602)", () => {
 
   it("leaves an operation inside a bare cast its operands' modifier", () => {
     expect(operation("(u8)(bare - bareToo)")).toBe("wrap");
+    // a cast is a leaf of the value an outer cast encloses
+    expect(operation("(clamp u16)((u8)(bare - bareToo))")).toBe("wrap");
   });
 
   it("reduces nothing for a comparison or a bitwise operator", () => {
