@@ -9,6 +9,7 @@ import RegisterInstance from "../utils/RegisterInstance";
 import BindingSite from "../utils/BindingSite";
 import InterruptMask from "./3-Render/codegen/helpers/InterruptMask";
 import type IPlannedSafeDivision from "../types/IPlannedSafeDivision";
+import type IPlannedSafeDivisionCall from "./2-Plan/types/IPlannedSafeDivisionCall";
 import type IPlannedArgument from "./2-Plan/types/IPlannedArgument";
 import type IPlannedStaticValue from "./2-Plan/types/IPlannedStaticValue";
 import LengthProperty from "../utils/LengthProperty";
@@ -411,6 +412,11 @@ class CodeGenWalker {
     narrowing: IPlannedBoundsNarrowing,
     values: readonly string[],
   ): string {
+    return `${narrowing.helper.name}(${[...values, ...this.renderBounds(narrowing)].join(", ")})`;
+  }
+
+  /** A narrowing's bounds, low then high, each at its helper's type */
+  private renderBounds(narrowing: IPlannedBoundsNarrowing): string[] {
     const bound = (spelling: IConstSpelling): string => {
       const written = PrivateConstValue.written(
         this.host.getState(),
@@ -421,7 +427,25 @@ class CodeGenWalker {
       this.host.applyEffects(written.effects);
       return written.code;
     };
-    return `${narrowing.helper.name}(${[...values, bound(narrowing.low), bound(narrowing.high)].join(", ")})`;
+    return [bound(narrowing.low), bound(narrowing.high)];
+  }
+
+  /**
+   * ADR-044 (#2602): the bounds a `safe_div`/`safe_mod` call passes its
+   * helper after the default, as 2.2 planned them: the reduction's, then
+   * the narrowing's
+   */
+  private renderSafeDivisionBounds(
+    call: IPlannedSafeDivisionCall | null,
+    line: number,
+  ): string[] {
+    if (call === null) return [];
+    return call.bounds.flatMap((narrowing) => {
+      // #1241: ADR-044's rule -- the call is a store into its output --
+      // fired in 2.2, which planned this one
+      AdrProvenance.record("044", line, undefined, narrowing.declaredAt);
+      return this.renderBounds(narrowing);
+    });
   }
 
   private renderStoredValue(expr: TExpression): string {
@@ -864,7 +888,7 @@ class CodeGenWalker {
     step: IChainStep | null,
     rootOp: TPostfixOpSyntax | null,
     narrowing: TPlannedNarrowing | null,
-    safeDivisionHelper: IPlannedSafeDivision | null,
+    safeDivision: IPlannedSafeDivisionCall | null,
   ): TPlannedPostfixOp {
     const typedAs = step?.subscript ?? null;
     switch (op.kind) {
@@ -912,7 +936,9 @@ class CodeGenWalker {
           calleeType: () => step?.before?.typeName ?? null,
           planArguments: () =>
             this.planCallArguments(args.length === 0 ? null : args),
-          safeDivisionHelper,
+          safeDivisionHelper: safeDivision?.helper ?? null,
+          renderSafeDivisionBounds: () =>
+            this.renderSafeDivisionBounds(safeDivision, op.span.line),
           returnBuffer: this.callReturnBuffer(op),
           into: this.callTargets.get(op) ?? null,
         };

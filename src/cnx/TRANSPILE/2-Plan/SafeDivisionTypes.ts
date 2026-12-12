@@ -1,6 +1,8 @@
 import TYPE_MAP from "./types/TYPE_MAP";
 import ClampTypes from "./ClampTypes";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
+import type IPlannedBoundsNarrowing from "./types/IPlannedBoundsNarrowing";
+import type IPlannedLinkReduction from "./types/IPlannedLinkReduction";
 import type IPlannedSafeDivision from "../../types/IPlannedSafeDivision";
 
 /**
@@ -19,13 +21,16 @@ class SafeDivisionTypes {
    * and the division whole, as it does `/` (#2415). A signed one divides
    * through `inner`, which takes that divisor as it is; an unsigned one,
    * which has no `inner` (C's unsigned `/` cannot overflow), compares it
-   * against the type's maximum first.
+   * against the type's maximum first. A `wrap` reduction into bounds
+   * (ADR-044, #2602) takes the divisor whole as well, so neither applies.
    */
   static planned(
     name: string,
     operation: "div" | "mod",
     cnxType: string,
     inner: IPlannedOverflowHelper | null,
+    reduction: IPlannedLinkReduction | null,
+    narrowing: IPlannedBoundsNarrowing | null,
   ): IPlannedSafeDivision {
     const operandType = TYPE_MAP[cnxType];
     const types = ClampTypes.of(cnxType);
@@ -38,7 +43,19 @@ class SafeDivisionTypes {
       operandType,
       divisorType,
       divisorLimit:
-        types.isUnsigned && divisorType !== operandType ? types.maxValue : null,
+        types.isUnsigned &&
+        divisorType !== operandType &&
+        reduction?.ofOperands !== true
+          ? types.maxValue
+          : null,
+      reduction:
+        reduction === null
+          ? null
+          : {
+              helper: reduction.narrowing.helper.name,
+              ofOperands: reduction.ofOperands,
+            },
+      narrowing: narrowing?.helper.name ?? null,
     };
   }
 

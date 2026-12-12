@@ -83,6 +83,27 @@ class ReservedCnxName {
   }
 
   /**
+   * ADR-051: a `safe_div`/`safe_mod` helper, `cnx_safe_div_u8`, or
+   * `cnx_safe_wrap_div_i32` where a signed quotient wraps (#1790). ADR-044
+   * (#2602): one that reduces its quotient into its operands' bounds, or
+   * narrows its result into its output's, names each by its behavior after
+   * the type, `cnx_safe_div_u8_wrap_bounds_into_clamp_bounds`, so one name
+   * has one body. Every other family's second word is not `safe`.
+   */
+  static safeDivisionHelper(
+    operation: "div" | "mod",
+    cnxType: string,
+    wraps: boolean,
+    reduction: TOverflowBehavior | null,
+    narrowing: TOverflowBehavior | null,
+  ): string {
+    const family = wraps ? "wrap_" : "";
+    const reduced = reduction === null ? "" : `_${reduction}_bounds`;
+    const narrowed = narrowing === null ? "" : `_into_${narrowing}_bounds`;
+    return `${ReservedCnxName.PREFIX}safe_${family}${operation}_${cnxType}${reduced}${narrowed}`;
+  }
+
+  /**
    * ADR-034 (#2583): a value clamped into an enum, to its nearest member: a
    * bitmap field's read, and each enum-typed field of a whole-bitmap write.
    * An ADR-044 helper is `cnx_clamp_<operation>_<type>`, and no operation is

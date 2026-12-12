@@ -343,6 +343,7 @@ function createMockPostfixOp(options?: {
         },
       })) ?? null,
     safeDivisionHelper: null,
+    renderSafeDivisionBounds: () => [],
   };
 }
 

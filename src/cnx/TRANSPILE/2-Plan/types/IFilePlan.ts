@@ -1,7 +1,7 @@
 import type IPlannedBitmapOperation from "./IPlannedBitmapOperation";
 import type IPlannedCharacterWrite from "./IPlannedCharacterWrite";
 import type IPlannedOverflowHelper from "../../../types/IPlannedOverflowHelper";
-import type IPlannedSafeDivision from "../../../types/IPlannedSafeDivision";
+import type IPlannedSafeDivisionCall from "./IPlannedSafeDivisionCall";
 import type TStringValueForm from "../../../types/TStringValueForm";
 import type IPlannedArgument from "./IPlannedArgument";
 import type IPlannedFunctionParameter from "./IPlannedFunctionParameter";
@@ -154,8 +154,8 @@ interface IFilePlan {
   >;
   /** ADR-049: each assignment, and how it is written atomically (null: it is not atomic) */
   readonly atomicForms: ReadonlyMap<IAssignmentSyntax, IPlannedAtomic | null>;
-  /** ADR-051: each written `safe_div`/`safe_mod` call, and the helper it is written as */
-  readonly safeDivisions: ReadonlyMap<TExpression, IPlannedSafeDivision>;
+  /** ADR-051: each written `safe_div`/`safe_mod` call, and how it is written */
+  readonly safeDivisions: ReadonlyMap<TExpression, IPlannedSafeDivisionCall>;
   /** ADR-044: each written `+ - * / %` chain, and the overflow helpers it calls (null: none) */
   readonly overflowChains: ReadonlyMap<
     TExpression,

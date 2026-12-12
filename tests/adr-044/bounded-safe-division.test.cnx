@@ -1,0 +1,223 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): `safe_div(out, n, d, k)` is
+// `out <- n / d` when `d` is not zero, and `out <- k` when it is (ADR-051), so
+// a bounded output is narrowed as that store is, and a quotient over operands
+// of the same bounds is reduced into them as a `/` is. Each call is checked
+// against its written-out form, and then its value:
+// - operands and output clamp(10, 100): 20 / 15 is 1, which clamps to 10
+// - operands and output wrap(-2147483648, 0) i32, and the i64 twin: MIN / -1
+//   is one past the maximum, which wraps by the span to -1, not to MIN
+// - plain operands into clamp(0, 100): 250 / 2 is 125, which clamps to 100;
+//   into wrap(10, 20), 125 wraps to 15
+// - wrap(10, 20) operands into a plain u8: 20 / 15 is 1, which wraps to 12;
+//   into clamp(0, 11), that 12 clamps to 11
+// - a divisor past the type, 300: the quotient 0 clamps into clamp(10, 20)
+//   as 10
+// - safe_mod over wrap(10, 20): 20 % 15 is 5, which wraps to 16; a plain
+//   250 % 7 is 5, which clamps into clamp(10, 100) as 10
+// - a zero divisor writes the default, a run-time 200 narrowed to 100
+// NEGATIVE CONTROL: plain operands into a plain output divide as ADR-051
+// always has: 250 / 2 is 125.
+mut u32 pastType <- 300;
+mut u8 runTimeDefault <- 200;
+
+u8 sharedClamp(clamp(10, 100) u8 n, clamp(10, 100) u8 d) {
+    mut clamp(10, 100) u8 viaCall <- 10;
+    bool zero <- safe_div(viaCall, n, d, 10);
+    clamp(10, 100) u8 written <- n / d;
+    if (zero = true) {
+        return 99;
+    }
+    if (viaCall != written) {
+        return 98;
+    }
+    return viaCall;
+}
+
+i32 sharedWrapI32(wrap(-2147483648, 0) i32 n, wrap(-2147483648, 0) i32 d) {
+    mut wrap(-2147483648, 0) i32 viaCall <- 0;
+    bool zero <- safe_div(viaCall, n, d, 0);
+    wrap(-2147483648, 0) i32 written <- n / d;
+    if (zero = true) {
+        return 99;
+    }
+    if (viaCall != written) {
+        return 98;
+    }
+    return viaCall;
+}
+
+i64 sharedWrapI64(wrap(-9223372036854775808, 0) i64 n, wrap(-9223372036854775808, 0) i64 d) {
+    mut wrap(-9223372036854775808, 0) i64 viaCall <- 0;
+    bool zero <- safe_div(viaCall, n, d, 0);
+    wrap(-9223372036854775808, 0) i64 written <- n / d;
+    if (zero = true) {
+        return 99;
+    }
+    if (viaCall != written) {
+        return 98;
+    }
+    return viaCall;
+}
+
+u8 plainIntoClamp(u8 n, u8 d) {
+    mut clamp(0, 100) u8 viaCall <- 0;
+    bool zero <- safe_div(viaCall, n, d, 0);
+    clamp(0, 100) u8 written <- n / d;
+    if (zero = true) {
+        return 99;
+    }
+    if (viaCall != written) {
+        return 98;
+    }
+    return viaCall;
+}
+
+u8 plainIntoWrap(u8 n, u8 d) {
+    mut wrap(10, 20) u8 viaCall <- 10;
+    bool zero <- safe_div(viaCall, n, d, 10);
+    wrap(10, 20) u8 written <- n / d;
+    if (zero = true) {
+        return 99;
+    }
+    if (viaCall != written) {
+        return 98;
+    }
+    return viaCall;
+}
+
+u8 boundedIntoPlain(wrap(10, 20) u8 n, wrap(10, 20) u8 d) {
+    mut u8 viaCall <- 0;
+    bool zero <- safe_div(viaCall, n, d, 0);
+    u8 written <- n / d;
+    if (zero = true) {
+        return 99;
+    }
+    if (viaCall != written) {
+        return 98;
+    }
+    return viaCall;
+}
+
+u8 boundedIntoOther(wrap(10, 20) u8 n, wrap(10, 20) u8 d) {
+    mut clamp(0, 11) u8 viaCall <- 0;
+    bool zero <- safe_div(viaCall, n, d, 0);
+    clamp(0, 11) u8 written <- n / d;
+    if (zero = true) {
+        return 99;
+    }
+    if (viaCall != written) {
+        return 98;
+    }
+    return viaCall;
+}
+
+u8 pastTypeIntoClamp(u8 n) {
+    mut clamp(10, 20) u8 viaCall <- 10;
+    bool zero <- safe_div(viaCall, n, pastType, 10);
+    clamp(10, 20) u8 written <- n / 300;
+    if (zero = true) {
+        return 99;
+    }
+    if (viaCall != written) {
+        return 98;
+    }
+    return viaCall;
+}
+
+u8 sharedWrapRemainder(wrap(10, 20) u8 n, wrap(10, 20) u8 d) {
+    mut wrap(10, 20) u8 viaCall <- 10;
+    bool zero <- safe_mod(viaCall, n, d, 10);
+    wrap(10, 20) u8 written <- n % d;
+    if (zero = true) {
+        return 99;
+    }
+    if (viaCall != written) {
+        return 98;
+    }
+    return viaCall;
+}
+
+u8 plainRemainderIntoClamp(u8 n, u8 d) {
+    mut clamp(10, 100) u8 viaCall <- 10;
+    bool zero <- safe_mod(viaCall, n, d, 10);
+    clamp(10, 100) u8 written <- n % d;
+    if (zero = true) {
+        return 99;
+    }
+    if (viaCall != written) {
+        return 98;
+    }
+    return viaCall;
+}
+
+u8 zeroDivisor(u8 n, u8 d) {
+    mut clamp(0, 100) u8 viaCall <- 0;
+    bool zero <- safe_div(viaCall, n, d, runTimeDefault);
+    if (zero = false) {
+        return 99;
+    }
+    return viaCall;
+}
+
+u8 plain(u8 n, u8 d) {
+    mut u8 viaCall <- 0;
+    bool zero <- safe_div(viaCall, n, d, 0);
+    if (zero = true) {
+        return 99;
+    }
+    return viaCall;
+}
+
+i32 main() {
+    u8 clamped <- sharedClamp(20, 15);
+    if (clamped != 10) {
+        return 1;
+    }
+    i32 wrapped32 <- sharedWrapI32(-2147483648, -1);
+    if (wrapped32 != -1) {
+        return 2;
+    }
+    i64 wrapped64 <- sharedWrapI64(-9223372036854775808, -1);
+    if (wrapped64 != -1) {
+        return 3;
+    }
+    u8 intoClamp <- plainIntoClamp(250, 2);
+    if (intoClamp != 100) {
+        return 4;
+    }
+    u8 intoWrap <- plainIntoWrap(250, 2);
+    if (intoWrap != 15) {
+        return 5;
+    }
+    u8 intoPlain <- boundedIntoPlain(20, 15);
+    if (intoPlain != 12) {
+        return 6;
+    }
+    u8 intoOther <- boundedIntoOther(20, 15);
+    if (intoOther != 11) {
+        return 7;
+    }
+    u8 past <- pastTypeIntoClamp(250);
+    if (past != 10) {
+        return 8;
+    }
+    u8 remainder <- sharedWrapRemainder(20, 15);
+    if (remainder != 16) {
+        return 9;
+    }
+    u8 plainRemainder <- plainRemainderIntoClamp(250, 7);
+    if (plainRemainder != 10) {
+        return 10;
+    }
+    u8 byZero <- zeroDivisor(250, 0);
+    if (byZero != 100) {
+        return 11;
+    }
+    u8 control <- plain(250, 2);
+    if (control != 125) {
+        return 12;
+    }
+    return 0;
+}

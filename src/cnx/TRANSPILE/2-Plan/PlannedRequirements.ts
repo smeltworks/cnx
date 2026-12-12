@@ -68,10 +68,15 @@ class PlannedRequirements {
   /** ADR-051: a safe_div/safe_mod helper, keyed by its name */
   safeDivision(helper: IPlannedSafeDivision): void {
     const planned = this.safeDivisionHelpers.get(helper.name);
-    // Every call with the helper's name shares its one body (#1790 review)
+    // Every call with the helper's name shares its one body (#1790 review),
+    // the helpers it reduces and narrows through included (#2602)
     invariant(
-      planned === undefined || planned.inner === helper.inner,
-      `${helper.name} is planned with one inner helper`,
+      planned === undefined ||
+        (planned.inner === helper.inner &&
+          planned.reduction?.helper === helper.reduction?.helper &&
+          planned.reduction?.ofOperands === helper.reduction?.ofOperands &&
+          planned.narrowing === helper.narrowing),
+      `${helper.name} is planned with one body`,
     );
     this.safeDivisionHelpers.set(helper.name, helper);
   }

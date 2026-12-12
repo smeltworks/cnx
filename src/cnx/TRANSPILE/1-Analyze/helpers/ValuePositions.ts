@@ -303,6 +303,7 @@ class ValuePositionWalk {
           this.place(index, NOWHERE, indexed);
         }
       } else if (op.kind === "call") {
+        const divides = SafeDivision.callOf(chain) !== null;
         op.arguments.forEach((argument, index) => {
           const parameter = this.parameter(chain, opIndex, index);
           this.place(argument, parameter.position, {
@@ -316,6 +317,11 @@ class ValuePositionWalk {
             outer: site,
             destination: parameter.destination,
           });
+          // ADR-044 (#2602): a safe division writes its default to the
+          // output whole, as a `<-` writes its value (ADR-051)
+          if (divides && SafeDivision.storedInOutput(index)) {
+            this.stored(argument);
+          }
         });
       }
     });

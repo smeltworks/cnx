@@ -296,6 +296,48 @@ class BoundsNarrowing {
     )[0];
   }
 
+  /**
+   * ADR-044 (#2602): how a `safe_div`/`safe_mod` call of `cnxType` keeps
+   * its output inside its bounds. The call is `out <- n / d` when `d` is not
+   * zero (ADR-051), so its quotient reduces into the numerator's and
+   * divisor's shared bounds as a `/` link does (`evaluated`, 2.1's
+   * `Evaluated.division`), and the store narrows it into the output's bounds
+   * unless the reduction keeps it inside them. The default is a store of its
+   * own, which `ofStores` plans.
+   */
+  static ofSafeDivision(
+    evaluated: IEvaluation,
+    operator: "/" | "%",
+    operands: readonly TExpression[],
+    cnxType: string,
+    typing: ITypingContext,
+  ): {
+    reduction: IPlannedLinkReduction | null;
+    narrowing: IPlannedBoundsNarrowing | null;
+  } {
+    const own = evaluated.overflowBounds;
+    const reduction =
+      own === null || evaluated.overflow === null
+        ? null
+        : BoundsNarrowing.ofLinks(
+            [operator],
+            evaluated.overflow,
+            own,
+            cnxType,
+            typing.program,
+            BindingSite.ofOperands(operands, typing) ?? "its-position",
+          )[0];
+    const output = evaluated.type;
+    const bounds = output?.overflowBounds ?? null;
+    const narrowing =
+      output === null ||
+      bounds === null ||
+      (own !== null && OverflowBounds.within(own, bounds))
+        ? null
+        : BoundsNarrowing.intoPlace(output, bounds, typing);
+    return { reduction, narrowing };
+  }
+
   /** `bounds` spelled for `helper`, at its type */
   private static through(
     helper: IPlannedOverflowHelper,

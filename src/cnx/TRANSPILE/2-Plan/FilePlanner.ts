@@ -151,7 +151,7 @@ import type IPlannedLinkReduction from "./types/IPlannedLinkReduction";
 import OverflowHelper from "./OverflowHelper";
 import BoundsNarrowing from "./BoundsNarrowing";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
-import type IPlannedSafeDivision from "../../types/IPlannedSafeDivision";
+import type IPlannedSafeDivisionCall from "./types/IPlannedSafeDivisionCall";
 import type IPlannedSliceSource from "./types/IPlannedSliceSource";
 import type IPlannedWholeArrayWrite from "./types/IPlannedWholeArrayWrite";
 import SliceSource from "./SliceSource";
@@ -641,17 +641,20 @@ class FilePlanner {
   /**
    * ADR-051: the helper each written `safe_div`/`safe_mod` call is written as,
    * keyed by the output variable's type, and the C types it is written with:
-   * its integer type and the `bool` error flag it returns (#1108, #1927)
+   * its integer type and the `bool` error flag it returns (#1108, #1927).
+   * ADR-044 (#2602): the call is `out <- n / d` when `d` is not zero, so the
+   * helper reduces and narrows its quotient as that store would, through
+   * bounds the call passes it.
    */
   private planSafeDivisions(
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
     cTypes: Set<string>,
     requirements: PlannedRequirements,
-  ): ReadonlyMap<TExpression, IPlannedSafeDivision> {
+  ): ReadonlyMap<TExpression, IPlannedSafeDivisionCall> {
     const state = this.state;
     const typing = state.typingContext();
-    const planned = new Map<TExpression, IPlannedSafeDivision>();
+    const planned = new Map<TExpression, IPlannedSafeDivisionCall>();
     for (const expression of FilePlanner.writtenExpressions(
       program,
       unwritten,
@@ -668,25 +671,52 @@ class FilePlanner {
       const behavior = division.overflow;
       invariant(behavior !== null, `${call.name} divides with a behavior`);
       const operation = SafeDivision.operationOf(call.name);
-      const inner = OverflowHelper.of(
-        behavior,
-        operation === "div" ? "/" : "%",
+      const operator = operation === "div" ? "/" : "%";
+      const bounded = BoundsNarrowing.ofSafeDivision(
+        division,
+        operator,
+        call.args.slice(1, 3),
         cnxType,
-        // One helper body serves every call with its name, so the
-        // MIN / -1 guard cannot depend on this call's divisor (#1790)
-        null,
-        state.debugMode,
+        typing,
       );
+      // A `wrap` reduction computes the division itself, from the operands
+      const inner =
+        bounded.reduction?.ofOperands === true
+          ? null
+          : OverflowHelper.of(
+              behavior,
+              operator,
+              cnxType,
+              // One helper body serves every call with its name, so the
+              // MIN / -1 guard cannot depend on this call's divisor (#1790)
+              null,
+              state.debugMode,
+            );
       const name = CallExprUtils.generateSafeDivModHelperName(
         call.name,
         cnxType,
         inner,
+        bounded.reduction?.narrowing.helper.behavior ?? null,
+        bounded.narrowing?.helper.behavior ?? null,
       );
-      const helper = SafeDivisionTypes.planned(name, operation, cnxType, inner);
-      planned.set(expression, helper);
+      const helper = SafeDivisionTypes.planned(
+        name,
+        operation,
+        cnxType,
+        inner,
+        bounded.reduction,
+        bounded.narrowing,
+      );
+      const bounds = [
+        bounded.reduction?.narrowing ?? null,
+        bounded.narrowing,
+      ].filter((narrowing) => narrowing !== null);
+      planned.set(expression, { helper, bounds });
       requirements.safeDivision(helper);
-      if (inner !== null) {
-        FilePlanner.useOverflowHelper(inner, cTypes, requirements);
+      for (const used of [inner, ...bounds.map((each) => each.helper)]) {
+        if (used !== null) {
+          FilePlanner.useOverflowHelper(used, cTypes, requirements);
+        }
       }
       SafeDivisionTypes.cTypesOf(helper).forEach((t) => cTypes.add(t));
     }

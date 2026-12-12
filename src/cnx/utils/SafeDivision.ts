@@ -82,6 +82,15 @@ class SafeDivision {
     return index === 1 || index === 3;
   }
 
+  /**
+   * Whether argument `index` is written to the output whole: the default,
+   * when the divisor is zero (ADR-051). The numerator lands in the output's
+   * type too, but what the call writes is its quotient.
+   */
+  static storedInOutput(index: number): boolean {
+    return index === 3;
+  }
+
   static outputName(args: readonly TExpression[]): string | null {
     const first = args[0];
     return first === undefined ? null : ExpressionShape.simpleIdentifier(first);

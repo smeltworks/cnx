@@ -228,7 +228,12 @@ const generatePostfixExpression = (
         // generator name no parse type.
         op.planArguments(),
         state,
-        op.safeDivisionHelper?.name ?? null,
+        op.safeDivisionHelper === null
+          ? null
+          : {
+              name: op.safeDivisionHelper.name,
+              bounds: op.renderSafeDivisionBounds(),
+            },
         buffer,
       );
       applyAccessEffects(callResult.effects, effects);

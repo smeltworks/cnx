@@ -17,6 +17,22 @@ interface IPlannedSafeDivision {
    * before an unsigned division in the type's own width (#2415), else null
    */
   readonly divisorLimit: string | null;
+  /**
+   * ADR-044 (#2602): the helper that reduces the quotient into the
+   * numerator's and divisor's shared bounds, as it reduces a `/` link, or
+   * null where they share none. `ofOperands` where it computes the division
+   * itself (`wrap`), not where it narrows the quotient as written (`clamp`).
+   */
+  readonly reduction: {
+    readonly helper: string;
+    readonly ofOperands: boolean;
+  } | null;
+  /**
+   * ADR-044 (#2602): the helper that narrows the result into the output's
+   * bounds, or null where the output has none or the reduction keeps it
+   * inside them
+   */
+  readonly narrowing: string | null;
 }
 
 export default IPlannedSafeDivision;

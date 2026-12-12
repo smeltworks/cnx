@@ -8,7 +8,9 @@
 // here, one an include away, a scope's, and one called through a callback.
 // A literal step a write adds to or takes from its own place must be
 // smaller than the bounds' span: `+<-`, `-<-`, `p <- p + k`, `p <- k + p`
-// and `p <- p - k`, on a variable, an element and a member.
+// and `p <- p - k`, on a variable, an element and a member. A `safe_div`
+// or `safe_mod` default is stored into the output when the divisor is zero
+// (ADR-051), so it is judged as well.
 //
 // NEGATIVE CONTROLS stay silent: each place also takes its bound itself
 // (100, 20, `[10*]`, 0), and a `mut` variable's value, known only at run
@@ -96,6 +98,12 @@ void run() {
     mut u8 shadow <- fine;
     shadow +<- 1;
     local <- shadow + 101;
+    // a default is stored into the output
+    bool overDefault <- safe_div(local, shadow, shadow, 101);
+    bool fineDefault <- safe_mod(local, shadow, shadow, 100);
+    if (overDefault = fineDefault) {
+        local <- 0;
+    }
 }
 
 void shadowed(u8 reading) {

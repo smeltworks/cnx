@@ -43,6 +43,8 @@ const safeHelpers = (keys: readonly string[]): IPlannedSafeDivision[] =>
       operation as "div" | "mod",
       cnxType,
       null,
+      null,
+      null,
     );
   });
 
@@ -338,10 +340,61 @@ describe("HelperGenerator - generateSafeDivHelpers", () => {
           operandType: "int32_t",
           divisorType: "int64_t",
           divisorLimit: null,
+          reduction: null,
+          narrowing: null,
         },
       ]).join("\n");
       expect(code).toContain("cnx_safe_wrap_div_i32(int32_t* output");
       expect(code).toContain("*output = cnx_wrap_div_i32(numerator, divisor);");
+    });
+
+    // ADR-044 (#2602): the call is `out <- n / d`, so both the quotient and
+    // a divisor past the type's 0 are reduced and narrowed as that store is
+    it("reduces and narrows every result into the bounds it is passed", () => {
+      const code = generateSafeDivHelpers([
+        {
+          name: "cnx_safe_div_u8_clamp_bounds_into_wrap_bounds",
+          operation: "div",
+          cnxType: "u8",
+          inner: null,
+          operandType: "uint8_t",
+          divisorType: "uint32_t",
+          divisorLimit: "UINT8_MAX",
+          reduction: { helper: "cnx_clamp_bounds_u8", ofOperands: false },
+          narrowing: "cnx_wrap_bounds_u8",
+        },
+      ]).join("\n");
+      expect(code).toContain(
+        "(uint8_t* output, uint8_t numerator, uint32_t divisor, uint8_t defaultValue, uint8_t low, uint8_t high, uint8_t outputLow, uint8_t outputHigh)",
+      );
+      expect(code).toContain(
+        "*output = cnx_wrap_bounds_u8(cnx_clamp_bounds_u8(0U, low, high), outputLow, outputHigh);",
+      );
+      expect(code).toContain(
+        "*output = cnx_wrap_bounds_u8(cnx_clamp_bounds_u8(numerator / (uint8_t)divisor, low, high), outputLow, outputHigh);",
+      );
+      expect(code).toContain("*output = defaultValue;");
+      expect(code).toContain("/* ADR-044 / Issue #2602:");
+    });
+
+    it("lets a wrap reduction divide, from the operands", () => {
+      const code = generateSafeDivHelpers([
+        {
+          name: "cnx_safe_mod_i8_wrap_bounds",
+          operation: "mod",
+          cnxType: "i8",
+          inner: null,
+          operandType: "int8_t",
+          divisorType: "int32_t",
+          divisorLimit: null,
+          reduction: { helper: "cnx_wrap_bounds_mod_i8", ofOperands: true },
+          narrowing: null,
+        },
+      ]).join("\n");
+      expect(code).toContain(
+        "*output = cnx_wrap_bounds_mod_i8(numerator, divisor, low, high);",
+      );
+      expect(code).not.toContain("outputLow");
     });
 
     it("includes ADR-051 comment", () => {

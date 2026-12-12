@@ -246,4 +246,36 @@ describe("2.2 narrows every store into a bounded place", () => {
     );
     expect(code).toContain("low = cnx_clamp_bounds_i8(v, INT8_MIN, 0);");
   });
+
+  // ADR-051: `safe_div(out, n, d, k)` is `out <- n / d`, or `out <- k`
+  it("a safe division reduces into its operands' bounds, narrows into its output's, and narrows its default", async () => {
+    const code = await generate(
+      `${PLACES}
+mut clamp(0, 5) u8 small <- 0;
+void f(u8 raw, u8 by) {
+    bool shared <- safe_div(circle, circle, circle, 10);
+    bool other <- safe_mod(small, circle, circle, 0);
+    bool plain <- safe_div(percentage, raw, by, raw);
+    if (shared = other) {
+        circle <- 10;
+    }
+    if (plain = true) {
+        circle <- 20;
+    }
+}
+`,
+    );
+    expect(code).toContain(
+      "cnx_safe_div_u8_wrap_bounds(&circle, circle, circle, 10, 10U, 20U)",
+    );
+    expect(code).toContain(
+      "cnx_safe_mod_u8_wrap_bounds_into_clamp_bounds(&small, circle, circle, 0, 10U, 20U, 0U, 5U)",
+    );
+    expect(code).toContain(
+      "cnx_safe_div_u8_into_clamp_bounds(&percentage, raw, by, cnx_clamp_bounds_u8(raw, 0U, 100U), 0U, 100U)",
+    );
+    expect(code).toContain(
+      "*output = cnx_wrap_bounds_div_u8(numerator, divisor, low, high);",
+    );
+  });
 });

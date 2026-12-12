@@ -5,6 +5,8 @@
 import TYPE_MAP from "./types/TYPE_MAP";
 import SafeDivision from "../../utils/SafeDivision";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
+import type TOverflowBehavior from "../../types/TOverflowBehavior";
+import ReservedCnxName from "../../utils/ReservedCnxName";
 import IFunctionSignature from "../../types/IFunctionSignature";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
 import TypeResolver from "../../utils/TypeResolver";
@@ -22,15 +24,24 @@ class CallExprUtils {
 
   /**
    * ADR-051: Generate the helper function name for safe_div/safe_mod. One
-   * that divides through a `wrap` helper is its own (#1790).
+   * that divides through a `wrap` helper is its own (#1790), and so is one
+   * that reduces its quotient into bounds or narrows its result into them
+   * (ADR-044, #2602).
    */
   static generateSafeDivModHelperName(
     funcName: "safe_div" | "safe_mod",
     cnxType: string,
     inner: IPlannedOverflowHelper | null,
+    reduction: TOverflowBehavior | null,
+    narrowing: TOverflowBehavior | null,
   ): string {
-    const family = inner?.behavior === "wrap" ? "wrap_" : "";
-    return `cnx_safe_${family}${SafeDivision.operationOf(funcName)}_${cnxType}`;
+    return ReservedCnxName.safeDivisionHelper(
+      SafeDivision.operationOf(funcName),
+      cnxType,
+      inner?.behavior === "wrap",
+      reduction,
+      narrowing,
+    );
   }
 
   /**
