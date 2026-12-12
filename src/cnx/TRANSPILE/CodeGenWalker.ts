@@ -3968,7 +3968,6 @@ class CodeGenWalker {
       foldWrittenValue: (expr) => this.planner.foldWrittenValue(expr),
       expressionType: (expr) => this.planner.directTypeOf(expr),
       integerExpressionType: (expr) => this.planner.integerTypeOf(expr),
-      hasFloatingOperand: (expr) => this.planner.hasFloatingLeaf(expr),
       toCOperator: (cnxOp, line) =>
         AssignmentOperatorMapper.toCOperator(cnxOp, line),
     });

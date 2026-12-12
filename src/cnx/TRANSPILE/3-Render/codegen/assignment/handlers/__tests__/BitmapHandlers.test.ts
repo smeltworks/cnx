@@ -44,7 +44,6 @@ function createMockContext(
     floatBits: null,
     valueExpressionType: () => null,
     valueIntegerType: () => null,
-    valueHasFloatingOperand: () => false,
     bitmapField: null,
     atomic: null,
     foldValue: () =>
