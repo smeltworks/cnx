@@ -20,6 +20,7 @@ const fn = (name: string, sourceFile = "a.cnx"): IFunctionSymbol => ({
   parameters: [],
   returnType: TTypeUtils.createPrimitive("void"),
   returnOverflowBehavior: "clamp",
+  returnOverflowBounds: null,
 });
 
 describe("ScopeFunctions.adopt", () => {

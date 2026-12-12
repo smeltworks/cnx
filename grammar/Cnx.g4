@@ -204,7 +204,7 @@ parameterList
     ;
 
 parameter
-    : constModifier? mutModifier? type IDENTIFIER arrayDimension*
+    : constModifier? mutModifier? overflowModifier? type IDENTIFIER arrayDimension*
     ;
 
 // ADR-071 parses `const` only to reject it: read-only is the default
@@ -221,10 +221,17 @@ volatileModifier
     : 'volatile'
     ;
 
-// ADR-044: Overflow behavior modifier
+// ADR-044: Overflow behavior modifier, optionally bounded: `clamp(0, 100)`
 overflowModifier
-    : 'clamp'    // Saturating arithmetic (safe default)
-    | 'wrap'     // Two's complement wrap (opt-in)
+    : ('clamp'    // Saturating arithmetic (safe default)
+    | 'wrap')     // Two's complement wrap (opt-in)
+      overflowBounds?
+    ;
+
+// ADR-044: the bounds of a `clamp(low, high)` or `wrap(low, high)`, each a
+// value fixed at compile time, as an array dimension is
+overflowBounds
+    : '(' expression ',' expression ')'
     ;
 
 // ADR-049: Atomic modifier for ISR-safe variables

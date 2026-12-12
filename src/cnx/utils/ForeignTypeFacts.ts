@@ -483,6 +483,7 @@ class ForeignTypeFacts {
       bitmapTypeName: null,
       callbackTypeName: null,
       overflow: null,
+      overflowBounds: null,
       // #1760 review: a volatile header value's read has a side effect, so a
       // saturating cast of it reads it once, through its helper
       hasSideEffect: walked?.volatile ?? false,

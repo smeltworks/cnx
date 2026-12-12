@@ -5,7 +5,6 @@ import type TMemberDeclaration from "../types/syntax/TMemberDeclaration";
 import type TExpression from "../types/syntax/TExpression";
 import type TStatement from "../types/syntax/TStatement";
 import type TSyntaxPart from "../types/syntax/TSyntaxPart";
-import type TTypeSyntax from "../types/syntax/TTypeSyntax";
 import StatementChildren from "./StatementChildren";
 import TypeParts from "./TypeParts";
 
@@ -36,13 +35,13 @@ class DeclarationParts {
       case "register":
         return [
           ...declaration.members.flatMap((member) => [
-            DeclarationParts.type(member.type),
+            TypeParts.part(member.type),
             DeclarationParts.expression(member.offset),
           ]),
         ];
       case "struct":
         return declaration.fields.flatMap((field) => [
-          DeclarationParts.type(field.type),
+          TypeParts.part(field.type, field.overflow, field.overflowBounds),
           ...TypeParts.dimensions(field.dimensions),
         ]);
       case "enum":
@@ -54,7 +53,7 @@ class DeclarationParts {
       case "bitmap":
         // #2583: the enum a field holds is a type position like any other
         return declaration.members.flatMap((member) =>
-          member.type === null ? [] : [DeclarationParts.type(member.type)],
+          member.type === null ? [] : [TypeParts.part(member.type)],
         );
       case "missing":
         return [];
@@ -68,9 +67,13 @@ class DeclarationParts {
   /** A function's return type, then each parameter's type and dimensions */
   static signature(fn: IFunctionDeclarationSyntax): readonly TSyntaxPart[] {
     return [
-      DeclarationParts.type(fn.returnType),
+      TypeParts.part(fn.returnType, fn.returnOverflow, fn.returnOverflowBounds),
       ...(fn.parameters ?? []).flatMap((parameter) => [
-        DeclarationParts.type(parameter.type),
+        TypeParts.part(
+          parameter.type,
+          parameter.overflow,
+          parameter.overflowBounds,
+        ),
         ...TypeParts.dimensions(parameter.dimensions),
       ]),
     ];
@@ -100,10 +103,10 @@ class DeclarationParts {
       case "constructorDeclaration":
         return statement.address
           ? [
-              DeclarationParts.type(statement.type),
+              TypeParts.part(statement.type),
               DeclarationParts.expression(statement.address),
             ]
-          : [DeclarationParts.type(statement.type)];
+          : [TypeParts.part(statement.type)];
       case "assignment":
         return DeclarationParts.expressions([
           statement.target,
@@ -146,14 +149,19 @@ class DeclarationParts {
     variable: IVariableDeclarationSyntax,
   ): readonly TSyntaxPart[] {
     return [
-      DeclarationParts.type(variable.type),
+      DeclarationParts.variableType(variable),
       ...TypeParts.dimensions(variable.dimensions),
       ...DeclarationParts.expressions([variable.initializer]),
     ];
   }
 
-  private static type(type: TTypeSyntax): TSyntaxPart {
-    return { kind: "type", type };
+  /** A variable's written type, with the `clamp` or `wrap` written on it */
+  static variableType(variable: IVariableDeclarationSyntax): TSyntaxPart {
+    return TypeParts.part(
+      variable.type,
+      variable.modifiers.overflow,
+      variable.modifiers.overflowBounds,
+    );
   }
 
   private static expression(

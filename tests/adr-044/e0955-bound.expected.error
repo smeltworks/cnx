@@ -1,0 +1,10 @@
+17:13 error[E0955]: the bound 'limit' of a 'clamp' is not a value fixed at compile time: 'limit' is a variable
+       help: Each bound is a value fixed at compile time: a literal, a name without `mut`, or arithmetic over them (ADR-044).
+18:16 error[E0955]: 'clamp' cannot stand on 'f32', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).
+25:13 error[E0955]: the bound 'n' of a 'clamp' is not a value fixed at compile time: 'n' is a parameter
+       help: Each bound is a value fixed at compile time: a literal, a name without `mut`, or arithmetic over them (ADR-044).
+26:13 error[E0955]: the bound 'top()' of a 'clamp' is not a value fixed at compile time: 'top()' is a function call
+       help: Each bound is a value fixed at compile time: a literal, a name without `mut`, or arithmetic over them (ADR-044).
+27:26 error[E0955]: the bound '1.5' of a 'wrap' is not a value fixed at compile time: '1.5' is a floating-point value
+       help: Each bound is a value fixed at compile time: a literal, a name without `mut`, or arithmetic over them (ADR-044).

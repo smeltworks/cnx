@@ -14,7 +14,7 @@ import type IProgramSyntax from "../types/syntax/IProgramSyntax";
 class ExpressionNodes {
   static of(part: TSyntaxPart): readonly TExpression[] {
     return part.kind === "type"
-      ? TypeParts.of(part.type).flatMap(ExpressionNodes.of)
+      ? TypeParts.inside(part).flatMap(ExpressionNodes.of)
       : ExpressionNodes.expression(part.expression);
   }
 
@@ -40,9 +40,11 @@ class ExpressionNodes {
     ]);
   }
 
-  /** The types an expression names: a cast's */
+  /** The types an expression names: a cast's, with the modifier written on it */
   static namedTypes(expr: TExpression): readonly TSyntaxPart[] {
-    if (expr.kind === "cast") return [{ kind: "type", type: expr.type }];
+    if (expr.kind === "cast") {
+      return [TypeParts.part(expr.type, expr.overflow, expr.overflowBounds)];
+    }
     return [];
   }
 }

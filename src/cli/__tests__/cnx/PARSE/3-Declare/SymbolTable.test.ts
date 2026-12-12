@@ -49,6 +49,7 @@ describe("SymbolTable", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       };
 
       symbolTable.addTSymbol(symbol);
@@ -81,6 +82,7 @@ describe("SymbolTable", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
 
       symbolTable.addTSymbol({
@@ -99,6 +101,7 @@ describe("SymbolTable", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
 
       const retrieved = symbolTable.getTSymbol("duplicate");
@@ -125,6 +128,7 @@ describe("SymbolTable", () => {
           isAtomic: false,
           isVolatile: false,
           overflowBehavior: "clamp",
+          overflowBounds: null,
         },
         {
           ...TestSymbolUtils.base({
@@ -142,6 +146,7 @@ describe("SymbolTable", () => {
           isAtomic: false,
           isVolatile: false,
           overflowBehavior: "clamp",
+          overflowBounds: null,
         },
       ];
 
@@ -471,6 +476,7 @@ describe("SymbolTable", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
 
       symbolTable.addCSymbol({
@@ -513,6 +519,7 @@ describe("SymbolTable", () => {
         }),
         returnType: TTypeUtils.createPrimitive("void"),
         returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
         parameters: [],
         visibility: "public",
       } as IFunctionSymbol);
@@ -959,6 +966,7 @@ describe("SymbolTable", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       };
     }
 

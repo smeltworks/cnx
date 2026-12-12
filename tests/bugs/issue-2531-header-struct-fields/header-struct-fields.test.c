@@ -24,6 +24,24 @@
 
 #include <stdint.h>
 
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
+    return (uint32_t)(a + (uint32_t)b);
+}
+
+static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
+    if (b > (uint32_t)(UINT8_MAX - a)) return UINT8_MAX;
+    return (uint8_t)(a + (uint8_t)b);
+}
+
 int main(void) {
     sharedPack = (Pack){ .level = 70000U, .named = 70001U, .inner = (Inner){ .low = 9U }, .flags = 4000U, .mode = 5U };
     if (sharedPack.level != 70000) {
@@ -38,11 +56,11 @@ int main(void) {
     if (sharedPack.flags != 4000) {
         return 4U;
     }
-    sharedPack.level += 100U;
+    sharedPack.level = cnx_clamp_add_u32(sharedPack.level, 100U);
     if (sharedPack.level != 70100) {
         return 5U;
     }
-    sharedPack.mode += 50U;
+    sharedPack.mode = cnx_clamp_add_u8(sharedPack.mode, 50U);
     if (sharedPack.mode != 55) {
         return 6U;
     }
@@ -83,7 +101,7 @@ int main(void) {
         return 15U;
     }
     sharedCrate.level = 200U;
-    sharedCrate.level += 50U;
+    sharedCrate.level = cnx_clamp_add_u8(sharedCrate.level, 50U);
     if (sharedCrate.level != 250) {
         return 16U;
     }

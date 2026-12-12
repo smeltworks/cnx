@@ -21,6 +21,7 @@ import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
 import type IOperandType from "../../../types/IOperandType";
 import type IFunctionDeclarationSyntax from "../../../types/syntax/IFunctionDeclarationSyntax";
+import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 
 const NOWHERE: IValuePosition = {
   typeText: null,
@@ -55,6 +56,7 @@ class ValuePositionWalk {
   public constructor(
     private readonly positions: Map<TExpression, IValuePosition>,
     private readonly sites: Map<TExpression, IValueSite>,
+    private readonly stores: Set<TExpression>,
     private readonly context: IAnalysisContext,
   ) {}
 
@@ -112,6 +114,7 @@ class ValuePositionWalk {
         return;
       case "return":
         if (statement.value) {
+          this.stored(statement.value);
           this.place(
             statement.value,
             {
@@ -123,8 +126,10 @@ class ValuePositionWalk {
             {
               site: { kind: "return", function: fn },
               outer: null,
-              destination: OperandTyper.typeOfWritten(
+              destination: OperandTyper.typeOfDeclared(
                 fn.returnType,
+                fn.returnOverflow,
+                fn.returnOverflowBounds,
                 this.context,
                 fn.span,
               ),
@@ -142,6 +147,7 @@ class ValuePositionWalk {
       if (dimension) this.place(dimension, NOWHERE, null);
     }
     if (!declaration.initializer) return;
+    this.stored(declaration.initializer);
     const typeText = declaration.type.text;
     this.place(
       declaration.initializer,
@@ -156,8 +162,10 @@ class ValuePositionWalk {
       {
         site: { kind: "declaration", declaration },
         outer: null,
-        destination: OperandTyper.typeOfWritten(
+        destination: OperandTyper.typeOfDeclared(
           declaration.type,
+          declaration.modifiers.overflow,
+          declaration.modifiers.overflowBounds,
           this.context,
           declaration.span,
         ),
@@ -170,6 +178,7 @@ class ValuePositionWalk {
       this.unplacedAssignment(site);
       return;
     }
+    if (site.operator === "<-") this.stored(site.value);
     const target = OperandTyper.typeOfTarget(site.target, this.context);
     // A compound operator takes no whole array; E0857 rejects it there
     const dimensions =
@@ -191,6 +200,7 @@ class ValuePositionWalk {
 
   /** A `for` clause's: no position for 2.1, the target's type for 2.2 */
   private unplacedAssignment(site: IAssignmentSyntax): void {
+    if (site.operator === "<-") this.stored(site.value);
     this.place(site.target, NOWHERE, TARGET);
     this.place(
       site.value,
@@ -211,6 +221,20 @@ class ValuePositionWalk {
       outer: null,
       destination,
     };
+  }
+
+  /**
+   * ADR-044 (#2602): a value a store writes whole. An array initializer's
+   * elements and fill are each stored into an element, and a struct
+   * initializer's fields one by one, as `fields` places them.
+   */
+  private stored(value: TExpression): void {
+    if (value.kind === "arrayInitializer") {
+      for (const element of value.elements) this.stored(element);
+      if (value.fill) this.stored(value.fill);
+      return;
+    }
+    if (value.kind !== "structInitializer") this.stores.add(value);
   }
 
   private place(
@@ -279,6 +303,7 @@ class ValuePositionWalk {
           this.place(index, NOWHERE, indexed);
         }
       } else if (op.kind === "call") {
+        const divides = SafeDivision.callOf(chain) !== null;
         op.arguments.forEach((argument, index) => {
           const parameter = this.parameter(chain, opIndex, index);
           this.place(argument, parameter.position, {
@@ -287,10 +312,16 @@ class ValuePositionWalk {
               call: chain,
               op: opIndex,
               argument: index,
+              callee: parameter.callee,
             },
             outer: site,
             destination: parameter.destination,
           });
+          // ADR-044 (#2602): a safe division writes its default to the
+          // output whole, as a `<-` writes its value (ADR-051)
+          if (divides && SafeDivision.storedInOutput(index)) {
+            this.stored(argument);
+          }
         });
       }
     });
@@ -300,7 +331,11 @@ class ValuePositionWalk {
     chain: TPostfix,
     callAt: number,
     index: number,
-  ): { position: IValuePosition; destination: IOperandType | null } {
+  ): {
+    position: IValuePosition;
+    destination: IOperandType | null;
+    callee: IFunctionSymbol | null;
+  } {
     const safeDivision = SafeDivision.callOf(chain);
     if (safeDivision !== null) {
       const output = SafeDivision.landsInOutput(index)
@@ -310,6 +345,7 @@ class ValuePositionWalk {
       return {
         position: typeText === null ? NO_TYPE : { ...NO_TYPE, typeText },
         destination: output,
+        callee: null,
       };
     }
     const callee = FunctionReference.ofCall(
@@ -319,8 +355,15 @@ class ValuePositionWalk {
       callAt,
     );
     const param = callee?.parameters[index];
-    if (param === undefined) return { position: NO_TYPE, destination: null };
+    if (param === undefined) {
+      return { position: NO_TYPE, destination: null, callee };
+    }
     const dimensions = param.arrayDimensions ?? [];
+    const declared = OperandTyper.fromType(
+      param.type,
+      dimensions,
+      this.context,
+    );
     return {
       position: {
         ...NO_TYPE,
@@ -328,7 +371,17 @@ class ValuePositionWalk {
         isArray: param.isArray,
         dimensions,
       },
-      destination: OperandTyper.fromType(param.type, dimensions, this.context),
+      // ADR-044 (#2602): a bounded parameter is a bounded place, and its
+      // argument is stored into it on entry
+      destination:
+        param.overflowBounds === null
+          ? declared
+          : {
+              ...declared,
+              overflow: param.overflowBehavior,
+              overflowBounds: param.overflowBounds,
+            },
+      callee,
     };
   }
 
@@ -364,6 +417,7 @@ class ValuePositionWalk {
               site?.destination ?? null,
             )
           : null;
+      this.stored(field.value);
       this.place(
         field.value,
         structName !== null
@@ -460,11 +514,12 @@ class ValuePositions {
   ): IValuePositions {
     const positions = new Map<TExpression, IValuePosition>();
     const sites = new Map<TExpression, IValueSite>();
-    const walk = new ValuePositionWalk(positions, sites, context);
+    const stores = new Set<TExpression>();
+    const walk = new ValuePositionWalk(positions, sites, stores, context);
     for (const member of program.members) {
       walk.declaration(member.declaration);
     }
-    return { positions, sites };
+    return { positions, sites, stores };
   }
 
   /**

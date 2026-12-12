@@ -1380,18 +1380,18 @@ warn: a bounded place can be read in every context, and from a declaration in an
 
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |
-| global variable    | same file               | warn     |
-| top-level function | same file               | warn     |
-| scope member       | same file               | warn     |
-| scope method       | same file               | warn     |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
 | for header         | same file               | warn     |
 | global variable    | imported direct         | warn     |
-| top-level function | imported direct         | warn     |
+| top-level function | imported direct         | error    |
 | scope member       | imported direct         | warn     |
 | scope method       | imported direct         | warn     |
 | for header         | imported direct         | warn     |
 | global variable    | imported transitive     | warn     |
-| top-level function | imported transitive     | warn     |
+| top-level function | imported transitive     | error    |
 | scope member       | imported transitive     | warn     |
 | scope method       | imported transitive     | warn     |
 | for header         | imported transitive     | warn     |
@@ -1406,7 +1406,9 @@ warn: a bounded place can be read in every context, and from a declaration in an
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: a constant can be stored into a bounded place in every context, and the place or the constant can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
+error: a constant is stored into a bounded place in a file-scope or scope member's initializer, in a function and in a scope's method, and passed as a function's argument, with the function or the place declared in the same file, in an included file or two include hops away. The rule is one judgment of the value against the place's bounds, whichever file declares the place.
+
+warn: a constant can also be stored in a `for` header, from a file-scope or scope initializer into a place an include declares, and inside an included file that another file includes; no fixture occupies those cells.
 
 `bounded-literal-step` is E0868 for a write that stores a bounded place plus or minus a literal whose size is not below the bounds' span.
 
@@ -1415,17 +1417,17 @@ warn: a constant can be stored into a bounded place in every context, and the pl
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |
 | global variable    | same file               | off      |
-| top-level function | same file               | warn     |
+| top-level function | same file               | error    |
 | scope member       | same file               | off      |
-| scope method       | same file               | warn     |
+| scope method       | same file               | error    |
 | for header         | same file               | off      |
 | global variable    | imported direct         | off      |
-| top-level function | imported direct         | warn     |
+| top-level function | imported direct         | error    |
 | scope member       | imported direct         | off      |
 | scope method       | imported direct         | warn     |
 | for header         | imported direct         | off      |
 | global variable    | imported transitive     | off      |
-| top-level function | imported transitive     | warn     |
+| top-level function | imported transitive     | error    |
 | scope member       | imported transitive     | off      |
 | scope method       | imported transitive     | warn     |
 | for header         | imported transitive     | off      |
@@ -1440,7 +1442,9 @@ warn: a constant can be stored into a bounded place in every context, and the pl
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | off      |
 
-warn: a step can be written in a function and a scope method, a step in a `for` update included, and the place can be declared in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
+error: a step is written in a function and in a scope's method, to a place declared in the same file, in an included file or two include hops away. The rule is one judgment of the step against the place's span, whichever file declares the place.
+
+warn: a scope's method can step a place an include declares, and the rule can fire inside an included file that another file includes; no fixture occupies those cells.
 
 off: a file-scope or scope variable's initializer, or a `for` header's declaration, cannot write another place, and cannot read its own place, which is ADR-030's E0427: `for (mut u8 i <- i + 1; …)` is rejected.
 
@@ -1448,21 +1452,21 @@ off: a file-scope or scope variable's initializer, or a `for` header's declarati
 
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |
-| global variable    | same file               | warn     |
-| top-level function | same file               | warn     |
-| scope member       | same file               | warn     |
-| scope method       | same file               | warn     |
-| for header         | same file               | warn     |
-| global variable    | imported direct         | warn     |
-| top-level function | imported direct         | warn     |
-| scope member       | imported direct         | warn     |
-| scope method       | imported direct         | warn     |
-| for header         | imported direct         | warn     |
-| global variable    | imported transitive     | warn     |
-| top-level function | imported transitive     | warn     |
-| scope member       | imported transitive     | warn     |
-| scope method       | imported transitive     | warn     |
-| for header         | imported transitive     | warn     |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
 | global variable    | exercised from one away | warn     |
 | top-level function | exercised from one away | warn     |
 | scope member       | exercised from one away | warn     |
@@ -1474,27 +1478,27 @@ off: a file-scope or scope variable's initializer, or a `for` header's declarati
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: a bounded modifier can be written in every context, and its bounds can name a constant from an included file. `cnx@0.4.1` does not implement the check, so no fixture occupies a cell.
+error: a bounded modifier can be written in every context, and a bound can read a constant declared one or two includes away, where the error is about that declaration. warn: the provider-side cells, a bounded modifier that is itself in an included file, are reachable and have no fixture yet.
 
 <!-- MATRIX-SEVERITY code: E0955 -->
 
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |
-| global variable    | same file               | warn     |
-| top-level function | same file               | warn     |
-| scope member       | same file               | warn     |
-| scope method       | same file               | warn     |
-| for header         | same file               | warn     |
-| global variable    | imported direct         | warn     |
-| top-level function | imported direct         | warn     |
-| scope member       | imported direct         | warn     |
-| scope method       | imported direct         | warn     |
-| for header         | imported direct         | warn     |
-| global variable    | imported transitive     | warn     |
-| top-level function | imported transitive     | warn     |
-| scope member       | imported transitive     | warn     |
-| scope method       | imported transitive     | warn     |
-| for header         | imported transitive     | warn     |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
 | global variable    | exercised from one away | warn     |
 | top-level function | exercised from one away | warn     |
 | scope member       | exercised from one away | warn     |
@@ -1506,7 +1510,7 @@ warn: a bounded modifier can be written in every context, and its bounds can nam
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: a bounded modifier can be written in every context, and its bounds can name a value from an included file. `cnx@0.4.1` does not implement the check, so no fixture occupies a cell.
+error: a `clamp` or `wrap` can be written in every context, and the type it stands on can be declared in the same file or one or two includes away, where the error is about that declaration. warn: the provider-side cells, a declaration that is itself in an included file, have no fixture yet.
 
 <!-- MATRIX-SEVERITY code: E0956 -->
 

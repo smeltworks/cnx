@@ -1,0 +1,12 @@
+25:9 error[E0955]: 'wrap' cannot stand on 'Mode', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).
+28:6 error[E0955]: 'clamp' cannot stand on 'Point', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).
+33:13 error[E0955]: 'wrap' cannot stand on 'Flags', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).
+35:18 error[E0955]: 'wrap' cannot stand on 'Mode', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).
+45:9 error[E0955]: 'wrap' cannot stand on 'Point', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).
+49:14 error[E0955]: 'clamp' cannot stand on 'Mode', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).

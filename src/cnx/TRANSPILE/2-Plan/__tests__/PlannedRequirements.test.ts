@@ -95,6 +95,8 @@ describe("PlannedRequirements", () => {
       operandType: "int16_t",
       divisorType: "int32_t",
       divisorLimit: null,
+      reduction: null,
+      narrowing: null,
     };
     requirements.safeDivision(helper);
     expect([...requirements.safeDivisions.values()]).toEqual([helper]);
@@ -112,12 +114,40 @@ describe("PlannedRequirements", () => {
       operandType: "int32_t",
       divisorType: "int64_t",
       divisorLimit: null,
+      reduction: null,
+      narrowing: null,
     };
     requirements.safeDivision(helper);
     requirements.safeDivision({ ...helper });
     expect(() =>
       requirements.safeDivision({ ...helper, inner: "cnx_wrap_div_i32" }),
-    ).toThrow("cnx_safe_div_i32 is planned with one inner helper");
+    ).toThrow("cnx_safe_div_i32 is planned with one body");
+  });
+
+  // #2602: the bounds a helper reduces and narrows into are its body too
+  it("refuses a safe division planned with two narrowings", () => {
+    const requirements = new PlannedRequirements("a.cnx");
+    const helper = {
+      name: "cnx_safe_div_u8_into_clamp_bounds",
+      operation: "div" as const,
+      cnxType: "u8",
+      inner: null,
+      operandType: "uint8_t",
+      divisorType: "uint32_t",
+      divisorLimit: "UINT8_MAX",
+      reduction: null,
+      narrowing: "cnx_clamp_bounds_u8",
+    };
+    requirements.safeDivision(helper);
+    expect(() =>
+      requirements.safeDivision({ ...helper, narrowing: "cnx_wrap_bounds_u8" }),
+    ).toThrow("cnx_safe_div_u8_into_clamp_bounds is planned with one body");
+    expect(() =>
+      requirements.safeDivision({
+        ...helper,
+        reduction: { helper: "cnx_clamp_bounds_u8", ofOperands: false },
+      }),
+    ).toThrow("cnx_safe_div_u8_into_clamp_bounds is planned with one body");
   });
 
   it("keys an overflow helper by its planned name (#1790)", () => {

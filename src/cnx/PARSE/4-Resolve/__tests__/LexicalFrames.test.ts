@@ -336,6 +336,39 @@ void f(u8 count, u8 other) {
       expect(emittedAt(program, source, "count", "count;", 1)).toBe("f__count");
     });
 
+    it("names the local a bounded parameter passed by value is narrowed into (ADR-044, #2602)", () => {
+      const source = `u32 count <- 1;
+void f(clamp(0, 100) u8 percent, mut clamp(0, 100) u8 written, u8 plain, clamp(0, 9) u8[4] digits, wrap(1, 9) u8 count) {
+    clamp(0, 100) u8 local <- 5;
+    u8 m <- percent + written + plain + digits[0] + local + count;
+}`;
+      const program = build({ "a.cnx": source });
+      const narrowedAt = (name: string): string | null => {
+        const binding = program.bindValue(
+          "a.cnx",
+          null,
+          name,
+          // its last occurrence, the read in the body
+          at(source, name, source.split(name).length - 1),
+        );
+        return binding?.kind === "local"
+          ? binding.declaration.narrowedName
+          : null;
+      };
+      expect(narrowedAt("percent")).toBe("cnx_narrowed_percent");
+      // a moved parameter's narrowed local follows its C name
+      expect(narrowedAt("count")).toBe("cnx_narrowed_f__count");
+      // passed by address, unbounded, an array, or no parameter at all
+      expect(narrowedAt("written")).toBeNull();
+      expect(narrowedAt("plain")).toBeNull();
+      expect(narrowedAt("digits")).toBeNull();
+      expect(narrowedAt("local")).toBeNull();
+      // the signature keeps the parameter's own C name
+      expect(emittedAt(program, source, "percent", "percent +", 1)).toBe(
+        "percent",
+      );
+    });
+
     it("ends a block's rename with the block (#1953)", () => {
       const source = `u32 count <- 1;
 void f() {

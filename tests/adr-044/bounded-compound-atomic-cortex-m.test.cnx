@@ -1,0 +1,16 @@
+#pragma target teensy41
+// test-adr: 044
+// ADR-044 (#2602): a compound write into a bounded `atomic` place keeps it
+// inside its bounds inside the read-modify-write. On teensy41 the
+// read-modify-write is an `__LDREXB` loop.
+// `bounded-compound-atomic-host` runs the same writes.
+
+atomic wrap(0, 9) u8 ticks <- 5;
+atomic clamp(0, 100) u8 level <- 90;
+atomic wrap(10, 20) u8 circle <- 20;
+
+void step(u8 big) {
+    ticks +<- 7;
+    level +<- 50;
+    circle +<- big;
+}

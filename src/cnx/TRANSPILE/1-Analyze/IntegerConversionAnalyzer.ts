@@ -377,12 +377,15 @@ class IntegerConversionCheck {
     // (ADR-044): `u32 r <- b + 300` clamps 300 at u8
     const ranges = new Map<TExpression, string>([[value, target]]);
     const folds = new Map<TExpression, TFold | null>();
+    const stored = role === "value" ? this.boundedFoldOf(value, target) : null;
     const fold = (expr: TExpression): TFold | null => {
       if (!folds.has(expr)) {
         folds.set(
           expr,
           CONSTANT_FORMS.has(expr.kind)
-            ? this.foldAt(target, expr, roles.get(expr) ?? "value")
+            ? expr === value && stored !== null
+              ? stored
+              : this.foldAt(target, expr, roles.get(expr) ?? "value")
             : null,
         );
       }
@@ -541,6 +544,25 @@ class IntegerConversionCheck {
       result.kind === "value" &&
       (result.typeName === null || result.typeName === target);
     return judged ? String(result.value) : null;
+  }
+
+  /**
+   * ADR-044 (#2602): the fold 2.1 made of a value stored into a bounded
+   * place, or passed to a bounded parameter, at that place's type -- the
+   * fold `foldAt` would make of it here, so it is read rather than made
+   * twice. Null for any other value, which `foldAt` folds until #1754 has
+   * 2.1 fold every stored value.
+   */
+  private boundedFoldOf(value: TExpression, target: string): TFold | null {
+    const stored =
+      Evaluated.boundedStores(this.context).get(value) ??
+      Evaluated.boundedArguments(this.context).get(value);
+    if (stored === undefined) return null;
+    invariant(
+      stored.destination.typeName === target,
+      "2.1 folded a bounded store at the type it lands as",
+    );
+    return stored.folded;
   }
 
   /** The one fold: a value-role operand at the target's width (#1618) */

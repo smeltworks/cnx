@@ -2,6 +2,7 @@ import TYPE_MAP from "./types/TYPE_MAP";
 import WIDER_TYPE_MAP from "./types/WIDER_TYPE_MAP";
 import TYPE_LIMITS from "./types/TYPE_LIMITS";
 import type IClampTypeInfo from "../../types/IClampTypeInfo";
+import type TBoundedOperation from "../../types/TBoundedOperation";
 import invariant from "../../utils/invariant";
 
 /** The C types an overflow helper for a cnx type is written in */
@@ -44,6 +45,25 @@ class ClampTypes {
   static ofBitmapWidth(bitWidth: number): IClampTypeInfo {
     if (bitWidth !== 24) return ClampTypes.of(`u${bitWidth}`);
     return { ...ClampTypes.of("u32"), maxValue: "0xFFFFFFU", cnxType: "u24" };
+  }
+
+  /**
+   * ADR-044 (#2602): the type an operation of `cnxType` over
+   * `wrap(low, high)` operands computes its exact value in, wide enough for
+   * it and for the span; null at 64 bits, which no standard C type is wider
+   * than. A quotient or a remainder is no larger than its dividend, but for
+   * a signed `MIN / -1`, which the wider type holds too.
+   */
+  static wideFor(
+    cnxType: string,
+    operation: TBoundedOperation,
+  ): IClampTypeInfo | null {
+    const bits = Number(cnxType.slice(1));
+    if (bits === 64) return null;
+    if (operation !== "mul") return ClampTypes.of(bits === 32 ? "i64" : "i32");
+    if (bits === 8) return ClampTypes.of("i32");
+    if (bits === 32 && cnxType.startsWith("u")) return ClampTypes.of("u64");
+    return ClampTypes.of("i64");
   }
 
   /** An integer type's information, which every integer type has */

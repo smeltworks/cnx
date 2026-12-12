@@ -1,0 +1,76 @@
+// test-execution
+// test-adr: 044
+// ADR-044 (#2602): a cast that names bounds is a store into them. A
+// run-time value is narrowed into them, a value inside them already is
+// written as it is, and the cast counts as an operand with those bounds.
+
+clamp(0, 100) u8 percentOf(u8 raw) {
+    return (clamp(0, 100) u8)raw;
+}
+
+u8 toDuty(u8 request) {
+    return (clamp(0, 100) u8)request;
+}
+
+u8 toDigit(u8 reading) {
+    return (wrap(0, 9) u8)reading;
+}
+
+u16 widenedSum(u8 a) {
+    return (clamp(0, 1000) u16)a + 1;
+}
+
+u8 alreadyInside(u8 x) {
+    clamp(0, 100) u8 level <- x;
+    return (clamp(0, 100) u8)level;
+}
+
+// a bare cast keeps its operand's bounds, so a value inside them is kept
+clamp(0, 100) u16 widenedInside(u8 x) {
+    clamp(0, 100) u8 level <- x;
+    return (u16)level;
+}
+
+i32 main() {
+    // narrowed into the bounds, and not again by the bounded result
+    u8 high <- percentOf(150);
+    if (high != 100) {
+        return 1;
+    }
+    u8 inside <- percentOf(42);
+    if (inside != 42) {
+        return 2;
+    }
+
+    // into a plain result
+    u8 duty <- toDuty(250);
+    if (duty != 100) {
+        return 3;
+    }
+
+    // `wrap`: 27 wraps into 0 to 9 at 7
+    u8 digit <- toDigit(27);
+    if (digit != 7) {
+        return 4;
+    }
+
+    // a bounded operand of an operation: 255 + 1 is 256, inside 0 to 1000
+    u16 sum <- widenedSum(255);
+    if (sum != 256) {
+        return 5;
+    }
+
+    // a value inside the bounds already
+    u8 kept <- alreadyInside(150);
+    if (kept != 100) {
+        return 6;
+    }
+
+    // a bare cast of a value inside the bounds already
+    u16 wide <- widenedInside(150);
+    if (wide != 100) {
+        return 7;
+    }
+
+    return 0;
+}

@@ -1,4 +1,5 @@
 import type IClampTypeInfo from "./IClampTypeInfo";
+import type IPlannedBoundedOperation from "./IPlannedBoundedOperation";
 import type TOverflowBehavior from "./TOverflowBehavior";
 
 /**
@@ -14,6 +15,11 @@ interface IPlannedOverflowHelper {
   readonly cnxType: string;
   /** The C types and limits its definition is written in, `b` the wider (#94) */
   readonly types: IClampTypeInfo;
+  /**
+   * ADR-044 (#2602): set on a `wrap(low, high)` operation's helper, which
+   * takes both operands and the bounds
+   */
+  readonly reduces?: IPlannedBoundedOperation;
 }
 
 export default IPlannedOverflowHelper;

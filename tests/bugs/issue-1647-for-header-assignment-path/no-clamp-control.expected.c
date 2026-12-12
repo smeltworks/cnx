@@ -25,7 +25,8 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // #1647 negative control: a `for` header assignment where no clamp applies
 // keeps the output it had before the header shared the statement path, so the
 // fix cannot pass by wrapping every update in a helper. A `wrap` counter
-// wraps (ADR-044's opt-in), and a float compound stays a plain `+=`. No
+// stepped by a `wrap` value wraps (ADR-044's opt-in; a plain step would make
+// it a mix, which saturates), and a float compound stays a plain `+=`. No
 // literal appears in either header, so Rule 7.2's suffix does not change them.
 // The counter is a `u32` because a narrower one is cast back after integer
 // promotion (MISRA C:2012 Rule 10.3) on the statement path, which the header

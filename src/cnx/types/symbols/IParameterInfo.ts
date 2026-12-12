@@ -1,5 +1,7 @@
 import type TType from "../TType";
 import type TConstExpr from "../TConstExpr";
+import type TOverflowBehavior from "../TOverflowBehavior";
+import type IOverflowBounds from "../IOverflowBounds";
 
 /**
  * Metadata for a function parameter.
@@ -22,6 +24,19 @@ interface IParameterInfo {
 
   /** Whether this parameter is const */
   readonly isConst: boolean;
+
+  /**
+   * ADR-044: the parameter's `clamp` or `wrap`, written or the default. A
+   * parameter takes the modifier as a variable does, so its arithmetic in the
+   * body follows it (#2602).
+   */
+  readonly overflowBehavior: TOverflowBehavior;
+  /**
+   * ADR-044: the bounds its `clamp(low, high)` or `wrap(low, high)` carries;
+   * null for a bare modifier or none. Required, as the behavior beside it is,
+   * so a site that builds one cannot lose them (#2602).
+   */
+  readonly overflowBounds: IOverflowBounds | null;
 
   /** Whether this parameter is an array */
   readonly isArray: boolean;

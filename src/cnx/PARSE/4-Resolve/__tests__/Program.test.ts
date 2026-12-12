@@ -21,6 +21,8 @@ import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../types/__testUtils__/testSourceSpan";
 import type ILexicalFrame from "../../../types/ILexicalFrame";
 import type ILocalDeclaration from "../../../types/ILocalDeclaration";
+import type IOverflowBounds from "../../../types/IOverflowBounds";
+import type TSettledBound from "../../../types/TSettledBound";
 
 /**
  * #1175: a bare name's compile-time value where it is used -- what
@@ -624,6 +626,119 @@ describe("Program", () => {
       expect(
         constantAt(program, "lib.cnx", "N", { line: 5, column: 0 })?.value,
       ).toBe(10);
+    });
+  });
+
+  describe("settled overflow bounds (ADR-044, #2602)", () => {
+    /** Both bounds as `low..high`, or each one's kind when it has no value */
+    const spelled = (bounds: IOverflowBounds | null): string => {
+      if (bounds === null) return "none";
+      const one = (bound: TSettledBound | null): string =>
+        bound === null
+          ? "unsettled"
+          : bound.kind === "value"
+            ? bound.digits
+            : bound.kind;
+      return `${one(bounds.low)}..${one(bounds.high)}`;
+    };
+
+    it("folds a variable's bounds through a const declared in another file", () => {
+      const lib = declare(`u8 COUNT <- 20;`, "lib.cnx");
+      const use = declare(
+        `mut clamp(0, COUNT - 1) u8 channel <- 0;`,
+        "use.cnx",
+      );
+      const program = Program.build(
+        [lib, use],
+        including({ "use.cnx": ["lib.cnx"] }),
+      );
+      const channel = find(program.symbolsInFile("use.cnx"), "channel");
+      expect(SymbolGuards.isVariable(channel)).toBe(true);
+      if (SymbolGuards.isVariable(channel)) {
+        expect(spelled(channel.overflowBounds)).toBe("0..19");
+      }
+    });
+
+    it("folds a struct field's, a result's and a parameter's", () => {
+      const use = declare(
+        [
+          "u8 TOP <- 9;",
+          "struct Mixer { clamp(0, 100) u8 level; u8 tag; }",
+          "wrap(1, TOP) u8 next(clamp(2, TOP + 1) u8 step) { return step; }",
+        ].join("\n"),
+        "use.cnx",
+      );
+      const program = Program.build([use], { cppMode: false });
+      const symbols = program.symbolsInFile("use.cnx");
+      const mixer = find(symbols, "Mixer") as IStructSymbol;
+      expect(spelled(mixer.fields.get("level")!.overflowBounds)).toBe("0..100");
+      expect(spelled(mixer.fields.get("tag")!.overflowBounds)).toBe("none");
+      const next = find(symbols, "next") as IFunctionSymbol;
+      expect(spelled(next.returnOverflowBounds)).toBe("1..9");
+      expect(spelled(next.parameters[0].overflowBounds)).toBe("2..10");
+    });
+
+    it("folds a local's where the local stands", () => {
+      const use = declare(
+        [
+          "void run() {",
+          "    u8 LIMIT <- 30;",
+          "    mut wrap(10, LIMIT) u8 ring <- 12;",
+          "    ring +<- 1;",
+          "}",
+        ].join("\n"),
+        "use.cnx",
+      );
+      const program = Program.build([use], { cppMode: false });
+      const ring = program.lexicalDeclarationAt("use.cnx", "ring", {
+        line: 4,
+        column: 4,
+      });
+      expect(spelled(ring?.overflowBounds ?? null)).toBe("10..30");
+    });
+
+    it("keeps why a bound has no value, for 2.1 to report (E0955)", () => {
+      const use = declare(
+        `mut u8 limit <- 9;\nmut clamp(0, limit) u8 index <- 0;`,
+        "use.cnx",
+      );
+      const program = Program.build([use], { cppMode: false });
+      const index = find(program.symbolsInFile("use.cnx"), "index");
+      if (SymbolGuards.isVariable(index)) {
+        expect(spelled(index.overflowBounds)).toBe("0..notConstant");
+      }
+    });
+
+    it("finds each settled bounds by where it is written, a cast's included", () => {
+      const use = declare(
+        [
+          "u8 TOP <- 50;",
+          "mut clamp(0, TOP) u8 level <- 0;",
+          "u8 cap(u8 raw) {",
+          "    return (wrap(1, TOP - 1) u8)raw;",
+          "}",
+        ].join("\n"),
+        "use.cnx",
+      );
+      const program = Program.build([use], { cppMode: false });
+      // `(0, TOP)` opens at line 2 column 9; `(1, TOP - 1)` at line 4 column 16
+      expect(
+        spelled(program.overflowBoundsAt("use.cnx", { line: 2, column: 9 })),
+      ).toBe("0..50");
+      expect(
+        spelled(program.overflowBoundsAt("use.cnx", { line: 4, column: 16 })),
+      ).toBe("1..49");
+      expect(
+        program.overflowBoundsAt("use.cnx", { line: 1, column: 0 }),
+      ).toBeNull();
+    });
+
+    it("leaves a declaration with no bounds as it was", () => {
+      const use = declare(`mut wrap u8 plain <- 0;`, "use.cnx");
+      const program = Program.build([use], { cppMode: false });
+      expect(find(program.symbolsInFile("use.cnx"), "plain")).toBe(
+        find(use.symbols, "plain"),
+      );
     });
   });
 
@@ -1349,6 +1464,7 @@ scope Gauge {
         "mayBeHeaderName",
         "memberOf",
         "opaqueTypes",
+        "overflowBoundsAt",
         "passByValueParams",
         "qualifiedTypeName",
         "resolveFunction",

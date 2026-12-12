@@ -81,7 +81,7 @@ i32 compoundRemainder(i32 n, i32 d) {
     return r;
 }
 
-i32 wrapCompoundQuotient(i32 n, i32 d) {
+i32 wrapCompoundQuotient(i32 n, wrap i32 d) {
     mut wrap i32 q <- n;
     q /<- d;
     return q;

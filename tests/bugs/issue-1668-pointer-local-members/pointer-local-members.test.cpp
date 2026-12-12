@@ -29,7 +29,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 int main(void) {
     widget_t* w = widget_get();
-    w->v += 10U;
+    w->v = cnx_clamp_add_u32(w->v, 10U);
     w->v = cnx_clamp_add_u32(w->v, 1U);
     w->flags = (uint8_t)((w->flags & ~(1U << 3)) | (1U << 3));
     const uint32_t got = w->v;

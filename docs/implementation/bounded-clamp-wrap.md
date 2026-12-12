@@ -19,13 +19,13 @@ Both ADRs describe behavior `cnx@0.4.1` does not have, so they are `WIP` (owner 
 
 ## Codes
 
-| Code  | ADR     | Implemented by  |
-| ----- | ------- | --------------- |
-| E0954 | ADR-044 | #2602           |
-| E0955 | ADR-044 | #2602 and #2592 |
-| E0956 | ADR-044 | #2602           |
-| E0957 | ADR-034 | #2591           |
-| E0958 | ADR-034 | #2648           |
+| Code  | ADR     | Implemented by                           |
+| ----- | ------- | ---------------------------------------- |
+| E0954 | ADR-044 | #2602                                    |
+| E0955 | ADR-044 | #1988 (a bare modifier), #2602 and #2592 |
+| E0956 | ADR-044 | #2602                                    |
+| E0957 | ADR-034 | #2591                                    |
+| E0958 | ADR-034 | #2648                                    |
 
 Each is allocated in `docs/error-codes.md` with the source `Planned`. The implementing change
 replaces `Planned` with the analyzer that raises it and tags its fixtures `// test-adr:` with the
@@ -33,8 +33,10 @@ ADR. The ADRs have no Diagnostics tables: each names a code where it states the 
 `docs/error-codes.md` holds every cause, a cause not yet implemented marked `Planned`. E0381, E0868
 and E0881 gain the bounded causes the ADRs name, E0428 the enum-field
 constant, each bounded and enum-field cause under its own rule (below, "Scope-context matrix"). A literal or folded
-value outside a bounded place's bounds is E0868; E0910 stays for arithmetic that overflows its own
-type.
+value outside a bounded place's bounds is E0868. E0910 stays for arithmetic that overflows its own
+type, and covers arithmetic over operands of the same bounds, known at compile time, one link of
+which leaves them: that link would be clamped or wrapped, which "Compile time first" forbids
+(`BoundedOperationAnalyzer`).
 
 E0955 and E0957 both depend on which names are `Reserved` fields (ADR-034, "`Reserved` Fields").
 #2614 adds `src/cnx/utils/ReservedGapName.ts` with that predicate, and E0953's numbering hint
@@ -56,8 +58,6 @@ Measured on `cnx@0.4.1`:
   plain `+=`.
 - **#2622.** A literal argument to a bitmap parameter is passed as a pointer, which matters to the
   by-address rule (E0956) for bitmaps.
-- **#1988.** A bare `clamp` or `wrap` on a type that is not an integer is accepted and dropped:
-  `mut wrap bool flag` and `mut clamp f32 level` exit 0. ADR-044 makes each E0955.
 - **#2646.** A compound assignment whose operand writes its target depends on C's evaluation
   order: `total +<- bump()` emits `total = cnx_clamp_add_u8(total, bump());`, and
   `DEVICE.CONTROL +<- readBus()` emits `DEVICE__CONTROL += readBus();`. Neither cnx nor cppcheck's MISRA addon
@@ -68,6 +68,163 @@ Measured on `cnx@0.4.1`:
 
 The `<resetValue>` mapping in svd2cnx waits on two rulings: #2638. The importer's report of a
 store-only register with gaps is stated in ADR-072 Part 3 and does not wait on them.
+
+## Operations over bounded operands
+
+2.1 decides which operations reduce: an operation's evaluation carries `overflowBounds` only when
+every operator is arithmetic and every operand that carries a modifier carries the same bounds
+(ADR-044's mix table). Everything below reads that one fact.
+
+- **2.2** plans a reduction on every link of such a chain or fails an invariant
+  (`FilePlanner.overflowChain`, `BoundsNarrowing.ofLinks`), at the type the chain's existing
+  helpers use, which becomes the destination's with #1754.
+- **A `clamp` link** keeps its saturating helper and is narrowed by the store's helper:
+  `cnx_clamp_bounds_u8(cnx_clamp_add_u8(a, b), 0U, 100U)`. Clamping at the type's limits and then
+  into the bounds gives the bound nearest the exact value, because the bounds lie inside the type.
+  A link with no helper (an unsigned `/`) is narrowed as written.
+- **A `wrap` link** calls one helper that computes the operation:
+  `cnx_wrap_bounds_sub_u8(digit, 1U, 0U, 9U)`. Up to 32 bits it computes the exact value in the
+  wider type `ClampTypes.wideFor` picks (ADR-044's table, with `/` and `%` beside `+` and `-`)
+  and wraps it there. At 64 bits it reduces each operand modulo the span and operates on the
+  residues in `uint64_t`, so no step overflows. A `/` or `%` helper takes its divisor in the wider
+  type, as every type helper does (#94), so a divisor past the operands' type, which #2415 allows,
+  divides whole: `a / 260` on `wrap(10, 20) u8` is 0, wrapped to 11, not `a / 4`. An unsigned
+  quotient is computed in the divisor's type and converted from a variable (MISRA C:2012 Rule
+  10.8). Templates are in `BoundsHelperTemplates`; one
+  test compiles them all under `-Wconversion -Wsign-conversion` and checks them against a 128-bit
+  reference.
+- **The store** skips narrowing a reduced operation whose bounds lie inside its own
+  (`BoundsNarrowing.trustedBoundsOf`), from the same 2.1 fact.
+- **Compile time**: a chain over known operands folds link by link, and a link outside the
+  bounds is E0910, so a folded value and the run-time one agree.
+- **A link is written in one place**, `OverflowLink`, which a chain's links and a compound
+  assignment's one link both call, so `x op<- v` and `x <- x op v` give the same C value.
+
+### Compound assignments
+
+`x op<- v` into a bounded place is `x <- x op v`. 2.1 types it as that operation
+(`Evaluated.compound`), so its operands share the place's bounds or they do not, and 2.2 plans
+it with `BoundsNarrowing.ofCompound`:
+
+- Operands sharing the bounds: the one link reduces, as a chain's does (`ofLinks`).
+  `digit -<- 1` on `wrap(0, 9)` is `digit = cnx_wrap_bounds_sub_u8(digit, 1U, 0U, 9U);`.
+- Anything else, a mix or a bitwise operator: the link saturates, wraps or is plain C, and the
+  store narrows it into the place's bounds.
+  `circle +<- m` is `circle = cnx_wrap_bounds_u8(cnx_clamp_add_u8(circle, m), 10U, 20U);`.
+
+The plan is `IFilePlan.boundedCompounds`. 2.3 sends every bounded compound, whatever its target's
+shape, to the one write the overflow and whole-bitmap handlers share: `target = result(target)`,
+or through a temporary pointer where a subscript has a side effect. An `atomic` place receives
+the same link as its read-modify-write's new value, so the compare-exchange loop, the LDREX/STREX
+loop and the interrupt-mask region all reduce.
+
+The generated shape differs from ADR-044's sample C, which casts at the call site
+(`(uint8_t)cnx_wrap_bounds_i32((int32_t)digit - 1, 0, 9)`). The ADR calls its helper names
+illustrative and the wide type "only the means".
+
+### Casts
+
+A cast that names bounds is a store into them. 2.1 records its operand among the bounded stores
+(`Evaluations.boundedStoresOf`), with the cast's own type as the destination, so a constant is
+judged by E0868 as every other store is and a run-time value is planned by
+`BoundsNarrowing.ofStores`. 2.3 narrows the cast's value where it renders the cast
+(`CodeGenWalker.renderCast`): `(clamp(0, 100) u8)raw` is
+`cnx_clamp_bounds_u8((uint8_t)raw, 0U, 100U)`.
+
+A store of a cast trusts the cast's bounds (`BoundsNarrowing.trustedBoundsOf`), so the value is
+narrowed once. A bare cast keeps its operand's bounds, as its type does: E0869 rejects every
+bare cast that narrows or changes sign, so the value is unchanged. A cast that names a modifier
+and no bounds trusts nothing.
+
+A cast that names a modifier gives it to every operand it encloses (ADR-024 "Overflow"), and its
+bounds with it: `(clamp u16)(c - d)` over `wrap u8` operands is `cnx_clamp_sub_u8(c, d)`, and
+`(wrap(0, 9) u8)(e + f)` is `cnx_wrap_bounds_add_u8(e, f, 0U, 9U)`. `Evaluations.enclosingCasts`
+reads once per file which cast encloses each operation, by the descent value leaves are found with
+(`OperandTyper.valueNodes`): a level's operands, a ternary's arms, a wrapper's operand. A cast is a
+leaf of it, so an inner cast's own modifier wins for what it encloses, and a call's arguments and a
+subscript's index land in their own destinations. `Evaluations.operation`'s overflow takes the
+cast's (`OperandTyper.writtenOverflowOf`) in place of the operands', so the store of the cast then
+trusts bounds its operation already reduced into.
+
+### Parameters
+
+A bounded parameter passed by value, read-only and not an array, is narrowed on entry, whoever
+calls it, C included. The C signature and the generated header keep the parameter's name, since
+MISRA C:2012 Rule 8.3 wants one name in both and Rule 17.8 forbids writing a parameter. The value
+is narrowed into a `const` local the body reads instead:
+
+```c
+uint8_t echo(const uint8_t percent) {
+    /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, ... */
+    const uint8_t cnx_narrowed_percent = cnx_clamp_bounds_u8(percent, 0U, 100U);
+    return cnx_narrowed_percent;
+}
+```
+
+1.4 names the local with the parameter's C name (`ILocalDeclaration.narrowedName`, through
+`ReservedCnxName.narrowedParameter`), so 2.2 and 2.3 both read one answer:
+`TranspileState.localCName` returns it for every read of the parameter, and the parameter binding
+stops being one (`parameterDeclarationAt` skips it), so a read is the plain local whatever C
+passed. A parameter a C callback typedef makes a pointer (#895) is dereferenced once, in the
+entry statement. 2.2 plans the entry statement (`BoundsNarrowing.onEntry`, `IFilePlan.entryNarrowings`)
+only where the body reads the parameter, so no local goes unused, and a store of the parameter
+trusts its bounds.
+
+`cnx_narrowed_` is a new family of ADR-063's reserved names. ADR-063's table lists the others.
+
+A constant argument is judged at the call instead (E0868). 2.1's value walk gives each argument
+the parameter's type, bounds included, and the cnx function the call reaches, resolved once
+(`TValueSite`'s `callee`). `Evaluations` folds each argument to a bounded parameter at its type
+into `IEvaluations.arguments`, apart from `stores`, so 2.2 never narrows an argument at the call:
+the callee narrows it. `BoundedStoreAnalyzer` judges both maps alike, and an argument's
+diagnostic is about the function an include may declare.
+
+The type's range is judged before the bounds, by `IntegerConversionAnalyzer`, and it reads the same
+fold: a value in `stores` or `arguments` is not folded a second time at the place's type
+(`boundedFoldOf`). Values stored into places without bounds are still folded there, until #1754
+has 2.1 fold every stored value once.
+
+### Literal steps
+
+A write that adds a constant to its own place, or takes one from it, is E0868 when the constant's
+size is not below the bounds' span: `p +<- k`, `p -<- k`, `p <- p + k`, `p <- k + p` and
+`p <- p - k` (`BoundedStep`). "The place" is what 1.4 bound: `level` and `this.level` are one
+place, a local that shadows a global is not, and an element is the same only through the same
+literal or the same name read without a side effect, never through a call. The step is any value
+known at compile time, as the type-range rule takes its literal operands, so a named constant is
+judged as the literal it folds to.
+
+Still to do:
+
+- `--debug`, under which a clamp link panics at its type's limits but nothing panics at the
+  bounds yet.
+
+### Safe division
+
+ADR-051's `safe_div(out, n, d, k)` is `out <- n / d` when `d` is not zero and `out <- k` when it
+is, so a bounded output is kept inside its bounds as those stores are. 2.2 plans each call
+(`BoundsNarrowing.ofSafeDivision`, `FilePlanner.planSafeDivisions`):
+
+- **The quotient** reduces into the numerator's and divisor's shared bounds as a `/` link does
+  (`ofLinks`): a `clamp` reduction narrows the type's quotient, and a `wrap` one computes the
+  division itself, so `MIN / -1` over `wrap(MIN, 0)` is -1. A `wrap` reduction takes the
+  divisor whole, so its helper needs no past-type guard.
+- **The result** is narrowed into the output's bounds by the output's modifier, unless the
+  reduction's bounds lie inside them. The unsigned past-type guard's 0 or numerator goes
+  through both.
+- **The default** is a store into the output (`IValuePositions.stores`), so a constant outside
+  its bounds is E0868 and a run-time one is narrowed at the call.
+- **A quotient known at compile time** is judged, never clamped or wrapped. 2.1 folds the exact
+  `n / d` or `n % d` once, onto the division's `IEvaluation.constant`. One outside the
+  operands' shared bounds is E0910, as a `/` link's is (`BoundedOperationAnalyzer`). One they
+  hold, or one with no shared bounds, is the value stored (`IEvaluations.quotients`), and
+  E0868 when it lies outside the output's (`BoundedStoreAnalyzer`). E0910's stage runs first,
+  so the two never report one call.
+
+One helper body serves every call with its name, so the bounds are parameters after the
+default, and the name says which apply: `cnx_safe_div_u8_wrap_bounds_into_clamp_bounds(&out,
+n, d, k, 10U, 20U, 0U, 11U)`. `ReservedCnxName.safeDivisionHelper` builds it. A call with no
+bounds keeps its helper and its bytes.
 
 ## Whole-bitmap operations
 
@@ -251,34 +408,43 @@ silent.
 
 ### ADR-044 fixtures
 
-| Fixture                          | Shows                                                                                                                                                                                                                                                          |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The reproduction, constant       | `percentage <- 150` is a compile error                                                                                                                                                                                                                         |
-| The reproduction, run time       | An execution test stores 100 for 150, and 100 for 100 (the negative control)                                                                                                                                                                                   |
-| `wrap(10, 20)` steps             | An execution test: 20 + the literal 1 is 10, 10 - the literal 1 is 20, a plain run-time 25 stored is 14, and 20 plus a plain run-time 250 is 13                                                                                                                |
-| A mix                            | Execution tests: `wrap(0, 9)` at 0 `-<- k` with a plain `k` of 1 stores 0, and `x +<- k` and `x <- x + k` on a bare `wrap u8` at 250 with a plain `k` of 10 both give 255 (#2621)                                                                              |
-| Operands narrower than the place | An execution test: `clamp(0, 1000) u16 w <- a + b` with plain `u8` operands of 250 is 255, beside a `clamp u16` place, also 255                                                                                                                                |
-| `wrap` at the type's limits      | Execution tests: `wrap(0, 9)` at 0 `-<- 1` is 9, `wrap(250, 255)` at 255 `+<- 1` is 250, `wrap(0, 254) u8` and `wrap(1, 255) u8` at each end                                                                                                                   |
-| A product                        | Execution tests: `wrap(0, 999) u16` at 301 `*<- 300` is 300, a `u16` product past `INT32_MAX` reduces correctly, and `wrap(1, 4000000000) u32` at 3000000000 `*<- 2` is 2000000000 through `uint64_t`                                                          |
-| 64-bit operands                  | Execution tests: `wrap(-10, 10) i64` at 10 `+<- 1` is -10, `wrap(0, 999) u64` at 999 `+<- 1` is 0, and `wrap(0, 10000000000000000000) u64` at its high `*<- 2` is 9999999999999999999                                                                          |
-| Signed span                      | An execution test: `wrap(-128, 126) i8` at 126 `+<- 1` is -128, and at -128 `-<- 1` is 126                                                                                                                                                                     |
-| Literal operands                 | `p +<- 200` and `p -<- -200` rejected, `p +<- 100` accepted, on `clamp(0, 100)`. `p <- 200 - p`, `kelvin - 273` into `clamp(-40, 125) i16` and `reading + 150` into `clamp(100, 200) u8` accepted                                                              |
-| Each declaration error           | `clamp(10, 5)`, `clamp(0, 300) u8`, `clamp(0, 255) u8`, `clamp(0.0, 1.0) f32`, and a bare `wrap bool` (#1988)                                                                                                                                                  |
-| Defined before read              | A global `wrap(10, 20) u8 circle;` read before a write rejected with the initializer hint, and `<- 12` accepted. The C output stores 10                                                                                                                        |
-| A struct left partly out         | Reading an omitted bounded field is E0381, and an omitted unbounded field reads 0. The C initializer holds `low` when the bounds exclude 0, and 0 otherwise. Passing or copying the struct is E0381                                                            |
-| Each place of rule 1             | A variable, a struct field, an array element, a parameter, a function's result and a cast, in C and in C++ output                                                                                                                                              |
-| A register member                | `wrap` and `clamp(…)` on a register member (#2608), and a read of one narrowed once                                                                                                                                                                            |
-| A `volatile` place               | A read of a `volatile` bounded variable narrowed, and a bounded local or private scope variable read with no narrowing                                                                                                                                         |
-| A place C can write              | Reads narrowed: a bounded global, a global struct, bitmap and array with a bounded part, a `mut` bounded parameter of a header-declared function, and a bounded part of a read-only struct parameter of one. A private bounded variable read with no narrowing |
-| A parameter                      | `setDuty(150)` rejected at the call, and an execution test gives `percent` 100 for a run-time 150                                                                                                                                                              |
-| A return                         | `return 150;` rejected, and an execution test returns 100 for a run-time 150                                                                                                                                                                                   |
-| By address                       | `bump(level)` rejected for a `mut u8` parameter, accepted for a `mut clamp(0, 100) u8` one, `step(raw)` with an unbounded `raw` rejected, and a struct with a bounded field rejected likewise                                                                  |
-| Evaluate once                    | A call counter shows each operand evaluated once, for a compound assignment, for `digits[next()] -<- 1`, and for a narrowed read. The helper calls are checked on locals or private scope variables, which a read does not narrow                              |
-| A named bound                    | `clamp(0, COUNT - 1)` accepted, and a bound reading a `mut` name rejected                                                                                                                                                                                      |
-| A folded constant                | `p <- LIMIT` with `LIMIT` at 150 on `clamp(0, 100)` is E0868, not E0910                                                                                                                                                                                        |
-| Width                            | `p <- big` with a `u32 big` and `u8 small <- wide` with a bounded `u16 wide` stay E0869, and `p <- big[0, 8]` clamps                                                                                                                                           |
-| `--debug`                        | A bounded store, a narrowed argument, a narrowed register read and a bounded wrap each panic                                                                                                                                                                   |
-| Contexts                         | The declaration codes from a scope member and through one and two includes                                                                                                                                                                                     |
+| Fixture                          | Shows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The reproduction, constant       | `percentage <- 150` is a compile error                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| The reproduction, run time       | An execution test stores 100 for 150, and 100 for 100 (the negative control)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `wrap(10, 20)` steps             | An execution test: 20 + the literal 1 is 10, 10 - the literal 1 is 20, a plain run-time 25 stored is 14, and 20 plus a plain run-time 250 is 13                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| A mix                            | Execution tests: `wrap(0, 9)` at 0 `-<- k` with a plain `k` of 1 stores 0, and `x +<- k` and `x <- x + k` on a bare `wrap u8` at 250 with a plain `k` of 10 both give 255 (#2621)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Operands narrower than the place | An execution test: `clamp(0, 1000) u16 w <- a + b` with plain `u8` operands of 250 is 500, beside a `clamp u16` place, also 500. It waits on #1754's destination-first evaluation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `wrap` at the type's limits      | Execution tests: `wrap(0, 9)` at 0 `-<- 1` is 9, `wrap(250, 255)` at 255 `+<- 1` is 250, `wrap(0, 254) u8` and `wrap(1, 255) u8` at each end                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| A product                        | Execution tests: `wrap(0, 999) u16` at 301 `*<- 300` is 300, a `u16` product past `INT32_MAX` reduces correctly, and `wrap(1, 4000000000) u32` at 3000000000 `*<- 2` is 2000000000 through `uint64_t`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 64-bit operands                  | Execution tests: `wrap(-10, 10) i64` at 10 `+<- 1` is -10, `wrap(0, 999) u64` at 999 `+<- 1` is 0, and `wrap(0, 10000000000000000000) u64` at its high `*<- 2` is 9999999999999999999                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Signed span                      | An execution test: `wrap(-128, 126) i8` at 126 `+<- 1` is -128, and at -128 `-<- 1` is 126                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Literal operands                 | `bounded-store-constants`: `p +<- 101`, `p <- p + STEP`, `p <- 101 + p`, `p <- p - 101` on `clamp(0, 100)`, an element's, a member's written as `level` and `this.level`, and `-<- -101` on `clamp(-50, 50) i16` rejected; a step one below the span, `p <- 200 - p`, `p * 2`, another place's value and a shadowing local's accepted. A `u8` place's `-<- -200` is the type-range E0868 first. `bounded-arguments-imported-transitive` two includes away                                                                                                                                                                                                                                                    |
+| Safe division                    | `bounded-safe-division`: each `safe_div` and `safe_mod` beside its written-out `out <- n / d`, for operands and output of one `clamp` bounds, `wrap(MIN, 0)` `i32` and `i64` at `MIN / -1`, plain operands into `clamp` and `wrap` outputs, `wrap` operands into a plain output and into other bounds, a divisor past the type into a `clamp` output and over `wrap` and `clamp` operands, and a run-time default by a zero divisor; plain into plain is the control. `bounded-store-constants` and `bounded-arguments-imported-transitive` reject a default or a known quotient outside the output's bounds, and `bounded-operation-constants` a known quotient outside the operands' shared bounds (E0910) |
+| A cast's modifier                | `tests/bugs/issue-2732-cast-modifier-encloses`: `(clamp u16)` and `(clamp u8)` over `wrap u8` operands, `(wrap(0, 9) u8)` over a sum past `u8`, a ternary's arm, and a cast inside a cast, each against its value; an argument inside the cast is the negative control                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| The type's range first           | `bounded-store-type-range-error`: a sum past `u8` stored into a bounded variable and one passed to a bounded parameter are E0910 at the type, read from the fold 2.1 stored; 25 + 25 into each is the negative control                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Each declaration error           | `clamp(10, 5)`, `clamp(0, 300) u8`, `clamp(0, 255) u8`, `clamp(0.0, 1.0) f32`, and a bare `wrap bool` (#1988)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Defined before read              | A global `wrap(10, 20) u8 circle;` read before a write rejected with the initializer hint, and `<- 12` accepted. The C output stores 10                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| A struct left partly out         | Reading an omitted bounded field is E0381, and an omitted unbounded field reads 0. The C initializer holds `low` when the bounds exclude 0, and 0 otherwise. Passing or copying the struct is E0381                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Each place of rule 1             | A variable, a struct field, an array element, a parameter, a function's result and a cast, in C and in C++ output                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| A register member                | `wrap` and `clamp(…)` on a register member (#2608), and a read of one narrowed once                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| A `volatile` place               | A read of a `volatile` bounded variable narrowed, and a bounded local or private scope variable read with no narrowing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| A place C can write              | Reads narrowed: a bounded global, a global struct, bitmap and array with a bounded part, a `mut` bounded parameter of a header-declared function, and a bounded part of a read-only struct parameter of one. A private bounded variable read with no narrowing                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| A parameter                      | `bounded-store-constants`: `setLocal(101)`, `setShared(LIMIT)` an include away, `Meter.set(13)` and a call through a callback rejected at the call, each beside its bound accepted; `bounded-arguments-imported-transitive` two includes away. `bounded-parameter-entry` gives `percent` 100 for a run-time 150                                                                                                                                                                                                                                                                                                                                                                                              |
+| A return                         | `return 150;` rejected, and an execution test returns 100 for a run-time 150                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| By address                       | `bump(level)` rejected for a `mut u8` parameter, accepted for a `mut clamp(0, 100) u8` one, `step(raw)` with an unbounded `raw` rejected, and a struct with a bounded field rejected likewise                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Evaluate once                    | A call counter shows each operand evaluated once, for a compound assignment, for `digits[next()] -<- 1`, and for a narrowed read. The helper calls are checked on locals or private scope variables, which a read does not narrow                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| A named bound                    | `clamp(0, COUNT - 1)` accepted, and a bound reading a `mut` name rejected                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| A folded constant                | `p <- LIMIT` with `LIMIT` at 150 on `clamp(0, 100)` is E0868, not E0910                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Each link reduces                | `bounded-operations`: `80 + 80 - 70` on `clamp(0, 100)` is 30, and each width's wide type at its boundary; `a \| b` reduces nothing and a mix saturates (the negative controls)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Compounds                        | `bounded-compounds`: each compound beside its expanded form, into a variable, an element, an element whose subscript has a side effect (called once), a field, a scope member, a `mut` parameter and a `for` update; shared bounds, a mix, bitwise, signed `/<-` and `%<-`, and a 32-bit place                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Atomic compounds                 | `bounded-compound-atomic-host` executes the compare-exchange loop; `-cortex-m` and `-mask` pin the LDREX/STREX and interrupt-mask forms                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Entry narrowing                  | `bounded-parameter-entry`: a run-time argument outside a parameter's `clamp` and `wrap` bounds read narrowed by a comparison, a call argument, a bit range, a subscript, a compound's operand and a `for` header; a scope function; a parameter a C callback typedef passes by pointer; a block-local of the same name, and a plain parameter, read as they are                                                                                                                                                                                                                                                                                                                                              |
+| Casts                            | `bounded-casts`: a run-time value narrowed into a cast's `clamp` and `wrap` bounds, into a bounded and a plain result, as a bounded operand, and kept when it lies inside the bounds already, through a bounded and a bare cast. `bounded-store-constants`: a constant cast outside its bounds is E0868, and one inside them is not                                                                                                                                                                                                                                                                                                                                                                          |
+| A folded bounded operation       | `bounded-operation-constants`: E0910 where a link of known operands leaves the bounds, the first link of a chain included; a chain inside them folds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Width                            | `p <- big` with a `u32 big` and `u8 small <- wide` with a bounded `u16 wide` stay E0869, and `p <- big[0, 8]` clamps                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `--debug`                        | A bounded store, a narrowed argument, a narrowed register read and a bounded wrap each panic                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Contexts                         | The declaration codes from a scope member and through one and two includes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### ADR-034 fixtures
 

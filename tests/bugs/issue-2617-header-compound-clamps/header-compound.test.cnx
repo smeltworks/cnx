@@ -1,0 +1,50 @@
+// test-execution
+// test-adr: 044
+// Issue #2617: ADR-044, "A C value clamps": a compound assignment written in
+// cnx is cnx code even when its target comes from a C header, so `+<-`, `-<-`
+// and `*<-` on a header variable and on a field of a header struct clamp, as
+// `+` on them does. They emitted plain C and wrapped: 255 +<- 1 stored 0.
+//
+// CONTROL: a sum that fits is stored exactly.
+#include "counter_header.h"
+
+mut Counter counter;
+
+u32 main() {
+    counter.count <- 255;
+    counter.count +<- 1;
+    if (counter.count != 255) {
+        return 1;
+    }
+    total <- 255;
+    total +<- 1;
+    if (total != 255) {
+        return 2;
+    }
+    counter.count <- 0;
+    counter.count -<- 1;
+    if (counter.count != 0) {
+        return 3;
+    }
+    total <- 0;
+    total -<- 1;
+    if (total != 0) {
+        return 4;
+    }
+    counter.count <- 200;
+    counter.count *<- 2;
+    if (counter.count != 255) {
+        return 5;
+    }
+    total <- 200;
+    total *<- 2;
+    if (total != 255) {
+        return 6;
+    }
+    counter.count <- 10;
+    counter.count +<- 5;
+    if (counter.count != 15) {
+        return 7;
+    }
+    return 0;
+}

@@ -62,6 +62,11 @@ class SafeDivision {
     return OPERATIONS[name];
   }
 
+  /** The operator a call divides with: `safe_div` is `/`, `safe_mod` is `%` */
+  static operatorOf(name: TSafeDivisionName): "/" | "%" {
+    return OPERATIONS[name] === "div" ? "/" : "%";
+  }
+
   /**
    * The output's operand type, the type a call divides in (#1754): the
    * helper is written in it (2.2), and the numerator and default land in it
@@ -92,9 +97,23 @@ class SafeDivision {
     return args[NUMERATOR];
   }
 
+  /** The divisor, when the call has one */
+  static divisorOf(args: readonly TExpression[]): TExpression | undefined {
+    return args[DIVISOR];
+  }
+
   /** The numerator and the divisor: what the call divides (ADR-044, #1790) */
   static operandsOf(args: readonly TExpression[]): readonly TExpression[] {
     return args.slice(NUMERATOR, DIVISOR + 1);
+  }
+
+  /**
+   * Whether argument `index` is written to the output whole: the default,
+   * when the divisor is zero (ADR-051). The numerator lands in the output's
+   * type too, but what the call writes is its quotient.
+   */
+  static storedInOutput(index: number): boolean {
+    return index === DEFAULT;
   }
 
   static outputName(args: readonly TExpression[]): string | null {

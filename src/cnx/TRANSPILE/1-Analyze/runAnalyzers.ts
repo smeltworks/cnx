@@ -61,6 +61,9 @@ import SafeDivisionAnalyzer from "./SafeDivisionAnalyzer";
 import CPointerArgumentAnalyzer from "./CPointerArgumentAnalyzer";
 import BitAccessAnalyzer from "./BitAccessAnalyzer";
 import DeclarationModifierAnalyzer from "./DeclarationModifierAnalyzer";
+import OverflowModifierAnalyzer from "./OverflowModifierAnalyzer";
+import BoundedStoreAnalyzer from "./BoundedStoreAnalyzer";
+import BoundedOperationAnalyzer from "./BoundedOperationAnalyzer";
 import SizeofAnalyzer from "./SizeofAnalyzer";
 import NullSpellingAnalyzer from "./NullSpellingAnalyzer";
 import StructLiteralAnalyzer from "./StructLiteralAnalyzer";
@@ -305,6 +308,13 @@ function runAnalyzers(
       run: () => new UndeclaredTypeAnalyzer(context).analyze(parsed.program),
     },
     {
+      // After the undefined-type check, so every written type reaching here
+      // denotes something the typer can classify, and before any rule reads
+      // the modifier an operation follows
+      label: "overflow modifiers on non-integer types (ADR-044, E0955)",
+      run: () => new OverflowModifierAnalyzer(context).analyze(parsed.program),
+    },
+    {
       // #2583: after the undefined-type check, so every field type reaching
       // here denotes something, and before anything reads or writes a field
       label: "bitmap field types (ADR-034, E0950/E0951)",
@@ -509,6 +519,18 @@ function runAnalyzers(
           parsed.program,
           positions(),
         ),
+    },
+    {
+      // After integer conversions: arithmetic that leaves its type's range
+      // is E0910 there first, before it is judged by its operands' bounds
+      label: "operations over bounded operands (ADR-044, E0910)",
+      run: () => new BoundedOperationAnalyzer(context).analyze(parsed.program),
+    },
+    {
+      // After integer conversions: a value its type cannot hold is E0868
+      // there first, by the type's range, before it is judged by the bounds
+      label: "stores into a bounded place (ADR-044, E0868)",
+      run: () => new BoundedStoreAnalyzer(context).analyze(parsed.program),
     },
     {
       label: "scope access (ADR-016, E0435-E0437)",

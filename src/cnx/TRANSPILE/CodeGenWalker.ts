@@ -1,4 +1,5 @@
-import type IPlannedBitmapClamp from "./2-Plan/types/IPlannedBitmapClamp";
+import type IPlannedBoundsNarrowing from "./2-Plan/types/IPlannedBoundsNarrowing";
+import type IConstSpelling from "./2-Plan/types/IConstSpelling";
 import EnumFieldClamp from "./3-Render/codegen/helpers/EnumFieldClamp";
 import BitmapWidthMask from "./2-Plan/BitmapWidthMask";
 import type IPlannedBitmapWidth from "./2-Plan/types/IPlannedBitmapWidth";
@@ -8,6 +9,7 @@ import RegisterInstance from "../utils/RegisterInstance";
 import BindingSite from "../utils/BindingSite";
 import InterruptMask from "./3-Render/codegen/helpers/InterruptMask";
 import type IPlannedSafeDivision from "../types/IPlannedSafeDivision";
+import type IPlannedSafeDivisionCall from "./2-Plan/types/IPlannedSafeDivisionCall";
 import type IPlannedArgument from "./2-Plan/types/IPlannedArgument";
 import type IPlannedStaticValue from "./2-Plan/types/IPlannedStaticValue";
 import LengthProperty from "../utils/LengthProperty";
@@ -169,6 +171,8 @@ import ArgumentGenerator from "./3-Render/codegen/helpers/ArgumentGenerator";
 import VariableDeclHelper from "./3-Render/codegen/helpers/VariableDeclHelper";
 import MemberSeparatorResolver from "./3-Render/codegen/helpers/MemberSeparatorResolver";
 import ParameterDereferenceResolver from "./3-Render/codegen/helpers/ParameterDereferenceResolver";
+import TYPE_MAP from "./2-Plan/types/TYPE_MAP";
+import type IPlannedEntryNarrowing from "./2-Plan/types/IPlannedEntryNarrowing";
 import PostfixChainBuilder from "./3-Render/codegen/helpers/PostfixChainBuilder";
 import SimpleIdentifierResolver from "./3-Render/codegen/helpers/SimpleIdentifierResolver";
 import BaseIdentifierBuilder from "./3-Render/codegen/helpers/BaseIdentifierBuilder";
@@ -225,6 +229,10 @@ import ValuePositions from "./1-Analyze/helpers/ValuePositions";
 
 /** A syntax node a render-time check can name the line of */
 type TSpanned = { readonly span: { readonly line: number } };
+
+/** ADR-044: why each bounded parameter is copied into a local on entry */
+const ENTRY_NARROWING_ANNOTATION =
+  "/* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */";
 
 class CodeGenWalker {
   /**
@@ -385,6 +393,62 @@ class CodeGenWalker {
    * to the backing type first (MISRA C:2012 Rule 10.3).
    */
   private renderExpression(expr: TExpression): string {
+    const bounded = this.filePlan.boundedStores.get(expr);
+    if (bounded === undefined) return this.renderStoredValue(expr);
+    this.rendering.boundedStores.add(expr);
+    // #1241: ADR-044's rule -- every store into a bounded place is
+    // narrowed into its bounds -- fired in 2.2, which planned this one
+    AdrProvenance.record("044", expr.span.line, undefined, bounded.declaredAt);
+    return this.renderBoundsNarrowing(bounded, [this.renderStoredValue(expr)]);
+  }
+
+  /**
+   * ADR-044 (#2602): `values` narrowed into bounds by the helper 2.2
+   * planned, the bounds after them: a stored value,
+   * `cnx_clamp_bounds_u8(reading, 0U, 100U)`, or both operands of a `wrap`
+   * link, `cnx_wrap_bounds_add_u8(a, b, 0U, 9U)`
+   */
+  private renderBoundsNarrowing(
+    narrowing: IPlannedBoundsNarrowing,
+    values: readonly string[],
+  ): string {
+    return `${narrowing.helper.name}(${[...values, ...this.renderBounds(narrowing)].join(", ")})`;
+  }
+
+  /** A narrowing's bounds, low then high, each at its helper's type */
+  private renderBounds(narrowing: IPlannedBoundsNarrowing): string[] {
+    const bound = (spelling: IConstSpelling): string => {
+      const written = PrivateConstValue.written(
+        this.host.getState(),
+        this.planner.transpileState,
+        spelling,
+        null,
+      );
+      this.host.applyEffects(written.effects);
+      return written.code;
+    };
+    return [bound(narrowing.low), bound(narrowing.high)];
+  }
+
+  /**
+   * ADR-044 (#2602): the bounds a `safe_div`/`safe_mod` call passes its
+   * helper after the default, as 2.2 planned them: the reduction's, then
+   * the narrowing's
+   */
+  private renderSafeDivisionBounds(
+    call: IPlannedSafeDivisionCall | null,
+    line: number,
+  ): string[] {
+    if (call === null) return [];
+    return call.bounds.flatMap((narrowing) => {
+      // #1241: ADR-044's rule -- the call is a store into its output --
+      // fired in 2.2, which planned this one
+      AdrProvenance.record("044", line, undefined, narrowing.declaredAt);
+      return this.renderBounds(narrowing);
+    });
+  }
+
+  private renderStoredValue(expr: TExpression): string {
     const clamp = this.filePlan.bitmapClamps.get(expr);
     if (clamp === undefined) return this.renderValue(expr);
     this.rendering.bitmapClamps.add(expr);
@@ -824,7 +888,7 @@ class CodeGenWalker {
     step: IChainStep | null,
     rootOp: TPostfixOpSyntax | null,
     narrowing: TPlannedNarrowing | null,
-    safeDivisionHelper: IPlannedSafeDivision | null,
+    safeDivision: IPlannedSafeDivisionCall | null,
   ): TPlannedPostfixOp {
     const typedAs = step?.subscript ?? null;
     switch (op.kind) {
@@ -872,7 +936,9 @@ class CodeGenWalker {
           calleeType: () => step?.before?.typeName ?? null,
           planArguments: () =>
             this.planCallArguments(args.length === 0 ? null : args),
-          safeDivisionHelper,
+          safeDivisionHelper: safeDivision?.helper ?? null,
+          renderSafeDivisionBounds: () =>
+            this.renderSafeDivisionBounds(safeDivision, op.span.line),
           returnBuffer: this.callReturnBuffer(op),
           into: this.callTargets.get(op) ?? null,
         };
@@ -1046,6 +1112,8 @@ class CodeGenWalker {
           atWidth,
           adrLine: expr.span.line,
           renderOperands,
+          narrow: (narrowing, values) =>
+            this.renderBoundsNarrowing(narrowing, values),
         };
       }
     }
@@ -1177,9 +1245,57 @@ class CodeGenWalker {
       : this.planner.parameterAt(id, FilePlanner.positionOf(expr));
   }
 
-  private renderBlock(block: Pick<TBlockSyntax, "statements">): string {
+  /**
+   * ADR-044 (#2602): a function's body, opened by the entry narrowing of
+   * each bounded parameter passed by value that it reads
+   */
+  private renderFunctionBody(
+    fn: Pick<IFunctionDeclarationSyntax, "parameters" | "body">,
+  ): string {
+    const entries = (fn.parameters ?? []).flatMap((parameter) => {
+      const entry = this.filePlan.entryNarrowings.get(parameter);
+      return entry === undefined
+        ? []
+        : [this.renderEntryNarrowing(parameter, entry)];
+    });
+    return this.renderBlock(
+      fn.body,
+      entries.length === 0 ? [] : [ENTRY_NARROWING_ANNOTATION, ...entries],
+    );
+  }
+
+  private renderEntryNarrowing(
+    parameter: IParameterSyntax,
+    entry: IPlannedEntryNarrowing,
+  ): string {
+    this.rendering.entryNarrowings.add(parameter);
+    // The value C passed: `(*p)` where a callback typedef made it a pointer
+    const passed = ParameterDereferenceResolver.resolve(
+      {
+        info: this.host.state.plannedParameterAt(parameter.nameSpan),
+        emittedName: entry.parameterCName,
+      },
+      this._buildParameterDereferenceDeps(),
+    );
+    const cnxType = entry.narrowing.helper.cnxType;
+    const cType = TYPE_MAP[cnxType] ?? cnxType;
+    return `const ${cType} ${entry.narrowedName} = ${this.renderBoundsNarrowing(entry.narrowing, [passed])};`;
+  }
+
+  private renderBlock(
+    block: Pick<TBlockSyntax, "statements">,
+    leading: readonly string[] = [],
+  ): string {
     const lines: string[] = ["{"];
     const innerIndent = FormatUtils.indent(1); // One level of relative indentation
+    for (const code of leading) {
+      lines.push(
+        code
+          .split("\n")
+          .map((line) => innerIndent + line)
+          .join("\n"),
+      );
+    }
     for (const stmt of block.statements) {
       this.host.state.indentLevel++;
       const stmtCode = this.renderStatement(stmt);
@@ -1634,7 +1750,7 @@ class CodeGenWalker {
     );
     switch (expr.kind) {
       case "cast":
-        return generateCast(this.planCast(expr), this.host.state);
+        return this.renderCast(expr);
       case "structInitializer":
         return this.generateStructInitializer(expr);
       case "arrayInitializer":
@@ -1702,6 +1818,8 @@ class CodeGenWalker {
       minimums: new Set(),
       complementCasts: new Set(),
       bitmapClamps: new Set(),
+      boundedStores: new Set(),
+      entryNarrowings: new Set(),
       compoundBitmapClamps: new Set(),
       wholeBitmapOperations: new Set(),
       wholeBitmapCompounds: new Set(),
@@ -1713,6 +1831,7 @@ class CodeGenWalker {
       overflowNegations: new Set(),
       floatBitWrites: new Set(),
       compoundOverflows: new Set(),
+      boundedCompounds: new Set(),
       bitmapFieldWrites: new Set(),
       atomicForms: new Set(),
     };
@@ -1773,24 +1892,19 @@ class CodeGenWalker {
     return decision;
   }
 
-  /** ADR-034: the width 2.2 planned a compound on a whole bitmap at, recorded as rendered */
-  private plannedBitmapWidthAt(
+  /**
+   * What 2.2 planned at `site` in a map holding only the sites it decided
+   * something for, recorded as rendered; null for a site it holds nothing at
+   */
+  private static decidedAt<V>(
+    planned: ReadonlyMap<IAssignmentSyntax, V>,
     site: IAssignmentSyntax,
-  ): IPlannedBitmapOperation | null {
-    const width = this.filePlan.wholeBitmapCompounds.get(site);
-    if (width === undefined) return null;
-    this.rendering.wholeBitmapCompounds.add(site);
-    return width;
-  }
-
-  /** ADR-034 (#2583): the clamp 2.2 planned for a compound result, recorded as rendered */
-  private plannedBitmapClampAt(
-    site: IAssignmentSyntax,
-  ): IPlannedBitmapClamp | null {
-    const clamp = this.filePlan.compoundBitmapClamps.get(site);
-    if (clamp === undefined) return null;
-    this.rendering.compoundBitmapClamps.add(site);
-    return clamp;
+    rendered: Set<IAssignmentSyntax>,
+  ): V | null {
+    const decision = planned.get(site);
+    if (decision === undefined) return null;
+    rendered.add(site);
+    return decision;
   }
 
   /** MISRA 10.3: the promoted reads 2.2 planned in a value 2.3 renders */
@@ -1889,6 +2003,16 @@ class CodeGenWalker {
       "whole-bitmap clamp",
     );
     CodeGenWalker.assertAllRendered(
+      this.filePlan.boundedStores.keys(),
+      this.rendering.boundedStores,
+      "bounded store",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.entryNarrowings.keys(),
+      this.rendering.entryNarrowings,
+      "entry narrowing",
+    );
+    CodeGenWalker.assertAllRendered(
       this.filePlan.compoundBitmapClamps.keys(),
       this.rendering.compoundBitmapClamps,
       "compound bitmap clamp",
@@ -1945,6 +2069,11 @@ class CodeGenWalker {
       CodeGenWalker.decidedSites(this.filePlan.compoundOverflows),
       this.rendering.compoundOverflows,
       "compound overflow",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.boundedCompounds.keys(),
+      this.rendering.boundedCompounds,
+      "bounded compound",
     );
     CodeGenWalker.assertAllRendered(
       CodeGenWalker.decidedSites(this.filePlan.bitmapFieldWrites),
@@ -2395,7 +2524,7 @@ class CodeGenWalker {
               ),
             ),
           planParameters: () => this.planFunctionParameters(params),
-          renderBody: () => this.renderBlock(declaration.body),
+          renderBody: () => this.renderFunctionBody(declaration),
           renderParameterList: () =>
             params ? this.generateParameterList(params) : "void",
         };
@@ -2971,7 +3100,7 @@ class CodeGenWalker {
       isMainWithArgs: this.isMainFunctionWithArgs(fn.name, params),
       firstParameterName: params?.[0]?.name,
       parameters: this.planFunctionParameters(params),
-      renderBody: () => this.renderBlock(fn.body),
+      renderBody: () => this.renderFunctionBody(fn),
       renderParameterList: params
         ? () => this.generateParameterList(params)
         : null,
@@ -3943,6 +4072,13 @@ class CodeGenWalker {
         this.rendering.compoundOverflows,
         "assignment",
       ),
+      plannedBounds: CodeGenWalker.decidedAt(
+        this.filePlan.boundedCompounds,
+        site,
+        this.rendering.boundedCompounds,
+      ),
+      narrowBounds: (narrowing, values) =>
+        this.renderBoundsNarrowing(narrowing, values),
       plannedSliceSource: this.filePlan.sliceSources.get(site) ?? null,
       plannedStringCapacity: this.filePlan.stringCopies.get(site) ?? null,
       plannedStringParts:
@@ -3951,8 +4087,16 @@ class CodeGenWalker {
           : null,
       plannedWholeArray: this.filePlan.wholeArrayWrites.get(site) ?? null,
       plannedCompoundCast: this.filePlan.compoundCasts.get(site) ?? null,
-      plannedBitmapWidth: this.plannedBitmapWidthAt(site),
-      plannedBitmapClamp: this.plannedBitmapClampAt(site),
+      plannedBitmapWidth: CodeGenWalker.decidedAt(
+        this.filePlan.wholeBitmapCompounds,
+        site,
+        this.rendering.wholeBitmapCompounds,
+      ),
+      plannedBitmapClamp: CodeGenWalker.decidedAt(
+        this.filePlan.compoundBitmapClamps,
+        site,
+        this.rendering.compoundBitmapClamps,
+      ),
       plannedRegisterAccess: this.filePlan.registerAccesses.get(site) ?? null,
       plannedBitValue: this.filePlan.bitWriteValues.get(site) ?? null,
       state: this.host.state,
@@ -4657,6 +4801,20 @@ class CodeGenWalker {
    * #1322: ADR-024's cast rules -- narrowing and sign change -- are E0869 in
    * pass 2.1. They stood here as two throws that reached the user as `1:0`.
    */
+  /**
+   * ADR-044 (#2602): a cast that names bounds narrows its value into them,
+   * as every store into a bounded place does: 2.1 recorded its operand as
+   * stored there, and 2.2 planned the narrowing unless the operand is inside
+   * the bounds already
+   */
+  private renderCast(expr: TExpressionOf<"cast">): string {
+    const code = generateCast(this.planCast(expr), this.host.state);
+    const narrowing = this.filePlan.boundedStores.get(expr.operand);
+    if (narrowing === undefined) return code;
+    this.rendering.boundedStores.add(expr.operand);
+    return this.renderBoundsNarrowing(narrowing, [code]);
+  }
+
   private planCast(expr: TExpressionOf<"cast">): IPlannedCast {
     const planned = this.filePlan.casts.get(expr);
     invariant(

@@ -1,4 +1,5 @@
 import type ISourceSpan from "../ISourceSpan";
+import type IOverflowBoundsSyntax from "./IOverflowBoundsSyntax";
 import type ISyntaxNode from "./ISyntaxNode";
 import type TExpression from "./TExpression";
 import type TTypeSyntax from "./TTypeSyntax";
@@ -15,6 +16,8 @@ interface IVariableDeclarationSyntax extends ISyntaxNode {
     /** #2233: `mut` written beside `atomic`; parsed only so E0919 can reject it */
     readonly atomicMut: boolean;
     readonly overflow: "clamp" | "wrap" | null;
+    /** ADR-044: `clamp(low, high)`'s bounds; null when none are written */
+    readonly overflowBounds: IOverflowBoundsSyntax | null;
   };
   readonly type: TTypeSyntax;
   readonly name: string;

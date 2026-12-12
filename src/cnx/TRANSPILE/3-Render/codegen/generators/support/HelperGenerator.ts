@@ -32,23 +32,85 @@ const generateSafeArithmeticHelper = (
   // #1790: a signed quotient goes through ADR-044's helper, so MIN / -1 gives
   // what `/` gives rather than trapping
   const opSymbol = helper.operation === "div" ? "/" : "%";
+  const reduction = helper.reduction;
+  // ADR-044 (#2602): a `wrap` reduction computes the division itself
   const quotient =
-    helper.inner !== null
-      ? `${helper.inner}(numerator, divisor)`
-      : helper.divisorLimit === null
-        ? `numerator ${opSymbol} divisor`
-        : `numerator ${opSymbol} (${cType})divisor`;
+    reduction?.ofOperands === true
+      ? `${reduction.helper}(numerator, divisor, low, high)`
+      : helper.inner !== null
+        ? `${helper.inner}(numerator, divisor)`
+        : helper.divisorLimit === null
+          ? `numerator ${opSymbol} divisor`
+          : `numerator ${opSymbol} (${cType})divisor`;
+  const parameters = [
+    `${cType}* output`,
+    `${cType} numerator`,
+    `${divisorType} divisor`,
+    `${cType} defaultValue`,
+    ...boundParameters(helper),
+  ];
   return [
-    `static inline ${SafeDivisionTypes.RESULT_C_TYPE} ${helper.name}(${cType}* output, ${cType} numerator, ${divisorType} divisor, ${cType} defaultValue) {`,
+    ...boundsNote(helper),
+    `static inline ${SafeDivisionTypes.RESULT_C_TYPE} ${helper.name}(${parameters.join(", ")}) {`,
     `    if (divisor == 0) {`,
     `        *output = defaultValue;`,
     `        return true;  // Error occurred`,
     `    }`,
     ...unsignedPastType(helper),
-    `    *output = ${quotient};`,
+    `    *output = ${intoBounds(helper, quotient)};`,
     `    return false;  // Success`,
     `}`,
     "",
+  ];
+};
+
+/**
+ * ADR-044 (#2602): the bounds a helper takes after the default: its
+ * operands' shared bounds, which it reduces the quotient into, then its
+ * output's, which it narrows the result into
+ */
+const boundParameters = (helper: IPlannedSafeDivision): string[] => {
+  const cType = helper.operandType;
+  return [
+    ...(helper.reduction === null ? [] : [`${cType} low`, `${cType} high`]),
+    ...(helper.narrowing === null
+      ? []
+      : [`${cType} outputLow`, `${cType} outputHigh`]),
+  ];
+};
+
+/**
+ * ADR-044 (#2602): `value`, a quotient or remainder, as `out <- n / d`
+ * stores it: narrowed by a `clamp` reduction into the operands' bounds (a
+ * `wrap` one computed it already), then into the output's
+ */
+const intoBounds = (helper: IPlannedSafeDivision, value: string): string => {
+  const reduction = helper.reduction;
+  const reduced =
+    reduction === null || reduction.ofOperands
+      ? value
+      : `${reduction.helper}(${value}, low, high)`;
+  return helper.narrowing === null
+    ? reduced
+    : `${helper.narrowing}(${reduced}, outputLow, outputHigh)`;
+};
+
+/**
+ * ADR-044 (#2602): the note above a helper that keeps its output inside
+ * bounds, which says where each pair of them comes from
+ */
+const boundsNote = (helper: IPlannedSafeDivision): string[] => {
+  const steps = [
+    ...(helper.reduction === null
+      ? []
+      : ["reduced into the numerator's and divisor's bounds, low to high"]),
+    ...(helper.narrowing === null
+      ? []
+      : ["narrowed into the output's bounds, outputLow to outputHigh"]),
+  ];
+  if (steps.length === 0) return [];
+  return [
+    `/* ADR-044 / Issue #2602: the result is stored as out <- n ${helper.operation === "div" ? "/" : "%"} d stores it: ${steps.join(", then ")}. The default arrives inside the output's bounds. */`,
   ];
 };
 
@@ -68,7 +130,7 @@ const unsignedPastType = (helper: IPlannedSafeDivision): string[] => {
     "       remainder the numerator. Below it the divisor fits, so the cast after this is exact",
     "       and the division stays in the type's own width. */",
     `    if (divisor > ${helper.divisorLimit}) {`,
-    `        *output = ${helper.operation === "div" ? "0U" : "numerator"};`,
+    `        *output = ${intoBounds(helper, helper.operation === "div" ? "0U" : "numerator")};`,
     `        return false;  // Success`,
     `    }`,
   ];

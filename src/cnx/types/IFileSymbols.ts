@@ -1,6 +1,7 @@
 import type TSymbol from "./symbols/TSymbol";
 import type ILexicalFrame from "./ILexicalFrame";
 import type TCallbackUse from "./TCallbackUse";
+import type IOverflowBounds from "./IOverflowBounds";
 
 /**
  * What ONE FILE DECLARES — the artifact of pass 1.3 Declare (#1472).
@@ -61,6 +62,11 @@ interface IFileSymbols {
    * consts, and every later pass reads the settled frames from `Program`.
    */
   readonly lexicalScopes: ILexicalFrame;
+  /**
+   * ADR-044: each cast's `clamp(low, high)` bounds, as written. A
+   * declaration's travel on its symbol or its frame; a cast has neither.
+   */
+  readonly castBounds: ReadonlyArray<IOverflowBounds>;
   /**
    * #1825: each of this file's functions' parameter names, in declaration
    * order, by C name -- ADR-006's per-file half, which 1.4 merges.

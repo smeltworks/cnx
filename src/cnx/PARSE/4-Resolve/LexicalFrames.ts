@@ -22,8 +22,10 @@ import type ILocalDeclaration from "../../types/ILocalDeclaration";
 import type ISourceSpan from "../../types/ISourceSpan";
 import type TDefinedAt from "../../utils/types/TDefinedAt";
 import QualifiedCName from "../../utils/QualifiedCName";
+import ReservedCnxName from "../../utils/ReservedCnxName";
 import type TNameMove from "../../types/TNameMove";
 import SourceOrder from "../../utils/SourceOrder";
+import OverflowBounds from "../../utils/OverflowBounds";
 
 /** A use's position */
 type TPosition = Pick<ISourceSpan, "line" | "column">;
@@ -300,14 +302,45 @@ class LexicalFrames {
       ...declaration,
       type,
       arrayDimensions: Object.freeze(arrayDimensions),
+      // ADR-044: a bound is fixed at compile time, so it settles as a dimension does
+      overflowBounds:
+        declaration.overflowBounds === null
+          ? null
+          : OverflowBounds.settled(declaration.overflowBounds, env),
       constValue,
-      ...LexicalFrames.emittedName(
+      ...LexicalFrames.names(
         declaration,
-        functionCName,
-        isFileScopeName,
-        declaration.spellsOwnName ? (shadowed?.emittedName ?? null) : null,
+        LexicalFrames.emittedName(
+          declaration,
+          functionCName,
+          isFileScopeName,
+          declaration.spellsOwnName ? (shadowed?.emittedName ?? null) : null,
+        ),
       ),
     });
+  }
+
+  /**
+   * The C names a declaration is emitted and read under. ADR-044 (#2602): a
+   * bounded parameter passed by value -- read-only, and not an array -- is
+   * narrowed on entry into a local the body reads instead. A `mut` or array
+   * parameter is passed by address, and so is not narrowed on entry.
+   */
+  private static names(
+    declaration: ILocalDeclaration,
+    emitted: { emittedName: string; nameMoves: ReadonlyArray<TNameMove> },
+  ): Pick<ILocalDeclaration, "emittedName" | "narrowedName" | "nameMoves"> {
+    const narrowsOnEntry =
+      declaration.kind === "parameter" &&
+      declaration.isConst &&
+      declaration.arrayDimensions.length === 0 &&
+      declaration.overflowBounds !== null;
+    return {
+      ...emitted,
+      narrowedName: narrowsOnEntry
+        ? ReservedCnxName.narrowedParameter(emitted.emittedName)
+        : null,
+    };
   }
 
   /**

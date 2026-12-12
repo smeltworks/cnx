@@ -4,6 +4,7 @@ import type TType from "./TType";
 import type TConstExpr from "./TConstExpr";
 import type TSettledConst from "./TSettledConst";
 import type TNameMove from "./TNameMove";
+import type IOverflowBounds from "./IOverflowBounds";
 
 /**
  * One declaration inside a function: a local, a parameter, a `for` variable
@@ -38,6 +39,12 @@ interface ILocalDeclaration {
   readonly isVolatile: boolean;
   /** ADR-044; `clamp` when unspecified, and for a parameter */
   readonly overflowBehavior: TOverflowBehavior;
+  /**
+   * ADR-044: the bounds its `clamp(low, high)` or `wrap(low, high)` carries;
+   * null for a bare modifier or none. Required, as the behavior beside it is,
+   * so a site that builds one cannot lose them (#2602).
+   */
+  readonly overflowBounds: IOverflowBounds | null;
   /** The initializer's text, or null */
   readonly initialValue: string | null;
   /** #1175: a const's initializer as written, which `constValue` folds from */
@@ -62,6 +69,13 @@ interface ILocalDeclaration {
    * binding at its own position, so a block's rename ends with the block.
    */
   readonly emittedName: string | null;
+  /**
+   * ADR-044 (#2602): a bounded parameter passed by value is narrowed on
+   * entry into a `const` local, and the body reads that local: its C name,
+   * settled by 1.4 with `emittedName`. The signature and the header keep
+   * `emittedName`. Null for anything else, and before 1.4 settles it.
+   */
+  readonly narrowedName: string | null;
   /**
    * #1643 review: why `emittedName` is not `name`, settled with it -- empty
    * when it is, and before 1.4 settles it

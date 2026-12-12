@@ -97,6 +97,9 @@ class ThisOutsideScopeAnalyzer {
   private part(part: TSyntaxPart, globalAllowed: boolean): void {
     if (part.kind === "type") {
       this.type(part.type, globalAllowed);
+      for (const inner of TypeParts.inside(part)) {
+        this.part(inner, globalAllowed);
+      }
     } else {
       this.expression(part.expression, globalAllowed);
     }
@@ -107,7 +110,6 @@ class ThisOutsideScopeAnalyzer {
     if (type.kind === "global" && !globalAllowed) {
       this.report(type.span, "global", globalAllowed);
     }
-    for (const part of TypeParts.of(type)) this.part(part, globalAllowed);
   }
 
   private expression(expr: TExpression, globalAllowed: boolean): void {

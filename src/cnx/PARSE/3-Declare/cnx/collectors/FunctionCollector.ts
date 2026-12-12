@@ -19,6 +19,7 @@ import DimensionResolver from "../utils/DimensionResolver";
 import type IDeclaredDimension from "../types/IDeclaredDimension";
 import type IDeclareTypeFacts from "../../types/IDeclareTypeFacts";
 import OverflowBehaviorUtils from "../../../../utils/OverflowBehaviorUtils";
+import OverflowBounds from "../../../../utils/OverflowBounds";
 
 class FunctionCollector {
   /**
@@ -75,6 +76,9 @@ class FunctionCollector {
         : {}),
       returnOverflowBehavior: OverflowBehaviorUtils.fromModifier(
         syntax.returnOverflow,
+      ),
+      returnOverflowBounds: OverflowBounds.declared(
+        syntax.returnOverflowBounds,
       ),
       visibility,
       sourceFile,
@@ -170,6 +174,8 @@ class FunctionCollector {
         emittedName: null,
         type,
         isConst,
+        overflowBehavior: OverflowBehaviorUtils.fromModifier(p.overflow),
+        overflowBounds: OverflowBounds.declared(p.overflowBounds),
         isArray,
         arrayDimensions:
           arrayDimensions.length > 0 ? arrayDimensions : undefined,

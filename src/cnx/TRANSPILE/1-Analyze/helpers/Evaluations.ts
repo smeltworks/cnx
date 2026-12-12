@@ -1,3 +1,5 @@
+import invariant from "../../../utils/invariant";
+import BindingSite from "../../../utils/BindingSite";
 import CompositeType from "../../../utils/CompositeType";
 import CompoundOperator from "../../../utils/CompoundOperator";
 import ConstantEvaluator from "../../../utils/ConstantEvaluator";
@@ -8,16 +10,22 @@ import Evaluated from "../../../utils/Evaluated";
 import ExpressionNodes from "../../../utils/ExpressionNodes";
 import OperandTyper from "../../../utils/OperandTyper";
 import OverflowBehaviorUtils from "../../../utils/OverflowBehaviorUtils";
+import OverflowBounds from "../../../utils/OverflowBounds";
+import OverflowOperation from "../../../utils/OverflowOperation";
 import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
 import type IEvaluation from "../../../types/IEvaluation";
 import type IEvaluations from "../../../types/IEvaluations";
 import type IOperandType from "../../../types/IOperandType";
+import type ISourceSite from "../../../types/ISourceSite";
+import type IOperationOverflow from "../../../types/IOperationOverflow";
 import type TEssentialCategory from "../../../types/TEssentialCategory";
 import type ITypingContext from "../../../types/ITypingContext";
 import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
 import type TConstResult from "../../../types/TConstResult";
+import type IBoundedStore from "../../../types/IBoundedStore";
+import ValuePositions from "./ValuePositions";
 import type TEvaluationOrigin from "../../../types/TEvaluationOrigin";
 import type IConstantEnvironment from "../../../utils/types/IConstantEnvironment";
 import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
@@ -40,6 +48,9 @@ const WIDEST_SIGNED = "i64";
  */
 const UNPLACED: TEvaluationOrigin = { kind: "standalone" };
 
+/** Each operation a modifier cast encloses, with the cast (#2732) */
+type TEnclosingCasts = ReadonlyMap<TExpression, TExpressionOf<"cast">>;
+
 /**
  * #1754: the one decider of the type each operation runs at (ADR-024's order
  * of operations) and of what it does on overflow (ADR-044), for every
@@ -54,6 +65,7 @@ class Evaluations {
     positions: IValuePositions,
     context: ITypingContext,
     decidedInWalk: ReadonlyMap<TExpression, IEvaluation>,
+    casts: TEnclosingCasts,
   ): IEvaluations {
     const environment = ConstantFold.environment(
       context.program,
@@ -78,6 +90,7 @@ class Evaluations {
             typing,
             environment,
             decidedInWalk,
+            casts,
           ),
         );
       }
@@ -93,7 +106,16 @@ class Evaluations {
     for (const node of nodes) {
       const call = SafeDivision.callOf(node);
       if (call !== null) {
-        divisions.set(node, Evaluations.division(call.args, positions, typing));
+        divisions.set(
+          node,
+          Evaluations.division(
+            call.args,
+            SafeDivision.operatorOf(call.name),
+            positions,
+            typing,
+            environment,
+          ),
+        );
       }
     }
     return {
@@ -101,6 +123,129 @@ class Evaluations {
       compounds,
       divisions,
       operands: Evaluations.operandsOf(nodes, compounds.keys(), environment),
+      stores: Evaluations.boundedStoresOf(nodes, positions, typing),
+      arguments: Evaluations.boundedArgumentsOf(positions, typing),
+      quotients: Evaluations.storedQuotientsOf(divisions, typing),
+    };
+  }
+
+  /**
+   * ADR-044 (#2602): each value stored into a bounded place, folded at the
+   * place's type, as a literal written there is typed. A cast that names
+   * bounds is such a place: its operand is stored into them, "the cast
+   * itself" among ADR-044's stores.
+   */
+  private static boundedStoresOf(
+    nodes: readonly TExpression[],
+    positions: IValuePositions,
+    typing: ITypingContext,
+  ): ReadonlyMap<TExpression, IBoundedStore> {
+    const stores = new Map<TExpression, IBoundedStore>();
+    const store = (value: TExpression, destination: IOperandType): void => {
+      stores.set(
+        value,
+        Evaluations.boundedStore(
+          value,
+          destination,
+          BindingSite.of(destination.binding, typing),
+          typing,
+        ),
+      );
+    };
+    for (const value of positions.stores) {
+      const destination = ValuePositions.destinationOf(positions.sites, value);
+      if (destination?.overflowBounds == null) continue;
+      store(value, destination);
+    }
+    for (const node of nodes) {
+      if (node.kind !== "cast" || node.overflowBounds === null) continue;
+      const destination = OperandTyper.typeOf(node, typing);
+      invariant(
+        destination?.overflowBounds != null,
+        "1.4 settled every bound a cast names",
+      );
+      store(node.operand, destination);
+    }
+    return stores;
+  }
+
+  /**
+   * ADR-044 (#2602): each argument a call passes to a bounded parameter of a
+   * cnx function, folded at the parameter's type. A `safe_div` output is a
+   * place the call writes, not a value it passes, so it is not one.
+   */
+  private static boundedArgumentsOf(
+    positions: IValuePositions,
+    typing: ITypingContext,
+  ): ReadonlyMap<TExpression, IBoundedStore> {
+    const found = new Map<TExpression, IBoundedStore>();
+    for (const [value, at] of positions.sites) {
+      if (at.site.kind !== "argument" || at.site.callee === null) continue;
+      // The walk gives what an argument passes through, a cast's operand or
+      // a parenthesized value, the argument's site too
+      const call = at.site.call.ops[at.site.op];
+      invariant(call.kind === "call", "an argument's site names its call");
+      if (call.arguments[at.site.argument] !== value) continue;
+      const destination = at.destination;
+      if (destination?.overflowBounds == null) continue;
+      found.set(
+        value,
+        Evaluations.boundedStore(
+          value,
+          destination,
+          BindingSite.ofSymbol(at.site.callee),
+          typing,
+        ),
+      );
+    }
+    return found;
+  }
+
+  /**
+   * ADR-044 (#2602): each safe division into a bounded output whose exact
+   * quotient is known, the value the call stores (`IEvaluations.quotients`).
+   * The operands' shared bounds reduce it first, so one they hold is stored
+   * as it is, and one they do not is E0910's.
+   */
+  private static storedQuotientsOf(
+    divisions: ReadonlyMap<TExpression, IEvaluation>,
+    typing: ITypingContext,
+  ): ReadonlyMap<TExpression, IBoundedStore> {
+    const found = new Map<TExpression, IBoundedStore>();
+    for (const [call, division] of divisions) {
+      const output = division.type;
+      const quotient = division.constant;
+      if (output?.overflowBounds == null || quotient?.kind !== "value") {
+        continue;
+      }
+      const shared = division.overflowBounds;
+      if (shared !== null && !OverflowBounds.holds(shared, quotient.value)) {
+        continue;
+      }
+      found.set(call, {
+        destination: output,
+        folded: quotient,
+        declaredAt: BindingSite.of(output.binding, typing),
+      });
+    }
+    return found;
+  }
+
+  /** `value` stored into `destination`, folded at the place's type */
+  private static boundedStore(
+    value: TExpression,
+    destination: IOperandType,
+    declaredAt: ISourceSite | undefined,
+    typing: ITypingContext,
+  ): IBoundedStore {
+    return {
+      destination,
+      folded: OperandTyper.constantResultOf(
+        value,
+        typing,
+        destination.typeName,
+      ),
+      declaredAt,
     };
   }
 
@@ -175,6 +320,7 @@ class Evaluations {
   static whileWalking(
     context: ITypingContext,
     decided: Map<TExpression, IEvaluation>,
+    casts: TEnclosingCasts,
   ): IEvaluations {
     let environment: IConstantEnvironment | null = null;
     const store = Evaluations.storeOf({
@@ -190,12 +336,31 @@ class Evaluations {
           UNPLACED,
           { ...context, evaluations: store },
           environment,
+          casts,
         );
         decided.set(node, evaluation);
         return evaluation;
       },
     });
     return store;
+  }
+
+  /**
+   * ADR-024 "Overflow", ADR-044 (#2732): each operation a cast that names a
+   * modifier encloses, with that cast -- the nearest, since a cast is a leaf
+   * of the value it is part of. What lands in a call or a subscript inside
+   * it is that call's or subscript's, not the cast's. Read from the syntax
+   * once per file, before any operation is decided.
+   */
+  static enclosingCasts(program: IProgramSyntax): TEnclosingCasts {
+    const found = new Map<TExpression, TExpressionOf<"cast">>();
+    for (const node of ExpressionNodes.ofProgram(program)) {
+      if (node.kind !== "cast" || node.overflow === null) continue;
+      for (const enclosed of OperandTyper.valueNodes(node.operand)) {
+        if (Evaluated.isOperation(enclosed)) found.set(enclosed, node);
+      }
+    }
+    return found;
   }
 
   /** A store whose operations are `of` and which holds nothing else yet */
@@ -205,6 +370,9 @@ class Evaluations {
       compounds: new Map(),
       divisions: new Map(),
       operands: new Map(),
+      stores: new Map(),
+      arguments: new Map(),
+      quotients: new Map(),
     };
   }
 
@@ -219,11 +387,12 @@ class Evaluations {
     typing: ITypingContext,
     environment: IConstantEnvironment,
     decidedInWalk: ReadonlyMap<TExpression, IEvaluation>,
+    casts: TEnclosingCasts,
   ): IEvaluation {
     const origin = Evaluations.originOf(positions.sites.get(node));
     const walked = decidedInWalk.get(node);
     return walked === undefined
-      ? Evaluations.operation(node, origin, typing, environment)
+      ? Evaluations.operation(node, origin, typing, environment, casts)
       : { ...walked, origin };
   }
 
@@ -232,6 +401,7 @@ class Evaluations {
     origin: TEvaluationOrigin,
     typing: ITypingContext,
     environment: IConstantEnvironment,
+    casts: TEnclosingCasts,
   ): IEvaluation {
     const type = Evaluations.typeOf(node, typing);
     // A Boolean operation, `!` and a negated literal are their own one leaf
@@ -242,8 +412,36 @@ class Evaluations {
       type,
       constant: Evaluations.fold(node, environment, WIDEST_SIGNED),
       origin,
-      overflow: OverflowBehaviorUtils.ofLeaves(leaves),
+      ...Evaluations.overflowOf(
+        node.kind === "binary" ? node.operators : [],
+        leaves,
+        casts.get(node),
+        typing,
+      ),
     };
+  }
+
+  /**
+   * ADR-044: an operation's behavior, by its operands' modifiers, and the
+   * bounds its exact value is reduced into -- only for arithmetic, the
+   * operators that compute a value past the operands' own (#2602)
+   */
+  private static overflowOf(
+    operators: readonly string[],
+    leaves: ReadonlyArray<IOperandType | null>,
+    enclosing: TExpressionOf<"cast"> | undefined,
+    typing: ITypingContext,
+  ): IOperationOverflow {
+    // ADR-024 "Overflow", ADR-044 (#2732): a cast that names a modifier
+    // gives it to every operand it encloses, in place of their own
+    const decided =
+      (enclosing === undefined
+        ? null
+        : OperandTyper.writtenOverflowOf(enclosing, typing)) ??
+      OverflowBehaviorUtils.operationOf(leaves);
+    const reduces =
+      operators.length > 0 && operators.every(OverflowOperation.isArithmetic);
+    return reduces ? decided : { ...decided, overflowBounds: null };
   }
 
   /**
@@ -341,6 +539,7 @@ class Evaluations {
     return {
       ...(same ? whenTrue : Evaluations.floatingArms(whenTrue, whenFalse)),
       overflow: null,
+      overflowBounds: null,
       binding: null,
       hasSideEffect,
       volatileAccess: false,
@@ -383,15 +582,24 @@ class Evaluations {
       node.operator === "-" && t.form.kind === "literal"
         ? { ...t.form, negated: !t.form.negated }
         : t.form;
-    return { ...t, form, overflow: null, binding: null, hasSideEffect };
+    return {
+      ...t,
+      form,
+      overflow: null,
+      overflowBounds: null,
+      binding: null,
+      hasSideEffect,
+    };
   }
 
   /**
    * ADR-024: `y op<- b` is `y <- y op b`, so it runs at the composite of the
    * target's type and the value's leaves; a shift's count is no leaf of it,
-   * and has no part in its side effect, as in `y << n`. Its overflow
-   * behavior is the target's own (#2621: ADR-044 saturates a mix), and a
-   * target that declares none calls no helper.
+   * and has no part in its side effect, as in `y << n`. ADR-044 makes the
+   * two forms one operation, so its behavior and bounds are `y op b`'s, by
+   * the one rule an operation follows: a mix saturates (#2621), a C header
+   * target clamps (#2617), and a bounded target keeps its bounds only when
+   * the value's counted leaves carry the same ones.
    */
   private static compound(
     site: IAssignmentSyntax,
@@ -402,18 +610,25 @@ class Evaluations {
     const destination = at?.destination ?? null;
     const binary = CompoundOperator.binaryOf(site.operator);
     const shift = binary === "<<" || binary === ">>";
+    const leaves = [
+      destination,
+      ...(shift ? [] : OperandTyper.valueLeaves(site.value, typing)),
+    ];
     return {
       type: Evaluations.compositeOf(
-        [
-          destination,
-          ...(shift ? [] : OperandTyper.valueLeaves(site.value, typing)),
-        ],
+        leaves,
         (destination?.hasSideEffect ?? false) ||
           (!shift && OperandTyper.sideEffectOf(site.value, typing)),
       ),
       constant: null,
       origin: Evaluations.originOf(at),
-      overflow: destination?.overflow ?? null,
+      // A statement, so no cast encloses it
+      ...Evaluations.overflowOf(
+        binary === null ? [] : [binary],
+        leaves,
+        undefined,
+        typing,
+      ),
     };
   }
 
@@ -425,23 +640,41 @@ class Evaluations {
    */
   private static division(
     args: readonly TExpression[],
+    operator: "/" | "%",
     positions: IValuePositions,
     typing: ITypingContext,
+    environment: IConstantEnvironment,
   ): IEvaluation {
     const numerator = SafeDivision.numeratorOf(args);
+    const divisor = SafeDivision.divisorOf(args);
     const at =
       numerator === undefined ? undefined : positions.sites.get(numerator);
+    const operation = OverflowBehaviorUtils.operationOf(
+      SafeDivision.operandsOf(args).flatMap((arg) =>
+        OperandTyper.valueLeaves(arg, typing),
+      ),
+    );
     return {
       type: at?.destination ?? null,
-      constant: null,
+      // The exact `n / d` the call stores when `d` is not zero, folded as an
+      // operation is; a zero divisor stores the default, which is a store of
+      // its own (IValuePositions.stores)
+      constant:
+        numerator === undefined || divisor === undefined
+          ? null
+          : ConstantEvaluator.fold(
+              {
+                kind: "binary",
+                op: operator,
+                left: ConstExprLowering.lower(numerator),
+                right: ConstExprLowering.lower(divisor),
+              },
+              environment,
+              WIDEST_SIGNED,
+            ),
       origin: Evaluations.originOf(at),
-      overflow: OverflowBehaviorUtils.fromModifier(
-        OverflowBehaviorUtils.ofLeaves(
-          SafeDivision.operandsOf(args).flatMap((arg) =>
-            OperandTyper.valueLeaves(arg, typing),
-          ),
-        ),
-      ),
+      overflow: OverflowBehaviorUtils.fromModifier(operation.overflow),
+      overflowBounds: operation.overflowBounds,
     };
   }
 

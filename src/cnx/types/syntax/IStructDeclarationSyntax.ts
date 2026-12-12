@@ -1,4 +1,5 @@
 import type TOverflowBehavior from "../TOverflowBehavior";
+import type IOverflowBoundsSyntax from "./IOverflowBoundsSyntax";
 import type ISyntaxNode from "./ISyntaxNode";
 import type TExpression from "./TExpression";
 import type TTypeSyntax from "./TTypeSyntax";
@@ -14,6 +15,8 @@ interface IStructDeclarationSyntax extends ISyntaxNode {
       readonly dimensions: ReadonlyArray<TExpression | null>;
       /** ADR-044: the field's own written clamp/wrap, or null when unwritten */
       readonly overflow: TOverflowBehavior | null;
+      /** ADR-044: the bounds the field's modifier carries; null when none are written */
+      readonly overflowBounds: IOverflowBoundsSyntax | null;
     }
   >;
 }

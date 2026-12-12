@@ -23,8 +23,10 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // test-execution
 // test-adr: 044
 // #1647 same-type control: the counter is a `u8`, exactly as in
-// update-and-init-clamp, and only its overflow modifier differs. `wrap` opts
-// out of ADR-044's clamp, so the header must wrap and emit no clamp helper.
+// update-and-init-clamp, and only its overflow modifiers differ. `wrap` on the
+// counter and its step opts out of ADR-044's clamp (a plain step would make
+// the operation a mix, which saturates), so the header must wrap and emit no
+// clamp helper.
 // The header renders what the statement form renders -- the `u8` narrowed back
 // after integer promotion (MISRA C:2012 Rule 10.3) -- and `stepped` below is
 // that statement form, kept beside the loop so the two snapshots line up.

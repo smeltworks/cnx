@@ -2,6 +2,7 @@ import ConstantEvaluator from "./ConstantEvaluator";
 import invariant from "./invariant";
 import type IEvaluation from "../types/IEvaluation";
 import type IEvaluations from "../types/IEvaluations";
+import type IBoundedStore from "../types/IBoundedStore";
 import type ITypingContext from "../types/ITypingContext";
 import type IAssignmentSyntax from "../types/syntax/IAssignmentSyntax";
 import type TExpression from "../types/syntax/TExpression";
@@ -62,6 +63,41 @@ class Evaluated {
     const folded = Evaluated.store(ctx).operands.get(expr);
     invariant(folded !== undefined, "2.1 never folded this operand's value");
     return ConstantEvaluator.numberOf(folded);
+  }
+
+  /**
+   * ADR-044 (#2602): each value stored into a bounded place, folded at the
+   * place's type (`IEvaluations.stores`)
+   */
+  static boundedStores(
+    ctx: ITypingContext,
+  ): ReadonlyMap<TExpression, IBoundedStore> {
+    return Evaluated.store(ctx).stores;
+  }
+
+  /**
+   * ADR-044 (#2602): each argument passed to a bounded parameter, folded at
+   * the parameter's type (`IEvaluations.arguments`)
+   */
+  static boundedArguments(
+    ctx: ITypingContext,
+  ): ReadonlyMap<TExpression, IBoundedStore> {
+    return Evaluated.store(ctx).arguments;
+  }
+
+  /**
+   * ADR-044 (#2602): each safe division's quotient known at compile time,
+   * stored into a bounded output (`IEvaluations.quotients`)
+   */
+  static boundedQuotients(
+    ctx: ITypingContext,
+  ): ReadonlyMap<TExpression, IBoundedStore> {
+    return Evaluated.store(ctx).quotients;
+  }
+
+  /** Every `safe_div` and `safe_mod` 2.1 evaluated, by its call (`IEvaluations.divisions`) */
+  static divisions(ctx: ITypingContext): ReadonlyMap<TExpression, IEvaluation> {
+    return Evaluated.store(ctx).divisions;
   }
 
   private static store(ctx: ITypingContext): IEvaluations {

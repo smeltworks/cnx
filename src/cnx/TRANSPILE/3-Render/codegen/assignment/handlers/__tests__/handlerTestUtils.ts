@@ -3,6 +3,7 @@
  * Provides common mock setup functions to reduce duplication.
  */
 
+import type TNarrowBounds from "../../../../../2-Plan/types/TNarrowBounds";
 import type IPlannedOverflowHelper from "../../../../../../types/IPlannedOverflowHelper";
 import TestSymbolTable from "../../../../../__tests__/TestSymbolTable";
 import { vi } from "vitest";
@@ -238,6 +239,7 @@ function operandOf(
     bitmapTypeName: null,
     callbackTypeName: null,
     overflow: null,
+    overflowBounds: null,
     hasSideEffect: false,
     volatileAccess: false,
     signChosenByCompiler: false,
@@ -389,7 +391,15 @@ function oneBit(): IOperandType {
   };
 }
 
+/**
+ * ADR-044 (#2602): values narrowed into bounds as 2.3 writes them, each
+ * bound by its literal
+ */
+const narrowBounds: TNarrowBounds = (narrowing, values) =>
+  `${narrowing.helper.name}(${[...values, narrowing.low.text, narrowing.high.text].join(", ")})`;
+
 export default class HandlerTestUtils {
+  static readonly narrowBounds = narrowBounds;
   static readonly withPlannedBitmapField = withPlannedBitmapField;
   static readonly bitWriteOf = bitWriteOf;
   static readonly operandOf = operandOf;

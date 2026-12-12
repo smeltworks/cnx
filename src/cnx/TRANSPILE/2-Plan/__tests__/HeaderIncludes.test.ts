@@ -33,6 +33,7 @@ function variable(name: string, type: TType): IVariableSymbol {
     isConst: false,
     isVolatile: false,
     overflowBehavior: "clamp",
+    overflowBounds: null,
     isAtomic: false,
     isArray: false,
     arrayDimensions: undefined,

@@ -1,0 +1,175 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): an operation whose operands
+// carry the same `clamp(low, high)` or `wrap(low, high)` reduces the exact
+// value of each link into those bounds. With `clamp(0, 100)`,
+// `80 + 80 - 70` is 30: 160 clamps to 100, and 100 - 70 is 30. With
+// `wrap(0, 9)`, `7 + 8` is 5 and `0 - 1` is 9. A `clamp(10, 100)` quotient
+// `20 / 15` is 1, which clamps to 10. Each width's wide type is exercised at
+// its boundary, where saturating at the type's limits, or C's own wrap,
+// would give a different answer: a u16 and a u32 product, a u32
+// difference, an i32 and an i64 `MIN / -1`, an i8 product, and a u64
+// product reduced by residues. A divisor past the operands' type divides
+// whole: `20 / 260` is 0, which wraps into 10..20 as 11, and `20 % 260` is
+// 20, where a divisor truncated to the type, 4, would give 16 and 11. The
+// same holds of an i8 divisor of 260 and a u32 one of 4294967300.
+// NEGATIVE CONTROL: `a | b` is not arithmetic, so it reduces nothing; 9 | 6
+// is 15, and only its store into `clamp(0, 9)` narrows it, to 9. A mix of a
+// bounded and a plain operand saturates at the type's limits: 250 + 10 is
+// 255, which the store wraps by the span 0..9 to 5.
+u8 clampChain(clamp(0, 100) u8 a, clamp(0, 100) u8 b, clamp(0, 100) u8 c) {
+    u8 r <- a + b - c;
+    return r;
+}
+
+u8 wrapSum(wrap(0, 9) u8 a, wrap(0, 9) u8 b) {
+    u8 r <- a + b;
+    return r;
+}
+
+u8 wrapStep(wrap(0, 9) u8 digit) {
+    u8 r <- digit - 1;
+    return r;
+}
+
+u8 clampQuotient(clamp(10, 100) u8 a, clamp(10, 100) u8 b) {
+    u8 r <- a / b;
+    return r;
+}
+
+u16 productU16(wrap(0, 65534) u16 a, wrap(0, 65534) u16 b) {
+    u16 r <- a * b;
+    return r;
+}
+
+u32 productU32(wrap(0, 4294967294) u32 a, wrap(0, 4294967294) u32 b) {
+    u32 r <- a * b;
+    return r;
+}
+
+u32 differenceU32(wrap(0, 4294967294) u32 a, wrap(0, 4294967294) u32 b) {
+    u32 r <- a - b;
+    return r;
+}
+
+i32 quotientI32(wrap(-2147483648, 0) i32 a, wrap(-2147483648, 0) i32 b) {
+    i32 r <- a / b;
+    return r;
+}
+
+i64 quotientI64(wrap(-9223372036854775808, 0) i64 a, wrap(-9223372036854775808, 0) i64 b) {
+    i64 r <- a / b;
+    return r;
+}
+
+i8 productI8(wrap(-128, 126) i8 a, wrap(-128, 126) i8 b) {
+    i8 r <- a * b;
+    return r;
+}
+
+u64 productU64(wrap(3, 18446744073709551613) u64 a, wrap(3, 18446744073709551613) u64 b) {
+    u64 r <- a * b;
+    return r;
+}
+
+u8 quotientPastU8(wrap(10, 20) u8 a) {
+    u8 r <- a / 260;
+    return r;
+}
+
+u8 remainderPastU8(wrap(10, 20) u8 a) {
+    u8 r <- a % 260;
+    return r;
+}
+
+i8 quotientPastI8(wrap(-10, 10) i8 a) {
+    i8 r <- a / 260;
+    return r;
+}
+
+u32 quotientPastU32(wrap(5, 1000000) u32 a) {
+    u32 r <- a / 4294967300;
+    return r;
+}
+
+u8 bitwise(clamp(0, 9) u8 a, clamp(0, 9) u8 b) {
+    clamp(0, 9) u8 r <- a | b;
+    return r;
+}
+
+u8 mixed(wrap(0, 9) u8 a, u8 b) {
+    wrap(0, 9) u8 r <- a + b;
+    return r;
+}
+
+i32 main() {
+    u8 chain <- clampChain(80, 80, 70);
+    if (chain != 30) {
+        return 1;
+    }
+    u8 sum <- wrapSum(7, 8);
+    if (sum != 5) {
+        return 2;
+    }
+    u8 step <- wrapStep(0);
+    if (step != 9) {
+        return 3;
+    }
+    u8 quotient <- clampQuotient(20, 15);
+    if (quotient != 10) {
+        return 4;
+    }
+    u16 product16 <- productU16(65534, 65534);
+    if (product16 != 1) {
+        return 5;
+    }
+    u32 product32 <- productU32(4294967294, 4294967294);
+    if (product32 != 1) {
+        return 6;
+    }
+    u32 difference32 <- differenceU32(3, 7);
+    if (difference32 != 4294967291) {
+        return 7;
+    }
+    i32 quotient32 <- quotientI32(-2147483648, -1);
+    if (quotient32 != -1) {
+        return 8;
+    }
+    i64 quotient64 <- quotientI64(-9223372036854775808, -1);
+    if (quotient64 != -1) {
+        return 9;
+    }
+    i8 product8 <- productI8(-128, -128);
+    if (product8 != 64) {
+        return 10;
+    }
+    u64 product64 <- productU64(18446744073709551613, 18446744073709551613);
+    if (product64 != 4) {
+        return 11;
+    }
+    u8 bits <- bitwise(9, 6);
+    if (bits != 9) {
+        return 12;
+    }
+    u8 mix <- mixed(9, 250);
+    if (mix != 5) {
+        return 13;
+    }
+    u8 pastU8 <- quotientPastU8(20);
+    if (pastU8 != 11) {
+        return 14;
+    }
+    u8 remainderU8 <- remainderPastU8(20);
+    if (remainderU8 != 20) {
+        return 15;
+    }
+    i8 pastI8 <- quotientPastI8(10);
+    if (pastI8 != 0) {
+        return 16;
+    }
+    u32 pastU32 <- quotientPastU32(20);
+    if (pastU32 != 999996) {
+        return 17;
+    }
+    return 0;
+}

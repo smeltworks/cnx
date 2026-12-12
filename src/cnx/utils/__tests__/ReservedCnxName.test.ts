@@ -48,6 +48,12 @@ describe("ReservedCnxName", () => {
       );
     });
 
+    it("builds a parameter's narrowed local carrying the prefix", () => {
+      expect(ReservedCnxName.narrowedParameter("percent")).toBe(
+        "cnx_narrowed_percent",
+      );
+    });
+
     it("builds clamp helpers carrying the prefix", () => {
       expect(ReservedCnxName.overflowHelper("clamp", "add", "u8")).toBe(
         "cnx_clamp_add_u8",
@@ -64,6 +70,7 @@ describe("ReservedCnxName", () => {
       const generated = [
         ReservedCnxName.temporary(3),
         ReservedCnxName.stringLengthCache("msg"),
+        ReservedCnxName.narrowedParameter("level"),
         ReservedCnxName.overflowHelper("clamp", "sub", "u16"),
         ReservedCnxName.ENUM_CLAMP_HELPER,
       ];

@@ -1,0 +1,6 @@
+9:9 error[E0955]: 'wrap' cannot stand on 'string<8>', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).
+13:10 error[E0955]: 'clamp' cannot stand on 'string<4>', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).
+18:14 error[E0955]: 'clamp' cannot stand on 'string<16>', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).

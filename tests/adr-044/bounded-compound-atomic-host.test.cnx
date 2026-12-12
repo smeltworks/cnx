@@ -1,0 +1,39 @@
+#pragma target host
+// test-execution
+// test-adr: 044
+// ADR-044 (#2602): a compound write into a bounded `atomic` place keeps it
+// inside its bounds inside the read-modify-write, as the same write to a
+// place that is not atomic does. On host the read-modify-write is a
+// compare-exchange loop.
+
+atomic wrap(0, 9) u8 ticks <- 5;
+atomic clamp(0, 100) u8 level <- 90;
+atomic wrap(10, 20) u8 circle <- 20;
+// known only at run time: a constant step of 250 is E0868 (ADR-044)
+mut u8 big <- 250;
+
+i32 main() {
+    // operands sharing the bounds: 5 + 7 is 2, then 2 + 7 is 9
+    ticks +<- 7;
+    if (ticks != 2) {
+        return 1;
+    }
+    ticks +<- 7;
+    if (ticks != 9) {
+        return 2;
+    }
+
+    // clamp: 90 + 50 is 100
+    level +<- 50;
+    if (level != 100) {
+        return 3;
+    }
+
+    // a mix saturates at the type: 20 + 250 is 255, wrapped into 10 to 20: 13
+    circle +<- big;
+    if (circle != 13) {
+        return 4;
+    }
+
+    return 0;
+}
