@@ -270,8 +270,7 @@ class IntegerConversionCheck {
     if (was === "bool" || (was !== null && TypeCheckUtils.isInteger(was))) {
       const wasWidth = position.headerField?.bitWidth ?? TYPE_WIDTH[was];
       invariant(
-        landing?.type === was &&
-          (was === "bool" || landing.width === wasWidth),
+        landing?.type === was && (was === "bool" || landing.width === wasWidth),
         `#2721 side by side: a value at ${value.span.line}:${value.span.column} was judged as ${was}/${wasWidth}, now as ${landing?.type}/${landing?.width}`,
       );
     }
@@ -300,6 +299,12 @@ class IntegerConversionCheck {
     return IntegerConversionCheck.landingOf(typing);
   }
 
+  /** Where a value lands in a window -- one element, whatever its size */
+  private landingInWindow(value: TExpression): TLanding | null {
+    const typing = ValuePositions.destinationOf(this.sites, value);
+    return typing === null ? null : IntegerConversionCheck.landingOf(typing);
+  }
+
   /**
    * The type a destination judges a value as, and the bits it holds: a C
    * typedef's is the type it names (#2721), and a header bit-field or a
@@ -314,20 +319,21 @@ class IntegerConversionCheck {
   /** An assignment statement, or a `for` loop's init or update */
   public checkSite(site: IAssignmentSyntax): void {
     if (this.checkCharacterAt(site)) return;
-    if (this.checkStringAt(site.value)) return;
-    if (this.writesWholeString(site) && this.checkNonStringAt(site.value)) {
-      return;
-    }
     const target = site.target;
-    if (
+    // A bit range or a slice is a window into its target: a value lands in
+    // it as one value of the element type, whatever the window's size, and
+    // ADR-007 judges its width, not the integer rules below
+    const window =
       target.kind === "postfix" &&
       OperandTyper.chainOf(target, this.context).steps.some(
         (step) =>
           step.subscript === "bit_range" || step.subscript === "array_slice",
-      )
-    ) {
+      );
+    if (this.checkStringAt(site.value, window)) return;
+    if (this.writesWholeString(site) && this.checkNonStringAt(site.value)) {
       return;
     }
+    if (window) return;
     const targetTyping = ValuePositions.destinationOf(this.sites, site.value);
     if (targetTyping === null) return;
     const landing = IntegerConversionCheck.landingOf(targetTyping);
@@ -634,8 +640,10 @@ class IntegerConversionCheck {
    * integer, a float, a bool, an enum or a bitmap. True when reported, so the
    * value is not judged again as a number.
    */
-  private checkStringAt(value: TExpression): boolean {
-    const landing = this.landingAt(value);
+  private checkStringAt(value: TExpression, window = false): boolean {
+    const landing = window
+      ? this.landingInWindow(value)
+      : this.landingAt(value);
     const scalar =
       landing !== null && IntegerConversionCheck.isScalar(landing.typing);
     // The message names the type as the author wrote it: a scope's enum by
@@ -643,12 +651,13 @@ class IntegerConversionCheck {
     const written = StructInitializerType.valueTypeAt(
       ValuePositions.at(this.positions, value),
     );
+    if (!this.landsString(value)) return false;
     // #2721 side by side: the written type's own test, until CI has compared
     invariant(
       scalar || written === null || !this.isScalarNamed(written, value),
       `#2721 side by side: E0914 at ${value.span.line}:${value.span.column} judged ${written} a scalar, the destination ${landing?.type} not`,
     );
-    if (!scalar || !this.landsString(value)) return false;
+    if (!scalar) return false;
     const target = written ?? landing.type;
     this.found.push({
       code: "E0914",
