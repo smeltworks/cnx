@@ -192,6 +192,7 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 }
 
 // test-execution
+// test-adr: 044
 // ADR-044 (#2602): a compound write into a bounded place is `x <- x op v`.
 // Where its operands share the place's bounds its one link reduces into
 // them, as that operation's does; otherwise the link saturates or wraps as a
