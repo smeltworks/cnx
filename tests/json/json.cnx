@@ -1,0 +1,351 @@
+// Helper (not a test): the JSON validator under test. scope Json holds every
+// parsing rule; the fixture's file exercises them.
+//
+// Checks whether a string<1024> holds one valid JSON document (the strict
+// RFC 8259-interchange grammar: no trailing commas, no leading zeros, no
+// '+5'/'.5'/'5.', no comments, no bare NaN/Infinity; escapes and \uXXXX
+// validated; UTF-8 passes through). The program is a worked example of four
+// language rules that force its shape:
+//   * self-recursion is forbidden (E0423, MISRA C:2012 Rule 17.2), direct or
+//     indirect — open containers live on an explicit stack instead of the
+//     call stack, and nesting past 32 is rejected rather than crashing;
+//   * no break/continue (E0703, ADR-026) — every loop exit is a bool flag;
+//   * a call may not sit in a controlling expression (E0702) — each
+//     character read is stored in a local before the test;
+//   * a string's character has no named cnx type — reads go into u8 with the
+//     (u8) cast and compare against (u8)'x' (E0945/E0810, ADR-024), which
+//     also keeps UTF-8 lead bytes out of the control-character reject.
+
+scope Json {
+    enum ParseStep {
+        Value,
+        Key,
+        Colon,
+        After,
+        Done
+    }
+
+    // The whole parse in one value: position, depth, the open-container
+    // stack, and whether the document is still acceptable.
+    struct ParseState {
+        string<1024> document;
+        u32 documentLength;
+        u32 characterIndex;
+        u32 containerDepth;
+        bool stillValid;
+        ParseStep parseStep;
+        u8[32] openContainers; // one entry per open container: (u8)'[' or (u8)'{'
+    }
+
+    // The character at an index, or NUL past the end. A cnx string is null-
+    // terminated, so NUL cannot occur inside the content and is a safe
+    // out-of-range sentinel.
+    private u8 characterAt(ParseState parseState, u32 index) {
+        if (index < parseState.documentLength) {
+            return (u8)parseState.document[index];
+        }
+        return (u8)0;
+    }
+
+    private u8 currentCharacter(ParseState parseState) {
+        return characterAt(parseState, parseState.characterIndex);
+    }
+
+    private bool isDigit(u8 character) {
+        return (character >= (u8)'0' && character <= (u8)'9');
+    }
+
+    private bool isHexDigit(u8 character) {
+        return (character >= (u8)'0' && character <= (u8)'9') || (character >= (u8)'a' && character <= (u8)'f') || (character >= (u8)'A' && character <= (u8)'F');
+    }
+
+    private void skipWhitespace(mut ParseState parseState) {
+        mut bool moreCharacters <- true;
+        while (moreCharacters = true) {
+            u8 character <- currentCharacter(parseState);
+            if (character = (u8)' ' || character = (u8)'\t' || character = (u8)'\n' || character = (u8)'\r') {
+                parseState.characterIndex +<- 1;
+            } else {
+                moreCharacters <- false;
+            }
+        }
+    }
+
+    private void parseFourHexDigits(mut ParseState parseState) {
+        mut u32 digitsSeen <- 0;
+        mut bool moreCharacters <- true;
+        while (moreCharacters = true && digitsSeen < 4) {
+            u8 character <- currentCharacter(parseState);
+            bool hex <- isHexDigit(character);
+            if (hex = true) {
+                parseState.characterIndex +<- 1;
+                digitsSeen +<- 1;
+            } else {
+                parseState.stillValid <- false;
+                moreCharacters <- false;
+            }
+        }
+    }
+
+    private void parseEscapeSequence(mut ParseState parseState) {
+        parseState.characterIndex +<- 1; // consume the backslash
+        u8 escapeCharacter <- currentCharacter(parseState);
+        if (escapeCharacter = (u8)'"' || escapeCharacter = (u8)'\\' || escapeCharacter = (u8)'/' || escapeCharacter = (u8)'b' || escapeCharacter = (u8)'f' || escapeCharacter = (u8)'n' || escapeCharacter = (u8)'r' || escapeCharacter = (u8)'t') {
+            parseState.characterIndex +<- 1;
+        } else if (escapeCharacter = (u8)'u') {
+            parseState.characterIndex +<- 1;
+            parseFourHexDigits(parseState);
+        } else {
+            parseState.stillValid <- false; // \x, \0, … are not JSON escapes
+        }
+    }
+
+    // Consumes a JSON string token, escapes included. The (u8) reads keep
+    // UTF-8 lead bytes (>= 0x80) out of the control-character reject; a 0
+    // read is the end-of-input sentinel and rejects as unterminated.
+    private void parseStringToken(mut ParseState parseState) {
+        parseState.characterIndex +<- 1;
+        mut bool tokenClosed <- false;
+        while (parseState.stillValid = true && tokenClosed = false) {
+            u8 character <- currentCharacter(parseState);
+            if (character = (u8)'"') {
+                parseState.characterIndex +<- 1;
+                tokenClosed <- true;
+            } else if (character = (u8)'\\') {
+                parseEscapeSequence(parseState);
+            } else if (character < (u8)0x20) {
+                parseState.stillValid <- false;
+            } else {
+                parseState.characterIndex +<- 1;
+            }
+        }
+    }
+
+    // One maximal digit run; an empty run is an error.
+    private void parseDigitRun(mut ParseState parseState) {
+        mut u32 digitCount <- 0;
+        mut bool moreCharacters <- true;
+        while (moreCharacters = true) {
+            u8 character <- currentCharacter(parseState);
+            bool digit <- isDigit(character);
+            if (digit = true) {
+                parseState.characterIndex +<- 1;
+                digitCount +<- 1;
+            } else {
+                moreCharacters <- false;
+            }
+        }
+        if (digitCount = 0) {
+            parseState.stillValid <- false;
+        }
+    }
+
+    // JSON number: -? (0 | [1-9][0-9]*) ('.' [0-9]+)? ([eE] [+-]? [0-9]+)?
+    private void parseNumber(mut ParseState parseState) {
+        u8 head <- currentCharacter(parseState);
+        if (head = (u8)'-') {
+            parseState.characterIndex +<- 1;
+        }
+        u8 lead <- currentCharacter(parseState);
+        bool digit <- isDigit(lead);
+        if (digit = false) {
+            parseState.stillValid <- false;
+            return;
+        }
+        if (lead = (u8)'0') {
+            parseState.characterIndex +<- 1; // a lone 0; a following digit is left as
+        } else {
+            parseDigitRun(parseState); // trailing garbage for the caller to see
+        }
+        u8 dot <- currentCharacter(parseState);
+        if (dot = (u8)'.') {
+            parseState.characterIndex +<- 1;
+            parseDigitRun(parseState);
+        }
+        u8 exponentLetter <- currentCharacter(parseState);
+        if (exponentLetter = (u8)'e' || exponentLetter = (u8)'E') {
+            parseState.characterIndex +<- 1;
+            u8 exponentSign <- currentCharacter(parseState);
+            if (exponentSign = (u8)'+' || exponentSign = (u8)'-') {
+                parseState.characterIndex +<- 1;
+            }
+            parseDigitRun(parseState);
+        }
+    }
+
+    private void matchKeyword(mut ParseState parseState, string<8> keyword) {
+        u32 keywordLength <- keyword.value_char_count;
+        mut bool keywordMatches <- true;
+        mut u32 offset <- 0;
+        while (keywordMatches = true && offset < keywordLength) {
+            u8 wanted <- (u8)keyword[offset];
+            u8 found <- characterAt(parseState, parseState.characterIndex + offset);
+            if (wanted = found) {
+                offset +<- 1;
+            } else {
+                keywordMatches <- false;
+            }
+        }
+        if (keywordMatches = true) {
+            parseState.characterIndex +<- keywordLength;
+        } else {
+            parseState.stillValid <- false;
+        }
+    }
+
+    private void parseLiteral(mut ParseState parseState) {
+        u8 lead <- currentCharacter(parseState);
+        if (lead = (u8)'t') {
+            matchKeyword(parseState, "true");
+        } else if (lead = (u8)'f') {
+            matchKeyword(parseState, "false");
+        } else if (lead = (u8)'n') {
+            matchKeyword(parseState, "null");
+        } else {
+            parseState.stillValid <- false;
+        }
+    }
+
+    // Consumes an opening bracket and lands on the next step. An empty
+    // container closes immediately.
+    private void openContainer(mut ParseState parseState, u8 openingBracket) {
+        if (parseState.containerDepth >= parseState.openContainers.type_element_count) {
+            parseState.stillValid <- false; // nesting past the bound of 32
+            return;
+        }
+        bool opensObject <- (openingBracket = (u8)'{');
+        parseState.openContainers[parseState.containerDepth] <- openingBracket;
+        parseState.containerDepth +<- 1;
+        parseState.characterIndex +<- 1;
+        skipWhitespace(parseState);
+        u8 character <- currentCharacter(parseState);
+        if (opensObject = true && character = (u8)'}') {
+            parseState.characterIndex +<- 1;
+            parseState.containerDepth -<- 1;
+            parseState.parseStep <- ParseStep.After;
+        } else if (opensObject = false && character = (u8)']') {
+            parseState.characterIndex +<- 1;
+            parseState.containerDepth -<- 1;
+            parseState.parseStep <- ParseStep.After;
+        } else if (opensObject = true) {
+            parseState.parseStep <- ParseStep.Key;
+        } else {
+            parseState.parseStep <- ParseStep.Value;
+        }
+    }
+
+    // The object key token, after the opening brace or a comma.
+    private void parseObjectKey(mut ParseState parseState) {
+        skipWhitespace(parseState);
+        u8 character <- currentCharacter(parseState);
+        if (character != (u8)'"') {
+            parseState.stillValid <- false; // keys must be quoted strings
+            return;
+        }
+        parseStringToken(parseState);
+        parseState.parseStep <- ParseStep.Colon;
+    }
+
+    private void parseColon(mut ParseState parseState) {
+        skipWhitespace(parseState);
+        u8 character <- currentCharacter(parseState);
+        if (character != (u8)':') {
+            parseState.stillValid <- false;
+            return;
+        }
+        parseState.characterIndex +<- 1;
+        parseState.parseStep <- ParseStep.Value;
+    }
+
+    private void parseValue(mut ParseState parseState) {
+        skipWhitespace(parseState);
+        u8 character <- currentCharacter(parseState);
+        if (character = (u8)'{' || character = (u8)'[') {
+            openContainer(parseState, character);
+            return;
+        }
+        if (character = (u8)'"') {
+            parseStringToken(parseState);
+            parseState.parseStep <- ParseStep.After;
+            return;
+        }
+        bool digit <- isDigit(character);
+        if (digit = true || character = (u8)'-') {
+            parseNumber(parseState);
+            parseState.parseStep <- ParseStep.After;
+            return;
+        }
+        if (character = (u8)'t' || character = (u8)'f' || character = (u8)'n') {
+            parseLiteral(parseState);
+            parseState.parseStep <- ParseStep.After;
+            return;
+        }
+        parseState.stillValid <- false;
+    }
+
+    // After a member: either the next member, the container's close, or — at
+    // depth 0 — the end of the document.
+    private void finishMember(mut ParseState parseState) {
+        skipWhitespace(parseState);
+        if (parseState.containerDepth = 0) {
+            parseState.parseStep <- ParseStep.Done;
+            return;
+        }
+        u8 character <- currentCharacter(parseState);
+        u32 topOfStack <- parseState.containerDepth - 1;
+        bool insideObject <- (parseState.openContainers[topOfStack] = (u8)'{');
+        if (character = (u8)',') {
+            parseState.characterIndex +<- 1;
+            if (insideObject = true) {
+                parseState.parseStep <- ParseStep.Key;
+            } else {
+                parseState.parseStep <- ParseStep.Value;
+            }
+            return;
+        }
+        if (insideObject = true && character = (u8)'}') {
+            parseState.characterIndex +<- 1;
+            parseState.containerDepth -<- 1;
+            parseState.parseStep <- ParseStep.After;
+            return;
+        }
+        if (insideObject = false && character = (u8)']') {
+            parseState.characterIndex +<- 1;
+            parseState.containerDepth -<- 1;
+            parseState.parseStep <- ParseStep.After;
+            return;
+        }
+        parseState.stillValid <- false; // missing comma / mismatched close
+    }
+
+    private void parseDocument(mut ParseState parseState) {
+        parseState.parseStep <- ParseStep.Value;
+        while (parseState.stillValid = true && parseState.parseStep != ParseStep.Done) {
+            if (parseState.parseStep = ParseStep.Value) {
+                parseValue(parseState);
+            } else if (parseState.parseStep = ParseStep.Key) {
+                parseObjectKey(parseState);
+            } else if (parseState.parseStep = ParseStep.Colon) {
+                parseColon(parseState);
+            } else if (parseState.parseStep = ParseStep.After) {
+                finishMember(parseState);
+            } else {
+                parseState.stillValid <- false; // unreachable: every step has a branch
+            }
+        }
+    }
+
+    // The one entry point the fixture calls: true iff the whole string is
+    // one JSON document. Trailing characters after the first value reject.
+    bool isValidJson(string<1024> document) {
+        mut ParseState parseState;
+        parseState.document <- document;
+        parseState.documentLength <- document.value_char_count;
+        parseState.stillValid <- true;
+        parseDocument(parseState);
+        if (parseState.stillValid = true && parseState.characterIndex != parseState.documentLength) {
+            parseState.stillValid <- false; // trailing characters after one value
+        }
+        return parseState.stillValid;
+    }
+}

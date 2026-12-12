@@ -1,506 +1,173 @@
 // test-execution
 // test-no-warnings
-// A self-contained JSON validity check over a string<1024>: isValidJson
-// returns true iff the whole string is one JSON document (strict RFC 8259
-// interchange grammar: no trailing commas, no leading zeros, no '+5'/'.5'/'5.',
-// no comments, no bare NaN/Infinity; escapes and \uXXXX validated; UTF-8
-// passes through).
-//
-// The program is also a worked example of four language rules that force its
-// shape:
-//   * self-recursion is forbidden (E0423, MISRA C:2012 Rule 17.2), direct or
-//     indirect — open containers live on an explicit stack, and nesting past
-//     32 is rejected rather than crashing;
-//   * no break/continue (E0703, ADR-026) — every loop exit is a bool flag;
-//   * a call may not sit in a controlling expression (E0702) — each jsonChar
-//     read is stored in a local before the test;
-//   * a string's character has no named cnx type — reads go into u8 with the
-//     (u8) cast and compare against (u8)'x' (E0945/E0810, ADR-024), which
-//     also keeps UTF-8 lead bytes out of the control-character reject.
+// Tests: Json.isValidJson over a string<1024> (the parser lives in json.cnx,
+// inside scope Json). Each case gets its own return code: codes 1-9 are
+// inputs that MUST be valid, 10-30 inputs that MUST be invalid — one
+// JSON document, strict RFC 8259-interchange grammar (no trailing commas,
+// no leading zeros, no '+5'/'.5'/'5.', no comments, no bare NaN/Infinity;
+// escapes and \uXXXX validated; UTF-8 passes through; nesting past 32
+// rejected rather than crashed).
+// See json.cnx for the parser and the four language rules that force its
+// shape (no self-recursion E0423, no break/continue E0703, no call in a
+// controlling expression E0702, (u8)-cast character reads E0945/E0810).
 
-enum JsonState {
-    Value,
-    Key,
-    Colon,
-    After,
-    Done
-}
+#include "json.cnx"
 
-struct JsonCtx {
-    string<1024> text;
-    u32 total;
-    u32 pos;
-    u32 depth;
-    bool ok;
-    JsonState state;
-    u8[32] open; // one entry per open container: (u8)'[' or (u8)'{'
-}
+i32 main() {
+    mut string<1024> candidate;
+    mut bool accepted;
 
-// The character at an index, or NUL past the end. A cnx string is null-
-// terminated, so NUL cannot occur inside the content and is a safe out-of-
-// range sentinel.
-u8 jsonAt(JsonCtx st, u32 i) {
-    if (i < st.total) {
-        return (u8)st.text[i];
-    }
-    return (u8)0;
-}
-
-u8 jsonChar(JsonCtx st) {
-    return jsonAt(st, st.pos);
-}
-
-bool jsonIsDigit(u8 ch) {
-    return (ch >= (u8)'0' && ch <= (u8)'9');
-}
-
-bool jsonIsHex(u8 ch) {
-    return (ch >= (u8)'0' && ch <= (u8)'9') || (ch >= (u8)'a' && ch <= (u8)'f') || (ch >= (u8)'A' && ch <= (u8)'F');
-}
-
-void jsonSkipWs(mut JsonCtx st) {
-    mut bool more <- true;
-    while (more = true) {
-        u8 ch <- jsonChar(st);
-        if (ch = (u8)' ' || ch = (u8)'\t' || ch = (u8)'\n' || ch = (u8)'\r') {
-            st.pos +<- 1;
-        } else {
-            more <- false;
-        }
-    }
-}
-
-void jsonHex4(mut JsonCtx st) {
-    mut u32 seen <- 0;
-    mut bool more <- true;
-    while (more = true && seen < 4) {
-        u8 ch <- jsonChar(st);
-        bool hex <- jsonIsHex(ch);
-        if (hex = true) {
-            st.pos +<- 1;
-            seen +<- 1;
-        } else {
-            st.ok <- false;
-            more <- false;
-        }
-    }
-}
-
-void jsonEscape(mut JsonCtx st) {
-    st.pos +<- 1; // consume the backslash
-    u8 e <- jsonChar(st);
-    if (e = (u8)'"' || e = (u8)'\\' || e = (u8)'/' || e = (u8)'b' || e = (u8)'f' || e = (u8)'n' || e = (u8)'r' || e = (u8)'t') {
-        st.pos +<- 1;
-    } else if (e = (u8)'u') {
-        st.pos +<- 1;
-        jsonHex4(st);
-    } else {
-        st.ok <- false; // \x, \0, … are not JSON escapes
-    }
-}
-
-// Consumes a JSON string token, escapes included. The (u8) reads keep UTF-8
-// lead bytes (>= 0x80) out of the control-character reject; a 0 read is the
-// end-of-input sentinel and rejects as an unterminated string.
-void jsonQuoted(mut JsonCtx st) {
-    st.pos +<- 1;
-    mut bool closed <- false;
-    while (st.ok = true && closed = false) {
-        u8 ch <- jsonChar(st);
-        if (ch = (u8)'"') {
-            st.pos +<- 1;
-            closed <- true;
-        } else if (ch = (u8)'\\') {
-            jsonEscape(st);
-        } else if (ch < (u8)0x20) {
-            st.ok <- false;
-        } else {
-            st.pos +<- 1;
-        }
-    }
-}
-
-// One maximal digit run; an empty run is an error.
-void jsonDigits(mut JsonCtx st) {
-    mut u32 seen <- 0;
-    mut bool more <- true;
-    while (more = true) {
-        u8 ch <- jsonChar(st);
-        bool d <- jsonIsDigit(ch);
-        if (d = true) {
-            st.pos +<- 1;
-            seen +<- 1;
-        } else {
-            more <- false;
-        }
-    }
-    if (seen = 0) {
-        st.ok <- false;
-    }
-}
-
-// JSON number: -? (0 | [1-9][0-9]*) ('.' [0-9]+)? ([eE] [+-]? [0-9]+)?
-void jsonNumber(mut JsonCtx st) {
-    u8 head <- jsonChar(st);
-    if (head = (u8)'-') {
-        st.pos +<- 1;
-    }
-    u8 lead <- jsonChar(st);
-    bool d <- jsonIsDigit(lead);
-    if (d = false) {
-        st.ok <- false;
-        return;
-    }
-    if (lead = (u8)'0') {
-        st.pos +<- 1; // a lone 0; a following digit is left as
-    } else {
-        jsonDigits(st); // trailing garbage for the caller to see
-    }
-    u8 dot <- jsonChar(st);
-    if (dot = (u8)'.') {
-        st.pos +<- 1;
-        jsonDigits(st);
-    }
-    u8 exp <- jsonChar(st);
-    if (exp = (u8)'e' || exp = (u8)'E') {
-        st.pos +<- 1;
-        u8 sign <- jsonChar(st);
-        if (sign = (u8)'+' || sign = (u8)'-') {
-            st.pos +<- 1;
-        }
-        jsonDigits(st);
-    }
-}
-
-void jsonWord(mut JsonCtx st, string<8> word) {
-    u32 n <- word.value_char_count;
-    mut bool match <- true;
-    mut u32 i <- 0;
-    while (match = true && i < n) {
-        u8 want <- (u8)word[i];
-        u8 have <- jsonAt(st, st.pos + i);
-        if (want = have) {
-            i +<- 1;
-        } else {
-            match <- false;
-        }
-    }
-    if (match = true) {
-        st.pos +<- n;
-    } else {
-        st.ok <- false;
-    }
-}
-
-void jsonLiteral(mut JsonCtx st) {
-    u8 lead <- jsonChar(st);
-    if (lead = (u8)'t') {
-        jsonWord(st, "true");
-    } else if (lead = (u8)'f') {
-        jsonWord(st, "false");
-    } else if (lead = (u8)'n') {
-        jsonWord(st, "null");
-    } else {
-        st.ok <- false;
-    }
-}
-
-// Consumes an opening bracket and lands on the next state. An empty container
-// closes immediately.
-void jsonOpen(mut JsonCtx st, u8 opener) {
-    if (st.depth >= st.open.type_element_count) {
-        st.ok <- false; // nesting past the bound of 32
-        return;
-    }
-    bool obj <- (opener = (u8)'{');
-    st.open[st.depth] <- opener;
-    st.depth +<- 1;
-    st.pos +<- 1;
-    jsonSkipWs(st);
-    u8 ch <- jsonChar(st);
-    if (obj = true && ch = (u8)'}') {
-        st.pos +<- 1;
-        st.depth -<- 1;
-        st.state <- JsonState.After;
-    } else if (obj = false && ch = (u8)']') {
-        st.pos +<- 1;
-        st.depth -<- 1;
-        st.state <- JsonState.After;
-    } else if (obj = true) {
-        st.state <- JsonState.Key;
-    } else {
-        st.state <- JsonState.Value;
-    }
-}
-
-// The object key token, after the opening brace or a comma.
-void jsonKey(mut JsonCtx st) {
-    jsonSkipWs(st);
-    u8 ch <- jsonChar(st);
-    if (ch != (u8)'"') {
-        st.ok <- false; // keys must be quoted strings
-        return;
-    }
-    jsonQuoted(st);
-    st.state <- JsonState.Colon;
-}
-
-void jsonColon(mut JsonCtx st) {
-    jsonSkipWs(st);
-    u8 ch <- jsonChar(st);
-    if (ch != (u8)':') {
-        st.ok <- false;
-        return;
-    }
-    st.pos +<- 1;
-    st.state <- JsonState.Value;
-}
-
-void jsonValue(mut JsonCtx st) {
-    jsonSkipWs(st);
-    u8 ch <- jsonChar(st);
-    if (ch = (u8)'{' || ch = (u8)'[') {
-        jsonOpen(st, ch);
-        return;
-    }
-    if (ch = (u8)'"') {
-        jsonQuoted(st);
-        st.state <- JsonState.After;
-        return;
-    }
-    bool d <- jsonIsDigit(ch);
-    if (d = true || ch = (u8)'-') {
-        jsonNumber(st);
-        st.state <- JsonState.After;
-        return;
-    }
-    if (ch = (u8)'t' || ch = (u8)'f' || ch = (u8)'n') {
-        jsonLiteral(st);
-        st.state <- JsonState.After;
-        return;
-    }
-    st.ok <- false;
-}
-
-// After a member: either the next member, the container's close, or — at
-// depth 0 — the end of the document.
-void jsonAfter(mut JsonCtx st) {
-    jsonSkipWs(st);
-    if (st.depth = 0) {
-        st.state <- JsonState.Done;
-        return;
-    }
-    u8 ch <- jsonChar(st);
-    u32 top <- st.depth - 1;
-    bool obj <- (st.open[top] = (u8)'{');
-    if (ch = (u8)',') {
-        st.pos +<- 1;
-        if (obj = true) {
-            st.state <- JsonState.Key;
-        } else {
-            st.state <- JsonState.Value;
-        }
-        return;
-    }
-    if (obj = true && ch = (u8)'}') {
-        st.pos +<- 1;
-        st.depth -<- 1;
-        st.state <- JsonState.After;
-        return;
-    }
-    if (obj = false && ch = (u8)']') {
-        st.pos +<- 1;
-        st.depth -<- 1;
-        st.state <- JsonState.After;
-        return;
-    }
-    st.ok <- false; // missing comma / mismatched close
-}
-
-void jsonRun(mut JsonCtx st) {
-    st.state <- JsonState.Value;
-    while (st.ok = true && st.state != JsonState.Done) {
-        if (st.state = JsonState.Value) {
-            jsonValue(st);
-        } else if (st.state = JsonState.Key) {
-            jsonKey(st);
-        } else if (st.state = JsonState.Colon) {
-            jsonColon(st);
-        } else if (st.state = JsonState.After) {
-            jsonAfter(st);
-        } else {
-            st.ok <- false; // unreachable: every state has a branch
-        }
-    }
-}
-
-bool isValidJson(string<1024> text) {
-    mut JsonCtx st;
-    st.text <- text;
-    st.total <- text.value_char_count;
-    st.ok <- true;
-    jsonRun(st);
-    if (st.ok = true && st.pos != st.total) {
-        st.ok <- false; // trailing characters after one value
-    }
-    return st.ok;
-}
-
-// Each case gets its own return code: codes 1-9 are inputs that MUST be
-// valid, 10-29 inputs that MUST be invalid.
-i32 jsonCheck() {
-    mut string<1024> s;
-    mut bool r;
-    s <- "{\"a\": [1, -2.5e+3, true, null, {}], \"b\": \"x\"}";
-    r <- isValidJson(s);
-    if (r = false) {
+    candidate <- "{\"a\": [1, -2.5e+3, true, null, {}], \"b\": \"x\"}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
         return 1;
     }
-    s <- "[ ]";
-    r <- isValidJson(s);
-    if (r = false) {
+    candidate <- "[ ]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
         return 2;
     }
-    s <- "  { \"k\" : \"A\\n\\t\\/\" }  ";
-    r <- isValidJson(s);
-    if (r = false) {
+    candidate <- "  { \"k\" : \"A\\n\\t\\/\" }  ";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
         return 3;
     }
-    s <- "-0.0e-1";
-    r <- isValidJson(s);
-    if (r = false) {
+    candidate <- "-0.0e-1";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
         return 4;
     }
-    s <- "0";
-    r <- isValidJson(s);
-    if (r = false) {
+    candidate <- "0";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
         return 5;
     }
-    s <- "true";
-    r <- isValidJson(s);
-    if (r = false) {
+    candidate <- "true";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
         return 6;
     }
-    s <- "\"just a string\"";
-    r <- isValidJson(s);
-    if (r = false) {
+    candidate <- "\"just a string\"";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
         return 7;
     }
-    s <- "\"café\"";
-    r <- isValidJson(s);
-    if (r = false) {
+    candidate <- "\"café\"";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
         return 8;
     }
     // 32-deep nesting is at the stack's bound and must still pass
-    s <- "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]";
-    r <- isValidJson(s);
-    if (r = false) {
+    candidate <- "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
         return 9;
     }
     // 33-deep exceeds it: rejected, not crashed
-    s <- "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 10;
     }
-    s <- "";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 11;
     }
-    s <- ",";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- ",";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 12;
     }
-    s <- "{,}";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "{,}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 13;
     }
-    s <- "[1,]";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "[1,]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 14;
     }
-    s <- "[01]";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "[1, 2,]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 15;
     }
-    s <- "[1.]";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "[01]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 16;
     }
-    s <- "{\"a\" 1}";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "[1.]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 17;
     }
-    s <- "{a:1}";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "{\"a\" 1}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 18;
     }
-    s <- "[tru]";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "{a:1}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 19;
     }
-    s <- "[TRUE]";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "[tru]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 20;
     }
-    s <- "\"oops";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "[TRUE]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 21;
     }
-    s <- "{}{}";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "\"oops";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 22;
     }
-    s <- "1 2";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "{}{}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 23;
     }
-    s <- "[1 2]";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "1 2";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 24;
     }
-    s <- "\"\\x41\"";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "[1 2]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 25;
     }
-    s <- "0x1";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "\"\\x41\"";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 26;
     }
-    s <- "+5";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "0x1";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 27;
     }
-    s <- "[";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "+5";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 28;
     }
-    s <- "\"\\u12\"";
-    r <- isValidJson(s);
-    if (r = true) {
+    candidate <- "[";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
         return 29;
     }
+    candidate <- "\"\\u12\"";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 30;
+    }
     return 0;
-}
-
-i32 main() {
-    return jsonCheck();
 }
