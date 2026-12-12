@@ -1278,6 +1278,11 @@ u8 next() {
       "u8 r <- (u8)(plain > 0);",
     ],
     [
+      "a call the typer cannot type, as a cast's whole operand",
+      "f32 r <- (f32)mystery();",
+      "f32 r <- (f32)plain;",
+    ],
+    [
       "a call the typer cannot type, under two casts",
       "u8 r <- (u8)((f32)(1.0 + mystery()));",
       "u8 r <- (u8)((f32)(1.0 + 2.0));",
