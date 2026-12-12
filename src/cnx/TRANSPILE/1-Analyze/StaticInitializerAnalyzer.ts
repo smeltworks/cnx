@@ -56,8 +56,8 @@ class StaticInitializerAnalyzer {
       }
     }
     for (const value of StaticInitializers.strings(program)) {
-      const unnarrowed = this.unnarrowedString(value);
-      if (unnarrowed) errors.push(unnarrowed);
+      const unchecked = this.uncheckedString(value);
+      if (unchecked) errors.push(unchecked);
     }
     return errors;
   }
@@ -70,7 +70,7 @@ class StaticInitializerAnalyzer {
    * initializer takes (C11 6.7.9p4), could keep it there, the rule
    * `unchecked` applies to a header value.
    */
-  private unnarrowedString(value: TExpression): IStaticInitializerError | null {
+  private uncheckedString(value: TExpression): IStaticInitializerError | null {
     const store = Evaluated.boundedStores(this.context).get(value);
     if (store === undefined || value.kind !== "literal") return null;
     return {
