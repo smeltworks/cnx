@@ -113,7 +113,7 @@ class SafeDivision {
    * type too, but what the call writes is its quotient.
    */
   static storedInOutput(index: number): boolean {
-    return index === 3;
+    return index === DEFAULT;
   }
 
   static outputName(args: readonly TExpression[]): string | null {
