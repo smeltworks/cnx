@@ -29,6 +29,13 @@ type TValueSite =
       readonly kind: "field";
       readonly initializer: TExpressionOf<"structInitializer">;
       readonly field: string;
+      /**
+       * The initializer builds a C header's struct, whose fields 2.1 types as
+       * the header declares them (#2531): false for a cnx struct's, and for a
+       * struct 2.1 cannot see. Decided once, by 2.1's walk, for every field
+       * of the initializer (#1754 review)
+       */
+      readonly buildsHeaderStruct: boolean;
     }
   | {
       readonly kind: "argument";

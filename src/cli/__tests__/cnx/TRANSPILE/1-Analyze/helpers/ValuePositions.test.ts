@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import ValuePositions from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import StatementNodes from "../../../../../../cnx/utils/StatementNodes";
 import testAnalysisContextFor from "../testAnalysisContextFor";
+import headerFlagsTable from "../headerFlagsTable";
 
 /** Each distinct site the walk recorded: its kind, and its destination's type */
 const destinations = (
@@ -110,6 +111,41 @@ describe("ValuePositions -- each site's destination type", () => {
         "geo.cnx": "struct Point {\n    i16 x;\n    i16 y;\n}\n",
       }),
     ).toContainEqual({ kind: "field", destination: "i16" });
+  });
+
+  // #1754 review: whether an initializer builds a header's struct is decided
+  // once, on each of its fields' sites, for the checks that judge a header
+  // field by the header's rules
+  it("records on each field's site whether its initializer builds a header's struct", () => {
+    const { syntax, context } = testAnalysisContextFor(
+      [
+        "struct Local {",
+        "    u8 whole;",
+        "}",
+        "void t() {",
+        "    HeaderFlags h <- { whole: 200, part: 5 };",
+        "    Local l <- { whole: 200 };",
+        "}",
+      ].join("\n"),
+      { symbolTable: headerFlagsTable(), cppMode: false },
+    );
+    const { sites } = ValuePositions.of(syntax, context);
+    const fields = [...new Set(sites.values())].flatMap((at) =>
+      at.site.kind === "field"
+        ? [
+            [
+              at.site.field,
+              at.site.buildsHeaderStruct,
+              at.destination?.typeName,
+            ],
+          ]
+        : [],
+    );
+    expect(fields).toEqual([
+      ["whole", true, "u8"],
+      ["part", true, "u8"],
+      ["whole", false, "u8"],
+    ]);
   });
 
   it("records no destination for a comparison operand", () => {

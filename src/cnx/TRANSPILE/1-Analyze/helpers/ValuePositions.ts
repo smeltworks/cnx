@@ -31,7 +31,6 @@ const NOWHERE: IValuePosition = {
   isDeclaration: false,
   inList: false,
   supplied: false,
-  headerField: null,
 };
 
 const NO_TYPE: IValuePosition = { ...NOWHERE, supplied: true };
@@ -372,20 +371,25 @@ class ValuePositionWalk {
         : null;
     for (const field of init.fields) {
       const header =
-        structName === null && headerStruct !== null
-          ? this.headerField(
+        headerStruct === null
+          ? null
+          : this.headerField(
               headerStruct,
               field.name,
               site?.destination ?? null,
-            )
-          : null;
+            );
       this.place(
         field.value,
         structName !== null
           ? fieldPosition(symbols, structName, field.name)
           : (header?.position ?? NO_TYPE),
         {
-          site: { kind: "field", initializer: init, field: field.name },
+          site: {
+            kind: "field",
+            initializer: init,
+            field: field.name,
+            buildsHeaderStruct: headerStruct !== null,
+          },
           outer: site,
           destination:
             structName !== null
@@ -428,7 +432,6 @@ class ValuePositionWalk {
         typeText,
         isArray: field.dimensions.length > 0,
         dimensions: field.dimensions,
-        headerField: field,
       },
       destination: field,
     };
@@ -529,6 +532,22 @@ class ValuePositions {
     const at = sites.get(value);
     invariant(at !== undefined, "2.1's value walk gave this value a site");
     return at;
+  }
+
+  /**
+   * Whether a struct initializer's field `value` lands in a C header's
+   * struct, as the walk decided it once for the initializer (#1754 review)
+   */
+  static buildsHeaderStruct(
+    sites: ReadonlyMap<TExpression, IValueSite>,
+    value: TExpression,
+  ): boolean {
+    const at = ValuePositions.siteOf(sites, value).site;
+    invariant(
+      at.kind === "field",
+      "a struct initializer's field has a field site",
+    );
+    return at.buildsHeaderStruct;
   }
 
   /** `expr`'s position; one the walk never placed stands nowhere */
