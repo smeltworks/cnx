@@ -1832,6 +1832,7 @@ class CodeGenWalker {
       floatBitWrites: new Set(),
       compoundOverflows: new Set(),
       boundedCompounds: new Set(),
+      boundedPartialWrites: new Set(),
       bitmapFieldWrites: new Set(),
       atomicForms: new Set(),
     };
@@ -2074,6 +2075,11 @@ class CodeGenWalker {
       this.filePlan.boundedCompounds.keys(),
       this.rendering.boundedCompounds,
       "bounded compound",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.boundedPartialWrites.keys(),
+      this.rendering.boundedPartialWrites,
+      "bounded partial write",
     );
     CodeGenWalker.assertAllRendered(
       CodeGenWalker.decidedSites(this.filePlan.bitmapFieldWrites),
@@ -4077,6 +4083,11 @@ class CodeGenWalker {
         site,
         this.rendering.boundedCompounds,
       ),
+      plannedPartialBounds: CodeGenWalker.decidedAt(
+        this.filePlan.boundedPartialWrites,
+        site,
+        this.rendering.boundedPartialWrites,
+      ),
       narrowBounds: (narrowing, values) =>
         this.renderBoundsNarrowing(narrowing, values),
       plannedSliceSource: this.filePlan.sliceSources.get(site) ?? null,
@@ -4115,6 +4126,16 @@ class CodeGenWalker {
       toCOperator: (cnxOp, line) =>
         AssignmentOperatorMapper.toCOperator(cnxOp, line),
     });
+    if (assignCtx.plannedPartialBounds !== null) {
+      // #1241: ADR-044's rule -- every store into a bounded place is
+      // narrowed into its bounds -- fired in 2.2 for this partial write
+      AdrProvenance.record(
+        "044",
+        assignCtx.targetLine,
+        undefined,
+        assignCtx.targetDeclaredAt,
+      );
+    }
     // ADR-065: the classifier and handlers reach 2.3's state through the context
     const assignmentKind = AssignmentClassifier.classify(assignCtx);
     const handler = AssignmentHandlerRegistry.getHandler(assignmentKind);

@@ -167,6 +167,9 @@ function buildSliceWrites(
     rawName,
   );
 
+  // ADR-044 (#2602): each element a slice writes into a bounded array is
+  // narrowed into the array's bounds
+  const bounds = ctx.plannedPartialBounds;
   return SliceWrites.render({
     element: dest,
     source: src,
@@ -175,6 +178,10 @@ function buildSliceWrites(
     elementCount,
     state: ctx.state,
     at: (k) => `${name}[${geometry.offsetValue + k}]`,
+    stored:
+      bounds === null
+        ? undefined
+        : (element) => ctx.narrowBounds(bounds, [element]),
   }).join("\n");
 }
 

@@ -5,6 +5,7 @@
  * code for an assignment. Built once by the context extractor, then used
  * by the classifier and handlers.
  */
+import type IPlannedBoundsNarrowing from "./IPlannedBoundsNarrowing";
 import type IPlannedLinkReduction from "./IPlannedLinkReduction";
 import type TNarrowBounds from "./TNarrowBounds";
 import type IPlannedBitmapOperation from "./IPlannedBitmapOperation";
@@ -96,6 +97,12 @@ interface IAssignmentContext {
    * place keeps it inside its bounds, or null for a place with none
    */
   readonly plannedBounds: IPlannedLinkReduction | null;
+  /**
+   * ADR-044 (#2602): 2.2's decision: the narrowing of what a write of part
+   * of a bounded place stores -- the integer a bit range recomposes, each
+   * element a slice writes -- or null for a place with none
+   */
+  readonly plannedPartialBounds: IPlannedBoundsNarrowing | null;
   /** ADR-044 (#2602): writes values narrowed into bounds, as a store's are */
   readonly narrowBounds: TNarrowBounds;
   /** 2.2's decision: how a slice write reads its source (#1081), or null */

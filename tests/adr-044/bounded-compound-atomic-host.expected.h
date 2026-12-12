@@ -7,6 +7,7 @@
  */
 
 #include <stdint.h>
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -17,6 +18,7 @@ extern volatile uint8_t ticks;
 extern volatile uint8_t level;
 extern volatile uint8_t circle;
 extern uint8_t big;
+extern bool on;
 
 #ifdef __cplusplus
 }

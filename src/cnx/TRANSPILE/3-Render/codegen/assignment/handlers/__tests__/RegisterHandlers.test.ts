@@ -105,6 +105,7 @@ function createMockContext(
       identifiers.slice(0, -1).join("__"),
     ),
     plannedBounds: null,
+    plannedPartialBounds: null,
     narrowBounds: HandlerTestUtils.narrowBounds,
     ...overrides,
   } as IAssignmentContext;

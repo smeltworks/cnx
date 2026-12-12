@@ -87,6 +87,22 @@ class BoundsNarrowing {
     return BoundsNarrowing.intoPlace(destination, bounds, typing);
   }
 
+  /**
+   * ADR-044 (#2602): a write of part of a bounded place stores into the
+   * place, so what it stores is narrowed into the place's bounds, by its
+   * modifier; null where `place` has none. `place` is what the write's last
+   * subscript indexes: an integer whose bits a bit range writes, which the
+   * write stores whole again, or an array whose elements a slice writes.
+   */
+  static ofPartialWrite(
+    place: IOperandType | null,
+    typing: ITypingContext,
+  ): IPlannedBoundsNarrowing | null {
+    const bounds = place?.overflowBounds ?? null;
+    if (place === null || bounds === null) return null;
+    return BoundsNarrowing.intoPlace(place, bounds, typing);
+  }
+
   /** The narrowing into `place`'s own bounds, by its own modifier */
   private static intoPlace(
     place: IOperandType,

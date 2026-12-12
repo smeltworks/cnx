@@ -117,6 +117,15 @@ interface IFilePlan {
     IPlannedEntryNarrowing
   >;
   /**
+   * ADR-044 (#2602): each write of part of a bounded place, a bit range of
+   * an integer or a slice of an array, with the narrowing of what it stores
+   * (`BoundsNarrowing.ofPartialWrite`)
+   */
+  readonly boundedPartialWrites: ReadonlyMap<
+    IAssignmentSyntax,
+    IPlannedBoundsNarrowing
+  >;
+  /**
    * ADR-044 (#2602): each compound write into a bounded place, with how its
    * one link reduces into its operands' bounds or is narrowed into the
    * target's (`BoundsNarrowing.ofCompound`)

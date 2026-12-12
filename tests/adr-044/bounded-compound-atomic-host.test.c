@@ -9,6 +9,7 @@
 
 
 #include <stdint.h>
+#include <stdbool.h>
 
 // ADR-044: Overflow helper functions
 #include <limits.h>
@@ -76,7 +77,8 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // ADR-044 (#2602): a compound write into a bounded `atomic` place keeps it
 // inside its bounds inside the read-modify-write, as the same write to a
 // place that is not atomic does. On host the read-modify-write is a
-// compare-exchange loop.
+// compare-exchange loop. A bit write stores the whole place again, so the
+// value it recomposes is narrowed there too.
 volatile uint8_t ticks = 5U;
 
 volatile uint8_t level = 90U;
@@ -85,6 +87,8 @@ volatile uint8_t circle = 20U;
 
 // known only at run time: a constant step of 250 is E0868 (ADR-044)
 uint8_t big = 250U;
+
+bool on = true;
 
 int main(void) {
     {
@@ -138,6 +142,19 @@ int main(void) {
     }
     if (circle != 13) {
         return 4;
+    }
+    {
+        /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
+        bool __operand = on;
+        uint8_t __old;
+        uint8_t __new;
+        __atomic_load(&level, &__old, __ATOMIC_RELAXED);
+        do {
+            __new = cnx_clamp_bounds_u8((uint8_t)((__old & ~(1U << 7)) | ((__operand ? 1U : 0U) << 7)), 0U, 100U);
+        } while (!__atomic_compare_exchange(&level, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+    }
+    if (level != 100) {
+        return 5;
     }
     return 0;
 }

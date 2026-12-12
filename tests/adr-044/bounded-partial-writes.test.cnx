@@ -1,0 +1,70 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): every store into a bounded
+// place is narrowed into the place's own bounds, a write of part of the
+// place included. A bit write stores the whole integer again, so the value
+// it recomposes is narrowed; a slice stores each element it writes, so each
+// is narrowed. The values arrive as parameters, so they are known only at
+// run time. An `atomic` place's bit write is in the
+// bounded-compound-atomic fixtures, one per form of the write.
+// - `sharedLevel` (`clamp(0, 100)`, one include away) is 100; setting bit 7
+//   gives 228, narrowed to 100.
+// - `sharedRing[1]` (`wrap(10, 20)`) is 20; setting bit 3 gives 28, wrapped
+//   to 17 (10 + 18 mod 11).
+// - `dial.level` (a `clamp(0, 100)` field of an included struct) is 100;
+//   writing 15 into bits 4..7 gives 244, narrowed to 100.
+// - `digit` (`wrap(0, 9)`) is 9; writing 15 into bits 0..3 gives 15, wrapped
+//   to 5.
+// - `levels[0]` (`clamp(0, 100)` elements) is 0; writing 15 into bits 4..7
+//   gives 240, narrowed to 100.
+// - `digits[0, 2] <- 0x0C0B` writes the bytes 11 and 12, wrapped to 1 and 2.
+// NEGATIVE CONTROL: `plain`, a `u8` with no bounds, is 100; setting bit 7
+// gives 228, which it keeps.
+#include "adr-044-bounded.cnx"
+
+mut wrap(0, 9) u8 digit <- 9;
+mut clamp(0, 100) u8[2] levels <- [0*];
+mut wrap(0, 9) u8[4] digits <- [0*];
+mut u8 plain <- 100;
+
+u32 partialWrites(bool on, u8 nibble, u16 pair) {
+    sharedLevel <- 100;
+    sharedLevel[7] <- on;
+    if (sharedLevel != 100) {
+        return 1;
+    }
+    sharedRing[1] <- 20;
+    sharedRing[1][3] <- on;
+    if (sharedRing[1] != 17) {
+        return 2;
+    }
+    mut Dial dial <- { level: 100 };
+    dial.level[4, 4] <- nibble;
+    if (dial.level != 100) {
+        return 3;
+    }
+    digit[0, 4] <- nibble;
+    if (digit != 5) {
+        return 4;
+    }
+    levels[0][4, 4] <- nibble;
+    if (levels[0] != 100) {
+        return 5;
+    }
+    digits[0, 2] <- pair;
+    if (digits[0] != 1) {
+        return 6;
+    }
+    if (digits[1] != 2) {
+        return 7;
+    }
+    plain[7] <- on;
+    if (plain != 228) {
+        return 8;
+    }
+    return 0;
+}
+
+u32 main() {
+    return partialWrites(true, 15, 0x0C0B);
+}

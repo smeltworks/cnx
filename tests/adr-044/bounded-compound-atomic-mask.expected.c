@@ -9,6 +9,7 @@
 
 
 #include <stdint.h>
+#include <stdbool.h>
 
 // ADR-050: Platform-portable IRQ wrappers for critical sections
 #if defined(__arm__) || defined(__ARM_ARCH)
@@ -107,7 +108,9 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // test-adr: 044
 // ADR-044 (#2602): a compound write into a bounded `atomic` place keeps it
 // inside its bounds inside the read-modify-write. On atmega328p the
-// read-modify-write is the interrupt-mask region.
+// read-modify-write is the interrupt-mask region. A bit write
+// stores the whole place again, so the value it recomposes is narrowed there
+// too.
 // `bounded-compound-atomic-host` runs the same writes.
 volatile uint8_t ticks = 5U;
 
@@ -115,7 +118,7 @@ volatile uint8_t level = 90U;
 
 volatile uint8_t circle = 20U;
 
-void step(const uint8_t big) {
+void step(const uint8_t big, const bool on) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
@@ -132,6 +135,12 @@ void step(const uint8_t big) {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
         circle = cnx_wrap_bounds_u8(cnx_clamp_add_u8(circle, big), 10U, 20U);
+        __cnx_set_PRIMASK(__primask);
+    }
+    {
+        uint32_t __primask = __cnx_get_PRIMASK();
+        __cnx_disable_irq();
+        level = cnx_clamp_bounds_u8((uint8_t)((level & ~(1U << 7)) | ((on ? 1U : 0U) << 7)), 0U, 100U);
         __cnx_set_PRIMASK(__primask);
     }
 }

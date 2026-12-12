@@ -7,6 +7,7 @@
  */
 
 #include <stdint.h>
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,7 +19,7 @@ extern volatile uint8_t level;
 extern volatile uint8_t circle;
 
 /* Function prototypes */
-void step(const uint8_t big);
+void step(const uint8_t big, const bool on);
 
 #ifdef __cplusplus
 }

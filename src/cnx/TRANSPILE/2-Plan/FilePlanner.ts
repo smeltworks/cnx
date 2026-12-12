@@ -151,6 +151,7 @@ import type IPlannedLinkReduction from "./types/IPlannedLinkReduction";
 import OverflowHelper from "./OverflowHelper";
 import BoundsNarrowing from "./BoundsNarrowing";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
+import type IPlannedBoundsNarrowing from "./types/IPlannedBoundsNarrowing";
 import type IPlannedSafeDivisionCall from "./types/IPlannedSafeDivisionCall";
 import type IPlannedSliceSource from "./types/IPlannedSliceSource";
 import type IPlannedWholeArrayWrite from "./types/IPlannedWholeArrayWrite";
@@ -1983,6 +1984,11 @@ class FilePlanner {
       (helper) =>
         FilePlanner.useOverflowHelper(helper, decidedCTypes, requirements),
     );
+    const boundedPartialWrites = this.planBoundedPartialWrites(
+      program,
+      (helper) =>
+        FilePlanner.useOverflowHelper(helper, decidedCTypes, requirements),
+    );
     const atomicForms = this.planInterruptSafety(
       program,
       valuePositions,
@@ -2037,6 +2043,7 @@ class FilePlanner {
       bitmapClamps,
       boundedStores,
       entryNarrowings,
+      boundedPartialWrites,
       compoundBitmapClamps,
       wholeBitmapOperations: wholeBitmap.operations,
       wholeBitmapCompounds: wholeBitmap.compounds,
@@ -4180,6 +4187,37 @@ class FilePlanner {
       }
     }
     return { values, ranges };
+  }
+
+  /**
+   * ADR-044 (#2602): each write of part of a bounded place -- a bit range of
+   * a bounded integer, a slice of a bounded array -- with the narrowing of
+   * what it stores (`BoundsNarrowing.ofPartialWrite`). A bitmap field's bits
+   * are the bitmap's, which takes no bounds of its own.
+   */
+  private planBoundedPartialWrites(
+    program: IProgramSyntax,
+    use: (helper: IPlannedOverflowHelper) => void,
+  ): ReadonlyMap<IAssignmentSyntax, IPlannedBoundsNarrowing> {
+    const typing = this.state.typingContext();
+    const planned = new Map<IAssignmentSyntax, IPlannedBoundsNarrowing>();
+    for (const entry of program.members) {
+      for (const site of StatementNodes.assignments(entry.declaration)) {
+        const last = OperandTyper.chainOf(site.target, typing).steps.at(-1);
+        if (
+          last === undefined ||
+          last.fieldBits !== null ||
+          (last.subscript !== "bit_range" && last.subscript !== "array_slice")
+        ) {
+          continue;
+        }
+        const narrowing = BoundsNarrowing.ofPartialWrite(last.before, typing);
+        if (narrowing === null) continue;
+        use(narrowing.helper);
+        planned.set(site, narrowing);
+      }
+    }
+    return planned;
   }
 
   /** What a `<-` bit write knows of the bits it stores, or null (#2483) */
