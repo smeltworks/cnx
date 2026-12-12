@@ -8,6 +8,7 @@ import BareOperand from "./BareOperand";
 import type TCSymbol from "../types/symbols/c/TCSymbol";
 import type TCppSymbol from "../types/symbols/cpp/TCppSymbol";
 import type IForeignSymbolLookup from "../types/IForeignSymbolLookup";
+import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import type IOperandType from "../types/IOperandType";
 import type ITargetDescription from "../types/ITargetDescription";
 import type IStructFieldInfo from "../types/symbols/IStructFieldInfo";
@@ -208,6 +209,40 @@ class ForeignTypeFacts {
       .operand;
   }
 
+  /**
+   * #2531: a header's type named in a cnx declaration, as `lookup` -- the
+   * headers of the file that wrote the declaration -- reads it, for 1.4 to
+   * record on the settled type. Every fact a reader asks of the type is
+   * taken here, so no reader looks the name up again among its own headers.
+   */
+  static reading(
+    name: string,
+    lookup: IForeignSymbolLookup,
+    target: ITargetDescription | null,
+  ): IHeaderTypeReading {
+    const walked = ForeignTypeFacts.elementOf(name, lookup, target);
+    return {
+      element: walked?.element ?? null,
+      dimensions: walked?.dimensions ?? [],
+      volatile: walked?.volatile ?? false,
+      spelling: walked?.spelling ?? null,
+      named: walked?.named ?? null,
+      bits: ForeignTypeFacts.typeBits(name, lookup, target),
+      fieldCount: ForeignTypeFacts.fieldCount(name, lookup),
+    };
+  }
+
+  /**
+   * `operandType` of a recorded reading (#2531), the declaration's own
+   * dimensions leading: what the file that wrote the type reads it as
+   */
+  static readOperand(
+    reading: IHeaderTypeReading,
+    dimensions: ReadonlyArray<number | string>,
+  ): IOperandType | null {
+    return ForeignTypeFacts.operandOf(reading, dimensions);
+  }
+
   /** `operandType`, and the spelling its element was named by */
   private static walkedOperand(
     cType: string,
@@ -222,7 +257,10 @@ class ForeignTypeFacts {
   }
 
   private static operandOf(
-    walked: ReturnType<typeof ForeignTypeFacts.elementOf>,
+    walked: Pick<
+      IHeaderTypeReading,
+      "element" | "dimensions" | "volatile" | "spelling"
+    > | null,
     dimensions: ReadonlyArray<number | string>,
   ): IOperandType | null {
     const element = walked?.element ?? null;

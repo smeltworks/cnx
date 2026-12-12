@@ -1,0 +1,11 @@
+// Issue #2531 helper: Level, Height and Window as other-levels.h declares them,
+// used only inside a function body, so this file's generated header includes no
+// C header. lib/levels.cnx names them in its interface, as levels-interface.h
+// declares them.
+#include "other-levels.h"
+
+u32 levelReaderBits() {
+    u32 first <- Level.type_bit_length;
+    u32 second <- Height.type_bit_length;
+    return first + second + Window.type_bit_length;
+}

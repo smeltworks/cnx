@@ -1258,31 +1258,38 @@ class OperandTyper {
     dimensions: ReadonlyArray<number | string>,
     ctx: ITypingContext,
   ): IOperandType {
-    // A header's type named in a cnx declaration (`real_t x`,
-    // `float32_t v`): 1.3 guesses a named type's kind from its spelling
-    // (#1720), so a name that is no cnx struct, enum or bitmap, and that is
-    // a C type or a header's, is asked of the header too (#1668 review:
-    // it was untyped, and `x * i` went to an integer clamp helper).
+    // #2531: a header's type named in a declaration is the one the file
+    // that wrote it reads, which 1.4 recorded. This file's own headers may
+    // declare the name differently.
+    const header = TTypeUtils.headerReadingOf(type);
+    if (header !== undefined) {
+      return OperandTyper.headerOperand(
+        type,
+        ForeignTypeFacts.readOperand(header, dimensions),
+        dimensions,
+      );
+    }
+    // A header's type written here with no record -- 1.4 records every
+    // declaration's (`real_t x`, `float32_t v`): 1.3 guesses a named type's
+    // kind from its spelling (#1720), so a name that is no cnx struct, enum
+    // or bitmap, and that is a C type or a header's, is asked of the header
+    // too (#1668 review: it was untyped, and `x * i` went to an integer
+    // clamp helper).
     if (
       type.kind === "external" ||
       (OperandTyper.isNamedKind(type) &&
         OperandTyper.namesHeaderType(type.name, ctx))
     ) {
-      const foreign = ForeignTypeFacts.operandType(
-        type.name,
-        ctx.symbolTable,
-        OperandTyper.target(ctx),
+      return OperandTyper.headerOperand(
+        type,
+        ForeignTypeFacts.operandType(
+          type.name,
+          ctx.symbolTable,
+          OperandTyper.target(ctx),
+          dimensions,
+        ),
         dimensions,
       );
-      if (foreign) return { ...foreign, form: DECLARED };
-      // #2497: one the typer cannot read -- `operandType`'s typedef walk
-      // stops at a `*`, so a pointer or function-pointer typedef, and a C++
-      // template's instance (`Vector<uint32_t>`)
-      return {
-        ...OperandTyper.plain(TypeResolver.getTypeName(type)),
-        dimensions,
-        unreadHeaderType: true,
-      };
     }
     if (type.kind === "array") {
       return OperandTyper.fromType(
@@ -1307,6 +1314,23 @@ class OperandTyper {
       default:
         return base;
     }
+  }
+
+  /** A header's type, as `operandType` or a recorded reading types it */
+  private static headerOperand(
+    type: TType,
+    foreign: IOperandType | null,
+    dimensions: ReadonlyArray<number | string>,
+  ): IOperandType {
+    if (foreign) return { ...foreign, form: DECLARED };
+    // #2497: one the typer cannot read -- the typedef walk stops at a `*`,
+    // so a pointer or function-pointer typedef, and a C++ template's
+    // instance (`Vector<uint32_t>`)
+    return {
+      ...OperandTyper.plain(TypeResolver.getTypeName(type)),
+      dimensions,
+      unreadHeaderType: true,
+    };
   }
 
   /**

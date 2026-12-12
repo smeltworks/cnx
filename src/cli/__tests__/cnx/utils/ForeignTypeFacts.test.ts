@@ -356,3 +356,64 @@ describe("ForeignTypeFacts", () => {
     });
   });
 });
+
+// #2531: 1.4 records how the declaring file reads a header's type; every
+// reader types the record as `operandType` types the name in those headers
+describe("ForeignTypeFacts.reading (#2531)", () => {
+  const table = new SymbolTable();
+  for (const [name, type] of [
+    ["depth_base_t", "uint8_t"],
+    ["Depth", "depth_base_t"],
+    ["count_t", "size_t"],
+    ["volatile_level_t", "volatile uint32_t"],
+    ["ratio_t", "float"],
+    ["Handle", "const uint8_t *"],
+  ]) {
+    table.addCSymbol({ ...C_HEADER, kind: "type", name, type });
+  }
+  table.addStructField("Pair", "a", "uint8_t", undefined, undefined, "api.h");
+  table.addStructField("Pair", "b", "uint8_t", undefined, undefined, "api.h");
+  const targets = {
+    host: TargetCatalogFile.targets(NodeFileSystem.instance).get("host")!,
+    avr: TargetCatalogFile.targets(NodeFileSystem.instance).get("atmega328p")!,
+    none: null,
+  };
+
+  it.each(
+    ["Depth", "count_t", "volatile_level_t", "ratio_t", "Handle"].flatMap(
+      (name) => Object.keys(targets).map((target) => [name, target]),
+    ),
+  )(
+    "types %s under %s from its reading as operandType does",
+    (name, target) => {
+      const model = targets[target as keyof typeof targets];
+      const reading = ForeignTypeFacts.reading(name, table, model);
+
+      for (const dimensions of [[], [4]]) {
+        expect(ForeignTypeFacts.readOperand(reading, dimensions)).toEqual(
+          ForeignTypeFacts.operandType(name, table, model, dimensions),
+        );
+      }
+    },
+  );
+
+  it("records a typedef chain's element and width at its end", () => {
+    expect(ForeignTypeFacts.reading("Depth", table, null)).toMatchObject({
+      element: { typeName: "u8", category: "unsigned", bitWidth: 8 },
+      bits: 8,
+      fieldCount: null,
+    });
+  });
+
+  it("records a pointer typedef with no element and no width", () => {
+    const reading = ForeignTypeFacts.reading("Handle", table, targets.host);
+
+    expect(reading.element).toBeNull();
+    expect(reading.bits).toBeNull();
+    expect(ForeignTypeFacts.readOperand(reading, [])).toBeNull();
+  });
+
+  it("records a header struct's field count", () => {
+    expect(ForeignTypeFacts.reading("Pair", table, null).fieldCount).toBe(2);
+  });
+});

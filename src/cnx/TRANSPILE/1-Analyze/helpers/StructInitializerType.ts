@@ -21,6 +21,7 @@ import FunctionReference from "./FunctionReference";
 import TypeText from "../../../utils/TypeText";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type IValuePosition from "../../../types/IValuePosition";
+import type IOperandType from "../../../types/IOperandType";
 import type ISourcePosition from "../../../utils/types/ISourcePosition";
 import type ISourceSite from "../../../types/ISourceSite";
 import BindingSite from "../../../utils/BindingSite";
@@ -171,6 +172,25 @@ class StructInitializerType {
     if (typeText === null) return null;
     if (established.isArray && !established.inList) return null;
     return TypeText.withoutDimensions(typeText);
+  }
+
+  /**
+   * `valueTypeAt`, where it is the type the value lands as: the destination
+   * 2.1 decided carries every dimension, the written text only its own. An
+   * element of an array typedef has no written type: `Buf` names the whole
+   * array, and `Buf[2]` lands as `[2, 4]` against one written dimension.
+   */
+  static writtenElementTypeAt(
+    position: Pick<IValuePosition, "typeText" | "isArray" | "inList">,
+    destination: Pick<IOperandType, "dimensions">,
+  ): string | null {
+    const written = StructInitializerType.valueTypeAt(position);
+    return written !== null &&
+      position.typeText !== null &&
+      TypeText.dimensionCount(position.typeText) ===
+        destination.dimensions.length
+      ? written
+      : null;
   }
 
   /**

@@ -22,6 +22,7 @@ import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import type ILengthSubject from "../../utils/types/ILengthSubject";
 import type TEssentialCategory from "../../types/TEssentialCategory";
 import TypeHead from "../../utils/TypeHead";
+import TTypeUtils from "../../utils/TTypeUtils";
 import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import type TSymbol from "../../types/symbols/TSymbol";
 import type TType from "../../types/TType";
@@ -349,14 +350,24 @@ class ConstantNames {
       current.type.kind === "struct"
         ? LengthProperty.struct(current.type.name, lookup)
         : undefined;
-    const header = ConstantNames.headerType(current.type, walk);
-    const element = ConstantNames.elementBits(current, header, walk);
+    // #2531: a header's type named in a declaration is measured as the file
+    // that wrote it reads it, which 1.4 recorded
+    const reading = TTypeUtils.headerReadingOf(current.type);
+    const header =
+      reading === undefined
+        ? ConstantNames.headerType(current.type, walk)
+        : null;
+    const element =
+      reading === undefined
+        ? ConstantNames.elementBits(current, header, walk)
+        : (current.bitField ?? reading.bits);
+    let headerFields = reading?.fieldCount ?? null;
+    if (header !== null) headerFields = walk.facts.headerFieldCount(header);
     const value = LengthProperty.of(
       name.unit,
       current.dimensions,
       element,
-      struct?.fields.size ??
-        (header === null ? null : walk.facts.headerFieldCount(header)),
+      struct?.fields.size ?? headerFields,
     );
     return value === null
       ? ConstantNames.without("unfolded", walk)

@@ -4,7 +4,8 @@
 // integer, as at its u8 twin: a declaration, an argument and an element. A
 // string written into a window of an integer -- a slice of an array, a bit
 // range -- is E0914 at the element's type, as it was before 2.1 read the
-// window's destination.
+// window's destination. An element of an array typedef is named by the type
+// it lands as, u8, as its u8[4] twin is: Buf names the whole array.
 #include "types.h"
 
 void take(Byte b) {}
@@ -13,6 +14,7 @@ void take(Byte b) {}
 Byte number <- 1;
 Byte text <- "hi";
 Buf letters <- [1, 2, 3, "hi"];
+Buf[2] rows <- [[1, 2, 3, 4], [5, 6, 7, "hi"]];
 mut u8[8] buffer <- [0*];
 mut u8 flags <- 0;
 

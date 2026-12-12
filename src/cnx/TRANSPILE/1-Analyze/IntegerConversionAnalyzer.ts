@@ -648,9 +648,8 @@ class IntegerConversionCheck {
       landing !== null && IntegerConversionCheck.isScalar(landing.typing);
     // The message names the type as the author wrote it: a scope's enum by
     // its own name, not its C name
-    const written = StructInitializerType.valueTypeAt(
-      ValuePositions.at(this.positions, value),
-    );
+    const position = ValuePositions.at(this.positions, value);
+    const written = StructInitializerType.valueTypeAt(position);
     if (!this.landsString(value)) return false;
     // #2721 side by side: the written type's own test, until CI has compared
     invariant(
@@ -658,7 +657,9 @@ class IntegerConversionCheck {
       `#2721 side by side: E0914 at ${value.span.line}:${value.span.column} judged ${written} a scalar, the destination ${landing?.type} not`,
     );
     if (!scalar) return false;
-    const target = written ?? landing.type;
+    const target =
+      StructInitializerType.writtenElementTypeAt(position, landing.typing) ??
+      landing.type;
     this.found.push({
       code: "E0914",
       span: value.span,

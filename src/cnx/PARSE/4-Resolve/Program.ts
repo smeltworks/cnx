@@ -34,6 +34,8 @@ import type TChainRoot from "../../types/TChainRoot";
 import type TValueBinding from "../../types/TValueBinding";
 import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import ResolvedTarget from "../../utils/ResolvedTarget";
+import HeaderTypeReadings from "./HeaderTypeReadings";
+import type THeaderTypeReader from "./types/THeaderTypeReader";
 import TypeHead from "../../utils/TypeHead";
 import ScopeFunctions from "./ScopeFunctions";
 import type TRunTarget from "../../types/TRunTarget";
@@ -103,6 +105,14 @@ import type IOverflowBounds from "../../types/IOverflowBounds";
 
 /** Shared empty result, so a miss does not allocate. */
 const EMPTY_NAMES: ReadonlySet<string> = new Set<string>();
+
+/** #2531: the cnx symbols a type name can be, which make it no header's type */
+const CNX_TYPE_KINDS: ReadonlySet<string> = new Set([
+  "struct",
+  "enum",
+  "bitmap",
+  "register",
+]);
 const EMPTY_HEADER_FIELDS: ReadonlyMap<
   string,
   ReadonlyMap<string, IStructFieldInfo>
@@ -519,10 +529,9 @@ class Program {
       files,
       visibleFiles,
     );
-    const isFunctionVisibleFrom = Program.functionVisibility(
-      files,
-      visibleFiles,
-    );
+    const visibleKind = Program.visibleKind(files, visibleFiles);
+    const isFunctionVisibleFrom = (sourceFile: string, cName: string) =>
+      visibleKind(sourceFile, cName) === "function";
     // #1984: each name the settle below types as a callback, per file -- the
     // stored answer 2.2 reads, so no later pass asks the visibility again
     const callbackTypesByFile = new Map<string, Set<string>>();
@@ -612,11 +621,19 @@ class Program {
           ? null
           : TypeHead.header(name, headers, ResolvedTarget.of(target)),
     };
+    // #2531: each file reads a header's type in its own headers, once
+    const readHeaderTypeIn = (sourceFile: string): THeaderTypeReader =>
+      HeaderTypeReadings.readerFor(
+        headersFor === null ? null : headersFor(sourceFile),
+        (cName) => CNX_TYPE_KINDS.has(visibleKind(sourceFile, cName) ?? ""),
+        ResolvedTarget.of(target),
+      );
     const settledByFile = Program.settleEveryFile(
       files,
       isScopeTypeVisibleFrom,
       opaqueTypes,
       settlesAsCallback,
+      readHeaderTypeIn,
     );
     const foreignNames = new Set([
       ...foreign.c.map((symbol) => symbol.name),
@@ -695,6 +712,7 @@ class Program {
           (cName) =>
             dimensioned.symbolsByCName.has(cName) || foreignNames.has(cName),
           (cName) => settlesAsCallback(file.sourceFile, cName),
+          readHeaderTypeIn(file.sourceFile),
           settledLocals,
         ),
       ]),
@@ -1005,21 +1023,23 @@ class Program {
   }
 
   /**
-   * Whether a C name is a function a file can see: that name written as a type
-   * is a callback there (ADR-029, #1984). Seen the way the binder sees a
-   * declaration (`visibleByCName`), since a function-as-type crosses the
-   * include boundary on the same terms as the function.
+   * The kind of cnx symbol a C name is, where a file can see it. A function
+   * there makes that name, written as a type, a callback (ADR-029, #1984); a
+   * struct, enum, bitmap or register makes it cnx's type and no header's
+   * (#2531). Seen the way the binder sees a declaration (`visibleByCName`),
+   * since a type crosses the include boundary on the same terms as its
+   * declaration.
    */
-  private static functionVisibility(
+  private static visibleKind(
     files: ReadonlyArray<IFileSymbols>,
     visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
-  ): (sourceFile: string, cName: string) => boolean {
+  ): (sourceFile: string, cName: string) => TSymbol["kind"] | undefined {
     const declaredByCName = Program.indexByCName(
       new Map(files.map((file) => [file.sourceFile, file.symbols])),
     );
     return (sourceFile, cName) =>
       Program.visibleByCName(declaredByCName, visibleFiles, sourceFile, cName)
-        ?.kind === "function";
+        ?.kind;
   }
 
   /**
@@ -1042,6 +1062,7 @@ class Program {
     ) => boolean,
     opaqueTypes: ReadonlySet<string>,
     isFunctionVisibleFrom: (sourceFile: string, cName: string) => boolean,
+    readHeaderTypeIn: (sourceFile: string) => THeaderTypeReader,
   ): Map<string, ReadonlyArray<TSymbol>> {
     const settledByFile = new Map<string, ReadonlyArray<TSymbol>>();
     const declaredByIdentity = Program.indexByIdentity(
@@ -1059,6 +1080,7 @@ class Program {
           ),
           (typeName) => opaqueTypes.has(typeName),
           (cName) => isFunctionVisibleFrom(file.sourceFile, cName),
+          readHeaderTypeIn(file.sourceFile),
         ),
       );
     }
