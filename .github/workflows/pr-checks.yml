@@ -627,6 +627,90 @@ jobs:
           name: coverage-report
           path: ./coverage
 
+  # ============================================================================
+  # AArch64: the catalog's second build-machine row (ADR-049)
+  # ============================================================================
+  # Every job above runs on a runner that answers `X64`, so every one of them
+  # resolves `host` to the same catalog row. A second row states different
+  # facts -- plain `char` is unsigned on AAPCS64 and signed on the System V
+  # psABI, and `long double` is IEEE binary128 rather than the 80-bit x87
+  # format in 16 bytes -- and no X64 run can tell that row's facts from wrong
+  # ones: the compiler picks the row by the machine it runs on, which is
+  # precisely how a row asserting x86-64's char went unnoticed on AArch64.
+  # The target matrix's `host` cell is 2039 fixtures; this job is the only
+  # place CI executes it as linux-aarch64.
+  #
+  # `runs-on: arm64` is a custom label, not `self-hosted`: the box was
+  # registered with `--no-default-labels`, so no job above can be placed on
+  # it, and no GitHub-hosted runner answers a bare `arm64`. The alternative
+  # -- labeling it `self-hosted` -- would let the 16 jobs above land on one
+  # machine at random, which is the wrong way round for a box whose whole
+  # job is to disagree about a platform fact.
+  #
+  # One job, both suites in sequence. It is one machine, and two jobs of one
+  # run sharing a runner is what pushed full-transpile tests past vitest's
+  # 5s default (#1564, #1752).
+  #
+  # Advisory on purpose. The runner is a personal development machine, and an
+  # offline one leaves a job waiting for a runner rather than failing, so a
+  # blocking version of this job holds every pull request behind someone's
+  # laptop. Promote it to `needs:` in `all-checks-passed` when the box is
+  # on the team's infrastructure rather than one person's.
+  arm64:
+    name: ARM64 Suite (linux-aarch64)
+    runs-on: arm64
+    needs: [build]
+    if: github.event_name == 'push' || !github.event.pull_request.head.repo.fork
+    continue-on-error: true
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Volta
+        uses: volta-cli/action@v4
+
+      - name: Cache npm dependencies
+        # Issue #1421: self-hosted keeps ~/.npm between jobs; see top of file.
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
+          restore-keys: ${{ runner.os }}-npm-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output
+
+      # Ungated, as in `integration`: the preflight fails the run when one is
+      # missing rather than skipping the cross cells, and it must be able to
+      # say so on a box that has never had them.
+      - name: Install the target matrix's cross toolchains
+        uses: ./.github/actions/cross-toolchains
+
+      - name: Run integration tests (transpile + compile + execute)
+        run: npm test
+
+      - name: Generated output for a linux-aarch64 host must match what is committed
+        # The committed `.expected.c` files were generated on one machine, and
+        # a host row that changed what it generates would otherwise show up
+        # as a cell that passes on X64 and fails here for a reason no one
+        # can read off the diff. A clean tree says the corpus holds for
+        # AArch64 too, which is the claim the split row makes.
+        run: git diff --exit-code tests/
+
+      - name: Run unit tests
+        # InterruptMask.test.ts assembles the ADR-050 IRQ wrappers with
+        # arm-none-eabi-gcc for the Cortex-M profiles and asserts the
+        # `#error` for the A, R and arm7tdmi ones, so the guard is checked
+        # by a compiler here, not only by a string comparison.
+        run: npm run unit
+
   cli-tests:
     name: CLI Tests
     runs-on: ${{ (github.event_name == 'push' || !github.event.pull_request.head.repo.fork) && 'self-hosted' || 'ubuntu-24.04' }}
