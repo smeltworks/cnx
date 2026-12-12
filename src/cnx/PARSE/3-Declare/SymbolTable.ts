@@ -1417,7 +1417,13 @@ class SymbolTable implements IResolvedSymbols {
       typedefToTag: Array.from(this.structState.typedefToTag),
       structTagsWithBodies: Array.from(this.structState.structTagsWithBodies),
       pointerTypedefs: Array.from(this.structState.pointerTypedefs),
-      structLayoutsByFile: Array.from(this.structState.structLayoutsByFile),
+      structLayoutsByFile: Array.from(
+        this.structState.structLayoutsByFile,
+        ([structName, byFile]): [string, Array<[string, TStructLayout]>] => [
+          structName,
+          Array.from(byFile),
+        ],
+      ),
     };
   }
 
@@ -1450,7 +1456,12 @@ class SymbolTable implements IResolvedSymbols {
       structTagsWithBodies: new Set(state.structTagsWithBodies),
       pointerTypedefs: new Set(state.pointerTypedefs),
       structLayoutsByFile: new Map(
-        state.structLayoutsByFile.filter(SymbolTable.isLayoutEntry),
+        state.structLayoutsByFile.map(
+          ([structName, byFile]): [string, Map<string, TStructLayout>] => [
+            structName,
+            new Map(byFile.filter(SymbolTable.isLayoutEntry)),
+          ],
+        ),
       ),
     };
 
@@ -1459,7 +1470,7 @@ class SymbolTable implements IResolvedSymbols {
     });
   }
 
-  /** #1975: a cached layout entry, read back from JSON */
+  /** #1975: a cached header's layout entry, read back from JSON */
   private static isLayoutEntry(
     entry: readonly [string, string],
   ): entry is [string, TStructLayout] {
@@ -1491,11 +1502,7 @@ class SymbolTable implements IResolvedSymbols {
           target.add(member);
         }
       } else if (target instanceof Map && source instanceof Map) {
-        // Each key's Map holds one value type, the one `source`'s holds
-        const into = target as Map<string, unknown>;
-        for (const [entryKey, entryValue] of source) {
-          into.set(entryKey, entryValue);
-        }
+        SymbolTable.mergeMap(target, source);
       } else {
         // A field with no merge rule would be skipped in silence, which is how
         // #1225 happened. Add the rule above.
@@ -1503,6 +1510,25 @@ class SymbolTable implements IResolvedSymbols {
           false,
           `every struct-state field has a merge rule, "${key}" included`,
         );
+      }
+    }
+  }
+
+  /**
+   * `mergeStructState`'s rule for a Map: entry by entry, and a Map of Maps
+   * (a struct's layouts by header) to the inner entry, so a cached header's
+   * fact joins the ones the table holds rather than replacing them
+   */
+  private static mergeMap(
+    into: Map<unknown, unknown>,
+    source: ReadonlyMap<unknown, unknown>,
+  ): void {
+    for (const [entryKey, entryValue] of source) {
+      const held = into.get(entryKey);
+      if (held instanceof Map && entryValue instanceof Map) {
+        SymbolTable.mergeMap(held, entryValue);
+      } else {
+        into.set(entryKey, entryValue);
       }
     }
   }
@@ -1650,40 +1676,35 @@ class SymbolTable implements IResolvedSymbols {
     sourceFile: string,
   ): void {
     this.structState = produce(this.structState, (draft) => {
-      draft.structLayoutsByFile.set(
-        SymbolTable.layoutKey(structName, sourceFile),
-        layout,
-      );
+      const byFile = draft.structLayoutsByFile.get(structName);
+      if (byFile === undefined) {
+        draft.structLayoutsByFile.set(
+          structName,
+          new Map([[sourceFile, layout]]),
+        );
+      } else {
+        byFile.set(sourceFile, layout);
+      }
     });
   }
 
   /**
    * #1975: why `structName` has no length, or null when its fields sum. A
-   * view reads it from the header whose fields it reads (#2736)
+   * view reads it from the header whose fields it reads (#2736). The
+   * run-wide table, and a view that reads no header naming it, read the
+   * fields of every header, merged a field at a time (`addStructField`); a
+   * merged set sums only when every declaration in it does, so they read
+   * any header's layout. The last header's would be wrong: a union `Gauge`
+   * `{a, b}` and then a struct `Gauge` `{a}` merge to `{a, b}`, which the
+   * struct's "sums" would make two fields long where it declares one.
    */
   getStructLayout(structName: string): TStructLayout | null {
     const header = this.viewedStructHeader(structName);
     if (header === null) return null;
-    const layouts = this.structState.structLayoutsByFile;
-    if (header !== undefined) {
-      return layouts.get(SymbolTable.layoutKey(structName, header)) ?? null;
-    }
-    // The run-wide table, and a view that reads no header naming it, read
-    // every header's, as `getStructFields` does: any header's layout
-    const prefix = SymbolTable.layoutKey(structName, "").slice(0, -3);
-    for (const [key, layout] of layouts) {
-      if (key.startsWith(prefix)) return layout;
-    }
-    return null;
-  }
-
-  /**
-   * #2736: a layout's key in `structLayoutsByFile`. JSON quotes the struct's
-   * name, so every key for `structName` starts with `["structName",` and no
-   * other name's does
-   */
-  private static layoutKey(structName: string, sourceFile: string): string {
-    return JSON.stringify([structName, sourceFile]);
+    const byFile = this.structState.structLayoutsByFile.get(structName);
+    if (byFile === undefined) return null;
+    if (header !== undefined) return byFile.get(header) ?? null;
+    return [...byFile.values()][0] ?? null;
   }
 
   /** Issue #985: The struct tag a typedef aliases, if any (e.g. lv_obj_t -> _lv_obj_t). */

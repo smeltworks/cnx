@@ -31,8 +31,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 /** Current cache format version - increment when serialization format changes */
 // Bump when the ENTRY shape changes in a way no fingerprint can see -- the
 // TCSymbol/TCppSymbol unions are types, so their keys cannot be enumerated at
-// runtime. Struct-state drift no longer needs a bump: STRUCT_STATE_SHAPE below
-// is derived and invalidates on its own.
+// runtime. A struct-state key added, removed or renamed no longer needs a
+// bump: STRUCT_STATE_SHAPE below is derived from the keys and invalidates on
+// its own. A key whose value changes shape still does, since the keys stay
+// the same (32).
 // 12: a C declarator's pointer DEPTH is recorded now -- `Dev** out` was
 // stored as `Dev*` -- so an entry written before means a different type
 // under an unchanged shape, which no fingerprint above can see.
@@ -83,7 +85,11 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 31: #2348 review -- a function-pointer parameter list keeps its words
 // apart (`char const* text`), where `charconst*text` read the same as a type
 // named `charconst`.
-const CACHE_VERSION = 31;
+// 32: #2736 -- a struct's layouts are kept by struct, then by the header
+// declaring it, where one key joined the two (`["Gauge","/g.h"]`), under the
+// same struct-state key. A cache written with joined keys passes the reader's
+// shape check and cannot be restored.
+const CACHE_VERSION = 32;
 
 const TRANSPILER_VERSION = packageJson.version;
 

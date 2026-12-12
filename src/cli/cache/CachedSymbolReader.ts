@@ -125,10 +125,22 @@ class CachedSymbolReader {
     if (typeof entry === "string") {
       return true;
     }
+    return CachedSymbolReader.isMapEntry(entry);
+  }
+
+  /**
+   * A serialized Map entry: a string key, and a string value or a Map's
+   * entries -- a Map of Maps, as a struct's layouts by header are (#2736)
+   */
+  private static isMapEntry(entry: TJsonValue): boolean {
+    if (!Array.isArray(entry) || entry.length !== 2) {
+      return false;
+    }
+    const value = entry[1];
     return (
-      Array.isArray(entry) &&
-      entry.length === 2 &&
-      entry.every((part) => typeof part === "string")
+      typeof entry[0] === "string" &&
+      (typeof value === "string" ||
+        (Array.isArray(value) && value.every(CachedSymbolReader.isMapEntry)))
     );
   }
 
