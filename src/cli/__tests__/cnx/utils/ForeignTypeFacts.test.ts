@@ -246,7 +246,7 @@ describe("ForeignTypeFacts", () => {
         undefined,
         "test.h",
       );
-      symbolTable.setStructLayout("Un", "union");
+      symbolTable.setStructLayout("Un", "union", "test.h");
       symbolTable.addStructField(
         "BF",
         "a",
@@ -255,7 +255,7 @@ describe("ForeignTypeFacts", () => {
         undefined,
         "test.h",
       );
-      symbolTable.setStructLayout("BF", "bit-packed");
+      symbolTable.setStructLayout("BF", "bit-packed", "test.h");
       symbolTable.addStructField(
         "Loop",
         "inner",

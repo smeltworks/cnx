@@ -36,10 +36,13 @@ interface IStructSymbolState {
    */
   pointerTypedefs: Set<string>;
   /**
-   * #1975: header structs whose members do not sum to a length, and why.
-   * A struct absent here sums its fields.
+   * #1975: header structs whose members do not sum to a length, and why,
+   * by the header that declares each (#2736), so a file's view reads the
+   * layout of the struct whose fields it reads. A struct absent here sums
+   * its fields. Keyed by `JSON.stringify([structName, header])`, so a cached
+   * record merges in entry by entry, as every other fact here does.
    */
-  structLayouts: Map<string, TStructLayout>;
+  structLayoutsByFile: Map<string, TStructLayout>;
 }
 
 export default IStructSymbolState;
