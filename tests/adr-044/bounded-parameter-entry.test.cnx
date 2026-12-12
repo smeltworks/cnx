@@ -2,10 +2,21 @@
 // test-adr: 044
 // ADR-044 (#2602): a bounded parameter passed by value is narrowed on entry,
 // whoever calls it, and every read in the body sees the narrowed value. A
-// plain parameter beside it is read as it was passed.
+// plain parameter beside it is read as it was passed. Each value outside
+// the bounds is a `mut` global's, known only at run time: a constant outside
+// them is E0868 at the call (bounded-store-constants).
 #include "bounded-parameter-entry-cb.h"
 
 mut u8[16] table <- [0*];
+
+mut u8 zero <- 0;
+mut u8 five <- 5;
+mut u8 thirteen <- 13;
+mut u8 ninetyFive <- 95;
+mut u8 oneHundredFifty <- 150;
+mut u8 twoHundred <- 200;
+mut u8 twoHundredFifty <- 250;
+mut u32 fiveThousand <- 5000;
 
 u8 plainOf(u8 value) {
     return value;
@@ -75,12 +86,12 @@ u32 scaled(clamp(0, 1000) u32 v) {
 
 i32 main() {
     // 200 is outside 0 to 100, and 0 outside 1 to 12, so `wrap` makes it 12
-    i32 result <- reads(200, 0, 200);
+    i32 result <- reads(twoHundred, zero, 200);
     if (result != 0) {
         return result;
     }
 
-    u8 high <- echo(150);
+    u8 high <- echo(oneHundredFifty);
     if (high != 100) {
         return 1;
     }
@@ -90,32 +101,31 @@ i32 main() {
     }
 
     // `wrap(1, 12)`: 13 is 1, and 0 is 12
-    u8 january <- monthOf(13);
+    u8 january <- monthOf(thirteen);
     if (january != 1) {
         return 3;
     }
-    u8 december <- monthOf(0);
+    u8 december <- monthOf(zero);
     if (december != 12) {
         return 4;
     }
 
-    u8 kept <- shadowed(250);
+    u8 kept <- shadowed(twoHundredFifty);
     if (kept != 150) {
         return 5;
     }
 
-    u8 low <- Motor.level(5);
+    u8 low <- Motor.level(five);
     if (low != 10) {
         return 6;
     }
-    u8 top <- Motor.level(95);
+    u8 top <- Motor.level(ninetyFive);
     if (top != 90) {
         return 7;
     }
 
     global.set_scale(scaled);
-    u32 big <- 5000;
-    u32 capped <- scaled(big);
+    u32 capped <- scaled(fiveThousand);
     if (capped != 1000) {
         return 8;
     }

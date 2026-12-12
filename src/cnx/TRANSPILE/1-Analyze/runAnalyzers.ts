@@ -553,7 +553,7 @@ function runAnalyzers(
       // After integer conversions: a value its type cannot hold is E0868
       // there first, by the type's range, before it is judged by the bounds
       label: "stores into a bounded place (ADR-044, E0868)",
-      run: () => new BoundedStoreAnalyzer(context).analyze(),
+      run: () => new BoundedStoreAnalyzer(context).analyze(parsed.program),
     },
     {
       label: "scope access (ADR-016, E0435-E0437)",

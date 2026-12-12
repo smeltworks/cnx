@@ -202,6 +202,9 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // effect, a struct field, a scope member, a `mut` parameter and a `for`
 // update. An atomic is reached by `bounded-compound-atomic-*`, one fixture per
 // form the read-modify-write takes.
+// known only at run time: a constant step of 250 is E0868 (ADR-044)
+uint8_t big = 250U;
+
 /* Scope: Counter */
 static uint8_t Counter__count = 0U;
 
@@ -253,7 +256,6 @@ int main(void) {
     if (bitsExpanded != bits) {
         return 6;
     }
-    const uint8_t big = 250U;
     uint8_t circle = 20U;
     uint8_t circleExpanded = 20U;
     circle = cnx_wrap_bounds_u8(cnx_clamp_add_u8(circle, big), 10U, 20U);

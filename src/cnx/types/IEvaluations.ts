@@ -28,6 +28,13 @@ interface IEvaluations {
    * the bounds (E0868); any other is narrowed into them where it is stored.
    */
   readonly stores: ReadonlyMap<TExpression, IBoundedStore>;
+  /**
+   * ADR-044 (#2602): each argument a call passes to a bounded parameter of a
+   * cnx function, folded at the parameter's type. A value fixed at compile
+   * time is judged against the bounds at the call (E0868); any other is
+   * narrowed on entry, in the callee, so nothing narrows it at the call.
+   */
+  readonly arguments: ReadonlyMap<TExpression, IBoundedStore>;
 }
 
 export default IEvaluations;

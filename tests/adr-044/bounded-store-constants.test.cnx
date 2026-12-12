@@ -3,14 +3,22 @@
 // ADR-044 "Compile time first" (#2602): a value known at compile time that
 // is stored into a bounded place lies inside the bounds, or the write is
 // E0868 -- a literal, a named constant, a fill, a field's initializer and
-// a `return`, into places declared here and in a file one include away.
+// a `return`, into places declared here and in a file one include away. A
+// constant argument to a bounded parameter is judged at the call: a function
+// here, one an include away, a scope's, and one called through a callback.
+// A literal step a write adds to or takes from its own place must be
+// smaller than the bounds' span: `+<-`, `-<-`, `p <- p + k`, `p <- k + p`
+// and `p <- p - k`, on a variable, an element and a member.
 //
 // NEGATIVE CONTROLS stay silent: each place also takes its bound itself
 // (100, 20, `[10*]`, 0), and a `mut` variable's value, known only at run
-// time, is narrowed instead.
+// time, is narrowed instead. Each parameter takes its bound too, and a step
+// one below the span. `k - p`, `p * k` and a step whose other operand is
+// another place, or a local that shadows the place, are not steps of it.
 #include "adr-044-bounded.cnx"
 
 u8 LIMIT <- 150;
+u8 STEP <- 101;
 mut clamp(0, 100) u8 local <- 150;
 mut clamp(0, 100) u8 fine <- 100;
 mut wrap(10, 20) u8[3] ring <- [0*];
@@ -22,6 +30,34 @@ clamp(0, 100) u8 tooMuch() {
 
 clamp(0, 100) u8 enough() {
     return 100;
+}
+
+mut clamp(-50, 50) i16 signedLevel <- 0;
+
+void setLocal(clamp(0, 100) u8 percent) {
+    local <- percent;
+}
+
+void through(setLocal forward) {
+    forward(200);
+    forward(100);
+}
+
+scope Meter {
+    mut wrap(1, 12) u8 month <- 1;
+    public mut clamp(0, 100) u8 limit <- 101;
+    public mut clamp(0, 100) u8 limitFine <- 100;
+
+    public void set(wrap(1, 12) u8 next) {
+        month <- next;
+    }
+
+    public void advance() {
+        month <- this.month + 12;
+        this.month <- month + 11;
+        month <- 0;
+        month <- 12;
+    }
 }
 
 void run() {
@@ -36,4 +72,34 @@ void run() {
     // a cast that names bounds is a store into them: a constant is judged
     u8 castOver <- (clamp(0, 100) u8)LIMIT;
     u8 castFine <- (clamp(0, 100) u8)100;
+    // a constant argument to a bounded parameter is judged at the call
+    setLocal(101);
+    setLocal(0);
+    setShared(LIMIT);
+    setShared(100);
+    Meter.set(13);
+    Meter.set(12);
+    setLocal(fine);
+    // a step must be smaller than the bounds' span
+    local +<- 101;
+    local -<- 100;
+    local <- local + STEP;
+    local <- 101 + local;
+    sharedLevel <- sharedLevel - 101;
+    sharedRing[0] +<- 11;
+    sharedRing[1] -<- 10;
+    signedLevel -<- -101;
+    signedLevel +<- -100;
+    local <- 200 - local;
+    local <- local * 2;
+    local <- fine + 101;
+    mut u8 shadow <- fine;
+    shadow +<- 1;
+    local <- shadow + 101;
+}
+
+void shadowed(u8 reading) {
+    mut u8 local <- reading;
+    local +<- 1;
+    global.local <- local + 101;
 }

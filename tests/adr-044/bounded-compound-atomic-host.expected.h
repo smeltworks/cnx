@@ -16,6 +16,7 @@ extern "C" {
 extern volatile uint8_t ticks;
 extern volatile uint8_t level;
 extern volatile uint8_t circle;
+extern uint8_t big;
 
 #ifdef __cplusplus
 }

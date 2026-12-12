@@ -18,6 +18,7 @@ typedef struct Dial {
 } Dial;
 
 /* External variables */
+extern uint8_t big;
 extern uint8_t calls;
 
 /* Function prototypes */

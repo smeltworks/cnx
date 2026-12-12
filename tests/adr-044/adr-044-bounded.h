@@ -23,6 +23,7 @@ extern uint8_t sharedRing[2];
 
 /* Function prototypes */
 uint8_t percentOf(const uint8_t raw);
+void setShared(const uint8_t percent);
 
 #ifdef __cplusplus
 }

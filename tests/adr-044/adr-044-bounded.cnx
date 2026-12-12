@@ -1,6 +1,7 @@
 // Bounded places the ADR-044 bounded-store fixtures write across a .cnx
-// include (#2602): a variable, an array's elements, a struct's field and a
-// function's result, each with bounds the including fixtures do not use.
+// include (#2602): a variable, an array's elements, a struct's field, a
+// function's result and a function's parameter, each with bounds the
+// including fixtures do not use.
 mut clamp(0, 100) u8 sharedLevel <- 0;
 mut wrap(10, 20) u8[2] sharedRing <- [10*];
 
@@ -10,4 +11,8 @@ struct Dial {
 
 clamp(0, 100) u8 percentOf(u8 raw) {
     return raw;
+}
+
+void setShared(clamp(0, 100) u8 percent) {
+    sharedLevel <- percent;
 }

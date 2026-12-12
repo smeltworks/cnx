@@ -9,6 +9,8 @@
 atomic wrap(0, 9) u8 ticks <- 5;
 atomic clamp(0, 100) u8 level <- 90;
 atomic wrap(10, 20) u8 circle <- 20;
+// known only at run time: a constant step of 250 is E0868 (ADR-044)
+mut u8 big <- 250;
 
 i32 main() {
     // operands sharing the bounds: 5 + 7 is 2, then 2 + 7 is 9
@@ -28,7 +30,6 @@ i32 main() {
     }
 
     // a mix saturates at the type: 20 + 250 is 255, wrapped into 10 to 20: 13
-    u8 big <- 250;
     circle +<- big;
     if (circle != 13) {
         return 4;

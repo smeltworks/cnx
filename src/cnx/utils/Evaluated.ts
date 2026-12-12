@@ -75,6 +75,16 @@ class Evaluated {
     return Evaluated.store(ctx).stores;
   }
 
+  /**
+   * ADR-044 (#2602): each argument passed to a bounded parameter, folded at
+   * the parameter's type (`IEvaluations.arguments`)
+   */
+  static boundedArguments(
+    ctx: ITypingContext,
+  ): ReadonlyMap<TExpression, IBoundedStore> {
+    return Evaluated.store(ctx).arguments;
+  }
+
   /** Every operation 2.1 evaluated, by its expression (`IEvaluations.of`) */
   static operations(
     ctx: ITypingContext,

@@ -9,7 +9,9 @@
 // test-adr: 044
 // ADR-044 (#2602): a bounded parameter passed by value is narrowed on entry,
 // whoever calls it, and every read in the body sees the narrowed value. A
-// plain parameter beside it is read as it was passed.
+// plain parameter beside it is read as it was passed. Each value outside
+// the bounds is a `mut` global's, known only at run time: a constant outside
+// them is E0868 at the call (bounded-store-constants).
 #include "bounded-parameter-entry-cb.h"
 
 #include <stdint.h>
@@ -71,6 +73,22 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 }
 
 uint8_t table[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
+
+uint8_t zero = 0U;
+
+uint8_t five = 5U;
+
+uint8_t thirteen = 13U;
+
+uint8_t ninetyFive = 95U;
+
+uint8_t oneHundredFifty = 150U;
+
+uint8_t twoHundred = 200U;
+
+uint8_t twoHundredFifty = 250U;
+
+uint32_t fiveThousand = 5000U;
 
 uint8_t plainOf(const uint8_t value) {
     return value;
@@ -152,11 +170,11 @@ uint32_t scaled(const uint32_t* v) {
 }
 
 int main(void) {
-    const int32_t result = reads(200U, 0U, 200U);
+    const int32_t result = reads(twoHundred, zero, 200U);
     if (result != 0) {
         return result;
     }
-    const uint8_t high = echo(150U);
+    const uint8_t high = echo(oneHundredFifty);
     if (high != 100) {
         return 1;
     }
@@ -164,29 +182,28 @@ int main(void) {
     if (inside != 42) {
         return 2;
     }
-    const uint8_t january = monthOf(13U);
+    const uint8_t january = monthOf(thirteen);
     if (january != 1) {
         return 3;
     }
-    const uint8_t december = monthOf(0U);
+    const uint8_t december = monthOf(zero);
     if (december != 12) {
         return 4;
     }
-    const uint8_t kept = shadowed(250U);
+    const uint8_t kept = shadowed(twoHundredFifty);
     if (kept != 150) {
         return 5;
     }
-    const uint8_t low = Motor__level(5U);
+    const uint8_t low = Motor__level(five);
     if (low != 10) {
         return 6;
     }
-    const uint8_t top = Motor__level(95U);
+    const uint8_t top = Motor__level(ninetyFive);
     if (top != 90) {
         return 7;
     }
     set_scale(scaled);
-    const uint32_t big = 5000U;
-    const uint32_t capped = scaled(&big);
+    const uint32_t capped = scaled(&fiveThousand);
     if (capped != 1000) {
         return 8;
     }

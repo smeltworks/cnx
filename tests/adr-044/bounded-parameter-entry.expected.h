@@ -14,6 +14,14 @@ extern "C" {
 
 /* External variables */
 extern uint8_t table[16];
+extern uint8_t zero;
+extern uint8_t five;
+extern uint8_t thirteen;
+extern uint8_t ninetyFive;
+extern uint8_t oneHundredFifty;
+extern uint8_t twoHundred;
+extern uint8_t twoHundredFifty;
+extern uint32_t fiveThousand;
 
 /* Function prototypes */
 uint8_t plainOf(const uint8_t value);

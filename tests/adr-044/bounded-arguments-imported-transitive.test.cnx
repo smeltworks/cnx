@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Compile time first" (#2602): a constant argument outside a bounded
+// parameter's bounds is E0868 at the call, and so is a literal step not
+// smaller than a bounded place's span, here for a function and a variable
+// declared two includes away, through adr-044-bounded-relay.cnx.
+//
+// NEGATIVE CONTROLS stay silent: the parameter's bound itself, 100, and a
+// step of 100, one below the span of `clamp(0, 100)`.
+#include "adr-044-bounded-relay.cnx"
+
+void run() {
+    setShared(150);
+    setShared(100);
+    sharedLevel +<- 101;
+    sharedLevel +<- 100;
+}

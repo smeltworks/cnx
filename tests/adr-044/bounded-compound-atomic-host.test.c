@@ -83,6 +83,9 @@ volatile uint8_t level = 90U;
 
 volatile uint8_t circle = 20U;
 
+// known only at run time: a constant step of 250 is E0868 (ADR-044)
+uint8_t big = 250U;
+
 int main(void) {
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
@@ -123,7 +126,6 @@ int main(void) {
     if (level != 100) {
         return 3;
     }
-    const uint8_t big = 250U;
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         uint32_t __operand = big;

@@ -362,7 +362,7 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // value of each link into those bounds. With `clamp(0, 100)`,
 // `80 + 80 - 70` is 30: 160 clamps to 100, and 100 - 70 is 30. With
 // `wrap(0, 9)`, `7 + 8` is 5 and `0 - 1` is 9. A `clamp(10, 100)` quotient
-// `20 / 3` is 6, which clamps to 10. Each width's wide type is exercised at
+// `20 / 15` is 1, which clamps to 10. Each width's wide type is exercised at
 // its boundary, where saturating at the type's limits, or C's own wrap,
 // would give a different answer: a u16 and a u32 product, a u32
 // difference, an i32 and an i64 `MIN / -1`, an i8 product, and a u64
@@ -487,7 +487,7 @@ int main(void) {
     if (step != 9) {
         return 3;
     }
-    const uint8_t quotient = clampQuotient(20U, 3U);
+    const uint8_t quotient = clampQuotient(20U, 15U);
     if (quotient != 10) {
         return 4;
     }

@@ -1,4 +1,5 @@
 import invariant from "../../../utils/invariant";
+import BindingSite from "../../../utils/BindingSite";
 import CompositeType from "../../../utils/CompositeType";
 import CompoundOperator from "../../../utils/CompoundOperator";
 import ConstantEvaluator from "../../../utils/ConstantEvaluator";
@@ -15,6 +16,7 @@ import StatementNodes from "../../../utils/StatementNodes";
 import type IEvaluation from "../../../types/IEvaluation";
 import type IEvaluations from "../../../types/IEvaluations";
 import type IOperandType from "../../../types/IOperandType";
+import type ISourceSite from "../../../types/ISourceSite";
 import type IOperationOverflow from "../../../types/IOperationOverflow";
 import type TEssentialCategory from "../../../types/TEssentialCategory";
 import type ITypingContext from "../../../types/ITypingContext";
@@ -68,6 +70,7 @@ class Evaluations {
         divisions: new Map(),
         operands: new Map(),
         stores: new Map(),
+        arguments: new Map(),
       },
     };
     const nodes = Evaluations.nodesInsideOut(program);
@@ -99,6 +102,7 @@ class Evaluations {
       divisions,
       operands: Evaluations.operandsOf(nodes, compounds.keys(), environment),
       stores: Evaluations.boundedStoresOf(nodes, positions, typing),
+      arguments: Evaluations.boundedArgumentsOf(positions, typing),
     };
   }
 
@@ -115,14 +119,15 @@ class Evaluations {
   ): ReadonlyMap<TExpression, IBoundedStore> {
     const stores = new Map<TExpression, IBoundedStore>();
     const store = (value: TExpression, destination: IOperandType): void => {
-      stores.set(value, {
-        destination,
-        folded: OperandTyper.constantResultOf(
+      stores.set(
+        value,
+        Evaluations.boundedStore(
           value,
+          destination,
+          BindingSite.of(destination.binding, typing),
           typing,
-          destination.typeName,
         ),
-      });
+      );
     };
     for (const value of positions.stores) {
       const destination = ValuePositions.destinationOf(positions.sites, value);
@@ -139,6 +144,56 @@ class Evaluations {
       store(node.operand, destination);
     }
     return stores;
+  }
+
+  /**
+   * ADR-044 (#2602): each argument a call passes to a bounded parameter of a
+   * cnx function, folded at the parameter's type. A `safe_div` output is a
+   * place the call writes, not a value it passes, so it is not one.
+   */
+  private static boundedArgumentsOf(
+    positions: IValuePositions,
+    typing: ITypingContext,
+  ): ReadonlyMap<TExpression, IBoundedStore> {
+    const found = new Map<TExpression, IBoundedStore>();
+    for (const [value, at] of positions.sites) {
+      if (at.site.kind !== "argument" || at.site.callee === null) continue;
+      // The walk gives what an argument passes through, a cast's operand or
+      // a parenthesized value, the argument's site too
+      const call = at.site.call.ops[at.site.op];
+      invariant(call.kind === "call", "an argument's site names its call");
+      if (call.arguments[at.site.argument] !== value) continue;
+      const destination = at.destination;
+      if (destination?.overflowBounds == null) continue;
+      found.set(
+        value,
+        Evaluations.boundedStore(
+          value,
+          destination,
+          BindingSite.ofSymbol(at.site.callee),
+          typing,
+        ),
+      );
+    }
+    return found;
+  }
+
+  /** `value` stored into `destination`, folded at the place's type */
+  private static boundedStore(
+    value: TExpression,
+    destination: IOperandType,
+    declaredAt: ISourceSite | undefined,
+    typing: ITypingContext,
+  ): IBoundedStore {
+    return {
+      destination,
+      folded: OperandTyper.constantResultOf(
+        value,
+        typing,
+        destination.typeName,
+      ),
+      declaredAt,
+    };
   }
 
   /**

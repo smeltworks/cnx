@@ -21,6 +21,7 @@ import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
 import type IOperandType from "../../../types/IOperandType";
 import type IFunctionDeclarationSyntax from "../../../types/syntax/IFunctionDeclarationSyntax";
+import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 
 const NOWHERE: IValuePosition = {
   typeText: null,
@@ -310,6 +311,7 @@ class ValuePositionWalk {
               call: chain,
               op: opIndex,
               argument: index,
+              callee: parameter.callee,
             },
             outer: site,
             destination: parameter.destination,
@@ -323,7 +325,11 @@ class ValuePositionWalk {
     chain: TPostfix,
     callAt: number,
     index: number,
-  ): { position: IValuePosition; destination: IOperandType | null } {
+  ): {
+    position: IValuePosition;
+    destination: IOperandType | null;
+    callee: IFunctionSymbol | null;
+  } {
     const safeDivision = SafeDivision.callOf(chain);
     if (safeDivision !== null) {
       const output = SafeDivision.landsInOutput(index)
@@ -333,6 +339,7 @@ class ValuePositionWalk {
       return {
         position: typeText === null ? NO_TYPE : { ...NO_TYPE, typeText },
         destination: output,
+        callee: null,
       };
     }
     const callee = FunctionReference.ofCall(
@@ -342,8 +349,15 @@ class ValuePositionWalk {
       callAt,
     );
     const param = callee?.parameters[index];
-    if (param === undefined) return { position: NO_TYPE, destination: null };
+    if (param === undefined) {
+      return { position: NO_TYPE, destination: null, callee };
+    }
     const dimensions = param.arrayDimensions ?? [];
+    const declared = OperandTyper.fromType(
+      param.type,
+      dimensions,
+      this.context,
+    );
     return {
       position: {
         ...NO_TYPE,
@@ -351,7 +365,17 @@ class ValuePositionWalk {
         isArray: param.isArray,
         dimensions,
       },
-      destination: OperandTyper.fromType(param.type, dimensions, this.context),
+      // ADR-044 (#2602): a bounded parameter is a bounded place, and its
+      // argument is stored into it on entry
+      destination:
+        param.overflowBounds === null
+          ? declared
+          : {
+              ...declared,
+              overflow: param.overflowBehavior,
+              overflowBounds: param.overflowBounds,
+            },
+      callee,
     };
   }
 
