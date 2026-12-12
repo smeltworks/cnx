@@ -22,9 +22,11 @@ import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import type ILengthSubject from "../../utils/types/ILengthSubject";
 import type TEssentialCategory from "../../types/TEssentialCategory";
 import TypeHead from "../../utils/TypeHead";
+import TTypeUtils from "../../utils/TTypeUtils";
 import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import type TSymbol from "../../types/symbols/TSymbol";
 import type TType from "../../types/TType";
+import type IHeaderFieldReading from "../../types/IHeaderFieldReading";
 import type IConstantNameFacts from "./types/IConstantNameFacts";
 import type ILocalDeclaration from "../../types/ILocalDeclaration";
 import type IVariableSymbol from "../../types/symbols/IVariableSymbol";
@@ -349,14 +351,24 @@ class ConstantNames {
       current.type.kind === "struct"
         ? LengthProperty.struct(current.type.name, lookup)
         : undefined;
-    const header = ConstantNames.headerType(current.type, walk);
-    const element = ConstantNames.elementBits(current, header, walk);
+    // #2531: a header's type named in a declaration is measured as the file
+    // that wrote it reads it, which 1.4 recorded
+    const reading = TTypeUtils.headerReadingOf(current.type);
+    const header =
+      reading === undefined
+        ? ConstantNames.headerType(current.type, walk)
+        : null;
+    const element =
+      reading === undefined
+        ? ConstantNames.elementBits(current, header, walk)
+        : (current.bitField ?? reading.bits);
+    let headerFields = reading?.fieldCount ?? null;
+    if (header !== null) headerFields = walk.facts.headerFieldCount(header);
     const value = LengthProperty.of(
       name.unit,
       current.dimensions,
       element,
-      struct?.fields.size ??
-        (header === null ? null : walk.facts.headerFieldCount(header)),
+      struct?.fields.size ?? headerFields,
     );
     return value === null
       ? ConstantNames.without("unfolded", walk)
@@ -434,6 +446,32 @@ class ConstantNames {
           type: { kind: "external", name: array.element },
           dimensions: [...dimensions, ...array.dimensions],
         };
+  }
+
+  /**
+   * A recorded field, measured as `headerMeasured` measures one this file's
+   * headers declare: through an array typedef, its element, with the
+   * typedef's dimensions after the field's own
+   */
+  private static recordedField(field: IHeaderFieldReading): IMeasured {
+    const bitField = ForeignTypeFacts.bitFieldWidth(field.info);
+    const dimensions = field.info.arrayDimensions ?? [];
+    const each = field.type.each;
+    const measured: IMeasured =
+      each === null || field.type.named === null
+        ? {
+            type: {
+              kind: "external",
+              name: field.info.type,
+              header: field.type,
+            },
+            dimensions,
+          }
+        : {
+            type: { kind: "external", name: field.type.named, header: each },
+            dimensions: [...dimensions, ...field.type.dimensions],
+          };
+    return { ...measured, ...(bitField !== undefined && { bitField }) };
   }
 
   /** One element's memory as C measures it; null for a type cnx cannot name */
@@ -537,6 +575,15 @@ class ConstantNames {
     walk: IWalk,
   ): IMeasured | null {
     if (current.dimensions.length > 0) return null;
+    // #2531: a header struct named in a declaration has the fields the file
+    // that wrote the declaration reads, which 1.4 recorded
+    const fields = TTypeUtils.headerReadingOf(current.type)?.fields ?? null;
+    if (fields !== null) {
+      const recorded = fields.find((each) => each.name === field);
+      return recorded === undefined
+        ? null
+        : ConstantNames.recordedField(recorded);
+    }
     const headerType = ConstantNames.headerType(current.type, walk);
     if (headerType !== null) {
       const header = walk.facts.headerStructFields(headerType)?.get(field);

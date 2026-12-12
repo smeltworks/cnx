@@ -49,7 +49,7 @@ function createInitialStructState(): IStructSymbolState {
     typedefToTag: new Map(),
     structTagsWithBodies: new Set(),
     pointerTypedefs: new Set(),
-    structLayouts: new Map(),
+    structLayoutsByFile: new Map(),
   };
 }
 
@@ -1269,25 +1269,34 @@ class SymbolTable implements IResolvedSymbols {
   getStructFields(
     structName: string,
   ): Map<string, IStructFieldInfo> | undefined {
-    // #2474: a view reads the struct a header it reads declares, as
-    // `getCOverloads` puts that header's declaration first
+    const header = this.viewedStructHeader(structName);
+    if (header === null) return undefined;
+    return header === undefined
+      ? this.structFields.get(structName)
+      : this.structFieldsByFile.get(structName)?.get(header);
+  }
+
+  /**
+   * #2474: the header whose `structName` a view reads, as `getCOverloads`
+   * puts that header's declaration first: the first it reads that declares
+   * the struct's fields. Null where a header it reads names it otherwise
+   * (`typedef uint32_t Pair;`), so it is no struct here. Undefined for the
+   * run-wide table, and for a view that reads no header naming it, both of
+   * which read every header's. Fields and layout ask it alike (#2736).
+   */
+  private viewedStructHeader(structName: string): string | null | undefined {
     const headers = this.visibleHeaders;
-    const byFile = this.structFieldsByFile.get(structName);
-    if (headers !== null) {
-      for (const [file, fields] of byFile ?? []) {
-        if (headers.has(file)) return fields;
-      }
-      // A header it reads that names it otherwise (`typedef uint32_t Pair;`)
-      // says it is no struct here
-      const declared = [
-        ...(this.cSymbols.get(structName) ?? []),
-        ...(this.cppSymbols.get(structName) ?? []),
-      ];
-      if (declared.some((symbol) => headers.has(symbol.sourceFile))) {
-        return undefined;
-      }
+    if (headers === null) return undefined;
+    for (const file of this.structFieldsByFile.get(structName)?.keys() ?? []) {
+      if (headers.has(file)) return file;
     }
-    return this.structFields.get(structName);
+    const declared = [
+      ...(this.cSymbols.get(structName) ?? []),
+      ...(this.cppSymbols.get(structName) ?? []),
+    ];
+    return declared.some((symbol) => headers.has(symbol.sourceFile))
+      ? null
+      : undefined;
   }
 
   /**
@@ -1408,7 +1417,7 @@ class SymbolTable implements IResolvedSymbols {
       typedefToTag: Array.from(this.structState.typedefToTag),
       structTagsWithBodies: Array.from(this.structState.structTagsWithBodies),
       pointerTypedefs: Array.from(this.structState.pointerTypedefs),
-      structLayouts: Array.from(this.structState.structLayouts),
+      structLayoutsByFile: Array.from(this.structState.structLayoutsByFile),
     };
   }
 
@@ -1440,8 +1449,8 @@ class SymbolTable implements IResolvedSymbols {
       typedefToTag: new Map(state.typedefToTag),
       structTagsWithBodies: new Set(state.structTagsWithBodies),
       pointerTypedefs: new Set(state.pointerTypedefs),
-      structLayouts: new Map(
-        state.structLayouts.filter(SymbolTable.isLayoutEntry),
+      structLayoutsByFile: new Map(
+        state.structLayoutsByFile.filter(SymbolTable.isLayoutEntry),
       ),
     };
 
@@ -1635,15 +1644,46 @@ class SymbolTable implements IResolvedSymbols {
   }
 
   /** #1975: record why `structName`'s members do not sum to its length */
-  setStructLayout(structName: string, layout: TStructLayout): void {
+  setStructLayout(
+    structName: string,
+    layout: TStructLayout,
+    sourceFile: string,
+  ): void {
     this.structState = produce(this.structState, (draft) => {
-      draft.structLayouts.set(structName, layout);
+      draft.structLayoutsByFile.set(
+        SymbolTable.layoutKey(structName, sourceFile),
+        layout,
+      );
     });
   }
 
-  /** #1975: why `structName` has no length, or null when its fields sum */
+  /**
+   * #1975: why `structName` has no length, or null when its fields sum. A
+   * view reads it from the header whose fields it reads (#2736)
+   */
   getStructLayout(structName: string): TStructLayout | null {
-    return this.structState.structLayouts.get(structName) ?? null;
+    const header = this.viewedStructHeader(structName);
+    if (header === null) return null;
+    const layouts = this.structState.structLayoutsByFile;
+    if (header !== undefined) {
+      return layouts.get(SymbolTable.layoutKey(structName, header)) ?? null;
+    }
+    // The run-wide table, and a view that reads no header naming it, read
+    // every header's, as `getStructFields` does: any header's layout
+    const prefix = SymbolTable.layoutKey(structName, "").slice(0, -3);
+    for (const [key, layout] of layouts) {
+      if (key.startsWith(prefix)) return layout;
+    }
+    return null;
+  }
+
+  /**
+   * #2736: a layout's key in `structLayoutsByFile`. JSON quotes the struct's
+   * name, so every key for `structName` starts with `["structName",` and no
+   * other name's does
+   */
+  private static layoutKey(structName: string, sourceFile: string): string {
+    return JSON.stringify([structName, sourceFile]);
   }
 
   /** Issue #985: The struct tag a typedef aliases, if any (e.g. lv_obj_t -> _lv_obj_t). */

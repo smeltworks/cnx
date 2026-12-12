@@ -1,0 +1,14 @@
+9:20 error[E0868]: Value 300 exceeds u8 range (0 to 255)
+       help: Widen the target type, or narrow the value.
+14:16 error[E0945]: Cannot assign an integer literal value to bool (MISRA C:2012 Rule 10.3): '2'
+       help: A number is not a bool (ADR-024); say what makes it true: value != 0
+17:16 error[E0868]: Value -40000 exceeds i16 range (-32768 to 32767)
+       help: Widen the target type, or narrow the value.
+18:17 error[E0868]: Negative value -1 cannot be assigned to unsigned type u8
+       help: An unsigned type holds no negative values; use a signed type such as i8.
+19:18 error[E0945]: Cannot assign a character value to u8 (MISRA C:2012 Rule 10.3): ''a''
+       help: Cast the character to say it is a number: (u8)value (ADR-024)
+20:17 error[E0891]: Implicit conversion from floating f64 to integer u8
+       help: Write the conversion as a cast, which saturates: (u8)value (ADR-024)
+25:23 error[E0868]: Value 300 exceeds u8 range (0 to 255)
+       help: Widen the target type, or narrow the value.

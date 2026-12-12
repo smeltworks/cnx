@@ -4,6 +4,7 @@
  * Provides utilities for creating and inspecting cnx types.
  */
 import type TType from "../types/TType";
+import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import type TPrimitiveKind from "../types/TPrimitiveKind";
 
 // Extract variant types from the discriminated union
@@ -110,6 +111,17 @@ class TTypeUtils {
    */
   static isPrimitive(t: TType): t is TPrimitiveType {
     return t.kind === "primitive";
+  }
+
+  /**
+   * #2531: the header type a declaration's type names, as the file that
+   * wrote it reads it -- 1.4's record. Undefined for a cnx type, and for a
+   * type written after 1.4 in the file reading it.
+   */
+  static headerReadingOf(t: TType): IHeaderTypeReading | undefined {
+    return t.kind === "struct" || t.kind === "enum" || t.kind === "external"
+      ? t.header
+      : undefined;
   }
 
   /**

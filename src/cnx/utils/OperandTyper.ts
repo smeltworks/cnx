@@ -14,6 +14,7 @@
  * and the run's target.
  */
 import ExpressionCalls from "./ExpressionCalls";
+import Evaluated from "./Evaluated";
 import ExpressionShape from "./ExpressionShape";
 import ConstExprLowering from "./ConstExprLowering";
 import ConstantEvaluator from "./ConstantEvaluator";
@@ -27,7 +28,6 @@ import ForeignTypeFacts from "./ForeignTypeFacts";
 import HoldingWidth from "./HoldingWidth";
 import BareOperand from "./BareOperand";
 import LiteralUtils from "./LiteralUtils";
-import CompositeType from "./CompositeType";
 import LengthProperty from "./LengthProperty";
 import TypeHead from "./TypeHead";
 import RegisterInstance from "./RegisterInstance";
@@ -129,9 +129,50 @@ class OperandTyper {
    */
   static hasSideEffect(expr: TExpression, ctx: ITypingContext): boolean {
     return (
-      ExpressionCalls.callsAtTop(expr) ||
-      OperandTyper.typeOf(expr, ctx)?.hasSideEffect === true
+      ExpressionCalls.callsAtTop(expr) || OperandTyper.sideEffectOf(expr, ctx)
     );
+  }
+
+  /**
+   * Whether evaluating an expression's value reads something with a side
+   * effect, decided without typing an operation itself (#1754): 2.1 gives
+   * every operation's type this side effect. A leaf it types may still start
+   * a postfix chain with one, `(head + 1)[0, 4]`, which the walk that places
+   * every value decides on that read. A Boolean operation has none of its
+   * own; a shift has its shifted value's; a cast its operand's, when the
+   * cast's type is known; any other operation its value leaves'. Anything
+   * else has the side effect its type carries.
+   */
+  static sideEffectOf(expr: TExpression, ctx: ITypingContext): boolean {
+    switch (expr.kind) {
+      case "parenthesized":
+        return OperandTyper.sideEffectOf(expr.expression, ctx);
+      case "unary":
+        return OperandTyper.sideEffectOf(expr.operand, ctx);
+      case "cast":
+        return (
+          OperandTyper.typeOfWritten(
+            expr.type,
+            ctx,
+            OperandTyper.positionOf(expr),
+          ) !== null && OperandTyper.sideEffectOf(expr.operand, ctx)
+        );
+      case "ternary":
+        return (
+          OperandTyper.sideEffectOf(expr.whenTrue, ctx) ||
+          OperandTyper.sideEffectOf(expr.whenFalse, ctx)
+        );
+      case "binary":
+        if (OperandTyper.isBooleanLevel(expr)) return false;
+        if (expr.level === "shift") {
+          return OperandTyper.sideEffectOf(expr.operands[0], ctx);
+        }
+        return OperandTyper.valueLeafExpressions(expr).some((leaf) =>
+          OperandTyper.sideEffectOf(leaf, ctx),
+        );
+      default:
+        return OperandTyper.typeOf(expr, ctx)?.hasSideEffect === true;
+    }
   }
 
   /**
@@ -181,19 +222,11 @@ class OperandTyper {
         return OperandTyper.literalType(expr);
       case "cast":
         return OperandTyper.castType(expr, ctx);
+      // #1754: an operation's type is 2.1's evaluation of it
       case "unary":
-        return OperandTyper.unaryType(expr, ctx);
       case "ternary":
-        return OperandTyper.ternaryType(expr, ctx);
       case "binary":
-        if (OperandTyper.isBooleanLevel(expr)) {
-          return OperandTyper.booleanValue(false);
-        }
-        // `a << n` is `a`'s type; the shift count is never an operand (C01)
-        if (expr.level === "shift") {
-          return OperandTyper.typeOf(expr.operands[0], ctx);
-        }
-        return OperandTyper.compositeType(expr, ctx);
+        return Evaluated.operation(expr, ctx).type;
       default:
         return null;
     }
@@ -781,17 +814,6 @@ class OperandTyper {
   }
 
   /**
-   * The type an assignment target writes, which ADR-044's clamp and the
-   * string copy both decide from (#1731 review)
-   */
-  static writtenType(
-    target: TExpression,
-    ctx: ITypingContext,
-  ): IOperandType | null {
-    return OperandTyper.writtenBy(target, ctx).written;
-  }
-
-  /**
    * What a target writes and through which subscript: its last step's, or with
    * no step the root itself -- `x`, `this.x` or `global.x`
    */
@@ -892,7 +914,7 @@ class OperandTyper {
   // Levels
   // --------------------------------------------------------------------------
 
-  private static isBooleanLevel(expr: TExpressionOf<"binary">): boolean {
+  static isBooleanLevel(expr: TExpressionOf<"binary">): boolean {
     return (
       expr.level === "or" ||
       expr.level === "and" ||
@@ -924,111 +946,6 @@ class OperandTyper {
         expr.level === "additive" ||
         expr.level === "multiplicative")
     );
-  }
-
-  private static compositeType(
-    expr: TExpressionOf<"binary">,
-    ctx: ITypingContext,
-  ): IOperandType {
-    const leaves = OperandTyper.valueLeaves(expr, ctx);
-    const typed = leaves.filter((leaf): leaf is IOperandType => leaf !== null);
-    const categories = new Set(
-      typed.map((leaf) => leaf.category).filter((c) => c !== "none"),
-    );
-    const names = new Set(typed.map((leaf) => leaf.typeName));
-    const category =
-      categories.size === 1 ? ([...categories][0] ?? "none") : "none";
-    // The integer type the composite computes in, settled here once (#1760
-    // second review): four consumers each re-derived it from the leaves
-    const integer = CompositeType.integerOf(leaves);
-    return {
-      ...OperandTyper.plain(
-        integer ?? OperandTyper.compositeName(names, category, leaves),
-      ),
-      category,
-      bitWidth: integer === null ? null : OperandTyper.widthOf(integer),
-      hasSideEffect: typed.some((leaf) => leaf.hasSideEffect),
-      form: { kind: "composite", leaves },
-    };
-  }
-
-  /**
-   * A non-integer composite's type name: its leaves' one name, or for
-   * floating leaves of different names C's usual arithmetic conversion
-   * (`CompositeType`). An integer composite is typed by `CompositeType.
-   * integerOf`, with its width, and its `bitWidth` says it is one.
-   */
-  private static compositeName(
-    names: ReadonlySet<string | null>,
-    category: TEssentialCategory,
-    leaves: ReadonlyArray<IOperandType | null>,
-  ): string | null {
-    if (names.size === 1) return [...names][0] ?? null;
-    return category === "floating" ? CompositeType.floatingOf(leaves) : null;
-  }
-
-  private static ternaryType(
-    expr: TExpressionOf<"ternary">,
-    ctx: ITypingContext,
-  ): IOperandType | null {
-    const whenTrue = OperandTyper.typeOf(expr.whenTrue, ctx);
-    const whenFalse = OperandTyper.typeOf(expr.whenFalse, ctx);
-    const same =
-      whenTrue !== null &&
-      whenFalse !== null &&
-      whenTrue.typeName === whenFalse.typeName &&
-      whenTrue.category === whenFalse.category;
-    return {
-      ...(same ? whenTrue : OperandTyper.floatingArms(whenTrue, whenFalse)),
-      overflow: null,
-      binding: null,
-      hasSideEffect:
-        (whenTrue?.hasSideEffect ?? false) ||
-        (whenFalse?.hasSideEffect ?? false),
-      volatileAccess: false,
-      form: { kind: "ternary", arms: [whenTrue, whenFalse] },
-    };
-  }
-
-  /**
-   * Two arms of different types: C's usual arithmetic conversion when every
-   * arm with an essential category is floating (`c ? k : 2.0` is f64), and
-   * untyped otherwise -- E0810 rejects the mixes in 2.1.
-   */
-  private static floatingArms(
-    whenTrue: IOperandType | null,
-    whenFalse: IOperandType | null,
-  ): IOperandType {
-    const arms = [whenTrue, whenFalse];
-    const categorized = arms.filter(
-      (arm): arm is IOperandType => arm !== null && arm.category !== "none",
-    );
-    const allFloating =
-      categorized.length > 0 &&
-      categorized.every((arm) => arm.category === "floating");
-    if (!allFloating) return OperandTyper.plain(null);
-    return {
-      ...OperandTyper.plain(CompositeType.floatingOf(arms)),
-      category: "floating",
-    };
-  }
-
-  private static unaryType(
-    expr: TExpressionOf<"unary">,
-    ctx: ITypingContext,
-  ): IOperandType | null {
-    if (expr.operator === "!") {
-      return OperandTyper.booleanValue(
-        OperandTyper.typeOf(expr.operand, ctx)?.hasSideEffect ?? false,
-      );
-    }
-    const t = OperandTyper.typeOf(expr.operand, ctx);
-    if (t === null) return null;
-    const form =
-      expr.operator === "-" && t.form.kind === "literal"
-        ? { ...t.form, negated: !t.form.negated }
-        : t.form;
-    return { ...t, form, overflow: null, binding: null };
   }
 
   private static identifierType(
@@ -1257,37 +1174,47 @@ class OperandTyper {
     }
   }
 
-  /** A cnx type, as a declaration states it */
-  private static fromType(
+  /**
+   * A cnx type, as a declaration states it: a bound variable's, and the
+   * parameter a call argument lands in (#1754)
+   */
+  static fromType(
     type: TType,
     dimensions: ReadonlyArray<number | string>,
     ctx: ITypingContext,
   ): IOperandType {
-    // A header's type named in a cnx declaration (`real_t x`,
-    // `float32_t v`): 1.3 guesses a named type's kind from its spelling
-    // (#1720), so a name that is no cnx struct, enum or bitmap, and that is
-    // a C type or a header's, is asked of the header too (#1668 review:
-    // it was untyped, and `x * i` went to an integer clamp helper).
+    // #2531: a header's type named in a declaration is the one the file
+    // that wrote it reads, which 1.4 recorded. This file's own headers may
+    // declare the name differently.
+    const header = TTypeUtils.headerReadingOf(type);
+    if (header !== undefined) {
+      return OperandTyper.headerOperand(
+        type,
+        ForeignTypeFacts.readOperand(header, dimensions),
+        dimensions,
+      );
+    }
+    // A header's type written here with no record -- 1.4 records every
+    // declaration's (`real_t x`, `float32_t v`): 1.3 guesses a named type's
+    // kind from its spelling (#1720), so a name that is no cnx struct, enum
+    // or bitmap, and that is a C type or a header's, is asked of the header
+    // too (#1668 review: it was untyped, and `x * i` went to an integer
+    // clamp helper).
     if (
       type.kind === "external" ||
       (OperandTyper.isNamedKind(type) &&
         OperandTyper.namesHeaderType(type.name, ctx))
     ) {
-      const foreign = ForeignTypeFacts.operandType(
-        type.name,
-        ctx.symbolTable,
-        OperandTyper.target(ctx),
+      return OperandTyper.headerOperand(
+        type,
+        ForeignTypeFacts.operandType(
+          type.name,
+          ctx.symbolTable,
+          OperandTyper.target(ctx),
+          dimensions,
+        ),
         dimensions,
       );
-      if (foreign) return { ...foreign, form: DECLARED };
-      // #2497: one the typer cannot read -- `operandType`'s typedef walk
-      // stops at a `*`, so a pointer or function-pointer typedef, and a C++
-      // template's instance (`Vector<uint32_t>`)
-      return {
-        ...OperandTyper.plain(TypeResolver.getTypeName(type)),
-        dimensions,
-        unreadHeaderType: true,
-      };
     }
     if (type.kind === "array") {
       return OperandTyper.fromType(
@@ -1312,6 +1239,23 @@ class OperandTyper {
       default:
         return base;
     }
+  }
+
+  /** A header's type, as `operandType` or a recorded reading types it */
+  private static headerOperand(
+    type: TType,
+    foreign: IOperandType | null,
+    dimensions: ReadonlyArray<number | string>,
+  ): IOperandType {
+    if (foreign) return { ...foreign, form: DECLARED };
+    // #2497: one the typer cannot read -- the typedef walk stops at a `*`,
+    // so a pointer or function-pointer typedef, and a C++ template's
+    // instance (`Vector<uint32_t>`)
+    return {
+      ...OperandTyper.plain(TypeResolver.getTypeName(type)),
+      dimensions,
+      unreadHeaderType: true,
+    };
   }
 
   /**
@@ -1906,7 +1850,10 @@ class OperandTyper {
     const struct = ctx.program.symbolByCName(t.typeName);
     if (struct?.kind === "struct") return struct.fields.has(member);
     if (RegisterInstance.isType(struct)) return struct.members.has(member);
-    return ctx.symbolTable.getStructFieldInfo(t.typeName, member) !== undefined;
+    return (
+      ForeignTypeFacts.fieldInfoOf(t, t.typeName, member, ctx.symbolTable) !==
+      undefined
+    );
   }
 
   /**
@@ -1929,6 +1876,25 @@ class OperandTyper {
     return type === null
       ? UNKNOWN
       : { k: "value", registerMember: null, t: OperandTyper.primitive(type) };
+  }
+
+  /**
+   * The type a struct's member holds, by the one rule a member read is typed
+   * by: a field initializer's destination (#1754). Null for a member the
+   * struct does not declare.
+   */
+  static memberTypeOf(
+    structTypeName: string,
+    member: string,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    const value = OperandTyper.fieldOf(
+      OperandTyper.plain(structTypeName),
+      member,
+      ctx,
+      false,
+    );
+    return value.k === "value" ? value.t : null;
   }
 
   /** A field of a struct, a bitmap field, or a property */
@@ -2013,8 +1979,41 @@ class OperandTyper {
     }
     const typeName = t.typeName ?? t.cType;
     if (typeName === null) return false;
-    const info = ctx.symbolTable.getStructFieldInfo(typeName, op.name);
+    const info = ForeignTypeFacts.fieldInfoOf(
+      t,
+      typeName,
+      op.name,
+      ctx.symbolTable,
+    );
     return info?.bitWidth !== undefined;
+  }
+
+  /**
+   * A header struct's field: as the record `t` carries reads it (#2531), else
+   * as this file's headers declare it. Undefined for a field the struct does
+   * not declare.
+   */
+  private static headerFieldOf(
+    t: IOperandType,
+    typeName: string,
+    member: string,
+    ctx: ITypingContext,
+  ):
+    | {
+        value: IOperandType | null;
+        call: IOperandType | null | undefined;
+        cType: string;
+      }
+    | undefined {
+    const lookup = ctx.symbolTable;
+    const info = ForeignTypeFacts.fieldInfoOf(t, typeName, member, lookup);
+    if (info === undefined) return undefined;
+    const target = OperandTyper.target(ctx);
+    return {
+      value: ForeignTypeFacts.fieldOf(t, typeName, member, lookup, target),
+      call: ForeignTypeFacts.fieldCallOf(t, typeName, member, lookup, target),
+      cType: info.type,
+    };
   }
 
   /**
@@ -2068,23 +2067,13 @@ class OperandTyper {
     member: string,
     ctx: ITypingContext,
   ): TChainValue {
-    const foreign = ForeignTypeFacts.fieldOperand(
-      typeName,
-      member,
-      ctx.symbolTable,
-      OperandTyper.target(ctx),
-    );
+    const field = OperandTyper.headerFieldOf(t, typeName, member, ctx);
     // A C struct's function-pointer field, `ops.get()` (#1668 review: its
     // call's result was untyped)
-    const pointer = ForeignTypeFacts.fieldCallOperand(
-      typeName,
-      member,
-      ctx.symbolTable,
-      OperandTyper.target(ctx),
-    );
-    if (pointer !== undefined) {
-      return { k: "foreignFunction", result: pointer };
+    if (field?.call !== undefined) {
+      return { k: "foreignFunction", result: field.call };
     }
+    const foreign = field?.value ?? null;
     if (foreign) {
       return {
         k: "value",
@@ -2100,14 +2089,13 @@ class OperandTyper {
     }
     // A field whose type cnx does not read, `char *p`: a value still, so
     // a length property of it is one, and E0867's to reject (#1975)
-    const info = ctx.symbolTable.getStructFieldInfo(typeName, member);
-    if (info !== undefined) {
+    if (field !== undefined) {
       return {
         k: "value",
         registerMember: null,
         t: {
           ...OperandTyper.plain(null),
-          cType: info.type,
+          cType: field.cType,
           hasSideEffect: t.hasSideEffect,
           volatileAccess: t.volatileAccess,
           form: { kind: "foreign", indeterminate: false },
@@ -2400,13 +2388,13 @@ class OperandTyper {
     return held === null ? null : `u${held}`;
   }
 
-  private static widthOf(typeName: string | null): number | null {
+  static widthOf(typeName: string | null): number | null {
     return typeName !== null && TypeCheckUtils.isInteger(typeName)
       ? TYPE_WIDTH[typeName]
       : null;
   }
 
-  private static booleanValue(hasSideEffect: boolean): IOperandType {
+  static booleanValue(hasSideEffect: boolean): IOperandType {
     return {
       ...OperandTyper.plain("bool"),
       category: "boolean",
@@ -2425,7 +2413,7 @@ class OperandTyper {
   }
 
   /** An operand with a type name and nothing else settled */
-  private static plain(typeName: string | null): IOperandType {
+  static plain(typeName: string | null): IOperandType {
     return BareOperand.of(typeName, DECLARED);
   }
 

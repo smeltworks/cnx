@@ -1,0 +1,28 @@
+// Issue #2531 helper: Pack, Gauge, Tally and Signal, named in this file's
+// interface, as packs-interface.h declares them. lib/pack-reader.cnx
+// includes other-packs.h, which declares each of its names differently.
+#include "packs-interface.h"
+
+struct PackRecord {
+    Pack pack;
+}
+
+scope PackBox {
+    public mut Pack pack;
+}
+
+mut Pack sharedPack;
+mut PackRecord packRecord;
+mut Gauge sharedGauge;
+mut Tally sharedTally;
+mut Signal sharedSignal;
+
+Pack givePack() {
+    Pack pack <- {
+        level: 70004,
+        named: 70005,
+        inner: { low: 11 },
+        flags: 4001
+    };
+    return pack;
+}

@@ -246,6 +246,57 @@ describe("SymbolTable", () => {
     });
   });
 
+  describe("getStructLayout by header (#2736)", () => {
+    // Two headers declare Gauge: /plain.h with plain fields, /packed.h with
+    // bit-fields, whose layout cnx does not sum
+    const declareGauge = (table: SymbolTable): void => {
+      table.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/plain.h",
+      );
+      table.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        4,
+        "/packed.h",
+      );
+    };
+
+    beforeEach(() => {
+      declareGauge(symbolTable);
+      symbolTable.setStructLayout("Gauge", "bit-packed", "/packed.h");
+    });
+
+    it("reads the layout of the header whose fields a view reads", () => {
+      const fromPlain = symbolTable.seenFrom(new Set(["/plain.h"]));
+      const fromPacked = symbolTable.seenFrom(new Set(["/packed.h"]));
+      expect(fromPlain.getStructLayout("Gauge")).toBeNull();
+      expect(fromPacked.getStructLayout("Gauge")).toBe("bit-packed");
+    });
+
+    it("keeps the run-wide answer for the table and a view naming neither", () => {
+      expect(symbolTable.getStructLayout("Gauge")).toBe("bit-packed");
+      const fromNeither = symbolTable.seenFrom(new Set(["/other.h"]));
+      expect(fromNeither.getStructLayout("Gauge")).toBe("bit-packed");
+    });
+
+    it("carries each header's layout across the cache round trip", () => {
+      const warm = new SymbolTable();
+      warm.restoreStructState(symbolTable.serializeStructState());
+      declareGauge(warm);
+      const fromPlain = warm.seenFrom(new Set(["/plain.h"]));
+      const fromPacked = warm.seenFrom(new Set(["/packed.h"]));
+      expect(fromPlain.getStructLayout("Gauge")).toBeNull();
+      expect(fromPacked.getStructLayout("Gauge")).toBe("bit-packed");
+    });
+  });
+
   describe("indexBoundsOf (#2474)", () => {
     const arrayIn = (
       sourceFile: string,
@@ -846,7 +897,7 @@ describe("SymbolTable", () => {
     it("carries a struct's layout across the cache round trip (#1975 review)", () => {
       // A warm-cache build that forgot `Un` is a union would sum its fields
       const source = new SymbolTable();
-      source.setStructLayout("Un", "union");
+      source.setStructLayout("Un", "union", "/un.h");
 
       symbolTable.restoreStructState(source.serializeStructState());
 
@@ -860,7 +911,9 @@ describe("SymbolTable", () => {
       symbolTable.restoreStructState({
         ...state,
         // A cache written by a build that knew a layout this one does not
-        structLayouts: JSON.parse('[["Un", "padded"]]'),
+        structLayoutsByFile: JSON.parse(
+          '[["[\\"Un\\",\\"/un.h\\"]", "padded"]]',
+        ),
       });
 
       expect(symbolTable.getStructLayout("Un")).toBeNull();

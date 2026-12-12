@@ -1,0 +1,58 @@
+// test-execution
+// #1754 review: an assignment target's index whose postfix chain starts with
+// an operation -- a bit range of a sum, a field of a selected struct, an
+// element of a selected array -- is typed by the walk that places every
+// value, before 2.1 decides the file's other evaluations. Each one
+// transpiled and ran before #1754, and stopped with an internal error once
+// the walk typed with no evaluations.
+//
+// CONTROL: the same index read rather than written gives the same element.
+struct Pick {
+    u8 idx;
+}
+
+mut u8[16] ring;
+mut u8 head <- 0;
+mut Pick first;
+Pick second;
+mut bool flag <- true;
+mut u8 i <- 1;
+mut u8 j <- 2;
+mut u8[4] table;
+mut u8[4] lookup;
+
+u32 main() {
+    // A masked ring-buffer index: a bit range of a sum
+    ring[(head + 1)[0, 4]] <- 7;
+    if (ring[1] != 7) {
+        return 1;
+    }
+    // The same target, compound
+    ring[(head + 1)[0, 4]] +<- 1;
+    if (ring[1] != 8) {
+        return 2;
+    }
+    // CONTROL: read through the same index
+    u8 seen <- ring[(head + 1)[0, 4]];
+    if (seen != 8) {
+        return 3;
+    }
+    // A field of a selected struct
+    first.idx <- 1;
+    table[((flag = true) ? first : second).idx] <- 7;
+    if (table[1] != 7) {
+        return 4;
+    }
+    // An element of a selected array
+    lookup[2] <- 3;
+    table[((flag = true) ? lookup : table)[2]] <- 5;
+    if (table[3] != 5) {
+        return 5;
+    }
+    // A bit range of a sum of two variables
+    table[(i + j)[0, 2]] <- 9;
+    if (table[3] != 9) {
+        return 6;
+    }
+    return 0;
+}

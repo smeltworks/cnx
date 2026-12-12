@@ -75,7 +75,6 @@ function createMockContext(
     floatBits: null,
     valueExpressionType: () => null,
     valueIntegerType: () => null,
-    valueHasFloatingOperand: () => false,
     bitmapField: null,
     atomic: null,
     // 2.2 planned no single memory access unless a case says it did; never

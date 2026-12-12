@@ -29,9 +29,9 @@
  * no essential type category, so neither E0868 nor E0945 judges it, but it
  * is judged by the bits it takes (ADR-072 ruling 18): `large[0, 8]` lands in
  * a `u8` and is E0869 at a 3-bit field. A composite's integer type is the
- * typer's, which settles it by `CompositeType.integerOf` over its value
- * leaves -- category from the first integer operand, width from the widest
- * -- the one rule 2.2 sizes its clamp helper by (#1668).
+ * one 2.1 evaluated it at (#1754), settled by `CompositeType.integerOf` over
+ * its value leaves -- category from the first integer operand, width from
+ * the widest -- the one rule 2.2 sizes its clamp helper by (#1668).
  *
  * ## Two holes codegen had, both closed
  *
@@ -79,12 +79,15 @@ import TYPE_WIDTH from "../../types/TYPE_WIDTH";
 import invariant from "../../utils/invariant";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import CompositeType from "../../utils/CompositeType";
+import Evaluated from "../../utils/Evaluated";
 import CompoundOperator from "../../utils/CompoundOperator";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ValuePositions from "./helpers/ValuePositions";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
 import IIntegerConversionError from "./types/IIntegerConversionError";
 import type IAnalysisContext from "./types/IAnalysisContext";
+import type IValuePositions from "../../types/IValuePositions";
+import type IValueSite from "../../types/IValueSite";
 import type IValuePosition from "../../types/IValuePosition";
 import type IOperandType from "../../types/IOperandType";
 import SourceOrder from "../../utils/SourceOrder";
@@ -135,6 +138,16 @@ const CONSTANT_FORMS: ReadonlySet<TExpression["kind"]> = new Set([
 type TFold = ReturnType<typeof OperandTyper.constantResultOf>;
 
 /**
+ * Where a value lands: the type it is judged at and the bits that hold it,
+ * read from the destination 2.1's walk decided for its site (#1754)
+ */
+type TLanding = {
+  readonly type: string;
+  readonly width: number;
+  readonly typing: IOperandType;
+};
+
+/**
  * What a source converts from: the bits it carries, whether they are
  * signed -- null for a bit extraction, the explicit reinterpret, whose sign
  * is not judged -- and how a message names it.
@@ -157,10 +170,16 @@ class IntegerConversionCheck {
 
   private readonly found: IIntegerConversionError[] = [];
 
+  private readonly positions: ReadonlyMap<TExpression, IValuePosition>;
+  private readonly sites: ReadonlyMap<TExpression, IValueSite>;
+
   public constructor(
     private readonly context: IAnalysisContext,
-    private readonly positions: ReadonlyMap<TExpression, IValuePosition>,
-  ) {}
+    walked: IValuePositions,
+  ) {
+    this.positions = walked.positions;
+    this.sites = walked.sites;
+  }
 
   public errors(): IIntegerConversionError[] {
     return this.found;
@@ -169,14 +188,24 @@ class IntegerConversionCheck {
   public checkDeclaration(declaration: IVariableDeclarationSyntax): void {
     if (!declaration.initializer) return;
     if (this.checkStringsAt(declaration.initializer)) return;
-    const target = declaration.type.text;
+    // The declared type as 2.1 settled it, so a C typedef is checked at the
+    // integer it names, as an assignment to the variable is (#2721). A whole
+    // array's elements are checked where each one lands (#1618).
+    const landing = this.landingAt(declaration.initializer);
+    if (landing === null) return;
     const declaredAt = BindingSite.ofSpan(declaration.span, this.context);
-    if (target === "bool") {
+    if (landing.type === "bool") {
       this.checkBoolean(declaration.initializer, declaredAt);
       return;
     }
-    if (!TypeCheckUtils.isInteger(target)) return;
-    this.check(target, declaration.initializer, true, declaredAt);
+    if (!TypeCheckUtils.isInteger(landing.type)) return;
+    this.check(
+      landing.type,
+      declaration.initializer,
+      true,
+      declaredAt,
+      landing.width,
+    );
   }
 
   /** The values typed by their position: arguments, fields, elements (#1618) */
@@ -216,43 +245,79 @@ class IntegerConversionCheck {
    */
   public checkAt(value: TExpression, declaredAt?: ISourceSite): void {
     if (this.checkStringsAt(value)) return;
-    const position = ValuePositions.at(this.positions, value);
-    const target = StructInitializerType.valueTypeAt(position);
-    if (target === "bool") this.checkBoolean(value, declaredAt);
-    if (target !== null && TypeCheckUtils.isInteger(target)) {
-      // A header bit-field holds its own width (ADR-072 ruling 19)
-      const width = position.headerField?.bitWidth ?? TYPE_WIDTH[target];
-      this.check(target, value, true, declaredAt, width);
+    // The type 2.1 settled for the site, so a C typedef is judged as the type
+    // it names, as its u8 twin is (#2721)
+    const landing = this.landingAt(value);
+    if (landing === null) return;
+    if (landing.type === "bool") this.checkBoolean(value, declaredAt);
+    if (TypeCheckUtils.isInteger(landing.type)) {
+      this.check(landing.type, value, true, declaredAt, landing.width);
     }
+  }
+
+  /**
+   * Where one value lands, from its site's destination: null where a whole
+   * array lands, whose elements are judged each where it lands (#1618), and
+   * where the site sets no type. An element's destination carries the
+   * array's sizes; a whole C array typedef's (`Buf`) carries them unwritten.
+   */
+  private landingAt(value: TExpression): TLanding | null {
+    const typing = ValuePositions.destinationOf(this.sites, value);
+    if (typing === null) return null;
+    if (
+      typing.dimensions.length > 0 &&
+      !ValuePositions.at(this.positions, value).inList
+    ) {
+      return null;
+    }
+    return IntegerConversionCheck.landingOf(typing);
+  }
+
+  /** Where a value lands in a window -- one element, whatever its size */
+  private landingInWindow(value: TExpression): TLanding | null {
+    const typing = ValuePositions.destinationOf(this.sites, value);
+    return typing === null ? null : IntegerConversionCheck.landingOf(typing);
+  }
+
+  /**
+   * The type a destination judges a value as, and the bits it holds: a C
+   * typedef's is the type it names (#2721), and a header bit-field or a
+   * bitmap field holds its own width, which the integer holding it is wider
+   * than (ADR-072 rulings 17 and 19)
+   */
+  private static landingOf(typing: IOperandType): TLanding {
+    const type = BitFieldIntegerType.of(typing);
+    return { type, width: typing.bitWidth ?? TYPE_WIDTH[type], typing };
   }
 
   /** An assignment statement, or a `for` loop's init or update */
   public checkSite(site: IAssignmentSyntax): void {
     if (this.checkCharacterAt(site)) return;
-    if (this.checkStringAt(site.value)) return;
-    if (this.writesWholeString(site) && this.checkNonStringAt(site.value)) {
-      return;
-    }
     const target = site.target;
-    if (
+    // A bit range or a slice is a window into its target: a value lands in
+    // it as one value of the element type, whatever the window's size, and
+    // ADR-007 judges its width, not the integer rules below
+    const window =
       target.kind === "postfix" &&
       OperandTyper.chainOf(target, this.context).steps.some(
         (step) =>
           step.subscript === "bit_range" || step.subscript === "array_slice",
-      )
-    ) {
+      );
+    if (this.checkStringAt(site.value, window)) return;
+    if (this.writesWholeString(site) && this.checkNonStringAt(site.value)) {
       return;
     }
-    const targetTyping = OperandTyper.typeOfTarget(target, this.context);
-    const targetType = BitFieldIntegerType.of(targetTyping);
+    if (window) return;
+    const targetTyping = ValuePositions.destinationOf(this.sites, site.value);
+    if (targetTyping === null) return;
+    const landing = IntegerConversionCheck.landingOf(targetTyping);
+    const targetType = landing.type;
     if (targetType === "bool" && site.operator === "<-") {
       this.checkBoolean(site.value, BindingSite.ofChain(target, this.context));
       return;
     }
     if (!TypeCheckUtils.isInteger(targetType)) return;
-    // The bits the target holds: its type's, or a bitmap field's own width,
-    // which a `u8` holding it is wider than (ADR-072 Part 2, ruling 17)
-    const targetWidth = targetTyping?.bitWidth ?? TYPE_WIDTH[targetType];
+    const targetWidth = landing.width;
     const declaredAt = BindingSite.ofChain(target, this.context);
     if (site.operator === "<-") {
       this.check(targetType, site.value, true, declaredAt, targetWidth);
@@ -273,10 +338,9 @@ class IntegerConversionCheck {
   ): void {
     const binary = CompoundOperator.binaryOf(site.operator);
     const shift = binary === "<<" || binary === ">>";
-    const integer = CompositeType.integerOf([
-      OperandTyper.typeOfTarget(site.target, this.context),
-      ...(shift ? [] : OperandTyper.valueLeaves(site.value, this.context)),
-    ]);
+    const integer = CompositeType.integerNameOf(
+      Evaluated.compound(site, this.context).type,
+    );
     const source =
       integer === null ? null : IntegerConversionCheck.named(integer);
     if (!shift) {
@@ -377,8 +441,8 @@ class IntegerConversionCheck {
     ) {
       return range;
     }
-    const level = CompositeType.integerOf(
-      OperandTyper.valueLeaves(expr, this.context),
+    const level = CompositeType.integerNameOf(
+      Evaluated.operation(expr, this.context).type,
     );
     return level !== null && TYPE_WIDTH[level] < TYPE_WIDTH[range]
       ? level
@@ -550,12 +614,20 @@ class IntegerConversionCheck {
    * integer, a float, a bool, an enum or a bitmap. True when reported, so the
    * value is not judged again as a number.
    */
-  private checkStringAt(value: TExpression): boolean {
-    const target = StructInitializerType.valueTypeAt(
-      ValuePositions.at(this.positions, value),
-    );
-    if (target === null || !this.isScalar(target, value)) return false;
+  private checkStringAt(value: TExpression, window = false): boolean {
+    const landing = window
+      ? this.landingInWindow(value)
+      : this.landingAt(value);
+    const scalar =
+      landing !== null && IntegerConversionCheck.isScalar(landing.typing);
+    // The message names the type as the author wrote it: a scope's enum by
+    // its own name, not its C name
+    const position = ValuePositions.at(this.positions, value);
     if (!this.landsString(value)) return false;
+    if (!scalar) return false;
+    const target =
+      StructInitializerType.writtenElementTypeAt(position, landing.typing) ??
+      landing.type;
     this.found.push({
       code: "E0914",
       span: value.span,
@@ -567,25 +639,18 @@ class IntegerConversionCheck {
   }
 
   /**
-   * Every cnx type that holds one value and is not a string. A named type
-   * is the one its spelling names where the value is (ADR-057): `ELocal` in
-   * `scope S` is `S__ELocal`.
+   * Every cnx type that holds one value and is not a string: an integer, a
+   * float, a bool, an enum or a bitmap, as the destination 2.1 settled says
    */
-  private isScalar(target: string, value: TExpression): boolean {
-    if (
-      TypeCheckUtils.isInteger(target) ||
-      TypeCheckUtils.isFloat(target) ||
-      target === "bool"
-    ) {
-      return true;
-    }
-    const cName = this.context.program.cTypeNameAt(
-      this.context.sourceFile,
-      target,
-      { line: value.span.line, column: value.span.column },
+  private static isScalar(typing: IOperandType): boolean {
+    const type = BitFieldIntegerType.of(typing);
+    return (
+      TypeCheckUtils.isInteger(type) ||
+      TypeCheckUtils.isFloat(type) ||
+      type === "bool" ||
+      typing.enumTypeName !== null ||
+      typing.bitmapTypeName !== null
     );
-    const symbols = this.context.symbols;
-    return symbols.knownEnums.has(cName) || symbols.knownBitmaps.has(cName);
   }
 
   /**
@@ -960,7 +1025,7 @@ class IntegerConversionAnalyzer {
   /** #1991: reads 1.2's syntax, not the parse tree */
   public analyze(
     program: IProgramSyntax,
-    positions: ReadonlyMap<TExpression, IValuePosition>,
+    positions: IValuePositions,
   ): IIntegerConversionError[] {
     const check = new IntegerConversionCheck(this.context, positions);
     for (const { declaration } of program.members) {

@@ -1,0 +1,2 @@
+11:21 error[E0867]: Cannot determine .type_bit_length for type 'Gauge'
+       help: A struct's length is its fields' sizes together; a pointer field, a field of a type cnx does not read, a union's shared fields, a bit-field, an unnamed member, and a C++ base or vtable have no size cnx fixes.

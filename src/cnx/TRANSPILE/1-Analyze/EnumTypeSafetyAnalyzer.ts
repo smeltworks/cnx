@@ -223,10 +223,9 @@ class EnumTypeSafetyCheck {
     if (declaration.initializer === null) return;
     this.checkFlow(
       FlowTarget.ofType(
-        OperandTyper.typeOfWritten(
-          declaration.type,
-          this.context,
-          declaration.span,
+        ValuePositions.destinationOf(
+          this.positions.sites,
+          declaration.initializer,
         ),
       ),
       declaration.initializer,
@@ -244,7 +243,9 @@ class EnumTypeSafetyCheck {
       return;
     }
     this.checkFlow(
-      FlowTarget.ofType(OperandTyper.typeOfTarget(site.target, this.context)),
+      FlowTarget.ofType(
+        ValuePositions.destinationOf(this.positions.sites, site.value),
+      ),
       site.value,
     );
   }
@@ -258,13 +259,7 @@ class EnumTypeSafetyCheck {
     if (at === undefined) return;
     const site = at.site;
     if (site.kind === "return") {
-      const fn = site.function;
-      this.checkFlow(
-        FlowTarget.ofType(
-          OperandTyper.typeOfWritten(fn.returnType, this.context, fn.span),
-        ),
-        value,
-      );
+      this.checkFlow(FlowTarget.ofType(at.destination), value);
       return;
     }
     if (site.kind !== "argument" && site.kind !== "field") return;
@@ -928,7 +923,7 @@ class EnumTypeSafetyAnalyzer {
       this.context,
       positions,
       wholeBitmap,
-      BitmapConstants.of(program, this.context),
+      BitmapConstants.of(program, positions, this.context),
     );
     for (const { declaration } of program.members) {
       for (const statement of StatementNodes.in(declaration)) {

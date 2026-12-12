@@ -21,11 +21,13 @@ const UNSIGNED = ["u8", "u16", "u32", "u64"];
  * The answer is what the value is accessed as (`IAtomicAccess`); null means
  * only that the value is not declared `atomic`. 2.2 plans the write's form
  * from it, and ADR-068's E0715 rejects it in a `for` header, so neither
- * decides it again (#2155 review).
+ * decides it again (#2155 review). `written` is the target's type, the
+ * destination 2.1's value walk stored for the assignment (#2722).
  */
 class AtomicOwner {
   static ofWrite(
     site: IAssignmentSyntax,
+    written: IOperandType | null,
     context: ITypingContext,
     bitmapField: IBitmapFieldTarget | null,
   ): IAtomicAccess | null {
@@ -36,7 +38,6 @@ class AtomicOwner {
         context.symbols.bitmapBackingType,
       );
     }
-    const written = OperandTyper.typeOfTarget(site.target, context);
     if (written === null || !AtomicOwner.isDeclaredAtomic(written)) {
       return null;
     }

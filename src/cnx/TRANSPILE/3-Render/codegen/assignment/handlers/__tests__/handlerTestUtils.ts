@@ -268,15 +268,22 @@ function writtenOf(target: IChainBase): IOperandType | null {
   };
 }
 
-/** #1991: 2.2's clamp decision for a case, made by the call 2.2 makes */
+/**
+ * #1991: 2.2's clamp decision for a case, made by the call 2.2 makes. The
+ * compound computes in `computedIn`, the type 2.1 evaluated it at (#1754):
+ * by default the target's own, as when the value is of the target's type.
+ */
 function plannedClampOf(
-  ctx: Pick<IAssignmentContext, "cnxOp" | "valueHasFloatingOperand">,
+  ctx: Pick<IAssignmentContext, "cnxOp">,
   target: IChainBase,
+  computedIn?: IOperandType | null,
 ): IPlannedOverflowHelper | null {
+  const written = writtenOf(target);
   return AssignmentClassifier.overflowOfWrite(
-    writtenOf(target),
+    written,
+    written?.overflow ?? null,
     ctx.cnxOp,
-    ctx.valueHasFloatingOperand,
+    computedIn === undefined ? written : computedIn,
     null,
     false,
   );

@@ -1,0 +1,14 @@
+// test-error
+// Issue #2736: a header struct's layout is the one the file's own header
+// declares. This file includes lib/packed.h, whose Gauge is two bit-fields;
+// lib/plain-reader.cnx includes lib/plain.h, whose Gauge is two plain
+// fields. This file's Gauge has no length cnx fixes.
+#include "lib/packed.h"
+#include "lib/plain-reader.cnx"
+
+void measureEach() {
+    // packed.h's Gauge holds bit-fields, whose storage cnx does not fix
+    u32 bits <- Gauge.type_bit_length;
+    // NEGATIVE CONTROL -- a bit-field's own length is its declared width
+    u32 lowBits <- Gauge.low.type_bit_length;
+}

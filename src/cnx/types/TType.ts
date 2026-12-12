@@ -7,6 +7,7 @@
  * Use TTypeUtils for factory functions and type guards.
  */
 import TPrimitiveKind from "./TPrimitiveKind";
+import type IHeaderTypeReading from "./IHeaderTypeReading";
 
 /**
  * Primitive type (built-in types that map to C types)
@@ -22,6 +23,12 @@ interface TPrimitiveType {
 interface TStructType {
   readonly kind: "struct";
   readonly name: string;
+  /**
+   * #2531: a header's type named here, as the file that wrote it reads it.
+   * 1.4 Resolve records it; absent for a cnx type, and for one written
+   * after 1.4 in the file reading it, which reads its own headers.
+   */
+  readonly header?: IHeaderTypeReading;
 }
 
 /**
@@ -30,6 +37,12 @@ interface TStructType {
 interface TEnumType {
   readonly kind: "enum";
   readonly name: string;
+  /**
+   * #2531: a header's type named here, as the file that wrote it reads it.
+   * 1.4 Resolve records it; absent for a cnx type, and for one written
+   * after 1.4 in the file reading it, which reads its own headers.
+   */
+  readonly header?: IHeaderTypeReading;
 }
 
 /**
@@ -84,6 +97,12 @@ interface TRegisterType {
 interface TExternalType {
   readonly kind: "external";
   readonly name: string;
+  /**
+   * #2531: a header's type named here, as the file that wrote it reads it.
+   * 1.4 Resolve records it; absent for a cnx type, and for one written
+   * after 1.4 in the file reading it, which reads its own headers.
+   */
+  readonly header?: IHeaderTypeReading;
 }
 
 /**

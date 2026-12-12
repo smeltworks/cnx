@@ -68,6 +68,15 @@ class CompositeType {
     return floating;
   }
 
+  /**
+   * The integer type an evaluated operation computes in (#1754): its type's
+   * name when the type carries an integer width, as one `integerOf` settled
+   * does, and null for anything else
+   */
+  static integerNameOf(type: IOperandType | null): string | null {
+    return type === null || type.bitWidth === null ? null : type.typeName;
+  }
+
   /** Whether a floating or indeterminate leaf makes this non-integer arithmetic */
   static anyFloating(leaves: ReadonlyArray<IOperandType | null>): boolean {
     return leaves.some(

@@ -21,7 +21,7 @@ const errors = (source: string) => {
   });
   return new IntegerConversionAnalyzer(context).analyze(
     syntax,
-    ValuePositions.of(syntax, context).positions,
+    ValuePositions.of(syntax, context),
   );
 };
 

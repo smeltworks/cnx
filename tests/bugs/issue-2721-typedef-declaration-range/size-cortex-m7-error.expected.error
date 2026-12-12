@@ -1,0 +1,2 @@
+10:16 error[E0868]: Value 5000000000 exceeds u32 range (0 to 4294967295)
+       help: Widen the target type, or narrow the value.

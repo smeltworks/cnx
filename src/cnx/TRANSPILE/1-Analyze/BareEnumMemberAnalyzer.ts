@@ -45,8 +45,6 @@ import BindingSite from "../../utils/BindingSite";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import SourceOrder from "../../utils/SourceOrder";
 import type TExpression from "../../types/syntax/TExpression";
-import type TTypeSyntax from "../../types/syntax/TTypeSyntax";
-import type ISourcePosition from "../../utils/types/ISourcePosition";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import StatementNodes from "../../utils/StatementNodes";
 import OperandTyper from "../../utils/OperandTyper";
@@ -56,7 +54,8 @@ import IBareEnumMemberError from "./types/IBareEnumMemberError";
 import UndeclaredValueAnalyzer from "./UndeclaredValueAnalyzer";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IValuePositions from "../../types/IValuePositions";
-import type TValueSite from "../../types/TValueSite";
+import type IValueSite from "../../types/IValueSite";
+import type IOperandType from "../../types/IOperandType";
 
 /** The enum a position names, or null when it names none */
 type TExpected = string | null;
@@ -89,21 +88,23 @@ class ExpectedEnums {
 
   at(expr: TExpression): TExpected {
     const at = this.valuePositions.sites.get(expr);
-    return at === undefined ? null : this.ofSite(at.site, expr);
+    return at === undefined ? null : this.ofSite(at, expr);
   }
 
-  private ofSite(site: TValueSite, expr: TExpression): TExpected {
+  /** The enum the site's destination names, as 2.1's walk settled it (#2722) */
+  private ofSite(at: IValueSite, expr: TExpression): TExpected {
+    const site = at.site;
     switch (site.kind) {
       case "declaration":
         return this.forClauses.has(site.declaration)
           ? null
-          : this.enumOfWritten(site.declaration.type, site.declaration.span);
+          : (at.destination?.enumTypeName ?? null);
       case "assignment":
         return this.forClauses.has(site.assignment)
           ? null
-          : this.targetEnum(site.assignment.target);
+          : this.targetEnum(site.assignment.target, at.destination);
       case "return":
-        return this.enumOfWritten(site.function.returnType, site.function.span);
+        return at.destination?.enumTypeName ?? null;
       case "field":
         return this.fieldEnum(expr);
       default:
@@ -122,7 +123,10 @@ class ExpectedEnums {
   }
 
   /** A slice or bit range writes elements or bits, and names no enum */
-  private targetEnum(target: TExpression): TExpected {
+  private targetEnum(
+    target: TExpression,
+    destination: IOperandType | null,
+  ): TExpected {
     const writesRange =
       target.kind === "postfix" &&
       OperandTyper.chainOf(target, this.context).steps.some(
@@ -130,15 +134,7 @@ class ExpectedEnums {
           step.subscript === "bit_range" || step.subscript === "array_slice",
       );
     if (writesRange) return null;
-    return (
-      OperandTyper.typeOfTarget(target, this.context)?.enumTypeName ?? null
-    );
-  }
-
-  private enumOfWritten(type: TTypeSyntax, at: ISourcePosition): TExpected {
-    return (
-      OperandTyper.typeOfWritten(type, this.context, at)?.enumTypeName ?? null
-    );
+    return destination?.enumTypeName ?? null;
   }
 }
 
