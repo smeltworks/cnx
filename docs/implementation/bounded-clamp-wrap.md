@@ -138,7 +138,7 @@ Still to do:
   `clamp` to `c` and `d`, and ADR-044 says the same of bounds, so `(wrap(0, 9) u8)(a + b)` would
   reduce its link. Today an operation inside a cast is decided from its own leaves, bare or
   bounded, so `(clamp u16)(c - d)` with `wrap u8` operands wraps to 65535 where the ADR says 0.
-  This reproduces on `main`; its owner is being settled with #1754, which rewrites that decision.
+  This reproduces on `main` and is #2732; #1754 rewrites the decision it lives in.
 - `--debug`, under which a clamp link panics at its type's limits but nothing panics at the
   bounds yet.
 
