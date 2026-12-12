@@ -6,12 +6,12 @@
 // test-execution
 // test-no-warnings
 // Tests: Json.isValidJson over a string<1024> (the parser lives in json.cnx,
-// inside scope Json). Each case gets its own return code: codes 1-9 are
-// inputs that MUST be valid, 10-30 inputs that MUST be invalid — one
-// JSON document, strict RFC 8259-interchange grammar (no trailing commas,
+// inside scope Json). 48 return-coded cases inline in main: codes 1-13
+// inputs that MUST be valid, 14-48 inputs that MUST be invalid — one
+// JSON document under the RFC 8259 grammar (no trailing commas,
 // no leading zeros, no '+5'/'.5'/'5.', no comments, no bare NaN/Infinity;
-// escapes and \uXXXX validated; UTF-8 passes through; nesting past 32
-// rejected rather than crashed).
+// escapes and \uXXXX validated; bytes >= 0x20 pass through strings, valid
+// UTF-8 included; nesting past 32 rejected rather than crashed).
 // See json.cnx for the parser and the four language rules that force its
 // shape (no self-recursion E0423, no break/continue E0703, no call in a
 // controlling expression E0702, (u8)-cast character reads E0945/E0810).
@@ -70,125 +70,215 @@ int main(void) {
     if (accepted == false) {
         return 6;
     }
-    cnx_string_copy(candidate, "\"just a string\"", 1024U);
+    cnx_string_copy(candidate, "false", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == false) {
         return 7;
     }
-    cnx_string_copy(candidate, "\"café\"", 1024U);
+    cnx_string_copy(candidate, "\"just a string\"", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == false) {
         return 8;
     }
-    cnx_string_copy(candidate, "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]", 1024U);
+    cnx_string_copy(candidate, "\"café\"", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == false) {
         return 9;
     }
-    cnx_string_copy(candidate, "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]", 1024U);
+    cnx_string_copy(candidate, "\"\\u00e9\\u00AF\"", 1024U);
     accepted = Json__isValidJson(candidate);
-    if (accepted == true) {
+    if (accepted == false) {
         return 10;
+    }
+    cnx_string_copy(candidate, "[1E5]", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == false) {
+        return 11;
+    }
+    cnx_string_copy(candidate, "\t[\n1\r]\n", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == false) {
+        return 12;
+    }
+    cnx_string_copy(candidate, "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == false) {
+        return 13;
     }
     cnx_string_copy(candidate, "", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
-        return 11;
+        return 14;
     }
     cnx_string_copy(candidate, ",", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
-        return 12;
+        return 15;
     }
     cnx_string_copy(candidate, "{,}", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
-        return 13;
+        return 16;
     }
     cnx_string_copy(candidate, "[1,]", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
-        return 14;
+        return 17;
     }
     cnx_string_copy(candidate, "[1, 2,]", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
-        return 15;
+        return 18;
     }
     cnx_string_copy(candidate, "[01]", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
-        return 16;
+        return 19;
     }
     cnx_string_copy(candidate, "[1.]", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
-        return 17;
-    }
-    cnx_string_copy(candidate, "{\"a\" 1}", 1024U);
-    accepted = Json__isValidJson(candidate);
-    if (accepted == true) {
-        return 18;
-    }
-    cnx_string_copy(candidate, "{a:1}", 1024U);
-    accepted = Json__isValidJson(candidate);
-    if (accepted == true) {
-        return 19;
-    }
-    cnx_string_copy(candidate, "[tru]", 1024U);
-    accepted = Json__isValidJson(candidate);
-    if (accepted == true) {
         return 20;
     }
-    cnx_string_copy(candidate, "[TRUE]", 1024U);
+    cnx_string_copy(candidate, ".5", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
         return 21;
     }
-    cnx_string_copy(candidate, "\"oops", 1024U);
+    cnx_string_copy(candidate, "5.", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
         return 22;
     }
-    cnx_string_copy(candidate, "{}{}", 1024U);
+    cnx_string_copy(candidate, "1e", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
         return 23;
     }
-    cnx_string_copy(candidate, "1 2", 1024U);
+    cnx_string_copy(candidate, "-", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
         return 24;
     }
-    cnx_string_copy(candidate, "[1 2]", 1024U);
+    cnx_string_copy(candidate, "NaN", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
         return 25;
     }
-    cnx_string_copy(candidate, "\"\\x41\"", 1024U);
+    cnx_string_copy(candidate, "Infinity", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
         return 26;
     }
-    cnx_string_copy(candidate, "0x1", 1024U);
+    cnx_string_copy(candidate, "/* c */ 1", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
         return 27;
     }
-    cnx_string_copy(candidate, "+5", 1024U);
+    cnx_string_copy(candidate, "{\"a\" 1}", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
         return 28;
     }
-    cnx_string_copy(candidate, "[", 1024U);
+    cnx_string_copy(candidate, "{a:1}", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
         return 29;
     }
-    cnx_string_copy(candidate, "\"\\u12\"", 1024U);
+    cnx_string_copy(candidate, "[tru]", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == true) {
         return 30;
+    }
+    cnx_string_copy(candidate, "[TRUE]", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 31;
+    }
+    cnx_string_copy(candidate, "\"oops", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 32;
+    }
+    cnx_string_copy(candidate, "\"\\x41\"", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 33;
+    }
+    cnx_string_copy(candidate, "\"\\u12\"", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 34;
+    }
+    cnx_string_copy(candidate, "\"a\tb\"", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 35;
+    }
+    cnx_string_copy(candidate, "\"\\", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 36;
+    }
+    cnx_string_copy(candidate, "{}{}", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 37;
+    }
+    cnx_string_copy(candidate, "1 2", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 38;
+    }
+    cnx_string_copy(candidate, "[1 2]", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 39;
+    }
+    cnx_string_copy(candidate, "[1,2", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 40;
+    }
+    cnx_string_copy(candidate, "[1}", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 41;
+    }
+    cnx_string_copy(candidate, "{]", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 42;
+    }
+    cnx_string_copy(candidate, "{\"a\":1,}", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 43;
+    }
+    cnx_string_copy(candidate, "{\"a\":}", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 44;
+    }
+    cnx_string_copy(candidate, "0x1", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 45;
+    }
+    cnx_string_copy(candidate, "+5", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 46;
+    }
+    cnx_string_copy(candidate, "[", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 47;
+    }
+    cnx_string_copy(candidate, "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]", 1024U);
+    accepted = Json__isValidJson(candidate);
+    if (accepted == true) {
+        return 48;
     }
     return 0;
 }

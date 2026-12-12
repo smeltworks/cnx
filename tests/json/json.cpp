@@ -46,10 +46,11 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // Helper (not a test): the JSON validator under test. scope Json holds every
 // parsing rule; the fixture's file exercises them.
 //
-// Checks whether a string<1024> holds one valid JSON document (the strict
-// RFC 8259-interchange grammar: no trailing commas, no leading zeros, no
-// '+5'/'.5'/'5.', no comments, no bare NaN/Infinity; escapes and \uXXXX
-// validated; UTF-8 passes through). The program is a worked example of four
+// Checks whether a string<1024> holds one valid JSON document (the RFC 8259
+// grammar: no trailing commas, no leading zeros, no '+5'/'.5'/'5.', no
+// comments, no bare NaN/Infinity; escapes and \uXXXX validated; any
+// byte >= 0x20 passes through strings, valid UTF-8 included — the parser
+// does not validate the encoding itself). The program is a worked example of four
 // language rules that force its shape:
 //   * self-recursion is forbidden (E0423, MISRA C:2012 Rule 17.2), direct or
 //     indirect — open containers live on an explicit stack instead of the
@@ -115,8 +116,8 @@ static void Json__parseFourHexDigits(Json__ParseState& parseState) {
     bool moreCharacters = true;
     while (moreCharacters == true && digitsSeen < 4) {
         const uint8_t character = Json__currentCharacter(parseState);
-        const bool hex = Json__isHexDigit(character);
-        if (hex == true) {
+        const bool characterIsHex = Json__isHexDigit(character);
+        if (characterIsHex == true) {
             parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
             digitsSeen = cnx_clamp_add_u32(digitsSeen, 1U);
         } else {
@@ -162,8 +163,8 @@ static void Json__parseDigitRun(Json__ParseState& parseState) {
     bool moreCharacters = true;
     while (moreCharacters == true) {
         const uint8_t character = Json__currentCharacter(parseState);
-        const bool digit = Json__isDigit(character);
-        if (digit == true) {
+        const bool characterIsDigit = Json__isDigit(character);
+        if (characterIsDigit == true) {
             parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
             digitCount = cnx_clamp_add_u32(digitCount, 1U);
         } else {
@@ -176,31 +177,31 @@ static void Json__parseDigitRun(Json__ParseState& parseState) {
 }
 
 static void Json__parseNumber(Json__ParseState& parseState) {
-    const uint8_t head = Json__currentCharacter(parseState);
-    if (head == static_cast<uint8_t>('-')) {
+    const uint8_t firstCharacter = Json__currentCharacter(parseState);
+    if (firstCharacter == static_cast<uint8_t>('-')) {
         parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
     }
-    const uint8_t lead = Json__currentCharacter(parseState);
-    const bool digit = Json__isDigit(lead);
-    if (digit == false) {
+    const uint8_t afterSign = Json__currentCharacter(parseState);
+    const bool characterIsDigit = Json__isDigit(afterSign);
+    if (characterIsDigit == false) {
         parseState.stillValid = false;
         return;
     }
-    if (lead == static_cast<uint8_t>('0')) {
+    if (afterSign == static_cast<uint8_t>('0')) {
         parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
     } else {
         Json__parseDigitRun(parseState);
     }
-    const uint8_t dot = Json__currentCharacter(parseState);
-    if (dot == static_cast<uint8_t>('.')) {
+    const uint8_t afterIntegerPart = Json__currentCharacter(parseState);
+    if (afterIntegerPart == static_cast<uint8_t>('.')) {
         parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
         Json__parseDigitRun(parseState);
     }
-    const uint8_t exponentLetter = Json__currentCharacter(parseState);
-    if (exponentLetter == static_cast<uint8_t>('e') || exponentLetter == static_cast<uint8_t>('E')) {
+    const uint8_t afterFraction = Json__currentCharacter(parseState);
+    if (afterFraction == static_cast<uint8_t>('e') || afterFraction == static_cast<uint8_t>('E')) {
         parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
-        const uint8_t exponentSign = Json__currentCharacter(parseState);
-        if (exponentSign == static_cast<uint8_t>('+') || exponentSign == static_cast<uint8_t>('-')) {
+        const uint8_t afterExponentLetter = Json__currentCharacter(parseState);
+        if (afterExponentLetter == static_cast<uint8_t>('+') || afterExponentLetter == static_cast<uint8_t>('-')) {
             parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
         }
         Json__parseDigitRun(parseState);
@@ -240,26 +241,34 @@ static void Json__parseLiteral(Json__ParseState& parseState) {
     }
 }
 
+static uint8_t Json__innermostCloser(const Json__ParseState& parseState) {
+    const uint32_t topOfStack = cnx_clamp_sub_u32(parseState.containerDepth, 1U);
+    if (parseState.openContainers[topOfStack] == static_cast<uint8_t>('{')) {
+        return static_cast<uint8_t>('}');
+    }
+    return static_cast<uint8_t>(']');
+}
+
+static void Json__closeContainer(Json__ParseState& parseState) {
+    parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
+    parseState.containerDepth = cnx_clamp_sub_u32(parseState.containerDepth, 1U);
+    parseState.parseStep = Json__ParseStep__After;
+}
+
 static void Json__openContainer(Json__ParseState& parseState, const uint8_t openingBracket) {
     if (parseState.containerDepth >= 32) {
         parseState.stillValid = false;
         return;
     }
-    const bool opensObject = (openingBracket == static_cast<uint8_t>('{'));
     parseState.openContainers[parseState.containerDepth] = openingBracket;
     parseState.containerDepth = cnx_clamp_add_u32(parseState.containerDepth, 1U);
     parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
     Json__skipWhitespace(parseState);
     const uint8_t character = Json__currentCharacter(parseState);
-    if (opensObject == true && character == static_cast<uint8_t>('}')) {
-        parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
-        parseState.containerDepth = cnx_clamp_sub_u32(parseState.containerDepth, 1U);
-        parseState.parseStep = Json__ParseStep__After;
-    } else if (opensObject == false && character == static_cast<uint8_t>(']')) {
-        parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
-        parseState.containerDepth = cnx_clamp_sub_u32(parseState.containerDepth, 1U);
-        parseState.parseStep = Json__ParseStep__After;
-    } else if (opensObject == true) {
+    const uint8_t closer = Json__innermostCloser(parseState);
+    if (character == closer) {
+        Json__closeContainer(parseState);
+    } else if (openingBracket == static_cast<uint8_t>('{')) {
         parseState.parseStep = Json__ParseStep__Key;
     } else {
         parseState.parseStep = Json__ParseStep__Value;
@@ -300,8 +309,8 @@ static void Json__parseValue(Json__ParseState& parseState) {
         parseState.parseStep = Json__ParseStep__After;
         return;
     }
-    const bool digit = Json__isDigit(character);
-    if (digit == true || character == static_cast<uint8_t>('-')) {
+    const bool characterIsDigit = Json__isDigit(character);
+    if (characterIsDigit == true || character == static_cast<uint8_t>('-')) {
         Json__parseNumber(parseState);
         parseState.parseStep = Json__ParseStep__After;
         return;
@@ -332,16 +341,9 @@ static void Json__finishMember(Json__ParseState& parseState) {
         }
         return;
     }
-    if (insideObject == true && character == static_cast<uint8_t>('}')) {
-        parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
-        parseState.containerDepth = cnx_clamp_sub_u32(parseState.containerDepth, 1U);
-        parseState.parseStep = Json__ParseStep__After;
-        return;
-    }
-    if (insideObject == false && character == static_cast<uint8_t>(']')) {
-        parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
-        parseState.containerDepth = cnx_clamp_sub_u32(parseState.containerDepth, 1U);
-        parseState.parseStep = Json__ParseStep__After;
+    const uint8_t closer = Json__innermostCloser(parseState);
+    if (character == closer) {
+        Json__closeContainer(parseState);
         return;
     }
     parseState.stillValid = false;
