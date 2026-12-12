@@ -159,8 +159,11 @@ class CacheManager {
           // Ignore if we can't delete
         }
       }
-      // Start fresh; the next flush replaces symbols.json
+      // Start fresh. The old entries leave disk before the new config is
+      // written: this run flushes only if it parses something, and a run that
+      // reads the new config must not find them (#1754 review)
       this.cache = new Map();
+      Write.file(this.fs, this.symbolsPath, "{}");
       this.saveConfig();
       return;
     }

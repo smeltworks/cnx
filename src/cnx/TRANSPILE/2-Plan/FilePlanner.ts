@@ -1883,12 +1883,7 @@ class FilePlanner {
       IAssignmentSyntax,
       IPlannedRegisterAccess
     >();
-    this.planRegisterAccesses(
-      program,
-      valuePositions,
-      registerAccesses,
-      decidedCTypes,
-    );
+    this.planRegisterAccesses(program, registerAccesses, decidedCTypes);
     const expectedTypes = this.planExpectedTypes(
       program,
       unwritten,
@@ -2581,7 +2576,6 @@ class FilePlanner {
    */
   private planRegisterAccesses(
     program: IProgramSyntax,
-    valuePositions: IValuePositions,
     accesses: Map<IAssignmentSyntax, IPlannedRegisterAccess>,
     cTypes: Set<string>,
   ): void {

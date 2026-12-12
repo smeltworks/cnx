@@ -197,6 +197,56 @@ describe("CacheManager", () => {
       expect(cached).toBeNull();
     });
 
+    // #1754 review: a run that invalidates writes the new config at once, but
+    // flushes only if it parsed something. The old data file must not outlive
+    // the old config, or the next run reads the new config and trusts every
+    // old entry whose file is unchanged -- a struct's layouts in the shape
+    // the old version wrote them, read as if they were this version's.
+    it.each([
+      ["version", 1],
+      ["transpilerVersion", "0.0.0"],
+      ["structStateShape", "an older shape"],
+    ])(
+      "leaves the next run nothing older when its %s changed and it never flushed",
+      (field, older) => {
+        cacheManager.initialize();
+        const testFile = join(testDir, "test.h");
+        writeFileSync(testFile, "// test");
+        storeSymbols(testFile, [createTestSymbol({ sourceFile: testFile })]);
+        cacheManager.flush();
+
+        const configPath = join(testDir, ".cnx", "config.json");
+        const config = JSON.parse(readFileSync(configPath, "utf-8"));
+        config[field] = older;
+        writeFileSync(configPath, JSON.stringify(config));
+
+        // This run invalidates and parses nothing, so it never flushes
+        new CacheManager(testDir, NodeFileSystem.instance).initialize();
+
+        const next = new CacheManager(testDir, NodeFileSystem.instance);
+        next.initialize();
+        expect(next.getSymbols(testFile)).toBeNull();
+      },
+    );
+
+    // Runs share the cache, and another run can read between this run's two
+    // writes. Written in this order, it finds the old config (and invalidates
+    // too) or the emptied data, never the new config over the old data.
+    it("empties the old entries before it writes the new config", () => {
+      cacheManager.initialize();
+      const configPath = join(testDir, ".cnx", "config.json");
+      const config = JSON.parse(readFileSync(configPath, "utf-8"));
+      config.version = 1;
+      writeFileSync(configPath, JSON.stringify(config));
+
+      const writes = vi.spyOn(NodeFileSystem.instance, "writeFile");
+      new CacheManager(testDir, NodeFileSystem.instance).initialize();
+      expect(writes.mock.calls.map(([path]) => path)).toEqual([
+        join(testDir, ".cnx", "cache", "symbols.json"),
+        configPath,
+      ]);
+    });
+
     it("invalidates the cache when the struct-state shape changes (#1225 review)", () => {
       // TJsonSafe<Required<...>> forces the WRITER to persist a new field, but
       // nothing forced already-written entries to be discarded -- that was
