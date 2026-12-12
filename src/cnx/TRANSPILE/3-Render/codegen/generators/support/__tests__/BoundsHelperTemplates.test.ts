@@ -60,9 +60,9 @@ const CHECKER = String.raw`
 typedef __int128 big;
 static big wrapped(big v, big lo, big hi) { big s = hi - lo + 1; big o = (v - lo) % s; if (o < 0) { o += s; } return lo + o; }
 static big clamped(big v, big lo, big hi) { return v < lo ? lo : (v > hi ? hi : v); }
-typedef unsigned __int128 ubig;
+typedef unsigned __int128 unsignedBig;
 /* A u64 product reaches 2^128, past a signed 128-bit value */
-static big wrappedProduct(uint64_t a, uint64_t b, uint64_t lo, uint64_t hi) { ubig s = (ubig)hi - lo + 1U; ubig p = (ubig)a * b; return (big)(lo + (ubig)((p % s + s - lo % s) % s)); }
+static big wrappedProduct(uint64_t a, uint64_t b, uint64_t lo, uint64_t hi) { unsignedBig s = (unsignedBig)hi - lo + 1U; unsignedBig p = (unsignedBig)a * b; return (big)(lo + (unsignedBig)((p % s + s - lo % s) % s)); }
 static unsigned long long state = 88172645463325252ULL;
 static unsigned long long next(void) { state ^= state << 13; state ^= state >> 7; state ^= state << 17; return state; }
 static long long failures = 0;
