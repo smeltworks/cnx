@@ -18,6 +18,7 @@ import IGeneratorOutput from "../IGeneratorOutput";
 import TGeneratorEffect from "../TGeneratorEffect";
 import IGeneratorState from "../IGeneratorState";
 import type IPlannedCallArgument from "../../types/IPlannedCallArgument";
+import type IRenderedSafeDivision from "../../types/IRenderedSafeDivision";
 import ArgumentForm from "../../../../2-Plan/ArgumentForm";
 
 /**
@@ -78,7 +79,7 @@ const generateFunctionCall = (
   funcExpr: string,
   args: readonly IPlannedCallArgument[] | null,
   _state: IGeneratorState,
-  safeDivisionHelper: string | null = null,
+  safeDivision: IRenderedSafeDivision | null = null,
   returnBuffer: string | null = null,
 ): IGeneratorOutput => {
   const effects: TGeneratorEffect[] = [];
@@ -93,8 +94,8 @@ const generateFunctionCall = (
   }
 
   // ADR-051: 2.2 planned this call as a safe_div()/safe_mod() helper
-  if (safeDivisionHelper !== null) {
-    return generateSafeDivMod(funcExpr, safeDivisionHelper, args, effects);
+  if (safeDivision !== null) {
+    return generateSafeDivMod(funcExpr, safeDivision, args, effects);
   }
 
   // Regular function call handling
@@ -136,7 +137,7 @@ const generateFunctionCall = (
  */
 const generateSafeDivMod = (
   funcName: string,
-  helperName: string,
+  helper: IRenderedSafeDivision,
   args: readonly IPlannedCallArgument[],
   effects: TGeneratorEffect[],
 ): IGeneratorOutput => {
@@ -150,14 +151,18 @@ const generateSafeDivMod = (
     `${funcName} takes ${SafeDivision.ARGUMENT_COUNT} arguments -- E0884 rejects this in pass 2.1, before this runs`,
   );
 
-  // Generate arguments: &output, numerator, divisor, defaultValue
-  const outputArg = `&${positions.output.render()}`;
-  const numeratorArg = positions.numerator.render();
-  const divisorArg = positions.divisor.render();
-  const defaultArg = positions.defaultValue.render();
+  // Generate arguments: &output, numerator, divisor, defaultValue, and the
+  // bounds the helper reduces and narrows into (ADR-044, #2602)
+  const written = [
+    `&${positions.output.render()}`,
+    positions.numerator.render(),
+    positions.divisor.render(),
+    positions.defaultValue.render(),
+    ...helper.bounds,
+  ];
 
   return {
-    code: `${helperName}(${outputArg}, ${numeratorArg}, ${divisorArg}, ${defaultArg})`,
+    code: `${helper.name}(${written.join(", ")})`,
     effects,
   };
 };

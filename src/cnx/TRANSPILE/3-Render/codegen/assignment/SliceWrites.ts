@@ -39,6 +39,8 @@ class SliceWrites {
     readonly elementCount: number;
     readonly state: TranspileState;
     readonly at: (k: number) => string;
+    /** What lands in an element, given the element's value (ADR-044 bounds) */
+    readonly stored?: (element: string) => string;
   }): string[] {
     const { element, source, elementCount } = input;
     const writes: string[] = [];
@@ -66,7 +68,8 @@ class SliceWrites {
         shiftBits === 0
           ? `(${sourceExpr})`
           : `(${sourceExpr} >> ${shiftBits}U)`;
-      writes.push(`${input.at(k)} = ${element.wrap(chunk)};`);
+      const value = element.wrap(chunk);
+      writes.push(`${input.at(k)} = ${input.stored?.(value) ?? value};`);
     }
     return writes;
   }

@@ -1,5 +1,6 @@
 /**
- * ADR-052 slice assignment: E0858-E0861.
+ * ADR-007 slice assignment: E0858-E0861, and ADR-044's E0868 for a known
+ * source written into a bounded array.
  *
  * #1322. This replaces TWELVE throws in `ArrayHandlers`, every one of which
  * already knew its line and spent it on a message prefix:
@@ -46,7 +47,9 @@ import AssignmentTarget from "../../utils/AssignmentTarget";
 import type ICharacterSpan from "../../types/ICharacterSpan";
 import LiteralUtils from "../../utils/LiteralUtils";
 import ISliceAssignmentError from "./types/ISliceAssignmentError";
+import BoundedConstant from "./helpers/BoundedConstant";
 import ConstantExpression from "./helpers/ConstantExpression";
+import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IOperandType from "../../types/IOperandType";
 
@@ -193,6 +196,43 @@ class SliceAssignmentListener {
     }
 
     this.checkSource(site, name, length, declaredAt);
+    this.checkBounds(site, declared, elementCount, destination, declaredAt);
+  }
+
+  /**
+   * ADR-044 (#2602), "Compile time first": each element a slice writes is
+   * one element-wide run of its source's bytes, lowest first, so a source
+   * known at compile time writes elements known at compile time, and one
+   * outside a bounded array's bounds is E0868
+   */
+  private checkBounds(
+    site: IAssignmentSyntax,
+    declared: IOperandType,
+    elementCount: number,
+    destination: IDestination,
+    declaredAt: ISourceSite | undefined,
+  ): void {
+    const bounds = declared.overflowBounds;
+    if (bounds === null) return;
+    const folded = OperandTyper.constantResultOf(site.value, this.context);
+    if (folded.kind !== "value") return;
+    const bits = BigInt(8 * destination.elementBytes);
+    const signed = TypeCheckUtils.isSigned(declared.typeName ?? "");
+    for (let index = 0n; index < BigInt(elementCount); index++) {
+      const run = (folded.value >> (index * bits)) & ((1n << bits) - 1n);
+      const element =
+        signed && run >= 1n << (bits - 1n) ? run - (1n << bits) : run;
+      const error = BoundedConstant.outside(
+        site.value,
+        element,
+        bounds,
+        declaredAt,
+      );
+      if (error !== null) {
+        this.found.push(error);
+        return;
+      }
+    }
   }
 
   /** The destination's element stride and capacity, or null if unestablished. */
@@ -225,7 +265,7 @@ class SliceAssignmentListener {
     const bits = element === null ? undefined : TYPE_WIDTH[element];
     if (element === null || bits === undefined || element.startsWith("f")) {
       // A float or a type this pass cannot size cannot be written as integer
-      // byte chunks -- that needs type punning, which ADR-052 does not do.
+      // byte chunks -- that needs type punning, which ADR-007 does not do.
       // `bool` is excluded for the same reason even though it has a width.
       if (element !== null && !TYPE_WIDTH[element]) return null;
       this.found.push({

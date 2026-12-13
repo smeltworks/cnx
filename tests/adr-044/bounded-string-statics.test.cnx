@@ -1,0 +1,23 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602), "Compile time first": a
+// string written to a bounded `u8` array in a static initializer is E0909.
+// cnx does not read a character, whose value is the execution character
+// set's, so it cannot check that each lies inside the bounds, and no static
+// initializer can narrow them at run time: a file-scope variable, a struct
+// field and a scope member.
+// NEGATIVE CONTROLS: `PLAIN`, a `u8[4]` with no bounds, takes its string, and
+// `LETTERS`, a bounded array given a list of integers, is checked at compile
+// time and passes.
+struct Label {
+    clamp(65, 90) u8[4] letters;
+}
+
+clamp(32, 126) u8[4] TEXT <- "hi";
+Label LABEL <- { letters: "AB" };
+u8[4] PLAIN <- "hi";
+clamp(65, 90) u8[4] LETTERS <- [65, 66, 67, 68];
+
+scope Banner {
+    clamp(32, 126) u8[8] text <- "hello";
+}

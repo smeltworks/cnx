@@ -1,0 +1,61 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`", declaration errors: a bounded
+// modifier's `low` is not above its `high`, each bound fits the type, and
+// the bounds are not the type's own limits, or it is E0954 (#2602). Each is
+// written on a file-scope variable, in a function body, on a parameter, on a
+// function's result, on a cast, on a scope member, in a scope method, in a
+// for header, on a struct field, on an array and on a scope method's result.
+//
+// NEGATIVE CONTROLS stay silent: bounds inside the type, a bound folded from
+// a constant, a signed range, and `low` equal to `high`.
+
+u8 COUNT <- 20;
+
+mut clamp(0, COUNT - 1) u8 channel <- 0;
+mut clamp(10, 5) u8 backwards <- 7;
+mut clamp(0, 300) u8 tooWide <- 0;
+mut clamp(0, 255) u8 sameAsBare <- 0;
+mut wrap(-128, 127) i8 signedLimits <- 0;
+mut wrap(-100, 100) i8 signedFits <- 0;
+mut clamp(5, 5) u8 single <- 5;
+
+wrap(0, 65535) u16 widen(clamp(1, 9) u8 step, clamp(2, 1) u8 flipped) {
+    clamp(1, 1000) u16 local <- 1;
+    u8 cast <- (clamp(0, 0x1FF) u8)step;
+    return local + cast + flipped;
+}
+
+scope Mixer {
+    mut clamp(100, 0) u8 level <- 0;
+
+    void set(u8 raw) {
+        level <- (wrap(0, 50) u8)raw;
+        clamp(-1, 2) u8 below <- 2;
+        level <- below;
+    }
+}
+
+void run() {
+    for (mut wrap(1, 0) u8 i <- 0; i < 3; i +<- 1) {
+        Mixer.set(i);
+    }
+}
+
+struct Channel {
+    clamp(100, 0) u8 level;
+    clamp(0, 50) u8 fine;
+}
+
+mut wrap(0, 300) u8[4] digits <- [0*];
+mut wrap(0, 9) u8[4] okDigits <- [0*];
+
+scope Dial {
+    wrap(9, 1) u8 read() {
+        return 1;
+    }
+
+    clamp(0, 9) u8 readOk() {
+        return 1;
+    }
+}

@@ -151,6 +151,10 @@ class ProgramLowering {
           type: type ? SyntaxLowering.bitmapFieldType(type) : null,
           name: member.memberName().getText(),
           width: member.INTEGER_LITERAL()?.getText() ?? null,
+          // ADR-044 gives a bitmap field a modifier; the grammar has no rule
+          // for one yet (#2592)
+          overflow: null,
+          overflowBounds: null,
           ...SyntaxLowering.node(member),
         };
       }),
@@ -257,6 +261,9 @@ class ProgramLowering {
     return {
       returnType: SyntaxLowering.type(ctx.type()),
       returnOverflow: SyntaxLowering.overflow(ctx.overflowModifier()),
+      returnOverflowBounds: SyntaxLowering.overflowBounds(
+        ctx.overflowModifier(),
+      ),
       name: ctx.IDENTIFIER().getText(),
       nameSpan: ParserUtils.getSpan({
         start: ctx.IDENTIFIER().symbol,
@@ -283,6 +290,8 @@ class ProgramLowering {
     return {
       const: ctx.constModifier() !== null,
       mut: ctx.mutModifier() !== null,
+      overflow: SyntaxLowering.overflow(ctx.overflowModifier()),
+      overflowBounds: SyntaxLowering.overflowBounds(ctx.overflowModifier()),
       type: SyntaxLowering.type(ctx.type()),
       name: ctx.IDENTIFIER().getText(),
       nameSpan: ProgramLowering.spanOf(ctx.IDENTIFIER()),
@@ -307,6 +316,10 @@ class ProgramLowering {
           access: member.accessModifier().getText() as TRegisterAccessMode,
           offset,
           group: group ? index : null,
+          // ADR-044 gives a register member a modifier; the grammar has no
+          // rule for one yet
+          overflow: null,
+          overflowBounds: null,
           ...SyntaxLowering.node(member),
         }));
       }),
@@ -337,6 +350,9 @@ class ProgramLowering {
         ),
         dimensions: member.arrayDimension().map(ProgramLowering.dimensionOf),
         overflow: SyntaxLowering.overflow(member.overflowModifier()),
+        overflowBounds: SyntaxLowering.overflowBounds(
+          member.overflowModifier(),
+        ),
         ...SyntaxLowering.node(member),
       })),
       ...SyntaxLowering.node(ctx),

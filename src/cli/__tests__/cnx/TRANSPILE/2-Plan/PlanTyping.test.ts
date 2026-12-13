@@ -34,9 +34,9 @@ function initializerOf(source: string) {
 /** ADR-044's behavior for the initializer of `r` */
 function overflowOf(source: string): string | null {
   const { expression, context } = initializerOf(source);
-  return OverflowBehaviorUtils.ofLeaves(
+  return OverflowBehaviorUtils.operationOf(
     OperandTyper.valueLeaves(expression, context),
-  );
+  ).overflow;
 }
 
 describe("PlanTyping.castSourceType (ADR-024)", () => {
@@ -102,7 +102,7 @@ describe("OperandTyper.directTypeName", () => {
   });
 });
 
-describe("OverflowBehaviorUtils.ofLeaves (ADR-044)", () => {
+describe("OverflowBehaviorUtils.operationOf (ADR-044)", () => {
   const globals = "wrap u32 w <- 1;\nclamp u32 c <- 1;\nu32[2] arr;\n";
 
   it.each([
@@ -133,6 +133,7 @@ describe("OverflowBehaviorUtils.ofLeaves (ADR-044)", () => {
       bitmapTypeName: null,
       callbackTypeName: null,
       overflow: null,
+      overflowBounds: null,
       hasSideEffect: true,
       volatileAccess: false,
       signChosenByCompiler: false,
@@ -140,11 +141,13 @@ describe("OverflowBehaviorUtils.ofLeaves (ADR-044)", () => {
       form: { kind: "foreign", indeterminate: false },
       binding: null,
     } as const;
-    expect(OverflowBehaviorUtils.ofLeaves([foreign, foreign])).toBe("clamp");
+    expect(OverflowBehaviorUtils.operationOf([foreign, foreign]).overflow).toBe(
+      "clamp",
+    );
     expect(
-      OverflowBehaviorUtils.ofLeaves([
+      OverflowBehaviorUtils.operationOf([
         { ...foreign, category: "floating", typeName: "f64", bitWidth: null },
-      ]),
+      ]).overflow,
     ).toBeNull();
   });
 

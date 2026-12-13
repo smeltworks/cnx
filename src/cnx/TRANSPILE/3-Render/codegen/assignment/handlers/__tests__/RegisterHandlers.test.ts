@@ -110,6 +110,9 @@ function createMockContext(
       identifiers.slice(0, -1).join("__"),
       (overrides.subscriptCount ?? 1) === 1,
     ),
+    plannedBounds: null,
+    plannedStoreBounds: null,
+    narrowBounds: HandlerTestUtils.narrowBounds,
     ...overrides,
   } as IAssignmentContext;
   // A range's final subscript, unless a case gives its own: its width the

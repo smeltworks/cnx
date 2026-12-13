@@ -3,6 +3,8 @@
  * Tests atomic RMW and overflow clamp handler functions.
  */
 
+import OverflowHelper from "../../../../../2-Plan/OverflowHelper";
+import type TBoundedOperation from "../../../../../../types/TBoundedOperation";
 import AssignmentClassifier from "../../../../../2-Plan/AssignmentClassifier";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import specialHandlers from "../SpecialHandlers";
@@ -19,6 +21,13 @@ const PLANNED_ATOMIC = {
   cType: "uint32_t",
   operandCType: "uint32_t",
 } as const;
+
+/**
+ * The helper an atomic `u32` `+<-` calls when its target declares no modifier:
+ * the compound rule clamps it (ADR-044's default, and #2617 for a target that
+ * declares none), as `tests/atomic/atomic-compound-ops` emits
+ */
+const CLAMPED_ADD = "cnx_clamp_add_u32";
 import enterScope from "../../../../../__tests__/enterScope";
 
 /**
@@ -77,6 +86,9 @@ function createMockContext(
     plannedWholeArray: null,
     plannedBitmapWidth: null,
     plannedBitmapClamp: null,
+    plannedBounds: null,
+    plannedStoreBounds: null,
+    narrowBounds: HandlerTestUtils.narrowBounds,
     ...overrides,
   } as IAssignmentContext;
   // #1668 (C7): what the target writes, as the binder would bind it
@@ -233,7 +245,7 @@ describe("SpecialHandlers", () => {
         "+=",
         "1",
         PLANNED_ATOMIC,
-        null,
+        CLAMPED_ADD,
         null,
       );
       expect(result).toBe("LDREX/STREX pattern");
@@ -264,7 +276,7 @@ describe("SpecialHandlers", () => {
         "+=",
         "1",
         PLANNED_ATOMIC,
-        null,
+        CLAMPED_ADD,
         null,
       );
       expect(result).toBe("atomic result");
@@ -310,7 +322,7 @@ describe("SpecialHandlers", () => {
         "+=",
         "1",
         PLANNED_ATOMIC,
-        null,
+        CLAMPED_ADD,
         null,
       );
     });
@@ -356,6 +368,32 @@ describe("SpecialHandlers", () => {
       expect(generateAtomicRMW).toHaveBeenCalledWith(
         "counter",
         "-=",
+        "1",
+        PLANNED_ATOMIC,
+        "cnx_clamp_sub_u32",
+        null,
+      );
+    });
+
+    it("calls no helper for a target that wraps", () => {
+      HandlerTestUtils.declareTypes(state, [
+        [
+          "counter",
+          { baseType: "u32", isAtomic: true, overflowBehavior: "wrap" },
+        ],
+      ]);
+      const generateAtomicRMW = vi.fn().mockReturnValue("atomic wrap");
+      const generateAssignmentTarget = vi.fn().mockReturnValue("counter");
+      HandlerTestUtils.setupMockGenerator(state, {
+        generateAtomicRMW,
+        generateAssignmentTarget,
+      });
+
+      getHandler()!(createMockContext());
+
+      expect(generateAtomicRMW).toHaveBeenCalledWith(
+        "counter",
+        "+=",
         "1",
         PLANNED_ATOMIC,
         null,
@@ -543,6 +581,138 @@ describe("SpecialHandlers", () => {
       );
 
       expect(AssignmentClassifier.compoundOverflow(ctx)).toBeNull();
+    });
+  });
+
+  // ADR-044 (#2602): `x op<- v` into a bounded place is `x <- x op v`
+  describe("a compound into a bounded place", () => {
+    const getHandler = (kind: AssignmentKind) =>
+      specialHandlers.find(([candidate]) => candidate === kind)?.[1];
+    const spelled = (text: string) => ({
+      text,
+      typeName: "u8",
+      verbatim: false,
+      casts: [],
+    });
+    const reduced = (
+      operation: TBoundedOperation,
+      low: string,
+      high: string,
+    ) => ({
+      narrowing: {
+        helper: OverflowHelper.ofBoundedOperation(operation, "u8"),
+        low: spelled(low),
+        high: spelled(high),
+        declaredAt: "its-position" as const,
+      },
+      ofOperands: true,
+    });
+    const narrowed = (low: string, high: string) => ({
+      narrowing: {
+        helper: OverflowHelper.ofBounds("wrap", "u8"),
+        low: spelled(low),
+        high: spelled(high),
+        declaredAt: "its-position" as const,
+      },
+      ofOperands: false,
+    });
+    const targeting = (target: string) => {
+      HandlerTestUtils.declareTypes(state, [[target, { baseType: "u8" }]]);
+      HandlerTestUtils.setupMockGenerator(state, {
+        generateAssignmentTarget: vi.fn().mockReturnValue(target),
+      });
+    };
+
+    it("computes a link whose operands share the bounds in its own helper", () => {
+      targeting("digit");
+      const ctx = createMockContext({
+        identifiers: ["digit"],
+        cnxOp: "-<-",
+        cOp: "-=",
+        generatedValue: "1U",
+        isCompound: true,
+        atomic: null,
+        plannedOverflow: null,
+        plannedBounds: reduced("sub", "0U", "9U"),
+      });
+
+      expect(AssignmentClassifier.classify(ctx)).toBe(
+        AssignmentKind.OVERFLOW_HELPER,
+      );
+      expect(getHandler(AssignmentKind.OVERFLOW_HELPER)!(ctx)).toBe(
+        "digit = cnx_wrap_bounds_sub_u8(digit, 1U, 0U, 9U);",
+      );
+    });
+
+    it("narrows a saturated link into the place's bounds", () => {
+      targeting("circle");
+      const ctx = createMockContext({
+        identifiers: ["circle"],
+        generatedValue: "m",
+        plannedOverflow: OverflowHelper.of("clamp", "+", "u8", null, false),
+        plannedBounds: narrowed("10U", "20U"),
+      });
+
+      expect(getHandler(AssignmentKind.OVERFLOW_HELPER)!(ctx)).toBe(
+        "circle = cnx_wrap_bounds_u8(cnx_clamp_add_u8(circle, m), 10U, 20U);",
+      );
+    });
+
+    it("narrows plain C arithmetic, which has no helper", () => {
+      targeting("digit");
+      const ctx = createMockContext({
+        identifiers: ["digit"],
+        cnxOp: "|<-",
+        cOp: "|=",
+        generatedValue: "8U",
+        isCompound: true,
+        atomic: null,
+        plannedOverflow: null,
+        plannedBounds: narrowed("0U", "9U"),
+      });
+
+      expect(AssignmentClassifier.classify(ctx)).toBe(
+        AssignmentKind.OVERFLOW_HELPER,
+      );
+      expect(getHandler(AssignmentKind.OVERFLOW_HELPER)!(ctx)).toBe(
+        "digit = cnx_wrap_bounds_u8(digit | 8U, 0U, 9U);",
+      );
+    });
+
+    it("reaches an element whose subscript has a side effect once", () => {
+      targeting("digits[next()]");
+      const ctx = createMockContext({
+        identifiers: ["digits"],
+        generatedValue: "k",
+        targetIndexHasSideEffect: true,
+        plannedOverflow: null,
+        plannedBounds: reduced("add", "0U", "9U"),
+      });
+
+      expect(getHandler(AssignmentKind.OVERFLOW_HELPER)!(ctx)).toContain(
+        "{ volatile uint8_t* cnx_tmp0 = &digits[next()]; *cnx_tmp0 = cnx_wrap_bounds_add_u8(*cnx_tmp0, k, 0U, 9U); }",
+      );
+    });
+
+    it("writes an atomic's new value from the value it read", () => {
+      targeting("ticks");
+      const generateAtomicRMW = vi.fn().mockReturnValue("loop");
+      HandlerTestUtils.setupMockGenerator(state, {
+        generateAtomicRMW,
+        generateAssignmentTarget: vi.fn().mockReturnValue("ticks"),
+      });
+      const ctx = createMockContext({
+        identifiers: ["ticks"],
+        plannedOverflow: null,
+        plannedBounds: reduced("add", "0U", "9U"),
+      });
+
+      expect(getHandler(AssignmentKind.ATOMIC_RMW)!(ctx)).toBe("loop");
+      const [, , , , helper, result] = generateAtomicRMW.mock.calls[0];
+      expect(helper).toBeNull();
+      expect(result("__old", "+", "__operand")).toBe(
+        "cnx_wrap_bounds_add_u8(__old, __operand, 0U, 9U)",
+      );
     });
   });
 

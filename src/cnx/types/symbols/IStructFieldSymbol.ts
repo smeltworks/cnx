@@ -2,6 +2,7 @@ import type IBaseSymbol from "./IBaseSymbol";
 import type TType from "../TType";
 import type TConstExpr from "../TConstExpr";
 import type TOverflowBehavior from "../TOverflowBehavior";
+import type IOverflowBounds from "../IOverflowBounds";
 
 /**
  * Symbol representing one field of a struct.
@@ -33,6 +34,12 @@ interface IStructFieldSymbol extends IBaseSymbol {
    * same rule as a variable's (#1411).
    */
   readonly overflowBehavior: TOverflowBehavior;
+  /**
+   * ADR-044: the bounds its `clamp(low, high)` or `wrap(low, high)` carries;
+   * null for a bare modifier or none. Required, as the behavior beside it is,
+   * so a site that builds one cannot lose them (#2602).
+   */
+  readonly overflowBounds: IOverflowBounds | null;
 
   /** Whether this field is an array */
   readonly isArray: boolean;

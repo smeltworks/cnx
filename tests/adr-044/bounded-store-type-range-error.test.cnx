@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 044
+// ADR-044 (#2602): a constant whose arithmetic a bounded place's type cannot
+// hold is E0910, judged at the type before the place's bounds are: a sum
+// stored into a bounded variable and one passed to a bounded parameter, each
+// past u8. 2.1 folds each value once, at the place's type, for both
+// judgements; a lone literal is judged by its text instead.
+//
+// NEGATIVE CONTROLS stay silent: the same place takes 25 + 25, and the same
+// parameter takes 25 + 25, which the type and the bounds both hold.
+mut clamp(0, 100) u8 level <- 0;
+
+void take(clamp(0, 100) u8 amount) {
+    level <- amount;
+}
+
+void check() {
+    level <- 200 + 100;
+    level <- 25 + 25;
+    take(150 + 250);
+    take(25 + 25);
+}

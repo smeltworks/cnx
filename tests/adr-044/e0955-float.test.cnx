@@ -1,0 +1,33 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`", declaration errors: a floating-point
+// type is not an integer, so a `clamp` or `wrap` on an f32 or f64 is E0955
+// (#1988): on a file-scope variable, a struct field, a function's result, a
+// local and a cast.
+//
+// NEGATIVE CONTROLS stay silent: the same places with an integer type.
+
+mut clamp f32 level <- 0.0;
+mut clamp u16 counts <- 0;
+
+struct Sample {
+    wrap f64 value;
+    wrap u32 tick;
+}
+
+clamp f32 gain() {
+    return 1.5;
+}
+
+clamp i32 offset() {
+    return 1;
+}
+
+void main() {
+    f32 raw <- 2.5;
+    u32 wide <- 70000;
+    mut wrap f64 ratio <- 0.0;
+    f32 scaled <- (wrap f32)raw;
+    u16 narrowed <- (clamp u16)wide;
+    ratio <- 1.0;
+}

@@ -1,0 +1,4 @@
+15:31 error[E0909]: Static initializer must be known at compile time: 'BOUNDED_UNREAD' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check it lies inside the bounds of the place it initializes (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read
+19:29 error[E0909]: Static initializer must be known at compile time: 'BOUNDED_UNREAD' is not declared in cnx, so only an included C or C++ header can define it, and cnx cannot read its value to check it lies inside the bounds of the place it initializes (ADR-044)
+       help: Declare the value in cnx, or #define it as an integer literal cnx can read

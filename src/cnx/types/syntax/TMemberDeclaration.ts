@@ -1,10 +1,12 @@
 import type IFunctionDeclarationSyntax from "./IFunctionDeclarationSyntax";
+import type IOverflowBoundsSyntax from "./IOverflowBoundsSyntax";
 import type IRegisterDeclarationSyntax from "./IRegisterDeclarationSyntax";
 import type IStructDeclarationSyntax from "./IStructDeclarationSyntax";
 import type ISyntaxNode from "./ISyntaxNode";
 import type TExpression from "./TExpression";
 import type TStatement from "./TStatement";
 import type TTypeSyntax from "./TTypeSyntax";
+import type TOverflowBehavior from "../TOverflowBehavior";
 
 /** A declaration that may stand in a scope */
 type TMemberDeclaration =
@@ -37,6 +39,13 @@ type TMemberDeclaration =
           readonly name: string;
           /** The width literal as written, or null for a one-bit field */
           readonly width: string | null;
+          /**
+           * ADR-044: the `clamp` or `wrap` written on the field, and its
+           * bounds. The grammar takes none on a bitmap field yet, so 1.2
+           * lowers null; this field is where the rule lands (#2726 review)
+           */
+          readonly overflow: TOverflowBehavior | null;
+          readonly overflowBounds: IOverflowBoundsSyntax | null;
         }
       >;
     })

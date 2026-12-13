@@ -103,17 +103,16 @@ class FunctionContextManager {
 
   /**
    * #1643 review: the comment lines citing why each of the current function's
-   * moved parameters moved, for above its definition. A parameter has no
-   * initializer, so ADR-057's file-scope name is the one thing that moves it.
+   * moved parameters moved, for above its definition: the reasons 1.4 settled
+   * with each one's C name
    */
   static movedParameterComments(state: TranspileState): string {
     return FunctionContextManager.settledParameters(state)
       .map((parameter) =>
-        parameter.emittedName === null ||
-        parameter.emittedName === parameter.name
+        parameter.emittedName === null
           ? ""
           : ComplianceAnnotations.renderMoves(
-              ["hidesFileScope"],
+              parameter.nameMoves,
               parameter.name,
               parameter.emittedName,
             ),

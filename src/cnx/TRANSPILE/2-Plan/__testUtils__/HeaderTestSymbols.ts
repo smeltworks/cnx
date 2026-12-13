@@ -27,6 +27,7 @@ class HeaderTestSymbols {
       isConst: false,
       isVolatile: false,
       overflowBehavior: "clamp",
+      overflowBounds: null,
       isAtomic: false,
       isArray: false,
       arrayDimensions: undefined,
@@ -69,13 +70,17 @@ class HeaderTestSymbols {
         {
           name: "value",
           emittedName: null,
+          nameMoves: [],
           type: parameterType,
           isConst: true,
+          overflowBehavior: "clamp",
+          overflowBounds: null,
           isArray: false,
         },
       ],
       returnType: { kind: "primitive", primitive: "u32" },
       returnOverflowBehavior: "clamp",
+      returnOverflowBounds: null,
     };
   }
 }

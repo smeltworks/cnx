@@ -1,0 +1,31 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): a whole array copied into a
+// bounded array is narrowed element by element, here into `sharedRing`
+// (`wrap(10, 20)`), declared two includes away, through
+// adr-044-bounded-relay.cnx. 21 and 9 copied into it are 10 and 20.
+// NEGATIVE CONTROL: `plain`, a `u8[2]` with no bounds, keeps 21.
+#include "adr-044-bounded-relay.cnx"
+
+mut u8[2] pair <- [0*];
+
+u32 copies(u8 high, u8 low) {
+    pair[0] <- high;
+    pair[1] <- low;
+    sharedRing <- pair;
+    if (sharedRing[0] != 10) {
+        return 1;
+    }
+    if (sharedRing[1] != 20) {
+        return 2;
+    }
+    u8[2] plain <- pair;
+    if (plain[0] != 21) {
+        return 3;
+    }
+    return 0;
+}
+
+u32 main() {
+    return copies(21, 9);
+}

@@ -49,6 +49,7 @@ import invariant from "../../../../../utils/invariant";
 import DeclaredTypeFacts from "../../../../../utils/DeclaredTypeFacts";
 import RegisterInstance from "../../../../../utils/RegisterInstance";
 import PrivateConstValue from "../../PrivateConstValue";
+import ReservedCnxName from "../../../../../utils/ReservedCnxName";
 
 // ========================================================================
 // Tracking State
@@ -227,7 +228,12 @@ const generatePostfixExpression = (
         // generator name no parse type.
         op.planArguments(),
         state,
-        op.safeDivisionHelper?.name ?? null,
+        op.safeDivisionHelper === null
+          ? null
+          : {
+              name: op.safeDivisionHelper.name,
+              bounds: op.renderSafeDivisionBounds(),
+            },
         buffer,
       );
       applyAccessEffects(callResult.effects, effects);
@@ -616,11 +622,11 @@ const generateLengthProperty = (
       return memoryLength(measured, input, bits);
     case "bits": {
       // 2.2 planned the helper with the read (HelperGenerator)
-      const valueBits = `${LengthProperty.VALUE_BIT_LENGTH}(${ctx.result})`;
+      const valueBits = `${ReservedCnxName.VALUE_BIT_LENGTH_HELPER}(${ctx.result})`;
       return bits ? valueBits : `((${valueBits} + 7U) / 8U)`;
     }
     case "decimal":
-      return `${rule.signed ? LengthProperty.VALUE_CHAR_COUNT_SIGNED : LengthProperty.VALUE_CHAR_COUNT}(${ctx.result})`;
+      return `${rule.signed ? ReservedCnxName.VALUE_CHAR_COUNT_SIGNED_HELPER : ReservedCnxName.VALUE_CHAR_COUNT_HELPER}(${ctx.result})`;
     case "string": {
       const chars = stringChars(ctx, state);
       return bits ? `(${chars} * 8U)` : chars;

@@ -1,12 +1,14 @@
 import CLAMP_HELPER_FOR_OPERATOR from "../types/CLAMP_HELPER_FOR_OPERATOR";
+import type TBoundedOperation from "../types/TBoundedOperation";
 import type TOverflowBehavior from "../types/TOverflowBehavior";
 
 /** ADR-044 (#1790): the signed `/ %` that overflow at `MIN / -1` */
-const DIVISION_HELPER_FOR_OPERATOR: Readonly<Partial<Record<string, string>>> =
-  {
-    "/": "div",
-    "%": "mod",
-  };
+const DIVISION_HELPER_FOR_OPERATOR: Readonly<
+  Partial<Record<string, TBoundedOperation>>
+> = {
+  "/": "div",
+  "%": "mod",
+};
 
 /**
  * ADR-044: the one rule of which integer operators go through an overflow
@@ -44,6 +46,28 @@ class OverflowOperation {
     return (
       division ??
       (behavior === "clamp" ? CLAMP_HELPER_FOR_OPERATOR[operator] : undefined)
+    );
+  }
+
+  /**
+   * ADR-044: whether `operator` is arithmetic, `+ - * / %`, the operators
+   * whose exact value an operation over bounded operands is reduced into
+   * their bounds (#2602). A shift, a bitwise or Boolean operator and a
+   * comparison reduce nothing; a store into a bounded place still narrows.
+   */
+  static isArithmetic(operator: string): boolean {
+    return OverflowOperation.boundedOf(operator) !== undefined;
+  }
+
+  /**
+   * ADR-044 (#2602): the operation an arithmetic operator's exact value is
+   * computed by, when it is reduced into its operands' bounds; undefined for
+   * any other operator
+   */
+  static boundedOf(operator: string): TBoundedOperation | undefined {
+    return (
+      CLAMP_HELPER_FOR_OPERATOR[operator] ??
+      DIVISION_HELPER_FOR_OPERATOR[operator]
     );
   }
 

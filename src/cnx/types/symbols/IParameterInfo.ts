@@ -1,5 +1,8 @@
 import type TType from "../TType";
 import type TConstExpr from "../TConstExpr";
+import type TOverflowBehavior from "../TOverflowBehavior";
+import type IOverflowBounds from "../IOverflowBounds";
+import type TNameMove from "../TNameMove";
 
 /**
  * Metadata for a function parameter.
@@ -17,11 +20,32 @@ interface IParameterInfo {
    */
   readonly emittedName: string | null;
 
+  /**
+   * #1643 review: why it is emitted under a name other than its own, settled
+   * with that name (`ILocalDeclaration.nameMoves`) and copied on beside it by
+   * 1.4, so the comment above the definition cites the reason 1.4 decided.
+   * Empty until 1.4 settles it, and when it keeps its own name.
+   */
+  readonly nameMoves: ReadonlyArray<TNameMove>;
+
   /** Parameter type */
   readonly type: TType;
 
   /** Whether this parameter is const */
   readonly isConst: boolean;
+
+  /**
+   * ADR-044: the parameter's `clamp` or `wrap`, written or the default. A
+   * parameter takes the modifier as a variable does, so its arithmetic in the
+   * body follows it (#2602).
+   */
+  readonly overflowBehavior: TOverflowBehavior;
+  /**
+   * ADR-044: the bounds its `clamp(low, high)` or `wrap(low, high)` carries;
+   * null for a bare modifier or none. Required, as the behavior beside it is,
+   * so a site that builds one cannot lose them (#2602).
+   */
+  readonly overflowBounds: IOverflowBounds | null;
 
   /** Whether this parameter is an array */
   readonly isArray: boolean;

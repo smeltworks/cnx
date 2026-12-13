@@ -1,0 +1,58 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): every store into a bounded
+// place is narrowed into the place's own bounds, here places declared in a
+// file one include away. This file's own `digit` is `wrap(0, 9)`, so a
+// store narrowed by the wrong place's bounds returns another value: 150
+// stored into `clamp(0, 100) sharedLevel` is 100, into `digit` 0, into an
+// element of `wrap(10, 20) sharedRing` 18 (10 + 140 mod 11), and into a
+// `clamp(0, 100)` field of an included struct 100, as an initializer and as
+// an assignment. `percentOf` returns 100 for 150: its `return` narrows. 150
+// arrives as a parameter, so it is known only at run time (a constant would
+// be E0868).
+// NEGATIVE CONTROL: `digit` read into `sharedLevel` is inside its bounds and
+// stays 0.
+#include "adr-044-bounded.cnx"
+
+mut wrap(0, 9) u8 digit <- 0;
+
+u32 stores(u8 raw) {
+    sharedLevel <- raw;
+    if (sharedLevel != 100) {
+        return 1;
+    }
+    digit <- raw;
+    if (digit != 0) {
+        return 2;
+    }
+    sharedRing[1] <- raw;
+    if (sharedRing[1] != 18) {
+        return 3;
+    }
+    Dial dial <- { level: raw };
+    if (dial.level != 100) {
+        return 4;
+    }
+    mut Dial moving <- { level: 0 };
+    moving.level <- raw;
+    if (moving.level != 100) {
+        return 5;
+    }
+    u8 percent <- percentOf(raw);
+    if (percent != 100) {
+        return 6;
+    }
+    digit <- sharedLevel;
+    if (digit != 0) {
+        return 7;
+    }
+    sharedLevel <- digit;
+    if (sharedLevel != 0) {
+        return 8;
+    }
+    return 0;
+}
+
+u32 main() {
+    return stores(150);
+}

@@ -1,0 +1,14 @@
+16:9 error[E0955]: 'wrap' cannot stand on 'pair_t', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type other than plain `char`. Remove it (ADR-044).
+17:10 error[E0955]: 'clamp' cannot stand on 'real_t', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type other than plain `char`. Remove it (ADR-044).
+18:9 error[E0955]: 'wrap' cannot stand on 'flag_t', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type other than plain `char`. Remove it (ADR-044).
+19:9 error[E0955]: 'wrap' cannot stand on 'plain_char_t', which is not an integer type
+       help: A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type other than plain `char`. Remove it (ADR-044).
+20:9 error[E0955]: 'wrap' cannot stand on 'byte_pointer_t', which cnx does not read as an integer type
+       help: A `clamp` or `wrap` stands only on a type cnx reads as an integer, and cnx does not read a header's pointer, or a type it cannot see through, such as one a macro builds. Remove it, or write a cnx or C integer type (ADR-044).
+21:9 error[E0955]: 'wrap' cannot stand on 'vendor_count_t', which cnx does not read as an integer type
+       help: A `clamp` or `wrap` stands only on a type cnx reads as an integer, and cnx does not read a header's pointer, or a type it cannot see through, such as one a macro builds. Remove it, or write a cnx or C integer type (ADR-044).
+22:9 error[E0955]: 'wrap' cannot stand on 'VENDOR_BYTE', which cnx does not read as an integer type
+       help: A `clamp` or `wrap` stands only on a type cnx reads as an integer, and cnx does not read a header's pointer, or a type it cannot see through, such as one a macro builds. Remove it, or write a cnx or C integer type (ADR-044).

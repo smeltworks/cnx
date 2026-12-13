@@ -1,0 +1,6 @@
+// A helper whose parameter shares its name with a global that only the file
+// including it declares. Nothing this file can see is named `raw`, so its
+// parameter keeps its name, whoever includes it.
+u8 pass(u8 raw) {
+    return raw;
+}

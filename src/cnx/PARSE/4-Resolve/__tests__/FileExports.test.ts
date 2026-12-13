@@ -21,6 +21,7 @@ const fn = (
   parameters: [],
   returnType: { kind: "primitive", primitive: "u32" },
   returnOverflowBehavior: "clamp",
+  returnOverflowBounds: null,
 });
 
 const variable = (
@@ -32,6 +33,7 @@ const variable = (
   isConst: true,
   isVolatile: false,
   overflowBehavior: "clamp",
+  overflowBounds: null,
   isAtomic: false,
   isArray: false,
   arrayDimensions: undefined,

@@ -45,9 +45,9 @@ describe("2.2 plans every clamp helper 2.3 calls", () => {
     expect(code).toContain("static inline int32_t cnx_wrap_mod_i32(");
   });
 
-  it("a compound division of a wrap target calls its helper (#1790)", async () => {
+  it("a compound division of a wrap target by a wrap operand calls its helper (#1790)", async () => {
     const code = await generate(
-      "mut wrap i32 c <- 0;\nvoid f(i32 d) { c /<- d; }\n",
+      "mut wrap i32 c <- 0;\nvoid f(wrap i32 d) { c /<- d; }\n",
     );
     expect(code).toContain("c = cnx_wrap_div_i32(c, d);");
   });

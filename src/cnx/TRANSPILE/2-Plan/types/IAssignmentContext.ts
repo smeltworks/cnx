@@ -5,6 +5,9 @@
  * code for an assignment. Built once by the context extractor, then used
  * by the classifier and handlers.
  */
+import type IPlannedBoundsNarrowing from "./IPlannedBoundsNarrowing";
+import type IPlannedLinkReduction from "./IPlannedLinkReduction";
+import type TNarrowBounds from "./TNarrowBounds";
 import type IPlannedBitmapOperation from "./IPlannedBitmapOperation";
 import type IPlannedBitmapClamp from "./IPlannedBitmapClamp";
 import type ISourceSite from "../../../types/ISourceSite";
@@ -89,6 +92,20 @@ interface IAssignmentContext {
   readonly atomic: IPlannedAtomic | null;
   /** 2.2's decision: the ADR-044 helper this compound write calls, or null */
   readonly plannedOverflow: IPlannedOverflowHelper | null;
+  /**
+   * ADR-044 (#2602): 2.2's decision: how a compound write into a bounded
+   * place keeps it inside its bounds, or null for a place with none
+   */
+  readonly plannedBounds: IPlannedLinkReduction | null;
+  /**
+   * ADR-044 (#2602): 2.2's decision: the narrowing of what a write into a
+   * bounded place stores where its value is not narrowed as it is rendered
+   * -- the integer a bit range recomposes, each element a slice writes, each
+   * element a whole array is copied into -- or null for a place with none
+   */
+  readonly plannedStoreBounds: IPlannedBoundsNarrowing | null;
+  /** ADR-044 (#2602): writes values narrowed into bounds, as a store's are */
+  readonly narrowBounds: TNarrowBounds;
   /** 2.2's decision: how a slice write reads its source (#1081), or null */
   readonly plannedSliceSource: IPlannedSliceSource | null;
   /** 2.2's decision: the capacity of the one `string<N>` this write copies, or null (#1731) */

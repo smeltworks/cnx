@@ -1191,6 +1191,7 @@ describe("CacheManager", () => {
         }),
         returnType: TTypeUtils.createPrimitive("void"),
         returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
         parameters: [],
         visibility: "public",
       } as IFunctionSymbol);

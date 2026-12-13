@@ -1,0 +1,23 @@
+// test-execution
+// test-adr: 057
+// ADR-057's move of a parameter that hides a file-scope name (#1290) counts
+// the names of the C headers a file's translation unit includes through
+// another cnx file's generated header. `helper-reading.cnx`'s header
+// includes `reading-values.h` for `reading_t`, so this file's C sees that
+// header's function `level`, and the parameter `level` below moves.
+// `parameter-in-helper-unmoved` is the other side: a name only an includer
+// declares moves nothing in the file it includes.
+
+#include "helper-reading.cnx"
+
+u8 twice(u8 level) {
+    return level + level;
+}
+
+u32 main() {
+    u8 doubled <- twice(2);
+    if (doubled != 4) {
+        return 1;
+    }
+    return 0;
+}

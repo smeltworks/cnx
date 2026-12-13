@@ -44,6 +44,9 @@ interface IContextBuilderDeps extends Pick<
   | "bitmapField"
   | "atomic"
   | "plannedOverflow"
+  | "plannedBounds"
+  | "plannedStoreBounds"
+  | "narrowBounds"
   | "plannedSliceSource"
   | "plannedStringCapacity"
   | "plannedStringParts"
@@ -358,6 +361,9 @@ function buildAssignmentContext(
     bitmapField: deps.bitmapField,
     atomic: deps.atomic,
     plannedOverflow: deps.plannedOverflow,
+    plannedBounds: deps.plannedBounds,
+    plannedStoreBounds: deps.plannedStoreBounds,
+    narrowBounds: deps.narrowBounds,
     plannedSliceSource: deps.plannedSliceSource,
     plannedStringCapacity: deps.plannedStringCapacity,
     plannedStringParts: deps.plannedStringParts,
