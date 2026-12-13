@@ -6,20 +6,15 @@ import ExpressionNodes from "../ExpressionNodes";
 import TypeParts from "../TypeParts";
 import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 
-/** Every type part of the file's declarations, as `written:modifier` */
+/** Every type part the file writes, as `written:modifier`, by the walk production reads */
 const typeParts = (source: string): string[] => {
   const parsed = CnxSourceParser.parse(source);
   expect(parsed.parseErrors).toEqual([]);
-  const parts = parsed.program.members.flatMap((member) =>
-    DeclarationParts.of(member.declaration),
-  );
-  const casts = parts
-    .flatMap(ExpressionNodes.of)
-    .flatMap(ExpressionNodes.namedTypes);
-  return [...parts, ...casts].flatMap((part: TSyntaxPart) =>
-    part.kind === "type"
-      ? [`${part.type.text}:${part.overflow ?? "none"}`]
-      : [],
+  return ExpressionNodes.typePartsOfProgram(parsed.program).flatMap(
+    (part: TSyntaxPart) =>
+      part.kind === "type"
+        ? [`${part.type.text}:${part.overflow ?? "none"}`]
+        : [],
   );
 };
 
@@ -57,10 +52,7 @@ describe("DeclarationParts -- the modifier written on a type (ADR-044, #1988)", 
 
   it("is the array's, not its element's", () => {
     const parsed = CnxSourceParser.parse("mut wrap u8[4] a <- [0*];");
-    const declaration = parsed.program.members[0].declaration;
-    expect(declaration.kind).toBe("variableDeclaration");
-    if (declaration.kind !== "variableDeclaration") return;
-    const part = DeclarationParts.variableType(declaration);
+    const [part] = DeclarationParts.of(parsed.program.members[0].declaration);
     expect(part.kind === "type" && part.overflow).toBe("wrap");
     const inner = part.kind === "type" ? TypeParts.of(part.type) : [];
     expect(
@@ -87,6 +79,24 @@ const inside = (source: string): string[][] => {
     .filter((part) => part.kind === "type")
     .map(insideOf);
 };
+
+describe("DeclarationParts -- a bitmap field's modifier (ADR-044, #2592)", () => {
+  // 1.2 lowers none until the grammar takes one; an integer field has no type
+  // part, so a modifier on one must not be dropped where nothing checks it
+  it("refuses a modifier on a field that writes no type", () => {
+    const parsed = CnxSourceParser.parse("bitmap8 B { A[4], C[4] }");
+    const declaration = parsed.program.members[0].declaration;
+    if (declaration.kind !== "bitmap") throw new Error("expected a bitmap");
+    const modified = {
+      ...declaration,
+      members: [{ ...declaration.members[0], overflow: "wrap" as const }],
+    };
+    expect(() => DeclarationParts.of(modified)).toThrow(
+      "a modifier on bitmap field 'A' has no type part",
+    );
+    expect(DeclarationParts.of(declaration)).toEqual([]);
+  });
+});
 
 describe("TypeParts.inside -- a modifier's bounds are constant parts (ADR-044, #2602)", () => {
   it("gives the bounds first, then the type's element and dimensions", () => {

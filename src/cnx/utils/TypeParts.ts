@@ -9,8 +9,8 @@ class TypeParts {
   /** The part for one written type, with the `clamp` or `wrap` written on it and that modifier's bounds */
   static part(
     type: TTypeSyntax,
-    overflow: TOverflowBehavior | null = null,
-    overflowBounds: IOverflowBoundsSyntax | null = null,
+    overflow: TOverflowBehavior | null,
+    overflowBounds: IOverflowBoundsSyntax | null,
   ): TSyntaxPart {
     return { kind: "type", type, overflow, overflowBounds };
   }
@@ -38,12 +38,15 @@ class TypeParts {
       case "array":
         // A modifier on an array is its declaration's, on the array's part
         return [
-          TypeParts.part(type.element),
+          TypeParts.part(type.element, null, null),
           ...TypeParts.dimensions(type.dimensions),
         ];
       case "template":
         return type.arguments.flatMap((argument): TSyntaxPart[] =>
-          argument.kind === "type" ? [TypeParts.part(argument.type)] : [],
+          // A C++ template argument: cnx writes no modifier inside one
+          argument.kind === "type"
+            ? [TypeParts.part(argument.type, null, null)]
+            : [],
         );
       case "primitive":
       case "string":

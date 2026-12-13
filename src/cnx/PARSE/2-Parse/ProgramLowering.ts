@@ -158,6 +158,10 @@ class ProgramLowering {
           type: type ? SyntaxLowering.bitmapFieldType(type) : null,
           name: member.memberName().getText(),
           width: member.INTEGER_LITERAL()?.getText() ?? null,
+          // ADR-044 gives a bitmap field a modifier; the grammar has no rule
+          // for one yet (#2592)
+          overflow: null,
+          overflowBounds: null,
           ...SyntaxLowering.node(member),
         };
       }),
@@ -317,6 +321,10 @@ class ProgramLowering {
           access: member.accessModifier().getText() as TRegisterAccessMode,
           offset,
           group: group ? index : null,
+          // ADR-044 gives a register member a modifier; the grammar has no
+          // rule for one yet
+          overflow: null,
+          overflowBounds: null,
           ...SyntaxLowering.node(member),
         }));
       }),

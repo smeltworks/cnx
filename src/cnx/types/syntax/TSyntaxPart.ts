@@ -20,8 +20,10 @@ type TSyntaxPart =
       readonly type: TTypeSyntax;
       /**
        * ADR-044: the `clamp` or `wrap` written on this type -- a variable's,
-       * a struct field's, a parameter's, a function's result's, a cast's --
-       * or null where none is written or the grammar takes none (#1988)
+       * a struct field's, a parameter's, a register member's, a bitmap
+       * field's, a function's result's, a cast's -- read from the field 1.2
+       * lowered it onto, or null where none is written (#1988). A bitmap's
+       * integer field writes no type, so its modifier is not on a part
        */
       readonly overflow: TOverflowBehavior | null;
       /**

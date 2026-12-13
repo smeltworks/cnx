@@ -1,3 +1,4 @@
+import invariant from "./invariant";
 import type IFunctionDeclarationSyntax from "../types/syntax/IFunctionDeclarationSyntax";
 import type ISyntaxNode from "../types/syntax/ISyntaxNode";
 import type IVariableDeclarationSyntax from "../types/syntax/IVariableDeclarationSyntax";
@@ -35,7 +36,7 @@ class DeclarationParts {
       case "register":
         return [
           ...declaration.members.flatMap((member) => [
-            TypeParts.part(member.type),
+            TypeParts.part(member.type, member.overflow, member.overflowBounds),
             DeclarationParts.expression(member.offset),
           ]),
         ];
@@ -51,10 +52,25 @@ class DeclarationParts {
             : [DeclarationParts.expression(member.value, true)],
         );
       case "bitmap":
-        // #2583: the enum a field holds is a type position like any other
-        return declaration.members.flatMap((member) =>
-          member.type === null ? [] : [TypeParts.part(member.type)],
-        );
+        // #2583: the enum a field holds is a type position like any other.
+        // An integer field writes no type, so it has no type part to carry
+        // its modifier: ADR-044 gives a bitmap field one (a one-bit field is
+        // a bool, E0955), and the check reads it from the member (#2592)
+        return declaration.members.flatMap((member) => {
+          invariant(
+            member.type !== null || member.overflow === null,
+            `a modifier on bitmap field '${member.name}' has no type part to reach ADR-044's check`,
+          );
+          return member.type === null
+            ? []
+            : [
+                TypeParts.part(
+                  member.type,
+                  member.overflow,
+                  member.overflowBounds,
+                ),
+              ];
+        });
       case "missing":
         return [];
       default: {
@@ -100,13 +116,13 @@ class DeclarationParts {
     switch (statement.kind) {
       case "variableDeclaration":
         return DeclarationParts.variable(statement);
-      case "constructorDeclaration":
+      case "constructorDeclaration": {
+        // A class instance's type: ADR-044 places no modifier on one
+        const type = TypeParts.part(statement.type, null, null);
         return statement.address
-          ? [
-              TypeParts.part(statement.type),
-              DeclarationParts.expression(statement.address),
-            ]
-          : [TypeParts.part(statement.type)];
+          ? [type, DeclarationParts.expression(statement.address)]
+          : [type];
+      }
       case "assignment":
         return DeclarationParts.expressions([
           statement.target,
@@ -156,7 +172,9 @@ class DeclarationParts {
   }
 
   /** A variable's written type, with the `clamp` or `wrap` written on it */
-  static variableType(variable: IVariableDeclarationSyntax): TSyntaxPart {
+  private static variableType(
+    variable: IVariableDeclarationSyntax,
+  ): TSyntaxPart {
     return TypeParts.part(
       variable.type,
       variable.modifiers.overflow,

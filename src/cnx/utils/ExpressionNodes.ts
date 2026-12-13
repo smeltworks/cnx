@@ -25,6 +25,25 @@ class ExpressionNodes {
     );
   }
 
+  /**
+   * Every type part a program writes: each declaration's, then the types the
+   * expressions inside it name, each with the modifier written on it. A rule
+   * about written types reads this one walk (#2726 review)
+   */
+  static typePartsOfProgram(program: IProgramSyntax): readonly TSyntaxPart[] {
+    return program.members.flatMap((member) =>
+      ExpressionNodes.typePartsIn(DeclarationParts.of(member.declaration)),
+    );
+  }
+
+  /** Every type part `parts` write: each type part, then the types the expressions inside each name */
+  static typePartsIn(parts: readonly TSyntaxPart[]): readonly TSyntaxPart[] {
+    return parts.flatMap((part) => [
+      ...(part.kind === "type" ? [part] : []),
+      ...ExpressionNodes.of(part).flatMap(ExpressionNodes.namedTypes),
+    ]);
+  }
+
   /** `expr` and every expression nested in it, but not through a type */
   static direct(expr: TExpression): readonly TExpression[] {
     return [

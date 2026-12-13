@@ -1,7 +1,6 @@
 import type IProgramSyntax from "../../../types/syntax/IProgramSyntax";
 import type TTypeSyntax from "../../../types/syntax/TTypeSyntax";
 import CppNamespaceUtils from "../../../utils/CppNamespaceUtils";
-import DeclarationParts from "../../../utils/DeclarationParts";
 import ExpressionNodes from "../../../utils/ExpressionNodes";
 import invariant from "../../../utils/invariant";
 import QualifiedCName from "../../../utils/QualifiedCName";
@@ -32,13 +31,8 @@ class QualifiedTypeNames {
         );
       }
     };
-    for (const { declaration } of program.members) {
-      for (const part of DeclarationParts.of(declaration)) {
-        if (part.kind === "type") visit(part.type);
-        for (const node of ExpressionNodes.of(part)) {
-          if (node.kind === "cast") visit(node.type);
-        }
-      }
+    for (const part of ExpressionNodes.typePartsOfProgram(program)) {
+      if (part.kind === "type") visit(part.type);
     }
     return names;
   }

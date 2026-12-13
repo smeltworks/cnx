@@ -21,14 +21,13 @@
  * each fits the type, and together they are not the type's own limits, or
  * E0954 says which.
  *
- * Every type position comes from `DeclarationParts`, and a cast's through
- * `ExpressionNodes`, each carrying the modifier written on it, so this file
- * keeps no list of the places a modifier can be written.
+ * Every type position comes from `ExpressionNodes.typePartsOfProgram`, each
+ * carrying the modifier written on it, so this file keeps no list of the
+ * places a modifier can be written.
  */
 
 import BindingSite from "../../utils/BindingSite";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
-import DeclarationParts from "../../utils/DeclarationParts";
 import EssentialCategory from "../../utils/EssentialCategory";
 import ESourceLanguage from "../../utils/types/ESourceLanguage";
 import ExpressionNodes from "../../utils/ExpressionNodes";
@@ -55,15 +54,8 @@ class OverflowModifierAnalyzer {
   public constructor(private readonly context: IAnalysisContext) {}
 
   public analyze(program: IProgramSyntax): IOverflowModifierError[] {
-    for (const member of program.members) {
-      for (const part of DeclarationParts.of(member.declaration)) {
-        this.check(part);
-        for (const node of ExpressionNodes.of(part)) {
-          for (const named of ExpressionNodes.namedTypes(node)) {
-            this.check(named);
-          }
-        }
-      }
+    for (const part of ExpressionNodes.typePartsOfProgram(program)) {
+      this.check(part);
     }
     return this.found;
   }

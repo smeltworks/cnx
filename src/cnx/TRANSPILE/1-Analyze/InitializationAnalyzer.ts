@@ -21,7 +21,6 @@ import ExpressionShape from "../../utils/ExpressionShape";
 import StatementChildren from "../../utils/StatementChildren";
 import StatementNodes from "../../utils/StatementNodes";
 import DeclarationParts from "../../utils/DeclarationParts";
-import TypeParts from "../../utils/TypeParts";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type IFunctionDeclarationSyntax from "../../types/syntax/IFunctionDeclarationSyntax";
 import type IVariableDeclarationSyntax from "../../types/syntax/IVariableDeclarationSyntax";
@@ -246,14 +245,11 @@ class InitializationWalk {
     );
   }
 
-  private variableParts(declaration: IVariableDeclarationSyntax): void {
-    this.part(DeclarationParts.variableType(declaration));
-    for (const part of TypeParts.dimensions(declaration.dimensions)) {
-      this.part(part);
-    }
-    if (declaration.initializer) {
-      this.expression(declaration.initializer);
-    }
+  /** What a declaration reads: its type, dimensions and initializer, as `DeclarationParts` lists them */
+  private variableParts(
+    declaration: Extract<TStatement, { kind: "variableDeclaration" }>,
+  ): void {
+    for (const part of DeclarationParts.statement(declaration)) this.part(part);
   }
 
   /** The target's read (`reads`) or its write */

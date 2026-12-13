@@ -1520,12 +1520,8 @@ class FilePlanner {
   private static templateNames(
     parts: readonly TSyntaxPart[],
   ): readonly TNameArgument[] {
-    return parts.flatMap((part) =>
-      part.kind === "type"
-        ? FilePlanner.templateNamesIn(part.type)
-        : ExpressionNodes.of(part)
-            .flatMap(ExpressionNodes.namedTypes)
-            .flatMap((cast) => FilePlanner.templateNames([cast])),
+    return ExpressionNodes.typePartsIn(parts).flatMap((part) =>
+      part.kind === "type" ? FilePlanner.templateNamesIn(part.type) : [],
     );
   }
 
@@ -1536,7 +1532,12 @@ class FilePlanner {
             argument.kind === "name" ? [argument] : [],
           )
         : [];
-    return [...own, ...FilePlanner.templateNames(TypeParts.of(type))];
+    // The types written inside it; a cast in a dimension is reached by
+    // `typePartsIn`, which descends through every dimension
+    const inner = TypeParts.of(type).flatMap((part) =>
+      part.kind === "type" ? FilePlanner.templateNamesIn(part.type) : [],
+    );
+    return [...own, ...inner];
   }
 
   private planInlinedConsts(
