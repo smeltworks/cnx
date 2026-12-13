@@ -3,6 +3,7 @@
      Regenerate: npm run diagnostics:manifest -->
 
 - `tests/bugs/issue-2348-cstring-operand/c-pointer-built-write.test.cnx`: E0896, E0915
+- `tests/bugs/issue-2348-cstring-operand/c-pointer-byte-result-helper-first.test.cnx`: E0896, E0948
 - `tests/bugs/issue-2348-cstring-operand/c-pointer-byte-result-system-first.test.cnx`: E0896, E0948
 - `tests/bugs/issue-2348-cstring-operand/c-pointer-byte-result.test.cnx`: E0896, E0948
 - `tests/bugs/issue-2348-cstring-operand/c-pointer-overload-result.test.cnx`: E0948

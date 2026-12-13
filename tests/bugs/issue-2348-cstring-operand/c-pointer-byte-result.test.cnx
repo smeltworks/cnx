@@ -2,9 +2,9 @@
 // test-adr: 045
 // E0948 for a C function that returns a pointer to uint8_t, which the
 // compiler makes `unsigned char` on every target, so the pointer can point
-// at characters (ADR-045). cnx asked a header's typedef of uint8_t instead,
-// and a run that does not read <stdint.h> whole declares none: the error
-// went silent.
+// at characters (ADR-045). The helper's own <stdint.h> has the run read its
+// includes as one unit (#985), and cnx asked that unit's typedef of uint8_t,
+// which avr-libc's makes `unsigned int`: on atmega328p the error went silent.
 #include "lib/byte-search.h"
 
 string<8> s <- "abc";

@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 045
+// c-pointer-byte-result-system-first with its two includes the other way
+// round. lib/byte-search.h includes <stdint.h> itself, so here the unit
+// read whole (#985) reads <stdint.h> inside the helper's own text, and the
+// .cnx's own <stdint.h> adds nothing; the other order reads it first, at
+// the top of the unit. Either way uint8_t is the compiler's `unsigned
+// char`, so the diagnostics are the same.
+#include "lib/byte-search.h"
+#include <stdint.h>
+
+string<8> s <- "abc";
+
+void main() {
+    // ASSERTION -- a pointer to uint8_t
+    (void)first_byte(s + "x");
+    // NEGATIVE CONTROL -- a pointer to uint16_t cannot point at characters
+    (void)first_word(s + "y");
+}
