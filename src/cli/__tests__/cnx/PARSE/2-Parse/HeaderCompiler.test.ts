@@ -27,7 +27,7 @@ describe("HeaderCompiler.of", () => {
     ["atmega328p", "avr-gcc", ["-mmcu=atmega328p"]],
     ["cortex-m7", "arm-none-eabi-gcc", ["-mthumb", "-mcpu=cortex-m7"]],
   ])("reads %s's headers with %s", (name, driver, flags) => {
-    expect(HeaderCompiler.of(target(row(name)), null)).toEqual({
+    expect(HeaderCompiler.of(target(row(name)), null, null)).toEqual({
       driver,
       flags,
     });
@@ -35,7 +35,11 @@ describe("HeaderCompiler.of", () => {
 
   it("a compiler the project names reads the headers, with the target's flags", () => {
     expect(
-      HeaderCompiler.of(target(row("cortex-m7")), "/opt/x/arm-none-eabi-gcc"),
+      HeaderCompiler.of(
+        target(row("cortex-m7")),
+        "/opt/x/arm-none-eabi-gcc",
+        null,
+      ),
     ).toEqual({
       driver: "/opt/x/arm-none-eabi-gcc",
       flags: ["-mthumb", "-mcpu=cortex-m7"],
@@ -49,11 +53,37 @@ describe("HeaderCompiler.of", () => {
       toolchain_triple: undefined,
       toolchain_cpu: undefined,
     };
-    expect(HeaderCompiler.of(target(bare), "xtensa-esp32-elf-gcc")).toEqual({
+    expect(
+      HeaderCompiler.of(target(bare), "xtensa-esp32-elf-gcc", null),
+    ).toEqual({
       driver: "xtensa-esp32-elf-gcc",
       flags: [],
     });
-    expect(typeof HeaderCompiler.of(target(bare), null)).toBe("string");
+    expect(typeof HeaderCompiler.of(target(bare), null, null)).toBe("string");
+  });
+
+  // #1542 ruling 10: `disagreement` measures `__CHAR_UNSIGNED__`, which the
+  // database's plain-char flag -- not the machine's default -- decides, so
+  // the flag has to reach the probe's argv: a project setting its signedness
+  // by flag failed its own probe without it.
+  it("carries the compile database's plain-char signedness flag", () => {
+    expect(
+      HeaderCompiler.of(
+        target(row("cortex-m7")),
+        "/opt/x/arm-none-eabi-gcc",
+        "-funsigned-char",
+      ),
+    ).toEqual({
+      driver: "/opt/x/arm-none-eabi-gcc",
+      flags: ["-mthumb", "-mcpu=cortex-m7", "-funsigned-char"],
+    });
+    // The toolchain's own compiler is not the database's: no flag travels.
+    expect(
+      HeaderCompiler.of(target(row("cortex-m7")), null, "-funsigned-char"),
+    ).toEqual({
+      driver: "arm-none-eabi-gcc",
+      flags: ["-mthumb", "-mcpu=cortex-m7"],
+    });
   });
 });
 

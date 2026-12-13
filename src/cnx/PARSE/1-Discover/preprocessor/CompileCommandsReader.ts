@@ -1,7 +1,7 @@
 /**
  * CompileCommandsReader — derive the compiler's own view (include search path,
- * preprocessor defines, compiler binary) from a `compile_commands.json`
- * compilation database.
+ * preprocessor defines, compiler binary, plain-char signedness flag) from a
+ * `compile_commands.json` compilation database.
  *
  * cnx is a source consumer that must resolve external C/C++ headers exactly as
  * the compiler will. Rather than couple to any one build system's path logic (or
@@ -13,7 +13,11 @@
  * the search path cnx needs; defines and the compiler binary come along for free.
  *
  * This is the pure parse layer: a database string in, `{ includePaths, defines,
- * compiler }` out. No filesystem access — the loader layer reads the file.
+ * compiler, charFlag }` out. No filesystem access — the loader layer reads the file.
+ * `charFlag` is the argv token that decides plain-`char` signedness: #1542's
+ * probe of a configured compiler measures `__CHAR_UNSIGNED__`, which the
+ * flag — not the machine's default — decides, so a database that sets one
+ * reaches the probe that checks it.
  */
 import { resolve, isAbsolute } from "node:path";
 import ICompileCommandsResult from "./types/ICompileCommandsResult";
@@ -46,6 +50,12 @@ interface ICompileCommandsAccumulator {
   defines: Record<string, string | boolean>;
   /** Compiler binary — the first entry-with-args argv[0] wins. */
   compiler: string | null;
+  /**
+   * The argv token deciding plain-`char` signedness — `-fsigned-char` or
+   * `-funsigned-char`, last write wins across entries — or null when the
+   * database sets neither and the compiler's own default decides it.
+   */
+  charFlag: string | null;
 }
 
 class CompileCommandsReader {
@@ -84,6 +94,7 @@ class CompileCommandsReader {
       seen: new Set<string>(),
       defines: {},
       compiler: null,
+      charFlag: null,
     };
 
     const entries = JSON.parse(jsonContent) as ICompileCommandsEntry[];
@@ -103,6 +114,7 @@ class CompileCommandsReader {
       includePaths: accumulator.includePaths,
       defines: accumulator.defines,
       compiler: accumulator.compiler,
+      charFlag: accumulator.charFlag,
     };
   }
 
@@ -157,6 +169,17 @@ class CompileCommandsReader {
       const operand = CompileCommandsReader.resolveOperand(args, index, 2);
       CompileCommandsReader.collectDefine(accumulator, operand.value);
       return operand.extraConsumed;
+    }
+    // #1542 ruling 10: the probe of a configured compiler measures
+    // `__CHAR_UNSIGNED__`, and this flag — not the compiler's machine default
+    // — decides it (measured: this box's gcc defines the macro, and
+    // `gcc -fsigned-char` does not). Collecting it lets the probe see the
+    // build the database describes; an uncollected flag made a project
+    // setting its plain-char signedness by flag fail its own probe. No
+    // operand: the flag is one token. Last write wins, as for defines.
+    if (args[index] === "-fsigned-char" || args[index] === "-funsigned-char") {
+      accumulator.charFlag = args[index];
+      return 0;
     }
     return 0;
   }

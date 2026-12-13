@@ -438,6 +438,7 @@ class Discover {
           : null,
         configuredCompiler:
           CrossCompilerVariable.compiler(process.env) ?? this.anchor.compiler,
+        charFlag: this.anchor.charFlag,
       },
       writeOutputToDisk: files.writeOutputToDisk,
       outputs,

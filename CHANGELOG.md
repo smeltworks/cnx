@@ -95,7 +95,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   two Linux rows, so an x86-64 `gcc` was accepted for `--target linux-aarch64` and cnx read a
   C header through a compiler whose plain `char` the row does not describe. GCC and Clang define
   `__CHAR_UNSIGNED__` exactly when plain `char` is unsigned, so the probe reads that macro too
-  and rejects the mismatch.
+  and rejects the mismatch. The probe measures the build the project configures: a
+  `compile_commands.json` that sets plain-`char` signedness with `-fsigned-char` or
+  `-funsigned-char` contributes that flag to the configured compiler's probe argv — as
+  the database already contributes its defines and search paths — so a project setting
+  its signedness by flag is no longer rejected by its own probe.
 
 ## [0.4.1] - 2026-11-29
 

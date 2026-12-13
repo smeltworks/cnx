@@ -219,6 +219,7 @@ describe("Discover", () => {
       defines: { BOARD: "uno" },
       platformio: null,
       configuredCompiler: null,
+      charFlag: null,
     });
   });
 
@@ -293,6 +294,43 @@ describe("Discover", () => {
       process.env.CNX_CROSS_COMPILER = "";
 
       expect(run().graph.anchor.configuredCompiler).toBeNull();
+    });
+  });
+
+  // #1542 ruling 10: the flag travels from the database to the graph so
+  // `HeaderCompiler.of` can put it in the configured compiler's probe argv
+  // -- `__CHAR_UNSIGNED__` follows the flag, not the machine's default.
+  describe("the compile database's plain-char signedness flag", () => {
+    it("carries it, last entry winning", () => {
+      fs = project();
+      fs.addFile("/proj/cnx.config.json", "{}");
+      fs.addFile(
+        "/proj/compile_commands.json",
+        JSON.stringify([
+          {
+            directory: "/proj",
+            file: "/proj/src/app.c",
+            command: "gcc -fsigned-char -c /proj/src/app.c",
+          },
+          {
+            directory: "/proj",
+            file: "/proj/src/other.c",
+            arguments: ["gcc", "-funsigned-char", "-c", "/proj/src/other.c"],
+          },
+        ]),
+      );
+
+      const { graph, errors } = Discover.run(
+        { kind: "files" },
+        RunAnchor.at(settings.input, null, settings, fs),
+        settings,
+        fs,
+        [],
+      );
+
+      expect(errors).toEqual([]);
+      expect(graph.anchor.configuredCompiler).toBe("gcc");
+      expect(graph.anchor.charFlag).toBe("-funsigned-char");
     });
   });
 

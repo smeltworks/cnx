@@ -38,6 +38,7 @@ function testSourceGraph(
       defines: {},
       platformio: null,
       configuredCompiler: null,
+      charFlag: null,
     },
     includes: { c: includes, cpp: includes },
     outputs: { c: new Map(), cpp: new Map() },

@@ -190,6 +190,7 @@ class ProgramGeneration {
           defines: {},
           platformio: null,
           configuredCompiler: null,
+          charFlag: null,
         },
         includes: new Map([[sourcePath, includes]]),
         outputs: new Map([

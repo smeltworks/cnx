@@ -80,7 +80,11 @@ class HeaderReading {
     // with, and 1.4 reports why it has none
     const compiler =
       target.kind === "resolved"
-        ? HeaderCompiler.of(target, graph.anchor.configuredCompiler)
+        ? HeaderCompiler.of(
+            target,
+            graph.anchor.configuredCompiler,
+            graph.anchor.charFlag,
+          )
         : null;
     const offered =
       compiler === null || typeof compiler === "string"

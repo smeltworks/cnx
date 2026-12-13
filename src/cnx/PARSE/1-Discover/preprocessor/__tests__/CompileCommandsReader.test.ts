@@ -166,6 +166,40 @@ describe("CompileCommandsReader.parse", () => {
     expect(result.includePaths).toEqual([]);
     expect(result.defines).toEqual({});
     expect(result.compiler).toBeNull();
+    expect(result.charFlag).toBeNull();
+  });
+
+  // #1542 ruling 10: the probe of a configured compiler measures
+  // `__CHAR_UNSIGNED__`, which this flag -- not the compiler's machine
+  // default -- decides. The flag must survive the parse in its own spelling:
+  // it is carried to the probe's argv.
+  it("collects the plain-char signedness flag, last write winning", () => {
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -fsigned-char -c a.c",
+      },
+      {
+        directory: "/p",
+        file: "/p/b.c",
+        arguments: ["gcc", "-funsigned-char", "-c", "b.c"],
+      },
+    ]);
+
+    expect(CompileCommandsReader.parse(db).charFlag).toBe("-funsigned-char");
+  });
+
+  it("keeps a later flag of one entry over an earlier one", () => {
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -funsigned-char -fsigned-char -c a.c",
+      },
+    ]);
+
+    expect(CompileCommandsReader.parse(db).charFlag).toBe("-fsigned-char");
   });
 });
 

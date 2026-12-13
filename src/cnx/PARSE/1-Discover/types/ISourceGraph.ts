@@ -96,6 +96,14 @@ interface ISourceGraph {
      * the target (#1542 ruling 10); null when it names none
      */
     readonly configuredCompiler: string | null;
+    /**
+     * #1542 ruling 10: the plain-char signedness flag the compile database
+     * names, which travels with `configuredCompiler`'s flags so the probe
+     * measures the build the database describes -- `__CHAR_UNSIGNED__`
+     * follows this flag, not the machine's default; null when the database
+     * sets neither
+     */
+    readonly charFlag: string | null;
   };
 
   /** Whether to write generated output to disk: a files run, not a source run. */

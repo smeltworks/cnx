@@ -18,18 +18,31 @@ class HeaderCompiler {
    * The settled target arrives whole: which row it is, whether that row is
    * this machine's, and what the run called it are three readings of it, and
    * taking them as three parameters lets a caller pair one target's row with
-   * another's Boolean.
+   * another's Boolean. `charFlag` is the compile database's plain-char signedness
+   * token, carried so the probe below measures the build the database
+   * describes rather than the compiler's machine default.
    */
   static of(
     target: TResolvedTarget,
     configured: string | null,
+    charFlag: string | null,
   ): IHeaderCompiler | string {
     const gcc = TargetToolchain.gccFor(
       target.description,
       target.isBuildMachine,
     );
     const flags = typeof gcc === "string" ? [] : gcc.archFlags;
-    if (configured !== null) return { driver: configured, flags };
+    if (configured !== null)
+      return {
+        driver: configured,
+        // The flag travels with the compiler it describes. #1542's probe
+        // reads `__CHAR_UNSIGNED__`, which this flag -- not the machine's
+        // default -- decides (measured: this box's gcc defines the macro;
+        // `gcc -fsigned-char` does not). A flag left out of the probe made
+        // a project setting its plain-char signedness by flag fail its own
+        // probe.
+        flags: charFlag === null ? flags : [...flags, charFlag],
+      };
     return typeof gcc === "string"
       ? gcc
       : { driver: `${gcc.driverPrefix}gcc`, flags };

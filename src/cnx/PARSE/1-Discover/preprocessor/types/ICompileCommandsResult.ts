@@ -1,6 +1,7 @@
 /**
  * The compiler's own view, derived from a `compile_commands.json` compilation
- * database: the include search path, preprocessor defines, and compiler binary.
+ * database: the include search path, preprocessor defines, compiler binary,
+ * and plain-char signedness flag.
  */
 interface ICompileCommandsResult {
   /** Include search paths (absolute), in first-seen order, de-duplicated. */
@@ -9,6 +10,12 @@ interface ICompileCommandsResult {
   defines: Record<string, string | boolean>;
   /** The compiler binary (argv[0]) of the entries, or null if none found. */
   compiler: string | null;
+  /**
+   * The argv token deciding plain-`char` signedness — `-fsigned-char` or
+   * `-funsigned-char`, last write wins — or null when the database sets
+   * neither and the compiler's own default decides it.
+   */
+  charFlag: string | null;
 }
 
 export default ICompileCommandsResult;
