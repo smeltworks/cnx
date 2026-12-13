@@ -1,0 +1,7 @@
+// Issue #2736 helper: measures lib/packed.h's Gauge inside a function body,
+// so its generated header includes no C header
+#include "packed.h"
+
+u32 packedLowBits() {
+    return Gauge.low.type_bit_length;
+}

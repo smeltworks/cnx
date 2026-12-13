@@ -72,6 +72,7 @@ class StructCollector {
     const fields = StructCollector.collectFields(
       structSpec,
       name,
+      sourceFile,
       symbolTable,
       warnings,
     );
@@ -159,6 +160,7 @@ class StructCollector {
   private static collectFields(
     structSpec: ICStructSyntax,
     structName: string,
+    sourceFile: string,
     symbolTable: SymbolTable | null,
     warnings?: string[],
   ): ReadonlyMap<string, ICFieldInfo> {
@@ -168,7 +170,7 @@ class StructCollector {
     }
     const layout = StructCollector.layoutOf(structSpec);
     if (symbolTable && layout !== null) {
-      symbolTable.setStructLayout(structName, layout);
+      symbolTable.setStructLayout(structName, layout, sourceFile);
     }
     return fields;
   }

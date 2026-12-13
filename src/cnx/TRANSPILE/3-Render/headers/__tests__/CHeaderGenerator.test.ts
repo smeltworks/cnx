@@ -512,18 +512,6 @@ describe("CHeaderGenerator", () => {
       );
     });
 
-    it("filters out C++ template types from variables", () => {
-      const generator = new CHeaderGenerator();
-      const symbols: IHeaderSymbol[] = [
-        createVariableSymbol("myVector", "std::vector<int>"),
-      ];
-
-      const result = generator.generate(symbols, "test.h", {});
-
-      // Should not include the variable with C++ template type
-      expect(result).not.toContain("std::vector");
-    });
-
     it("generates forward declarations for C-compatible external types", () => {
       const generator = new CHeaderGenerator();
       const symbols: IHeaderSymbol[] = [
@@ -655,40 +643,6 @@ describe("CHeaderGenerator", () => {
       );
     });
 
-    it("filters variables of a C++ namespaced type, spelled as 1.3 stores it", () => {
-      const generator = new CHeaderGenerator();
-      const symbolTable = new SymbolTable();
-      // MyLib is a C++ namespace, so 1.3 stores `MyLib.MyClass` as `MyLib::MyClass`
-      symbolTable.addCppSymbol({
-        name: "MyLib",
-        unqualifiedName: "MyLib",
-        kind: "namespace",
-        visibility: "public",
-        sourceFile: "MyLib.hpp",
-        span: TestSourceSpan.at(1),
-        sourceLanguage: ESourceLanguage.Cpp,
-      });
-
-      const symbols: IHeaderSymbol[] = [
-        createVariableSymbol("instance", "MyLib::MyClass"),
-      ];
-
-      const typeInput = {
-        symbolTable,
-        enumMembers: new Map(),
-        memberCNames: new Map(),
-        structFields: new Map(),
-        structFieldDimensions: new Map(),
-        bitmapBackingType: new Map(),
-        bitmapFields: new Map(),
-      };
-
-      const result = generator.generate(symbols, "test.h", {}, typeInput);
-
-      // A C header cannot declare a variable of a C++ namespaced type
-      expect(result).not.toContain("MyLib::MyClass instance");
-    });
-
     it("does not forward-declare a C++ namespaced type, spelled as 1.3 stores it", () => {
       const generator = new CHeaderGenerator();
       const symbolTable = new SymbolTable();
@@ -772,17 +726,6 @@ describe("CHeaderGenerator", () => {
       expect(result).toContain("External variables");
       expect(result).toContain("uint32_t");
       expect(result).toContain("counter");
-    });
-
-    it("filters out variables with dot notation types", () => {
-      const generator = new CHeaderGenerator();
-      const symbols: IHeaderSymbol[] = [
-        createVariableSymbol("instance", "MyModule.Config"),
-      ];
-
-      const result = generator.generate(symbols, "test.h", {});
-
-      expect(result).not.toContain("MyModule.Config");
     });
   });
 

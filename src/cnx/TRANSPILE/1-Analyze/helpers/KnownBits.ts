@@ -1,6 +1,7 @@
 import type IComputedOperation from "../../../types/IComputedOperation";
 import type IKnownBits from "../types/IKnownBits";
 import invariant from "../../../utils/invariant";
+import BinaryOperator from "../../../utils/BinaryOperator";
 import type TWholeBitmapBinaryOperator from "../../../utils/types/TWholeBitmapBinaryOperator";
 import type TWholeBitmapUnaryOperator from "../../../utils/types/TWholeBitmapUnaryOperator";
 
@@ -316,7 +317,7 @@ class KnownBits {
     if (SATURATING.has(operator)) {
       return KnownBits.computed(operator, leftValue, rightValue);
     }
-    const shift = operator === "<<" || operator === ">>";
+    const shift = BinaryOperator.isShift(operator);
     const l = BigInt.asUintN(computed.bits, leftValue);
     const r = shift ? rightValue : BigInt.asUintN(computed.bits, rightValue);
     const unknown = shift

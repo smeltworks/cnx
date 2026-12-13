@@ -52,7 +52,8 @@ function parseWithComments(source: string) {
      * #1428: a C run, stated -- the analyzers read the mode from the program.
      */
     contextWith: (symbolTable: SymbolTable) =>
-      testAnalysisContextFor(source, { symbolTable, cppMode: false }).context,
+      testAnalysisContextFor(source, { symbolTable, cppMode: false })
+        .undecidedContext,
   };
 }
 
@@ -458,7 +459,7 @@ describe("runAnalyzers", () => {
           : null;
       expect(analysis.errors).toHaveLength(0);
       expect(
-        analysis.valuePositions?.positions.get(initializer!)?.typeText,
+        analysis.typing?.valuePositions.positions.get(initializer!)?.typeText,
       ).toBe("u8");
     });
 
@@ -484,7 +485,7 @@ describe("runAnalyzers", () => {
         includes: NO_INCLUDES,
       });
       expect(analysis.errors.length).toBeGreaterThan(0);
-      expect(analysis.valuePositions).toBeNull();
+      expect(analysis.typing).toBeNull();
     });
   });
 });

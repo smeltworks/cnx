@@ -15,6 +15,8 @@
  * `discards 'const' qualifier`, at exit 0.
  */
 
+import type IOperandType from "../types/IOperandType";
+import type ISafeDivisionArguments from "../types/ISafeDivisionArguments";
 import type TExpression from "../types/syntax/TExpression";
 import ExpressionShape from "./ExpressionShape";
 import OperandTyper from "./OperandTyper";
@@ -30,7 +32,16 @@ const OPERATIONS: Readonly<Record<TSafeDivisionName, "div" | "mod">> = {
 const isName = (name: string): name is TSafeDivisionName =>
   Object.hasOwn(OPERATIONS, name);
 
+/** ADR-051's arguments, in order: output, numerator, divisor, default */
+const OUTPUT = 0;
+const NUMERATOR = 1;
+const DIVISOR = 2;
+const DEFAULT = 3;
+
 class SafeDivision {
+  /** How many arguments a call passes (E0884) */
+  static readonly ARGUMENT_COUNT = DEFAULT + 1;
+
   /**
    * The call this postfix expression is, when it is one of ADR-051's, with the
    * arguments as written. Null for anything else.
@@ -56,28 +67,62 @@ class SafeDivision {
   }
 
   /**
-   * The type a call divides in, its output's: the helper is written in it
-   * (2.2), and the numerator and default land in it as a call argument
-   * lands in its parameter (ADR-024, #2424). The divisor does not land:
-   * it is a `/` divisor (ADR-044) and the helper takes it wider (#2415).
+   * The output's operand type, the type a call divides in (#1754): the
+   * helper is written in it (2.2), and the numerator and default land in it
+   * as a call argument lands in its parameter (ADR-024, #2424). The divisor
+   * does not land: it is a `/` divisor (ADR-044) and the helper takes it
+   * wider (#2415).
    */
-  static outputTypeOf(
+  static outputOf(
     args: readonly TExpression[],
     ctx: ITypingContext,
-  ): string | null {
-    const output = args[0];
-    if (output === undefined) return null;
-    return OperandTyper.typeOf(output, ctx)?.typeName ?? null;
+  ): IOperandType | null {
+    // Only a variable is an output (E0885's own test): an expression has no
+    // address to write to, so no type a value lands in
+    const output = SafeDivision.outputVariableOf(args);
+    return output === null ? null : OperandTyper.typeOf(output.expression, ctx);
   }
 
   /** Whether argument `index` lands in the output's type: numerator, default */
   static landsInOutput(index: number): boolean {
-    return index === 1 || index === 3;
+    return index === NUMERATOR || index === DEFAULT;
   }
 
-  static outputName(args: readonly TExpression[]): string | null {
-    const first = args[0];
-    return first === undefined ? null : ExpressionShape.simpleIdentifier(first);
+  /** The numerator, whose landing in the output's type a division is at */
+  static numeratorOf(args: readonly TExpression[]): TExpression | undefined {
+    return args[NUMERATOR];
+  }
+
+  /** The numerator and the divisor: what the call divides (ADR-044, #1790) */
+  static operandsOf(args: readonly TExpression[]): readonly TExpression[] {
+    return args.slice(NUMERATOR, DIVISOR + 1);
+  }
+
+  /**
+   * The four arguments by position, for whatever a pass holds for one (#2739);
+   * null when the call does not pass exactly four, which is E0884
+   */
+  static argumentsOf<T>(args: readonly T[]): ISafeDivisionArguments<T> | null {
+    if (args.length !== SafeDivision.ARGUMENT_COUNT) return null;
+    return {
+      output: args[OUTPUT],
+      numerator: args[NUMERATOR],
+      divisor: args[DIVISOR],
+      defaultValue: args[DEFAULT],
+    };
+  }
+
+  /**
+   * The output argument and the variable it names; null when it names none
+   * (E0885), or when the call passes no argument (E0884)
+   */
+  static outputVariableOf(
+    args: readonly TExpression[],
+  ): { readonly expression: TExpression; readonly name: string } | null {
+    const expression = args[OUTPUT];
+    if (expression === undefined) return null;
+    const name = ExpressionShape.simpleIdentifier(expression);
+    return name === null ? null : { expression, name };
   }
 }
 

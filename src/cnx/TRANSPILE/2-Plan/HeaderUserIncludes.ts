@@ -2,6 +2,7 @@ import type IResolvedSymbols from "../../types/IResolvedSymbols";
 import type IProgram from "../../types/IProgram";
 import type TSymbol from "../../types/symbols/TSymbol";
 import HeaderTypeNames from "./HeaderTypeNames";
+import KnownTypeNames from "../../utils/KnownTypeNames";
 
 /**
  * Whether a generated header carries its source's own C/C++ includes -- a 2.2
@@ -39,7 +40,32 @@ class HeaderUserIncludes {
         return true;
       }
     }
-    return false;
+    return HeaderTypeNames.headerNamed(symbols).some((type) =>
+      HeaderUserIncludes.declaredByNothingRead(type.name, symbolTable),
+    );
+  }
+
+  /**
+   * A type the header names that nothing cnx read declares -- no cnx file and
+   * no C or C++ header -- and that the language does not know without one
+   * (`KnownTypeNames`), such as `time_t` with `<time.h>` reached through
+   * another header. A parameter's unsized `string` is the language's own. ADR-030 lets
+   * a file that includes a C header name it, because one of that file's own C
+   * includes may declare it, and only those includes can. The forward
+   * declaration the header would otherwise emit guesses a struct for what may
+   * be any type: `typedef struct time_t time_t;` conflicts with `<time.h>`'s
+   * integer.
+   */
+  private static declaredByNothingRead(
+    name: string,
+    symbolTable: IResolvedSymbols,
+  ): boolean {
+    return (
+      symbolTable.getOverloadsByCName(name).length === 0 &&
+      symbolTable.getCSymbol(name) === undefined &&
+      symbolTable.getCppSymbol(name) === undefined &&
+      !KnownTypeNames.isKnown(name)
+    );
   }
 
   /**

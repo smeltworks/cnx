@@ -32,8 +32,10 @@ import type ILocalDeclaration from "../../types/ILocalDeclaration";
 import type ISourceSpan from "../../types/ISourceSpan";
 import type TChainRoot from "../../types/TChainRoot";
 import type TValueBinding from "../../types/TValueBinding";
-import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import ResolvedTarget from "../../utils/ResolvedTarget";
+import HeaderTypeReadings from "./HeaderTypeReadings";
+import type THeaderTypeReader from "../../types/THeaderTypeReader";
+import HeaderReading from "../../utils/HeaderReading";
 import TypeHead from "../../utils/TypeHead";
 import ScopeFunctions from "./ScopeFunctions";
 import type TRunTarget from "../../types/TRunTarget";
@@ -101,6 +103,14 @@ import type THeaderMacro from "../../types/THeaderMacro";
 
 /** Shared empty result, so a miss does not allocate. */
 const EMPTY_NAMES: ReadonlySet<string> = new Set<string>();
+
+/** #2531: the cnx symbols a type name can be, which make it no header's type */
+const CNX_TYPE_KINDS: ReadonlySet<string> = new Set([
+  "struct",
+  "enum",
+  "bitmap",
+  "register",
+]);
 const EMPTY_HEADER_FIELDS: ReadonlyMap<
   string,
   ReadonlyMap<string, IStructFieldInfo>
@@ -210,7 +220,7 @@ class Program {
     // #2036: settling is its own step, which a caller with no run reads
     // alone. Everything below reads the files' settled symbols and the inputs
     // they were settled against, never a second copy of either.
-    const settled = Program.settleFiles(files, inputs);
+    const settled = Program.settleFiles(files, inputs, symbolTableFor);
     const foreign = settled.foreign;
     const visibility = settled.visibility;
     const visibleFiles = settled.visibleFiles;
@@ -281,6 +291,11 @@ class Program {
       isScopeTypeVisibleFrom,
       symbolTable: (): IResolvedSymbols => symbolTable,
       symbolTableFor,
+      headerReadingIn: (
+        sourceFile: string,
+        name: string,
+        knownForeign: boolean,
+      ) => settled.readHeaderTypeIn(sourceFile)(name, knownForeign),
       symbolByCName: (cName: string): TSymbol | undefined =>
         symbolsByCName.get(cName),
       memberOf: (scopePath: string, name: string): TSymbol | undefined =>
@@ -485,10 +500,16 @@ class Program {
    * caller without them has none of, so it settles exactly as a run does.
    *
    * @param files one `IFileSymbols` per file, in declaration order
+   * @param symbolTableFor the headers' table as each file reads it: the
+   *   build's own views, so the program and its settle share one per file
    */
   static settleFiles(
     files: ReadonlyArray<IFileSymbols>,
     inputs: TSettleInputs,
+    symbolTableFor = Program.fileViews(
+      inputs.symbolTable ?? new SymbolTable(),
+      inputs.headerPathsByFile,
+    ),
   ): ISettledFiles {
     const foreign = inputs.foreign ?? NO_FOREIGN;
     const visibility = inputs.visibility ?? NO_VISIBILITY;
@@ -506,10 +527,9 @@ class Program {
       files,
       visibleFiles,
     );
-    const isFunctionVisibleFrom = Program.functionVisibility(
-      files,
-      visibleFiles,
-    );
+    const visibleKind = Program.visibleKind(files, visibleFiles);
+    const isFunctionVisibleFrom = (sourceFile: string, cName: string) =>
+      visibleKind(sourceFile, cName) === "function";
     // #1984: each name the settle below types as a callback, per file -- the
     // stored answer 2.2 reads, so no later pass asks the visibility again
     const callbackTypesByFile = new Map<string, Set<string>>();
@@ -528,10 +548,6 @@ class Program {
     const opaqueTypes = Program.deriveOpaqueTypes(foreign);
     const target = inputs.target ?? null;
     const headers = inputs.symbolTable ?? null;
-    const headersFor =
-      headers === null
-        ? null
-        : Program.fileViews(headers, inputs.headerPathsByFile);
     // #2116: each file's written `Scope.T` / `Ns.T`, as 1.3 spelled it for
     // that file -- kept per file, so two files' spellings never meet
     const qualifiedTypeNames = new Map(
@@ -558,6 +574,16 @@ class Program {
       return declared.length > 0 || foreign.macroNames.has(name);
     };
     // #1175: what a constant name's facts read of the files, beside the binder
+    // #2531: each file reads a header's type in its own headers, once: one
+    // reader per file, so every declaration naming the type shares a reading
+    const readHeaderTypeIn = Program.perFile(
+      (sourceFile): THeaderTypeReader =>
+        HeaderTypeReadings.readerFor(
+          symbolTableFor(sourceFile),
+          (cName) => CNX_TYPE_KINDS.has(visibleKind(sourceFile, cName) ?? ""),
+          ResolvedTarget.of(target),
+        ),
+    );
     const fileFacts: IFileConstantFacts = {
       isScopeTypeVisibleFrom,
       qualifiedTypeName: (sourceFile, written) =>
@@ -570,28 +596,8 @@ class Program {
       seesHeaderMacro,
       seesForeignSymbol,
       hidesHeaderName,
-      headerStructFields: (sourceFile, structName) =>
-        headersFor?.(sourceFile).getStructFields(structName),
-      headerTypeBits: (sourceFile, cType) =>
-        headersFor === null
-          ? null
-          : ForeignTypeFacts.typeBits(
-              cType,
-              headersFor(sourceFile),
-              ResolvedTarget.of(target),
-            ),
-      headerTypeArray: (sourceFile, cType) =>
-        headersFor === null
-          ? null
-          : ForeignTypeFacts.typedefArray(
-              cType,
-              headersFor(sourceFile),
-              ResolvedTarget.of(target),
-            ),
-      headerFieldCount: (sourceFile, structName) =>
-        headersFor === null
-          ? null
-          : ForeignTypeFacts.fieldCount(structName, headersFor(sourceFile)),
+      headerReading: (sourceFile, name, knownForeign) =>
+        readHeaderTypeIn(sourceFile)(name, knownForeign),
       headerNeedsStructKeyword: (structName) =>
         headers?.checkNeedsStructKeyword(structName) ?? false,
       headerTypeHead: (name) =>
@@ -604,6 +610,7 @@ class Program {
       isScopeTypeVisibleFrom,
       opaqueTypes,
       settlesAsCallback,
+      readHeaderTypeIn,
     );
     const foreignNames = new Set([
       ...foreign.c.map((symbol) => symbol.name),
@@ -682,6 +689,7 @@ class Program {
           (cName) =>
             dimensioned.symbolsByCName.has(cName) || foreignNames.has(cName),
           (cName) => settlesAsCallback(file.sourceFile, cName),
+          readHeaderTypeIn(file.sourceFile),
           settledLocals,
         ),
       ]),
@@ -721,6 +729,7 @@ class Program {
       visibility,
       target,
       callbackTypesByFile,
+      readHeaderTypeIn,
     };
   }
 
@@ -975,21 +984,23 @@ class Program {
   }
 
   /**
-   * Whether a C name is a function a file can see: that name written as a type
-   * is a callback there (ADR-029, #1984). Seen the way the binder sees a
-   * declaration (`visibleByCName`), since a function-as-type crosses the
-   * include boundary on the same terms as the function.
+   * The kind of cnx symbol a C name is, where a file can see it. A function
+   * there makes that name, written as a type, a callback (ADR-029, #1984); a
+   * struct, enum, bitmap or register makes it cnx's type and no header's
+   * (#2531). Seen the way the binder sees a declaration (`visibleByCName`),
+   * since a type crosses the include boundary on the same terms as its
+   * declaration.
    */
-  private static functionVisibility(
+  private static visibleKind(
     files: ReadonlyArray<IFileSymbols>,
     visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
-  ): (sourceFile: string, cName: string) => boolean {
+  ): (sourceFile: string, cName: string) => TSymbol["kind"] | undefined {
     const declaredByCName = Program.indexByCName(
       new Map(files.map((file) => [file.sourceFile, file.symbols])),
     );
     return (sourceFile, cName) =>
       Program.visibleByCName(declaredByCName, visibleFiles, sourceFile, cName)
-        ?.kind === "function";
+        ?.kind;
   }
 
   /**
@@ -1012,6 +1023,7 @@ class Program {
     ) => boolean,
     opaqueTypes: ReadonlySet<string>,
     isFunctionVisibleFrom: (sourceFile: string, cName: string) => boolean,
+    readHeaderTypeIn: (sourceFile: string) => THeaderTypeReader,
   ): Map<string, ReadonlyArray<TSymbol>> {
     const settledByFile = new Map<string, ReadonlyArray<TSymbol>>();
     const declaredByIdentity = Program.indexByIdentity(
@@ -1029,6 +1041,7 @@ class Program {
           ),
           (typeName) => opaqueTypes.has(typeName),
           (cName) => isFunctionVisibleFrom(file.sourceFile, cName),
+          readHeaderTypeIn(file.sourceFile),
         ),
       );
     }
@@ -1289,15 +1302,11 @@ class Program {
         Program.foreignValueIn(facts.foreignValues.get(name), (origin) =>
           options.files.seesForeignSymbol(file(), origin),
         ),
-      headerStructFields: (structName) =>
-        options.files.headerStructFields(file(), structName),
-      headerTypeBits: (cType) => options.files.headerTypeBits(file(), cType),
-      headerTypeArray: (cType) => options.files.headerTypeArray(file(), cType),
+      headerReading: (name, knownForeign) =>
+        options.files.headerReading(file(), name, knownForeign),
       qualifiedTypeName: (written) =>
         options.files.qualifiedTypeName(file(), written),
       headerTypeHead: (name) => options.files.headerTypeHead(name),
-      headerFieldCount: (structName) =>
-        options.files.headerFieldCount(file(), structName),
       headerNeedsStructKeyword: (structName) =>
         options.files.headerNeedsStructKeyword(structName),
       constValue: (symbol) => {
@@ -1457,10 +1466,11 @@ class Program {
       >();
       Program.collectSettledParameters(frames, parametersByFunction);
       const rebuilt = new Map<TSymbol, TSymbol>();
+      const read = Program.headerReaderIn(files, sourceFile);
       const settled = symbols.map((symbol) => {
         if (symbol.kind !== "function") return symbol;
         const result = Program.withEmittedParameterNames(
-          Program.withResolvedDimensions(symbol, env),
+          Program.withResolvedDimensions(symbol, env, read),
           parametersByFunction,
         );
         rebuilt.set(symbol, result);
@@ -1564,9 +1574,12 @@ class Program {
             files,
           }),
         );
+        const read = Program.headerReaderIn(files, sourceFile);
         next.set(
           sourceFile,
-          symbols.map((symbol) => Program.withResolvedDimensions(symbol, env)),
+          symbols.map((symbol) =>
+            Program.withResolvedDimensions(symbol, env, read),
+          ),
         );
       }
       if (Program.sameDimensions(current, next)) return next;
@@ -1956,23 +1969,29 @@ class Program {
   }
 
   /**
-   * #2474: `table` as each file reads it, a view built on the file's first
-   * ask -- the one place a file's headers choose among same-named declarations
+   * #2474: `table` as each file reads it -- the one place a file's headers
+   * choose among same-named declarations -- one view per file
    */
   private static fileViews(
     table: SymbolTable,
     headerPathsByFile: ReadonlyMap<string, ReadonlySet<string>> | undefined,
   ): (sourceFile: string) => IResolvedSymbols {
-    const views = new Map<string, IResolvedSymbols>();
+    return Program.perFile((sourceFile) =>
+      table.seenFrom(headerPathsByFile?.get(sourceFile) ?? EMPTY_NAMES),
+    );
+  }
+
+  /**
+   * A fact of one file, built on the file's first ask and kept for the build:
+   * every later ask about the file gets the same object
+   */
+  private static perFile<T>(
+    build: (sourceFile: string) => T,
+  ): (sourceFile: string) => T {
+    const built = new Map<string, T>();
     return (sourceFile) => {
-      let view = views.get(sourceFile);
-      if (view === undefined) {
-        view = table.seenFrom(
-          headerPathsByFile?.get(sourceFile) ?? EMPTY_NAMES,
-        );
-        views.set(sourceFile, view);
-      }
-      return view;
+      if (!built.has(sourceFile)) built.set(sourceFile, build(sourceFile));
+      return built.get(sourceFile) as T;
     };
   }
 
@@ -2176,6 +2195,7 @@ class Program {
   private static withResolvedDimensions(
     symbol: TSymbol,
     env: IConstantEnvironment,
+    read: THeaderTypeReader,
   ): TSymbol {
     if (
       symbol.kind === "variable" &&
@@ -2204,7 +2224,7 @@ class Program {
         changed = true;
         return { ...parameter, arrayDimensions: dimensions };
       });
-      const returnType = Program.withResolvedReturn(symbol, env);
+      const returnType = Program.withResolvedReturn(symbol, env, read);
       return changed || returnType !== symbol.returnType
         ? { ...symbol, parameters, returnType }
         : symbol;
@@ -2229,19 +2249,44 @@ class Program {
     return symbol;
   }
 
-  /** #1209: an array return's dimensions, settled as a variable's are */
+  /**
+   * #1209: an array return's dimensions, settled as a variable's are. A
+   * return type a C header's array typedef names is the array it names, as
+   * ADR-035 judges the typedef everywhere: `hw_bytes_t give()` fills a
+   * `uint8_t[4]` its caller supplies, as `u8[4] give()` does, since C returns
+   * no array (#2491)
+   */
   private static withResolvedReturn(
     symbol: IFunctionSymbol,
     env: IConstantEnvironment,
+    read: THeaderTypeReader,
   ): TType {
     const type = symbol.returnType;
-    if (type.kind !== "array") return type;
+    if (type.kind !== "array") {
+      const shape = HeaderReading.arrayOf(type, [], read);
+      return shape.dimensions.length === 0
+        ? type
+        : {
+            kind: "array",
+            elementType: shape.type,
+            dimensions: shape.dimensions,
+          };
+    }
     const dimensions = Program.resolvedDimensions(
       type.dimensions,
       symbol.returnDimensionExprs,
       env,
     );
     return dimensions === type.dimensions ? type : { ...type, dimensions };
+  }
+
+  /** `sourceFile`'s header types, as `IFileConstantFacts` reads them */
+  private static headerReaderIn(
+    files: IFileConstantFacts,
+    sourceFile: string,
+  ): THeaderTypeReader {
+    return (name, knownForeign) =>
+      files.headerReading(sourceFile, name, knownForeign);
   }
 
   /**

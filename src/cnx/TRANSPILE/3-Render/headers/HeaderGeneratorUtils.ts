@@ -8,7 +8,6 @@
 import DeclaredPointer from "../../../utils/DeclaredPointer";
 import IHeaderSymbol from "./types/IHeaderSymbol";
 import GeneratedBanner from "../../../utils/GeneratedBanner";
-import typeUtils from "../../../utils/mapType";
 import cTypeName from "../../../utils/cTypeName";
 import type IStructKeywordFacts from "../../../utils/types/IStructKeywordFacts";
 import IGroupedSymbols from "./types/IGroupedSymbols";
@@ -21,8 +20,7 @@ import VariableDeclarationFormatter from "../codegen/helpers/VariableDeclaration
 import type IVariableFormatInput from "../codegen/types/IVariableFormatInput";
 import MisraSuppressionUtils from "../MisraSuppressionUtils";
 import CallbackTypedefFormatter from "../../../utils/CallbackTypedefFormatter";
-
-const { isBuiltInType } = typeUtils;
+import KnownTypeNames from "../../../utils/KnownTypeNames";
 
 /**
  * Static utility class with pure functions for header generation
@@ -102,17 +100,6 @@ class HeaderGeneratorUtils {
   }
 
   /**
-   * Check if a type is a C++ template type (excluding cnx string<N>)
-   */
-  static isCppTemplateType(type: string | undefined): boolean {
-    if (!type) return false;
-    // cnx string<N> types are allowed (string followed by <digits>)
-    if (/^string<\d+>$/.test(type)) return false;
-    // Any other <> is a C++ template
-    return type.includes("<") || type.includes(">");
-  }
-
-  /**
    * Collect external type dependencies from function signatures and variables
    * Returns types that are:
    * - Not primitive types (not in TYPE_MAP)
@@ -138,8 +125,11 @@ class HeaderGeneratorUtils {
       localTypeSets.some((set) => set.has(name));
 
     const isExternalType = (typeName: string): boolean => {
-      // Skip empty, pointer markers, built-ins, and namespaced types
-      if (!typeName || typeName === "*" || isBuiltInType(typeName)) {
+      // Skip empty, pointer markers, known names, and namespaced types. A C
+      // type the language knows by name is known though cnx spells it
+      // otherwise: the header includes its system header (CTypeIncludes),
+      // wherever the file reached it from
+      if (!typeName || typeName === "*" || KnownTypeNames.isKnown(typeName)) {
         return false;
       }
       if (typeName.includes("::")) {
@@ -198,21 +188,6 @@ class HeaderGeneratorUtils {
         !t.includes(">") &&
         !t.includes("::") &&
         !t.includes("."),
-    );
-  }
-
-  /**
-   * Filter variables to those that are C-compatible
-   * Excludes C++ templates and namespaced types, which arrive as `Ns::T` (#2116)
-   */
-  static filterCCompatibleVariables(
-    variables: IHeaderSymbol[],
-  ): IHeaderSymbol[] {
-    return variables.filter(
-      (v) =>
-        !v.type?.includes("::") &&
-        !v.type?.includes(".") &&
-        !HeaderGeneratorUtils.isCppTemplateType(v.type),
     );
   }
 

@@ -45,6 +45,7 @@ import type IValuePosition from "../../types/IValuePosition";
 import type IOperandType from "../../types/IOperandType";
 import type ISourceSite from "../../types/ISourceSite";
 import BitFieldIntegerType from "../../utils/BitFieldIntegerType";
+import type IValueSite from "../../types/IValueSite";
 
 /** The bits an assignment target holds: a bitmap field, or a C bit-field */
 type TFieldBits = {
@@ -63,6 +64,7 @@ class BitmapAccessCheck {
   public constructor(
     private readonly context: IAnalysisContext,
     private readonly positions: ReadonlyMap<TExpression, IValuePosition>,
+    private readonly sites: ReadonlyMap<TExpression, IValueSite>,
   ) {}
 
   public errors(): IBitmapAccessError[] {
@@ -84,8 +86,11 @@ class BitmapAccessCheck {
       this.context,
     );
     for (const field of expr.fields) {
-      const t = ValuePositions.at(this.positions, field.value).headerField;
-      const bits = BitmapAccessCheck.headerBits(t, field.name);
+      // A cnx struct's field is an integer, whose values E0868 judges
+      const written = ValuePositions.buildsHeaderStruct(this.sites, field.value)
+        ? ValuePositions.destinationOf(this.sites, field.value)
+        : null;
+      const bits = BitmapAccessCheck.headerBits(written, field.name);
       if (bits !== null) this.checkFits(declaredAt, bits, field.value);
     }
   }
@@ -100,7 +105,10 @@ class BitmapAccessCheck {
     if (field !== null && field.layout.enumType !== null) return;
     const bits =
       field === null
-        ? this.headerBitField(site.target)
+        ? this.headerBitField(
+            site.target,
+            ValuePositions.assignedTo(this.sites, site),
+          )
         : BitmapAccessCheck.bitmapBits(field);
     if (bits === null) return;
     this.checkFits(
@@ -122,16 +130,18 @@ class BitmapAccessCheck {
 
   /**
    * A C header struct's bit-field holds its declared width, as a cnx bitmap
-   * field does (#1975), and takes a bitmap field's rules (ADR-072 ruling 19)
+   * field does (#1975), and takes a bitmap field's rules (ADR-072 ruling 19).
+   * `written` is the bit-field's type, the destination 2.1's walk stored for
+   * the assignment (#2722).
    */
-  private headerBitField(target: TExpressionOf<"postfix">): TFieldBits | null {
+  private headerBitField(
+    target: TExpressionOf<"postfix">,
+    written: IOperandType | null,
+  ): TFieldBits | null {
     if (!OperandTyper.chainOf(target, this.context).endsOnBitField) return null;
     const name = target.ops.at(-1);
     if (name?.kind !== "member") return null;
-    return BitmapAccessCheck.headerBits(
-      OperandTyper.typeOfTarget(target, this.context),
-      name.name,
-    );
+    return BitmapAccessCheck.headerBits(written, name.name);
   }
 
   private static headerBits(
@@ -285,7 +295,11 @@ class BitmapAccessAnalyzer {
     program: IProgramSyntax,
     valuePositions: IValuePositions,
   ): IBitmapAccessError[] {
-    const check = new BitmapAccessCheck(this.context, valuePositions.positions);
+    const check = new BitmapAccessCheck(
+      this.context,
+      valuePositions.positions,
+      valuePositions.sites,
+    );
     ProgramAccesses.checkReadsAndWrites(program, valuePositions, check);
     return check.errors().sort(SourceOrder.bySpan);
   }

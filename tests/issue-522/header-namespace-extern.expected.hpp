@@ -6,8 +6,6 @@
  * Header file for cross-language interoperability
  */
 
-#include "Lib.hpp"
-
 #ifdef __cplusplus
 extern "C" {
 #endif

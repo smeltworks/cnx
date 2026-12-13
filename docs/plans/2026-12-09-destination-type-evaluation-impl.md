@@ -57,7 +57,7 @@ The ADR carries none of these labels, per `docs/decisions/README.md`. This ledge
 
 ## Measured on `903fd9ece`
 
-`python3 -I docs/plans/2026-12-09-destination-type-evaluation-measure.py <checkout> <scratch>` prints the commit it measured and one row per probe (54 in all). Re-run it before quoting a row, because a table is only as fresh as its commit. In every probe below `a` is a `u8` equal to 200 unless stated.
+`python3 -I docs/plans/2026-12-09-destination-type-evaluation-measure.py <checkout> <scratch>` prints the commit it measured and one row per probe. Re-run it before quoting a row, because a table is only as fresh as its commit. In every probe below `a` is a `u8` equal to 200 unless stated.
 
 | probe                                                                           | `903fd9ece`                                                               | under R1–R6                                    |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- |

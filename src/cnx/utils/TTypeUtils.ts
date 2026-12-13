@@ -4,6 +4,8 @@
  * Provides utilities for creating and inspecting cnx types.
  */
 import type TType from "../types/TType";
+import type THeaderNamedType from "../types/THeaderNamedType";
+import HEADER_NAMED_KINDS from "../types/HEADER_NAMED_KINDS";
 import type TPrimitiveKind from "../types/TPrimitiveKind";
 
 // Extract variant types from the discriminated union
@@ -110,6 +112,13 @@ class TTypeUtils {
    */
   static isPrimitive(t: TType): t is TPrimitiveType {
     return t.kind === "primitive";
+  }
+
+  /** Whether a type arm can name a header's type, and carry its reading (#2531) */
+  static isHeaderNamed(t: TType): t is THeaderNamedType {
+    return (HEADER_NAMED_KINDS as ReadonlyArray<TType["kind"]>).includes(
+      t.kind,
+    );
   }
 
   /**

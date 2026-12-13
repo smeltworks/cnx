@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import ArrayDeclarationAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/ArrayDeclarationAnalyzer";
+import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /** The analyzer's findings on `source`, declared and resolved as 1.3/1.4 do */
@@ -8,7 +9,10 @@ const errors = (source: string) => {
   const { syntax, context } = testAnalysisContextFor(source, {
     cppMode: false,
   });
-  return new ArrayDeclarationAnalyzer(context).analyze(syntax);
+  return new ArrayDeclarationAnalyzer(context).analyze(
+    syntax,
+    ValuePositions.of(syntax, context),
+  );
 };
 
 describe("ArrayDeclarationAnalyzer", () => {

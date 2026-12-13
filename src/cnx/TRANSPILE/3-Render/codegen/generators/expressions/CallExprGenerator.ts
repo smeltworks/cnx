@@ -13,10 +13,12 @@
  * ONE render may happen per argument. See `IPlannedCallArgument`.
  */
 import invariant from "../../../../../utils/invariant";
+import SafeDivision from "../../../../../utils/SafeDivision";
 import IGeneratorOutput from "../IGeneratorOutput";
 import TGeneratorEffect from "../TGeneratorEffect";
 import IGeneratorState from "../IGeneratorState";
 import type IPlannedCallArgument from "../../types/IPlannedCallArgument";
+import ArgumentForm from "../../../../2-Plan/ArgumentForm";
 
 /**
  * Issue #304: Wrap argument with static_cast if it's a C++ enum class
@@ -36,6 +38,16 @@ const wrapWithCppEnumCast = (
 };
 
 /**
+ * An argument passed as it renders, unless 2.2 planned it built into a
+ * temporary, which it is then however its parameter is passed (#2239,
+ * #1754 review)
+ */
+const renderPassed = (arg: IPlannedCallArgument): string =>
+  ArgumentForm.isBuilt(arg.planned.form)
+    ? arg.renderByReference()
+    : arg.render();
+
+/**
  * Write an argument to a C or C++ function the way 2.2 planned it (#1991):
  * a callback-promoted parameter as its name (#937), else as it renders, with
  * `&` where the pointer parameter takes its address (#322, #832, #895)
@@ -50,11 +62,7 @@ const _generateCFunctionArg = (arg: IPlannedCallArgument): string => {
     invariant(arg.simpleIdentifier !== null, "a promoted handle is a name");
     return wrapWithCppEnumCast(arg.simpleIdentifier, arg);
   }
-  // #2348 review: a string 2.2 planned built apart is passed as its temporary
-  const code =
-    arg.planned.form?.kind === "string-built"
-      ? arg.renderByReference()
-      : arg.render();
+  const code = renderPassed(arg);
   return wrapWithCppEnumCast(cForm === "address-of" ? `&${code}` : code, arg);
 };
 
@@ -108,8 +116,7 @@ const generateFunctionCall = (
     if (passing.mode === "value") {
       // Issue #872: 2.2 plans it against the parameter's type, with bare
       // enum resolution suppressed (#1991)
-      const argCode = arg.render();
-      return wrapWithCppEnumCast(argCode, arg);
+      return wrapWithCppEnumCast(renderPassed(arg), arg);
     }
 
     // Target parameter is pass-by-reference: use & logic
@@ -137,16 +144,17 @@ const generateSafeDivMod = (
   // is a variable to receive the result) in pass 2.1, and a read-only output is
   // E0900 there -- that last one was accepted here and emitted `&K` into a
   // non-const pointer parameter.
+  const positions = SafeDivision.argumentsOf(args);
   invariant(
-    args.length === 4,
-    `${funcName} takes four arguments -- E0884 rejects this in pass 2.1, before this runs`,
+    positions !== null,
+    `${funcName} takes ${SafeDivision.ARGUMENT_COUNT} arguments -- E0884 rejects this in pass 2.1, before this runs`,
   );
 
   // Generate arguments: &output, numerator, divisor, defaultValue
-  const outputArg = `&${args[0].render()}`;
-  const numeratorArg = args[1].render();
-  const divisorArg = args[2].render();
-  const defaultArg = args[3].render();
+  const outputArg = `&${positions.output.render()}`;
+  const numeratorArg = positions.numerator.render();
+  const divisorArg = positions.divisor.render();
+  const defaultArg = positions.defaultValue.render();
 
   return {
     code: `${helperName}(${outputArg}, ${numeratorArg}, ${divisorArg}, ${defaultArg})`,

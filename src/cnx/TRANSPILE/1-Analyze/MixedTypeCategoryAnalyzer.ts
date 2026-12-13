@@ -54,6 +54,7 @@ import OperandTyper from "../../utils/OperandTyper";
 import EssentialCategory from "../../utils/EssentialCategory";
 import ComparisonChain from "../../utils/ComparisonChain";
 import CompoundOperator from "../../utils/CompoundOperator";
+import BinaryOperator from "../../utils/BinaryOperator";
 import CLAMP_HELPER_FOR_OPERATOR from "../../types/CLAMP_HELPER_FOR_OPERATOR";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type TBinaryOperatorLevel from "./types/TBinaryOperatorLevel";
@@ -64,6 +65,9 @@ import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import EnumMemberValue from "./EnumMemberValue";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import SourceOrder from "../../utils/SourceOrder";
+import ValuePositions from "./helpers/ValuePositions";
+import type IValuePositions from "../../types/IValuePositions";
+import type IValueSite from "../../types/IValueSite";
 
 /**
  * A Rule 10.4 category: `signed`, `unsigned`, `floating`, `character`,
@@ -74,13 +78,6 @@ type Category = string | null;
 
 /** The places two operands meet: a binary operator, a ternary, a compound assignment */
 type TOperatorSite = "binary" | "conditional" | "compound";
-
-/**
- * The compound arm's shifts, whose operands are not Rule 10.4 operands. The
- * binary walk skips the same operators by level (`level === "shift"`); #2049
- * makes the two one rule.
- */
-const NOT_RULE_10_4_OPERATORS: ReadonlySet<string> = new Set(["<<", ">>"]);
 
 class MixedCategoryCheck {
   private readonly enums: EnumValueResolver;
@@ -95,6 +92,7 @@ class MixedCategoryCheck {
   constructor(
     private readonly analyzer: MixedTypeCategoryAnalyzer,
     private readonly context: IAnalysisContext,
+    private readonly sites: ReadonlyMap<TExpression, IValueSite>,
   ) {
     this.enums = new EnumValueResolver(context);
   }
@@ -320,10 +318,13 @@ class MixedCategoryCheck {
 
   public checkCompound(site: IAssignmentSyntax): void {
     const operator = CompoundOperator.binaryOf(site.operator);
-    if (operator === null || NOT_RULE_10_4_OPERATORS.has(operator)) return;
+    // A shift's operands are not Rule 10.4 operands. The binary walk skips
+    // the same operators by level (`level === "shift"`); #2049 makes the two
+    // one rule
+    if (operator === null || BinaryOperator.isShift(operator)) return;
 
     const value = site.value;
-    const target = OperandTyper.typeOfTarget(site.target, this.context);
+    const target = ValuePositions.assignedTo(this.sites, site);
     if (
       this.ownedElsewhere(
         operator,
@@ -353,9 +354,12 @@ class MixedTypeCategoryAnalyzer {
 
   private errors: IMixedTypeCategoryError[] = [];
 
-  public analyze(program: IProgramSyntax): IMixedTypeCategoryError[] {
+  public analyze(
+    program: IProgramSyntax,
+    positions: IValuePositions,
+  ): IMixedTypeCategoryError[] {
     this.errors = [];
-    const check = new MixedCategoryCheck(this, this.context);
+    const check = new MixedCategoryCheck(this, this.context, positions.sites);
     const expressions = EnumMemberValue.expressions(
       program,
       this.context.program,

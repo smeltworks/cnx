@@ -1,0 +1,32 @@
+// test-error
+// test-adr: 024
+// #1754 review: a value lands where an assignment's last step writes it. A
+// bit range or a slice there is a window, whose width ADR-007 judges, so
+// ADR-024's literal range (E0868) does not. A slice before the last step is
+// no window: `arr[0, 2][1]` writes one u8, as `arr[1]` does, so 300 is E0868
+// there as it is at `arr[1]`, and a bare member of the element's enum lands
+// in `colors[0, 2][1]` as it does in `colors[1]` (ADR-017).
+//
+// NEGATIVE CONTROLS: an in-range value lands in the same element silently,
+// as the bare enum member does, and a slice that is the last step stays
+// ADR-007's to judge: its two bytes take 0x0102.
+
+enum Color {
+    RED,
+    GREEN,
+}
+
+void writes() {
+    mut u8[4] arr <- [0, 0, 0, 0];
+    arr[0, 2][1] <- 300;
+    arr[1] <- 300;
+    arr[0, 2][1] <- 200;
+    arr[0, 2] <- 0x0102;
+    mut Color[2] colors <- [Color.RED, Color.RED];
+    colors[0, 2][1] <- GREEN;
+}
+
+i32 main() {
+    writes();
+    return 0;
+}

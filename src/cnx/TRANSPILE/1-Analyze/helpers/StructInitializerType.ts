@@ -24,6 +24,7 @@ import type IValuePosition from "../../../types/IValuePosition";
 import type ISourcePosition from "../../../utils/types/ISourcePosition";
 import type ISourceSite from "../../../types/ISourceSite";
 import BindingSite from "../../../utils/BindingSite";
+import HeaderReading from "../../../utils/HeaderReading";
 
 /** What an establishing position gives the value under it */
 
@@ -95,11 +96,8 @@ class StructInitializerType {
       candidates.some((c) =>
         DeclaredTypeFacts.isStruct(symbols, context.symbolTable, c),
       ) ||
-      ForeignTypeFacts.isStructType(
-        typeName,
-        context.symbolTable,
-        OperandTyper.target(context),
-      );
+      HeaderReading.of(null, typeName, OperandTyper.headerReader(context))
+        ?.namesStruct === true;
     if (isStruct) return null;
     return StructInitializerType.isKnownType(typeName, candidates, context)
       ? { typeName, isBitmap: false }

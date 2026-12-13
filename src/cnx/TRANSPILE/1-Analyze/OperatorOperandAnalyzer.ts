@@ -44,7 +44,6 @@ import CompoundAssignmentAnalyzer from "./CompoundAssignmentAnalyzer";
 import CompoundOperator from "../../utils/CompoundOperator";
 import EnumMemberValue from "./EnumMemberValue";
 import ExpressionShape from "../../utils/ExpressionShape";
-import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import SourceOrder from "../../utils/SourceOrder";
 import SourceSpanRange from "../../utils/SourceSpanRange";
@@ -56,6 +55,10 @@ import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type TExpression from "../../types/syntax/TExpression";
+import ValuePositions from "./helpers/ValuePositions";
+import type IValuePositions from "../../types/IValuePositions";
+import type IValueSite from "../../types/IValueSite";
+import HeaderReading from "../../utils/HeaderReading";
 
 type TCategories = ReadonlySet<TEssentialCategory>;
 
@@ -144,6 +147,7 @@ class OperatorOperandCheck {
   constructor(
     private readonly analyzer: OperatorOperandAnalyzer,
     private readonly context: IAnalysisContext,
+    private readonly sites: ReadonlyMap<TExpression, IValueSite>,
   ) {}
 
   private rejection(
@@ -315,7 +319,7 @@ class OperatorOperandCheck {
   public checkAssignment(site: IAssignmentSyntax): void {
     const operator = CompoundOperator.binaryOf(site.operator);
     if (operator === null) return;
-    const target = OperandTyper.typeOfTarget(site.target, this.context);
+    const target = ValuePositions.assignedTo(this.sites, site);
     if (OperandTyper.isBoolean(target)) {
       this.analyzer.addCompoundAssignmentError(site.target);
       return;
@@ -330,7 +334,11 @@ class OperatorOperandCheck {
     // A whole-array or string target is E0857's whatever its value (#2193)
     if (
       enumField === null &&
-      CompoundAssignmentAnalyzer.rejectsTarget(site.target, this.context)
+      CompoundAssignmentAnalyzer.rejectsTarget(
+        site.target,
+        target,
+        this.context,
+      )
     ) {
       return;
     }
@@ -502,23 +510,24 @@ class OperatorOperandAnalyzer {
     const cpp = context.symbolTable.getCppSymbol(typeName);
     if (cpp?.kind === "class" || cpp?.kind === "struct") return null;
     if (context.program.isOpaqueType(typeName)) return null;
-    if (
-      ForeignTypeFacts.isStructType(
-        typeName,
-        context.symbolTable,
-        OperandTyper.target(context),
-      )
-    ) {
-      return "struct";
-    }
+    // #2531: as the file that declared the operand reads its type
+    const header = HeaderReading.of(
+      operand,
+      typeName,
+      OperandTyper.headerReader(context),
+    );
+    if (header?.namesStruct === true) return "struct";
     return "other";
   }
 
   /** #1991: reads 1.2's syntax, not the parse tree */
-  public analyze(program: IProgramSyntax): IOperatorOperandError[] {
+  public analyze(
+    program: IProgramSyntax,
+    positions: IValuePositions,
+  ): IOperatorOperandError[] {
     this.errors = [];
     this.reportedAt.clear();
-    const check = new OperatorOperandCheck(this, this.context);
+    const check = new OperatorOperandCheck(this, this.context, positions.sites);
 
     for (const [expr, enumBeingDeclared] of EnumMemberValue.expressions(
       program,

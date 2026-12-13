@@ -53,9 +53,9 @@ class TypeGenerationHelper {
   static generatePrimitiveType(type: string): IPrimitiveTypeResult {
     let include: TIncludeHeader | null = null;
 
-    // `<stdint.h>` / `<stdbool.h>` are decided from the C type returned here,
-    // not from the cnx name (#1927): `f32` is in `TYPE_MAP` and needs
-    // neither.
+    // `<stdint.h>`, `<stdbool.h>` and `<stddef.h>` are decided from the C
+    // type returned here, not from the cnx name (#1927): `f32` is in
+    // `TYPE_MAP` and needs none of them.
     if (type === "ISR") {
       include = "isr";
     }

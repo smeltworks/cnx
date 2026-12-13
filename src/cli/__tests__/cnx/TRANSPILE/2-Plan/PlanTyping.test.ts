@@ -2,7 +2,6 @@
  * #1668: PlanTyping's rows over the one operand typer's facts, each asserted
  * on a real declared and resolved program.
  */
-import SyntaxLowering from "../../../../../cnx/PARSE/2-Parse/SyntaxLowering";
 import { describe, expect, it } from "vitest";
 import { ParseTreeWalker } from "antlr4ng";
 import { CnxListener } from "../../../../../cnx/PARSE/2-Parse/grammar/CnxListener";
@@ -14,7 +13,9 @@ import testAnalysisContextFor from "../1-Analyze/testAnalysisContextFor";
 
 /** The initializer of `r`, and the context that types it */
 function initializerOf(source: string) {
-  const { tree, context } = testAnalysisContextFor(source, { cppMode: false });
+  const { tree, context, nodeOf } = testAnalysisContextFor(source, {
+    cppMode: false,
+  });
   let found: Parser.ExpressionContext | null = null;
   ParseTreeWalker.DEFAULT.walk(
     new (class extends CnxListener {
@@ -27,24 +28,21 @@ function initializerOf(source: string) {
     tree,
   );
   expect(found).not.toBeNull();
-  return { expression: found!, context };
+  return { expression: nodeOf(found!), context };
 }
 
 /** ADR-044's behavior for the initializer of `r` */
 function overflowOf(source: string): string | null {
   const { expression, context } = initializerOf(source);
   return OverflowBehaviorUtils.ofLeaves(
-    OperandTyper.valueLeaves(
-      SyntaxLowering.expressionNode(expression),
-      context,
-    ),
+    OperandTyper.valueLeaves(expression, context),
   );
 }
 
 describe("PlanTyping.castSourceType (ADR-024)", () => {
   /** The type the cast in `r`'s initializer converts from, as 2.2 reads it */
   const castSourceOf = (body: string): string | null => {
-    const { tree, context } = testAnalysisContextFor(
+    const { tree, context, nodeOf } = testAnalysisContextFor(
       `f32 k <- 1.0;\nvoid main() {\n${body}\n}`,
       { cppMode: false },
     );
@@ -61,7 +59,7 @@ describe("PlanTyping.castSourceType (ADR-024)", () => {
     );
     expect(operand).not.toBeNull();
     return PlanTyping.castSourceType(
-      OperandTyper.typeOf(SyntaxLowering.expressionNode(operand!), context),
+      OperandTyper.typeOf(nodeOf(operand!), context),
     );
   };
 
@@ -84,7 +82,7 @@ describe("OperandTyper.directTypeName", () => {
       `${globals}void main() {\n${body}\n}`,
     );
     return OperandTyper.directTypeName(
-      OperandTyper.typeOf(SyntaxLowering.expressionNode(expression), context),
+      OperandTyper.typeOf(expression, context),
     );
   };
 

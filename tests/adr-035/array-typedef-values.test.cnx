@@ -1,0 +1,55 @@
+// test-execution
+// test-adr: 035
+// ADR-035: a C header's array typedef takes a list wherever its `u8[3]` twin
+// does -- a declaration, a struct field, a parameter and an assignment target
+// -- and each element lands in its slot. A fill-all list fills every slot the
+// typedef's size gives it, at file scope and in a function.
+#include "array-typedef.h"
+
+struct Packet {
+    bytes_t data;
+}
+
+bytes_t table <- [1, 2, 3];
+bytes_t filled <- [7*];
+
+u32 sum(bytes_t values) {
+    mut u32 total <- values[0];
+    total +<- values[1];
+    total +<- values[2];
+    return total;
+}
+
+i32 main() {
+    if (table[2] != 3) {
+        return 1;
+    }
+    Packet packet <- { data: [4, 5, 6] };
+    if (packet.data[0] != 4) {
+        return 2;
+    }
+    if (packet.data[2] != 6) {
+        return 3;
+    }
+    u32 passed <- sum([7, 8, 9]);
+    if (passed != 24) {
+        return 4;
+    }
+    mut bytes_t target <- [1, 1, 1];
+    target <- [10, 11, 12];
+    if (target[1] != 11) {
+        return 5;
+    }
+    u32 whole <- sum(table);
+    if (whole != 6) {
+        return 6;
+    }
+    if (filled[2] != 7) {
+        return 7;
+    }
+    bytes_t local <- [9*];
+    if (local[2] != 9) {
+        return 8;
+    }
+    return 0;
+}

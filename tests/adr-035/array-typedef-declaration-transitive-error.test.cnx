@@ -1,0 +1,43 @@
+// test-error
+// test-adr: 035
+// ADR-035, E0866 for a C header's array typedef two includes away: a
+// declaration whose type is `bytes_t` (`uint8_t[3]`), from a header the
+// included header includes, is counted against the typedef's size, as its
+// `u8[3]` twin is, in each context, and at file scope takes only a list.
+#include "array-typedef-relay.h"
+
+// NEGATIVE CONTROL -- exactly three elements, a scalar typedef, and a string
+// that leaves room for its terminator.
+bytes_t okList <- [1, 2, 3];
+byte_t okScalar <- 5;
+name_t okName <- "abc";
+
+// ASSERTION -- a global variable, short.
+bytes_t globalShort <- [1, 2];
+
+// ASSERTION -- a global variable given a scalar.
+bytes_t globalScalar <- 5;
+
+// ASSERTION -- a global variable given another array: file scope takes only
+// a list.
+bytes_t globalCopy <- okList;
+
+// ASSERTION -- an array of the typedef, one row short.
+bytes_t[2] nested <- [[1, 2, 3], [4, 5]];
+
+scope Holder {
+    // ASSERTION -- a scope member, short.
+    bytes_t memberShort <- [1, 2];
+
+    public void method() {
+        // ASSERTION -- a scope method's local, short.
+        bytes_t methodShort <- [1, 2];
+    }
+}
+
+void locals() {
+    // ASSERTION -- a local, short.
+    bytes_t localShort <- [1, 2];
+    // ASSERTION -- a local, long.
+    bytes_t localLong <- [1, 2, 3, 4];
+}

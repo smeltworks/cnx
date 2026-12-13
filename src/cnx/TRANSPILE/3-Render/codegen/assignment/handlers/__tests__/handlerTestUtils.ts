@@ -20,6 +20,7 @@ import QualifiedCName from "../../../../../../utils/QualifiedCName";
 import TYPE_WIDTH from "../../../../../../types/TYPE_WIDTH";
 import TypeCheckUtils from "../../../../../../utils/TypeCheckUtils";
 import AssignmentClassifier from "../../../../../2-Plan/AssignmentClassifier";
+import Evaluations from "../../../../../1-Analyze/helpers/Evaluations";
 import BitmapFieldStep from "../../../../../../utils/BitmapFieldStep";
 
 /**
@@ -268,15 +269,31 @@ function writtenOf(target: IChainBase): IOperandType | null {
   };
 }
 
-/** #1991: 2.2's clamp decision for a case, made by the call 2.2 makes */
+/**
+ * #1991: 2.2's clamp decision for a case, made by the call 2.2 makes, from
+ * the compound's evaluation as 2.1 decides it (#1754 review): by the one rule,
+ * `Evaluations.compoundOf`, over the target's type and a value of type
+ * `value` -- by default the target's own. No walk runs here, so the case's
+ * declared types stand in for the operands the walk would type.
+ */
 function plannedClampOf(
-  ctx: Pick<IAssignmentContext, "cnxOp" | "valueHasFloatingOperand">,
+  ctx: Pick<IAssignmentContext, "cnxOp">,
   target: IChainBase,
+  value?: IOperandType | null,
 ): IPlannedOverflowHelper | null {
-  return AssignmentClassifier.overflowOfWrite(
-    writtenOf(target),
+  const written = writtenOf(target);
+  const evaluation = Evaluations.compoundOf(
+    written,
     ctx.cnxOp,
-    ctx.valueHasFloatingOperand,
+    () => [value === undefined ? written : value],
+    false,
+    { kind: "standalone" },
+  );
+  return AssignmentClassifier.overflowOfWrite(
+    written,
+    evaluation.overflow,
+    ctx.cnxOp,
+    evaluation.type,
     null,
     false,
   );

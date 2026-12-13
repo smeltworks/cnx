@@ -12,9 +12,6 @@
 extern "C" {
 #endif
 
-/* External type dependencies - include appropriate headers */
-typedef struct string string;
-
 /* Struct definitions */
 typedef struct Box {
     char t[9];

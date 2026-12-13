@@ -1,0 +1,13 @@
+// A header whose interface names a C type that no header cnx reads declares,
+// such as `time_t` from <time.h>, carries the source's own C includes. It
+// emitted `typedef struct time_t time_t;`, a guess at a struct that conflicts
+// with <time.h>'s integer. Spelled: a return, a parameter and a struct field.
+#include "clock-relay.h"
+
+struct Event {
+    time_t at;
+}
+
+time_t later(time_t start) {
+    return start;
+}

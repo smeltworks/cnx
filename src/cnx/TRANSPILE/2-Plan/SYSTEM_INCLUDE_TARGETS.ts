@@ -5,8 +5,9 @@ import type TSystemHeader from "../../types/TSystemHeader";
  *
  * One table, because two files ask for the same header and a spelling that is
  * written twice can be written differently twice. The implementation file and
- * the companion header both decide `<stdint.h>` / `<stdbool.h>` through
- * `CTypeIncludes` (#1927), and the rest through `EmissionPlan`.
+ * the companion header both decide the headers a C type is declared by --
+ * `<stdint.h>`, `<stdbool.h>` and `<stddef.h>` -- through `CTypeIncludes`
+ * (#1927), and the rest through `EmissionPlan`.
  *
  * The three `TIncludeHeader` members that are deferred CODE emission rather
  * than an include -- `isr`, `float_static_assert`, `irq_wrappers` -- are not a

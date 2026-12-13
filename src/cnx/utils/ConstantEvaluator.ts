@@ -64,15 +64,11 @@ class ConstantEvaluator {
   }
 
   /**
-   * A constant expression's value as a number, integer or float, for the one
+   * A folded result's value as a number, integer or float, for the one
    * question ADR-051 asks of a divisor whatever its type: is it zero (§4,
    * #1268 review). Null for anything with no value.
    */
-  static numberValue(
-    expr: TConstExpr,
-    env: IConstantEnvironment,
-  ): number | null {
-    const result = ConstantEvaluator.fold(expr, env);
+  static numberOf(result: TConstResult): number | null {
     if (result.kind === "value") return Number(result.value);
     return result.kind === "float" ? result.value : null;
   }

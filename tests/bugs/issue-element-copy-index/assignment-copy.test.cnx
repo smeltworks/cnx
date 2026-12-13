@@ -1,0 +1,10 @@
+// test-adr: 035
+// A whole array written by `<-` is copied element by element, counting in
+// `uint32_t`. A `f32` array writes no other <stdint.h> type, so the type is
+// planned from the write itself.
+f32[4] pattern <- [1.0, 2.0, 3.0, 4.0];
+mut f32[4] latest <- [0.0, 0.0, 0.0, 0.0];
+
+void refresh() {
+    latest <- pattern;
+}

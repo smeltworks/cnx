@@ -283,9 +283,10 @@ function transpileViaCli(
     if (existsSync(actualCodePath)) {
       code = readFileSync(actualCodePath, "utf-8");
     }
-    if (existsSync(actualHeaderPath)) {
-      headerCode = readFileSync(actualHeaderPath, "utf-8");
-    }
+    headerCode = TestUtils.readReportedHeader(
+      actualHeaderPath,
+      generatedHeaderPaths,
+    );
   }
 
   return {
@@ -1765,7 +1766,16 @@ class TestUtils {
     result.snapshotMatch = true;
 
     // Compare header snapshot (if headers were generated)
-    if (transpileResult.headerCode) {
+    if (!transpileResult.headerCode) {
+      const unwritten = TestUtils.unwrittenHeaderProblem(basename(cnxFile), [
+        expectedHeaderPath,
+        transpileResult.headerPath,
+      ]);
+      if (unwritten) {
+        result.error = unwritten;
+        return result;
+      }
+    } else {
       if (!hasExpectedHeader) {
         result.error = `Missing ${expectedHeaderPath} - headers were generated but no snapshot exists`;
         return result;
@@ -1797,6 +1807,18 @@ class TestUtils {
       result.error = dependencyMismatch.error;
       result.expected = dependencyMismatch.expected;
       result.actual = dependencyMismatch.actual;
+      return result;
+    }
+
+    // A dependency's header is held to the entry's rule. An includer compiles
+    // against whatever header file is on disk, so one an older run left stands
+    // in for a header this run no longer writes.
+    const unwrittenDependency = TestUtils.findUnwrittenDependencyHeader(
+      helperImplFiles,
+      transpileResult.generatedHeaderPaths,
+    );
+    if (unwrittenDependency) {
+      result.error = unwrittenDependency;
       return result;
     }
 
@@ -2152,6 +2174,87 @@ class TestUtils {
     "expected.cpp",
     "expected.hpp",
   ];
+
+  /**
+   * The entry's generated header, read only if the CLI says this run wrote
+   * it.
+   *
+   * #1314 made the implementation file the CLI's answer, because a leftover
+   * from an older transpiler answers an existence check as convincingly as a
+   * fresh file. The header kept its existence check, so a committed `.test.h`
+   * that no run writes any more was read as this run's header and compared
+   * against a `.expected.h` just as stale. `public-declaration-control`
+   * asserted `extern uint8_t x[BUF_SIZE];` that way after 9579fd029 removed
+   * `x` from its source.
+   */
+  static readReportedHeader(
+    headerPath: string,
+    generatedHeaderPaths: readonly string[],
+  ): string {
+    return generatedHeaderPaths.includes(headerPath)
+      ? readFileSync(headerPath, "utf-8")
+      : "";
+  }
+
+  /**
+   * Why a run that wrote no header for `source`, the entry or a dependency,
+   * still fails: a file beside it describes one. That is the mode's snapshot,
+   * or the mode's generated header from a run when the file still exported
+   * something. Nothing compares or regenerates either, and `--update` writes
+   * a snapshot only from a header the run wrote, so it keeps them and fails
+   * too, as it does for a lost diagnostic (#1316). Each mode passes its own
+   * pair: a `.hpp` beside a C run belongs to the C++ run.
+   *
+   * @returns the failure message, or null when no such file exists
+   */
+  static unwrittenHeaderProblem(
+    source: string,
+    paths: readonly string[],
+  ): string | null {
+    const found = paths.filter((path) => existsSync(path));
+    if (found.length === 0) {
+      return null;
+    }
+    const names = found.map((path) => basename(path)).join(" and ");
+    return (
+      `The run wrote no header for ${source}, but ${names} ` +
+      `${found.length === 1 ? "describes" : "describe"} one, and nothing ` +
+      `compares or regenerates ${found.length === 1 ? "it" : "them"}. ` +
+      `Run: git rm ${found.join(" ")}`
+    );
+  }
+
+  /**
+   * The first dependency this run wrote an implementation for and no header,
+   * while a file beside it describes one: its snapshot, or the header an older
+   * run wrote. A dependency with no public interface writes no header, which is
+   * right while nothing beside it says otherwise.
+   *
+   * The entry's own header check cannot see a dependency's. A helper's
+   * generated files are committed and the harness leaves them in place, so
+   * when a change stops writing a helper's header, every fixture that includes
+   * the helper compiles against the header the last run left, and passes.
+   *
+   * @returns the failure message, or null when there is none
+   */
+  static findUnwrittenDependencyHeader(
+    helperImplPaths: readonly string[],
+    generatedHeaderPaths: readonly string[],
+  ): string | null {
+    for (const implPath of helperImplPaths) {
+      const stem = implPath.replace(/\.c(pp)?$/, "");
+      if (stem === implPath) continue;
+      const extension = implPath.endsWith(".cpp") ? "hpp" : "h";
+      const headerPath = `${stem}.${extension}`;
+      if (generatedHeaderPaths.includes(headerPath)) continue;
+      const problem = TestUtils.unwrittenHeaderProblem(
+        `${basename(stem)}.cnx`,
+        [`${stem}.expected.${extension}`, headerPath],
+      );
+      if (problem !== null) return problem;
+    }
+    return null;
+  }
 
   /**
    * Check if a test-error case has stale .test.* artifacts committed

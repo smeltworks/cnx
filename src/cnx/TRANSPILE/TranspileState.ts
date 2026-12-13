@@ -1,5 +1,6 @@
 import type EFileType from "../PARSE/1-Discover/types/EFileType";
 import type ITargetDescription from "../types/ITargetDescription";
+import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
 import ReservedCnxName from "../utils/ReservedCnxName";
 import ICodeGenSymbols from "../types/ICodeGenSymbols";
@@ -19,6 +20,7 @@ import ScopeUtils from "../utils/ScopeUtils";
 import type ITypeBindingDeps from "../types/ITypeBindingDeps";
 import type IProgram from "../types/IProgram";
 import type ITypingContext from "../types/ITypingContext";
+import type IFileTyping from "../types/IFileTyping";
 import type IDeclarationPlan from "../types/IDeclarationPlan";
 import type IEmissionPlan from "../types/IEmissionPlan";
 import type IFunctionSignature from "../types/IFunctionSignature";
@@ -320,7 +322,32 @@ class TranspileState {
       symbols: this.symbols,
       program: this.program,
       symbolTable: this.symbolTable,
+      evaluations: this.typingOrNull?.evaluations ?? null,
     };
+  }
+
+  /**
+   * #1754: 2.1's typing of the file being planned or rendered, one record
+   * (#1754 review): its evaluations, the type every operation runs at, are
+   * read through `typingContext()`, never decided here
+   */
+  private typingOrNull: IFileTyping | null = null;
+
+  /** 2.2 and 2.3 start a file with 2.1's typing of it, before typing anything */
+  useTyping(typing: IFileTyping): void {
+    this.typingOrNull = typing;
+  }
+
+  /**
+   * 2.1's typing of the file being planned or rendered, the one way 2.2 and
+   * 2.3 reach it; asking before `useTyping` is a bug
+   */
+  fileTyping(): IFileTyping {
+    invariant(
+      this.typingOrNull !== null,
+      "2.2 and 2.3 set the file's typing before reading it",
+    );
+    return this.typingOrNull;
   }
 
   /**
@@ -526,6 +553,15 @@ class TranspileState {
   get symbolTable(): IResolvedSymbols {
     const bound = this.boundProgram();
     return bound.program.symbolTableFor(bound.sourcePath);
+  }
+
+  /** #2531: a type's name as the file being generated reads it, through 1.4's reader */
+  readHeaderType(
+    name: string,
+    knownForeign: boolean,
+  ): IHeaderTypeReading | null {
+    const bound = this.boundProgram();
+    return bound.program.headerReadingIn(bound.sourcePath, name, knownForeign);
   }
 
   // ===========================================================================
@@ -1081,6 +1117,7 @@ class TranspileState {
       targetDescription: this.targetDescription,
       includeRewrites: this.includeRewrites,
       includeKinds: this.includeKinds,
+      typing: this.fileTyping(),
       selfIncludeAdded: decided.selfIncludeAdded,
       needsISR: decided.needsISR,
       declarationPlan: decided.declarationPlan,
@@ -1106,6 +1143,7 @@ class TranspileState {
   beginRender(setup: IFileSetup, emission: IEmissionPlan): void {
     this.clearFileData(setup.targetDescription);
     this.useInputs(setup);
+    this.useTyping(setup.typing);
     this.useCallbackTypes(setup.callbackTypes);
     this.useFunctionCatalog(setup);
     this.needsISR = setup.needsISR;
@@ -1117,6 +1155,9 @@ class TranspileState {
   private clearFileData(targetDescription: ITargetDescription): void {
     // Generator reference
     this.generator = null;
+
+    // #1754: the file's typing, which 2.1 decided
+    this.typingOrNull = null;
 
     // Symbol data
     this.symbols = null;

@@ -20,7 +20,6 @@
 import BindingSite from "../../utils/BindingSite";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import ExpressionShape from "../../utils/ExpressionShape";
-import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import OperandTyper from "../../utils/OperandTyper";
 import type IChainStep from "../../types/IChainStep";
 import type IOperandType from "../../types/IOperandType";
@@ -30,6 +29,7 @@ import type TExpression from "../../types/syntax/TExpression";
 import RegisterInstance from "../../utils/RegisterInstance";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IMemberAccessError from "./types/IMemberAccessError";
+import HeaderReading from "../../utils/HeaderReading";
 
 const HELP =
   "Only a struct, a bitmap, a scope, a register or a header struct or union has members; any other value answers only its length properties (ADR-058). A local or parameter named like a scope shadows it: reach the scope with global.Scope.member (ADR-057).";
@@ -97,10 +97,10 @@ class MemberAccessAnalyzer {
     // A C++ class or struct has members though it declares only methods
     const cpp = this.context.symbolTable.getCppSymbol(t.typeName);
     if (cpp?.kind === "class" || cpp?.kind === "struct") return true;
-    return ForeignTypeFacts.isStructType(
-      t.typeName,
-      this.context.symbolTable,
-      OperandTyper.target(this.context),
+    // #2531: as the file that declared the value reads its type
+    return (
+      HeaderReading.of(t, t.typeName, OperandTyper.headerReader(this.context))
+        ?.namesStruct ?? false
     );
   }
 

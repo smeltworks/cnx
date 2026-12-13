@@ -111,6 +111,14 @@ interface IAssignmentContext {
   readonly plannedRegisterAccess: IPlannedRegisterAccess | null;
   /** #2483: 2.2's decision: what a bit write knows of its value's bits, or null */
   readonly plannedBitValue: TPlannedBitValue | null;
+  /**
+   * Hands over a comment line the assignment carries above it (ADR-072 Part
+   * 2: a `w0c` store's note), composed once by the handler that writes it.
+   * The statement or the `for` header that renders the assignment places it;
+   * it is never joined into the code to be split back out (third review of
+   * #2604).
+   */
+  readonly annotate: (note: string) => void;
 
   /**
    * The value's essential type, its integer type, and its constant fold.
@@ -122,13 +130,6 @@ interface IAssignmentContext {
   readonly valueExpressionType: () => string | null;
   readonly valueIntegerType: () => string | null;
   readonly foldValue: () => number | undefined;
-
-  /**
-   * #1668: whether any operand of the value is floating. A compound assignment
-   * with a floating operand is not integer arithmetic, so it must not reach an
-   * integer clamp helper. False when there is no value.
-   */
-  readonly valueHasFloatingOperand: () => boolean;
 
   // === Extracted identifiers and expressions ===
 

@@ -3,6 +3,7 @@ import type IResolvedSymbols from "../../types/IResolvedSymbols";
 import type TSymbol from "../../types/symbols/TSymbol";
 import type TType from "../../types/TType";
 import ScopeUtils from "../../utils/ScopeUtils";
+import TypeResolver from "../../utils/TypeResolver";
 import invariant from "../../utils/invariant";
 
 /**
@@ -24,7 +25,11 @@ import invariant from "../../utils/invariant";
  */
 class PublicInterface {
   /**
-   * The symbols that make up this file's generated header, in collection order.
+   * The symbols that make up this file's generated header, in collection
+   * order: what it declares, and what what it includes is asked of.
+   *
+   * A public variable whose type C cannot name is not among them, though it
+   * makes the file write a header (`existsIn`): see `isDeclarable`.
    */
   static forFile(symbolTable: IResolvedSymbols, sourcePath: string): TSymbol[] {
     const fileSymbols = symbolTable.getTSymbolsByFile(sourcePath);
@@ -32,7 +37,8 @@ class PublicInterface {
 
     return fileSymbols.filter(
       (symbol) =>
-        PublicInterface.isHeaderVisible(symbol) ||
+        (PublicInterface.isHeaderVisible(symbol) &&
+          PublicInterface.isDeclarable(symbol)) ||
         reachable.has(symbol.fullyQualifiedCName),
     );
   }
@@ -99,6 +105,32 @@ class PublicInterface {
     }
 
     return !PublicInterface.isTopLevelMain(symbol);
+  }
+
+  /**
+   * Whether the header can declare this symbol. A variable whose type C
+   * cannot name cannot be. It still counts toward `existsIn`: a file that
+   * includes this one reaches the files this one includes through its header,
+   * so the header is written even when it declares nothing. What the header
+   * includes is not asked of the variable's type, which no declaration names
+   * and which an includer cannot name either (E0426).
+   */
+  private static isDeclarable(symbol: TSymbol): boolean {
+    return symbol.kind !== "variable" || PublicInterface.namesInC(symbol.type);
+  }
+
+  /**
+   * Whether C can name this type in a declaration. A C++ template instance
+   * (`Buffer<256, 16>`), a namespaced C++ name (`Ns::Config`, the spelling 1.3
+   * stores, #2116) and a dotted path cannot be; cnx's own sized string is
+   * written as a `char` array.
+   */
+  private static namesInC(type: TType): boolean {
+    if (type.kind === "string") {
+      return true;
+    }
+    const name = TypeResolver.getTypeName(type);
+    return !["<", ">", "::", "."].some((part) => name.includes(part));
   }
 
   /**

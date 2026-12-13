@@ -51,7 +51,6 @@ class RegisterCollector {
     for (const member of syntax.members) {
       const memberName = member.name;
       const offset = ConstExprLowering.lower(member.offset);
-      const accessMod = member.access;
 
       // #1514: the member's type is recorded, not judged. Whether it names a
       // bitmap is a cross-file fact -- the bitmap may be declared in an
@@ -74,7 +73,7 @@ class RegisterCollector {
         offsetValue: null,
         address: null,
         type,
-        access: accessMod,
+        access: member.access,
         group: member.group,
         // ADR-072 ruling 15: a C/C++ keyword cannot name a C struct field
         layoutField: C_CPP_KEYWORDS.has(memberName)

@@ -22,6 +22,7 @@ import type IAnalysisContext from "../types/IAnalysisContext";
 import type ICCallee from "../types/ICCallee";
 import type ICParameterInfo from "../../../types/symbols/c/ICParameterInfo";
 import type ICppParameterInfo from "../../../types/symbols/cpp/ICppParameterInfo";
+import type IOperandType from "../../../types/IOperandType";
 
 /** The place, as C declares it */
 interface IPlace {
@@ -126,18 +127,26 @@ class CLandingType {
     positions: IValuePositions,
     context: IAnalysisContext,
   ): IPlace[] {
-    const site = positions.sites.get(value)?.site;
+    const at = positions.sites.get(value);
+    if (at === undefined) return [];
+    const site = at.site;
     const type = (text: string | null | undefined): IPlace[] =>
       text === null || text === undefined
         ? []
         : [{ type: TypeText.withoutDimensions(text), returnsType: false }];
-    switch (site?.kind) {
+    switch (site.kind) {
       case "declaration":
         return type(site.declaration.type.text);
       case "return":
         return type(site.function.returnType.text);
       case "assignment":
-        return type(CLandingType.targetOf(site.assignment.target, context));
+        return type(
+          CLandingType.targetOf(
+            site.assignment.target,
+            at.destination,
+            context,
+          ),
+        );
       case "field":
         return type(
           CLandingType.fieldOf(
@@ -165,9 +174,14 @@ class CLandingType {
     }
   }
 
-  /** An assignment target's: the last field it names, or the variable */
+  /**
+   * An assignment target's: the last field it names, or the variable. A field
+   * or a header variable is read as its declaration writes it, and a cnx
+   * variable is the destination 2.1's walk settled for the assignment (#2722)
+   */
   private static targetOf(
     target: TExpression,
+    destination: IOperandType | null,
     context: IAnalysisContext,
   ): string | null {
     const chain = OperandTyper.chainOf(target, context);
@@ -183,7 +197,7 @@ class CLandingType {
       const symbol = context.symbolTable.getCSymbol(chain.root.name);
       return symbol?.kind === "variable" ? symbol.type : null;
     }
-    return OperandTyper.typeOfTarget(target, context)?.typeName ?? null;
+    return destination?.typeName ?? null;
   }
 
   /** A field of a struct a header or the program declares */

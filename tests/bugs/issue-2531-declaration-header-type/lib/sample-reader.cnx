@@ -1,0 +1,11 @@
+// Issue #2531 helper: Sample, Depth and Handle as other-samples.h declares
+// them, used only inside a function body, so this file's generated header
+// includes no C header. lib/samples.cnx names them in its interface, as
+// samples-interface.h declares them.
+#include "other-samples.h"
+
+u32 sampleReaderBits() {
+    u32 first <- Sample.type_bit_length;
+    u32 second <- Depth.type_bit_length;
+    return first + second + Handle.type_bit_length;
+}

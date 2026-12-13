@@ -1,0 +1,58 @@
+// test-execution
+// test-adr: 035
+// A function whose return type is a C header's array typedef fills a buffer
+// its caller supplies, as one returning the `u8[4]` it stands for does. C
+// returns no array, so `hw_bytes_t give(void)` was rejected as a function
+// returning an array. Returned: a global, a list, and the same function
+// declared in an included file. Received: into the typedef, into a `u8[4]`,
+// and as an argument. The `u8[4]` function received into the typedef is the
+// control.
+#include "hw.h"
+#include "typedef-source.cnx"
+
+hw_bytes_t pattern <- [1, 2, 3, 4];
+u8[4] twinPattern <- [5, 6, 7, 8];
+
+hw_bytes_t give() {
+    return pattern;
+}
+
+hw_bytes_t giveList() {
+    return [9, 10, 11, 12];
+}
+
+u8[4] giveTwin() {
+    return twinPattern;
+}
+
+u8 secondOf(hw_bytes_t values) {
+    return values[1];
+}
+
+i32 main() {
+    hw_bytes_t got <- give();
+    if (got[3] != 4) {
+        return 1;
+    }
+    hw_bytes_t listed <- giveList();
+    if (listed[0] != 9) {
+        return 2;
+    }
+    hw_bytes_t fromTwin <- giveTwin();
+    if (fromTwin[2] != 7) {
+        return 3;
+    }
+    u8[4] back <- give();
+    if (back[1] != 2) {
+        return 4;
+    }
+    u8 second <- secondOf(give());
+    if (second != 2) {
+        return 5;
+    }
+    hw_bytes_t fromSource <- giveFromSource();
+    if (fromSource[0] != 21) {
+        return 6;
+    }
+    return 0;
+}

@@ -211,10 +211,6 @@ abstract class BaseHeaderGenerator {
         .filter((typeName) => !typeInput?.callbackTypes?.has(typeName))
         .filter((typeName) => !options.registerTypes?.has(typeName));
 
-    // Filter to C-compatible variables
-    const cCompatibleVariables =
-      HeaderGeneratorUtils.filterCCompatibleVariables(groups.variables);
-
     if (!options.cHeadersIncluded) {
       BaseHeaderGenerator.assertNoPointerTypedefs(
         cCompatibleExternalTypes,
@@ -266,7 +262,7 @@ abstract class BaseHeaderGenerator {
         options.registerBlocks ?? [],
       ),
       ...HeaderGeneratorUtils.generateVariableSection(
-        cCompatibleVariables,
+        groups.variables,
         structKeywords,
       ),
       ...this.generateFunctionSection(

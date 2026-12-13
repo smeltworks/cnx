@@ -15,8 +15,10 @@ import BitUtils from "../../../../../utils/BitUtils";
 import DeclaredTypeFacts from "../../../../../utils/DeclaredTypeFacts";
 import TAssignmentHandler from "./TAssignmentHandler";
 import RegisterUtils from "./RegisterUtils";
-import AssignmentHandlerUtils from "../../../../2-Plan/AssignmentHandlerUtils";
+import RegisterAccessMode from "../../../../../utils/RegisterAccessMode";
+import BitmapFieldStep from "../../../../../utils/BitmapFieldStep";
 import invariant from "../../../../../utils/invariant";
+import type IBitWidth from "../../../../../types/IBitWidth";
 
 /**
  * The C type a register member's bits are written in: a bitmap member's
@@ -33,31 +35,55 @@ function storageOf(
 }
 
 /**
- * A bit of a register member. A write-1 member (`wo`, `w1s`, `w1c`) is
- * written without being read, and takes the value it is given: a runtime
- * zero is written as one, which the hardware ignores (#1775).
+ * The direct store of a bit or a bit range of a member stored without a read.
+ * What the typer and 2.2 decided about the write -- one bit or more (the
+ * classifier routed it by this same answer), the planned memory access, the
+ * member's storage width -- is read here once for both
+ */
+function storeBits(
+  ctx: IAssignmentContext,
+  access: string | undefined,
+  storage: string | undefined,
+  bits: {
+    readonly target: string;
+    readonly offset: string;
+    readonly width: number | IBitWidth;
+    readonly written: string;
+  },
+): string {
+  return RegisterUtils.storeWithoutRead(
+    access,
+    {
+      ...bits,
+      oneBit: BitmapFieldStep.writesOneBit(ctx.target.last, null),
+      memoryAccess: ctx.plannedRegisterAccess,
+      storageWidth: BitmapFieldStep.storageWidth(ctx.target.last),
+    },
+    RegisterUtils.writtenValue(ctx),
+    storage,
+    ctx.annotate,
+  );
+}
+
+/**
+ * A bit of a register member. A member stored without a read (`wo`, `w1s`,
+ * `w1c`, `w0c`) takes the value it is given: a runtime value the hardware
+ * ignores is written as it is (#1775, ADR-072 Part 2).
  */
 function writeRegisterBit(ctx: IAssignmentContext, memberName: string): string {
-  const accessMod = ctx.state.symbols!.registerMemberAccess.get(memberName);
+  const access = ctx.state.symbols!.registerMemberAccess.get(memberName);
   const storage = storageOf(ctx, memberName);
   const bitIndex = ctx.renderSubscript(0);
   // ADR-072: `GPIO1__DR` for an instance, `port->DR` through a parameter
   const target = ctx.renderBitTarget();
 
-  if (RegisterUtils.isWriteOnlyRegister(accessMod)) {
-    AssignmentHandlerUtils.validateWriteOnlyValue(
-      ctx.foldValue(),
-      ctx.generatedValue,
-      memberName,
-      bitIndex,
-    );
-    return BitUtils.writeOnlySingleBit(
+  if (RegisterAccessMode.isStoredWithoutRead(access)) {
+    return storeBits(ctx, access, storage, {
       target,
-      bitIndex,
-      ctx.generatedValue,
-      storage,
-      ctx.foldValue(),
-    );
+      offset: bitIndex,
+      width: 1,
+      written: bitIndex,
+    });
   }
 
   return BitUtils.singleBitWrite(
@@ -70,45 +96,36 @@ function writeRegisterBit(ctx: IAssignmentContext, memberName: string): string {
 }
 
 /**
- * A bit range of a register member. A write-1 member takes a plain write,
- * as a byte-aligned memory access when 2.2 planned one, at the address it
- * planned (#2022).
+ * A bit range of a register member. A member stored without a read takes a
+ * plain write, as a byte-aligned memory access when 2.2 planned one, at the
+ * address it planned (#2022); never for `w0c`, which is stored whole
+ * (ADR-072 Part 2).
  */
 function writeRegisterBitRange(
   ctx: IAssignmentContext,
   memberName: string,
 ): string {
-  const accessMod = ctx.state.symbols!.registerMemberAccess.get(memberName);
+  const access = ctx.state.symbols!.registerMemberAccess.get(memberName);
   const storage = storageOf(ctx, memberName);
   const start = ctx.renderSubscript(0);
-  // With its fold (#1096): a register's `[0, W]` masked a runtime `1U << 32`
-  const width = { text: ctx.renderSubscript(1), folded: ctx.foldSubscript(1) };
+  // With its fold (#1096): a register's `[0, W]` masked a runtime `1U << 32`.
+  // The fold is 2.1's, made once and stored, the width E0872 judged; read
+  // here, as every bit write reads it
+  const last = ctx.postfixOps.at(-1);
+  invariant(
+    last?.kind === "subscript",
+    "a register bit range ends in a subscript: the classifier routed it here",
+  );
+  const width = { text: ctx.renderSubscript(1), folded: last.foldWidth() };
   const target = ctx.renderBitTarget();
 
-  if (RegisterUtils.isWriteOnlyRegister(accessMod)) {
-    AssignmentHandlerUtils.validateWriteOnlyValue(
-      ctx.foldValue(),
-      ctx.generatedValue,
-      memberName,
-      `${start}, ${width.text}`,
-    );
-
-    const mmio = RegisterUtils.tryGenerateMMIO(
-      ctx.plannedRegisterAccess,
-      ctx.generatedValue,
-    );
-    if (mmio.success) {
-      return mmio.statement!;
-    }
-
-    return BitUtils.writeOnlyMultiBit(
+  if (RegisterAccessMode.isStoredWithoutRead(access)) {
+    return storeBits(ctx, access, storage, {
       target,
-      start,
+      offset: start,
       width,
-      ctx.generatedValue,
-      storage,
-      ctx.plannedBitValue,
-    );
+      written: `${start}, ${width.text}`,
+    });
   }
 
   return BitUtils.multiBitWrite(

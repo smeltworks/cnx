@@ -1,0 +1,12 @@
+15:13 error[E0914]: A string value cannot be assigned to Byte: '"hi"'
+       help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)
+16:25 error[E0914]: A string value cannot be assigned to u8: '"hi"'
+       help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)
+17:40 error[E0914]: A string value cannot be assigned to u8: '"hi"'
+       help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)
+22:9 error[E0914]: A string value cannot be assigned to Byte: '"hi"'
+       help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)
+23:20 error[E0914]: A string value cannot be assigned to u8: '"abcd"'
+       help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)
+24:19 error[E0914]: A string value cannot be assigned to u8: '"a"'
+       help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)

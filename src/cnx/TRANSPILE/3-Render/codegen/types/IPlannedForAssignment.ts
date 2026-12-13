@@ -1,3 +1,5 @@
+import type IRenderedAssignment from "./IRenderedAssignment";
+
 /**
  * An assignment appearing in a `for` header -- in the init or the update.
  *
@@ -11,10 +13,12 @@
  * update while it saturated as a statement. The render is the statement
  * assignment's own, less its terminator.
  *
- * A thunk, because `IPlannedFor` flushes queued temps between clauses.
+ * A thunk, because `IPlannedFor` flushes queued temps between clauses. The
+ * render's notes go above the `for` (ADR-072 Part 2), since a clause is one
+ * expression.
  */
 interface IPlannedForAssignment {
-  readonly render: () => string;
+  readonly render: () => IRenderedAssignment;
 }
 
 export default IPlannedForAssignment;

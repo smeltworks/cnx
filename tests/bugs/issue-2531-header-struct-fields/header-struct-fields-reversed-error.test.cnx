@@ -1,0 +1,61 @@
+// test-error
+// Issue #2531: a header struct named in a cnx declaration has the fields its
+// declaring file's own headers give it, in a file that reads the declaration.
+// lib/packs.cnx names Pack and lib/crates.cnx names Crate in their interfaces.
+// lib/pack-reader.cnx and lib/crate-reader.cnx use the same names, inside a
+// function body, from headers that declare them differently, so their
+// generated headers include no C header and each translation unit sees one
+// declaration.
+// This file includes lib/pack-reader.cnx first and lib/crate-reader.cnx
+// last, so the build's first declaration of pack_level_t and its last of
+// Crate are not the declaring file's.
+// A read that narrows is E0869 and a write that does not fit is E0868, at
+// the declaring file's fields.
+// header-struct-fields-error.test.cnx is this file with its includes
+// in the other order.
+#include "lib/pack-reader.cnx"
+#include "lib/crates.cnx"
+#include "lib/packs.cnx"
+#include "lib/crate-reader.cnx"
+
+void readEach() {
+    // packs.cnx's Pack fields are u32, so each narrows into a u8
+    u8 fromGlobal <- sharedPack.level;
+    u8 fromScope <- PackBox.pack.level;
+    u8 fromField <- packRecord.pack.level;
+    u8 fromCall <- givePack().level;
+    u8 fromTypedef <- sharedPack.named;
+}
+
+void callEach() {
+    if (sharedPack.reader = C_NULL || sharedPack.check = C_NULL) {
+        return;
+    }
+    // packs.cnx's reader gives a u32, which narrows into a u8
+    u8 fromPointer <- sharedPack.reader();
+    // NEGATIVE CONTROL -- packs.cnx's check gives a u8
+    u8 checked <- sharedPack.check();
+}
+
+void writeEach() {
+    // crates.cnx's Crate level is a u8, which holds no 300
+    sharedCrate.level <- 300;
+    CrateBox.crate.level <- 300;
+    crateRecord.crate.level <- 300;
+    sharedCrate <- { level: 300 };
+}
+
+void controls() {
+    // NEGATIVE CONTROL -- what packs.cnx and crates.cnx declare fits, and a
+    // compound operator writes packs.cnx's mode, which is no bit-field
+    u8 innerLow <- sharedPack.inner.low;
+    u8 firstByte <- sharedPack.bytes[0];
+    u8 crateGlobal <- sharedCrate.level;
+    u8 crateScope <- CrateBox.crate.level;
+    u8 crateField <- crateRecord.crate.level;
+    u8 crateCall <- giveCrate().level;
+    u8 crateByte <- sharedCrate.bytes[1];
+    sharedPack.level <- 70000;
+    sharedPack <- { level: 70000, named: 70001, inner: { low: 9 } };
+    sharedPack.mode +<- 1;
+}

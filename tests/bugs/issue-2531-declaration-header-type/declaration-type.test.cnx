@@ -1,0 +1,147 @@
+// test-execution
+// Issue #2531: a header type named in a cnx declaration is the type its
+// declaring file's own headers make, in a file that reads the declaration.
+// lib/samples.cnx and lib/levels.cnx name header types in their interfaces.
+// lib/sample-reader.cnx and lib/level-reader.cnx use the same names, inside a
+// function body, from headers that declare them differently, so their generated
+// headers include no C header and each translation unit sees one declaration.
+// This file includes lib/level-reader.cnx first, so the build's first
+// declaration of Level, Height and Window is not the one lib/levels.cnx reads.
+// Each read here takes its declaring file's type.
+// declaration-type-reversed.test.cnx is this file with its includes in the
+// other order.
+#include "lib/level-reader.cnx"
+#include "lib/samples.cnx"
+#include "lib/levels.cnx"
+#include "lib/sample-reader.cnx"
+
+u32 main() {
+    // Sample and Depth are samples.cnx's u8, so each fits a u8
+    u8 fromCall <- giveSample();
+    if (fromCall != 44) {
+        return 1;
+    }
+    SampleRecord sampleRecord <- { value: 5 };
+    u8 fromField <- sampleRecord.value;
+    if (fromField != 5) {
+        return 2;
+    }
+    u8 fromScope <- SampleBox.value;
+    if (fromScope != 0) {
+        return 3;
+    }
+    u8 fromGlobal <- sharedSample;
+    if (fromGlobal != 7) {
+        return 4;
+    }
+    u8 fromChain <- giveDepth();
+    if (fromChain != 45) {
+        return 5;
+    }
+    u8 fromRow <- sampleRow[1];
+    if (fromRow != 2) {
+        return 6;
+    }
+    u8 fromReturned <- giveSampleRow()[1];
+    if (fromReturned != 4) {
+        return 7;
+    }
+    // and its lengths are a u8's
+    u32 fieldBits <- sampleRecord.value.type_bit_length;
+    if (fieldBits != 8) {
+        return 8;
+    }
+    u8[sampleRecord.value.type_byte_length] fieldCopy <- [0*];
+    if (fieldCopy.type_element_count != 1) {
+        return 9;
+    }
+    u32 chainBits <- sharedDepth.type_bit_length;
+    if (chainBits != 8) {
+        return 10;
+    }
+    // Handle is samples.cnx's pointer, so a subscript is an element
+    HandleRecord handleRecord <- makeHandleRecord();
+    u8 handleField <- handleRecord.data[1];
+    if (handleField != 0x21) {
+        return 11;
+    }
+    u8 handleCall <- giveHandle()[2];
+    if (handleCall != 0x32) {
+        return 12;
+    }
+    HandleBox.init();
+    u8 handleScope <- HandleBox.data[3];
+    if (handleScope != 0x43) {
+        return 13;
+    }
+
+    // Level and Height are levels.cnx's u32, so each holds 70000, and a
+    // compound add saturates at a u32's limit, not a u8's
+    sharedLevel <- 200;
+    sharedLevel +<- 100;
+    if (sharedLevel != 300) {
+        return 14;
+    }
+    sharedLevel <- 70000;
+    if (sharedLevel != 70000) {
+        return 15;
+    }
+    mut LevelRecord levelRecord <- { value: 0 };
+    levelRecord.value <- 70000;
+    if (levelRecord.value != 70000) {
+        return 16;
+    }
+    LevelBox.value <- 70000;
+    if (LevelBox.value != 70000) {
+        return 17;
+    }
+    u32 passed <- passLevel(70000);
+    if (passed != 70000) {
+        return 18;
+    }
+    u32 levelCall <- giveLevel();
+    if (levelCall != 70000) {
+        return 19;
+    }
+    sharedHeight <- 70001;
+    if (sharedHeight != 70001) {
+        return 20;
+    }
+    levelRow[1] <- 70000;
+    if (levelRow[1] != 70000) {
+        return 21;
+    }
+    u32 levelReturned <- giveLevelRow()[1];
+    if (levelReturned != 70001) {
+        return 22;
+    }
+    // and its lengths are a u32's
+    u32 levelBits <- levelRecord.value.type_bit_length;
+    if (levelBits != 32) {
+        return 23;
+    }
+    u8[levelRecord.value.type_byte_length] levelCopy <- [0*];
+    if (levelCopy.type_element_count != 4) {
+        return 24;
+    }
+    u32 heightBits <- sharedHeight.type_bit_length;
+    if (heightBits != 32) {
+        return 25;
+    }
+    // Window is levels.cnx's pointer, so a subscript is an element
+    WindowRecord windowRecord <- makeWindowRecord();
+    u8 windowField <- windowRecord.data[1];
+    if (windowField != 0x61) {
+        return 26;
+    }
+    u8 windowCall <- giveWindow()[2];
+    if (windowCall != 0x72) {
+        return 27;
+    }
+    WindowBox.init();
+    u8 windowScope <- WindowBox.data[3];
+    if (windowScope != 0x83) {
+        return 28;
+    }
+    return 0;
+}

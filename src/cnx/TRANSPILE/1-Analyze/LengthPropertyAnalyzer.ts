@@ -202,7 +202,10 @@ class LengthPropertyCheck {
       name,
       LengthSubject.of(
         step,
-        LengthSubject.structTest(lookup, this.context.symbolTable),
+        LengthSubject.structTest(
+          lookup,
+          OperandTyper.headerReader(this.context),
+        ),
         facts.fieldName,
       )!,
     );
@@ -270,18 +273,14 @@ class LengthPropertyCheck {
     const element = typed.typeName ?? "";
     // #1975 (owner ruling): a cnx struct and a header's are each their
     // fields' sizes together, one rule, a header struct's field too; a
-    // pointer field has none -- cnx has no pointers
-    const headerBits = ForeignTypeFacts.headerBits(
-      this.context.symbolTable,
-      OperandTyper.target(this.context),
-    );
-    const isHeaderStruct =
-      this.context.symbolTable.getStructFields(element) !== undefined;
-    if (struct !== undefined || isHeaderStruct) {
-      const bits =
-        struct === undefined
-          ? headerBits(element)
-          : LengthProperty.structBits(struct, lookup, headerBits);
+    // pointer field has none -- cnx has no pointers. A header's, as the file
+    // that declared the value reads it (#2531)
+    const read = OperandTyper.headerReader(this.context);
+    const bits =
+      struct === undefined
+        ? ForeignTypeFacts.headerStructOf(typed, read)?.bits
+        : LengthProperty.structBits(struct, lookup, read);
+    if (bits !== undefined) {
       if (bits === null) {
         this.report(declaredAt, {
           code: "E0867",

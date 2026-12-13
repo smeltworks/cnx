@@ -79,6 +79,7 @@ import generatePostfixExpression from "./3-Render/codegen/generators/expressions
 import controlFlowGenerators from "./3-Render/codegen/generators/statements/ControlFlowGenerator";
 import IPlannedFor from "./3-Render/codegen/types/IPlannedFor";
 import IPlannedForAssignment from "./3-Render/codegen/types/IPlannedForAssignment";
+import type IRenderedAssignment from "./3-Render/codegen/types/IRenderedAssignment";
 import type IAssignmentSyntax from "../types/syntax/IAssignmentSyntax";
 import type IVariableDeclarationSyntax from "../types/syntax/IVariableDeclarationSyntax";
 import type TStatement from "../types/syntax/TStatement";
@@ -176,6 +177,7 @@ import ISimpleIdentifierDeps from "./3-Render/codegen/types/ISimpleIdentifierDep
 import IPostfixChainDeps from "./3-Render/codegen/types/IPostfixChainDeps";
 import IPostfixOperation from "./3-Render/codegen/types/IPostfixOperation";
 import type TExpression from "../types/syntax/TExpression";
+import type IValueSite from "../types/IValueSite";
 import type TBinaryExpression from "../types/syntax/TBinaryExpression";
 import type TExpressionOf from "../types/syntax/TExpressionOf";
 import type TPostfixOpSyntax from "../types/syntax/TPostfixOpSyntax";
@@ -196,6 +198,7 @@ import BitRangeHelper from "./3-Render/codegen/helpers/BitRangeHelper";
 import type IPlannedType from "./2-Plan/types/IPlannedType";
 import CTypeIncludes from "./2-Plan/CTypeIncludes";
 import WrittenCTypes from "./3-Render/codegen/helpers/WrittenCTypes";
+import Evaluated from "../utils/Evaluated";
 import invariant from "../utils/invariant";
 import StringUtils from "../utils/StringUtils";
 import StringValueForm from "../utils/StringValueForm";
@@ -220,8 +223,7 @@ import CodeGenerator from "./3-Render/codegen/CodeGenerator";
 import FilePlanner from "./2-Plan/FilePlanner";
 import type TPlannedLazyTernary from "./2-Plan/types/TPlannedLazyTernary";
 import ParameterPassing from "./2-Plan/ParameterPassing";
-/** What render folds a constant chain at: wide enough to hold any i64 */
-const WIDEST_SIGNED = "i64";
+import ValuePositions from "./1-Analyze/helpers/ValuePositions";
 
 /** A syntax node a render-time check can name the line of */
 type TSpanned = { readonly span: { readonly line: number } };
@@ -243,6 +245,16 @@ class CodeGenWalker {
   /** The plan 2.3 renders from; asking outside `render` is a bug */
   private get filePlan(): IFilePlan {
     return this.rendering.plan;
+  }
+
+  /**
+   * 2.1's value walk: each value's site, and the type the site lands it in,
+   * decided once, from the typing the plan carries (#1754 review). Render
+   * reads an assignment's destination here rather than typing its target
+   * again (#2722)
+   */
+  private get valueSites(): ReadonlyMap<TExpression, IValueSite> {
+    return this.filePlan.setup.typing.valuePositions.sites;
   }
 
   /** What 2.3 has rendered of the plan so far; asking outside `render` is a bug */
@@ -268,17 +280,22 @@ class CodeGenWalker {
    */
   plan(sourcePath: string, analysis: IAnalysis): IFilePlan {
     const file = AnalyzedFiles.fileOf(analysis, sourcePath);
+    // A program 2.1 rejected plans nothing, and parse-only mode plans nothing
+    const typing = file.typing;
+    invariant(typing !== null, "2.1 hands 2.2 the typing of a file it plans");
     const options = PlanOptions.of(sourcePath, analysis);
     const state = this.host.state;
     const inputs = FilePlanner.planInputs(options);
     state.beginPlan(inputs, this.host);
+    // #1754: 2.1's typing, before anything here types an operation
+    state.useTyping(typing);
     AdrProvenance.beginFile(inputs.sourcePath);
     // ADR-029: every function-as-type this file can see, before anything can
     // reference one
     const callbackTypes = this.planner.planCallbackTypes();
     state.useCallbackTypes(callbackTypes);
     state.useFunctionCatalog(this.planner.functionCatalog(file.program));
-    return this.planner.plan(file, options);
+    return this.planner.plan(file.program, options);
   }
 
   private typeNameOf(type: TTypeSyntax): string {
@@ -1098,25 +1115,19 @@ class CodeGenWalker {
   }
 
   /**
-   * #1175: an arithmetic chain's value when it is a constant expression, by
-   * the one evaluator, where the tree is in hand. Render used to fold the
+   * #1175: an arithmetic chain's value when it is a constant expression:
+   * 2.1's fold of it (#1754), at the widest signed type, so `i64 big <-
+   * 2147483647 + 1` is 2147483648 (#1863 review). Render used to fold the
    * generated C operand text with `parseInt`.
-   *
-   * Whether the chain overflows is 2.1's decision, at its destination's type
-   * (E0910, ADR-044): one that reaches here fits it. So the value is computed
-   * at the widest signed type, which then holds it exactly, and render needs
-   * no destination of its own -- `i64 big <- 2147483647 + 1` is 2147483648,
-   * which no i32 step could give (#1863 review).
    */
   private constantValue(expr: TExpression): string | null {
-    const result = ConstantEvaluator.evaluate(
-      ConstExprLowering.lower(expr),
-      dimensionEvalOptions(this.planner.transpileState),
-      WIDEST_SIGNED,
-    );
+    const constant = Evaluated.operation(
+      expr,
+      this.host.state.typingContext(),
+    ).constant;
     const value =
-      result.kind === "value"
-        ? ConstantEvaluator.toNumber(result.value)
+      constant?.kind === "value"
+        ? ConstantEvaluator.toNumber(constant.value)
         : undefined;
     return value === undefined ? null : String(value);
   }
@@ -1740,8 +1751,9 @@ class CodeGenWalker {
   }
 
   /**
-   * Every `<stdint.h>`/`<stdbool.h>` type the file's C spells needs only the
-   * headers 2.2 planned from its C types (#1991)
+   * Every type a system header declares that the file's C spells
+   * (`<stdint.h>`, `<stdbool.h>`, `<stddef.h>`) needs only the headers 2.2
+   * planned from its C types (#1991)
    */
   private static assertHeadersPlanned(
     code: string,
@@ -3291,7 +3303,9 @@ class CodeGenWalker {
         arrayTypeDimensions: "",
         renderCStyleDimensions: () => "",
         init: null,
-        copy: null,
+        // #2491: a C header's array typedef spells no size and is an array
+        // all the same, copied into as one
+        copy: decl.initializer ? this.planArrayCopy(decl.initializer) : null,
       };
     }
     const hasEmptyArrayTypeDimension = (typeDims ?? []).includes(null);
@@ -3330,28 +3344,21 @@ class CodeGenWalker {
   }
 
   /**
-   * #1209: an array declaration initialized from another array of its shape
-   * -- 2.1 checked the shape (E0866) -- copies it element by element
+   * #1209: a declaration initialized from another array, copied in as 2.2
+   * planned it (#2491) -- 2.1 checked the shape (E0866)
    */
   private planArrayCopy(
     initializer: TExpression,
   ): IPlannedArrayDeclaration["copy"] {
-    if (!ExpressionShape.isArrayValue(initializer)) return null;
-    const value = OperandTyper.typeOf(
-      initializer,
-      this.host.state.typingContext(),
-    );
-    invariant(
-      value !== null && value.dimensions.length > 0,
-      "2.1 accepted an array initialized only by a list, a string or an array (E0866)",
-    );
+    const copy = this.filePlan.declarationCopies.get(initializer);
+    if (copy === undefined) return null;
     return {
-      dimensions: CArrayDimensions.of(value.dimensions, value.stringCapacity),
+      dimensions: copy.dimensions,
       renderSource: () => ({
         text: this.renderExpression(initializer),
         grouped: ExpressionShape.isOperatorResult(initializer),
       }),
-      renderInto: this.renderInPlace(initializer),
+      renderInto: copy.inPlace ? this.renderInPlace(initializer) : null,
       zero: this.host.getAggregateZeroInitBrace(),
     };
   }
@@ -3876,7 +3883,17 @@ class CodeGenWalker {
     };
   }
 
+  /** An assignment statement: its notes above it, a line each */
   private generateAssignment(site: IAssignmentSyntax): string {
+    const rendered = this.renderAssignment(site);
+    return [...rendered.notes, rendered.code].join("\n");
+  }
+
+  /**
+   * An assignment's C, and the notes its handler composed for it (ADR-072
+   * Part 2), apart: a statement and a `for` header place them differently
+   */
+  private renderAssignment(site: IAssignmentSyntax): IRenderedAssignment {
     const targetExpr = site.target;
 
     // #1668 (C7): what the target writes, bound once -- the expected type
@@ -3889,9 +3906,10 @@ class CodeGenWalker {
       stringForm !== undefined && StringValueForm.builds(stringForm);
     const character = this.filePlan.characterWrites.get(site);
     if (character !== undefined) {
-      return this.renderCharacterWrite(site, character);
+      return { notes: [], code: this.renderCharacterWrite(site, character) };
     }
     const value = builtApart ? "" : this.renderExpression(site.value);
+    const notes: string[] = [];
 
     // #1322: the operator was mapped to its C form here and used for nothing
     // but the `isCompound` flag that `AssignmentValidator` took. ADR-065's
@@ -3923,6 +3941,7 @@ class CodeGenWalker {
     // Build context, classify, and dispatch - all patterns handled by handlers
     const assignCtx = buildAssignmentContext(site, {
       target,
+      window: ValuePositions.windowOf(this.valueSites, site),
       floatBits: CodeGenWalker.plannedAt(
         this.filePlan.floatBitWrites,
         targetExpr,
@@ -3959,6 +3978,7 @@ class CodeGenWalker {
       plannedBitmapClamp: this.plannedBitmapClampAt(site),
       plannedRegisterAccess: this.filePlan.registerAccesses.get(site) ?? null,
       plannedBitValue: this.filePlan.bitWriteValues.get(site) ?? null,
+      annotate: (note) => notes.push(note),
       state: this.host.state,
       // Already rendered once, above -- never again.
       generatedValue: () => value,
@@ -3972,14 +3992,14 @@ class CodeGenWalker {
       foldWrittenValue: (expr) => this.planner.foldWrittenValue(expr),
       expressionType: (expr) => this.planner.directTypeOf(expr),
       integerExpressionType: (expr) => this.planner.integerTypeOf(expr),
-      hasFloatingOperand: (expr) => this.planner.hasFloatingLeaf(expr),
       toCOperator: (cnxOp, line) =>
         AssignmentOperatorMapper.toCOperator(cnxOp, line),
     });
     // ADR-065: the classifier and handlers reach 2.3's state through the context
     const assignmentKind = AssignmentClassifier.classify(assignCtx);
     const handler = AssignmentHandlerRegistry.getHandler(assignmentKind);
-    return handler(assignCtx);
+    const code = handler(assignCtx);
+    return { notes, code };
   }
 
   /**
@@ -4180,6 +4200,7 @@ class CodeGenWalker {
       [statement],
       lengthCounts,
       at,
+      this.valueSites,
       this.host.state,
     );
     return {
@@ -4271,15 +4292,17 @@ class CodeGenWalker {
       render: () => {
         const form = ForHeaderAssignment.rejectedForm(
           site,
+          ValuePositions.assignedTo(this.valueSites, site),
           this.host.state.typingContext(),
         );
         invariant(form === null, `E0715 rejects this in a for header: ${form}`);
-        const code = this.generateAssignment(site);
+        const rendered = this.renderAssignment(site);
+        // One expression, its notes apart, is `generateForAssignment`'s to hold
         invariant(
-          code.endsWith(";"),
-          `a for-header assignment renders as one statement, not '${code}'`,
+          rendered.code.endsWith(";"),
+          `a for-header assignment renders as one statement, not '${rendered.code}'`,
         );
-        return code.slice(0, -1);
+        return { notes: rendered.notes, code: rendered.code.slice(0, -1) };
       },
     };
   }

@@ -1,6 +1,6 @@
 import type IForeignOrigin from "../../../types/IForeignOrigin";
-import type IStructFieldInfo from "../../../types/symbols/IStructFieldInfo";
 import type TType from "../../../types/TType";
+import type IHeaderTypeReading from "../../../types/IHeaderTypeReading";
 
 /**
  * What a constant name's facts read of the program's files, beside the binder
@@ -20,30 +20,17 @@ interface IFileConstantFacts {
   /** `IProgram.hidesHeaderName` */
   hidesHeaderName(sourceFile: string, name: string): boolean;
   /**
-   * #2076: a header struct's fields, as `sourceFile` reads the headers
-   * (#2474); undefined for a name no header's struct has
+   * #2531: a type's name as `sourceFile` reads the headers (#2474), through
+   * 1.4's reader for that file: a header struct's fields, its bits, its
+   * field count and its typedef's dimensions are all read from it
    */
-  headerStructFields(
+  headerReading(
     sourceFile: string,
-    structName: string,
-  ): ReadonlyMap<string, IStructFieldInfo> | undefined;
-  /**
-   * #2076: `ForeignTypeFacts.typeBits` of a header's C type, for the run's
-   * target, as `sourceFile` reads the headers (#2474)
-   */
-  headerTypeBits(sourceFile: string, cType: string): number | null;
-  /**
-   * `ForeignTypeFacts.typedefArray` of a header's C type, as `sourceFile`
-   * reads the headers (#2474)
-   */
-  headerTypeArray(
-    sourceFile: string,
-    cType: string,
-  ): { element: string; dimensions: ReadonlyArray<number | string> } | null;
+    name: string,
+    knownForeign: boolean,
+  ): IHeaderTypeReading | null;
   /** #1975 review: `TypeHead.header` over the run's headers */
   headerTypeHead(name: string): TType | null;
-  /** #1975 review: `ForeignTypeFacts.fieldCount` over the headers `sourceFile` reads (#2474) */
-  headerFieldCount(sourceFile: string, structName: string): number | null;
   /** A header struct declared without a typedef, which C names `struct X` */
   headerNeedsStructKeyword(structName: string): boolean;
 }

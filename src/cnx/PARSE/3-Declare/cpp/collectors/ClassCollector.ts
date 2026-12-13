@@ -94,7 +94,12 @@ class ClassCollector {
       };
       ClassCollector._collectClassMembers(ctx, members);
     }
-    ClassCollector._recordLayout(fullName, classSyntax, symbolTable ?? null);
+    ClassCollector._recordLayout(
+      fullName,
+      classSyntax,
+      sourceFile,
+      symbolTable ?? null,
+    );
 
     const classSymbol = ClassCollector._classSymbol(
       classSyntax,
@@ -186,7 +191,12 @@ class ClassCollector {
       warnings,
     };
     ClassCollector._collectClassMembers(ctx, members);
-    ClassCollector._recordLayout(typedefName, classSyntax, symbolTable);
+    ClassCollector._recordLayout(
+      typedefName,
+      classSyntax,
+      sourceFile,
+      symbolTable,
+    );
 
     const classSymbol = ClassCollector._classSymbol(
       classSyntax,
@@ -236,11 +246,12 @@ class ClassCollector {
   private static _recordLayout(
     className: string,
     classSyntax: ICppClassSyntax,
+    sourceFile: string,
     symbolTable: SymbolTable | null,
   ): void {
     const layout = ClassCollector._layoutOf(classSyntax);
     if (symbolTable && layout !== null) {
-      symbolTable.setStructLayout(className, layout);
+      symbolTable.setStructLayout(className, layout, sourceFile);
     }
   }
 

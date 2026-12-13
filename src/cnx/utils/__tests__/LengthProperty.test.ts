@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import LengthProperty from "../LengthProperty";
 import TTypeUtils from "../TTypeUtils";
 import type IElementWidthFacts from "../types/IElementWidthFacts";
+import type IHeaderTypeReading from "../../types/IHeaderTypeReading";
 import type ILengthSubject from "../types/ILengthSubject";
 import type TLengthUnit from "../types/TLengthUnit";
 import type TLengthKind from "../types/TLengthKind";
@@ -89,10 +90,50 @@ describe("LengthProperty (ADR-058, #1175, #1975 review 2)", () => {
     ["a string, its characters", TTypeUtils.createString(7), 56],
     ["a struct no lookup finds", TTypeUtils.createStruct("P"), null],
   ])("a declared %s is %s bits wide", (_label, type, expected) => {
-    expect(LengthProperty.elementBitsOfType(type, () => undefined)).toBe(
-      expected,
-    );
+    expect(
+      LengthProperty.elementBitsOfType(
+        type,
+        () => undefined,
+        () => null,
+      ),
+    ).toBe(expected);
   });
+
+  it.each(["struct", "external"] as const)(
+    "measures a header's %s type by its record, else by the file's headers (#2531)",
+    (kind) => {
+      const crate = (bits: number): IHeaderTypeReading => ({
+        element: null,
+        dimensions: [],
+        volatile: false,
+        spelling: null,
+        named: null,
+        bits,
+        fieldCount: 3,
+        namesStruct: true,
+        fields: null,
+        each: null,
+      });
+      // The reading file's own headers declare Crate at 88 bits
+      const ownCrate = crate(88);
+      const readOwn = (name: string) => (name === "Crate" ? ownCrate : null);
+
+      expect(
+        LengthProperty.elementBitsOfType(
+          { kind, name: "Crate", header: crate(24) },
+          () => undefined,
+          readOwn,
+        ),
+      ).toBe(24);
+      expect(
+        LengthProperty.elementBitsOfType(
+          { kind, name: "Crate" },
+          () => undefined,
+          readOwn,
+        ),
+      ).toBe(88);
+    },
+  );
 
   it("strips a string field's C buffer, its last dimension", () => {
     const s = TTypeUtils.createString(7);

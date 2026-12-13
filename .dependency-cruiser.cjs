@@ -625,9 +625,12 @@ module.exports = {
         // declared in a scope. The syntax types (#1932) recurse as the grammar
         // does: an expression holds postfix ops, field initializers and types,
         // and a type holds template arguments and dimension expressions.
+        // A header type's reading (#2531) recurses as a struct does: a field
+        // has a type, which may be a struct with fields of its own.
         // Type-only cycles are erased at compile time.
         pathNot: [
           "^src/cnx/types/symbols/I(Scope|Function|Base)Symbol\\.ts$",
+          "^src/cnx/types/IHeader(Type|Field)Reading\\.ts$",
           "^src/cnx/types/syntax/(TExpression|TTypeSyntax|TPostfixOpSyntax|TTemplateArgumentSyntax|IFieldInitializerSyntax)\\.ts$",
         ],
       },

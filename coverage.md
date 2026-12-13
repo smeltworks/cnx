@@ -1033,6 +1033,8 @@ This document tracks test coverage for every language construct in every valid c
 | wo access modifier                | [x]    |                                                 |
 | w1c access modifier               | [x]    | `register/register-w1c.test.cnx`                |
 | w1s access modifier               | [x]    | `register/register-w1s.test.cnx`                |
+| w0c access modifier               | [x]    | `adr-072/register-w0c.test.cnx`                 |
+| Write 1 to w0c bit **(ERROR)**    | [x]    | `adr-072/register-w0c-write-one-error.test.cnx` |
 | Bit indexing                      | [x]    | `register/register-bit-indexing.test.cnx`       |
 | Bit range access                  | [x]    | `register/register-bit-range.test.cnx`          |
 | Bitfield members                  | [x]    | `register/register-bitfield.test.cnx`           |

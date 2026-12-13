@@ -14,18 +14,34 @@ import TranspileState from "../../../../../cnx/TRANSPILE/TranspileState";
 import SyntaxLowering from "../../../../../cnx/PARSE/2-Parse/SyntaxLowering";
 import testAnalysisContextFor from "../1-Analyze/testAnalysisContextFor";
 import type * as Parser from "../../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
+import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
+import type IValueSite from "../../../../../cnx/types/IValueSite";
+import type TExpression from "../../../../../cnx/types/syntax/TExpression";
 
-/** A state whose program is `source`'s, as 2.2 has it */
+/**
+ * A state whose program is `source`'s, as 2.2 has it, and 2.1's value walk
+ * over the same lowered program, which 2.2 hands 2.3 (#2722)
+ */
 function stateFor(source: string): {
   tree: Parser.ProgramContext;
+  syntax: IProgramSyntax;
+  sites: ReadonlyMap<TExpression, IValueSite>;
   state: TranspileState;
 } {
-  const { tree, context } = testAnalysisContextFor(source, { cppMode: false });
+  const { tree, syntax, context } = testAnalysisContextFor(source, {
+    cppMode: false,
+  });
   const state = new TranspileState();
   state.program = context.program;
   state.symbols = context.symbols;
   state.sourcePath = "test.cnx";
-  return { tree, state };
+  return {
+    tree,
+    syntax,
+    sites: ValuePositions.of(syntax, context).sites,
+    state,
+  };
 }
 
 /** `test()`'s body, with `declarations` ahead of `statements` */
@@ -175,16 +191,27 @@ describe("StringLengthCounter", () => {
   describe("dropWrittenIn (#1958)", () => {
     /** The counts `test()`'s body keeps, `prelude` declared ahead of it */
     function keptIn(prelude: string, body: string): string[] {
-      const { tree, state } = stateFor(`${prelude} void test() { ${body} }`);
-      const block = StatementLowering.block(
-        tree.declaration().at(-1)!.functionDeclaration()!.block()!,
-      );
-      const last = block.statements.at(-1)!.span;
+      return keptAfter(`${prelude} void test() { ${body} }`);
+    }
+
+    /**
+     * The counts the last function's body keeps, the body read from the
+     * program 2.1 walked, so each write's destination is the walk's
+     */
+    function keptAfter(source: string): string[] {
+      const { syntax, sites, state } = stateFor(source);
+      const test = syntax.members.at(-1)!.declaration;
+      if (test.kind !== "function") {
+        throw new Error("the last declaration is a function");
+      }
+      const statements = test.body.statements;
+      const last = statements.at(-1)!.span;
       const counts = new Map<string, number>([["label", 2]]);
       StringLengthCounter.dropWrittenIn(
-        block.statements,
+        statements,
         counts,
         { line: last.line, column: last.column },
+        sites,
         state,
       );
       return [...counts.keys()];
@@ -222,21 +249,9 @@ describe("StringLengthCounter", () => {
     });
 
     it("drops a string parameter on any call", () => {
-      const { tree, state } = stateFor(
-        "void grow() { } void test(string<8> label) { grow(); }",
-      );
-      const block = StatementLowering.block(
-        tree.declaration().at(-1)!.functionDeclaration()!.block()!,
-      );
-      const last = block.statements.at(-1)!.span;
-      const counts = new Map<string, number>([["label", 2]]);
-      StringLengthCounter.dropWrittenIn(
-        block.statements,
-        counts,
-        { line: last.line, column: last.column },
-        state,
-      );
-      expect([...counts.keys()]).toEqual([]);
+      expect(
+        keptAfter("void grow() { } void test(string<8> label) { grow(); }"),
+      ).toEqual([]);
     });
 
     it("drops a global string when another non-local is written", () => {

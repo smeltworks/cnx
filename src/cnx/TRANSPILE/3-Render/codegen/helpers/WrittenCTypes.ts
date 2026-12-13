@@ -1,14 +1,17 @@
+import ForeignTypeFacts from "../../../../utils/ForeignTypeFacts";
+
 /**
- * The `<stdint.h>`/`<stdbool.h>` type names a file's C spells (#1991). 2.3
- * checks them against the C types 2.2 planned the file's headers from, so a
- * spelling changed in 2.3 alone cannot silently drop a header.
+ * The type names a file's C spells that a system header declares (#1991):
+ * `uint8_t`, `size_t`, `bool`, each a type `ForeignTypeFacts.declaringHeader`
+ * names a header for. 2.3 checks them against the C types 2.2 planned the
+ * file's headers from, so a spelling changed in 2.3 alone cannot silently
+ * drop a header.
  *
  * Comments, string and character literals, and preprocessor directives are
  * left out: none of them are C types 2.3 writes.
  */
 class WrittenCTypes {
-  private static readonly TYPE_NAME =
-    /\b(?:u?int(?:8|16|32|64|ptr|max)_t|bool|true|false)\b/g;
+  private static readonly WORD = /\b[A-Za-z_]\w*\b/g;
 
   private static readonly NOT_CODE =
     /\/\*[\s\S]*?\*\/|\/\/.*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g;
@@ -17,11 +20,11 @@ class WrittenCTypes {
   static of(code: string): ReadonlySet<string> {
     const found = new Set<string>();
     for (const line of WrittenCTypes.codeLines(code)) {
-      for (const match of line.matchAll(WrittenCTypes.TYPE_NAME)) {
+      for (const match of line.matchAll(WrittenCTypes.WORD)) {
         if (WrittenCTypes.isMemberName(line, match.index)) continue;
-        found.add(
-          match[0] === "true" || match[0] === "false" ? "bool" : match[0],
-        );
+        const name =
+          match[0] === "true" || match[0] === "false" ? "bool" : match[0];
+        if (ForeignTypeFacts.declaringHeader(name)) found.add(name);
       }
     }
     return found;

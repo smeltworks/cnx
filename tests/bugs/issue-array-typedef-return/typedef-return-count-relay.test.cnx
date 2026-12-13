@@ -1,0 +1,14 @@
+// test-error
+// test-adr: 035
+// The count of a list returned into a C header's array typedef is about the
+// typedef, wherever its header sits: here one header further, through
+// hw-relay.h. The full list above it must stay silent.
+#include "hw-relay.h"
+
+hw_bytes_t full() {
+    return [1, 2, 3, 4];
+}
+
+hw_bytes_t partial() {
+    return [1, 2];
+}

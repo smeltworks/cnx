@@ -1,0 +1,11 @@
+// test-cpp-only
+// A public function's parameter is a C++ template instance that nothing cnx
+// read declares, so the header carries the source's includes. Without them it
+// names `Buffer<256,16>` and does not compile on its own. A variable of such a
+// type is the control, in tests/template-types/: the header does not declare
+// it, so it asks nothing about its type.
+#include "template-stubs.h"
+
+u32 measure(Buffer<256, 16> buffer) {
+    return 1;
+}

@@ -354,7 +354,7 @@ describe("ConstantEvaluator", () => {
   });
 
   // #1268 review: one zero test for an integer and a float divisor (ADR-051 §4)
-  describe("numberValue: an integer or float constant expression's value", () => {
+  describe("numberOf: an integer or float constant expression's value", () => {
     const at = AT;
     const float = (spelling: string): TConstExpr => ({
       kind: "other",
@@ -365,7 +365,7 @@ describe("ConstantEvaluator", () => {
     const F32_TINY = Math.fround(1e-30);
     const F64_TINY = 1e-30;
     const number = (expr: TConstExpr, e = NONE): number | null =>
-      ConstantEvaluator.numberValue(expr, e);
+      ConstantEvaluator.numberOf(ConstantEvaluator.fold(expr, e));
     const f32 = (value: number): TConstResult => ({
       kind: "float",
       value: Math.fround(value),
@@ -584,12 +584,16 @@ describe("a cast to an undeclared type", () => {
   const undeclared: IConstantEnvironment = { ...NONE, isTypeName: () => false };
   it("has no value", () => {
     expect(
-      ConstantEvaluator.numberValue(cast("Nope", lit("0")), undeclared),
+      ConstantEvaluator.numberOf(
+        ConstantEvaluator.fold(cast("Nope", lit("0")), undeclared),
+      ),
     ).toBeNull();
   });
   it("is not asked of a primitive", () => {
     expect(
-      ConstantEvaluator.numberValue(cast("u32", lit("0")), undeclared),
+      ConstantEvaluator.numberOf(
+        ConstantEvaluator.fold(cast("u32", lit("0")), undeclared),
+      ),
     ).toBe(0);
   });
 });

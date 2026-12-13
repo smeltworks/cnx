@@ -27,6 +27,7 @@ import type IPlannedCast from "./IPlannedCast";
 import type IPlannedOverflowChain from "./IPlannedOverflowChain";
 import type IPlannedSliceSource from "./IPlannedSliceSource";
 import type IPlannedWholeArrayWrite from "./IPlannedWholeArrayWrite";
+import type IPlannedDeclarationCopy from "./IPlannedDeclarationCopy";
 import type IPlannedExpectedType from "./IPlannedExpectedType";
 import type IPlannedStaticValue from "./IPlannedStaticValue";
 import type TType from "../../../types/TType";
@@ -55,7 +56,11 @@ interface IFilePlan {
 
   /** Which private scope consts are inlined, not declared (#282) */
   readonly inlinedConsts: ReadonlySet<TDeclarationSyntax>;
-  /** #1094: each bit-range width written as its folded value */
+  /**
+   * #1094: each bit-range width written as its folded value: 2.1's map,
+   * folded once (`SubscriptWidth.ofProgram`), never folded again here (third
+   * review of #2604)
+   */
   readonly foldedWidths: ReadonlyMap<TExpression, number>;
   /** #2493: each case label naming a local const, as its value is written */
   readonly localLabels: ReadonlyMap<TCaseLabelSyntax, IConstSpelling>;
@@ -185,6 +190,11 @@ interface IFilePlan {
     IAssignmentSyntax,
     IPlannedWholeArrayWrite
   >;
+  /**
+   * #1209, #2491: each declaration's initializer that is another array, and
+   * how the declaration is copied into from it
+   */
+  readonly declarationCopies: ReadonlyMap<TExpression, IPlannedDeclarationCopy>;
 
   /**
    * MISRA 10.3 (#845): the C type a compound write to a narrow variable is
@@ -207,7 +217,10 @@ interface IFilePlan {
   readonly writerMaskedRanges: ReadonlySet<TPostfixOpSyntax>;
   /** ADR-044: every overflow helper the file calls, by the name 2.2 decided */
   readonly overflowHelpers: ReadonlyMap<string, IPlannedOverflowHelper>;
-  /** #1927: the C types the file's text uses, which decide `<stdint.h>`/`<stdbool.h>` */
+  /**
+   * #1927: the C types the file's text uses, which decide `<stdint.h>`,
+   * `<stdbool.h>` and `<stddef.h>`
+   */
   readonly cTypes: ReadonlySet<string>;
   /** The type each value is rendered against; a value not listed has none */
   readonly expectedTypes: ReadonlyMap<TExpression, IPlannedExpectedType>;

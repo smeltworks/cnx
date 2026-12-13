@@ -346,8 +346,10 @@ Motor.Config after;`;
         ["macroSized", "type_element_count"],
         "unfolded",
       ],
-      // The element's width is the target's to decide
-      ["an array's type_bit_length", ["table", "type_bit_length"], "unfolded"],
+      // #2076: a header type's width is measured as render measures it, so
+      // `uint8_t[10][4]` is 320 bits, as a run with headers folds it (#2531:
+      // a build with no symbol table reads an empty one, not none)
+      ["an array's type_bit_length", ["table", "type_bit_length"], 320],
       [
         "a header scalar's element_count",
         ["runtime_count", "type_element_count"],

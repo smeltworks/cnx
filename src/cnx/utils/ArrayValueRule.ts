@@ -1,4 +1,5 @@
 import type TExpression from "../types/syntax/TExpression";
+import ExpressionShape from "./ExpressionShape";
 
 /**
  * ADR-035 (#1209 clarification, 2026-11-13): an array is given a list, a
@@ -9,6 +10,26 @@ import type TExpression from "../types/syntax/TExpression";
  * wording of each rejection, for 1.2's arms and 2.1's.
  */
 class ArrayValueRule {
+  /**
+   * Whether an array takes `initializer`, which is not a list, without
+   * ADR-035's list: a `u8` array's string literal anywhere (`u8[] s <-
+   * "Hello"`), and inside a function, for a written size, another array of
+   * its shape, which 2.1 checks once it has the value's type (#1209). 1.2
+   * asks it of an array its syntax states, and 2.1 of a C header's array
+   * typedef, which only 2.1 can see is one (#1754 review).
+   */
+  static takesWithoutList(
+    initializer: TExpression,
+    elementType: string | null,
+    inFunction: boolean,
+    inferred: boolean,
+  ): boolean {
+    return (
+      ExpressionShape.givesWholeArray(initializer, elementType) ||
+      (inFunction && !inferred)
+    );
+  }
+
   /** 2.1: inside a function, neither a list nor an array */
   static notAnArrayMessage(value: TExpression): string {
     return `An array must be initialized by a list or an array, not '${value.written}'`;
