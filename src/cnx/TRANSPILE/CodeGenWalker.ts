@@ -3067,7 +3067,8 @@ class CodeGenWalker {
    * null), an enum its zero enumerator (ADR-017) and a bounded field its
    * low (ADR-044), as a declaration without an initializer holds them. C
    * zero-fills every other field. The list is in declaration order, which
-   * C++'s designated initializers require.
+   * C++'s designated initializers require. A written name the struct does
+   * not declare is kept, after them, so the compiler still rejects it.
    */
   private withOmittedDefaults(
     structName: string,
@@ -3077,12 +3078,16 @@ class CodeGenWalker {
     const defaults = this.host.renderStructFieldDefaults(structName);
     if (declared === undefined || defaults.size === 0) return [...written];
     const byName = new Map(written.map((field) => [field.fieldName, field]));
-    return [...declared.keys()].flatMap((fieldName) => {
+    const inOrder = [...declared.keys()].flatMap((fieldName) => {
       const field = byName.get(fieldName);
       if (field !== undefined) return [field];
       const value = defaults.get(fieldName);
       return value === undefined ? [] : [{ fieldName, value }];
     });
+    return [
+      ...inOrder,
+      ...written.filter((field) => !declared.has(field.fieldName)),
+    ];
   }
 
   /** 2.2's form for a struct initializer, recorded as written */
@@ -4667,9 +4672,11 @@ class CodeGenWalker {
       typeName,
       emittedName: this.host.state.ownEmittedName(decl),
       nameMoveComments: this.nameMoveComments(decl),
+      // ADR-015 (#2334): a header declared without an initializer holds its
+      // zero, as every other declaration does
       renderInitializer: initializer
         ? () => this.renderExpression(initializer)
-        : null,
+        : () => this.zeroOf(decl, false),
     };
   }
 

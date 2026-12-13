@@ -1,0 +1,41 @@
+// test-error
+// #2334: a `for` header's declaration is a local like any other, so its
+// read before it is written is E0381 (ADR-015): an integer at the condition
+// and the update, a pointer typedef in the body.
+#include "user-pointer-typedefs.h"
+
+mut u8 witness;
+mut u32 total;
+mut bool matched;
+
+void counted() {
+    for (mut u32 i; i < 2; i +<- 1) {
+        total +<- 1;
+    }
+}
+
+void handled() {
+    vhandle_t first <- user_handle();
+    for (mut vhandle_t h; witness < 1; witness +<- 1) {
+        if (h = first) {
+            matched <- true;
+        }
+    }
+}
+
+// The body-local form, read before it is written
+u32 bodyLocal() {
+    mut u32 count;
+    return count;
+}
+
+// NEGATIVE CONTROL -- a header variable written before it is read
+void writtenFirst() {
+    vhandle_t first <- user_handle();
+    for (mut vhandle_t h; witness < 2; witness +<- 1) {
+        h <- user_handle();
+        if (h = first) {
+            matched <- true;
+        }
+    }
+}

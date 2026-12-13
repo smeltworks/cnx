@@ -217,16 +217,12 @@ const generateForVarDecl = (
   // reaches the global rather than the counter.
   const name = plan.emittedName;
 
-  let result = `${plan.const}${plan.atomic}${plan.volatile}${plan.typeName} ${name}`;
-
-  // Handle initialization
-  if (plan.renderInitializer) {
-    // #1277: a `for` header declares a variable like any other, so its
-    // initializer is typed by the declared type through the same mechanism a
-    // block-level declaration uses. Without it a struct literal here was
-    // rejected as "Cannot infer struct type".
-    result += ` = ${plan.renderInitializer()}`;
-  }
+  // #1277: a `for` header declares a variable like any other, so its
+  // initializer is typed by the declared type through the same mechanism a
+  // block-level declaration uses. Without it a struct literal here was
+  // rejected as "Cannot infer struct type". One with none holds ADR-015's
+  // zero (#2334).
+  const result = `${plan.const}${plan.atomic}${plan.volatile}${plan.typeName} ${name} = ${plan.renderInitializer()}`;
 
   return { code: result, effects };
 };

@@ -6,13 +6,14 @@
 #include "null-for-header.test.h"
 
 // test-no-warnings
-// Tests: a `for` header's pointer declaration plans no null (#1610 review 7)
-// The header is written without ADR-015's zero (#2334 decides whether it gets
-// one), so this file writes no NULL and must not include <stddef.h> for one.
+// Tests: a `for` header's pointer declaration is planned the NULL it writes
+// (#1610 review 7): ADR-015's zero, as every declaration has (#2334), so the
+// file includes <stddef.h> for a NULL that is written.
 #include "user-pointer-typedefs.h"
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stddef.h>
 
 // ADR-044: Overflow helper functions
 #include <limits.h>
@@ -33,7 +34,7 @@ bool matched = false;
 
 int main(void) {
     const vhandle_t first = user_handle();
-    for (vhandle_t h; witness < 1; witness = cnx_clamp_add_u8(witness, 1U)) {
+    for (vhandle_t h = NULL; witness < 1; witness = cnx_clamp_add_u8(witness, 1U)) {
         h = user_handle();
         if (h == first) {
             matched = true;

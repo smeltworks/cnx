@@ -21,10 +21,10 @@ interface IPlannedForVarDecl {
   /**
    * The initializer, written against the declared type, which 2.2 planned for
    * it (#1277: without it a struct literal in a `for` header was rejected as
-   * "Cannot infer struct type"). Null when the header declares without
-   * initializing.
+   * "Cannot infer struct type"). ADR-015's zero when the header declares
+   * without initializing (#2334).
    */
-  readonly renderInitializer: (() => string) | null;
+  readonly renderInitializer: () => string;
 }
 
 export default IPlannedForVarDecl;

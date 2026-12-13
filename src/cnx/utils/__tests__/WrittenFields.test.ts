@@ -47,6 +47,26 @@ describe("WrittenFields (ADR-044, #2602)", () => {
       expect(WrittenFields.of(initializer(source))).toEqual(expected);
     });
 
+    it.each([
+      [
+        "what both a ternary's arms list",
+        "(c = 1) ? { tag: 1 } : { tag: 2, first: { width: 5 } }",
+        [{ name: "tag", fields: null }],
+      ],
+      [
+        "a ternary arm's list beside one written whole",
+        "(c = 1) ? other : { tag: 2 }",
+        [{ name: "tag", fields: null }],
+      ],
+      [
+        "what parentheses hold",
+        "({ tag: 3 })",
+        [{ name: "tag", fields: null }],
+      ],
+    ])("lists %s", (_case, source, expected) => {
+      expect(WrittenFields.of(initializer(source))).toEqual(expected);
+    });
+
     it("lists nothing for a value written whole, or for no value", () => {
       expect(WrittenFields.of(initializer("other"))).toBeNull();
       expect(WrittenFields.of(null)).toBeNull();

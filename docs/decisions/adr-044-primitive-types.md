@@ -797,7 +797,8 @@ void main(i16 kelvin, u8 reading) {
 
 **A bounded place is defined by an initializer or by a write.** A place with an initializer starts
 at it and can be read at once. A place without one has its storage start at `low` when its bounds
-exclude 0, and at 0 otherwise. It must be written before it is read, whatever its bounds, in a
+exclude 0, and at 0 otherwise; an array of such places starts each element at `low`, so it is sized
+by a value cnx can read (E0359). It must be written before it is read, whatever its bounds, in a
 local, a global and a scope variable alike: the zero [ADR-015](adr-015-null-state.md) gives a global
 or scope variable does not define a bounded one. A read before a write is E0381, and its help
 suggests an initializer. The check is conservative: a read is accepted only where cnx can show that

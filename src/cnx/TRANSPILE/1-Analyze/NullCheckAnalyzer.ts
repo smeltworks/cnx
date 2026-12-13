@@ -33,6 +33,7 @@ import ArgumentWrite from "./helpers/ArgumentWrite";
 import CPointerParameter from "../../utils/CPointerParameter";
 import type IChainCall from "./types/IChainCall";
 import FunctionReference from "./helpers/FunctionReference";
+import Termination from "./helpers/Termination";
 import OperandTyper from "../../utils/OperandTyper";
 
 /**
@@ -714,7 +715,7 @@ class NullCheckWalk {
         this.popScope();
       });
       const returns = body.statements.some((child) =>
-        NullCheckWalk.alwaysReturns(child),
+        Termination.alwaysReturns(child),
       );
       if (!returns) ends.push(end);
     }
@@ -884,30 +885,6 @@ class NullCheckWalk {
     }
   }
 
-  /**
-   * A statement no path runs past: a return, a block holding one, or an `if`
-   * whose two branches each are one. A return inside a loop or a switch may
-   * never run, so it is not one (#2348 review).
-   */
-  private static alwaysReturns(statement: TStatement): boolean {
-    switch (statement.kind) {
-      case "return":
-        return true;
-      case "block":
-        return statement.statements.some((child) =>
-          NullCheckWalk.alwaysReturns(child),
-        );
-      case "if":
-        return (
-          statement.whenFalse !== null &&
-          NullCheckWalk.alwaysReturns(statement.whenTrue) &&
-          NullCheckWalk.alwaysReturns(statement.whenFalse)
-        );
-      default:
-        return false;
-    }
-  }
-
   private ifStatement(statement: Extract<TStatement, { kind: "if" }>): void {
     const condition = statement.condition;
     this.expression(condition);
@@ -928,8 +905,8 @@ class NullCheckWalk {
     // Past the `if`, a place is checked when each branch that runs past it
     // left it checked: one branch's assignment does not reach the other
     this.join([
-      ...(NullCheckWalk.alwaysReturns(statement.whenTrue) ? [] : [endTrue]),
-      ...(whenFalse !== null && NullCheckWalk.alwaysReturns(whenFalse)
+      ...(Termination.alwaysReturns(statement.whenTrue) ? [] : [endTrue]),
+      ...(whenFalse !== null && Termination.alwaysReturns(whenFalse)
         ? []
         : [endFalse]),
     ]);

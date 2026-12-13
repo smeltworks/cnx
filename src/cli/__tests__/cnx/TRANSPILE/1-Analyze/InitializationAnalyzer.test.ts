@@ -1780,5 +1780,144 @@ describe("InitializationAnalyzer", () => {
       `;
       expect(undefinedReads(code)).toEqual(["E0381 bounded", "E0381 bounded"]);
     });
+
+    // Devin review of #2746: each way a bounded part's state reaches a read
+    it.each([
+      [
+        "an element replaced by a struct initializer",
+        `u8 run() {
+          mut Slot[2] slots <- [{ width: 5, tag: 1 }*];
+          slots[0] <- { tag: 3 };
+          return slots[0].width;
+        }`,
+        ["E0381 slots.width"],
+      ],
+      [
+        "a ternary's arm that leaves the field out",
+        `u8 run(bool flag) {
+          Slot pick <- (flag = true) ? { tag: 1 } : { width: 5, tag: 2 };
+          return pick.width;
+        }`,
+        ["E0381 pick.width"],
+      ],
+      [
+        "a replacement in an if with no else",
+        `u8 run(bool reset) {
+          mut Slot slot <- { width: 5, tag: 1 };
+          if (reset = true) {
+            slot <- { tag: 3 };
+          }
+          return slot.width;
+        }`,
+        ["E0381 slot.width"],
+      ],
+      [
+        "a replacement in a for loop that may not run",
+        `u8 run(u8 count) {
+          mut Slot slot <- { width: 5, tag: 1 };
+          for (mut u8 i <- 0; i < count; i +<- 1) {
+            slot <- { tag: 3 };
+          }
+          return slot.width;
+        }`,
+        ["E0381 slot.width"],
+      ],
+      [
+        "a while loop's condition, read again after its body",
+        `u8 run() {
+          mut Slot slot <- { width: 5, tag: 1 };
+          mut u8 turns <- 0;
+          while (slot.width < 6) {
+            slot <- { tag: 3 };
+            turns +<- 1;
+          }
+          return turns;
+        }`,
+        ["E0381 slot.width"],
+      ],
+      [
+        "a for header's declaration, read at the condition",
+        `u8 run() {
+          mut u8 total <- 0;
+          for (mut clamp(1, 8) u8 k; k < 5; total +<- 1) {
+            k <- 2;
+          }
+          return total;
+        }`,
+        ["E0381 k"],
+      ],
+    ])("reports %s", (_label, body, expected) => {
+      expect(undefinedReads(structs + body)).toEqual(expected);
+    });
+
+    it.each([
+      [
+        "an if arm that returns",
+        `u8 run(bool early) {
+          mut clamp(1, 20) u8 level;
+          if (early = true) {
+            return 0;
+          } else {
+            level <- 12;
+          }
+          return level;
+        }`,
+      ],
+      [
+        "an else arm that returns",
+        `u8 run(bool late) {
+          mut clamp(1, 20) u8 level;
+          if (late = true) {
+            level <- 12;
+          } else {
+            return 0;
+          }
+          return level;
+        }`,
+      ],
+      [
+        "a switch case that returns",
+        `u8 run(u8 pick) {
+          mut clamp(1, 20) u8 level;
+          switch (pick) {
+            case 1 {
+              return 0;
+            }
+            default {
+              level <- 3;
+            }
+          }
+          return level;
+        }`,
+      ],
+      [
+        "a loop body that returns before the update",
+        `u8 run(u8 count) {
+          mut Slot slot <- { width: 5, tag: 1 };
+          for (mut u8 i <- 0; i < count; i +<- 1) {
+            slot <- { tag: 3 };
+            return 0;
+          }
+          return slot.width;
+        }`,
+      ],
+      [
+        "a safe_div output",
+        `u8 run(u8 numerator, u8 divisor) {
+          mut clamp(0, 100) u8 quotient;
+          bool failed <- safe_div(quotient, numerator, divisor, 0);
+          return (failed = true) ? 0 : quotient;
+        }`,
+      ],
+      [
+        "a parenthesized initializer that writes the field",
+        `u8 run() {
+          Slot slot <- ({ width: 5, tag: 1 });
+          return slot.width;
+        }`,
+      ],
+    ])("accepts the read after %s", (_label, body) => {
+      expect(undefinedReads(structs + body)).toEqual([]);
+    });
   });
 });

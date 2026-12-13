@@ -431,6 +431,30 @@ describe("CodeGenWalker Coverage Tests", () => {
     });
   });
 
+  // #2746 review: a struct initializer writes its omitted fields' defaults in
+  // declaration order, and keeps a name the struct does not declare, so the
+  // compiler still rejects it rather than the name vanishing
+  describe("a struct initializer's omitted defaults", () => {
+    it("keeps a written name the struct does not declare", () => {
+      const { code } = setupGenerator(
+        `
+        void act() {
+        }
+        struct Box {
+          act handler;
+          u8 tag;
+        }
+        u8 run() {
+          Box b <- { tga: 3 };
+          return b.tag;
+        }
+      `,
+        { cppMode: false },
+      );
+      expect(code).toContain("{ .handler = act, .tga = 3 }");
+    });
+  });
+
   // ==========================================================================
   // Lines 4289-4302: getLvalueType
   // ==========================================================================

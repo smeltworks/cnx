@@ -241,6 +241,19 @@ describe("ConstantDimensionAnalyzer (#1283: E0359)", () => {
       "an enum in a struct with a default",
       `${callback}enum Mode { IDLE, RUN }\nstruct S {\n    onSample h;\n    Mode[N_UNREADABLE] modes;\n}`,
     ],
+    // ADR-044 (#2746 review): each element starts at its low
+    [
+      "a bounded global whose bounds exclude 0",
+      "mut wrap(10, 20) u8[N_UNREADABLE] rings;",
+    ],
+    [
+      "a bounded field whose bounds exclude 0",
+      "struct S {\n    clamp(1, 8) u8[N_UNREADABLE] levels;\n}",
+    ],
+    [
+      "a bounded local whose bounds exclude 0",
+      "u32 run() {\n    mut clamp(1, 8) u8[N_UNREADABLE] steps;\n    steps[0] <- 2;\n    return 0;\n}",
+    ],
   ])("rejects %s sized by a macro cnx cannot read", (_label, source) => {
     const found = errorsWith(source);
     expect(found.map((error) => error.code)).toEqual(["E0359"]);
@@ -251,6 +264,7 @@ describe("ConstantDimensionAnalyzer (#1283: E0359)", () => {
     ["a readable macro", `${callback}onSample[N_HANDLERS] hs;`],
     ["readable arithmetic", `${callback}onSample[N_HANDLERS * 2 - 1] hs;`],
     ["a primitive array", "u8[N_UNREADABLE] bytes;"],
+    ["a bounded array whose bounds hold 0", "clamp(0, 8) u8[N_UNREADABLE] z;"],
     [
       "a struct with no default",
       "struct P {\n    u8 x;\n}\nP[N_UNREADABLE] ps;",

@@ -32,3 +32,12 @@
        help: A bounded place is defined by an initializer or by a write: give 'slots.width' a value where 'slots' is declared
 160:21 error[E0381]: use of bounded 'circle' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
+173:31 error[E0381]: use of uninitialized variable 'k'
+184:11 error[E0381]: use of bounded 'slots.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'slots.width' a value where 'slots' is declared
+190:11 error[E0381]: use of bounded 'pick.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'pick.width' a value where 'pick' is declared
+199:11 error[E0381]: use of bounded 'slot.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'slot.width' a value where 'slot' is declared
+206:11 error[E0381]: use of bounded 'slot.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'slot.width' a value where 'slot' is declared

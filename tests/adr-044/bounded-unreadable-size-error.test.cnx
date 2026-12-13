@@ -1,0 +1,28 @@
+// test-error
+// test-adr: 044
+// ADR-044: an integer array whose bounds exclude 0 starts each element at
+// its low, so cnx spells every element and must read the array's size. A
+// macro whose value cnx cannot read is E0359 at the dimension: in a local, a
+// global and a struct field alike.
+#include "adr-044-sizes.h"
+
+mut wrap(10, 20) u8[N_UNREADABLE] rings;
+
+struct Panel {
+    clamp(1, 8) u8[N_UNREADABLE] levels;
+}
+
+// NEGATIVE CONTROL -- bounds that hold 0 start every element at 0, which
+// needs no count
+mut clamp(0, 8) u8[N_UNREADABLE] zeroed;
+
+// NEGATIVE CONTROL -- a size cnx can read
+mut wrap(10, 20) u8[N_READABLE] counted;
+
+void fill() {
+    mut clamp(1, 8) u8[N_UNREADABLE] steps;
+    steps[0] <- 2;
+    rings[0] <- 12;
+    zeroed[0] <- 1;
+    counted[0] <- 12;
+}

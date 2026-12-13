@@ -29,6 +29,8 @@ import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 import type TTypeSyntax from "../../types/syntax/TTypeSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import DeclaredMember from "../../utils/DeclaredMember";
+import Termination from "./helpers/Termination";
+import SafeDivision from "../../utils/SafeDivision";
 import WrittenFields from "../../utils/WrittenFields";
 import BindingSite from "../../utils/BindingSite";
 import EnumValueResolver from "./EnumValueResolver";
@@ -115,6 +117,9 @@ class InitializationWalk {
   /** Inside a call's arguments, reads are not checked: a call may initialize them */
   private inFunctionCallArgs: number = 0;
 
+  /** On a loop's way back to its condition, only ADR-044's bounded parts are checked */
+  private boundedOnly: number = 0;
+
   constructor(analyzer: InitializationAnalyzer) {
     this.analyzer = analyzer;
   }
@@ -159,18 +164,24 @@ class InitializationWalk {
         const stateBefore = this.analyzer.cloneScopeState();
         this.expression(statement.condition);
         this.statement(statement.whenTrue);
+        const afterTrue = this.endOf(statement.whenTrue);
         if (statement.whenFalse === null) {
-          // No else: the branch may not run, so its assignments don't count
+          // No else: the branch may not run, so its assignments don't count,
+          // and a bounded part it leaves undefined stays undefined
           this.analyzer.restoreFromState(stateBefore);
+          this.analyzer.joinBounded([stateBefore, afterTrue]);
         } else {
           // Optimistic, and unsound (#2059): what EITHER arm assigned is kept,
           // so a variable assigned in one arm only reads as initialized. A
           // precise analysis would keep what both arms assigned.
-          // ADR-044 (#2602) is that precise analysis for a bounded part.
-          const afterTrue = this.analyzer.cloneScopeState();
+          // ADR-044 (#2602) is that precise analysis for a bounded part,
+          // over the arms that reach the end of the `if`.
           this.analyzer.restoreBounded(stateBefore);
           this.statement(statement.whenFalse);
-          this.analyzer.keepBoundedUndefinedIn([afterTrue]);
+          this.analyzer.joinBounded([
+            afterTrue,
+            this.endOf(statement.whenFalse),
+          ]);
         }
         return;
       }
@@ -181,8 +192,11 @@ class InitializationWalk {
         const stateBeforeLoop = this.analyzer.cloneScopeState();
         this.expression(statement.condition);
         this.statement(statement.body);
+        const end = this.endOf(statement.body);
+        if (end !== null) this.backToCondition(statement.condition);
         // The body may not run at all
         this.analyzer.restoreFromState(stateBeforeLoop);
+        this.analyzer.joinBounded([stateBeforeLoop, end]);
         return;
       }
       case "for":
@@ -216,14 +230,37 @@ class InitializationWalk {
       ...statement.cases.map((c) => c.body),
       ...(statement.defaultCase === null ? [] : [statement.defaultCase.body]),
     ];
-    const ends: Map<TInitKey, IVariableState>[] = [];
+    const ends: (Map<TInitKey, IVariableState> | null)[] = [];
     for (const body of bodies) {
       this.analyzer.restoreBounded(before);
       this.statements(body.statements);
-      ends.push(this.analyzer.cloneScopeState());
+      ends.push(
+        Termination.anyReturns(body.statements)
+          ? null
+          : this.analyzer.cloneScopeState(),
+      );
     }
     if (this.analyzer.matchesNoCase(statement)) ends.push(before);
-    this.analyzer.keepBoundedUndefinedIn(ends);
+    this.analyzer.joinBounded(ends);
+  }
+
+  /** The state after `statement`, or null where no path runs past it */
+  private endOf(statement: TStatement): Map<TInitKey, IVariableState> | null {
+    return Termination.alwaysReturns(statement)
+      ? null
+      : this.analyzer.cloneScopeState();
+  }
+
+  /**
+   * ADR-044: a loop reads its condition again after its body, so a bounded
+   * part the body leaves undefined is read there too. ADR-015's state is
+   * not checked again: what the body assigned counts as it always has.
+   */
+  private backToCondition(condition: TExpression | null): void {
+    if (condition === null) return;
+    this.boundedOnly++;
+    this.expression(condition);
+    this.boundedOnly--;
   }
 
   private forStatement(loop: Extract<TStatement, { kind: "for" }>): void {
@@ -231,6 +268,10 @@ class InitializationWalk {
     // what it assigns is assigned after the loop (#2034). A declared init's
     // variable is the loop's own, so only what it reads is checked
     if (loop.init?.kind === "variableDeclaration") {
+      // ADR-015 (#2334): a header's declaration is a local like any other,
+      // so a read before its first write is E0381 (ADR-044's bounded parts
+      // included)
+      this.declare(loop.init);
       this.variableParts(loop.init);
     } else if (loop.init) {
       this.assignment(loop.init);
@@ -241,14 +282,18 @@ class InitializationWalk {
     }
     this.statement(loop.body);
     // The update runs after the body, and only when the body did (#1726)
-    if (loop.update) {
+    const reachesUpdate = !Termination.alwaysReturns(loop.body);
+    if (loop.update && reachesUpdate) {
       this.assignment(loop.update);
     }
+    if (reachesUpdate) this.backToCondition(loop.condition);
     // A loop that certainly runs keeps what its body assigned
     if (InitializationWalk.isDeterministicForLoop(loop)) {
       this.analyzer.mergeInitializationState(stateBeforeLoop);
     } else {
+      const end = reachesUpdate ? this.analyzer.cloneScopeState() : null;
       this.analyzer.restoreFromState(stateBeforeLoop);
+      this.analyzer.joinBounded([stateBeforeLoop, end]);
     }
   }
 
@@ -385,6 +430,16 @@ class InitializationWalk {
       this.read(expr.name, expr.span, []);
       return;
     }
+    const division = SafeDivision.callOf(expr);
+    if (division !== null) {
+      // ADR-051: a safe_div or safe_mod writes its output, the quotient or
+      // its default, without reading it
+      this.callArguments(
+        division.args,
+        SafeDivision.outputVariableOf(division.args)?.expression,
+      );
+      return;
+    }
     if (expr.kind === "postfix") {
       if (expr.primary.kind === "identifier") {
         this.read(expr.primary.name, expr.primary.span, expr.ops);
@@ -417,10 +472,17 @@ class InitializationWalk {
    * and its reads are not checked -- except a bounded part's (ADR-044,
    * #2602): a callee reads what it is passed, by value or by address
    */
-  private callArguments(args: readonly TExpression[]): void {
+  private callArguments(
+    args: readonly TExpression[],
+    written?: TExpression,
+  ): void {
     this.inFunctionCallArgs++;
     for (const arg of args) {
-      this.expression(arg);
+      if (arg === written) {
+        this.writtenArgument(arg);
+      } else {
+        this.expression(arg);
+      }
     }
     this.inFunctionCallArgs--;
     for (const arg of args) {
@@ -430,6 +492,14 @@ class InitializationWalk {
         this.analyzer.recordAssignment(key);
       }
     }
+  }
+
+  /** An argument the callee writes whole and does not read */
+  private writtenArgument(arg: TExpression): void {
+    const place = this.analyzer.placeOf(arg);
+    if (place === null) return;
+    this.ops(place.ops);
+    this.analyzer.recordBoundedWrite(place.key, place.ops, arg);
   }
 
   /** A read of `name`, followed by `ops`: the whole variable, or its first field */
@@ -454,7 +524,11 @@ class InitializationWalk {
     ) {
       return;
     }
-    if (this.inFunctionCallArgs === 0 && !place.qualified) {
+    if (
+      this.inFunctionCallArgs === 0 &&
+      this.boundedOnly === 0 &&
+      !place.qualified
+    ) {
       this.analyzer.checkAccess(place, at);
     } else {
       this.analyzer.checkBoundedAccess(place, at);
@@ -925,6 +999,8 @@ class InitializationAnalyzer {
     const state = this.states.get(place.key)!;
     const part =
       undefinedPart === "" ? place.text : `${place.text}.${undefinedPart}`;
+    // A loop's condition is read twice; a part undefined both times is one error
+    if (this.reported(part, span)) return;
     // A global another file declares is about that file's declaration
     const declaredAt =
       typeof place.key === "string"
@@ -952,6 +1028,16 @@ class InitializationAnalyzer {
     });
   }
 
+  /** Whether E0381 already reports `part` at `span` */
+  private reported(part: string, span: ISourceSpan): boolean {
+    return this.errors.some(
+      (error) =>
+        error.variable === part &&
+        error.span.line === span.line &&
+        error.span.column === span.column,
+    );
+  }
+
   /** The first undefined bounded part a read of `ops` reaches, or null */
   private undefinedPartReached(
     key: TInitKey,
@@ -969,7 +1055,10 @@ class InitializationAnalyzer {
   /**
    * A write of `value` through `ops`: a whole place or member chain defines
    * the bounded parts under it, except those a struct initializer leaves
-   * out; a write through a subscript or a bit range defines none
+   * out. A write through a subscript or a bit range reaches one element or
+   * some bits, so it defines none, but the parts its struct initializer
+   * leaves out are undefined after it: the element held them, and holds
+   * them no longer
    */
   public recordBoundedWrite(
     key: TInitKey,
@@ -978,12 +1067,14 @@ class InitializationAnalyzer {
   ): void {
     const undefinedParts = this.states.get(key)?.undefinedBounded;
     if (!undefinedParts) return;
-    if (ops.some((op) => op.kind !== "member")) return;
+    if (ops.some((op) => op.kind === "call")) return;
     const written = InitializationAnalyzer.pathOf(ops);
-    const under = [...undefinedParts].filter((part) =>
-      InitializationAnalyzer.contains(written, part),
-    );
-    for (const part of under) undefinedParts.delete(part);
+    if (ops.every((op) => op.kind === "member")) {
+      const under = [...undefinedParts].filter((part) =>
+        InitializationAnalyzer.contains(written, part),
+      );
+      for (const part of under) undefinedParts.delete(part);
+    }
     const relative = this.boundedPartsUnder(key, written);
     for (const part of InitializationAnalyzer.leftUndefined(relative, value)) {
       undefinedParts.add(InitializationAnalyzer.join(written, part));
@@ -1288,6 +1379,20 @@ class InitializationAnalyzer {
         }
       }
     }
+  }
+
+  /**
+   * ADR-044: the bounded parts after a join of `ends`, the states each way
+   * into it ends in, null for one no path runs past: a part is written only
+   * where every way in writes it. With no way in, nothing changes.
+   */
+  public joinBounded(
+    ends: readonly (Map<TInitKey, IVariableState> | null)[],
+  ): void {
+    const reaching = ends.filter((end) => end !== null);
+    if (reaching.length === 0) return;
+    this.restoreBounded(reaching[0]);
+    this.keepBoundedUndefinedIn(reaching.slice(1));
   }
 
   /** Each bounded part's state as `saved` had it; the rest kept */

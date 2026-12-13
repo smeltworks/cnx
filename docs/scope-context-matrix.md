@@ -1651,6 +1651,7 @@ Linked fixtures with no derivable context:
 
 - `adr-044/bounded-define-before-use-storage.test.cnx`
 - `adr-044/bounded-static-macro.test.cnx`
+- `adr-044/bounded-unreadable-size-error.test.cnx`
 - `bugs/issue-1669-enum-member-values/value-overflow.test.cnx`
 - `bugs/issue-2409-header-arithmetic/header-arithmetic.test.cnx`
 

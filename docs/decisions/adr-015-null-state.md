@@ -139,6 +139,17 @@ void example() {
 }
 ```
 
+A `for` header's declaration is a local like any other. A read of it before it is written is
+E0381, at the header's condition and update as in the loop's body, and one written without an
+initializer starts at its type's zero, as every declaration does.
+
+```cnx
+for (mut u32 i; i < 4; i +<- 1) { } // ERROR E0381: the condition reads 'i' first
+for (mut u32 i; count < 4; count +<- 1) {
+    i <- count; // OK: written before it is read, and it started at 0
+}
+```
+
 #### Control Flow Analysis
 
 The compiler tracks initialization through all code paths:

@@ -5,26 +5,44 @@ import type TExpression from "../types/syntax/TExpression";
  * ADR-044 (#2602): which fields a value written whole writes. A struct
  * initializer writes the fields it lists and leaves the rest out, which
  * leaves a bounded one undefined; an array initializer writes, in every
- * element, the fields each of its elements writes; any other value writes
- * every field. Recorded by 1.3 on a variable and on a local, so a file that
+ * element, the fields each of its elements writes; a ternary, the fields
+ * both its arms write; any other value writes every field. Recorded by 1.3 on a variable and on a local, so a file that
  * includes a global reads the same answer as the file declaring it.
  */
 class WrittenFields {
-  /** The fields `value` lists, or null where it writes every field */
+  /**
+   * The fields `value` lists, or null where it writes every field. A
+   * ternary writes what both its arms write, and parentheses what they hold
+   */
   static of(value: TExpression | null): readonly IWrittenField[] | null {
-    if (value?.kind === "structInitializer") {
-      return value.fields.map((field) => ({
-        name: field.name,
-        fields: WrittenFields.of(field.value),
-      }));
+    switch (value?.kind) {
+      case "structInitializer":
+        return value.fields.map((field) => ({
+          name: field.name,
+          fields: WrittenFields.of(field.value),
+        }));
+      case "arrayInitializer": {
+        const elements = value.fill === null ? value.elements : [value.fill];
+        return WrittenFields.commonOf(elements);
+      }
+      case "ternary":
+        return WrittenFields.commonOf([value.whenTrue, value.whenFalse]);
+      case "parenthesized":
+        return WrittenFields.of(value.expression);
+      default:
+        return null;
     }
-    if (value?.kind === "arrayInitializer") {
-      const elements = value.fill === null ? value.elements : [value.fill];
-      return elements
-        .map((element) => WrittenFields.of(element))
-        .reduce(WrittenFields.common, null);
-    }
-    return null;
+  }
+
+  /** What every one of `values` writes */
+  private static commonOf(
+    values: readonly TExpression[],
+  ): readonly IWrittenField[] | null {
+    return values
+      .map((value) => WrittenFields.of(value))
+      .reduce<
+        readonly IWrittenField[] | null
+      >((written, next) => WrittenFields.common(written, next), null);
   }
 
   /**
