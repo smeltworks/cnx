@@ -262,6 +262,36 @@ describe("HeaderGeneratorUtils", () => {
       expect(result.has("u32")).toBe(false);
     });
 
+    // A C type the language knows by name is declared by C or a system
+    // header, which the header includes; forward-declaring it as a struct
+    // conflicts with that header
+    it("does not collect C types the language knows by name", () => {
+      const functions: IHeaderSymbol[] = [
+        makeSymbol({
+          name: "measured",
+          kind: "function",
+          type: "uint8_t",
+          parameters: [
+            makeParam({ name: "n", type: "size_t" }),
+            makeParam({ name: "level", type: "uint_fast8_t" }),
+          ],
+        }),
+      ];
+
+      const result = HeaderGeneratorUtils.collectExternalTypes(
+        functions,
+        [makeSymbol({ name: "ready", kind: "variable", type: "int" })],
+        new Set(),
+        new Set(),
+        new Set(),
+        new Set(),
+        undefined,
+        ["uint32_t", "Dev"],
+      );
+
+      expect([...result]).toEqual(["Dev"]);
+    });
+
     it("collects types from function return types", () => {
       const functions: IHeaderSymbol[] = [
         makeSymbol({

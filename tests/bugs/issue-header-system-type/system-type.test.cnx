@@ -1,0 +1,29 @@
+// A header whose interface spells a C type the language knows by name
+// includes the system header that declares it, and declares nothing more for
+// it. With <stdint.h> and <stddef.h> reached only through another header, the
+// header emitted `typedef struct uint8_t uint8_t;`, which every C compiler
+// rejects as a conflicting declaration, and named `size_t` with nothing
+// declaring it. `uint_fast8_t` and `int_least16_t` are <stdint.h>'s too.
+// Spelled: a return, a parameter, a variable and a struct field.
+#include "system-relay.h"
+
+uint16_t total <- 0;
+
+size_t capacity <- 64;
+
+struct Sample {
+    uint32_t stamp;
+    int_least16_t offset;
+}
+
+uint8_t twice(uint8_t x) {
+    return x;
+}
+
+size_t measured(size_t n) {
+    return n;
+}
+
+uint_fast8_t quick(uint_fast8_t level) {
+    return level;
+}

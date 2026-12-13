@@ -53,6 +53,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   returned from a function, or written from a ternary arm other than a call is copied in a loop
   that counts in `uint32_t`. In a file that wrote no other `<stdint.h>` type, such as one copying
   only `f32` or `string<8>` arrays, cnx stopped with an internal error.
+- **A header declares no C type the language knows by name as a struct**. A function or variable
+  of such a type, such as `uint8_t`, `uint_fast8_t` or `size_t`, in a file that reached its system
+  header only through another header, made the header emit `typedef struct uint8_t uint8_t;`, which
+  conflicts with `<stdint.h>`'s own. The header includes the system header that declares the type
+  (`<stdint.h>`, `<stddef.h>` or `<stdbool.h>`) and declares nothing more for it.
 
 ## [0.4.1] - 2026-11-29
 

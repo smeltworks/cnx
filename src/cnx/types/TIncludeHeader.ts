@@ -3,7 +3,8 @@
  *
  * `<stdint.h>` and `<stdbool.h>` are not here: they are decided from the C
  * types a file emits (`CTypeIncludes`, #1927), so a generator records the type
- * rather than asking for the header.
+ * rather than asking for the header. `<stddef.h>` is both: a generator asks
+ * for it for the `NULL` it writes, and a `size_t` the file emits decides it.
  *
  * - string: String functions (strlen, strcmp, etc.)
  * - cmsis: CMSIS intrinsics (for atomic operations)

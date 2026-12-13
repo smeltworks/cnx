@@ -21,6 +21,7 @@ import VariableDeclarationFormatter from "../codegen/helpers/VariableDeclaration
 import type IVariableFormatInput from "../codegen/types/IVariableFormatInput";
 import MisraSuppressionUtils from "../MisraSuppressionUtils";
 import CallbackTypedefFormatter from "../../../utils/CallbackTypedefFormatter";
+import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
 
 const { isBuiltInType } = typeUtils;
 
@@ -138,8 +139,16 @@ class HeaderGeneratorUtils {
       localTypeSets.some((set) => set.has(name));
 
     const isExternalType = (typeName: string): boolean => {
-      // Skip empty, pointer markers, built-ins, and namespaced types
-      if (!typeName || typeName === "*" || isBuiltInType(typeName)) {
+      // Skip empty, pointer markers, built-ins, and namespaced types. A C
+      // type the language knows by name is a built-in too, though cnx spells
+      // it otherwise: the header includes its system header (CTypeIncludes),
+      // wherever the file reached it from
+      if (
+        !typeName ||
+        typeName === "*" ||
+        isBuiltInType(typeName) ||
+        ForeignTypeFacts.isKnownSpelling(typeName)
+      ) {
         return false;
       }
       if (typeName.includes("::")) {

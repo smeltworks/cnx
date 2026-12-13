@@ -217,7 +217,10 @@ interface IFilePlan {
   readonly writerMaskedRanges: ReadonlySet<TPostfixOpSyntax>;
   /** ADR-044: every overflow helper the file calls, by the name 2.2 decided */
   readonly overflowHelpers: ReadonlyMap<string, IPlannedOverflowHelper>;
-  /** #1927: the C types the file's text uses, which decide `<stdint.h>`/`<stdbool.h>` */
+  /**
+   * #1927: the C types the file's text uses, which decide `<stdint.h>`,
+   * `<stdbool.h>` and `<stddef.h>`
+   */
   readonly cTypes: ReadonlySet<string>;
   /** The type each value is rendered against; a value not listed has none */
   readonly expectedTypes: ReadonlyMap<TExpression, IPlannedExpectedType>;

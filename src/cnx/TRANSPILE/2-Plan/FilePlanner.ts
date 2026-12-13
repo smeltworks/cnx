@@ -3912,9 +3912,9 @@ class FilePlanner {
 
   /**
    * #1927: every C type the file's text uses, from which 2.2 decides
-   * `<stdint.h>` and `<stdbool.h>` (`CTypeIncludes`): each written type, each
-   * `true`/`false`, each bitmap's backing type (and that of each bitmap whose
-   * field the file writes), and the C types of the forms
+   * `<stdint.h>`, `<stdbool.h>` and `<stddef.h>` (`CTypeIncludes`): each
+   * written type, each `true`/`false`, each bitmap's backing type (and that
+   * of each bitmap whose field the file writes), and the C types of the forms
    * 2.2 already chose (`decided`).
    */
   private planCTypes(

@@ -1751,8 +1751,9 @@ class CodeGenWalker {
   }
 
   /**
-   * Every `<stdint.h>`/`<stdbool.h>` type the file's C spells needs only the
-   * headers 2.2 planned from its C types (#1991)
+   * Every type a system header declares that the file's C spells
+   * (`<stdint.h>`, `<stdbool.h>`, `<stddef.h>`) needs only the headers 2.2
+   * planned from its C types (#1991)
    */
   private static assertHeadersPlanned(
     code: string,
