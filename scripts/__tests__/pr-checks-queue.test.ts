@@ -8,7 +8,9 @@ import YAML from "yaml";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 interface IStep {
+  name?: string;
   uses?: string;
+  if?: string;
 }
 
 interface IJob {
@@ -35,6 +37,17 @@ const workflow = YAML.parse(
 ) as IWorkflow;
 
 /**
+ * The AArch64 suite runs in its own workflow, under its own concurrency group
+ * -- a job waiting on an offline runner must not hold `pr-checks.yml`'s shared
+ * queue slot. Both files therefore repeat the trusted predicate, the
+ * cross-toolchains step and the setup block, so every gate below reads both
+ * and cannot pass one while the other drifts.
+ */
+const arm64 = YAML.parse(
+  readFileSync(join(repoRoot, ".github", "workflows", "arm64.yml"), "utf-8"),
+) as IWorkflow;
+
+/**
  * The shared queue protects the self-hosted runners, so a run must be in it
  * exactly when it can reach them. Both decisions are written as the same
  * expression in several places -- Actions has no way to define one once for
@@ -49,11 +62,28 @@ const workflow = YAML.parse(
  * self-hosted machine that an untrusted run can reach.
  */
 describe("pr-checks.yml queue and runners agree on which runs are trusted", () => {
-  const queueGroup =
-    /^\$\{\{ \((?<trusted>.+)\) && 'pr-checks' \|\| format\('pr-checks-fork-\{0\}', github\.event\.pull_request\.number\) \}\}$/.exec(
-      workflow.concurrency.group,
+  /**
+   * The group names differ (`pr-checks`, `arm64-suite`) because the two
+   * suites may run at once; the predicate inside them must not.
+   */
+  const groupOf = (name: string): RegExp =>
+    new RegExp(
+      "^\\$\\{\\{ \\((?<trusted>.+)\\) && '" +
+        name +
+        "' \\|\\| format\\('" +
+        name +
+        "-fork-\\{0\\}', github\\.event\\.pull_request\\.number\\) \\}\\}$",
     );
-  const trusted = queueGroup?.groups?.trusted ?? "";
+  const trusted =
+    groupOf("pr-checks").exec(workflow.concurrency.group)?.groups?.trusted ??
+    "";
+
+  it("gives the AArch64 suite its own queue, under the same predicate", () => {
+    const group = groupOf("arm64-suite").exec(arm64.concurrency.group);
+    expect(group?.groups?.trusted).toBe(trusted);
+    expect(arm64.concurrency.queue).toBe("max");
+    expect(arm64.concurrency["cancel-in-progress"]).toBe(false);
+  });
 
   it("queues trusted runs in one shared group, waiting rather than replacing", () => {
     expect(trusted).not.toBe("");
@@ -74,7 +104,7 @@ describe("pr-checks.yml queue and runners agree on which runs are trusted", () =
 
   it("sends a run to the self-hosted runners only under the queue's predicate", () => {
     const selectsRunner = `\${{ (${trusted}) && 'self-hosted' || 'ubuntu-24.04' }}`;
-    const offenders = Object.entries(workflow.jobs).filter((entry) => {
+    const offenders = [...Object.entries(workflow.jobs)].filter((entry) => {
       const job = entry[1];
       // The predicate written into the runner selection: agrees by construction.
       if (job["runs-on"] === selectsRunner) return false;
@@ -87,6 +117,24 @@ describe("pr-checks.yml queue and runners agree on which runs are trusted", () =
     });
 
     expect(offenders.map((entry) => entry[0])).toEqual([]);
+  });
+
+  it("places nothing on the AArch64 box outside that predicate", () => {
+    const offenders = Object.entries(arm64.jobs).filter((entry) => {
+      const job = entry[1];
+      // A hosted image reaches none of the repository's machines, so it
+      // cannot overlap the queue's protection whatever the job's `if:` says.
+      const runner = job["runs-on"] ?? "";
+      if (hostedLabel.test(runner)) return false;
+      // A self-hosted placement is clean only under the queue's own predicate.
+      return job.if !== trusted;
+    });
+
+    expect(offenders.map((entry) => entry[0])).toEqual([]);
+  });
+
+  it("keeps the AArch64 suite out of this file's jobs, where it would share the queue", () => {
+    expect(Object.keys(workflow.jobs)).not.toContain("arm64");
   });
 });
 
@@ -124,6 +172,11 @@ describe("pr-checks.yml starts nothing before the superseded-run check", () => {
   });
 });
 
+const installsIn = (job?: IJob): IStep[] =>
+  (job?.steps ?? []).filter(
+    (step) => step.uses === "./.github/actions/cross-toolchains",
+  );
+
 /**
  * A GitHub-hosted runner is a fresh VM with no cross compiler, and a fork's
  * run is the one that lands on it. Each job below transpiles or compiles for
@@ -135,21 +188,40 @@ describe("pr-checks.yml starts nothing before the superseded-run check", () => {
  *   an AVR
  * - unit-tests: the example tests transpile and compile the Cortex-M examples
  * - cli-tests: the CLI smoke transpiles examples/teensy4/blink.cnx
- * - arm64: the first two of those suites on the AArch64 machine, which nothing
- *   has provisioned, so it cannot be assumed to match the fleet it joins
+ * - arm64.yml's job: the first two of those suites on the AArch64 machine,
+ *   which nothing has provisioned, so it cannot be assumed to match the fleet
+ *   the suite describes
  * Without the step, each of them fails every fork run, which is how #2500's
  * and #2501's first runs failed (E0516: no C preprocessor was found).
  */
 describe("pr-checks.yml gives a GitHub-hosted run the cross toolchains", () => {
-  it.each(["lint", "integration", "unit-tests", "cli-tests", "arm64"])(
+  it.each(["lint", "integration", "unit-tests", "cli-tests"])(
     "installs them in %s",
     (jobId) => {
-      const steps = workflow.jobs[jobId]?.steps ?? [];
-      const installs = steps.filter(
-        (step) => step.uses === "./.github/actions/cross-toolchains",
-      );
-
-      expect(installs).toHaveLength(1);
+      expect(installsIn(workflow.jobs[jobId])).toHaveLength(1);
     },
   );
+
+  it("installs them in arm64.yml's job, ungated", () => {
+    // The X64 fleet has the toolchains and a fork's hosted run does not, which
+    // is why `pr-checks.yml` gates the step on `runner.environment`; the
+    // AArch64 box has never had them, so gating there would skip the very
+    // cells the box exists to compile, and the preflight could not say so.
+    expect(installsIn(arm64.jobs.arm64)).toHaveLength(1);
+    expect(installsIn(arm64.jobs.arm64)[0]?.if).toBeUndefined();
+  });
+
+  it("carries no step that only a GitHub-hosted runner could run", () => {
+    // `runner.environment == 'github-hosted'` cannot hold on this box, so
+    // such a step is dead weight there -- and the `#1421` reasoning that
+    // gates `Cache npm dependencies` in `pr-checks.yml` is about a cache
+    // that only an ephemeral VM needs.
+    const dead = Object.entries(arm64.jobs).flatMap(([jobId, job]) =>
+      (job.steps ?? [])
+        .filter((step) => (step["if"] ?? "").includes("runner.environment"))
+        .map((step) => `${jobId}: ${step["name"] ?? step["uses"]}`),
+    );
+
+    expect(dead).toEqual([]);
+  });
 });

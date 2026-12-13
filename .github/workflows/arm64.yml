@@ -1,0 +1,98 @@
+# ============================================================================
+# ARM64: the catalog's second build-machine row (ADR-049)
+# ============================================================================
+# Every job in `pr-checks.yml` runs on a runner that answers `X64`, so every
+# one of them resolves `host` to the same catalog row. A second row states
+# different facts -- plain `char` is unsigned on AAPCS64 and signed on the
+# System V psABI, and `long double` is IEEE binary128 rather than the 80-bit
+# x87 format in 16 bytes -- and no X64 run can tell that row's facts from
+# wrong ones: the compiler picks the row by the machine it runs on, which is
+# precisely how a row asserting x86-64's char went unnoticed on AArch64.
+# The target matrix's `host` cell is 2039 fixtures; this workflow is the only
+# place CI executes it as linux-aarch64.
+#
+# It is its own workflow rather than a job in `pr-checks.yml` because of that
+# file's `queue: max`: one shared slot for the whole repository. A job placed
+# on an offline runner does not fail, it waits -- the run stays active, holds
+# the slot, and every later pull request's checks queue behind one developer's
+# machine being asleep. A separate concurrency group makes the worst case one
+# pending ARM64 check and nothing else. It repeats the setup steps for the
+# same reason: artifacts do not cross workflows, so this one builds what it
+# runs. The repetition of that setup block is #2743, which asks for a
+# `.github/actions/node-setup` composite; this copy is the ninth.
+name: ARM64 Suite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # No `branches:` filter on purpose, as in `pr-checks.yml`: a PR stacked on
+    # another branch is still code heading for main, one hop later.
+    types: [opened, synchronize, reopened, edited]
+
+# One run of this suite at a time: there is one machine to run it on, and two
+# runs waiting for it is two jobs queued on that box. `queue: max`, not
+# `cancel-in-progress`: the queued run is the one that reports the newest
+# code. A fork's runs get their own group and are skipped by the job's `if:`,
+# which is the same trusted predicate `pr-checks.yml` queues on -- a fork
+# never schedules work on this repository's own machines.
+concurrency:
+  group: ${{ (github.event_name == 'push' || !github.event.pull_request.head.repo.fork) && 'arm64-suite' || format('arm64-suite-fork-{0}', github.event.pull_request.number) }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  arm64:
+    name: ARM64 Suite (linux-aarch64)
+    # `runs-on: arm64` is a custom label, not `self-hosted`: the box is
+    # registered with `--no-default-labels`, so no job in any workflow can
+    # land on it by accident, and no GitHub-hosted runner answers a bare
+    # `arm64`. Labelling it `self-hosted` instead would let `pr-checks.yml`'s
+    # sixteen jobs land on one machine at random -- the wrong way round for a
+    # box whose whole job is to disagree about a platform fact.
+    runs-on: arm64
+    if: github.event_name == 'push' || !github.event.pull_request.head.repo.fork
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Volta
+        uses: volta-cli/action@v4
+
+      # No `Cache npm dependencies` step: #1421 gates those steps on
+      # `runner.environment == 'github-hosted'`, and this runner is never
+      # GitHub-hosted, so the step could only ever be skipped. The box keeps
+      # its own ~/.npm between runs, which is what such a cache would restore.
+      - name: Install dependencies
+        run: npm ci
+
+      # Artifacts do not cross workflows, so this run builds what it runs
+      # rather than downloading `pr-checks.yml`'s `build-output`.
+      - name: Build the transpiler
+        run: npm run build
+
+      # Ungated, unlike the same step in `pr-checks.yml`: the preflight fails
+      # the run when a cross compiler is missing rather than skipping those
+      # cells, and it has to be able to say so on a box that has never had
+      # them installed.
+      - name: Install the target matrix's cross toolchains
+        uses: ./.github/actions/cross-toolchains
+
+      - name: Run integration tests (transpile + compile + execute)
+        run: npm test
+
+      - name: Generated output for a linux-aarch64 host must match what is committed
+        # The committed `.expected.c` files were generated on one machine, and
+        # a host row that changed what it generates would otherwise show up
+        # as a cell that passes on X64 and fails here for a reason no one can
+        # read off the diff. A clean tree says the corpus holds for AArch64
+        # too, which is the claim the split row makes.
+        run: git diff --exit-code tests/
+
+      - name: Run unit tests
+        # InterruptMask.test.ts assembles the ADR-050 IRQ wrappers with
+        # arm-none-eabi-gcc for the Cortex-M profiles and asserts the
+        # `#error` for the A, R and arm7tdmi ones, so the guard is checked
+        # by a compiler here, not only by a string comparison.
+        run: npm run unit
