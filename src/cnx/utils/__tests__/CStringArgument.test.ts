@@ -3,18 +3,30 @@ import CStringArgument from "../CStringArgument";
 import SymbolTable from "../../PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../types/ESourceLanguage";
 import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
+import type ICTypeNames from "../types/ICTypeNames";
+
+const TYPEDEFS = [
+  ["text_t", "char*", true],
+  ["chars_t", "char*", false],
+  ["alias_t", "text_t", false],
+  ["bytes_t", "uint8_t*", false],
+  ["character", "char", false],
+  ["letter", "char", true],
+] as const;
+
+/** The `<stdint.h>` names the compiler's macros define, as gcc spells them */
+const INTEGER_TYPES = new Map([
+  ["uint8_t", "unsigned char"],
+  ["int8_t", "signed char"],
+  ["uint16_t", "short unsigned int"],
+]);
 
 /** #2348 review: which C parameters a string is built for, and which returns may point into it */
-const symbols = (): SymbolTable => {
+const symbols = (
+  typedefs: ReadonlyArray<readonly [string, string, boolean]> = TYPEDEFS,
+): ICTypeNames => {
   const table = new SymbolTable();
-  for (const [name, type, isConst] of [
-    ["text_t", "char*", true],
-    ["chars_t", "char*", false],
-    ["alias_t", "text_t", false],
-    ["bytes_t", "uint8_t*", false],
-    ["character", "char", false],
-    ["letter", "char", true],
-  ] as const) {
+  for (const [name, type, isConst] of typedefs) {
     table.addCSymbol({
       name,
       kind: "type",
@@ -26,7 +38,10 @@ const symbols = (): SymbolTable => {
       ...(isConst ? { isConst: true } : {}),
     });
   }
-  return table;
+  return {
+    symbolTable: table,
+    program: { headerIntegerType: (name) => INTEGER_TYPES.get(name) ?? null },
+  };
 };
 
 describe("CStringArgument", () => {
@@ -58,7 +73,10 @@ describe("CStringArgument", () => {
     expect(
       CStringArgument.isBuiltFor({ type: "uint8_t", isArray: true }, table),
     ).toBe(false);
-    expect(CStringArgument.isBuiltFor({ type: "text_t" }, null)).toBe(false);
+    // a typedef the run never declared
+    expect(CStringArgument.isBuiltFor({ type: "text_t" }, symbols([]))).toBe(
+      false,
+    );
   });
 
   it("finds a return that can point at characters", () => {
@@ -69,13 +87,29 @@ describe("CStringArgument", () => {
       "void*",
       "text_t",
       "character*",
+      // ADR-045: a typedef of `char` of any sign; uint8_t is `unsigned char`
+      "uint8_t*",
+      "const int8_t *",
+      "bytes_t",
     ]) {
       expect(CStringArgument.mayPointInto(type, table)).toBe(true);
     }
-    for (const type of ["FILE*", "int", "bytes_t"]) {
+    for (const type of ["FILE*", "int", "uint16_t*"]) {
       expect(CStringArgument.mayPointInto(type, table)).toBe(false);
     }
     expect(CStringArgument.mayPointInto(null, table)).toBe(false);
+  });
+
+  it("takes a <stdint.h> name's type from the compiler, not from a header typedef of it", () => {
+    // avr-libc: `typedef unsigned int uint8_t __attribute__((__mode__(__QI__)))`,
+    // an `unsigned int` to a reader that does not see the attribute
+    const avr = symbols([
+      ["uint8_t", "unsigned int", false],
+      ["uint16_t", "unsigned int", false],
+    ]);
+    expect(CStringArgument.mayPointInto("uint8_t*", avr)).toBe(true);
+    expect(CStringArgument.mayPointInto("uint16_t*", avr)).toBe(false);
+    expect(CStringArgument.isBuiltFor({ type: "uint8_t*" }, avr)).toBe(false);
   });
 
   it("finds a char pointer C may write through", () => {

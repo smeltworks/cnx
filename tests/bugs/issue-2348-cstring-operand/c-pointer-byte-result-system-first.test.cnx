@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 045
+// c-pointer-byte-result with <stdint.h> named first, so the run reads its
+// includes as one unit (#985) and declares <stdint.h> from it. On the host
+// a header typedef made uint8_t `unsigned char` and E0948 fired; avr-libc's,
+// `typedef unsigned int uint8_t __attribute__((__mode__(__QI__)))`, read
+// without the attribute, made it `unsigned int`, and on atmega328p the error
+// went silent.
+#include <stdint.h>
+#include "lib/byte-search.h"
+
+string<8> s <- "abc";
+
+void main() {
+    // ASSERTION -- a pointer to uint8_t
+    (void)first_byte(s + "x");
+    // NEGATIVE CONTROL -- a pointer to uint16_t cannot point at characters
+    (void)first_word(s + "y");
+}

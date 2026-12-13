@@ -167,10 +167,7 @@ class CPointerArgumentCheck {
         shaped !== undefined &&
         shaped.isArray !== true &&
         !CPointerParameter.pointsToConst(shaped) &&
-        CStringArgument.isWritableCharPointer(
-          shaped.type,
-          this.context.symbolTable,
-        )
+        CStringArgument.isWritableCharPointer(shaped.type, this.context)
       )
     ) {
       return false;
@@ -338,7 +335,7 @@ class CPointerArgumentCheck {
       const argument = CLandingType.cArgumentOf(value, positions, this.context);
       const writable =
         type !== null &&
-        CStringArgument.isWritableCharPointer(type, this.context.symbolTable);
+        CStringArgument.isWritableCharPointer(type, this.context);
       if (
         !writable &&
         (argument === null ||
@@ -407,10 +404,7 @@ class CPointerArgumentCheck {
   ): boolean {
     if (
       !reached.some((signature) =>
-        CStringArgument.mayPointInto(
-          signature.returnType,
-          this.context.symbolTable,
-        ),
+        CStringArgument.mayPointInto(signature.returnType, this.context),
       )
     ) {
       return false;

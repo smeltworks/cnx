@@ -28,7 +28,7 @@ class BuiltStringArgument {
           reached.map((signature) => signature.parameters),
           index,
         ),
-        context.symbolTable,
+        context,
       )
     );
   }

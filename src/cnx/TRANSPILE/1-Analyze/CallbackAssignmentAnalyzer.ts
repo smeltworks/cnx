@@ -422,10 +422,7 @@ class CallbackAssignmentCheck {
       const cReturn = CLandingType.returnOf(value, positions, this.context);
       if (
         cReturn === null ||
-        !CStringArgument.isWritableCharPointer(
-          cReturn,
-          this.context.symbolTable,
-        )
+        !CStringArgument.isWritableCharPointer(cReturn, this.context)
       ) {
         continue;
       }

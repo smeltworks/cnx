@@ -86,8 +86,7 @@ class CLandingType {
   ): string | null {
     return (
       types.find(
-        (type) =>
-          !CStringArgument.isWritableCharPointer(type, context.symbolTable),
+        (type) => !CStringArgument.isWritableCharPointer(type, context),
       ) ??
       types[0] ??
       null

@@ -1,5 +1,5 @@
 import CPointerParameter from "./CPointerParameter";
-import type IResolvedSymbols from "../types/IResolvedSymbols";
+import type ICTypeNames from "./types/ICTypeNames";
 
 /** What 2.1's checks and 2.2's plan read of one C parameter (#2348 review) */
 interface ICStringParameter {
@@ -19,7 +19,7 @@ interface ICStringParameter {
 class CStringArgument {
   static isBuiltFor(
     parameter: ICStringParameter | undefined,
-    symbols: IResolvedSymbols | null,
+    names: ICTypeNames,
   ): boolean {
     if (parameter === undefined) return false;
     if (parameter.isArray === true) {
@@ -27,19 +27,16 @@ class CStringArgument {
         CStringArgument.baseOf(
           CStringArgument.unqualified(parameter.type),
           false,
-          symbols,
+          names,
         ).name === "char"
       );
     }
-    return CStringArgument.pointee(parameter.type, symbols)?.name === "char";
+    return CStringArgument.pointee(parameter.type, names)?.name === "char";
   }
 
-  static mayPointInto(
-    returnType: string | null,
-    symbols: IResolvedSymbols | null,
-  ): boolean {
+  static mayPointInto(returnType: string | null, names: ICTypeNames): boolean {
     if (returnType === null) return false;
-    const pointee = CStringArgument.pointee(returnType, symbols)?.name;
+    const pointee = CStringArgument.pointee(returnType, names)?.name;
     return (
       pointee === "char" ||
       pointee === "signed char" ||
@@ -53,11 +50,8 @@ class CStringArgument {
    * to `char` that is not const, or a typedef of one. A `cstring` is
    * `const char*` (ADR-046), so it cannot land there.
    */
-  static isWritableCharPointer(
-    type: string,
-    symbols: IResolvedSymbols | null,
-  ): boolean {
-    const pointee = CStringArgument.pointee(type, symbols);
+  static isWritableCharPointer(type: string, names: ICTypeNames): boolean {
+    const pointee = CStringArgument.pointee(type, names);
     return pointee?.name === "char" && !pointee.isConst;
   }
 
@@ -68,27 +62,37 @@ class CStringArgument {
    */
   private static pointee(
     type: string,
-    symbols: IResolvedSymbols | null,
+    names: ICTypeNames,
   ): { readonly name: string; readonly isConst: boolean } | null {
-    const pointer = CStringArgument.pointerOf(type, symbols);
+    const pointer = CStringArgument.pointerOf(type, names);
     const pointee =
       pointer === null ? null : CPointerParameter.pointee(pointer.text);
     return pointer === null || pointee === null
       ? null
-      : CStringArgument.baseOf(pointee, pointer.pointeeConst, symbols);
+      : CStringArgument.baseOf(pointee, pointer.pointeeConst, names);
   }
 
-  /** A type name with its typedefs of a type that is no pointer followed */
+  /**
+   * A type name with its typedefs of a type that is no pointer followed. A
+   * `<stdint.h>`-family name is the type the compiler's macros give it:
+   * `uint8_t` is `unsigned char` whether or not the run declared a typedef
+   * of it, and avr-libc's, `typedef unsigned int uint8_t
+   * __attribute__((__mode__(__QI__)))`, is not followed.
+   */
   private static baseOf(
     name: string,
     isConst: boolean,
-    symbols: IResolvedSymbols | null,
+    names: ICTypeNames,
   ): { readonly name: string; readonly isConst: boolean } {
     const seen = new Set<string>();
     let base = name;
     let baseConst = isConst;
     for (;;) {
-      const symbol = seen.has(base) ? undefined : symbols?.getCSymbol(base);
+      const integer = names.program.headerIntegerType(base);
+      if (integer !== null) return { name: integer, isConst: baseConst };
+      const symbol = seen.has(base)
+        ? undefined
+        : names.symbolTable.getCSymbol(base);
       seen.add(base);
       if (
         symbol?.kind !== "type" ||
@@ -110,7 +114,7 @@ class CStringArgument {
    */
   private static pointerOf(
     type: string,
-    symbols: IResolvedSymbols | null,
+    names: ICTypeNames,
   ): { readonly text: string; readonly pointeeConst: boolean } | null {
     const seen = new Set<string>();
     let text = type;
@@ -124,9 +128,9 @@ class CStringArgument {
         };
       }
       const name = CStringArgument.unqualified(text);
-      if (symbols === null || seen.has(name)) return null;
+      if (seen.has(name)) return null;
       seen.add(name);
-      const symbol = symbols.getCSymbol(name);
+      const symbol = names.symbolTable.getCSymbol(name);
       if (symbol?.kind !== "type" || typeof symbol.type !== "string") {
         return null;
       }

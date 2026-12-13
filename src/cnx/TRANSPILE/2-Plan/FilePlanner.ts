@@ -3505,7 +3505,7 @@ class FilePlanner {
           passing.param === undefined
             ? undefined
             : { type: passing.param.baseType, isArray: passing.param.isArray },
-          this.state.symbolTable,
+          this.state.typingContext(),
         )
       ) {
         continue;

@@ -1,0 +1,4 @@
+18:21 warning[E0896]: cnx cannot see how 'first_word' uses parameter 1, so passing 's + "y"' to it is not memory safe
+       help: Consider converting 'first_word' to cnx.
+16:21 error[E0948]: 'first_byte' returns a pointer, which may point into the string built for 's + "x"', parameter 1; that string does not outlive its block
+       help: ADR-045: copy 's + "x"' into a string<N> first, and pass that.
