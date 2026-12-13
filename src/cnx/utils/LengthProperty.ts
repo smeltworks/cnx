@@ -23,14 +23,16 @@ import type ILengthName from "./types/ILengthName";
 import type TLengthKind from "./types/TLengthKind";
 import type TLengthUnit from "./types/TLengthUnit";
 import type TType from "../types/TType";
+import type THeaderNamedType from "../types/THeaderNamedType";
+import HeaderReading from "./HeaderReading";
+import type THeaderTypeReader from "../types/THeaderTypeReader";
+import ReservedCnxName from "./ReservedCnxName";
 
 /** ADR-058 (#1975 review 2): a bool is one bit wide; its memory is C's */
 const BOOL_BITS = 1;
 
 /** A cnx declaration by C name -- Program's, or what a file can see */
 type TSymbolLookup = (cName: string) => TSymbol | undefined;
-/** #1975 review: a header type's width, for a cnx field of one; null for none */
-type THeaderBits = (typeName: string) => number | null;
 
 const KINDS: ReadonlyArray<TLengthKind> = ["value", "type", "memory"];
 const UNITS: ReadonlyArray<TLengthUnit> = [
@@ -114,11 +116,6 @@ class LengthProperty {
     return `(${LengthProperty.CHAR_COUNT_C_TYPE}) strlen(${operand})`;
   }
 
-  /** The C helpers a runtime integer length is written with (`HelperGenerator`) */
-  static readonly VALUE_BIT_LENGTH = "cnx_value_bit_length";
-  static readonly VALUE_CHAR_COUNT = "cnx_value_char_count";
-  static readonly VALUE_CHAR_COUNT_SIGNED = "cnx_value_char_count_signed";
-
   /**
    * ADR-058: C's memory of `dimensions` elements, each `element` -- a
    * `sizeof`, or a string buffer's chars -- in the memory row's C type
@@ -151,11 +148,11 @@ class LengthProperty {
 
   /** The helper a runtime integer length needs, if any: 2.2 plans it, 2.3 emits it */
   static helperOf(rule: TLengthRule): string | null {
-    if (rule.kind === "bits") return LengthProperty.VALUE_BIT_LENGTH;
+    if (rule.kind === "bits") return ReservedCnxName.VALUE_BIT_LENGTH_HELPER;
     if (rule.kind !== "decimal") return null;
     return rule.signed
-      ? LengthProperty.VALUE_CHAR_COUNT_SIGNED
-      : LengthProperty.VALUE_CHAR_COUNT;
+      ? ReservedCnxName.VALUE_CHAR_COUNT_SIGNED_HELPER
+      : ReservedCnxName.VALUE_CHAR_COUNT_HELPER;
   }
 
   /**
@@ -374,19 +371,18 @@ class LengthProperty {
   static elementBitsOfType(
     type: TType,
     lookup: TSymbolLookup,
-    headerBits?: THeaderBits,
+    read: THeaderTypeReader,
   ): number | null {
     switch (type.kind) {
       case "struct": {
         const struct = LengthProperty.struct(type.name, lookup);
-        if (struct)
-          return LengthProperty.structBits(struct, lookup, headerBits);
+        if (struct) return LengthProperty.structBits(struct, lookup, read);
         // A header's struct, which a cnx field names as a struct (#1975)
-        return headerBits?.(type.name) ?? null;
+        return LengthProperty.headerTypeBits(type, read);
       }
       case "external":
         // A header's type, measured as the header's own struct is (#1975)
-        return headerBits?.(type.name) ?? null;
+        return LengthProperty.headerTypeBits(type, read);
       case "primitive":
         return type.primitive === "bool"
           ? BOOL_BITS
@@ -406,6 +402,14 @@ class LengthProperty {
       default:
         return null;
     }
+  }
+
+  /** A header's type named in a declaration, as `HeaderReading` reads it (#2531) */
+  private static headerTypeBits(
+    type: THeaderNamedType,
+    read: THeaderTypeReader,
+  ): number | null {
+    return HeaderReading.ofType(type, read)?.bits ?? null;
   }
 
   /**
@@ -442,14 +446,14 @@ class LengthProperty {
   static structBits(
     struct: IStructSymbol,
     lookup: TSymbolLookup,
-    headerBits?: THeaderBits,
+    read: THeaderTypeReader,
   ): number | null {
     let bits = 0;
     for (const field of struct.fields.values()) {
       const fieldBits = LengthProperty.of(
         "bit_length",
         LengthProperty.fieldDimensions(field.type, field.dimensions ?? []),
-        LengthProperty.elementBitsOfType(field.type, lookup, headerBits),
+        LengthProperty.elementBitsOfType(field.type, lookup, read),
       );
       if (fieldBits === null) return null;
       bits += fieldBits;

@@ -25,12 +25,10 @@ import ExpressionChildren from "../../utils/ExpressionChildren";
 import ExpressionShape from "../../utils/ExpressionShape";
 import OperandTyper from "../../utils/OperandTyper";
 import ArrayValueRule from "../../utils/ArrayValueRule";
-import ConstantExpression from "./helpers/ConstantExpression";
-import type IVariableDeclarationSyntax from "../../types/syntax/IVariableDeclarationSyntax";
-import type IFunctionDeclarationSyntax from "../../types/syntax/IFunctionDeclarationSyntax";
 import ForHeaderVariable from "../../utils/ForHeaderVariable";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import TypeText from "../../utils/TypeText";
+import type TTypeSyntax from "../../types/syntax/TTypeSyntax";
 import StringUtils from "../../utils/StringUtils";
 import type IValuePosition from "../../types/IValuePosition";
 import type IValuePositions from "../../types/IValuePositions";
@@ -56,19 +54,12 @@ class WholeArrayValueAnalyzer {
         WholeArrayValueAnalyzer.isArrayCopy(value, at)
       ) {
         WholeArrayValueAnalyzer.markAsked(value, at, positions, asked);
-        found.push(
-          ...this.arrayCopy(
-            value,
-            at,
-            this.declaredDimensions(declared.declaration),
-            "declaration",
-          ),
-        );
+        found.push(...this.arrayCopy(value, at, at.dimensions, "declaration"));
         continue;
       }
       if (declared?.kind === "return" && at.isArray && !at.inList) {
         WholeArrayValueAnalyzer.markAsked(value, at, positions, asked);
-        found.push(...this.returned(value, at, declared.function));
+        found.push(...this.returned(value, at, declared.function.returnType));
         continue;
       }
       if (!StructInitializerType.takesWholeArrayAt(at)) continue;
@@ -174,52 +165,37 @@ class WholeArrayValueAnalyzer {
   /**
    * #1209: a function's array return is copied into the caller's buffer, so
    * the value has the return type's shape and element type, or is a list of
-   * its count, as a declaration's initializer is (ADR-035)
+   * its count, as a declaration's initializer is (ADR-035). A list counted
+   * against a C header typedef's sizes is about the typedef, as a
+   * declaration's is.
    */
   private returned(
     value: TExpression,
     at: IValuePosition,
-    fn: IFunctionDeclarationSyntax,
+    returnType: TTypeSyntax,
   ): IArrayDeclarationError[] {
-    const type = fn.returnType;
-    const dimensions = this.folded(
-      type.kind === "array" ? type.dimensions : [],
-    );
+    const dimensions = at.dimensions;
     const element =
       at.typeText === null ? null : TypeText.withoutDimensions(at.typeText);
     if (value.kind === "arrayInitializer") {
+      const declaredAt = BindingSite.ofTypedefShape(
+        returnType,
+        at.typeText,
+        this.context,
+      );
       return ArrayListCount.mismatches(
         value,
         dimensions,
         element,
         this.context,
+      ).map((error) =>
+        declaredAt === undefined ? error : { ...error, declaredAt },
       );
     }
     if (ExpressionShape.isStringLiteral(value)) {
       return WholeArrayValueAnalyzer.check(value, at, this.context);
     }
     return this.arrayCopy(value, at, dimensions, "return type");
-  }
-
-  /** A declaration's sizes, folded where they fold, as its list is counted */
-  private declaredDimensions(
-    declaration: IVariableDeclarationSyntax,
-  ): ReadonlyArray<number | string> {
-    const type = declaration.type;
-    return this.folded([
-      ...(type.kind === "array" ? type.dimensions : []),
-      ...declaration.dimensions,
-    ]);
-  }
-
-  private folded(
-    sizes: ReadonlyArray<TExpression | null>,
-  ): ReadonlyArray<number | string> {
-    return sizes.map((size) =>
-      size === null
-        ? ""
-        : (ConstantExpression.valueAt(size, this.context) ?? size.written),
-    );
   }
 
   /**

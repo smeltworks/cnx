@@ -1,0 +1,29 @@
+// test-error
+// test-adr: 072
+#pragma target cortex-m7
+// ADR-072 Part 2 (#2588), E0872 across ONE include hop(s): every bit 1 written
+// to a bit or a field of a `w0c` member declared in another file -- the
+// `imported direct` column of E0872's ADR-072 matrix.
+
+#include "lib/status-registers.cnx"
+
+// NEGATIVE CONTROL -- the same imported members cleared with 0, and the rw
+// member set with 1.
+void okWrites() {
+    TIM2.SR.UIF <- false;
+    TIM2.RAW[3] <- false;
+    TIM2.CR1[3] <- true;
+}
+
+// ASSERTION 1 -- top-level function
+void main() {
+    TIM2.SR.UIF <- true;
+}
+
+scope Board {
+    // ASSERTION 2 -- scope method, a field and a bit range
+    public void go() {
+        global.TIM2.SR.ERR <- 0xF;
+        global.TIM2.RAW[0, 4] <- 0xF;
+    }
+}

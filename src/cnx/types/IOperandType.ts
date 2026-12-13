@@ -1,7 +1,9 @@
+import type IHeaderTypeReading from "./IHeaderTypeReading";
 import type IUnreadBitWidth from "./IUnreadBitWidth";
 import type TEssentialCategory from "./TEssentialCategory";
 import type TOverflowBehavior from "./TOverflowBehavior";
 import type TValueBinding from "./TValueBinding";
+import type IOverflowBounds from "./IOverflowBounds";
 
 /**
  * What kind of expression produced an operand's type (#1668). The typer
@@ -98,6 +100,12 @@ interface IOperandType {
    * C header's value or call carries none.
    */
   readonly overflow: TOverflowBehavior | null;
+  /**
+   * ADR-044: the bounds of a bounded `overflow`, as 1.4 settled them, taken
+   * with it from the same declaration, field, result or cast -- never set
+   * apart from `overflow`. Null for a bare modifier and for none.
+   */
+  readonly overflowBounds: IOverflowBounds | null;
   /** Evaluating it calls a function, or reads a volatile or atomic declaration */
   readonly hasSideEffect: boolean;
   /**
@@ -125,6 +133,15 @@ interface IOperandType {
   readonly bitWidthUnread: boolean;
   /** Why, when `bitWidthUnread` (#2484 review) */
   readonly bitWidthUnreadWhy?: IUnreadBitWidth;
+  /**
+   * #2531: the header struct the value is, as the file that declared the
+   * value reads it, fields and all. Set where a cnx declaration's recorded
+   * reading types the value, and kept through its fields, elements and calls,
+   * so no member step looks the struct up again in this file's headers, which
+   * may declare it differently. Absent for a value this file's own headers
+   * type
+   */
+  readonly header?: IHeaderTypeReading;
   readonly form: TOperandForm;
   /** For a name-rooted operand, what the root name binds to */
   readonly binding: TValueBinding | null;

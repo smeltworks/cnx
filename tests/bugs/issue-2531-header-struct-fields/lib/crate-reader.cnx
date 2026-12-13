@@ -1,0 +1,9 @@
+// Issue #2531 helper: Crate as other-crates.h declares it, used only inside a
+// function body, so this file's generated header includes no C header.
+// lib/crates.cnx names Crate in its interface, as crates-interface.h declares
+// it.
+#include "other-crates.h"
+
+u32 crateReaderBits() {
+    return Crate.type_bit_length;
+}

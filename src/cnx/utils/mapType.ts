@@ -63,8 +63,9 @@ function isBuiltInType(typeName: string): boolean {
     return true;
   }
 
-  // Issue #427: string<N> is a built-in type
-  if (/^string<\d+>$/.test(typeName)) {
+  // Issue #427: string<N> is a built-in type, and so is a parameter's
+  // unsized `string` (#2160), which a header writes as `const char*`
+  if (/^string(?:<\d+>)?$/.test(typeName)) {
     return true;
   }
 

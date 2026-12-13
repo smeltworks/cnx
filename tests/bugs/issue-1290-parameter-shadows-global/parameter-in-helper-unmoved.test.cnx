@@ -1,0 +1,32 @@
+// test-execution
+// test-adr: 057
+// ADR-057's move of a parameter that hides a file-scope name (#1290) is about
+// the file the parameter is in. `helper-parameter.cnx` can see no `raw`, so its
+// parameter keeps its name, and its .h and .c are the same whichever file
+// includes it. Its snapshots beside it assert that. Before, the global `raw`
+// declared below, which the helper cannot see, moved the helper's parameter
+// to `pass__raw`.
+//
+// NEGATIVE CONTROL: this file's own parameter `raw` does hide this file's
+// global, so it still moves, and `global.raw` reaches the global.
+
+#include "helper-parameter.cnx"
+
+mut u8 raw <- 7;
+
+u8 sum(u8 raw) {
+    return raw + global.raw;
+}
+
+u32 main() {
+    u8 passed <- pass(3);
+    if (passed != 3) {
+        return 1;
+    }
+    u8 summed <- sum(5);
+    if (summed != 12) {
+        return 2;
+    }
+    raw <- passed;
+    return 0;
+}

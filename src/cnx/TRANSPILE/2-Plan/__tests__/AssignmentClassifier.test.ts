@@ -1,4 +1,6 @@
 import ClampTypes from "../ClampTypes";
+import OverflowHelper from "../OverflowHelper";
+import type IPlannedLinkReduction from "../types/IPlannedLinkReduction";
 import { readFileSync } from "node:fs";
 import type IOperandType from "../../../types/IOperandType";
 import type TSubscriptKind from "../../../types/TSubscriptKind";
@@ -27,6 +29,9 @@ function classify(ctx: IAssignmentContext): AssignmentKind {
 }
 
 /** Declare `name`'s type for this case's target binding (#1668) */
+/** #1754: a float value's type, as of `2.5` in `y *<- 2.5` -- 2.1 evaluates the compound at no integer type */
+const FLOATING = HandlerTestUtils.operandOf("f32", false, false);
+
 function declare(name: string, info: TTypeInfo): void {
   HandlerTestUtils.declareTypes(state, [[name, info]]);
 }
@@ -37,6 +42,7 @@ function declare(name: string, info: TTypeInfo): void {
 function createMockContext(
   state: TranspileState,
   overrides: Partial<IAssignmentContext> = {},
+  valueType?: IOperandType | null,
 ): IAssignmentContext {
   // Compute resolvedBaseIdentifier from resolvedTarget if not explicitly provided
   const resolvedTarget = overrides.resolvedTarget ?? "x";
@@ -58,7 +64,6 @@ function createMockContext(
     hasValue: false,
     valueExpressionType: () => null,
     valueIntegerType: () => null,
-    valueHasFloatingOperand: () => false,
     foldValue: () => undefined,
     identifiers: ["x"],
     subscriptCount: 0,
@@ -85,13 +90,16 @@ function createMockContext(
     plannedWholeArray: null,
     plannedBitmapWidth: null,
     plannedBitmapClamp: null,
+    plannedBounds: null,
+    plannedStoreBounds: null,
+    narrowBounds: HandlerTestUtils.narrowBounds,
     ...overrides,
   } as IAssignmentContext;
   // #1668 (C7): what the target writes, as the binder would bind it
   const target = overrides.target ?? HandlerTestUtils.targetOf(state, ctx);
   const plannedOverflow =
     overrides.plannedOverflow === undefined
-      ? HandlerTestUtils.plannedClampOf(ctx, target)
+      ? HandlerTestUtils.plannedClampOf(ctx, target, valueType)
       : overrides.plannedOverflow;
   return withPlannedCopy({ ...ctx, target, plannedOverflow }, overrides);
 }
@@ -137,6 +145,7 @@ function typedLast(
     bitmapTypeName: null,
     callbackTypeName: null,
     overflow: null,
+    overflowBounds: null,
     hasSideEffect: false,
     volatileAccess: false,
     signChosenByCompiler: false,
@@ -705,6 +714,44 @@ describe("AssignmentClassifier - Special Compound", () => {
     setupSymbols();
   });
 
+  // ADR-044 (#2602): a compound into a bounded place is written through its
+  // helper whatever its shape; the same element without bounds is `op=`
+  it("classifies a compound into a bounded element as an overflow helper", () => {
+    declare(
+      "digits",
+      createTypeInfo({
+        isArray: true,
+        arrayDimensions: [4],
+      }),
+    );
+    const element = (plannedBounds: IPlannedLinkReduction | null) =>
+      typedLast(
+        createMockContext(state, {
+          identifiers: ["digits"],
+          subscriptCount: 1,
+          hasArrayAccess: true,
+          isSimpleIdentifier: false,
+          isCompound: true,
+          cOp: "-=",
+          plannedOverflow: null,
+          plannedBounds,
+        }),
+        "array_element",
+      );
+    const bounds: IPlannedLinkReduction = {
+      narrowing: {
+        helper: OverflowHelper.ofBoundedOperation("sub", "u8"),
+        low: { text: "0U", typeName: "u8", verbatim: false, casts: [] },
+        high: { text: "9U", typeName: "u8", verbatim: false, casts: [] },
+        declaredAt: "its-position",
+      },
+      ofOperands: true,
+    };
+
+    expect(classify(element(bounds))).toBe(AssignmentKind.OVERFLOW_HELPER);
+    expect(classify(element(null))).toBe(AssignmentKind.ARRAY_ELEMENT);
+  });
+
   it("classifies atomic RMW", () => {
     declare(
       "counter",
@@ -768,8 +815,9 @@ describe("AssignmentClassifier - Special Compound", () => {
     const overflowHelperOf = (written: IOperandType | null) =>
       AssignmentClassifier.overflowOfWrite(
         written,
+        written?.overflow ?? null,
         "+<-",
-        () => false,
+        written,
         null,
         false,
       );
@@ -784,6 +832,33 @@ describe("AssignmentClassifier - Special Compound", () => {
     expect(overflowHelperOf({ ...u8, dimensions: [4] })).toBeNull();
     expect(overflowHelperOf({ ...u8, overflow: "wrap" })).toBeNull();
     expect(overflowHelperOf(null)).toBeNull();
+  });
+
+  // #1754 review: a compound runs at the type 2.1 evaluated it at, as its
+  // `y <- y op b` does, and only one that computes in an integer type calls
+  // the integer helper -- at the type the target writes
+  it.each([
+    ["the target's integer type", "u8", "cnx_clamp_add_u8"],
+    ["a wider integer type", "u32", "cnx_clamp_add_u8"],
+    ["a floating type", "f32", null],
+    ["no type", null, null],
+  ])("computed in %s, calls %s", (_label, computedIn, expected) => {
+    const u8 = {
+      ...HandlerTestUtils.operandOf("u8", true, false),
+      overflow: "clamp" as const,
+    };
+    const helper = AssignmentClassifier.overflowOfWrite(
+      u8,
+      "clamp",
+      "+<-",
+      computedIn === null
+        ? null
+        : HandlerTestUtils.operandOf(computedIn, computedIn !== "f32", false),
+      null,
+      false,
+    );
+
+    expect(helper?.name ?? null).toBe(expected);
   });
 
   // ADR-034: 2.2 planned a whole bitmap's compound at its width
@@ -842,14 +917,17 @@ describe("AssignmentClassifier - Special Compound", () => {
       createTypeInfo({ baseType: "u32", overflowBehavior: "clamp" }),
     );
 
-    const ctx = createMockContext(state, {
-      identifiers: ["scaled"],
-      isSimpleIdentifier: true,
-      isCompound: true,
-      cOp: "*=",
-      cnxOp: "*<-",
-      valueHasFloatingOperand: () => true,
-    });
+    const ctx = createMockContext(
+      state,
+      {
+        identifiers: ["scaled"],
+        isSimpleIdentifier: true,
+        isCompound: true,
+        cOp: "*=",
+        cnxOp: "*<-",
+      },
+      FLOATING,
+    );
 
     expect(classify(ctx)).toBe(AssignmentKind.SIMPLE);
   });
@@ -870,16 +948,19 @@ describe("AssignmentClassifier.compoundOverflow (#1668)", () => {
       baseType,
       overflowBehavior: overflowBehavior as "clamp" | "wrap",
     });
-    const ctx = createMockContext(new TranspileState(), {
-      cnxOp,
-      valueHasFloatingOperand: () => floating,
-      target: {
-        root: null,
-        rootTypeInfo: typeInfo,
-        typeInfo,
-        last: undefined,
+    const ctx = createMockContext(
+      new TranspileState(),
+      {
+        cnxOp,
+        target: {
+          root: null,
+          rootTypeInfo: typeInfo,
+          typeInfo,
+          last: undefined,
+        },
       },
-    });
+      floating ? FLOATING : undefined,
+    );
 
     expect(AssignmentClassifier.compoundOverflow(ctx)?.operation ?? null).toBe(
       expected,

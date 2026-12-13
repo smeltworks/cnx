@@ -19,6 +19,11 @@
    the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
    uint8_t parameter would return 0 -- the opposite of saturation. */
 
+static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
+    return (uint32_t)(a + (uint32_t)b);
+}
+
 static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     if (b > (uint32_t)(UINT8_MAX - a)) return UINT8_MAX;
     return (uint8_t)(a + (uint8_t)b);
@@ -33,7 +38,7 @@ int main(void) {
     if (extern_counter != 42) {
         return 2U;
     }
-    extern_counter += 8U;
+    extern_counter = cnx_clamp_add_u32(extern_counter, 8U);
     if (extern_counter != 50) {
         return 3U;
     }

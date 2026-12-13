@@ -49,6 +49,7 @@ describe("SymbolTable", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       };
 
       symbolTable.addTSymbol(symbol);
@@ -81,6 +82,7 @@ describe("SymbolTable", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
 
       symbolTable.addTSymbol({
@@ -99,6 +101,7 @@ describe("SymbolTable", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
 
       const retrieved = symbolTable.getTSymbol("duplicate");
@@ -125,6 +128,7 @@ describe("SymbolTable", () => {
           isAtomic: false,
           isVolatile: false,
           overflowBehavior: "clamp",
+          overflowBounds: null,
         },
         {
           ...TestSymbolUtils.base({
@@ -142,6 +146,7 @@ describe("SymbolTable", () => {
           isAtomic: false,
           isVolatile: false,
           overflowBehavior: "clamp",
+          overflowBounds: null,
         },
       ];
 
@@ -243,6 +248,102 @@ describe("SymbolTable", () => {
       symbolTable.markPointerTypedef("HandleRef");
       expect(fromB.isOpaqueType("Handle")).toBe(true);
       expect(fromB.isPointerTypedef("HandleRef")).toBe(true);
+    });
+  });
+
+  describe("getStructLayout by header (#2736)", () => {
+    // Two headers declare Gauge: /plain.h with plain fields, /packed.h with
+    // bit-fields, whose layout cnx does not sum
+    const declareGauge = (table: SymbolTable): void => {
+      table.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/plain.h",
+      );
+      table.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        4,
+        "/packed.h",
+      );
+    };
+
+    beforeEach(() => {
+      declareGauge(symbolTable);
+      symbolTable.setStructLayout("Gauge", "bit-packed", "/packed.h");
+    });
+
+    it("reads the layout of the header whose fields a view reads", () => {
+      const fromPlain = symbolTable.seenFrom(new Set(["/plain.h"]));
+      const fromPacked = symbolTable.seenFrom(new Set(["/packed.h"]));
+      expect(fromPlain.getStructLayout("Gauge")).toBeNull();
+      expect(fromPacked.getStructLayout("Gauge")).toBe("bit-packed");
+    });
+
+    it("keeps the run-wide answer for the table and a view naming neither", () => {
+      expect(symbolTable.getStructLayout("Gauge")).toBe("bit-packed");
+      const fromNeither = symbolTable.seenFrom(new Set(["/other.h"]));
+      expect(fromNeither.getStructLayout("Gauge")).toBe("bit-packed");
+    });
+
+    it("answers run-wide with any header's layout, whichever header came last", () => {
+      // The run-wide fields merge every header's, so they sum only when
+      // every declaration does: the layout recorded first stands, and a
+      // header declaring Gauge plainly after it does not make the merge sum
+      const packedFirst = new SymbolTable();
+      packedFirst.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        4,
+        "/packed.h",
+      );
+      packedFirst.setStructLayout("Gauge", "bit-packed", "/packed.h");
+      packedFirst.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/plain.h",
+      );
+      expect(packedFirst.getStructLayout("Gauge")).toBe("bit-packed");
+    });
+
+    it("merges a cached header's layout beside the one the table holds", () => {
+      const cached = new SymbolTable();
+      cached.setStructLayout("Gauge", "union", "/union.h");
+
+      symbolTable.restoreStructState(cached.serializeStructState());
+
+      const fromUnion = symbolTable.seenFrom(new Set(["/union.h"]));
+      const fromPacked = symbolTable.seenFrom(new Set(["/packed.h"]));
+      symbolTable.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/union.h",
+      );
+      expect(fromUnion.getStructLayout("Gauge")).toBe("union");
+      expect(fromPacked.getStructLayout("Gauge")).toBe("bit-packed");
+    });
+
+    it("carries each header's layout across the cache round trip", () => {
+      const warm = new SymbolTable();
+      warm.restoreStructState(symbolTable.serializeStructState());
+      declareGauge(warm);
+      const fromPlain = warm.seenFrom(new Set(["/plain.h"]));
+      const fromPacked = warm.seenFrom(new Set(["/packed.h"]));
+      expect(fromPlain.getStructLayout("Gauge")).toBeNull();
+      expect(fromPacked.getStructLayout("Gauge")).toBe("bit-packed");
     });
   });
 
@@ -420,6 +521,7 @@ describe("SymbolTable", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       });
 
       symbolTable.addCSymbol({
@@ -462,6 +564,7 @@ describe("SymbolTable", () => {
         }),
         returnType: TTypeUtils.createPrimitive("void"),
         returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
         parameters: [],
         visibility: "public",
       } as IFunctionSymbol);
@@ -846,7 +949,7 @@ describe("SymbolTable", () => {
     it("carries a struct's layout across the cache round trip (#1975 review)", () => {
       // A warm-cache build that forgot `Un` is a union would sum its fields
       const source = new SymbolTable();
-      source.setStructLayout("Un", "union");
+      source.setStructLayout("Un", "union", "/un.h");
 
       symbolTable.restoreStructState(source.serializeStructState());
 
@@ -860,7 +963,7 @@ describe("SymbolTable", () => {
       symbolTable.restoreStructState({
         ...state,
         // A cache written by a build that knew a layout this one does not
-        structLayouts: JSON.parse('[["Un", "padded"]]'),
+        structLayoutsByFile: JSON.parse('[["Un", [["/un.h", "padded"]]]]'),
       });
 
       expect(symbolTable.getStructLayout("Un")).toBeNull();
@@ -906,6 +1009,7 @@ describe("SymbolTable", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
       };
     }
 

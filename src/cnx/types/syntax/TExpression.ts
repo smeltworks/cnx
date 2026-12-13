@@ -1,3 +1,4 @@
+import type IOverflowBoundsSyntax from "./IOverflowBoundsSyntax";
 import type ISyntaxNode from "./ISyntaxNode";
 import type TBinaryLevel from "./TBinaryLevel";
 import type TBinaryOperator from "./TBinaryOperator";
@@ -67,6 +68,8 @@ type TExpression = ISyntaxNode &
         readonly type: TTypeSyntax;
         /** ADR-044: `(clamp u16)w`'s written modifier; null when none is written */
         readonly overflow: TOverflowBehavior | null;
+        /** ADR-044: `(clamp(0, 100) u8)x`'s bounds; null when none are written */
+        readonly overflowBounds: IOverflowBoundsSyntax | null;
         readonly operand: TExpression;
       }
     /**

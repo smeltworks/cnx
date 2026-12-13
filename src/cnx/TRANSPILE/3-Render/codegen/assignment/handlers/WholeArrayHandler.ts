@@ -40,6 +40,8 @@ function handleWholeArray(ctx: IAssignmentContext): string {
     target = `(*${pointer})`;
   }
 
+  // ADR-044 (#2602): each element copied into a bounded array is narrowed
+  const bounds = ctx.plannedStoreBounds;
   lines.push(
     ...ArrayInitHelper.elementCopy(
       target,
@@ -48,6 +50,9 @@ function handleWholeArray(ctx: IAssignmentContext): string {
         : { text: temp.name, grouped: false },
       plan.dimensions,
       state,
+      bounds === null
+        ? undefined
+        : (element) => ctx.narrowBounds(bounds, [element]),
     ),
   );
   return lines.join("\n");

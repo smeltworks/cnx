@@ -9,6 +9,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import DeclaredPointer from "../../../../cnx/utils/DeclaredPointer";
 import installMockSymbols from "../../../../cnx/TRANSPILE/__tests__/installMockSymbols";
 import TranspileState from "../../../../cnx/TRANSPILE/TranspileState";
+import type IFileTyping from "../../../../cnx/types/IFileTyping";
 import SymbolRegistry from "../../../../cnx/PARSE/3-Declare/SymbolRegistry";
 import ScopeUtils from "../../../../cnx/utils/ScopeUtils";
 import Program from "../../../../cnx/PARSE/4-Resolve/Program";
@@ -41,6 +42,20 @@ describe("TranspileState", () => {
     state = new TranspileState();
     state.sourcePath = "test.cnx";
     TestSymbolTable.install(state);
+  });
+
+  describe("the file's typing (#1754 review)", () => {
+    it("refuses to hand out a typing 2.2 never set", () => {
+      expect(() => state.fileTyping()).toThrow(
+        "2.2 and 2.3 set the file's typing before reading it",
+      );
+    });
+
+    it("hands out the record 2.2 set, as one object", () => {
+      const typing = {} as unknown as IFileTyping;
+      state.useTyping(typing);
+      expect(state.fileTyping()).toBe(typing);
+    });
   });
 
   describe("Scope Member Helpers", () => {

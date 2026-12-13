@@ -1,0 +1,56 @@
+// test-error
+// test-adr: 035
+// ADR-035, E0866 for a C header's array typedef wherever a whole array is
+// taken other than a declaration's list: a struct field, a parameter, an
+// assignment target, and a local given something other than a list. Each
+// judges `bytes_t` (`uint8_t[3]`) as it judges its `u8[3]` twin.
+#include "array-typedef.h"
+
+struct Packet {
+    bytes_t data;
+    name_t label;
+}
+
+bytes_t table <- [1, 2, 3];
+u8[2] pair <- [1, 2];
+
+void take(bytes_t values) {
+    u8 first <- values[0];
+    if (first = 9) {
+        return;
+    }
+}
+
+void fields() {
+    // NEGATIVE CONTROL -- exactly three elements, and a string with room for
+    // its terminator.
+    Packet ok <- { data: [1, 2, 3], label: "abc" };
+    // ASSERTION -- a field, short.
+    Packet shortList <- { data: [1, 2], label: "abc" };
+    // ASSERTION -- a field given a scalar.
+    Packet scalarValue <- { data: 5, label: "abc" };
+}
+
+void arguments() {
+    // NEGATIVE CONTROL -- exactly three elements.
+    take([1, 2, 3]);
+    // ASSERTION -- a parameter, short.
+    take([1, 2]);
+}
+
+void assignments() {
+    mut bytes_t target <- [1, 2, 3];
+    // NEGATIVE CONTROL -- exactly three elements.
+    target <- [4, 5, 6];
+    // ASSERTION -- an assignment target, short.
+    target <- [1, 2];
+}
+
+void locals() {
+    // NEGATIVE CONTROL -- a copy of another array of its shape.
+    bytes_t copied <- table;
+    // ASSERTION -- a local given a scalar.
+    bytes_t scalarLocal <- 5;
+    // ASSERTION -- a local given an array of another shape.
+    bytes_t otherShape <- pair;
+}

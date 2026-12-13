@@ -59,7 +59,6 @@ function createMockContext(
     floatBits: null,
     valueExpressionType: () => mockGetExpressionType(null),
     valueIntegerType: () => mockGetIntegerExpressionType(null),
-    valueHasFloatingOperand: () => false,
     bitmapField: null,
     atomic: null,
     foldValue: () =>
@@ -81,6 +80,9 @@ function createMockContext(
     // it is handed, so the mock context carries the same instance the test
     // set its facts up on.
     state,
+    plannedBounds: null,
+    plannedStoreBounds: null,
+    narrowBounds: HandlerTestUtils.narrowBounds,
     ...overrides,
   } as IAssignmentContext;
   // #1668 (C7): what the target writes, as the binder would bind it
@@ -256,7 +258,7 @@ describe("ArrayHandlers", () => {
   });
 
   // #1322: the twelve `throws ...` cases below now assert INVARIANTS, not
-  // diagnostics. ADR-052's slice rules are E0858-E0861 in pass 2.1, which halts
+  // diagnostics. ADR-007's slice rules are E0858-E0861 in pass 2.1, which halts
   // before codegen runs, so a slice reaching this handler has already been
   // checked. The assertion is the safety net for a DIVERGENCE between the two
   // -- 2.1 accepting something this code cannot emit -- and these cases are

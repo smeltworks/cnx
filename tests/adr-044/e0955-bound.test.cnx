@@ -1,0 +1,29 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`", declaration errors: each bound is a
+// value fixed at compile time -- a literal, a name without `mut`, or
+// arithmetic over them -- or it is E0955 (#2602). The bound here is a `mut`
+// variable, a parameter, a function call and a floating-point literal, on a
+// file-scope variable, in a function body and on a cast.
+//
+// NEGATIVE CONTROLS stay silent: a bound folded from a constant, and a
+// modifier on a type that is not an integer is E0955 for the type alone, its
+// bounds unread.
+
+u8 COUNT <- 20;
+mut u8 limit <- 9;
+
+mut clamp(0, COUNT) u8 fine <- 0;
+mut clamp(0, limit) u8 index <- 0;
+clamp(0.0, 1.0) f32 gain <- 0.5;
+
+u8 top() {
+    return 7;
+}
+
+u8 cap(u8 n, u8 raw) {
+    clamp(0, n) u8 byParameter <- 0;
+    clamp(0, top()) u8 byCall <- 0;
+    u8 byCast <- (wrap(0, 1.5) u8)raw;
+    return byParameter + byCall + byCast;
+}

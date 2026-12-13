@@ -22,6 +22,7 @@ import LiteralUtils from "./LiteralUtils";
 import IFloatLiteralParts from "../types/IFloatLiteralParts";
 import type TConstExpr from "../types/TConstExpr";
 import type TConstResult from "../types/TConstResult";
+import type TIntegerResult from "../types/TIntegerResult";
 import type IConstantEnvironment from "./types/IConstantEnvironment";
 import SaturationRule from "./SaturationRule";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
@@ -29,7 +30,6 @@ import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 type TBinary = Extract<TConstExpr, { kind: "binary" }>;
 type TValue = Extract<TConstResult, { kind: "value" }>;
 type TFloat = Extract<TConstResult, { kind: "float" }>;
-type TIntegerResult = Exclude<TConstResult, { kind: "float" }>;
 type TComparison = "<" | ">" | "<=" | ">=" | "=" | "!=";
 type TArithmetic = Exclude<TBinary["op"], TComparison | "&&" | "||">;
 
@@ -64,15 +64,11 @@ class ConstantEvaluator {
   }
 
   /**
-   * A constant expression's value as a number, integer or float, for the one
+   * A folded result's value as a number, integer or float, for the one
    * question ADR-051 asks of a divisor whatever its type: is it zero (§4,
    * #1268 review). Null for anything with no value.
    */
-  static numberValue(
-    expr: TConstExpr,
-    env: IConstantEnvironment,
-  ): number | null {
-    const result = ConstantEvaluator.fold(expr, env);
+  static numberOf(result: TConstResult): number | null {
     if (result.kind === "value") return Number(result.value);
     return result.kind === "float" ? result.value : null;
   }

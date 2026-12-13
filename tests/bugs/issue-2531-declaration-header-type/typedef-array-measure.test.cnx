@@ -1,0 +1,65 @@
+// test-execution
+// Issue #2531: 1.4 measures a value typed by a C array typedef through the
+// typedef's reading, as render types it. `row_t` is `uint16_t[4]`, so a
+// row_t's `type_element_count` is 4 and its element's `type_bit_length` 16,
+// and either sizes an array as a cnx u16[4]'s does: a global, a local, one
+// declared in another file, a scope member, a struct field, an element and
+// the typedef's own name. 1.4 started the measure at the value's own
+// dimensions, none, so each dimension below was E0909, and the one sized by
+// the typedef's name was an internal error.
+//
+// NEGATIVE CONTROL: a cnx u16[4] sizes its arrays the same way.
+#include "lib/row-types.h"
+#include "lib/rows.cnx"
+
+row_t rows <- [1, 2, 3, 4];
+u16[4] plain <- [1, 2, 3, 4];
+
+struct Frame {
+    row_t data;
+}
+
+scope Store {
+    public row_t kept <- [5, 6, 7, 8];
+}
+
+u32 main() {
+    row_t local <- [1, 2, 3, 4];
+    Frame frame <- { data: [1, 2, 3, 4] };
+    u8[rows.type_element_count] fromGlobal <- [0*];
+    if (fromGlobal.type_element_count != 4) {
+        return 1;
+    }
+    u8[local.type_element_count] fromLocal <- [0*];
+    if (fromLocal.type_element_count != 4) {
+        return 2;
+    }
+    u8[shared.type_element_count] fromIncluded <- [0*];
+    if (fromIncluded.type_element_count != 4) {
+        return 3;
+    }
+    u8[Store.kept.type_element_count] fromScope <- [0*];
+    if (fromScope.type_element_count != 4) {
+        return 4;
+    }
+    u8[frame.data.type_element_count] fromField <- [0*];
+    if (fromField.type_element_count != 4) {
+        return 5;
+    }
+    u8[rows[0].type_bit_length] fromElement <- [0*];
+    if (fromElement.type_element_count != 16) {
+        return 6;
+    }
+    u8[row_t.type_element_count] fromType <- [0*];
+    if (fromType.type_element_count != 4) {
+        return 7;
+    }
+    u8[plain.type_element_count] control <- [0*];
+    if (control.type_element_count != 4) {
+        return 8;
+    }
+    if (rows[3] + shared[3] + local[0] + frame.data[1] + Store.kept[0] != 20) {
+        return 9;
+    }
+    return 0;
+}

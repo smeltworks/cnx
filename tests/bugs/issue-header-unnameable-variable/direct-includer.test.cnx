@@ -1,0 +1,10 @@
+// test-cpp-only
+// test-execution
+// A file whose only public symbol is a variable of a namespaced C++ type
+// still writes a header, so this file's `#include "settings.hpp"` names a
+// file that exists. The header declares nothing for the variable.
+#include "settings.cnx"
+
+u32 main() {
+    return 0;
+}

@@ -1,5 +1,6 @@
 import type IComplianceAnnotation from "./types/IComplianceAnnotation";
 import type TNameMove from "../../types/TNameMove";
+import ReservedCnxName from "../../utils/ReservedCnxName";
 
 /**
  * 2.2 Plan -- which safety-standard rule shaped a construct, and how that is
@@ -55,7 +56,7 @@ class ComplianceAnnotations {
    */
   static readonly STRING_SELF_COPY: IComplianceAnnotation = {
     citation: `${ComplianceAnnotations.MISRA} 19.1`,
-    what: "string copied a character at a time by `cnx_string_copy`",
+    what: `string copied a character at a time by \`${ReservedCnxName.STRING_COPY_HELPER}\``,
     why: "`strncpy` would be passed overlapping arguments when a string is written from itself",
   };
 
@@ -77,7 +78,7 @@ class ComplianceAnnotations {
    */
   static readonly STRING_BUILT_APART: IComplianceAnnotation = {
     citation: `${ComplianceAnnotations.MISRA} 19.1`,
-    what: "string built in a temporary, then copied in by `cnx_string_copy`",
+    what: `string built in a temporary, then copied in by \`${ReservedCnxName.STRING_COPY_HELPER}\``,
     why: "copying the parts in place would overwrite characters a later part still reads when a part reads the string written",
   };
 
@@ -123,6 +124,27 @@ class ComplianceAnnotations {
     citation: "C11 6.7.9p4",
     what: "static-storage initializer written as its folded value",
     why: "C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one",
+  };
+
+  /**
+   * ADR-072 Part 2, #2630: a `w0c` value written into a member narrower than
+   * 32 bits is inverted as a `uint32_t`, because C promotes a narrower
+   * unsigned operand to `int` before `~`.
+   */
+  static readonly ZERO_TO_CLEAR_PROMOTION: IComplianceAnnotation = {
+    citation: "C11 6.3.1.1p2, C++ [conv.prom]",
+    what: "`w0c` value widened to `uint32_t` before `~`",
+    why: "inverting it in the member's narrower type would invert a value promoted to `int`, which is signed wherever `int` is wider than the member, and the `&` with an unsigned mask would convert the negative result back",
+  };
+
+  /**
+   * ADR-072 Part 2: a `w0c` single bit or folded field of a member wider
+   * than 8 bits and narrower than 32 inverts its constant in `uint32_t`.
+   */
+  static readonly ZERO_TO_CLEAR_INVERTED_WIDE: IComplianceAnnotation = {
+    citation: `${ComplianceAnnotations.MISRA} 10.8`,
+    what: "`w0c` bit pattern (a bit, a run-time bool's `0U`/`1U`, or a folded field) shifted and inverted as a `uint32_t`",
+    why: "shifting and inverting it in its own type gives a composite value whose essential type can be narrower than the member, `unsigned char` for `1U << n`, and casting that to the wider member would convert a composite value to a wider essential type, which the rule forbids",
   };
 
   /**
@@ -243,6 +265,8 @@ class ComplianceAnnotations {
       ComplianceAnnotations.TERNARY_ARM,
       ComplianceAnnotations.STATIC_VALUE,
       ComplianceAnnotations.NULL_POINTER,
+      ComplianceAnnotations.ZERO_TO_CLEAR_PROMOTION,
+      ComplianceAnnotations.ZERO_TO_CLEAR_INVERTED_WIDE,
       ComplianceAnnotations.sliceUnroll("uint8_t", "uint32_t"),
       ComplianceAnnotations.floatBitsUnion("float", "uint32_t"),
       ComplianceAnnotations.movedName("hidesFileScope", "g", "f__g"),

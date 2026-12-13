@@ -60,6 +60,9 @@ import SafeDivisionAnalyzer from "./SafeDivisionAnalyzer";
 import CPointerArgumentAnalyzer from "./CPointerArgumentAnalyzer";
 import BitAccessAnalyzer from "./BitAccessAnalyzer";
 import DeclarationModifierAnalyzer from "./DeclarationModifierAnalyzer";
+import OverflowModifierAnalyzer from "./OverflowModifierAnalyzer";
+import BoundedStoreAnalyzer from "./BoundedStoreAnalyzer";
+import BoundedOperationAnalyzer from "./BoundedOperationAnalyzer";
 import SizeofAnalyzer from "./SizeofAnalyzer";
 import NullSpellingAnalyzer from "./NullSpellingAnalyzer";
 import StructLiteralAnalyzer from "./StructLiteralAnalyzer";
@@ -71,10 +74,11 @@ import LoopAnalyzer from "./LoopAnalyzer";
 import SliceAssignmentAnalyzer from "./SliceAssignmentAnalyzer";
 import ControllingExpressionAnalyzer from "./ControllingExpressionAnalyzer";
 import IntegerConversionAnalyzer from "./IntegerConversionAnalyzer";
-import ValuePositions from "./helpers/ValuePositions";
+import FileTyping from "./helpers/FileTyping";
 import WholeBitmapOperations from "./helpers/WholeBitmapOperations";
 import type IFileAnalysis from "./types/IFileAnalysis";
 import type IValuePositions from "../../types/IValuePositions";
+import type IAnalysisContext from "./types/IAnalysisContext";
 import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import LengthPropertyAnalyzer from "./LengthPropertyAnalyzer";
 import TypeNameValueAnalyzer from "./TypeNameValueAnalyzer";
@@ -195,16 +199,13 @@ function runAnalyzers(
     CodedErrorText.of(e.code, e.message, e.severity);
 
   // #1456: the caller's, always. No fallback to shared state -- see the field.
-  const context = options.context;
-  // #1991: one walk, shared by every step that types a value by its
-  // position, and handed on to 2.2. Walked when the first such step runs, as
-  // each step walked it itself before; an earlier step's error stops the run
-  // first.
-  let walked: IValuePositions | null = null;
-  const positions = (): IValuePositions => {
-    walked ??= ValuePositions.of(parsed.program, context);
-    return walked;
-  };
+  // #1991, #1754: one walk, shared by every step that types a value by its
+  // position, and the evaluations decided after it, each the first time a
+  // step asks, and both handed on to 2.2
+  const typing = new FileTyping(parsed.program, options.context);
+  const positions = (): IValuePositions => typing.positions();
+  // Every step types with them
+  const context: IAnalysisContext = typing.context;
 
   // ADR-034: which operations are whole-bitmap operations, decided once from
   // the positions, for the known-bits fold and for 2.2
@@ -306,6 +307,13 @@ function runAnalyzers(
       run: () => new UndeclaredTypeAnalyzer(context).analyze(parsed.program),
     },
     {
+      // After the undefined-type check, so every written type reaching here
+      // denotes something the typer can classify, and before any rule reads
+      // the modifier an operation follows
+      label: "overflow modifiers on non-integer types (ADR-044, E0955)",
+      run: () => new OverflowModifierAnalyzer(context).analyze(parsed.program),
+    },
+    {
       // #2583: after the undefined-type check, so every field type reaching
       // here denotes something, and before anything reads or writes a field
       label: "bitmap field types (ADR-034, E0950/E0951)",
@@ -323,9 +331,7 @@ function runAnalyzers(
       label:
         "header bit-fields with no range cnx knows (ADR-034, E0944, E0946)",
       run: () =>
-        new BitFieldRangeAnalyzer(context, positions().positions).analyze(
-          parsed.program,
-        ),
+        new BitFieldRangeAnalyzer(context, positions()).analyze(parsed.program),
     },
     {
       label: "call analysis (ADR-030: define-before-use)",
@@ -356,6 +362,7 @@ function runAnalyzers(
         new ShiftAnalyzer(context).analyze(
           parsed.program,
           wholeBitmapOperations(),
+          positions(),
         ),
     },
     {
@@ -368,12 +375,20 @@ function runAnalyzers(
       // reports E0850 first (#1191).
       label:
         "operator operand types (MISRA C:2012 Rule 10.1, E0804/E0806/E0807/E0925)",
-      run: () => new OperatorOperandAnalyzer(context).analyze(parsed.program),
+      run: () =>
+        new OperatorOperandAnalyzer(context).analyze(
+          parsed.program,
+          positions(),
+        ),
     },
     {
       label:
         "mixed essential type category (MISRA C:2012 Rule 10.4, ADR-024 / Issue #1091)",
-      run: () => new MixedTypeCategoryAnalyzer(context).analyze(parsed.program),
+      run: () =>
+        new MixedTypeCategoryAnalyzer(context).analyze(
+          parsed.program,
+          positions(),
+        ),
     },
     {
       label: "string compared with a non-string (ADR-045, E0929)",
@@ -412,7 +427,10 @@ function runAnalyzers(
       label:
         "compound assignment needs a whole storage location (ADR-007, E0857)",
       run: () =>
-        new CompoundAssignmentAnalyzer(context).analyze(parsed.program),
+        new CompoundAssignmentAnalyzer(context).analyze(
+          parsed.program,
+          positions(),
+        ),
     },
     {
       label: "C++ constructor arguments must be read-only (ADR-071, #375)",
@@ -498,8 +516,20 @@ function runAnalyzers(
       run: () =>
         new IntegerConversionAnalyzer(context).analyze(
           parsed.program,
-          positions().positions,
+          positions(),
         ),
+    },
+    {
+      // After integer conversions: arithmetic that leaves its type's range
+      // is E0910 there first, before it is judged by its operands' bounds
+      label: "operations over bounded operands (ADR-044, E0910)",
+      run: () => new BoundedOperationAnalyzer(context).analyze(parsed.program),
+    },
+    {
+      // After integer conversions: a value its type cannot hold is E0868
+      // there first, by the type's range, before it is judged by the bounds
+      label: "stores into a bounded place (ADR-044, E0868)",
+      run: () => new BoundedStoreAnalyzer(context).analyze(parsed.program),
     },
     {
       label: "scope access (ADR-016, E0435-E0437)",
@@ -515,6 +545,7 @@ function runAnalyzers(
         new RegisterAccessAnalyzer(context).analyze(
           parsed.program,
           positions(),
+          typing.subscriptWidths(),
         ),
     },
     {
@@ -527,7 +558,11 @@ function runAnalyzers(
     {
       label:
         "array initializer element counts (ADR-035, E0866); a header typedef array in a for header (ADR-036, E0917)",
-      run: () => new ArrayDeclarationAnalyzer(context).analyze(parsed.program),
+      run: () =>
+        new ArrayDeclarationAnalyzer(context).analyze(
+          parsed.program,
+          positions(),
+        ),
     },
     {
       label: "constant array index bounds (ADR-036, E0854)",
@@ -631,19 +666,18 @@ function runAnalyzers(
     }
   }
 
-  return halted
-    ? {
-        errors,
-        valuePositions: null,
-        clampedBitmapWrites: null,
-        wholeBitmapOperations: null,
-      }
-    : {
-        errors,
-        valuePositions: positions(),
-        clampedBitmapWrites: enumTypeSafety.clampedWrites(),
-        wholeBitmapOperations: wholeBitmapOperations(),
-      };
+  return {
+    errors,
+    typing: halted
+      ? null
+      : {
+          valuePositions: positions(),
+          evaluations: typing.evaluations(),
+          subscriptWidths: typing.subscriptWidths(),
+          wholeBitmapOperations: wholeBitmapOperations(),
+          clampedBitmapWrites: enumTypeSafety.clampedWrites(),
+        },
+  };
 }
 
 export default runAnalyzers;

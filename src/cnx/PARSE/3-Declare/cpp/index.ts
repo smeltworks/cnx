@@ -143,11 +143,27 @@ class CppResolver {
         continue;
       }
 
-      // A NON-pointer typedef (`typedef unsigned char byte_t;`) is still
-      // collected as a variable, which is wrong -- but downstream code depends
-      // on the symbol existing, and simply skipping it changes generated C for
-      // any file including such a header. Registering it as a type instead is
-      // tracked as #1213.
+      // #1213: `typedef Y X;` names a type, as `using X = Y;` does, so one
+      // in a namespace is read by its path too. An array or function typedef
+      // and an anonymous struct's keep the paths below, which read them.
+      if (
+        decl.isTypedef &&
+        anonymousClass === null &&
+        declarator.name &&
+        !declarator.isFunction &&
+        declarator.arrayDimensions.length === 0
+      ) {
+        ctx.symbols.push(
+          TypeAliasCollector.collect(
+            declarator.name,
+            ctx.sourceFile,
+            decl.span,
+            decl.baseType,
+            ctx.currentNamespace,
+          ),
+        );
+        continue;
+      }
       CppResolver._collectDeclarator(
         declarator,
         decl.baseType,

@@ -7,6 +7,7 @@ import IFunctionSignature from "../../../../types/IFunctionSignature";
 import ICallbackTypeInfo from "../../../../types/ICallbackTypeInfo";
 import type IResolvedSymbols from "../../../../types/IResolvedSymbols";
 import ICodeGenSymbols from "../../../../types/ICodeGenSymbols";
+import type THeaderTypeReader from "../../../../types/THeaderTypeReader";
 import type IProgram from "../../../../types/IProgram";
 
 interface IGeneratorInput {
@@ -32,6 +33,9 @@ interface IGeneratorInput {
 
   /** The program's declarations, by C name -- a struct's fields (#1535) */
   readonly program: IProgram | null;
+
+  /** #2531: a type's name as the file being generated reads it, through 1.4's reader */
+  readonly readHeaderType: THeaderTypeReader;
 }
 
 export default IGeneratorInput;

@@ -1,0 +1,55 @@
+// Issue #2531 helper: Sample, Depth and Handle, named in this file's interface,
+// as samples-interface.h declares them. lib/sample-reader.cnx reads each from
+// other-samples.h, which declares it differently.
+#include "samples-interface.h"
+
+struct SampleRecord {
+    Sample value;
+}
+
+struct HandleRecord {
+    Handle data;
+}
+
+scope SampleBox {
+    public mut Sample value;
+}
+
+scope HandleBox {
+    public mut Handle data;
+
+    public void init() {
+        data <- handle_frame();
+    }
+}
+
+mut Sample sharedSample <- 7;
+mut Depth sharedDepth <- 9;
+mut Sample[2] sampleRow <- [1, 2];
+
+Sample giveSample() {
+    Sample value <- 44;
+    return value;
+}
+
+Depth giveDepth() {
+    Depth value <- 45;
+    return value;
+}
+
+Sample[2] giveSampleRow() {
+    return [3, 4];
+}
+
+Handle giveHandle() {
+    return handle_frame();
+}
+
+HandleRecord makeHandleRecord() {
+    HandleRecord record <- { data: handle_frame() };
+    return record;
+}
+
+u32 passSample(Sample value) {
+    return value;
+}

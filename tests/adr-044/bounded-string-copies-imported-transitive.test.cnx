@@ -1,0 +1,24 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): a string given a bounded
+// `u8` array is narrowed a character at a time, here into `sharedRing`
+// (`wrap(10, 20)`), declared two includes away, through
+// adr-044-bounded-relay.cnx. "a" is 97 and its terminating 0; into
+// `wrap(10, 20)` they are 20 and 11.
+// NEGATIVE CONTROL: `plain`, a `u8[2]` with no bounds, keeps 97.
+#include "adr-044-bounded-relay.cnx"
+
+u32 main() {
+    sharedRing <- "a";
+    if (sharedRing[0] != 20) {
+        return 1;
+    }
+    if (sharedRing[1] != 11) {
+        return 2;
+    }
+    u8[2] plain <- "a";
+    if (plain[0] != 97) {
+        return 3;
+    }
+    return 0;
+}

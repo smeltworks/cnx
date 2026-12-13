@@ -1,7 +1,7 @@
 import type IPlannedBitmapOperation from "./IPlannedBitmapOperation";
 import type IPlannedCharacterWrite from "./IPlannedCharacterWrite";
 import type IPlannedOverflowHelper from "../../../types/IPlannedOverflowHelper";
-import type IPlannedSafeDivision from "../../../types/IPlannedSafeDivision";
+import type IPlannedSafeDivisionCall from "./IPlannedSafeDivisionCall";
 import type TStringValueForm from "../../../types/TStringValueForm";
 import type IPlannedArgument from "./IPlannedArgument";
 import type IPlannedFunctionParameter from "./IPlannedFunctionParameter";
@@ -27,6 +27,7 @@ import type IPlannedCast from "./IPlannedCast";
 import type IPlannedOverflowChain from "./IPlannedOverflowChain";
 import type IPlannedSliceSource from "./IPlannedSliceSource";
 import type IPlannedWholeArrayWrite from "./IPlannedWholeArrayWrite";
+import type IPlannedDeclarationCopy from "./IPlannedDeclarationCopy";
 import type IPlannedExpectedType from "./IPlannedExpectedType";
 import type IPlannedStaticValue from "./IPlannedStaticValue";
 import type TType from "../../../types/TType";
@@ -34,6 +35,9 @@ import type TPlannedLazyTernary from "./TPlannedLazyTernary";
 import type IPlannedType from "./IPlannedType";
 import type TNegativeMinimum from "./TNegativeMinimum";
 import type IPlannedBitmapClamp from "./IPlannedBitmapClamp";
+import type IPlannedLinkReduction from "./IPlannedLinkReduction";
+import type IPlannedBoundsNarrowing from "./IPlannedBoundsNarrowing";
+import type IPlannedEntryNarrowing from "./IPlannedEntryNarrowing";
 import type TStructInitializerForm from "./TStructInitializerForm";
 import type IFileSetup from "../../types/IFileSetup";
 import type IHeaderSetup from "../../types/IHeaderSetup";
@@ -55,7 +59,11 @@ interface IFilePlan {
 
   /** Which private scope consts are inlined, not declared (#282) */
   readonly inlinedConsts: ReadonlySet<TDeclarationSyntax>;
-  /** #1094: each bit-range width written as its folded value */
+  /**
+   * #1094: each bit-range width written as its folded value: 2.1's map,
+   * folded once (`SubscriptWidth.ofProgram`), never folded again here (third
+   * review of #2604)
+   */
   readonly foldedWidths: ReadonlyMap<TExpression, number>;
   /** #2493: each case label naming a local const, as its value is written */
   readonly localLabels: ReadonlyMap<TCaseLabelSyntax, IConstSpelling>;
@@ -98,6 +106,45 @@ interface IFilePlan {
   readonly complementCasts: ReadonlyMap<TExpressionOf<"unary">, string>;
   /** ADR-034 (#2583): each run-time value written to a whole bitmap, clamped field by field */
   readonly bitmapClamps: ReadonlyMap<TExpression, IPlannedBitmapClamp>;
+  /** ADR-044 (#2602): each run-time value stored into a bounded place, narrowed into its bounds */
+  readonly boundedStores: ReadonlyMap<TExpression, IPlannedBoundsNarrowing>;
+  /**
+   * ADR-044 (#2602): each whole array stored into a bounded array, with the
+   * narrowing each element takes as it is copied (`BoundsNarrowing.ofStores`)
+   */
+  readonly boundedArrayStores: ReadonlyMap<
+    TExpression,
+    IPlannedBoundsNarrowing
+  >;
+  /**
+   * ADR-044 (#2602): the temporary each string a bounded `u8` array is given
+   * by a declaration or a struct field fills, copied from a character at a
+   * time, each narrowed (`FilePlanner.planNarrowedStrings`)
+   */
+  readonly narrowedStrings: ReadonlyMap<TExpression, IPlannedWholeArrayWrite>;
+  /** ADR-044 (#2602): each bounded parameter passed by value, narrowed on entry */
+  readonly entryNarrowings: ReadonlyMap<
+    IParameterSyntax,
+    IPlannedEntryNarrowing
+  >;
+  /**
+   * ADR-044 (#2602): each write of part of a bounded place, a bit range of
+   * an integer or a slice of an array, with the narrowing of what it stores
+   * (`BoundsNarrowing.ofPartialWrite`)
+   */
+  readonly boundedPartialWrites: ReadonlyMap<
+    IAssignmentSyntax,
+    IPlannedBoundsNarrowing
+  >;
+  /**
+   * ADR-044 (#2602): each compound write into a bounded place, with how its
+   * one link reduces into its operands' bounds or is narrowed into the
+   * target's (`BoundsNarrowing.ofCompound`)
+   */
+  readonly boundedCompounds: ReadonlyMap<
+    IAssignmentSyntax,
+    IPlannedLinkReduction
+  >;
   /** ADR-034 (#2583): each compound assignment to a whole bitmap, its result clamped field by field */
   readonly compoundBitmapClamps: ReadonlyMap<
     IAssignmentSyntax,
@@ -127,8 +174,8 @@ interface IFilePlan {
   >;
   /** ADR-049: each assignment, and how it is written atomically (null: it is not atomic) */
   readonly atomicForms: ReadonlyMap<IAssignmentSyntax, IPlannedAtomic | null>;
-  /** ADR-051: each written `safe_div`/`safe_mod` call, and the helper it is written as */
-  readonly safeDivisions: ReadonlyMap<TExpression, IPlannedSafeDivision>;
+  /** ADR-051: each written `safe_div`/`safe_mod` call, and how it is written */
+  readonly safeDivisions: ReadonlyMap<TExpression, IPlannedSafeDivisionCall>;
   /** ADR-044: each written `+ - * / %` chain, and the overflow helpers it calls (null: none) */
   readonly overflowChains: ReadonlyMap<
     TExpression,
@@ -138,6 +185,14 @@ interface IFilePlan {
   readonly overflowNegations: ReadonlyMap<
     TExpressionOf<"unary">,
     IPlannedOverflowHelper
+  >;
+  /**
+   * ADR-044 (#2418, #2602): each written unary `-` over a bounded operand,
+   * and how its exact value reduces into the operand's bounds
+   */
+  readonly boundedNegations: ReadonlyMap<
+    TExpressionOf<"unary">,
+    IPlannedLinkReduction
   >;
   /** ADR-044: each assignment, and the overflow helper it calls (null: none) */
   readonly compoundOverflows: ReadonlyMap<
@@ -185,6 +240,11 @@ interface IFilePlan {
     IAssignmentSyntax,
     IPlannedWholeArrayWrite
   >;
+  /**
+   * #1209, #2491: each declaration's initializer that is another array, and
+   * how the declaration is copied into from it
+   */
+  readonly declarationCopies: ReadonlyMap<TExpression, IPlannedDeclarationCopy>;
 
   /**
    * MISRA 10.3 (#845): the C type a compound write to a narrow variable is
@@ -207,7 +267,10 @@ interface IFilePlan {
   readonly writerMaskedRanges: ReadonlySet<TPostfixOpSyntax>;
   /** ADR-044: every overflow helper the file calls, by the name 2.2 decided */
   readonly overflowHelpers: ReadonlyMap<string, IPlannedOverflowHelper>;
-  /** #1927: the C types the file's text uses, which decide `<stdint.h>`/`<stdbool.h>` */
+  /**
+   * #1927: the C types the file's text uses, which decide `<stdint.h>`,
+   * `<stdbool.h>` and `<stddef.h>`
+   */
   readonly cTypes: ReadonlySet<string>;
   /** The type each value is rendered against; a value not listed has none */
   readonly expectedTypes: ReadonlyMap<TExpression, IPlannedExpectedType>;

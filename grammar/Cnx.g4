@@ -131,7 +131,7 @@ memberName
     | 'const' | 'mut' | 'volatile' | 'void' | 'if' | 'else' | 'while' | 'do' | 'for'
     | 'forever' | 'switch' | 'case' | 'default' | 'return' | 'true' | 'false' | 'C_NULL' | 'NULL'
     | 'string' | 'sizeof' | 'bitmap8' | 'bitmap16' | 'bitmap24' | 'bitmap32'
-    | 'rw' | 'ro' | 'wo' | 'w1c' | 'w1s' | 'clamp' | 'wrap' | 'atomic' | 'critical'
+    | 'rw' | 'ro' | 'wo' | 'w1c' | 'w0c' | 'w1s' | 'clamp' | 'wrap' | 'atomic' | 'critical'
     | 'u8' | 'u16' | 'u32' | 'u64' | 'i8' | 'i16' | 'i32' | 'i64' | 'f32' | 'f64'
     | 'bool' | 'ISR'
     ;
@@ -141,6 +141,7 @@ accessModifier
     | 'ro'      // Read-Only
     | 'wo'      // Write-Only
     | 'w1c'     // Write-1-to-Clear
+    | 'w0c'     // Write-0-to-Clear (ADR-072 Part 2)
     | 'w1s'     // Write-1-to-Set
     ;
 
@@ -204,7 +205,7 @@ parameterList
     ;
 
 parameter
-    : constModifier? mutModifier? type IDENTIFIER arrayDimension*
+    : constModifier? mutModifier? overflowModifier? type IDENTIFIER arrayDimension*
     ;
 
 // ADR-071 parses `const` only to reject it: read-only is the default
@@ -221,10 +222,17 @@ volatileModifier
     : 'volatile'
     ;
 
-// ADR-044: Overflow behavior modifier
+// ADR-044: Overflow behavior modifier, optionally bounded: `clamp(0, 100)`
 overflowModifier
-    : 'clamp'    // Saturating arithmetic (safe default)
-    | 'wrap'     // Two's complement wrap (opt-in)
+    : ('clamp'    // Saturating arithmetic (safe default)
+    | 'wrap')     // Two's complement wrap (opt-in)
+      overflowBounds?
+    ;
+
+// ADR-044: the bounds of a `clamp(low, high)` or `wrap(low, high)`, each a
+// value fixed at compile time, as an array dimension is
+overflowBounds
+    : '(' expression ',' expression ')'
     ;
 
 // ADR-049: Atomic modifier for ISR-safe variables
@@ -739,6 +747,7 @@ RW          : 'rw';
 RO          : 'ro';
 WO          : 'wo';
 W1C         : 'w1c';
+W0C         : 'w0c';
 W1S         : 'w1s';
 
 // Overflow behavior keywords (ADR-044)

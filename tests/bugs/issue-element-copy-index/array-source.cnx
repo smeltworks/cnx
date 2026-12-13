@@ -1,0 +1,8 @@
+// A `u8` here plans <stdint.h> for this file, so only the includer's own
+// copies decide whether the includer plans `uint32_t`
+u8 marker <- 1;
+f32[4] base <- [1.0, 2.0, 3.0, 4.0];
+
+f32[4] give() {
+    return base;
+}

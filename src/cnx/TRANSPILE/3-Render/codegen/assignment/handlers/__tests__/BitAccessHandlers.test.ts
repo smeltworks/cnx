@@ -43,7 +43,6 @@ function createMockContext(
     floatBits: null,
     valueExpressionType: () => null,
     valueIntegerType: () => null,
-    valueHasFloatingOperand: () => false,
     bitmapField: null,
     atomic: null,
     foldValue: () =>
@@ -65,6 +64,9 @@ function createMockContext(
     // it is handed, so the mock context carries the same instance the test
     // set its facts up on.
     state,
+    plannedBounds: null,
+    plannedStoreBounds: null,
+    narrowBounds: HandlerTestUtils.narrowBounds,
     ...overrides,
   } as IAssignmentContext;
   // #1668 (C7): what the target writes, as the binder would bind it

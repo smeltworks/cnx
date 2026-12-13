@@ -1,0 +1,111 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): "Every store into a bounded
+// place is narrowed into `low..high`", at each place a store can reach: a
+// scope member, written bare and through `this`; a `for` header's
+// declaration and update; an atomic variable; an element's field through a
+// subscript; a nested struct and an array of structs as initializers; a
+// fill with a run-time value; and a field and an element written through a
+// `mut` parameter. 150 stored into a `clamp(0, 100)` place reads 100, and a
+// run-time 12 filled into `clamp(0, 9)` elements reads 9.
+// NEGATIVE CONTROL: `panel.side[1]` takes 12, which is inside 0 to 100, and
+// stays 12.
+struct Gauge {
+    clamp(0, 100) u8 level;
+}
+
+struct Panel {
+    Gauge main;
+    Gauge[2] side;
+}
+
+scope Meter {
+    mut clamp(0, 100) u8 level <- 0;
+
+    public void set(u8 v) {
+        level <- v;
+    }
+
+    public void setThis(u8 v) {
+        this.level <- v;
+    }
+
+    public u8 get() {
+        return level;
+    }
+}
+
+atomic clamp(0, 100) u8 shared <- 0;
+mut Gauge[3] gauges <- [{ level: 0 }, { level: 0 }, { level: 0 }];
+
+void feed(mut Gauge g, u8 v) {
+    g.level <- v;
+}
+
+void fillFirst(mut clamp(0, 9) u8[4] digits, u8 v) {
+    digits[0] <- v;
+}
+
+u32 stores(u8 v, u8 i, u8 k) {
+    mut u8 passes <- 0;
+    for (mut clamp(0, 9) u8 d <- v; d < 9; d <- d + k) {
+        passes +<- 1;
+    }
+    if (passes != 0) {
+        return 10;
+    }
+    for (mut clamp(0, 9) u8 e <- 0; e < 9; e <- e + k) {
+        passes +<- 1;
+    }
+    if (passes != 1) {
+        return 11;
+    }
+    shared <- v;
+    if (shared != 100) {
+        return 12;
+    }
+    gauges[i].level <- v;
+    if (gauges[i].level != 100) {
+        return 13;
+    }
+    Panel panel <- { main: { level: v }, side: [{ level: v }, { level: k }] };
+    if (panel.main.level != 100) {
+        return 14;
+    }
+    if (panel.side[0].level != 100) {
+        return 15;
+    }
+    if (panel.side[1].level != 12) {
+        return 16;
+    }
+    clamp(0, 9) u8[3] run <- [k*];
+    if (run[2] != 9) {
+        return 17;
+    }
+    mut Gauge local <- { level: 0 };
+    feed(local, v);
+    if (local.level != 100) {
+        return 18;
+    }
+    mut clamp(0, 9) u8[4] digits <- [0*];
+    fillFirst(digits, v);
+    if (digits[0] != 9) {
+        return 19;
+    }
+    return 0;
+}
+
+u32 main() {
+    Meter.set(150);
+    u8 first <- Meter.get();
+    if (first != 100) {
+        return 1;
+    }
+    Meter.set(5);
+    Meter.setThis(200);
+    u8 second <- Meter.get();
+    if (second != 100) {
+        return 2;
+    }
+    return stores(150, 1, 12);
+}

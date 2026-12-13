@@ -243,3 +243,5 @@ describe("TType", () => {
     });
   });
 });
+
+// #2531: the record 1.4 leaves on a header type named in a declaration

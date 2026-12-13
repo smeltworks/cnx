@@ -10,6 +10,7 @@ import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import type THeaderMacro from "../../../../../cnx/types/THeaderMacro";
+import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 
 function analyze(
   source: string,
@@ -21,7 +22,10 @@ function analyze(
     symbolTable,
     macros,
   });
-  return new MixedTypeCategoryAnalyzer(context).analyze(syntax);
+  return new MixedTypeCategoryAnalyzer(context).analyze(
+    syntax,
+    ValuePositions.of(syntax, context),
+  );
 }
 
 describe("MixedTypeCategoryAnalyzer", () => {
@@ -841,7 +845,9 @@ describe("MixedTypeCategoryAnalyzer -- an integer beside an unreadable header ma
       { cppMode: false, macros: { RAW: { kind: "unreadable" } } },
     );
     expect(
-      new MixedTypeCategoryAnalyzer(context).analyze(syntax).map((e) => e.code),
+      new MixedTypeCategoryAnalyzer(context)
+        .analyze(syntax, ValuePositions.of(syntax, context))
+        .map((e) => e.code),
     ).toEqual([code]);
   });
 });

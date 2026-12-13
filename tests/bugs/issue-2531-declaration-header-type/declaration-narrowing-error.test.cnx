@@ -1,0 +1,43 @@
+// test-error
+// Issue #2531: a header type named in a cnx declaration is the type its
+// declaring file's own headers make, in a file that reads the declaration.
+// lib/samples.cnx and lib/levels.cnx name header types in their interfaces.
+// lib/sample-reader.cnx and lib/level-reader.cnx use the same names, inside a
+// function body, from headers that declare them differently, so their generated
+// headers include no C header and each translation unit sees one declaration.
+// This file includes lib/level-reader.cnx first, so the build's first
+// declaration of Level and Height is not the one lib/levels.cnx reads. A read
+// that narrows is E0869 and an argument that does not fit is E0868, at the
+// declaring file's type.
+// declaration-narrowing-reversed-error.test.cnx is this file with its includes
+// in the other order.
+#include "lib/level-reader.cnx"
+#include "lib/samples.cnx"
+#include "lib/levels.cnx"
+#include "lib/sample-reader.cnx"
+
+void readEach() {
+    // Level and Height are levels.cnx's u32, so each narrows into a u8
+    u8 fromCall <- giveLevel();
+    LevelRecord levelRecord <- { value: 5 };
+    u8 fromField <- levelRecord.value;
+    u8 fromScope <- LevelBox.value;
+    u8 fromGlobal <- sharedLevel;
+    u8 fromChain <- giveHeight();
+    u8 fromElement <- levelRow[1];
+    u8 fromReturned <- giveLevelRow()[1];
+    // Sample is samples.cnx's u8, so 300 does not fit its parameter
+    u32 overSample <- passSample(300);
+
+    // NEGATIVE CONTROL -- samples.cnx's u8 fits a u8, and 70000 fits
+    // levels.cnx's u32
+    u8 sampleCall <- giveSample();
+    SampleRecord sampleRecord <- { value: 5 };
+    u8 sampleField <- sampleRecord.value;
+    u8 sampleScope <- SampleBox.value;
+    u8 sampleGlobal <- sharedSample;
+    u8 depthCall <- giveDepth();
+    u8 sampleElement <- sampleRow[1];
+    u8 sampleReturned <- giveSampleRow()[1];
+    u32 fitsLevel <- passLevel(70000);
+}

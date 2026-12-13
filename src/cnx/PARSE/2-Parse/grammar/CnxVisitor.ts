@@ -35,6 +35,7 @@ import { ConstModifierContext } from "./CnxParser.js";
 import { MutModifierContext } from "./CnxParser.js";
 import { VolatileModifierContext } from "./CnxParser.js";
 import { OverflowModifierContext } from "./CnxParser.js";
+import { OverflowBoundsContext } from "./CnxParser.js";
 import { AtomicModifierContext } from "./CnxParser.js";
 import { ArrayDimensionContext } from "./CnxParser.js";
 import { VariableDeclarationContext } from "./CnxParser.js";
@@ -300,6 +301,12 @@ export class CnxVisitor<Result> extends AbstractParseTreeVisitor<Result> {
      * @return the visitor result
      */
     visitOverflowModifier?: (ctx: OverflowModifierContext) => Result;
+    /**
+     * Visit a parse tree produced by `CnxParser.overflowBounds`.
+     * @param ctx the parse tree
+     * @return the visitor result
+     */
+    visitOverflowBounds?: (ctx: OverflowBoundsContext) => Result;
     /**
      * Visit a parse tree produced by `CnxParser.atomicModifier`.
      * @param ctx the parse tree

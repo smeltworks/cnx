@@ -7,19 +7,18 @@
 import type IOperandType from "../../types/IOperandType";
 import type ITypingContext from "../../types/ITypingContext";
 import type TExpression from "../../types/syntax/TExpression";
-import ConstantFold from "../../utils/ConstantFold";
+import Evaluated from "../../utils/Evaluated";
 
 class PlanTyping {
-  /** An operand's value where it is written, when it is known at compile time */
+  /**
+   * An operand's value where it is written, when it is known at compile
+   * time: 2.1's fold (#1754), the one E0811 reads too
+   */
   static constantValue(
     expr: TExpression,
     typing: ITypingContext,
   ): number | null {
-    return ConstantFold.expressionValue(
-      typing.program,
-      typing.sourceFile,
-      expr,
-    );
+    return Evaluated.operandValue(expr, typing);
   }
 
   /**

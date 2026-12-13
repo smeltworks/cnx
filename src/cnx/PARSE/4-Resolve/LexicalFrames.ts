@@ -12,6 +12,7 @@
  */
 import ConstantFold from "../../utils/ConstantFold";
 import DefinitionPoint from "../../utils/DefinitionPoint";
+import type THeaderTypeReader from "../../types/THeaderTypeReader";
 import DeferredTypes from "./DeferredTypes";
 import type IConstantEnvironment from "../../utils/types/IConstantEnvironment";
 import type TConstExpr from "../../types/TConstExpr";
@@ -21,8 +22,10 @@ import type ILocalDeclaration from "../../types/ILocalDeclaration";
 import type ISourceSpan from "../../types/ISourceSpan";
 import type TDefinedAt from "../../utils/types/TDefinedAt";
 import QualifiedCName from "../../utils/QualifiedCName";
+import ReservedCnxName from "../../utils/ReservedCnxName";
 import type TNameMove from "../../types/TNameMove";
 import SourceOrder from "../../utils/SourceOrder";
+import OverflowBounds from "../../utils/OverflowBounds";
 
 /** A use's position */
 type TPosition = Pick<ISourceSpan, "line" | "column">;
@@ -49,6 +52,8 @@ interface ISettleFacts {
   readonly isFileScopeName: (cName: string) => boolean;
   /** Whether a type name is a function the file can see (#1984) */
   readonly isFunctionType: (cName: string) => boolean;
+  /** A header's type as the file's own headers read it (#2531) */
+  readonly readHeaderType: THeaderTypeReader;
   readonly env: IConstantEnvironment;
   readonly settledOf: Map<ILocalDeclaration, ILocalDeclaration>;
   /** The file's unsettled frames, which the binder walks */
@@ -74,6 +79,8 @@ class LexicalFrames {
     isFileScopeName: (cName: string) => boolean,
     /** Whether a type name is a function the file can see (#1984) */
     isFunctionType: (cName: string) => boolean,
+    /** A header's type as the file's own headers read it (#2531) */
+    readHeaderType: THeaderTypeReader,
     /**
      * Filled with each declaration's settled copy, for a caller that must read
      * the same answer -- a function's parameters, which the header writes
@@ -91,6 +98,7 @@ class LexicalFrames {
       scopeTypeCName,
       isFileScopeName,
       isFunctionType,
+      readHeaderType,
       env,
       settledOf,
       root: frame,
@@ -264,7 +272,13 @@ class LexicalFrames {
   private static settleDeclaration(
     declaration: ILocalDeclaration,
     functionCName: string | null,
-    { scopeTypeCName, env, isFileScopeName, isFunctionType }: ISettleFacts,
+    {
+      scopeTypeCName,
+      env,
+      isFileScopeName,
+      isFunctionType,
+      readHeaderType,
+    }: ISettleFacts,
     /** The settled local its own name binds to inside it, if any */
     shadowed: ILocalDeclaration | undefined,
   ): ILocalDeclaration {
@@ -276,6 +290,7 @@ class LexicalFrames {
       declaration.type,
       scopeTypeCName,
       isFunctionType,
+      readHeaderType,
     );
     const constValue =
       ConstantFold.hasCompileTimeValue(declaration) &&
@@ -287,14 +302,45 @@ class LexicalFrames {
       ...declaration,
       type,
       arrayDimensions: Object.freeze(arrayDimensions),
+      // ADR-044: a bound is fixed at compile time, so it settles as a dimension does
+      overflowBounds:
+        declaration.overflowBounds === null
+          ? null
+          : OverflowBounds.settled(declaration.overflowBounds, env),
       constValue,
-      ...LexicalFrames.emittedName(
+      ...LexicalFrames.names(
         declaration,
-        functionCName,
-        isFileScopeName,
-        declaration.spellsOwnName ? (shadowed?.emittedName ?? null) : null,
+        LexicalFrames.emittedName(
+          declaration,
+          functionCName,
+          isFileScopeName,
+          declaration.spellsOwnName ? (shadowed?.emittedName ?? null) : null,
+        ),
       ),
     });
+  }
+
+  /**
+   * The C names a declaration is emitted and read under. ADR-044 (#2602): a
+   * bounded parameter passed by value -- read-only, and not an array -- is
+   * narrowed on entry into a local the body reads instead. A `mut` or array
+   * parameter is passed by address, and so is not narrowed on entry.
+   */
+  private static names(
+    declaration: ILocalDeclaration,
+    emitted: { emittedName: string; nameMoves: ReadonlyArray<TNameMove> },
+  ): Pick<ILocalDeclaration, "emittedName" | "narrowedName" | "nameMoves"> {
+    const narrowsOnEntry =
+      declaration.kind === "parameter" &&
+      declaration.isConst &&
+      declaration.arrayDimensions.length === 0 &&
+      declaration.overflowBounds !== null;
+    return {
+      ...emitted,
+      narrowedName: narrowsOnEntry
+        ? ReservedCnxName.narrowedParameter(emitted.emittedName)
+        : null,
+    };
   }
 
   /**

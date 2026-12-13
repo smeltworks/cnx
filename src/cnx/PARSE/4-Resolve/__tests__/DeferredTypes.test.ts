@@ -15,6 +15,9 @@ import DeferredTypes from "../DeferredTypes";
 import SymbolGuards from "../../../types/symbols/SymbolGuards";
 import TypeResolver from "../../../utils/TypeResolver";
 
+/** No headers: no type name is a header's (#2531) */
+const NO_HEADER_TYPES = () => null;
+
 let registry = new SymbolRegistry();
 
 beforeEach(() => {
@@ -44,6 +47,7 @@ describe("DeferredTypes.settle", () => {
           : undefined,
       () => false, // no headers: nothing is opaque (#1722)
       () => false,
+      NO_HEADER_TYPES,
     );
     const origin = settled.find((sym) => sym.name === "origin");
     expect(origin && SymbolGuards.isFunction(origin)).toBe(true);
@@ -58,6 +62,7 @@ describe("DeferredTypes.settle", () => {
       () => undefined,
       () => false,
       () => false,
+      NO_HEADER_TYPES,
     );
     const bare = unqualified.find((sym) => sym.name === "origin");
     if (bare && SymbolGuards.isFunction(bare)) {
@@ -83,6 +88,7 @@ describe("DeferredTypes.settle", () => {
         scopePath === "Sensor" && name === "Mode" ? "Sensor__Mode" : undefined,
       () => false,
       () => false,
+      NO_HEADER_TYPES,
     );
     const flags = settled.find((sym) => sym.kind === "bitmap");
     expect(flags?.kind).toBe("bitmap");
@@ -101,6 +107,7 @@ describe("DeferredTypes.settle", () => {
       () => undefined,
       () => false,
       () => false,
+      NO_HEADER_TYPES,
     );
     const bare = unqualified.find((sym) => sym.kind === "bitmap");
     if (bare?.kind === "bitmap") {
@@ -122,6 +129,7 @@ describe("DeferredTypes.settle", () => {
       () => undefined,
       (typeName) => typeName === "Dev",
       () => false,
+      NO_HEADER_TYPES,
     );
     const motor = settled.find((sym) => sym.name === "Motor");
     expect(motor?.kind).toBe("struct");
@@ -136,6 +144,7 @@ describe("DeferredTypes.settle", () => {
       () => undefined,
       () => false,
       () => false,
+      NO_HEADER_TYPES,
     );
     const unstamped = plain.find((sym) => sym.name === "Motor");
     if (unstamped?.kind === "struct") {
@@ -155,6 +164,7 @@ describe("DeferredTypes.settle", () => {
       () => undefined,
       () => false,
       (cName) => cName === "ETick",
+      NO_HEADER_TYPES,
     );
     const clock = settled.find((sym) => sym.name === "Clock");
     expect(clock?.kind).toBe("struct");
@@ -179,6 +189,7 @@ describe("DeferredTypes.settle", () => {
       () => undefined,
       () => false,
       (cName) => cName === "tick",
+      NO_HEADER_TYPES,
     );
     const clock = settled.find((sym) => sym.name === "Clock");
     expect(clock?.kind).toBe("struct");
@@ -199,6 +210,7 @@ describe("DeferredTypes.settle", () => {
       () => undefined,
       () => false,
       () => false,
+      NO_HEADER_TYPES,
     );
     const unsettled = plain.find((sym) => sym.name === "Clock");
     if (unsettled?.kind === "struct") {

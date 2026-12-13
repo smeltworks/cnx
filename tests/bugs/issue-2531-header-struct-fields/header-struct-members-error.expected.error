@@ -1,0 +1,2 @@
+24:15 error[E0927]: 'sharedTally' is a Tally and has no member 'count'
+       help: Only a struct, a bitmap, a scope, a register or a header struct or union has members; any other value answers only its length properties (ADR-058). A local or parameter named like a scope shadows it: reach the scope with global.Scope.member (ADR-057).

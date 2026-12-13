@@ -1,0 +1,5 @@
+// The control for a type a local header declares itself: the generated header
+// includes that header, as it did before the fix (#2723).
+#include "ticks.h"
+
+ticks_t now <- 5;

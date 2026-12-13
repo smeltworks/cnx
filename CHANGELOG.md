@@ -7,7 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`w0c`, the write-0-to-clear access mode** (ADR-072 Part 2, Issue #2588). Status registers whose
+  flags clear on a written 0 and ignore a written 1 (every STM32 timer `SR`, WWDG `SR`, RNG `SR`, RTC
+  `ISR`) could only be declared `rw`, whose field write is a read-modify-write: a flag the hardware
+  set between the read and the write was cleared by the write-back. A `w0c` member's bit, bit-range
+  and bitmap-field writes are a direct store of the whole member with 1 in every other bit
+  (`TIM2.SR.UIF <- false` is `TIM2__SR = ~((uint32_t)1U << 0);`), under a comment citing ADR-072
+  Part 2. Writing 1 to every bit written (`TIM2.SR.UIF <- true`) is E0872, the rule that already
+  rejects a zero written to a `w1c` bit. A store into a member narrower than 32 bits inverts its
+  value as a `uint32_t` (C11 6.3.1.1p2), and each such store carries a comment naming the rule.
+
 ### Changed
+
+- **A C header's array typedef is judged as an array** (ADR-035, PR #2720 review). For
+  `typedef uint8_t bytes_t[3]`, a value that lands in a `bytes_t` is judged as one that lands in a
+  `u8[3]`: a declaration's list is counted (`bytes_t b <- [1, 2]` is E0866), a declaration at file
+  scope takes only a list, and a field's, a parameter's and a local's whole-array value is checked.
+  Each of these compiled before and reached C as a zero-filled or an excess-elements initializer, or
+  as one C rejects (`bytes_t b <- 5`). A list passed to a cnx function's `bytes_t` parameter is now
+  a temporary array, as for a `u8[3]` parameter; it was emitted as `take({1U, 2U, 3U})`, which C
+  rejects. A fill-all list now fills every element: `bytes_t f <- [7*]` was emitted as `{7U}`,
+  which C reads as one 7 followed by zeros.
+- **A scope member written with C-style sizes is counted** (ADR-035, ADR-036).
+  `public u8 T[4] <- [1, 2, 3]` is now E0866, as `public u8[4] T <- [1, 2, 3]` is; it compiled to
+  a zero-filled fourth element. Given a value that is not a list, it reports the file-scope message
+  its twin reports.
+- **`w0c` is a reserved word** (ADR-072 Part 2, Issue #2588; owner ruling on PR #2604,
+  comment 7425846651), as every access mode is. A program that names a variable, parameter,
+  function or scope `w0c` no longer parses; rename it.
+- **E0872 judges the bits a write stores** (Issue #2588). A nonzero constant whose stored bits the
+  hardware ignores is now E0872 on a `wo`, `w1c` or `w1s` bit range or field: `IC[0, 4] <- 0x10`
+  stores 0 in the 4 written bits, and it compiled before. Over a width known only at run time the
+  constant is judged across the member: `IC8[0, w] <- 0x100` stores 0 in a `u8` member at any
+  width. The message says what was stored.
 
 - **`host` names the catalog row for the machine you build on** (ADR-049, schema version 3).
   The catalog describes build machines as ordinary rows, `linux-x86_64` and `linux-aarch64`,
@@ -18,6 +52,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the program did, so it reads `host` on every machine.
 
 ### Fixed
+
+- **An array copied into a declaration is copied, whatever names its type** (ADR-035, Issue
+  #2491). A local whose type is a C header's array typedef (`hw_bytes_t copy <- pattern;`) was
+  emitted as `const hw_bytes_t copy = pattern;`, which C rejects as an invalid initializer. It is
+  now zeroed and copied element by element, as the `u8[4]` it names is.
+- **An array copy's loop index has its header** (ADR-035). An array copied into a declaration,
+  returned from a function, or written from a ternary arm other than a call is copied in a loop
+  that counts in `uint32_t`. In a file that wrote no other `<stdint.h>` type, such as one copying
+  only `f32` or `string<8>` arrays, cnx stopped with an internal error.
+- **A function can return a C header's array typedef** (ADR-035). For
+  `typedef uint8_t hw_bytes_t[4]`, `hw_bytes_t give()` was emitted as `hw_bytes_t give(void)`,
+  which C rejects as a function returning an array, and its callers indexed the call once per
+  element. It now fills a buffer its caller supplies, as `u8[4] give()` does, from a scope too and
+  through a callback type made from it (ADR-029).
+- **A header declares no C type the language knows by name as a struct**. A function or variable
+  of such a type, such as `uint8_t`, `uint_fast8_t` or `size_t`, in a file that reached its system
+  header only through another header, made the header emit `typedef struct uint8_t uint8_t;`, which
+  conflicts with `<stdint.h>`'s own. The header includes the system header that declares the type
+  (`<stdint.h>`, `<stddef.h>` or `<stdbool.h>`) and declares nothing more for it.
+- **A header declares a type that only an unread header declares by including it** (ADR-030). A
+  function or struct field of a type such as `time_t`, in a file that reached `<time.h>` through
+  another header, made the header emit `typedef struct time_t time_t;`, a guess that conflicts with
+  `<time.h>`'s integer, and one taking a C++ template instance such as `Buffer<256, 16>` named the
+  type with no declaration at all. The header now includes the file's own C headers, the only ones that can
+  declare it, and a C header whose types only the implementation names stays out of it.
+- **A header includes nothing for a variable it cannot declare**. A public variable of a type C
+  cannot name, such as a C++ template instance or a namespaced type, is left out of the header, but
+  the header still included the C++ header declaring its type. When that header had no include
+  guard, the file's own implementation included it twice and did not compile.
+- **A header declares no struct for an unsized `string` parameter** (#2160). A function taking a
+  `string` with no capacity made its header emit `typedef struct string string;` beside the
+  `const char*` it declares the parameter as.
 
 - **A critical section on a non-Cortex-M ARM core stops at cnx's `#error`** (ADR-050). The
   interrupt wrappers' ARM branch was selected by `__arm__` or `__ARM_ARCH`, which AArch64 and

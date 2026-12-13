@@ -1,0 +1,50 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): every store into a bounded
+// place is narrowed into the place's own bounds, here places declared in a
+// file two includes away, through adr-044-bounded-relay.cnx. The stores and
+// values are bounded-stores-imported-direct's.
+#include "adr-044-bounded-relay.cnx"
+
+mut wrap(0, 9) u8 digit <- 0;
+
+u32 stores(u8 raw) {
+    sharedLevel <- raw;
+    if (sharedLevel != 100) {
+        return 1;
+    }
+    digit <- raw;
+    if (digit != 0) {
+        return 2;
+    }
+    sharedRing[1] <- raw;
+    if (sharedRing[1] != 18) {
+        return 3;
+    }
+    Dial dial <- { level: raw };
+    if (dial.level != 100) {
+        return 4;
+    }
+    mut Dial moving <- { level: 0 };
+    moving.level <- raw;
+    if (moving.level != 100) {
+        return 5;
+    }
+    u8 percent <- percentOf(raw);
+    if (percent != 100) {
+        return 6;
+    }
+    digit <- sharedLevel;
+    if (digit != 0) {
+        return 7;
+    }
+    sharedLevel <- digit;
+    if (sharedLevel != 0) {
+        return 8;
+    }
+    return 0;
+}
+
+u32 main() {
+    return stores(150);
+}

@@ -78,6 +78,7 @@ function createMockInput(overrides?: {
     constValues: new Map(),
     callbackTypes: new Map(),
     program: null,
+    readHeaderType: () => null,
   } as IGeneratorInput;
 }
 
@@ -240,6 +241,7 @@ function typed(
     bitmapTypeName: null,
     callbackTypeName: null,
     overflow: null,
+    overflowBounds: null,
     hasSideEffect: false,
     volatileAccess: false,
     signChosenByCompiler: false,
@@ -342,6 +344,7 @@ function createMockPostfixOp(options?: {
         },
       })) ?? null,
     safeDivisionHelper: null,
+    renderSafeDivisionBounds: () => [],
   };
 }
 

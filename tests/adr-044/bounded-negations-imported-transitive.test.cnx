@@ -1,0 +1,26 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): `-x` over a bounded operand
+// reduces its exact value into the operand's bounds (#2418: a unary `-` is
+// an operator of its own), here `sharedSwing` (`wrap(-10, 5)`), declared two
+// includes away, through adr-044-bounded-relay.cnx. At -10 the exact 10 wraps
+// by the span of 16 to -6.
+// NEGATIVE CONTROL: `plain`, an i8 with no bounds, negates -10 to 10.
+#include "adr-044-bounded-relay.cnx"
+
+u32 negations(i8 v) {
+    sharedSwing <- v;
+    i8 shared <- -sharedSwing;
+    if (shared != -6) {
+        return 1;
+    }
+    i8 plain <- -v;
+    if (plain != 10) {
+        return 2;
+    }
+    return 0;
+}
+
+u32 main() {
+    return negations(-10);
+}

@@ -2,6 +2,7 @@ import type EFileType from "../../PARSE/1-Discover/types/EFileType";
 import type ICallbackTypeInfo from "../../types/ICallbackTypeInfo";
 import type ICodeGenSymbols from "../../types/ICodeGenSymbols";
 import type IDeclarationPlan from "../../types/IDeclarationPlan";
+import type IFileTyping from "../../types/IFileTyping";
 import type IFunctionSignature from "../../types/IFunctionSignature";
 import type IProgram from "../../types/IProgram";
 import type ITargetDescription from "../../types/ITargetDescription";
@@ -20,6 +21,11 @@ interface IFileSetup {
   readonly targetDescription: ITargetDescription;
   readonly includeRewrites: ReadonlyMap<string, string>;
   readonly includeKinds: ReadonlyMap<string, EFileType>;
+  /**
+   * 2.1's typing of the file, one record (#1754 review): 2.3 types operations
+   * from its evaluations and reads each value's site from its positions
+   */
+  readonly typing: IFileTyping;
   readonly selfIncludeAdded: boolean;
   readonly needsISR: boolean;
   readonly declarationPlan: IDeclarationPlan;

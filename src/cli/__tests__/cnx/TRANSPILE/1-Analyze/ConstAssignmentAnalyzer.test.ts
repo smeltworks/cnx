@@ -581,6 +581,7 @@ describe("ConstAssignmentAnalyzer (E0915, ADR-071 #2238)", () => {
         "    0x00 rw u32 LEN,",
         "    0x04 ro u32 STATUS,",
         "    0x08 w1c u32 FLAGS,",
+        "    0x0C w0c u32 SR,",
         "}",
         "Blk B1(0x40000000);",
         "void bump(mut u32 n) {",
@@ -606,6 +607,11 @@ describe("ConstAssignmentAnalyzer (E0915, ADR-071 #2238)", () => {
     );
     expect(helpFor("B1.FLAGS")).toBe(
       "Copy it into a `mut` local, pass that, then assign the local back to 'B1.FLAGS'; 'B1.FLAGS' is `w1c`, so that write clears every flag still set in the local (ADR-071, #2238).",
+    );
+    // ADR-072 Part 2: the mirror hazard -- the write back clears every flag
+    // that was clear when read, including one set since
+    expect(helpFor("B1.SR")).toBe(
+      "Copy it into a `mut` local, pass that, then assign the local back to 'B1.SR'; 'B1.SR' is `w0c`, so that write clears every flag clear in the local, including one the hardware set since it was read (ADR-071, ADR-072 Part 2).",
     );
   });
 

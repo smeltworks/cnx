@@ -60,6 +60,15 @@ class ReservedCnxName {
   }
 
   /**
+   * ADR-044 (#2602): the `const` local a bounded parameter passed by value is
+   * narrowed into on entry, e.g. `cnx_narrowed_percent`. No other family's
+   * second word is `narrowed`, so it meets none of them.
+   */
+  static narrowedParameter(parameterCName: string): string {
+    return `${ReservedCnxName.PREFIX}narrowed_${parameterCName}`;
+  }
+
+  /**
    * ADR-044 (#1790): an overflow helper of either family, `cnx_wrap_div_i32`.
    *
    * The clamp family already conformed before ADR-063 part 2; both families
@@ -71,6 +80,27 @@ class ReservedCnxName {
     cnxType: string,
   ): string {
     return `${ReservedCnxName.PREFIX}${behavior}_${operation}_${cnxType}`;
+  }
+
+  /**
+   * ADR-051: a `safe_div`/`safe_mod` helper, `cnx_safe_div_u8`, or
+   * `cnx_safe_wrap_div_i32` where a signed quotient wraps (#1790). ADR-044
+   * (#2602): one that reduces its quotient into its operands' bounds, or
+   * narrows its result into its output's, names each by its behavior after
+   * the type, `cnx_safe_div_u8_wrap_bounds_into_clamp_bounds`, so one name
+   * has one body. Every other family's second word is not `safe`.
+   */
+  static safeDivisionHelper(
+    operation: "div" | "mod",
+    cnxType: string,
+    wraps: boolean,
+    reduction: TOverflowBehavior | null,
+    narrowing: TOverflowBehavior | null,
+  ): string {
+    const family = wraps ? "wrap_" : "";
+    const reduced = reduction === null ? "" : `_${reduction}_bounds`;
+    const narrowed = narrowing === null ? "" : `_into_${narrowing}_bounds`;
+    return `${ReservedCnxName.PREFIX}safe_${family}${operation}_${cnxType}${reduced}${narrowed}`;
   }
 
   /**
@@ -97,6 +127,42 @@ class ReservedCnxName {
    */
   static enumRunsTable(enumCName: string): string {
     return `${ReservedCnxName.PREFIX}enum_runs_${enumCName}`;
+  }
+
+  /** #2207: the copy every string written from another string goes through, `cnx_string_copy` */
+  static readonly STRING_COPY_HELPER = `${ReservedCnxName.PREFIX}string_copy`;
+
+  /**
+   * A concatenation part's local: how many chars the buffer already holds,
+   * so the part is copied after them (`cnx_used`)
+   */
+  static readonly STRING_USED_LENGTH = `${ReservedCnxName.PREFIX}used`;
+
+  /** The parameter a function that fills a string buffer takes it as (`cnx_return`) */
+  static readonly RETURN_BUFFER = `${ReservedCnxName.PREFIX}return`;
+
+  /** ADR-058: the C helpers a length known only at run time is written with */
+  static readonly VALUE_BIT_LENGTH_HELPER = `${ReservedCnxName.PREFIX}value_bit_length`;
+  static readonly VALUE_CHAR_COUNT_HELPER = `${ReservedCnxName.PREFIX}value_char_count`;
+  static readonly VALUE_CHAR_COUNT_SIGNED_HELPER = `${ReservedCnxName.PREFIX}value_char_count_signed`;
+
+  /**
+   * ADR-072 ruling 15: the C layout field of a register member named with a
+   * C or C++ keyword, `cnx__default`. The ruling spells it with the reserved
+   * prefix and a second underscore, so it cannot meet a qualified user name,
+   * which never starts `cnx_` (E0202), nor any other invented name here
+   */
+  static registerKeywordField(memberName: string): string {
+    return `${ReservedCnxName.PREFIX}_${memberName}`;
+  }
+
+  /**
+   * ADR-063 part 2: a generated header's include guard, `CNX_SRC_MOTOR_H` for
+   * the path stem `SRC_MOTOR`. Upper case by C convention, which is why the
+   * prefix is reserved whatever its case
+   */
+  static includeGuard(pathStem: string): string {
+    return `${ReservedCnxName.PREFIX.toUpperCase()}${pathStem}_H`;
   }
 
   /** #1668: a single-evaluation saturating cast, `cnx_cast_sat_f32_u8` */

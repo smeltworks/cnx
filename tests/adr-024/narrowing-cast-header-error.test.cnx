@@ -1,0 +1,30 @@
+// test-error
+// test-adr: 024
+// ADR-024 narrowing conversions: a cast to a C header's integer type is judged
+// at the type the header declares, as a declaration of that type is.
+// `(u8)w` of a `u32 w` is E0869, so `(uint8_t)w` is too, and so is
+// `(byte_t)w` with `typedef uint8_t byte_t;` in a header. `(int8_t)b` of a
+// `u8 b` changes its sign, which is E0869 as `(i8)b` is.
+//
+// NEGATIVE CONTROLS stay silent: a same-width and a widening cast to a header
+// type, and a cast whose operand fits.
+
+#include <stdint.h>
+#include "narrowing-cast-header.h"
+
+void run(u32 wide, u8 narrow) {
+    uint32_t sameWidth <- (uint32_t)wide;
+    uint16_t widened <- (uint16_t)narrow;
+    byte_t fits <- (byte_t)narrow;
+    uint8_t direct <- (uint8_t)wide;
+    byte_t viaTypedef <- (byte_t)wide;
+    int8_t flipped <- (int8_t)narrow;
+}
+
+scope Holder {
+    public u8 low(u16 value) {
+        return (uint8_t)value;
+    }
+}
+
+void main() {}

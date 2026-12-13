@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`", declaration errors: a string is not an
+// integer, so a `clamp` or `wrap` on one is E0955 (#1988): on a file-scope
+// variable, a struct field and a local.
+//
+// NEGATIVE CONTROLS stay silent: a string with no modifier, and a `u8`.
+
+mut wrap string<8> name <- "pump";
+string<8> label <- "tank";
+
+struct Tag {
+    clamp string<4> code;
+    clamp u8 length;
+}
+
+void main() {
+    mut clamp string<16> message <- "ready";
+    mut wrap u8 retries <- 0;
+    message <- "done";
+    retries +<- 1;
+}

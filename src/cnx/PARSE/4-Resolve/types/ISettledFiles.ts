@@ -19,12 +19,19 @@ import type IDeclaredForeignValue from "./IDeclaredForeignValue";
 import type ISettledConstants from "./ISettledConstants";
 import type IVisibilityInput from "./IVisibilityInput";
 import type TRunTarget from "../../../types/TRunTarget";
+import type IOverflowBounds from "../../../types/IOverflowBounds";
+import type THeaderTypeReader from "../../../types/THeaderTypeReader";
 
 interface ISettledFiles {
   /** Each file's symbols: types, const-folded dimensions, parameter names */
   readonly symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>;
   /** Each file's lexical frames, settled against what that file can see */
   readonly framesByFile: ReadonlyMap<string, ILexicalFrame>;
+  /** ADR-044: each file's casts' bounds, settled where each cast stands */
+  readonly castBoundsByFile: ReadonlyMap<
+    string,
+    ReadonlyArray<IOverflowBounds>
+  >;
   /** Every const's and enum member's value, settled once for all files */
   readonly constants: ISettledConstants;
   /** ADR-057: whether `sourceFile` can see a scope type (#1724) */
@@ -55,6 +62,11 @@ interface ISettledFiles {
   readonly target: TRunTarget | null;
   /** #1984: per file, the type names 1.4 settled as callbacks */
   readonly callbackTypesByFile: ReadonlyMap<string, ReadonlySet<string>>;
+  /**
+   * #2531: per file, the reader its declarations' header types were read
+   * with, one reading per name, for a name that carries no record
+   */
+  readonly readHeaderTypeIn: (sourceFile: string) => THeaderTypeReader;
 }
 
 export default ISettledFiles;

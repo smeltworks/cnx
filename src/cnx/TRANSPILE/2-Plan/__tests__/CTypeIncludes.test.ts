@@ -18,6 +18,9 @@ describe("CTypeIncludes.decide (#1927)", () => {
     ["Vector<uint32_t>", ["<stdint.h>"]],
     ["Map<int, bool>", ["<stdbool.h>"]],
     ["Vector<float>", []],
+    ["size_t", ["<stddef.h>"]],
+    ["ptrdiff_t", ["<stddef.h>"]],
+    ["size_t*", ["<stddef.h>"]],
   ])("%s decides %j", (cType, expected) => {
     expect(CTypeIncludes.decide([cType])).toEqual(expected);
   });
@@ -52,5 +55,13 @@ describe("CTypeIncludes.decide (#1927)", () => {
 
   it("does not match a user type whose name merely contains a C type", () => {
     expect(CTypeIncludes.decide(["uint8_t_wrapper", "boolean"])).toEqual([]);
+  });
+
+  it("orders stddef after stdint and stdbool", () => {
+    expect(CTypeIncludes.decide(["size_t", "bool", "uint8_t"])).toEqual([
+      "<stdint.h>",
+      "<stdbool.h>",
+      "<stddef.h>",
+    ]);
   });
 });

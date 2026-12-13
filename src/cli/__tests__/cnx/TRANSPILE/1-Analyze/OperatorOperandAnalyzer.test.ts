@@ -11,12 +11,16 @@ import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import type IOperandType from "../../../../../cnx/types/IOperandType";
+import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 
 function analyze(source: string) {
   const { syntax, context } = testAnalysisContextFor(source, {
     cppMode: false,
   });
-  return new OperatorOperandAnalyzer(context).analyze(syntax);
+  return new OperatorOperandAnalyzer(context).analyze(
+    syntax,
+    ValuePositions.of(syntax, context),
+  );
 }
 
 /** Wrap a statement in a function with two bool locals and an integer local. */
@@ -465,7 +469,7 @@ describe("OperatorOperandAnalyzer -- reports the bool operand", () => {
       { cppMode: false },
     );
     return new OperatorOperandAnalyzer(context)
-      .analyze(syntax)
+      .analyze(syntax, ValuePositions.of(syntax, context))
       .map((e) => [e.code, e.span.line, e.span.column]);
   };
 
@@ -686,7 +690,12 @@ describe("OperatorOperandAnalyzer -- operands outside the operator's set", () =>
       "void main() { u32 a <- 1; u32 r <- a + p; u32 m <- p | 1; }",
       { cppMode: false, symbolTable },
     );
-    expect(new OperatorOperandAnalyzer(context).analyze(syntax)).toEqual([]);
+    expect(
+      new OperatorOperandAnalyzer(context).analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      ),
+    ).toEqual([]);
   });
 
   it.each([

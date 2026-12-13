@@ -49,6 +49,22 @@ class ConstantExpression {
       ) ?? null
     );
   }
+
+  /**
+   * `valueAt`, exact: every bit of a u64 constant, past what a number holds
+   * (third review of #2604)
+   */
+  static exactValueAt(
+    expr: TExpression,
+    context: IAnalysisContext,
+  ): bigint | null {
+    return (
+      ConstExprLowering.exactValueOf(
+        expr,
+        ConstantFold.environment(context.program, context.sourceFile),
+      ) ?? null
+    );
+  }
 }
 
 export default ConstantExpression;

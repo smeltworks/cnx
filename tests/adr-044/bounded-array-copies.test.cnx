@@ -1,0 +1,103 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): every store into a bounded
+// place is narrowed into the place's own bounds, and a bounded array's are
+// each element's. C has no array assignment, so a whole array is copied
+// element by element, and each element is narrowed as it is copied: from
+// another array, a call's result, a conditional of arrays, into a
+// declaration, a field, a two-dimensional array, and a function's bounded
+// result. The values arrive as parameters, so they are known only at run
+// time.
+// - `raw` holds 11, 12, 3 and 19; into `wrap(0, 9)` elements they are 1,
+//   2, 3 and 9.
+// - `pair` holds 21 and 9; into `sharedRing` (`wrap(10, 20)`, one include
+//   away) they are 10 and 20.
+// - `filled(15)` returns four 15s; into `wrap(0, 9)` elements each is 5.
+// NEGATIVE CONTROLS: `same`, whose elements carry the same bounds, is copied
+// as it is, and `plain`, a `u8[4]` with no bounds, keeps 11.
+#include "adr-044-bounded.cnx"
+
+struct Pad {
+    wrap(0, 9) u8[4] keys;
+}
+
+mut u8[4] raw <- [0*];
+mut u8[2] pair <- [0*];
+mut wrap(0, 9) u8[4] digits <- [0*];
+mut wrap(0, 9) u8[4] same <- [7*];
+mut u8[2][2] rawGrid <- [[0*], [0*]];
+mut wrap(0, 9) u8[2][2] grid <- [[0*], [0*]];
+mut Pad pad <- { keys: [0*] };
+
+u8[4] filled(u8 v) {
+    return [v, v, v, v];
+}
+
+wrap(0, 9) u8[4] boundedCopy(u8[4] values) {
+    return values;
+}
+
+u32 copies(u8 a, u8 b, u8 c, u8 d, bool pick) {
+    raw[0] <- a;
+    raw[1] <- b;
+    raw[2] <- c;
+    raw[3] <- d;
+    digits <- raw;
+    if (digits[0] != 1) {
+        return 1;
+    }
+    if (digits[3] != 9) {
+        return 2;
+    }
+    pair[0] <- 21 + a - a;
+    pair[1] <- c + 6;
+    sharedRing <- pair;
+    if (sharedRing[0] != 10) {
+        return 3;
+    }
+    if (sharedRing[1] != 20) {
+        return 4;
+    }
+    digits <- filled(b + 3);
+    if (digits[2] != 5) {
+        return 5;
+    }
+    digits <- (pick = true) ? raw : same;
+    if (digits[1] != 2) {
+        return 6;
+    }
+    wrap(0, 9) u8[4] local <- raw;
+    if (local[0] != 1) {
+        return 7;
+    }
+    wrap(0, 9) u8[4] fromCall <- filled(b + 3);
+    if (fromCall[3] != 5) {
+        return 8;
+    }
+    wrap(0, 9) u8[4] returned <- boundedCopy(raw);
+    if (returned[3] != 9) {
+        return 9;
+    }
+    rawGrid[1][0] <- a;
+    grid <- rawGrid;
+    if (grid[1][0] != 1) {
+        return 10;
+    }
+    pad.keys <- raw;
+    if (pad.keys[1] != 2) {
+        return 11;
+    }
+    digits <- same;
+    if (digits[0] != 7) {
+        return 12;
+    }
+    u8[4] plain <- raw;
+    if (plain[0] != 11) {
+        return 13;
+    }
+    return 0;
+}
+
+u32 main() {
+    return copies(11, 12, 3, 19, true);
+}

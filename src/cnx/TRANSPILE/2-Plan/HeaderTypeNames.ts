@@ -30,6 +30,9 @@
 
 import RegisterInstance from "../../utils/RegisterInstance";
 import type TSymbol from "../../types/symbols/TSymbol";
+import type TType from "../../types/TType";
+import type THeaderNamedType from "../../types/THeaderNamedType";
+import TTypeUtils from "../../utils/TTypeUtils";
 import TypeResolver from "../../utils/TypeResolver";
 
 class HeaderTypeNames {
@@ -42,16 +45,48 @@ class HeaderTypeNames {
   static collect(symbols: readonly TSymbol[]): Set<string> {
     const named = new Set<string>();
     for (const symbol of symbols) {
-      HeaderTypeNames.addNamesOf(symbol, named);
+      HeaderTypeNames.eachTypeOf(symbol, (type) =>
+        named.add(
+          typeof type === "string" ? type : TypeResolver.getTypeName(type),
+        ),
+      );
     }
     named.delete("");
     return named;
   }
 
-  /** The type names one symbol contributes, by kind. */
-  private static addNamesOf(symbol: TSymbol, into: Set<string>): void {
+  /**
+   * Every type the header's declarations name that a header could declare,
+   * as 1.4 settled it: a struct, an enum or an external type
+   * (`THeaderNamedType`), an array's element included. A cnx struct or enum
+   * is one too; which are is the caller's question.
+   *
+   * @param symbols the file's public interface, as `PublicInterface.forFile`
+   *   settled it
+   */
+  static headerNamed(symbols: readonly TSymbol[]): THeaderNamedType[] {
+    const found: THeaderNamedType[] = [];
+    for (const symbol of symbols) {
+      HeaderTypeNames.eachTypeOf(symbol, (type) => {
+        if (typeof type === "string") return;
+        let element = type;
+        while (element.kind === "array") element = element.elementType;
+        if (TTypeUtils.isHeaderNamed(element)) found.push(element);
+      });
+    }
+    return found;
+  }
+
+  /**
+   * The types one symbol names, by kind: its settled type, or the name alone
+   * where the symbol holds no more than that.
+   */
+  private static eachTypeOf(
+    symbol: TSymbol,
+    visit: (type: TType | string) => void,
+  ): void {
     if (symbol.kind === "variable") {
-      into.add(TypeResolver.getTypeName(symbol.type));
+      visit(symbol.type);
       return;
     }
 
@@ -59,13 +94,9 @@ class HeaderTypeNames {
       // #1209: an array return is a `void` function filling a buffer of the
       // element type, which is what the header names
       const returned = symbol.returnType;
-      into.add(
-        TypeResolver.getTypeName(
-          returned.kind === "array" ? returned.elementType : returned,
-        ),
-      );
+      visit(returned.kind === "array" ? returned.elementType : returned);
       for (const parameter of symbol.parameters) {
-        into.add(TypeResolver.getTypeName(parameter.type));
+        visit(parameter.type);
       }
       return;
     }
@@ -75,7 +106,7 @@ class HeaderTypeNames {
     // types of its fields may need a great deal (#1520).
     if (symbol.kind === "struct") {
       for (const field of symbol.fields.values()) {
-        into.add(TypeResolver.getTypeName(field.type));
+        visit(field.type);
       }
       return;
     }
@@ -86,7 +117,7 @@ class HeaderTypeNames {
     // twelve bitmap headers lost `<stdint.h>`. `headers:standalone:check`
     // caught it, for the second time on the same construct.
     if (symbol.kind === "bitmap") {
-      into.add(symbol.backingType);
+      visit(symbol.backingType);
       return;
     }
 
@@ -94,9 +125,9 @@ class HeaderTypeNames {
     // which spells each member's type and pads its gaps with `uint8_t`
     if (RegisterInstance.isType(symbol) && symbol.isParameterLayout) {
       for (const member of symbol.members.values()) {
-        into.add(TypeResolver.getTypeName(member.type));
+        visit(member.type);
       }
-      into.add("u8");
+      visit("u8");
     }
   }
 }

@@ -1,0 +1,5 @@
+// The control for a system header the file includes itself: `size_t` from
+// <stddef.h> got no forward declaration before the fix either (#2723).
+#include <stddef.h>
+
+size_t count <- 5;

@@ -23,34 +23,6 @@ import type IAssignmentContext from "./types/IAssignmentContext";
 // helper was defined a second time, verbatim, in `BitAccessHandlers`.
 
 /**
- * A write-1 register bit is never assigned a zero here.
- *
- * #1322: E0872 rejects it in pass 2.1 (ADR-004), by VALUE -- `0x0`, `!true`
- * and a zero-valued const included. The generated form for a single bit is
- * `REG = (1U << bit)`, so a zero reaching this point would be emitted as a
- * set; the assertion holds the emission to the rule by the value 2.2 folds
- * for the write (`foldWrittenValue`), never its spelling. That fold leaves a
- * read of a local unfolded, which E0872's `ZeroValue` still rejects in 2.1.
- *
- * @param folded - The value's constant fold, undefined when not constant
- * @param value - The generated value, for the assertion's text
- * @param targetName - The full register name, for the assertion's text
- * @param bitIndex - The bit index expression, for the assertion's text
- */
-function validateWriteOnlyValue(
-  folded: number | undefined,
-  value: string,
-  targetName: string,
-  bitIndex: string,
-): void {
-  invariant(
-    folded !== 0,
-    `a write-1 register bit takes a non-zero value -- E0872 rejects ` +
-      `'${value}' on ${targetName}[${bitIndex}] in pass 2.1, before this runs`,
-  );
-}
-
-/**
  * The one bit write: the target without its final subscript, rendered by
  * the target renderer, and that subscript's bit or bit range (#1668 review).
  *
@@ -133,13 +105,20 @@ function writeBits(ctx: IAssignmentContext): string {
  * Store the bits a write computes from the value read (`newValue`): a plain
  * read-modify-write, or, for an `atomic` value's bits, the form 2.2 planned
  * (ADR-049, #2200). A retry loop reads the written value once, through
- * `__operand`, in the C type 2.2 planned for it.
+ * `__operand`, in the C type 2.2 planned for it. ADR-044 (#2602): a bounded
+ * place's whole value is stored again, so it is narrowed into its bounds.
  */
 function storeBits(
   ctx: IAssignmentContext,
   target: string,
-  newValue: (read: string, value: string, folded?: number) => string,
+  computed: (read: string, value: string, folded?: number) => string,
 ): string {
+  const bounds = ctx.plannedStoreBounds;
+  const newValue =
+    bounds === null
+      ? computed
+      : (read: string, value: string, folded?: number): string =>
+          ctx.narrowBounds(bounds, [computed(read, value, folded)]);
   const atomic = ctx.atomic;
   if (atomic === null) {
     return `${target} = ${newValue(target, ctx.generatedValue, ctx.foldValue())};`;
@@ -159,7 +138,6 @@ function storeBits(
 class AssignmentHandlerUtils {
   static readonly writeBits = writeBits;
   static readonly storeBits = storeBits;
-  static readonly validateWriteOnlyValue = validateWriteOnlyValue;
 }
 
 export default AssignmentHandlerUtils;

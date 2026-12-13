@@ -1,0 +1,19 @@
+// Issue #2724: a compound assignment reaches its target once, through a temp,
+// when the target's subscript reads a volatile in a comparison, a ternary's
+// condition, a cast or a shift's count, as it does when the volatile is the
+// subscript itself.
+//
+// CONTROL: `table[v]`, whose volatile read the side-effect test always found.
+// NEGATIVE CONTROL: `table[(u8)(plain > 0)]` reads nothing volatile, so it
+// writes the element in place.
+volatile mut u8 v <- 0;
+u8 plain <- 0;
+mut u8[4] table <- [0, 0, 0, 0];
+
+void update() {
+    table[v] +<- 200;
+    table[(v > 0) ? 1 : 0] +<- 200;
+    table[(u8)(v > 0)] +<- 200;
+    table[1 << v] +<- 200;
+    table[(u8)(plain > 0)] +<- 200;
+}

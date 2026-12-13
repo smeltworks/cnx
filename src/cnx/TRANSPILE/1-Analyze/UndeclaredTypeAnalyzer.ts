@@ -50,10 +50,9 @@ import RegisterInstance from "../../utils/RegisterInstance";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import StatementNodes from "../../utils/StatementNodes";
 import DeclarationParts from "../../utils/DeclarationParts";
-import ExpressionChildren from "../../utils/ExpressionChildren";
+import ExpressionNodes from "../../utils/ExpressionNodes";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
-import type TExpression from "../../types/syntax/TExpression";
 import type TTypeSyntax from "../../types/syntax/TTypeSyntax";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type ISourceSpan from "../../types/ISourceSpan";
@@ -71,16 +70,11 @@ class UndeclaredTypeWalk {
 
   public declaration(declaration: TMemberDeclaration, scope: string): void {
     this.ownedElsewhere = this.analyzer.registerPositionsOf(declaration, scope);
-    for (const part of DeclarationParts.of(declaration)) {
+    // Every type written: the declaration's, and each cast's, in a
+    // dimension or a `clamp(low, high)` bound too (ADR-044)
+    const parts = ExpressionNodes.typePartsIn(DeclarationParts.of(declaration));
+    for (const part of parts) {
       if (part.kind === "type") this.type(part.type, scope);
-      else this.expression(part.expression, scope);
-    }
-  }
-
-  private expression(expr: TExpression, scope: string): void {
-    if (expr.kind === "cast") this.type(expr.type, scope);
-    for (const child of ExpressionChildren.of(expr)) {
-      this.expression(child, scope);
     }
   }
 
@@ -120,10 +114,8 @@ class UndeclaredTypeWalk {
         );
         return;
       case "array":
+        // A cast in a dimension is its own type part
         this.type(type.element, scope, elsewhere);
-        for (const dimension of type.dimensions) {
-          if (dimension) this.expression(dimension, scope);
-        }
         return;
       default:
         return;

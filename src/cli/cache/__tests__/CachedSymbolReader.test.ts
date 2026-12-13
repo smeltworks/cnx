@@ -30,6 +30,7 @@ function realStructState(): TJsonValue {
   table.markPointerTypedef("handle_t");
   table.markOpaqueType("widget_t");
   table.registerStructTagAlias("_widget", "widget_t");
+  table.setStructLayout("Gauge", "union", "/gauge.h");
   return JsonCodec.encode(table.serializeStructState());
 }
 
@@ -111,6 +112,8 @@ describe("CachedSymbolReader", () => {
       restored.restoreStructState(state!);
       expect(restored.isPointerTypedef("handle_t")).toBe(true);
       expect(restored.isOpaqueType("widget_t")).toBe(true);
+      // A struct's layouts by header are a Map of Maps (#2736)
+      expect(restored.getStructLayout("Gauge")).toBe("union");
     });
 
     it("rejects a field of the wrong type instead of throwing (#1225 review)", () => {
@@ -152,6 +155,23 @@ describe("CachedSymbolReader", () => {
         CachedSymbolReader.readStructState(value as TJsonValue | undefined),
       ).toBeNull();
     });
+
+    it.each([
+      ["a layout that is not a string", [["Gauge", [["/gauge.h", 3]]]]],
+      ["a header with no layout", [["Gauge", [["/gauge.h"]]]]],
+    ])(
+      "rejects a struct's layouts by header holding %s (#2736)",
+      (_label, layouts) => {
+        // Every other key is the serializer's own, so only the nested entries
+        // can make the reader refuse this state
+        const state = {
+          ...(realStructState() as Record<string, TJsonValue>),
+          structLayoutsByFile: layouts,
+        };
+
+        expect(CachedSymbolReader.readStructState(state)).toBeNull();
+      },
+    );
 
     it("validates against keys derived from the serializer, not a list", () => {
       // If this ever diverges, the reader is validating a shape the writer no

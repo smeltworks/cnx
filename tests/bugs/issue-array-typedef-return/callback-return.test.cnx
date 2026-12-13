@@ -1,0 +1,30 @@
+// test-execution
+// test-adr: 035
+// A function returning a C header's array typedef is a callback type
+// (ADR-029) whose calls fill a buffer, as the function's own calls do:
+// the typedef is `void (*)(uint8_t cnx_return[4])`, not a function
+// returning an array, which C rejects.
+#include "hw.h"
+
+hw_bytes_t give() {
+    hw_bytes_t b <- [1, 2, 3, 4];
+    return b;
+}
+
+struct Holder {
+    give source;
+}
+
+u8 firstOf(Holder h) {
+    hw_bytes_t got <- h.source();
+    return got[0];
+}
+
+i32 main() {
+    Holder h <- { source: give };
+    u8 first <- firstOf(h);
+    if (first != 1) {
+        return 1;
+    }
+    return 0;
+}

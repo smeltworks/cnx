@@ -25,10 +25,9 @@ import CompoundOperator from "../../utils/CompoundOperator";
 import SourceOrder from "../../utils/SourceOrder";
 import IDivisionByZeroError from "./types/IDivisionByZeroError";
 import OperandTyper from "../../utils/OperandTyper";
-import ConstantFold from "../../utils/ConstantFold";
-import ConstExprLowering from "../../utils/ConstExprLowering";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import BindingSite from "../../utils/BindingSite";
+import Evaluated from "../../utils/Evaluated";
 
 /** #1991: reads 1.2's syntax, not the parse tree */
 class DivisionByZeroAnalyzer {
@@ -98,14 +97,7 @@ class DivisionByZeroAnalyzer {
         leaf === null ||
         (leaf.enumTypeName == null && leaf.category !== "boolean"),
     );
-    return (
-      numeric &&
-      ConstantFold.numberValue(
-        this.context.program,
-        this.context.sourceFile,
-        ConstExprLowering.lower(divisor),
-      ) === 0
-    );
+    return numeric && Evaluated.operandValue(divisor, this.context) === 0;
   }
 
   /**

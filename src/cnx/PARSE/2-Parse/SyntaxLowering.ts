@@ -19,6 +19,7 @@ import ChainRoot from "./ChainRoot";
 import SourceSpelling from "./SourceSpelling";
 import invariant from "../../utils/invariant";
 import type TOverflowBehavior from "../../types/TOverflowBehavior";
+import type IOverflowBoundsSyntax from "../../types/syntax/IOverflowBoundsSyntax";
 import type ISyntaxNode from "../../types/syntax/ISyntaxNode";
 import type TBinaryLevel from "../../types/syntax/TBinaryLevel";
 import BINARY_OPERATORS from "../../types/syntax/BINARY_OPERATORS";
@@ -411,6 +412,7 @@ class SyntaxLowering {
         kind: "cast",
         type: SyntaxLowering.type(cast.type()),
         overflow: SyntaxLowering.overflow(cast.overflowModifier()),
+        overflowBounds: SyntaxLowering.overflowBounds(cast.overflowModifier()),
         operand: SyntaxLowering.unaryOrMissing(cast.unaryExpression(), cast),
         ...SyntaxLowering.node(cast),
       };
@@ -687,6 +689,19 @@ class SyntaxLowering {
       return "wrap";
     }
     return ctx?.CLAMP() ? "clamp" : null;
+  }
+
+  /** ADR-044: the bounds a written `clamp(low, high)` carries, or null when it carries none */
+  static overflowBounds(
+    ctx: Parser.OverflowModifierContext | null,
+  ): IOverflowBoundsSyntax | null {
+    const bounds = ctx?.overflowBounds() ?? null;
+    if (bounds === null) return null;
+    return {
+      low: SyntaxLowering.expressionOrMissing(bounds.expression(0), bounds),
+      high: SyntaxLowering.expressionOrMissing(bounds.expression(1), bounds),
+      ...SyntaxLowering.node(bounds),
+    };
   }
 
   static node(ctx: ParserRuleContext): ISyntaxNode {

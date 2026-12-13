@@ -1,0 +1,7 @@
+// The only public symbol is a variable the header cannot declare, but the
+// header is still written: a file that includes this one reaches helper.cnx
+// through it.
+#include "helper.cnx"
+#include "ns-config.hpp"
+
+Ns.Config config;

@@ -10,8 +10,10 @@ import type ISourceSite from "../types/ISourceSite";
 import type TValueBinding from "../types/TValueBinding";
 import type ITypingContext from "../types/ITypingContext";
 import type TExpression from "../types/syntax/TExpression";
+import type TTypeSyntax from "../types/syntax/TTypeSyntax";
 import type IFunctionSymbol from "../types/symbols/IFunctionSymbol";
 import type TSymbol from "../types/symbols/TSymbol";
+import type TAnySymbol from "../types/symbols/TAnySymbol";
 import OperandTyper from "./OperandTyper";
 
 class BindingSite {
@@ -67,6 +69,16 @@ class BindingSite {
     context: Pick<ITypingContext, "program" | "sourceFile">,
     kind?: TSymbol["kind"],
   ): ISourceSite | undefined {
+    const symbol = BindingSite.declarationOfCName(cName, context, kind);
+    return symbol && BindingSite.ofSymbol(symbol);
+  }
+
+  /** The declaration `ofCName` places, for a caller that needs what it is */
+  static declarationOfCName(
+    cName: string | null,
+    context: Pick<ITypingContext, "program" | "sourceFile">,
+    kind?: TSymbol["kind"],
+  ): TAnySymbol | undefined {
     if (cName === null) return undefined;
     const found = context.program
       .symbolTable()
@@ -77,10 +89,29 @@ class BindingSite {
           (candidate.sourceFile === context.sourceFile ||
             context.program.seesForeignSymbol(context.sourceFile, candidate)),
       );
-    const symbol =
+    return (
       found.find((candidate) => candidate.sourceFile === context.sourceFile) ??
-      found[0];
-    return symbol && BindingSite.ofSymbol(symbol);
+      found[0]
+    );
+  }
+
+  /**
+   * #1402: the C header typedef whose sizes a written type does not show
+   * (`bytes_t`, settled as `uint8_t[3]`), which a count against those sizes
+   * is about; undefined where the spelling shows every size it has.
+   *
+   * @param settled the type text the position settled to, sizes included
+   */
+  static ofTypedefShape(
+    written: TTypeSyntax,
+    settled: string | null,
+    context: Pick<ITypingContext, "program" | "sourceFile">,
+  ): ISourceSite | undefined {
+    if (settled === written.text) return undefined;
+    const element = written.kind === "array" ? written.element : written;
+    return element.kind === "user"
+      ? BindingSite.ofCName(element.name, context)
+      : undefined;
   }
 
   /** #1402: where `scopePath.name` is declared, by the binder's identity */

@@ -20,6 +20,7 @@ import TVisibility from "../../../../types/TVisibility";
 import MemberSymbolBase from "../utils/MemberSymbolBase";
 import OverflowBehaviorUtils from "../../../../utils/OverflowBehaviorUtils";
 import type IDeclareTypeFacts from "../../types/IDeclareTypeFacts";
+import OverflowBounds from "../../../../utils/OverflowBounds";
 
 /**
  * Result of processing a field's array type, as 1.2 lowered it.
@@ -269,6 +270,7 @@ class StructCollector {
       isConst,
       isAtomic,
       overflowBehavior: OverflowBehaviorUtils.fromModifier(field.overflow),
+      overflowBounds: OverflowBounds.declared(field.overflowBounds),
       isArray,
       dimensions:
         dimensions.length > 0 ? dimensions.map((dim) => dim.size) : undefined,

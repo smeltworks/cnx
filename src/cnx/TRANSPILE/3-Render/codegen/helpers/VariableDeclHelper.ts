@@ -239,6 +239,7 @@ class VariableDeclHelper {
           copy.renderSource(),
           copy.dimensions,
           state,
+          copy.stored,
         ),
       ].join("\n");
     }

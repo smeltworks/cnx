@@ -1,4 +1,5 @@
 import type ICodeGenSymbols from "../../../types/ICodeGenSymbols";
+import type IEvaluations from "../../../types/IEvaluations";
 import type IProgram from "../../../types/IProgram";
 import type IResolvedSymbols from "../../../types/IResolvedSymbols";
 
@@ -48,6 +49,13 @@ interface IAnalysisContext {
 
   /** What the program declares, C and C++ headers included. */
   readonly symbolTable: IResolvedSymbols;
+
+  /**
+   * The type every operation in this file runs at, decided once by
+   * `Evaluations` from the walk's positions (#1754). Null in the context the
+   * walk and the decider themselves type with; every analyzer's has them.
+   */
+  readonly evaluations: IEvaluations | null;
 
   /**
    * Whether this file includes a C/C++ header itself, which is what decides

@@ -1,0 +1,71 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): a unary `-` is an operator
+// of its own (#2418), so `-x` over a bounded operand is an operation over
+// operands of the same bounds, and its exact value is reduced into them. The
+// values arrive as parameters, so they are known only at run time.
+// - `level` (`clamp(-10, 5)`) at -10: the exact 10 clamps to 5.
+// - `swing` (`wrap(-10, 5)`) at -10: the exact 10 wraps by the span of 16
+//   to -6.
+// - `edge` (`clamp(-128, 100)`) and `edgeRing` (`wrap(-128, 100)`) at
+//   -128: the exact 128, past i8, clamps to 100 and wraps by the span of 229
+//   to -101.
+// - `wideRing` (`wrap(-100, 50)` at i64) at -100: the exact 100 wraps by the
+//   span of 151 to -51.
+// - `-level - 4` reads the reduced 5, so it is 1, where an unreduced 10
+//   would give 6 and clamp to 5.
+// - `sharedSwing` (`wrap(-10, 5)`, one include away) at -10 is -6 too.
+// NEGATIVE CONTROL: `plain`, an i8 with no bounds, negates -10 to 10.
+#include "adr-044-bounded.cnx"
+
+mut clamp(-10, 5) i8 level <- 0;
+mut wrap(-10, 5) i8 swing <- 0;
+mut clamp(-128, 100) i8 edge <- 0;
+mut wrap(-128, 100) i8 edgeRing <- 0;
+mut wrap(-100, 50) i64 wideRing <- 0;
+
+u32 negations(i8 v, i8 low, i64 wide) {
+    level <- v;
+    swing <- v;
+    edge <- low;
+    edgeRing <- low;
+    wideRing <- wide;
+    sharedSwing <- v;
+    i8 clamped <- -level;
+    if (clamped != 5) {
+        return 1;
+    }
+    i8 wrapped <- -swing;
+    if (wrapped != -6) {
+        return 2;
+    }
+    i8 clampedEdge <- -edge;
+    if (clampedEdge != 100) {
+        return 3;
+    }
+    i8 wrappedEdge <- -edgeRing;
+    if (wrappedEdge != -101) {
+        return 4;
+    }
+    i64 wrappedWide <- -wideRing;
+    if (wrappedWide != -51) {
+        return 5;
+    }
+    i8 chained <- -level - 4;
+    if (chained != 1) {
+        return 6;
+    }
+    i8 shared <- -sharedSwing;
+    if (shared != -6) {
+        return 7;
+    }
+    i8 plain <- -v;
+    if (plain != 10) {
+        return 8;
+    }
+    return 0;
+}
+
+u32 main() {
+    return negations(-10, -128, -100);
+}

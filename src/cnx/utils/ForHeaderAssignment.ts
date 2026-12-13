@@ -11,7 +11,9 @@
  * header renderer asserts it, so neither derives it again. Which writes are
  * atomic is `AtomicOwner`'s answer, the one 2.2 plans the write's form from:
  * a bit or bitmap-field write to an atomic is a read-modify-write too (#2200),
- * and its written type, a bit, carries no `atomic` (#2155 review).
+ * and its written type, a bit, carries no `atomic` (#2155 review). The
+ * target's type is the destination 2.1's value walk stored, which both read
+ * rather than typing the target again (#2722).
  */
 
 import AtomicOwner from "./AtomicOwner";
@@ -22,11 +24,13 @@ import ReturnBuffer from "./ReturnBuffer";
 import StringValueForm from "./StringValueForm";
 import type ITypingContext from "../types/ITypingContext";
 import type IAssignmentSyntax from "../types/syntax/IAssignmentSyntax";
+import type IOperandType from "../types/IOperandType";
 
 class ForHeaderAssignment {
   /** The form no header holds and why, or null for an assignment a header holds */
   static rejectedForm(
     site: IAssignmentSyntax,
+    written: IOperandType | null,
     ctx: ITypingContext,
   ): string | null {
     const target = site.target;
@@ -37,10 +41,9 @@ class ForHeaderAssignment {
       return "a float bit write is more than one statement";
     }
     const field = BitmapFieldStep.fieldOf(last, ctx.symbols.bitmapFields);
-    if (AtomicOwner.ofWrite(site, ctx, field) !== null) {
+    if (AtomicOwner.ofWrite(site, written, ctx, field) !== null) {
       return "an atomic read-modify-write is more than one statement";
     }
-    const written = OperandTyper.typeOfTarget(target, ctx);
     if (site.operator !== "<-") return null;
     if (AtomicOwner.isDeclaredAtomic(written))
       return "an atomic store is more than one statement";

@@ -223,6 +223,12 @@ class ScopeJoinSites {
       why: "3-Declare's C++ collectors naming each header symbol once by its `A::B` path, the key the C++ index stores it under and every later layer reads (#2116)",
     },
     {
+      file: "src/cnx/PARSE/3-Declare/cpp/collectors/TypeAliasCollector.ts",
+      element: "qualify(currentNamespace, name)",
+      kind: "encoder",
+      why: "3-Declare's C++ collectors naming each header symbol once by its `A::B` path, the key the C++ index stores it under and every later layer reads (#2116); a `using` alias in a namespace was the one keyed by its bare name (#2602)",
+    },
+    {
       file: "src/cnx/PARSE/3-Declare/cpp/collectors/VariableCollector.ts",
       element: "qualify(currentNamespace, name)",
       kind: "encoder",

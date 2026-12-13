@@ -52,6 +52,7 @@ describe("HeaderSymbolAdapter", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
         isArray: false,
       };
 
@@ -79,6 +80,7 @@ describe("HeaderSymbolAdapter", () => {
         isAtomic: true,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
         isArray: false,
       };
 
@@ -106,6 +108,7 @@ describe("HeaderSymbolAdapter", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
         isArray: true,
         arrayDimensions: [256, 4],
       };
@@ -132,6 +135,7 @@ describe("HeaderSymbolAdapter", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
         isArray: false,
       };
 
@@ -169,6 +173,7 @@ describe("HeaderSymbolAdapter", () => {
           isAtomic: false,
           isVolatile: false,
           overflowBehavior: "clamp",
+          overflowBounds: null,
           isArray: false,
         };
 
@@ -195,6 +200,7 @@ describe("HeaderSymbolAdapter", () => {
         parameters: [],
         returnType: TTypeUtils.createPrimitive("void"),
         returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
         visibility: "public",
       };
 
@@ -222,13 +228,17 @@ describe("HeaderSymbolAdapter", () => {
           {
             name: "value",
             emittedName: "value",
+            nameMoves: [],
             type: TTypeUtils.createPrimitive("f32"),
             isConst: false,
+            overflowBehavior: "clamp",
+            overflowBounds: null,
             isArray: false,
           },
         ],
         returnType: TTypeUtils.createPrimitive("void"),
         returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
         visibility: "public",
       };
 
@@ -258,14 +268,18 @@ describe("HeaderSymbolAdapter", () => {
           {
             name: "data",
             emittedName: "data",
+            nameMoves: [],
             type: TTypeUtils.createPrimitive("u8"),
             isConst: true,
+            overflowBehavior: "clamp",
+            overflowBounds: null,
             isArray: true,
             arrayDimensions: [256],
           },
         ],
         returnType: TTypeUtils.createPrimitive("i32"),
         returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
         visibility: "public",
       };
 
@@ -305,16 +319,22 @@ describe("HeaderSymbolAdapter", () => {
           {
             name: "d",
             emittedName: "d",
+            nameMoves: [],
             type: TTypeUtils.createExternal("Dev"),
             isConst: false,
+            overflowBehavior: "clamp",
+            overflowBounds: null,
             isArray: false,
             isOpaqueHandle: true,
           },
           {
             name: "pair",
             emittedName: "pair",
+            nameMoves: [],
             type: TTypeUtils.createExternal("Dev"),
             isConst: false,
+            overflowBehavior: "clamp",
+            overflowBounds: null,
             isArray: true,
             arrayDimensions: [2],
             isOpaqueHandle: true,
@@ -322,13 +342,17 @@ describe("HeaderSymbolAdapter", () => {
           {
             name: "f",
             emittedName: "f",
+            nameMoves: [],
             type: TTypeUtils.createExternal("Full"),
             isConst: false,
+            overflowBehavior: "clamp",
+            overflowBounds: null,
             isArray: false,
           },
         ],
         returnType: TTypeUtils.createPrimitive("void"),
         returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
         visibility: "public",
       };
 
@@ -366,6 +390,7 @@ describe("HeaderSymbolAdapter", () => {
                 isAtomic: false,
                 isVolatile: false,
                 overflowBehavior: "clamp",
+                overflowBounds: null,
                 isArray: false,
               },
             ],
@@ -663,6 +688,7 @@ describe("HeaderSymbolAdapter", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
         isArray: true,
         arrayDimensions: ["DEVICE_COUNT"],
       };
@@ -692,6 +718,7 @@ describe("HeaderSymbolAdapter", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
         isArray: true,
         arrayDimensions: [3, "BUF_SIZE + 1"],
       };
@@ -723,6 +750,7 @@ describe("HeaderSymbolAdapter", () => {
         isAtomic: false,
         isVolatile: false,
         overflowBehavior: "clamp",
+        overflowBounds: null,
         isArray: true,
         arrayDimensions: [dim],
       });

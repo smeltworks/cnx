@@ -1,0 +1,5 @@
+// A file the settings file includes: its includer reaches helper() through
+// the settings file's header.
+u32 helper() {
+    return 7;
+}

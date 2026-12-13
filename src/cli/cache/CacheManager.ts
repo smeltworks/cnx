@@ -31,8 +31,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 /** Current cache format version - increment when serialization format changes */
 // Bump when the ENTRY shape changes in a way no fingerprint can see -- the
 // TCSymbol/TCppSymbol unions are types, so their keys cannot be enumerated at
-// runtime. Struct-state drift no longer needs a bump: STRUCT_STATE_SHAPE below
-// is derived and invalidates on its own.
+// runtime. A struct-state key added, removed or renamed no longer needs a
+// bump: STRUCT_STATE_SHAPE below is derived from the keys and invalidates on
+// its own. A key whose value changes shape still does, since the keys stay
+// the same (32).
 // 12: a C declarator's pointer DEPTH is recorded now -- `Dev** out` was
 // stored as `Dev*` -- so an entry written before means a different type
 // under an unchanged shape, which no fingerprint above can see.
@@ -83,7 +85,16 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 31: #2348 review -- a function-pointer parameter list keeps its words
 // apart (`char const* text`), where `charconst*text` read the same as a type
 // named `charconst`.
-const CACHE_VERSION = 31;
+// 32: #2736 -- a struct's layouts are kept by struct, then by the header
+// declaring it, where one key joined the two (`["Gauge","/g.h"]`), under the
+// same struct-state key. A cache written with joined keys passes the reader's
+// shape check and cannot be restored.
+// 33: #2602 -- a C++ `using` alias in a namespace is named by its path
+// (`Vendor::Word`), and a non-pointer C++ `typedef` is collected as a type
+// alias where it was a variable (#1213). An entry written before holds the
+// bare `Word`, or `byte_t` as a variable, under an unchanged shape, and a
+// written `Vendor.Word` or `byte_t` finds no type to read.
+const CACHE_VERSION = 33;
 
 const TRANSPILER_VERSION = packageJson.version;
 
@@ -114,7 +125,7 @@ class CacheManager {
   private readonly configPath: string;
   private readonly fs: IFileSystem;
 
-  /** Cached entries by file path; null until `initialize` or `invalidateAll` */
+  /** Cached entries by file path; null until `initialize` */
   private cache: Map<string, unknown> | null = null;
 
   /** Where the entries persist */
@@ -139,11 +150,10 @@ class CacheManager {
     Write.directory(this.fs, this.cacheDir);
     Write.directory(this.fs, this.cacheSubdir);
 
-    // Load or create config
-    const config = this.loadOrCreateConfig();
-
-    // Check if cache should be invalidated
-    if (this.shouldInvalidateCache(config)) {
+    // The entries on disk are trusted only when a config this run can read
+    // says this build wrote them (#1754 review)
+    const config = this.readConfig();
+    if (config === null || this.shouldInvalidateCache(config)) {
       // Remove the file flat-cache wrote before #1653, if one is left
       const legacyCacheFile = join(this.cacheSubdir, "symbols");
       if (this.fs.exists(legacyCacheFile)) {
@@ -153,8 +163,13 @@ class CacheManager {
           // Ignore if we can't delete
         }
       }
-      // Start fresh; the next flush replaces symbols.json
+      // Start fresh. The old entries leave disk before the new config is
+      // written: this run flushes only if it parses something, and a run that
+      // reads the new config must not find them (#1754 review)
       this.cache = new Map();
+      if (this.fs.exists(this.symbolsPath)) {
+        this.writeEntries(this.cache);
+      }
       this.saveConfig();
       return;
     }
@@ -374,12 +389,17 @@ class CacheManager {
       return;
     }
 
+    this.writeEntries(this.cache);
+    this.dirty = false;
+  }
+
+  /** Replace what `symbols.json` holds with `entries`, as `readEntries` reads it */
+  private writeEntries(entries: Map<string, unknown>): void {
     Write.file(
       this.fs,
       this.symbolsPath,
-      JSON.stringify(Object.fromEntries(this.cache)),
+      JSON.stringify(Object.fromEntries(entries)),
     );
-    this.dirty = false;
   }
 
   /**
@@ -402,43 +422,27 @@ class CacheManager {
     return new Map();
   }
 
-  /**
-   * Load or create config file
-   */
-  private loadOrCreateConfig(): ICacheConfig {
-    if (this.fs.exists(this.configPath)) {
-      try {
-        const content = this.fs.readFile(this.configPath);
-        return JSON.parse(content) as ICacheConfig;
-      } catch {
-        // Config is corrupted, create new one
-      }
+  /** The config on disk, or null when there is none or it does not parse */
+  private readConfig(): ICacheConfig | null {
+    if (!this.fs.exists(this.configPath)) {
+      return null;
     }
+    try {
+      return JSON.parse(this.fs.readFile(this.configPath)) as ICacheConfig;
+    } catch {
+      return null;
+    }
+  }
 
-    // Create new config
+  /** Write the config that says this build wrote the entries beside it */
+  private saveConfig(): void {
     const config: ICacheConfig = {
       version: CACHE_VERSION,
       created: Date.now(),
       transpilerVersion: TRANSPILER_VERSION,
       structStateShape: STRUCT_STATE_SHAPE,
     };
-
-    this.saveConfig(config);
-    return config;
-  }
-
-  /**
-   * Save config file
-   */
-  private saveConfig(config?: ICacheConfig): void {
-    const configToSave = config ?? {
-      version: CACHE_VERSION,
-      created: Date.now(),
-      transpilerVersion: TRANSPILER_VERSION,
-      structStateShape: STRUCT_STATE_SHAPE,
-    };
-
-    Write.file(this.fs, this.configPath, JSON.stringify(configToSave, null, 2));
+    Write.file(this.fs, this.configPath, JSON.stringify(config, null, 2));
   }
 
   /**

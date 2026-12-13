@@ -1,0 +1,44 @@
+25:30 error[E0868]: Value 150 is outside the bounds 0 to 100
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
+27:32 error[E0868]: Value 0 is outside the bounds 10 to 20
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 10 to 20.
+31:11 error[E0868]: Value 200 is outside the bounds 0 to 100
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
+51:41 error[E0868]: Value 101 is outside the bounds 0 to 100
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
+61:17 error[E0868]: Value 0 is outside the bounds 1 to 12
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 1 to 12.
+67:19 error[E0868]: Value 150 is outside the bounds 0 to 100
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
+69:21 error[E0868]: Value 21 is outside the bounds 10 to 20
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 10 to 20.
+71:26 error[E0868]: Value 101 is outside the bounds 0 to 100
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
+103:56 error[E0868]: Value 101 is outside the bounds 0 to 100
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
+76:37 error[E0868]: Value 150 is outside the bounds 0 to 100
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
+45:12 error[E0868]: Value 200 is outside the bounds 0 to 100
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
+79:13 error[E0868]: Value 101 is outside the bounds 0 to 100
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
+81:14 error[E0868]: Value 150 is outside the bounds 0 to 100
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
+83:14 error[E0868]: Value 13 is outside the bounds 1 to 12
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 1 to 12.
+109:25 error[E0868]: Value 125 is outside the bounds 0 to 100
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 100.
+59:30 error[E0868]: A step of 12 is more than a place bounded 1 to 12 can hold
+       help: A step added to or taken from a bounded place must be smaller than its bounds' span, 12 (ADR-044): no two of its values differ by 12.
+87:14 error[E0868]: A step of 101 is more than a place bounded 0 to 100 can hold
+       help: A step added to or taken from a bounded place must be smaller than its bounds' span, 101 (ADR-044): no two of its values differ by 101.
+89:21 error[E0868]: A step of 101 is more than a place bounded 0 to 100 can hold
+       help: A step added to or taken from a bounded place must be smaller than its bounds' span, 101 (ADR-044): no two of its values differ by 101.
+90:13 error[E0868]: A step of 101 is more than a place bounded 0 to 100 can hold
+       help: A step added to or taken from a bounded place must be smaller than its bounds' span, 101 (ADR-044): no two of its values differ by 101.
+91:33 error[E0868]: A step of 101 is more than a place bounded 0 to 100 can hold
+       help: A step added to or taken from a bounded place must be smaller than its bounds' span, 101 (ADR-044): no two of its values differ by 101.
+92:22 error[E0868]: A step of 11 is more than a place bounded 10 to 20 can hold
+       help: A step added to or taken from a bounded place must be smaller than its bounds' span, 11 (ADR-044): no two of its values differ by 11.
+94:20 error[E0868]: A step of 101 is more than a place bounded -50 to 50 can hold
+       help: A step added to or taken from a bounded place must be smaller than its bounds' span, 101 (ADR-044): no two of its values differ by 101.

@@ -3,6 +3,7 @@
  * Provides common mock setup functions to reduce duplication.
  */
 
+import type TNarrowBounds from "../../../../../2-Plan/types/TNarrowBounds";
 import type IPlannedOverflowHelper from "../../../../../../types/IPlannedOverflowHelper";
 import TestSymbolTable from "../../../../../__tests__/TestSymbolTable";
 import { vi } from "vitest";
@@ -20,6 +21,7 @@ import QualifiedCName from "../../../../../../utils/QualifiedCName";
 import TYPE_WIDTH from "../../../../../../types/TYPE_WIDTH";
 import TypeCheckUtils from "../../../../../../utils/TypeCheckUtils";
 import AssignmentClassifier from "../../../../../2-Plan/AssignmentClassifier";
+import Evaluations from "../../../../../1-Analyze/helpers/Evaluations";
 import BitmapFieldStep from "../../../../../../utils/BitmapFieldStep";
 
 /**
@@ -238,6 +240,7 @@ function operandOf(
     bitmapTypeName: null,
     callbackTypeName: null,
     overflow: null,
+    overflowBounds: null,
     hasSideEffect: false,
     volatileAccess: false,
     signChosenByCompiler: false,
@@ -268,15 +271,31 @@ function writtenOf(target: IChainBase): IOperandType | null {
   };
 }
 
-/** #1991: 2.2's clamp decision for a case, made by the call 2.2 makes */
+/**
+ * #1991: 2.2's clamp decision for a case, made by the call 2.2 makes, from
+ * the compound's evaluation as 2.1 decides it (#1754 review): by the one rule,
+ * `Evaluations.compoundOf`, over the target's type and a value of type
+ * `value` -- by default the target's own. No walk runs here, so the case's
+ * declared types stand in for the operands the walk would type.
+ */
 function plannedClampOf(
-  ctx: Pick<IAssignmentContext, "cnxOp" | "valueHasFloatingOperand">,
+  ctx: Pick<IAssignmentContext, "cnxOp">,
   target: IChainBase,
+  value?: IOperandType | null,
 ): IPlannedOverflowHelper | null {
-  return AssignmentClassifier.overflowOfWrite(
-    writtenOf(target),
+  const written = writtenOf(target);
+  const evaluation = Evaluations.compoundOf(
+    written,
     ctx.cnxOp,
-    ctx.valueHasFloatingOperand,
+    () => [value === undefined ? written : value],
+    false,
+    { kind: "standalone" },
+  );
+  return AssignmentClassifier.overflowOfWrite(
+    written,
+    evaluation.overflow,
+    ctx.cnxOp,
+    evaluation.type,
     null,
     false,
   );
@@ -382,7 +401,15 @@ function oneBit(): IOperandType {
   };
 }
 
+/**
+ * ADR-044 (#2602): values narrowed into bounds as 2.3 writes them, each
+ * bound by its literal
+ */
+const narrowBounds: TNarrowBounds = (narrowing, values) =>
+  `${narrowing.helper.name}(${[...values, narrowing.low.text, narrowing.high.text].join(", ")})`;
+
 export default class HandlerTestUtils {
+  static readonly narrowBounds = narrowBounds;
   static readonly withPlannedBitmapField = withPlannedBitmapField;
   static readonly bitWriteOf = bitWriteOf;
   static readonly operandOf = operandOf;

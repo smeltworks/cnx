@@ -51,7 +51,9 @@ interface IPlannedArrayDeclaration {
   /**
    * #1209: initialized from another array -- a variable, a field, a call --
    * which C cannot write as an initializer, so the declaration is zeroed and
-   * then copied into element by element. Null for a list or a string.
+   * then copied into, as 2.2 planned (`IFilePlan.declarationCopies`). Null
+   * for a list or a string. Set for a C header's array typedef too, whose
+   * `isArray` is false because it writes no size (#2491).
    */
   readonly copy: IPlannedArrayCopy | null;
 }
@@ -64,6 +66,8 @@ interface IPlannedArrayCopy {
   };
   /** #1209: the call filling the declared array in place, given its name; null to copy */
   readonly renderInto: ((target: string) => string) | null;
+  /** ADR-044 (#2602): what lands in an element of a bounded array, given the element */
+  readonly stored: ((element: string) => string) | undefined;
   /** The aggregate zero the declaration starts as, in the file's language */
   readonly zero: string;
 }

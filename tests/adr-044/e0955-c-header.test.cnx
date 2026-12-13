@@ -1,0 +1,33 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`", declaration errors: a `clamp` or
+// `wrap` stands only on an integer type (E0955, #1988), and a C header's type
+// is held to the same rule (#2726 review). A struct, a `float`, a `bool` and
+// a plain `char`, whose category is character, not integer (ADR-024), are not
+// integers. A pointer, a typedef a macro builds and a macro used as a type are
+// types cnx does not read as an integer, and the error says so rather than
+// that they are not one.
+//
+// NEGATIVE CONTROLS stay silent: a header's `uint8_t`, bare and written
+// `global.uint8_t` in a scope.
+
+#include "e0955-c-header.h"
+
+mut wrap pair_t pair;
+mut clamp real_t real <- 0.0;
+mut wrap flag_t flag <- false;
+mut wrap plain_char_t letter <- 0;
+mut wrap byte_pointer_t pointer;
+mut wrap vendor_count_t count <- 0;
+mut wrap VENDOR_BYTE raw <- 0;
+mut wrap uint8_t kept <- 0;
+
+scope Holder {
+    mut wrap global.uint8_t held <- 0;
+
+    public void bump() {
+        held +<- 1;
+    }
+}
+
+void main() {}

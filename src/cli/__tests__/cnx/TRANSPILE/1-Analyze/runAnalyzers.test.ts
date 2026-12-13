@@ -52,7 +52,8 @@ function parseWithComments(source: string) {
      * #1428: a C run, stated -- the analyzers read the mode from the program.
      */
     contextWith: (symbolTable: SymbolTable) =>
-      testAnalysisContextFor(source, { symbolTable, cppMode: false }).context,
+      testAnalysisContextFor(source, { symbolTable, cppMode: false })
+        .undecidedContext,
   };
 }
 
@@ -83,6 +84,93 @@ describe("runAnalyzers", () => {
         includes: NO_INCLUDES,
       }).errors;
       expect(errors).toHaveLength(0);
+    });
+  });
+
+  // ========================================================================
+  // Bounded stores - ADR-044 "Compile time first" (#2602)
+  // ========================================================================
+
+  describe("bounded stores", () => {
+    const boundedErrors = (source: string): string[] => {
+      const { parsed, contextWith } = parseWithComments(source);
+      return runAnalyzers(parsed, {
+        context: contextWith(new SymbolTable()),
+        includes: NO_INCLUDES,
+      })
+        .errors.map((e) => `${e.line}:${e.column} ${e.message}`)
+        .filter((line) => line.includes("E0868"));
+    };
+
+    it("judges a constant argument against its parameter's bounds, at the call", () => {
+      const errors = boundedErrors(`u8 LIMIT <- 150;
+void set(clamp(0, 100) u8 percent) {
+    u8 seen <- percent;
+}
+void run(u8 reading) {
+    set(LIMIT);
+    set((u8)101);
+    set(100);
+    set(reading);
+}`);
+      expect(errors).toHaveLength(2);
+      expect(errors[0]).toMatch(
+        /^6:8 .*Value 150 is outside the bounds 0 to 100/,
+      );
+      expect(errors[1]).toMatch(
+        /^7:8 .*Value 101 is outside the bounds 0 to 100/,
+      );
+    });
+
+    it("rejects a step not smaller than the bounds' span, in each form the step is written", () => {
+      const errors = boundedErrors(`mut clamp(0, 100) u8 p <- 50;
+void run(u8 reading) {
+    p +<- 101;
+    p -<- 101;
+    p <- p + 101;
+    p <- 101 + p;
+    p <- p - 101;
+    p +<- 100;
+    p <- 101 - p;
+    p <- p * 101;
+    p <- reading + 101;
+}`);
+      expect(errors.map((error) => error.split(" ")[0])).toEqual([
+        "3:10",
+        "4:10",
+        "5:13",
+        "6:9",
+        "7:13",
+      ]);
+      expect(errors[0]).toContain(
+        "A step of 101 is more than a place bounded 0 to 100 can hold",
+      );
+    });
+
+    it("takes a step only of the place itself: its member, bound alike, never a shadow or a call's element", () => {
+      const errors = boundedErrors(`mut clamp(0, 9) u8[4] digits <- [0*];
+mut clamp(0, 100) u8 p <- 50;
+u8 next() {
+    return 1;
+}
+scope Gauge {
+    mut clamp(0, 100) u8 level <- 0;
+    public void bump() {
+        level <- this.level + 101;
+    }
+}
+void run(u8 index) {
+    digits[index] <- digits[index] + 10;
+    digits[next()] <- digits[next()] + 10;
+    digits[1] <- digits[2] + 10;
+    mut u8 p <- index;
+    p +<- 1;
+    global.p <- p + 101;
+}`);
+      expect(errors.map((error) => error.split(" ")[0])).toEqual([
+        "9:30",
+        "13:37",
+      ]);
     });
   });
 
@@ -458,7 +546,7 @@ describe("runAnalyzers", () => {
           : null;
       expect(analysis.errors).toHaveLength(0);
       expect(
-        analysis.valuePositions?.positions.get(initializer!)?.typeText,
+        analysis.typing?.valuePositions.positions.get(initializer!)?.typeText,
       ).toBe("u8");
     });
 
@@ -484,7 +572,7 @@ describe("runAnalyzers", () => {
         includes: NO_INCLUDES,
       });
       expect(analysis.errors.length).toBeGreaterThan(0);
-      expect(analysis.valuePositions).toBeNull();
+      expect(analysis.typing).toBeNull();
     });
   });
 });

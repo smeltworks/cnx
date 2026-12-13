@@ -1,0 +1,53 @@
+// Issue #2531 helper: Level, Height and Window, named in this file's interface,
+// as levels-interface.h declares them. lib/level-reader.cnx reads each from
+// other-levels.h, which declares it differently.
+#include "levels-interface.h"
+
+struct LevelRecord {
+    Level value;
+}
+
+struct WindowRecord {
+    Window data;
+}
+
+scope LevelBox {
+    public mut Level value;
+}
+
+scope WindowBox {
+    public mut Window data;
+
+    public void init() {
+        data <- window_frame();
+    }
+}
+
+mut Level sharedLevel <- 0;
+mut Height sharedHeight <- 0;
+mut Level[2] levelRow <- [0, 0];
+
+Level giveLevel() {
+    return 70000;
+}
+
+Height giveHeight() {
+    return 70001;
+}
+
+Level[2] giveLevelRow() {
+    return [70000, 70001];
+}
+
+Window giveWindow() {
+    return window_frame();
+}
+
+WindowRecord makeWindowRecord() {
+    WindowRecord record <- { data: window_frame() };
+    return record;
+}
+
+u32 passLevel(Level value) {
+    return value;
+}

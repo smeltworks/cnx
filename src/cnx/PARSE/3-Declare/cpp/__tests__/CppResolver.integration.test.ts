@@ -385,6 +385,43 @@ struct D : public A, protected ::B, TLimits<3> {};`;
         name: "MyInt",
       });
     });
+
+    it("collects a non-pointer typedef as the type it names, as a using alias (#1213)", () => {
+      const source = `typedef unsigned char byte_t;
+namespace Vendor { typedef unsigned short Word; }`;
+      const tree = TestHelpers.parseCpp(source);
+      expect(tree).not.toBeNull();
+      const result = CppResolver.resolve(tree!, "test.hpp", symbolTable);
+
+      // Collected as a variable, `byte_t b` declared no integer cnx could read
+      expect(
+        result.symbols.filter((symbol) => symbol.kind === "variable"),
+      ).toHaveLength(0);
+      expect(
+        result.symbols.filter((symbol) => symbol.kind === "type"),
+      ).toMatchObject([
+        { name: "byte_t", type: "unsigned char" },
+        {
+          name: "Vendor::Word",
+          unqualifiedName: "Word",
+          type: "unsigned short",
+        },
+      ]);
+    });
+
+    it("reads no array or function typedef as its element or result type (#1213)", () => {
+      const source = `typedef unsigned char buffer_t[4];
+typedef void handler_t(int);`;
+      const tree = TestHelpers.parseCpp(source);
+      expect(tree).not.toBeNull();
+      const result = CppResolver.resolve(tree!, "test.hpp", symbolTable);
+
+      // A type alias records one type as a string, with no dimensions and no
+      // parameter list, so `buffer_t` would read as one `unsigned char`
+      expect(
+        result.symbols.filter((symbol) => symbol.kind === "type"),
+      ).toHaveLength(0);
+    });
   });
 
   describe("anonymous struct typedef", () => {

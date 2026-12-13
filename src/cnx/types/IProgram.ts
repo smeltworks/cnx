@@ -19,7 +19,9 @@ import type IConflict from "./IConflict";
 import type ICodeGenSymbols from "./ICodeGenSymbols";
 import type THeaderMacro from "./THeaderMacro";
 import type IResolvedSymbols from "./IResolvedSymbols";
+import type IHeaderTypeReading from "./IHeaderTypeReading";
 import type IForeignOrigin from "./IForeignOrigin";
+import type IOverflowBounds from "./IOverflowBounds";
 
 /**
  * `Program` — the artifact 1.4 Resolve emits, and the only place a cross-file
@@ -112,6 +114,16 @@ interface IProgram {
    * two headers declare is the declaration the file's own C includes bring in.
    */
   symbolTableFor(sourceFile: string): IResolvedSymbols;
+  /**
+   * #2531: a type's name as `sourceFile`'s own headers read it -- the reading
+   * a declaration there naming the type records, one per file and name
+   * (`THeaderTypeReader`)
+   */
+  headerReadingIn(
+    sourceFile: string,
+    name: string,
+    knownForeign: boolean,
+  ): IHeaderTypeReading | null;
 
   /** Every file the program declared, in the order they were declared. */
   sourceFiles(): ReadonlyArray<string>;
@@ -279,6 +291,17 @@ interface IProgram {
    * The local, parameter or `for` variable `name` binds to at `at`, or null.
    * The lexical half of binding only; `bindValue` is the whole decision.
    */
+  /**
+   * ADR-044: the bounds written at `at`, `(low, high)` after a `clamp` or
+   * `wrap`, as 1.4 settled them -- a declaration's or a cast's. Null where
+   * no bounds are written. Every later pass reads a bound here, so none
+   * folds one again.
+   */
+  overflowBoundsAt(
+    sourceFile: string,
+    at: Pick<ISourceSpan, "line" | "column">,
+  ): IOverflowBounds | null;
+
   lexicalDeclarationAt(
     sourceFile: string,
     name: string,

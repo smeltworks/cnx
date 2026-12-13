@@ -62,10 +62,25 @@ class TypeCheckUtils {
    */
   static integerRange(typeName: string): readonly [bigint, bigint] | null {
     if (!TypeCheckUtils.isInteger(typeName)) return null;
-    const width = BigInt(TYPE_WIDTH[typeName]);
-    return TypeCheckUtils.isUnsigned(typeName)
-      ? [0n, (1n << width) - 1n]
-      : [-(1n << (width - 1n)), (1n << (width - 1n)) - 1n];
+    return TypeCheckUtils.rangeOfWidth(
+      TypeCheckUtils.isSigned(typeName),
+      TYPE_WIDTH[typeName],
+    );
+  }
+
+  /**
+   * The values a two's-complement integer of `width` bits holds, `[min, max]`:
+   * `integerRange`'s rule, for an integer known by its width rather than its
+   * cnx name, such as a C header's integer typedef.
+   */
+  static rangeOfWidth(
+    signed: boolean,
+    width: number,
+  ): readonly [bigint, bigint] {
+    const bits = BigInt(width);
+    return signed
+      ? [-(1n << (bits - 1n)), (1n << (bits - 1n)) - 1n]
+      : [0n, (1n << bits) - 1n];
   }
 
   /**

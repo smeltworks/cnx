@@ -19,6 +19,7 @@ import TestSourceSpan from "../../../../cnx/types/__testUtils__/testSourceSpan";
 import testAnalysisContextFor from "../TRANSPILE/1-Analyze/testAnalysisContextFor";
 import type IOperandType from "../../../../cnx/types/IOperandType";
 import type ITypingContext from "../../../../cnx/types/ITypingContext";
+import type TExpression from "../../../../cnx/types/syntax/TExpression";
 import type TSubscriptKind from "../../../../cnx/types/TSubscriptKind";
 import ExpressionUnwrapper from "../../../../cnx/PARSE/2-Parse/ExpressionUnwrapper";
 
@@ -58,8 +59,12 @@ function initializerOf(
   name: string,
   symbolTable?: SymbolTable,
   helpers?: Record<string, string>,
-): { node: Parser.ExpressionContext; ctx: ITypingContext } {
-  const { tree, context } = testAnalysisContextFor(source, {
+): {
+  node: Parser.ExpressionContext;
+  ctx: ITypingContext;
+  nodeOf: (node: ParserRuleContext) => TExpression;
+} {
+  const { tree, context, nodeOf } = testAnalysisContextFor(source, {
     cppMode: false,
     symbolTable,
     helpers,
@@ -76,7 +81,11 @@ function initializerOf(
     tree,
   );
   expect(found).not.toBeNull();
-  return { node: found!, ctx: { ...context, sourceFile: "test.cnx" } };
+  return {
+    node: found!,
+    ctx: { ...context, sourceFile: "test.cnx" },
+    nodeOf,
+  };
 }
 
 function typeOf(
@@ -85,11 +94,13 @@ function typeOf(
   symbolTable?: SymbolTable,
   helpers?: Record<string, string>,
 ): IOperandType | null {
-  const { node, ctx } = initializerOf(source, name, symbolTable, helpers);
-  return OperandTyper.typeOf(
-    SyntaxLowering.expressionNode(node as ParserRuleContext),
-    ctx,
+  const { node, ctx, nodeOf } = initializerOf(
+    source,
+    name,
+    symbolTable,
+    helpers,
   );
+  return OperandTyper.typeOf(nodeOf(node as ParserRuleContext), ctx);
 }
 
 /** The facts a row asserts */
@@ -278,11 +289,8 @@ describe("OperandTyper.typeOfWritten (#1668)", () => {
 
 describe("OperandTyper.constantOf (#1668)", () => {
   function constantOf(source: string): number | null {
-    const { node, ctx } = initializerOf(source, "r");
-    return OperandTyper.constantOf(
-      SyntaxLowering.expressionNode(node as ParserRuleContext),
-      ctx,
-    );
+    const { node, ctx, nodeOf } = initializerOf(source, "r");
+    return OperandTyper.constantOf(nodeOf(node as ParserRuleContext), ctx);
   }
 
   it.each([
@@ -733,11 +741,10 @@ describe("OperandTyper.typeOf: C and C++ operands (R4)", () => {
 
 describe("OperandTyper.valueLeaves", () => {
   function leaves(source: string) {
-    const { node, ctx } = initializerOf(source, "r");
-    return OperandTyper.valueLeaves(
-      SyntaxLowering.expressionNode(node as ParserRuleContext),
-      ctx,
-    ).map((leaf) => leaf?.typeName ?? null);
+    const { node, ctx, nodeOf } = initializerOf(source, "r");
+    return OperandTyper.valueLeaves(nodeOf(node as ParserRuleContext), ctx).map(
+      (leaf) => leaf?.typeName ?? null,
+    );
   }
 
   it("collects every value leaf of a composite", () => {
@@ -773,12 +780,9 @@ describe("OperandTyper.valueLeaves", () => {
 
 describe("CompositeType.integerOf", () => {
   function integerOf(source: string, table?: SymbolTable) {
-    const { node, ctx } = initializerOf(source, "r", table);
+    const { node, ctx, nodeOf } = initializerOf(source, "r", table);
     return CompositeType.integerOf(
-      OperandTyper.valueLeaves(
-        SyntaxLowering.expressionNode(node as ParserRuleContext),
-        ctx,
-      ),
+      OperandTyper.valueLeaves(nodeOf(node as ParserRuleContext), ctx),
     );
   }
 
@@ -1053,13 +1057,10 @@ void main() {
 
     /** The last step of the postfix chain that initializes `name` */
     function lastStepOf(source: string, name: string, table: SymbolTable) {
-      const { node, ctx } = initializerOf(source, name, table);
+      const { node, ctx, nodeOf } = initializerOf(source, name, table);
       const postfix = ExpressionUnwrapper.getPostfixExpression(node);
       expect(postfix).not.toBeNull();
-      return OperandTyper.chainOf(
-        SyntaxLowering.expressionNode(postfix!),
-        ctx,
-      ).steps.at(-1);
+      return OperandTyper.chainOf(nodeOf(postfix!), ctx).steps.at(-1);
     }
 
     const c = header(`#include <stdint.h>
@@ -1202,13 +1203,14 @@ void f(Rec rec, bytes_t p) {
 // the typer's, recorded on the step for 2.1 and render (ADR-058)
 describe("OperandTyper.chainOf: a field named like a property", () => {
   function lastStep(body: string, table: SymbolTable, decls = "") {
-    const { node, ctx } = initializerOf(`${decls}${inMain(body)}`, "r", table);
+    const { node, ctx, nodeOf } = initializerOf(
+      `${decls}${inMain(body)}`,
+      "r",
+      table,
+    );
     const postfix = ExpressionUnwrapper.getPostfixExpression(node);
     expect(postfix).not.toBeNull();
-    return OperandTyper.chainOf(
-      SyntaxLowering.expressionNode(postfix!),
-      ctx,
-    ).steps.at(-1);
+    return OperandTyper.chainOf(nodeOf(postfix!), ctx).steps.at(-1);
   }
 
   it("types a cnx struct's field as the field", () => {
@@ -1236,5 +1238,95 @@ extern ring_t ring;`);
       new SymbolTable(),
     );
     expect(step?.property).toBe("value_char_count");
+  });
+});
+
+// #2724, #2727: evaluating an expression has a side effect wherever a child
+// that is evaluated has one -- a cast's operand, a comparison's operands, a
+// ternary's condition and a shift's count included -- and a call counts
+// whether or not the typer can type it. An operation's stored type carries
+// the same answer.
+describe("OperandTyper.hasSideEffect: every child that is evaluated (#2724, #2727)", () => {
+  const declarations = `mut u32 calls <- 0;
+volatile mut u8 v <- 0;
+u8 plain <- 0;
+u8[4] table <- [1, 2, 3, 4];
+u8 next() {
+    calls +<- 1;
+    return 1;
+}
+`;
+  /** The test's answer for `r`'s initializer, and the typer's where it types it */
+  const answersFor = (
+    declaration: string,
+  ): { found: boolean; typed: boolean | null } => {
+    const { node, ctx, nodeOf } = initializerOf(
+      `${declarations}void main() {\n    ${declaration}\n}`,
+      "r",
+    );
+    const expression = nodeOf(node as ParserRuleContext);
+    return {
+      found: OperandTyper.hasSideEffect(expression, ctx),
+      typed: OperandTyper.typeOf(expression, ctx)?.hasSideEffect ?? null,
+    };
+  };
+
+  it.each([
+    [
+      "a call under a cast",
+      "u8 r <- (u8)(next() > 0);",
+      "u8 r <- (u8)(plain > 0);",
+    ],
+    [
+      "a call the typer cannot type, as a cast's whole operand",
+      "f32 r <- (f32)mystery();",
+      "f32 r <- (f32)plain;",
+    ],
+    [
+      "a call the typer cannot type, under two casts",
+      "u8 r <- (u8)((f32)(1.0 + mystery()));",
+      "u8 r <- (u8)((f32)(1.0 + 2.0));",
+    ],
+    [
+      "a volatile read in a comparison",
+      "bool r <- v > 0;",
+      "bool r <- plain > 0;",
+    ],
+    [
+      "a volatile read in a ternary's condition",
+      "u8 r <- (v > 0) ? 1 : 0;",
+      "u8 r <- (plain > 0) ? 1 : 0;",
+    ],
+    [
+      "a volatile read in a shift's count",
+      "u32 r <- 1 << v;",
+      "u32 r <- 1 << plain;",
+    ],
+    // The positions a call was always found in stay found
+    [
+      "a call in an arithmetic operand",
+      "u8 r <- plain + next();",
+      "u8 r <- plain + plain;",
+    ],
+    ["a call under a unary operator", "u8 r <- ~next();", "u8 r <- ~plain;"],
+    ["a bracketed call", "u8 r <- (next());", "u8 r <- (plain);"],
+    [
+      "a call in a ternary's arm",
+      "u8 r <- (plain > 0) ? next() : 0;",
+      "u8 r <- (plain > 0) ? plain : 0;",
+    ],
+    [
+      "a call in a subscript's index",
+      "u8 r <- table[next()];",
+      "u8 r <- table[plain];",
+    ],
+  ])("finds %s, and nothing in its control", (_position, flagged, control) => {
+    const side = answersFor(flagged);
+    expect(side.found).toBe(true);
+    // Where the typer types the expression, it carries the same answer
+    expect(side.typed ?? side.found).toBe(true);
+    const pure = answersFor(control);
+    expect(pure.found).toBe(false);
+    expect(pure.typed ?? pure.found).toBe(false);
   });
 });

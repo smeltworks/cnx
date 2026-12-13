@@ -41,12 +41,16 @@ const build = (source: string) => {
 };
 
 // Only the empty-program case below: it asserts what an EMPTY program does,
-// which a real declared program cannot stand in for.
+// which a real declared program cannot stand in for. The walk is built from
+// the same context, as every caller builds it: it types each value's
+// destination, so it is what asks the program first (#2722).
 const findings = (source: string) => {
   const syntax = CnxSourceParser.parse(source).program;
-  return new CallbackAssignmentAnalyzer(
-    testAnalysisContext(new TranspileState()),
-  ).analyze(syntax, { positions: new Map(), sites: new Map() });
+  const context = testAnalysisContext(new TranspileState());
+  return new CallbackAssignmentAnalyzer(context).analyze(
+    syntax,
+    ValuePositions.of(syntax, context),
+  );
 };
 
 describe("CallbackAssignmentAnalyzer", () => {

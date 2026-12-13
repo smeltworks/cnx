@@ -16,17 +16,18 @@
 
 import BindingSite from "../../utils/BindingSite";
 import ArrayListCount from "./helpers/ArrayListCount";
-import ConstantExpression from "./helpers/ConstantExpression";
+import ValuePositions from "./helpers/ValuePositions";
+import ArrayValueRule from "../../utils/ArrayValueRule";
 import ForHeaderVariable from "../../utils/ForHeaderVariable";
-import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import OperandTyper from "../../utils/OperandTyper";
+import TypeText from "../../utils/TypeText";
 import VariableDeclarations from "../../utils/VariableDeclarations";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
+import type IValuePositions from "../../types/IValuePositions";
+import type IVariableDeclarationSite from "../../types/syntax/IVariableDeclarationSite";
 import type IVariableDeclarationSyntax from "../../types/syntax/IVariableDeclarationSyntax";
 import IArrayDeclarationError from "./types/IArrayDeclarationError";
 import type IAnalysisContext from "./types/IAnalysisContext";
-
-type TDimension = number | string | null;
 
 class ArrayDeclarationCheck {
   private readonly found: IArrayDeclarationError[] = [];
@@ -45,11 +46,9 @@ class ArrayDeclarationCheck {
   public forHeader(declaration: IVariableDeclarationSyntax): void {
     const type = declaration.type;
     if (type.kind !== "user") return;
-    const target = OperandTyper.target(this.context);
-    const lookup = this.context.symbolTable;
-    if (!ForeignTypeFacts.isForeignType(type.name, lookup, target)) return;
-    const typed = ForeignTypeFacts.operandType(type.name, lookup, target);
-    if ((typed?.dimensions.length ?? 0) === 0) return;
+    // #2531: a header's type, as 1.4's reader reads it for this file
+    const reading = OperandTyper.headerReader(this.context)(type.name, false);
+    if ((reading?.dimensions.length ?? 0) === 0) return;
     this.found.push({
       code: "E0917",
       span: declaration.span,
@@ -59,25 +58,57 @@ class ArrayDeclarationCheck {
     });
   }
 
-  public variable(declaration: IVariableDeclarationSyntax): void {
-    const type = declaration.type;
+  /**
+   * A list is counted against the sizes 2.1 settled for the declaration's
+   * initializer, once, where its position was decided (#1754 review): the
+   * declaration's own, and a C header's array typedef's, which its spelling
+   * does not show. 1.2 judged an initializer that is not a list wherever the
+   * syntax writes the array; a typedef's is judged here by the same rule.
+   */
+  public variable(
+    entry: IVariableDeclarationSite,
+    positions: IValuePositions,
+  ): void {
+    const declaration = entry.declaration;
     const initializer = declaration.initializer;
-    if (type.kind !== "array" || initializer?.kind !== "arrayInitializer") {
+    if (initializer === null) return;
+    const at = ValuePositions.at(positions.positions, initializer);
+    if (!at.isArray) return;
+    const element =
+      at.typeText === null ? null : TypeText.withoutDimensions(at.typeText);
+    const declaredAt = BindingSite.ofTypedefShape(
+      declaration.type,
+      at.typeText,
+      this.context,
+    );
+    if (initializer.kind === "arrayInitializer") {
+      const counted = ArrayListCount.mismatches(
+        initializer,
+        at.dimensions.map((size) => (size === "" ? null : size)),
+        element,
+        this.context,
+      );
+      this.found.push(
+        ...counted.map((error) =>
+          declaredAt === undefined ? error : { ...error, declaredAt },
+        ),
+      );
       return;
     }
-    const sizes: TDimension[] = type.dimensions.map((size) =>
-      size === null
-        ? null
-        : (ConstantExpression.valueAt(size, this.context) ?? size.written),
-    );
-    this.found.push(
-      ...ArrayListCount.mismatches(
-        initializer,
-        sizes,
-        type.element.text,
-        this.context,
-      ),
-    );
+    if (declaration.type.kind === "array") return;
+    const inFunction = entry.site === "statement";
+    if (
+      ArrayValueRule.takesWithoutList(initializer, element, inFunction, false)
+    ) {
+      return;
+    }
+    this.found.push({
+      code: "E0866",
+      span: initializer.span,
+      declaredAt,
+      message: ArrayValueRule.notAListMessage(initializer, inFunction),
+      helpText: ArrayValueRule.notAListHelp(inFunction),
+    });
   }
 }
 
@@ -86,10 +117,13 @@ class ArrayDeclarationAnalyzer {
   constructor(private readonly context: IAnalysisContext) {}
 
   /** The declarations 1.2 judged, in source order (#1991, #2073) */
-  public analyze(program: IProgramSyntax): IArrayDeclarationError[] {
+  public analyze(
+    program: IProgramSyntax,
+    positions: IValuePositions,
+  ): IArrayDeclarationError[] {
     const check = new ArrayDeclarationCheck(this.context);
     for (const entry of VariableDeclarations.ruled(program)) {
-      check.variable(entry.declaration);
+      check.variable(entry, positions);
     }
     for (const entry of VariableDeclarations.forHeaders(program)) {
       check.forHeader(entry.declaration);

@@ -30,7 +30,6 @@ import * as Parser from "./grammar/CnxParser";
 import SyntaxLowering from "./SyntaxLowering";
 import ProgramLowering from "./ProgramLowering";
 import MainSignature from "../../utils/MainSignature";
-import ExpressionShape from "../../utils/ExpressionShape";
 import ArrayValueRule from "../../utils/ArrayValueRule";
 import ParserUtils from "../../utils/ParserUtils";
 import ForHeaderVariable from "../../utils/ForHeaderVariable";
@@ -269,12 +268,16 @@ class ArrayVariableForm {
   ): void {
     const inferred = type.dimensions.some((size) => size === null);
     if (initializer.kind !== "arrayInitializer") {
-      if (ExpressionShape.givesWholeArray(initializer, type.element.text)) {
-        return; // `u8[] s <- "Hello"` (ADR-035)
+      if (
+        ArrayValueRule.takesWithoutList(
+          initializer,
+          type.element.text,
+          inFunction,
+          inferred,
+        )
+      ) {
+        return;
       }
-      // #1209: inside a function another array of its shape is copied in,
-      // which needs its type -- 2.1's `WholeArrayValueAnalyzer` asks
-      if (inFunction && !inferred) return;
       this.found.push(
         FormError.at(
           initializer.span,

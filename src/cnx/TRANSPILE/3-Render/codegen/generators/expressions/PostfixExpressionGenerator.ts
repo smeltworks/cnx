@@ -38,7 +38,6 @@ import BitUtils from "../../../../../utils/BitUtils";
 import AdrProvenance from "../../../../../instrumentation/AdrProvenance";
 import C_TYPE_WIDTH from "../../../../2-Plan/types/C_TYPE_WIDTH";
 import ForeignTypeFacts from "../../../../../utils/ForeignTypeFacts";
-import ResolvedTarget from "../../../../../utils/ResolvedTarget";
 import LengthProperty from "../../../../../utils/LengthProperty";
 import LengthSubject from "../../../../../utils/LengthSubject";
 import type ILengthName from "../../../../../utils/types/ILengthName";
@@ -50,6 +49,7 @@ import invariant from "../../../../../utils/invariant";
 import DeclaredTypeFacts from "../../../../../utils/DeclaredTypeFacts";
 import RegisterInstance from "../../../../../utils/RegisterInstance";
 import PrivateConstValue from "../../PrivateConstValue";
+import ReservedCnxName from "../../../../../utils/ReservedCnxName";
 
 // ========================================================================
 // Tracking State
@@ -228,7 +228,12 @@ const generatePostfixExpression = (
         // generator name no parse type.
         op.planArguments(),
         state,
-        op.safeDivisionHelper?.name ?? null,
+        op.safeDivisionHelper === null
+          ? null
+          : {
+              name: op.safeDivisionHelper.name,
+              bounds: op.renderSafeDivisionBounds(),
+            },
         buffer,
       );
       applyAccessEffects(callResult.effects, effects);
@@ -488,15 +493,24 @@ const measuredStruct = (
   );
 };
 
-/** #1975 review: a header struct's field count, as 1.4 folds it */
+/**
+ * #1975 review: a header struct's field count, as 1.4 folds it; as the
+ * file that declared the value reads the struct (#2531)
+ */
 const measuredHeaderFields = (
   measured: IOperandType | null,
   input: IGeneratorInput,
-): number | undefined => {
-  const symbols = input.symbolTable;
-  if (measured?.typeName == null || symbols === null) return undefined;
-  return ForeignTypeFacts.fieldCount(measured.typeName, symbols) ?? undefined;
-};
+): number | undefined =>
+  measuredHeaderStruct(measured, input)?.fieldCount ?? undefined;
+
+/** The header struct the measured value is (`ForeignTypeFacts.headerStructOf`) */
+const measuredHeaderStruct = (
+  measured: IOperandType | null,
+  input: IGeneratorInput,
+): ReturnType<typeof ForeignTypeFacts.headerStructOf> =>
+  measured === null
+    ? undefined
+    : ForeignTypeFacts.headerStructOf(measured, input.readHeaderType);
 
 /**
  * The bits one element of the measured value holds; 0 if not known. A
@@ -524,20 +538,12 @@ const elementBitWidth = (
   // #1535: its fields' sizes together, without C padding (ADR-058 q7); a
   // header's struct by the same rule, and a cnx field of one (#1975)
   const program = input.program;
-  const headers = input.symbolTable;
-  const headerBits =
-    headers === null || headers === undefined
-      ? undefined
-      : ForeignTypeFacts.headerBits(
-          headers,
-          ResolvedTarget.of(program?.target()),
-        );
   const struct = measuredStruct(measured, input);
   if (struct !== undefined && program !== null) {
     const bits = LengthProperty.structBits(
       struct,
       (cName) => program.symbolByCName(cName),
-      headerBits,
+      input.readHeaderType,
     );
     invariant(
       bits !== null,
@@ -546,13 +552,13 @@ const elementBitWidth = (
     return bits;
   }
   if (measured.typeName === null) return 0;
-  if (headers?.getStructFields(measured.typeName) !== undefined) {
-    const bits = headerBits?.(measured.typeName) ?? null;
+  const header = measuredHeaderStruct(measured, input);
+  if (header !== undefined) {
     invariant(
-      bits !== null,
+      header.bits !== null,
       `E0867 rejects this in pass 2.1 -- Cannot determine the length of header struct '${measured.typeName}'.`,
     );
-    return bits;
+    return header.bits;
   }
   return getNumericBitWidth(measured.typeName, input);
 };
@@ -587,7 +593,7 @@ const generateLengthProperty = (
           step,
           LengthSubject.structTest(
             (cName) => program?.symbolByCName(cName),
-            input.symbolTable ?? null,
+            input.readHeaderType,
           ),
         );
   invariant(
@@ -616,11 +622,11 @@ const generateLengthProperty = (
       return memoryLength(measured, input, bits);
     case "bits": {
       // 2.2 planned the helper with the read (HelperGenerator)
-      const valueBits = `${LengthProperty.VALUE_BIT_LENGTH}(${ctx.result})`;
+      const valueBits = `${ReservedCnxName.VALUE_BIT_LENGTH_HELPER}(${ctx.result})`;
       return bits ? valueBits : `((${valueBits} + 7U) / 8U)`;
     }
     case "decimal":
-      return `${rule.signed ? LengthProperty.VALUE_CHAR_COUNT_SIGNED : LengthProperty.VALUE_CHAR_COUNT}(${ctx.result})`;
+      return `${rule.signed ? ReservedCnxName.VALUE_CHAR_COUNT_SIGNED_HELPER : ReservedCnxName.VALUE_CHAR_COUNT_HELPER}(${ctx.result})`;
     case "string": {
       const chars = stringChars(ctx, state);
       return bits ? `(${chars} * 8U)` : chars;

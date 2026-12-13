@@ -8,6 +8,7 @@ import CArrayDimensions from "./CArrayDimensions";
 import cTypeName from "./cTypeName";
 import TypeResolver from "./TypeResolver";
 import type IStructKeywordFacts from "./types/IStructKeywordFacts";
+import ReservedCnxName from "./ReservedCnxName";
 
 /**
  * #1209 (owner ruling, 2026-11-13): C returns no array, so a function whose
@@ -42,9 +43,6 @@ class ReturnBuffer {
     });
     return calls;
   }
-
-  /** The parameter the buffer is passed as, ahead of the declared ones */
-  static readonly NAME = "cnx_return";
 
   /** Above a function that fills a buffer instead of returning its value */
   static readonly SIGNATURE_COMMENT =
@@ -146,7 +144,7 @@ class ReturnBuffer {
 
   /** The buffer parameter, written with the element's C type */
   private static parameter(cElementType: string, dimensions: string): string {
-    return `${cElementType} ${ReturnBuffer.NAME}${dimensions}`;
+    return `${cElementType} ${ReservedCnxName.RETURN_BUFFER}${dimensions}`;
   }
 }
 

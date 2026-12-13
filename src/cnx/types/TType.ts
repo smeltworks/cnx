@@ -7,6 +7,7 @@
  * Use TTypeUtils for factory functions and type guards.
  */
 import TPrimitiveKind from "./TPrimitiveKind";
+import type IHeaderReadable from "./IHeaderReadable";
 
 /**
  * Primitive type (built-in types that map to C types)
@@ -19,7 +20,7 @@ interface TPrimitiveType {
 /**
  * Struct type reference
  */
-interface TStructType {
+interface TStructType extends IHeaderReadable {
   readonly kind: "struct";
   readonly name: string;
 }
@@ -27,7 +28,7 @@ interface TStructType {
 /**
  * Enum type reference
  */
-interface TEnumType {
+interface TEnumType extends IHeaderReadable {
   readonly kind: "enum";
   readonly name: string;
 }
@@ -81,7 +82,7 @@ interface TRegisterType {
  * External type (C++ templates, external classes)
  * Passes through unchanged to generated code
  */
-interface TExternalType {
+interface TExternalType extends IHeaderReadable {
   readonly kind: "external";
   readonly name: string;
 }

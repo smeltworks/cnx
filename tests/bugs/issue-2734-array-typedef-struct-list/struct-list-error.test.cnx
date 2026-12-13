@@ -1,0 +1,15 @@
+// test-error
+// Issue #2734: a struct initializer in a list of a C array typedef builds the
+// typedef's element struct, so its fields are checked as its `Pt[2]` twin's
+// are. `Pts` is two `Pt`, whose `x` is a uint8_t: 300 is E0868 in `over`, as
+// in `twin`. The list's destination, which 2.1 decided, carries the element
+// struct as points.h reads it. `Pts` names the whole array, so a field read
+// by the written name finds no struct, and `over` emitted `{ .x = 300 }` at
+// exit 0.
+//
+// NEGATIVE CONTROL: `fits` writes values that fit, and stays silent.
+#include "points.h"
+
+Pts fits <- [{ x: 1 }, { x: 2 }];
+Pts over <- [{ x: 1 }, { x: 300 }];
+Pt[2] twin <- [{ x: 1 }, { x: 300 }];
