@@ -47,7 +47,7 @@ const scope = (name: string): IScopeSymbol => ({
 });
 
 const exported = (symbols: TSymbol[]): string[] =>
-  FileExports.of(symbols).declarations.map(
+  FileExports.of(symbols, []).declarations.map(
     (symbol) => symbol.fullyQualifiedCName,
   );
 
@@ -79,7 +79,7 @@ describe("FileExports", () => {
   });
 
   it("exports nothing for a file whose only function is main", () => {
-    expect(FileExports.of([fn("main")]).declarations).toEqual([]);
+    expect(FileExports.of([fn("main")], []).declarations).toEqual([]);
   });
 
   it("keeps the declarations in collection order", () => {
@@ -88,5 +88,37 @@ describe("FileExports", () => {
       "FIRST",
       "third",
     ]);
+  });
+});
+
+describe("FileExports: what a file gives a file that includes it (ADR-010)", () => {
+  const BASE = [{ path: "/project/base.cnx" }];
+  const gives = (symbols: TSymbol[], cnxIncludes = BASE) =>
+    FileExports.of(symbols, cnxIncludes).gives;
+
+  it("gives its declarations when it declares something public", () => {
+    expect(gives([variable("SHOWN")])).toBe("declarations");
+    expect(gives([variable("SHOWN")], [])).toBe("declarations");
+  });
+
+  it("gives what it includes when it declares nothing public, has no main and includes a cnx file", () => {
+    expect(gives([])).toBe("includes");
+    // A relay may declare private things of its own
+    expect(gives([scope("Hidden"), variable("LIMIT", "private")])).toBe(
+      "includes",
+    );
+  });
+
+  it("gives nothing when it declares nothing public and includes no cnx file", () => {
+    expect(gives([variable("HIDDEN", "private")], [])).toBe("nothing");
+    expect(gives([fn("main")], [])).toBe("nothing");
+  });
+
+  it("gives nothing when a top-level main makes it a program, whatever it includes", () => {
+    expect(gives([fn("main")])).toBe("nothing");
+  });
+
+  it("is a relay when its main is a scope's, which is a public declaration", () => {
+    expect(gives([fn("main", "Sample")])).toBe("declarations");
   });
 });

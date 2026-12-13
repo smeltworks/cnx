@@ -1,0 +1,3 @@
+// Its only include is a C header, whose names a cnx include does not pass on
+// (ADR-010), so it is not a relay.
+#include <stdint.h>

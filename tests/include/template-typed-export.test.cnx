@@ -1,0 +1,10 @@
+// test-cpp-only
+// test-adr: 010
+// ADR-010: a file gives the file that includes it its public declarations,
+// whether or not C can declare them. The helper's only public declaration is
+// a variable of a C++ template type, which its header cannot declare, and
+// including it is not E0520. It still writes a header, which this file's C++
+// includes.
+#include "template-typed-export-helper.cnx"
+
+void main() {}

@@ -1,0 +1,12 @@
+// test-error
+// test-adr: 010
+// ADR-010, E0520 for the angle form: an angle include is searched along the
+// include path, and the file it finds gives this file something or nothing as
+// a quoted include's does. The flagged file includes a cnx file, but its
+// top-level `main` makes it a program, not a relay. The control is a relay
+// found the same way.
+
+#include <relay-header-relay.cnx>
+#include <empty-include-program.cnx>
+
+void test() {}

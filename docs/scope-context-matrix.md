@@ -238,8 +238,12 @@ Linked fixtures with no derivable context:
 - `include/cpp-syntax-undeclared.test.cnx`
 - `include/cpp-transitive-undeclared.test.cnx`
 - `include/cpp-undeclared.test.cnx`
+- `include/empty-cnx-include-angle-error.test.cnx`
+- `include/empty-cnx-include-error.test.cnx`
+- `include/empty-cnx-include-relayed-error.test.cnx`
 - `include/missing-cnx-include-error.test.cnx`
 - `include/self-include-public-scope.test.cnx`
+- `include/template-typed-export.test.cnx`
 - `preprocessor/include-impl-file-error.test.cnx`
 
 ## ADR-010 E0503
@@ -283,6 +287,16 @@ Linked fixtures with no derivable context:
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-010 E0518
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-010 E0520
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |

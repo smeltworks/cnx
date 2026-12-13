@@ -12,13 +12,42 @@ import type TSymbol from "../../types/symbols/TSymbol";
 import ScopeUtils from "../../utils/ScopeUtils";
 
 class FileExports {
-  /** What the file whose settled symbols these are makes public */
-  static of(symbols: readonly TSymbol[]): IFileExports {
+  /**
+   * What a file makes public, from its settled symbols and the `.cnx` files
+   * it includes
+   */
+  static of(
+    symbols: readonly TSymbol[],
+    cnxIncludes: ReadonlyArray<{ path: string }>,
+  ): IFileExports {
+    const declarations = Object.freeze(
+      symbols.filter((symbol) => FileExports.isPublicDeclaration(symbol)),
+    );
     return Object.freeze({
-      declarations: Object.freeze(
-        symbols.filter((symbol) => FileExports.isPublicDeclaration(symbol)),
-      ),
+      declarations,
+      gives: FileExports.givesOf(declarations, symbols, cnxIncludes),
     });
+  }
+
+  /**
+   * ADR-010: what a file that includes this one gets from it. A file that
+   * declares nothing public still gives what it includes when it is a
+   * relay, so one include can stand for a group of files. A top-level
+   * `main` makes the file a program, which is not a relay whatever it
+   * includes.
+   */
+  private static givesOf(
+    declarations: readonly TSymbol[],
+    symbols: readonly TSymbol[],
+    cnxIncludes: ReadonlyArray<{ path: string }>,
+  ): IFileExports["gives"] {
+    if (declarations.length > 0) {
+      return "declarations";
+    }
+    if (symbols.some((symbol) => FileExports.isTopLevelMain(symbol))) {
+      return "nothing";
+    }
+    return cnxIncludes.length > 0 ? "includes" : "nothing";
   }
 
   /**

@@ -1,0 +1,2 @@
+10:0 error[E0520]: Included cnx file declares nothing public: empty-include-program.cnx
+       help: A file that includes it can use nothing from it: make a declaration in it public, or include the file that declares what is used. A file that declares nothing public may still gather other .cnx files for the files that include it, if it includes them and has no top-level main (ADR-010).

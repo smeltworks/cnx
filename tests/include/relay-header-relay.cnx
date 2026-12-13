@@ -1,0 +1,3 @@
+// A relay (ADR-010): it declares nothing public, has no top-level `main`, and
+// includes another cnx file. Its header includes relay-header-base's (ADR-030).
+#include "relay-header-base.cnx"

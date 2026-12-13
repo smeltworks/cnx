@@ -130,9 +130,28 @@ uint32_t main(void) {
 
 - Supports both `<file.cnx>` and `"file.cnx"` syntax
 - Validates that quoted (local) `.cnx` files exist at transpile time
-- Angle bracket includes (system/library) are transformed without validation
+- Angle bracket includes (system/library) need not exist at transpile time
+- An included `.cnx` file must give the file that includes it something to use (below)
 
 This enables modular cnx code while ensuring the generated C code includes the correct header files.
+
+### What an included file gives
+
+**An included `.cnx` file must give the file that includes it something to use.** It gives
+its public declarations: each top-level declaration, which is public by default (ADR-016), and
+each public scope member. A scope is not itself a declaration, so a scope whose members are
+all private gives nothing. A top-level `main` is not one either, because no other file can
+call it (ADR-030).
+
+**A file that declares nothing public can still give its includes.** Such a file is a relay
+when it has no top-level `main` and includes at least one `.cnx` file. Including a relay gives
+the includer what the relay includes, so one include can stand for a group of files, as a C
+header that only includes other headers does. A file with a top-level `main` is a program, and
+a program is not a relay, whatever it includes.
+
+**Including a file that gives nothing is E0520**, reported at the `#include`. Nothing in that
+file can be used from another file, so the include can only be a mistake. A file that nothing
+includes is not checked: a program's entry point declares nothing public, and that is correct.
 
 ### Diagnostics
 
@@ -143,8 +162,9 @@ This enables modular cnx code while ensuring the generated C code includes the c
 | E0506 | a quoted cnx include names a file that is not there                        |
 | E0509 | a generated header records a cnx source that is not there                  |
 | E0518 | `.cnx` spelled in any case but lowercase                                   |
+| E0520 | an included `.cnx` file gives the file that includes it nothing            |
 
-The first three are reported at the directive's own line and column.
+E0503, E0504, E0506 and E0520 are reported at the directive's own line and column.
 
 **E0509 has no directive to point at, and that is what it is about.** A
 generated header records the cnx source it was written from, and a C or C++
@@ -184,11 +204,11 @@ case while the name of each generated file was derived from the lowercase
 spelling only, so an in-place build of `Colors.CNX` wrote its generated header
 over the source and finished successfully.
 
-**None of these five occupies a cell of the scope-context matrix, and that is a
+**None of these six occupies a cell of the scope-context matrix, and that is a
 property of the construct rather than a coverage gap.** An `#include` is only
 grammatical before the first declaration, so it is enclosed by no scope, no
 function and no variable, and the matrix's context axis asks exactly that. This
-statement is scoped to these five codes — E0509 the most plainly, since the
+statement is scoped to these six codes — E0509 the most plainly, since the
 reference it rejects is not in cnx source at all; ADR-010's other decisions
 are about
 declarations and are not covered by it.
@@ -469,6 +489,38 @@ off: E0509 is reported at the marker of a generated C header, which is not cnx s
 | for header         | exercised through chain | off      |
 
 off: E0518 is reported at the `#include` directive or at `1:0` of a run input, and neither is enclosed by a context; a directive inside a `for` header is a parse error, and an included file's directive is reported at that file's head.
+
+<!-- MATRIX-SEVERITY code: E0520 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | off      |
+| scope member       | same file               | off      |
+| scope method       | same file               | off      |
+| for header         | same file               | off      |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | off      |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | off      |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | off      |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | off      |
+| for header         | exercised through chain | off      |
+
+off: E0520 is reported at the `#include` directive, which is grammatical only before the first declaration and so is enclosed by no context; a directive inside a `for` header is a parse error, and a directive in an included file is reported at that file's head.
 
 ---
 

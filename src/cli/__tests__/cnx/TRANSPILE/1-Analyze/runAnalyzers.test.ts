@@ -26,6 +26,10 @@ const NO_INCLUDES: IIncludeContext = {
   resolutions: new Map([["#include <string.h>", null]]),
   cnxAlternatives: new Map(),
   kinds: new Map([["#include <string.h>", EFileType.CHeader]]),
+  // No cnx include, so nothing asks what one gives
+  exportsOf: (sourceFile: string) => {
+    throw new Error(`no cnx include to ask about (${sourceFile})`);
+  },
 };
 
 /**

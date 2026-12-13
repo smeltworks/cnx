@@ -15,6 +15,14 @@ interface IFileExports {
    * (ADR-030).
    */
   readonly declarations: ReadonlyArray<TSymbol>;
+  /**
+   * What a file that includes this one gets from it (ADR-010): its public
+   * declarations; what it includes, when it declares nothing public, has
+   * no top-level `main` and includes a `.cnx` file (a relay); or nothing,
+   * which makes including it an error (E0520). 2.2 Plan writes a header for
+   * a file that gives anything (ADR-030).
+   */
+  readonly gives: "declarations" | "includes" | "nothing";
 }
 
 export default IFileExports;

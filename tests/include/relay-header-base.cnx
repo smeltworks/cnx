@@ -1,0 +1,6 @@
+// The declarations relay-header's relays pass on.
+u32 RELAY_BASE <- 7;
+
+u32 relayBase() {
+    return RELAY_BASE;
+}

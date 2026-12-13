@@ -34,7 +34,7 @@ class PlanOptions {
     // declarations the file makes public is 1.4's answer, read here.
     const publicInterface = PublicInterface.planFor(
       program.symbolsInFile(sourcePath),
-      program.exportsOf(sourcePath).declarations,
+      program.exportsOf(sourcePath),
     );
     return {
       program,

@@ -1,4 +1,5 @@
 import type EFileType from "../../../PARSE/1-Discover/types/EFileType";
+import type IFileExports from "../../../types/IFileExports";
 
 /**
  * ADR-010 facts about the file under analysis: 1.1 Discover's answers, read
@@ -29,6 +30,11 @@ interface IIncludeContext {
    * diverged from discovery on `.c++` (#1840).
    */
   readonly kinds: ReadonlyMap<string, EFileType>;
+  /**
+   * What the `.cnx` file at a resolved path gives a file that includes it
+   * (ADR-010), as 1.4 Resolve decided it. E0520 reads it.
+   */
+  readonly exportsOf: (sourceFile: string) => IFileExports;
 }
 
 export default IIncludeContext;

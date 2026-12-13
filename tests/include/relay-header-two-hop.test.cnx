@@ -1,0 +1,14 @@
+// test-execution
+// test-adr: 010
+// ADR-010, ADR-030: a relay whose only include is another relay. Each writes a
+// header that includes its include's, so a declaration two relays away reaches
+// this file's C.
+#include "relay-header-outer-relay.cnx"
+
+u32 main() {
+    u32 fromRelays <- relayBase();
+    if (fromRelays != 7) {
+        return 1;
+    }
+    return 0;
+}

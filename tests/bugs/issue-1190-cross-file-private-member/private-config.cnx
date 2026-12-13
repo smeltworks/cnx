@@ -2,6 +2,11 @@
 // private (only functions are public by default). Reading it from another
 // file must be rejected, exactly as reading it from another scope in the
 // same file already is.
+//
+// BOOT_DELAY_MS is public because an included file must give the file that
+// includes it something to use: without it, the include itself is E0520
+// (ADR-010), and the private read is never reached.
 scope PrivateConfig {
     u32 SERIAL_BAUD <- 115200;
+    public u32 BOOT_DELAY_MS <- 10;
 }

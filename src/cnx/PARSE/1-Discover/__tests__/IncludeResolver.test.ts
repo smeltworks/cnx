@@ -7,7 +7,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdirSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import IncludeResolver from "../IncludeResolver";
 import EFileType from "../types/EFileType";
 import NodeFileSystem from "../NodeFileSystem";
@@ -324,6 +324,30 @@ describe("IncludeResolver", () => {
       expect(result.headers).toHaveLength(0);
       expect(result.cnxIncludes).toHaveLength(1);
       expect(result.cnxIncludes[0].path).toBe(join(includeDir, "shared.cnx"));
+    });
+
+    it("names a .cnx include's file by the path the run names it by, along a relative search path too", () => {
+      // 2.1 asks 1.4 what the file a directive resolved to gives (ADR-010,
+      // E0520), by the path discovery recorded. An angle include found along
+      // a relative search path joined to a relative path, which names no file
+      // the run settled.
+      const resolver = spellingResolver(
+        [relative(process.cwd(), includeDir)],
+        ".h",
+        NodeFileSystem.instance,
+        null,
+        srcDir,
+      );
+      const directive = "#include <shared.cnx>";
+
+      const result = resolver.resolve(directive);
+
+      expect(result.cnxIncludes.map((file) => file.path)).toEqual([
+        join(includeDir, "shared.cnx"),
+      ]);
+      expect(result.resolutions.get(directive)).toBe(
+        result.cnxIncludes[0].path,
+      );
     });
 
     it("should handle mixed header and cnx includes", () => {

@@ -5,6 +5,7 @@ import IncludeResolver from "../../../../../cnx/PARSE/1-Discover/IncludeResolver
 import MockFileSystem from "../../../MockFileSystem";
 import IncludeDirectiveAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/IncludeDirectiveAnalyzer";
 import EFileType from "../../../../../cnx/PARSE/1-Discover/types/EFileType";
+import type IFileExports from "../../../../../cnx/types/IFileExports";
 
 /**
  * #1322. ADR-010's include rules -- E0503 (an implementation file), E0504 (a
@@ -22,10 +23,24 @@ import EFileType from "../../../../../cnx/PARSE/1-Discover/types/EFileType";
  * in-memory file system holding the files the test says exist. Each case
  * asserts 1.1's decision and 2.1's report of it together.
  */
+/**
+ * 1.4's answer to what an included file gives (ADR-010), for a test that
+ * settles no program: each file gives its declarations unless the test says
+ * otherwise. A test that expects E0520 fails if the analyzer asks about any
+ * other path than the one discovery resolved.
+ */
+const exportsFrom =
+  (gives: ReadonlyMap<string, IFileExports["gives"]>) =>
+  (sourceFile: string): IFileExports => ({
+    declarations: [],
+    gives: gives.get(sourceFile) ?? "declarations",
+  });
+
 const analyze = (
   source: string,
   present: readonly string[] = [],
   searchPaths: readonly string[] = [],
+  gives: ReadonlyMap<string, IFileExports["gives"]> = new Map(),
 ) => {
   const fs = new MockFileSystem();
   for (const path of present) fs.addFile(path, "");
@@ -36,7 +51,7 @@ const analyze = (
   ).resolve(source);
   return new IncludeDirectiveAnalyzer().analyze(
     CnxSourceParser.parse(source).program,
-    discovered,
+    { ...discovered, exportsOf: exportsFrom(gives) },
   );
 };
 
@@ -187,6 +202,53 @@ describe("IncludeDirectiveAnalyzer (E0504)", () => {
   });
 });
 
+describe("IncludeDirectiveAnalyzer (E0520)", () => {
+  // ADR-010: what an included file gives is 1.4's answer, which these hand the
+  // analyzer, so an analyzer that decided it from anything else goes red.
+  const HELPER = "/project/src/helper.cnx";
+  const SOURCE =
+    '#include <stdint.h>\n#include "helper.cnx"\n\nu8 main() {\n    return 0;\n}';
+
+  it("reports an include of a file that gives nothing, at the directive", () => {
+    const found = analyze(SOURCE, [HELPER], [], new Map([[HELPER, "nothing"]]));
+    expect(
+      found.map((error) => [error.code, error.span.line, error.span.column]),
+    ).toEqual([["E0520", 2, 0]]);
+    expect(found[0].message).toBe(
+      "Included cnx file declares nothing public: helper.cnx",
+    );
+  });
+
+  it.each(["declarations", "includes"] as const)(
+    "stays silent at an include of a file that gives %s",
+    (gives) => {
+      expect(analyze(SOURCE, [HELPER], [], new Map([[HELPER, gives]]))).toEqual(
+        [],
+      );
+    },
+  );
+
+  it("asks about the file an angle include finds along the search path", () => {
+    const found = analyze(
+      "#include <helper.cnx>\n\nu8 main() {\n    return 0;\n}",
+      ["/project/lib/helper.cnx"],
+      ["/project/lib"],
+      new Map([["/project/lib/helper.cnx", "nothing"]]),
+    );
+    expect(found.map((error) => error.code)).toEqual(["E0520"]);
+  });
+
+  it("leaves a missing file to E0506", () => {
+    const found = analyze(
+      '#include "helper.cnx"\n\nu8 main() {\n    return 0;\n}',
+      [],
+      [],
+      new Map([[HELPER, "nothing"]]),
+    );
+    expect(found.map((error) => error.code)).toEqual(["E0506"]);
+  });
+});
+
 describe("IncludeDirectiveAnalyzer (1.1's answer)", () => {
   it("never decides a directive discovery did not resolve", () => {
     // An answer missing here means 1.1 and 1.2 disagree on which lines are
@@ -200,6 +262,7 @@ describe("IncludeDirectiveAnalyzer (1.1's answer)", () => {
         resolutions: new Map(),
         cnxAlternatives: new Map(),
         kinds: new Map([['#include "helper.h"', EFileType.CHeader]]),
+        exportsOf: exportsFrom(new Map()),
       }),
     ).toThrow("1.1 Discover resolved every directive 1.2 parsed");
   });
@@ -213,6 +276,7 @@ describe("IncludeDirectiveAnalyzer (1.1's answer)", () => {
         resolutions: new Map([['#include "helper.h"', null]]),
         cnxAlternatives: new Map(),
         kinds: new Map(),
+        exportsOf: exportsFrom(new Map()),
       }),
     ).toThrow("1.1 Discover classified every directive 1.2 parsed");
   });
@@ -224,6 +288,7 @@ describe("IncludeDirectiveAnalyzer (1.1's answer)", () => {
     resolutions: new Map([[directive, null]]),
     cnxAlternatives: new Map<string, string>(),
     kinds: new Map([[directive, kind]]),
+    exportsOf: exportsFrom(new Map()),
   });
   const reported = (directive: string, kind: EFileType): string[] =>
     new IncludeDirectiveAnalyzer()

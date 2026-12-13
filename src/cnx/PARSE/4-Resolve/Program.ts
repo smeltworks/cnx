@@ -330,7 +330,17 @@ class Program {
       exportsOf: (sourceFile: string): IFileExports => {
         let exports = exportsByFile.get(sourceFile);
         if (exports === undefined) {
-          exports = FileExports.of(symbolsByFile.get(sourceFile) ?? []);
+          // A file 1.4 never settled is not one that exports nothing: read
+          // that way, ADR-010 would report its include as E0520.
+          const symbols = symbolsByFile.get(sourceFile);
+          invariant(
+            symbols !== undefined,
+            `1.4 Resolve settled every file a later pass asks what it exports (missing ${sourceFile})`,
+          );
+          exports = FileExports.of(
+            symbols,
+            visibility.cnxIncludesByFile.get(sourceFile) ?? [],
+          );
           exportsByFile.set(sourceFile, exports);
         }
         return exports;

@@ -1,0 +1,5 @@
+// A scope is not itself a declaration, and every member of this one is
+// private, so the file declares nothing public.
+scope Hidden {
+    u32 LIMIT <- 3;
+}

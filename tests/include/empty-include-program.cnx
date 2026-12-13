@@ -1,0 +1,7 @@
+// It includes a cnx file, but its top-level `main` makes it a program, and a
+// program is not a relay.
+#include "relay-header-base.cnx"
+
+u32 main() {
+    return 0;
+}

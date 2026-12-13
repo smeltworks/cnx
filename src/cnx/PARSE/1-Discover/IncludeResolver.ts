@@ -284,7 +284,7 @@ class IncludeResolver {
         if (spec !== null) result.cHeaderSpecs.push(spec);
         const path = result.resolutions.get(directive);
         if (path !== null && path !== undefined) {
-          result.cHeaderPaths.add(resolve(path));
+          result.cHeaderPaths.add(path);
         }
       }
     }
@@ -413,7 +413,13 @@ class IncludeResolver {
   ): void {
     const resolved = this._resolveSpelling(includeInfo);
     const directive = IncludeDirectiveText.join(includeInfo);
-    result.resolutions.set(directive, resolved);
+    // The absolute path, which is how every later pass names the file: an
+    // angle include found along a relative search path resolves to a
+    // relative one.
+    result.resolutions.set(
+      directive,
+      resolved === null ? null : resolve(resolved),
+    );
     result.kinds.set(
       directive,
       FileDiscovery.classifyFile(includeInfo.path).type,

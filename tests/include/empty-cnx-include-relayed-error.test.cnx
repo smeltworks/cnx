@@ -1,0 +1,9 @@
+// test-error
+// test-adr: 010
+// ADR-010, E0520 one include away: the relay this file includes is a valid
+// include, and the file the relay includes gives nothing. The error is the
+// relay's, at its own `#include`, so this file's include stays silent.
+
+#include "empty-include-bad-relay.cnx"
+
+void test() {}

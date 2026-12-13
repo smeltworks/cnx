@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 010
+// ADR-010: including a cnx file that gives this file nothing is E0520,
+// reported at the `#include`. A file gives the file that includes it its
+// public declarations, or, when it is a relay, what it includes.
+//
+// Each flagged include declares nothing public in a different way:
+//   - its only function is a top-level `main`;
+//   - its only scope has only private members;
+//   - its only include is a C header, so it is not a relay either.
+//
+// Two negative controls, each closing a different way to get this wrong:
+//   - a file that declares something public;
+//   - a relay, which declares nothing public and gives what it includes.
+
+#include "cnx-alt-helper.cnx"
+#include "relay-header-relay.cnx"
+#include "empty-include-main.cnx"
+#include "empty-include-private-scope.cnx"
+#include "empty-include-c-header.cnx"
+
+void test() {}

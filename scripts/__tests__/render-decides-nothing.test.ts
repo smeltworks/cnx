@@ -526,8 +526,7 @@ describe("2.3 Render decides nothing (#1449)", () => {
 
   it("selects a call that decides what a file makes public", () => {
     // Population control, in the decider's own spelling
-    const line =
-      "          exports = FileExports.of(symbolsByFile.get(sourceFile) ?? []);";
+    const line = "          exports = FileExports.of(";
     expect(new RegExp(FILE_EXPORTS_DECISION.source).test(line)).toBe(true);
   });
 

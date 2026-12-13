@@ -1,4 +1,5 @@
 import RegisterInstance from "../../utils/RegisterInstance";
+import type IFileExports from "../../types/IFileExports";
 import type IPublicInterfacePlan from "../../types/IPublicInterfacePlan";
 import type TSymbol from "../../types/symbols/TSymbol";
 import type TType from "../../types/TType";
@@ -40,19 +41,25 @@ class PublicInterface {
    * private type into the header, and then the type is defined in BOTH files
    * and the C compiler rejects the redefinition.
    *
+   * A file writes a header when it gives a file that includes it anything
+   * (ADR-030): its declarations, or, as a relay, what it includes, which
+   * its header includes and declares nothing. One that gives nothing
+   * writes none, and including it is an error (ADR-010), so no includer
+   * names a header this decides not to write.
+   *
    * @param fileSymbols the file's settled symbols, in collection order
-   * @param exported the declarations 1.4 Resolve found the file makes public
-   *   (`IProgram.exportsOf`), a subset of `fileSymbols`
+   * @param exports what 1.4 Resolve found the file makes public
+   *   (`IProgram.exportsOf`); its declarations are a subset of `fileSymbols`
    */
   static planFor(
     fileSymbols: readonly TSymbol[],
-    exported: readonly TSymbol[],
+    exports: IFileExports,
   ): IPublicInterfacePlan {
     const declares = Object.freeze(
-      PublicInterface.forFile(fileSymbols, exported),
+      PublicInterface.forFile(fileSymbols, exports.declarations),
     );
     return Object.freeze({
-      exists: exported.length > 0,
+      exists: exports.gives !== "nothing",
       declares,
       declaredCNames: new Set(
         declares.map((symbol) => symbol.fullyQualifiedCName),

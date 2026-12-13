@@ -94,7 +94,7 @@ const bitmap = (
 
 /** The plan 2.2 makes from a file's symbols and what 1.4 found they export */
 const planOf = (symbols: TSymbol[]) =>
-  PublicInterface.planFor(symbols, FileExports.of(symbols).declarations);
+  PublicInterface.planFor(symbols, FileExports.of(symbols, []));
 
 const interfaceOf = (symbols: TSymbol[]): string[] =>
   planOf(symbols).declares.map((symbol) => symbol.fullyQualifiedCName);
@@ -202,5 +202,27 @@ describe("PublicInterface -- a variable C cannot name", () => {
     ]);
     expect(plan.exists).toBe(true);
     expect(plan.declares).toEqual([]);
+  });
+});
+
+describe("PublicInterface: whether a file writes a header (ADR-030)", () => {
+  const INCLUDES_BASE = [{ path: "/project/base.cnx" }];
+  const main = HeaderTestSymbols.function("main", {
+    kind: "primitive",
+    primitive: "u32",
+  });
+
+  it("writes a header for a relay, which declares nothing and gives what it includes", () => {
+    const plan = PublicInterface.planFor([], FileExports.of([], INCLUDES_BASE));
+    expect([plan.exists, plan.declares]).toEqual([true, []]);
+  });
+
+  it("writes no header for a file that gives nothing, though it includes a cnx file", () => {
+    // Its top-level main makes it a program, which is not a relay (ADR-010)
+    const plan = PublicInterface.planFor(
+      [main],
+      FileExports.of([main], INCLUDES_BASE),
+    );
+    expect([plan.exists, plan.declares]).toEqual([false, []]);
   });
 });
