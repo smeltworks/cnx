@@ -10,6 +10,7 @@ import PlatformIOIni from "./PlatformIOIni";
 import EFileType from "./types/EFileType";
 import IFileSystem from "../../types/IFileSystem";
 import PROJECT_MARKERS from "../../types/PROJECT_MARKERS";
+import DirectiveLines from "../../utils/DirectiveLines";
 
 /**
  * Auto-discovery of include paths for cnx compilation
@@ -270,118 +271,13 @@ class IncludeDiscovery {
   }
 
   /**
-   * Scan `#include` directives, replacing
-   * /^\s*#\s*include\s*([<"])([^>"]+)[>"]/gm, which backtracks
-   * super-linearly on its whitespace runs (S8786).
-   *
-   * Behavior is preserved exactly, including two quirks worth naming:
-   * the closing delimiter is not required to match the opening one
-   * (`#include <a.h"` is accepted), and every whitespace run may span
-   * newlines, so a `#` alone on one line with `include` on the next still
-   * matches. Only whitespace may precede the `#` on its own line.
-   */
-  private static _scanIncludeDirectives(
-    content: string,
-  ): { delimiter: string; path: string }[] {
-    const found: { delimiter: string; path: string }[] = [];
-
-    let index = 0;
-    while (index < content.length) {
-      if (content[index] !== "#") {
-        index += 1;
-        continue;
-      }
-      const directive = IncludeDiscovery._readIncludeAt(content, index);
-      if (directive === null) {
-        index += 1;
-        continue;
-      }
-      found.push({ delimiter: directive.delimiter, path: directive.path });
-      index = directive.next;
-    }
-
-    return found;
-  }
-
-  /** True when only whitespace separates `index` from the start of its line. */
-  private static _lineStartIsClear(content: string, index: number): boolean {
-    for (
-      let before = index - 1;
-      before >= 0 && content[before] !== "\n";
-      before -= 1
-    ) {
-      if (!IncludeDiscovery._isSpace(content[before])) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  private static _isSpace(character: string | undefined): boolean {
-    return character !== undefined && /\s/.test(character);
-  }
-
-  /** Advance past a run of whitespace. */
-  private static _skipSpace(content: string, from: number): number {
-    let cursor = from;
-    while (IncludeDiscovery._isSpace(content[cursor])) {
-      cursor += 1;
-    }
-    return cursor;
-  }
-
-  /**
-   * Read one `#include` beginning at the `#` in `index`, or null if there
-   * isn't one there. `next` is the index just past the closing delimiter.
-   */
-  private static _readIncludeAt(
-    content: string,
-    index: number,
-  ): { delimiter: string; path: string; next: number } | null {
-    if (!IncludeDiscovery._lineStartIsClear(content, index)) {
-      return null;
-    }
-
-    let cursor = IncludeDiscovery._skipSpace(content, index + 1);
-    if (!content.startsWith("include", cursor)) {
-      return null;
-    }
-
-    cursor = IncludeDiscovery._skipSpace(content, cursor + "include".length);
-    const delimiter = content[cursor];
-    if (delimiter !== "<" && delimiter !== '"') {
-      return null;
-    }
-
-    const pathStart = cursor + 1;
-    let pathEnd = pathStart;
-    while (
-      pathEnd < content.length &&
-      content[pathEnd] !== ">" &&
-      content[pathEnd] !== '"'
-    ) {
-      pathEnd += 1;
-    }
-    // [^>"]+ requires at least one character, and a closing delimiter
-    if (pathEnd === pathStart || pathEnd >= content.length) {
-      return null;
-    }
-
-    return {
-      delimiter,
-      path: content.slice(pathStart, pathEnd),
-      next: pathEnd + 1,
-    };
-  }
-
-  /**
    * Extract #include directives with local/system info
    *
    * Issue #355: Returns whether each include is local ("...") or system (<...>)
    * so we can warn appropriately when local includes aren't found.
    *
-   * A text scan, for C and C++ headers. It does not know about comments, so
-   * it reads a directive inside one (#1829). A `.cnx` file's directives are
+   * For C and C++ headers, read by C's rules (`DirectiveLines`), so an
+   * include inside a comment is none (#1829). A `.cnx` file's directives are
    * read by `extractCnxIncludes`, which the grammar decides, and
    * `directivesOf` is where a file on disk is given one or the other.
    *
@@ -391,17 +287,9 @@ class IncludeDiscovery {
   static extractIncludesWithInfo(
     content: string,
   ): Array<{ path: string; isLocal: boolean }> {
-    const includes: Array<{ path: string; isLocal: boolean }> = [];
-
-    // Match #include directives, capturing the delimiter to determine local vs system
-    for (const directive of IncludeDiscovery._scanIncludeDirectives(content)) {
-      includes.push({
-        path: directive.path,
-        isLocal: directive.delimiter === '"',
-      });
-    }
-
-    return includes;
+    return DirectiveLines.includes(DirectiveLines.of(content)).map(
+      (include) => ({ path: include.path, isLocal: include.isLocal }),
+    );
   }
 
   /**
@@ -505,14 +393,30 @@ class IncludeDiscovery {
     searchPaths: string[],
     fs: IFileSystem,
   ): string | null {
+    const isFile = IncludeDiscovery.includable(fs);
     if (IncludeDiscovery.isQuotedCnx(include)) {
       return IncludeDiscovery.resolveQuoted(
         include.path,
         quotedIncludeDirectory,
-        (path) => fs.exists(path) && fs.isFile(path),
+        isFile,
       );
     }
-    return IncludeDiscovery.resolveInclude(include.path, searchPaths, fs);
+    return IncludeDiscovery.resolveInclude(include.path, searchPaths, isFile);
+  }
+
+  /**
+   * Whether a path is a file an include can name, through the run's file
+   * system. #32: a header the run writes is one whether or not a file is
+   * there, so an include of it resolves alike before and after a run.
+   *
+   * @param written - Each header the run writes, by absolute path
+   */
+  static includable(
+    fs: IFileSystem,
+    written: ReadonlySet<string> = new Set(),
+  ): (path: string) => boolean {
+    return (path) =>
+      written.has(resolve(path)) || (fs.exists(path) && fs.isFile(path));
   }
 
   /**
@@ -549,21 +453,15 @@ class IncludeDiscovery {
   static resolveInclude(
     includePath: string,
     searchPaths: string[],
-    fs: IFileSystem,
+    isFile: (path: string) => boolean,
   ): string | null {
     // Already absolute: a file there, as every other branch asks (#1672).
     // A directory "resolved" here and was then dropped by `discoverFile`.
     if (isAbsolute(includePath)) {
-      return fs.exists(includePath) && fs.isFile(includePath)
-        ? includePath
-        : null;
+      return isFile(includePath) ? includePath : null;
     }
 
-    return IncludeDiscovery.resolveAlong(
-      includePath,
-      searchPaths,
-      (path) => fs.exists(path) && fs.isFile(path),
-    );
+    return IncludeDiscovery.resolveAlong(includePath, searchPaths, isFile);
   }
 
   /**

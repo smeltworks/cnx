@@ -32,7 +32,7 @@ class IncludeDirectiveText {
    * The key 1.1 records its answers under and later passes read them by.
    */
   static join(include: { path: string; isLocal: boolean }): string {
-    return IncludeDirectiveText.ofSpec(IncludeDirectiveText._spelled(include));
+    return IncludeDirectiveText.ofSpec(IncludeDirectiveText.specOf(include));
   }
 
   /** The directive that includes `spec` (`"x.h"` or `<x.h>`), as `join` writes it */
@@ -46,11 +46,11 @@ class IncludeDirectiveText {
    */
   static spec(text: string): string | null {
     const include = IncludeDirectiveText.split(text);
-    return include === null ? null : IncludeDirectiveText._spelled(include);
+    return include === null ? null : IncludeDirectiveText.specOf(include);
   }
 
   /** `"path"` or `<path>`: the one place a form is spelled */
-  private static _spelled(include: { path: string; isLocal: boolean }): string {
+  static specOf(include: { path: string; isLocal: boolean }): string {
     return include.isLocal ? `"${include.path}"` : `<${include.path}>`;
   }
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import DirectiveLines from "../../../utils/DirectiveLines";
 import MacroIncludes from "../MacroIncludes";
 
 describe("MacroIncludes", () => {
@@ -43,13 +44,30 @@ describe("MacroIncludes", () => {
     const spellings = MacroIncludes.spellings(['#define IMPL "impl.h"'], {});
     expect(
       MacroIncludes.directivesOf(
-        '#include IMPL\n#include "literal.h"\n#include UNKNOWN\n# include  IMPL ',
+        DirectiveLines.of(
+          '#include IMPL\n#include "literal.h"\n#include UNKNOWN\n# include  IMPL ',
+        ),
         spellings,
       ),
     ).toEqual([
       { path: "impl.h", isLocal: true },
       { path: "impl.h", isLocal: true },
     ]);
+  });
+
+  // #32: the walk reads a header's directives once, by C's rules
+  it("learns no file from a commented-out definition or include", () => {
+    const spellings = MacroIncludes.spellings(
+      ['/*\n#define IMPL "ghost.h"\n*/\n#define REAL "real.h"'],
+      {},
+    );
+    expect([...spellings.keys()]).toEqual(["REAL"]);
+    expect(
+      MacroIncludes.directivesOf(
+        DirectiveLines.of("/*\n#include REAL\n*/\n"),
+        spellings,
+      ),
+    ).toEqual([]);
   });
 
   it("names no file for a computed include", () => {
@@ -59,7 +77,10 @@ describe("MacroIncludes", () => {
     );
     expect(spellings.size).toBe(0);
     expect(
-      MacroIncludes.directivesOf("#include STR(impl.h)", spellings),
+      MacroIncludes.directivesOf(
+        DirectiveLines.of("#include STR(impl.h)"),
+        spellings,
+      ),
     ).toEqual([]);
   });
 });

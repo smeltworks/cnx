@@ -37,6 +37,6 @@ the rows changes in every pull request that changes the list.
 
 ## Modules
 
-| Module                                         | Holds             |
-| ---------------------------------------------- | ----------------- |
-| `src/cnx/PARSE/1-Discover/IncludeDiscovery.ts` | antlr4ng, grammar |
+| Module                                         | Holds   |
+| ---------------------------------------------- | ------- |
+| `src/cnx/PARSE/1-Discover/IncludeDiscovery.ts` | grammar |

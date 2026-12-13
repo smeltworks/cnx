@@ -101,7 +101,7 @@ class LineMarkers {
       const name = LineMarkers._nameOf(marker);
       if (name.startsWith("<")) continue;
       const path = resolve(name);
-      const enters = FLAGS.exec(line)?.[1].split(/\s+/).includes("1") ?? false;
+      const enters = LineMarkers._flagsOf(line).includes("1");
       if (path === target) {
         // Entered from an includer (flag 1), or `file` is the main file,
         // whose first line follows the command line's (line 0)
@@ -111,6 +111,40 @@ class LineMarkers {
       }
     }
     return files;
+  }
+
+  /**
+   * #32: `content` without the region a marker entering `name` begins, up to
+   * and with the marker that returns from it: the lines read there, and
+   * those of every file entered from there.
+   */
+  static withoutRegion(content: string, name: string): string {
+    const kept: string[] = [];
+    let depth = 0;
+    for (const line of content.split("\n")) {
+      const marker = MARKER.exec(line);
+      const flags = marker ? LineMarkers._flagsOf(line) : [];
+      if (depth === 0) {
+        if (
+          marker &&
+          flags.includes("1") &&
+          LineMarkers._nameOf(marker) === name
+        ) {
+          depth = 1;
+        } else {
+          kept.push(line);
+        }
+        continue;
+      }
+      if (flags.includes("1")) depth++;
+      if (flags.includes("2")) depth--;
+    }
+    return kept.join("\n");
+  }
+
+  /** A marker's flags, each on its own */
+  private static _flagsOf(line: string): string[] {
+    return FLAGS.exec(line)?.[1].trim().split(/\s+/) ?? [];
   }
 
   /** The compiler escapes a backslash or quote in the name it prints */

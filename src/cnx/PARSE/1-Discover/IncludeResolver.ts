@@ -4,6 +4,9 @@ import CnxMarkerDetector from "./CnxMarkerDetector";
 import IncludeDirectiveText from "../../utils/IncludeDirectiveText";
 import IncludeDiscovery from "./IncludeDiscovery";
 import MacroIncludes from "./MacroIncludes";
+import DirectiveLines from "../../utils/DirectiveLines";
+import type IHeaderDirectives from "./types/IHeaderDirectives";
+import type IHeaderIncludeSite from "./types/IHeaderIncludeSite";
 import IncludeRewriter from "../../utils/IncludeRewriter";
 import CnxSourcePath from "../../utils/CnxSourcePath";
 import IncludePath from "../../utils/IncludePath";
@@ -11,6 +14,7 @@ import FileDiscovery from "./FileDiscovery";
 import type THeaderExtension from "../../types/THeaderExtension";
 import IDiscoveredFile from "./types/IDiscoveredFile";
 import type IHeaderRoot from "./types/IHeaderRoot";
+import type IHeaderWalk from "./types/IHeaderWalk";
 import EFileType from "./types/EFileType";
 import DependencyGraph from "./DependencyGraph";
 import IFileSystem from "../../types/IFileSystem";
@@ -624,27 +628,20 @@ class IncludeResolver {
         string,
         readonly { path: string; isLocal: boolean }[]
       >;
+      /**
+       * #32: each header the run writes, by absolute path. An include of one
+       * resolves to it whether or not a file is there, and the walk reads
+       * none: the run decides what it holds.
+       */
+      written?: ReadonlySet<string>;
     },
-  ): {
-    headers: IDiscoveredFile[];
-    searchPaths: ReadonlyMap<string, readonly string[]>;
-    /** #1844: per header, the headers it includes, as the walk resolved them */
-    edges: ReadonlyMap<string, readonly string[]>;
-    /**
-     * #985: each header the walk reached that cnx generated, by absolute
-     * path. The walk does not read one (#1435): what it declares is the
-     * `.cnx` files' own.
-     */
-    generated: readonly string[];
-    /**
-     * #985: whether a header includes one the walk found nowhere. C inlines
-     * it all the same (ADR-010), from a directory only the toolchain's own
-     * search path holds, and no header read alone settles what it declares.
-     */
-    includesUnresolved: boolean;
-    warnings: string[];
-  } {
+  ): IHeaderWalk {
     const fs = options.fs;
+    const written = options.written ?? new Set<string>();
+    const isFile = IncludeDiscovery.includable(fs, written);
+    const texts = new Map<string, string>();
+    const directivesByHeader = new Map<string, IHeaderDirectives>();
+    const includingWritten = new Set<string>();
     const visited = new Set<string>();
     const warnings: string[] = [];
     const depGraph = new DependencyGraph();
@@ -676,32 +673,49 @@ class IncludeResolver {
       depGraph.addFile(absolutePath);
       fileByPath.set(absolutePath, file);
       searchPathsByHeader.set(file.path, rootSearchPaths);
+      texts.set(file.path, content);
       const included: string[] = [];
       edges.set(file.path, included);
 
+      const directives = DirectiveLines.of(content);
+      const named = DirectiveLines.includes(directives);
       const includes = [
-        ...IncludeDiscovery.directivesOf(file.path, content),
+        ...named,
         ...MacroIncludes.directivesOf(
-          content,
+          directives,
           options.macroIncludes ?? new Map(),
         ),
       ];
       const searchPaths = [dirname(absolutePath), ...rootSearchPaths];
+      const sites: IHeaderIncludeSite[] = [];
+      directivesByHeader.set(file.path, { directives, includes: sites });
 
       options.onDebug?.(`Processing includes in ${file.path}:`);
       options.onDebug?.(`  Search paths: ${searchPaths.join(", ")}`);
 
-      for (const includeInfo of includes) {
+      for (const [index, includeInfo] of includes.entries()) {
         const resolved = IncludeDiscovery.resolveInclude(
           includeInfo.path,
           searchPaths,
-          fs,
+          isFile,
         );
+        if (index < named.length) {
+          sites.push({
+            directive: named[index].directive,
+            path: includeInfo.path,
+            isLocal: includeInfo.isLocal,
+            target: resolved,
+          });
+        }
 
         options.onDebug?.(
           `  #include "${includeInfo.path}" → ${resolved ?? "NOT FOUND"}`,
         );
 
+        if (resolved !== null && written.has(resolve(resolved))) {
+          includingWritten.add(file.path);
+          continue;
+        }
         if (!resolved) {
           includesUnresolved = true;
           if (includeInfo.isLocal) {
@@ -746,6 +760,9 @@ class IncludeResolver {
       edges,
       generated,
       includesUnresolved,
+      texts,
+      directives: directivesByHeader,
+      includingWritten,
       warnings,
     };
   }

@@ -51,6 +51,8 @@ type TRecovery = Awaited<ReturnType<typeof ExternalDeclarationOracle.recover>>;
 
 interface ITranslationUnit {
   readonly directives: readonly string[];
+  /** #32: the file each directive resolved to in 1.1, by its text */
+  readonly resolutions: ReadonlyMap<string, string | null>;
   readonly includePaths: readonly string[];
   /** The headers a `.cnx` file includes itself, by the path the walk resolved */
   readonly headers: ReadonlySet<string>;
@@ -91,6 +93,8 @@ const DEFINED_NAME = /^[ \t]*#[ \t]*define[ \t]+(\w+)/gm;
 /** One `.cnx` file's C includes and the path its compile searches */
 interface IFileUnit {
   readonly directives: readonly string[];
+  /** #32: the file each directive resolved to in 1.1, by its text */
+  readonly resolutions: ReadonlyMap<string, string | null>;
   readonly includePaths: readonly string[];
   /**
    * #1916: its headers' expanded slices, when the #1688 macro dump's run
@@ -207,6 +211,7 @@ class HeaderSources {
     // along every file's search path, not --include alone.
     const unitOptions = {
       includePaths: [...unit.includePaths],
+      includeResolutions: unit.resolutions,
       defines: { ...settings.defines },
     };
     const counts = (cpp: boolean): boolean =>
@@ -534,6 +539,7 @@ class HeaderSources {
             read.settings.preprocessor,
             {
               includePaths: [...file.includePaths],
+              includeResolutions: file.resolutions,
               defines: { ...read.settings.defines },
               directivesOnly,
             },

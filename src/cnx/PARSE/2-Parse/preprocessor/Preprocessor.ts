@@ -14,6 +14,7 @@ import type IPreprocessCacheEntry from "./types/IPreprocessCacheEntry";
 import IFileSystem from "../../../types/IFileSystem";
 import LineMarkers from "./LineMarkers";
 import PreprocessCache from "./PreprocessCache";
+import AsIncludedUnit from "./AsIncludedUnit";
 import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
 
 /** What one run of the compiler printed, and why it failed, if it did */
@@ -114,22 +115,8 @@ class Preprocessor implements IHeaderPreprocessor {
     filePath: string,
     options: IPreprocessOptions = {},
   ): Promise<IPreprocessResult> {
-    const { asIncluded, ...rest } = options;
-    // A `"` cannot be spelled in a quoted include
-    if (!asIncluded || filePath.includes('"')) {
-      return this.run(filePath, rest, null);
-    }
-    const result = await this.preprocessString(
-      `#include "${resolve(filePath)}"\n`,
-      `cnx-include${extname(filePath)}`,
-      // The file's own directory stays on the path, as for a main file
-      {
-        ...rest,
-        includePaths: [...(rest.includePaths ?? []), dirname(filePath)],
-      },
-    );
-    result.originalFile = filePath;
-    return result;
+    const asIncluded = await AsIncludedUnit.read(this, filePath, options);
+    return asIncluded ?? this.run(filePath, options, null);
   }
 
   /**

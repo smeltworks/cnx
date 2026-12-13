@@ -66,6 +66,7 @@ class HeaderMacroDumps {
               own.quotedIncludeDirectory,
               ...options.includeSearchPaths,
             ],
+            includeResolutions: own.resolutions,
             defines: { ...options.defines },
           }),
         );

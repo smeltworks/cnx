@@ -41,6 +41,7 @@ class Parse {
       | "outputs"
       | "anchor"
       | "run"
+      | "writtenHeaders"
     >,
     services: IHeaderServices,
   ): Promise<IParsedSources> {

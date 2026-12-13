@@ -1,0 +1,381 @@
+/**
+ * #32: a hand-written header that includes a header the run writes. The run
+ * decides what that header holds, so a header that includes it reads the same
+ * whether the run's outputs are absent, current, or left by an earlier run
+ * that wrote something else there -- not "fails until the first run has
+ * written it, then reads whatever it last wrote".
+ */
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import Transpiler from "../Transpiler";
+import Preprocessor from "../../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
+import type ITranspilerResult from "../types/ITranspilerResult";
+import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
+
+/** A cnx file whose header the run writes as `lib.h` */
+const LIB_CNX = `scope Lib {
+    public u32 limit() {
+        return 7;
+    }
+}
+`;
+
+/** A hand-written header that includes it */
+const HAND_H = `#ifndef HAND_H
+#define HAND_H
+#include "lib.h"
+#define HAND_COUNT 3
+int hand_value(void);
+#endif
+`;
+
+// Each target's own compiler reads the text 1.2 hands it, line markers and all
+describe.each(["host", "cortex-m7", "atmega328p"])(
+  "a header that includes one the run writes, read for %s (#32)",
+  (target) => {
+    let dir: string;
+    /** The text of every compile the runs made, and what each that failed said */
+    let handed: string[];
+    let failed: string[];
+
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), "cnx-written-"));
+      handed = [];
+      failed = [];
+      // A compile that fails is read again without the compiler, which can
+      // agree with a good read; so the runs' compiles are asserted themselves
+      const original = Preprocessor.prototype.preprocessString;
+      vi.spyOn(Preprocessor.prototype, "preprocessString").mockImplementation(
+        async function (this: Preprocessor, content, filename, options) {
+          handed.push(content);
+          const result = await original.call(this, content, filename, options);
+          if (!result.success) {
+            failed.push(result.diagnostics ?? result.error ?? filename);
+          }
+          return result;
+        },
+      );
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      rmSync(dir, { recursive: true, force: true });
+    });
+
+    /** `files` written beside each other, `app.cnx` among them */
+    function project(files: Record<string, string>): void {
+      for (const [name, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(dir, name)), { recursive: true });
+        writeFileSync(join(dir, name), text);
+      }
+    }
+
+    async function run(): Promise<ITranspilerResult> {
+      return new Transpiler(
+        {
+          input: join(dir, "app.cnx"),
+          includeDirs: [dir],
+          outDir: dir,
+          target,
+          noCache: true,
+        },
+        NodeFileSystem.instance,
+      ).transpile({ kind: "files" });
+    }
+
+    /** What a run gave: whether it succeeded, its errors, and what it wrote */
+    function outcome(result: ITranspilerResult): unknown {
+      return {
+        success: result.success,
+        errors: result.errors.map((error) => error.message),
+        files: result.files.map((file) => [
+          file.sourcePath,
+          file.code,
+          file.headerCode,
+        ]),
+      };
+    }
+
+    /**
+     * The project's runs with no `lib.h` there, with the one the run wrote,
+     * and with one an earlier run left that this one does not write
+     */
+    async function threeRuns(): Promise<unknown[]> {
+      const cold = outcome(await run());
+      const warm = outcome(await run());
+      writeFileSync(join(dir, "lib.h"), '#error "an earlier run\'s lib.h"\n');
+      const stale = outcome(await run());
+      return [cold, warm, stale];
+    }
+
+    it("reads a header that includes it alike, whatever is there", async () => {
+      project({
+        "lib.cnx": LIB_CNX,
+        "hand.h": HAND_H,
+        "app.cnx": `#include "lib.cnx"
+#include "hand.h"
+
+i32 total() {
+    i32 value <- hand_value();
+    return value;
+}
+`,
+      });
+
+      const [cold, warm, stale] = await threeRuns();
+
+      expect(cold).toMatchObject({ success: true, errors: [] });
+      expect(warm).toEqual(cold);
+      expect(stale).toEqual(cold);
+      expect(failed).toEqual([]);
+    });
+
+    it("reads one that reaches it through other headers alike", async () => {
+      project({
+        "lib.cnx": LIB_CNX,
+        "hand.h": HAND_H,
+        // top.h's compile meets it twice, and a second read fails it
+        "outer.h": `#pragma once
+#ifdef OUTER_READ
+#error "outer.h read twice"
+#endif
+#define OUTER_READ
+#include "hand.h"
+int outer_value(void);
+`,
+        "mid.h": `#ifndef MID_H
+#define MID_H
+#include "outer.h"
+int mid_value(void);
+#endif
+`,
+        "top.h": `#ifndef TOP_H
+#define TOP_H
+#include "outer.h"
+#include "mid.h"
+int top_value(void);
+#endif
+`,
+        "app.cnx": `#include "lib.cnx"
+#include "top.h"
+
+i32 total() {
+    i32 value <- top_value();
+    i32 other <- outer_value();
+    i32 last <- hand_value();
+    return value + other + last;
+}
+`,
+      });
+
+      const [cold, warm, stale] = await threeRuns();
+
+      expect(cold).toMatchObject({ success: true, errors: [] });
+      expect(warm).toEqual(cold);
+      expect(stale).toEqual(cold);
+      expect(failed).toEqual([]);
+    });
+
+    it("finds a header beside it that only its own directory holds", async () => {
+      // vendor/ is on no search path: only hand.h's own directory finds
+      // types.h, so hand.h's text, read where its file is not, names it whole
+      project({
+        "lib.cnx": LIB_CNX,
+        "vendor/hand.h": `#ifndef HAND_H
+#define HAND_H
+#include "lib.h"
+#include "types.h"
+HAND_RESULT hand_value(void);
+#endif
+`,
+        "vendor/types.h": "#define HAND_RESULT int\n",
+        "app.cnx": `#include "lib.cnx"
+#include "vendor/hand.h"
+
+i32 total() {
+    i32 value <- hand_value();
+    return value;
+}
+`,
+      });
+
+      const [cold, warm, stale] = await threeRuns();
+
+      expect(cold).toMatchObject({ success: true, errors: [] });
+      expect(warm).toEqual(cold);
+      expect(stale).toEqual(cold);
+      expect(failed).toEqual([]);
+    });
+
+    it("hands every compile that includes such a header its text", async () => {
+      // <stdio.h> is on no search path the run knows, so 1.2 also reads the
+      // unit whole: every compile of the unit includes hand.h where 1.1
+      // resolved it -- the unit read whole, each file's own, and its macro dump
+      project({
+        "lib.cnx": LIB_CNX,
+        "hand.h": HAND_H,
+        "app.cnx": `#include "lib.cnx"
+#include "hand.h"
+#include <stdio.h>
+
+i32 total() {
+    i32 value <- hand_value();
+    return value;
+}
+`,
+      });
+
+      const result = await run();
+
+      expect(outcome(result)).toMatchObject({ success: true, errors: [] });
+      expect(handed.filter((text) => text.includes("<stdio.h>"))).not.toEqual(
+        [],
+      );
+      expect(
+        handed.filter((text) => text.includes('#include "hand.h"')),
+      ).toEqual([]);
+      expect(failed).toEqual([]);
+    });
+
+    it("reads a header that needs its macros first alike", async () => {
+      // needs.h reads alone only after hand.h's macros, which 1.2 gives it as
+      // -imacros of hand.h: a compile that must not open lib.h either
+      project({
+        "lib.cnx": LIB_CNX,
+        "hand.h": HAND_H,
+        "needs.h": `#ifndef HAND_COUNT
+#error "include hand.h first"
+#endif
+int needs_value(void);
+`,
+        "app.cnx": `#include "lib.cnx"
+#include "hand.h"
+#include "needs.h"
+
+i32 total() {
+    i32 value <- needs_value();
+    return value;
+}
+`,
+      });
+
+      const [cold, warm, stale] = await threeRuns();
+
+      expect(cold).toMatchObject({ success: true, errors: [] });
+      expect(warm).toEqual(cold);
+      expect(stale).toEqual(cold);
+      // needs.h read alone fails, which is how 1.2 learns to read it again
+      // after hand.h's macros (#1844); no other compile may
+      expect(
+        failed.filter(
+          (text) => !text.includes('#error "include hand.h first"'),
+        ),
+      ).toEqual([]);
+    });
+  },
+);
+
+/**
+ * The corpus's own: each of these fixtures has a hand-written header that
+ * includes the header its run writes. The harness only runs them with that
+ * header committed beside its source, so here they run as a fresh checkout
+ * would, then again, then with a header no run of theirs wrote.
+ */
+describe.each([
+  {
+    fixture: "tests/regression/issue-332-cnx-struct-pointer.test.cnx",
+    sources: [
+      "tests/include/issue-332-cnx-types.cnx",
+      "tests/include/issue-332-c-header-types.h",
+      "tests/include/issue-332-external-processor.hpp",
+    ],
+    written: "tests/include/issue-332-cnx-types.hpp",
+    cpp: true,
+  },
+  {
+    fixture:
+      "tests/regression/issue-328-false-symbol-conflict/issue-328-false-symbol-conflict.test.cnx",
+    sources: [
+      "tests/regression/issue-328-false-symbol-conflict/SomeModule.hpp",
+      "tests/regression/issue-328-false-symbol-conflict/Display/AppData.cnx",
+    ],
+    written:
+      "tests/regression/issue-328-false-symbol-conflict/Display/AppData.hpp",
+    cpp: true,
+  },
+  {
+    fixture:
+      "tests/bugs/issue-1178-unresolvable-c-callee/unresolvable-c-callee.test.cnx",
+    sources: ["tests/bugs/issue-1178-unresolvable-c-callee/c_sink.h"],
+    written:
+      "tests/bugs/issue-1178-unresolvable-c-callee/unresolvable-c-callee.test.h",
+    cpp: false,
+  },
+])("$fixture, run fresh, again, and over a stale header", (corpus) => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "cnx-corpus-"));
+    for (const name of [corpus.fixture, ...corpus.sources]) {
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      copyFileSync(join(process.cwd(), name), join(dir, name));
+    }
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  async function run(): Promise<ITranspilerResult> {
+    return new Transpiler(
+      {
+        input: join(dir, corpus.fixture),
+        includeDirs: [join(dir, "tests/include")],
+        // As the CLI runs it: each file's output beside it
+        outDir: dirname(join(dir, corpus.fixture)),
+        target: "host",
+        cppRequired: corpus.cpp,
+        noCache: true,
+      },
+      NodeFileSystem.instance,
+    ).transpile({ kind: "files" });
+  }
+
+  /** The fixture's own output, as the harness compares it */
+  async function generated(): Promise<string | undefined> {
+    const result = await run();
+    expect(result.errors).toEqual([]);
+    return result.files.find(
+      (file) => file.sourcePath === join(dir, corpus.fixture),
+    )?.code;
+  }
+
+  it("generates its snapshot each time", async () => {
+    const snapshot = readFileSync(
+      corpus.fixture.replace(
+        /\.test\.cnx$/,
+        corpus.cpp ? ".expected.cpp" : ".expected.c",
+      ),
+      "utf-8",
+    );
+
+    const fresh = await generated();
+    const again = await generated();
+    writeFileSync(join(dir, corpus.written), '#error "a stale header"\n');
+    const stale = await generated();
+
+    expect(fresh).toBe(snapshot);
+    expect(again).toBe(snapshot);
+    expect(stale).toBe(snapshot);
+  });
+});

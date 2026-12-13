@@ -9,6 +9,7 @@ import type IRunSettings from "./IRunSettings";
 import type IByOutputMode from "./IByOutputMode";
 import type IHeaderInclude from "./IHeaderInclude";
 import type IHeaderUnit from "./IHeaderUnit";
+import type IWrittenHeaders from "./IWrittenHeaders";
 
 /**
  * `SourceGraph` — the artifact 1.1 Discover emits (#1444).
@@ -106,6 +107,12 @@ interface ISourceGraph {
    * (#1713), so no later stage asks `PathResolver`.
    */
   readonly outputs: IByOutputMode<ReadonlyMap<string, IOutputPaths>>;
+  /**
+   * #32: the headers the run writes, and the headers whose includes reach
+   * one, which 1.2 hands the compiler as text with each such include left
+   * out
+   */
+  readonly writtenHeaders: IWrittenHeaders;
 
   /**
    * #1991: the target catalog (ADR-049), read here so that no later pass
