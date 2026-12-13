@@ -20,6 +20,16 @@
 # same reason: artifacts do not cross workflows, so this one builds what it
 # runs. The repetition of that setup block is #2743, which asks for a
 # `.github/actions/node-setup` composite; this copy is the ninth.
+#
+# Gating: advisory. It is not a required check, and it cannot become one the
+# way the job inside `pr-checks.yml` could have -- that workflow's
+# `all-checks-passed` `needs:` list names only jobs in its own file. The
+# ruling (2026-12-13, on PR #2737) is to leave it advisory until `main` is
+# branch-protected: requiring a check that waits on one box would block every
+# merge while that box is off, which is the hazard the separate workflow exists
+# to remove. Measured at that time, `gh api
+# repos/smeltworks/cnx/branches/main/protection` answered 404 "Branch not
+# protected", so as of the ruling nothing gated `main` at all.
 name: ARM64 Suite
 
 on:
