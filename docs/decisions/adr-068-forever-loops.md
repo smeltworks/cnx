@@ -359,14 +359,15 @@ so this breaking change flags nothing existing.
 A `for` header's init and update are written exactly as an assignment
 statement is (#1647), so the header gets ADR-044's clamp and MISRA C:2012
 Rule 7.2's suffix as a statement does. But a header clause is a C
-**expression**, and four assignment forms lower to more than one statement:
+**expression**, and five assignment forms lower to more than one statement:
 
-| form in a header                                   | lowers to                                                          |
-| -------------------------------------------------- | ------------------------------------------------------------------ |
-| a string built from its parts (`s <- a + b`)       | a bounded copy into a temp, then an append per part (ADR-045)      |
-| a slice (`buf[offset, length] <- v`)               | per-element writes, and a source temp (ADR-052, #1081)             |
-| any write to an `atomic` target (`<-` or compound) | an LDREX/STREX loop or a PRIMASK critical section (ADR-049 Q4, Q7) |
-| a bit index or bit range on a float target         | a write through a `union` of the float and its bits (ADR-007)      |
+| form in a header                                                              | lowers to                                                                                                                                     |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| a string built from its parts (`s <- a + b`)                                  | a bounded copy into a temp, then an append per part (ADR-045)                                                                                 |
+| a slice (`buf[offset, length] <- v`)                                          | per-element writes, and a source temp (ADR-052, #1081)                                                                                        |
+| any write to an `atomic` target (`<-` or compound)                            | an LDREX/STREX loop or a PRIMASK critical section (ADR-049 Q4, Q7)                                                                            |
+| a bit index or bit range on a float target                                    | a write through a `union` of the float and its bits (ADR-007)                                                                                 |
+| a compound write through an index with a side effect (`levels[next()] +<- 1`) | the target reached once through a temporary pointer, when the write reads it in an overflow helper (ADR-044) or at a bitmap's width (ADR-034) |
 
 Before #1647 the header concatenated target, operator and value, so each form
 emitted C that either failed to compile (`s = "abc"`, `f[31] = true`) or
@@ -402,6 +403,12 @@ so nothing can skip it.
 - **Scope:** the form is the rule, not how many statements it currently lowers
   to. A one-element slice happens to lower to one write today. It is rejected
   anyway, so the rule never depends on the slice's element arithmetic.
+- **An index with a side effect:** a compound write whose target's index calls
+  a function or reads a volatile is rejected whatever the target's overflow
+  behavior. A `wrap` target that C's `+=` writes once is rejected too, by the
+  scope rule above, so the rule does not depend on which writes read their
+  target in a helper. A plain `<-` through such an index, and a compound
+  through an index without one, are one expression and stay legal.
 - **Atomic scope members:** `this.c +<- 1` is rejected as well. ADR-049 Q7 makes
   it an atomic read-modify-write, which is how it lowers outside a header
   (#1179), so a header could not hold it as one write either.

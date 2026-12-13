@@ -405,8 +405,9 @@ function buildAssignmentContext(
     isSimpleIdentifier,
     isSimpleThisAccess,
     isSimpleGlobalAccess,
-    targetIndexHasSideEffect: subscripts.some((expr) =>
-      OperandTyper.hasSideEffect(expr, deps.state.typingContext()),
+    targetIndexHasSideEffect: AssignmentTarget.indexHasSideEffect(
+      targetExpr,
+      deps.state.typingContext(),
     ),
   };
 }

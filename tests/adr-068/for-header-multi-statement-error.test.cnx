@@ -1,9 +1,10 @@
 // test-error
 // test-adr: 068
-// #1647: a `for` header clause is one C expression, and four assignment forms
+// #1647: a `for` header clause is one C expression, and five assignment forms
 // lower to more than one statement -- a string built from its parts, a slice,
-// any write to an atomic, and a bit write on a float. Each is E0715, in the
-// init and in the update alike. A string copied whole is one call, and legal
+// any write to an atomic, a bit write on a float, and a compound write through
+// an index with a side effect (#2731). Each is E0715, in the init and in the
+// update alike. A string copied whole is one call, and legal
 // (#2234, for-header-string-copy.test.cnx).
 struct Packet {
     string<8> name;
@@ -118,5 +119,30 @@ void atomicBits() {
         word[3] <- true;
         word[4, 2] <- 1;
         flags.Mode <- 3;
+    }
+}
+
+mut clamp u8[4] levels <- [0*];
+mut wrap u8[4] rings <- [0*];
+mut u8 calls <- 0;
+
+u8 next() {
+    calls +<- 1;
+    return 1;
+}
+
+// ASSERTIONS -- a compound write through an index with a side effect reaches
+// its target once through a temporary when the write reads it in a helper
+// (#2731: this crashed codegen). The form is the rule, so a `wrap` target is
+// rejected too. CONTROL: a compound through a pure index, and a plain store
+// through an index with a side effect, are one expression and stay legal.
+void sideEffectIndexes() {
+    u8 k <- 2;
+    for (mut u8 i <- 0; i < 3; levels[next()] +<- 1) {
+        i +<- 1;
+    }
+    for (rings[next()] +<- 1; calls < 3; levels[k] +<- 1) {}
+    for (mut u8 j <- 0; j < 3; levels[next()] <- 1) {
+        j +<- 1;
     }
 }
