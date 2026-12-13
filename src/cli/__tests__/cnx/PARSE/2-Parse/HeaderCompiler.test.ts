@@ -6,23 +6,28 @@
 import { describe, expect, it } from "vitest";
 import HeaderCompiler from "../../../../../cnx/PARSE/2-Parse/HeaderCompiler";
 import TargetResolver from "../../../../TargetResolver";
+import TestResolvedTarget from "../../../../../cnx/types/__testUtils__/testResolvedTarget";
 import type ITargetDescription from "../../../../../cnx/types/ITargetDescription";
 import NodeFileSystem from "../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 import type IHeaderPreprocessor from "../../../../../cnx/PARSE/2-Parse/preprocessor/types/IHeaderPreprocessor";
 
+/** The row a name denotes, and a settled target for it as 1.4 would give */
 function row(name: string): ITargetDescription {
   const description = TargetResolver.byName(name, NodeFileSystem.instance);
   expect(description).toBeDefined();
   return description!;
 }
 
+const target = (row: ITargetDescription, name = row.name) =>
+  TestResolvedTarget.of(row, { name });
+
 describe("HeaderCompiler.of", () => {
   it.each([
-    ["host", "gcc", true, []],
-    ["atmega328p", "avr-gcc", false, ["-mmcu=atmega328p"]],
-    ["cortex-m7", "arm-none-eabi-gcc", false, ["-mthumb", "-mcpu=cortex-m7"]],
-  ])("reads %s's headers with %s", (name, driver, buildMachine, flags) => {
-    expect(HeaderCompiler.of(row(name), buildMachine, null)).toEqual({
+    ["host", "gcc", []],
+    ["atmega328p", "avr-gcc", ["-mmcu=atmega328p"]],
+    ["cortex-m7", "arm-none-eabi-gcc", ["-mthumb", "-mcpu=cortex-m7"]],
+  ])("reads %s's headers with %s", (name, driver, flags) => {
+    expect(HeaderCompiler.of(target(row(name)), null)).toEqual({
       driver,
       flags,
     });
@@ -30,7 +35,7 @@ describe("HeaderCompiler.of", () => {
 
   it("a compiler the project names reads the headers, with the target's flags", () => {
     expect(
-      HeaderCompiler.of(row("cortex-m7"), false, "/opt/x/arm-none-eabi-gcc"),
+      HeaderCompiler.of(target(row("cortex-m7")), "/opt/x/arm-none-eabi-gcc"),
     ).toEqual({
       driver: "/opt/x/arm-none-eabi-gcc",
       flags: ["-mthumb", "-mcpu=cortex-m7"],
@@ -44,11 +49,11 @@ describe("HeaderCompiler.of", () => {
       toolchain_triple: undefined,
       toolchain_cpu: undefined,
     };
-    expect(HeaderCompiler.of(bare, false, "xtensa-esp32-elf-gcc")).toEqual({
+    expect(HeaderCompiler.of(target(bare), "xtensa-esp32-elf-gcc")).toEqual({
       driver: "xtensa-esp32-elf-gcc",
       flags: [],
     });
-    expect(typeof HeaderCompiler.of(bare, false, null)).toBe("string");
+    expect(typeof HeaderCompiler.of(target(bare), null)).toBe("string");
   });
 });
 
@@ -71,7 +76,11 @@ function compilerDefining(macros: Record<string, string>): IHeaderPreprocessor {
   };
 }
 
-const LP64 = {
+// The Linux rows of ADR-049 differ in one fact: plain `char` is signed on the
+// x86-64 psABI and unsigned on AAPCS64, and every width and the byte order
+// are the same. GCC and Clang spell the unsigned one `__CHAR_UNSIGNED__`, so
+// the two dumps below agree with one Linux row each and with neither other.
+const LP64_SIGNED = {
   __CHAR_BIT__: "8",
   __SIZEOF_POINTER__: "8",
   __SIZEOF_INT__: "4",
@@ -79,8 +88,9 @@ const LP64 = {
   __SIZEOF_LONG_LONG__: "8",
   __BYTE_ORDER__: "__ORDER_LITTLE_ENDIAN__",
 };
+const LP64_UNSIGNED = { ...LP64_SIGNED, __CHAR_UNSIGNED__: "1" };
 const AVR = {
-  ...LP64,
+  ...LP64_SIGNED,
   __SIZEOF_POINTER__: "2",
   __SIZEOF_INT__: "2",
   __SIZEOF_LONG__: "4",
@@ -90,16 +100,26 @@ describe("HeaderCompiler.disagreement (#1542 ruling 10)", () => {
   it("accepts a compiler that builds for the target's data model", async () => {
     expect(
       await HeaderCompiler.disagreement(
-        compilerDefining(LP64),
-        row("host"),
-        "host",
+        compilerDefining(LP64_SIGNED),
+        target(row("linux-x86_64")),
       ),
     ).toBeNull();
     expect(
       await HeaderCompiler.disagreement(
         compilerDefining(AVR),
-        row("atmega328p"),
-        "atmega328p",
+        target(row("atmega328p")),
+      ),
+    ).toBeNull();
+  });
+
+  it("accepts each Linux row's own plain-char signedness", async () => {
+    // The negative control the next case needs: the two rows cannot be
+    // told apart by width, endianness or `char_bits`, so a probe that
+    // checked those would accept either compiler for either row.
+    expect(
+      await HeaderCompiler.disagreement(
+        compilerDefining(LP64_UNSIGNED),
+        target(row("linux-aarch64")),
       ),
     ).toBeNull();
   });
@@ -108,17 +128,15 @@ describe("HeaderCompiler.disagreement (#1542 ruling 10)", () => {
     expect(
       await HeaderCompiler.disagreement(
         compilerDefining(AVR),
-        row("linux-x86_64"),
-        "linux-x86_64",
+        target(row("linux-x86_64")),
       ),
     ).toBe(
       "target 'linux-x86_64' has 64-bit pointers, and this compiler's __SIZEOF_POINTER__ gives 16-bit",
     );
     expect(
       await HeaderCompiler.disagreement(
-        compilerDefining({ ...LP64, __SIZEOF_LONG__: "4" }),
-        row("linux-x86_64"),
-        "linux-x86_64",
+        compilerDefining({ ...LP64_SIGNED, __SIZEOF_LONG__: "4" }),
+        target(row("linux-x86_64")),
       ),
     ).toBe(
       "target 'linux-x86_64' has 64-bit long, and this compiler's __SIZEOF_LONG__ gives 32-bit",
@@ -131,20 +149,44 @@ describe("HeaderCompiler.disagreement (#1542 ruling 10)", () => {
     expect(
       await HeaderCompiler.disagreement(
         compilerDefining(AVR),
-        row("linux-x86_64"),
-        "host",
+        target(row("linux-x86_64"), "host"),
       ),
     ).toBe(
       "target 'host' has 64-bit pointers, and this compiler's __SIZEOF_POINTER__ gives 16-bit",
     );
   });
 
+  it("rejects a compiler of the other plain-char signedness", async () => {
+    // An x86-64 gcc named by `compile_commands.json` for a run whose target
+    // is `linux-aarch64`: the same widths, the same byte order, and a
+    // `char` the generated code will not agree with. It used to be accepted,
+    // because the probe read only widths and the byte order.
+    expect(
+      await HeaderCompiler.disagreement(
+        compilerDefining(LP64_SIGNED),
+        target(row("linux-aarch64")),
+      ),
+    ).toBe(
+      "target 'linux-aarch64' has unsigned plain char, and this compiler's is signed",
+    );
+    expect(
+      await HeaderCompiler.disagreement(
+        compilerDefining(LP64_UNSIGNED),
+        target(row("linux-x86_64"), "host"),
+      ),
+    ).toBe(
+      "target 'host' has signed plain char, and this compiler's is unsigned",
+    );
+  });
+
   it("rejects a compiler of the other byte order", async () => {
     expect(
       await HeaderCompiler.disagreement(
-        compilerDefining({ ...LP64, __BYTE_ORDER__: "__ORDER_BIG_ENDIAN__" }),
-        row("linux-x86_64"),
-        "linux-x86_64",
+        compilerDefining({
+          ...LP64_SIGNED,
+          __BYTE_ORDER__: "__ORDER_BIG_ENDIAN__",
+        }),
+        target(row("linux-x86_64")),
       ),
     ).toBe("target 'linux-x86_64' is little-endian, and this compiler is not");
   });
@@ -161,7 +203,7 @@ describe("HeaderCompiler.disagreement (#1542 ruling 10)", () => {
           originalFile: "data-model.c",
         }),
     };
-    expect(await HeaderCompiler.disagreement(broken, row("host"), "host")).toBe(
+    expect(await HeaderCompiler.disagreement(broken, target(row("host")))).toBe(
       "avr-gcc: error: unrecognized option '-mthumb'",
     );
   });

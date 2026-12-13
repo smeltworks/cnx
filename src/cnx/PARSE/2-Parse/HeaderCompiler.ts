@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import TargetToolchain from "../../utils/TargetToolchain";
-import type ITargetDescription from "../../types/ITargetDescription";
+import type TResolvedTarget from "../../types/TResolvedTarget";
 import type IHeaderCompiler from "./preprocessor/types/IHeaderCompiler";
 import type IHeaderPreprocessor from "./preprocessor/types/IHeaderPreprocessor";
 import type IHeaderSource from "../1-Discover/types/IHeaderSource";
@@ -14,13 +14,20 @@ class HeaderCompiler {
    * target's flags. A compiler the project names (`configured`) reads them
    * instead, with the same flags, once `disagreement` finds it builds for the
    * target (#1542 ruling 10). Otherwise, why there is no compiler.
+   *
+   * The settled target arrives whole: which row it is, whether that row is
+   * this machine's, and what the run called it are three readings of it, and
+   * taking them as three parameters lets a caller pair one target's row with
+   * another's Boolean.
    */
   static of(
-    description: ITargetDescription,
-    isBuildMachine: boolean,
+    target: TResolvedTarget,
     configured: string | null,
   ): IHeaderCompiler | string {
-    const gcc = TargetToolchain.gccFor(description, isBuildMachine);
+    const gcc = TargetToolchain.gccFor(
+      target.description,
+      target.isBuildMachine,
+    );
     const flags = typeof gcc === "string" ? [] : gcc.archFlags;
     if (configured !== null) return { driver: configured, flags };
     return typeof gcc === "string"
@@ -31,14 +38,15 @@ class HeaderCompiler {
   /**
    * #1542 ruling 10: a compiler the project names must build for the run's
    * target, and its own data-model macros say what it builds for. Null when
-   * they agree; otherwise, the first way they differ. `name` is the target
-   * as the run named it, so `host` reads the same on every build machine.
+   * they agree; otherwise, the first way they differ. The name in the message
+   * is the target as the run named it, so `host` reads the same on every
+   * build machine.
    */
   static async disagreement(
     preprocessor: IHeaderPreprocessor,
-    description: ITargetDescription,
-    name: string,
+    target: TResolvedTarget,
   ): Promise<string | null> {
+    const description = target.description;
     const probe = await preprocessor.preprocessString("", "data-model.c", {
       dumpMacros: true,
     });
@@ -53,19 +61,29 @@ class HeaderCompiler {
     );
     const charBits = Number(macros.get("__CHAR_BIT__"));
     if (charBits !== description.char_bits) {
-      return `target '${name}' has ${description.char_bits}-bit char, and this compiler's __CHAR_BIT__ is ${macros.get("__CHAR_BIT__") ?? "undefined"}`;
+      return `target '${target.name}' has ${description.char_bits}-bit char, and this compiler's __CHAR_BIT__ is ${macros.get("__CHAR_BIT__") ?? "undefined"}`;
     }
     for (const width of HeaderCompiler.DATA_MODEL) {
       const expected = description[width.field];
       const bits = Number(macros.get(width.macro)) * charBits;
       if (bits !== expected) {
         const given = Number.isNaN(bits) ? "none" : String(bits) + "-bit";
-        return `target '${name}' has ${expected}-bit ${width.what}, and this compiler's ${width.macro} gives ${given}`;
+        return `target '${target.name}' has ${expected}-bit ${width.what}, and this compiler's ${width.macro} gives ${given}`;
       }
+    }
+    // GCC and Clang spell an unsigned plain `char` with `__CHAR_UNSIGNED__`
+    // (measured here: the aarch64 gcc's default defines it, `-fsigned-char`
+    // removes it), and the catalog's two Linux rows differ in nothing else
+    // -- same LP64 widths, same endianness. Without this, an x86-64 gcc
+    // named by `compile_commands.json` passed for `--target linux-aarch64`,
+    // and every header was read with the wrong plain-char signedness.
+    const charSigned = !macros.has("__CHAR_UNSIGNED__");
+    if (charSigned !== description.char_signed) {
+      return `target '${target.name}' has ${description.char_signed ? "signed" : "unsigned"} plain char, and this compiler's is ${charSigned ? "signed" : "unsigned"}`;
     }
     const bigEndian = macros.get("__BYTE_ORDER__") === "__ORDER_BIG_ENDIAN__";
     if (bigEndian !== description.big_endian) {
-      return `target '${name}' is ${description.big_endian ? "big" : "little"}-endian, and this compiler is not`;
+      return `target '${target.name}' is ${description.big_endian ? "big" : "little"}-endian, and this compiler is not`;
     }
     return null;
   }

@@ -1,5 +1,5 @@
 import BuildMachine from "../../utils/BuildMachine";
-import type TRunTarget from "../TRunTarget";
+import type TResolvedTarget from "../TResolvedTarget";
 import type ITargetDescription from "../ITargetDescription";
 
 /**
@@ -27,7 +27,7 @@ class TestResolvedTarget {
       /** The machine the fixture pretends to be on */
       platform?: string;
     } = {},
-  ): TRunTarget {
+  ): TResolvedTarget {
     return {
       kind: "resolved",
       name: given.name ?? description.name,

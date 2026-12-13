@@ -18,6 +18,7 @@ import type ISourceGraph from "../1-Discover/types/ISourceGraph";
 import type ISourceSite from "../../types/ISourceSite";
 import type ITranspileError from "../../types/ITranspileError";
 import type TRunTarget from "../../types/TRunTarget";
+import type TResolvedTarget from "../../types/TResolvedTarget";
 import CodedErrorText from "../../utils/CodedErrorText";
 import DeclarationSite from "../../utils/DeclarationSite";
 import FileKinds from "../../utils/FileKinds";
@@ -79,11 +80,7 @@ class HeaderReading {
     // with, and 1.4 reports why it has none
     const compiler =
       target.kind === "resolved"
-        ? HeaderCompiler.of(
-            target.description,
-            target.isBuildMachine,
-            graph.anchor.configuredCompiler,
-          )
+        ? HeaderCompiler.of(target, graph.anchor.configuredCompiler)
         : null;
     const offered =
       compiler === null || typeof compiler === "string"
@@ -115,8 +112,7 @@ class HeaderReading {
     ) {
       const disagreement = await HeaderCompiler.disagreement(
         preprocessor,
-        target.description,
-        target.name,
+        target,
       );
       if (disagreement !== null) {
         reading._disagrees(graph, target, configured, disagreement);
@@ -266,7 +262,7 @@ class HeaderReading {
    */
   private _noPreprocessor(
     graph: THeaderGraph,
-    target: TRunTarget & { readonly kind: "resolved" },
+    target: TResolvedTarget,
     compiler: Exclude<ReturnType<typeof HeaderCompiler.of>, string> | string,
   ): void {
     this.errors.push({
@@ -291,7 +287,7 @@ class HeaderReading {
    */
   private _disagrees(
     graph: THeaderGraph,
-    target: TRunTarget & { readonly kind: "resolved" },
+    target: TResolvedTarget,
     configured: string,
     disagreement: string,
   ): void {
