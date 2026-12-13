@@ -202,6 +202,7 @@
     "fscanf",
     "fseek",
     "fshort",
+    "fsigned",
     "fsyntax",
     "ftell",
     "funsigned",
