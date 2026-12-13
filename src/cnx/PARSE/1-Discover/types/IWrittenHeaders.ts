@@ -1,7 +1,7 @@
 import type IHeaderDirectives from "./IHeaderDirectives";
 
 /**
- * #32: the headers this run writes, and the headers whose includes reach
+ * #2745: the headers this run writes, and the headers whose includes reach
  * one. The run decides what such a header holds, so whatever an earlier run
  * left at its path, or nothing, must not decide how a header that includes
  * it reads. 1.2 hands the compiler each header that reaches one as text,

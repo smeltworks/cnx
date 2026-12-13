@@ -1,5 +1,5 @@
 /**
- * #32: one preprocessing directive of a C or C++ file, as `DirectiveLines`
+ * #2745: one preprocessing directive of a C or C++ file, as `DirectiveLines`
  * reads it: where it sits in the text, and what it says.
  */
 interface IDirectiveLine {

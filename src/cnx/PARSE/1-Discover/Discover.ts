@@ -792,7 +792,7 @@ class Discover {
     };
 
     // Resolve headers transitively, each along its includer's search path.
-    // #32: a header the run writes is decided by the run, in either mode.
+    // #2745: a header the run writes is decided by the run, in either mode.
     const allHeaders = this._resolveHeadersTransitively(
       [...headerRoots.values()],
       new Set(
@@ -1095,7 +1095,7 @@ class Discover {
   }
 
   /**
-   * #32: each header whose includes reach one the run writes, at any depth,
+   * #2745: each header whose includes reach one the run writes, at any depth,
    * in the walk's order, with its directives: the ones 1.2 hands the
    * compiler as text
    */

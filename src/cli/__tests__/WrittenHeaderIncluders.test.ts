@@ -1,5 +1,5 @@
 /**
- * #32: a hand-written header that includes a header the run writes. The run
+ * #2745: a hand-written header that includes a header the run writes. The run
  * decides what that header holds, so a header that includes it reads the same
  * whether the run's outputs are absent, current, or left by an earlier run
  * that wrote something else there -- not "fails until the first run has
@@ -41,7 +41,7 @@ int hand_value(void);
 
 // Each target's own compiler reads the text 1.2 hands it, line markers and all
 describe.each(["host", "cortex-m7", "atmega328p"])(
-  "a header that includes one the run writes, read for %s (#32)",
+  "a header that includes one the run writes, read for %s (#2745)",
   (target) => {
     let dir: string;
     /** The text of every compile the runs made, and what each that failed said */

@@ -1,7 +1,7 @@
 import type IDirectiveLine from "../../../types/IDirectiveLine";
 
 /**
- * #32: one `#include` of a named file in a header, and the file discovery
+ * #2745: one `#include` of a named file in a header, and the file discovery
  * resolved it to
  */
 interface IHeaderIncludeSite {

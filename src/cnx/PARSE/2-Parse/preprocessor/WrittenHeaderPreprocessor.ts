@@ -7,7 +7,7 @@ import type IPreprocessResult from "./types/IPreprocessResult";
 import type ISourceGraph from "../../1-Discover/types/ISourceGraph";
 
 /**
- * #32: the compiler 1.2 reads headers with, in a run where a header includes
+ * #2745: the compiler 1.2 reads headers with, in a run where a header includes
  * one the run writes. Such a header holds whatever an earlier run left at its
  * path, or nothing, so no compile may open it: each header whose includes
  * reach one is handed to the compiler as text (`WrittenHeaderText`), with the

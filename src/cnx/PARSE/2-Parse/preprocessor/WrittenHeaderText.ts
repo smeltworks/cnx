@@ -27,7 +27,7 @@ interface IIncluder {
 }
 
 /**
- * #32: the text a compiler reads in place of each header that includes one
+ * #2745: the text a compiler reads in place of each header that includes one
  * the run writes. Such a header holds whatever an earlier run left at its
  * path, or nothing, and the run decides what it will hold: so a compile must
  * never open one. Each header whose includes reach one (1.1's `includers`)

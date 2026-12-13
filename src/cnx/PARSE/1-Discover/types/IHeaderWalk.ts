@@ -24,12 +24,12 @@ interface IHeaderWalk {
    * search path holds, and no header read alone settles what it declares.
    */
   includesUnresolved: boolean;
-  /** #32: each header's text, as the walk read it, by path */
+  /** #2745: each header's text, as the walk read it, by path */
   texts: ReadonlyMap<string, string>;
-  /** #32: each header's directives, and its includes of named files */
+  /** #2745: each header's directives, and its includes of named files */
   directives: ReadonlyMap<string, IHeaderDirectives>;
   /**
-   * #32: each header with an include of one the run writes, by path: of
+   * #2745: each header with an include of one the run writes, by path: of
    * a named file, or of one a macro may name
    */
   includingWritten: ReadonlySet<string>;

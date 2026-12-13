@@ -51,7 +51,7 @@ type TRecovery = Awaited<ReturnType<typeof ExternalDeclarationOracle.recover>>;
 
 interface ITranslationUnit {
   readonly directives: readonly string[];
-  /** #32: the file each directive resolved to in 1.1, by its text */
+  /** #2745: the file each directive resolved to in 1.1, by its text */
   readonly resolutions: ReadonlyMap<string, string | null>;
   readonly includePaths: readonly string[];
   /** The headers a `.cnx` file includes itself, by the path the walk resolved */
@@ -93,7 +93,7 @@ const DEFINED_NAME = /^[ \t]*#[ \t]*define[ \t]+(\w+)/gm;
 /** One `.cnx` file's C includes and the path its compile searches */
 interface IFileUnit {
   readonly directives: readonly string[];
-  /** #32: the file each directive resolved to in 1.1, by its text */
+  /** #2745: the file each directive resolved to in 1.1, by its text */
   readonly resolutions: ReadonlyMap<string, string | null>;
   readonly includePaths: readonly string[];
   /**

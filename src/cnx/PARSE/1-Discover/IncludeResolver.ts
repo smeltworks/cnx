@@ -629,7 +629,7 @@ class IncludeResolver {
         readonly { path: string; isLocal: boolean }[]
       >;
       /**
-       * #32: each header the run writes, by absolute path. An include of one
+       * #2745: each header the run writes, by absolute path. An include of one
        * resolves to it whether or not a file is there, and the walk reads
        * none: the run decides what it holds.
        */

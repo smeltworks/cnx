@@ -266,7 +266,9 @@ describe("WrittenHeaderPreprocessor", () => {
   });
 
   // Measured on each target's compiler: what it makes of the text. The
-  // markers it reads and writes are not the same in every version (#42)
+  // markers it reads and writes are not the same in every version: with no
+  // line after its last include, avr-gcc 7.3's marker back into the unit
+  // names that include's own line, where gcc 13 names the next
   describe.each(["gcc", "arm-none-eabi-gcc", "avr-gcc"])(
     "as %s reads it",
     (compiler) => {

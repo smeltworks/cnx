@@ -55,7 +55,7 @@ describe("MacroIncludes", () => {
     ]);
   });
 
-  // #32: the walk reads a header's directives once, by C's rules
+  // #2745: the walk reads a header's directives once, by C's rules
   it("learns no file from a commented-out definition or include", () => {
     const spellings = MacroIncludes.spellings(
       ['/*\n#define IMPL "ghost.h"\n*/\n#define REAL "real.h"'],

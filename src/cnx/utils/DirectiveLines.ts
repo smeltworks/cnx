@@ -10,7 +10,7 @@ const BYTE_ORDER_MARK = "\uFEFF";
 const INCLUDED_NAME = /^\s*(?:"([^"]+)"|<([^>]+)>)/;
 
 /**
- * #32, #1829: a C or C++ file's preprocessing directives, read by C's
+ * #2745, #1829: a C or C++ file's preprocessing directives, read by C's
  * translation phases 2 and 3 (C11 5.1.1.2): a backslash-newline joins two
  * lines, and a comment is one space. A directive is a line whose first token
  * is `#` (or its digraph `%:`), so one inside a comment, a string literal or
@@ -19,7 +19,7 @@ const INCLUDED_NAME = /^\s*(?:"([^"]+)"|<([^>]+)>)/;
  *
  * The one reading of a header's directives: discovery follows a header's
  * includes from it, and 1.2 splices a header's text where it says each
- * directive is (#32).
+ * directive is (#2745).
  */
 class DirectiveLines {
   /**

@@ -54,7 +54,7 @@ interface IPreprocessOptions {
   asIncluded?: boolean;
 
   /**
-   * #32: the file each of the unit's `#include`s resolved to in 1.1, or null,
+   * #2745: the file each of the unit's `#include`s resolved to in 1.1, or null,
    * keyed by `IncludeDirectiveText.join`, as `IFileIncludes.resolutions` is.
    * A header the run writes, or one whose includes reach one, is then found
    * where 1.1 found it. The run's compiler itself reads none of it.

@@ -238,7 +238,7 @@ describe("IncludeDiscovery", () => {
   // ==========================================================================
 
   describe("extractIncludesWithInfo", () => {
-    // #32: read by C's rules. The scan this replaced accepted a closing
+    // #2745: read by C's rules. The scan this replaced accepted a closing
     // delimiter unlike the opening one and a `#` alone on the line before
     // `include`, neither of which C reads as an include.
     it.each([
@@ -405,7 +405,7 @@ describe("IncludeDiscovery", () => {
       NodeFileSystem.instance.exists(path) &&
       NodeFileSystem.instance.isFile(path);
 
-    // #32: a header the run writes is there for the walk with or without a
+    // #2745: a header the run writes is there for the walk with or without a
     // file, in every form of include, absolute ones too
     it("asks the one predicate of an absolute include and a searched one", () => {
       const written = new Set(["/out/lib.h", "/proj/inc/lib.h"]);

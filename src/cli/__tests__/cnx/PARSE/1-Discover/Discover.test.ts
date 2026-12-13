@@ -303,7 +303,7 @@ describe("Discover", () => {
     });
   });
 
-  // #32: a header the run writes is decided by the run, not by whatever an
+  // #2745: a header the run writes is decided by the run, not by whatever an
   // earlier run left on disk, so a header that includes one is discovered
   // the same whether the file is absent, current or stale
   describe("a header that includes one the run writes", () => {

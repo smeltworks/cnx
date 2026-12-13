@@ -334,7 +334,7 @@ class Transpiler {
         input.cnxFiles,
         renderedFiles,
       );
-      // #32: 1.2 read each header that includes one of these without it
+      // #2745: 1.2 read each header that includes one of these without it
       this.warnings.push(
         ...WrittenHeaderMacroUse.warnings(
           input.writtenHeaders.includers,

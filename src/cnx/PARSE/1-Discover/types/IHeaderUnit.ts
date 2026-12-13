@@ -8,7 +8,7 @@ interface IHeaderUnit {
   readonly directives: readonly string[];
 
   /**
-   * #32: the file each directive resolves to along the run's include search
+   * #2745: the file each directive resolves to along the run's include search
    * path, as the unit's compile finds it, or null when only the compiler's
    * own search path can: keyed by the directive's text, as
    * `IFileIncludes.resolutions` is. A header the run writes is found whether

@@ -87,7 +87,7 @@ class HeaderReading {
       compiler === null || typeof compiler === "string"
         ? null
         : services.preprocessorFor(compiler);
-    // #32: no compile opens a header the run writes
+    // #2745: no compile opens a header the run writes
     const preprocessor = offered?.isAvailable()
       ? WrittenHeaderPreprocessor.around(offered, graph)
       : null;

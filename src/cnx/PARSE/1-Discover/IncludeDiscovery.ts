@@ -406,7 +406,7 @@ class IncludeDiscovery {
 
   /**
    * Whether a path is a file an include can name, through the run's file
-   * system. #32: a header the run writes is one whether or not a file is
+   * system. #2745: a header the run writes is one whether or not a file is
    * there, so an include of it resolves alike before and after a run.
    *
    * @param written - Each header the run writes, by absolute path

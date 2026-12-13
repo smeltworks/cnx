@@ -15,7 +15,7 @@ const CONDITIONS: ReadonlySet<string> = new Set([
 const IDENTIFIER = /[A-Za-z_]\w*/g;
 
 /**
- * #32: 1.2 reads a header that includes one the run writes without that
+ * #2745: 1.2 reads a header that includes one the run writes without that
  * header, so a condition naming one of its macros is decided as if the macro
  * were not defined. The build compiles with the header there, so it may not
  * read the same lines; each such condition is named.

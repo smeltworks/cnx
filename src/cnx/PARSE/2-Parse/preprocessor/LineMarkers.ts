@@ -114,7 +114,7 @@ class LineMarkers {
   }
 
   /**
-   * #32: `content` without the region a marker entering `name` begins, up to
+   * #2745: `content` without the region a marker entering `name` begins, up to
    * and with the marker that returns from it: the lines read there, and
    * those of every file entered from there.
    */

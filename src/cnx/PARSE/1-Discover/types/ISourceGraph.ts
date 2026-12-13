@@ -108,7 +108,7 @@ interface ISourceGraph {
    */
   readonly outputs: IByOutputMode<ReadonlyMap<string, IOutputPaths>>;
   /**
-   * #32: the headers the run writes, and the headers whose includes reach
+   * #2745: the headers the run writes, and the headers whose includes reach
    * one, which 1.2 hands the compiler as text with each such include left
    * out
    */
