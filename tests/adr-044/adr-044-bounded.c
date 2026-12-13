@@ -43,6 +43,14 @@ uint8_t sharedUnwritten = 10U;
 
 Dial sharedDial = {0};
 
+Panel Panel_init(void) {
+    Panel value = { .width = 1U };
+    return value;
+}
+
+// Its initializer leaves the bounded width out, and so undefined
+Panel sharedPanel = { .width = 1U, .tag = 3U };
+
 uint8_t percentOf(const uint8_t raw) {
     return cnx_clamp_bounds_u8(raw, 0U, 100U);
 }

@@ -20,6 +20,11 @@ u8 first() {
     return sharedDial.level;
 }
 
+u8 panel() {
+    u8 tag <- sharedPanel.tag;
+    return tag + sharedPanel.width;
+}
+
 u8 counted() {
     mut u8 total <- 0;
     for (u8 i <- sharedUnwritten; i < 30; i +<- 1) {

@@ -15,6 +15,14 @@ struct Dial {
 mut wrap(10, 20) u8 sharedUnwritten;
 mut Dial sharedDial;
 
+struct Panel {
+    clamp(1, 8) u8 width;
+    u8 tag;
+}
+
+// Its initializer leaves the bounded width out, and so undefined
+mut Panel sharedPanel <- { tag: 3 };
+
 clamp(0, 100) u8 percentOf(u8 raw) {
     return raw;
 }
