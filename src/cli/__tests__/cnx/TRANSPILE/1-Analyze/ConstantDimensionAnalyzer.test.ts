@@ -250,6 +250,17 @@ describe("ConstantDimensionAnalyzer (#1283: E0359)", () => {
       "a bounded field whose bounds exclude 0",
       "struct S {\n    clamp(1, 8) u8[N_UNREADABLE] levels;\n}",
     ],
+    // A list cannot be shown to cover a count cnx cannot read: where the
+    // count comes out larger, the rest would be zero, outside the bounds.
+    // A callback or an enum array with a list is rejected the same way.
+    [
+      "a bounded global with a list",
+      "clamp(1, 8) u8[N_UNREADABLE] levels <- [1, 2, 3, 4];",
+    ],
+    [
+      "a callback global with a list",
+      `${callback}onSample[N_UNREADABLE] hs <- [onSample, onSample, onSample];`,
+    ],
     [
       "a bounded local whose bounds exclude 0",
       "u32 run() {\n    mut clamp(1, 8) u8[N_UNREADABLE] steps;\n    steps[0] <- 2;\n    return 0;\n}",

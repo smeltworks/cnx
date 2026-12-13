@@ -715,7 +715,7 @@ class NullCheckWalk {
         this.popScope();
       });
       const returns = body.statements.some((child) =>
-        Termination.alwaysReturns(child),
+        Termination.isTerminal(child),
       );
       if (!returns) ends.push(end);
     }
@@ -905,8 +905,8 @@ class NullCheckWalk {
     // Past the `if`, a place is checked when each branch that runs past it
     // left it checked: one branch's assignment does not reach the other
     this.join([
-      ...(Termination.alwaysReturns(statement.whenTrue) ? [] : [endTrue]),
-      ...(whenFalse !== null && Termination.alwaysReturns(whenFalse)
+      ...(Termination.isTerminal(statement.whenTrue) ? [] : [endTrue]),
+      ...(whenFalse !== null && Termination.isTerminal(whenFalse)
         ? []
         : [endFalse]),
     ]);

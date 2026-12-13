@@ -241,3 +241,28 @@ u8 divided(u8 numerator, u8 divisor) {
     bool failed <- safe_div(quotient, numerator, divisor, 0);
     return (failed = true) ? 0 : quotient;
 }
+
+// A safe_div in one arm of a ternary writes its output on that arm only
+u8 oneArmDivides(bool flag, u8 numerator, u8 divisor) {
+    mut clamp(0, 100) u8 quotient;
+    bool failed <- (flag = true) ? safe_div(quotient, numerator, divisor, 0) : false;
+    return (failed = true) ? 0 : quotient;
+}
+
+// NEGATIVE CONTROL -- a switch every case of which returns ends the loop's
+// body, so its condition is not read again
+u8 switchEndsLoop(u8 pick) {
+    mut Slot slot <- { width: 5, tag: 1 };
+    while (slot.width < 6) {
+        slot <- { tag: 3 };
+        switch (pick) {
+            case 1 {
+                return 1;
+            }
+            default {
+                return 2;
+            }
+        }
+    }
+    return 0;
+}

@@ -235,7 +235,7 @@ class InitializationWalk {
       this.analyzer.restoreBounded(before);
       this.statements(body.statements);
       ends.push(
-        Termination.anyReturns(body.statements)
+        Termination.anyTerminal(body.statements)
           ? null
           : this.analyzer.cloneScopeState(),
       );
@@ -246,7 +246,7 @@ class InitializationWalk {
 
   /** The state after `statement`, or null where no path runs past it */
   private endOf(statement: TStatement): Map<TInitKey, IVariableState> | null {
-    return Termination.alwaysReturns(statement)
+    return Termination.isTerminal(statement)
       ? null
       : this.analyzer.cloneScopeState();
   }
@@ -282,7 +282,7 @@ class InitializationWalk {
     }
     this.statement(loop.body);
     // The update runs after the body, and only when the body did (#1726)
-    const reachesUpdate = !Termination.alwaysReturns(loop.body);
+    const reachesUpdate = !Termination.isTerminal(loop.body);
     if (loop.update && reachesUpdate) {
       this.assignment(loop.update);
     }
@@ -440,6 +440,18 @@ class InitializationWalk {
       );
       return;
     }
+    if (expr.kind === "ternary") {
+      // ADR-044: one arm runs, so a part either leaves undefined stays so
+      this.expression(expr.condition);
+      this.oneOf([expr.whenTrue, expr.whenFalse]);
+      return;
+    }
+    if (expr.kind === "binary" && InitializationWalk.shortCircuits(expr)) {
+      // ADR-044: an operand after `&&` or `||` may not run
+      this.expression(expr.operands[0]);
+      for (const operand of expr.operands.slice(1)) this.oneOf([operand, null]);
+      return;
+    }
     if (expr.kind === "postfix") {
       if (expr.primary.kind === "identifier") {
         this.read(expr.primary.name, expr.primary.span, expr.ops);
@@ -453,6 +465,30 @@ class InitializationWalk {
       return;
     }
     for (const read of ProgramExpressions.readsIn(expr)) this.expression(read);
+  }
+
+  /**
+   * ADR-044: `branches`, exactly one of which runs (null for one that does
+   * nothing), each from the state before them; a bounded part is written
+   * after them only where every one writes it
+   */
+  private oneOf(branches: readonly (TExpression | null)[]): void {
+    const before = this.analyzer.cloneScopeState();
+    const ends = branches.map((branch) => {
+      this.analyzer.restoreBounded(before);
+      if (branch !== null) this.expression(branch);
+      return this.analyzer.cloneScopeState();
+    });
+    this.analyzer.joinBounded(ends);
+  }
+
+  /** `&&` and `||` evaluate an operand only when the ones before it leave the result open */
+  private static shortCircuits(
+    expr: Extract<TExpression, { kind: "binary" }>,
+  ): boolean {
+    return expr.operators.some(
+      (operator) => operator === "&&" || operator === "||",
+    );
   }
 
   private ops(ops: readonly TPostfixOpSyntax[]): void {

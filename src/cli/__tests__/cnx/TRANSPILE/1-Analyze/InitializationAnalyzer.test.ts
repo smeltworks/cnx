@@ -1846,6 +1846,43 @@ describe("InitializationAnalyzer", () => {
         }`,
         ["E0381 k"],
       ],
+      [
+        "a safe_div output in one ternary arm",
+        `u8 run(bool flag, u8 n, u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool failed <- (flag = true) ? safe_div(q, n, d, 0) : false;
+          return (failed = true) ? 0 : q;
+        }`,
+        ["E0381 q"],
+      ],
+      [
+        "a safe_div output after &&",
+        `u8 run(bool flag, u8 n, u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool failed <- (flag = true) && safe_div(q, n, d, 0);
+          return (failed = true) ? 0 : q;
+        }`,
+        ["E0381 q"],
+      ],
+      [
+        "a loop condition after a switch one case of which runs on",
+        `u8 run(u8 pick) {
+          mut Slot slot <- { width: 5, tag: 1 };
+          while (slot.width < 6) {
+            slot <- { tag: 3 };
+            switch (pick) {
+              case 1 {
+                return 1;
+              }
+              default {
+                pick <- 2;
+              }
+            }
+          }
+          return 0;
+        }`,
+        ["E0381 slot.width"],
+      ],
     ])("reports %s", (_label, body, expected) => {
       expect(undefinedReads(structs + body)).toEqual(expected);
     });
@@ -1907,6 +1944,40 @@ describe("InitializationAnalyzer", () => {
           mut clamp(0, 100) u8 quotient;
           bool failed <- safe_div(quotient, numerator, divisor, 0);
           return (failed = true) ? 0 : quotient;
+        }`,
+      ],
+      [
+        "a safe_div output in both ternary arms",
+        `u8 run(bool flag, u8 n, u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool failed <- (flag = true) ? safe_div(q, n, d, 0) : safe_div(q, d, n, 0);
+          return (failed = true) ? 0 : q;
+        }`,
+      ],
+      [
+        "a safe_div output before &&",
+        `u8 run(bool flag, u8 n, u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool failed <- safe_div(q, n, d, 0) && (flag = true);
+          return (failed = true) ? 0 : q;
+        }`,
+      ],
+      [
+        "a loop body that ends in a switch every case of which returns",
+        `u8 run(u8 pick) {
+          mut Slot slot <- { width: 5, tag: 1 };
+          while (slot.width < 6) {
+            slot <- { tag: 3 };
+            switch (pick) {
+              case 1 {
+                return 1;
+              }
+              default {
+                return 2;
+              }
+            }
+          }
+          return 0;
         }`,
       ],
       [

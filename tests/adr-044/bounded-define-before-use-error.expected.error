@@ -41,3 +41,5 @@
        help: A bounded place is defined by an initializer or by a write: give 'slot.width' a value where 'slot' is declared
 206:11 error[E0381]: use of bounded 'slot.width' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'slot.width' a value where 'slot' is declared
+249:33 error[E0381]: use of bounded 'quotient' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'quotient' a value where 'quotient' is declared
