@@ -188,27 +188,27 @@ class ConstAssignmentCheck {
   private checkSafeDivisionOutput(expr: TExpression): void {
     const call = SafeDivision.callOf(expr);
     if (call === null) return;
-    const output = SafeDivision.outputName(call.args);
+    const output = SafeDivision.outputVariableOf(call.args);
     if (output === null) return; // not a variable at all -- E0885's to report
     const written = WrittenBinding.of(
       null,
-      output,
+      output.name,
       [],
       expr.span,
       this.context,
     );
     this.noteWrite(written.binding);
-    // Always a BARE name: `outputName` accepts only a plain identifier, so a
+    // Always a BARE name: `outputVariableOf` accepts only a plain identifier, so a
     // `this.`-rooted first argument returns null above and is E0885's to report.
     const kind = ConstAssignmentCheck.constKind(written.binding);
     if (kind === null) {
-      this.rejectQualifiedOutput(call.args[0], call.name);
+      this.rejectQualifiedOutput(output.expression, call.name);
       return;
     }
     this.found.push({
       code: "E0900",
-      span: call.args[0].span,
-      message: `cannot assign to read-only ${kind} '${output}' (${call.name} output)`,
+      span: output.expression.span,
+      message: `cannot assign to read-only ${kind} '${output.name}' (${call.name} output)`,
       helpText: `${call.name} writes its result through its first argument, so it must be declared \`mut\` (ADR-071).`,
       declaredAt: BindingSite.of(written.binding, this.context),
     });

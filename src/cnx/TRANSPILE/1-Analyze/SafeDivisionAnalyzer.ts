@@ -22,7 +22,7 @@
  *
  * Whether the OUTPUT is read-only is ADR-071's rule, not ADR-051's, and it is
  * reported as E0900 by the const analyzer, which reads the same
- * `SafeDivision.outputName`. A const output was accepted before #1322 and
+ * `SafeDivision.outputVariableOf`. A const output was accepted before #1322 and
  * emitted `&K` into a non-const pointer parameter.
  */
 
@@ -36,9 +36,6 @@ import BoundDeclaration from "./helpers/BoundDeclaration";
 import type ISourceSite from "../../types/ISourceSite";
 import BindingSite from "../../utils/BindingSite";
 import type IAnalysisContext from "./types/IAnalysisContext";
-
-/** `safe_div(output, numerator, divisor, defaultValue)` (ADR-051) */
-const REQUIRED_ARGUMENTS = 4;
 
 /** #1991: reads 1.2's syntax, not the parse tree */
 class SafeDivisionAnalyzer {
@@ -58,36 +55,37 @@ class SafeDivisionAnalyzer {
   private check(expr: Parameters<typeof SafeDivision.callOf>[0]): void {
     const call = SafeDivision.callOf(expr);
     if (call === null) return;
-    if (call.args.length !== REQUIRED_ARGUMENTS) {
+    const positions = SafeDivision.argumentsOf(call.args);
+    if (positions === null) {
       this.found.push({
         code: "E0884",
         span: expr.span,
-        message: `${call.name} takes exactly ${REQUIRED_ARGUMENTS} arguments (output, numerator, divisor, defaultValue), not ${call.args.length}`,
+        message: `${call.name} takes exactly ${SafeDivision.ARGUMENT_COUNT} arguments (output, numerator, divisor, defaultValue), not ${call.args.length}`,
         helpText:
           "The result is written to the first argument and the fourth is used when the divisor is zero, so neither can be left out (ADR-051).",
       });
       return;
     }
-    const output = SafeDivision.outputName(call.args);
+    const output = SafeDivision.outputVariableOf(call.args);
     if (output === null) {
       this.found.push({
         code: "E0885",
-        span: call.args[0].span,
+        span: positions.output.span,
         message: `${call.name} writes its result to the first argument, so it must be a variable`,
         helpText:
           "The generated helper takes the output's address; an expression has none. Declare a variable and pass it (ADR-051).",
       });
       return;
     }
-    if (!this.isDeclared(output, expr.span)) return;
-    if (this.isVariable(output, expr.span)) return;
+    if (!this.isDeclared(output.name, expr.span)) return;
+    if (this.isVariable(output.name, expr.span)) return;
     this.found.push({
       code: "E0885",
-      span: call.args[0].span,
-      message: `${call.name} writes its result to the first argument, and '${output}' is not a variable`,
+      span: output.expression.span,
+      message: `${call.name} writes its result to the first argument, and '${output.name}' is not a variable`,
       helpText:
         "The generated helper takes the output's address. Declare a variable of the result's type and pass that (ADR-051).",
-      declaredAt: this.declarationOf(output),
+      declaredAt: this.declarationOf(output.name),
     });
   }
 

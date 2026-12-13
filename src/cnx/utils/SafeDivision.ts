@@ -16,6 +16,7 @@
  */
 
 import type IOperandType from "../types/IOperandType";
+import type ISafeDivisionArguments from "../types/ISafeDivisionArguments";
 import type TExpression from "../types/syntax/TExpression";
 import ExpressionShape from "./ExpressionShape";
 import OperandTyper from "./OperandTyper";
@@ -38,6 +39,9 @@ const DIVISOR = 2;
 const DEFAULT = 3;
 
 class SafeDivision {
+  /** How many arguments a call passes (E0884) */
+  static readonly ARGUMENT_COUNT = DEFAULT + 1;
+
   /**
    * The call this postfix expression is, when it is one of ADR-051's, with the
    * arguments as written. Null for anything else.
@@ -73,13 +77,10 @@ class SafeDivision {
     args: readonly TExpression[],
     ctx: ITypingContext,
   ): IOperandType | null {
-    const output = args[OUTPUT];
     // Only a variable is an output (E0885's own test): an expression has no
     // address to write to, so no type a value lands in
-    if (output === undefined || SafeDivision.outputName(args) === null) {
-      return null;
-    }
-    return OperandTyper.typeOf(output, ctx);
+    const output = SafeDivision.outputVariableOf(args);
+    return output === null ? null : OperandTyper.typeOf(output.expression, ctx);
   }
 
   /** Whether argument `index` lands in the output's type: numerator, default */
@@ -97,11 +98,31 @@ class SafeDivision {
     return args.slice(NUMERATOR, DIVISOR + 1);
   }
 
-  static outputName(args: readonly TExpression[]): string | null {
-    const output = args[OUTPUT];
-    return output === undefined
-      ? null
-      : ExpressionShape.simpleIdentifier(output);
+  /**
+   * The four arguments by position, for whatever a pass holds for one (#2739);
+   * null when the call does not pass exactly four, which is E0884
+   */
+  static argumentsOf<T>(args: readonly T[]): ISafeDivisionArguments<T> | null {
+    if (args.length !== SafeDivision.ARGUMENT_COUNT) return null;
+    return {
+      output: args[OUTPUT],
+      numerator: args[NUMERATOR],
+      divisor: args[DIVISOR],
+      defaultValue: args[DEFAULT],
+    };
+  }
+
+  /**
+   * The output argument and the variable it names; null when it names none
+   * (E0885), or when the call passes no argument (E0884)
+   */
+  static outputVariableOf(
+    args: readonly TExpression[],
+  ): { readonly expression: TExpression; readonly name: string } | null {
+    const expression = args[OUTPUT];
+    if (expression === undefined) return null;
+    const name = ExpressionShape.simpleIdentifier(expression);
+    return name === null ? null : { expression, name };
   }
 }
 
