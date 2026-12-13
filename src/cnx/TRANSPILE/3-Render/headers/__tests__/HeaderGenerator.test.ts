@@ -255,33 +255,6 @@ describe("HeaderGenerator", () => {
     }
 
     describe("extern variable filtering", () => {
-      it("should filter out variables with :: namespace types", () => {
-        const symbols = [makeVarSymbol("data", "Lib::Sub::Data")];
-        const header = generator.generate(symbols, "test.h", {});
-
-        // Should not have any extern variable declarations (extern "C" is OK)
-        expect(header).not.toContain("External variables");
-        expect(header).not.toContain("extern Lib::Sub::Data");
-        expect(header).not.toContain("extern Lib_Sub_Data");
-      });
-
-      it("should filter out variables with dot-notation namespace types", () => {
-        const symbols = [makeVarSymbol("data", "Lib.Sub.Data")];
-        const header = generator.generate(symbols, "test.h", {});
-
-        expect(header).not.toContain("External variables");
-        expect(header).not.toContain("extern Lib.Sub.Data");
-      });
-
-      it("should filter out variables of a C++ namespaced type, spelled as 1.3 stores it", () => {
-        const symbols = [makeVarSymbol("data", "SeaDash::Parse::Result")];
-        const typeInput = makeTypeInputWithCppNamespace("SeaDash");
-        const header = generator.generate(symbols, "test.h", {}, typeInput);
-
-        expect(header).not.toContain("External variables");
-        expect(header).not.toContain("extern SeaDash::Parse::Result");
-      });
-
       it("should NOT filter snake_case types that are not C++ namespaces", () => {
         const symbols = [makeVarSymbol("config", "my_config_struct")];
         const typeInput = makeTypeInputWithCppNamespace("SomeOtherNamespace");
@@ -359,33 +332,11 @@ describe("HeaderGenerator", () => {
     });
 
     describe("edge cases", () => {
-      it("should handle C++ template types (filter them out)", () => {
-        const symbols = [makeVarSymbol("vec", "std::vector<int>")];
-        const header = generator.generate(symbols, "test.h", {});
-
-        expect(header).not.toContain("External variables");
-        expect(header).not.toContain("extern std::vector");
-        expect(header).not.toContain("vector<int>");
-      });
-
       it("should allow cnx string<N> types (not C++ templates)", () => {
         const symbols = [makeVarSymbol("name", "string<32>")];
         const header = generator.generate(symbols, "test.h", {});
 
         expect(header).toContain("extern char name[33];");
-      });
-
-      it("should handle mixed C++ and regular types correctly", () => {
-        const symbols = [
-          makeVarSymbol("cppData", "Lib::Data"),
-          makeVarSymbol("regularData", "MyStruct"),
-          makeVarSymbol("count", "u32"),
-        ];
-        const header = generator.generate(symbols, "test.h", {});
-
-        expect(header).not.toContain("Lib::Data");
-        expect(header).toContain("extern MyStruct regularData;");
-        expect(header).toContain("extern uint32_t count;");
       });
     });
   });

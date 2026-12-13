@@ -58,6 +58,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   header only through another header, made the header emit `typedef struct uint8_t uint8_t;`, which
   conflicts with `<stdint.h>`'s own. The header includes the system header that declares the type
   (`<stdint.h>`, `<stddef.h>` or `<stdbool.h>`) and declares nothing more for it.
+- **A header includes nothing for a variable it cannot declare**. A public variable of a type C
+  cannot name, such as a C++ template instance or a namespaced type, is left out of the header, but
+  the header still included the C++ header declaring its type. When that header had no include
+  guard, the file's own implementation included it twice and did not compile.
 - **A header declares no struct for an unsized `string` parameter** (#2160). A function taking a
   `string` with no capacity made its header emit `typedef struct string string;` beside the
   `const char*` it declares the parameter as.

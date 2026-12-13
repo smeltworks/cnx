@@ -103,17 +103,6 @@ class HeaderGeneratorUtils {
   }
 
   /**
-   * Check if a type is a C++ template type (excluding cnx string<N>)
-   */
-  static isCppTemplateType(type: string | undefined): boolean {
-    if (!type) return false;
-    // cnx string<N> types are allowed (string followed by <digits>)
-    if (/^string<\d+>$/.test(type)) return false;
-    // Any other <> is a C++ template
-    return type.includes("<") || type.includes(">");
-  }
-
-  /**
    * Collect external type dependencies from function signatures and variables
    * Returns types that are:
    * - Not primitive types (not in TYPE_MAP)
@@ -207,21 +196,6 @@ class HeaderGeneratorUtils {
         !t.includes(">") &&
         !t.includes("::") &&
         !t.includes("."),
-    );
-  }
-
-  /**
-   * Filter variables to those that are C-compatible
-   * Excludes C++ templates and namespaced types, which arrive as `Ns::T` (#2116)
-   */
-  static filterCCompatibleVariables(
-    variables: IHeaderSymbol[],
-  ): IHeaderSymbol[] {
-    return variables.filter(
-      (v) =>
-        !v.type?.includes("::") &&
-        !v.type?.includes(".") &&
-        !HeaderGeneratorUtils.isCppTemplateType(v.type),
     );
   }
 

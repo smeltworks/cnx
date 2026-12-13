@@ -10,6 +10,8 @@ import type IBitmapSymbol from "../../../types/symbols/IBitmapSymbol";
 import type IRegisterSymbol from "../../../types/symbols/IRegisterSymbol";
 import type TSymbol from "../../../types/symbols/TSymbol";
 import TypeResolver from "../../../utils/TypeResolver";
+import HeaderTestSymbols from "../__testUtils__/HeaderTestSymbols";
+import type TType from "../../../types/TType";
 
 /**
  * #1453: a register is part of the public interface, and its accessor block
@@ -132,5 +134,60 @@ describe("PublicInterface -- registers (#1453)", () => {
         register("Hidden", "Chip", "private", pins.fullyQualifiedCName),
       ]),
     ).toEqual([]);
+  });
+});
+
+/**
+ * A variable whose type C cannot name is not declared in the header, so it
+ * is not part of the interface: counting it wrote a header of include guards
+ * alone for a file whose only public symbols were C++ template instances.
+ */
+describe("PublicInterface -- a variable C cannot name", () => {
+  const external = (name: string): TType => ({ kind: "external", name });
+
+  const declared = (types: Record<string, TType>): string[] => {
+    const table = new SymbolTable();
+    table.addTSymbols(
+      Object.entries(types).map(([name, type]) =>
+        HeaderTestSymbols.variable(name, type),
+      ),
+    );
+    return PublicInterface.forFile(table, "test.cnx").map(
+      (symbol) => symbol.name,
+    );
+  };
+
+  // One name per arm, so a dropped arm leaves its name in the interface
+  it.each(["std::vector<int>", "Vec<", "Vec>", "Lib::Data", "lib.Data"])(
+    "leaves out a variable of %s",
+    (name) => {
+      expect(declared({ value: external(name) })).toEqual([]);
+    },
+  );
+
+  it("keeps a sized string, which C writes as a char array", () => {
+    expect(declared({ name: { kind: "string", capacity: 32 } })).toEqual([
+      "name",
+    ]);
+  });
+
+  it("keeps the variables C can name beside one it cannot", () => {
+    expect(
+      declared({
+        cppData: external("Lib::Data"),
+        regularData: { kind: "struct", name: "MyStruct" },
+        count: { kind: "primitive", primitive: "u32" },
+      }),
+    ).toEqual(["regularData", "count"]);
+  });
+
+  // A file that includes this one reaches the files this one includes
+  // through its header, so the header is written though it declares nothing
+  it("still makes the file write a header", () => {
+    expect(
+      PublicInterface.existsIn([
+        HeaderTestSymbols.variable("sizedBuffer", external("Buffer<256, 16>")),
+      ]),
+    ).toBe(true);
   });
 });

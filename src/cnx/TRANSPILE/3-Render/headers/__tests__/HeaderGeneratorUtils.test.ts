@@ -162,32 +162,6 @@ describe("HeaderGeneratorUtils", () => {
     });
   });
 
-  describe("isCppTemplateType", () => {
-    it("returns false for undefined", () => {
-      expect(HeaderGeneratorUtils.isCppTemplateType(undefined)).toBe(false);
-    });
-
-    it("returns false for cnx string<N> types", () => {
-      expect(HeaderGeneratorUtils.isCppTemplateType("string<32>")).toBe(false);
-      expect(HeaderGeneratorUtils.isCppTemplateType("string<1>")).toBe(false);
-      expect(HeaderGeneratorUtils.isCppTemplateType("string<256>")).toBe(false);
-    });
-
-    it("returns true for C++ template types", () => {
-      expect(HeaderGeneratorUtils.isCppTemplateType("vector<int>")).toBe(true);
-      expect(HeaderGeneratorUtils.isCppTemplateType("map<string, int>")).toBe(
-        true,
-      );
-      expect(HeaderGeneratorUtils.isCppTemplateType("std::vector<int>")).toBe(
-        true,
-      );
-    });
-
-    it("returns true for types with angle brackets", () => {
-      expect(HeaderGeneratorUtils.isCppTemplateType("Foo<Bar>")).toBe(true);
-    });
-  });
-
   describe("getLocalTypeNames", () => {
     it("extracts local type names from grouped symbols", () => {
       const groups = {
@@ -474,55 +448,6 @@ describe("HeaderGeneratorUtils", () => {
 
       expect(result).toContain("MyType");
       expect(result).not.toContain(source2);
-    });
-  });
-
-  describe("filterCCompatibleVariables", () => {
-    it("filters out C++ namespace types", () => {
-      const variables: IHeaderSymbol[] = [
-        makeSymbol({
-          name: "a",
-          kind: "variable",
-          type: "std::string",
-        }),
-        makeSymbol({ name: "b", kind: "variable", type: "int" }),
-      ];
-
-      const result = HeaderGeneratorUtils.filterCCompatibleVariables(variables);
-
-      expect(result).toHaveLength(1);
-      expect(result[0].name).toBe("b");
-    });
-
-    it("filters out C++ template types", () => {
-      const variables: IHeaderSymbol[] = [
-        makeSymbol({
-          name: "a",
-          kind: "variable",
-          type: "vector<int>",
-        }),
-        makeSymbol({ name: "b", kind: "variable", type: "u32" }),
-      ];
-
-      const result = HeaderGeneratorUtils.filterCCompatibleVariables(variables);
-
-      expect(result).toHaveLength(1);
-      expect(result[0].name).toBe("b");
-    });
-
-    it("keeps cnx string<N> types", () => {
-      const variables: IHeaderSymbol[] = [
-        makeSymbol({
-          name: "name",
-          kind: "variable",
-          type: "string<32>",
-        }),
-      ];
-
-      const result = HeaderGeneratorUtils.filterCCompatibleVariables(variables);
-
-      expect(result).toHaveLength(1);
-      expect(result[0].name).toBe("name");
     });
   });
 
