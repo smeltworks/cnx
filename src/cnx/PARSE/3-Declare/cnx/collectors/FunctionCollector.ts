@@ -172,6 +172,7 @@ class FunctionCollector {
       return {
         name,
         emittedName: null,
+        nameMoves: [],
         type,
         isConst,
         overflowBehavior: OverflowBehaviorUtils.fromModifier(p.overflow),

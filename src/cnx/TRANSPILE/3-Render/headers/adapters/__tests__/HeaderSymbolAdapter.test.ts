@@ -228,6 +228,7 @@ describe("HeaderSymbolAdapter", () => {
           {
             name: "value",
             emittedName: "value",
+            nameMoves: [],
             type: TTypeUtils.createPrimitive("f32"),
             isConst: false,
             overflowBehavior: "clamp",
@@ -267,6 +268,7 @@ describe("HeaderSymbolAdapter", () => {
           {
             name: "data",
             emittedName: "data",
+            nameMoves: [],
             type: TTypeUtils.createPrimitive("u8"),
             isConst: true,
             overflowBehavior: "clamp",
@@ -317,6 +319,7 @@ describe("HeaderSymbolAdapter", () => {
           {
             name: "d",
             emittedName: "d",
+            nameMoves: [],
             type: TTypeUtils.createExternal("Dev"),
             isConst: false,
             overflowBehavior: "clamp",
@@ -327,6 +330,7 @@ describe("HeaderSymbolAdapter", () => {
           {
             name: "pair",
             emittedName: "pair",
+            nameMoves: [],
             type: TTypeUtils.createExternal("Dev"),
             isConst: false,
             overflowBehavior: "clamp",
@@ -338,6 +342,7 @@ describe("HeaderSymbolAdapter", () => {
           {
             name: "f",
             emittedName: "f",
+            nameMoves: [],
             type: TTypeUtils.createExternal("Full"),
             isConst: false,
             overflowBehavior: "clamp",

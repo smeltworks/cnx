@@ -17,6 +17,7 @@ describe("IFunctionSymbol", () => {
           {
             name: "d",
             emittedName: null,
+            nameMoves: [],
             type: TTypeUtils.createPrimitive("u32"),
             isConst: false,
             overflowBehavior: "clamp",
@@ -66,6 +67,7 @@ describe("IFunctionSymbol", () => {
           {
             name: "a",
             emittedName: null,
+            nameMoves: [],
             type: TTypeUtils.createPrimitive("i32"),
             isConst: true,
             overflowBehavior: "clamp",
@@ -75,6 +77,7 @@ describe("IFunctionSymbol", () => {
           {
             name: "b",
             emittedName: null,
+            nameMoves: [],
             type: TTypeUtils.createPrimitive("i32"),
             isConst: true,
             overflowBehavior: "clamp",
@@ -84,6 +87,7 @@ describe("IFunctionSymbol", () => {
           {
             name: "result",
             emittedName: null,
+            nameMoves: [],
             type: TTypeUtils.createPrimitive("i32"),
             isConst: false,
             overflowBehavior: "clamp",
@@ -111,6 +115,7 @@ describe("IFunctionSymbol", () => {
           {
             name: "x",
             emittedName: null,
+            nameMoves: [],
             type: TTypeUtils.createPrimitive("i32"),
             isConst: false,
             overflowBehavior: "clamp",
@@ -120,6 +125,7 @@ describe("IFunctionSymbol", () => {
           {
             name: "y",
             emittedName: null,
+            nameMoves: [],
             type: TTypeUtils.createPrimitive("i32"),
             isConst: false,
             overflowBehavior: "clamp",

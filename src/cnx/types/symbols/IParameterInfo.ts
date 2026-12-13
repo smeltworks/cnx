@@ -2,6 +2,7 @@ import type TType from "../TType";
 import type TConstExpr from "../TConstExpr";
 import type TOverflowBehavior from "../TOverflowBehavior";
 import type IOverflowBounds from "../IOverflowBounds";
+import type TNameMove from "../TNameMove";
 
 /**
  * Metadata for a function parameter.
@@ -18,6 +19,14 @@ interface IParameterInfo {
    * `<function>__<name>`. Null until 1.4 settles it.
    */
   readonly emittedName: string | null;
+
+  /**
+   * #1643 review: why it is emitted under a name other than its own, settled
+   * with that name (`ILocalDeclaration.nameMoves`) and copied on beside it by
+   * 1.4, so the comment above the definition cites the reason 1.4 decided.
+   * Empty until 1.4 settles it, and when it keeps its own name.
+   */
+  readonly nameMoves: ReadonlyArray<TNameMove>;
 
   /** Parameter type */
   readonly type: TType;

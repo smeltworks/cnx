@@ -1567,6 +1567,7 @@ class Program {
         return {
           ...parameter,
           emittedName: emittedLocalName(settled[index]),
+          nameMoves: settled[index].nameMoves,
           overflowBounds: settled[index].overflowBounds,
         };
       }),
