@@ -53,6 +53,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   returned from a function, or written from a ternary arm other than a call is copied in a loop
   that counts in `uint32_t`. In a file that wrote no other `<stdint.h>` type, such as one copying
   only `f32` or `string<8>` arrays, cnx stopped with an internal error.
+- **A function can return a C header's array typedef** (ADR-035). For
+  `typedef uint8_t hw_bytes_t[4]`, `hw_bytes_t give()` was emitted as `hw_bytes_t give(void)`,
+  which C rejects as a function returning an array, and its callers indexed the call once per
+  element. It now fills a buffer its caller supplies, as `u8[4] give()` does, from a scope too and
+  through a callback type made from it (ADR-029).
 - **A header declares no C type the language knows by name as a struct**. A function or variable
   of such a type, such as `uint8_t`, `uint_fast8_t` or `size_t`, in a file that reached its system
   header only through another header, made the header emit `typedef struct uint8_t uint8_t;`, which

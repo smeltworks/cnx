@@ -3366,7 +3366,8 @@ class FilePlanner {
   /**
    * #1209: each value an array function returns, and the copy that writes it
    * into the caller's buffer -- the whole-array write an assignment plans,
-   * against the return type 2.1 checked it by (E0866)
+   * from the position 2.1 checked it at (E0866). That position is a C
+   * header's array typedef's too, whose spelling writes no size (#2491).
    */
   private planArrayReturns(
     valuePositions: IValuePositions,
@@ -3374,20 +3375,18 @@ class FilePlanner {
     const planned = new Map<TExpression, IPlannedWholeArrayWrite>();
     for (const [value, at] of valuePositions.sites) {
       if (at.site.kind !== "return" || at.outer !== null) continue;
-      const returned = at.site.function.returnType;
-      if (returned.kind !== "array") continue;
-      // A size that does not fold, a C macro, stays as written, as a
-      // variable's does
-      const dimensions = returned.dimensions.map((size) => {
-        invariant(size !== null, "1.2 sized every returned dimension (E0892)");
-        return this.constantOf(size) ?? size.written;
-      });
+      const position = ValuePositions.at(valuePositions.positions, value);
+      if (!position.isArray) continue;
+      invariant(
+        position.typeText !== null,
+        "2.1 named the element type of every array a function returns",
+      );
       planned.set(
         value,
         FilePlanner.wholeArrayShape(
-          returned.text,
-          null,
-          dimensions,
+          position.typeText,
+          at.destination?.cType ?? null,
+          position.dimensions,
           value,
           false,
         ),
