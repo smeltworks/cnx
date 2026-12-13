@@ -138,6 +138,9 @@ describe("isBuiltInType", () => {
     "string<32>",
     "string<64>",
     "string<255>",
+    // A parameter's unsized `string` (#2160), which a header writes as
+    // `const char*`: it must never be forward-declared as a struct
+    "string",
   ];
 
   it.each(builtInStrings)("should return true for %s", (type) => {
@@ -155,7 +158,7 @@ describe("isBuiltInType", () => {
   );
 
   // Invalid string patterns that should NOT be recognized as built-in
-  const invalidStringTypes = ["string", "string<>", "string<abc>"];
+  const invalidStringTypes = ["string<>", "string<abc>", "strings"];
 
   it.each(invalidStringTypes)(
     "should return false for invalid string type %s",
