@@ -89,7 +89,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // declaring it, where one key joined the two (`["Gauge","/g.h"]`), under the
 // same struct-state key. A cache written with joined keys passes the reader's
 // shape check and cannot be restored.
-const CACHE_VERSION = 32;
+// 33: #2602 -- a C++ `using` alias in a namespace is named by its path
+// (`Vendor::Word`), so an entry written before holds the bare `Word` under an
+// unchanged shape, and a written `Vendor.Word` finds no alias to read.
+const CACHE_VERSION = 33;
 
 const TRANSPILER_VERSION = packageJson.version;
 
