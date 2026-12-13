@@ -65,6 +65,8 @@ type TDiscoveredFiles = Omit<
 > & {
   /** #1844: per header, the headers the walk found it includes */
   readonly headerEdges: ReadonlyMap<string, readonly string[]>;
+  /** #985: each header the walk reached that cnx generated */
+  readonly generatedHeaders: readonly string[];
 };
 
 /** A `.cnx` file's includes, resolved but not yet spelled (#1844). */
@@ -193,10 +195,7 @@ class Discover {
         ? discovery._fromSource(root, input.includeDirs ?? [])
         : discovery._fromFiles();
     return {
-      graph: discovery._freeze(
-        files,
-        discovery._translationUnit(files.cnxFiles),
-      ),
+      graph: discovery._freeze(files, discovery._translationUnit(files)),
       anchor,
       errors: discovery.errors,
     };
@@ -207,11 +206,11 @@ class Discover {
    * unit includes it, deduped in first-seen source order.
    */
   private _translationUnit(
-    cnxFiles: readonly { readonly path: string }[],
+    files: Pick<TDiscoveredFiles, "cnxFiles" | "generatedHeaders">,
   ): IHeaderUnit {
     const sites = new Map<string, ISourceSite[]>();
     const unresolvedSystem: string[] = [];
-    for (const file of cnxFiles) {
+    for (const file of files.cnxFiles) {
       const includes = this.resolvedIncludes.get(file.path);
       invariant(
         includes !== undefined,
@@ -241,7 +240,12 @@ class Discover {
         }
       }
     }
-    return { directives: [...sites.keys()], sites, unresolvedSystem };
+    return {
+      directives: [...sites.keys()],
+      sites,
+      unresolvedSystem,
+      generatedHeaders: files.generatedHeaders,
+    };
   }
 
   /**
@@ -638,6 +642,7 @@ class Discover {
       headerSearchPaths: new Map(),
       headerIncludes: [],
       headerEdges: new Map(),
+      generatedHeaders: [],
       includeSearchPaths: [],
       writeOutputToDisk: true,
     };
@@ -790,6 +795,7 @@ class Discover {
       headerSearchPaths: allHeaders.searchPaths,
       headerIncludes,
       headerEdges: allHeaders.edges,
+      generatedHeaders: allHeaders.generated,
       includeSearchPaths: [...includeSearchPaths],
       writeOutputToDisk: true,
     };
@@ -1005,6 +1011,7 @@ class Discover {
     headers: IDiscoveredFile[];
     searchPaths: ReadonlyMap<string, readonly string[]>;
     edges: ReadonlyMap<string, readonly string[]>;
+    generated: readonly string[];
   } {
     const walk = (
       macroIncludes: ReturnType<typeof MacroIncludes.spellings>,

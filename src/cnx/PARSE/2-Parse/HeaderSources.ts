@@ -46,6 +46,9 @@ type TAlone =
  * Issue #985: the translation unit a run's C includes make -- each `.cnx`
  * file's, deduped in first-seen order -- and the path it is searched along.
  */
+/** What the unit read whole declares (#985), when it was read */
+type TRecovery = Awaited<ReturnType<typeof ExternalDeclarationOracle.recover>>;
+
 interface ITranslationUnit {
   readonly directives: readonly string[];
   readonly includePaths: readonly string[];
@@ -56,6 +59,8 @@ interface ITranslationUnit {
    * compiler's own search path finds, so the unit is read whole
    */
   readonly searchesSystemPath: boolean;
+  /** #985: each header cnx generated, by absolute path: none is foreign */
+  readonly generatedHeaders: readonly string[];
   /** Each `.cnx` file's own C includes, as its own compile reads them */
   readonly files: readonly IFileUnit[];
   /** The same, spelled for a C++ build */
@@ -209,10 +214,13 @@ class HeaderSources {
       );
     // #985: the whole unit only recovers what no header alone settles
     const recovery = recovers
-      ? await ExternalDeclarationOracle.recover(
-          unit.directives,
-          settings.preprocessor,
-          unitOptions,
+      ? HeaderSources._foreign(
+          await ExternalDeclarationOracle.recover(
+            unit.directives,
+            settings.preprocessor,
+            unitOptions,
+          ),
+          unit.generatedHeaders,
         )
       : null;
     const slices = HeaderSources._resolvedKeys(
@@ -423,6 +431,27 @@ class HeaderSources {
       opened,
       cppBuild,
       disputed,
+    };
+  }
+
+  /**
+   * #985: what the unit read whole declares, less each header cnx generated.
+   * The walk does not read one (#1435), and the unit opens it all the same:
+   * what it declares is the `.cnx` files' own, never a foreign header's (#328).
+   */
+  private static _foreign(
+    recovery: TRecovery,
+    generated: readonly string[],
+  ): TRecovery {
+    if (recovery === null || generated.length === 0) return recovery;
+    const own = new Set(generated);
+    return {
+      ...recovery,
+      perFileContent: new Map(
+        [...recovery.perFileContent].filter(
+          ([path]) => !own.has(resolve(path)),
+        ),
+      ),
     };
   }
 

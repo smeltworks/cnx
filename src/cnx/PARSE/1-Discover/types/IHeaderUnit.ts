@@ -15,6 +15,13 @@ interface IHeaderUnit {
    * compiler's own search path finds it, so 1.2 reads the unit whole.
    */
   readonly unresolvedSystem: readonly string[];
+
+  /**
+   * #985: each header the walk reached that cnx generated, by absolute path.
+   * A header read alone skips one for its marker (#1435); the unit read whole
+   * opens it all the same, and what it declares is the `.cnx` files' own.
+   */
+  readonly generatedHeaders: readonly string[];
 }
 
 export default IHeaderUnit;

@@ -151,6 +151,7 @@ class HeaderReading {
                 graph.headerIncludes.map((include) => include.header),
               ),
               searchesSystemPath: unit.unresolvedSystem.length > 0,
+              generatedHeaders: unit.generatedHeaders,
               files: HeaderReading._fileUnits(
                 graph,
                 graph.includes.c,

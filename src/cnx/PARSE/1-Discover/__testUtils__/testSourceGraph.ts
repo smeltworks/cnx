@@ -44,7 +44,12 @@ function testSourceGraph(
     headerTexts: new Map(),
     headerIncludes: [],
     headerEdges: new Map(),
-    headerUnit: { directives: [], sites: new Map(), unresolvedSystem: [] },
+    headerUnit: {
+      directives: [],
+      sites: new Map(),
+      unresolvedSystem: [],
+      generatedHeaders: [],
+    },
     headerSearchPaths: new Map(),
     includeSearchPaths: [],
     run: { debugMode: false, parseOnly: false, target: {} },
