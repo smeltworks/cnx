@@ -1,6 +1,7 @@
 import type IClampedBitmapWrites from "./IClampedBitmapWrites";
 import type IEvaluations from "./IEvaluations";
 import type IValuePositions from "./IValuePositions";
+import type TExpression from "./syntax/TExpression";
 import type IWholeBitmapOperations from "./IWholeBitmapOperations";
 
 /**
@@ -14,6 +15,11 @@ interface IFileTyping {
   readonly valuePositions: IValuePositions;
   /** The type every operation runs at, decided once (#1754) */
   readonly evaluations: IEvaluations;
+  /**
+   * Each subscript length that folds, folded once: 2.2 and 2.3 read it and
+   * never fold a length again (third review of #2604)
+   */
+  readonly subscriptWidths: ReadonlyMap<TExpression, number>;
   /** ADR-034: the whole-bitmap operations, computed at each bitmap's width */
   readonly wholeBitmapOperations: IWholeBitmapOperations;
   /**

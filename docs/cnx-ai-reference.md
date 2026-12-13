@@ -732,7 +732,7 @@ GPIO7.DR_SET[3] <- true;            // atomic set bit 3
 bool bit <- GPIO7.PSR[3];           // read bit 3
 ```
 
-Access modes: `rw` (read-write), `ro` (read-only), `wo` (write-only), `w1c` (write-1-to-clear), `w1s` (write-1-to-set). Violating a mode (reading a `wo`, writing a `ro`) is a compile error.
+Access modes: `rw` (read-write), `ro` (read-only), `wo` (write-only), `w1c` (write-1-to-clear), `w0c` (write-0-to-clear, e.g. an STM32 timer `SR`), `w1s` (write-1-to-set). Violating a mode (reading a `wo`, writing a `ro`) is a compile error. A bit write to a `wo`/`w1c`/`w1s`/`w0c` member is a direct store, never a read-modify-write; writing the value the hardware ignores to its bits (`false` to a `w1c` bit, `true` to a `w0c` bit) is E0872.
 
 A register field can be typed by a **bitmap** for named bit-field access:
 

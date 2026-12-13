@@ -1,0 +1,21 @@
+// Helper (not a test): a write-0-to-clear (`w0c`) status register declared in
+// another file, for the imported columns of E0872's ADR-072 matrix. Its access
+// mode is recorded where it is declared, so a check that read only the
+// including file would find no register.
+
+bitmap32 TimStatus {
+    UIF,
+    CC1IF,
+    CC2IF,
+    CC3IF,
+    ERR[4],
+    Reserved[24]
+}
+
+register Tim {
+    0x00 rw u32 CR1,
+    0x10 w0c TimStatus SR,
+    0x14 w0c u32 RAW,
+}
+
+Tim TIM2(0x40000000);

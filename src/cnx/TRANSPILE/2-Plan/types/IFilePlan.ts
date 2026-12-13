@@ -55,7 +55,11 @@ interface IFilePlan {
 
   /** Which private scope consts are inlined, not declared (#282) */
   readonly inlinedConsts: ReadonlySet<TDeclarationSyntax>;
-  /** #1094: each bit-range width written as its folded value */
+  /**
+   * #1094: each bit-range width written as its folded value: 2.1's map,
+   * folded once (`SubscriptWidth.ofProgram`), never folded again here (third
+   * review of #2604)
+   */
   readonly foldedWidths: ReadonlyMap<TExpression, number>;
   /** #2493: each case label naming a local const, as its value is written */
   readonly localLabels: ReadonlyMap<TCaseLabelSyntax, IConstSpelling>;

@@ -53,6 +53,7 @@ import type TValueBinding from "../types/TValueBinding";
 import type TSubscriptKind from "../types/TSubscriptKind";
 import type IFieldBits from "../types/IFieldBits";
 import type TExpression from "../types/syntax/TExpression";
+import SubscriptWidth from "./SubscriptWidth";
 import type TExpressionOf from "../types/syntax/TExpressionOf";
 import type TPostfixOpSyntax from "../types/syntax/TPostfixOpSyntax";
 import type TTypeSyntax from "../types/syntax/TTypeSyntax";
@@ -797,7 +798,7 @@ class OperandTyper {
       return { start, count: 1, capacity };
     }
     if (step?.subscript !== "array_slice") return null;
-    const count = OperandTyper.foldedWidth(last.length, ctx);
+    const count = SubscriptWidth.of(last.length, ctx);
     return count === null ? null : { start, count, capacity };
   }
 
@@ -2152,7 +2153,7 @@ class OperandTyper {
     ctx: ITypingContext,
   ): { next: TChainValue; subscript: TSubscriptKind | null } {
     const indices = [op.start, op.length];
-    const length = OperandTyper.foldedWidth(op.length, ctx);
+    const length = SubscriptWidth.of(op.length, ctx);
     const t = current.k === "value" ? current.t : null;
     const subscript = SubscriptClassifier.classify({
       typeInfo: OperandTyper.subscriptedShape(t),
@@ -2333,19 +2334,6 @@ class OperandTyper {
   // --------------------------------------------------------------------------
   // Small facts
   // --------------------------------------------------------------------------
-
-  /** A bit range's width, when it folds in the constants visible there */
-  private static foldedWidth(
-    widthExpr: TExpression | undefined,
-    ctx: ITypingContext,
-  ): number | null {
-    if (!widthExpr) return null;
-    const value = ConstExprLowering.valueOf(
-      widthExpr,
-      ConstantFold.environment(ctx.program, ctx.sourceFile),
-    );
-    return value !== undefined && value > 0 ? value : null;
-  }
 
   private static unsignedFor(width: number): string | null {
     const held = HoldingWidth.of(width);

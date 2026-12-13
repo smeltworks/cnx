@@ -145,6 +145,7 @@ class ProgramGeneration {
       typing: {
         valuePositions,
         evaluations,
+        subscriptWidths: typing.subscriptWidths(),
         wholeBitmapOperations,
         clampedBitmapWrites: enumTypeSafety.clampedWrites(),
       },

@@ -116,6 +116,20 @@ describe("BitmapFieldStep.writesOneBit", () => {
   });
 });
 
+describe("BitmapFieldStep.storageWidth", () => {
+  // Third review of #2604: the one answer E0872 and the direct store's
+  // assertion read for the bits a runtime width is judged across
+  it("is the width of the type before the step", () => {
+    const u16 = { bitWidth: 16 } as unknown as IOperandType;
+    expect(BitmapFieldStep.storageWidth(step({ before: u16 }))).toBe(16);
+  });
+
+  it("is null when the step has no type before it", () => {
+    expect(BitmapFieldStep.storageWidth(step({}))).toBeNull();
+    expect(BitmapFieldStep.storageWidth(undefined)).toBeNull();
+  });
+});
+
 // #2583: what a chain does with a field typed by an enum, by the step after it
 describe("BitmapFieldStep.enumFieldUse", () => {
   const typed: IBitmapFieldProjection = { ...layout, enumType: "Mode" };
