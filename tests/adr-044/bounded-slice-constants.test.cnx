@@ -1,0 +1,29 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602), "Compile time first": a
+// value known at compile time that is stored into a bounded place lies
+// inside its bounds, or the write is E0868. A slice written from an integer
+// stores its bytes, lowest first: ADR-007 rejects that form, and #1757
+// removes it, but while it compiles each element it writes is one byte of
+// its source, so a known source writes known elements. 0x0A0B writes 11
+// and 10 into `wrap(0, 9)` elements, and so does the read-only `PAIR`. An
+// `i8` element reads its byte as signed: 0xF6 is -10, below `clamp(-5, 5)`.
+// Across the include, 0x0B09 writes 9 into `sharedRing`'s `wrap(10, 20)`
+// elements.
+// NEGATIVE CONTROLS: 0x0809 writes 9 and 8, inside the bounds, and
+// 0x0A0B into an unbounded `u8[4]` is not judged.
+#include "adr-044-bounded.cnx"
+
+u16 PAIR <- 0x0A0B;
+mut wrap(0, 9) u8[4] digits <- [0*];
+mut clamp(-5, 5) i8[2] offsets <- [0*];
+mut u8[4] plain <- [0*];
+
+void slices() {
+    digits[0, 2] <- 0x0A0B;
+    digits[2, 2] <- PAIR;
+    offsets[0, 2] <- 0x01F6;
+    digits[0, 2] <- 0x0809;
+    plain[0, 2] <- 0x0A0B;
+    sharedRing[0, 2] <- 0x0B09;
+}

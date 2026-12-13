@@ -19,6 +19,7 @@ import type IDeclaredForeignValue from "./IDeclaredForeignValue";
 import type ISettledConstants from "./ISettledConstants";
 import type IVisibilityInput from "./IVisibilityInput";
 import type TRunTarget from "../../../types/TRunTarget";
+import type IOverflowBounds from "../../../types/IOverflowBounds";
 import type THeaderTypeReader from "../../../types/THeaderTypeReader";
 
 interface ISettledFiles {
@@ -26,6 +27,11 @@ interface ISettledFiles {
   readonly symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>;
   /** Each file's lexical frames, settled against what that file can see */
   readonly framesByFile: ReadonlyMap<string, ILexicalFrame>;
+  /** ADR-044: each file's casts' bounds, settled where each cast stands */
+  readonly castBoundsByFile: ReadonlyMap<
+    string,
+    ReadonlyArray<IOverflowBounds>
+  >;
   /** Every const's and enum member's value, settled once for all files */
   readonly constants: ISettledConstants;
   /** ADR-057: whether `sourceFile` can see a scope type (#1724) */

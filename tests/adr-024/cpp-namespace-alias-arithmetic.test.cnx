@@ -1,0 +1,23 @@
+// test-execution
+// test-cpp-only
+// test-adr: 024
+// A value of a `using` alias declared inside a C++ namespace is the integer
+// the alias names, so arithmetic takes it. Before, cnx could not read
+// `Vendor::Word`, and `w + w` was E0925, "this operator takes numbers only".
+#include "cpp-namespace-alias.hpp"
+
+u32 main() {
+    Vendor.Word w <- 3;
+    u32 doubled <- w + w;
+    if (doubled != 6) {
+        return 1;
+    }
+    // A u8's addition saturates (ADR-044), so this is 255, not 260: the
+    // value is typed as the u8 the alias names
+    Vendor.Inner.Byte b <- 250;
+    u32 saturated <- b + 10;
+    if (saturated != 255) {
+        return 2;
+    }
+    return 0;
+}

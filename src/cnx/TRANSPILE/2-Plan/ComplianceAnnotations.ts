@@ -1,5 +1,6 @@
 import type IComplianceAnnotation from "./types/IComplianceAnnotation";
 import type TNameMove from "../../types/TNameMove";
+import ReservedCnxName from "../../utils/ReservedCnxName";
 
 /**
  * 2.2 Plan -- which safety-standard rule shaped a construct, and how that is
@@ -55,7 +56,7 @@ class ComplianceAnnotations {
    */
   static readonly STRING_SELF_COPY: IComplianceAnnotation = {
     citation: `${ComplianceAnnotations.MISRA} 19.1`,
-    what: "string copied a character at a time by `cnx_string_copy`",
+    what: `string copied a character at a time by \`${ReservedCnxName.STRING_COPY_HELPER}\``,
     why: "`strncpy` would be passed overlapping arguments when a string is written from itself",
   };
 
@@ -77,7 +78,7 @@ class ComplianceAnnotations {
    */
   static readonly STRING_BUILT_APART: IComplianceAnnotation = {
     citation: `${ComplianceAnnotations.MISRA} 19.1`,
-    what: "string built in a temporary, then copied in by `cnx_string_copy`",
+    what: `string built in a temporary, then copied in by \`${ReservedCnxName.STRING_COPY_HELPER}\``,
     why: "copying the parts in place would overwrite characters a later part still reads when a part reads the string written",
   };
 

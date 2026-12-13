@@ -1,0 +1,18 @@
+// test-error
+// test-cpp-only
+// test-adr: 024
+// A `using` alias declared inside a C++ namespace is checked at the integer
+// it names, as one declared at file scope is: `Vendor.Word` is a `uint16_t`.
+// Before, 1.3 recorded the alias by its bare name, so `Vendor::Word` named
+// nothing cnx could read, and a value past its range passed unchecked.
+#include "cpp-namespace-alias.hpp"
+
+u32 main() {
+    // NEGATIVE CONTROL -- the widest value a Vendor.Word holds
+    Vendor.Word widest <- 65535;
+    Vendor.Word tooWide <- 70000;
+    // NEGATIVE CONTROL -- the widest value a Vendor.Inner.Byte holds
+    Vendor.Inner.Byte widestByte <- 255;
+    Vendor.Inner.Byte tooWideByte <- 300;
+    return 0;
+}

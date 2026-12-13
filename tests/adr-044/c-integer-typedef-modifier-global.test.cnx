@@ -1,0 +1,80 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`", declaration errors, with ADR-057's
+// `global.`: a header's `uint8_t` written `global.uint8_t` inside a scope is
+// the same integer as a bare `uint8_t`, so its `clamp` or `wrap` stays and
+// acts (#2726 review: it was a false E0955, the header type looked up by its
+// spelling). `wrap` at 250 plus 10 wraps to 4, `clamp` saturates at 255, and a
+// `wrap global.uint8_t` cast gives its `wrap` to the sum it encloses, so 250
+// plus 10 of two `u8`s, which would clamp, wraps to 4.
+//
+// NEGATIVE CONTROL: the same places with a bare `uint8_t` give the same values.
+
+#include <stdint.h>
+
+scope Counter {
+    mut wrap global.uint8_t wrapped <- 250;
+    mut clamp global.uint8_t clamped <- 250;
+    mut wrap uint8_t wrappedBare <- 250;
+    mut clamp uint8_t clampedBare <- 250;
+
+    public void bump() {
+        wrapped +<- 10;
+        clamped +<- 10;
+        wrappedBare +<- 10;
+        clampedBare +<- 10;
+    }
+
+    public u8 wrappedValue() {
+        return wrapped;
+    }
+
+    public u8 clampedValue() {
+        return clamped;
+    }
+
+    public u8 wrappedBareValue() {
+        return wrappedBare;
+    }
+
+    public u8 clampedBareValue() {
+        return clampedBare;
+    }
+
+    public u8 summed(u8 a, u8 b) {
+        return (wrap global.uint8_t)(a + b);
+    }
+
+    public u8 summedBare(u8 a, u8 b) {
+        return (wrap uint8_t)(a + b);
+    }
+}
+
+u32 main() {
+    Counter.bump();
+    u8 wrapped <- Counter.wrappedValue();
+    u8 clamped <- Counter.clampedValue();
+    u8 wrappedBare <- Counter.wrappedBareValue();
+    u8 clampedBare <- Counter.clampedBareValue();
+    u8 summed <- Counter.summed(250, 10);
+    u8 summedBare <- Counter.summedBare(250, 10);
+    if (wrapped != 4) {
+        return 1;
+    }
+    if (clamped != 255) {
+        return 2;
+    }
+    if (wrappedBare != 4) {
+        return 3;
+    }
+    if (clampedBare != 255) {
+        return 4;
+    }
+    if (summed != 4) {
+        return 5;
+    }
+    if (summedBare != 4) {
+        return 6;
+    }
+    return 0;
+}

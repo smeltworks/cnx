@@ -1226,7 +1226,7 @@ describe("CallExprGenerator", () => {
         "safe_div",
         planArguments(orchestrator, argExpressions, "safe_div", input),
         state,
-        "cnx_safe_div_u32",
+        { name: "cnx_safe_div_u32", bounds: [] },
       );
 
       expect(result.code).toBe("cnx_safe_div_u32(&result, a, b, 0)");
@@ -1259,17 +1259,23 @@ describe("CallExprGenerator", () => {
         "safe_mod",
         planArguments(orchestrator, argExpressions, "safe_mod", input),
         state,
-        "cnx_safe_mod_i64",
+        { name: "cnx_safe_mod_i64", bounds: [] },
       );
 
       expect(result.code).toBe("cnx_safe_mod_i64(&out, x, y, 1)");
       expect(result.effects).toEqual([]);
+      // ADR-044 (#2602): the bounds a helper reduces and narrows into
+      // follow the default, in the order 2.2 planned them
+      expect(
+        generateFunctionCall(
+          "safe_mod",
+          planArguments(orchestrator, argExpressions, "safe_mod", input),
+          state,
+          { name: "cnx_safe_mod_i64_clamp_bounds", bounds: ["0", "9"] },
+        ).code,
+      ).toBe("cnx_safe_mod_i64_clamp_bounds(&out, x, y, 1, 0, 9)");
     });
 
-    // #1322: these four asserted the user-facing throws. ADR-051's call shape
-    // is E0884/E0885 in pass 2.1, and a read-only output is E0900 there -- a case
-    // this file never had, because it was accepted. What remains here is the
-    // invariant, which these now assert: the guards still narrow.
     it("asserts the invariant when safe_div has the wrong number of arguments", () => {
       const argExpressions = [
         createMockExpressionContext("a"),
@@ -1286,7 +1292,7 @@ describe("CallExprGenerator", () => {
           "safe_div",
           planArguments(orchestrator, argExpressions, "safe_div", input),
           state,
-          "cnx_safe_div_u32",
+          { name: "cnx_safe_div_u32", bounds: [] },
         ),
       ).toThrow("E0884 rejects this in pass 2.1");
     });
@@ -1304,7 +1310,7 @@ describe("CallExprGenerator", () => {
           "safe_mod",
           planArguments(orchestrator, argExpressions, "safe_mod", input),
           state,
-          "cnx_safe_mod_i64",
+          { name: "cnx_safe_mod_i64", bounds: [] },
         ),
       ).toThrow("E0884 rejects this in pass 2.1");
     });

@@ -423,6 +423,8 @@ describe("EmissionPlan (2.2 Plan)", () => {
         operandType: "uint32_t",
         divisorType: "uint64_t",
         divisorLimit: "UINT32_MAX",
+        reduction: null,
+        narrowing: null,
       };
       const wrapDivI32 = {
         name: "cnx_wrap_div_i32",

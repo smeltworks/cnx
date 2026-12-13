@@ -1,0 +1,47 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): the card's reproduction,
+// a runtime 150 stored into `clamp(0, 100)` reads 100; and `wrap(10, 20)`,
+// where one past 20 is 10, one before 10 is 20, and a runtime value wraps
+// by the span, 11: 25 is 14 and 9 is 20. The constant 150 is E0868 in
+// bounded-store-constants.
+mut clamp(0, 100) u8 percentage <- 0;
+
+void set(u8 reading) {
+    percentage <- reading;
+}
+
+mut wrap(10, 20) u8 circle <- 10;
+
+void place(u8 value) {
+    circle <- value;
+}
+
+u32 main() {
+    set(150);
+    if (percentage != 100) {
+        return 1;
+    }
+    set(42);
+    if (percentage != 42) {
+        return 2;
+    }
+    circle <- 20;
+    circle +<- 1;
+    if (circle != 10) {
+        return 3;
+    }
+    circle -<- 1;
+    if (circle != 20) {
+        return 4;
+    }
+    place(25);
+    if (circle != 14) {
+        return 5;
+    }
+    place(9);
+    if (circle != 20) {
+        return 6;
+    }
+    return 0;
+}

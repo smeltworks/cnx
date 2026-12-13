@@ -1,0 +1,8 @@
+23:20 error[E0868]: Value 11 is outside the bounds 0 to 9
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 9.
+24:20 error[E0868]: Value 11 is outside the bounds 0 to 9
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 0 to 9.
+25:21 error[E0868]: Value -10 is outside the bounds -5 to 5
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from -5 to 5.
+28:24 error[E0868]: Value 9 is outside the bounds 10 to 20
+       help: A value known at compile time must lie inside a bounded place's bounds (ADR-044); store a value from 10 to 20.

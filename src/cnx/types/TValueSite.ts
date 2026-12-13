@@ -3,6 +3,7 @@ import type IFunctionDeclarationSyntax from "./syntax/IFunctionDeclarationSyntax
 import type IVariableDeclarationSyntax from "./syntax/IVariableDeclarationSyntax";
 import type TValueWindow from "./TValueWindow";
 import type TExpressionOf from "./syntax/TExpressionOf";
+import type IFunctionSymbol from "./symbols/IFunctionSymbol";
 
 /**
  * The syntax that sets the type a value is rendered against (#1991). 2.1's
@@ -43,6 +44,11 @@ type TValueSite =
       /** The call's index among the chain's operations */
       readonly op: number;
       readonly argument: number;
+      /**
+       * The cnx function the call reaches, as 2.1's walk resolved it once;
+       * null for a C function, a `safe_div` or a name nothing declares
+       */
+      readonly callee: IFunctionSymbol | null;
     }
   /** An assignment's target, whose indexes are written against no type */
   | { readonly kind: "target" }

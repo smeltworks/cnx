@@ -1,5 +1,6 @@
 import type IEvaluation from "./IEvaluation";
 import type TConstResult from "./TConstResult";
+import type IBoundedStore from "./IBoundedStore";
 import type IAssignmentSyntax from "./syntax/IAssignmentSyntax";
 import type TExpression from "./syntax/TExpression";
 
@@ -25,6 +26,27 @@ interface IEvaluations {
    * ADR-051's divisor rule and ADR-044's negation rule read it
    */
   readonly operands: ReadonlyMap<TExpression, TConstResult>;
+  /**
+   * ADR-044 (#2602): each value a store writes into a bounded place, folded
+   * at the place's type. A value fixed at compile time is judged against
+   * the bounds (E0868); any other is narrowed into them where it is stored.
+   */
+  readonly stores: ReadonlyMap<TExpression, IBoundedStore>;
+  /**
+   * ADR-044 (#2602): each argument a call passes to a bounded parameter of a
+   * cnx function, folded at the parameter's type. A value fixed at compile
+   * time is judged against the bounds at the call (E0868); any other is
+   * narrowed on entry, in the callee, so nothing narrows it at the call.
+   */
+  readonly arguments: ReadonlyMap<TExpression, IBoundedStore>;
+  /**
+   * ADR-044 (#2602): each `safe_div` or `safe_mod` into a bounded output
+   * whose quotient is known at compile time, by its call: the value it
+   * stores when the divisor is not zero (ADR-051), judged against the
+   * output's bounds (E0868). One the operands' shared bounds would reduce is
+   * not here, since E0910 rejects it.
+   */
+  readonly quotients: ReadonlyMap<TExpression, IBoundedStore>;
 }
 
 export default IEvaluations;

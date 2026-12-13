@@ -213,13 +213,15 @@ class ArrayInitHelper {
   /**
    * C has no array assignment, so a whole array is copied element by element
    * (#1782): into an assignment's target, and into the caller's buffer a
-   * function returning an array fills (#1209).
+   * function returning an array fills (#1209). ADR-044 (#2602): `stored`
+   * gives what lands in an element of a bounded array, given the element.
    */
   static elementCopy(
     target: string,
     source: { readonly text: string; readonly grouped: boolean },
     dimensions: ReadonlyArray<number | string>,
     state: TranspileState,
+    stored?: (element: string) => string,
   ): string[] {
     const read = source.grouped ? `(${source.text})` : source.text;
     const lines: string[] = [];
@@ -233,8 +235,9 @@ class ArrayInitHelper {
       );
     });
     const depth = dimensions.length;
+    const element = `${read}${subscripts}`;
     lines.push(
-      `${"    ".repeat(depth)}${target}${subscripts} = ${read}${subscripts};`,
+      `${"    ".repeat(depth)}${target}${subscripts} = ${stored?.(element) ?? element};`,
     );
     for (let level = depth - 1; level >= 0; level--) {
       lines.push(`${"    ".repeat(level)}}`);

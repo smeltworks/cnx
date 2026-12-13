@@ -4,7 +4,7 @@ import SliceAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/Slic
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
- * #1322. ADR-052's slice rules -- E0858 (what may be sliced), E0859 (the span
+ * #1322. ADR-007's slice rules -- E0858 (what may be sliced), E0859 (the span
  * must fold), E0860 (the span must fit), E0861 (the source must fit) --
  * replacing twelve `ArrayHandlers` throws that smuggled `${line}:0` through
  * their own message text.
@@ -152,7 +152,7 @@ describe("SliceAssignmentAnalyzer", () => {
     });
   });
 
-  it("stays silent on the forms ADR-052 allows", () => {
+  it("stays silent on the forms ADR-007 allows", () => {
     // The control set: a whole-buffer index, a valid integer slice, a valid
     // string slice, and a source exactly as wide as the span. The last one was
     // written as `words[1, 8] <- wide` first, which E0861 correctly rejected --
@@ -206,5 +206,47 @@ describe("SliceAssignmentAnalyzer -- sites and positions", () => {
     expect(
       where("void f() {\n    u8[8] buf;\n    buf[4, 8] +<- 1;\n}"),
     ).toEqual([]);
+  });
+
+  describe("E0868 -- a known source into a bounded array (ADR-044, #2602)", () => {
+    // Each element a slice writes is one byte of its source, lowest first
+    it.each([
+      {
+        why: "an unsigned element past the bounds",
+        body: "    mut wrap(0, 9) u8[4] digits;\n    digits[0, 2] <- 0x0A0B;",
+        says: "Value 11 is outside the bounds 0 to 9",
+      },
+      {
+        why: "the second element, the first being inside",
+        body: "    mut wrap(0, 9) u8[4] digits;\n    digits[0, 2] <- 0x0B09;",
+        says: "Value 11 is outside the bounds 0 to 9",
+      },
+      {
+        why: "a signed element read as signed",
+        body: "    mut clamp(-5, 5) i8[2] offsets;\n    offsets[0, 2] <- 0x01F6;",
+        says: "Value -10 is outside the bounds -5 to 5",
+      },
+    ])("rejects $why", ({ body, says }) => {
+      const [found] = errors(body);
+      expect(found.code).toBe("E0868");
+      expect(found.message).toBe(says);
+    });
+
+    it.each([
+      {
+        why: "every element inside the bounds",
+        body: "    mut wrap(0, 9) u8[4] digits;\n    digits[0, 2] <- 0x0809;",
+      },
+      {
+        why: "an array with no bounds",
+        body: "    mut u8[4] plain;\n    plain[0, 2] <- 0x0A0B;",
+      },
+      {
+        why: "a source known only at run time",
+        body: "    mut wrap(0, 9) u8[4] digits;\n    mut u16 pair <- 0;\n    pair +<- 1;\n    digits[0, 2] <- pair;",
+      },
+    ])("accepts $why", ({ body }) => {
+      expect(codes(body)).toEqual([]);
+    });
   });
 });

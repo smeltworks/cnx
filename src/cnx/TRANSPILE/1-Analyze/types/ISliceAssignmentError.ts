@@ -1,5 +1,5 @@
 /**
- * ADR-052 slice assignment: `buffer[offset, length] <- value`.
+ * ADR-007 slice assignment: `buffer[offset, length] <- value`.
  *
  * Error codes, grouped by what the author has to change rather than by which
  * line of the check failed:
@@ -7,6 +7,8 @@
  * - E0859: the offset or length is not a compile-time constant
  * - E0860: the span does not fit the buffer (bounds, alignment, sign)
  * - E0861: the SOURCE does not fit the slice (type, width, literal range)
+ * - E0868: a known SOURCE writes an element outside a bounded array's
+ *   bounds (ADR-044)
  */
 import IBaseAnalysisError from "./IBaseAnalysisError";
 

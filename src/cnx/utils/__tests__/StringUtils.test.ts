@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import StringUtils from "../StringUtils";
 import type TStringValueForm from "../../types/TStringValueForm";
 import type TRenderedStringPart from "../../types/TRenderedStringPart";
+import ReservedCnxName from "../ReservedCnxName";
 
 // ========================================================================
 // copy
@@ -232,7 +233,7 @@ describe("StringUtils.usesCopyHelper", () => {
     "reports the helper exactly when the $name lowering calls it (#1902)",
     ({ form, lowering }) => {
       const callsHelper = lowering.some((line) =>
-        line.includes(`${StringUtils.COPY_HELPER}(`),
+        line.includes(`${ReservedCnxName.STRING_COPY_HELPER}(`),
       );
       expect(StringUtils.usesCopyHelper(form)).toBe(callsHelper);
     },

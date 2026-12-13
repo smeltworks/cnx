@@ -1,0 +1,200 @@
+// test-execution
+// test-adr: 044
+// ADR-044 (#2602): a compound write into a bounded place is `x <- x op v`.
+// Where its operands share the place's bounds its one link reduces into
+// them, as that operation's does; otherwise the link saturates or wraps as a
+// mix does, and the store narrows it into the place's bounds. Each compound
+// is checked beside its expanded form, and every place a compound writes is
+// reached: a variable, an element, an element whose subscript has a side
+// effect, a struct field, a scope member, a `mut` parameter and a `for`
+// update. An atomic is reached by `bounded-compound-atomic-*`, one fixture per
+// form the read-modify-write takes.
+
+struct Dial {
+    wrap(0, 9) u8 tick;
+}
+
+// known only at run time: a constant step of 250 is E0868 (ADR-044)
+mut u8 big <- 250;
+
+scope Counter {
+    mut wrap(0, 9) u8 count <- 0;
+
+    u8 bump(u8 by) {
+        count +<- by;
+        return count;
+    }
+}
+
+mut u8 calls <- 0;
+
+u8 nextIndex() {
+    calls +<- 1;
+    return 1;
+}
+
+void advance(mut wrap(0, 9) u8 dial) {
+    dial +<- 4;
+}
+
+i32 main() {
+    // wrap, operands sharing the bounds: 0 - 1 is 9
+    mut wrap(0, 9) u8 digit <- 0;
+    mut wrap(0, 9) u8 digitExpanded <- 0;
+    digit -<- 1;
+    digitExpanded <- digitExpanded - 1;
+    if (digit != 9) {
+        return 1;
+    }
+    if (digitExpanded != digit) {
+        return 2;
+    }
+
+    // wrap with a bounded operand: 5 + 7 is 12, which wraps to 2
+    wrap(0, 9) u8 seven <- 7;
+    mut wrap(0, 9) u8 sum <- 5;
+    mut wrap(0, 9) u8 sumExpanded <- 5;
+    sum +<- seven;
+    sumExpanded <- sumExpanded + seven;
+    if (sum != 2) {
+        return 3;
+    }
+    if (sumExpanded != sum) {
+        return 4;
+    }
+
+    // bitwise: 3 | 8 is 11, narrowed into 0 to 9 by wrapping: 1
+    mut wrap(0, 9) u8 bits <- 3;
+    mut wrap(0, 9) u8 bitsExpanded <- 3;
+    bits |<- 8;
+    bitsExpanded <- bitsExpanded | 8;
+    if (bits != 1) {
+        return 5;
+    }
+    if (bitsExpanded != bits) {
+        return 6;
+    }
+
+    // a mix saturates at the type: 20 + 250 is 255, wrapped into 10 to 20: 13
+    mut wrap(10, 20) u8 circle <- 20;
+    mut wrap(10, 20) u8 circleExpanded <- 20;
+    circle +<- big;
+    circleExpanded <- circleExpanded + big;
+    if (circle != 13) {
+        return 7;
+    }
+    if (circleExpanded != circle) {
+        return 8;
+    }
+
+    // clamp, operands sharing the bounds: 90 + 80 is 100
+    clamp(0, 100) u8 eighty <- 80;
+    mut clamp(0, 100) u8 level <- 90;
+    mut clamp(0, 100) u8 levelExpanded <- 90;
+    level +<- eighty;
+    levelExpanded <- levelExpanded + eighty;
+    if (level != 100) {
+        return 9;
+    }
+    if (levelExpanded != level) {
+        return 10;
+    }
+
+    // clamp with a literal: 60 * 2 is 100
+    mut clamp(0, 100) u8 scaled <- 60;
+    scaled *<- 2;
+    if (scaled != 100) {
+        return 11;
+    }
+
+    // an element: 0 - 1 is 9
+    u8 index <- 2;
+    mut wrap(0, 9) u8[4] digits <- [5*];
+    digits[index] <- 0;
+    digits[index] -<- 1;
+    if (digits[index] != 9) {
+        return 12;
+    }
+
+    // an element whose subscript has a side effect is reached once: 5 + 7 is 2
+    digits[nextIndex()] +<- seven;
+    if (digits[1] != 2) {
+        return 13;
+    }
+    if (calls != 1) {
+        return 14;
+    }
+
+    // a struct field: 8 + 3 is 1
+    mut Dial dial <- { tick: 8 };
+    dial.tick +<- 3;
+    if (dial.tick != 1) {
+        return 15;
+    }
+
+    // a scope member, from a plain operand: 0 + 7 is 7, then 7 + 7 is 4
+    u8 first <- Counter.bump(7);
+    u8 second <- Counter.bump(7);
+    if (first != 7) {
+        return 16;
+    }
+    if (second != 4) {
+        return 17;
+    }
+
+    // a `mut` parameter: 7 + 4 is 1
+    mut wrap(0, 9) u8 turned <- 7;
+    advance(turned);
+    if (turned != 1) {
+        return 18;
+    }
+
+    // a `for` update: 8, then 8 + 3 is 1, then 4
+    mut u8 visits <- 0;
+    mut u8 last <- 0;
+    for (mut wrap(0, 9) u8 step <- 8; visits < 3; step +<- 3) {
+        visits +<- 1;
+        last <- step;
+    }
+    if (last != 4) {
+        return 19;
+    }
+
+    // signed division, operands sharing the bounds: -128 / -1 is exactly 128,
+    // wrapped into -128 to 0: -1
+    wrap(-128, 0) i8 minusOne <- -1;
+    mut wrap(-128, 0) i8 quotient <- -128;
+    mut wrap(-128, 0) i8 quotientExpanded <- -128;
+    quotient /<- minusOne;
+    quotientExpanded <- quotientExpanded / minusOne;
+    if (quotient != -1) {
+        return 20;
+    }
+    if (quotientExpanded != quotient) {
+        return 21;
+    }
+
+    // a mix saturates at the type: -128 / -1 is 127, wrapped into -128 to 0: -2
+    i8 plainMinusOne <- -1;
+    mut wrap(-128, 0) i8 mixed <- -128;
+    mixed /<- plainMinusOne;
+    if (mixed != -2) {
+        return 22;
+    }
+
+    // signed remainder: -3 % 2 is -1, inside -3 to 3
+    mut wrap(-3, 3) i8 remainder <- -3;
+    remainder %<- 2;
+    if (remainder != -1) {
+        return 23;
+    }
+
+    // a 32-bit place: 4294967294 + 1 wraps to 0
+    mut wrap(0, 4294967294) u32 wide <- 4294967294;
+    wide +<- 1;
+    if (wide != 0) {
+        return 24;
+    }
+
+    return 0;
+}

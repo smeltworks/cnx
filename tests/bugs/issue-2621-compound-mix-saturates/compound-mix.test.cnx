@@ -1,0 +1,81 @@
+// test-execution
+// test-adr: 044
+// Issue #2621: ADR-044 makes `x op<- k` and `x <- x op k` one operation, and
+// a mix saturates, so a `wrap` target beside a plain operand saturates in
+// both forms. The compound form followed its target alone and wrapped:
+// 250 +<- 10 stored 4. Covered for `+<-`, `-<-` and `*<-`, on a variable, an
+// array element, a struct field and a scope member.
+//
+// CONTROLS: a literal carries no modifier, so `+<- 10` still wraps, and a
+// `wrap` operand beside a `wrap` target wraps.
+
+struct Ring {
+    wrap u8 level;
+}
+
+mut wrap u8 viaCompound <- 250;
+mut wrap u8 viaExpression <- 250;
+mut wrap u8[2] ring <- [250*];
+mut Ring holder;
+mut wrap u8 below <- 5;
+mut wrap u8 product <- 200;
+mut wrap u8 literalOnly <- 250;
+mut wrap u8 bothWrap <- 250;
+
+scope Meter {
+    mut wrap u8 reading <- 250;
+
+    public void add(u8 k) {
+        reading +<- k;
+    }
+
+    public u8 value() {
+        return reading;
+    }
+}
+
+void mix(u8 k, u8 two, wrap u8 w) {
+    viaCompound +<- k;
+    viaExpression <- viaExpression + k;
+    ring[1] +<- k;
+    holder.level +<- k;
+    below -<- k;
+    product *<- two;
+    literalOnly +<- 10;
+    bothWrap +<- w;
+}
+
+u32 main() {
+    holder.level <- 250;
+    mix(10, 2, 10);
+    if (viaCompound != 255) {
+        return 1;
+    }
+    if (viaExpression != 255) {
+        return 2;
+    }
+    if (ring[1] != 255) {
+        return 3;
+    }
+    if (holder.level != 255) {
+        return 4;
+    }
+    if (below != 0) {
+        return 5;
+    }
+    if (product != 255) {
+        return 6;
+    }
+    Meter.add(10);
+    u8 reading <- Meter.value();
+    if (reading != 255) {
+        return 7;
+    }
+    if (literalOnly != 4) {
+        return 8;
+    }
+    if (bothWrap != 4) {
+        return 9;
+    }
+    return 0;
+}

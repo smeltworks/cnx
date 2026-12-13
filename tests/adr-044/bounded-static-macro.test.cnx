@@ -1,0 +1,24 @@
+// test-error
+// test-adr: 044
+// ADR-044 (#2602): a file-scope or scope variable's initializer is fixed at
+// compile time, and one stored into a bounded place lies inside the bounds.
+// A header macro cnx cannot read has no value cnx can check against them,
+// and only a narrowing at run time could keep it inside, by a call no
+// static initializer takes, so it is E0909, as a bitmap's enum-typed field
+// is (#2583).
+//
+// NEGATIVE CONTROLS stay silent: a macro cnx can read, inside the bounds,
+// and the unreadable macro stored inside a function, where it is narrowed
+// when it is stored.
+#include "bounded-static-macro.h"
+
+mut clamp(0, 100) u8 unread <- BOUNDED_UNREAD;
+mut clamp(0, 100) u8 start <- BOUNDED_START;
+
+scope Holder {
+    clamp(0, 100) u8 held <- BOUNDED_UNREAD;
+}
+
+void run() {
+    unread <- BOUNDED_UNREAD;
+}

@@ -1,0 +1,27 @@
+// test-error
+// test-adr: 044
+// ADR-044: a parameter takes `clamp` or `wrap` only on an integer type, as a
+// variable does (E0955, #2602). NEGATIVE CONTROLS: an integer parameter with
+// either modifier, and a parameter with none, stay silent.
+
+struct Reading {
+    u8 raw;
+}
+
+void onFlag(wrap bool flag) {}
+
+void onLevel(clamp f32 level) {}
+
+void onReading(wrap Reading reading) {}
+
+void onCount(wrap u8 count, clamp i16 delta, bool plain) {}
+
+scope Sensor {
+    public void sample(mut clamp f64 gain) {
+        gain <- 1.0;
+    }
+
+    public void accept(mut wrap u16 total) {
+        total +<- 1;
+    }
+}

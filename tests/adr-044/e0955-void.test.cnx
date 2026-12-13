@@ -1,0 +1,26 @@
+// test-error
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`", declaration errors: a function that
+// returns nothing has no result for a `clamp` or `wrap` to narrow, so one on
+// a `void` result is E0955 (#1988): a function and a scope method.
+//
+// NEGATIVE CONTROLS stay silent: a `wrap u8` result, and a `void` function
+// with no modifier.
+
+wrap void reset() {}
+
+wrap u8 next() {
+    return 1;
+}
+
+void plain() {}
+
+scope Sensor {
+    public clamp void poll() {}
+
+    public clamp u16 read() {
+        return 7;
+    }
+}
+
+void main() {}

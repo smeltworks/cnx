@@ -66,6 +66,8 @@ interface IPlannedArrayCopy {
   };
   /** #1209: the call filling the declared array in place, given its name; null to copy */
   readonly renderInto: ((target: string) => string) | null;
+  /** ADR-044 (#2602): what lands in an element of a bounded array, given the element */
+  readonly stored: ((element: string) => string) | undefined;
   /** The aggregate zero the declaration starts as, in the file's language */
   readonly zero: string;
 }

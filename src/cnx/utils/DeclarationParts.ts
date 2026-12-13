@@ -1,3 +1,4 @@
+import invariant from "./invariant";
 import type IFunctionDeclarationSyntax from "../types/syntax/IFunctionDeclarationSyntax";
 import type ISyntaxNode from "../types/syntax/ISyntaxNode";
 import type IVariableDeclarationSyntax from "../types/syntax/IVariableDeclarationSyntax";
@@ -5,7 +6,6 @@ import type TMemberDeclaration from "../types/syntax/TMemberDeclaration";
 import type TExpression from "../types/syntax/TExpression";
 import type TStatement from "../types/syntax/TStatement";
 import type TSyntaxPart from "../types/syntax/TSyntaxPart";
-import type TTypeSyntax from "../types/syntax/TTypeSyntax";
 import StatementChildren from "./StatementChildren";
 import TypeParts from "./TypeParts";
 
@@ -36,13 +36,13 @@ class DeclarationParts {
       case "register":
         return [
           ...declaration.members.flatMap((member) => [
-            DeclarationParts.type(member.type),
+            TypeParts.part(member.type, member.overflow, member.overflowBounds),
             DeclarationParts.expression(member.offset),
           ]),
         ];
       case "struct":
         return declaration.fields.flatMap((field) => [
-          DeclarationParts.type(field.type),
+          TypeParts.part(field.type, field.overflow, field.overflowBounds),
           ...TypeParts.dimensions(field.dimensions),
         ]);
       case "enum":
@@ -52,10 +52,25 @@ class DeclarationParts {
             : [DeclarationParts.expression(member.value, true)],
         );
       case "bitmap":
-        // #2583: the enum a field holds is a type position like any other
-        return declaration.members.flatMap((member) =>
-          member.type === null ? [] : [DeclarationParts.type(member.type)],
-        );
+        // #2583: the enum a field holds is a type position like any other.
+        // An integer field writes no type, so it has no type part to carry
+        // its modifier: ADR-044 gives a bitmap field one (a one-bit field is
+        // a bool, E0955), and the check reads it from the member (#2592)
+        return declaration.members.flatMap((member) => {
+          invariant(
+            member.type !== null || member.overflow === null,
+            `a modifier on bitmap field '${member.name}' has no type part to reach ADR-044's check`,
+          );
+          return member.type === null
+            ? []
+            : [
+                TypeParts.part(
+                  member.type,
+                  member.overflow,
+                  member.overflowBounds,
+                ),
+              ];
+        });
       case "missing":
         return [];
       default: {
@@ -68,9 +83,13 @@ class DeclarationParts {
   /** A function's return type, then each parameter's type and dimensions */
   static signature(fn: IFunctionDeclarationSyntax): readonly TSyntaxPart[] {
     return [
-      DeclarationParts.type(fn.returnType),
+      TypeParts.part(fn.returnType, fn.returnOverflow, fn.returnOverflowBounds),
       ...(fn.parameters ?? []).flatMap((parameter) => [
-        DeclarationParts.type(parameter.type),
+        TypeParts.part(
+          parameter.type,
+          parameter.overflow,
+          parameter.overflowBounds,
+        ),
         ...TypeParts.dimensions(parameter.dimensions),
       ]),
     ];
@@ -97,13 +116,13 @@ class DeclarationParts {
     switch (statement.kind) {
       case "variableDeclaration":
         return DeclarationParts.variable(statement);
-      case "constructorDeclaration":
+      case "constructorDeclaration": {
+        // A class instance's type: ADR-044 places no modifier on one
+        const type = TypeParts.part(statement.type, null, null);
         return statement.address
-          ? [
-              DeclarationParts.type(statement.type),
-              DeclarationParts.expression(statement.address),
-            ]
-          : [DeclarationParts.type(statement.type)];
+          ? [type, DeclarationParts.expression(statement.address)]
+          : [type];
+      }
       case "assignment":
         return DeclarationParts.expressions([
           statement.target,
@@ -146,14 +165,21 @@ class DeclarationParts {
     variable: IVariableDeclarationSyntax,
   ): readonly TSyntaxPart[] {
     return [
-      DeclarationParts.type(variable.type),
+      DeclarationParts.variableType(variable),
       ...TypeParts.dimensions(variable.dimensions),
       ...DeclarationParts.expressions([variable.initializer]),
     ];
   }
 
-  private static type(type: TTypeSyntax): TSyntaxPart {
-    return { kind: "type", type };
+  /** A variable's written type, with the `clamp` or `wrap` written on it */
+  private static variableType(
+    variable: IVariableDeclarationSyntax,
+  ): TSyntaxPart {
+    return TypeParts.part(
+      variable.type,
+      variable.modifiers.overflow,
+      variable.modifiers.overflowBounds,
+    );
   }
 
   private static expression(

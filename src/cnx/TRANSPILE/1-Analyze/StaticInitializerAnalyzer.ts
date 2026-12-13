@@ -7,6 +7,7 @@
  * 6.7.9p4); C++ would initialize it at run time.
  */
 import BindingSite from "../../utils/BindingSite";
+import Evaluated from "../../utils/Evaluated";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IValuePositions from "../../types/IValuePositions";
 import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
@@ -54,16 +55,45 @@ class StaticInitializerAnalyzer {
         if (unchecked) errors.push(unchecked);
       }
     }
+    for (const value of StaticInitializers.strings(program)) {
+      const unchecked = this.uncheckedString(value);
+      if (unchecked) errors.push(unchecked);
+    }
     return errors;
   }
 
   /**
-   * E0909 (ADR-044): `whole` does arithmetic that can clamp or wrap, and
-   * `from`, the value itself or a value it settles on, is a header value cnx
-   * cannot read, so cnx cannot check that the arithmetic does not. One test
-   * for every static-storage initializer, a bitmap's included: a bitmap's
-   * settles on each operand of its whole-bitmap operations, and like any
-   * conditional not on the arm a condition cnx knows does not select.
+   * E0909 (ADR-044, #2602): a string written to a bounded array in a static
+   * initializer. cnx does not read a character, whose value is the execution
+   * character set's (#2372), so it cannot check that each lies inside the
+   * bounds, and only a narrowing at run time, by a call no static
+   * initializer takes (C11 6.7.9p4), could keep it there, the rule
+   * `unchecked` applies to a header value.
+   */
+  private uncheckedString(value: TExpression): IStaticInitializerError | null {
+    const store = Evaluated.boundedStores(this.context).get(value);
+    if (store === undefined || value.kind !== "literal") return null;
+    return {
+      code: "E0909",
+      span: value.span,
+      declaredAt: store.declaredAt,
+      message: `Static initializer must be known at compile time: ${value.text} is a string, whose characters cnx does not read, so it cannot check that they lie inside the bounds of the array it initializes (ADR-044)`,
+      helpText:
+        "Give the array a list of integers, or write the string to it inside a function, where each character is narrowed",
+    };
+  }
+
+  /**
+   * E0909 (ADR-044): `whole` does arithmetic that can clamp or wrap, or it
+   * initializes a bounded place, and `from`, the value itself or a value it
+   * settles on, is a header value cnx cannot read, so cnx cannot check that
+   * the arithmetic does not, or that the value lies inside the bounds. Only
+   * a narrowing at run time could keep it there, by a call no static
+   * initializer takes (C11 6.7.9p4), as the owner ruled for a bitmap's
+   * enum-typed fields on #2583 (#2602). One test for every static-storage
+   * initializer, a bitmap's included: a bitmap's settles on each operand of
+   * its whole-bitmap operations, and like any conditional not on the arm a
+   * condition cnx knows does not select.
    */
   private unchecked(
     whole: IStaticValue,
@@ -73,16 +103,22 @@ class StaticInitializerAnalyzer {
     if (
       from.unselected ||
       settled?.kind !== "foreign" ||
-      settled.why === "target" ||
-      !StaticInitializers.wraps(whole)
+      settled.why === "target"
     ) {
       return null;
     }
+    const wraps = StaticInitializers.wraps(whole);
+    if (!wraps && !Evaluated.boundedStores(this.context).has(whole.value)) {
+      return null;
+    }
+    const check = wraps
+      ? "the arithmetic does not clamp or wrap"
+      : "it lies inside the bounds of the place it initializes";
     return {
       code: "E0909",
       span: whole.value.span,
       declaredAt: BindingSite.ofOperands([whole.value], this.context),
-      message: `Static initializer must be known at compile time: ${ConstantDiagnostics.why(settled)}, and cnx cannot read its value to check the arithmetic does not clamp or wrap (ADR-044)`,
+      message: `Static initializer must be known at compile time: ${ConstantDiagnostics.why(settled)}, and cnx cannot read its value to check ${check} (ADR-044)`,
       helpText:
         "Declare the value in cnx, or #define it as an integer literal cnx can read",
     };

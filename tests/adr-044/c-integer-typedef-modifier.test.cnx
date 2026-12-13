@@ -1,0 +1,23 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`", declaration errors: a `clamp` or `wrap`
+// stands on an integer type, and a C header's integer typedef is one, so the
+// modifier stays and acts. This is the negative control for E0955 (#1988):
+// `wrap uint8_t` at 250 plus 10 wraps to 4, and `clamp uint16_t` at 65530
+// plus 10 saturates at 65535.
+
+#include <stdint.h>
+
+u32 main() {
+    mut wrap uint8_t wrapped <- 250;
+    mut clamp uint16_t clamped <- 65530;
+    wrapped +<- 10;
+    clamped +<- 10;
+    if (wrapped != 4) {
+        return 1;
+    }
+    if (clamped != 65535) {
+        return 2;
+    }
+    return 0;
+}

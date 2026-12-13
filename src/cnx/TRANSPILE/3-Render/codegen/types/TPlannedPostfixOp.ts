@@ -94,6 +94,11 @@ type TPlannedPostfixOp =
       /** ADR-051: the helper 2.2 planned this `safe_div`/`safe_mod` call as, else null */
       readonly safeDivisionHelper: IPlannedSafeDivision | null;
       /**
+       * ADR-044 (#2602): the bounds the helper takes after the default,
+       * written; none where 2.2 planned none, or the call is no safe division
+       */
+      readonly renderSafeDivisionBounds: () => readonly string[];
+      /**
        * #1209: the declaration of the buffer a `string<N>` or array return
        * fills, given its name -- or null when the call returns by value
        */

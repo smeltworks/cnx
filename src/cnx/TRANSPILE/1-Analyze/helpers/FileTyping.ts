@@ -22,6 +22,8 @@ import type TExpression from "../../../types/syntax/TExpression";
 class FileTyping {
   /** The operations the walk decided when it read them */
   private readonly decidedInWalk = new Map<TExpression, IEvaluation>();
+  /** Each operation a modifier cast encloses (#2732), read once */
+  private readonly casts: ReturnType<typeof Evaluations.enclosingCasts>;
   private walked: IValuePositions | null = null;
   private decided: IEvaluations | null = null;
   private folded: ReadonlyMap<TExpression, number> | null = null;
@@ -37,6 +39,7 @@ class FileTyping {
     context: IAnalysisContext,
   ) {
     this.undecided = { ...context, evaluations: null };
+    this.casts = Evaluations.enclosingCasts(program);
     this.environment = ConstantFold.environment(
       context.program,
       context.sourceFile,
@@ -57,6 +60,7 @@ class FileTyping {
       evaluations: Evaluations.whileWalking(
         this.undecided,
         this.decidedInWalk,
+        this.casts,
         this.environment,
       ),
     });
@@ -70,6 +74,7 @@ class FileTyping {
       this.positions(),
       this.undecided,
       this.decidedInWalk,
+      this.casts,
       this.environment,
     );
     return this.decided;

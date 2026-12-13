@@ -27,6 +27,7 @@
  * Issue #1032 is the cost of getting it wrong: `i32 < 0` emitting
  * `signedIdx < 0U`, promoted to unsigned by C's usual arithmetic conversions.
  */
+import OverflowLink from "../../helpers/OverflowLink";
 import AdrProvenance from "../../../../../instrumentation/AdrProvenance";
 import BinaryExprUtils from "./BinaryExprUtils";
 import IGeneratorInput from "../IGeneratorInput";
@@ -144,10 +145,15 @@ const renderLinks = (
   return foldLinks(
     operandCodes,
     plan.atWidth,
-    (index, left, right) => {
-      const helper = overflow?.operations[index] ?? null;
-      return helper === null ? null : `${helper.name}(${left}, ${right})`;
-    },
+    (index, left, right) =>
+      OverflowLink.render(
+        left,
+        operatorAt(plan.operators, index),
+        right,
+        overflow?.operations[index] ?? null,
+        overflow?.reductions?.[index] ?? null,
+        plan.narrow,
+      ),
     (index) => operatorAt(plan.operators, index),
   );
 };

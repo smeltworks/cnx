@@ -62,6 +62,7 @@ one -- in source, in `ScopeJoinSites.ADJUDICATIONS`.
 | `src/cnx/PARSE/3-Declare/cpp/collectors/FunctionCollector.ts`           | `qualify(className, funcName)`                                         | 1     | encoder      |
 | `src/cnx/PARSE/3-Declare/cpp/collectors/FunctionCollector.ts`           | `qualify(currentNamespace, name)`                                      | 2     | encoder      |
 | `src/cnx/PARSE/3-Declare/cpp/collectors/NamespaceCollector.ts`          | `qualify(currentNamespace, name)`                                      | 2     | encoder      |
+| `src/cnx/PARSE/3-Declare/cpp/collectors/TypeAliasCollector.ts`          | `qualify(currentNamespace, name)`                                      | 1     | encoder      |
 | `src/cnx/PARSE/3-Declare/cpp/collectors/VariableCollector.ts`           | `qualify(currentNamespace, name)`                                      | 1     | encoder      |
 | `src/cnx/PARSE/3-Declare/cpp/index.ts`                                  | `qualify(ctx.currentNamespace, name)`                                  | 1     | encoder      |
 | `src/cnx/PARSE/3-Declare/SymbolTable.ts`                                | `qualify(scope, name)`                                                 | 1     | encoder      |
@@ -111,6 +112,7 @@ one -- in source, in `ScopeJoinSites.ADJUDICATIONS`.
 - `src/cnx/PARSE/3-Declare/cpp/collectors/FunctionCollector.ts` `qualify(className, funcName)`: 3-Declare's C++ collectors naming each header symbol once by its `A::B` path, the key the C++ index stores it under and every later layer reads (#2116)
 - `src/cnx/PARSE/3-Declare/cpp/collectors/FunctionCollector.ts` `qualify(currentNamespace, name)`: 3-Declare's C++ collectors naming each header symbol once by its `A::B` path, the key the C++ index stores it under and every later layer reads (#2116)
 - `src/cnx/PARSE/3-Declare/cpp/collectors/NamespaceCollector.ts` `qualify(currentNamespace, name)`: 3-Declare's C++ collectors naming each header symbol once by its `A::B` path, the key the C++ index stores it under and every later layer reads (#2116)
+- `src/cnx/PARSE/3-Declare/cpp/collectors/TypeAliasCollector.ts` `qualify(currentNamespace, name)`: 3-Declare's C++ collectors naming each header symbol once by its `A::B` path, the key the C++ index stores it under and every later layer reads (#2116); a `using` alias in a namespace was the one keyed by its bare name (#2602)
 - `src/cnx/PARSE/3-Declare/cpp/collectors/VariableCollector.ts` `qualify(currentNamespace, name)`: 3-Declare's C++ collectors naming each header symbol once by its `A::B` path, the key the C++ index stores it under and every later layer reads (#2116)
 - `src/cnx/PARSE/3-Declare/cpp/index.ts` `qualify(ctx.currentNamespace, name)`: 3-Declare's C++ collectors naming each header symbol once by its `A::B` path, the key the C++ index stores it under and every later layer reads (#2116)
 - `src/cnx/PARSE/3-Declare/SymbolTable.ts` `qualify(scope, name)`: 3-Declare looking a class's written base up in each enclosing namespace by the `A::B` path the C++ collectors stored it under (#2116); its constants are the derived class's fields' (#2510)

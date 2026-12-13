@@ -1,0 +1,53 @@
+// test-execution
+// test-adr: 044
+// ADR-044: a parameter takes `clamp` or `wrap` as a variable does, and its
+// arithmetic in the body follows it (#2602). NEGATIVE CONTROLS: a parameter
+// with no modifier keeps the default, and saturates.
+
+u8 addTenWrapped(wrap u8 value) {
+    return value + 10;
+}
+
+u8 addTenClamped(clamp u8 value) {
+    return value + 10;
+}
+
+u8 addTenDefault(u8 value) {
+    return value + 10;
+}
+
+u8 stepWrapped(mut wrap u8 value) {
+    value +<- 10;
+    return value;
+}
+
+u8 stepDefault(mut u8 value) {
+    value +<- 10;
+    return value;
+}
+
+u32 main() {
+    u8 wrapped <- addTenWrapped(250);
+    if (wrapped != 4) {
+        return 1;
+    }
+    u8 clamped <- addTenClamped(250);
+    if (clamped != 255) {
+        return 2;
+    }
+    u8 plain <- addTenDefault(250);
+    if (plain != 255) {
+        return 3;
+    }
+    mut u8 counter <- 250;
+    u8 stepped <- stepWrapped(counter);
+    if (stepped != 4) {
+        return 4;
+    }
+    mut u8 other <- 250;
+    u8 saturated <- stepDefault(other);
+    if (saturated != 255) {
+        return 5;
+    }
+    return 0;
+}

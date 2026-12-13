@@ -105,13 +105,20 @@ function writeBits(ctx: IAssignmentContext): string {
  * Store the bits a write computes from the value read (`newValue`): a plain
  * read-modify-write, or, for an `atomic` value's bits, the form 2.2 planned
  * (ADR-049, #2200). A retry loop reads the written value once, through
- * `__operand`, in the C type 2.2 planned for it.
+ * `__operand`, in the C type 2.2 planned for it. ADR-044 (#2602): a bounded
+ * place's whole value is stored again, so it is narrowed into its bounds.
  */
 function storeBits(
   ctx: IAssignmentContext,
   target: string,
-  newValue: (read: string, value: string, folded?: number) => string,
+  computed: (read: string, value: string, folded?: number) => string,
 ): string {
+  const bounds = ctx.plannedStoreBounds;
+  const newValue =
+    bounds === null
+      ? computed
+      : (read: string, value: string, folded?: number): string =>
+          ctx.narrowBounds(bounds, [computed(read, value, folded)]);
   const atomic = ctx.atomic;
   if (atomic === null) {
     return `${target} = ${newValue(target, ctx.generatedValue, ctx.foldValue())};`;

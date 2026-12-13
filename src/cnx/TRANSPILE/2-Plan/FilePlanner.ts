@@ -149,9 +149,12 @@ import type IPlannedExpectedType from "./types/IPlannedExpectedType";
 import type ITypeGenerationDeps from "./types/ITypeGenerationDeps";
 import type IFilePlan from "./types/IFilePlan";
 import type IPlannedOverflowChain from "./types/IPlannedOverflowChain";
+import type IPlannedLinkReduction from "./types/IPlannedLinkReduction";
 import OverflowHelper from "./OverflowHelper";
+import BoundsNarrowing from "./BoundsNarrowing";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
-import type IPlannedSafeDivision from "../../types/IPlannedSafeDivision";
+import type IPlannedBoundsNarrowing from "./types/IPlannedBoundsNarrowing";
+import type IPlannedSafeDivisionCall from "./types/IPlannedSafeDivisionCall";
 import type IPlannedSliceSource from "./types/IPlannedSliceSource";
 import type IPlannedWholeArrayWrite from "./types/IPlannedWholeArrayWrite";
 import SliceSource from "./SliceSource";
@@ -623,17 +626,20 @@ class FilePlanner {
   /**
    * ADR-051: the helper each written `safe_div`/`safe_mod` call is written as,
    * keyed by the output variable's type, and the C types it is written with:
-   * its integer type and the `bool` error flag it returns (#1108, #1927)
+   * its integer type and the `bool` error flag it returns (#1108, #1927).
+   * ADR-044 (#2602): the call is `out <- n / d` when `d` is not zero, so the
+   * helper reduces and narrows its quotient as that store would, through
+   * bounds the call passes it.
    */
   private planSafeDivisions(
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
     cTypes: Set<string>,
     requirements: PlannedRequirements,
-  ): ReadonlyMap<TExpression, IPlannedSafeDivision> {
+  ): ReadonlyMap<TExpression, IPlannedSafeDivisionCall> {
     const state = this.state;
     const typing = state.typingContext();
-    const planned = new Map<TExpression, IPlannedSafeDivision>();
+    const planned = new Map<TExpression, IPlannedSafeDivisionCall>();
     for (const expression of FilePlanner.writtenExpressions(
       program,
       unwritten,
@@ -650,25 +656,52 @@ class FilePlanner {
       const behavior = division.overflow;
       invariant(behavior !== null, `${call.name} divides with a behavior`);
       const operation = SafeDivision.operationOf(call.name);
-      const inner = OverflowHelper.of(
-        behavior,
-        operation === "div" ? "/" : "%",
+      const operator = SafeDivision.operatorOf(call.name);
+      const bounded = BoundsNarrowing.ofSafeDivision(
+        division,
+        operator,
+        SafeDivision.operandsOf(call.args),
         cnxType,
-        // One helper body serves every call with its name, so the
-        // MIN / -1 guard cannot depend on this call's divisor (#1790)
-        null,
-        state.debugMode,
+        typing,
       );
+      // A `wrap` reduction computes the division itself, from the operands
+      const inner =
+        bounded.reduction?.ofOperands === true
+          ? null
+          : OverflowHelper.of(
+              behavior,
+              operator,
+              cnxType,
+              // One helper body serves every call with its name, so the
+              // MIN / -1 guard cannot depend on this call's divisor (#1790)
+              null,
+              state.debugMode,
+            );
       const name = CallExprUtils.generateSafeDivModHelperName(
         call.name,
         cnxType,
         inner,
+        bounded.reduction?.narrowing.helper.behavior ?? null,
+        bounded.narrowing?.helper.behavior ?? null,
       );
-      const helper = SafeDivisionTypes.planned(name, operation, cnxType, inner);
-      planned.set(expression, helper);
+      const helper = SafeDivisionTypes.planned(
+        name,
+        operation,
+        cnxType,
+        inner,
+        bounded.reduction,
+        bounded.narrowing,
+      );
+      const bounds = [
+        bounded.reduction?.narrowing ?? null,
+        bounded.narrowing,
+      ].filter((narrowing) => narrowing !== null);
+      planned.set(expression, { helper, bounds });
       requirements.safeDivision(helper);
-      if (inner !== null) {
-        FilePlanner.useOverflowHelper(inner, cTypes, requirements);
+      for (const used of [inner, ...bounds.map((each) => each.helper)]) {
+        if (used !== null) {
+          FilePlanner.useOverflowHelper(used, cTypes, requirements);
+        }
       }
       SafeDivisionTypes.cTypesOf(helper).forEach((t) => cTypes.add(t));
     }
@@ -971,15 +1004,19 @@ class FilePlanner {
    * #1209: the buffer calls a declaration of exactly the return type is
    * initialized by, whole -- `string<16> a <- greet();`. 2.1 made an array
    * declaration's shape and element type its source's (E0866); a string's
-   * capacity is the one thing a declaration may widen.
+   * capacity is the one thing a declaration may widen. ADR-044 (#2602): a
+   * result narrowed into the declaration's bounds (`narrowedArrays`) fills a
+   * temporary, which is copied into the declaration element by element.
    */
   private static planInPlaceCalls(
     valuePositions: IValuePositions,
     bufferCalls: ReadonlyMap<TPostfixOpSyntax, TType>,
+    narrowedArrays: ReadonlyMap<TExpression, unknown>,
   ): ReadonlySet<TPostfixOpSyntax> {
     const calls = new Set<TPostfixOpSyntax>();
     for (const [value, site] of valuePositions.sites) {
       if (site.site.kind !== "declaration" || site.outer !== null) continue;
+      if (narrowedArrays.has(value)) continue;
       // A volatile or atomic declaration is not a buffer parameter's type,
       // so it is filled through a temporary and copied into
       const { modifiers } = site.site.declaration;
@@ -1531,12 +1568,8 @@ class FilePlanner {
   private static templateNames(
     parts: readonly TSyntaxPart[],
   ): readonly TNameArgument[] {
-    return parts.flatMap((part) =>
-      part.kind === "type"
-        ? FilePlanner.templateNamesIn(part.type)
-        : ExpressionNodes.of(part)
-            .flatMap(ExpressionNodes.namedTypes)
-            .flatMap((cast) => FilePlanner.templateNames([cast])),
+    return ExpressionNodes.typePartsIn(parts).flatMap((part) =>
+      part.kind === "type" ? FilePlanner.templateNamesIn(part.type) : [],
     );
   }
 
@@ -1547,7 +1580,12 @@ class FilePlanner {
             argument.kind === "name" ? [argument] : [],
           )
         : [];
-    return [...own, ...FilePlanner.templateNames(TypeParts.of(type))];
+    // The types written inside it; a cast in a dimension is reached by
+    // `typePartsIn`, which descends through every dimension
+    const inner = TypeParts.of(type).flatMap((part) =>
+      part.kind === "type" ? FilePlanner.templateNamesIn(part.type) : [],
+    );
+    return [...own, ...inner];
   }
 
   private planInlinedConsts(
@@ -1924,9 +1962,16 @@ class FilePlanner {
     );
     const arrayReturns = this.planArrayReturns(valuePositions);
     const bufferCalls = this.planBufferCalls(program, unwritten);
+    const boundedStores = BoundsNarrowing.ofStores(
+      new Set(FilePlanner.writtenExpressions(program, unwritten)),
+      this.state.typingContext(),
+      (helper) =>
+        FilePlanner.useOverflowHelper(helper, decidedCTypes, requirements),
+    );
     const inPlaceCalls = FilePlanner.planInPlaceCalls(
       valuePositions,
       bufferCalls,
+      boundedStores.arrays,
     );
     const declarationCopies = this.planDeclarationCopies(
       valuePositions,
@@ -1980,6 +2025,19 @@ class FilePlanner {
       decidedCTypes,
       requirements,
     );
+    const entryNarrowings = BoundsNarrowing.onEntry(
+      program.members.flatMap(({ declaration }) =>
+        declaration.kind === "function" ? [declaration] : [],
+      ),
+      this.state.typingContext(),
+      (helper) =>
+        FilePlanner.useOverflowHelper(helper, decidedCTypes, requirements),
+    );
+    const boundedPartialWrites = this.planBoundedPartialWrites(
+      program,
+      (helper) =>
+        FilePlanner.useOverflowHelper(helper, decidedCTypes, requirements),
+    );
     const atomicForms = this.planInterruptSafety(
       program,
       valuePositions,
@@ -2005,6 +2063,7 @@ class FilePlanner {
       valuePositions,
       atomicForms,
       clamps.compound,
+      clamps.bounded,
       sliceSources,
       compoundCasts,
       decidedCTypes,
@@ -2032,6 +2091,15 @@ class FilePlanner {
       negativeMinimums,
       complementCasts,
       bitmapClamps,
+      boundedStores: boundedStores.values,
+      boundedArrayStores: boundedStores.arrays,
+      narrowedStrings: FilePlanner.planNarrowedStrings(
+        boundedStores.arrays,
+        valuePositions,
+        this.state.typingContext(),
+      ),
+      entryNarrowings,
+      boundedPartialWrites,
       compoundBitmapClamps,
       wholeBitmapOperations: wholeBitmap.operations,
       wholeBitmapCompounds: wholeBitmap.compounds,
@@ -2047,7 +2115,9 @@ class FilePlanner {
       safeDivisions,
       overflowChains: clamps.chains,
       overflowNegations: clamps.negations,
+      boundedNegations: clamps.boundedNegations,
       compoundOverflows: clamps.compound,
+      boundedCompounds: clamps.bounded,
       compoundCasts,
       registerAccesses,
       bitWriteValues: bitWrites.values,
@@ -2753,6 +2823,7 @@ class FilePlanner {
     valuePositions: IValuePositions,
     atomicForms: ReadonlyMap<IAssignmentSyntax, IPlannedAtomic | null>,
     compoundOverflows: ReadonlyMap<IAssignmentSyntax, unknown>,
+    boundedCompounds: ReadonlyMap<IAssignmentSyntax, unknown>,
     sliceSources: Map<IAssignmentSyntax, IPlannedSliceSource>,
     compoundCasts: Map<IAssignmentSyntax, string>,
     cTypes: Set<string>,
@@ -2805,6 +2876,8 @@ class FilePlanner {
       if (site.operator === "<-" || (atomicForms.get(site) ?? null) !== null) {
         continue;
       }
+      // ADR-044 (#2602): a compound into a bounded place stores a helper's result
+      if (boundedCompounds.has(site)) continue;
       if (AssignmentTarget.parts(site.target).ops.length > 0) continue;
       // The target's type as 2.1's walk settled it (#2722)
       const written = ValuePositions.assignedTo(valuePositions.sites, site);
@@ -2841,23 +2914,75 @@ class FilePlanner {
   private overflowChain(
     expr: TExpressionOf<"binary">,
   ): IPlannedOverflowChain | null {
+    const typing = this.state.typingContext();
+    const evaluated = Evaluated.operation(expr, typing);
     const cnxType = this.compositeClampType(expr);
+    if (evaluated.overflowBounds !== null) {
+      return this.boundedChain(expr, evaluated, cnxType);
+    }
     if (cnxType === null || TypeCheckUtils.usesNativeArithmetic(cnxType)) {
       return null;
     }
-    const behavior = this.operationBehavior(expr);
+    const behavior = evaluated.overflow;
     if (behavior === null) return null;
+    return this.chainOf(expr, this.linkHelpers(expr, behavior, cnxType));
+  }
+
+  /**
+   * ADR-044 (#2602): an operation over operands of the same bounds reduces
+   * the exact value of every link into them, so 2.2 plans a reduction on
+   * every link or none, and the store reads that 2.1 decided it
+   * (`BoundsNarrowing.trustedBoundsOf`). A `clamp` link keeps its saturating
+   * helper, which the reduction narrows; a `wrap` link's helper computes the
+   * operation itself.
+   */
+  private boundedChain(
+    expr: TExpressionOf<"binary">,
+    evaluated: IEvaluation,
+    cnxType: string | null,
+  ): IPlannedOverflowChain {
+    const behavior = evaluated.overflow;
+    const bounds = evaluated.overflowBounds;
+    invariant(
+      cnxType !== null &&
+        !TypeCheckUtils.usesNativeArithmetic(cnxType) &&
+        behavior !== null &&
+        bounds !== null,
+      `an operation with bounds runs at an integer type (E0955, line ${expr.span.line})`,
+    );
     const typing = this.state.typingContext();
-    return this.chainOf(
-      expr,
-      expr.operators.map((operator, index) =>
-        OverflowHelper.of(
-          behavior,
-          operator,
-          cnxType,
-          PlanTyping.constantValue(expr.operands[index + 1], typing),
-          this.state.debugMode,
-        ),
+    const declaredAt = BindingSite.ofOperands(expr.operands, typing);
+    return {
+      operations:
+        behavior === "clamp"
+          ? this.linkHelpers(expr, behavior, cnxType)
+          : expr.operators.map(() => null),
+      reductions: BoundsNarrowing.ofLinks(
+        expr.operators,
+        behavior,
+        bounds,
+        cnxType,
+        typing.program,
+        declaredAt ?? "its-position",
+      ),
+      declaredAt,
+    };
+  }
+
+  /** The helper each operator of an integer chain calls, or null for plain C */
+  private linkHelpers(
+    expr: TExpressionOf<"binary">,
+    behavior: TOverflowBehavior,
+    cnxType: string,
+  ): (IPlannedOverflowHelper | null)[] {
+    const typing = this.state.typingContext();
+    return expr.operators.map((operator, index) =>
+      OverflowHelper.of(
+        behavior,
+        operator,
+        cnxType,
+        PlanTyping.constantValue(expr.operands[index + 1], typing),
+        this.state.debugMode,
       ),
     );
   }
@@ -2886,19 +3011,35 @@ class FilePlanner {
       TExpressionOf<"unary">,
       IPlannedOverflowHelper
     >;
+    readonly boundedNegations: ReadonlyMap<
+      TExpressionOf<"unary">,
+      IPlannedLinkReduction
+    >;
     readonly compound: ReadonlyMap<
       IAssignmentSyntax,
       IPlannedOverflowHelper | null
     >;
+    readonly bounded: ReadonlyMap<IAssignmentSyntax, IPlannedLinkReduction>;
   } {
     const use = (helper: IPlannedOverflowHelper): void =>
       FilePlanner.useOverflowHelper(helper, cTypes, requirements);
 
     const chains = new Map<TExpression, IPlannedOverflowChain | null>();
     const negations = new Map<TExpressionOf<"unary">, IPlannedOverflowHelper>();
+    const boundedNegations = new Map<
+      TExpressionOf<"unary">,
+      IPlannedLinkReduction
+    >();
     for (const expr of FilePlanner.writtenExpressions(program, unwritten)) {
       if (expr.kind === "unary") {
-        const negation = this.overflowNegation(expr);
+        const reduction = this.boundedNegation(expr);
+        if (reduction !== null) {
+          boundedNegations.set(expr, reduction);
+          use(reduction.narrowing.helper);
+        }
+        // A `wrap` reduction's helper computes the negation itself
+        const negation =
+          reduction?.ofOperands === true ? null : this.overflowNegation(expr);
         if (negation !== null) {
           negations.set(expr, negation);
           use(negation);
@@ -2920,35 +3061,57 @@ class FilePlanner {
       chain?.operations.forEach((helper) => {
         if (helper !== null) use(helper);
       });
+      chain?.reductions?.forEach((reduction) =>
+        use(reduction.narrowing.helper),
+      );
     }
 
     const compound = new Map<
       IAssignmentSyntax,
       IPlannedOverflowHelper | null
     >();
+    const bounded = new Map<IAssignmentSyntax, IPlannedLinkReduction>();
     const typing = this.state.typingContext();
     for (const site of FilePlanner.assignmentSites(program)) {
       compound.set(site, null);
       if (site.operator === "<-") continue;
       const atBitmap = wholeBitmap.compounds.get(site);
-      const clamp =
-        atBitmap === undefined
-          ? this.overflowOfIntegerWrite(
-              site,
-              Evaluated.compound(site, typing),
-              valuePositions,
-              typing,
-            )
-          : FilePlanner.bitmapOverflowHelper(
-              WholeBitmapOperation.ofCompound(site.operator),
-              atBitmap,
-              0,
-            );
-      if (clamp === null) continue;
+      let clamp: IPlannedOverflowHelper | null;
+      let reduction: IPlannedLinkReduction | null = null;
+      if (atBitmap === undefined) {
+        // 2.1's evaluation of the compound, read once for its helper and
+        // its bounds
+        const evaluated = Evaluated.compound(site, typing);
+        clamp = this.overflowOfIntegerWrite(
+          site,
+          evaluated,
+          valuePositions,
+          typing,
+        );
+        reduction = BoundsNarrowing.ofCompound(
+          ValuePositions.destinationOf(valuePositions.sites, site.value),
+          evaluated,
+          site.operator,
+          typing,
+        );
+      } else {
+        // ADR-044 (#2602): a bitmap takes no bounds (E0955)
+        clamp = FilePlanner.bitmapOverflowHelper(
+          WholeBitmapOperation.ofCompound(site.operator),
+          atBitmap,
+          0,
+        );
+      }
+      if (reduction !== null) {
+        bounded.set(site, reduction);
+        use(reduction.narrowing.helper);
+      }
+      // A `wrap` reduction's helper computes the operation itself
+      if (clamp === null || reduction?.ofOperands === true) continue;
       use(clamp);
       compound.set(site, clamp);
     }
-    return { chains, negations, compound };
+    return { chains, negations, boundedNegations, compound, bounded };
   }
 
   /**
@@ -3017,11 +3180,41 @@ class FilePlanner {
     if (operations.every((helper) => helper === null)) return null;
     return {
       operations,
+      reductions: null,
       declaredAt: BindingSite.ofOperands(
         expr.operands,
         this.state.typingContext(),
       ),
     };
+  }
+
+  /**
+   * ADR-044 (#2418, #2602): a unary `-` over a bounded operand is one link,
+   * `0 - operand`, that reduces its exact value into the operand's bounds,
+   * which 2.1 found (`Evaluated.operation`); null where it has none
+   */
+  private boundedNegation(
+    expr: TExpressionOf<"unary">,
+  ): IPlannedLinkReduction | null {
+    const typing = this.state.typingContext();
+    const evaluated = Evaluated.operation(expr, typing);
+    const bounds = evaluated.overflowBounds;
+    if (bounds === null) return null;
+    const cnxType = evaluated.type?.typeName ?? null;
+    invariant(
+      cnxType !== null && evaluated.overflow !== null,
+      `a negation with bounds runs at an integer type (line ${expr.span.line})`,
+    );
+    const declaredAt = BindingSite.ofOperands([expr.operand], typing);
+    const [reduction] = BoundsNarrowing.ofLinks(
+      ["-"],
+      evaluated.overflow,
+      bounds,
+      cnxType,
+      typing.program,
+      declaredAt ?? "its-position",
+    );
+    return reduction;
   }
 
   /**
@@ -3058,6 +3251,8 @@ class FilePlanner {
     requirements.overflowHelper(helper);
     cTypes.add(helper.types.cType);
     cTypes.add(helper.types.widerType);
+    const wide = helper.reduces?.wide ?? null;
+    if (wide !== null) cTypes.add(wide.cType);
   }
 
   /** Every assignment in the file, in source order */
@@ -3387,6 +3582,45 @@ class FilePlanner {
           position.typeText,
           at.destination?.cType ?? null,
           position.dimensions,
+          value,
+          false,
+        ),
+      );
+    }
+    return planned;
+  }
+
+  /**
+   * ADR-044 (#2602): the temporary of its array's shape that each string a
+   * bounded `u8` array is given fills, to be copied a character at a time,
+   * each narrowed, where a declaration or a struct field takes it. An
+   * assignment and a `return` plan their own whole-array write.
+   */
+  private static planNarrowedStrings(
+    narrowed: ReadonlyMap<TExpression, IPlannedBoundsNarrowing>,
+    valuePositions: IValuePositions,
+    typing: ITypingContext,
+  ): ReadonlyMap<TExpression, IPlannedWholeArrayWrite> {
+    const stores = Evaluated.boundedStores(typing);
+    const planned = new Map<TExpression, IPlannedWholeArrayWrite>();
+    for (const value of narrowed.keys()) {
+      if (!ExpressionShape.isStringLiteral(value)) continue;
+      const site = valuePositions.sites.get(value)?.site.kind;
+      if (site !== "declaration" && site !== "field") continue;
+      // The array the string is stored into, as 2.1 typed it
+      const array = stores.get(value)?.destination;
+      invariant(
+        array !== undefined &&
+          array.typeName !== null &&
+          array.dimensions.length > 0,
+        "2.1 gave a bounded array its string (E0866)",
+      );
+      planned.set(
+        value,
+        FilePlanner.wholeArrayShape(
+          array.typeName,
+          array.cType,
+          array.dimensions,
           value,
           false,
         ),
@@ -4068,6 +4302,37 @@ class FilePlanner {
       }
     }
     return { values, ranges };
+  }
+
+  /**
+   * ADR-044 (#2602): each write of part of a bounded place -- a bit range of
+   * a bounded integer, a slice of a bounded array -- with the narrowing of
+   * what it stores (`BoundsNarrowing.ofPartialWrite`). A bitmap field's bits
+   * are the bitmap's, which takes no bounds of its own.
+   */
+  private planBoundedPartialWrites(
+    program: IProgramSyntax,
+    use: (helper: IPlannedOverflowHelper) => void,
+  ): ReadonlyMap<IAssignmentSyntax, IPlannedBoundsNarrowing> {
+    const typing = this.state.typingContext();
+    const planned = new Map<IAssignmentSyntax, IPlannedBoundsNarrowing>();
+    for (const entry of program.members) {
+      for (const site of StatementNodes.assignments(entry.declaration)) {
+        const last = OperandTyper.chainOf(site.target, typing).steps.at(-1);
+        if (
+          last === undefined ||
+          last.fieldBits !== null ||
+          (last.subscript !== "bit_range" && last.subscript !== "array_slice")
+        ) {
+          continue;
+        }
+        const narrowing = BoundsNarrowing.ofPartialWrite(last.before, typing);
+        if (narrowing === null) continue;
+        use(narrowing.helper);
+        planned.set(site, narrowing);
+      }
+    }
+    return planned;
   }
 
   /** What a `<-` bit write knows of the bits it stores, or null (#2483) */

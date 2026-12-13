@@ -43,9 +43,12 @@ import type THeaderMacro from "../types/THeaderMacro";
 import type IChainStep from "../types/IChainStep";
 import type IChainTyping from "../types/IChainTyping";
 import type IOperandType from "../types/IOperandType";
+import type INamedTypeResolution from "../types/INamedTypeResolution";
 import type TOverflowBehavior from "../types/TOverflowBehavior";
+import type IOverflowBoundsSyntax from "../types/syntax/IOverflowBoundsSyntax";
 import type ITargetDescription from "../types/ITargetDescription";
 import type ICharacterSpan from "../types/ICharacterSpan";
+import type IOperationOverflow from "../types/IOperationOverflow";
 import type ITypingContext from "../types/ITypingContext";
 import type TEssentialCategory from "../types/TEssentialCategory";
 import type TType from "../types/TType";
@@ -59,6 +62,7 @@ import type TPostfixOpSyntax from "../types/syntax/TPostfixOpSyntax";
 import type TTypeSyntax from "../types/syntax/TTypeSyntax";
 import type IVariableDeclarationSyntax from "../types/syntax/IVariableDeclarationSyntax";
 import DeclaredTypeFacts from "./DeclaredTypeFacts";
+import type IOverflowBounds from "../types/IOverflowBounds";
 
 /** Where a chain walk stands between operations */
 type TChainValue =
@@ -88,6 +92,7 @@ type TChainValue =
       readonly cName: string;
       readonly returnType: TType;
       readonly returnOverflow: TOverflowBehavior;
+      readonly returnOverflowBounds: IOverflowBounds | null;
     }
   /**
    * An unresolved name path: a C/C++ namespace, class or function. `owner` is
@@ -248,20 +253,38 @@ class OperandTyper {
     isLeaf: (expr: TExpression) => boolean = () => false,
   ): TExpression[] {
     if (isLeaf(expr)) return [expr];
-    if (OperandTyper.isCompositeLevel(expr)) {
-      return expr.operands.flatMap((operand) =>
-        OperandTyper.valueLeafExpressions(operand, isLeaf),
-      );
-    }
-    if (expr.kind === "ternary") {
-      return [expr.whenTrue, expr.whenFalse].flatMap((arm) =>
-        OperandTyper.valueLeafExpressions(arm, isLeaf),
-      );
-    }
-    const operand = OperandTyper.wrappedOperand(expr);
-    return operand === null
+    const children = OperandTyper.valueChildren(expr);
+    return children === null
       ? [expr]
-      : OperandTyper.valueLeafExpressions(operand, isLeaf);
+      : children.flatMap((child) =>
+          OperandTyper.valueLeafExpressions(child, isLeaf),
+        );
+  }
+
+  /**
+   * Every node of `expr`'s value, by the descent its value leaves are found
+   * with: `expr`, each level and wrapper inside it, and each leaf. A cast, a
+   * call and a subscript are leaves, so what lands in them is not here.
+   */
+  static valueNodes(expr: TExpression): TExpression[] {
+    const children = OperandTyper.valueChildren(expr);
+    return children === null
+      ? [expr]
+      : [expr, ...children.flatMap(OperandTyper.valueNodes)];
+  }
+
+  /**
+   * The expressions a value is made of, one level down: a composite level's
+   * operands, a ternary's arms -- its condition is not its value -- or the one
+   * a wrapper is. Null for a leaf.
+   */
+  private static valueChildren(
+    expr: TExpression,
+  ): readonly TExpression[] | null {
+    if (OperandTyper.isCompositeLevel(expr)) return expr.operands;
+    if (expr.kind === "ternary") return [expr.whenTrue, expr.whenFalse];
+    const operand = OperandTyper.wrappedOperand(expr);
+    return operand === null ? null : [operand];
   }
 
   /**
@@ -1019,6 +1042,28 @@ class OperandTyper {
     };
   }
 
+  /**
+   * ADR-044: the modifier a cast writes, `(clamp u16)` or `(wrap(0, 9) u8)`,
+   * with its bounds as 1.4 settled them; null for a cast that writes none,
+   * which keeps its operand's
+   */
+  static writtenOverflowOf(
+    cast: TExpressionOf<"cast">,
+    ctx: ITypingContext,
+  ): IOperationOverflow | null {
+    if (cast.overflow === null) return null;
+    return {
+      overflow: cast.overflow,
+      overflowBounds:
+        cast.overflowBounds === null
+          ? null
+          : ctx.program.overflowBoundsAt(
+              ctx.sourceFile,
+              cast.overflowBounds.span,
+            ),
+    };
+  }
+
   private static castType(
     expr: TExpressionOf<"cast">,
     ctx: ITypingContext,
@@ -1032,8 +1077,12 @@ class OperandTyper {
     if (target === null) return null;
     return {
       ...target,
-      // ADR-044: a cast keeps its operand's behavior unless it writes its own
-      overflow: expr.overflow ?? inner?.overflow ?? null,
+      // ADR-044: a cast keeps its operand's behavior unless it writes its own,
+      // and its bounds with it
+      ...(OperandTyper.writtenOverflowOf(expr, ctx) ?? {
+        overflow: inner?.overflow ?? null,
+        overflowBounds: inner?.overflowBounds ?? null,
+      }),
       binding: null,
       hasSideEffect: OperandTyper.hasSideEffect(expr.operand, ctx),
       volatileAccess: false,
@@ -1068,6 +1117,53 @@ class OperandTyper {
    * review: `EColor[2]` had no type at all, so its elements' bare enum
    * members lost their anchor).
    */
+  /**
+   * ADR-044: a declared type with the modifier written beside it -- a
+   * variable's, or a function's for its result -- and the bounds 1.4
+   * settled for it (#2602). An array's modifier is each element's.
+   */
+  static withOverflow(
+    written: IOperandType | null,
+    overflow: TOverflowBehavior | null,
+    bounds: IOverflowBoundsSyntax | null,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    if (written === null || overflow === null) return written;
+    return {
+      ...written,
+      overflow,
+      overflowBounds:
+        bounds === null
+          ? null
+          : ctx.program.overflowBoundsAt(ctx.sourceFile, bounds.span),
+    };
+  }
+
+  /**
+   * The name a written named type resolves to: ADR-057's ladder over the
+   * program's one answer, as for every `TypeNameLadder` caller; null for a
+   * type that is not a named one. `typeOfWritten` types a named type by it,
+   * and a diagnostic about one finds its declaration by it, so one spelling
+   * is never resolved two ways (#2726 review).
+   */
+  static writtenTypeName(
+    type: TTypeSyntax,
+    ctx: ITypingContext,
+    at: { line: number; column: number },
+  ): INamedTypeResolution | null {
+    return TypeNameLadder.classifyNamed(
+      type,
+      ctx.program.lexicalFrameAt(ctx.sourceFile, at).scopePath,
+      {
+        scopeTypeCName: OperandTyper.scopeTypeCNameIn(ctx),
+        qualifiedTypeName: (written: string) =>
+          ctx.program.qualifiedTypeName(ctx.sourceFile, written),
+        memberCName: (scopePath: string, name: string) =>
+          ctx.program.memberOf(scopePath, name)?.fullyQualifiedCName,
+      },
+    );
+  }
+
   static typeOfWritten(
     type: TTypeSyntax,
     ctx: ITypingContext,
@@ -1094,27 +1190,15 @@ class OperandTyper {
         ctx,
       );
     }
-    // ADR-057's qualification is the program's one answer, as for every
-    // `TypeNameLadder` caller; whether the result is a cnx type this file
-    // sees is `declaresNamedType` (#1668 review: the trio was spelled out
-    // here by hand)
-    const cName =
-      TypeNameLadder.classifyNamed(
-        type,
-        ctx.program.lexicalFrameAt(ctx.sourceFile, at).scopePath,
-        {
-          scopeTypeCName: OperandTyper.scopeTypeCNameIn(ctx),
-          qualifiedTypeName: (written: string) =>
-            ctx.program.qualifiedTypeName(ctx.sourceFile, written),
-          memberCName: (scopePath: string, name: string) =>
-            ctx.program.memberOf(scopePath, name)?.fullyQualifiedCName,
-        },
-      )?.name ?? null;
+    // Whether the name is a cnx type this file sees is `declaresNamedType`
+    // (#1668 review: the trio was spelled out here by hand)
+    const cName = OperandTyper.writtenTypeName(type, ctx, at)?.name ?? null;
     if (cName !== null && OperandTyper.declaresNamedType(cName, ctx)) {
       return OperandTyper.fromType({ kind: "struct", name: cName }, [], ctx);
     }
-    // A header's type, by its spelling
-    return OperandTyper.headerTypeNamed(type.text, ctx);
+    // A header's type, by the name the ladder resolved, never the spelling:
+    // `global.uint8_t` is `uint8_t` (#2726 review)
+    return OperandTyper.headerTypeNamed(cName ?? type.text, ctx);
   }
 
   /**
@@ -1175,6 +1259,7 @@ class OperandTyper {
         return {
           ...OperandTyper.fromType(d.type, d.arrayDimensions, ctx),
           overflow: d.overflowBehavior,
+          overflowBounds: d.overflowBounds,
           hasSideEffect: d.isVolatile || d.isAtomic,
           volatileAccess: d.isVolatile,
           binding,
@@ -1185,6 +1270,7 @@ class OperandTyper {
         return {
           ...OperandTyper.fromType(s.type, s.arrayDimensions ?? [], ctx),
           overflow: s.overflowBehavior,
+          overflowBounds: s.overflowBounds,
           hasSideEffect: s.isVolatile || s.isAtomic,
           volatileAccess: s.isVolatile,
           binding,
@@ -1427,6 +1513,7 @@ class OperandTyper {
             cName: fn.fullyQualifiedCName,
             returnType: fn.returnType,
             returnOverflow: fn.returnOverflowBehavior,
+            returnOverflowBounds: fn.returnOverflowBounds,
           },
           ops,
         };
@@ -1619,6 +1706,7 @@ class OperandTyper {
           cName: symbol.fullyQualifiedCName,
           returnType: symbol.returnType,
           returnOverflow: symbol.returnOverflowBehavior,
+          returnOverflowBounds: symbol.returnOverflowBounds,
         };
       case "enum":
         return { k: "enumType", name: symbol.fullyQualifiedCName };
@@ -1922,6 +2010,7 @@ class OperandTyper {
             ctx,
           ),
           overflow: field.overflowBehavior,
+          overflowBounds: field.overflowBounds,
           hasSideEffect: t.hasSideEffect,
           volatileAccess: t.volatileAccess,
         },
@@ -2260,7 +2349,13 @@ class OperandTyper {
           next: {
             k: "value",
             registerMember: null,
-            t: { ...t, overflow: null, binding: null, ...keep },
+            t: {
+              ...t,
+              overflow: null,
+              overflowBounds: null,
+              binding: null,
+              ...keep,
+            },
           },
         };
       case "bit_range": {
@@ -2326,6 +2421,7 @@ class OperandTyper {
         t: {
           ...OperandTyper.fromType(current.returnType, [], ctx),
           overflow: current.returnOverflow,
+          overflowBounds: current.returnOverflowBounds,
           hasSideEffect: true,
           form: call,
         },
@@ -2341,6 +2437,7 @@ class OperandTyper {
           t: {
             ...OperandTyper.fromType(definer.returnType, [], ctx),
             overflow: definer.returnOverflowBehavior,
+            overflowBounds: definer.returnOverflowBounds,
             hasSideEffect: true,
             form: call,
           },

@@ -374,12 +374,15 @@ class IntegerConversionCheck {
     // (ADR-044): `u32 r <- b + 300` clamps 300 at u8
     const ranges = new Map<TExpression, string>([[value, target]]);
     const folds = new Map<TExpression, TFold | null>();
+    const stored = role === "value" ? this.boundedFoldOf(value, target) : null;
     const fold = (expr: TExpression): TFold | null => {
       if (!folds.has(expr)) {
         folds.set(
           expr,
           CONSTANT_FORMS.has(expr.kind)
-            ? this.foldAt(target, expr, roles.get(expr) ?? "value")
+            ? expr === value && stored !== null
+              ? stored
+              : this.foldAt(target, expr, roles.get(expr) ?? "value")
             : null,
         );
       }
@@ -540,6 +543,25 @@ class IntegerConversionCheck {
     return judged ? String(result.value) : null;
   }
 
+  /**
+   * ADR-044 (#2602): the fold 2.1 made of a value stored into a bounded
+   * place, or passed to a bounded parameter, at that place's type -- the
+   * fold `foldAt` would make of it here, so it is read rather than made
+   * twice. Null for any other value, which `foldAt` folds until #1754 has
+   * 2.1 fold every stored value.
+   */
+  private boundedFoldOf(value: TExpression, target: string): TFold | null {
+    const stored =
+      Evaluated.boundedStores(this.context).get(value) ??
+      Evaluated.boundedArguments(this.context).get(value);
+    if (stored === undefined) return null;
+    invariant(
+      stored.destination.typeName === target,
+      "2.1 folded a bounded store at the type it lands as",
+    );
+    return stored.folded;
+  }
+
   /** The one fold: a value-role operand at the target's width (#1618) */
   private foldAt(target: string, expr: TExpression, role: TLiteralRole): TFold {
     return OperandTyper.constantResultOf(
@@ -667,11 +689,19 @@ class IntegerConversionCheck {
     );
   }
 
+  /**
+   * A cast lands its operand in the type it names, read as the typer reads
+   * it: a header's `uint8_t`, or a typedef of one, is the integer the header
+   * declares, as it is in a declaration, not a name to skip (ADR-024)
+   */
   private checkCast(cast: Extract<TExpression, { kind: "cast" }>): void {
-    const target = cast.type.text;
-    if (!TypeCheckUtils.isInteger(target)) return;
+    const typing = OperandTyper.typeOf(cast, this.context);
+    if (typing === null) return;
+    const landing = IntegerConversionCheck.landingOf(typing);
+    if (!TypeCheckUtils.isInteger(landing.type)) return;
     const source = this.conversionSource(cast.operand, false);
-    if (source !== null) this.checkConversion(target, source, cast, "cast");
+    if (source === null) return;
+    this.checkConversion(landing.type, source, cast, "cast", landing.width);
   }
 
   private check(

@@ -10,14 +10,10 @@
 import type ISourceSpan from "../../types/ISourceSpan";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
-import type IFunctionDeclarationSyntax from "../../types/syntax/IFunctionDeclarationSyntax";
 import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
-import type TStatement from "../../types/syntax/TStatement";
 import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
-import StatementChildren from "../../utils/StatementChildren";
-import TypeParts from "../../utils/TypeParts";
 import type TType from "../../types/TType";
 import TTypeUtils from "../../utils/TTypeUtils";
 import IFunctionCallError from "./types/IFunctionCallError";
@@ -51,22 +47,17 @@ class FunctionCallWalk {
   constructor(private readonly analyzer: FunctionCallAnalyzer) {}
 
   declaration(declaration: TMemberDeclaration, scope: string): void {
-    switch (declaration.kind) {
-      case "function":
-        this.function(declaration, scope);
-        return;
-      case "variableDeclaration":
-      case "constructorDeclaration":
-        this.statements([declaration], scope);
-        return;
-      default:
-        for (const part of DeclarationParts.of(declaration)) {
-          this.part(part, scope);
-        }
+    if (declaration.kind === "function") {
+      this.function(declaration, scope);
+      return;
     }
+    for (const part of DeclarationParts.of(declaration)) this.part(part, scope);
   }
 
-  private function(fn: IFunctionDeclarationSyntax, scope: string): void {
+  private function(
+    fn: Extract<TMemberDeclaration, { kind: "function" }>,
+    scope: string,
+  ): void {
     const symbol = this.analyzer.memberOf(scope, fn.name);
     invariant(
       symbol !== undefined,
@@ -75,24 +66,10 @@ class FunctionCallWalk {
     const fullName = symbol.fullyQualifiedCName;
     this.analyzer.enterFunction(fullName);
     this.analyzer.defineFunction(fullName);
-    this.part({ kind: "type", type: fn.returnType }, scope);
-    for (const parameter of fn.parameters ?? []) {
-      this.part({ kind: "type", type: parameter.type }, scope);
-      for (const part of TypeParts.dimensions(parameter.dimensions)) {
-        this.part(part, scope);
-      }
-    }
-    this.statements(fn.body.statements, scope);
+    // Its signature, then its body's statements, as `DeclarationParts` walks
+    // them (#2726 review: the walk was copied here)
+    for (const part of DeclarationParts.of(fn)) this.part(part, scope);
     this.analyzer.exitFunction();
-  }
-
-  private statements(statements: readonly TStatement[], scope: string): void {
-    for (const statement of statements) {
-      for (const part of DeclarationParts.statement(statement)) {
-        this.part(part, scope);
-      }
-      this.statements(StatementChildren.of(statement), scope);
-    }
   }
 
   private part(part: TSyntaxPart, scope: string): void {

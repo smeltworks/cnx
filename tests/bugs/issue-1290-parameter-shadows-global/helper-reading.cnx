@@ -1,0 +1,8 @@
+// A helper whose public function takes a header's struct, so its generated
+// header includes that C header, and every name in it reaches each file that
+// includes this one.
+#include "reading-values.h"
+
+u8 first(reading_t r) {
+    return r.v + level();
+}

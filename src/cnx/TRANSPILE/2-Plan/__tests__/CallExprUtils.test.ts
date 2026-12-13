@@ -36,49 +36,127 @@ describe("CallExprUtils", () => {
   describe("generateSafeDivModHelperName", () => {
     it("generates safe_div helper name", () => {
       expect(
-        CallExprUtils.generateSafeDivModHelperName("safe_div", "u32", null),
+        CallExprUtils.generateSafeDivModHelperName(
+          "safe_div",
+          "u32",
+          null,
+          null,
+          null,
+        ),
       ).toBe("cnx_safe_div_u32");
       expect(
-        CallExprUtils.generateSafeDivModHelperName("safe_div", "u64", null),
+        CallExprUtils.generateSafeDivModHelperName(
+          "safe_div",
+          "u64",
+          null,
+          null,
+          null,
+        ),
       ).toBe("cnx_safe_div_u64");
     });
 
     it("generates safe_mod helper name", () => {
       expect(
-        CallExprUtils.generateSafeDivModHelperName("safe_mod", "u32", null),
+        CallExprUtils.generateSafeDivModHelperName(
+          "safe_mod",
+          "u32",
+          null,
+          null,
+          null,
+        ),
       ).toBe("cnx_safe_mod_u32");
       expect(
-        CallExprUtils.generateSafeDivModHelperName("safe_mod", "u16", null),
+        CallExprUtils.generateSafeDivModHelperName(
+          "safe_mod",
+          "u16",
+          null,
+          null,
+          null,
+        ),
       ).toBe("cnx_safe_mod_u16");
     });
 
     it("names a helper that divides through a wrap helper apart (#1790)", () => {
       expect(
-        CallExprUtils.generateSafeDivModHelperName("safe_div", "i32", {
-          name: "cnx_wrap_div_i32",
-          behavior: "wrap",
-          operation: "div",
-          cnxType: "i32",
-          types: ClampTypes.of("i32"),
-        }),
+        CallExprUtils.generateSafeDivModHelperName(
+          "safe_div",
+          "i32",
+          {
+            name: "cnx_wrap_div_i32",
+            behavior: "wrap",
+            operation: "div",
+            cnxType: "i32",
+            types: ClampTypes.of("i32"),
+          },
+          null,
+          null,
+        ),
       ).toBe("cnx_safe_wrap_div_i32");
       expect(
-        CallExprUtils.generateSafeDivModHelperName("safe_div", "i32", {
-          name: "cnx_clamp_div_i32",
-          behavior: "clamp",
-          operation: "div",
-          cnxType: "i32",
-          types: ClampTypes.of("i32"),
-        }),
+        CallExprUtils.generateSafeDivModHelperName(
+          "safe_div",
+          "i32",
+          {
+            name: "cnx_clamp_div_i32",
+            behavior: "clamp",
+            operation: "div",
+            cnxType: "i32",
+            types: ClampTypes.of("i32"),
+          },
+          null,
+          null,
+        ),
       ).toBe("cnx_safe_div_i32");
+    });
+
+    it("names a helper by the bounds it reduces into and narrows into (#2602)", () => {
+      expect(
+        CallExprUtils.generateSafeDivModHelperName(
+          "safe_div",
+          "u8",
+          null,
+          "wrap",
+          null,
+        ),
+      ).toBe("cnx_safe_div_u8_wrap_bounds");
+      expect(
+        CallExprUtils.generateSafeDivModHelperName(
+          "safe_mod",
+          "u8",
+          null,
+          null,
+          "clamp",
+        ),
+      ).toBe("cnx_safe_mod_u8_into_clamp_bounds");
+      expect(
+        CallExprUtils.generateSafeDivModHelperName(
+          "safe_div",
+          "i8",
+          null,
+          "clamp",
+          "wrap",
+        ),
+      ).toBe("cnx_safe_div_i8_clamp_bounds_into_wrap_bounds");
     });
 
     it("works with all integer types", () => {
       expect(
-        CallExprUtils.generateSafeDivModHelperName("safe_div", "u8", null),
+        CallExprUtils.generateSafeDivModHelperName(
+          "safe_div",
+          "u8",
+          null,
+          null,
+          null,
+        ),
       ).toBe("cnx_safe_div_u8");
       expect(
-        CallExprUtils.generateSafeDivModHelperName("safe_mod", "u16", null),
+        CallExprUtils.generateSafeDivModHelperName(
+          "safe_mod",
+          "u16",
+          null,
+          null,
+          null,
+        ),
       ).toBe("cnx_safe_mod_u16");
     });
   });

@@ -1,8 +1,11 @@
+#pragma target host
 // test-cpp-only
 // test-execution
 // test-no-warnings
 // Issue #1534: a C++ class initializer's field assignments belong to the value
 // it builds, wherever that value is written -- not to the next declaration.
+// Pinned to the host: `c.value +<- 1` clamps (#2617) through a helper of the
+// header field's `int`, which is 16 bits on atmega328p and 32 on the host.
 
 #include "CppTestClass.hpp"
 
