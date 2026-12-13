@@ -292,7 +292,7 @@ describe("Discover", () => {
       expect(graph.headerUnit.searchesSystemPath).toBe(false);
     });
 
-    it("searches it when the file names an unfound system header itself", async () => {
+    it("searches it when the file names an unresolved system header itself", async () => {
       const { graph } = await discover(
         new MockFileSystem().addFile(
           "/proj/src/app.cnx",

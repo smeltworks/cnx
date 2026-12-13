@@ -68,7 +68,7 @@ type TDiscoveredFiles = Omit<
   /** #985: each header the walk reached that cnx generated */
   readonly generatedHeaders: readonly string[];
   /** #985: whether a header includes one the walk found nowhere */
-  readonly headerIncludesUnfound: boolean;
+  readonly headerIncludesUnresolved: boolean;
 };
 
 /** A `.cnx` file's includes, resolved but not yet spelled (#1844). */
@@ -210,7 +210,7 @@ class Discover {
   private _translationUnit(
     files: Pick<
       TDiscoveredFiles,
-      "cnxFiles" | "generatedHeaders" | "headerIncludesUnfound"
+      "cnxFiles" | "generatedHeaders" | "headerIncludesUnresolved"
     >,
   ): IHeaderUnit {
     const sites = new Map<string, ISourceSite[]>();
@@ -251,7 +251,7 @@ class Discover {
       unresolvedSystem,
       generatedHeaders: files.generatedHeaders,
       searchesSystemPath:
-        unresolvedSystem.length > 0 || files.headerIncludesUnfound,
+        unresolvedSystem.length > 0 || files.headerIncludesUnresolved,
     };
   }
 
@@ -650,7 +650,7 @@ class Discover {
       headerIncludes: [],
       headerEdges: new Map(),
       generatedHeaders: [],
-      headerIncludesUnfound: false,
+      headerIncludesUnresolved: false,
       includeSearchPaths: [],
       writeOutputToDisk: true,
     };
@@ -804,7 +804,7 @@ class Discover {
       headerIncludes,
       headerEdges: allHeaders.edges,
       generatedHeaders: allHeaders.generated,
-      headerIncludesUnfound: allHeaders.includesUnfound,
+      headerIncludesUnresolved: allHeaders.includesUnresolved,
       includeSearchPaths: [...includeSearchPaths],
       writeOutputToDisk: true,
     };
@@ -1021,7 +1021,7 @@ class Discover {
     searchPaths: ReadonlyMap<string, readonly string[]>;
     edges: ReadonlyMap<string, readonly string[]>;
     generated: readonly string[];
-    includesUnfound: boolean;
+    includesUnresolved: boolean;
   } {
     const walk = (
       macroIncludes: ReturnType<typeof MacroIncludes.spellings>,

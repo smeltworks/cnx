@@ -641,7 +641,7 @@ class IncludeResolver {
      * it all the same (ADR-010), from a directory only the toolchain's own
      * search path holds, and no header read alone settles what it declares.
      */
-    includesUnfound: boolean;
+    includesUnresolved: boolean;
     warnings: string[];
   } {
     const fs = options.fs;
@@ -652,7 +652,7 @@ class IncludeResolver {
     const searchPathsByHeader = new Map<string, readonly string[]>();
     const edges = new Map<string, string[]>();
     const generated: string[] = [];
-    let includesUnfound = false;
+    let includesUnresolved = false;
 
     const processHeader = (file: IDiscoveredFile, root: IHeaderRoot): void => {
       const rootSearchPaths = root.searchPaths;
@@ -703,7 +703,7 @@ class IncludeResolver {
         );
 
         if (!resolved) {
-          includesUnfound = true;
+          includesUnresolved = true;
           if (includeInfo.isLocal) {
             warnings.push(
               `#include "${includeInfo.path}" not found (from ${file.path}). ` +
@@ -745,7 +745,7 @@ class IncludeResolver {
       searchPaths: searchPathsByHeader,
       edges,
       generated,
-      includesUnfound,
+      includesUnresolved,
       warnings,
     };
   }
