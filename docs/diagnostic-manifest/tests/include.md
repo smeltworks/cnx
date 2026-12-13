@@ -7,6 +7,7 @@
 - `tests/include/cnx-alternative-error-quoted.test.cnx`: E0504
 - `tests/include/cpp-syntax-undeclared.test.cnx`: E0507
 - `tests/include/cpp-transitive-undeclared.test.cnx`: E0507
+- `tests/include/cpp-undeclared-system-first.test.cnx`: E0507
 - `tests/include/cpp-undeclared.test.cnx`: E0507
 - `tests/include/empty-cnx-include-angle-error.test.cnx`: E0520
 - `tests/include/empty-cnx-include-error.test.cnx`: E0520

@@ -1,0 +1,12 @@
+// test-error
+// test-adr: 010
+// E0507 at the one include through which a run that asked for C meets C++,
+// with <stdint.h> named first, so the run reads its includes as one unit
+// (#985). avr-gcc 7.3 returned from the unit's last include to that include's
+// own line, so the C++ header's slice went to the include before it: a second
+// E0507 at `external-status.h`, the negative control, on atmega328p alone.
+#include <stdint.h>
+#include "external-status.h"
+#include "external-cpp-type.hpp"
+
+void main() {}

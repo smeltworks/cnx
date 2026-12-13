@@ -12,6 +12,7 @@ import { describe, it, expect } from "vitest";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import ExternalDeclarationOracle from "../ExternalDeclarationOracle";
+import type IHeaderPreprocessor from "../types/IHeaderPreprocessor";
 import testPreprocessor from "./testPreprocessor";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
@@ -149,6 +150,63 @@ describe("ExternalDeclarationOracle", () => {
       { includePaths: [FIXTURES] },
     );
     expect(recovery).toBeNull();
+  });
+});
+
+/**
+ * avr-gcc 7.3 as observed: a marker returning to the unit names the line after
+ * the include it closes, except after the last include with no line after it,
+ * where it names that include's own line. `#include "x.h"` enters `/inc/x.h`.
+ */
+function avrGcc73(): IHeaderPreprocessor {
+  return {
+    isAvailable: () => true,
+    compilerPath: () => "/usr/bin/avr-gcc",
+    preprocess: () => Promise.reject(new Error("only a unit is preprocessed")),
+    preprocessString: (content: string) => {
+      const lines = content.split("\n").slice(0, -1);
+      const out = ['# 1 "<stdin>"'];
+      lines.forEach((line, i) => {
+        const header = /^#include "(\w+)\.h"$/.exec(line);
+        if (header === null) return;
+        const returnsTo = i + 1 < lines.length ? i + 2 : i + 1;
+        out.push(
+          `# 1 "/inc/${header[1]}.h" 1`,
+          `int ${header[1]};`,
+          `# ${returnsTo} "<stdin>" 2`,
+        );
+      });
+      return Promise.resolve({
+        content: out.join("\n"),
+        sourceMappings: [],
+        success: true,
+        originalFile: "<stdin>",
+      });
+    },
+  };
+}
+
+// #1844: each header the unit entered, by the include that entered it
+describe("ExternalDeclarationOracle.recover, the include a header came through", () => {
+  it("gives the last include's header to the last include", async () => {
+    const recovery = await ExternalDeclarationOracle.recover(
+      ['"first.h"', '"last.h"'],
+      avrGcc73(),
+      { includePaths: [] },
+    );
+
+    expect(recovery?.directiveOf.get("/inc/first.h")).toBe('"first.h"');
+    expect(recovery?.directiveOf.get("/inc/last.h")).toBe('"last.h"');
+  });
+
+  it("gives a lone include's header to that include", async () => {
+    const recovery = await ExternalDeclarationOracle.recover(
+      ['"lone.h"'],
+      avrGcc73(),
+      { includePaths: [] },
+    );
+
+    expect(recovery?.directiveOf.get("/inc/lone.h")).toBe('"lone.h"');
   });
 });
 

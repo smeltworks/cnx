@@ -237,6 +237,7 @@ Linked fixtures with no derivable context:
 - `include/cnx-alternative-error-quoted.test.cnx`
 - `include/cpp-syntax-undeclared.test.cnx`
 - `include/cpp-transitive-undeclared.test.cnx`
+- `include/cpp-undeclared-system-first.test.cnx`
 - `include/cpp-undeclared.test.cnx`
 - `include/empty-cnx-include-angle-error.test.cnx`
 - `include/empty-cnx-include-error.test.cnx`

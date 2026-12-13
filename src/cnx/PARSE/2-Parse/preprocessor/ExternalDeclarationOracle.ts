@@ -354,8 +354,15 @@ class ExternalDeclarationOracle {
     walk.entered = [];
   }
 
+  /**
+   * The unit: one include per line, and a line after the last. A marker that
+   * returns to the unit names the line after the include it closes
+   * (`followMarker`), but with no line after the last include, avr-gcc 7.3
+   * names that include's own line: its headers went to the include before
+   * it, or to none.
+   */
   private static buildTu(directives: readonly string[]): string {
-    return directives.map((d) => `#include ${d}`).join("\n") + "\n";
+    return directives.map((d) => `#include ${d}`).join("\n") + "\n\n";
   }
 
   /**
