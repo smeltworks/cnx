@@ -27,6 +27,7 @@ import type IPlannedCast from "./IPlannedCast";
 import type IPlannedOverflowChain from "./IPlannedOverflowChain";
 import type IPlannedSliceSource from "./IPlannedSliceSource";
 import type IPlannedWholeArrayWrite from "./IPlannedWholeArrayWrite";
+import type IPlannedDeclarationCopy from "./IPlannedDeclarationCopy";
 import type IPlannedExpectedType from "./IPlannedExpectedType";
 import type IPlannedStaticValue from "./IPlannedStaticValue";
 import type TType from "../../../types/TType";
@@ -189,6 +190,11 @@ interface IFilePlan {
     IAssignmentSyntax,
     IPlannedWholeArrayWrite
   >;
+  /**
+   * #1209, #2491: each declaration's initializer that is another array, and
+   * how the declaration is copied into from it
+   */
+  readonly declarationCopies: ReadonlyMap<TExpression, IPlannedDeclarationCopy>;
 
   /**
    * MISRA 10.3 (#845): the C type a compound write to a narrow variable is

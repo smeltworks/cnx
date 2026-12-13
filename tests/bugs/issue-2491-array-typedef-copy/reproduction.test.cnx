@@ -1,0 +1,11 @@
+// test-adr: 035
+// #2491: the issue's reproduction. `const hw_bytes_t copy = pattern;` was
+// rejected by C as an invalid initializer. Nothing else in this file writes
+// a <stdint.h> type, so the copy's loop index is the only one that needs it.
+#include "hw.h"
+
+hw_bytes_t pattern <- [1, 2, 3, 4];
+
+void f() {
+    hw_bytes_t copy <- pattern;
+}

@@ -43,6 +43,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   constant is judged across the member: `IC8[0, w] <- 0x100` stores 0 in a `u8` member at any
   width. The message says what was stored.
 
+### Fixed
+
+- **An array copied into a declaration is copied, whatever names its type** (ADR-035, Issue
+  #2491). A local whose type is a C header's array typedef (`hw_bytes_t copy <- pattern;`) was
+  emitted as `const hw_bytes_t copy = pattern;`, which C rejects as an invalid initializer. It is
+  now zeroed and copied element by element, as the `u8[4]` it names is.
+- **An array copy's loop index has its header** (ADR-035). An array copied into a declaration,
+  returned from a function, or written from a ternary arm other than a call is copied in a loop
+  that counts in `uint32_t`. In a file that wrote no other `<stdint.h>` type, such as one copying
+  only `f32` or `string<8>` arrays, cnx stopped with an internal error.
+
 ## [0.4.1] - 2026-11-29
 
 ### Added

@@ -3302,7 +3302,9 @@ class CodeGenWalker {
         arrayTypeDimensions: "",
         renderCStyleDimensions: () => "",
         init: null,
-        copy: null,
+        // #2491: a C header's array typedef spells no size and is an array
+        // all the same, copied into as one
+        copy: decl.initializer ? this.planArrayCopy(decl.initializer) : null,
       };
     }
     const hasEmptyArrayTypeDimension = (typeDims ?? []).includes(null);
@@ -3341,28 +3343,21 @@ class CodeGenWalker {
   }
 
   /**
-   * #1209: an array declaration initialized from another array of its shape
-   * -- 2.1 checked the shape (E0866) -- copies it element by element
+   * #1209: a declaration initialized from another array, copied in as 2.2
+   * planned it (#2491) -- 2.1 checked the shape (E0866)
    */
   private planArrayCopy(
     initializer: TExpression,
   ): IPlannedArrayDeclaration["copy"] {
-    if (!ExpressionShape.isArrayValue(initializer)) return null;
-    const value = OperandTyper.typeOf(
-      initializer,
-      this.host.state.typingContext(),
-    );
-    invariant(
-      value !== null && value.dimensions.length > 0,
-      "2.1 accepted an array initialized only by a list, a string or an array (E0866)",
-    );
+    const copy = this.filePlan.declarationCopies.get(initializer);
+    if (copy === undefined) return null;
     return {
-      dimensions: CArrayDimensions.of(value.dimensions, value.stringCapacity),
+      dimensions: copy.dimensions,
       renderSource: () => ({
         text: this.renderExpression(initializer),
         grouped: ExpressionShape.isOperatorResult(initializer),
       }),
-      renderInto: this.renderInPlace(initializer),
+      renderInto: copy.inPlace ? this.renderInPlace(initializer) : null,
       zero: this.host.getAggregateZeroInitBrace(),
     };
   }

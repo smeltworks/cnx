@@ -1,0 +1,9 @@
+// test-adr: 035
+// A `string<8>` array copied into a local counts its loop in
+// `uint32_t` as well, and nothing else in this file writes a <stdint.h> type.
+string<8>[3] names <- ["ab", "cd", "ef"];
+
+bool firstIsAb() {
+    string<8>[3] copy <- names;
+    return copy[0] = "ab";
+}

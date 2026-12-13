@@ -1,0 +1,39 @@
+// test-execution
+// test-adr: 035
+// #2491: a C header's array typedef is copied into a local element by
+// element, as the `u8[4]` it stands for is: from a global, from a parameter
+// and from a cnx array. C has no array initializer that names another array,
+// so `const hw_bytes_t copy = pattern;` was rejected by every compiler. The
+// `u8[4]` copied from a typedef beside them is the control.
+#include "hw.h"
+
+hw_bytes_t pattern <- [1, 2, 3, 4];
+
+u8 lastOf(hw_bytes_t given) {
+    hw_bytes_t inner <- given;
+    return inner[3];
+}
+
+i32 main() {
+    hw_bytes_t copy <- pattern;
+    if (copy[0] != 1) {
+        return 1;
+    }
+    if (copy[3] != 4) {
+        return 2;
+    }
+    u8 last <- lastOf(pattern);
+    if (last != 4) {
+        return 3;
+    }
+    u8[4] twin <- [5, 6, 7, 8];
+    hw_bytes_t fromTwin <- twin;
+    if (fromTwin[2] != 7) {
+        return 4;
+    }
+    u8[4] back <- copy;
+    if (back[1] != 2) {
+        return 5;
+    }
+    return 0;
+}

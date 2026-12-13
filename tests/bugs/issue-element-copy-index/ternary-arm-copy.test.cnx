@@ -1,0 +1,16 @@
+// test-adr: 035
+// An array ternary fills one buffer: the call arm in place, the other arm
+// copied in element by element, counting in `uint32_t`. Passed as an
+// argument, it is the only copy in this file, and nothing else here writes a
+// <stdint.h> type.
+#include "array-source.cnx"
+
+f32[4] pattern <- [5.0, 6.0, 7.0, 8.0];
+
+f32 first(f32[4] values) {
+    return values[0];
+}
+
+f32 pick(bool flag) {
+    return first((flag = true) ? give() : pattern);
+}

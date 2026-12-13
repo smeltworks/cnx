@@ -1,0 +1,10 @@
+// test-adr: 035
+// A declaration copied from another array counts its loop in
+// `uint32_t`. A `f32` array writes no other <stdint.h> type, so cnx stopped
+// here with an internal error.
+f32[4] pattern <- [1.0, 2.0, 3.0, 4.0];
+
+f32 lastOf() {
+    f32[4] copy <- pattern;
+    return copy[3];
+}

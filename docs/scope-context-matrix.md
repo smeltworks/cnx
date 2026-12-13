@@ -1449,6 +1449,14 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2110-nested-fill-all/nested-fill.test.cnx`
 - `bugs/issue-2196-macro-fill-all/fill-declaration-error.test.cnx`
 - `bugs/issue-2196-macro-fill-all/fill-error.test.cnx`
+- `bugs/issue-2491-array-typedef-copy/reproduction.test.cnx`
+- `bugs/issue-2491-array-typedef-copy/typedef-copy-transitive.test.cnx`
+- `bugs/issue-2491-array-typedef-copy/typedef-copy.test.cnx`
+- `bugs/issue-element-copy-index/assignment-copy.test.cnx`
+- `bugs/issue-element-copy-index/declaration-copy.test.cnx`
+- `bugs/issue-element-copy-index/declaration-string-copy.test.cnx`
+- `bugs/issue-element-copy-index/return-copy.test.cnx`
+- `bugs/issue-element-copy-index/ternary-arm-copy.test.cnx`
 
 ## ADR-035 E0862
 
