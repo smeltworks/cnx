@@ -13,6 +13,7 @@
  * ONE render may happen per argument. See `IPlannedCallArgument`.
  */
 import invariant from "../../../../../utils/invariant";
+import SafeDivision from "../../../../../utils/SafeDivision";
 import IGeneratorOutput from "../IGeneratorOutput";
 import TGeneratorEffect from "../TGeneratorEffect";
 import IGeneratorState from "../IGeneratorState";
@@ -138,18 +139,19 @@ const generateSafeDivMod = (
   // is a variable to receive the result) in pass 2.1, and a read-only output is
   // E0900 there -- that last one was accepted here and emitted `&K` into a
   // non-const pointer parameter.
+  const positions = SafeDivision.argumentsOf(args);
   invariant(
-    args.length === 4,
-    `${funcName} takes four arguments -- E0884 rejects this in pass 2.1, before this runs`,
+    positions !== null,
+    `${funcName} takes ${SafeDivision.ARGUMENT_COUNT} arguments -- E0884 rejects this in pass 2.1, before this runs`,
   );
 
   // Generate arguments: &output, numerator, divisor, defaultValue, and the
   // bounds the helper reduces and narrows into (ADR-044, #2602)
   const written = [
-    `&${args[0].render()}`,
-    args[1].render(),
-    args[2].render(),
-    args[3].render(),
+    `&${positions.output.render()}`,
+    positions.numerator.render(),
+    positions.divisor.render(),
+    positions.defaultValue.render(),
     ...helper.bounds,
   ];
 
