@@ -11,8 +11,8 @@ interface IHeaderUnit {
   readonly sites: ReadonlyMap<string, readonly ISourceSite[]>;
 
   /**
-   * #1755: each `<...>` directive the walk found no file for. Only the
-   * compiler's own search path finds it, so 1.2 reads the unit whole.
+   * #1755: each `<...>` directive a `.cnx` file names that the walk found no
+   * file for. Only the compiler's own search path finds it.
    */
   readonly unresolvedSystem: readonly string[];
 
@@ -22,6 +22,15 @@ interface IHeaderUnit {
    * opens it all the same, and what it declares is the `.cnx` files' own.
    */
   readonly generatedHeaders: readonly string[];
+
+  /**
+   * #985: whether the unit reaches a header only the compiler's own search
+   * path holds: one of `unresolvedSystem`, or one a header includes that the
+   * walk found nowhere. C inlines a header's includes (ADR-010), and no
+   * header read alone settles what such a header declares, so 1.2 reads the
+   * unit whole.
+   */
+  readonly searchesSystemPath: boolean;
 }
 
 export default IHeaderUnit;

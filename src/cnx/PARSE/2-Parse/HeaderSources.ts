@@ -55,8 +55,9 @@ interface ITranslationUnit {
   /** The headers a `.cnx` file includes itself, by the path the walk resolved */
   readonly headers: ReadonlySet<string>;
   /**
-   * #1755: a `<...>` include the walk found no file for, which only the
-   * compiler's own search path finds, so the unit is read whole
+   * #1755, #985: whether the unit reaches a header only the compiler's own
+   * search path finds, named by a `.cnx` file or by a header it includes, so
+   * the unit is read whole
    */
   readonly searchesSystemPath: boolean;
   /** #985: each header cnx generated, by absolute path: none is foreign */

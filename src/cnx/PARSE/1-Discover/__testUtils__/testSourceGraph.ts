@@ -49,6 +49,7 @@ function testSourceGraph(
       sites: new Map(),
       unresolvedSystem: [],
       generatedHeaders: [],
+      searchesSystemPath: false,
     },
     headerSearchPaths: new Map(),
     includeSearchPaths: [],

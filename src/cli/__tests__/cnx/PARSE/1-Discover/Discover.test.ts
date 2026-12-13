@@ -268,6 +268,43 @@ describe("Discover", () => {
   });
 
   // #2165: every project-root walk reports the old-name configs it passes
+  // #985, ADR-010: C inlines a header's own includes, so one the walk finds
+  // nowhere is on the compiler's own path, and 1.2 reads the unit whole for
+  // what it declares -- as for a system header a `.cnx` names itself.
+  describe("whether the header unit searches the compiler's own path", () => {
+    function relaying(include: string): MockFileSystem {
+      return new MockFileSystem()
+        .addFile("/proj/src/app.cnx", '#include "relay.h"\n\nvoid main() { }\n')
+        .addFile("/proj/src/relay.h", `#include ${include}\n`)
+        .addFile("/proj/src/found.h", "#define FOUND 1\n");
+    }
+
+    it("searches it when a header includes one the walk found nowhere", async () => {
+      const { graph } = await discover(relaying("<stdlib.h>"));
+
+      expect(graph.headerUnit.unresolvedSystem).toEqual([]);
+      expect(graph.headerUnit.searchesSystemPath).toBe(true);
+    });
+
+    it("does not when the walk found every header a header includes", async () => {
+      const { graph } = await discover(relaying('"found.h"'));
+
+      expect(graph.headerUnit.searchesSystemPath).toBe(false);
+    });
+
+    it("searches it when the file names an unfound system header itself", async () => {
+      const { graph } = await discover(
+        new MockFileSystem().addFile(
+          "/proj/src/app.cnx",
+          "#include <stdlib.h>\n\nvoid main() { }\n",
+        ),
+      );
+
+      expect(graph.headerUnit.unresolvedSystem).toEqual(["<stdlib.h>"]);
+      expect(graph.headerUnit.searchesSystemPath).toBe(true);
+    });
+  });
+
   describe("the cross compiler variable (#2166)", () => {
     function run(input: TTranspileInput = { kind: "files" }) {
       fs = project();

@@ -1,0 +1,16 @@
+// test-error
+// test-adr: 030
+// ADR-010: a C header's names are not re-exported by a cnx include. The
+// helper includes stdlib-through-header-outer.h, which brings in <stdlib.h>;
+// this file includes only the helper, so abs is declared in no header it
+// includes. The helper's own bare abs is the negative control: it stays legal.
+#include "stdlib-through-cnx-include-helper.cnx"
+
+i32 main() {
+    i32 magnitude <- abs(-3);
+    i32 expected <- helperMagnitude();
+    if (magnitude != expected) {
+        return 1;
+    }
+    return 0;
+}

@@ -244,6 +244,7 @@ Linked fixtures with no derivable context:
 - `include/empty-cnx-include-relayed-error.test.cnx`
 - `include/missing-cnx-include-error.test.cnx`
 - `include/self-include-public-scope.test.cnx`
+- `include/stdlib-through-header.test.cnx`
 - `include/template-typed-export.test.cnx`
 - `preprocessor/include-impl-file-error.test.cnx`
 
