@@ -651,11 +651,11 @@ jobs:
   # run sharing a runner is what pushed full-transpile tests past vitest's
   # 5s default (#1564, #1752).
   #
-  # Advisory on purpose. The runner is a personal development machine, and an
+  # Advisory on purpose, for now. The runner is one developer's dev box, and an
   # offline one leaves a job waiting for a runner rather than failing, so a
-  # blocking version of this job holds every pull request behind someone's
-  # laptop. Promote it to `needs:` in `all-checks-passed` when the box is
-  # on the team's infrastructure rather than one person's.
+  # blocking version of this job holds every pull request behind that box.
+  # Promote it to `needs:` in `all-checks-passed` when the machine is the
+  # project's infrastructure rather than one person's.
   arm64:
     name: ARM64 Suite (linux-aarch64)
     runs-on: arm64
