@@ -178,7 +178,6 @@ function avrGcc73(): IHeaderPreprocessor {
       });
       return Promise.resolve({
         content: out.join("\n"),
-        sourceMappings: [],
         success: true,
         originalFile: "<stdin>",
       });

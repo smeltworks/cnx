@@ -41,7 +41,6 @@ describe("Transpiler coverage tests", () => {
         }
         return {
           content: options?.dumpMacros ? "" : mockFs.readFile(file),
-          sourceMappings: [],
           success: true,
           originalFile: file,
         };

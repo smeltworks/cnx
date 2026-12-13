@@ -29,7 +29,6 @@ describe("Discover", () => {
     vi.spyOn(Preprocessor.prototype, "preprocess").mockImplementation(
       async (file: string) => ({
         content: fs.readFile(file),
-        sourceMappings: [],
         success: true,
         originalFile: file,
       }),

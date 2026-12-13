@@ -7,7 +7,6 @@ import { execFile } from "node:child_process";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import IToolchain from "./types/IToolchain";
 import IPreprocessResult from "./types/IPreprocessResult";
-import ISourceMapping from "./types/ISourceMapping";
 import IPreprocessOptions from "./types/IPreprocessOptions";
 import ToolchainDetector from "./ToolchainDetector";
 import ExecFailure from "../../../utils/ExecFailure";
@@ -164,7 +163,6 @@ class Preprocessor implements IHeaderPreprocessor {
     if (!toolchain) {
       return {
         content: "",
-        sourceMappings: [],
         success: false,
         error:
           "No C/C++ toolchain available. Install gcc, clang, or arm-none-eabi-gcc.",
@@ -177,7 +175,6 @@ class Preprocessor implements IHeaderPreprocessor {
     if (language === undefined) {
       return {
         content: "",
-        sourceMappings: [],
         success: false,
         error: `Preprocessor failed for ${filePath}: no C or C++ language has the extension ${extension}`,
         originalFile: filePath,
@@ -332,7 +329,6 @@ class Preprocessor implements IHeaderPreprocessor {
     if (outcome.error !== null) {
       return {
         content: "",
-        sourceMappings: [],
         success: false,
         error: outcome.error,
         diagnostics: outcome.stderr,
@@ -351,10 +347,6 @@ class Preprocessor implements IHeaderPreprocessor {
         options.keepLineDirectives === false
           ? LineMarkers.strip(content)
           : content,
-      sourceMappings:
-        options.keepLineDirectives === false
-          ? []
-          : this.parseLineDirectives(content),
       success: true,
       originalFile: filePath,
       toolchain: toolchain.name,
@@ -506,41 +498,6 @@ class Preprocessor implements IHeaderPreprocessor {
       );
       child.stdin?.end(stdin?.content ?? "");
     });
-  }
-
-  /**
-   * Parse #line directives to build source mappings
-   * Format: # linenum "filename" [flags]
-   */
-  private parseLineDirectives(content: string): ISourceMapping[] {
-    const mappings: ISourceMapping[] = [];
-    const lines = content.split("\n");
-
-    let currentFile = "";
-    let currentOriginalLine = 1;
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-
-      // Match # linenum "filename" or #line linenum "filename"
-      const match = /^#\s*(?:line\s+)?(\d+)\s+"([^"]+)"(?:\s+\d+)*\s*$/.exec(
-        line,
-      );
-
-      if (match) {
-        currentOriginalLine = Number.parseInt(match[1], 10);
-        currentFile = match[2];
-      } else if (currentFile) {
-        mappings.push({
-          preprocessedLine: i + 1,
-          originalFile: currentFile,
-          originalLine: currentOriginalLine,
-        });
-        currentOriginalLine++;
-      }
-    }
-
-    return mappings;
   }
 }
 
