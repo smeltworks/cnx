@@ -1,0 +1,29 @@
+// test-execution
+// test-no-warnings
+// test-link: lib/readings.c
+// A header function whose parameter list is one typedef name with no
+// parameter name. The name after the return type was read as a second type,
+// so `twice`, `scaled` and `note` were never declared and each call was E0422.
+//
+// Control: `next` names its parameter, and was always declared.
+#include "lib/readings.h"
+
+u32 main() {
+    u8 doubled <- twice(21);
+    if (doubled != 42) {
+        return 1;
+    }
+    reading_t reading <- scaled(100);
+    if (reading != 1000) {
+        return 2;
+    }
+    note(7);
+    if (noted != 7) {
+        return 3;
+    }
+    u8 after <- next(41);
+    if (after != 42) {
+        return 4;
+    }
+    return 0;
+}

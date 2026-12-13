@@ -40,9 +40,11 @@ describe("CHeaderLowering", () => {
             unsigned int flag_b: 1;
         } flags;
       } config_t;`).fields[1].type;
-      expect(type).toContain("struct {");
-      expect(type).toContain("unsigned int flag_a : 1;");
-      expect(type).toContain("unsigned int flag_b : 1;");
+      // As the header spells it. `flag_a : 1` was `flag_a` misread as a
+      // second type, then an unnamed bit-field (#2745)
+      expect(type).toBe(
+        "struct { unsigned int flag_a: 1; unsigned int flag_b: 1; }",
+      );
     });
 
     it("rebuilds an anonymous union field type with the union keyword", () => {
@@ -59,7 +61,7 @@ describe("CHeaderLowering", () => {
   });
 
   describe("bit-fields (#1975 review)", () => {
-    it("names a bit-field the grammar reads as a second type", () => {
+    it("names each bit-field of a typedef-named type", () => {
       const fields = struct(
         `typedef struct { uint32_t a : 3, b : 5; } BF;`,
       ).fields;
@@ -94,6 +96,98 @@ describe("CHeaderLowering", () => {
     it("keeps a field's typedef name as its type", () => {
       const field = struct(`struct S { uint32_t a; };`).fields[0];
       expect([field.declarator.name, field.type]).toEqual(["a", "uint32_t"]);
+    });
+  });
+
+  // C11 6.7.2p2: a typedef name is a declaration's only type specifier, so
+  // the name after one is its declarator (#2745)
+  describe("typedef names", () => {
+    const declarator = (source: string) => {
+      const decl = declarations(source)[0];
+      if (decl.kind !== "declaration") throw new Error("not a declaration");
+      return {
+        types: decl.typeSpecifiers.map((spec) => spec.text),
+        name: decl.declarators?.[0]?.name ?? null,
+        parameters: decl.declarators?.[0]?.parameters?.map((p) => p.type),
+      };
+    };
+
+    it("declares a function whose one parameter is a typedef name", () => {
+      expect(declarator(`void note(uint8_t);`)).toEqual({
+        types: ["void"],
+        name: "note",
+        parameters: ["uint8_t"],
+      });
+      expect(declarator(`reading_t scaled(reading_t);`)).toEqual({
+        types: ["reading_t"],
+        name: "scaled",
+        parameters: ["reading_t"],
+      });
+    });
+
+    it("declares a function whose one parameter is a macro", () => {
+      expect(declarator(`int hand_value(HAND_ARGS);`)).toEqual({
+        types: ["int"],
+        name: "hand_value",
+        parameters: ["HAND_ARGS"],
+      });
+    });
+
+    it("declares the name after a typedef's type", () => {
+      expect(declarator(`typedef unsigned int my_uint;`)).toMatchObject({
+        types: ["unsigned", "int"],
+        name: "my_uint",
+      });
+    });
+
+    // NEGATIVE CONTROL: a name before the type is still a specifier
+    it("keeps a macro before the type among the specifiers", () => {
+      expect(declarator(`EXPORT int foo(void);`)).toEqual({
+        types: ["EXPORT", "int"],
+        name: "foo",
+        parameters: [],
+      });
+    });
+
+    // C89's implicit int: the specifiers have no type at all
+    it("reads a declaration with no type as C89 reads it", () => {
+      expect(declarator(`extern baz(void);`)).toEqual({
+        types: [],
+        name: "baz",
+        parameters: [],
+      });
+      expect(declarator(`static counter;`)).toMatchObject({
+        types: [],
+        name: "counter",
+      });
+      const definition = declarations(`static legacy(void) { return 1; }`)[0];
+      expect(definition.kind).toBe("functionDefinition");
+    });
+
+    // With no type, the other specifiers are all it has: `typedef handle;` is
+    // C89's `typedef int handle;`, not a variable named `handle`
+    it("keeps the storage class and qualifiers of a declaration with no type", () => {
+      expect(declarations(`typedef handle;`)[0]).toMatchObject({
+        kind: "declaration",
+        isTypedef: true,
+        isExtern: false,
+      });
+      expect(declarations(`extern const volatile limit;`)[0]).toMatchObject({
+        kind: "declaration",
+        isTypedef: false,
+        isExtern: true,
+        isConst: true,
+        isVolatile: true,
+      });
+    });
+
+    // NEGATIVE CONTROL: a declaration that cannot have a declarator keeps none
+    it("leaves a lone name or a tag without a declarator", () => {
+      expect(declarator(`SOME_MACRO;`)).toMatchObject({
+        types: ["SOME_MACRO"],
+        name: null,
+      });
+      expect(declarator(`struct S;`)).toMatchObject({ name: null });
     });
   });
 

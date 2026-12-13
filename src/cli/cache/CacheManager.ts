@@ -94,7 +94,12 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // alias where it was a variable (#1213). An entry written before holds the
 // bare `Word`, or `byte_t` as a variable, under an unchanged shape, and a
 // written `Vendor.Word` or `byte_t` finds no type to read.
-const CACHE_VERSION = 33;
+// 34: #2745 -- a C declaration's specifiers hold one type specifier, and a
+// typedef name only alone (C11 6.7.2p2), so `void f(uint8_t);` declares `f`,
+// and a header whose own macro writes a parameter's type is read expanded. An
+// entry written before has no `f`, or a parameter typed by the macro's name,
+// under the same text and an unchanged shape.
+const CACHE_VERSION = 34;
 
 const TRANSPILER_VERSION = packageJson.version;
 

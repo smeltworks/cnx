@@ -5,18 +5,25 @@
 import type {
   CompilationUnitContext,
   DeclarationContext,
+  DeclarationSpecifierContext,
+  DeclarationSpecifiers2Context,
   DeclarationSpecifiersContext,
   DeclaratorContext,
   EnumSpecifierContext,
   FunctionDefinitionContext,
+  ImplicitIntSpecifiersContext,
+  NonTypeSpecifierContext,
   ParameterDeclarationContext,
   SpecifierQualifierListContext,
   StructDeclarationContext,
   StructDeclaratorContext,
   StructOrUnionSpecifierContext,
+} from "./grammar/CParser";
+import {
+  DirectDeclaratorContext,
+  TypeQualifierContext,
   TypeSpecifierContext,
 } from "./grammar/CParser";
-import { DirectDeclaratorContext } from "./grammar/CParser";
 import type ICHeaderSyntax from "../types/ICHeaderSyntax";
 import type IHeaderDeclaratorSyntax from "../types/IHeaderDeclaratorSyntax";
 import type ICEnumSyntax from "../types/ICEnumSyntax";
@@ -32,11 +39,21 @@ import LiteralUtils from "../../../utils/LiteralUtils";
 import ParserUtils from "../../../utils/ParserUtils";
 import SpacedText from "../shared/SpacedText";
 
-/** `DeclarationSpecifiersContext` and `DeclarationSpecifiers2Context` alike */
-interface IQualifiedSpecifiers {
-  declarationSpecifier(): ReadonlyArray<{
-    typeQualifier(): { getText(): string } | null;
-  }>;
+/** The specifiers a declaration, a definition or a parameter begins with */
+type TSpecifiers =
+  | DeclarationSpecifiersContext
+  | DeclarationSpecifiers2Context
+  | ImplicitIntSpecifiersContext;
+
+/** One declaration's specifiers, split by kind */
+interface ISpecifiers {
+  /** Its type specifiers, in the order written; none for C89's implicit `int` */
+  readonly types: readonly TypeSpecifierContext[];
+  /** Its other specifiers: storage classes, qualifiers, `inline`, alignment */
+  readonly others: readonly (
+    | NonTypeSpecifierContext
+    | DeclarationSpecifierContext
+  )[];
 }
 
 class CHeaderLowering {
@@ -64,6 +81,8 @@ class CHeaderLowering {
   private static functionDefinition(
     functionDefinition: FunctionDefinitionContext,
   ): TCExternalDeclarationSyntax {
+    // None for C89's implicit int (`static f(void) { ... }`), which has no
+    // type specifier to lower
     const declarationSpecifiers = functionDefinition.declarationSpecifiers();
     const declarator = functionDefinition.declarator();
     return {
@@ -79,10 +98,10 @@ class CHeaderLowering {
   private static declaration(
     decl: DeclarationContext,
   ): TCExternalDeclarationSyntax | null {
-    const declarationSpecifiers = decl.declarationSpecifiers();
+    const declarationSpecifiers =
+      decl.declarationSpecifiers() ?? decl.implicitIntSpecifiers();
     if (!declarationSpecifiers) return null;
-    const specs = declarationSpecifiers.declarationSpecifier();
-    const typeSpecs = specs.flatMap((spec) => spec.typeSpecifier() ?? []);
+    const typeSpecs = CHeaderLowering.specifiersOf(declarationSpecifiers).types;
     const structSpec = typeSpecs
       .find((t) => t.structOrUnionSpecifier())
       ?.structOrUnionSpecifier();
@@ -126,39 +145,52 @@ class CHeaderLowering {
    * as `const` and `nonvolatile_cfg_t` as `volatile`.
    */
   private static hasQualifier(
-    specifiers: IQualifiedSpecifiers,
+    specifiers: TSpecifiers,
     qualifier: string,
   ): boolean {
-    return specifiers
-      .declarationSpecifier()
-      .some((spec) => spec.typeQualifier()?.getText() === qualifier);
+    return CHeaderLowering.specifiersOf(specifiers).others.some(
+      (spec) => spec.typeQualifier()?.getText() === qualifier,
+    );
   }
 
   private static hasStorageClass(
-    declarationSpecifiers: DeclarationSpecifiersContext,
+    specifiers: TSpecifiers,
     storage: string,
   ): boolean {
-    return declarationSpecifiers
-      .declarationSpecifier()
-      .some((spec) => spec.storageClassSpecifier()?.getText() === storage);
+    return CHeaderLowering.specifiersOf(specifiers).others.some(
+      (spec) => spec.storageClassSpecifier()?.getText() === storage,
+    );
   }
 
   private static typeSpecifiers(
-    declarationSpecifiers: Pick<
-      DeclarationSpecifiersContext,
-      "declarationSpecifier"
-    >,
+    specifiers: TSpecifiers,
   ): ICTypeSpecifierSyntax[] {
-    return declarationSpecifiers.declarationSpecifier().flatMap((spec) => {
-      const typeSpec = spec.typeSpecifier();
-      if (!typeSpec) return [];
-      return [
-        {
-          text: CHeaderLowering.typeSpecifierText(typeSpec),
-          typedefName: typeSpec.typedefName()?.getText() ?? null,
-        },
-      ];
-    });
+    return CHeaderLowering.specifiersOf(specifiers).types.map((typeSpec) => ({
+      text: CHeaderLowering.typeSpecifierText(typeSpec),
+      typedefName: typeSpec.typedefName()?.getText() ?? null,
+    }));
+  }
+
+  /**
+   * A declaration's specifiers, which every reader asks for through here
+   * (#2745): the grammar keeps those before its first type specifier, that
+   * type specifier and the rest apart, so asking one of them for all of them
+   * misses the others.
+   */
+  private static specifiersOf(specifiers: TSpecifiers): ISpecifiers {
+    if (!("typeSpecifier" in specifiers)) {
+      return { types: [], others: specifiers.nonTypeSpecifier() };
+    }
+    // Null only where error recovery left the specifiers without their type
+    const first = specifiers.typeSpecifier() as TypeSpecifierContext | null;
+    const rest = specifiers.declarationSpecifier();
+    return {
+      types: [
+        ...(first === null ? [] : [first]),
+        ...rest.flatMap((spec) => spec.typeSpecifier() ?? []),
+      ],
+      others: [...specifiers.nonTypeSpecifier(), ...rest],
+    };
   }
 
   /**
@@ -318,7 +350,7 @@ class CHeaderLowering {
    * lowering, so `T (*rows)[4]` and `T (*)[4]` lower alike.
    */
   private static parameterShape(
-    specifiers: IQualifiedSpecifiers,
+    specifiers: TSpecifiers,
     typeSpecifiers: readonly ICTypeSpecifierSyntax[],
     pointer: { getText(): string } | null,
     directText: string,
@@ -395,18 +427,14 @@ class CHeaderLowering {
   ): ICEnumSyntax[] {
     const enums: ICEnumSyntax[] = [];
     for (const decl of decls) {
-      for (
-        let list = decl.specifierQualifierList();
-        list !== null;
-        list = list.specifierQualifierList()
-      ) {
-        const typeSpec = list.typeSpecifier();
-        const enumSpec = typeSpec?.enumSpecifier();
+      for (const typeSpec of decl.specifierQualifierList()?.typeSpecifier() ??
+        []) {
+        const enumSpec = typeSpec.enumSpecifier();
         if (enumSpec?.enumeratorList()) {
           enums.push(CHeaderLowering.enum(enumSpec));
         }
         const nested = typeSpec
-          ?.structOrUnionSpecifier()
+          .structOrUnionSpecifier()
           ?.structDeclarationList();
         if (nested) {
           enums.push(
@@ -422,17 +450,10 @@ class CHeaderLowering {
     const specifierQualifierList = decl.specifierQualifierList();
     const declaratorList = decl.structDeclaratorList();
     if (!specifierQualifierList || !declaratorList) return [];
-    const misread = CHeaderLowering.misreadFieldName(specifierQualifierList);
-    const type = CHeaderLowering.specifierQualifierText(
-      specifierQualifierList,
-      misread !== null,
-    );
+    const type = CHeaderLowering.specifierQualifierText(specifierQualifierList);
     return declaratorList.structDeclarator().flatMap((structDecl) => {
       const declarator = structDecl.declarator();
       let lowered = declarator ? CHeaderLowering.declarator(declarator) : null;
-      if (lowered === null && misread !== null) {
-        lowered = CHeaderLowering.nameDeclarator(misread);
-      }
       const width = structDecl.constantExpression()?.getText();
       if (lowered && width !== undefined) {
         lowered = {
@@ -447,46 +468,9 @@ class CHeaderLowering {
   /** #1975 review: `union { ... };`, a member with no declarator */
   private static isUnnamedMember(decl: StructDeclarationContext): boolean {
     if (decl.structDeclaratorList() !== null) return false;
-    let current = decl.specifierQualifierList();
-    while (current) {
-      if (current.typeSpecifier()?.structOrUnionSpecifier()) return true;
-      current = current.specifierQualifierList();
-    }
-    return false;
-  }
-
-  /**
-   * #1975 review: in `uint32_t a : 3;` the grammar reads `a` as a second type
-   * (a typedef name) and the bit-field as unnamed. A typedef name is the only
-   * type specifier a declaration may have (C11 6.7.2), so one that follows
-   * another names the field.
-   */
-  private static misreadFieldName(
-    list: SpecifierQualifierListContext,
-  ): string | null {
-    const types: TypeSpecifierContext[] = [];
-    let current: SpecifierQualifierListContext | null = list;
-    while (current) {
-      const typeSpec = current.typeSpecifier();
-      if (typeSpec) types.push(typeSpec);
-      current = current.specifierQualifierList();
-    }
-    const last = types.at(-1)?.typedefName() ?? null;
-    return types.length > 1 && last !== null ? last.getText() : null;
-  }
-
-  private static nameDeclarator(name: string): IHeaderDeclaratorSyntax {
-    return {
-      name,
-      isFunction: false,
-      isVariadic: false,
-      isConstMember: false,
-      hasPointer: false,
-      pointerDepth: 0,
-      functionPointerParams: null,
-      parameters: [],
-      arrayDimensions: [],
-    };
+    return (decl.specifierQualifierList()?.typeSpecifier() ?? []).some(
+      (typeSpec) => typeSpec.structOrUnionSpecifier() !== null,
+    );
   }
 
   private static enum(enumSpec: EnumSpecifierContext): ICEnumSyntax {
@@ -523,35 +507,20 @@ class CHeaderLowering {
     return typeSpec.getText();
   }
 
+  /** A member's or a type name's type, its specifiers in the order written */
   private static specifierQualifierText(
     specifierQualifierList: SpecifierQualifierListContext,
-    dropLastType = false,
   ): string {
-    const parts: string[] = [];
-    let current: SpecifierQualifierListContext | null = specifierQualifierList;
-    while (current) {
-      const typeSpec = current.typeSpecifier();
-      const isLastType =
-        dropLastType &&
-        typeSpec !== null &&
-        !CHeaderLowering.hasLaterType(current.specifierQualifierList());
-      if (typeSpec && !isLastType) {
-        parts.push(CHeaderLowering.typeSpecifierText(typeSpec));
-      }
-      const typeQualifier = current.typeQualifier();
-      if (typeQualifier) parts.push(typeQualifier.getText());
-      current = current.specifierQualifierList();
-    }
-    return parts.join(" ") || "int";
-  }
-
-  private static hasLaterType(
-    list: SpecifierQualifierListContext | null,
-  ): boolean {
-    for (let at = list; at; at = at.specifierQualifierList()) {
-      if (at.typeSpecifier()) return true;
-    }
-    return false;
+    return (
+      (specifierQualifierList.children ?? [])
+        .flatMap((child) => {
+          if (child instanceof TypeSpecifierContext) {
+            return [CHeaderLowering.typeSpecifierText(child)];
+          }
+          return child instanceof TypeQualifierContext ? [child.getText()] : [];
+        })
+        .join(" ") || "int"
+    );
   }
 
   private static anonymousStructText(

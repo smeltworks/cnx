@@ -10,6 +10,9 @@ extern uint32_t (*g_show)(const char* text);
 /* A macro named like `char const` run together is its expansion, char */
 #define charconst char
 extern uint32_t (*g_macro)(charconst* text);
+/* A type named like `char const` run together is that type, not a const one */
+typedef char textconst;
+extern uint32_t (*g_named)(textconst* text);
 extern uint32_t (*g_east)(char const* text);
 typedef uint32_t (*east_fn)(char const* text);
 extern east_fn t_east;

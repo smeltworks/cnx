@@ -25,16 +25,20 @@ describe("CResolver typedef names", () => {
     expect(table.isPointerTypedef("NodePtr")).toBe(true);
   });
 
-  it("does not declare a variable that repeats the enum's own tag", () => {
+  // C11 6.2.3: a tag and an ordinary identifier are in different name
+  // spaces, so a declaration that defines a tag can declare a variable of the
+  // same name, as `extern struct tm tm;` does without the definition
+  it("declares a variable named as the enum it defines", () => {
     expect(resolve("enum Mode { A } Mode;", new SymbolTable())).toEqual([
       "enum:Mode",
       "enum_member:A",
+      "variable:Mode",
     ]);
   });
 
-  it("does not declare a variable that repeats the struct's own tag", () => {
+  it("declares a variable named as the struct it defines", () => {
     expect(
       resolve("struct Point { int x; } Point;", new SymbolTable()),
-    ).not.toContain("variable:Point");
+    ).toEqual(["struct:Point", "variable:Point"]);
   });
 });

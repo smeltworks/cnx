@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import detectAssemblySyntax from "./detectAssemblySyntax";
 import detectCppSyntax from "./detectCppSyntax";
+import OwnMacroUse from "./OwnMacroUse";
 import ExternalDeclarationOracle from "./preprocessor/ExternalDeclarationOracle";
 import LineMarkers from "./preprocessor/LineMarkers";
 import type IPreprocessOptions from "./preprocessor/types/IPreprocessOptions";
@@ -86,9 +87,6 @@ interface IReading {
 type TReadings = ReadonlyMap<string, IReading | null>;
 
 const NO_READINGS: TReadings = new Map();
-
-/** `#define NAME`: each macro a header defines */
-const DEFINED_NAME = /^[ \t]*#[ \t]*define[ \t]+(\w+)/gm;
 
 /** One `.cnx` file's C includes and the path its compile searches */
 interface IFileUnit {
@@ -835,11 +833,12 @@ class HeaderSources {
    * #1852: the language is judged on the header's own lines as a C compile
    * meets them, so C++ under `#ifdef __cplusplus` is gone and C++ a macro
    * writes is there. Issue #945: the text parsed is the preprocessed one only
-   * when the header's `#if`s need an expression evaluated, to avoid the side
-   * effects of full expansion. Otherwise it is the header with its
-   * conditionals evaluated and nothing expanded (#2096: the parser does not
-   * skip an `#if 0` or `#ifdef` branch itself), or the preprocessed text when
-   * that compile failed.
+   * when the header's `#if`s need an expression evaluated, or when it writes
+   * a declaration with a macro of its own that the parser cannot read
+   * unexpanded, to avoid the side effects of full expansion. Otherwise it is
+   * the header with its conditionals evaluated and nothing expanded (#2096:
+   * the parser does not skip an `#if 0` or `#ifdef` branch itself), or the
+   * preprocessed text when that compile failed.
    */
   private static _sourceOf(
     file: IDiscoveredFile,
@@ -850,28 +849,16 @@ class HeaderSources {
       readonly own: string;
     },
   ): IHeaderSource {
+    const language = HeaderSources._languageOf(file.type, text.own);
     return Object.freeze({
       text:
+        text.unexpanded === null ||
         HeaderSources._needsConditionalPreprocessing(text.raw) ||
-        HeaderSources._callsOwnMacro(text.raw)
+        OwnMacroUse.needsExpansion(text.raw, text.unexpanded, language)
           ? text.preprocessed
-          : (text.unexpanded ?? text.preprocessed),
-      language: HeaderSources._languageOf(file.type, text.own),
+          : text.unexpanded,
+      language,
     });
-  }
-
-  /**
-   * Whether a header calls a macro it defines outside a directive: the parser
-   * reads `DECLARE_BUFFER(generated)` as a call, not the declaration it
-   * writes, and so `DECL(generated)` through `#define DECL DECLARE_BUFFER`.
-   * One that is only defined (`#define SENSOR_SCALE(x) ((x) * 2)`) writes
-   * nothing the header declares.
-   */
-  private static _callsOwnMacro(content: string): boolean {
-    const names = [...content.matchAll(DEFINED_NAME)].map((match) => match[1]);
-    if (names.length === 0) return false;
-    const code = content.replace(/^[ \t]*#(?:.*\\\r?\n)*.*$/gm, "");
-    return names.some((name) => new RegExp(`\\b${name}[ \\t]*\\(`).test(code));
   }
 
   /**

@@ -166,17 +166,44 @@ constantExpression
     : conditionalExpression
     ;
 
+// In this order. A declaration that declares nothing comes last: C11 6.7p2
+// requires a declarator, a tag or an enumeration's members, so `static x;`
+// is C89's `static int x;`, where reading `x` as a typedef name would leave
+// it declaring nothing. `struct S;` and `SOME_MACRO;` have no other reading.
 declaration
-    : declarationSpecifiers initDeclaratorList? ';'
+    : declarationSpecifiers initDeclaratorList ';'
+    | implicitIntSpecifiers initDeclaratorList ';'
+    | declarationSpecifiers ';'
     | staticAssertDeclaration
     ;
 
+// C89's implicit int, which C99 removed and the targets' compilers still
+// accept: `extern f(void);` declares a function returning `int`. Only where
+// the specifiers cannot be read with a type: `extern size_t (strlen)(...)`
+// keeps `size_t` its type. A parameter may not leave its type out, so in
+// `void f(const MYTYPE);` `MYTYPE` stays one (#2745).
+implicitIntSpecifiers
+    : nonTypeSpecifier+
+    ;
+
+// C11 6.7.2p2: a declaration's specifiers hold at least one type specifier,
+// and a typedef name only as the sole one. So they end at the first point
+// after a type specifier where what follows can be the declarators:
+// `void f(uint8_t);` declares a function `f`. Read greedily, `f` was a second
+// type, a typedef name, and the declaration declared nothing (#2745).
 declarationSpecifiers
-    : declarationSpecifier+
+    : nonTypeSpecifier* typeSpecifier declarationSpecifier*?
     ;
 
 declarationSpecifiers2
-    : declarationSpecifier+
+    : nonTypeSpecifier* typeSpecifier declarationSpecifier*?
+    ;
+
+nonTypeSpecifier
+    : storageClassSpecifier
+    | typeQualifier
+    | functionSpecifier
+    | alignmentSpecifier
     ;
 
 declarationSpecifier
@@ -253,8 +280,10 @@ structDeclaration // The first two rules have priority order and cannot be simpl
     | staticAssertDeclaration
     ;
 
+// As declarationSpecifiers, which C11 6.7.2p2 governs alike: `uint32_t a : 3;`
+// is a field `a`, not an unnamed bit-field of two types (#2745).
 specifierQualifierList
-    : (typeSpecifier | typeQualifier) specifierQualifierList?
+    : typeQualifier* typeSpecifier (typeSpecifier | typeQualifier)*?
     ;
 
 structDeclaratorList
@@ -523,7 +552,7 @@ externalDeclaration
     ;
 
 functionDefinition
-    : declarationSpecifiers? declarator declarationList? compoundStatement
+    : (declarationSpecifiers | implicitIntSpecifiers)? declarator declarationList? compoundStatement
     ;
 
 declarationList
