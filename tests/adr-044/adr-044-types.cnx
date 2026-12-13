@@ -1,6 +1,6 @@
 // Types the ADR-044 E0955 fixtures name across a .cnx include: an enum, a
-// struct and a bitmap, none of them an integer, so a `clamp` or `wrap` on
-// any of them is E0955 (#1988).
+// struct, a bitmap and a function, which ADR-029 makes a callback type, none
+// of them an integer, so a `clamp` or `wrap` on any of them is E0955 (#1988).
 enum Mode {
     IDLE,
     RUN
@@ -14,3 +14,5 @@ bitmap8 Flags {
     LO[4],
     HI[4]
 }
+
+void Handler() {}

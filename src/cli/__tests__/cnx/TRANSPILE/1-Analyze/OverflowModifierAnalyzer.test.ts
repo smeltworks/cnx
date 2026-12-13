@@ -233,5 +233,33 @@ describe("OverflowModifierAnalyzer", () => {
       expect(found.declaredAt).toBeUndefined();
       expect(found.aboutItsPosition).toBe(true);
     });
+
+    // #2726 review: the declaration is found by the name the written type
+    // resolves to, not by its typing, which has none for an ADR-029 callback
+    it("is about the declaration of a callback type one include away", () => {
+      const { syntax, context } = testAnalysisContextFor(
+        [
+          '#include "lib.cnx"',
+          "void tick() { }",
+          "mut wrap Handler handler <- tick;",
+          "mut wrap Mode mode <- Mode.A;",
+        ].join("\n"),
+        {
+          cppMode: false,
+          helpers: { "lib.cnx": "void Handler() { }\nenum Mode { A, B }" },
+        },
+      );
+      const found = new OverflowModifierAnalyzer(context).analyze(syntax);
+      expect(
+        found.map((error) => [
+          error.declaredAt?.sourcePath.endsWith("lib.cnx"),
+          error.declaredAt?.line,
+          error.aboutItsPosition,
+        ]),
+      ).toEqual([
+        [true, 1, undefined],
+        [true, 2, undefined],
+      ]);
+    });
   });
 });

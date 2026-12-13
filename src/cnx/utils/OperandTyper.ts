@@ -43,6 +43,7 @@ import type THeaderMacro from "../types/THeaderMacro";
 import type IChainStep from "../types/IChainStep";
 import type IChainTyping from "../types/IChainTyping";
 import type IOperandType from "../types/IOperandType";
+import type INamedTypeResolution from "../types/INamedTypeResolution";
 import type TOverflowBehavior from "../types/TOverflowBehavior";
 import type IOverflowBoundsSyntax from "../types/syntax/IOverflowBoundsSyntax";
 import type ITargetDescription from "../types/ITargetDescription";
@@ -1139,6 +1140,31 @@ class OperandTyper {
     };
   }
 
+  /**
+   * The name a written named type resolves to: ADR-057's ladder over the
+   * program's one answer, as for every `TypeNameLadder` caller; null for a
+   * type that is not a named one. `typeOfWritten` types a named type by it,
+   * and a diagnostic about one finds its declaration by it, so one spelling
+   * is never resolved two ways (#2726 review).
+   */
+  static writtenTypeName(
+    type: TTypeSyntax,
+    ctx: ITypingContext,
+    at: { line: number; column: number },
+  ): INamedTypeResolution | null {
+    return TypeNameLadder.classifyNamed(
+      type,
+      ctx.program.lexicalFrameAt(ctx.sourceFile, at).scopePath,
+      {
+        scopeTypeCName: OperandTyper.scopeTypeCNameIn(ctx),
+        qualifiedTypeName: (written: string) =>
+          ctx.program.qualifiedTypeName(ctx.sourceFile, written),
+        memberCName: (scopePath: string, name: string) =>
+          ctx.program.memberOf(scopePath, name)?.fullyQualifiedCName,
+      },
+    );
+  }
+
   static typeOfWritten(
     type: TTypeSyntax,
     ctx: ITypingContext,
@@ -1168,27 +1194,15 @@ class OperandTyper {
         ctx,
       );
     }
-    // ADR-057's qualification is the program's one answer, as for every
-    // `TypeNameLadder` caller; whether the result is a cnx type this file
-    // sees is `declaresNamedType` (#1668 review: the trio was spelled out
-    // here by hand)
-    const cName =
-      TypeNameLadder.classifyNamed(
-        type,
-        ctx.program.lexicalFrameAt(ctx.sourceFile, at).scopePath,
-        {
-          scopeTypeCName: OperandTyper.scopeTypeCNameIn(ctx),
-          qualifiedTypeName: (written: string) =>
-            ctx.program.qualifiedTypeName(ctx.sourceFile, written),
-          memberCName: (scopePath: string, name: string) =>
-            ctx.program.memberOf(scopePath, name)?.fullyQualifiedCName,
-        },
-      )?.name ?? null;
+    // Whether the name is a cnx type this file sees is `declaresNamedType`
+    // (#1668 review: the trio was spelled out here by hand)
+    const cName = OperandTyper.writtenTypeName(type, ctx, at)?.name ?? null;
     if (cName !== null && OperandTyper.declaresNamedType(cName, ctx)) {
       return OperandTyper.fromType({ kind: "struct", name: cName }, [], ctx);
     }
-    // A header's type, by its spelling
-    return OperandTyper.headerTypeNamed(type.text, ctx);
+    // A header's type, by the name the ladder resolved, never the spelling:
+    // `global.uint8_t` is `uint8_t` (#2726 review)
+    return OperandTyper.headerTypeNamed(cName ?? type.text, ctx);
   }
 
   /** A bound name's value: a local, a variable, or a header's variable */

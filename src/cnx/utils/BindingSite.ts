@@ -12,6 +12,7 @@ import type ITypingContext from "../types/ITypingContext";
 import type TExpression from "../types/syntax/TExpression";
 import type IFunctionSymbol from "../types/symbols/IFunctionSymbol";
 import type TSymbol from "../types/symbols/TSymbol";
+import type TAnySymbol from "../types/symbols/TAnySymbol";
 import OperandTyper from "./OperandTyper";
 
 class BindingSite {
@@ -67,6 +68,16 @@ class BindingSite {
     context: Pick<ITypingContext, "program" | "sourceFile">,
     kind?: TSymbol["kind"],
   ): ISourceSite | undefined {
+    const symbol = BindingSite.declarationOfCName(cName, context, kind);
+    return symbol && BindingSite.ofSymbol(symbol);
+  }
+
+  /** The declaration `ofCName` places, for a caller that needs what it is */
+  static declarationOfCName(
+    cName: string | null,
+    context: Pick<ITypingContext, "program" | "sourceFile">,
+    kind?: TSymbol["kind"],
+  ): TAnySymbol | undefined {
     if (cName === null) return undefined;
     const found = context.program
       .symbolTable()
@@ -77,10 +88,10 @@ class BindingSite {
           (candidate.sourceFile === context.sourceFile ||
             context.program.seesForeignSymbol(context.sourceFile, candidate)),
       );
-    const symbol =
+    return (
       found.find((candidate) => candidate.sourceFile === context.sourceFile) ??
-      found[0];
-    return symbol && BindingSite.ofSymbol(symbol);
+      found[0]
+    );
   }
 
   /** #1402: where `scopePath.name` is declared, by the binder's identity */

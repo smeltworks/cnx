@@ -2,7 +2,8 @@
 // test-adr: 044
 // ADR-044 "Bounded `clamp` and `wrap`", declaration errors: a `clamp` or
 // `wrap` stands only on an integer type (E0955, #1988). The type here is an
-// enum, a struct or a bitmap named across one .cnx include, and the modifier is written on a
+// enum, a struct, a bitmap or a callback type (ADR-029) named across one .cnx
+// include, and the modifier is written on a
 // file-scope variable, in a function body, on a function's result, on a scope
 // member, in a scope method and in a for header.
 //
@@ -12,6 +13,10 @@
 
 mut wrap Mode fileMode <- Mode.IDLE;
 mut wrap u8 fileCount <- 0;
+
+void tick() {}
+
+mut wrap Handler handler <- tick;
 
 clamp Point origin() {
     return { x: 0 };

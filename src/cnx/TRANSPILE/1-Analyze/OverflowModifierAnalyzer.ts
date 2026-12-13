@@ -30,6 +30,7 @@ import BindingSite from "../../utils/BindingSite";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
 import DeclarationParts from "../../utils/DeclarationParts";
 import EssentialCategory from "../../utils/EssentialCategory";
+import ESourceLanguage from "../../utils/types/ESourceLanguage";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import OverflowBounds from "../../utils/OverflowBounds";
@@ -85,21 +86,53 @@ class OverflowModifierAnalyzer {
     }
   }
 
+  /**
+   * E0955 for a type that is not an integer, or a header's type cnx does
+   * not read (#2726 review): a pointer, or one built through a macro, where
+   * cnx cannot tell that it is an integer rather than knowing it is not.
+   * Whether the type is named and where it is declared are one answer, the
+   * name `OperandTyper.writtenTypeName` resolves.
+   */
   private notInteger(
     overflow: TOverflowBehavior,
     type: TTypeSyntax,
     typed: IOperandType | null,
   ): void {
-    const declaredAt = OverflowModifierAnalyzer.isNamed(type)
-      ? BindingSite.ofCName(typed?.typeName ?? null, this.context)
-      : undefined;
+    const element = OverflowModifierAnalyzer.elementOf(type);
+    const named = OperandTyper.writtenTypeName(
+      element,
+      this.context,
+      element.span,
+    );
+    const declaration =
+      named === null
+        ? undefined
+        : BindingSite.declarationOfCName(named.name, this.context);
+    // A file that includes a foreign header may name a type no header cnx
+    // read declares, `FILE` the standing example; anywhere else a named type
+    // is declared, or `UndeclaredTypeAnalyzer` stopped 2.1 before this
+    invariant(
+      named === null ||
+        declaration !== undefined ||
+        this.context.includesForeignHeader,
+      `2.1 places every named type before ADR-044's check ('${type.text}')`,
+    );
+    const unread =
+      typed === null &&
+      named !== null &&
+      declaration?.sourceLanguage !== ESourceLanguage.Cnx;
     this.found.push({
       code: "E0955",
       span: type.span,
-      ...(declaredAt ? { declaredAt } : { aboutItsPosition: true }),
-      message: `'${overflow}' cannot stand on '${type.text}', which is not an integer type`,
-      helpText:
-        "A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type. Remove it (ADR-044).",
+      ...(declaration
+        ? { declaredAt: BindingSite.ofSymbol(declaration) }
+        : { aboutItsPosition: true }),
+      message: unread
+        ? `'${overflow}' cannot stand on '${type.text}', which cnx does not read as an integer type`
+        : `'${overflow}' cannot stand on '${type.text}', which is not an integer type`,
+      helpText: unread
+        ? "A `clamp` or `wrap` stands only on a type cnx reads as an integer, and cnx does not read a header's pointer, or a type it cannot see through, such as one a macro builds. Remove it, or write a cnx or C integer type (ADR-044)."
+        : "A `clamp` or `wrap` decides what an integer does when an operation leaves its range, so it stands only on an integer type: u8 to u64, i8 to i64, or a C integer type other than plain `char`. Remove it (ADR-044).",
     });
   }
 
@@ -231,21 +264,6 @@ class OverflowModifierAnalyzer {
     return type.kind === "array"
       ? OverflowModifierAnalyzer.elementOf(type.element)
       : type;
-  }
-
-  /** A type a declaration elsewhere names, so the error is about that one */
-  private static isNamed(type: TTypeSyntax): boolean {
-    switch (type.kind) {
-      case "array":
-        return OverflowModifierAnalyzer.isNamed(type.element);
-      case "user":
-      case "scoped":
-      case "global":
-      case "qualified":
-        return true;
-      default:
-        return false;
-    }
   }
 }
 
