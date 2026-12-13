@@ -44,27 +44,34 @@ This is a source of countless bugs:
 - Intermittent failures (works on my machine!)
 - Security vulnerabilities (information leaks)
 
-## Decision: Hybrid Approach
+## Decision: Defined Before Use, With Zero Storage as a Defense
 
-cnx uses a **hybrid approach** that combines the best of Go-style and Rust-style:
+A variable is defined by its initializer or by a write. **A read of a variable before the
+program defines it is an error (E0381)**, whatever kind of variable it is:
 
-| Scope                         | Behavior                                                                                                 | Rationale                                                  |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| **Global variables**          | Zero-initialized, unless its bounds exclude 0 or a bitmap's field initializers set it (ADR-044, ADR-034) | Embedded pattern: declare globally, initialize in `init()` |
-| **Scope/namespace variables** | Zero-initialized, unless its bounds exclude 0 or a bitmap's field initializers set it (ADR-044, ADR-034) | Same as globals                                            |
-| **Local variables**           | **Error on use before initialization**                                                                   | Catches bugs at compile time                               |
+| Variable           | A read before it is defined | Its storage before it is defined |
+| ------------------ | --------------------------- | -------------------------------- |
+| **Global**         | Error (E0381)               | Its type's zero (below)          |
+| **Scope variable** | Error (E0381)               | Its type's zero (below)          |
+| **Local**          | Error (E0381)               | Its type's zero (below)          |
 
-The local rule covers every part of a local: a field, a nested field and an
-array element read before it is assigned are each an error (E0381), as the
-local itself is. A type's default value does not count as initialization: an
-enum's zero enumerator (ADR-017) is the value an unassigned enum local, field or
-element holds, not an assignment of it (owner ruling on #1980, 2026-10-10). A
-callback's ADR-029 default is the same: a local struct's callback field, or an
-element of a local callback array, read before it is assigned is E0381
-(`Ticker t; t.handler();`). A global or scope variable declared without an
-initializer holds its type's default, which is where a default is observed. A
-bounded one is not defined by it, and must be written before it is read
-([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)).
+Zero storage is defensive programming, not a definition. Every declaration without an
+initializer has its storage set to its type's zero, `low` for a bounded integer whose
+bounds exclude 0 ([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)), and a
+bitmap's field initializers ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers)),
+so storage never holds an indeterminate value. A variable that nothing has written is not
+defined, even though its storage holds that zero, and a program never reads it.
+
+The rule covers every part of a variable: a field, a nested field and an array element
+read before it is written are each an error (E0381), as the variable itself is. A type's
+default value does not count as a write: an enum's zero enumerator (ADR-017) is what an
+unwritten enum variable, field or element holds, not an assignment of it, and a callback's
+ADR-029 default is the same (`Ticker t; t.handler();` is E0381).
+
+The compiler accepts a read only where it can show that a definition runs first, on every
+path to the read. Where it cannot, the read is E0381. A write that may not run before the
+read, such as one in an `if` with no `else` or in a loop body that may not run, does not
+define the variable for that read.
 
 A declaration's own initializer cannot read it at all, in any context: the
 variable is defined once its declaration closes, so `u32 n <- n + 1` names
@@ -76,15 +83,22 @@ defined above it, or `Tally t(LATER);` above `const u8 LATER <- 3;`, is E0433
 
 This decision aligns with ADR-008 (Language-Level Bug Prevention), Section 6: Uninitialized Variables.
 
-### Why This Hybrid?
+### Why Defined Before Use?
 
-1. **Globals need zero-init**: The embedded `global + init()` pattern requires globals to have a known state before `init()` runs
-2. **Locals should error**: Reading an uninitialized local variable is almost always a bug
-3. **Best of both worlds**: Safe defaults for embedded patterns, strict checking for function-local code
+1. **A read of an unwritten variable is a bug**: whether its storage holds garbage or zero,
+   the program uses a value it never chose. Zero hides the bug rather than removing it: a
+   zero divisor, a `NULL` handle, a count that starts where nobody decided it should
+2. **One rule for every variable**: a global, a scope variable and a local are judged
+   alike, so no reader has to know which kind a variable is to know whether a read is legal
+3. **Zero storage still pays for itself**: a read the compiler cannot see, such as C code
+   reading an exported global or a debugger, finds a known value, and a global's zero
+   costs nothing at run time
 
 ## Implementation
 
-### Global Variables (Zero-Initialized)
+### Storage Before a Definition
+
+Until the program writes it, a declaration without an initializer holds:
 
 | Type                                     | Zero Value                                                                                                                              |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -101,12 +115,12 @@ This decision aligns with ADR-008 (Language-Level Bug Prevention), Section 6: Un
 #### cnx Code (Global Scope)
 
 ```cnx
-// Global variables - zero initialized
-u32 count; // count = 0
-bool flag; // flag = false
-u8[256] buffer; // All bytes = 0
-Point origin; // origin.x = 0, origin.y = 0
-UART uart1; // All fields = 0
+// Storage set, and nothing defined: each is written before it is read
+mut u32 count; // storage 0
+mut bool flag; // storage false
+mut u8[256] buffer; // every byte 0
+mut Point origin; // every field 0
+mut UART uart1; // every field 0
 ```
 
 #### Generated C
@@ -124,29 +138,42 @@ UART uart1 = {0};
 > `int`→enum narrowing when the aggregate's first field is an enum, whereas `{}`
 > is valid for every aggregate. Scalars are unaffected (`count = 0`, `flag = false`).
 
-### Local Variables (Error on Use Before Init)
+### A Read Before a Definition (E0381)
 
-Local variables inside functions follow Rust-style checking:
+Every variable follows Rust-style checking:
 
 ```cnx
+mut u32 count;
+mut u32 seeded <- 0;
+
+u32 total() {
+    return count; // ERROR E0381: nothing has written 'count'
+}
+
+u32 next() {
+    seeded +<- 1; // OK: its initializer defines it
+    return seeded;
+}
+
 void example() {
-    i32 value; // Declared but not initialized
+    i32 value; // Declared, not defined
 
     Console.print(value); // ERROR E0381: use of uninitialized variable 'value'
 
-    value <- 42; // Now initialized
+    value <- 42; // Now defined
     Console.print(value); // OK
 }
 ```
 
 A `for` header's declaration is a local like any other. A read of it before it is written is
-E0381, at the header's condition and update as in the loop's body, and one written without an
-initializer starts at its type's zero, as every declaration does.
+E0381, at the header's condition and update as in the loop's body. One written without an
+initializer holds its type's zero, which does not define it.
 
 ```cnx
 for (mut u32 i; i < 4; i +<- 1) { } // ERROR E0381: the condition reads 'i' first
-for (mut u32 i; count < 4; count +<- 1) {
-    i <- count; // OK: written before it is read, and it started at 0
+mut u32 n <- 0;
+for (mut u32 i; n < 4; n +<- 1) {
+    i <- n; // OK: written before it is read
 }
 ```
 
@@ -190,84 +217,53 @@ error[E0381]: use of uninitialized variable 'value'
 
 ## Rationale
 
-### Why Zero-Init for Globals?
+### Why Zero Storage, When No Read Sees It?
 
-1. **Embedded reality**: Many variables are legitimately initialized later in `init()`
-2. **Predictable**: Every global has a known initial state
-3. **No runtime cost**: Global zero-init happens in .bss, no code needed
-4. **C-compatible**: `= {0}` is valid C and widely understood
+1. **Defense in depth**: a read the compiler cannot see, such as C code reading an exported
+   global, a debugger or a fault handler, finds a known value, never garbage
+2. **No runtime cost** for a global: its zero is in `.bss`, with no code
+3. **C-compatible**: `= {0}` is valid C and widely understood
 
-### Why Errors for Locals?
+Zero storage is not a definition, and nothing in cnx reads it as one.
 
-1. **Catches bugs**: Reading an uninitialized local is almost always a bug
-2. **Explicit intent**: Forces developer to think about initial state
-3. **No false positives**: Simple flow analysis without Rust's complexity
-4. **Aligns with ADR-008**: Language-level bug prevention
+### Why an Error for Every Variable?
 
-### Go's Philosophy (Applied to Globals)
+1. **Catches bugs**: reading a variable nothing wrote is almost always a bug
+2. **Explicit intent**: the program says what each variable holds before it is read
+3. **One rule**: a global, a scope variable and a local are judged alike
+4. **Aligns with ADR-008**: language-level bug prevention
+
+### Go's Zero Values, as Storage Only
 
 > "When memory is allocated to store a value, either through a declaration or make or new, and no explicit initialization is provided, the memory is given a zero value."
 > — The Go Programming Language Specification
 
-cnx adopts this philosophy **for global variables**.
-
-## Zero Values Are Useful (for Globals)
-
-Go demonstrates that zero values are often the right default for global state:
-
-```go
-var count int        // 0 - ready for counting
-var buffer []byte    // nil - ready for append
-var wg sync.WaitGroup // ready to use
-```
-
-In cnx globals:
+cnx keeps Go's zero storage and not Go's reading of it: the zero is what storage holds
+before a definition, and a program reads a variable only after defining it.
 
 ```cnx
-u32 count; // 0 - ready for incrementing
-u8[256] buffer; // All zeros - ready for data
-bool initialized; // false - correct initial state
+mut u32 pending; // storage 0: `pending +<- 1` before a write is E0381
+mut u32 count <- 0; // defined: ready for counting
 ```
 
-## Implications for Classes
+## The `global + init()` Pattern
 
-The global declaration + init() pattern relies on zero initialization:
+A global written in `init()` is not defined until that write runs:
 
 ```cnx
 u32 UART1_BASE <- 0x40011000;
 
-UART uart1; // Zero-initialized: all fields = 0
+mut UART uart1; // storage zero, not defined
 
 void init() {
-    // Before this line, uart1 exists but is "empty"
-    uart1 <- UART(UART1_BASE);
-}
-
-void main() {
-    init();
-    uart1.send(data, len); // Safe: uart1 is fully initialized
+    uart1 <- UART(UART1_BASE); // defines uart1
 }
 ```
 
-### Detecting Uninitialized State
-
-For debugging, classes can check if they've been initialized:
-
-```cnx
-class UART {
-    u32 baseAddress;  // 0 if uninitialized
-
-    public bool isInitialized() {
-        return baseAddress != 0;
-    }
-
-    public void send(u8* data, u32 len) {
-        // Optional: check initialization in debug builds
-        // assert(isInitialized());
-        ...
-    }
-}
-```
+A read of `uart1` before `init()`'s write is E0381. A program does not read a variable to
+learn whether it is defined: an `isInitialized()` that tests a field against 0 reads zero
+storage, which is the read this rule rejects. Keep that state in a variable the program
+defines, such as `mut bool uartReady <- false;`.
 
 ## Default Parameter Values
 
@@ -296,13 +292,14 @@ No grammar changes needed. This is a code generation decision.
 
 ### Zero Initialization
 
-Every declaration without an initializer starts with an initialized value: zero, except a
+Every declaration without an initializer has its storage set: to zero, except a
 bounded place whose bounds exclude 0, which starts at `low`
 ([ADR-044](adr-044-primitive-types.md#bounded-clamp-and-wrap)), and a bitmap, whose
 field initializers set its starting value
 ([ADR-034](adr-034-bit-fields.md#field-bounds-and-initializers)). There is no form of
-cnx declaration that yields an indeterminate value, so the C a reader is used to
-has no counterpart here:
+cnx declaration whose storage is indeterminate, so the C a reader is used to has no
+counterpart here. That storage is a defense, not a definition: the variable is defined
+only by its initializer or a write (Decision).
 
 ```cnx
 u32 count;
@@ -347,46 +344,21 @@ comment"). C++'s `nullptr` is not an integer constant, so it carries none.
 
 ## Examples
 
-### Before and After init()
-
-```cnx
-u32 UART1_BASE <- 0x40011000;
-
-UART uart1;
-UART uart2;
-
-void init() {
-    uart1 <- UART(UART1_BASE);
-    // uart2 intentionally left uninitialized (all zeros)
-}
-
-void main() {
-    init();
-
-    if (uart1.isInitialized()) {
-        uart1.send(data, len); // OK
-    }
-
-    if (uart2.isInitialized()) {
-        uart2.send(data, len); // Never runs - uart2.baseAddress = 0
-    }
-}
-```
-
 ### Counter Pattern
 
 ```cnx
-mut u32 errorCount; // Starts at 0
+mut u32 errorCount <- 0; // Defined: starts at 0
 
 void handleError() {
-    errorCount +<- 1; // Increment from 0
+    errorCount +<- 1;
 }
 ```
 
 ### Buffer Pattern
 
 ```cnx
-u8[1024] rxBuffer; // All zeros
+mut u8[1024] rxBuffer; // Storage zero: each element is written before it is read
+mut u32 rxIndex <- 0;
 
 void receive(u8 byte) {
     rxBuffer[rxIndex] <- byte;
@@ -396,14 +368,14 @@ void receive(u8 byte) {
 
 ## Comparison with Other Languages
 
-| Language | Uninitialized Variable                                    |
-| -------- | --------------------------------------------------------- |
-| C        | Undefined behavior                                        |
-| C++      | Undefined for primitives, default constructor for objects |
-| Go       | Zero value                                                |
-| Rust     | Compile error                                             |
-| Java     | Zero for primitives, null for objects                     |
-| **cnx**  | **Zero value**                                            |
+| Language | Uninitialized Variable                                     |
+| -------- | ---------------------------------------------------------- |
+| C        | Undefined behavior                                         |
+| C++      | Undefined for primitives, default constructor for objects  |
+| Go       | Zero value                                                 |
+| Rust     | Compile error                                              |
+| Java     | Zero for primitives, null for objects                      |
+| **cnx**  | **Compile error (E0381); storage holds zero as a defense** |
 
 ## Research: Go's Zero Initialization Experience
 
@@ -437,10 +409,11 @@ cnx sidesteps these issues by design:
 
 - **No maps/slices**: Static allocation only (ADR-003)
 - **No pointers in user code**: Pass-by-reference hides them (ADR-006)
-- **Structs are values**: Zero initialization is always safe
+- **Structs are values**: Zero storage is always a safe defense
 - **No channels**: Not applicable to embedded
 
-cnx operates in **Go's safe subset** where zero initialization is proven to work.
+cnx operates in **Go's safe subset**, where zero storage is a safe defense. It still
+rejects a read of it (Decision).
 
 ## Research: Rust's Compile-Time Enforcement
 
@@ -494,22 +467,10 @@ The learning curve is real: ["Senior engineers may struggle for weeks/months or 
 | **C (undefined)**        | Fast                         | Bugs, CVEs, undefined behavior            |
 | **Rust (compile error)** | Safest                       | Learning curve, false positives, friction |
 | **Go (zero value)**      | Simple, safe for value types | Panics on reference types                 |
-| **cnx (hybrid)**         | Best of both worlds          | Slightly more complex rules               |
+| **cnx**                  | Rust's error, Go's storage   | A read must follow a write it can show    |
 
-### cnx's Hybrid Approach
-
-| Scope             | Behavior                              | Why                                   |
-| ----------------- | ------------------------------------- | ------------------------------------- |
-| **Globals**       | Zero-initialized (Go-style)           | Embedded `init()` pattern requires it |
-| **Scope members** | Zero-initialized (Go-style)           | Same as globals                       |
-| **Locals**        | Error on use before init (Rust-style) | Catches bugs at compile time          |
-
-### Why This Works
-
-1. **No reference type problems**: cnx is all value types, so zero-init is always safe for globals
-2. **Catches local bugs**: Uninitialized local reads are almost always bugs
-3. **Supports embedded patterns**: The `global + init()` pattern works naturally
-4. **Simple mental model**: Globals are zero, locals must be initialized
+cnx takes Rust's rule for every variable and Go's zero storage as a defense behind it
+(Decision).
 
 <!-- MATRIX-NONE -->
 
