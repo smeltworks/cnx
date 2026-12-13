@@ -226,6 +226,34 @@ default, and the name says which apply: `cnx_safe_div_u8_wrap_bounds_into_clamp_
 n, d, k, 10U, 20U, 0U, 11U)`. `ReservedCnxName.safeDivisionHelper` builds it. A call with no
 bounds keeps its helper and its bytes.
 
+### Defined before read
+
+ADR-015's E0381 analysis tracks a variable as initialized or not, and treats a global or scope
+variable as initialized because C zero-initializes it. A bounded place is tracked beside that, by
+path: `""` for a bounded variable, `width` or `first.width` for a bounded field at any depth
+(`InitializationAnalyzer`). An array of a struct with a bounded field is one path, since its
+elements are not told apart. A path is undefined until a write of it, or of a place holding it,
+and a struct initializer defines only the paths it lists (`WrittenFields`). A read that reaches an
+undefined path is E0381; reading a whole struct reaches every path under it.
+
+- **File-level places** start each function, and each global or scope variable's initializer,
+  as they were declared, so a write in one function does not define the place in another. A
+  global another file declares is tracked from its first use here, from the facts 1.3 recorded on
+  its symbol, `initializerFields` among them.
+- **Branches** keep a path undefined after an `if` or `switch` unless every way through writes it;
+  a `switch` without a `default` includes the way through no case. ADR-015's own analysis keeps
+  what either arm assigned (#2059); the bounded paths do not follow it.
+- **Call arguments** still count as initialized after the call (#2028), but a bounded path is
+  checked when the argument is read, whether the parameter takes it by value or by address: the
+  callee reads what it is passed, and nothing shows it writes first.
+- **Writes** through a subscript or a bit range define nothing, so a bounded array is defined by
+  an initializer or a whole-array write.
+
+Storage follows the same facts: an unwritten bounded variable or field starts at `low` when its
+bounds exclude 0 (`OverflowBounds.start`, planned by `FilePlanner.planBoundedStarts` and
+`StructDefault.fieldsOf`), and a struct initializer that leaves fields out writes each field's
+default in declaration order, a callback's function and an enum's default member included.
+
 ## Whole-bitmap operations
 
 `cnx@0.4.1` emits whole-bitmap arithmetic as arithmetic on the backing integer: `timing +<- 1`

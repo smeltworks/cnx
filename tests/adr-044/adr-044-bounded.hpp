@@ -21,6 +21,8 @@ typedef struct Dial {
 extern uint8_t sharedLevel;
 extern int8_t sharedSwing;
 extern uint8_t sharedRing[2];
+extern uint8_t sharedUnwritten;
+extern Dial sharedDial;
 
 /* Function prototypes */
 uint8_t percentOf(const uint8_t raw);

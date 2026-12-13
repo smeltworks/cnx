@@ -1368,21 +1368,21 @@ E0912 is about how a literal is spelled, so it fires wherever a literal can be w
 
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |
-| global variable    | same file               | warn     |
-| top-level function | same file               | warn     |
-| scope member       | same file               | warn     |
-| scope method       | same file               | warn     |
-| for header         | same file               | warn     |
-| global variable    | imported direct         | warn     |
-| top-level function | imported direct         | warn     |
-| scope member       | imported direct         | warn     |
-| scope method       | imported direct         | warn     |
-| for header         | imported direct         | warn     |
-| global variable    | imported transitive     | warn     |
-| top-level function | imported transitive     | warn     |
-| scope member       | imported transitive     | warn     |
-| scope method       | imported transitive     | warn     |
-| for header         | imported transitive     | warn     |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
 | global variable    | exercised from one away | warn     |
 | top-level function | exercised from one away | warn     |
 | scope member       | exercised from one away | warn     |
@@ -1394,7 +1394,7 @@ E0912 is about how a literal is spelled, so it fires wherever a literal can be w
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: a bounded place can be read in every context, and from a declaration in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
+warn: the rule can fire inside an included file that another file includes, on a bounded place that file reads before writing; no fixture occupies those cells.
 
 `bounded-constant` is E0868 for a literal or folded value stored into a bounded place outside its bounds.
 

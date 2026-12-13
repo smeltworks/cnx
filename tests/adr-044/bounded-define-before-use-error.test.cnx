@@ -1,0 +1,110 @@
+// test-error
+// test-adr: 044
+// ADR-044: a bounded place is defined by an initializer or by a write. A read
+// before a write is E0381, in a global as in a local, and a write in another
+// function does not count: nothing shows it ran first. Every read context is
+// here: a global's and a scope variable's initializer, a function, a scope
+// method and a for header.
+mut wrap(10, 20) u8 circle;
+mut clamp(0, 19) u8 channel;
+mut wrap(10, 20) u8 ring <- 12;
+mut wrap(10, 20) u8 written;
+
+u8 copied <- circle;
+u8 copiedRing <- ring;
+
+struct Slot {
+    clamp(1, 8) u8 width;
+    u8 tag;
+}
+
+u8 keep(Slot s) {
+    return s.tag;
+}
+
+void fill(mut wrap(10, 20) u8 place) {
+    place <- 15;
+}
+
+void init() {
+    circle <- 15;
+}
+
+u8 tick() {
+    u8 now <- circle;
+    u8 c <- channel;
+    u8 next <- ring;
+    written <- 11;
+    u8 after <- written;
+    return now + c + next + after;
+}
+
+u8 use() {
+    Slot slot <- { tag: 3 };
+    u8 t <- slot.tag;
+    u8 w <- slot.width;
+    u8 kept <- keep(slot);
+    Slot full <- { width: 2, tag: 4 };
+    u8 fine <- keep(full);
+    return t + w + kept + fine;
+}
+
+u8 branches(u8 pick) {
+    mut u8 total <- 0;
+    mut wrap(10, 20) u8 both;
+    if (pick = 1) {
+        both <- 11;
+    } else {
+        both <- 12;
+    }
+    mut wrap(10, 20) u8 either;
+    if (pick = 1) {
+        either <- 11;
+    } else {
+        total +<- 1;
+    }
+    mut wrap(10, 20) u8 every;
+    switch (pick) {
+        case 1 {
+            every <- 11;
+        }
+        default {
+            every <- 12;
+        }
+    }
+    mut wrap(10, 20) u8 some;
+    switch (pick) {
+        case 1 {
+            some <- 11;
+        }
+        default {
+            total +<- 1;
+        }
+    }
+    return total + both + either + every + some;
+}
+
+void passed() {
+    fill(circle);
+}
+
+scope Gauge {
+    u8 seen <- channel;
+    u8 seenRing <- ring;
+
+    u8 read() {
+        return channel;
+    }
+}
+
+u8 counted() {
+    mut u8 total <- 0;
+    for (u8 i <- circle; i < 30; i +<- 1) {
+        total +<- 1;
+    }
+    return total;
+}
+
+void late() {
+    circle <- 16;
+}

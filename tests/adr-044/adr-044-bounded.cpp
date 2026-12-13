@@ -37,6 +37,12 @@ int8_t sharedSwing = 0;
 
 uint8_t sharedRing[2] = {10U, 10U};
 
+// Declared with no initializer, so an includer that reads one before writing
+// it is E0381 (bounded-define-before-use)
+uint8_t sharedUnwritten = 10U;
+
+Dial sharedDial = {};
+
 uint8_t percentOf(const uint8_t raw) {
     return cnx_clamp_bounds_u8(raw, 0U, 100U);
 }

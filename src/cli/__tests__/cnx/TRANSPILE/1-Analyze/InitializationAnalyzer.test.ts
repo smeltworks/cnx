@@ -1546,4 +1546,138 @@ describe("InitializationAnalyzer", () => {
       ]);
     });
   });
+
+  // ========================================================================
+  // ADR-044 (#2602): a bounded place is defined before it is read
+  // ========================================================================
+
+  describe("bounded places (ADR-044)", () => {
+    /** Each E0381 as the place it names */
+    function undefinedReads(code: string): string[] {
+      const analyzer = new InitializationAnalyzer(contextFor(code));
+      return analyzer
+        .analyze(ProgramLowering.program(parse(code), null))
+        .map((error) => `${error.code} ${error.variable}`);
+    }
+
+    const structs = `
+      struct Slot {
+        clamp(1, 8) u8 width;
+        u8 tag;
+      }
+      struct Rack {
+        Slot first;
+        Slot[2] spare;
+        u8 count;
+      }
+    `;
+
+    it("finds a bounded field at any depth, and an array of them as one place", () => {
+      const code = `${structs}
+        u8 read() {
+          Rack rack <- { count: 1, first: { tag: 2 } };
+          u8 a <- rack.count;
+          u8 b <- rack.first.tag;
+          u8 c <- rack.first.width;
+          u8 d <- rack.spare[0].tag;
+          return a + b + c + d;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual([
+        "E0381 rack.first.width",
+        "E0381 rack.spare",
+      ]);
+    });
+
+    it("defines the parts under a member written whole, except those its initializer leaves out", () => {
+      const code = `${structs}
+        u8 write() {
+          mut Rack rack <- { count: 1 };
+          rack.first <- { tag: 2 };
+          u8 a <- rack.first.width;
+          rack.first.width <- 3;
+          u8 b <- rack.first.width;
+          Slot copy <- rack.first;
+          return a + b + copy.tag;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 rack.first.width"]);
+    });
+
+    it("defines nothing through a subscript, and everything through a whole write", () => {
+      const code = `
+        u8 fill() {
+          mut wrap(10, 20) u8[2] ring;
+          ring[0] <- 11;
+          u8 a <- ring[0];
+          ring <- [12*];
+          u8 b <- ring[1];
+          return a + b;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 ring"]);
+    });
+
+    it("forgets a write a loop body may not run, and keeps one every way through makes", () => {
+      const code = `
+        mut wrap(10, 20) u8 level;
+        u8 loop(u8 n) {
+          while (n > 0) {
+            level <- 11;
+          }
+          u8 a <- level;
+          return a;
+        }
+        u8 nested(u8 pick) {
+          switch (pick) {
+            case 1 {
+              if (pick = 1) {
+                level <- 11;
+              } else {
+                level <- 12;
+              }
+            }
+            default {
+              level <- 13;
+            }
+          }
+          return level;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 level"]);
+    });
+
+    it("checks a bounded argument whatever the parameter, and leaves an unbounded one to #2028", () => {
+      const code = `
+        void set(mut wrap(10, 20) u8 place) {
+          place <- 15;
+        }
+        void raw(mut u8 place) {
+          place <- 1;
+        }
+        void call() {
+          mut wrap(10, 20) u8 bounded;
+          mut u8 plain;
+          set(bounded);
+          raw(plain);
+          u8 after <- plain;
+          set(bounded);
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 bounded", "E0381 bounded"]);
+    });
+
+    it("starts a scope variable's initializer from its declaration", () => {
+      const code = `
+        mut clamp(0, 19) u8 channel;
+        void set() {
+          channel <- 4;
+        }
+        scope Gauge {
+          u8 seen <- channel;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 channel"]);
+    });
+  });
 });

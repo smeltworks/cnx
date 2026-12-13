@@ -1,0 +1,35 @@
+// test-error
+// test-adr: 044
+// ADR-044 (#2602): a bounded global another file declares with no initializer
+// is defined by a write, not by ADR-015's zero, so reading it here before this
+// file writes it is E0381 in every context that can read it (direct include).
+#include "adr-044-bounded.cnx"
+
+u8 copied <- sharedUnwritten;
+u8 copiedLevel <- sharedLevel;
+
+scope Gauge {
+    u8 seen <- sharedDial.level;
+
+    u8 read() {
+        return sharedUnwritten;
+    }
+}
+
+u8 first() {
+    return sharedDial.level;
+}
+
+u8 counted() {
+    mut u8 total <- 0;
+    for (u8 i <- sharedUnwritten; i < 30; i +<- 1) {
+        total +<- 1;
+    }
+    return total;
+}
+
+u8 written() {
+    sharedUnwritten <- 12;
+    sharedDial <- { level: 40 };
+    return sharedUnwritten + sharedDial.level + sharedLevel;
+}

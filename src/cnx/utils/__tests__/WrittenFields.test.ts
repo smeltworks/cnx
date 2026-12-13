@@ -1,0 +1,63 @@
+/**
+ * Unit tests for WrittenFields: which fields a value written whole writes
+ * (ADR-044, #2602).
+ */
+import { describe, it, expect } from "vitest";
+import WrittenFields from "../WrittenFields";
+import CnxSourceParser from "../../PARSE/2-Parse/CnxSourceParser";
+import SyntaxLowering from "../../PARSE/2-Parse/SyntaxLowering";
+import type TExpression from "../../types/syntax/TExpression";
+
+/** The initializer of `x` in `void main() { Rack x <- <source>; }`, lowered */
+function initializer(source: string): TExpression {
+  const { tree, parseErrors } = CnxSourceParser.parse(
+    `void main() { Rack x <- ${source}; }`,
+  );
+  expect(parseErrors).toEqual([]);
+  const main = tree.declaration()[0].functionDeclaration()!;
+  const declaration = main.block().statement()[0].variableDeclaration()!;
+  return SyntaxLowering.expression(declaration.expression()!);
+}
+
+describe("WrittenFields (ADR-044, #2602)", () => {
+  describe("of", () => {
+    it("lists a struct initializer's fields, each with its own", () => {
+      expect(
+        WrittenFields.of(initializer("{ tag: 3, first: { width: 2 } }")),
+      ).toEqual([
+        { name: "tag", fields: null },
+        { name: "first", fields: [{ name: "width", fields: null }] },
+      ]);
+    });
+
+    it("lists nothing for a value written whole, or for no value", () => {
+      expect(WrittenFields.of(initializer("other"))).toBeNull();
+      expect(WrittenFields.of(null)).toBeNull();
+    });
+  });
+
+  describe("leavesOut", () => {
+    const written = WrittenFields.of(
+      initializer("{ tag: 3, first: { width: 2 } }"),
+    );
+
+    it.each([
+      ["a field the initializer does not list", "spare", true],
+      ["a field inside one it lists only in part", "first.depth", true],
+      ["a field it lists", "tag", false],
+      ["a field inside one it lists", "first.width", false],
+      ["the place itself", "", false],
+    ])("%s", (_case, path, expected) => {
+      expect(WrittenFields.leavesOut(written, path)).toBe(expected);
+    });
+
+    it("leaves nothing out of a value written whole", () => {
+      expect(WrittenFields.leavesOut(null, "first.width")).toBe(false);
+    });
+
+    it("writes every field under one given a whole value", () => {
+      const whole = WrittenFields.of(initializer("{ first: other }"));
+      expect(WrittenFields.leavesOut(whole, "first.width")).toBe(false);
+    });
+  });
+});

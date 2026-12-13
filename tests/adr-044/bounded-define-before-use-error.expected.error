@@ -1,0 +1,22 @@
+13:13 error[E0381]: use of bounded 'circle' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
+34:14 error[E0381]: use of bounded 'circle' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
+35:12 error[E0381]: use of bounded 'channel' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'channel' a value where 'channel' is declared
+45:12 error[E0381]: use of bounded 'slot.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'slot.width' a value where 'slot' is declared
+46:20 error[E0381]: use of 'slot' reads bounded 'slot.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'slot.width' a value where 'slot' is declared
+84:26 error[E0381]: use of bounded 'either' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'either' a value where 'either' is declared
+84:43 error[E0381]: use of bounded 'some' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'some' a value where 'some' is declared
+88:9 error[E0381]: use of bounded 'circle' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
+92:15 error[E0381]: use of bounded 'channel' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'channel' a value where 'channel' is declared
+96:15 error[E0381]: use of bounded 'channel' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'channel' a value where 'channel' is declared
+102:17 error[E0381]: use of bounded 'circle' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared

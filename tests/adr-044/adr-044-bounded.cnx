@@ -10,6 +10,11 @@ struct Dial {
     clamp(0, 100) u8 level;
 }
 
+// Declared with no initializer, so an includer that reads one before writing
+// it is E0381 (bounded-define-before-use)
+mut wrap(10, 20) u8 sharedUnwritten;
+mut Dial sharedDial;
+
 clamp(0, 100) u8 percentOf(u8 raw) {
     return raw;
 }

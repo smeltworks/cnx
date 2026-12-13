@@ -1,0 +1,10 @@
+8:13 error[E0381]: use of bounded 'sharedUnwritten' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'sharedUnwritten' a value where 'sharedUnwritten' is declared
+12:15 error[E0381]: use of bounded 'sharedDial.level' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'sharedDial.level' a value where 'sharedDial' is declared
+15:15 error[E0381]: use of bounded 'sharedUnwritten' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'sharedUnwritten' a value where 'sharedUnwritten' is declared
+20:11 error[E0381]: use of bounded 'sharedDial.level' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'sharedDial.level' a value where 'sharedDial' is declared
+25:17 error[E0381]: use of bounded 'sharedUnwritten' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'sharedUnwritten' a value where 'sharedUnwritten' is declared

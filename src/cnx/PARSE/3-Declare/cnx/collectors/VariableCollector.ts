@@ -27,6 +27,7 @@ import type TExpression from "../../../../types/syntax/TExpression";
 import type TStatement from "../../../../types/syntax/TStatement";
 import type IDeclareTypeFacts from "../../types/IDeclareTypeFacts";
 import type IOverflowBounds from "../../../../types/IOverflowBounds";
+import WrittenFields from "../../../../utils/WrittenFields";
 import OverflowBounds from "../../../../utils/OverflowBounds";
 
 /** A declaration 1.2 lowered from `variableDeclaration`, with or without a constructor */
@@ -292,6 +293,9 @@ class VariableCollector {
       initialValue: facts.initialValue,
       initialValueExpr: facts.initialValueExpr ?? undefined,
       initializerCallee: facts.initializerCallee,
+      // ADR-044 (#2602): what an includer reads to know which bounded
+      // fields the initializer leaves undefined
+      initializerFields: WrittenFields.of(variable.initializer) ?? undefined,
       isConstructed: declaration.kind === "constructorDeclaration" || undefined,
       constructedAddress: VariableCollector.constructedAddress(declaration),
     };
