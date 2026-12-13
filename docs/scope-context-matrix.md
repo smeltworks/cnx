@@ -1434,6 +1434,8 @@ Linked fixtures with no derivable context:
 - `adr-034/header-char-array-string.test.cnx`
 - `adr-035/array-count-included-error.test.cnx`
 - `adr-035/array-count-transitive-error.test.cnx`
+- `adr-035/array-typedef-value-error.test.cnx`
+- `adr-035/array-typedef-values.test.cnx`
 - `adr-035/inferred-size-render.test.cnx`
 - `bugs/issue-1209-string-array-return/array-copy.test.cnx`
 - `bugs/issue-1209-string-array-return/array-return.test.cnx`
@@ -1449,6 +1451,14 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2110-nested-fill-all/nested-fill.test.cnx`
 - `bugs/issue-2196-macro-fill-all/fill-declaration-error.test.cnx`
 - `bugs/issue-2196-macro-fill-all/fill-error.test.cnx`
+- `bugs/issue-2491-array-typedef-copy/reproduction.test.cnx`
+- `bugs/issue-2491-array-typedef-copy/typedef-copy-transitive.test.cnx`
+- `bugs/issue-2491-array-typedef-copy/typedef-copy.test.cnx`
+- `bugs/issue-element-copy-index/assignment-copy.test.cnx`
+- `bugs/issue-element-copy-index/declaration-copy.test.cnx`
+- `bugs/issue-element-copy-index/declaration-string-copy.test.cnx`
+- `bugs/issue-element-copy-index/return-copy.test.cnx`
+- `bugs/issue-element-copy-index/ternary-arm-copy.test.cnx`
 
 ## ADR-035 E0862
 
@@ -1474,10 +1484,10 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | ok        | -      | -          | warn        | warn       |
-| top-level function | ok        | -      | -          | warn        | warn       |
-| scope member       | ok        | -      | -          | warn        | warn       |
-| scope method       | ok        | -      | -          | warn        | warn       |
+| global variable    | ok        | ok     | ok         | warn        | warn       |
+| top-level function | ok        | ok     | ok         | warn        | warn       |
+| scope member       | ok        | ok     | ok         | warn        | warn       |
+| scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-035 E0876

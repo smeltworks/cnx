@@ -60,6 +60,7 @@ import SubscriptWidth from "./SubscriptWidth";
 import type TExpressionOf from "../types/syntax/TExpressionOf";
 import type TPostfixOpSyntax from "../types/syntax/TPostfixOpSyntax";
 import type TTypeSyntax from "../types/syntax/TTypeSyntax";
+import type IVariableDeclarationSyntax from "../types/syntax/IVariableDeclarationSyntax";
 import DeclaredTypeFacts from "./DeclaredTypeFacts";
 import type IOverflowBounds from "../types/IOverflowBounds";
 
@@ -1117,19 +1118,16 @@ class OperandTyper {
    * members lost their anchor).
    */
   /**
-   * ADR-044: the type a declaration writes, with the modifier written
-   * beside it -- a variable's, or a function's for its result -- and the
-   * bounds 1.4 settled for it (#2602). An array's modifier is each
-   * element's.
+   * ADR-044: a declared type with the modifier written beside it -- a
+   * variable's, or a function's for its result -- and the bounds 1.4
+   * settled for it (#2602). An array's modifier is each element's.
    */
-  static typeOfDeclared(
-    type: TTypeSyntax,
+  static withOverflow(
+    written: IOperandType | null,
     overflow: TOverflowBehavior | null,
     bounds: IOverflowBoundsSyntax | null,
     ctx: ITypingContext,
-    at: { line: number; column: number },
   ): IOperandType | null {
-    const written = OperandTyper.typeOfWritten(type, ctx, at);
     if (written === null || overflow === null) return written;
     return {
       ...written,
@@ -1174,15 +1172,12 @@ class OperandTyper {
     if (type.kind === "array") {
       const element = OperandTyper.typeOfWritten(type.element, ctx, at);
       if (element === null) return null;
-      const env = ConstantFold.environment(ctx.program, ctx.sourceFile);
-      // #1175: the size as 1.4 settles a declared one -- never the source
-      // text, which named what C cannot see
-      const dimensions = type.dimensions.map((size) =>
-        size ? ConstantFold.dimension(ConstExprLowering.lower(size), env) : "",
-      );
       return {
         ...element,
-        dimensions: [...dimensions, ...element.dimensions],
+        dimensions: [
+          ...OperandTyper.settledSizes(type.dimensions, ctx),
+          ...element.dimensions,
+        ],
       };
     }
     if (
@@ -1204,6 +1199,53 @@ class OperandTyper {
     // A header's type, by the name the ladder resolved, never the spelling:
     // `global.uint8_t` is `uint8_t` (#2726 review)
     return OperandTyper.headerTypeNamed(cName ?? type.text, ctx);
+  }
+
+  /**
+   * A declaration's type: its written type, with the sizes a scope member
+   * may still write after its name (`u8 TABLE[4]`, the C-style form ADR-036
+   * reproduces there), which C places after the written type's own and
+   * before those of a C typedef the type names (#1754 review)
+   */
+  static typeOfDeclaration(
+    declaration: IVariableDeclarationSyntax,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    const type = declaration.type;
+    if (declaration.dimensions.length === 0) {
+      return OperandTyper.typeOfWritten(type, ctx, declaration.span);
+    }
+    const element = OperandTyper.typeOfWritten(
+      type.kind === "array" ? type.element : type,
+      ctx,
+      declaration.span,
+    );
+    if (element === null) return null;
+    return {
+      ...element,
+      dimensions: [
+        ...OperandTyper.settledSizes(
+          type.kind === "array" ? type.dimensions : [],
+          ctx,
+        ),
+        ...OperandTyper.settledSizes(declaration.dimensions, ctx),
+        ...element.dimensions,
+      ],
+    };
+  }
+
+  /**
+   * #1175: each written size as 1.4 settles a declared one -- never the
+   * source text, which named what C cannot see. An omitted size is `""`.
+   */
+  private static settledSizes(
+    sizes: ReadonlyArray<TExpression | null>,
+    ctx: ITypingContext,
+  ): Array<number | string> {
+    const env = ConstantFold.environment(ctx.program, ctx.sourceFile);
+    return sizes.map((size) =>
+      size ? ConstantFold.dimension(ConstExprLowering.lower(size), env) : "",
+    );
   }
 
   /** A bound name's value: a local, a variable, or a header's variable */

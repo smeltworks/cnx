@@ -120,6 +120,15 @@ class ArgumentForm {
     return { kind: "lvalue", cast: null, address: pointer };
   }
 
+  /**
+   * Whether `form` is a temporary 2.2 planned the argument built into -- a
+   * `string<N>` built apart (#2239), or a list or a string for an array
+   * parameter -- which is written the same however its parameter is passed
+   */
+  static isBuilt(form: TArgumentForm | null): boolean {
+    return form?.kind === "string-built" || form?.kind === "array-temp";
+  }
+
   /** The C type `form` writes, or null */
   static cTypeOf(form: TArgumentForm): string | null {
     switch (form.kind) {

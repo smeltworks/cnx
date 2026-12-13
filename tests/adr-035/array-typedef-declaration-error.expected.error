@@ -1,0 +1,16 @@
+15:23 error[E0866]: Array size mismatch: declared [3] but the initializer has 2 element(s)
+       help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).
+18:24 error[E0866]: An array at file scope must be initialized by a list, not '5'
+       help: Write the elements out in brackets; a copy of another array runs inside a function, and file scope has none (ADR-035).
+22:22 error[E0866]: An array at file scope must be initialized by a list, not 'okList'
+       help: Write the elements out in brackets; a copy of another array runs inside a function, and file scope has none (ADR-035).
+25:33 error[E0866]: Array size mismatch: declared [3] but the initializer has 2 element(s) at nesting level 2
+       help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).
+29:27 error[E0866]: Array size mismatch: declared [3] but the initializer has 2 element(s)
+       help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).
+33:31 error[E0866]: Array size mismatch: declared [3] but the initializer has 2 element(s)
+       help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).
+39:26 error[E0866]: Array size mismatch: declared [3] but the initializer has 2 element(s)
+       help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).
+41:25 error[E0866]: Array size mismatch: declared [3] but the initializer has 4 element(s)
+       help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).

@@ -559,7 +559,11 @@ function runAnalyzers(
     {
       label:
         "array initializer element counts (ADR-035, E0866); a header typedef array in a for header (ADR-036, E0917)",
-      run: () => new ArrayDeclarationAnalyzer(context).analyze(parsed.program),
+      run: () =>
+        new ArrayDeclarationAnalyzer(context).analyze(
+          parsed.program,
+          positions(),
+        ),
     },
     {
       label: "constant array index bounds (ADR-036, E0854)",

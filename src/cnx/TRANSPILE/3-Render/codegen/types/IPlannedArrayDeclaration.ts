@@ -51,7 +51,9 @@ interface IPlannedArrayDeclaration {
   /**
    * #1209: initialized from another array -- a variable, a field, a call --
    * which C cannot write as an initializer, so the declaration is zeroed and
-   * then copied into element by element. Null for a list or a string.
+   * then copied into, as 2.2 planned (`IFilePlan.declarationCopies`). Null
+   * for a list or a string. Set for a C header's array typedef too, whose
+   * `isArray` is false because it writes no size (#2491).
    */
   readonly copy: IPlannedArrayCopy | null;
 }

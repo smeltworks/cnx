@@ -140,6 +140,7 @@ import TypeGenerationHelper from "./TypeGenerationHelper";
 import type IPlannedType from "./types/IPlannedType";
 import type IFileTyping from "../../types/IFileTyping";
 import type IValuePositions from "../../types/IValuePositions";
+import type IPlannedDeclarationCopy from "./types/IPlannedDeclarationCopy";
 import type IValuePosition from "../../types/IValuePosition";
 import type IValueSite from "../../types/IValueSite";
 import type TValueWindow from "../../types/TValueWindow";
@@ -752,6 +753,8 @@ class FilePlanner {
     >;
     /** A string ternary's arm other than a call is copied into its buffer */
     readonly copiesString: boolean;
+    /** An array ternary's arm other than a call is copied in, element by element */
+    readonly copiesArray: boolean;
   } {
     const stringFields = stringCopies.fields;
     const typing = this.state.typingContext();
@@ -774,6 +777,7 @@ class FilePlanner {
     const operands = new Set<TExpression>();
     const ternaries = new Map<TExpressionOf<"ternary">, TPlannedLazyTernary>();
     let copiesString = false;
+    let copiesArray = false;
     for (const expr of FilePlanner.writtenExpressions(program, unwritten)) {
       if (retested.has(expr)) continue;
       if (
@@ -798,11 +802,11 @@ class FilePlanner {
         const buffer = this.bufferTernary(expr, bufferCalls);
         if (buffer !== null) {
           ternaries.set(expr, buffer);
-          copiesString ||=
-            buffer.type.kind === "string" &&
-            [expr.whenTrue, expr.whenFalse].some(
-              (arm) => !FilePlanner.fillsInPlace(arm, buffer.calls),
-            );
+          const copiesArm = [expr.whenTrue, expr.whenFalse].some(
+            (arm) => !FilePlanner.fillsInPlace(arm, buffer.calls),
+          );
+          copiesString ||= buffer.type.kind === "string" && copiesArm;
+          copiesArray ||= buffer.type.kind === "array" && copiesArm;
           continue;
         }
         const typeName = this.lazyTernaryType(expr, expectedTypes);
@@ -816,7 +820,7 @@ class FilePlanner {
     }
     if (operands.size > 0) cTypes.add("bool");
     if (copiesString) cTypes.add("uint32_t");
-    return { operands, ternaries, copiesString };
+    return { operands, ternaries, copiesString, copiesArray };
   }
 
   /**
@@ -1038,6 +1042,71 @@ class FilePlanner {
       calls.add(last);
     }
     return calls;
+  }
+
+  /**
+   * #1209: each declaration initialized from another array, which C cannot
+   * write as an initializer. The declaration is zeroed, then filled by the
+   * call that makes the value, in place, or copied into element by element.
+   * Whether the declared type is an array is 2.1's settled answer (#2491): a
+   * C header's array typedef writes no size and is copied as the array it
+   * names. The type its loop counts in is `planElementCopyIndex`'s.
+   */
+  private planDeclarationCopies(
+    valuePositions: IValuePositions,
+    inPlaceCalls: ReadonlySet<TPostfixOpSyntax>,
+  ): ReadonlyMap<TExpression, IPlannedDeclarationCopy> {
+    const typing = this.state.typingContext();
+    const planned = new Map<TExpression, IPlannedDeclarationCopy>();
+    for (const [value, at] of valuePositions.sites) {
+      if (at.site.kind !== "declaration") continue;
+      if (at.site.declaration.initializer !== value) continue;
+      if (!ExpressionShape.isArrayValue(value)) continue;
+      if (!ValuePositions.at(valuePositions.positions, value).isArray) continue;
+      const type = OperandTyper.typeOf(value, typing);
+      invariant(
+        type !== null && type.dimensions.length > 0,
+        "2.1 accepted an array initialized only by a list, a string or an array (E0866)",
+      );
+      const call = ExpressionShape.postfixView(value)?.ops.at(-1);
+      const inPlace = call !== undefined && inPlaceCalls.has(call);
+      planned.set(value, {
+        dimensions: CArrayDimensions.of(type.dimensions, type.stringCapacity),
+        inPlace,
+      });
+    }
+    return planned;
+  }
+
+  /**
+   * #1209: the `uint32_t` every element-by-element copy counts in. 2.3 writes
+   * that loop for a whole array's write, a declaration's copy that is not
+   * filled in place, a return into the caller's buffer and an array
+   * ternary's copied arm. Decided once, from those plans: a `f32[4]` copy
+   * writes no other `<stdint.h>` type, so a plan that left it out stopped
+   * cnx with an internal error.
+   */
+  private static planElementCopyIndex(
+    copies: {
+      readonly wholeArrayWrites: ReadonlyMap<
+        IAssignmentSyntax,
+        IPlannedWholeArrayWrite
+      >;
+      readonly declarationCopies: ReadonlyMap<
+        TExpression,
+        IPlannedDeclarationCopy
+      >;
+      readonly arrayReturns: ReadonlyMap<TExpression, IPlannedWholeArrayWrite>;
+      readonly copiesArray: boolean;
+    },
+    cTypes: Set<string>,
+  ): void {
+    const writesLoop =
+      copies.wholeArrayWrites.size > 0 ||
+      copies.arrayReturns.size > 0 ||
+      copies.copiesArray ||
+      [...copies.declarationCopies.values()].some((copy) => !copy.inPlace);
+    if (writesLoop) cTypes.add("uint32_t");
   }
 
   /** Every `for` update's expressions: run again each pass, after nothing written before them */
@@ -1876,10 +1945,7 @@ class FilePlanner {
       valuePositions,
       types,
     );
-    const wholeArrayWrites = this.planWholeArrayWrites(
-      valuePositions,
-      decidedCTypes,
-    );
+    const wholeArrayWrites = this.planWholeArrayWrites(valuePositions);
     const wholeArrayArguments = FilePlanner.planWholeArrayArguments(
       valuePositions,
       decidedCTypes,
@@ -1907,6 +1973,10 @@ class FilePlanner {
       bufferCalls,
       boundedStores.arrays,
     );
+    const declarationCopies = this.planDeclarationCopies(
+      valuePositions,
+      inPlaceCalls,
+    );
     const lazy = this.planLazyOperands(
       program,
       unwritten,
@@ -1915,6 +1985,15 @@ class FilePlanner {
       FilePlanner.stringWriteCapacities(program, valuePositions, stringCopies),
       bufferCalls,
       expectedTypes,
+      decidedCTypes,
+    );
+    FilePlanner.planElementCopyIndex(
+      {
+        wholeArrayWrites,
+        declarationCopies,
+        arrayReturns,
+        copiesArray: lazy.copiesArray,
+      },
       decidedCTypes,
     );
     const narrowings = this.planNarrowings(
@@ -2052,6 +2131,7 @@ class FilePlanner {
       stringFields: stringCopies.fields,
       stringCopyHelper: stringCopies.helper || lazy.copiesString,
       wholeArrayWrites,
+      declarationCopies,
       fillSizes,
       expectedTypes,
       narrowings,
@@ -2324,7 +2404,12 @@ class FilePlanner {
     }
   }
 
-  /** A by-reference argument's form; a list for an array parameter is its temporary */
+  /**
+   * A by-reference argument's form. A list or a string for an array
+   * parameter is its temporary however the parameter is passed: C has no
+   * braced list as an argument, whether a cnx array parameter takes it by
+   * reference or a C header's array typedef by value (#1754 review).
+   */
   private argumentForm(
     expression: TExpression,
     passing: ReturnType<FilePlanner["argumentPassing"]>,
@@ -2334,8 +2419,8 @@ class FilePlanner {
       TStructInitializerForm
     >,
   ): TArgumentForm | null {
-    if (passing.mode !== "reference") return null;
     if (array !== undefined) return { kind: "array-temp", array };
+    if (passing.mode !== "reference") return null;
     if (this.isArrayValue(expression, passing)) {
       return { kind: "array" };
     }
@@ -3553,7 +3638,6 @@ class FilePlanner {
    */
   private planWholeArrayWrites(
     valuePositions: IValuePositions,
-    cTypes: Set<string>,
   ): ReadonlyMap<IAssignmentSyntax, IPlannedWholeArrayWrite> {
     const typing = this.state.typingContext();
     const planned = new Map<IAssignmentSyntax, IPlannedWholeArrayWrite>();
@@ -3586,7 +3670,6 @@ class FilePlanner {
           ),
         ),
       );
-      cTypes.add("uint32_t");
     }
     return planned;
   }
@@ -3638,34 +3721,16 @@ class FilePlanner {
     const found = new Map<TExpressionOf<"arrayInitializer">, number>();
     for (const [value, at] of valuePositions.positions) {
       if (value.kind !== "arrayInitializer" || at.inList) continue;
-      FilePlanner.fillSizesOf(
-        value,
-        this.listSizes(value, at, valuePositions),
-        0,
-        found,
-      );
+      FilePlanner.fillSizesOf(value, FilePlanner.listSizes(at), 0, found);
     }
     return found;
   }
 
   /** The sizes a whole array's list fills, leading first; null: not folded */
-  private listSizes(
-    value: TExpression,
-    at: IValuePosition,
-    valuePositions: IValuePositions,
-  ): ReadonlyArray<number | null> {
-    if (!at.isDeclaration) {
-      return at.dimensions.map((size) =>
-        typeof size === "number" ? size : null,
-      );
-    }
-    const site = valuePositions.sites.get(value)?.site;
-    if (site?.kind !== "declaration") return [];
-    const { type, dimensions } = site.declaration;
-    return [
-      ...(type.kind === "array" ? type.dimensions : []),
-      ...dimensions,
-    ].map((size) => (size === null ? null : (this.constantOf(size) ?? null)));
+  private static listSizes(at: IValuePosition): ReadonlyArray<number | null> {
+    return at.dimensions.map((size) =>
+      typeof size === "number" ? size : null,
+    );
   }
 
   private static fillSizesOf(

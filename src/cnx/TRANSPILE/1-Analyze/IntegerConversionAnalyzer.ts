@@ -644,9 +644,7 @@ class IntegerConversionCheck {
     const position = ValuePositions.at(this.positions, value);
     if (!this.landsString(value)) return false;
     if (!scalar) return false;
-    const target =
-      StructInitializerType.writtenElementTypeAt(position, landing.typing) ??
-      landing.type;
+    const target = StructInitializerType.valueTypeAt(position) ?? landing.type;
     this.found.push({
       code: "E0914",
       span: value.span,
