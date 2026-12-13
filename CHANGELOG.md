@@ -58,6 +58,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   header only through another header, made the header emit `typedef struct uint8_t uint8_t;`, which
   conflicts with `<stdint.h>`'s own. The header includes the system header that declares the type
   (`<stdint.h>`, `<stddef.h>` or `<stdbool.h>`) and declares nothing more for it.
+- **A header declares a type that only an unread header declares by including it** (ADR-030). A
+  function or struct field of a type such as `time_t`, in a file that reached `<time.h>` through
+  another header, made the header emit `typedef struct time_t time_t;`, a guess that conflicts with
+  `<time.h>`'s integer, and one taking a C++ template instance such as `Buffer<256, 16>` named the
+  type with no declaration at all. The header now includes the file's own C headers, the only ones that can
+  declare it, and a C header whose types only the implementation names stays out of it.
 - **A header includes nothing for a variable it cannot declare**. A public variable of a type C
   cannot name, such as a C++ template instance or a namespaced type, is left out of the header, but
   the header still included the C++ header declaring its type. When that header had no include

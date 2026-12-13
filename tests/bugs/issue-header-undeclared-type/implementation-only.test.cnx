@@ -1,0 +1,13 @@
+// The control: a C include that only the implementation needs stays out of
+// the header. The interface names a cnx struct and `u32`, which cnx declares,
+// so the header carries no C include.
+#include "clock-relay.h"
+
+struct Reading {
+    u32 value;
+}
+
+Reading sample(u32 raw) {
+    Reading reading <- { value: raw };
+    return reading;
+}

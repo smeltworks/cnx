@@ -8,7 +8,6 @@
 import DeclaredPointer from "../../../utils/DeclaredPointer";
 import IHeaderSymbol from "./types/IHeaderSymbol";
 import GeneratedBanner from "../../../utils/GeneratedBanner";
-import typeUtils from "../../../utils/mapType";
 import cTypeName from "../../../utils/cTypeName";
 import type IStructKeywordFacts from "../../../utils/types/IStructKeywordFacts";
 import IGroupedSymbols from "./types/IGroupedSymbols";
@@ -21,9 +20,7 @@ import VariableDeclarationFormatter from "../codegen/helpers/VariableDeclaration
 import type IVariableFormatInput from "../codegen/types/IVariableFormatInput";
 import MisraSuppressionUtils from "../MisraSuppressionUtils";
 import CallbackTypedefFormatter from "../../../utils/CallbackTypedefFormatter";
-import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
-
-const { isBuiltInType } = typeUtils;
+import KnownTypeNames from "../../../utils/KnownTypeNames";
 
 /**
  * Static utility class with pure functions for header generation
@@ -128,16 +125,11 @@ class HeaderGeneratorUtils {
       localTypeSets.some((set) => set.has(name));
 
     const isExternalType = (typeName: string): boolean => {
-      // Skip empty, pointer markers, built-ins, and namespaced types. A C
-      // type the language knows by name is a built-in too, though cnx spells
-      // it otherwise: the header includes its system header (CTypeIncludes),
+      // Skip empty, pointer markers, known names, and namespaced types. A C
+      // type the language knows by name is known though cnx spells it
+      // otherwise: the header includes its system header (CTypeIncludes),
       // wherever the file reached it from
-      if (
-        !typeName ||
-        typeName === "*" ||
-        isBuiltInType(typeName) ||
-        ForeignTypeFacts.isKnownSpelling(typeName)
-      ) {
+      if (!typeName || typeName === "*" || KnownTypeNames.isKnown(typeName)) {
         return false;
       }
       if (typeName.includes("::")) {
