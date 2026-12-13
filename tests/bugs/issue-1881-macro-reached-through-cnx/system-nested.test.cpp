@@ -11,6 +11,7 @@
 #include <stdio.h>
 
 #include <stdint.h>
+#include <stddef.h>
 
 int main(void) {
     const int32_t end = EOF;

@@ -14,7 +14,7 @@
  */
 
 import chalk from "chalk";
-import prettier from "prettier";
+import * as prettier from "prettier";
 
 class GeneratedMarkdown {
   /**

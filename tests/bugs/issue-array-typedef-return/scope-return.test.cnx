@@ -1,0 +1,32 @@
+// test-execution
+// test-adr: 035
+// A scope method returns a C header's array typedef: it fills a buffer its
+// caller supplies, inside the scope and out of it. Nothing else the header
+// declares names `hw_bytes_t`, so the header names only the element, and
+// includes <stdint.h> for it without declaring it again.
+#include "hw.h"
+
+scope Sensor {
+    hw_bytes_t latest <- [1, 2, 3, 4];
+
+    public hw_bytes_t read() {
+        return latest;
+    }
+
+    public u8 firstInside() {
+        hw_bytes_t got <- read();
+        return got[0];
+    }
+}
+
+i32 main() {
+    hw_bytes_t outside <- Sensor.read();
+    if (outside[3] != 4) {
+        return 1;
+    }
+    u8 inside <- Sensor.firstInside();
+    if (inside != 1) {
+        return 2;
+    }
+    return 0;
+}

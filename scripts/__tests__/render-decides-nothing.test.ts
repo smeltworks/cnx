@@ -128,9 +128,16 @@ const FLAG_READ =
  * one owner, and the targets are taken from that owner by one decider -- so a
  * second predicate has to either hand-roll the string or import the target,
  * and each is caught by one of the two checks.
+ *
+ * The decider takes a target by the header a C type's declaration names
+ * (`SYSTEM_INCLUDE_TARGETS[header]`), and `EmissionPlan`'s requirement table
+ * takes each of its own by name. A second predicate could be written either
+ * way, so both are selected: `stdint` or `stdbool` taken by name, and any
+ * target taken by a computed key, which can be either of them.
  */
 const STD_HEADER_SPELLING = /<std(?:int|bool)\.h>/g;
-const STD_HEADER_TARGET = /SYSTEM_INCLUDE_TARGETS\.(?:stdint|stdbool)\b/g;
+const STD_HEADER_TARGET =
+  /SYSTEM_INCLUDE_TARGETS(?:\.(?:stdint|stdbool)\b|\[)/g;
 const STD_HEADER_SPELLER = join(
   "src",
   "cnx",
@@ -446,6 +453,19 @@ describe("2.3 Render decides nothing (#1449)", () => {
 
   it("decides <stdint.h> and <stdbool.h> in one predicate for the .c and the .h (#1927)", () => {
     expect(filesMatching(STD_HEADER_TARGET)).toEqual([STD_HEADER_DECIDER]);
+  });
+
+  it.each([
+    ["stdint, by name", "  { target: SYSTEM_INCLUDE_TARGETS.stdint, needed },"],
+    [
+      "stdbool, by name",
+      "  { target: SYSTEM_INCLUDE_TARGETS.stdbool, needed },",
+    ],
+    ["a computed key", "      (header) => SYSTEM_INCLUDE_TARGETS[header],"],
+  ])("selects a target taken as %s (#1927)", (_label, line) => {
+    // One control per arm. The decider matches only the computed arm, so the
+    // check above stays green whatever happens to the other one.
+    expect(new RegExp(STD_HEADER_TARGET.source).test(line)).toBe(true);
   });
 
   it("has one author for the compliance-annotation TYPE", () => {

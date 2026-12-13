@@ -17,6 +17,11 @@ import ITestResult from "./types/ITestResult";
 import IValidationResult from "./types/IValidationResult";
 import TestMarkers from "./TestMarkers";
 
+// A test here that runs the transpiler takes 1.5 to 3.6s at a load of 80 on
+// 24 cores, and one took 5.6s and timed out under vitest's 5s default (#1564).
+// Every test and hook in this file gets this budget.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
+
 describe("test-utils exports", () => {
   it("should export ITools interface", () => {
     // TypeScript compile-time check - just verify we can use the type
@@ -685,6 +690,206 @@ describe("checkForStaleErrorTestArtifacts", () => {
   });
 });
 
+describe("a header the run did not write is not read as one", () => {
+  // #1314 made the implementation file the CLI's answer and left the header
+  // on an existence check, so a committed `.test.h` that no run writes any
+  // more was read as the run's header and compared against a `.expected.h`
+  // just as stale. Put the existence check back and the leftover test goes
+  // red, as does the stale-against-stale run below.
+  let tempDir: string;
+
+  beforeEach(() => {
+    tempDir = mkdtempSync(join(tmpdir(), "cnx-unwritten-header-"));
+  });
+
+  afterEach(() => {
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it("reads a header the CLI reports writing", () => {
+    const header = join(tempDir, "x.test.h");
+    writeFileSync(header, "/* written */\n");
+    expect(TestUtils.readReportedHeader(header, [header])).toBe(
+      "/* written */\n",
+    );
+  });
+
+  it("does not read a leftover header the CLI did not report", () => {
+    const header = join(tempDir, "x.test.h");
+    writeFileSync(header, "/* left by an older run */\n");
+    expect(TestUtils.readReportedHeader(header, [])).toBe("");
+  });
+
+  it("finds no problem when no file describes a header", () => {
+    expect(
+      TestUtils.unwrittenHeaderProblem("x.test.cnx", [
+        join(tempDir, "x.expected.h"),
+        join(tempDir, "x.test.h"),
+      ]),
+    ).toBeNull();
+  });
+
+  it("names each file that describes the unwritten header", () => {
+    const snapshot = join(tempDir, "x.expected.h");
+    const generated = join(tempDir, "x.test.h");
+    writeFileSync(snapshot, "/* snapshot */\n");
+    writeFileSync(generated, "/* generated */\n");
+    const problem = TestUtils.unwrittenHeaderProblem("x.test.cnx", [
+      snapshot,
+      generated,
+    ]);
+    expect(problem).toContain(
+      "no header for x.test.cnx, but x.expected.h and x.test.h describe one",
+    );
+    expect(problem).toContain(`git rm ${snapshot} ${generated}`);
+  });
+});
+
+describe("runTest on a fixture whose run writes no header", () => {
+  // A `main`-only fixture's run writes `main-only.test.c` and no header. Each
+  // test makes the fixture's `.expected.c` with an update run, then leaves
+  // the header files an older run would have left.
+  let tempDir: string;
+  let cnxFile: string;
+  const tools: ITools = { gcc: false };
+  const staleHeader =
+    "#ifndef STALE_H\n#define STALE_H\nextern int x;\n#endif\n";
+
+  beforeEach(async () => {
+    tempDir = mkdtempSync(join(tmpdir(), "cnx-no-header-"));
+    cnxFile = join(tempDir, "main-only.test.cnx");
+    writeFileSync(cnxFile, "// test-c-only\nu32 main() {\n    return 0;\n}\n");
+    const snapshot = await TestUtils.runTest(cnxFile, true, tools, tempDir);
+    expect(snapshot.passed).toBe(true);
+  });
+
+  afterEach(() => {
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it("passes with no header file beside it", async () => {
+    const result = await TestUtils.runTest(cnxFile, false, tools, tempDir);
+    expect(result.passed).toBe(true);
+  });
+
+  it("fails on a header snapshot that nothing compares", async () => {
+    writeFileSync(join(tempDir, "main-only.expected.h"), staleHeader);
+    const result = await TestUtils.runTest(cnxFile, false, tools, tempDir);
+    expect(result.passed).toBe(false);
+    expect(result.message).toContain("main-only.expected.h describes one");
+  });
+
+  it("fails on a leftover header that matches a stale snapshot", async () => {
+    writeFileSync(join(tempDir, "main-only.expected.h"), staleHeader);
+    writeFileSync(join(tempDir, "main-only.test.h"), staleHeader);
+    const result = await TestUtils.runTest(cnxFile, false, tools, tempDir);
+    expect(result.passed).toBe(false);
+    expect(result.message).toContain(
+      "main-only.expected.h and main-only.test.h describe one",
+    );
+  });
+
+  it("fails under --update and keeps the snapshot", async () => {
+    const snapshot = join(tempDir, "main-only.expected.h");
+    writeFileSync(snapshot, staleHeader);
+    const result = await TestUtils.runTest(cnxFile, true, tools, tempDir);
+    expect(result.passed).toBe(false);
+    expect(existsSync(snapshot)).toBe(true);
+  });
+});
+
+describe("a dependency's header the run did not write", () => {
+  // A helper's generated files are committed and the harness leaves them in
+  // place, so a header an older run wrote stands in for one this run no
+  // longer writes, and every fixture that includes the helper compiles
+  // against it.
+  let tempDir: string;
+
+  beforeEach(() => {
+    tempDir = mkdtempSync(join(tmpdir(), "cnx-unwritten-dependency-"));
+  });
+
+  afterEach(() => {
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it("finds no problem for a header the run wrote", () => {
+    const header = join(tempDir, "dep.hpp");
+    writeFileSync(header, "/* written */\n");
+    expect(
+      TestUtils.findUnwrittenDependencyHeader(
+        [join(tempDir, "dep.cpp")],
+        [header],
+      ),
+    ).toBeNull();
+  });
+
+  it("finds no problem for a dependency that writes no header", () => {
+    expect(
+      TestUtils.findUnwrittenDependencyHeader([join(tempDir, "dep.c")], []),
+    ).toBeNull();
+  });
+
+  it("leaves the other mode's header to the other mode's run", () => {
+    writeFileSync(join(tempDir, "dep.hpp"), "/* the C++ run's */\n");
+    expect(
+      TestUtils.findUnwrittenDependencyHeader([join(tempDir, "dep.c")], []),
+    ).toBeNull();
+  });
+
+  it.each([
+    ["dep.c", "dep.h"],
+    ["dep.cpp", "dep.hpp"],
+    ["dep.c", "dep.expected.h"],
+    ["dep.cpp", "dep.expected.hpp"],
+  ])("names %s's %s when the run wrote no header", (impl, leftover) => {
+    writeFileSync(join(tempDir, leftover), "/* left */\n");
+    expect(
+      TestUtils.findUnwrittenDependencyHeader([join(tempDir, impl)], []),
+    ).toContain(`no header for dep.cnx, but ${leftover} describes one`);
+  });
+});
+
+describe("runTest on a fixture whose dependency writes no header", () => {
+  // dep.cnx's one member is private, so the run writes dep.c and no dep.h.
+  let tempDir: string;
+  let cnxFile: string;
+  const tools: ITools = { gcc: false };
+
+  beforeEach(async () => {
+    tempDir = mkdtempSync(join(tmpdir(), "cnx-no-dependency-header-"));
+    writeFileSync(
+      join(tempDir, "dep.cnx"),
+      "scope Dep {\n    private u32 limit <- 3;\n}\n",
+    );
+    cnxFile = join(tempDir, "uses.test.cnx");
+    writeFileSync(
+      cnxFile,
+      '// test-c-only\n#include "dep.cnx"\n\nu32 main() {\n    return 0;\n}\n',
+    );
+    const snapshot = await TestUtils.runTest(cnxFile, true, tools, tempDir);
+    expect(snapshot.passed).toBe(true);
+  });
+
+  afterEach(() => {
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it("passes with no header file beside the dependency", async () => {
+    const result = await TestUtils.runTest(cnxFile, false, tools, tempDir);
+    expect(result.passed).toBe(true);
+  });
+
+  it("fails on the dependency's header an older run left", async () => {
+    writeFileSync(join(tempDir, "dep.h"), "/* left by an older run */\n");
+    const result = await TestUtils.runTest(cnxFile, false, tools, tempDir);
+    expect(result.passed).toBe(false);
+    expect(result.message).toContain(
+      "no header for dep.cnx, but dep.h describes one",
+    );
+  });
+});
+
 describe("TestUtils.parseGeneratedImplPaths", () => {
   // Issue #1314: the harness must learn the output path from the CLI rather than
   // guessing it from the mode it asked for. A stale file on disk answers an
@@ -856,8 +1061,7 @@ describe("runTest on an error fixture that stopped erroring (#1316)", () => {
     expect(second.passed).toBe(false);
     expect(second.message).toBe(first.message);
     expect(second.message).not.toContain("stale generated artifacts");
-    // Two runs of about 3s each on a 2-CPU machine, past vitest's 5s default
-  }, 30_000);
+  });
 
   it("still updates the snapshot of a fixture that keeps erroring", async () => {
     // Negative control: --update must stay useful for a fixture whose diagnostic

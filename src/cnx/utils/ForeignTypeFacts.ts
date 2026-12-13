@@ -14,6 +14,7 @@ import type IOperandType from "../types/IOperandType";
 import type ITargetDescription from "../types/ITargetDescription";
 import type IStructFieldInfo from "../types/symbols/IStructFieldInfo";
 import type THeaderTypeReader from "../types/THeaderTypeReader";
+import type TSystemHeader from "../types/TSystemHeader";
 import HeaderReading from "./HeaderReading";
 
 /** What a C spelling says of an operand: its name, category and width */
@@ -21,6 +22,22 @@ type TForeignElement = Pick<IOperandType, "typeName" | "category" | "bitWidth">;
 
 /** An integer whose width its spelling fixes: `uint8_t`, `int_least16_t` */
 const FIXED_INTEGER = /^(u?)int(?:_least)?(8|16|32|64)_t$/;
+
+/** `bool` and `_Bool`, whose width C leaves to the implementation */
+const BOOLEAN: TForeignElement = {
+  typeName: "bool",
+  category: "boolean",
+  bitWidth: null,
+};
+
+/**
+ * A C type the language knows by name, and the system header that declares
+ * it, null for one of C's own spellings
+ */
+type TKnownSpelling = {
+  readonly element: TForeignElement;
+  readonly header: TSystemHeader | null;
+};
 
 /**
  * One hop of a typedef walk: the element a spelling names, or the typedef it
@@ -845,6 +862,27 @@ class ForeignTypeFacts {
   }
 
   /**
+   * The system header that declares a C type the language knows by name:
+   * `<stdint.h>` for `uint8_t`, `int_fast16_t` or `intptr_t`, `<stddef.h>`
+   * for `size_t` and `ptrdiff_t`, `<stdbool.h>` for `bool`. Null for one of
+   * C's own spellings (`int`, `unsigned char`, `double`, `_Bool`), which no
+   * header declares, and undefined for a name the language does not know,
+   * which only a header cnx reads can declare.
+   */
+  static declaringHeader(type: string): TSystemHeader | null | undefined {
+    const known = ForeignTypeFacts.spelled(type, null);
+    return known === undefined ? undefined : known.header;
+  }
+
+  /**
+   * Whether the language knows `type` by name: one of C's own types, or one
+   * a system header in `declaringHeader` declares
+   */
+  static isKnownSpelling(type: string): boolean {
+    return ForeignTypeFacts.spelled(type, null) !== undefined;
+  }
+
+  /**
    * The C types the language knows by name, or undefined for any other
    * spelling. A known name with no width on this target (no target, or the C
    * library's choice) keeps its category and gives a null width.
@@ -853,34 +891,78 @@ class ForeignTypeFacts {
     type: string,
     target: ITargetDescription | null,
   ): TForeignElement | undefined {
+    return ForeignTypeFacts.spelled(type, target)?.element;
+  }
+
+  /** Each known spelling's element and declaring header, decided once */
+  private static spelled(
+    type: string,
+    target: ITargetDescription | null,
+  ): TKnownSpelling | undefined {
     const fixed = FIXED_INTEGER.exec(type);
     if (fixed) {
-      return ForeignTypeFacts.integer(fixed[1] === "u", Number(fixed[2]));
+      return {
+        element: ForeignTypeFacts.integer(fixed[1] === "u", Number(fixed[2])),
+        header: "stdint",
+      };
     }
     if (/^u?int_fast(?:8|16|32|64)_t$|^u?intmax_t$/.test(type)) {
-      return ForeignTypeFacts.integer(type.startsWith("u"), null);
+      return {
+        element: ForeignTypeFacts.integer(type.startsWith("u"), null),
+        header: "stdint",
+      };
     }
+    const pointerSized = target?.pointer_bits ?? null;
     switch (type) {
       case "size_t":
-        return ForeignTypeFacts.integer(true, target?.size_t_bits ?? null);
+        return {
+          element: ForeignTypeFacts.integer(true, target?.size_t_bits ?? null),
+          header: "stddef",
+        };
       case "ptrdiff_t":
+        return {
+          element: ForeignTypeFacts.integer(false, pointerSized),
+          header: "stddef",
+        };
       case "intptr_t":
-        return ForeignTypeFacts.integer(false, target?.pointer_bits ?? null);
+        return {
+          element: ForeignTypeFacts.integer(false, pointerSized),
+          header: "stdint",
+        };
       case "uintptr_t":
-        return ForeignTypeFacts.integer(true, target?.pointer_bits ?? null);
+        return {
+          element: ForeignTypeFacts.integer(true, pointerSized),
+          header: "stdint",
+        };
       case "char":
-        return { typeName: "char", category: "character", bitWidth: 8 };
+        return {
+          element: { typeName: "char", category: "character", bitWidth: 8 },
+          header: null,
+        };
       case "_Bool":
+        return { element: BOOLEAN, header: null };
       case "bool":
-        return { typeName: "bool", category: "boolean", bitWidth: null };
+        return { element: BOOLEAN, header: "stdbool" };
       case "float":
-        return ForeignTypeFacts.floating(target?.float_bits ?? 32);
+        return {
+          element: ForeignTypeFacts.floating(target?.float_bits ?? 32),
+          header: null,
+        };
       case "double":
-        return ForeignTypeFacts.floating(target?.double_bits ?? 64);
+        return {
+          element: ForeignTypeFacts.floating(target?.double_bits ?? 64),
+          header: null,
+        };
       case "long double":
-        return ForeignTypeFacts.floating(target?.long_double_bits ?? null);
+        return {
+          element: ForeignTypeFacts.floating(target?.long_double_bits ?? null),
+          header: null,
+        };
     }
-    return ForeignTypeFacts.standardInteger(type, target);
+    const standard = ForeignTypeFacts.standardInteger(type, target);
+    return standard === undefined
+      ? undefined
+      : { element: standard, header: null };
   }
 
   /** `signed char`, `unsigned`, `long long int` and the rest of C's integers */

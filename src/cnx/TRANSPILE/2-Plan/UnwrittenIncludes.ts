@@ -2,8 +2,8 @@
  * 2.2 Plan -- the system headers a file still has to include once its source's
  * own `#include`s are counted (#2188).
  *
- * The `.c` and the `.h` both decide `<stdint.h>`/`<stdbool.h>` (`CTypeIncludes`)
- * and both carry the source's includes through. Only the `.c` dropped a
+ * The `.c` and the `.h` both decide `<stdint.h>`, `<stdbool.h>` and
+ * `<stddef.h>` (`CTypeIncludes`) and both carry the source's includes through. Only the `.c` dropped a
  * decided header the source already wrote, so a header whose source wrote
  * `#include <stdint.h>` included it twice. One filter now serves both.
  */

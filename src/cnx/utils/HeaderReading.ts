@@ -1,3 +1,4 @@
+import type IArrayShape from "../types/IArrayShape";
 import type IHeaderFieldReading from "../types/IHeaderFieldReading";
 import type IHeaderReadable from "../types/IHeaderReadable";
 import type IHeaderTypeReading from "../types/IHeaderTypeReading";
@@ -45,6 +46,50 @@ class HeaderReading {
     return TTypeUtils.isHeaderNamed(type)
       ? HeaderReading.of(type, type.name, read, type.kind === "external")
       : null;
+  }
+
+  /**
+   * `type` as the array it is, with `dimensions` of the value's own: through
+   * a C header's array typedef, the typedef's element, with the typedef's
+   * dimensions after the value's, so neither the dimensions nor the element
+   * count the typedef twice (`row_t rows`, with `typedef uint16_t row_t[4]`,
+   * counts 4 elements of 16 bits); else the type itself, with `dimensions`. A
+   * measured walk counts by it, and 1.4 settles a function's return by it
+   * (#2491): `row_t give()` fills a `uint16_t[4]`, as `u16[4] give()` does.
+   */
+  static arrayOf(
+    type: TType,
+    dimensions: ReadonlyArray<number | string>,
+    read: THeaderTypeReader,
+  ): IArrayShape {
+    if (!TTypeUtils.isHeaderNamed(type)) return { type, dimensions };
+    const reading = HeaderReading.ofType(type, read);
+    return reading === null || HeaderReading.elementOf(reading) === reading
+      ? { type, dimensions }
+      : HeaderReading.arrayOfReading(type.name, reading, dimensions);
+  }
+
+  /**
+   * A header value of C type `cType`, its type read as `reading`, as
+   * `arrayOf` takes a type: through an array typedef, its element, with the
+   * typedef's dimensions after `dimensions` (`buf_t two[2]` is
+   * `uint8_t[2][3]`, with `typedef uint8_t buf_t[3]`)
+   */
+  static arrayOfReading(
+    cType: string,
+    reading: IHeaderTypeReading | null,
+    dimensions: ReadonlyArray<number | string>,
+  ): IArrayShape {
+    if (reading === null) {
+      return { type: { kind: "external", name: cType }, dimensions };
+    }
+    const element = HeaderReading.elementOf(reading);
+    return element === reading || reading.named === null
+      ? { type: { kind: "external", name: cType, header: reading }, dimensions }
+      : {
+          type: { kind: "external", name: reading.named, header: element },
+          dimensions: [...dimensions, ...reading.dimensions],
+        };
   }
 
   /** A field of the struct a reading names; undefined for one it does not declare */

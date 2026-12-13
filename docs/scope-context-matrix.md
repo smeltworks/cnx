@@ -1455,6 +1455,9 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2491-array-typedef-copy/reproduction.test.cnx`
 - `bugs/issue-2491-array-typedef-copy/typedef-copy-transitive.test.cnx`
 - `bugs/issue-2491-array-typedef-copy/typedef-copy.test.cnx`
+- `bugs/issue-array-typedef-return/callback-return.test.cnx`
+- `bugs/issue-array-typedef-return/scope-return.test.cnx`
+- `bugs/issue-array-typedef-return/typedef-return.test.cnx`
 - `bugs/issue-element-copy-index/assignment-copy.test.cnx`
 - `bugs/issue-element-copy-index/declaration-copy.test.cnx`
 - `bugs/issue-element-copy-index/declaration-string-copy.test.cnx`

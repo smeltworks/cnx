@@ -1,0 +1,11 @@
+// test-cpp-only
+// The header declares rate() and not config, whose type C cannot name, so
+// it does not include bare-config.hpp. This file's .cpp includes that header
+// once, and compiles: it has no include guard.
+#include "bare-config.hpp"
+
+Bare.Config config;
+
+u32 rate() {
+    return 3;
+}

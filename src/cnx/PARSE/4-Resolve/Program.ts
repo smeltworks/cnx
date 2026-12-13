@@ -35,6 +35,7 @@ import type TValueBinding from "../../types/TValueBinding";
 import ResolvedTarget from "../../utils/ResolvedTarget";
 import HeaderTypeReadings from "./HeaderTypeReadings";
 import type THeaderTypeReader from "../../types/THeaderTypeReader";
+import HeaderReading from "../../utils/HeaderReading";
 import TypeHead from "../../utils/TypeHead";
 import ScopeFunctions from "./ScopeFunctions";
 import type TRunTarget from "../../types/TRunTarget";
@@ -1498,11 +1499,12 @@ class Program {
       >();
       Program.collectSettledParameters(frames, parametersByFunction);
       const rebuilt = new Map<TSymbol, TSymbol>();
+      const read = Program.headerReaderIn(files, sourceFile);
       const settled = symbols.map((symbol) => {
         const result = Program.withSettledBounds(
           symbol.kind === "function"
             ? Program.withEmittedParameterNames(
-                Program.withResolvedDimensions(symbol, env),
+                Program.withResolvedDimensions(symbol, env, read),
                 parametersByFunction,
               )
             : symbol,
@@ -1716,9 +1718,12 @@ class Program {
             files,
           }),
         );
+        const read = Program.headerReaderIn(files, sourceFile);
         next.set(
           sourceFile,
-          symbols.map((symbol) => Program.withResolvedDimensions(symbol, env)),
+          symbols.map((symbol) =>
+            Program.withResolvedDimensions(symbol, env, read),
+          ),
         );
       }
       if (Program.sameDimensions(current, next)) return next;
@@ -2353,6 +2358,7 @@ class Program {
   private static withResolvedDimensions(
     symbol: TSymbol,
     env: IConstantEnvironment,
+    read: THeaderTypeReader,
   ): TSymbol {
     if (
       symbol.kind === "variable" &&
@@ -2381,7 +2387,7 @@ class Program {
         changed = true;
         return { ...parameter, arrayDimensions: dimensions };
       });
-      const returnType = Program.withResolvedReturn(symbol, env);
+      const returnType = Program.withResolvedReturn(symbol, env, read);
       return changed || returnType !== symbol.returnType
         ? { ...symbol, parameters, returnType }
         : symbol;
@@ -2406,19 +2412,44 @@ class Program {
     return symbol;
   }
 
-  /** #1209: an array return's dimensions, settled as a variable's are */
+  /**
+   * #1209: an array return's dimensions, settled as a variable's are. A
+   * return type a C header's array typedef names is the array it names, as
+   * ADR-035 judges the typedef everywhere: `hw_bytes_t give()` fills a
+   * `uint8_t[4]` its caller supplies, as `u8[4] give()` does, since C returns
+   * no array (#2491)
+   */
   private static withResolvedReturn(
     symbol: IFunctionSymbol,
     env: IConstantEnvironment,
+    read: THeaderTypeReader,
   ): TType {
     const type = symbol.returnType;
-    if (type.kind !== "array") return type;
+    if (type.kind !== "array") {
+      const shape = HeaderReading.arrayOf(type, [], read);
+      return shape.dimensions.length === 0
+        ? type
+        : {
+            kind: "array",
+            elementType: shape.type,
+            dimensions: shape.dimensions,
+          };
+    }
     const dimensions = Program.resolvedDimensions(
       type.dimensions,
       symbol.returnDimensionExprs,
       env,
     );
     return dimensions === type.dimensions ? type : { ...type, dimensions };
+  }
+
+  /** `sourceFile`'s header types, as `IFileConstantFacts` reads them */
+  private static headerReaderIn(
+    files: IFileConstantFacts,
+    sourceFile: string,
+  ): THeaderTypeReader {
+    return (name, knownForeign) =>
+      files.headerReading(sourceFile, name, knownForeign);
   }
 
   /**

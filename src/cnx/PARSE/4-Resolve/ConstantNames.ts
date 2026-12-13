@@ -38,17 +38,14 @@ import type IConstTarget from "../../types/IConstTarget";
 import type ISourcePosition from "../../utils/types/ISourcePosition";
 import ConstantFold from "../../utils/ConstantFold";
 import type TSettledConst from "../../types/TSettledConst";
-import type IHeaderTypeReading from "../../types/IHeaderTypeReading";
 import HeaderReading from "../../utils/HeaderReading";
-import TTypeUtils from "../../utils/TTypeUtils";
+import type IArrayShape from "../../types/IArrayShape";
 
 type TConstName = Extract<TConstExpr, { kind: "name" }>;
 type TReason = Extract<TConstResult, { kind: "notConstant" }>["reason"];
 
 /** A value a property measures: its type and its settled dimensions */
-interface IMeasured {
-  readonly type: TType;
-  readonly dimensions: ReadonlyArray<number | string>;
+interface IMeasured extends IArrayShape {
   /** A header bit-field's declared width, `ForeignTypeFacts.bitFieldWidth` */
   readonly bitField?: number | null;
 }
@@ -417,7 +414,7 @@ class ConstantNames {
     if (rest.length === 0) return ConstantNames.without("variable", walk);
     // The declaration's own dimensions lead: `buf_t two[2]` is `[2][3]`
     const result = ConstantNames.ofMember(
-      ConstantNames.measuredReading(
+      HeaderReading.arrayOfReading(
         value.type,
         walk.facts.headerReading(value.type, true),
         value.dimensions,
@@ -444,53 +441,24 @@ class ConstantNames {
   }
 
   /**
-   * A header value of C type `cType`, as a measured walk starts it, its type
-   * read as `reading`: through an array typedef, its element, with the
-   * typedef's dimensions after the declaration's own (`buf_t two[2]` is
-   * `uint8_t[2][3]`), so neither the dimensions nor the element's bits count
-   * the typedef twice
-   */
-  private static measuredReading(
-    cType: string,
-    reading: IHeaderTypeReading | null,
-    dimensions: ReadonlyArray<number | string>,
-  ): IMeasured {
-    if (reading === null) {
-      return { type: { kind: "external", name: cType }, dimensions };
-    }
-    const element = HeaderReading.elementOf(reading);
-    return element === reading || reading.named === null
-      ? { type: { kind: "external", name: cType, header: reading }, dimensions }
-      : {
-          type: { kind: "external", name: reading.named, header: element },
-          dimensions: [...dimensions, ...reading.dimensions],
-        };
-  }
-
-  /**
    * #2531: a cnx value or type of `type`, with `dimensions` of its own, as a
    * measured walk starts it. A C array typedef is its element, with the
-   * typedef's dimensions after the value's own, as a header value is
-   * (`measuredReading`) and as render types it: `row_t rows`, with
-   * `typedef uint16_t row_t[4]`, counts 4 elements of 16 bits
+   * typedef's dimensions after the value's own, as render types it
+   * (`HeaderReading.arrayOf`, through the walk's file's headers)
    */
   private static measuredOf(
     type: TType,
     dimensions: ReadonlyArray<number | string>,
     walk: IWalk,
   ): IMeasured {
-    if (!TTypeUtils.isHeaderNamed(type)) return { type, dimensions };
-    const reading = HeaderReading.ofType(type, walk.facts.headerReading);
-    return reading === null || HeaderReading.elementOf(reading) === reading
-      ? { type, dimensions }
-      : ConstantNames.measuredReading(type.name, reading, dimensions);
+    return HeaderReading.arrayOf(type, dimensions, walk.facts.headerReading);
   }
 
-  /** A recorded field, measured as `measuredReading` measures a header value */
+  /** A recorded field, measured as `arrayOfReading` takes a header value */
   private static measuredRecordedField(field: IHeaderFieldReading): IMeasured {
     const bitField = ForeignTypeFacts.bitFieldWidth(field.info);
     return {
-      ...ConstantNames.measuredReading(
+      ...HeaderReading.arrayOfReading(
         field.info.type,
         field.type,
         field.info.arrayDimensions ?? [],

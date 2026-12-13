@@ -1,0 +1,14 @@
+// test-error
+// test-adr: 035
+// A list returned into a C header's array typedef is counted as one returned
+// into its `u8[4]` twin is: `return [1, 2];` leaves two elements unwritten
+// (E0866). The full list above it must stay silent.
+#include "hw.h"
+
+hw_bytes_t full() {
+    return [1, 2, 3, 4];
+}
+
+hw_bytes_t partial() {
+    return [1, 2];
+}

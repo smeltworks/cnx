@@ -64,14 +64,15 @@ class HeaderEmissionCapture {
     const state = request.state;
     // Issues #1161/#1164: the same predicate decides whether this header is
     // written and whether the generated .c includes it. Do not re-derive it.
+    if (
+      !PublicInterface.existsIn(state.symbolTable.getTSymbolsByFile(sourcePath))
+    ) {
+      return null;
+    }
     const exportedSymbols = PublicInterface.forFile(
       state.symbolTable,
       sourcePath,
     );
-
-    if (exportedSymbols.length === 0) {
-      return null;
-    }
 
     // Issue #933: Use .hpp extension for include guard in C++ mode
     // Issue #1319: the state's getter is the one derivation from the mode;

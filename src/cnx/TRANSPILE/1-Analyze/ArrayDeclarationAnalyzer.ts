@@ -23,7 +23,6 @@ import OperandTyper from "../../utils/OperandTyper";
 import TypeText from "../../utils/TypeText";
 import VariableDeclarations from "../../utils/VariableDeclarations";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
-import type ISourceSite from "../../types/ISourceSite";
 import type IValuePositions from "../../types/IValuePositions";
 import type IVariableDeclarationSite from "../../types/syntax/IVariableDeclarationSite";
 import type IVariableDeclarationSyntax from "../../types/syntax/IVariableDeclarationSyntax";
@@ -77,7 +76,11 @@ class ArrayDeclarationCheck {
     if (!at.isArray) return;
     const element =
       at.typeText === null ? null : TypeText.withoutDimensions(at.typeText);
-    const declaredAt = this.typedefOf(declaration, at.typeText);
+    const declaredAt = BindingSite.ofTypedefShape(
+      declaration.type,
+      at.typeText,
+      this.context,
+    );
     if (initializer.kind === "arrayInitializer") {
       const counted = ArrayListCount.mismatches(
         initializer,
@@ -106,22 +109,6 @@ class ArrayDeclarationCheck {
       message: ArrayValueRule.notAListMessage(initializer, inFunction),
       helpText: ArrayValueRule.notAListHelp(inFunction),
     });
-  }
-
-  /**
-   * The C header typedef whose sizes a declaration's spelling does not show
-   * (`bytes_t` for `uint8_t[3]`), which a count against them is about
-   */
-  private typedefOf(
-    declaration: IVariableDeclarationSyntax,
-    settled: string | null,
-  ): ISourceSite | undefined {
-    const type = declaration.type;
-    if (settled === type.text) return undefined;
-    const element = type.kind === "array" ? type.element : type;
-    return element.kind === "user"
-      ? BindingSite.ofCName(element.name, this.context)
-      : undefined;
   }
 }
 

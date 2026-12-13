@@ -1,0 +1,10 @@
+// A function in an included file returns a C header's array typedef. Its
+// callers in the includer supply the buffer it fills, as they do for a
+// function returning `u8[4]`.
+#include "hw-relay.h"
+
+hw_bytes_t sourcePattern <- [21, 22, 23, 24];
+
+hw_bytes_t giveFromSource() {
+    return sourcePattern;
+}

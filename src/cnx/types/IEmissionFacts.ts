@@ -30,7 +30,8 @@ interface IEmissionFacts {
 
   /**
    * The C types 2.2 planned the file's text to spell (`uint8_t`, `bool`),
-   * from which the plan decides `<stdint.h>` / `<stdbool.h>` (#1927, #1991)
+   * from which the plan decides `<stdint.h>`, `<stdbool.h>` and `<stddef.h>`
+   * (#1927, #1991)
    */
   readonly cTypes: ReadonlySet<string>;
   readonly needsString: boolean;
