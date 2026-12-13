@@ -1,0 +1,12 @@
+// test-error
+// macro-width-redefined-error with <stdint.h> named first, so the run reads
+// its includes as one unit (#985). That reading declared lib/respelled.h
+// again, beside its own reading, and the error below went silent.
+#include <stdint.h>
+#include "lib/respelled.h"
+
+mut spot_reg_t r;
+
+void main() {
+    r.mode <- 1;
+}

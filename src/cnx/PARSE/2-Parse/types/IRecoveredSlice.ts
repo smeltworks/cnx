@@ -12,6 +12,12 @@ interface IRecoveredSlice {
    * file met before any include (the toolchain's predefined macros)
    */
   readonly directive: string | null;
+  /**
+   * #985: whether 1.2 also read the file on its own, as a header the walk
+   * reached. 1.3 declares such a file from that reading, once: its slice
+   * declares nothing more.
+   */
+  readonly ownReading: boolean;
 }
 
 export default IRecoveredSlice;

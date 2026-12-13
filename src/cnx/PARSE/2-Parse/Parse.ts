@@ -66,7 +66,7 @@ class Parse {
       headers: Parse._headers(headers),
       headerReaders: headers.readers,
       disputedHeaders: headers.disputed,
-      recovered: Parse._recovered(headers.recovered),
+      recovered: Parse.recovered(headers.recovered),
       sources,
       errors: [...errors, ...headers.errors],
       target,
@@ -130,15 +130,19 @@ class Parse {
     });
   }
 
-  /** Issue #985's slices, each parsed as its own language and as C */
-  private static _recovered(
+  /**
+   * Issue #985's slices, each parsed as its own language and as C. A slice of
+   * a file 1.2 also read on its own is parsed as C alone: 1.3 declares the
+   * file from its own reading, and reads the C parse for struct bodies only.
+   */
+  static recovered(
     recovered: IRecoveredDeclarations | null,
   ): IParsedRecovery | null {
     if (recovered === null) return null;
     return {
       slices: [...recovered.slices].map(([path, slice]) => ({
         path,
-        parsed: HeaderParser.parse(slice),
+        parsed: slice.ownReading ? null : HeaderParser.parse(slice),
         asC: HeaderParser.parseC(slice.text).syntax,
       })),
       macroNames: recovered.macroNames,

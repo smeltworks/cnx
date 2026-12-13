@@ -692,15 +692,16 @@ class HeaderSources {
     );
     const slices = new Map<string, IRecoveredSlice>();
     for (const [path, text] of recovery.perFileContent) {
+      const own = reached.get(HeaderSources._keyOf(path, real));
       const language =
-        reached.get(HeaderSources._keyOf(path, real))?.language ??
-        HeaderSources._languageOf(FileKinds.of(path), text);
+        own?.language ?? HeaderSources._languageOf(FileKinds.of(path), text);
       slices.set(
         path,
         Object.freeze({
           text,
           language,
           directive: recovery.directiveOf.get(path) ?? null,
+          ownReading: own !== undefined,
         }),
       );
     }

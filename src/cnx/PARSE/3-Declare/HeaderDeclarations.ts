@@ -58,7 +58,9 @@ class HeaderDeclarations {
 
   /**
    * One recovered slice (#1279) declared into the run's table, and its clean
-   * C parse resolved into `cleanState` for `clearPhantomStructBodies`.
+   * C parse resolved into `cleanState` for `clearPhantomStructBodies`. A
+   * slice with no `parsed` is of a file declared from its own reading: it
+   * declares nothing again (#985), and its clean parse still counts.
    *
    * The clean pass reads each slice as C on its own: only its opaque/body
    * verdict is consulted (opaque struct typedefs are a C concern), and it
@@ -67,13 +69,15 @@ class HeaderDeclarations {
    */
   static recoverSlice(
     path: string,
-    parsed: TParsedHeader,
+    parsed: TParsedHeader | null,
     asC: ICHeaderSyntax | null,
     symbolTable: SymbolTable,
     cleanState: SymbolTable,
   ): void {
     try {
-      HeaderDeclarations.declare(parsed, path, symbolTable);
+      if (parsed !== null) {
+        HeaderDeclarations.declare(parsed, path, symbolTable);
+      }
     } catch (err) {
       // #1319: same decision as the sibling catch in the host's header loop:
       // swallowing a diagnostic here would produce the `Compiled N files` /
