@@ -154,6 +154,22 @@ const STD_HEADER_DECIDER = join(
 );
 
 /**
+ * A file's public interface -- whether it writes a header (#1161, #1164) and
+ * what that header declares, so the `.c` does not define it again (#1300) --
+ * is decided once, by 2.2, and every later reader takes the stored answer.
+ * `PublicInterface` keeps the rule's parts private, so the compiler holds every
+ * other caller to `planFor`; this holds `planFor` to the one file that decides.
+ */
+const PUBLIC_INTERFACE_DECISION = /PublicInterface\.planFor\(/g;
+const PUBLIC_INTERFACE_DECIDER = join(
+  "src",
+  "cnx",
+  "TRANSPILE",
+  "2-Plan",
+  "PlanOptions.ts",
+);
+
+/**
  * The house form of a compliance annotation, keyed on its SHAPE: a C comment
  * opener and a citation (a rule, a C11 clause, or the owner's `.citation`). Deliberately not keyed on the standard's name --
  * see the header. `[^*\n]` stops the match at the comment's own `*\/`, so this
@@ -314,6 +330,11 @@ const PLAN_DECISIONS: Readonly<Record<string, readonly string[]>> = {
     // RENDER site consulting a plan. That is precisely the transition this
     // roster exists to make visible in a diff.
   ],
+  // A header's includes, decided by 2.2 with what the header declares (#424,
+  // #1517). `HeaderEmissionCapture` asked both while it captured the header,
+  // so 2.3 made the decision these modules hold.
+  HeaderIncludes: [],
+  HeaderUserIncludes: [],
   MisraSuppressions: ["MisraSuppressionUtils.ts"],
   // #1639: decided once in 2.2. `HeaderEmissionCapture` stamps the answer
   // on each prototype's parameters for the header renderer to read; no
@@ -336,11 +357,11 @@ const PLAN_DECISIONS: Readonly<Record<string, readonly string[]>> = {
     // with the walk, which is outside the render pass, so it is no longer a
     // RENDER site consulting a plan. That is precisely the transition this
     // roster exists to make visible in a diff.
-    "codegen/generators/declarationGenerators/RegisterBlockPlacement.ts",
-    // #1443: the header capture moved here from the orchestrator, which was
-    // outside every pass. It reads "does this file have a public interface?"
-    // to decide nothing of its own -- it records the answer in the facts.
-    "headers/HeaderEmissionCapture.ts",
+    // `RegisterBlockPlacement` asked "does the header define this register?"
+    // and `HeaderEmissionCapture` asked whether the file writes a header and
+    // what it declares. Each answer was computed again on every call, so 2.2
+    // and 2.3 decided the public interface separately and agreed only while
+    // their two predicates did. Both read 2.2's stored answer now.
   ],
   SubscriptClassifier: [
     // #1668 (S25): `PostfixExpressionGenerator` classified a subscript here
@@ -466,6 +487,20 @@ describe("2.3 Render decides nothing (#1449)", () => {
     // One control per arm. The decider matches only the computed arm, so the
     // check above stays green whatever happens to the other one.
     expect(new RegExp(STD_HEADER_TARGET.source).test(line)).toBe(true);
+  });
+
+  it("decides a file's public interface once, in 2.2", () => {
+    expect(filesMatching(PUBLIC_INTERFACE_DECISION)).toEqual([
+      PUBLIC_INTERFACE_DECIDER,
+    ]);
+  });
+
+  it("selects a call that decides a file's public interface", () => {
+    // Population control: the check above passes over an empty list if the
+    // selector stops matching the spelling the decider uses.
+    const line =
+      "    const publicInterface = PublicInterface.planFor(view, sourcePath);";
+    expect(new RegExp(PUBLIC_INTERFACE_DECISION.source).test(line)).toBe(true);
   });
 
   it("has one author for the compliance-annotation TYPE", () => {

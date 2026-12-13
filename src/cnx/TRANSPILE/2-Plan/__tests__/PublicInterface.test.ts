@@ -92,13 +92,14 @@ const bitmap = (
   ),
 });
 
-const interfaceOf = (symbols: TSymbol[]): string[] => {
+const planOf = (symbols: TSymbol[], file = FILE) => {
   const table = new SymbolTable();
   table.addTSymbols(symbols);
-  return PublicInterface.forFile(table, FILE).map(
-    (symbol) => symbol.fullyQualifiedCName,
-  );
+  return PublicInterface.planFor(table, file);
 };
+
+const interfaceOf = (symbols: TSymbol[]): string[] =>
+  planOf(symbols).declares.map((symbol) => symbol.fullyQualifiedCName);
 
 describe("PublicInterface -- registers (#1453)", () => {
   it("counts a file-scope register toward the public interface", () => {
@@ -135,6 +136,25 @@ describe("PublicInterface -- registers (#1453)", () => {
       ]),
     ).toEqual([]);
   });
+
+  // #1300: the .c leaves out what the header defines, by C name
+  it("names what the header declares by C name", () => {
+    const pins = bitmap("Pins", "Chip", "private");
+    const plan = planOf([
+      pins,
+      register("R", "Chip", "public", pins.fullyQualifiedCName),
+      register("Hidden", "Chip", "private"),
+    ]);
+    expect(plan.declaredCNames).toEqual(new Set(["Chip__R", "Chip__Pins"]));
+  });
+
+  // #1161, #1164: no header, so the .c includes none
+  it("writes no header for a file whose symbols are all private", () => {
+    const plan = planOf([register("Hidden", "Chip", "private")]);
+    expect(plan.exists).toBe(false);
+    expect(plan.declares).toEqual([]);
+    expect(plan.declaredCNames).toEqual(new Set());
+  });
 });
 
 /**
@@ -152,7 +172,7 @@ describe("PublicInterface -- a variable C cannot name", () => {
         HeaderTestSymbols.variable(name, type),
       ),
     );
-    return PublicInterface.forFile(table, "test.cnx").map(
+    return PublicInterface.planFor(table, "test.cnx").declares.map(
       (symbol) => symbol.name,
     );
   };
@@ -184,10 +204,11 @@ describe("PublicInterface -- a variable C cannot name", () => {
   // A file that includes this one reaches the files this one includes
   // through its header, so the header is written though it declares nothing
   it("still makes the file write a header", () => {
-    expect(
-      PublicInterface.existsIn([
-        HeaderTestSymbols.variable("sizedBuffer", external("Buffer<256, 16>")),
-      ]),
-    ).toBe(true);
+    const plan = planOf(
+      [HeaderTestSymbols.variable("sizedBuffer", external("Buffer<256, 16>"))],
+      "test.cnx",
+    );
+    expect(plan.exists).toBe(true);
+    expect(plan.declares).toEqual([]);
   });
 });

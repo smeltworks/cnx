@@ -27,6 +27,7 @@ import IGeneratorInput from "../../IGeneratorInput";
 import IGeneratorState from "../../IGeneratorState";
 import IOrchestrator from "../../IOrchestrator";
 import TestGeneratorState from "../../__tests__/testGeneratorState";
+import type IDeclarationPlan from "../../../../../../types/IDeclarationPlan";
 import type IPlannedRegister from "../../../types/IPlannedRegister";
 import type IPlannedRegisterMember from "../../../types/IPlannedRegisterMember";
 
@@ -114,10 +115,24 @@ function createMockOrchestrator(): IOrchestrator {
   return { state } as unknown as IOrchestrator;
 }
 
+/**
+ * 2.2's declaration decisions, which say whether the header declares a
+ * register (#1300). A generator driven with no plan has nothing to place its
+ * block by, and the state refuses to answer rather than guess the `.c`.
+ */
+function declarationPlan(headerDeclares: readonly string[]): IDeclarationPlan {
+  return {
+    headerOwnsTypeDefinitions: false,
+    headerDeclares: new Set(headerDeclares),
+    callbackTypedefsPrecede: null,
+  };
+}
+
 let state = new TranspileState();
 
 beforeEach(() => {
   state = new TranspileState();
+  state.declarationPlanOrNull = declarationPlan([]);
 });
 
 /** Run the generator on the plan, named as 3-Declare names it under `prefix` (#2116). */
@@ -270,6 +285,31 @@ describe.each([
           planned("TEST", "0x40000000", [member("DATA", "u32", "rw", "0x00")]),
         ).effects,
       ).toEqual([]);
+    });
+  });
+
+  describe("placement (#1453): the header or the .c, as 2.2 decided", () => {
+    const gpio = () =>
+      planned("GPIO7", "0x42004000", [member("DR", "u32", "rw", "0x00")]);
+    const block = `/* Register: ${prefix}GPIO7 @ 0x42004000 */
+#define ${prefix}GPIO7__DR (*(volatile uint32_t*)(0x42004000U))
+`;
+
+    it("records the block for the header when the header declares the register", () => {
+      state.declarationPlanOrNull = declarationPlan([`${prefix}GPIO7`]);
+
+      expect(generate(prefix, gpio()).code).toBe("");
+      expect(state.exportedRegisterBlocks).toEqual([block]);
+    });
+
+    it("keeps the block in the .c when the header declares only other names", () => {
+      // Control: a header that declares something else does not take this
+      // register's block. A placement that asked only whether the header
+      // declares anything would pass the case above and fail this one.
+      state.declarationPlanOrNull = declarationPlan([`${prefix}OTHER`]);
+
+      expect(generate(prefix, gpio()).code).toBe(block);
+      expect(state.exportedRegisterBlocks).toEqual([]);
     });
   });
 });

@@ -1,4 +1,5 @@
 import RegisterInstance from "../../utils/RegisterInstance";
+import type IPublicInterfacePlan from "../../types/IPublicInterfacePlan";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
 import type TSymbol from "../../types/symbols/TSymbol";
 import type TType from "../../types/TType";
@@ -19,11 +20,41 @@ import invariant from "../../utils/invariant";
  * (MISRA C:2012 Rule 8.4) and the `.c` redefined inline the very types the
  * header already declared.
  *
- * Both decisions now resolve here. Callers must ask this class rather than
- * re-derive the answer — two callers that merely agree today are a latent
+ * Both decisions now resolve here, and 2.2 makes them once per file through
+ * `planFor`. Every later site reads the stored answer: asking this class again
+ * is deciding again, and two callers that merely agree today are a latent
  * divergence, which is what the two issues above were.
  */
 class PublicInterface {
+  /**
+   * This file's public interface: whether it writes a header, what the header
+   * declares, and those declarations' C names.
+   *
+   * #1300: the `.c` emits a scope type or a register block exactly when the
+   * header does not declare it. The two placements are complements of ONE
+   * decision, so the `.c` reads `declaredCNames` rather than re-deriving "is it
+   * private" -- those two answers agree only until a public signature drags a
+   * private type into the header, and then the type is defined in BOTH files
+   * and the C compiler rejects the redefinition.
+   */
+  static planFor(
+    symbolTable: IResolvedSymbols,
+    sourcePath: string,
+  ): IPublicInterfacePlan {
+    const declares = Object.freeze(
+      PublicInterface.forFile(symbolTable, sourcePath),
+    );
+    return Object.freeze({
+      exists: PublicInterface.existsIn(
+        symbolTable.getTSymbolsByFile(sourcePath),
+      ),
+      declares,
+      declaredCNames: new Set(
+        declares.map((symbol) => symbol.fullyQualifiedCName),
+      ),
+    });
+  }
+
   /**
    * The symbols that make up this file's generated header, in collection
    * order: what it declares, and what what it includes is asked of.
@@ -31,7 +62,10 @@ class PublicInterface {
    * A public variable whose type C cannot name is not among them, though it
    * makes the file write a header (`existsIn`): see `isDeclarable`.
    */
-  static forFile(symbolTable: IResolvedSymbols, sourcePath: string): TSymbol[] {
+  private static forFile(
+    symbolTable: IResolvedSymbols,
+    sourcePath: string,
+  ): TSymbol[] {
     const fileSymbols = symbolTable.getTSymbolsByFile(sourcePath);
     const reachable = PublicInterface.typeClosure(fileSymbols);
 
@@ -44,33 +78,13 @@ class PublicInterface {
   }
 
   /**
-   * Whether this file's generated header DEFINES the given type, named by its
-   * transpiled C name.
-   *
-   * #1300: codegen emits a scope type into the `.c` exactly when this is false.
-   * The two placements are complements of ONE decision, so codegen asks here
-   * rather than re-deriving "is it private" -- those two answers agree only
-   * until a public signature drags a private type into the header, and then the
-   * type is defined in BOTH files and the C compiler rejects the redefinition.
-   */
-  static definesTypeInHeader(
-    symbolTable: IResolvedSymbols,
-    sourcePath: string,
-    transpiledCName: string,
-  ): boolean {
-    return PublicInterface.forFile(symbolTable, sourcePath).some(
-      (symbol) => symbol.fullyQualifiedCName === transpiledCName,
-    );
-  }
-
-  /**
    * Whether these symbols form a public C interface: a header will be
    * generated, and the generated `.c` must include it.
    *
    * Takes the file's symbols rather than reading global state, so the `.c` and
    * its header cannot be decided from two different snapshots.
    */
-  static existsIn(symbols: readonly TSymbol[]): boolean {
+  private static existsIn(symbols: readonly TSymbol[]): boolean {
     return symbols.some((symbol) => PublicInterface.isHeaderVisible(symbol));
   }
 

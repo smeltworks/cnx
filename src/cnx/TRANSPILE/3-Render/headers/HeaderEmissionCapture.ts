@@ -6,10 +6,7 @@ import SymbolGuards from "../../../types/symbols/SymbolGuards";
 import SettledCallback from "../../../utils/SettledCallback";
 import CnxSourcePath from "../../../utils/CnxSourcePath";
 import IncludePath from "../../../utils/IncludePath";
-import HeaderIncludes from "../../2-Plan/HeaderIncludes";
-import HeaderUserIncludes from "../../2-Plan/HeaderUserIncludes";
 import ParameterPassing from "../../2-Plan/ParameterPassing";
-import PublicInterface from "../../2-Plan/PublicInterface";
 import type TranspileState from "../../TranspileState";
 import HeaderSymbolAdapter from "./adapters/HeaderSymbolAdapter";
 import ExternalTypeHeaderBuilder from "./ExternalTypeHeaderBuilder";
@@ -26,8 +23,9 @@ import type IHeaderSymbol from "./types/IHeaderSymbol";
  * Moved out of the orchestrator by #1443. It is in 2.3 rather than 2.2 for the
  * reason `CodeGenWalker` is above both: the capture reads the header adapter
  * and the callback-typedef parser, which are 2.3's, and 2.2 may not import
- * 2.3 (`2-2-plan-reads-no-later-pass`). The decisions it records are still 2.2's
- * -- `PublicInterface`, `HeaderIncludes`, `HeaderTypeNames` -- read, not made.
+ * 2.3 (`2-2-plan-reads-no-later-pass`). The decisions it records are 2.2's,
+ * read off the plan's `header`: whether the file writes a header, what the
+ * header declares, and what it includes.
  */
 class HeaderEmissionCapture {
   /**
@@ -62,17 +60,13 @@ class HeaderEmissionCapture {
     const sourcePath = request.sourcePath;
     const program = request.program;
     const state = request.state;
-    // Issues #1161/#1164: the same predicate decides whether this header is
-    // written and whether the generated .c includes it. Do not re-derive it.
-    if (
-      !PublicInterface.existsIn(state.symbolTable.getTSymbolsByFile(sourcePath))
-    ) {
+    // Issues #1161/#1164: one decision says whether this header is written
+    // and whether the generated .c includes it, and 2.2 made it (#1515)
+    if (!request.publicInterface.exists) {
       return null;
     }
-    const exportedSymbols = PublicInterface.forFile(
-      state.symbolTable,
-      sourcePath,
-    );
+    const exportedSymbols = request.publicInterface.declares;
+    const headerIncludes = request.headerIncludes;
 
     // Issue #933: Use .hpp extension for include guard in C++ mode
     // Issue #1319: the state's getter is the one derivation from the mode;
@@ -82,21 +76,6 @@ class HeaderEmissionCapture {
       IncludeGuards.identity(request.anchor, sourcePath),
       ext,
     );
-
-    // #1671: both decided by 1.4 Resolve, the first layer that can see every
-    // file. `typeInput` is the view `generate()` received, so the `.h` and the
-    // `.c` are built from one object; neither is copied onto this class.
-    const includes = request.ownIncludes;
-    // Issue #424: a dimension that is not a number is a macro the header names
-    // but does not define, so the header must carry its source include.
-    const cHeadersIncluded = HeaderUserIncludes.needed(
-      exportedSymbols,
-      state.symbolTable,
-      state.program,
-    );
-    const userIncludes = cHeadersIncluded
-      ? [...includes.userIncludes, ...includes.cHeaderIncludes]
-      : [...includes.userIncludes];
 
     // #1447: read from the artifact, not accumulated from the files transpiled
     // so far. The old form was correct only because `_sortFilesByDependency`
@@ -124,6 +103,9 @@ class HeaderEmissionCapture {
     const callbackTypesForHeader =
       HeaderEmissionCapture.buildCallbackTypes(state);
 
+    // #1671: decided by 1.4 Resolve, the first layer that can see every file.
+    // `typeInput` is the view `generate()` received, so the `.h` and the `.c`
+    // are built from one object; it is not copied onto this class.
     const typeInputWithSymbolTable = {
       ...request.typeInput,
       symbolTable: state.symbolTable,
@@ -144,8 +126,8 @@ class HeaderEmissionCapture {
       symbols: headerSymbols,
       filename: headerName,
       options: {
-        userIncludes,
-        cHeadersIncluded,
+        userIncludes: headerIncludes.userIncludes,
+        cHeadersIncluded: headerIncludes.cHeadersIncluded,
         // ADR-040: same flag the .c consults, so exactly one file emits it.
         needsIsrTypedef: state.needsISR,
         // #1205: same shape -- the .c records which init functions it
@@ -165,7 +147,7 @@ class HeaderEmissionCapture {
         // since #1520 made `headerCType` the one answer to "what does this
         // header call this type" -- before that, deciding from the symbols
         // meant deriving the type mapping a second time.
-        systemIncludes: HeaderIncludes.decide(exportedSymbols, userIncludes),
+        systemIncludes: headerIncludes.systemIncludes,
       },
       typeInput: typeInputWithSymbolTable,
       allKnownEnums,
@@ -218,7 +200,7 @@ class HeaderEmissionCapture {
    */
   private static convertToHeaderSymbols(
     state: TranspileState,
-    symbols: TSymbol[],
+    symbols: readonly TSymbol[],
   ): IHeaderSymbol[] {
     return symbols.map((symbol) => {
       const headerSymbol = HeaderSymbolAdapter.fromTSymbol(symbol, state);

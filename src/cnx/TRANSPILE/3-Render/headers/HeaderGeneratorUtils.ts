@@ -277,7 +277,7 @@ class HeaderGeneratorUtils {
    */
   private static addUserIncludes(
     lines: string[],
-    userIncludes: string[] | undefined,
+    userIncludes: readonly string[] | undefined,
   ): void {
     if (!userIncludes || userIncludes.length === 0) return;
     for (const include of userIncludes) {
@@ -298,7 +298,7 @@ class HeaderGeneratorUtils {
   private static addExternalTypeHeaders(
     lines: string[],
     headersToInclude: Set<string>,
-    userIncludes: string[] | undefined,
+    userIncludes: readonly string[] | undefined,
   ): void {
     const userIncludeSet = new Set(userIncludes ?? []);
     const userIncludeStems = new Set(

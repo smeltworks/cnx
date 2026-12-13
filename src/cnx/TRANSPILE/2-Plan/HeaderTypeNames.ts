@@ -39,8 +39,8 @@ class HeaderTypeNames {
   /**
    * Every type name the header's declarations will name, bare.
    *
-   * @param symbols the file's public interface, as `PublicInterface.forFile`
-   *   settled it
+   * @param symbols what the file's header declares, as `PublicInterface`
+   *   settled it (`IPublicInterfacePlan.declares`)
    */
   static collect(symbols: readonly TSymbol[]): Set<string> {
     const named = new Set<string>();
@@ -61,8 +61,8 @@ class HeaderTypeNames {
    * (`THeaderNamedType`), an array's element included. A cnx struct or enum
    * is one too; which are is the caller's question.
    *
-   * @param symbols the file's public interface, as `PublicInterface.forFile`
-   *   settled it
+   * @param symbols what the file's header declares, as `PublicInterface`
+   *   settled it (`IPublicInterfacePlan.declares`)
    */
   static headerNamed(symbols: readonly TSymbol[]): THeaderNamedType[] {
     const found: THeaderNamedType[] = [];

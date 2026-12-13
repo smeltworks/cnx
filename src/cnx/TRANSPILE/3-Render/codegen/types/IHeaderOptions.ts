@@ -11,7 +11,7 @@ interface IHeaderOptions {
    * use macros (non-numeric array dimensions) from these headers.
    * Example: ['#include "config.h"', '#include "sizes.h"']
    */
-  userIncludes?: string[];
+  userIncludes?: readonly string[];
 
   /**
    * Issue #497: Map of external type names to their C header include directives.

@@ -3,9 +3,16 @@
  * hands 2.2 what 2.1 returned and decides nothing in between.
  */
 import type IAnalysis from "../1-Analyze/types/IAnalysis";
+import type IFileIncludes from "../../PARSE/1-Discover/types/IFileIncludes";
+import type IHeaderIncludePlan from "../../types/IHeaderIncludePlan";
+import type IProgram from "../../types/IProgram";
+import type IResolvedSymbols from "../../types/IResolvedSymbols";
+import type TSymbol from "../../types/symbols/TSymbol";
 import invariant from "../../utils/invariant";
 import FileFacts from "../../utils/FileFacts";
 import type ICodeGeneratorOptions from "../types/ICodeGeneratorOptions";
+import HeaderIncludes from "./HeaderIncludes";
+import HeaderUserIncludes from "./HeaderUserIncludes";
 import PublicInterface from "./PublicInterface";
 
 class PlanOptions {
@@ -20,6 +27,11 @@ class PlanOptions {
     );
     const includes = FileFacts.includesOf(discovery, sourcePath);
     const outputs = FileFacts.outputsOf(discovery, sourcePath);
+    const view = program.symbolTableFor(sourcePath);
+    // #1515: decided by the rule's owner, once per file, and read by every
+    // later site. 1.3 Declare used to answer whether the file writes a
+    // header, which put an emission decision in the parse layer.
+    const publicInterface = PublicInterface.planFor(view, sourcePath);
     return {
       program,
       debugMode: discovery.run.debugMode,
@@ -29,17 +41,45 @@ class PlanOptions {
       selfInclude: outputs.selfInclude,
       includeRewrites: includes.includeRewrites,
       includeKinds: includes.kinds,
-      // #1515: decided by the rule's owner. 1.3 Declare used to answer this,
-      // which put an emission decision in the parse layer.
-      hasPublicInterface: PublicInterface.existsIn(
-        program.symbolTable().getTSymbolsByFile(sourcePath),
-      ),
       header: {
         anchor: discovery.anchor,
         includes: discovery.includes,
         ownIncludes: includes,
+        publicInterface,
+        headerIncludes: PlanOptions.headerIncludesOf(
+          publicInterface.declares,
+          includes,
+          view,
+          program,
+        ),
       },
     };
+  }
+
+  /**
+   * The header's includes, decided with what it declares. 2.3 used to ask
+   * both questions while it captured the header.
+   */
+  private static headerIncludesOf(
+    declares: readonly TSymbol[],
+    ownIncludes: IFileIncludes,
+    view: IResolvedSymbols,
+    program: IProgram,
+  ): IHeaderIncludePlan {
+    // #424: the header names a macro or a type that only the source's C
+    // includes declare, so it carries them
+    const cHeadersIncluded = HeaderUserIncludes.needed(declares, view, program);
+    const userIncludes = cHeadersIncluded
+      ? [...ownIncludes.userIncludes, ...ownIncludes.cHeaderIncludes]
+      : [...ownIncludes.userIncludes];
+    return Object.freeze({
+      cHeadersIncluded,
+      userIncludes: Object.freeze(userIncludes),
+      // #1517: 2.2 Plan decides; the header generator prints
+      systemIncludes: Object.freeze(
+        HeaderIncludes.decide(declares, userIncludes),
+      ),
+    });
   }
 }
 
