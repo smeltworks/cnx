@@ -1,0 +1,28 @@
+// test-execution
+// test-cpp-only
+// test-adr: 024
+// A value of a non-pointer C++ `typedef` is the integer the typedef names,
+// so arithmetic takes it (#1213). Before, 1.3 collected the typedef as a
+// variable, and `b + 10` was E0925, "this operator takes numbers only".
+#include "cpp-typedef.hpp"
+
+u32 main() {
+    // A u8's addition saturates (ADR-044), so this is 255, not 260: the
+    // value is typed as the u8 the typedef names
+    TopByte b <- 250;
+    u32 top <- b + 10;
+    if (top != 255) {
+        return 1;
+    }
+    Sensor.Count c <- 3;
+    u32 doubled <- c + c;
+    if (doubled != 6) {
+        return 2;
+    }
+    Sensor.Raw.Level level <- 250;
+    u32 saturated <- level + 10;
+    if (saturated != 255) {
+        return 3;
+    }
+    return 0;
+}

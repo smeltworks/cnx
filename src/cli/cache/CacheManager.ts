@@ -90,8 +90,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // same struct-state key. A cache written with joined keys passes the reader's
 // shape check and cannot be restored.
 // 33: #2602 -- a C++ `using` alias in a namespace is named by its path
-// (`Vendor::Word`), so an entry written before holds the bare `Word` under an
-// unchanged shape, and a written `Vendor.Word` finds no alias to read.
+// (`Vendor::Word`), and a non-pointer C++ `typedef` is collected as a type
+// alias where it was a variable (#1213). An entry written before holds the
+// bare `Word`, or `byte_t` as a variable, under an unchanged shape, and a
+// written `Vendor.Word` or `byte_t` finds no type to read.
 const CACHE_VERSION = 33;
 
 const TRANSPILER_VERSION = packageJson.version;

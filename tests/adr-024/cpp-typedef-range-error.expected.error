@@ -1,0 +1,6 @@
+13:26 error[E0868]: Value 300 exceeds u8 range (0 to 255)
+       help: Widen the target type, or narrow the value.
+16:28 error[E0868]: Value 70000 exceeds u16 range (0 to 65535)
+       help: Widen the target type, or narrow the value.
+19:37 error[E0868]: Value 300 exceeds u8 range (0 to 255)
+       help: Widen the target type, or narrow the value.

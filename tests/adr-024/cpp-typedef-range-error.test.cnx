@@ -1,0 +1,21 @@
+// test-error
+// test-cpp-only
+// test-adr: 024
+// A non-pointer C++ `typedef` is checked at the integer it names, as a
+// `using` alias is, at file scope and inside a namespace (#1213). Before,
+// 1.3 collected it as a variable, so `TopByte` and `Sensor.Count` named no
+// type cnx could read, and a value past their range passed unchecked.
+#include "cpp-typedef.hpp"
+
+u32 main() {
+    // NEGATIVE CONTROL -- the widest value a TopByte holds
+    TopByte widestTop <- 255;
+    TopByte tooWideTop <- 300;
+    // NEGATIVE CONTROL -- the widest value a Sensor.Count holds
+    Sensor.Count widest <- 65535;
+    Sensor.Count tooWide <- 70000;
+    // NEGATIVE CONTROL -- the widest value a Sensor.Raw.Level holds
+    Sensor.Raw.Level widestLevel <- 255;
+    Sensor.Raw.Level tooWideLevel <- 300;
+    return 0;
+}
