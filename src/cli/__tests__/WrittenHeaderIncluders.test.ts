@@ -247,6 +247,34 @@ i32 total() {
       expect(failed).toEqual([]);
     });
 
+    it("warns of a condition that reads a macro the header defines", async () => {
+      project({
+        "lib.cnx": LIB_CNX,
+        "hand.h": `#ifndef HAND_H
+#define HAND_H
+#include "lib.h"
+#ifdef CNX_LIB_H
+int hand_value(void);
+#endif
+#endif
+`,
+        "app.cnx": `#include "lib.cnx"
+#include "hand.h"
+
+i32 total() {
+    return 1;
+}
+`,
+      });
+      const warning = `${join(dir, "hand.h")}:4: #ifdef reads CNX_LIB_H, which ${join(dir, "lib.h")} defines. That header is written by this run, so cnx reads ${join(dir, "hand.h")} without it, as if CNX_LIB_H were not defined`;
+
+      const cold = await run();
+      const warm = await run();
+
+      expect(cold.warnings).toContain(warning);
+      expect(warm.warnings).toContain(warning);
+    });
+
     it("reads a header that needs its macros first alike", async () => {
       // needs.h reads alone only after hand.h's macros, which 1.2 gives it as
       // -imacros of hand.h: a compile that must not open lib.h either
