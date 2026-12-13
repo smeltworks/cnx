@@ -18,6 +18,7 @@ import VariableCollector from "./collectors/VariableCollector";
 import type ICppHeaderSyntax from "../../2-Parse/types/ICppHeaderSyntax";
 import type ICppClassSyntax from "../../2-Parse/types/ICppClassSyntax";
 import type IHeaderDeclaratorSyntax from "../../2-Parse/types/IHeaderDeclaratorSyntax";
+import DeclaratorTypes from "../../2-Parse/shared/DeclaratorTypes";
 import type TCppDeclarationSyntax from "../../2-Parse/types/TCppDeclarationSyntax";
 import type ISourceSpan from "../../../types/ISourceSpan";
 
@@ -144,22 +145,20 @@ class CppResolver {
       }
 
       // #1213: `typedef Y X;` names a type, as `using X = Y;` does, so one
-      // in a namespace is read by its path too. An array or function typedef
-      // and an anonymous struct's keep the paths below, which read them.
-      if (
-        decl.isTypedef &&
-        anonymousClass === null &&
-        declarator.name &&
-        !declarator.isFunction &&
-        declarator.arrayDimensions.length === 0
-      ) {
+      // in a namespace is read by its path too. It records what a C header's
+      // typedef does (`DeclaratorTypes.typedefOf`): an array typedef's
+      // dimensions, and a function typedef's declared type. An anonymous
+      // struct's keeps the path below, which reads it.
+      if (decl.isTypedef && anonymousClass === null && declarator.name) {
+        const typedef = DeclaratorTypes.typedefOf(decl.baseType, declarator);
         ctx.symbols.push(
           TypeAliasCollector.collect(
             declarator.name,
             ctx.sourceFile,
             decl.span,
-            decl.baseType,
+            typedef.type,
             ctx.currentNamespace,
+            typedef.dimensions,
           ),
         );
         continue;

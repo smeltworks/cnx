@@ -9,6 +9,9 @@ interface ICppTypeAliasSymbol extends ICppBaseSymbol {
 
   /** The underlying type being aliased (optional, may not be parsed) */
   readonly type?: string;
+
+  /** The dimensions an array typedef adds (`typedef uint8_t Buf[4];`) */
+  readonly arrayDimensions?: ReadonlyArray<number | string>;
 }
 
 export default ICppTypeAliasSymbol;

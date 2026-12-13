@@ -46,6 +46,22 @@ class DeclaratorTypes {
     }
     return DeclaratorTypes.pointerType(baseType, declarator);
   }
+
+  /**
+   * What a typedef declarator names, in a C header and a C++ one alike: its
+   * declared type, and the array dimensions it adds when that type is the
+   * spelled one (`typedef uint8_t Buf[4];`)
+   */
+  static typedefOf(
+    spelled: string,
+    declarator: IHeaderDeclaratorSyntax,
+  ): { type: string; dimensions: ReadonlyArray<number | string> } {
+    const type = DeclaratorTypes.declaredType(spelled, declarator);
+    return {
+      type,
+      dimensions: type === spelled ? [...declarator.arrayDimensions] : [],
+    };
+  }
 }
 
 export default DeclaratorTypes;

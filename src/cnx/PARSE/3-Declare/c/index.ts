@@ -198,15 +198,17 @@ class CResolver {
       const name = declarator.name;
       if (!name) continue;
       if (ctx.isTypedef) {
-        const spelled = CResolver.qualified(baseType, ctx);
-        const typedefType = DeclaratorTypes.declaredType(spelled, declarator);
+        const typedef = DeclaratorTypes.typedefOf(
+          CResolver.qualified(baseType, ctx),
+          declarator,
+        );
         ctx.symbols.push(
           TypedefCollector.collect(
             name,
-            typedefType,
+            typedef.type,
             ctx.sourceFile,
             ctx.span,
-            typedefType === spelled ? [...declarator.arrayDimensions] : [],
+            typedef.dimensions,
             ctx.isConst === true,
           ),
         );

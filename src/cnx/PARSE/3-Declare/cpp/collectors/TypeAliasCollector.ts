@@ -18,6 +18,7 @@ class TypeAliasCollector {
     span: ISourceSpan,
     type: string | null,
     currentNamespace?: string,
+    arrayDimensions: ReadonlyArray<number | string> = [],
   ): ICppTypeAliasSymbol {
     return {
       kind: "type",
@@ -29,6 +30,7 @@ class TypeAliasCollector {
       visibility: "public",
       parent: currentNamespace,
       ...(type !== null && { type }),
+      ...(arrayDimensions.length > 0 && { arrayDimensions }),
     };
   }
 }
