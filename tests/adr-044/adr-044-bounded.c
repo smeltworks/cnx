@@ -51,6 +51,21 @@ Panel Panel_init(void) {
 // Its initializer leaves the bounded width out, and so undefined
 Panel sharedPanel = { .width = 1U, .tag = 3U };
 
+// Each element's initializer leaves the bounded width out
+Panel sharedPanels[2] = {{ .width = 1U, .tag = 1U }, { .width = 1U, .tag = 2U }};
+
+// Read-only, so its width is never written; and a control that writes it
+const Panel fixedPanel = { .width = 1U, .tag = 4U };
+
+const Panel fullPanel = { .width = 2U, .tag = 4U };
+
+/* Scope: Tank */
+uint8_t Tank__fill = 10U;
+
+void Tank__refill(void) {
+    Tank__fill = 15U;
+}
+
 uint8_t percentOf(const uint8_t raw) {
     return cnx_clamp_bounds_u8(raw, 0U, 100U);
 }

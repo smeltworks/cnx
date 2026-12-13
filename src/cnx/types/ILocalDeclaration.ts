@@ -5,6 +5,7 @@ import type TConstExpr from "./TConstExpr";
 import type TSettledConst from "./TSettledConst";
 import type TNameMove from "./TNameMove";
 import type IOverflowBounds from "./IOverflowBounds";
+import type IWrittenField from "./IWrittenField";
 
 /**
  * One declaration inside a function: a local, a parameter, a `for` variable
@@ -56,6 +57,11 @@ interface ILocalDeclaration {
   readonly spellsOwnName: boolean;
   /** #895: what the initializer calls (`VariableCollector.calleeOf`) */
   readonly initializerCallee: string | null;
+  /**
+   * ADR-044 (#2602): the fields a struct initializer lists, as a variable
+   * symbol's `initializerFields`; null for any other initializer or none
+   */
+  readonly initializerFields: readonly IWrittenField[] | null;
   /**
    * A const local's value, settled by 1.4 in the lexical environment, or why
    * it has none; null for anything else

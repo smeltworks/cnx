@@ -23,6 +23,21 @@ struct Panel {
 // Its initializer leaves the bounded width out, and so undefined
 mut Panel sharedPanel <- { tag: 3 };
 
+// Each element's initializer leaves the bounded width out
+mut Panel[2] sharedPanels <- [{ tag: 1 }, { tag: 2 }];
+
+// Read-only, so its width is never written; and a control that writes it
+Panel fixedPanel <- { tag: 4 };
+Panel fullPanel <- { width: 2, tag: 4 };
+
+scope Tank {
+    public mut wrap(10, 20) u8 fill;
+
+    void refill() {
+        fill <- 15;
+    }
+}
+
 clamp(0, 100) u8 percentOf(u8 raw) {
     return raw;
 }

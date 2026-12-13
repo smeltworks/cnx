@@ -231,17 +231,23 @@ bounds keeps its helper and its bytes.
 ADR-015's E0381 analysis tracks a variable as initialized or not, and treats a global or scope
 variable as initialized because C zero-initializes it. A bounded place is tracked beside that, by
 path: `""` for a bounded variable, `width` or `first.width` for a bounded field at any depth
-(`InitializationAnalyzer`). An array of a struct with a bounded field is one path, since its
-elements are not told apart. A path is undefined until a write of it, or of a place holding it,
-and a struct initializer defines only the paths it lists (`WrittenFields`). A read that reaches an
-undefined path is E0381; reading a whole struct reaches every path under it.
+(`InitializationAnalyzer`). An array's elements are not told apart, so `spare[0].width` is the
+path `spare.width`. A path is undefined until a write of it, or of a place holding it.
 
-- **File-level places** start each function, and each global or scope variable's initializer,
-  as they were declared, so a write in one function does not define the place in another. A
-  global another file declares is tracked from its first use here, from the facts 1.3 recorded on
-  its symbol, `initializerFields` among them.
+- **One record decides a place's paths**: what 1.3 recorded for the declaration, a local's
+  `ILocalDeclaration` or a global's or scope variable's `IVariableSymbol` alike, this file's or an
+  included one's: its type, its bounds, whether it has an initializer, and the fields that
+  initializer lists (`initializerFields`, from `WrittenFields`). A struct initializer lists the
+  fields it writes; an array initializer, the fields every element writes.
+- **File-level places** start each function, and each global's or scope variable's initializer,
+  as they were declared, so a write in one function defines the place nowhere else. A global
+  another file declares is tracked from its first use here. An initializer can read only what
+  E0909 allows, which for a bounded part is a whole read-only struct.
+- **Every spelling** is the same place: bare, `this.`, `global.` and `Scope.member`. ADR-015's
+  own check still reads only the bare spelling outside a call's arguments (#2028, #2059).
 - **Branches** keep a path undefined after an `if` or `switch` unless every way through writes it;
-  a `switch` without a `default` includes the way through no case. ADR-015's own analysis keeps
+  a `switch` with no `default` that is not on an enum includes the way through no case (one on an
+  enum names every member, E0714). ADR-015's own analysis keeps
   what either arm assigned (#2059); the bounded paths do not follow it.
 - **Call arguments** still count as initialized after the call (#2028), but a bounded path is
   checked when the argument is read, whether the parameter takes it by value or by address: the

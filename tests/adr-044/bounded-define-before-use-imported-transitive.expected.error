@@ -1,12 +1,18 @@
-8:13 error[E0381]: use of bounded 'sharedUnwritten' before it is written
+8:21 error[E0381]: use of 'fixedPanel' reads bounded 'fixedPanel.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'fixedPanel.width' a value where 'fixedPanel' is declared
+12:26 error[E0381]: use of 'fixedPanel' reads bounded 'fixedPanel.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'fixedPanel.width' a value where 'fixedPanel' is declared
+16:15 error[E0381]: use of bounded 'sharedUnwritten' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'sharedUnwritten' a value where 'sharedUnwritten' is declared
-12:15 error[E0381]: use of bounded 'sharedDial.level' before it is written
+26:11 error[E0381]: use of bounded 'sharedDial.level' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'sharedDial.level' a value where 'sharedDial' is declared
-15:15 error[E0381]: use of bounded 'sharedUnwritten' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'sharedUnwritten' a value where 'sharedUnwritten' is declared
-20:11 error[E0381]: use of bounded 'sharedDial.level' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'sharedDial.level' a value where 'sharedDial' is declared
-25:17 error[E0381]: use of bounded 'sharedPanel.width' before it is written
+37:26 error[E0381]: use of bounded 'sharedPanel.width' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'sharedPanel.width' a value where 'sharedPanel' is declared
-30:17 error[E0381]: use of bounded 'sharedUnwritten' before it is written
+37:46 error[E0381]: use of bounded 'sharedPanels.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'sharedPanels.width' a value where 'sharedPanels' is declared
+41:11 error[E0381]: use of bounded 'global.sharedUnwritten' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'global.sharedUnwritten' a value where 'sharedUnwritten' is declared
+41:36 error[E0381]: use of bounded 'Tank.fill' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'Tank.fill' a value where 'fill' is declared
+46:21 error[E0381]: use of bounded 'sharedUnwritten' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'sharedUnwritten' a value where 'sharedUnwritten' is declared

@@ -5,29 +5,45 @@
 // file writes it is E0381 in every context that can read it (direct include).
 #include "adr-044-bounded.cnx"
 
-u8 copied <- sharedUnwritten;
-u8 copiedLevel <- sharedLevel;
+Panel copiedPanel <- fixedPanel;
+Panel copiedFull <- fullPanel;
 
 scope Gauge {
-    u8 seen <- sharedDial.level;
+    public Panel inner <- fixedPanel;
+    public Panel innerFull <- fullPanel;
 
     u8 read() {
         return sharedUnwritten;
     }
 }
 
+// A write in one function does not define the place in another
+void prime() {
+    sharedDial.level <- 50;
+}
+
 u8 first() {
+    return sharedDial.level;
+}
+
+u8 primed() {
+    sharedDial.level <- 40;
     return sharedDial.level;
 }
 
 u8 panel() {
     u8 tag <- sharedPanel.tag;
-    return tag + sharedPanel.width;
+    u8 second <- sharedPanels[1].tag;
+    return tag + second + sharedPanel.width + sharedPanels[0].width;
+}
+
+u8 tank() {
+    return global.sharedUnwritten + Tank.fill;
 }
 
 u8 counted() {
     mut u8 total <- 0;
-    for (u8 i <- sharedUnwritten; i < 30; i +<- 1) {
+    for (mut u8 i <- sharedUnwritten; i < 30; i +<- 1) {
         total +<- 1;
     }
     return total;

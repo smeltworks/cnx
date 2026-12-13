@@ -30,6 +30,23 @@ describe("WrittenFields (ADR-044, #2602)", () => {
       ]);
     });
 
+    it.each([
+      [
+        "what every element lists",
+        "[{ tag: 1, first: { width: 2 } }, { first: { width: 3, depth: 4 } }]",
+        [{ name: "first", fields: [{ name: "width", fields: null }] }],
+      ],
+      ["a fill's element", "[{ tag: 1 }*]", [{ name: "tag", fields: null }]],
+      [
+        "an element's list beside one written whole",
+        "[other, { tag: 1 }]",
+        [{ name: "tag", fields: null }],
+      ],
+      ["nothing for elements written whole", "[other, more]", null],
+    ])("lists, for an array initializer, %s", (_case, source, expected) => {
+      expect(WrittenFields.of(initializer(source))).toEqual(expected);
+    });
+
     it("lists nothing for a value written whole, or for no value", () => {
       expect(WrittenFields.of(initializer("other"))).toBeNull();
       expect(WrittenFields.of(null)).toBeNull();

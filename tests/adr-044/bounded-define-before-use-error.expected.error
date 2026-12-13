@@ -1,22 +1,34 @@
-13:13 error[E0381]: use of bounded 'circle' before it is written
+21:19 error[E0381]: use of 'fixedSlot' reads bounded 'fixedSlot.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'fixedSlot.width' a value where 'fixedSlot' is declared
+47:14 error[E0381]: use of bounded 'circle' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
-34:14 error[E0381]: use of bounded 'circle' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
-35:12 error[E0381]: use of bounded 'channel' before it is written
+48:12 error[E0381]: use of bounded 'channel' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'channel' a value where 'channel' is declared
-45:12 error[E0381]: use of bounded 'slot.width' before it is written
+58:12 error[E0381]: use of bounded 'slot.width' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'slot.width' a value where 'slot' is declared
-46:20 error[E0381]: use of 'slot' reads bounded 'slot.width' before it is written
+59:20 error[E0381]: use of 'slot' reads bounded 'slot.width' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'slot.width' a value where 'slot' is declared
-84:26 error[E0381]: use of bounded 'either' before it is written
+97:26 error[E0381]: use of bounded 'either' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'either' a value where 'either' is declared
-84:43 error[E0381]: use of bounded 'some' before it is written
+97:43 error[E0381]: use of bounded 'some' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'some' a value where 'some' is declared
-88:9 error[E0381]: use of bounded 'circle' before it is written
+114:9 error[E0381]: use of bounded 'circle' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
-92:15 error[E0381]: use of bounded 'channel' before it is written
+120:25 error[E0381]: use of 'fixedSlot' reads bounded 'fixedSlot.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'fixedSlot.width' a value where 'fixedSlot' is declared
+124:15 error[E0381]: use of bounded 'channel' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'channel' a value where 'channel' is declared
-96:15 error[E0381]: use of bounded 'channel' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'channel' a value where 'channel' is declared
-102:17 error[E0381]: use of bounded 'circle' before it is written
+128:15 error[E0381]: use of bounded 'this.level' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'this.level' a value where 'level' is declared
+137:18 error[E0381]: use of bounded 'Gauge.level' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'Gauge.level' a value where 'level' is declared
+138:11 error[E0381]: use of bounded 'global.circle' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'global.circle' a value where 'circle' is declared
+146:18 error[E0381]: use of bounded 'slots.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'slots.width' a value where 'slots' is declared
+146:35 error[E0381]: use of bounded 'rack.spare.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'rack.spare.width' a value where 'rack' is declared
+155:11 error[E0381]: use of bounded 'slots.width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'slots.width' a value where 'slots' is declared
+160:21 error[E0381]: use of bounded 'circle' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared

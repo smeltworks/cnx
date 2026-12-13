@@ -28,6 +28,7 @@ import type TStatement from "../../../../types/syntax/TStatement";
 import type IDeclareTypeFacts from "../../types/IDeclareTypeFacts";
 import type IOverflowBounds from "../../../../types/IOverflowBounds";
 import WrittenFields from "../../../../utils/WrittenFields";
+import type IWrittenField from "../../../../types/IWrittenField";
 import OverflowBounds from "../../../../utils/OverflowBounds";
 
 /** A declaration 1.2 lowered from `variableDeclaration`, with or without a constructor */
@@ -148,6 +149,7 @@ class VariableCollector {
     initialValue: string | undefined;
     initialValueExpr: TConstExpr | null;
     initializerCallee: string | null;
+    initializerFields: readonly IWrittenField[] | null;
   } {
     // #1298: members carry the scope's PATH, not the scope object. The path
     // holds every outer component, so nothing downstream can flatten it to a
@@ -206,6 +208,9 @@ class VariableCollector {
         isConst && initializer ? ConstExprLowering.lower(initializer) : null,
       // #895: what the initializer calls, for `DeclaredPointer.of`
       initializerCallee: VariableCollector.calleeOf(initializer),
+      // ADR-044 (#2602): the fields a struct initializer lists, which leave
+      // the bounded fields it does not list undefined
+      initializerFields: WrittenFields.of(initializer),
     };
   }
 
@@ -293,9 +298,7 @@ class VariableCollector {
       initialValue: facts.initialValue,
       initialValueExpr: facts.initialValueExpr ?? undefined,
       initializerCallee: facts.initializerCallee,
-      // ADR-044 (#2602): what an includer reads to know which bounded
-      // fields the initializer leaves undefined
-      initializerFields: WrittenFields.of(variable.initializer) ?? undefined,
+      initializerFields: facts.initializerFields ?? undefined,
       isConstructed: declaration.kind === "constructorDeclaration" || undefined,
       constructedAddress: VariableCollector.constructedAddress(declaration),
     };

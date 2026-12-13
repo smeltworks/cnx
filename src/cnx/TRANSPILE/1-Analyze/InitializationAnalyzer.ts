@@ -29,13 +29,13 @@ import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 import type TTypeSyntax from "../../types/syntax/TTypeSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import DeclaredMember from "../../utils/DeclaredMember";
-import OperandTyper from "../../utils/OperandTyper";
-import TypeResolver from "../../utils/TypeResolver";
 import WrittenFields from "../../utils/WrittenFields";
 import BindingSite from "../../utils/BindingSite";
+import EnumValueResolver from "./EnumValueResolver";
 import AdrProvenance from "../../instrumentation/AdrProvenance";
 import type IWrittenField from "../../types/IWrittenField";
 import type IVariableSymbol from "../../types/symbols/IVariableSymbol";
+import type TType from "../../types/TType";
 import invariant from "../../utils/invariant";
 import type ISourcePosition from "../../utils/types/ISourcePosition";
 import type ILocalDeclaration from "../../types/ILocalDeclaration";
@@ -52,6 +52,28 @@ import type IAnalysisContext from "./types/IAnalysisContext";
  * or scope member by its C name
  */
 type TInitKey = ILocalDeclaration | string;
+
+/**
+ * ADR-044 (#2602): what 1.3 recorded of a declaration that decides its
+ * bounded parts -- a local's (`ILocalDeclaration`) or a variable's
+ * (`IVariableSymbol`), so both are read one way
+ */
+type IBoundedRecord = Pick<ILocalDeclaration, "type" | "overflowBounds"> & {
+  readonly initialValue?: string | null;
+  readonly initializerFields?: readonly IWrittenField[] | null;
+};
+
+/** A variable a chain names, with the operations after it */
+interface IPlace {
+  readonly key: TInitKey;
+  /** As written, for a diagnostic: `level`, `this.level`, `Meter.level` */
+  readonly text: string;
+  readonly ops: readonly TPostfixOpSyntax[];
+  /** Written with `this.`, `global.` or a scope's name */
+  readonly qualified: boolean;
+  /** Written as `Scope.member`, which ADR-015's state does not follow */
+  readonly viaScope: boolean;
+}
 
 /** ADR-044's rule table for a bounded place read before it is written */
 const BOUNDED_DEFINE_BEFORE_USE = "bounded-define-before-use";
@@ -200,7 +222,7 @@ class InitializationWalk {
       this.statements(body.statements);
       ends.push(this.analyzer.cloneScopeState());
     }
-    if (statement.defaultCase === null) ends.push(before);
+    if (this.analyzer.matchesNoCase(statement)) ends.push(before);
     this.analyzer.keepBoundedUndefinedIn(ends);
   }
 
@@ -296,7 +318,7 @@ class InitializationWalk {
       InitializationAnalyzer.userTypeName(statement.type),
       statement.type.kind === "string",
     );
-    this.analyzer.declareBounded(key, statement);
+    this.analyzer.declareBounded(key, key);
   }
 
   /** What a declaration reads: its type, dimensions and initializer, as `DeclarationParts` lists them */
@@ -308,23 +330,21 @@ class InitializationWalk {
 
   /** The target's read (`reads`) or its write */
   private targetAccess(assignment: IAssignmentSyntax, reads: boolean): void {
-    const head = ExpressionShape.headOf(assignment.target);
-    if (!head.identifier) return;
-    const name = head.identifier.name;
-    const key = this.analyzer.bindingKey(
-      head.root,
-      name,
-      assignment.target.span,
-    );
-    if (key === null) return;
-    const rest = head.ops.slice(head.opsConsumed);
-    const fieldName = InitializationWalk.fieldOf(rest);
+    const place = this.analyzer.placeOf(assignment.target);
+    if (place === null) return;
     if (reads) {
-      this.analyzer.checkAccess(key, name, assignment.span, rest);
-    } else {
-      this.analyzer.recordAssignment(key, fieldName);
-      this.analyzer.recordBoundedWrite(key, rest, assignment.value);
+      this.access(place, assignment.span);
+      return;
     }
+    // ADR-015's state follows the spellings it always has; a `Scope.member`
+    // write defines only the bounded parts ADR-044 tracks
+    if (!place.viaScope) {
+      this.analyzer.recordAssignment(
+        place.key,
+        InitializationWalk.fieldOf(place.ops),
+      );
+    }
+    this.analyzer.recordBoundedWrite(place.key, place.ops, assignment.value);
   }
 
   /**
@@ -368,6 +388,9 @@ class InitializationWalk {
     if (expr.kind === "postfix") {
       if (expr.primary.kind === "identifier") {
         this.read(expr.primary.name, expr.primary.span, expr.ops);
+      } else if (expr.primary.kind === "root") {
+        const place = this.analyzer.placeOf(expr);
+        if (place !== null) this.access(place, expr.span);
       } else {
         this.expression(expr.primary);
       }
@@ -415,13 +438,26 @@ class InitializationWalk {
     at: ISourceSpan,
     ops: readonly TPostfixOpSyntax[],
   ): void {
-    const key = this.analyzer.bindingKey(null, name, at);
-    if (key === null) return;
-    if (ops.length > 0 && this.isCompileTimeLength(key, ops)) return;
-    if (this.inFunctionCallArgs > 0) {
-      this.analyzer.checkBoundedAccess(key, name, at, ops);
+    const place = this.analyzer.placeAt(null, name, at, ops);
+    if (place !== null) this.access(place, at);
+  }
+
+  /**
+   * A read of `place`. ADR-015's check reads a bare name outside a call's
+   * arguments (#2028, #2059); ADR-044's bounded parts are checked in every
+   * spelling and position
+   */
+  private access(place: IPlace, at: ISourceSpan): void {
+    if (
+      place.ops.length > 0 &&
+      this.isCompileTimeLength(place.key, place.ops)
+    ) {
+      return;
+    }
+    if (this.inFunctionCallArgs === 0 && !place.qualified) {
+      this.analyzer.checkAccess(place, at);
     } else {
-      this.analyzer.checkAccess(key, name, at, ops);
+      this.analyzer.checkBoundedAccess(place, at);
     }
   }
 
@@ -586,25 +622,19 @@ class InitializationAnalyzer {
       initialized,
       InitializationAnalyzer.userTypeName(declaration.type),
     );
-    this.declareFileLevelBounded(fullName, declaration);
+    const symbol = this.context.program.symbolByCName(fullName);
+    if (symbol?.kind === "variable") this.declareFileLevel(fullName, symbol);
   }
 
   /**
    * ADR-044 (#2602): a file-level bounded place, which each function starts
-   * as declared (`enterFunction`): the zero ADR-015 gives a global or scope
+   * as declared (`enterDeclaration`): the zero ADR-015 gives a global or scope
    * variable does not define it, and a write in another function does not
    * either
    */
-  private declareFileLevelBounded(
-    fullName: string,
-    declaration: IVariableDeclarationSyntax,
-  ): void {
-    const parts = this.boundedPartsOfDeclaration(declaration);
-    if (parts.length === 0) return;
-    this.boundedPartsByKey.set(fullName, parts);
-    this.declareBounded(fullName, declaration);
-    const state = this.states.get(fullName)!;
-    this.fileLevelBounded.set(fullName, new Set(state.undefinedBounded));
+  private declareFileLevel(key: TInitKey, symbol: IVariableSymbol): void {
+    const declared = this.declareBounded(key, symbol);
+    if (declared !== null) this.fileLevelBounded.set(key, declared);
   }
 
   /**
@@ -672,16 +702,87 @@ class InitializationAnalyzer {
     name: string,
     at: ISourcePosition,
   ): TInitKey | null {
+    return this.placeAt(root, name, at, [])?.key ?? null;
+  }
+
+  /** The place `chain` names, as `placeAt` resolves its head */
+  public placeOf(chain: TExpression): IPlace | null {
+    const head = ExpressionShape.headOf(chain);
+    if (!head.identifier) return null;
+    return this.placeAt(
+      head.root,
+      head.identifier.name,
+      head.identifier.span,
+      head.ops.slice(head.opsConsumed),
+    );
+  }
+
+  /**
+   * The variable `name` followed by `ops` names at `at`: a local, a global or
+   * a scope variable, written bare, with `this.` or `global.`, or as
+   * `Scope.member`; null for anything else. A variable another file
+   * declares is tracked from here, its first use.
+   */
+  public placeAt(
+    root: TChainRoot,
+    name: string,
+    at: ISourcePosition,
+    ops: readonly TPostfixOpSyntax[],
+  ): IPlace | null {
     const binding = this.context.program.bindValue(
       this.context.sourceFile,
       root,
       name,
       at,
     );
-    if (binding?.kind === "local") return binding.declaration;
-    if (binding?.kind !== "variable") return null;
-    const key = binding.symbol.fullyQualifiedCName;
-    if (!this.states.has(key)) this.declareIncluded(key, binding.symbol);
+    const text = root === null ? name : `${root}.${name}`;
+    const qualified = root !== null;
+    if (binding?.kind === "local") {
+      return {
+        key: binding.declaration,
+        text,
+        ops,
+        qualified,
+        viaScope: false,
+      };
+    }
+    if (binding?.kind === "variable") {
+      return {
+        key: this.tracked(binding.symbol),
+        text,
+        ops,
+        qualified,
+        viaScope: false,
+      };
+    }
+    if (binding?.kind === "scope")
+      return this.scopeMember(binding.scopePath, text, ops);
+    return null;
+  }
+
+  /** `Scope.member` (ADR-016 has no nested scopes): the variable, or null */
+  private scopeMember(
+    scopePath: string,
+    text: string,
+    ops: readonly TPostfixOpSyntax[],
+  ): IPlace | null {
+    const first = ops[0];
+    if (first?.kind !== "member") return null;
+    const symbol = this.context.program.memberOf(scopePath, first.name);
+    if (symbol?.kind !== "variable") return null;
+    return {
+      key: this.tracked(symbol),
+      text: `${text}.${first.name}`,
+      ops: ops.slice(1),
+      qualified: true,
+      viaScope: true,
+    };
+  }
+
+  /** A file-level variable's key, tracking it first when another file declares it */
+  private tracked(symbol: IVariableSymbol): TInitKey {
+    const key = symbol.fullyQualifiedCName;
+    if (!this.states.has(key)) this.declareIncluded(key, symbol);
     return key;
   }
 
@@ -692,14 +793,7 @@ class InitializationAnalyzer {
    * the start of every function here, as one of this file's would be
    */
   private declareIncluded(key: TInitKey, symbol: IVariableSymbol): void {
-    const parts =
-      symbol.overflowBounds === null
-        ? this.boundedPartsOfType(
-            TypeResolver.getTypeName(symbol.type),
-            symbol.arrayDimensions?.length ?? 0,
-          )
-        : [""];
-    if (parts.length === 0) return;
+    if (this.boundedPartsOf(symbol).length === 0) return;
     this.declareVariable(
       key,
       {
@@ -710,14 +804,7 @@ class InitializationAnalyzer {
       true,
       null,
     );
-    this.boundedPartsByKey.set(key, parts);
-    const declared = InitializationAnalyzer.leftOutOf(
-      parts,
-      symbol.initialValue !== undefined,
-      symbol.initializerFields ?? null,
-    );
-    this.fileLevelBounded.set(key, new Set(declared));
-    this.states.get(key)!.undefinedBounded = new Set(declared);
+    this.declareFileLevel(key, symbol);
   }
 
   // ========================================================================
@@ -763,23 +850,46 @@ class InitializationAnalyzer {
 
   /**
    * A bounded place is defined by an initializer or by a write, whatever
-   * ADR-015 gives its storage: `declaration`'s bounded parts its
-   * initializer does not write start undefined
+   * ADR-015 gives its storage: the bounded parts of what 1.3 recorded for
+   * the declaration -- a local's, a global's or a scope variable's -- that
+   * its initializer does not write start undefined. Null where it has none.
    */
   public declareBounded(
     key: TInitKey,
-    declaration: IVariableDeclarationSyntax,
-  ): void {
-    const parts = this.boundedPartsOfDeclaration(declaration);
+    record: IBoundedRecord,
+  ): ReadonlySet<string> | null {
+    const parts = this.boundedPartsOf(record);
     const state = this.states.get(key);
-    if (parts.length === 0 || state === undefined) return;
+    if (parts.length === 0 || state === undefined) return null;
     this.boundedPartsByKey.set(key, parts);
-    state.undefinedBounded = new Set(
-      InitializationAnalyzer.leftUndefined(parts, declaration.initializer),
+    const declared = InitializationAnalyzer.leftOutOf(
+      parts,
+      record.initialValue != null,
+      record.initializerFields ?? null,
+    );
+    state.undefinedBounded = new Set(declared);
+    return new Set(declared);
+  }
+
+  /**
+   * Whether a switch has a way through no case: it has no `default` and is
+   * not on an enum. A switch on an enum with no `default` names every member
+   * (ADR-025, E0714), so some case runs.
+   */
+  public matchesNoCase(
+    statement: Extract<TStatement, { kind: "switch" }>,
+  ): boolean {
+    if (statement.defaultCase !== null) return false;
+    return (
+      new EnumValueResolver(this.context).classify(statement.subject).kind !==
+      "enum"
     );
   }
 
-  /** Each file-level bounded place, as declared, at the start of a declaration */
+  /**
+   * Each file-level bounded place, as declared, at the start of a function
+   * or of a global's or scope variable's initializer
+   */
   public enterDeclaration(): void {
     for (const [key, entry] of this.fileLevelBounded) {
       const state = this.states.get(key);
@@ -788,47 +898,37 @@ class InitializationAnalyzer {
   }
 
   /**
-   * A read of `name` followed by `ops`: the whole variable, or the field its
-   * first member names, then ADR-044's bounded parts it reaches. One error
-   * at most: a bounded part already reported as uninitialized is not
-   * reported twice.
+   * A read of `place`: the whole variable, or the field its first member
+   * names, then ADR-044's bounded parts it reaches. One error at most: a
+   * bounded part already reported as uninitialized is not reported twice.
    */
-  public checkAccess(
-    key: TInitKey,
-    name: string,
-    span: ISourceSpan,
-    ops: readonly TPostfixOpSyntax[],
-  ): void {
-    const first = ops[0];
+  public checkAccess(place: IPlace, span: ISourceSpan): void {
+    const first = place.ops[0];
     const before = this.errors.length;
     this.checkRead(
-      key,
-      name,
+      place.key,
+      place.text,
       span,
       first?.kind === "member" ? first.name : undefined,
     );
     if (this.errors.length > before) return;
-    this.checkBoundedAccess(key, name, span, ops);
+    this.checkBoundedAccess(place, span);
   }
 
   /**
    * ADR-044 (#2602): E0381 for a read that reaches a bounded part not yet
    * written, wherever ADR-015's rules would accept the read
    */
-  public checkBoundedAccess(
-    key: TInitKey,
-    name: string,
-    span: ISourceSpan,
-    ops: readonly TPostfixOpSyntax[],
-  ): void {
-    const undefinedPart = this.undefinedPartReached(key, ops);
+  public checkBoundedAccess(place: IPlace, span: ISourceSpan): void {
+    const undefinedPart = this.undefinedPartReached(place.key, place.ops);
     if (undefinedPart === null) return;
-    const state = this.states.get(key)!;
-    const part = undefinedPart === "" ? name : `${name}.${undefinedPart}`;
+    const state = this.states.get(place.key)!;
+    const part =
+      undefinedPart === "" ? place.text : `${place.text}.${undefinedPart}`;
     // A global another file declares is about that file's declaration
     const declaredAt =
-      typeof key === "string"
-        ? BindingSite.ofCName(key, this.context, "variable")
+      typeof place.key === "string"
+        ? BindingSite.ofCName(place.key, this.context, "variable")
         : BindingSite.ofSpan(state.declaration, this.context);
     AdrProvenance.record(
       "044",
@@ -836,6 +936,7 @@ class InitializationAnalyzer {
       BOUNDED_DEFINE_BEFORE_USE,
       declaredAt ?? "its-position",
     );
+    const read = InitializationAnalyzer.pathOf(place.ops);
     this.errors.push({
       code: "E0381",
       variable: part,
@@ -844,11 +945,10 @@ class InitializationAnalyzer {
       declaredAt,
       mayBeUninitialized: false,
       message:
-        undefinedPart === "" ||
-        InitializationAnalyzer.pathOf(ops) === undefinedPart
+        undefinedPart === "" || read === undefinedPart
           ? `use of bounded '${part}' before it is written`
-          : `use of '${InitializationAnalyzer.readText(name, ops)}' reads bounded '${part}' before it is written`,
-      helpText: `A bounded place is defined by an initializer or by a write: give '${part}' a value where '${name}' is declared`,
+          : `use of '${InitializationAnalyzer.join(place.text, read)}' reads bounded '${part}' before it is written`,
+      helpText: `A bounded place is defined by an initializer or by a write: give '${part}' a value where '${state.declaration.name}' is declared`,
     });
   }
 
@@ -898,22 +998,17 @@ class InitializationAnalyzer {
       .map((part) => (path === "" ? part : part.slice(path.length + 1)));
   }
 
-  /** A member chain's path, up to its first subscript or call */
+  /**
+   * A chain's path, up to its first call: an array's elements are not told
+   * apart, so `spare[0].width` is the path `spare.width`
+   */
   private static pathOf(ops: readonly TPostfixOpSyntax[]): string {
     const names: string[] = [];
     for (const op of ops) {
-      if (op.kind !== "member") break;
-      names.push(op.name);
+      if (op.kind === "call") break;
+      if (op.kind === "member") names.push(op.name);
     }
     return names.join(".");
-  }
-
-  private static readText(
-    name: string,
-    ops: readonly TPostfixOpSyntax[],
-  ): string {
-    const path = InitializationAnalyzer.pathOf(ops);
-    return path === "" ? name : `${name}.${path}`;
   }
 
   /** Whether the place at `outer` holds the place at `inner` */
@@ -960,39 +1055,34 @@ class InitializationAnalyzer {
   }
 
   /**
-   * The bounded parts of a declared variable, by path: `""` for a bounded
-   * variable itself, and each bounded field of a struct, at any depth. An
-   * array of a struct with one is one part, as its elements are not told
-   * apart.
+   * The bounded parts of a declaration 1.3 recorded, by path: `""` for a
+   * bounded variable itself, and each bounded field of a struct, at any
+   * depth, an array's elements not told apart
    */
-  private boundedPartsOfDeclaration(
-    declaration: IVariableDeclarationSyntax,
-  ): string[] {
-    if (declaration.modifiers.overflowBounds !== null) return [""];
-    const type = OperandTyper.typeOfDeclaration(declaration, this.context);
-    return this.boundedPartsOfType(
-      type?.typeName ?? null,
-      type?.dimensions.length ?? 0,
+  private boundedPartsOf(record: IBoundedRecord): string[] {
+    if (record.overflowBounds !== null) return [""];
+    return this.boundedPartsOfStruct(
+      InitializationAnalyzer.structNameOf(record.type),
+      new Set(),
     );
   }
 
-  private boundedPartsOfType(
-    typeName: string | null,
-    dimensions: number,
-  ): string[] {
-    if (typeName === null) return [];
-    const parts = this.boundedPartsOfStruct(typeName, new Set());
-    if (parts.length === 0) return [];
-    return dimensions > 0 ? [""] : parts;
+  /** The struct a type holds, an array's element type included */
+  private static structNameOf(type: TType): string | null {
+    if (type.kind === "array") {
+      return InitializationAnalyzer.structNameOf(type.elementType);
+    }
+    return type.kind === "struct" ? type.name : null;
   }
 
   /** A struct's bounded fields, by path, at any depth */
   private boundedPartsOfStruct(
-    structName: string,
+    structName: string | null,
     visiting: Set<string>,
   ): string[] {
+    if (structName === null || visiting.has(structName)) return [];
     const struct = this.context.program.symbolByCName(structName);
-    if (struct?.kind !== "struct" || visiting.has(structName)) return [];
+    if (struct?.kind !== "struct") return [];
     visiting.add(structName);
     const parts: string[] = [];
     for (const [fieldName, field] of struct.fields) {
@@ -1001,15 +1091,10 @@ class InitializationAnalyzer {
         continue;
       }
       const inner = this.boundedPartsOfStruct(
-        TypeResolver.getTypeName(field.type),
+        InitializationAnalyzer.structNameOf(field.type),
         visiting,
       );
-      if (inner.length === 0) continue;
-      if ((field.dimensions?.length ?? 0) > 0) {
-        parts.push(fieldName);
-      } else {
-        parts.push(...inner.map((part) => `${fieldName}.${part}`));
-      }
+      parts.push(...inner.map((part) => `${fieldName}.${part}`));
     }
     visiting.delete(structName);
     return parts;

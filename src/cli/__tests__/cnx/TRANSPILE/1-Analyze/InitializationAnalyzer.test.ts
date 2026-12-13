@@ -1572,21 +1572,135 @@ describe("InitializationAnalyzer", () => {
       }
     `;
 
-    it("finds a bounded field at any depth, and an array of them as one place", () => {
+    it("finds a bounded field at any depth, an array's elements not told apart", () => {
       const code = `${structs}
         u8 read() {
-          Rack rack <- { count: 1, first: { tag: 2 } };
+          Rack rack <- { count: 1, first: { tag: 2 }, spare: [{ tag: 3 }, { width: 4, tag: 5 }] };
           u8 a <- rack.count;
           u8 b <- rack.first.tag;
           u8 c <- rack.first.width;
-          u8 d <- rack.spare[0].tag;
-          return a + b + c + d;
+          u8 d <- rack.spare[1].tag;
+          u8 e <- rack.spare[1].width;
+          return a + b + c + d + e;
         }
       `;
       expect(undefinedReads(code)).toEqual([
         "E0381 rack.first.width",
-        "E0381 rack.spare",
+        "E0381 rack.spare.width",
       ]);
+    });
+
+    it("defines an array's field only where every element's initializer writes it", () => {
+      const code = `${structs}
+        u8 read() {
+          Slot[2] listed <- [{ width: 1, tag: 1 }, { width: 2, tag: 2 }];
+          Slot[2] filled <- [{ width: 3 }*];
+          Slot[2] partly <- [{ width: 1 }, { tag: 2 }];
+          return listed[0].width + filled[1].width + partly[0].width;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 partly.width"]);
+    });
+
+    it("reads a place written with this., global. or its scope's name", () => {
+      const code = `
+        mut wrap(10, 20) u8 circle;
+        scope Meter {
+          public mut wrap(100, 200) u16 level;
+          u16 own() {
+            return this.level;
+          }
+          void set() {
+            this.level <- 150;
+            level <- this.level;
+          }
+        }
+        u16 outside() {
+          return global.circle + Meter.level;
+        }
+        u16 written() {
+          Meter.level <- 120;
+          global.circle <- 15;
+          return Meter.level + global.circle;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual([
+        "E0381 this.level",
+        "E0381 global.circle",
+        "E0381 Meter.level",
+      ]);
+    });
+
+    it("reads a whole read-only struct in an initializer", () => {
+      const code = `${structs}
+        Slot fixed <- { tag: 3 };
+        Slot full <- { width: 2, tag: 3 };
+        Slot copied <- fixed;
+        Slot copiedFull <- full;
+        scope Meter {
+          Slot inner <- fixed;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual([
+        "E0381 fixed.width",
+        "E0381 fixed.width",
+      ]);
+    });
+
+    it("starts each initializer from the declarations, not a function's writes", () => {
+      const code = `
+        mut wrap(10, 20) u8 circle;
+        void fill() {
+          circle <- 15;
+        }
+        u8 copied <- circle;
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 circle"]);
+    });
+
+    it("finds a way through no case only in a switch on no enum", () => {
+      const code = `
+        enum Mode { FAST, SLOW }
+        u8 onEnum(Mode m) {
+          mut wrap(10, 20) u8 every;
+          switch (m) {
+            case Mode.FAST {
+              every <- 11;
+            }
+            case Mode.SLOW {
+              every <- 12;
+            }
+          }
+          return every;
+        }
+        u8 onInteger(u8 n) {
+          mut wrap(10, 20) u8 some;
+          switch (n) {
+            case 1 {
+              some <- 11;
+            }
+            case 2 {
+              some <- 12;
+            }
+          }
+          return some;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 some"]);
+    });
+
+    it("defines one element's field for no other element", () => {
+      const code = `${structs}
+        u8 read() {
+          mut Slot[2] slots <- [{ tag: 1 }, { tag: 2 }];
+          mut Slot[2] whole <- [{ tag: 1 }, { tag: 2 }];
+          slots[0].width <- 3;
+          slots[1] <- { width: 1, tag: 1 };
+          whole <- [{ width: 1, tag: 1 }*];
+          return slots[0].width + whole[1].width;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 slots.width"]);
     });
 
     it("defines the parts under a member written whole, except those its initializer leaves out", () => {
@@ -1665,19 +1779,6 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       expect(undefinedReads(code)).toEqual(["E0381 bounded", "E0381 bounded"]);
-    });
-
-    it("starts a scope variable's initializer from its declaration", () => {
-      const code = `
-        mut clamp(0, 19) u8 channel;
-        void set() {
-          channel <- 4;
-        }
-        scope Gauge {
-          u8 seen <- channel;
-        }
-      `;
-      expect(undefinedReads(code)).toEqual(["E0381 channel"]);
     });
   });
 });

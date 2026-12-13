@@ -3,19 +3,32 @@
 // ADR-044: a bounded place is defined by an initializer or by a write. A read
 // before a write is E0381, in a global as in a local, and a write in another
 // function does not count: nothing shows it ran first. Every read context is
-// here: a global's and a scope variable's initializer, a function, a scope
-// method and a for header.
+// here: a global's and a scope variable's initializer (a whole read-only
+// struct, the read E0909 allows there), a function, a scope method and a for
+// header.
 mut wrap(10, 20) u8 circle;
 mut clamp(0, 19) u8 channel;
 mut wrap(10, 20) u8 ring <- 12;
 mut wrap(10, 20) u8 written;
 
-u8 copied <- circle;
-u8 copiedRing <- ring;
-
 struct Slot {
     clamp(1, 8) u8 width;
     u8 tag;
+}
+
+Slot fixedSlot <- { tag: 3 };
+Slot fullSlot <- { width: 2, tag: 3 };
+Slot copiedSlot <- fixedSlot;
+Slot copiedFull <- fullSlot;
+
+enum Mode {
+    FAST,
+    SLOW
+}
+
+struct Rack {
+    Slot[2] spare;
+    u8 count;
 }
 
 u8 keep(Slot s) {
@@ -84,22 +97,67 @@ u8 branches(u8 pick) {
     return total + both + either + every + some;
 }
 
+u8 onEnum(Mode mode) {
+    mut wrap(10, 20) u8 named;
+    switch (mode) {
+        case Mode.FAST {
+            named <- 11;
+        }
+        case Mode.SLOW {
+            named <- 12;
+        }
+    }
+    return named;
+}
+
 void passed() {
     fill(circle);
 }
 
 scope Gauge {
-    u8 seen <- channel;
-    u8 seenRing <- ring;
+    public mut wrap(100, 200) u16 level;
+    public wrap(100, 200) u16 primed <- 150;
+    public Slot inner <- fixedSlot;
+    public Slot innerFull <- fullSlot;
 
     u8 read() {
         return channel;
     }
+
+    u16 viaThis() {
+        return this.level + this.primed;
+    }
+
+    void reset() {
+        level <- 120;
+    }
+}
+
+u16 spellings() {
+    u16 scoped <- Gauge.level + Gauge.primed;
+    return global.circle + global.ring + scoped;
+}
+
+u8 elements() {
+    Slot[2] slots <- [{ tag: 1 }, { tag: 2 }];
+    Slot[2] filled <- [{ width: 1, tag: 1 }, { width: 2, tag: 2 }];
+    Rack rack <- { spare: [{ tag: 1 }, { tag: 2 }], count: 1 };
+    u8 tags <- slots[1].tag + rack.spare[1].tag + filled[0].width;
+    return tags + slots[0].width + rack.spare[0].width;
+}
+
+u8 elementWrites() {
+    mut Slot[2] slots <- [{ tag: 1 }, { tag: 2 }];
+    mut Slot[2] whole <- [{ tag: 1 }, { tag: 2 }];
+    slots[0].width <- 3;
+    slots[1] <- { width: 1, tag: 1 };
+    whole <- [{ width: 1, tag: 1 }*];
+    return slots[1].width + whole[1].width;
 }
 
 u8 counted() {
     mut u8 total <- 0;
-    for (u8 i <- circle; i < 30; i +<- 1) {
+    for (mut u8 i <- circle; i < 30; i +<- 1) {
         total +<- 1;
     }
     return total;
