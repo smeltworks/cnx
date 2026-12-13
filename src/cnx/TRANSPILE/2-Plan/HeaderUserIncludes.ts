@@ -24,6 +24,12 @@ class HeaderUserIncludes {
    * header would not compile (#1520). The enumeration is now
    * `HeaderTypeNames.collect`, shared with the other derivation that had the
    * same hole, and this asks only the question it owns.
+   *
+   * A type the language knows by name (`KnownTypeNames`) is asked neither
+   * question: the header includes the system header that declares it. A header
+   * the run read declaring the same name, as <stdint.h> declares `uint8_t`
+   * once the run reads it, made the first question answer yes, and the header
+   * carried every C include of its source's for a type it already had.
    */
   static needed(
     symbols: readonly TSymbol[],
@@ -35,26 +41,27 @@ class HeaderUserIncludes {
     }
     for (const typeName of HeaderTypeNames.collect(symbols)) {
       if (
+        !KnownTypeNames.isKnown(typeName) &&
         HeaderUserIncludes.needsDefiningHeader(typeName, symbolTable, program)
       ) {
         return true;
       }
     }
-    return HeaderTypeNames.headerNamed(symbols).some((type) =>
-      HeaderUserIncludes.declaredByNothingRead(type.name, symbolTable),
+    return HeaderTypeNames.headerNamed(symbols).some(
+      (type) =>
+        !KnownTypeNames.isKnown(type.name) &&
+        HeaderUserIncludes.declaredByNothingRead(type.name, symbolTable),
     );
   }
 
   /**
    * A type the header names that nothing cnx read declares -- no cnx file and
-   * no C or C++ header -- and that the language does not know without one
-   * (`KnownTypeNames`), such as `time_t` with `<time.h>` reached through
-   * another header. A parameter's unsized `string` is the language's own. ADR-030 lets
-   * a file that includes a C header name it, because one of that file's own C
-   * includes may declare it, and only those includes can. The forward
-   * declaration the header would otherwise emit guesses a struct for what may
-   * be any type: `typedef struct time_t time_t;` conflicts with `<time.h>`'s
-   * integer.
+   * no C or C++ header -- such as `time_t` with `<time.h>` reached through
+   * another header. ADR-030 lets a file that includes a C header name it,
+   * because one of that file's own C includes may declare it, and only those
+   * includes can. The forward declaration the header would otherwise emit
+   * guesses a struct for what may be any type: `typedef struct time_t time_t;`
+   * conflicts with `<time.h>`'s integer.
    */
   private static declaredByNothingRead(
     name: string,
@@ -63,8 +70,7 @@ class HeaderUserIncludes {
     return (
       symbolTable.getOverloadsByCName(name).length === 0 &&
       symbolTable.getCSymbol(name) === undefined &&
-      symbolTable.getCppSymbol(name) === undefined &&
-      !KnownTypeNames.isKnown(name)
+      symbolTable.getCppSymbol(name) === undefined
     );
   }
 

@@ -10,6 +10,8 @@ import HeaderTestSymbols from "../__testUtils__/HeaderTestSymbols";
 import SymbolTable from "../../../PARSE/3-Declare/SymbolTable";
 import TestSymbolUtils from "../../../PARSE/3-Declare/cnx/__tests__/testSymbolUtils";
 import type TType from "../../../types/TType";
+import ESourceLanguage from "../../../utils/types/ESourceLanguage";
+import TestSourceSpan from "../../../types/__testUtils__/testSourceSpan";
 
 let symbolTable: SymbolTable;
 
@@ -56,6 +58,21 @@ describe("HeaderUserIncludes.needed, a name nothing cnx read declares", () => {
       expect(needed({ kind: "external", name })).toBe(false);
     },
   );
+
+  // Once a run reads <stdint.h>, a header the run read declares `uint8_t`
+  // too, and the name is still one the header gets from <stdint.h>
+  it("carries nothing for a C type the language knows by name, though a header the run read declares it", () => {
+    symbolTable.addCSymbol({
+      name: "uint8_t",
+      kind: "type",
+      sourceLanguage: ESourceLanguage.C,
+      sourceFile: "stdint.h",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      type: "unsigned char",
+    });
+    expect(needed({ kind: "external", name: "uint8_t" })).toBe(false);
+  });
 
   // #2160: a parameter's unsized `string` has no capacity for the string
   // type to record, so 1.4 settles it as the name `string`, which no file
