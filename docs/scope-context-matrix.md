@@ -684,6 +684,7 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
+- `adr-024/cpp-namespace-alias-arithmetic.test.cnx`
 - `adr-024/narrowing-cast-header-error.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-bit-width.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-const-dimension.test.cnx`
@@ -2232,7 +2233,7 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | warn      | warn   | warn       | warn        | warn       |
-| top-level function | ok        | ok     | ok         | warn        | warn       |
+| top-level function | ok        | ok     | ok         | ok          | warn       |
 | scope member       | ok        | warn   | warn       | warn        | warn       |
 | scope method       | ok        | warn   | warn       | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
@@ -2766,7 +2767,7 @@ ADR declares a position table.
 
 | Position                  | Severity | Fixtures |
 | ------------------------- | -------- | -------- |
-| declaration initializer   | error    | ok (13)  |
+| declaration initializer   | error    | ok (14)  |
 | assignment                | error    | ok (3)   |
 | array element assignment  | error    | ok (2)   |
 | struct field assignment   | error    | ok (1)   |
