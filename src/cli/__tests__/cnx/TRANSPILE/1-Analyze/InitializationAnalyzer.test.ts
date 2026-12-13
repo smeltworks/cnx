@@ -1865,6 +1865,24 @@ describe("InitializationAnalyzer", () => {
         ["E0381 q"],
       ],
       [
+        "a safe_div output that is also its numerator",
+        `u8 run(u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool failed <- safe_div(q, q, d, 0);
+          return (failed = true) ? 0 : q;
+        }`,
+        ["E0381 q"],
+      ],
+      [
+        "a safe_div output that is also its default",
+        `u8 run(u8 n, u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool failed <- safe_div(q, n, d, q);
+          return (failed = true) ? 0 : q;
+        }`,
+        ["E0381 q"],
+      ],
+      [
         "a loop condition after a switch one case of which runs on",
         `u8 run(u8 pick) {
           mut Slot slot <- { width: 5, tag: 1 };
@@ -1952,6 +1970,14 @@ describe("InitializationAnalyzer", () => {
           mut clamp(0, 100) u8 q;
           bool failed <- (flag = true) ? safe_div(q, n, d, 0) : safe_div(q, d, n, 0);
           return (failed = true) ? 0 : q;
+        }`,
+      ],
+      [
+        "a safe_div output read later in its && chain",
+        `u8 run(bool flag, u8 n, u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool ok <- (flag = true) && safe_div(q, n, d, 0) && (q > 3);
+          return (ok = true) ? 1 : 0;
         }`,
       ],
       [

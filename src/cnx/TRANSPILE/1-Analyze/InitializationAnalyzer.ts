@@ -447,9 +447,14 @@ class InitializationWalk {
       return;
     }
     if (expr.kind === "binary" && InitializationWalk.shortCircuits(expr)) {
-      // ADR-044: an operand after `&&` or `||` may not run
-      this.expression(expr.operands[0]);
-      for (const operand of expr.operands.slice(1)) this.oneOf([operand, null]);
+      // ADR-044: `&&` or `||` stops after any operand, and an operand runs
+      // only after every one before it did, so the state flows through them
+      // and the chain ends where any of them leaves it
+      const stops = expr.operands.map((operand) => {
+        this.expression(operand);
+        return this.analyzer.cloneScopeState();
+      });
+      this.analyzer.joinBounded(stops);
       return;
     }
     if (expr.kind === "postfix") {
@@ -468,15 +473,15 @@ class InitializationWalk {
   }
 
   /**
-   * ADR-044: `branches`, exactly one of which runs (null for one that does
-   * nothing), each from the state before them; a bounded part is written
-   * after them only where every one writes it
+   * ADR-044: `branches`, exactly one of which runs, each from the state
+   * before them; a bounded part is written after them only where every one
+   * writes it
    */
-  private oneOf(branches: readonly (TExpression | null)[]): void {
+  private oneOf(branches: readonly TExpression[]): void {
     const before = this.analyzer.cloneScopeState();
     const ends = branches.map((branch) => {
       this.analyzer.restoreBounded(before);
-      if (branch !== null) this.expression(branch);
+      this.expression(branch);
       return this.analyzer.cloneScopeState();
     });
     this.analyzer.joinBounded(ends);
@@ -513,13 +518,12 @@ class InitializationWalk {
     written?: TExpression,
   ): void {
     this.inFunctionCallArgs++;
+    // The callee reads every input before it writes its output, which may
+    // be one of them: `safe_div(q, q, d, 0)` reads `q` first
     for (const arg of args) {
-      if (arg === written) {
-        this.writtenArgument(arg);
-      } else {
-        this.expression(arg);
-      }
+      if (arg !== written) this.expression(arg);
     }
+    if (written !== undefined) this.writtenArgument(written);
     this.inFunctionCallArgs--;
     for (const arg of args) {
       if (arg.kind !== "identifier") continue;
