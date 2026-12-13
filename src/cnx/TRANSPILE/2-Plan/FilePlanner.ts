@@ -1863,6 +1863,7 @@ class FilePlanner {
     };
     const types = this.planTypeSites(program, unwritten);
     const nullInitialized = this.planNullInitialized(program, unwritten);
+    const boundedStarts = this.planBoundedStarts(program, unwritten);
     // #1610: the NULL a C file writes is declared by <stddef.h>
     if (this.writesNull(program, unwritten, nullInitialized)) {
       requirements.require("stddef");
@@ -2083,6 +2084,7 @@ class FilePlanner {
       localLabels,
       unreadLocals,
       nullInitialized,
+      boundedStarts,
       staticValues: statics.values,
       staticValueNotes: statics.notes,
       types,
@@ -2717,6 +2719,36 @@ class FilePlanner {
           this.state.holdsPointer(decl),
       ),
     );
+  }
+
+  /**
+   * ADR-044 (#2602): where each bounded variable the file declares without
+   * an initializer starts, at any site, when its bounds exclude 0 -- its
+   * `low`, which its declaration writes where ADR-015 writes a zero. One
+   * whose bounds hold 0 starts at that zero, and is not listed. An array's
+   * start is each element's.
+   */
+  private planBoundedStarts(
+    program: IProgramSyntax,
+    unwritten: IUnwrittenSyntax,
+  ): ReadonlyMap<IVariableDeclarationSyntax, IConstSpelling> {
+    const unwrittenNodes: ReadonlySet<ISyntaxNode> = unwritten.declarations;
+    const typing = this.state.typingContext();
+    const starts = new Map<IVariableDeclarationSyntax, IConstSpelling>();
+    for (const decl of FilePlanner.variableDeclarations(program)) {
+      if (decl.initializer || unwrittenNodes.has(decl)) continue;
+      if (decl.modifiers.overflowBounds === null) continue;
+      const place = OperandTyper.withOverflow(
+        OperandTyper.typeOfDeclaration(decl, typing),
+        decl.modifiers.overflow,
+        decl.modifiers.overflowBounds,
+        typing,
+      );
+      const start =
+        place === null ? null : BoundsNarrowing.startOf(place, typing.program);
+      if (start !== null) starts.set(decl, start);
+    }
+    return starts;
   }
 
   /**

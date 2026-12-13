@@ -84,6 +84,13 @@ interface IOrchestrator extends IPlanQueries {
     counts: readonly (number | null)[],
   ): string | null;
 
+  /**
+   * Each field of a struct whose default is not zero, as written, in
+   * declaration order: what a struct initializer writes for a field it
+   * leaves out, so it holds what a declaration without one would
+   */
+  renderStructFieldDefaults(structName: string): ReadonlyMap<string, string>;
+
   // === Expression Analysis ===
 
   // === Function Call Helpers ===

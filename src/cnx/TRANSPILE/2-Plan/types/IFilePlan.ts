@@ -71,6 +71,15 @@ interface IFilePlan {
   readonly unreadLocals: ReadonlySet<IVariableDeclarationSyntax>;
   /** ADR-015 / #1610: each uninitialized scalar whose C type is a pointer, at any site: its zero is the null pointer */
   readonly nullInitialized: ReadonlySet<IVariableDeclarationSyntax>;
+  /**
+   * ADR-044 (#2602): each bounded variable declared without an initializer
+   * whose bounds exclude 0, at any site, as its start (`low`) is written:
+   * the value its declaration writes where ADR-015 writes a zero
+   */
+  readonly boundedStarts: ReadonlyMap<
+    IVariableDeclarationSyntax,
+    IConstSpelling
+  >;
   /** #1735: each static-storage value written as its folded value, as it is spelled */
   readonly staticValues: ReadonlyMap<TExpression, IPlannedStaticValue>;
   /** #1735: the declarations a name was folded in, annotated where they are written */

@@ -7,6 +7,7 @@
  * the first), a bitmap field each enum-typed field's enumerator (ADR-034,
  * #2583), and a field whose type is itself such a struct holds that
  * struct's default -- at any depth, and for every element of an array field.
+ * A bounded field whose bounds exclude 0 holds its low (ADR-044, #2602).
  * Every other field is zero (ADR-015), which the aggregate brace already gives.
  *
  * #1283 / #1570 / #1565: this is one decision with three readers -- the
@@ -26,6 +27,7 @@ import TTypeUtils from "./TTypeUtils";
 import SettledCallback from "./SettledCallback";
 import EnumZeroValue from "./EnumZeroValue";
 import BitmapDefault from "./BitmapDefault";
+import OverflowBounds from "./OverflowBounds";
 
 class StructDefault {
   /**
@@ -43,6 +45,13 @@ class StructDefault {
     }
     const result: IStructFieldDefault[] = [];
     for (const [fieldName, typeName] of fields) {
+      // ADR-044 (#2602): a bounded field holds an integer, so its start is
+      // its only default
+      const start = facts.boundedStartOf(structName, fieldName);
+      if (start !== null) {
+        result.push({ fieldName, value: { kind: "bounded", digits: start } });
+        continue;
+      }
       const value = StructDefault.defaultOf(
         typeName,
         facts.isCallbackField(structName, fieldName),
@@ -81,6 +90,15 @@ class StructDefault {
           ? EnumZeroValue.of(symbols, typeName)
           : null,
       bitmapDefaultOf: (typeName) => BitmapDefault.of(symbols, typeName),
+      boundedStartOf: (structName, fieldName) => {
+        const struct = program.symbolByCName(structName);
+        const bounds =
+          struct?.kind === "struct"
+            ? (struct.fields.get(fieldName)?.overflowBounds ?? null)
+            : null;
+        const start = bounds === null ? null : OverflowBounds.start(bounds);
+        return start === null ? null : start.toString();
+      },
     };
   }
 

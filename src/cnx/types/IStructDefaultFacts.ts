@@ -12,6 +12,14 @@ interface IStructDefaultFacts {
   readonly enumZeroOf: (typeName: string) => string | null;
   /** ADR-034 (#2583): a bitmap's default (`BitmapDefault`), or null when it is 0 */
   readonly bitmapDefaultOf: (typeName: string) => string | null;
+  /**
+   * ADR-044 (#2602): where a bounded field starts when its bounds exclude 0
+   * (`OverflowBounds.start`), as decimal digits; null for any other field
+   */
+  readonly boundedStartOf: (
+    structName: string,
+    fieldName: string,
+  ) => string | null;
 }
 
 export default IStructDefaultFacts;

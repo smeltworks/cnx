@@ -1,0 +1,57 @@
+// test-execution
+// A field a struct initializer leaves out holds its default, as a field of a
+// value declared without one does: a callback its function, never null
+// (ADR-029), and an enum its zero enumerator (ADR-017). The written fields
+// keep their values, and one written out of declaration order is still placed.
+enum Mode {
+    FAST <- 1,
+    SLOW <- 2
+}
+
+mut u8 ticks <- 0;
+
+void onTick() {
+    ticks +<- 1;
+}
+
+struct Slot {
+    Mode mode;
+    onTick handler;
+    u8 tag;
+}
+
+struct Holder {
+    Slot inner;
+    u8 count;
+}
+
+i32 main() {
+    Slot slot <- { tag: 3 };
+    slot.handler();
+    if (ticks != 1) {
+        return 1;
+    }
+    if (slot.mode != Mode.FAST) {
+        return 2;
+    }
+    if (slot.tag != 3) {
+        return 3;
+    }
+    Slot later <- { tag: 4, mode: Mode.SLOW };
+    later.handler();
+    if (ticks != 2) {
+        return 4;
+    }
+    if (later.mode != Mode.SLOW) {
+        return 5;
+    }
+    Holder holder <- { count: 2 };
+    holder.inner.handler();
+    if (ticks != 3) {
+        return 6;
+    }
+    if (holder.inner.mode != Mode.FAST) {
+        return 7;
+    }
+    return 0;
+}
