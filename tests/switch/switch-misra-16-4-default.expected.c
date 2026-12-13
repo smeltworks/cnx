@@ -10,7 +10,8 @@
 // test-execution
 // Tests: MISRA C:2012 Rule 16.4 - Every switch shall have a default
 // Issue: #855
-// Verifies: Switches without explicit default get an auto-generated one
+// Verifies: an exhaustive enum switch with no default in source gets an
+// auto-generated one; a switch on an integer writes its own (ADR-025, E0960)
 // Exhaustive enum switch - no explicit default in source
 // MISRA 16.4 requires a default case anyway
 uint32_t getStatusCode(const Status s) {
@@ -35,8 +36,7 @@ uint32_t getStatusCode(const Status s) {
     return code;
 }
 
-// Integer switch without default
-// MISRA 16.4 requires a default case
+// Integer switch whose default does nothing: ADR-025 requires it written
 uint32_t mapValue(const uint32_t val) {
     uint32_t result = 99U;
     switch (val) {

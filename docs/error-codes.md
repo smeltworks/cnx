@@ -643,6 +643,18 @@ base: bare, `this.` and `global.`.
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------- | ------- |
 | E0959 | An `f64` value is converted implicitly to `f32` (MISRA C:2012 Rule 10.3): alone at every conversion position, a compound assignment included, and as an operand under an operator that runs at `f32`, inside a cast too. A header `double` variable and a floating macro whose literals are not all `f`-suffixed are `f64` sources, and so is a literal suffixed `f64` (ADR-024; Planned, #1754, #1910) | Write the conversion as a cast, which rounds to the nearest `f32`: `(f32)value` | ADR-024 | Planned |
 
+## E0960 — A Switch That Is Not on an Enum, With No `default`
+
+| Code  | Message                                                                                                                                                                                                                                                           | Help                       | ADR     | Source                                           |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------- | ------------------------------------------------ |
+| E0960 | A `switch` on a value that is not a cnx enum has no `default`: an integer, a C header's enum, a bitmap field, a call's result or a header macro (MISRA C:2012 Rule 16.4). Only a switch on a cnx enum may leave `default` out, when its cases cover every variant | Add a `default { }` clause | ADR-025 | `TRANSPILE/1-Analyze/SwitchStatementAnalyzer.ts` |
+
+## E0961 — `default(n)` on a Switch That Is Not on an Enum
+
+| Code  | Message                                                                                                                                                                       | Help                    | ADR     | Source                                           |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ------- | ------------------------------------------------ |
+| E0961 | A counted `default(n)` on a `switch` whose value is not a cnx enum. The count says how many of an enum's variants the default stands for, so only an enum switch can have one | Write a plain `default` | ADR-025 | `TRANSPILE/1-Analyze/SwitchStatementAnalyzer.ts` |
+
 ## Adding New Error Codes
 
 1. Choose the next available code in the appropriate range

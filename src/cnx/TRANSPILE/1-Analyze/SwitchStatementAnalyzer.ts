@@ -1,5 +1,5 @@
 /**
- * ADR-025 switch statements: E0711-E0714, and E0717.
+ * ADR-025 switch statements: E0711-E0714, E0717, E0960 and E0961.
  *
  * #1322. Five throws in `TypeValidator.validateSwitchStatement`, every one of
  * them reaching the user as `1:0` -- seven fixtures under `tests/switch/` all
@@ -42,6 +42,7 @@ import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type ISourceSpan from "../../types/ISourceSpan";
 import type TCaseLabelSyntax from "../../types/syntax/TCaseLabelSyntax";
 import type TSwitchStatement from "../../types/syntax/TSwitchStatement";
+import type TExpression from "../../types/syntax/TExpression";
 import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
 
 type TSwitchCase = TSwitchStatement["cases"][number];
@@ -113,6 +114,43 @@ class SwitchStatementCheck {
     if (this.reportBareMemberLabels(cases, switchEnum)) return;
     if (switchEnum !== null) {
       this.checkExhaustiveness(switchExpr.span, switchEnum, cases, defaultCase);
+    } else {
+      this.checkPlainDefault(switchExpr, defaultCase);
+    }
+  }
+
+  /**
+   * ADR-025: a switch on anything but a cnx enum has a `default`, and a
+   * plain one: on an integer, on a C header's enum, whose variants cnx does
+   * not count, and on a value cnx does not type, such as a header macro.
+   * Only a cnx enum's cases can be counted against its variants, so only an
+   * enum switch may leave `default` out, or give it a count.
+   */
+  private checkPlainDefault(
+    subject: TExpression,
+    defaultCase: TDefaultCase | null,
+  ): void {
+    const declaredAt = BindingSite.ofOperands([subject], this.context);
+    if (defaultCase === null) {
+      this.found.push({
+        code: "E0960",
+        span: subject.span,
+        declaredAt,
+        message: "Switch on a value that is not an enum has no `default`",
+        helpText:
+          "MISRA C:2012 Rule 16.4: add a `default { }` clause. Only a switch on an enum may leave it out, when its cases cover every variant (ADR-025).",
+      });
+      return;
+    }
+    if (defaultCase.count !== null) {
+      this.found.push({
+        code: "E0961",
+        span: defaultCase.span,
+        declaredAt,
+        message: `\`default(${defaultCase.count})\` on a switch that is not on an enum`,
+        helpText:
+          "The count says how many enum variants the default stands for; on any other switch, write a plain `default` (ADR-025).",
+      });
     }
   }
 

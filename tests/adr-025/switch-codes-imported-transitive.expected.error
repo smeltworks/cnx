@@ -18,3 +18,11 @@
        help: Add the missing cases, or a `default(N)` stating how many variants it absorbs.
 94:17 error[E0717]: Case label 'global.levelSetting' is not a constant
        help: A case label must be a literal, an enum member or a const with a value (ADR-025); compare a variable with if/else.
+102:12 error[E0960]: Switch on a value that is not an enum has no `default`
+       help: MISRA C:2012 Rule 16.4: add a `default { }` clause. Only a switch on an enum may leave it out, when its cases cover every variant (ADR-025).
+111:8 error[E0961]: `default(1)` on a switch that is not on an enum
+       help: The count says how many enum variants the default stands for; on any other switch, write a plain `default` (ADR-025).
+117:16 error[E0960]: Switch on a value that is not an enum has no `default`
+       help: MISRA C:2012 Rule 16.4: add a `default { }` clause. Only a switch on an enum may leave it out, when its cases cover every variant (ADR-025).
+126:12 error[E0961]: `default(1)` on a switch that is not on an enum
+       help: The count says how many enum variants the default stands for; on any other switch, write a plain `default` (ADR-025).
