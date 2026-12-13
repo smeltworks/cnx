@@ -691,11 +691,19 @@ class IntegerConversionCheck {
     );
   }
 
+  /**
+   * A cast lands its operand in the type it names, read as the typer reads
+   * it: a header's `uint8_t`, or a typedef of one, is the integer the header
+   * declares, as it is in a declaration, not a name to skip (ADR-024)
+   */
   private checkCast(cast: Extract<TExpression, { kind: "cast" }>): void {
-    const target = cast.type.text;
-    if (!TypeCheckUtils.isInteger(target)) return;
+    const typing = OperandTyper.typeOf(cast, this.context);
+    if (typing === null) return;
+    const landing = IntegerConversionCheck.landingOf(typing);
+    if (!TypeCheckUtils.isInteger(landing.type)) return;
     const source = this.conversionSource(cast.operand, false);
-    if (source !== null) this.checkConversion(target, source, cast, "cast");
+    if (source === null) return;
+    this.checkConversion(landing.type, source, cast, "cast", landing.width);
   }
 
   private check(
