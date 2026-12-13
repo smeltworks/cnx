@@ -696,10 +696,13 @@ class Program {
                 files: fileFacts,
               }),
             ),
-          // ADR-057: the program's own file-scope C names, and the headers'
-          // (the same set the binder's foreign tier reads)
+          // ADR-057: a file-scope name the file's own C translation unit
+          // declares -- a cnx symbol in its include closure, or a name a
+          // header of a file in that closure declares. A global only an
+          // includer declares hides nothing here, so a helper's parameter
+          // keeps its name whoever includes it
           (cName) =>
-            dimensioned.symbolsByCName.has(cName) || foreignNames.has(cName),
+            Program.declaredInUnitOf(dimensioned, file.sourceFile, cName),
           (cName) => settlesAsCallback(file.sourceFile, cName),
           readHeaderTypeIn(file.sourceFile),
           settledLocals,
@@ -1762,6 +1765,25 @@ class Program {
    * nothing there (#1760 second review): a reopened scope's member from an
    * un-included sibling beat the visible global, and sized `u8[N]` by it
    */
+  /**
+   * Whether `cName` names a file-scope declaration in the C translation unit
+   * generated for `sourceFile`: a cnx symbol of a file in its include closure,
+   * or a name the headers of any file in that closure declare, which its
+   * generated header includes in turn
+   */
+  private static declaredInUnitOf(
+    facts: IBindingFacts,
+    sourceFile: string,
+    cName: string,
+  ): boolean {
+    if (Program.visibleSymbolIn(facts, sourceFile, cName) !== undefined) {
+      return true;
+    }
+    return [...(facts.visibleFiles.get(sourceFile) ?? [])].some(
+      (file) => facts.foreignNamesByFile.get(file)?.has(cName) ?? false,
+    );
+  }
+
   /** `visibleSymbolIn`, found by scope path and name instead of a C name. */
   private static visibleMemberIn(
     facts: IBindingFacts,

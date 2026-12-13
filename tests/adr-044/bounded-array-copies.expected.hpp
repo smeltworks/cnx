@@ -20,7 +20,7 @@ typedef struct Pad {
 } Pad;
 
 /* External variables */
-extern uint8_t source[4];
+extern uint8_t raw[4];
 extern uint8_t pair[2];
 extern uint8_t digits[4];
 extern uint8_t same[4];

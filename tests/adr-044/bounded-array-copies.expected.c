@@ -15,7 +15,7 @@
 // declaration, a field, a two-dimensional array, and a function's bounded
 // result. The values arrive as parameters, so they are known only at run
 // time.
-// - `source` holds 11, 12, 3 and 19; into `wrap(0, 9)` elements they are 1,
+// - `raw` holds 11, 12, 3 and 19; into `wrap(0, 9)` elements they are 1,
 //   2, 3 and 9.
 // - `pair` holds 21 and 9; into `sharedRing` (`wrap(10, 20)`, one include
 //   away) they are 10 and 20.
@@ -59,7 +59,7 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
     return result;
 }
 
-uint8_t source[4] = {0U, 0U, 0U, 0U};
+uint8_t raw[4] = {0U, 0U, 0U, 0U};
 
 uint8_t pair[2] = {0U, 0U};
 
@@ -93,13 +93,13 @@ void boundedCopy(uint8_t cnx_return[4], const uint8_t values[4]) {
 }
 
 uint32_t copies(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t d, const bool pick) {
-    source[0] = a;
-    source[1] = b;
-    source[2] = c;
-    source[3] = d;
+    raw[0] = a;
+    raw[1] = b;
+    raw[2] = c;
+    raw[3] = d;
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp3 = 0U; cnx_tmp3 < 4U; cnx_tmp3++) {
-        digits[cnx_tmp3] = cnx_wrap_bounds_u8(source[cnx_tmp3], 0U, 9U);
+        digits[cnx_tmp3] = cnx_wrap_bounds_u8(raw[cnx_tmp3], 0U, 9U);
     }
     if (digits[0U] != 1) {
         return 1U;
@@ -131,7 +131,7 @@ uint32_t copies(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t
     }
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp7 = 0U; cnx_tmp7 < 4U; cnx_tmp7++) {
-        digits[cnx_tmp7] = cnx_wrap_bounds_u8(((pick == true) ? source : same)[cnx_tmp7], 0U, 9U);
+        digits[cnx_tmp7] = cnx_wrap_bounds_u8(((pick == true) ? raw : same)[cnx_tmp7], 0U, 9U);
     }
     if (digits[1U] != 2) {
         return 6U;
@@ -139,7 +139,7 @@ uint32_t copies(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t
     uint8_t local[4] = {0};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp8 = 0U; cnx_tmp8 < 4U; cnx_tmp8++) {
-        local[cnx_tmp8] = cnx_wrap_bounds_u8(source[cnx_tmp8], 0U, 9U);
+        local[cnx_tmp8] = cnx_wrap_bounds_u8(raw[cnx_tmp8], 0U, 9U);
     }
     if (local[0U] != 1) {
         return 7U;
@@ -156,7 +156,7 @@ uint32_t copies(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t
         return 8U;
     }
     uint8_t returned[4] = {0};
-    boundedCopy(returned, source);
+    boundedCopy(returned, raw);
     if (returned[3U] != 9) {
         return 9U;
     }
@@ -172,7 +172,7 @@ uint32_t copies(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t
     }
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp13 = 0U; cnx_tmp13 < 4U; cnx_tmp13++) {
-        pad.keys[cnx_tmp13] = cnx_wrap_bounds_u8(source[cnx_tmp13], 0U, 9U);
+        pad.keys[cnx_tmp13] = cnx_wrap_bounds_u8(raw[cnx_tmp13], 0U, 9U);
     }
     if (pad.keys[1U] != 2) {
         return 11U;
@@ -187,7 +187,7 @@ uint32_t copies(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t
     uint8_t plain[4] = {0};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp15 = 0U; cnx_tmp15 < 4U; cnx_tmp15++) {
-        plain[cnx_tmp15] = source[cnx_tmp15];
+        plain[cnx_tmp15] = raw[cnx_tmp15];
     }
     if (plain[0U] != 11) {
         return 13U;

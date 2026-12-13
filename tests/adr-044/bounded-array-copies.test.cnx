@@ -8,7 +8,7 @@
 // declaration, a field, a two-dimensional array, and a function's bounded
 // result. The values arrive as parameters, so they are known only at run
 // time.
-// - `source` holds 11, 12, 3 and 19; into `wrap(0, 9)` elements they are 1,
+// - `raw` holds 11, 12, 3 and 19; into `wrap(0, 9)` elements they are 1,
 //   2, 3 and 9.
 // - `pair` holds 21 and 9; into `sharedRing` (`wrap(10, 20)`, one include
 //   away) they are 10 and 20.
@@ -21,7 +21,7 @@ struct Pad {
     wrap(0, 9) u8[4] keys;
 }
 
-mut u8[4] source <- [0*];
+mut u8[4] raw <- [0*];
 mut u8[2] pair <- [0*];
 mut wrap(0, 9) u8[4] digits <- [0*];
 mut wrap(0, 9) u8[4] same <- [7*];
@@ -38,11 +38,11 @@ wrap(0, 9) u8[4] boundedCopy(u8[4] values) {
 }
 
 u32 copies(u8 a, u8 b, u8 c, u8 d, bool pick) {
-    source[0] <- a;
-    source[1] <- b;
-    source[2] <- c;
-    source[3] <- d;
-    digits <- source;
+    raw[0] <- a;
+    raw[1] <- b;
+    raw[2] <- c;
+    raw[3] <- d;
+    digits <- raw;
     if (digits[0] != 1) {
         return 1;
     }
@@ -62,11 +62,11 @@ u32 copies(u8 a, u8 b, u8 c, u8 d, bool pick) {
     if (digits[2] != 5) {
         return 5;
     }
-    digits <- (pick = true) ? source : same;
+    digits <- (pick = true) ? raw : same;
     if (digits[1] != 2) {
         return 6;
     }
-    wrap(0, 9) u8[4] local <- source;
+    wrap(0, 9) u8[4] local <- raw;
     if (local[0] != 1) {
         return 7;
     }
@@ -74,7 +74,7 @@ u32 copies(u8 a, u8 b, u8 c, u8 d, bool pick) {
     if (fromCall[3] != 5) {
         return 8;
     }
-    wrap(0, 9) u8[4] returned <- boundedCopy(source);
+    wrap(0, 9) u8[4] returned <- boundedCopy(raw);
     if (returned[3] != 9) {
         return 9;
     }
@@ -83,7 +83,7 @@ u32 copies(u8 a, u8 b, u8 c, u8 d, bool pick) {
     if (grid[1][0] != 1) {
         return 10;
     }
-    pad.keys <- source;
+    pad.keys <- raw;
     if (pad.keys[1] != 2) {
         return 11;
     }
@@ -91,7 +91,7 @@ u32 copies(u8 a, u8 b, u8 c, u8 d, bool pick) {
     if (digits[0] != 7) {
         return 12;
     }
-    u8[4] plain <- source;
+    u8[4] plain <- raw;
     if (plain[0] != 11) {
         return 13;
     }
