@@ -299,9 +299,11 @@ describe("CallbackAssignmentAnalyzer with a function a C header declares", () =>
     value: string,
     integerTypes: Record<string, string>,
     cppMode: boolean,
+    headerTypedefs: Record<string, string> = {},
   ): string[] => {
     const symbolTable = new SymbolTable();
     declare(symbolTable, "millis", "unsigned long");
+    declare(symbolTable, "wideClock", "uint64_t");
     declare(symbolTable, "spelled", "long unsigned int");
     declare(symbolTable, "clock32", "unsigned int");
     declare(symbolTable, "stdintClock", "uint32_t");
@@ -333,6 +335,9 @@ describe("CallbackAssignmentAnalyzer with a function a C header declares", () =>
         type,
       });
     };
+    for (const [name, type] of Object.entries(headerTypedefs)) {
+      typedef(name, type);
+    }
     typedef("U8Ref", "uint8_t*");
     typedef("clock_fn", "uint32_t (*)(void)");
     declare(symbolTable, "onByteRef", "void", [
@@ -497,6 +502,20 @@ describe("CallbackAssignmentAnalyzer with a function a C header declares", () =>
     expect(run("tick: global.clock32", ARM, false)).toEqual([
       "E0879 Function 'global.clock32' signature does not match callback type 'tickSource'",
     ]);
+  });
+
+  it("takes a <stdint.h> name's type from the compiler, not from a header typedef of it", () => {
+    // avr-libc: `typedef unsigned int uint64_t __attribute__((__mode__(__DI__)))`
+    // and `uint32_t` with `__SI__`, `unsigned int` both without the attribute
+    const avrStdint = { uint32_t: "unsigned int", uint64_t: "unsigned int" };
+    const avr = {
+      uint32_t: "long unsigned int",
+      uint64_t: "long long unsigned int",
+    };
+    expect(run("tick: wideClock", avr, false, avrStdint)).toEqual([
+      "E0879 Function 'wideClock' signature does not match callback type 'tickSource'",
+    ]);
+    expect(run("tick: stdintClock", avr, false, avrStdint)).toEqual([]);
   });
 
   it("follows a header typedef to the type it names", () => {
