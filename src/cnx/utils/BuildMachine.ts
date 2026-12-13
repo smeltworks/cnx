@@ -5,6 +5,8 @@
  * this machine's platform, so one catalog serves every build machine it has a
  * row for, and `host` is unknown on a machine it has none for.
  */
+import type ITargetDescription from "../types/ITargetDescription";
+
 class BuildMachine {
   /** The reserved target name for the build machine's catalog row */
   static readonly TARGET = "host";
@@ -16,6 +18,19 @@ class BuildMachine {
    */
   static platform(): string {
     return `${process.platform}-${process.arch}`;
+  }
+
+  /**
+   * Whether a catalog row describes the machine `platform` is -- the fact
+   * `host` denotes, read off the row instead of resolved through the catalog
+   * again. `platform` is the value a run reads once; it defaults to this
+   * process's, which is what a caller outside the pipeline has.
+   */
+  static describes(
+    row: ITargetDescription,
+    platform: string = BuildMachine.platform(),
+  ): boolean {
+    return row.host_platform === platform;
   }
 }
 

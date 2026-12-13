@@ -81,16 +81,17 @@ class TargetMatrix {
 
   /**
    * The matrix cell a catalog row is: `host` for the build machine's row,
-   * the row's own name for any other. The build machine's row is the one the
-   * catalog's `host` names here, read from the catalog rather than decided
-   * again; row names are unique, so the name identifies the row.
+   * the row's own name for any other. Which row that is comes from the row's
+   * own `host_platform` (`BuildMachine.describes`) -- the same fact the catalog
+   * resolves `host` by, read off the row instead of through the catalog a
+   * second time. Row names are unique, so the name identifies the row.
+   *
+   * Reading the catalog here is what the cost turns on: this is called once
+   * per fixture and once per row, and `TargetCatalogFile.targets` parses the
+   * catalog on every call by design (#1444 removed the cache).
    */
   static cellName(row: ITargetDescription): string {
-    const host = TargetResolver.byName(
-      TargetMatrix.HOST,
-      NodeFileSystem.instance,
-    );
-    return row.name === host?.name ? TargetMatrix.HOST : row.name;
+    return BuildMachine.describes(row) ? TargetMatrix.HOST : row.name;
   }
 
   /** A catalog row's GCC toolchain: the machine's own for its row */
@@ -239,18 +240,20 @@ class TargetMatrix {
   }
 
   /**
-   * Every catalog row that names a toolchain, once each: an alias resolves to
-   * the row it names
+   * Every catalog row that names a toolchain, once each. One read of the
+   * catalog, not one per name and one per row: `TargetCatalogFile.targets`
+   * parses the catalog on every call by design (#1444 removed the cache), and
+   * this sits on the preflight's clock, which is measured against vitest's
+   * 5s default test ceiling. Aliases need no extra step: they denote the row
+   * they name, and `rows` is keyed by that row's own name.
    */
   static catalogRows(): ITargetDescription[] {
     const rows = new Map<string, ITargetDescription>();
-    for (const name of TargetResolver.names(NodeFileSystem.instance)) {
-      const description = TargetResolver.byName(name, NodeFileSystem.instance);
-      if (
-        description !== undefined &&
-        typeof TargetMatrix.gccFor(description) !== "string"
-      ) {
-        rows.set(description.name, description);
+    for (const row of TargetCatalogFile.targets(
+      NodeFileSystem.instance,
+    ).values()) {
+      if (typeof TargetMatrix.gccFor(row) !== "string") {
+        rows.set(row.name, row);
       }
     }
     return [...rows.values()];
