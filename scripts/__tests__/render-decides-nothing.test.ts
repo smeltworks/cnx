@@ -170,6 +170,22 @@ const PUBLIC_INTERFACE_DECIDER = join(
 );
 
 /**
+ * Which declarations a file makes public -- the rule 2.2 applied while it
+ * decided the header -- is decided once per file by 1.4 Resolve, which holds
+ * everything the rule reads. `FileExports` keeps the rule private, so the
+ * compiler holds every other caller to `of`; this holds `of` to the program,
+ * which stores the answer for every later pass.
+ */
+const FILE_EXPORTS_DECISION = /FileExports\.of\(/g;
+const FILE_EXPORTS_DECIDER = join(
+  "src",
+  "cnx",
+  "PARSE",
+  "4-Resolve",
+  "Program.ts",
+);
+
+/**
  * The house form of a compliance annotation, keyed on its SHAPE: a C comment
  * opener and a citation (a rule, a C11 clause, or the owner's `.citation`). Deliberately not keyed on the standard's name --
  * see the header. `[^*\n]` stops the match at the comment's own `*\/`, so this
@@ -498,9 +514,21 @@ describe("2.3 Render decides nothing (#1449)", () => {
   it("selects a call that decides a file's public interface", () => {
     // Population control: the check above passes over an empty list if the
     // selector stops matching the spelling the decider uses.
-    const line =
-      "    const publicInterface = PublicInterface.planFor(view, sourcePath);";
+    const line = "    const publicInterface = PublicInterface.planFor(";
     expect(new RegExp(PUBLIC_INTERFACE_DECISION.source).test(line)).toBe(true);
+  });
+
+  it("decides what a file makes public once, in 1.4", () => {
+    expect(filesMatching(FILE_EXPORTS_DECISION)).toEqual([
+      FILE_EXPORTS_DECIDER,
+    ]);
+  });
+
+  it("selects a call that decides what a file makes public", () => {
+    // Population control, in the decider's own spelling
+    const line =
+      "          exports = FileExports.of(symbolsByFile.get(sourceFile) ?? []);";
+    expect(new RegExp(FILE_EXPORTS_DECISION.source).test(line)).toBe(true);
   });
 
   it("has one author for the compliance-annotation TYPE", () => {

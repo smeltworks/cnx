@@ -86,6 +86,8 @@ import VisibleSymbols from "./VisibleSymbols";
 import ConstantNames from "./ConstantNames";
 import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import RegisterInstances from "./RegisterInstances";
+import FileExports from "./FileExports";
+import type IFileExports from "../../types/IFileExports";
 import RegisterLayout from "../../utils/RegisterLayout";
 import EnumMemberValues from "../../utils/EnumMemberValues";
 import type IConstantEnvironment from "../../utils/types/IConstantEnvironment";
@@ -282,6 +284,9 @@ class Program {
       symbolTable.addTSymbols(resolved);
     }
 
+    // What each file makes public, decided on its first use and read by every
+    // later pass that asks
+    const exportsByFile = new Map<string, IFileExports>();
     // One scope-type lookup per file, built on its first use (#2360 review)
     const scopeTypesByFile = new Map<
       string,
@@ -322,6 +327,14 @@ class Program {
       },
       symbolsInFile: (sourceFile: string): ReadonlyArray<TSymbol> =>
         symbolsByFile.get(sourceFile) ?? [],
+      exportsOf: (sourceFile: string): IFileExports => {
+        let exports = exportsByFile.get(sourceFile);
+        if (exports === undefined) {
+          exports = FileExports.of(symbolsByFile.get(sourceFile) ?? []);
+          exportsByFile.set(sourceFile, exports);
+        }
+        return exports;
+      },
       sourceFiles: (): ReadonlyArray<string> => sourceFiles,
       knownEnums: (): ReadonlySet<string> => knownEnums,
       externalStructFields: (): ReadonlyMap<string, ReadonlySet<string>> =>

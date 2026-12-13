@@ -15,6 +15,7 @@ import type TValueBinding from "./TValueBinding";
 import type TRunTarget from "./TRunTarget";
 import type IScopeSymbol from "./symbols/IScopeSymbol";
 import type TSymbol from "./symbols/TSymbol";
+import type IFileExports from "./IFileExports";
 import type IConflict from "./IConflict";
 import type ICodeGenSymbols from "./ICodeGenSymbols";
 import type THeaderMacro from "./THeaderMacro";
@@ -106,6 +107,11 @@ interface IProgram {
 
   /** The settled symbols a file declares. */
   symbolsInFile(sourceFile: string): ReadonlyArray<TSymbol>;
+  /**
+   * What a file makes public: the declarations a file that includes it can
+   * use, decided once per file (`FileExports`).
+   */
+  exportsOf(sourceFile: string): IFileExports;
   /** The run's symbol table, complete: 1.3's header symbols plus the cnx ones 1.4 resolved (#1991). */
   symbolTable(): IResolvedSymbols;
   /**

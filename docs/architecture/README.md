@@ -378,11 +378,15 @@ Auto-const; parameter-modified, direct and transitive; pass-by-value eligibility
 graph; opaque-vs-defined; symbol conflicts; callback promotion; which C
 header declares a type; transitively visible enums from includes; const values, every const
 folded once and visible by scope and position (#1668, C11); external struct fields; resolved
-array dimensions, for variables, parameters, struct fields and locals alike.
+array dimensions, for variables, parameters, struct fields and locals alike; what each file
+exports.
 
-> `isExported` is **not** a fact. It is `visibility`, minus ADR-030's `main` exemption,
-> minus "a scope is a container, not a declaration". Those rules belong in `EmissionPlan`;
-> `visibility` is the Tier 1 fact they are computed from.
+> What a file exports is computed, not declared: `visibility`, the Tier 1 fact, minus
+> ADR-030's `main` exemption, minus "a scope is a container, not a declaration". It reads only
+> the file's settled declarations, so 1.4 Resolve decides it once per file and every later
+> pass reads the answer. What C makes of it belongs in `EmissionPlan`: whether the file
+> writes a header, which exports C can declare, and the private types a public signature
+> needs complete.
 
 ### `resolveType` must return a symbol, never a string
 

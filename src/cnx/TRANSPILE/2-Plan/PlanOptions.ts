@@ -30,8 +30,12 @@ class PlanOptions {
     const view = program.symbolTableFor(sourcePath);
     // #1515: decided by the rule's owner, once per file, and read by every
     // later site. 1.3 Declare used to answer whether the file writes a
-    // header, which put an emission decision in the parse layer.
-    const publicInterface = PublicInterface.planFor(view, sourcePath);
+    // header, which put an emission decision in the parse layer. Which
+    // declarations the file makes public is 1.4's answer, read here.
+    const publicInterface = PublicInterface.planFor(
+      program.symbolsInFile(sourcePath),
+      program.exportsOf(sourcePath).declarations,
+    );
     return {
       program,
       debugMode: discovery.run.debugMode,

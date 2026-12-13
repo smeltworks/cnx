@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import SymbolTable from "../../../PARSE/3-Declare/SymbolTable";
+import FileExports from "../../../PARSE/4-Resolve/FileExports";
 import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import PublicInterface from "../PublicInterface";
 import TestSourceSpan from "../../../types/__testUtils__/testSourceSpan";
@@ -92,11 +92,9 @@ const bitmap = (
   ),
 });
 
-const planOf = (symbols: TSymbol[], file = FILE) => {
-  const table = new SymbolTable();
-  table.addTSymbols(symbols);
-  return PublicInterface.planFor(table, file);
-};
+/** The plan 2.2 makes from a file's symbols and what 1.4 found they export */
+const planOf = (symbols: TSymbol[]) =>
+  PublicInterface.planFor(symbols, FileExports.of(symbols).declarations);
 
 const interfaceOf = (symbols: TSymbol[]): string[] =>
   planOf(symbols).declares.map((symbol) => symbol.fullyQualifiedCName);
@@ -165,17 +163,12 @@ describe("PublicInterface -- registers (#1453)", () => {
 describe("PublicInterface -- a variable C cannot name", () => {
   const external = (name: string): TType => ({ kind: "external", name });
 
-  const declared = (types: Record<string, TType>): string[] => {
-    const table = new SymbolTable();
-    table.addTSymbols(
+  const declared = (types: Record<string, TType>): string[] =>
+    planOf(
       Object.entries(types).map(([name, type]) =>
         HeaderTestSymbols.variable(name, type),
       ),
-    );
-    return PublicInterface.planFor(table, "test.cnx").declares.map(
-      (symbol) => symbol.name,
-    );
-  };
+    ).declares.map((symbol) => symbol.name);
 
   // One name per arm, so a dropped arm leaves its name in the interface
   it.each(["std::vector<int>", "Vec<", "Vec>", "Lib::Data", "lib.Data"])(
@@ -204,10 +197,9 @@ describe("PublicInterface -- a variable C cannot name", () => {
   // A file that includes this one reaches the files this one includes
   // through its header, so the header is written though it declares nothing
   it("still makes the file write a header", () => {
-    const plan = planOf(
-      [HeaderTestSymbols.variable("sizedBuffer", external("Buffer<256, 16>"))],
-      "test.cnx",
-    );
+    const plan = planOf([
+      HeaderTestSymbols.variable("sizedBuffer", external("Buffer<256, 16>")),
+    ]);
     expect(plan.exists).toBe(true);
     expect(plan.declares).toEqual([]);
   });
