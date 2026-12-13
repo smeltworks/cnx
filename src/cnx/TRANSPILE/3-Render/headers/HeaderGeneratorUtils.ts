@@ -21,6 +21,7 @@ import VariableDeclarationFormatter from "../codegen/helpers/VariableDeclaration
 import type IVariableFormatInput from "../codegen/types/IVariableFormatInput";
 import MisraSuppressionUtils from "../MisraSuppressionUtils";
 import CallbackTypedefFormatter from "../../../utils/CallbackTypedefFormatter";
+import ReservedCnxName from "../../../utils/ReservedCnxName";
 
 const { isBuiltInType } = typeUtils;
 
@@ -61,7 +62,7 @@ class HeaderGeneratorUtils {
       .toUpperCase()
       .replaceAll(/[^A-Z0-9]/g, "_");
 
-    return `CNX_${sanitized}_H`;
+    return ReservedCnxName.includeGuard(sanitized);
   }
 
   /**

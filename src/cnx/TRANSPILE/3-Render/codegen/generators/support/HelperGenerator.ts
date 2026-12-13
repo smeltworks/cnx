@@ -15,7 +15,6 @@ import SaturatingCast from "../../helpers/SaturatingCast";
 import CppModeHelper from "../../../../2-Plan/CppModeHelper";
 import ReservedCnxName from "../../../../../utils/ReservedCnxName";
 import LengthProperty from "../../../../../utils/LengthProperty";
-import StringUtils from "../../../../../utils/StringUtils";
 import ComplianceAnnotations from "../../../../2-Plan/ComplianceAnnotations";
 import type IPlannedSafeDivision from "../../../../../types/IPlannedSafeDivision";
 import type IPlannedOverflowHelper from "../../../../../types/IPlannedOverflowHelper";
@@ -143,7 +142,7 @@ const unsignedPastType = (helper: IPlannedSafeDivision): string[] => {
 const WIDER_PARAMETER_NOTE: readonly string[] = [
   "/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.",
   "   Narrowing it first would let an out-of-range operand truncate INTO range and defeat",
-  "   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a",
+  `   the check: ${ReservedCnxName.overflowHelper("clamp", "add", "u8")}(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a`,
   "   uint8_t parameter would return 0 -- the opposite of saturation. */",
 ];
 
@@ -389,10 +388,10 @@ const generateLengthHelpers = (used: readonly string[]): string[] => {
   if (used.length === 0) return [];
   const needs = new Set(used);
   const lines: string[] = ["// ADR-058: runtime length helpers", ""];
-  if (needs.has(LengthProperty.VALUE_BIT_LENGTH)) {
+  if (needs.has(ReservedCnxName.VALUE_BIT_LENGTH_HELPER)) {
     lines.push(
       "/* .value_bit_length: an unsigned value's bits up to its highest 1 */",
-      `static inline uint32_t ${LengthProperty.VALUE_BIT_LENGTH}(uint64_t value) {`,
+      `static inline uint32_t ${ReservedCnxName.VALUE_BIT_LENGTH_HELPER}(uint64_t value) {`,
       "    uint32_t bits = 0U;",
       "    uint64_t rest = value;",
       "    while (rest != 0U) {",
@@ -404,11 +403,11 @@ const generateLengthHelpers = (used: readonly string[]): string[] => {
       "",
     );
   }
-  const signed = needs.has(LengthProperty.VALUE_CHAR_COUNT_SIGNED);
-  if (signed || needs.has(LengthProperty.VALUE_CHAR_COUNT)) {
+  const signed = needs.has(ReservedCnxName.VALUE_CHAR_COUNT_SIGNED_HELPER);
+  if (signed || needs.has(ReservedCnxName.VALUE_CHAR_COUNT_HELPER)) {
     lines.push(
       "/* .value_char_count: an integer's characters in decimal */",
-      `static inline ${LengthProperty.CHAR_COUNT_C_TYPE} ${LengthProperty.VALUE_CHAR_COUNT}(uint64_t value) {`,
+      `static inline ${LengthProperty.CHAR_COUNT_C_TYPE} ${ReservedCnxName.VALUE_CHAR_COUNT_HELPER}(uint64_t value) {`,
       `    ${LengthProperty.CHAR_COUNT_C_TYPE} chars = 1U;`,
       "    uint64_t rest = value;",
       "    while (rest >= 10U) {",
@@ -424,9 +423,9 @@ const generateLengthHelpers = (used: readonly string[]): string[] => {
     lines.push(
       "/* A negative value's '-' is a character too. Its magnitude is taken in",
       " * uint64_t, so negating INT64_MIN is defined (C99 6.2.5p9) */",
-      `static inline ${LengthProperty.CHAR_COUNT_C_TYPE} ${LengthProperty.VALUE_CHAR_COUNT_SIGNED}(int64_t value) {`,
+      `static inline ${LengthProperty.CHAR_COUNT_C_TYPE} ${ReservedCnxName.VALUE_CHAR_COUNT_SIGNED_HELPER}(int64_t value) {`,
       "    uint64_t magnitude = (value < 0) ? (0U - (uint64_t)value) : (uint64_t)value;",
-      `    return ${LengthProperty.VALUE_CHAR_COUNT}(magnitude) + ((value < 0) ? 1U : 0U);`,
+      `    return ${ReservedCnxName.VALUE_CHAR_COUNT_HELPER}(magnitude) + ((value < 0) ? 1U : 0U);`,
       "}",
       "",
     );
@@ -447,7 +446,7 @@ const generateStringCopyHelper = (needed: boolean): string[] =>
   needed
     ? [
         ComplianceAnnotations.render(ComplianceAnnotations.STRING_SELF_COPY),
-        `static inline void ${StringUtils.COPY_HELPER}(char* target, const char* source, uint32_t capacity) {`,
+        `static inline void ${ReservedCnxName.STRING_COPY_HELPER}(char* target, const char* source, uint32_t capacity) {`,
         "    const char* next = source;",
         "    uint32_t i = 0U;",
         "    while ((i < capacity) && (*next != '\\0')) {",

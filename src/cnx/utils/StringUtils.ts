@@ -7,6 +7,7 @@
 import LengthProperty from "./LengthProperty";
 import type TRenderedStringPart from "../types/TRenderedStringPart";
 import type TStringValueForm from "../types/TStringValueForm";
+import ReservedCnxName from "./ReservedCnxName";
 
 /** C null terminator character literal for generated code */
 const C_NULL_CHAR = String.raw`'\0'`;
@@ -18,15 +19,12 @@ const C_NULL_CHAR = String.raw`'\0'`;
  * Rule 17.7). Callers must not build these calls themselves.
  */
 class StringUtils {
-  /** #2207: the copy a string written from another string goes through */
-  static readonly COPY_HELPER = "cnx_string_copy";
-
   /**
    * #1731: one whole string copied into `string<capacity>`, assigned or
    * declared -- the one form of ADR-045's copy (#2207)
    */
   static copy(target: string, value: string, capacity: number): string {
-    return `${StringUtils.COPY_HELPER}(${target}, ${value}, ${capacity}U);`;
+    return `${ReservedCnxName.STRING_COPY_HELPER}(${target}, ${value}, ${capacity}U);`;
   }
 
   /**
@@ -68,7 +66,8 @@ class StringUtils {
     capacity: number,
     part: TRenderedStringPart,
   ): string[] {
-    const left = `${capacity}U - cnx_used`;
+    const used = ReservedCnxName.STRING_USED_LENGTH;
+    const left = `${capacity}U - ${used}`;
     const source =
       part.kind === "substring" ? `${part.source} + ${part.start}` : part.code;
     const bound =
@@ -77,8 +76,8 @@ class StringUtils {
         : left;
     return [
       "{",
-      `    const ${LengthProperty.CHAR_COUNT_C_TYPE} cnx_used = ${LengthProperty.stringCharsC(buffer)};`,
-      `    ${StringUtils.COPY_HELPER}(&${buffer}[cnx_used], ${source}, ${bound});`,
+      `    const ${LengthProperty.CHAR_COUNT_C_TYPE} ${used} = ${LengthProperty.stringCharsC(buffer)};`,
+      `    ${ReservedCnxName.STRING_COPY_HELPER}(&${buffer}[${used}], ${source}, ${bound});`,
       "}",
     ];
   }
@@ -106,7 +105,7 @@ class StringUtils {
   ): string[] {
     const count = StringUtils.count(length);
     return [
-      `${StringUtils.COPY_HELPER}(${target}, ${source} + ${start}, ${count});`,
+      `${ReservedCnxName.STRING_COPY_HELPER}(${target}, ${source} + ${start}, ${count});`,
     ];
   }
 

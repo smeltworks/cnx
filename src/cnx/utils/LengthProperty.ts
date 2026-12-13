@@ -26,6 +26,7 @@ import type TType from "../types/TType";
 import type THeaderNamedType from "../types/THeaderNamedType";
 import HeaderReading from "./HeaderReading";
 import type THeaderTypeReader from "../types/THeaderTypeReader";
+import ReservedCnxName from "./ReservedCnxName";
 
 /** ADR-058 (#1975 review 2): a bool is one bit wide; its memory is C's */
 const BOOL_BITS = 1;
@@ -115,11 +116,6 @@ class LengthProperty {
     return `(${LengthProperty.CHAR_COUNT_C_TYPE}) strlen(${operand})`;
   }
 
-  /** The C helpers a runtime integer length is written with (`HelperGenerator`) */
-  static readonly VALUE_BIT_LENGTH = "cnx_value_bit_length";
-  static readonly VALUE_CHAR_COUNT = "cnx_value_char_count";
-  static readonly VALUE_CHAR_COUNT_SIGNED = "cnx_value_char_count_signed";
-
   /**
    * ADR-058: C's memory of `dimensions` elements, each `element` -- a
    * `sizeof`, or a string buffer's chars -- in the memory row's C type
@@ -152,11 +148,11 @@ class LengthProperty {
 
   /** The helper a runtime integer length needs, if any: 2.2 plans it, 2.3 emits it */
   static helperOf(rule: TLengthRule): string | null {
-    if (rule.kind === "bits") return LengthProperty.VALUE_BIT_LENGTH;
+    if (rule.kind === "bits") return ReservedCnxName.VALUE_BIT_LENGTH_HELPER;
     if (rule.kind !== "decimal") return null;
     return rule.signed
-      ? LengthProperty.VALUE_CHAR_COUNT_SIGNED
-      : LengthProperty.VALUE_CHAR_COUNT;
+      ? ReservedCnxName.VALUE_CHAR_COUNT_SIGNED_HELPER
+      : ReservedCnxName.VALUE_CHAR_COUNT_HELPER;
   }
 
   /**

@@ -16,6 +16,7 @@ import ScopeUtils from "../../../../utils/ScopeUtils";
 import TVisibility from "../../../../types/TVisibility";
 import MemberSymbolBase from "../utils/MemberSymbolBase";
 import type IDeclareTypeFacts from "../../types/IDeclareTypeFacts";
+import ReservedCnxName from "../../../../utils/ReservedCnxName";
 
 class RegisterCollector {
   /**
@@ -78,7 +79,7 @@ class RegisterCollector {
         group: member.group,
         // ADR-072 ruling 15: a C/C++ keyword cannot name a C struct field
         layoutField: C_CPP_KEYWORDS.has(memberName)
-          ? `cnx__${memberName}`
+          ? ReservedCnxName.registerKeywordField(memberName)
           : memberName,
         layoutUnion: null,
         bytes: null,

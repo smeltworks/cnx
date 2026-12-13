@@ -216,6 +216,7 @@ import CaseLabelSymbol from "../utils/CaseLabelSymbol";
 import ToolchainRequirementUtils from "../utils/ToolchainRequirementUtils";
 import MainSignature from "../utils/MainSignature";
 import ScopeUtils from "../utils/ScopeUtils";
+import ReservedCnxName from "../utils/ReservedCnxName";
 const {
   generateOverflowHelpers: helperGenerateOverflowHelpers,
   generateSafeDivHelpers: helperGenerateSafeDivHelpers,
@@ -4445,7 +4446,8 @@ class CodeGenWalker {
       );
       return {
         kind: "buffer",
-        renderWrite: () => this.renderFill(ReturnBuffer.NAME, capacity, form),
+        renderWrite: () =>
+          this.renderFill(ReservedCnxName.RETURN_BUFFER, capacity, form),
       };
     }
     const array = this.filePlan.arrayReturns.get(value);
@@ -4476,7 +4478,7 @@ class CodeGenWalker {
     const stored = this.storedThrough(this.arrayStoreBounds(value));
     if (array.fromArray) {
       return ArrayInitHelper.elementCopy(
-        ReturnBuffer.NAME,
+        ReservedCnxName.RETURN_BUFFER,
         { text: rendered, grouped: array.groupedSource },
         array.dimensions,
         state,
@@ -4487,7 +4489,7 @@ class CodeGenWalker {
     return [
       temp.declaration,
       ...ArrayInitHelper.elementCopy(
-        ReturnBuffer.NAME,
+        ReservedCnxName.RETURN_BUFFER,
         { text: temp.name, grouped: false },
         array.dimensions,
         state,

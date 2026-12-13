@@ -73,11 +73,31 @@ describe("ReservedCnxName", () => {
         ReservedCnxName.narrowedParameter("level"),
         ReservedCnxName.overflowHelper("clamp", "sub", "u16"),
         ReservedCnxName.ENUM_CLAMP_HELPER,
+        ReservedCnxName.STRING_COPY_HELPER,
+        ReservedCnxName.STRING_USED_LENGTH,
+        ReservedCnxName.RETURN_BUFFER,
+        ReservedCnxName.VALUE_BIT_LENGTH_HELPER,
+        ReservedCnxName.VALUE_CHAR_COUNT_HELPER,
+        ReservedCnxName.VALUE_CHAR_COUNT_SIGNED_HELPER,
+        ReservedCnxName.registerKeywordField("default"),
+        ReservedCnxName.includeGuard("SRC_MOTOR"),
       ];
 
       for (const name of generated) {
         expect(ReservedCnxName.isReserved(name)).toBe(true);
       }
+    });
+
+    // ADR-072 ruling 15 spells the field `cnx__<member>`
+    it("builds a keyword register member's field as ADR-072 spells it", () => {
+      expect(ReservedCnxName.registerKeywordField("default")).toBe(
+        "cnx__default",
+      );
+    });
+
+    // ADR-063 part 2: guards are upper case, so the prefix is too
+    it("builds an include guard from a path stem", () => {
+      expect(ReservedCnxName.includeGuard("SRC_MOTOR")).toBe("CNX_SRC_MOTOR_H");
     });
 
     // Regression guard for the shape #1131 produced: two families drawing from
