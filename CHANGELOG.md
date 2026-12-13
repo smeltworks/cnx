@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   32-bit Cortex-A and Cortex-R compilers also define, so they took the PRIMASK code and the
   assembler rejected it (`unknown mnemonic 'cpsid'`). The branch now requires the M profile
   (`__ARM_ARCH_PROFILE == 'M'`), and any other core reaches the wrappers' `#error`.
+- **A configured compiler is checked for plain-`char` signedness** (ADR-049). The probe of
+  `--configured-compiler` compared the integer widths and endianness, identical on the catalog's
+  two Linux rows, so an x86-64 `gcc` was accepted for `--target linux-aarch64` and cnx read a
+  C header through a compiler whose plain `char` the row does not describe. GCC and Clang define
+  `__CHAR_UNSIGNED__` exactly when plain `char` is unsigned, so the probe reads that macro too
+  and rejects the mismatch.
 
 ## [0.4.1] - 2026-11-29
 
