@@ -16,11 +16,13 @@ type TRunTarget =
       readonly source: "pragma" | "option" | "platformio";
       readonly description: ITargetDescription;
       /**
-       * The description is the catalog row `host` names: this machine's,
-       * settled by 1.4 from the catalog, so it is compiled by the machine's
-       * own gcc whatever name chose it (ADR-049)
+       * The description is the build machine's catalog row, so it is compiled
+       * by that machine's own gcc whatever name chose it (ADR-049). Derived
+       * by `BuildMachine.describes(description, platform)`, the one such
+       * predicate, and named for what it is: a Boolean, against the
+       * `buildMachinePlatform` string 1.4 settles the target from.
        */
-      readonly buildMachine: boolean;
+      readonly isBuildMachine: boolean;
     }
   | {
       readonly kind: "rejected";

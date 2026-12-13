@@ -68,7 +68,7 @@ class TargetDescriptions {
    */
   static readonly PLATFORM_TARGETS: ReadonlyMap<string, string> = new Map([
     ["atmelavr", "avr"],
-    ["native", "host"],
+    ["native", BuildMachine.TARGET],
   ]);
 
   /**
@@ -173,13 +173,13 @@ class TargetDescriptions {
   /**
    * Every name the catalog defines, aliases included, mapped to the
    * description it denotes, and `host` to the row whose `host_platform` is
-   * `buildMachine` (`BuildMachine.platform()`), when one is. Throws on any
-   * defect, listing all of them.
+   * `buildMachinePlatform` (`BuildMachine.platform()`), when one is. Throws on
+   * any defect, listing all of them.
    */
   static catalog(
     source: ITargetCatalogSource,
     path: string,
-    buildMachine: string,
+    buildMachinePlatform: string,
   ): ReadonlyMap<string, ITargetDescription> {
     const errors = [...source.errors];
     TargetDescriptions.checkSchema(source, errors);
@@ -209,7 +209,7 @@ class TargetDescriptions {
 
     const host = TargetDescriptions.buildMachineRow(
       collected.descriptions,
-      buildMachine,
+      buildMachinePlatform,
       errors,
     );
     if (host) {
@@ -289,7 +289,7 @@ class TargetDescriptions {
    */
   private static buildMachineRow(
     descriptions: ReadonlyMap<string, ITargetDescription>,
-    buildMachine: string,
+    buildMachinePlatform: string,
     errors: string[],
   ): ITargetDescription | undefined {
     const byPlatform = new Map<string, ITargetDescription>();
@@ -305,7 +305,7 @@ class TargetDescriptions {
         byPlatform.set(platform, row);
       }
     }
-    return byPlatform.get(buildMachine);
+    return byPlatform.get(buildMachinePlatform);
   }
 
   /**

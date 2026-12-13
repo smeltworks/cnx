@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import CnxSourceParser from "../../../PARSE/2-Parse/CnxSourceParser";
 import CriticalSectionAnalyzer from "../CriticalSectionAnalyzer";
+import TestResolvedTarget from "../../../types/__testUtils__/testResolvedTarget";
 import type ITargetDescription from "../../../types/ITargetDescription";
 import type TRunTarget from "../../../types/TRunTarget";
 
@@ -20,20 +21,14 @@ import type TRunTarget from "../../../types/TRunTarget";
  * every statement kind and stops compiling when one is added.
  */
 /** A run whose target is named `name`, resolving to a row named `row` */
-const target = (
-  name: string,
-  interruptMask: boolean,
-  row = name,
-): TRunTarget => ({
-  kind: "resolved",
-  name,
-  source: "option",
-  description: {
-    name: row,
-    interrupt_mask: interruptMask,
-  } as ITargetDescription,
-  buildMachine: false,
-});
+const target = (name: string, interruptMask: boolean, row = name): TRunTarget =>
+  TestResolvedTarget.of(
+    {
+      name: row,
+      interrupt_mask: interruptMask,
+    } as ITargetDescription,
+    { name },
+  );
 
 const errors = (
   source: string,

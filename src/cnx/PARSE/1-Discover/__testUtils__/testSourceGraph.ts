@@ -52,7 +52,7 @@ function testSourceGraph(
     targetCatalog: {
       path: catalog,
       text: NodeFileSystem.instance.readFile(catalog),
-      buildMachine: BuildMachine.platform(),
+      buildMachinePlatform: BuildMachine.platform(),
     },
   };
 }

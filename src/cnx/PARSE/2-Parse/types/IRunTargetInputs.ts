@@ -11,10 +11,13 @@ interface IRunTargetInputs {
   /** Every name the target catalog defines, to its description */
   readonly catalog: ReadonlyMap<string, ITargetDescription>;
   /**
-   * The machine the run is on, as a catalog `host_platform`: named in E0510's
-   * help when `host` is unknown because the catalog has no row for it
+   * The machine the run is on, as a catalog `host_platform`. Required: it
+   * settles two things 1.4 cannot answer without -- which row `host` names
+   * (`isBuildMachine`), and E0510's help when no row's `host_platform` is
+   * this machine's. 1.1 Discover reads it once for every run, so there is no
+   * call site that has to guess it.
    */
-  readonly buildMachine?: string;
+  readonly buildMachinePlatform: string;
   /** The platformio.ini above the entry file, if any */
   readonly platformio?: IPlatformIOProject | null;
   /** The PlatformIO environment being built (`--pio-env`) */

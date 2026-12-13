@@ -17,10 +17,10 @@ class HeaderCompiler {
    */
   static of(
     description: ITargetDescription,
-    buildMachine: boolean,
+    isBuildMachine: boolean,
     configured: string | null,
   ): IHeaderCompiler | string {
-    const gcc = TargetToolchain.gccFor(description, buildMachine);
+    const gcc = TargetToolchain.gccFor(description, isBuildMachine);
     const flags = typeof gcc === "string" ? [] : gcc.archFlags;
     if (configured !== null) return { driver: configured, flags };
     return typeof gcc === "string"

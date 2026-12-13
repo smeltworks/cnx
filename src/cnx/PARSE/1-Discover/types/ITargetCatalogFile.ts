@@ -6,7 +6,7 @@ interface ITargetCatalogFile {
    * The machine running the compile, as a catalog `host_platform`
    * (`BuildMachine.platform()`), which settles what `host` names (ADR-049)
    */
-  readonly buildMachine: string;
+  readonly buildMachinePlatform: string;
 }
 
 export default ITargetCatalogFile;

@@ -9,8 +9,10 @@ import { CnxParser } from "../../../PARSE/2-Parse/grammar/CnxParser";
 import NullCheckAnalyzer from "../NullCheckAnalyzer";
 import ProgramLowering from "../../../PARSE/2-Parse/ProgramLowering";
 import TranspileState from "../../TranspileState";
-import testAnalysisContext from "./testAnalysisContext";
 import settleSource from "./settleSource";
+import testAnalysisContext from "./testAnalysisContext";
+import BuildMachine from "../../../utils/BuildMachine";
+import TestResolvedTarget from "../../../types/__testUtils__/testResolvedTarget";
 import type ITargetDescription from "../../../types/ITargetDescription";
 
 /**
@@ -31,13 +33,18 @@ const sources = new WeakMap<object, string>();
 /** #2559: the analysis context of the parsed source, with its symbols resolved */
 function contextOf(tree: ReturnType<typeof parse>) {
   const state = new TranspileState();
-  settleSource(sources.get(tree) ?? "", state, {
-    kind: "resolved",
-    name: "host",
-    source: "pragma",
-    description: { pointer_bits: 64, int_bits: 32 } as ITargetDescription,
-    buildMachine: true,
-  });
+  settleSource(
+    sources.get(tree) ?? "",
+    state,
+    TestResolvedTarget.of(
+      {
+        pointer_bits: 64,
+        int_bits: 32,
+        host_platform: BuildMachine.platform(),
+      } as ITargetDescription,
+      { name: "host" },
+    ),
+  );
   return testAnalysisContext(state);
 }
 

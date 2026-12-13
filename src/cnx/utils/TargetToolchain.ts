@@ -28,14 +28,14 @@ class TargetToolchain {
    * names no toolchain (an `esp32` row), or names an architecture no GCC
    * driver here covers. An inline description never names one (E0512); the
    * target matrix compiles it with the toolchain of the catalog row that
-   * shares its platform facts. `buildMachine`: the description is the row
-   * `host` names on this machine.
+   * shares its platform facts. `isBuildMachine`: the description is the row
+   * this machine's `host` names, so the machine's own gcc compiles it.
    */
   static gccFor(
     description: ITargetDescription,
-    buildMachine: boolean,
+    isBuildMachine: boolean,
   ): IGccToolchain | string {
-    if (buildMachine) {
+    if (isBuildMachine) {
       return { driverPrefix: "", archFlags: [], cmsisCore: false };
     }
     const triple = description.toolchain_triple;

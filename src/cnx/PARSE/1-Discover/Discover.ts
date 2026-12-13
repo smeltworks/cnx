@@ -467,7 +467,7 @@ class Discover {
     return {
       path,
       text: this.fs.readFile(path),
-      buildMachine: BuildMachine.platform(),
+      buildMachinePlatform: BuildMachine.platform(),
     };
   }
 

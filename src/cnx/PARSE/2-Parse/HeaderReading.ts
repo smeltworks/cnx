@@ -81,7 +81,7 @@ class HeaderReading {
       target.kind === "resolved"
         ? HeaderCompiler.of(
             target.description,
-            target.buildMachine,
+            target.isBuildMachine,
             graph.anchor.configuredCompiler,
           )
         : null;

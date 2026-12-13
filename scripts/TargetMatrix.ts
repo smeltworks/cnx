@@ -82,23 +82,32 @@ class TargetMatrix {
   /**
    * The matrix cell a catalog row is: `host` for the build machine's row,
    * the row's own name for any other. Which row that is comes from the row's
-   * own `host_platform` (`BuildMachine.describes`) -- the same fact the catalog
-   * resolves `host` by, read off the row instead of through the catalog a
-   * second time. Row names are unique, so the name identifies the row.
+   * own `host_platform` (`BuildMachine.describes`) -- the same fact the
+   * catalog resolves `host` by, read off the row instead of through the catalog
+   * a second time. Row names are unique, so the name identifies the row.
    *
-   * Reading the catalog here is what the cost turns on: this is called once
-   * per fixture and once per row, and `TargetCatalogFile.targets` parses the
-   * catalog on every call by design (#1444 removed the cache).
+   * This deliberately does not read the catalog. `TargetCatalogFile.targets`
+   * parses it on every call by design (#1444 removed the cache), and this sits
+   * on the preflight's clock, measured against vitest's 5s default test ceiling:
+   * a catalog read per row here roughly doubled the matrix's cost (#1668's
+   * host-row fix measured it at ~8 ms per read on a CI runner).
    */
   static cellName(row: ITargetDescription): string {
-    return BuildMachine.describes(row) ? TargetMatrix.HOST : row.name;
+    return BuildMachine.describes(row, BuildMachine.platform())
+      ? TargetMatrix.HOST
+      : row.name;
   }
 
-  /** A catalog row's GCC toolchain: the machine's own for its row */
+  /**
+   * A catalog row's GCC toolchain. The Boolean is asked of the row directly
+   * (`BuildMachine.describes`), not round-tripped through its cell name: the
+   * cell answers "which cell is this", and the toolchain question is the
+   * narrower one.
+   */
   private static gccFor(row: ITargetDescription): IGccToolchain | string {
     return TargetToolchain.gccFor(
       row,
-      TargetMatrix.cellName(row) === TargetMatrix.HOST,
+      BuildMachine.describes(row, BuildMachine.platform()),
     );
   }
 
@@ -117,6 +126,8 @@ class TargetMatrix {
     const catalog = TargetCatalogFile.targets(NodeFileSystem.instance);
     const target = RunTarget.resolve({
       catalog,
+      // 1.4 requires the machine it is on: it decides which row `host` names
+      buildMachinePlatform: BuildMachine.platform(),
       files: files.map((file) => ({
         sourcePath: file.sourcePath,
         directives: CnxSourceParser.parse(file.source).targetDirectives,

@@ -23,13 +23,16 @@ class BuildMachine {
   /**
    * Whether a catalog row describes the machine `platform` is -- the fact
    * `host` denotes, read off the row instead of resolved through the catalog
-   * again. `platform` is the value a run reads once; it defaults to this
-   * process's, which is what a caller outside the pipeline has.
+   * again. This is the one such predicate: the catalog's `host` entry, a
+   * settled run's `isBuildMachine` and the harness's matrix cell all derive
+   * from it, so none of them can answer the question a different way.
+   *
+   * `platform` has no default. A caller that leaves it out would be claiming
+   * "this process's machine" from inside a pipeline that read its machine
+   * once at 1.1 Discover, and the two are not the same thing when the run
+   * is about another machine's row.
    */
-  static describes(
-    row: ITargetDescription,
-    platform: string = BuildMachine.platform(),
-  ): boolean {
+  static describes(row: ITargetDescription, platform: string): boolean {
     return row.host_platform === platform;
   }
 }

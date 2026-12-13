@@ -7,12 +7,27 @@ import RunTarget from "../../../../../cnx/PARSE/2-Parse/RunTarget";
 import TargetCatalogFile from "../../../../TargetCatalogFile";
 import TargetDescriptions from "../../../../../cnx/PARSE/2-Parse/TargetDescriptions";
 import TargetCatalogParser from "../../../../../cnx/PARSE/2-Parse/TargetCatalogParser";
+import BuildMachine from "../../../../../cnx/utils/BuildMachine";
 import type ITargetDirective from "../../../../../cnx/types/ITargetDirective";
 import type ITargetDescription from "../../../../../cnx/types/ITargetDescription";
 import type IPlatformIOProject from "../../../../../cnx/types/IPlatformIOProject";
 import NodeFileSystem from "../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 
 const catalog = TargetCatalogFile.targets(NodeFileSystem.instance);
+const catalogText = NodeFileSystem.instance.readFile(
+  TargetCatalogFile.locate(NodeFileSystem.instance),
+);
+
+/**
+ * The shipped catalog as one fixed machine reads it, so a case that depends
+ * on `host` resolving -- or not -- does not depend on the machine running it
+ */
+const catalogOn = (machine: string) =>
+  TargetDescriptions.catalog(
+    TargetCatalogParser.parse(catalogText),
+    "test",
+    machine,
+  );
 
 /** A file that declares `#pragma target <name>` at `line`, or nothing */
 function file(sourcePath: string, name?: string, line = 1) {
@@ -23,7 +38,12 @@ function file(sourcePath: string, name?: string, line = 1) {
 }
 
 function resolve(files: ReturnType<typeof file>[], option?: string) {
-  return RunTarget.resolve({ option, catalog, files });
+  return RunTarget.resolve({
+    option,
+    catalog,
+    buildMachinePlatform: BuildMachine.platform(),
+    files,
+  });
 }
 
 describe("RunTarget.resolve", () => {
@@ -177,6 +197,7 @@ describe("RunTarget.resolve", () => {
     function resolveInline(...files: ITargetDirective[][]) {
       return RunTarget.resolve({
         catalog,
+        buildMachinePlatform: BuildMachine.platform(),
         files: files.map((directives, i) => ({
           sourcePath: `f${i}.cnx`,
           directives,
@@ -341,6 +362,7 @@ describe("RunTarget.resolve", () => {
     ) {
       return RunTarget.resolve({
         catalog,
+        buildMachinePlatform: BuildMachine.platform(),
         platformio,
         option: extra.option,
         pioEnv: extra.pioEnv,
@@ -358,6 +380,28 @@ describe("RunTarget.resolve", () => {
         name,
         source: "platformio",
       });
+    });
+
+    it("names the machine a native environment has no row for (E0510)", () => {
+      // `platform = native` maps to `host`, so this rung reaches the state
+      // `#pragma target host` reaches on a machine no row describes -- and
+      // says the same thing: which machine, and how to add its row. It used
+      // to get the generic board help, which cannot name either.
+      const target = RunTarget.resolve({
+        catalog: catalogOn("win32-x64"),
+        buildMachinePlatform: "win32-x64",
+        platformio: project([native]),
+        files: [file("main.cnx")],
+      });
+      expect(target.kind === "rejected" && target.errors).toEqual([
+        expect.objectContaining({
+          message:
+            "error[E0510]: platformio.ini environment 'native' builds board '(none)', which is not a known target",
+          helpText: expect.stringContaining(
+            "'host' names the catalog row for the build machine, and no row's host_platform is this machine's ('win32-x64')",
+          ),
+        }),
+      ]);
     });
 
     it("rejects an unmapped board when it decides (E0510)", () => {
@@ -488,16 +532,7 @@ describe("RunTarget.resolve", () => {
 // machine's. Each catalog here is read as a fixed machine reads it, so the
 // cases do not depend on the machine running them.
 describe("RunTarget.resolve and the build machine", () => {
-  const text = NodeFileSystem.instance.readFile(
-    TargetCatalogFile.locate(NodeFileSystem.instance),
-  );
-  const on = (machine: string) =>
-    TargetDescriptions.catalog(
-      TargetCatalogParser.parse(text),
-      "test",
-      machine,
-    );
-  const arm = on("linux-arm64");
+  const arm = catalogOn("linux-arm64");
 
   function resolveOn(
     targets: ReadonlyMap<string, ITargetDescription>,
@@ -508,7 +543,7 @@ describe("RunTarget.resolve and the build machine", () => {
     return RunTarget.resolve({
       option,
       catalog: targets,
-      buildMachine: machine,
+      buildMachinePlatform: machine,
       files,
     });
   }
@@ -520,20 +555,20 @@ describe("RunTarget.resolve and the build machine", () => {
       kind: "resolved",
       name: "host",
       description: arm.get("linux-aarch64"),
-      buildMachine: true,
+      isBuildMachine: true,
     });
   });
 
   it("treats the machine's row as the build machine by any of its names", () => {
     expect(
       resolveOn(arm, "linux-arm64", [file("main.cnx", "linux-aarch64")]),
-    ).toMatchObject({ name: "linux-aarch64", buildMachine: true });
+    ).toMatchObject({ name: "linux-aarch64", isBuildMachine: true });
   });
 
   it("does not treat another machine's row as the build machine", () => {
     expect(
       resolveOn(arm, "linux-arm64", [file("main.cnx")], "linux-x86_64"),
-    ).toMatchObject({ name: "linux-x86_64", buildMachine: false });
+    ).toMatchObject({ name: "linux-x86_64", isBuildMachine: false });
   });
 
   it("does not treat an inline description as the build machine, even with its facts", () => {
@@ -547,7 +582,7 @@ describe("RunTarget.resolve and the build machine", () => {
       }));
     expect(
       resolveOn(arm, "linux-arm64", [{ sourcePath: "main.cnx", directives }]),
-    ).toMatchObject({ kind: "resolved", buildMachine: false });
+    ).toMatchObject({ kind: "resolved", isBuildMachine: false });
   });
 
   it.each([
@@ -557,7 +592,7 @@ describe("RunTarget.resolve and the build machine", () => {
     "rejects host from %s on a machine no row describes, naming the machine (E0510)",
     (_from, files, option) => {
       const target = resolveOn(
-        on("darwin-arm64"),
+        catalogOn("darwin-arm64"),
         "darwin-arm64",
         files,
         option,
@@ -576,7 +611,7 @@ describe("RunTarget.resolve and the build machine", () => {
 
   it("keeps the plain E0510 help for any other unknown name", () => {
     const target = resolveOn(
-      on("darwin-arm64"),
+      catalogOn("darwin-arm64"),
       "darwin-arm64",
       [file("main.cnx")],
       "hots",

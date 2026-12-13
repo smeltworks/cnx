@@ -10,19 +10,17 @@ import type ITargetDescription from "../../../types/ITargetDescription";
 import RegisterInstanceAnalyzer from "../RegisterInstanceAnalyzer";
 import settleSource from "./settleSource";
 import testAnalysisContext from "./testAnalysisContext";
+import TestResolvedTarget from "../../../types/__testUtils__/testResolvedTarget";
 
 function analyze(members: string) {
   const state = new TranspileState();
   const program = settleSource(
     `#pragma target cortex-m7\nregister Block {\n${members}\n}\nBlock B(0x40000000);\n`,
     state,
-    {
-      kind: "resolved",
-      name: "cortex-m7",
-      source: "pragma",
-      description: { pointer_bits: 32, int_bits: 32 } as ITargetDescription,
-      buildMachine: false,
-    },
+    TestResolvedTarget.of(
+      { pointer_bits: 32, int_bits: 32 } as ITargetDescription,
+      { name: "cortex-m7" },
+    ),
   );
   return new RegisterInstanceAnalyzer(testAnalysisContext(state)).analyze(
     program,
