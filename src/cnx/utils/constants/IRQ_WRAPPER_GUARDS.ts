@@ -18,6 +18,15 @@ const IRQ_WRAPPER_GUARDS = {
   arduino: "defined(ARDUINO)",
   /** AVR: avr-libc's SREG and cli() */
   avr: "defined(__AVR__)",
+  /**
+   * The `-D` flags that make a compiler or linter take the ARM arm, kept
+   * beside the guard that reads them. `__arm__` used to be one of them: the
+   * arm was `defined(__arm__) || defined(__ARM_ARCH)`, which also took AArch64
+   * and the 32-bit A and R profiles. The guard moved to the M profile, and a
+   * define nothing reads is worse than none -- it says the arm tests a macro
+   * it does not.
+   */
+  armDefines: ["-D__ARM_ARCH_PROFILE='M'"],
 } as const;
 
 export default IRQ_WRAPPER_GUARDS;
