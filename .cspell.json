@@ -87,6 +87,7 @@
     "constexpr",
     "constinit",
     "constness",
+    "conv",
     "coreasm",
     "cosmiconfig",
     "cout",

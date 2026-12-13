@@ -770,9 +770,10 @@ is, so `s.MODE[0]` on a `[2]` field is no E0856. A read of a bit or a bit range
 of the field takes it out of the clamped value the field reads as. A write of
 one is E0428 (rule 2). A typed field reads as its enum, so a compound operator
 on it (`s.MODE +<- 1`) applies an operator to an enum, which is
-[ADR-017](adr-017-enums.md#type-safety-rules)'s E0925, and a zero written to a
-typed field of a write-1 register member (`wo`, `w1c`, `w1s`) is E0872
-(ADR-072 Part 2): the field's value is the enum member's.
+[ADR-017](adr-017-enums.md#type-safety-rules)'s E0925, and a typed field of a
+register member written with the one value the member's hardware ignores is
+E0872 ([ADR-072 Part 2](adr-072-safe-hardware-abstraction.md#part-2-w1cwow1s-codegen-fix)):
+the field's value is the enum member's.
 
 The rules hold the same way whatever holds the bitmap: a variable, a struct
 field, an array element, a scope member, or a register member (ADR-072):

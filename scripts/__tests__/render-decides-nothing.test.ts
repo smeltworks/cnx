@@ -281,6 +281,8 @@ const PLAN_DECISIONS: Readonly<Record<string, readonly string[]>> = {
   ],
   ComplianceAnnotations: [
     "codegen/assignment/SliceWrites.ts",
+    // #2630: the C11 6.3.1.1p2 and MISRA 10.8 comments above a w0c store
+    "codegen/assignment/handlers/RegisterUtils.ts",
     "codegen/assignment/handlers/StringHandlers.ts",
     "codegen/generators/statements/ControlFlowGenerator.ts",
     // #2207: the MISRA 19.1 comment above the emitted `cnx_string_copy`

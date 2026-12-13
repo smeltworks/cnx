@@ -99,7 +99,10 @@ class BitmapFieldStep {
    * Whether a final step writing bits (`writesBits`) writes exactly one: a
    * subscript one bit long (ADR-007 §1), or a one-bit field. The one answer for the value's C type
    * (`bool`), E0872's wording, and the rendered form. A one-bit field typed
-   * by an enum holds the enum, not a `bool` (ADR-034, #2583).
+   * by an enum holds the enum, not a `bool` (ADR-034, #2583). Read off the
+   * typer's step, which folds the length each time it types the chain
+   * (#2627); how many bits are written is `SubscriptWidth.written`'s stored
+   * answer.
    */
   static writesOneBit(
     step: IChainStep | undefined,
@@ -110,6 +113,16 @@ class BitmapFieldStep {
     }
     const bits = step?.subscript === "bit_range" ? step.after?.form : null;
     return bits?.kind === "bitRange" && bits.width === 1;
+  }
+
+  /**
+   * How many bits the value a final step writes into holds: the type before
+   * the step, as the typer typed it. A width known only at run time is judged
+   * across it (ADR-072 Part 2). The one answer for E0872 in 2.1 and the direct
+   * store's assertion in 2.3 (third review of #2604).
+   */
+  static storageWidth(step: IChainStep | undefined): number | null {
+    return step?.before?.bitWidth ?? null;
   }
 }
 

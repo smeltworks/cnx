@@ -112,13 +112,12 @@ function varDecl(
   };
 }
 
+/** A header assignment rendering `render()`'s C, under `notes` */
 function assignment(
-  overrides: Partial<IPlannedForAssignment> = {},
+  overrides: { render?: () => string; notes?: readonly string[] } = {},
 ): IPlannedForAssignment {
-  return {
-    render: () => "i = 0",
-    ...overrides,
-  };
+  const code = overrides.render ?? (() => "i = 0");
+  return { render: () => ({ notes: overrides.notes ?? [], code: code() }) };
 }
 
 function forPlan(overrides: Partial<IPlannedFor> = {}): IPlannedFor {
@@ -578,6 +577,67 @@ describe("ControlFlowGenerator", () => {
       expect(orchestrator.flushPendingTempDeclarations).toHaveBeenCalledTimes(
         3,
       );
+    });
+
+    // ADR-072 Part 2: a `w0c` store carries its note above it. A clause is
+    // one expression, so the note goes above the `for`, the clause stays in
+    // the header. The notes arrive apart from the clause and are placed,
+    // never split out of it (third review of #2604).
+    it("places a clause's notes above the loop", () => {
+      const result = generateFor(
+        forPlan({
+          init: {
+            kind: "assignment",
+            plan: assignment({
+              notes: ["/* init note */"],
+              render: () => "i = 0",
+            }),
+          },
+          update: assignment({
+            notes: ["/* update note */"],
+            render: () => "R = ~(1U << 3)",
+          }),
+        }),
+        INPUT,
+        STATE,
+        createMockOrchestrator(),
+      );
+
+      expect(result.code).toBe(
+        "/* init note */\n/* update note */\nfor (i = 0; i < 10; R = ~(1U << 3)) { body }",
+      );
+    });
+
+    // Third review of #2604: two w0c stores in one header carry one note
+    it("places a note the init and the update both carry once", () => {
+      const note = "/* ADR-072 Part 2 note */";
+      const result = generateFor(
+        forPlan({
+          init: {
+            kind: "assignment",
+            plan: assignment({ notes: [note], render: () => "R = ~(1U << 2)" }),
+          },
+          update: assignment({ notes: [note], render: () => "R = ~(1U << 3)" }),
+        }),
+        INPUT,
+        STATE,
+        createMockOrchestrator(),
+      );
+
+      expect(result.code).toBe(
+        `${note}\nfor (R = ~(1U << 2); i < 10; R = ~(1U << 3)) { body }`,
+      );
+    });
+
+    it("refuses a clause that is more than one expression", () => {
+      expect(() =>
+        generateFor(
+          forPlan({ update: assignment({ render: () => "a = 1;\nb = 2" }) }),
+          INPUT,
+          STATE,
+          createMockOrchestrator(),
+        ),
+      ).toThrow("one expression, its notes apart");
     });
 
     it("hoists every clause's temps in front of the loop", () => {

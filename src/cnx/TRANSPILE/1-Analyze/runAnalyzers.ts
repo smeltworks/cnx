@@ -546,6 +546,7 @@ function runAnalyzers(
         new RegisterAccessAnalyzer(context).analyze(
           parsed.program,
           positions(),
+          typing.subscriptWidths(),
         ),
     },
     {
@@ -669,6 +670,7 @@ function runAnalyzers(
       : {
           valuePositions: positions(),
           evaluations: typing.evaluations(),
+          subscriptWidths: typing.subscriptWidths(),
           wholeBitmapOperations: wholeBitmapOperations(),
           clampedBitmapWrites: enumTypeSafety.clampedWrites(),
         },

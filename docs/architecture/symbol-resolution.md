@@ -325,7 +325,7 @@ interface IRegisterSymbol extends IBaseSymbol {
 interface IRegisterMemberInfo {
   offset: string;
   cType: string;
-  access: "rw" | "ro" | "wo" | "w1c" | "w1s";
+  access: "rw" | "ro" | "wo" | "w1c" | "w1s" | "w0c";
   bitmapType?: string; // If member uses a bitmap type
 }
 

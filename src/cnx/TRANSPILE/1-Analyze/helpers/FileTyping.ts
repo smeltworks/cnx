@@ -1,6 +1,7 @@
 import Evaluations from "./Evaluations";
 import ValuePositions from "./ValuePositions";
 import ConstantFold from "../../../utils/ConstantFold";
+import SubscriptWidth from "../../../utils/SubscriptWidth";
 import type IConstantEnvironment from "../../../utils/types/IConstantEnvironment";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type IEvaluation from "../../../types/IEvaluation";
@@ -11,7 +12,8 @@ import type TExpression from "../../../types/syntax/TExpression";
 
 /**
  * #1754: one file's typing in 2.1 -- the walk that places every value, then
- * the evaluations every operation runs at -- each decided once, the first
+ * the evaluations every operation runs at, and the subscript lengths that
+ * fold -- each decided once, the first
  * time a step asks for it, so an earlier step's error stops the file before
  * either. The walk types with evaluations of its own, which decide an
  * operation it reads; `evaluations()` reuses those rather than deciding them
@@ -24,6 +26,7 @@ class FileTyping {
   private readonly casts: ReturnType<typeof Evaluations.enclosingCasts>;
   private walked: IValuePositions | null = null;
   private decided: IEvaluations | null = null;
+  private folded: ReadonlyMap<TExpression, number> | null = null;
   /** The caller's context, with no evaluations: 2.1 decides them here */
   private readonly undecided: IAnalysisContext;
   /** The file's constants, which the walk's evaluations and the rest fold with */
@@ -75,6 +78,15 @@ class FileTyping {
       this.environment,
     );
     return this.decided;
+  }
+
+  /**
+   * Each subscript length that folds: folded once, the first time a step
+   * asks (third review of #2604)
+   */
+  subscriptWidths(): ReadonlyMap<TExpression, number> {
+    this.folded ??= SubscriptWidth.ofProgram(this.program, this.undecided);
+    return this.folded;
   }
 }
 
