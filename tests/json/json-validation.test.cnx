@@ -1,0 +1,263 @@
+// test-execution
+// test-no-warnings
+// Tests: Json.isValidJson over a string<1024> (the parser lives in json.cnx,
+// inside scope Json). 48 return-coded cases inline in main: codes 1-13
+// inputs that MUST be valid, 14-48 inputs that MUST be invalid — one
+// JSON document under the RFC 8259 grammar (no trailing commas,
+// no leading zeros, no '+5'/'.5'/'5.', no comments, no bare NaN/Infinity;
+// escapes and \uXXXX validated; bytes >= 0x20 pass through strings, valid
+// UTF-8 included; nesting past 32 rejected rather than crashed).
+// See json.cnx for the parser and the four language rules that force its
+// shape (no self-recursion E0423, no break/continue E0703, no call in a
+// controlling expression E0702, (u8)-cast character reads E0945/E0810).
+
+#include "json.cnx"
+
+i32 main() {
+    mut string<1024> candidate;
+    mut bool accepted;
+
+    candidate <- "{\"a\": [1, -2.5e+3, true, null, {}], \"b\": \"x\"}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 1;
+    }
+    candidate <- "[ ]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 2;
+    }
+    candidate <- "  { \"k\" : \"A\\n\\t\\/\" }  ";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 3;
+    }
+    candidate <- "-0.0e-1";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 4;
+    }
+    candidate <- "0";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 5;
+    }
+    candidate <- "true";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 6;
+    }
+    candidate <- "false";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 7;
+    }
+    candidate <- "\"just a string\"";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 8;
+    }
+    candidate <- "\"café\"";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 9;
+    }
+    candidate <- "\"\\u00e9\\u00AF\"";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 10;
+    }
+    candidate <- "[1E5]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 11;
+    }
+    candidate <- "\t[\n1\r]\n";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 12;
+    }
+    // 32-deep nesting is at the stack's bound and must still pass
+    candidate <- "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = false) {
+        return 13;
+    }
+    candidate <- "";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 14;
+    }
+    candidate <- ",";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 15;
+    }
+    candidate <- "{,}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 16;
+    }
+    candidate <- "[1,]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 17;
+    }
+    candidate <- "[1, 2,]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 18;
+    }
+    candidate <- "[01]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 19;
+    }
+    candidate <- "[1.]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 20;
+    }
+    candidate <- ".5";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 21;
+    }
+    candidate <- "5.";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 22;
+    }
+    candidate <- "1e";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 23;
+    }
+    candidate <- "-";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 24;
+    }
+    candidate <- "NaN";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 25;
+    }
+    candidate <- "Infinity";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 26;
+    }
+    candidate <- "/* c */ 1";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 27;
+    }
+    candidate <- "{\"a\" 1}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 28;
+    }
+    candidate <- "{a:1}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 29;
+    }
+    candidate <- "[tru]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 30;
+    }
+    candidate <- "[TRUE]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 31;
+    }
+    candidate <- "\"oops";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 32;
+    }
+    candidate <- "\"\\x41\"";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 33;
+    }
+    candidate <- "\"\\u12\"";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 34;
+    }
+    candidate <- "\"a\tb\"";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 35;
+    }
+    candidate <- "\"\\";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 36;
+    }
+    candidate <- "{}{}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 37;
+    }
+    candidate <- "1 2";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 38;
+    }
+    candidate <- "[1 2]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 39;
+    }
+    candidate <- "[1,2";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 40;
+    }
+    candidate <- "[1}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 41;
+    }
+    candidate <- "{]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 42;
+    }
+    candidate <- "{\"a\":1,}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 43;
+    }
+    candidate <- "{\"a\":}";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 44;
+    }
+    candidate <- "0x1";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 45;
+    }
+    candidate <- "+5";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 46;
+    }
+    candidate <- "[";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 47;
+    }
+    // 33-deep exceeds it: rejected, not crashed
+    candidate <- "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]";
+    accepted <- Json.isValidJson(candidate);
+    if (accepted = true) {
+        return 48;
+    }
+    return 0;
+}

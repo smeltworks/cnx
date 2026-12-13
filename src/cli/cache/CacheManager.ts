@@ -120,7 +120,7 @@ class CacheManager {
   private readonly configPath: string;
   private readonly fs: IFileSystem;
 
-  /** Cached entries by file path; null until `initialize` or `invalidateAll` */
+  /** Cached entries by file path; null until `initialize` */
   private cache: Map<string, unknown> | null = null;
 
   /** Where the entries persist */
@@ -145,11 +145,10 @@ class CacheManager {
     Write.directory(this.fs, this.cacheDir);
     Write.directory(this.fs, this.cacheSubdir);
 
-    // Load or create config
-    const config = this.loadOrCreateConfig();
-
-    // Check if cache should be invalidated
-    if (this.shouldInvalidateCache(config)) {
+    // The entries on disk are trusted only when a config this run can read
+    // says this build wrote them (#1754 review)
+    const config = this.readConfig();
+    if (config === null || this.shouldInvalidateCache(config)) {
       // Remove the file flat-cache wrote before #1653, if one is left
       const legacyCacheFile = join(this.cacheSubdir, "symbols");
       if (this.fs.exists(legacyCacheFile)) {
@@ -163,7 +162,9 @@ class CacheManager {
       // written: this run flushes only if it parses something, and a run that
       // reads the new config must not find them (#1754 review)
       this.cache = new Map();
-      Write.file(this.fs, this.symbolsPath, "{}");
+      if (this.fs.exists(this.symbolsPath)) {
+        this.writeEntries(this.cache);
+      }
       this.saveConfig();
       return;
     }
@@ -383,12 +384,17 @@ class CacheManager {
       return;
     }
 
+    this.writeEntries(this.cache);
+    this.dirty = false;
+  }
+
+  /** Replace what `symbols.json` holds with `entries`, as `readEntries` reads it */
+  private writeEntries(entries: Map<string, unknown>): void {
     Write.file(
       this.fs,
       this.symbolsPath,
-      JSON.stringify(Object.fromEntries(this.cache)),
+      JSON.stringify(Object.fromEntries(entries)),
     );
-    this.dirty = false;
   }
 
   /**
@@ -411,43 +417,27 @@ class CacheManager {
     return new Map();
   }
 
-  /**
-   * Load or create config file
-   */
-  private loadOrCreateConfig(): ICacheConfig {
-    if (this.fs.exists(this.configPath)) {
-      try {
-        const content = this.fs.readFile(this.configPath);
-        return JSON.parse(content) as ICacheConfig;
-      } catch {
-        // Config is corrupted, create new one
-      }
+  /** The config on disk, or null when there is none or it does not parse */
+  private readConfig(): ICacheConfig | null {
+    if (!this.fs.exists(this.configPath)) {
+      return null;
     }
+    try {
+      return JSON.parse(this.fs.readFile(this.configPath)) as ICacheConfig;
+    } catch {
+      return null;
+    }
+  }
 
-    // Create new config
+  /** Write the config that says this build wrote the entries beside it */
+  private saveConfig(): void {
     const config: ICacheConfig = {
       version: CACHE_VERSION,
       created: Date.now(),
       transpilerVersion: TRANSPILER_VERSION,
       structStateShape: STRUCT_STATE_SHAPE,
     };
-
-    this.saveConfig(config);
-    return config;
-  }
-
-  /**
-   * Save config file
-   */
-  private saveConfig(config?: ICacheConfig): void {
-    const configToSave = config ?? {
-      version: CACHE_VERSION,
-      created: Date.now(),
-      transpilerVersion: TRANSPILER_VERSION,
-      structStateShape: STRUCT_STATE_SHAPE,
-    };
-
-    Write.file(this.fs, this.configPath, JSON.stringify(configToSave, null, 2));
+    Write.file(this.fs, this.configPath, JSON.stringify(config, null, 2));
   }
 
   /**

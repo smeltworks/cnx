@@ -229,11 +229,36 @@ describe("CacheManager", () => {
       },
     );
 
+    // A config this run cannot read vouches for nothing, so the entries
+    // beside it are not this build's either (#1754 review)
+    it.each([
+      ["missing", (configPath: string) => rmSync(configPath)],
+      [
+        "unreadable",
+        (configPath: string) => writeFileSync(configPath, "not valid json{{{"),
+      ],
+    ])("trusts no entry when the config is %s", (_state, spoil) => {
+      cacheManager.initialize();
+      const testFile = join(testDir, "test.h");
+      writeFileSync(testFile, "// test");
+      storeSymbols(testFile, [createTestSymbol({ sourceFile: testFile })]);
+      cacheManager.flush();
+      spoil(join(testDir, ".cnx", "config.json"));
+
+      const next = new CacheManager(testDir, NodeFileSystem.instance);
+      next.initialize();
+      expect(next.getSymbols(testFile)).toBeNull();
+    });
+
     // Runs share the cache, and another run can read between this run's two
     // writes. Written in this order, it finds the old config (and invalidates
     // too) or the emptied data, never the new config over the old data.
     it("empties the old entries before it writes the new config", () => {
       cacheManager.initialize();
+      const testFile = join(testDir, "test.h");
+      writeFileSync(testFile, "// test");
+      storeSymbols(testFile, [createTestSymbol({ sourceFile: testFile })]);
+      cacheManager.flush();
       const configPath = join(testDir, ".cnx", "config.json");
       const config = JSON.parse(readFileSync(configPath, "utf-8"));
       config.version = 1;
