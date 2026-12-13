@@ -433,7 +433,7 @@ typedef void handler_t(int);`;
       // One rule for both headers: `buffer_t b` is four bytes from either
       expect(cpp).toEqual([
         ["buffer_t", "unsigned char", [4]],
-        ["handler_t", "void", []],
+        ["handler_t", "void (int)", []],
       ]);
       expect(typesOf(CResolver.resolve(cTree!, "test.h").symbols)).toEqual(cpp);
     });

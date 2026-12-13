@@ -50,17 +50,35 @@ class DeclaratorTypes {
   /**
    * What a typedef declarator names, in a C header and a C++ one alike: its
    * declared type, and the array dimensions it adds when that type is the
-   * spelled one (`typedef uint8_t Buf[4];`)
+   * spelled one (`typedef uint8_t Buf[4];`). A function typedef names the
+   * function type, `uint8_t (int)`, never the type its function returns:
+   * read as `uint8_t`, `Fn f <- 300` was a u8 out of range (#1213).
    */
   static typedefOf(
     spelled: string,
     declarator: IHeaderDeclaratorSyntax,
   ): { type: string; dimensions: ReadonlyArray<number | string> } {
-    const type = DeclaratorTypes.declaredType(spelled, declarator);
+    const type =
+      declarator.isFunction && declarator.functionPointerParams === null
+        ? DeclaratorTypes.functionType(spelled, declarator)
+        : DeclaratorTypes.declaredType(spelled, declarator);
     return {
       type,
       dimensions: type === spelled ? [...declarator.arrayDimensions] : [],
     };
+  }
+
+  /** `base (params)`: the function type a function declarator spells */
+  private static functionType(
+    baseType: string,
+    declarator: IHeaderDeclaratorSyntax,
+  ): string {
+    const parameters = declarator.parameters.map((parameter) => parameter.type);
+    if (declarator.isVariadic) parameters.push("...");
+    // C's `f()` declares no prototype; C++'s is `f(void)`
+    const unprototyped = declarator.isUnprototyped === true ? "" : "void";
+    const list = parameters.length > 0 ? parameters.join(", ") : unprototyped;
+    return `${DeclaratorTypes.pointerType(baseType, declarator)} (${list})`;
   }
 }
 

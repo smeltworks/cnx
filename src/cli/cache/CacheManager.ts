@@ -95,9 +95,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // bare `Word`, or `byte_t` as a variable, under an unchanged shape, and a
 // written `Vendor.Word` or `byte_t` finds no type to read.
 // 34: #1213 -- a C++ array or function `typedef` is collected as a type alias,
-// with an array typedef's dimensions, as a C header's is. An entry written
-// before holds `Buf` as a variable and `Fn` as a function, under an unchanged
-// shape, so `Buf b` reads as a scalar and `Fn(3)` as a call.
+// with an array typedef's dimensions, as a C header's is, and a function
+// typedef in either names its function type (`void (int)`), where a C one
+// named its return type. An entry written before holds `Buf` as a variable,
+// `Fn` as a function or as `void`, under an unchanged shape.
 const CACHE_VERSION = 34;
 
 const TRANSPILER_VERSION = packageJson.version;

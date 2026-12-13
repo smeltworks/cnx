@@ -147,7 +147,7 @@ class CppResolver {
       // #1213: `typedef Y X;` names a type, as `using X = Y;` does, so one
       // in a namespace is read by its path too. It records what a C header's
       // typedef does (`DeclaratorTypes.typedefOf`): an array typedef's
-      // dimensions, and a function typedef's declared type. An anonymous
+      // dimensions, and a function typedef's function type. An anonymous
       // struct's keeps the path below, which reads it.
       if (decl.isTypedef && anonymousClass === null && declarator.name) {
         const typedef = DeclaratorTypes.typedefOf(decl.baseType, declarator);
