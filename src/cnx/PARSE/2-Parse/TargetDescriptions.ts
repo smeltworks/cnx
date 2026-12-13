@@ -50,15 +50,19 @@ interface ICollected {
 
 class TargetDescriptions {
   /**
-   * The facts that define a platform: every schema field but the name and
-   * the optional toolchain fields. Two descriptions are one platform when
-   * these agree (`equal`), and they are what a program's description
-   * pragmas give (#1760 review: RunTarget spelled this rule a second time).
+   * The facts that define a platform: every schema field whose spec marks it
+   * one. Two descriptions are one platform when these agree (`equal`), and
+   * they are what a program's description pragmas give (#1760 review: RunTarget
+   * spelled this rule a second time).
+   *
+   * Filtered on `fact`, not on `optional`: the two coincide today, and
+   * `host_platform` landing on the right side by that accident is what made
+   * one flag stand for two questions.
    */
   static readonly PLATFORM_FACTS: readonly string[] = Object.entries(
     TARGET_DESCRIPTION_FIELDS,
   )
-    .filter(([field, spec]) => field !== "name" && !spec.optional)
+    .filter(([, spec]) => spec.fact)
     .map(([field]) => field);
 
   /**
@@ -156,11 +160,11 @@ class TargetDescriptions {
   }
 
   /**
-   * Whether two descriptions describe the same platform: every required fact
+   * Whether two descriptions describe the same platform: every platform fact
    * equal, whatever the names. So an alias agrees with its target, and an
-   * inline description agrees with the catalog row it spells out. The
-   * toolchain fields are not compared -- they never change a program's
-   * meaning.
+   * inline description agrees with the catalog row it spells out. The fields
+   * that pick a compiler or name a build machine are not compared -- they
+   * never change a program's meaning, which is what makes them not facts.
    */
   static equal(a: ITargetDescription, b: ITargetDescription): boolean {
     return TargetDescriptions.PLATFORM_FACTS.every(

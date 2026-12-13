@@ -494,7 +494,7 @@ Atomic lowering (this ADR), selective interrupt masking (ADR-050), the width of 
 
 #### The target description (schema version 3)
 
-A target description gives every one of these facts. None is optional, except the two toolchain fields and `host_platform`.
+A target description gives every one of these facts. None of the facts is optional; the two toolchain fields and `host_platform` may be left out because they name a compiler or a build machine, not a platform.
 
 | Field                       | Kind              | Allowed         | Meaning                                                                                                                                                                     |
 | --------------------------- | ----------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -564,7 +564,7 @@ Every name given in source or as the option must be a known target, even when a 
 A pragma is `#pragma`, a key, and its values separated by spaces or tabs, all on one line, before any declaration:
 
 - A key is a letter or underscore followed by letters, digits or underscores. A value is letters, digits, `_`, `.`, `+` and `-`.
-- The keys are `target` and the description's field names except `name`, the toolchain fields and `host_platform`. Each takes exactly one value.
+- The keys are `target` and the description's platform facts: every field name except `name`, the two toolchain fields and `host_platform`, which name a compiler or a build machine rather than a platform. Each takes exactly one value.
 - An integer field takes decimal digits, and a Boolean field takes `true` or `false`.
 - Any other pragma is an error.
 
