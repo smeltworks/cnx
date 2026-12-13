@@ -1,0 +1,6 @@
+12:26 error[E0866]: Array size mismatch: declared [4] but the initializer has 3 element(s)
+       help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).
+15:25 error[E0866]: Array size mismatch: declared [4] but the initializer has 5 element(s)
+       help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).
+18:27 error[E0866]: An array at file scope must be initialized by a list, not '5'
+       help: Write the elements out in brackets; a copy of another array runs inside a function, and file scope has none (ADR-035).

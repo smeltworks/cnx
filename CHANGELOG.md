@@ -21,6 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A C header's array typedef is judged as an array** (ADR-035, PR #2720 review). For
+  `typedef uint8_t bytes_t[3]`, a value that lands in a `bytes_t` is judged as one that lands in a
+  `u8[3]`: a declaration's list is counted (`bytes_t b <- [1, 2]` is E0866), a declaration at file
+  scope takes only a list, and a field's, a parameter's and a local's whole-array value is checked.
+  Each of these compiled before and reached C as a zero-filled or an excess-elements initializer, or
+  as one C rejects (`bytes_t b <- 5`). A list passed to a cnx function's `bytes_t` parameter is now
+  a temporary array, as for a `u8[3]` parameter; it was emitted as `take({1U, 2U, 3U})`, which C
+  rejects. A fill-all list now fills every element: `bytes_t f <- [7*]` was emitted as `{7U}`,
+  which C reads as one 7 followed by zeros.
+- **A scope member written with C-style sizes is counted** (ADR-035, ADR-036).
+  `public u8 T[4] <- [1, 2, 3]` is now E0866, as `public u8[4] T <- [1, 2, 3]` is; it compiled to
+  a zero-filled fourth element. Given a value that is not a list, it reports the file-scope message
+  its twin reports.
 - **`w0c` is a reserved word** (ADR-072 Part 2, Issue #2588; owner ruling on PR #2604,
   comment 7425846651), as every access mode is. A program that names a variable, parameter,
   function or scope `w0c` no longer parses; rename it.

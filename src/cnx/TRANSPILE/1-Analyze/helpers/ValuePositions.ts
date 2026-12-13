@@ -7,12 +7,14 @@ import type TStatement from "../../../types/syntax/TStatement";
 import OperandTyper from "../../../utils/OperandTyper";
 import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
 import HeaderReading from "../../../utils/HeaderReading";
+import type IHeaderTypeReading from "../../../types/IHeaderTypeReading";
 import BitFieldIntegerType from "../../../utils/BitFieldIntegerType";
 import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
 import TypeResolver from "../../../utils/TypeResolver";
 import FunctionReference from "./FunctionReference";
 import StructInitializerType from "./StructInitializerType";
+import ConstantExpression from "./ConstantExpression";
 import TypeText from "../../../utils/TypeText";
 import TypeCheckUtils from "../../../utils/TypeCheckUtils";
 import invariant from "../../../utils/invariant";
@@ -112,26 +114,7 @@ class ValuePositionWalk {
         this.place(statement.subject, NOWHERE, null);
         return;
       case "return":
-        if (statement.value) {
-          this.place(
-            statement.value,
-            {
-              ...NO_TYPE,
-              typeText: fn.returnType.text,
-              // #1209: an array's return is a whole array, copied out
-              isArray: fn.returnType.kind === "array",
-            },
-            {
-              site: { kind: "return", function: fn },
-              outer: null,
-              destination: OperandTyper.typeOfWritten(
-                fn.returnType,
-                this.context,
-                fn.span,
-              ),
-            },
-          );
-        }
+        if (statement.value) this.returned(statement.value, fn);
         return;
       default:
         return;
@@ -143,27 +126,59 @@ class ValuePositionWalk {
       if (dimension) this.place(dimension, NOWHERE, null);
     }
     if (!declaration.initializer) return;
-    const typeText = declaration.type.text;
+    const type = declaration.type;
+    const destination = OperandTyper.typeOfDeclaration(
+      declaration,
+      this.context,
+    );
     this.place(
       declaration.initializer,
       {
         ...NO_TYPE,
-        typeText,
-        isArray:
-          declaration.dimensions.length > 0 ||
-          TypeText.withoutDimensions(typeText) !== typeText,
+        ...ValuePositions.projected(type.text, destination, () =>
+          this.writtenSizes([
+            ...(type.kind === "array" ? type.dimensions : []),
+            ...declaration.dimensions,
+          ]),
+        ),
         isDeclaration: true,
       },
+      { site: { kind: "declaration", declaration }, outer: null, destination },
+    );
+  }
+
+  /** #1209: an array's return is a whole array, copied out */
+  private returned(value: TExpression, fn: IFunctionDeclarationSyntax): void {
+    const type = fn.returnType;
+    const destination = OperandTyper.typeOfWritten(type, this.context, fn.span);
+    this.place(
+      value,
       {
-        site: { kind: "declaration", declaration },
-        outer: null,
-        destination: OperandTyper.typeOfWritten(
-          declaration.type,
-          this.context,
-          declaration.span,
+        ...NO_TYPE,
+        ...ValuePositions.projected(type.text, destination, () =>
+          this.writtenSizes(type.kind === "array" ? type.dimensions : []),
         ),
       },
+      { site: { kind: "return", function: fn }, outer: null, destination },
     );
+  }
+
+  /**
+   * The sizes a declaration or a return type writes, where 2.1 settles no
+   * type for it (a string or a callback array): each folded where it folds,
+   * else as written, and `""` where it is inferred
+   */
+  private writtenSizes(
+    sizes: ReadonlyArray<TExpression | null>,
+  ): Pick<IValuePosition, "isArray" | "dimensions"> {
+    return {
+      isArray: sizes.length > 0,
+      dimensions: sizes.map((size) =>
+        size === null
+          ? ""
+          : (ConstantExpression.valueAt(size, this.context) ?? size.written),
+      ),
+    };
   }
 
   private assignment(site: IAssignmentSyntax): void {
@@ -335,14 +350,24 @@ class ValuePositionWalk {
     const param = callee?.parameters[index];
     if (param === undefined) return { position: NO_TYPE, destination: null };
     const dimensions = param.arrayDimensions ?? [];
+    const destination = OperandTyper.fromType(
+      param.type,
+      dimensions,
+      this.context,
+    );
     return {
       position: {
         ...NO_TYPE,
-        typeText: TypeResolver.getTypeName(param.type),
-        isArray: param.isArray,
-        dimensions,
+        ...ValuePositions.projected(
+          TypeResolver.getTypeName(param.type),
+          destination,
+          () => ({
+            isArray: param.isArray,
+            dimensions,
+          }),
+        ),
       },
-      destination: OperandTyper.fromType(param.type, dimensions, this.context),
+      destination,
     };
   }
 
@@ -351,53 +376,75 @@ class ValuePositionWalk {
     at: IValuePosition,
     site: IValueSite | null,
   ): void {
+    // #1754 review: named from the element its position settled, which a
+    // whole array has none of -- E0866 is another check's
+    const element = StructInitializerType.valueTypeAt(at);
     const structName =
-      at.typeText === null
+      element === null
         ? null
         : StructInitializerType.structNamed(
-            at.typeText,
+            element,
             OperandTyper.scopePathAt(init.span, this.context),
             this.context,
           );
-    const symbols = this.context.symbols;
-    // A struct no cnx file declares is a header's, typed field by field
-    const headerStruct =
-      structName === null && at.typeText !== null
-        ? this.context.program.cTypeNameAt(
-            this.context.sourceFile,
-            StructInitializerType.valueTypeAt(at) ?? at.typeText,
-            init.span,
+    // A struct no cnx file declares is a header's, read once: as the file
+    // that declared what the initializer writes reads it (#2531), which
+    // `site.destination` carries, and only where that reading names a struct
+    const reading =
+      structName === null && element !== null
+        ? HeaderReading.of(
+            site?.destination ?? null,
+            this.context.program.cTypeNameAt(
+              this.context.sourceFile,
+              element,
+              init.span,
+            ),
+            OperandTyper.headerReader(this.context),
           )
         : null;
+    const headerStruct = reading?.namesStruct === true ? reading : null;
     for (const field of init.fields) {
-      const header =
-        headerStruct === null
-          ? null
-          : this.headerField(
-              headerStruct,
-              field.name,
-              site?.destination ?? null,
-            );
-      this.place(
-        field.value,
+      const landing =
         structName !== null
-          ? fieldPosition(symbols, structName, field.name)
-          : (header?.position ?? NO_TYPE),
-        {
-          site: {
-            kind: "field",
-            initializer: init,
-            field: field.name,
-            buildsHeaderStruct: headerStruct !== null,
-          },
-          outer: site,
-          destination:
-            structName !== null
-              ? OperandTyper.memberTypeOf(structName, field.name, this.context)
-              : (header?.destination ?? null),
+          ? this.cnxField(structName, field.name)
+          : headerStruct !== null
+            ? ValuePositionWalk.headerField(headerStruct, field.name)
+            : { position: NO_TYPE, destination: null };
+      this.place(field.value, landing.position, {
+        site: {
+          kind: "field",
+          initializer: init,
+          field: field.name,
+          buildsHeaderStruct: headerStruct !== null,
         },
-      );
+        outer: site,
+        destination: landing.destination,
+      });
     }
+  }
+
+  /**
+   * A cnx struct's field: the type its member is read as (#1754), and the
+   * position projected from it, named as the struct declares the field
+   */
+  private cnxField(
+    structName: string,
+    fieldName: string,
+  ): { position: IValuePosition; destination: IOperandType | null } {
+    const destination = OperandTyper.memberTypeOf(
+      structName,
+      fieldName,
+      this.context,
+    );
+    return {
+      position: fieldPosition(
+        this.context.symbols,
+        structName,
+        fieldName,
+        destination,
+      ),
+      destination,
+    };
   }
 
   /**
@@ -405,21 +452,11 @@ class ValuePositionWalk {
    * its width, as `<-` judges it (ADR-072 ruling 19), or the C type a nested
    * initializer builds, an array field's shape too
    */
-  private headerField(
-    structName: string,
+  private static headerField(
+    struct: IHeaderTypeReading,
     fieldName: string,
-    written: IOperandType | null,
   ): { position: IValuePosition; destination: IOperandType | null } {
-    // #2531: as the file that declared what the initializer writes reads
-    // the struct, which `written` carries
-    const recorded = HeaderReading.fieldIn(
-      HeaderReading.of(
-        written,
-        structName,
-        OperandTyper.headerReader(this.context),
-      ),
-      fieldName,
-    );
+    const recorded = HeaderReading.fieldIn(struct, fieldName);
     const field =
       recorded === undefined ? null : ForeignTypeFacts.readField(recorded);
     const typeText = BitFieldIntegerType.of(field);
@@ -447,18 +484,26 @@ function fieldPosition(
   symbols: IAnalysisContext["symbols"],
   structName: string,
   fieldName: string,
+  destination: IOperandType | null,
 ): IValuePosition {
   const typeText = symbols.structFields.get(structName)?.get(fieldName) ?? null;
-  const stored =
-    symbols.structFieldDimensions.get(structName)?.get(fieldName) ?? [];
-  const dimensions = stringlessDimensions(typeText, stored);
-  const element =
-    typeText === null ? null : TypeText.withoutDimensions(typeText);
-  const isArray =
-    element !== null && TypeCheckUtils.isSizedStringName(element)
-      ? element !== typeText
-      : (symbols.structFieldArrays.get(structName)?.has(fieldName) ?? false);
-  return { ...NO_TYPE, typeText, isArray, dimensions };
+  return {
+    ...NO_TYPE,
+    ...ValuePositions.projected(typeText, destination, () => {
+      const stored =
+        symbols.structFieldDimensions.get(structName)?.get(fieldName) ?? [];
+      const element =
+        typeText === null ? null : TypeText.withoutDimensions(typeText);
+      return {
+        isArray:
+          element !== null && TypeCheckUtils.isSizedStringName(element)
+            ? element !== typeText
+            : (symbols.structFieldArrays.get(structName)?.has(fieldName) ??
+              false),
+        dimensions: stringlessDimensions(typeText, stored),
+      };
+    }),
+  };
 }
 
 /** A string field's last dimension is its characters', not an array's (#1782) */
@@ -548,6 +593,35 @@ class ValuePositions {
       "a struct initializer's field has a field site",
     );
     return at.buildsHeaderStruct;
+  }
+
+  /**
+   * #1754 review: a position's type facts, projected from the one type its
+   * site's builder looked up, so the position and the site's destination
+   * cannot disagree. Where 2.1 settles a type, that type says whether a whole
+   * array is taken and with which sizes -- a C header's array typedef's
+   * (`typedef uint8_t Buf[4]`) too, whose spelling shows none. The spelling
+   * stays as written wherever it writes each of those sizes, since a
+   * diagnostic names a type as its author wrote it; where a typedef hides
+   * them it is the settled element's (`u8`). Where 2.1 settles none -- a
+   * string or callback type as written, a struct it cannot see -- the
+   * written spelling and the sizes the syntax states are all there is.
+   */
+  static projected(
+    written: string | null,
+    destination: IOperandType | null,
+    unsettled: () => Pick<IValuePosition, "isArray" | "dimensions">,
+  ): Pick<IValuePosition, "typeText" | "isArray" | "dimensions"> {
+    if (destination === null) return { typeText: written, ...unsettled() };
+    const dimensions = destination.dimensions;
+    const spelled =
+      written !== null &&
+      TypeText.dimensionCount(written) === dimensions.length;
+    return {
+      typeText: spelled ? written : (destination.typeName ?? written),
+      isArray: dimensions.length > 0,
+      dimensions,
+    };
   }
 
   /** `expr`'s position; one the walk never placed stands nowhere */

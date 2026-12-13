@@ -246,7 +246,7 @@ value for a size it is not told, so `u8[SIZE] a <- [5*]` with `SIZE` a C macro
 had set only `a[0]`. It is E0866 at a declaration, a scope member, an assignment
 target, a field and an argument (#2196). C zero-fills what an initializer leaves
 out, so a zero fill (`[0*]`, `[0x0*]`, `[false*]`, a const that folds to zero,
-or `[""*]` for a string array) is right for any size. A C header struct's array field is counted the same in `{ field: value }` (#2484): `{ data: [1, 2] }` for `uint8_t data[4]` is E0866, because the two slots C zero-fills are not written (MISRA 9.3) _(owner ruling 2026-11-25, #2484: a header field's list is counted as a cnx array's is)_. Every element is
+or `[""*]` for a string array) is right for any size. A C header struct's array field is counted the same in `{ field: value }` (#2484): `{ data: [1, 2] }` for `uint8_t data[4]` is E0866, because the two slots C zero-fills are not written (MISRA 9.3) _(owner ruling 2026-11-25, #2484: a header field's list is counted as a cnx array's is)_. A C header's array typedef is an array of its element and size wherever a value lands in one, as a header field's array is: for `typedef uint8_t bytes_t[3]`, `bytes_t b <- [1, 2]` is E0866 as `u8[3] b <- [1, 2]` is, at a declaration, a scope member, a field, a parameter and an assignment target, and at file scope a `bytes_t` takes only a list, as a `u8[3]` does. Every element is
 read before any is written, so `pair <- [pair[1], pair[0]]` swaps. A target
 whose subscripts call a function is reached through a pointer, so the call is
 made once, and a `volatile` (or `atomic`) target keeps its qualifier on that
@@ -322,14 +322,14 @@ Severity follows the eslint model: `off` records that a cell **cannot exist**,
 | scope method       | same file               | error    |
 | global variable    | same file               | error    |
 | scope member       | same file               | error    |
-| top-level function | imported direct         | off      |
-| scope method       | imported direct         | off      |
-| global variable    | imported direct         | off      |
-| scope member       | imported direct         | off      |
-| top-level function | imported transitive     | off      |
-| scope method       | imported transitive     | off      |
-| global variable    | imported transitive     | off      |
-| scope member       | imported transitive     | off      |
+| top-level function | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| global variable    | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| top-level function | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| global variable    | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
 | for header         | same file               | off      |
 | for header         | imported direct         | off      |
 | for header         | imported transitive     | off      |
@@ -344,7 +344,7 @@ Severity follows the eslint model: `off` records that a cell **cannot exist**,
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | off      |
 
-#1402: the imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0866 is decided as the declaration is parsed, from the form of its initializer, so it cannot occupy one; its cross-file case is the provider side.
+#1402: the imported columns measure the include hops to the declaration a diagnostic or provenance site is about. A declaration's own sizes are its own, so a count against them occupies none of them, and its cross-file case is the provider side. A C header's array typedef supplies the sizes its name does not show, so a declaration's count against them, and the rule that one at file scope takes only a list, are about the typedef and occupy the imported cells.
 
 off: a for header declares one scalar loop variable, so an array declared there
 is ADR-036's E0917 alone, in a file that includes others too; a scalar given a

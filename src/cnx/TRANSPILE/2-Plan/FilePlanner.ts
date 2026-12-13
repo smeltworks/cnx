@@ -2254,7 +2254,12 @@ class FilePlanner {
     }
   }
 
-  /** A by-reference argument's form; a list for an array parameter is its temporary */
+  /**
+   * A by-reference argument's form. A list or a string for an array
+   * parameter is its temporary however the parameter is passed: C has no
+   * braced list as an argument, whether a cnx array parameter takes it by
+   * reference or a C header's array typedef by value (#1754 review).
+   */
   private argumentForm(
     expression: TExpression,
     passing: ReturnType<FilePlanner["argumentPassing"]>,
@@ -2264,8 +2269,8 @@ class FilePlanner {
       TStructInitializerForm
     >,
   ): TArgumentForm | null {
-    if (passing.mode !== "reference") return null;
     if (array !== undefined) return { kind: "array-temp", array };
+    if (passing.mode !== "reference") return null;
     if (this.isArrayValue(expression, passing)) {
       return { kind: "array" };
     }
@@ -3404,34 +3409,16 @@ class FilePlanner {
     const found = new Map<TExpressionOf<"arrayInitializer">, number>();
     for (const [value, at] of valuePositions.positions) {
       if (value.kind !== "arrayInitializer" || at.inList) continue;
-      FilePlanner.fillSizesOf(
-        value,
-        this.listSizes(value, at, valuePositions),
-        0,
-        found,
-      );
+      FilePlanner.fillSizesOf(value, FilePlanner.listSizes(at), 0, found);
     }
     return found;
   }
 
   /** The sizes a whole array's list fills, leading first; null: not folded */
-  private listSizes(
-    value: TExpression,
-    at: IValuePosition,
-    valuePositions: IValuePositions,
-  ): ReadonlyArray<number | null> {
-    if (!at.isDeclaration) {
-      return at.dimensions.map((size) =>
-        typeof size === "number" ? size : null,
-      );
-    }
-    const site = valuePositions.sites.get(value)?.site;
-    if (site?.kind !== "declaration") return [];
-    const { type, dimensions } = site.declaration;
-    return [
-      ...(type.kind === "array" ? type.dimensions : []),
-      ...dimensions,
-    ].map((size) => (size === null ? null : (this.constantOf(size) ?? null)));
+  private static listSizes(at: IValuePosition): ReadonlyArray<number | null> {
+    return at.dimensions.map((size) =>
+      typeof size === "number" ? size : null,
+    );
   }
 
   private static fillSizesOf(

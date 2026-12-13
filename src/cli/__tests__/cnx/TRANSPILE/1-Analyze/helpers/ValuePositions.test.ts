@@ -8,6 +8,10 @@ import ValuePositions from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/Va
 import StatementNodes from "../../../../../../cnx/utils/StatementNodes";
 import testAnalysisContextFor from "../testAnalysisContextFor";
 import headerFlagsTable from "../headerFlagsTable";
+import SymbolTable from "../../../../../../cnx/PARSE/3-Declare/SymbolTable";
+import ESourceLanguage from "../../../../../../cnx/utils/types/ESourceLanguage";
+import TestSourceSpan from "../../../../../../cnx/types/__testUtils__/testSourceSpan";
+import testOperandType from "../../../../../../cnx/types/__testUtils__/testOperandType";
 
 /** Each distinct site the walk recorded: its kind, and its destination's type */
 const destinations = (
@@ -148,6 +152,48 @@ describe("ValuePositions -- each site's destination type", () => {
     ]);
   });
 
+  // #1754 review: the struct an initializer builds is named from the element
+  // its position settled, not from the position's text. A whole array
+  // settles no element, and a scalar names no header struct, so neither
+  // types its fields. The single `Cfg` beside them is the control.
+  it("names the struct an initializer builds from the element its position settled", () => {
+    const { syntax, context } = testAnalysisContextFor(
+      [
+        "struct Cfg {",
+        "    u8 word;",
+        "}",
+        "struct Batch {",
+        "    Cfg[2] items;",
+        "    Cfg one;",
+        "}",
+        "void t() {",
+        "    Batch b <- { items: { word: 1 }, one: { word: 2 } };",
+        "    u32 x <- { x: 3 };",
+        "}",
+      ].join("\n"),
+      { cppMode: false },
+    );
+    const { sites } = ValuePositions.of(syntax, context);
+    const fields = [...new Set(sites.values())].flatMap((at) =>
+      at.site.kind === "field"
+        ? [
+            [
+              at.site.field,
+              at.site.buildsHeaderStruct,
+              at.destination?.typeName ?? null,
+            ],
+          ]
+        : [],
+    );
+    expect(fields).toEqual([
+      ["items", false, "Cfg"],
+      ["word", false, null],
+      ["one", false, "Cfg"],
+      ["word", false, "u8"],
+      ["x", false, null],
+    ]);
+  });
+
   it("records no destination for a comparison operand", () => {
     const found = destinations(
       "void t(u8 a, u8 b) {\n    bool c <- a < b;\n}\n",
@@ -155,5 +201,105 @@ describe("ValuePositions -- each site's destination type", () => {
     expect(found).toContainEqual({ kind: "comparison", destination: null });
     // The control: the comparison's own site has one
     expect(found).toContainEqual({ kind: "declaration", destination: "bool" });
+  });
+});
+
+/** Facts a test must never need: the position is projected from its type */
+const neverAsked = (): never => {
+  throw new Error("the position read the syntax although a type was settled");
+};
+
+// #1754 review: a position's type facts are projected from the one type its
+// site settled, so the two cannot disagree. The spelling is the author's
+// wherever it writes each settled size, and the element's where a C array
+// typedef hides them.
+describe("ValuePositions.projected", () => {
+  it("keeps the written spelling where it writes each settled size", () => {
+    expect(
+      ValuePositions.projected("Byte", testOperandType("u8", []), neverAsked),
+    ).toEqual({ typeText: "Byte", isArray: false, dimensions: [] });
+    expect(
+      ValuePositions.projected(
+        "Byte[2][2]",
+        testOperandType("u8", [2, 2]),
+        neverAsked,
+      ),
+    ).toEqual({ typeText: "Byte[2][2]", isArray: true, dimensions: [2, 2] });
+  });
+
+  it("spells the settled element where a C array typedef hides its sizes", () => {
+    expect(
+      ValuePositions.projected("Buf", testOperandType("u8", [4]), neverAsked),
+    ).toEqual({ typeText: "u8", isArray: true, dimensions: [4] });
+    expect(
+      ValuePositions.projected(
+        "Buf[2]",
+        testOperandType("u8", [2, 4]),
+        neverAsked,
+      ),
+    ).toEqual({ typeText: "u8", isArray: true, dimensions: [2, 4] });
+  });
+
+  it("keeps the written facts where 2.1 settles no type", () => {
+    expect(
+      ValuePositions.projected("string<8>[3]", null, () => ({
+        isArray: true,
+        dimensions: [3],
+      })),
+    ).toEqual({ typeText: "string<8>[3]", isArray: true, dimensions: [3] });
+  });
+});
+
+describe("ValuePositions -- a C header's array typedef", () => {
+  // #1754 review (thread 360): `bytes_t` names `uint8_t[3]`, which its
+  // spelling does not show. A declaration's, a field's and a parameter's
+  // position each take a whole array of three, as a `u8[3]`'s does.
+  it("takes a whole array at a declaration, a field and a parameter, as its u8[3] twin does", () => {
+    const table = new SymbolTable();
+    table.addCSymbol({
+      name: "bytes_t",
+      kind: "type",
+      sourceLanguage: ESourceLanguage.C,
+      sourceFile: "bytes.h",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      type: "uint8_t",
+      arrayDimensions: [3],
+    });
+    const { syntax, context } = testAnalysisContextFor(
+      [
+        "struct Packet {",
+        "    bytes_t data;",
+        "}",
+        "void take(bytes_t values) {",
+        "}",
+        "void t() {",
+        "    bytes_t local <- [1, 2, 3];",
+        "    Packet p <- { data: [1, 2, 3] };",
+        "    take([1, 2, 3]);",
+        "    u8[3] twin <- [1, 2, 3];",
+        "}",
+      ].join("\n"),
+      { symbolTable: table, cppMode: false },
+    );
+    const { positions, sites } = ValuePositions.of(syntax, context);
+    const lists = [...positions].flatMap(([value, at]) =>
+      value.kind === "arrayInitializer" && !at.inList
+        ? [
+            [
+              sites.get(value)?.site.kind,
+              at.typeText,
+              at.isArray,
+              at.dimensions,
+            ],
+          ]
+        : [],
+    );
+    expect(lists).toEqual([
+      ["declaration", "u8", true, [3]],
+      ["field", "u8", true, [3]],
+      ["argument", "u8", true, [3]],
+      ["declaration", "u8[3]", true, [3]],
+    ]);
   });
 });
