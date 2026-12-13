@@ -7,7 +7,6 @@
  */
 
 #include <stdint.h>
-#include "unguarded-pair.h"
 
 #ifdef __cplusplus
 extern "C" {
