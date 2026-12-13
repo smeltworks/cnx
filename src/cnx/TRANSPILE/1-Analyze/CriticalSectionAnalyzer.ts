@@ -77,12 +77,10 @@ class CriticalSectionAnalyzer {
 
   /** `inCritical`: some enclosing statement is a `critical` block */
   private statement(statement: TStatement, inCritical: boolean): void {
-    const description = ResolvedTarget.of(this.target);
     if (
       statement.kind === "critical" &&
       this.target?.kind === "resolved" &&
-      description !== null &&
-      !ResolvedTarget.masksInterrupts(description)
+      !ResolvedTarget.masksInterrupts(this.target.description)
     ) {
       this.found.push({
         code: "E0916",
