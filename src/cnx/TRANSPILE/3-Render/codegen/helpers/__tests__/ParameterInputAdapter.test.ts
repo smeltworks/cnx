@@ -634,8 +634,9 @@ describe("ParameterInputAdapter", () => {
    * `Dev arr[2]`, an array of an incomplete type, in both files.
    */
   // A C function type (`typedef uint8_t Handler(int32_t);`) as a
-  // parameter's type: a qualifier would qualify the function type itself,
-  // which ISO C forbids, so a read-only one is written bare in both files
+  // parameter's type, which 2.2 passes by value: a qualifier would qualify
+  // the function type itself, so a read-only one is written bare in both
+  // files
   describe("a parameter of a C function type", () => {
     it.each([
       ["C", "*"],
@@ -643,7 +644,10 @@ describe("ParameterInputAdapter", () => {
     ])("writes no const from the AST, in %s", (_, refSuffix) => {
       const input = ParameterInputAdapter.fromAST(
         planned({ name: "handler", typeName: "Handler", isConst: true }),
-        { ...createDefaultASTDeps(), isCFunctionType: true },
+        {
+          ...createDefaultASTDeps({ passing: passing(true) }),
+          isCFunctionType: true,
+        },
       );
       expect(ParameterSignatureBuilder.build(input, refSuffix)).toBe(
         "Handler handler",
@@ -658,7 +662,7 @@ describe("ParameterInputAdapter", () => {
           type: "Handler",
           isConst: true,
           isArray: false,
-          passing: passing(),
+          passing: passing(true),
           isCFunctionType: true,
         },
         { mapType: (t: string) => t },

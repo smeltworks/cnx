@@ -107,7 +107,11 @@ class ParameterSignatureBuilder {
   private static _buildPassByValueParam(param: IParameterInput): string {
     const constMod = ConstQualifier.prefix(
       param.mappedType,
-      ParameterConst.isWritten(param.isConst, param.baseType, false),
+      ParameterConst.isWritten(
+        param.isConst,
+        param.baseType,
+        param.isCFunctionType === true,
+      ),
     );
     return `${constMod}${param.mappedType} ${param.name}`;
   }

@@ -77,7 +77,11 @@ class CallbackParameterShape {
       return {
         name: param.emittedName,
         ...shape,
-        isConst: ParameterConst.isWritten(param.isConst, typeName, isCallback),
+        isConst: ParameterConst.isWritten(
+          param.isConst,
+          typeName,
+          isCallback || param.isCFunctionType === true,
+        ),
         isArray: param.isArray,
         // ADR-071 Q6: a `mut` scalar is a pointer, as in its prototype
         // #1639: from the declaration, as a call through the type passes it

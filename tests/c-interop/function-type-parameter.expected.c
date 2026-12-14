@@ -7,8 +7,8 @@
 
 // A parameter of a C function type: C reads it as a pointer to the
 // function, and a qualifier on the parameter would qualify the function
-// type itself, which ISO C forbids (C11 6.7.3p9). A read-only one is written
-// with no const, in the .c and the .h alike.
+// type itself, which C leaves undefined (C11 6.7.3p9). A read-only one is written
+// with no const, in the .c, the .h and its callback type alike.
 #include "function-type-parameter.h"
 
 #include <stdint.h>
@@ -21,6 +21,15 @@ uint32_t hold(const uint32_t value) {
     return value;
 }
 
+// The callback type of `keep` (ADR-029) takes the same bare parameter,
+// and the one of `hold` keeps its const
+Holder Holder_init(void) {
+    Holder value = { .slot = keep, .check = hold };
+    return value;
+}
+
 void install(void) {
     keep(twice);
+    const Holder holder = { .slot = keep, .check = hold };
+    holder.slot(twice);
 }

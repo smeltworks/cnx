@@ -14,6 +14,7 @@ import SymbolRegistry from "../../3-Declare/SymbolRegistry";
 import DeferredTypes from "../DeferredTypes";
 import SymbolGuards from "../../../types/symbols/SymbolGuards";
 import TypeResolver from "../../../utils/TypeResolver";
+import type IHeaderTypeReading from "../../../types/IHeaderTypeReading";
 
 /** No headers: no type name is a header's (#2531) */
 const NO_HEADER_TYPES = () => null;
@@ -113,6 +114,47 @@ describe("DeferredTypes.settle", () => {
     if (bare?.kind === "bitmap") {
       const mode = bare.fields.get("MODE");
       expect(mode?.type && TypeResolver.getTypeName(mode.type)).toBe("Mode");
+    }
+  });
+
+  it("stamps a parameter of a C function type, and only that parameter", () => {
+    const code = `void keep(Handler handler, Gauge gauge) { }`;
+    const declared = CnxResolver.resolve(
+      ProgramLowering.program(parse(code), null),
+      "test.cnx",
+      registry,
+    );
+    // `Handler` is a header's `typedef uint8_t Handler(int32_t);` and
+    // `Gauge` one of its value types
+    const reading = (noValue: "function" | null): IHeaderTypeReading => ({
+      element: null,
+      dimensions: [],
+      volatile: false,
+      spelling: null,
+      named: null,
+      bits: null,
+      fieldCount: null,
+      namesStruct: false,
+      noValue,
+      fields: null,
+      membersListed: false,
+      declaration: null,
+      each: null,
+    });
+    const settled = DeferredTypes.settle(
+      declared.symbols,
+      () => undefined,
+      () => false,
+      () => false,
+      (name) => reading(name === "Handler" ? "function" : null),
+    );
+    const keep = settled.find((sym) => sym.name === "keep");
+    expect(keep && SymbolGuards.isFunction(keep)).toBe(true);
+    if (keep && SymbolGuards.isFunction(keep)) {
+      expect(keep.parameters.map((p) => p.isCFunctionType)).toEqual([
+        true,
+        undefined,
+      ]);
     }
   });
 
