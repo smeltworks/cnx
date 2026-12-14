@@ -1,3 +1,4 @@
-22:20 error[E0381]: use of uninitialized variable 'partial.data'
-23:26 error[E0381]: use of uninitialized variable 'partial'
-42:31 error[E0381]: use of uninitialized variable 'short'
+27:20 error[E0381]: use of uninitialized variable 'partial.data'
+28:26 error[E0381]: use of uninitialized variable 'partial'
+47:31 error[E0381]: use of uninitialized variable 'short'
+60:34 error[E0381]: use of uninitialized variable 'unplaced'

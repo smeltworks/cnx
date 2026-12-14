@@ -1,9 +1,10 @@
 // test-error
 // test-adr: 015
 // A C struct's array field is a part of its own, element by element, like a
-// cnx struct's (ADR-015). A read of an element nothing wrote, and a copy of a
-// struct with an element left unwritten, are E0381. Each has a control beside
-// it that writes what it reads and stays silent.
+// cnx struct's (ADR-015), and so is each field of a C struct nested in one.
+// A read of an element nothing wrote, and a copy of a struct with an element
+// or a nested field left unwritten, are E0381. Each has a control beside it
+// that writes what it reads and stays silent.
 #include "c-interop/structs.h"
 
 u8 lengthOf(DataBuffer buffer) {
@@ -12,6 +13,10 @@ u8 lengthOf(DataBuffer buffer) {
 
 u32 countOf(ValueArray values) {
     return values.values[7];
+}
+
+u32 widthOf(Rectangle shape) {
+    return shape.width;
 }
 
 u32 main() {
@@ -40,5 +45,18 @@ u32 main() {
         short.values[j] <- j;
     }
     u32 shortCopied <- countOf(short);
-    return written + unwritten + copied + wholeCopied + loopCopied + shortCopied;
+
+    mut Rectangle placed;
+    placed.origin.x <- 1;
+    placed.origin.y <- 2;
+    placed.width <- 3;
+    placed.height <- 4;
+    u32 placedCopied <- widthOf(placed);
+
+    mut Rectangle unplaced;
+    unplaced.origin.x <- 1;
+    unplaced.width <- 3;
+    unplaced.height <- 4;
+    u32 unplacedCopied <- widthOf(unplaced);
+    return written + unwritten + copied + wholeCopied + loopCopied + shortCopied + placedCopied + unplacedCopied;
 }
