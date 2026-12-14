@@ -169,7 +169,24 @@ class ExpressionShape {
    * expressions and assignment targets alike (#1932).
    */
   static headOf(chain: TExpression): IChainHead {
-    const view = ExpressionShape.chainView(chain);
+    return ExpressionShape.headOfView(
+      ExpressionShape.postfixView(chain) ?? { primary: chain, ops: [] },
+    );
+  }
+
+  /**
+   * `headOf` for the place a chain names, parentheses seen through:
+   * `(cfg).value` writes and reads `cfg.value`. Render asks `headOf`, which
+   * keeps the chain as written.
+   */
+  static placeHeadOf(chain: TExpression): IChainHead {
+    return ExpressionShape.headOfView(ExpressionShape.chainView(chain));
+  }
+
+  private static headOfView(view: {
+    readonly primary: TExpression;
+    readonly ops: readonly TPostfixOpSyntax[];
+  }): IChainHead {
     const primary = view.primary;
     const ops = view.ops;
     if (primary.kind === "root") {

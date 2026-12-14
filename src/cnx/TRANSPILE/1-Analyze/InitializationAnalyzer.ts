@@ -378,7 +378,7 @@ class InitializationWalk {
 
   /** What an assignment reads: its target's subscripts and calls, then its value */
   private assignmentParts(assignment: IAssignmentSyntax): void {
-    const head = ExpressionShape.headOf(assignment.target);
+    const head = ExpressionShape.placeHeadOf(assignment.target);
     this.ops(
       head.ops.slice(head.opsConsumed),
       this.analyzer.callsOf(assignment.target),
@@ -668,7 +668,7 @@ class InitializationAnalyzer {
 
   /** The place `chain` names, as `placeAt` resolves its head */
   public placeOf(chain: TExpression): IPlace | null {
-    const head = ExpressionShape.headOf(chain);
+    const head = ExpressionShape.placeHeadOf(chain);
     if (!head.identifier) return null;
     return this.placeAt(
       head.root,
