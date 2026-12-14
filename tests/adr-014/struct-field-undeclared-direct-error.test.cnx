@@ -1,0 +1,27 @@
+// test-error
+// test-adr: 014
+// #2061: E0963 is decided against the struct's declaration, and that can be
+// one include away: `Cfg` does not declare `zz`, in each context. A declared
+// field, a length property and a bitmap's field beside them are the
+// controls, and stay silent.
+#include "lib/struct-init-types.cnx"
+
+Cfg atFileScope <- { word: 1, zz: 2 };
+Cfg control <- { word: 1, f: 3 };
+
+u32 f() {
+    mut Cfg local <- { word: 1, f: 0 };
+    local.zz <- 2;
+    local.f.A <- true;
+    u32 size <- local.memory_byte_length;
+    for (mut Cfg c <- { word: 0, nope: 0 }; c.word < 4; c.word +<- 1) {}
+    return local.missing + size;
+}
+
+scope S {
+    Cfg member <- { word: 1, other: 2 };
+
+    public u32 method() {
+        return member.absent + member.word;
+    }
+}

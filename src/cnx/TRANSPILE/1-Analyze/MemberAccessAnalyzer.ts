@@ -11,7 +11,7 @@
  * operand typer's chain; nothing here looks a name up again.
  *
  * Not this rule's: a type named as a value (E0897), a property a type does
- * not answer (E0867), a field a struct does not declare (#2061), and a
+ * not answer (E0867), a field a struct does not declare (E0963), and a
  * prefix the typer could not settle -- a scope, a register, a header path.
  *
  * Error code:

@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
+import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
+import UndeclaredFieldAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/UndeclaredFieldAnalyzer";
+import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import testAnalysisContextFor from "./testAnalysisContextFor";
+
+/**
+ * #2061: E0963, a name a cnx struct does not declare, written as one of its
+ * fields -- in an initializer, or read or written through a `.name`. A header
+ * struct is not checked, since the header collectors can drop a member (#1712).
+ */
+const errors = (source: string, symbolTable?: SymbolTable): string[] => {
+  const built = testAnalysisContextFor(source, {
+    symbolTable,
+    cppMode: false,
+  });
+  return new UndeclaredFieldAnalyzer(
+    built.context,
+    ValuePositions.of(built.syntax, built.context).positions,
+  )
+    .analyze(built.syntax)
+    .map((e) => `${e.span.line}:${e.span.column} ${e.message}`);
+};
+
+/** A C header's symbols, as Stage 2 declares them */
+function header(source: string): SymbolTable {
+  const table = new SymbolTable();
+  const tree = HeaderParser.parseC(source).syntax;
+  table.addCSymbols(CResolver.resolve(tree!, "api.h", table).symbols);
+  return table;
+}
+
+const DECLS = `struct Inner { u8 a; }
+struct Outer { Inner inner; Inner[2] list; }
+bitmap8 Flags { ready, busy, level[6] }
+struct Holder { Flags flags; u8 length; }`;
+
+const inMain = (body: string): string =>
+  `${DECLS}\nu8 main() {\n    ${body}\n    return 0;\n}`;
+
+describe("UndeclaredFieldAnalyzer", () => {
+  it.each([
+    ["an initializer's declared fields", "Inner i <- { a: 1 };"],
+    [
+      "a nested initializer and an element of a list",
+      "Outer o <- { inner: { a: 1 }, list: [{ a: 2 }*] };",
+    ],
+    [
+      "a chain through a field and an element",
+      "Outer o <- { inner: { a: 1 }, list: [{ a: 2 }*] }; u8 v <- o.list[1].a + o.inner.a;",
+    ],
+    [
+      "a bitmap's field, E0882's",
+      "mut Holder h <- { flags: 0, length: 1 }; h.flags.ready <- true;",
+    ],
+    [
+      "a length property, and a field named like one",
+      "Holder h <- { flags: 0, length: 1 }; u32 n <- h.memory_byte_length + h.length;",
+    ],
+    [
+      "a member of an array of structs, E0927's",
+      "Outer o <- { list: [{ a: 1 }*] }; u8 v <- o.list.z;",
+    ],
+    ["a member of a type's name, E0897's", "u8 v <- Inner.z;"],
+  ])("accepts %s", (_, body) => {
+    expect(errors(inMain(body))).toEqual([]);
+  });
+
+  it.each([
+    ["an initializer's field", "Inner i <- { a: 1, z: 2 };", "6:23"],
+    [
+      "a nested initializer's field",
+      "Outer o <- { inner: { a: 1, z: 2 } };",
+      "6:32",
+    ],
+    [
+      "a field of a list's element",
+      "Outer o <- { list: [{ a: 1, z: 2 }*] };",
+      "6:32",
+    ],
+    ["a read", "Inner i <- { a: 1 }; u8 v <- i.z;", "6:34"],
+    ["a write", "mut Inner i <- { a: 1 }; i.z <- 2;", "6:30"],
+    [
+      "a field of an element of a field",
+      "Outer o <- { list: [{ a: 1 }*] }; u8 v <- o.list[0].z;",
+      "6:55",
+    ],
+  ])("rejects %s", (_, body, at) => {
+    expect(errors(inMain(body))).toEqual([`${at} 'Inner' has no field 'z'`]);
+  });
+
+  it("reports a chain once, at its first undeclared field", () => {
+    expect(
+      errors(inMain("Outer o <- { inner: { a: 1 } }; u8 v <- o.missing.a;")),
+    ).toEqual(["6:45 'Outer' has no field 'missing'"]);
+  });
+
+  it("names a scope's struct by its cnx name", () => {
+    const source = `scope S {
+    struct Local { u8 b; }
+}
+u8 main() {
+    S.Local l <- { b: 1, q: 2 };
+    return l.b;
+}`;
+    expect(errors(source)).toEqual(["5:25 'S.Local' has no field 'q'"]);
+  });
+
+  it("leaves a header struct's fields to the header", () => {
+    const table = header("typedef struct { int a; unsigned flag : 1; } Point;");
+    const source = `u8 main() {
+    Point p <- { a: 1, flag: 1, other: 2 };
+    i32 v <- p.missing;
+    return 0;
+}`;
+    expect(errors(source, table)).toEqual([]);
+  });
+});

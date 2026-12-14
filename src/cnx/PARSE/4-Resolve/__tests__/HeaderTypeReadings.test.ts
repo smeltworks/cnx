@@ -106,6 +106,7 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
       bits: null,
       fieldCount: null,
       namesStruct: false,
+      noValue: null,
       fields: null,
       each: null,
     });

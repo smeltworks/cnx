@@ -1,0 +1,12 @@
+24:30 error[E0963]: 'Cfg' has no field 'zz'
+       help: 'Cfg' declares: word, f.
+32:9 error[E0963]: 'Cfg' has no field 'zz'
+       help: 'Cfg' declares: word, f.
+35:33 error[E0963]: 'Cfg' has no field 'nope'
+       help: 'Cfg' declares: word, f.
+36:16 error[E0963]: 'Cfg' has no field 'missing'
+       help: 'Cfg' declares: word, f.
+40:29 error[E0963]: 'Cfg' has no field 'other'
+       help: 'Cfg' declares: word, f.
+43:21 error[E0963]: 'Cfg' has no field 'absent'
+       help: 'Cfg' declares: word, f.
