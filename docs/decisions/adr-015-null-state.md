@@ -108,7 +108,9 @@ Pair start <- { a: 1, b: 2 }; // OK
 ```
 
 A C union's members share one storage, so a union is one part: a write of any member writes
-it, a read of any member reads it, and its initializer gives one member. An element of an
+it, a read of any member reads it, and its initializer gives one member. A read-only union, like
+a read-only struct, is never written after its declaration, so one declared with no initializer
+is E0966. An element of an
 array of structs is a struct of its own: `pairs[0]` is defined once each of its fields is,
 whatever `pairs[1]` holds.
 
@@ -128,8 +130,8 @@ it. cnx does not judge what it cannot see, and it does not fix the header:
 - A call of a C++ method that is not `const` may write the object it is called on (ADR-071),
   as a C function may write what it is passed through a pointer that is not `const`, so it
   defines the object. A call of a `const` method reads it.
-- A field whose struct type has no name, so cnx cannot read that struct's fields, is one part:
-  a write of any member of it writes it.
+- A field whose struct or union type has no name is judged by its members, as a named one is.
+  An error names that type by the field holding it: `the struct in field 'timing'`.
 
 ```cnx
 // agg.hpp: struct Agg { int32_t a; int32_t b; int32_t size() const; void reset(); };
@@ -144,6 +146,15 @@ i32 m <- half.size(); // ERROR E0381: a const method reads 'half', and 'half.b' 
 mut Agg reset;
 reset.reset(); // defines 'reset': the method is not const
 i32 k <- reset.a; // OK
+```
+
+```cnx
+// panel.h: typedef struct { struct { uint16_t clock; uint16_t width; } timing; } Panel;
+Panel q <- { timing: { clock: 1 } }; // ERROR E0965: struct initializer for the struct in field 'timing' leaves out 'width'
+
+mut Panel p;
+p.timing.clock <- 1;
+u16 c <- p.timing.clock; // ERROR E0381: use of 'p.timing.clock' before 'p' is fully defined: 'p.timing.width' is not written
 ```
 
 ### Across Function Calls
