@@ -2195,6 +2195,17 @@ void main() {
         [["E0381", "depth", 10]],
       ],
       [
+        "a string field's length read reads the field",
+        `struct Named {
+  string<8> name;
+}
+void main() {
+  mut Named n;
+  u32 count <- n.name.value_char_count;
+}`,
+        [["E0381", "n.name", 6]],
+      ],
+      [
         "a character write to a string field defines nothing; a whole write does",
         `struct Named {
   string<8> name;
