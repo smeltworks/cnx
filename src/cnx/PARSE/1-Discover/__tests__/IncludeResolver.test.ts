@@ -969,6 +969,145 @@ describe("IncludeResolver", () => {
         ].sort(),
       );
     });
+
+    it("reads no header the run writes that a .cnx file includes, whatever is there (#2745)", () => {
+      const out = join(testDir, "written-root");
+      mkdirSync(out, { recursive: true });
+      const header = join(out, "lib.h");
+      writeFileSync(
+        header,
+        '#include "left-by-an-earlier-run.h"\nint stale;\n',
+      );
+
+      const walk = IncludeResolver.resolveHeadersTransitively(
+        [
+          {
+            file: { path: header, type: EFileType.CHeader },
+            searchPaths: [out],
+          },
+        ],
+        { fs: NodeFileSystem.instance, written: new Set([header]) },
+      );
+
+      expect(walk.headers).toEqual([]);
+      expect([...walk.texts.keys()]).toEqual([]);
+      expect(walk.warnings).toEqual([]);
+    });
+  });
+
+  describe("an include of a header the run writes (#2745)", () => {
+    it("resolves to it before a file is there, ahead of one later on the path", () => {
+      const out = join(testDir, "written-out");
+      const vendor = join(testDir, "written-vendor");
+      mkdirSync(vendor, { recursive: true });
+      writeFileSync(join(vendor, "lib.h"), "unsigned char vendor_only(void);");
+      const header = join(out, "lib.h");
+
+      const result = new IncludeResolver(
+        [out, vendor],
+        NodeFileSystem.instance,
+        srcDir,
+        new Set([header]),
+      ).resolve(
+        `#include <lib.h>\n#include "${header}"\n`,
+        join(srcDir, "app.cnx"),
+      );
+
+      expect([...result.resolutions.values()]).toEqual([header, header]);
+      expect(result.headers.map((file) => file.path)).toEqual([header]);
+      expect(result.hasForeignInclude).toBe(true);
+      expect(result.warnings).toEqual([]);
+    });
+
+    it("control: knowing none, it resolves to the header that is there", () => {
+      const out = join(testDir, "unwritten-out");
+      const vendor = join(testDir, "unwritten-vendor");
+      mkdirSync(vendor, { recursive: true });
+      writeFileSync(join(vendor, "lib.h"), "unsigned char vendor_only(void);");
+
+      const result = new IncludeResolver(
+        [out, vendor],
+        NodeFileSystem.instance,
+        srcDir,
+      ).resolve("#include <lib.h>\n", join(srcDir, "app.cnx"));
+
+      expect([...result.resolutions.values()]).toEqual([join(vendor, "lib.h")]);
+    });
+  });
+
+  describe("a .cnx include, decided once (#2745)", () => {
+    /** A directory holding `files`, each name to its text */
+    function directoryOf(name: string, files: Record<string, string>): string {
+      const dir = join(testDir, name);
+      mkdirSync(dir, { recursive: true });
+      for (const [file, text] of Object.entries(files)) {
+        writeFileSync(join(dir, file), text);
+      }
+      return dir;
+    }
+
+    const CONTENT = '#include "shared.cnx"\n#include "later.cnx"\n';
+
+    it("resolveCnx decides a file's .cnx includes and resolves nothing else", () => {
+      const dir = directoryOf("cnx-only", {
+        "shared.cnx": "u32 x <- 1;",
+        "lib.h": "int f(void);",
+      });
+      const resolver = new IncludeResolver([dir], NodeFileSystem.instance, dir);
+
+      const result = resolver.resolveCnx(
+        '#include "shared.cnx"\n#include "lib.h"\n',
+        join(dir, "app.cnx"),
+      );
+
+      expect(result.cnxIncludes.map((file) => file.path)).toEqual([
+        join(dir, "shared.cnx"),
+      ]);
+      expect([...result.kinds.keys()]).toEqual(['#include "shared.cnx"']);
+      expect(result.headers).toEqual([]);
+      expect([...resolver.cnxDecisions.keys()]).toEqual([
+        '#include "shared.cnx"',
+      ]);
+    });
+
+    it("resolve reads each as it was decided, however the file system answers now", () => {
+      const dir = directoryOf("decided", { "shared.cnx": "u32 x <- 1;" });
+      const first = new IncludeResolver([dir], NodeFileSystem.instance, dir);
+      first.resolveCnx(CONTENT, join(dir, "app.cnx"));
+      // After the decision, one file goes and the other arrives
+      rmSync(join(dir, "shared.cnx"));
+      writeFileSync(join(dir, "later.cnx"), "u32 y <- 2;");
+
+      const result = new IncludeResolver(
+        [dir],
+        NodeFileSystem.instance,
+        dir,
+        new Set(),
+        first.cnxDecisions,
+      ).resolve(CONTENT, join(dir, "app.cnx"));
+
+      expect(result.cnxIncludes.map((file) => file.path)).toEqual([
+        join(dir, "shared.cnx"),
+      ]);
+      expect([...result.resolutions.values()]).toEqual([
+        join(dir, "shared.cnx"),
+        null,
+      ]);
+    });
+
+    it("control: with nothing decided, resolve asks the file system", () => {
+      const dir = directoryOf("undecided", { "later.cnx": "u32 y <- 2;" });
+
+      const result = new IncludeResolver(
+        [dir],
+        NodeFileSystem.instance,
+        dir,
+      ).resolve(CONTENT, join(dir, "app.cnx"));
+
+      expect(result.cnxIncludes.map((file) => file.path)).toEqual([
+        join(dir, "later.cnx"),
+      ]);
+    });
   });
 
   // ========================================================================

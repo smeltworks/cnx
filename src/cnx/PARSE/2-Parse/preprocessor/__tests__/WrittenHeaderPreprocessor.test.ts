@@ -22,7 +22,16 @@ type THeaders = Record<
 >;
 
 /** The run's facts as 1.1 gives them */
-function graphOf(headers: THeaders, written: readonly string[]) {
+/**
+ * @param unit - What the unit's own directives resolve to
+ * @param own - What one `.cnx` file's own includes resolve to
+ */
+function graphOf(
+  headers: THeaders,
+  written: readonly string[],
+  unit: Record<string, string | null> = {},
+  own: Record<string, string | null> = {},
+) {
   const includers = new Map<string, IHeaderDirectives>();
   for (const [path, header] of Object.entries(headers)) {
     const directives = DirectiveLines.of(header.text);
@@ -34,11 +43,23 @@ function graphOf(headers: THeaders, written: readonly string[]) {
       })),
     });
   }
+  const ownIncludes = new Map([
+    ["/p/app.cnx", { resolutions: new Map(Object.entries(own)) }],
+  ]);
   return {
     writtenHeaders: { paths: written, includers },
     headerTexts: new Map(
       Object.entries(headers).map(([path, header]) => [path, header.text]),
     ),
+    headerUnit: {
+      directives: Object.keys(unit),
+      resolutions: new Map(Object.entries(unit)),
+      sites: new Map(),
+      unresolvedSystem: [],
+      generatedHeaders: [],
+      searchesSystemPath: false,
+    },
+    includes: { c: ownIncludes, cpp: ownIncludes },
   };
 }
 
@@ -90,8 +111,50 @@ describe("WrittenHeaderPreprocessor", () => {
       const inner = new Recorder();
 
       expect(
-        WrittenHeaderPreprocessor.around(inner, graphOf({}, ["/p/lib.h"])),
+        WrittenHeaderPreprocessor.around(
+          inner,
+          graphOf(
+            {},
+            ["/p/lib.h"],
+            { "#include <other.h>": "/q/other.h", "#include <stdint.h>": null },
+            { "#include <other.h>": "/q/other.h" },
+          ),
+        ),
       ).toBe(inner);
+    });
+
+    it("leaves out a .cnx file's own include of one the run writes (#2745)", async () => {
+      const inner = new Recorder();
+      const reader = WrittenHeaderPreprocessor.around(
+        inner,
+        graphOf({}, ["/p/lib.h"], { "#include <lib.h>": "/p/lib.h" }),
+      );
+
+      await reader.preprocessString(
+        "#include <lib.h>\n#include <other.h>\n",
+        "tu.c",
+        {
+          includeResolutions: new Map([
+            ["#include <lib.h>", "/p/lib.h"],
+            ["#include <other.h>", "/q/other.h"],
+          ]),
+        },
+      );
+
+      expect(inner.strings.map((handed) => handed.content)).toEqual([
+        "\n#include <other.h>\n",
+      ]);
+    });
+
+    it("is not the compiler itself when one file's own include names one", () => {
+      const inner = new Recorder();
+
+      expect(
+        WrittenHeaderPreprocessor.around(
+          inner,
+          graphOf({}, ["/p/lib.h"], {}, { '#include "lib.h"': "/p/lib.h" }),
+        ),
+      ).not.toBe(inner);
     });
   });
 

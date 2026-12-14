@@ -1,9 +1,13 @@
+import { resolve } from "node:path";
+
 import AsIncludedUnit from "./AsIncludedUnit";
 import LineMarkers from "./LineMarkers";
 import WrittenHeaderText from "./WrittenHeaderText";
 import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
 import type IPreprocessOptions from "./types/IPreprocessOptions";
 import type IPreprocessResult from "./types/IPreprocessResult";
+import type IByOutputMode from "../../1-Discover/types/IByOutputMode";
+import type IFileIncludes from "../../1-Discover/types/IFileIncludes";
 import type ISourceGraph from "../../1-Discover/types/ISourceGraph";
 
 /**
@@ -32,12 +36,49 @@ class WrittenHeaderPreprocessor implements IHeaderPreprocessor {
   /** `inner`, as the run reads headers with it */
   static around(
     inner: IHeaderPreprocessor,
-    graph: Pick<ISourceGraph, "writtenHeaders" | "headerTexts">,
+    graph: Pick<
+      ISourceGraph,
+      "writtenHeaders" | "headerTexts" | "headerUnit"
+    > & {
+      readonly includes: IByOutputMode<
+        ReadonlyMap<string, Pick<IFileIncludes, "resolutions">>
+      >;
+    },
   ): IHeaderPreprocessor {
-    if (graph.writtenHeaders.includers.size === 0) return inner;
+    if (!WrittenHeaderPreprocessor._includesWritten(graph)) return inner;
     return new WrittenHeaderPreprocessor(
       inner,
       WrittenHeaderText.of(graph.writtenHeaders, graph.headerTexts),
+    );
+  }
+
+  /**
+   * Whether text the run hands a compile includes a header the run writes:
+   * a header 1.1 read includes one, or a `.cnx` file does, whose include the
+   * unit hands the compiler as its own. Either way the compile would open
+   * whatever is at that path, or, before a run has written it, a header of
+   * the same name later on the search path.
+   */
+  private static _includesWritten(
+    graph: Pick<ISourceGraph, "writtenHeaders" | "headerUnit"> & {
+      readonly includes: IByOutputMode<
+        ReadonlyMap<string, Pick<IFileIncludes, "resolutions">>
+      >;
+    },
+  ): boolean {
+    if (graph.writtenHeaders.includers.size > 0) return true;
+    const written = new Set(
+      graph.writtenHeaders.paths.map((path) => resolve(path)),
+    );
+    return [
+      graph.headerUnit.resolutions,
+      ...[...graph.includes.c.values(), ...graph.includes.cpp.values()].map(
+        (file) => file.resolutions,
+      ),
+    ].some((resolutions) =>
+      [...resolutions.values()].some(
+        (target) => target !== null && written.has(resolve(target)),
+      ),
     );
   }
 

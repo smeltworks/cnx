@@ -442,3 +442,135 @@ describe.each([
     RUNS_TIMEOUT_MS,
   );
 });
+
+/**
+ * #2745: a cnx file's own include of a header the run writes, in another
+ * directory (`--header-out`). The compiler finds that header first along the
+ * search path, so the run reads it there whether or not a file is there yet:
+ * not, before the first run, a same-named header later on the path.
+ */
+describe("a cnx file's include of a header the run writes (#2745)", () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "cnx-written-own-"));
+    for (const [name, text] of Object.entries({
+      "lib/lib.cnx": "u32 twice(u32 v) {\n    return v + v;\n}\n",
+      "lib/other.cnx": "u32 thrice(u32 v) {\n    return v + v + v;\n}\n",
+      // Later on the search path than the header the run writes
+      "vendor/lib.h": `#ifndef VENDOR_LIB_H
+#define VENDOR_LIB_H
+unsigned char vendor_only(void);
+#endif
+`,
+    })) {
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      writeFileSync(join(dir, name), text);
+    }
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** `app` as `src/app.cnx`, run with its headers written to `include/` */
+  async function run(app: string): Promise<ITranspilerResult> {
+    mkdirSync(join(dir, "src"), { recursive: true });
+    writeFileSync(join(dir, "src/app.cnx"), app);
+    return new Transpiler(
+      {
+        input: join(dir, "src/app.cnx"),
+        includeDirs: [join(dir, "include"), join(dir, "vendor")],
+        outDir: join(dir, "src"),
+        headerOutDir: join(dir, "include"),
+        target: "host",
+        noCache: true,
+      },
+      NodeFileSystem.instance,
+    ).transpile({ kind: "files" });
+  }
+
+  /** What a run gave, and what it warned */
+  function outcome(result: ITranspilerResult): unknown {
+    return {
+      success: result.success,
+      errors: result.errors.map((error) => error.message),
+      warnings: result.warnings,
+      files: result.files.map((file) => [file.code, file.headerCode]),
+    };
+  }
+
+  it(
+    "reads the header the run writes there, before and after it is written",
+    async () => {
+      const app = `#include "../lib/lib.cnx"
+#include <lib.h>
+#include "../include/lib.h"
+
+u8 extra() {
+    u8 value <- vendor_only();
+    return value;
+}
+`;
+      const cold = await run(app);
+      const warm = await run(app);
+
+      // The compiler reads include/lib.h, which declares no vendor_only
+      expect(cold.success).toBe(false);
+      expect(cold.errors.map((error) => error.message).join("\n")).toMatch(
+        /E0422.*vendor_only/,
+      );
+      expect(
+        cold.warnings.filter((text) => text.includes("not found")),
+      ).toEqual([]);
+      expect(outcome(warm)).toEqual(outcome(cold));
+    },
+    RUNS_TIMEOUT_MS,
+  );
+
+  it(
+    "reads it so through the compiler too",
+    async () => {
+      // <stdint.h> is found along no search path, so the run's headers are
+      // read through the target's compiler, which is handed the includes
+      const app = `#include "../lib/lib.cnx"
+#include <stdint.h>
+#include <lib.h>
+
+u8 extra() {
+    u8 value <- vendor_only();
+    return value;
+}
+`;
+      const cold = await run(app);
+      const warm = await run(app);
+
+      expect(cold.success).toBe(false);
+      expect(cold.errors.map((error) => error.message).join("\n")).toMatch(
+        /E0422.*vendor_only/,
+      );
+      expect(outcome(warm)).toEqual(outcome(cold));
+    },
+    RUNS_TIMEOUT_MS,
+  );
+
+  it(
+    "control: with no header of that name written, the vendor one is read",
+    async () => {
+      const app = `#include "../lib/other.cnx"
+#include <lib.h>
+
+u8 extra() {
+    u8 value <- vendor_only();
+    return value;
+}
+`;
+      const cold = await run(app);
+      const warm = await run(app);
+
+      expect(cold).toMatchObject({ success: true, errors: [] });
+      expect(outcome(warm)).toEqual(outcome(cold));
+    },
+    RUNS_TIMEOUT_MS,
+  );
+});

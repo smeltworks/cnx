@@ -386,14 +386,17 @@ class IncludeDiscovery {
    * @param quotedIncludeDirectory - The including file's directory. It is
    *   required: with no directory, a quoted cnx include was searched like
    *   any other, which is the second rule #1672 removed (#1835 review)
+   * @param written - #2745: each header the run writes, by absolute path,
+   *   which an include finds whether or not a file is there yet
    */
   static resolveSpelling(
     include: { path: string; isLocal: boolean },
     quotedIncludeDirectory: string,
     searchPaths: string[],
     fs: IFileSystem,
+    written: ReadonlySet<string> = new Set(),
   ): string | null {
-    const isFile = IncludeDiscovery.includable(fs);
+    const isFile = IncludeDiscovery.includable(fs, written);
     if (IncludeDiscovery.isQuotedCnx(include)) {
       return IncludeDiscovery.resolveQuoted(
         include.path,

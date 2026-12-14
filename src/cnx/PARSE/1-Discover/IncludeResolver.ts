@@ -15,6 +15,7 @@ import type THeaderExtension from "../../types/THeaderExtension";
 import IDiscoveredFile from "./types/IDiscoveredFile";
 import type IHeaderRoot from "./types/IHeaderRoot";
 import type IHeaderWalk from "./types/IHeaderWalk";
+import type ICnxIncludeDecision from "./types/ICnxIncludeDecision";
 import EFileType from "./types/EFileType";
 import DependencyGraph from "./DependencyGraph";
 import IFileSystem from "../../types/IFileSystem";
@@ -215,6 +216,8 @@ interface IIncludeSpelling {
 class IncludeResolver {
   private readonly resolvedPaths: Set<string> = new Set();
   private readonly fs: IFileSystem;
+  /** #2745: each `.cnx` include this resolver decided or was handed */
+  private readonly decided = new Map<string, ICnxIncludeDecision>();
 
   /**
    * #1725: the directory a quoted include from the file being resolved
@@ -226,14 +229,24 @@ class IncludeResolver {
 
   /**
    * @param quotedIncludeDirectory #1725: see the field above.
+   * @param written #2745: each header the run writes, by absolute path. An
+   *   include of one resolves to it whether or not a file is there yet, as
+   *   the header walk's do, so the answer does not depend on an earlier run.
+   * @param cnxDecisions #2745: the file's `.cnx` includes as `resolveCnx`
+   *   decided them, which `resolve` reads rather than resolving them again
    */
   constructor(
     private readonly searchPaths: string[],
     fs: IFileSystem,
     quotedIncludeDirectory: string,
+    private readonly written: ReadonlySet<string> = new Set(),
+    cnxDecisions: ReadonlyMap<string, ICnxIncludeDecision> = new Map(),
   ) {
     this.fs = fs;
     this.quotedIncludeDirectory = quotedIncludeDirectory;
+    for (const [directive, decision] of cnxDecisions) {
+      this.decided.set(directive, decision);
+    }
   }
 
   /**
@@ -245,6 +258,29 @@ class IncludeResolver {
    * @returns Resolved includes categorized by type, plus warnings
    */
   resolve(content: string, sourceFilePath?: string): IResolvedIncludes {
+    return this._resolve(content, sourceFilePath, () => true);
+  }
+
+  /**
+   * #2745: only the `.cnx` includes in `content`, each decided once. The
+   * run's closure is found from them before any header is resolved, since
+   * which headers the run writes depends on it. Hand `cnxDecisions` to the
+   * resolver that resolves the file's every include, so it reads them.
+   */
+  resolveCnx(content: string, sourceFilePath?: string): IResolvedIncludes {
+    return this._resolve(content, sourceFilePath, IncludeResolver._namesCnx);
+  }
+
+  /** #2745: each `.cnx` include this resolver decided or was handed */
+  get cnxDecisions(): ReadonlyMap<string, ICnxIncludeDecision> {
+    return this.decided;
+  }
+
+  private _resolve(
+    content: string,
+    sourceFilePath: string | undefined,
+    reads: (includeInfo: { path: string; isLocal: boolean }) => boolean,
+  ): IResolvedIncludes {
     const result: IResolvedIncludes = {
       headers: [],
       cnxIncludes: [],
@@ -261,15 +297,20 @@ class IncludeResolver {
       positions: new Map<string, { line: number; column: number }>(),
     };
 
-    const located = IncludeDiscovery.directivesWithPositionsOf(content);
-    const directives = located.map((directive) => directive.text);
-
-    for (const { text, line, column } of located) {
-      const includeInfo = IncludeDirectiveText.split(text);
+    // The directives this pass reads: an include it does not read has no
+    // kind recorded, so it is no directive of this result's
+    const directives: string[] = [];
+    for (const located of IncludeDiscovery.directivesWithPositionsOf(content)) {
+      const includeInfo = IncludeDirectiveText.split(located.text);
+      if (includeInfo !== null && !reads(includeInfo)) continue;
+      directives.push(located.text);
       if (includeInfo !== null) {
         const key = IncludeDirectiveText.join(includeInfo);
         if (!result.positions.has(key)) {
-          result.positions.set(key, { line, column });
+          result.positions.set(key, {
+            line: located.line,
+            column: located.column,
+          });
         }
         this._processInclude(includeInfo, sourceFilePath, result);
       }
@@ -415,8 +456,14 @@ class IncludeResolver {
     sourceFilePath: string | undefined,
     result: IResolvedIncludes,
   ): void {
-    const resolved = this._resolveSpelling(includeInfo);
     const directive = IncludeDirectiveText.join(includeInfo);
+    const decision = IncludeResolver._namesCnx(includeInfo)
+      ? this._cnxDecision(directive, includeInfo)
+      : null;
+    const resolved =
+      decision === null
+        ? this._resolveSpelling(includeInfo)
+        : decision.resolved;
     // The absolute path, which is how every later pass names the file: an
     // angle include found along a relative search path resolves to a
     // relative one.
@@ -438,7 +485,38 @@ class IncludeResolver {
       return;
     }
 
-    this._handleResolvedInclude(resolved, includeInfo, result);
+    this._handleResolvedInclude(resolved, includeInfo, result, decision);
+  }
+
+  /**
+   * #2745: a `.cnx` include as it was decided for this file, else decided
+   * now: where its spelling resolves, and the file found there. Decided once,
+   * so a file system that answers differently later changes nothing.
+   */
+  private _cnxDecision(
+    directive: string,
+    includeInfo: { path: string; isLocal: boolean },
+  ): ICnxIncludeDecision {
+    const known = this.decided.get(directive);
+    if (known !== undefined) return known;
+    const resolved = this._resolveSpelling(includeInfo);
+    const decision = {
+      resolved,
+      file:
+        resolved === null
+          ? null
+          : FileDiscovery.discoverFile(resolved, this.fs),
+    };
+    this.decided.set(directive, decision);
+    return decision;
+  }
+
+  /** Whether an include's spelling names cnx source, the kind `kinds` records */
+  private static _namesCnx(includeInfo: {
+    path: string;
+    isLocal: boolean;
+  }): boolean {
+    return FileDiscovery.classifyFile(includeInfo.path).type === EFileType.Cnx;
   }
 
   /** Where an include resolves from this file, by the one rule (#1672). */
@@ -451,6 +529,7 @@ class IncludeResolver {
       this.quotedIncludeDirectory,
       this.searchPaths,
       this.fs,
+      this.written,
     );
   }
 
@@ -479,6 +558,7 @@ class IncludeResolver {
     resolved: string,
     includeInfo: { path: string; isLocal: boolean },
     result: IResolvedIncludes,
+    decision: ICnxIncludeDecision | null,
   ): void {
     const absolutePath = resolve(resolved);
 
@@ -488,10 +568,25 @@ class IncludeResolver {
     }
     this.resolvedPaths.add(absolutePath);
 
-    const file = FileDiscovery.discoverFile(resolved, this.fs);
+    const file = this._fileAt(resolved, absolutePath, decision);
     if (!file) return;
 
     this._categorizeFile(file, absolutePath, includeInfo, result);
+  }
+
+  /**
+   * The file an include resolved to: a `.cnx` one as it was decided, and a
+   * header the run writes is one before a file is there (#2745)
+   */
+  private _fileAt(
+    resolved: string,
+    absolutePath: string,
+    decision: ICnxIncludeDecision | null,
+  ): IDiscoveredFile | null {
+    if (decision !== null) return decision.file;
+    return this.written.has(absolutePath)
+      ? FileDiscovery.classifyFile(absolutePath)
+      : FileDiscovery.discoverFile(resolved, this.fs);
   }
 
   /**
@@ -553,7 +648,7 @@ class IncludeResolver {
     // (ADR-030) whether it is found or not. #1435 made reaching a header
     // transitive, so counting a missing `.cnx` switched E0426 off for every
     // file that reached this one.
-    if (FileDiscovery.classifyFile(includeInfo.path).type !== EFileType.Cnx) {
+    if (!IncludeResolver._namesCnx(includeInfo)) {
       result.hasForeignInclude = true;
     }
 
@@ -657,6 +752,9 @@ class IncludeResolver {
 
       if (visited.has(absolutePath)) return;
       visited.add(absolutePath);
+      // A `.cnx` file's own include of a header the run writes: the run
+      // decides what it holds, so whatever is at its path is not read
+      if (written.has(absolutePath)) return;
 
       const content = IncludeResolver.readHeaderContent(file, fs, warnings);
       if (!content) return;
