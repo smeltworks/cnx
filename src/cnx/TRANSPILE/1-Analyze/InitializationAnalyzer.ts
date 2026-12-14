@@ -117,10 +117,14 @@ interface IVariableState {
   readonly isStringType: boolean;
   /** The declared type, which a chain's subscripts and members walk */
   readonly type: TType;
-  /** Every part, by path (`VariableParts`): `""` for the whole variable, `[2].x` in an array of structs */
-  readonly parts: readonly string[];
+  /**
+   * Every part, by path (`VariableParts`): `""` for the whole variable,
+   * `[2].x` in an array of structs; an element split off a `[*]` part joins
+   * it where a write names one
+   */
+  readonly parts: string[];
   /** The parts ADR-044 bounds, which E0381 names as bounded */
-  readonly bounded: ReadonlySet<string>;
+  readonly bounded: Set<string>;
   /** Parts some path to here leaves undefined */
   undefinedParts: Set<string>;
   /** Parts as the caller left them, not yet defined on every path to here */
@@ -756,8 +760,8 @@ class InitializationAnalyzer {
       record.overflowBounds !== null,
       this.context,
     );
-    const parts = partList.parts;
-    const bounded = partList.bounded;
+    const parts = [...partList.parts];
+    const bounded = new Set(partList.bounded);
     const written = !unwritten && record.initialValue != null;
     const fields = record.initializerFields ?? null;
     const undefinedParts =
@@ -850,6 +854,7 @@ class InitializationAnalyzer {
         .map((end) => end.get(key) ?? this.entryState(key))
         .filter((state) => state !== undefined);
       if (states.length === 0) continue;
+      const parts = InitializationAnalyzer.align(states);
       const undefinedParts = new Set(
         states.flatMap((state) => [...state.undefinedParts]),
       );
@@ -858,7 +863,7 @@ class InitializationAnalyzer {
           .flatMap((state) => [...state.unknownParts])
           .filter((part) => !undefinedParts.has(part)),
       );
-      joined.set(key, { ...states[0], undefinedParts, unknownParts });
+      joined.set(key, { ...states[0], parts, undefinedParts, unknownParts });
     }
     this.states = joined;
   }
@@ -866,6 +871,7 @@ class InitializationAnalyzer {
   private static copy(state: IVariableState): IVariableState {
     return {
       ...state,
+      parts: [...state.parts],
       undefinedParts: new Set(state.undefinedParts),
       unknownParts: new Set(state.unknownParts),
     };
@@ -932,9 +938,7 @@ class InitializationAnalyzer {
     at: ISourceSpan,
     calledAs: string | null,
   ): void {
-    const reached = state.parts.filter((part) =>
-      paths.some((path) => VariableParts.overlaps(path, part)),
-    );
+    const reached = VariableParts.reached(state.parts, paths);
     const undefinedPart = reached.find((part) =>
       state.undefinedParts.has(part),
     );
@@ -944,7 +948,10 @@ class InitializationAnalyzer {
     }
     for (const part of reached) {
       if (state.unknownParts.has(part)) {
-        this.need(key, part, read, at, calledAs);
+        // The element a constant index read, not every one `[*]` stands for
+        const needed =
+          paths.length === 1 ? VariableParts.narrow(part, paths[0]) : part;
+        this.need(key, needed, read, at, calledAs);
       }
     }
   }
@@ -1133,12 +1140,36 @@ class InitializationAnalyzer {
 
   /** The parts at or under `path` are defined */
   private define(state: IVariableState, path: string): void {
+    InitializationAnalyzer.split(state, path);
     for (const part of state.parts) {
-      if (VariableParts.contains(path, part)) {
+      if (VariableParts.covers(path, part)) {
         state.undefinedParts.delete(part);
         state.unknownParts.delete(part);
       }
     }
+  }
+
+  /** Each element `path` names split off a `[*]` part, as that part stands */
+  private static split(state: IVariableState, path: string): void {
+    for (const [split, from] of VariableParts.splits(state.parts, path)) {
+      state.parts.push(split);
+      if (state.undefinedParts.has(from)) state.undefinedParts.add(split);
+      if (state.unknownParts.has(from)) state.unknownParts.add(split);
+      if (state.bounded.has(from)) state.bounded.add(split);
+    }
+  }
+
+  /** `states` with the same parts: each splits off what another has split */
+  private static align(states: readonly IVariableState[]): string[] {
+    const parts = [...new Set(states.flatMap((state) => state.parts))];
+    for (const state of states) {
+      for (const part of parts) {
+        if (!state.parts.includes(part)) {
+          InitializationAnalyzer.split(state, part);
+        }
+      }
+    }
+    return parts;
   }
 
   private static undefine(state: IVariableState, part: string): void {
@@ -1217,12 +1248,11 @@ class InitializationAnalyzer {
         for (const path of target.paths) this.define(state, path);
         continue;
       }
+      for (const path of target.paths) {
+        InitializationAnalyzer.split(state, path);
+      }
       for (const part of state.parts) {
-        if (
-          target.paths.some(
-            (path) => VariableParts.relativeTo(path, part) !== null,
-          )
-        ) {
+        if (target.paths.some((path) => VariableParts.covers(path, part))) {
           InitializationAnalyzer.undefine(state, part);
         }
       }
@@ -1294,7 +1324,9 @@ class InitializationAnalyzer {
       const states = this.exits.map(
         (exit) => exit.get(key) ?? this.entryState(key),
       );
-      const parts = states.find((state) => state !== undefined)?.parts ?? [];
+      const parts = InitializationAnalyzer.align(
+        states.filter((state) => state !== undefined),
+      );
       for (const path of parts) {
         if (states.some((state) => state?.undefinedParts.has(path))) {
           facts.push({ place, path, defined: false });
@@ -1324,11 +1356,9 @@ class InitializationAnalyzer {
       if (need.place.kind !== "variable") continue;
       const state = this.entryState(need.place.cName);
       if (state === undefined) continue;
-      const undefinedPart = state.parts.find(
-        (part) =>
-          state.undefinedParts.has(part) &&
-          VariableParts.overlaps(need.path, part),
-      );
+      const undefinedPart = VariableParts.reached(state.parts, [
+        need.path,
+      ]).find((part) => state.undefinedParts.has(part));
       if (undefinedPart === undefined) continue;
       this.report(
         need.place.cName,

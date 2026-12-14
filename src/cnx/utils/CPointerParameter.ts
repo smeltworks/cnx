@@ -68,13 +68,18 @@ class CPointerParameter {
 
   /**
    * #986: `uint8_t data[8]` is a `uint8_t *` the callee may write through too,
-   * and #2062: so is a C++ `Sensor&` that is not `const`.
+   * and #2062: so is a C++ `Sensor&` that is not `const`. A pointer of any
+   * depth is written through its last level: a `Dev**` out-parameter stores
+   * a handle where the argument is, and `Dev* const*` does not.
    */
   static writesThrough(
     parameter: ICParameterInfo | ICppParameterInfo,
   ): boolean {
     if (CPointerParameter.pointee(parameter.type) !== null) {
       return !CPointerParameter.pointsToConst(parameter);
+    }
+    if (parameter.type.trim().endsWith("*")) {
+      return CPointerParameter.storesThroughLast(parameter);
     }
     if ("isReference" in parameter && parameter.isReference === true) {
       return !parameter.isConst;

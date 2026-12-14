@@ -153,8 +153,15 @@ class ArrayListCount {
     }
   }
 
-  /** What C's `{v}` gives every slot it leaves out: zero, or a string's `""` */
+  /**
+   * What C's `{v}` gives every slot it leaves out: zero, or a string's `""`;
+   * a row of them, `[[0*]*]`, as well
+   */
   private static fillsWithZero(fill: TExpression, at: IListPosition): boolean {
+    if (fill.kind === "arrayInitializer") {
+      const values = fill.fill === null ? fill.elements : [fill.fill];
+      return values.every((value) => ArrayListCount.fillsWithZero(value, at));
+    }
     if (ExpressionShape.isStringLiteral(fill)) return fill.written === '""';
     return ZeroValue.of(fill, at.context);
   }

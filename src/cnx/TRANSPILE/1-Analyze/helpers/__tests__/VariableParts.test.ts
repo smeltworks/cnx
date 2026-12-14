@@ -9,17 +9,52 @@ import type TType from "../../../../types/TType";
 const U8: TType = { kind: "primitive", primitive: "u8" };
 
 describe("VariableParts (ADR-015)", () => {
-  describe("contains", () => {
+  describe("covers", () => {
     it.each([
-      ["the whole variable holds every part", "", "pts.[0].x", true],
-      ["a part holds itself", "pts.[0]", "pts.[0]", true],
-      ["a part holds the parts under it", "pts.[0]", "pts.[0].x", true],
-      ["a part holds no sibling", "pts.[0]", "pts.[1].x", false],
+      ["the whole variable covers every part", "", "pts.[0].x", true],
+      ["a part covers itself", "pts.[0]", "pts.[0]", true],
+      ["a part covers the parts under it", "pts.[0]", "pts.[0].x", true],
+      ["a part covers no sibling", "pts.[0]", "pts.[1].x", false],
       ["a name is not a prefix of a longer name", "pts", "ptsOther", false],
-      ["a part under another does not hold it", "pts.[0].x", "pts.[0]", false],
-      ["any element is not an element it may be", "pts.[*]", "pts.[2]", false],
-    ])("%s", (_case, outer, inner, expected) => {
-      expect(VariableParts.contains(outer, inner)).toBe(expected);
+      ["a part under another does not cover it", "pts.[0].x", "pts.[0]", false],
+      ["every element covers each element", "pts.[*]", "pts.[2].x", true],
+      ["one element does not cover the rest", "pts.[2]", "pts.[*]", false],
+    ])("%s", (_case, path, part, expected) => {
+      expect(VariableParts.covers(path, part)).toBe(expected);
+    });
+  });
+
+  describe("elements split off an array of unknown size", () => {
+    it("splits the element a constant index names, from the most specific part", () => {
+      const splits = VariableParts.splits(
+        ["g.[*].[*]", "g.[0].[*]"],
+        "g.[0].[1]",
+      );
+      expect([...splits]).toEqual([["g.[0].[1]", "g.[0].[*]"]]);
+    });
+
+    it.each([
+      ["a run-time index", "g.[*]"],
+      ["an element already split off", "g.[0]"],
+      ["another field", "h.[0]"],
+    ])("splits nothing for %s", (_case, path) => {
+      expect([...VariableParts.splits(["g.[*]", "g.[0]"], path)]).toEqual([]);
+    });
+
+    it.each([
+      ["the element split off, not [*]", ["g.[0]"], ["g.[0]"]],
+      ["[*] for an element not split off", ["g.[1]"], ["g.[*]"]],
+      ["every element at a run-time index", ["g.[*]"], ["g.[*]", "g.[0]"]],
+      ["every element for the whole", [""], ["g.[*]", "g.[0]"]],
+    ])("a read reaches %s", (_case, paths, expected) => {
+      expect(VariableParts.reached(["g.[*]", "g.[0]"], paths)).toEqual(
+        expected,
+      );
+    });
+
+    it("narrows [*] to the element a path names", () => {
+      expect(VariableParts.narrow("g.[*].x", "g.[3]")).toBe("g.[3].x");
+      expect(VariableParts.narrow("g.[*].x", "g.[*]")).toBe("g.[*].x");
     });
   });
 
