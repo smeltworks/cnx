@@ -52,8 +52,6 @@ const ANY_ELEMENT = "[*]";
  * typedef's dimensions included.
  */
 class VariableParts {
-  static readonly ANY_ELEMENT = ANY_ELEMENT;
-
   /** The parts of a variable of `type`, every one bounded when `bounded` */
   static of(
     type: TType,
@@ -234,11 +232,6 @@ class VariableParts {
   /** `root` and `path` as cnx writes them: `pts[2].x` */
   static display(root: string, path: string): string {
     return VariableParts.join(root, path).replaceAll(".[", "[");
-  }
-
-  /** Whether `path` reaches an element at a run-time index */
-  static anyElement(path: string): boolean {
-    return path.split(".").includes(ANY_ELEMENT);
   }
 
   /**

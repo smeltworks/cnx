@@ -110,16 +110,6 @@ describe("VariableParts (ADR-015)", () => {
     });
   });
 
-  describe("anyElement", () => {
-    it.each([
-      ["pts.[*].x", true],
-      ["pts.[0].x", false],
-      ["star", false],
-    ])("'%s' reaches an element at a run-time index: %s", (path, expected) => {
-      expect(VariableParts.anyElement(path)).toBe(expected);
-    });
-  });
-
   describe("declaredType", () => {
     it("wraps an element type in the dimensions 1.3 recorded apart", () => {
       expect(VariableParts.declaredType(U8, [4, "N"])).toEqual({

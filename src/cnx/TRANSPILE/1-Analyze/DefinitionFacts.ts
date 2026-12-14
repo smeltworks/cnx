@@ -71,13 +71,13 @@ class DefinitionFacts implements IDefinitionFacts {
   private readonly contexts = new Map<string, IAnalysisContext>();
 
   /** The run's files, indexed the first time a file's analysis asks */
-  private unindexed: readonly IFactsSource[] | null;
+  private sourcesToIndex: readonly IFactsSource[] | null;
 
   private constructor(
     sources: readonly IFactsSource[],
     private readonly contextOf: (sourceFile: string) => IAnalysisContext,
   ) {
-    this.unindexed = sources;
+    this.sourcesToIndex = sources;
   }
 
   /**
@@ -185,9 +185,9 @@ class DefinitionFacts implements IDefinitionFacts {
   // ========================================================================
 
   private indexAll(): void {
-    const sources = this.unindexed;
+    const sources = this.sourcesToIndex;
     if (sources === null) return;
-    this.unindexed = null;
+    this.sourcesToIndex = null;
     for (const source of sources) this.index(source);
   }
 
