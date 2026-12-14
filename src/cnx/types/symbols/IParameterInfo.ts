@@ -76,6 +76,16 @@ interface IParameterInfo {
    * and the `.h` prototype all read this stamp.
    */
   readonly isRegister?: boolean;
+
+  /**
+   * The parameter's type is a C function type (`typedef uint8_t
+   * Handler(int32_t);`), which C reads as a pointer to the function. No
+   * qualifier is written on it, since one would qualify the function type
+   * itself, which ISO C forbids (C11 6.7.3p9). Decided once, by 1.4 Resolve,
+   * from the header reading it settles the type with; the `.c` signature and
+   * the `.h` prototype both read this stamp.
+   */
+  readonly isCFunctionType?: boolean;
 }
 
 export default IParameterInfo;

@@ -1,0 +1,17 @@
+// A parameter of a C function type: C reads it as a pointer to the
+// function, and a qualifier on the parameter would qualify the function
+// type itself, which ISO C forbids (C11 6.7.3p9). A read-only one is written
+// with no const, in the .c and the .h alike.
+
+#include "function-type-parameter.h"
+
+void keep(Handler handler) {}
+
+// NEGATIVE CONTROL: a read-only integer parameter keeps its const
+u32 hold(u32 value) {
+    return value;
+}
+
+void install() {
+    keep(twice);
+}

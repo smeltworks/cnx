@@ -144,11 +144,19 @@ class DeferredTypes {
         // #1722: decided here, once, on the settled type -- a bare name that
         // settles to a scope type is cnx's own and never opaque.
         const isOpaqueHandle = isOpaqueType(TypeResolver.getTypeName(type));
-        if (type === parameter.type && !isOpaqueHandle) return parameter;
+        // A C function type, read from the header reading `settle` gave it
+        const isCFunctionType =
+          TTypeUtils.isHeaderNamed(type) && type.header?.noValue === "function";
+        if (type === parameter.type && !isOpaqueHandle && !isCFunctionType) {
+          return parameter;
+        }
         parametersChanged = true;
-        return isOpaqueHandle
-          ? { ...parameter, type, isOpaqueHandle }
-          : { ...parameter, type };
+        return {
+          ...parameter,
+          type,
+          ...(isOpaqueHandle ? { isOpaqueHandle } : {}),
+          ...(isCFunctionType ? { isCFunctionType } : {}),
+        };
       });
       if (returnType === symbol.returnType && !parametersChanged) {
         return symbol;

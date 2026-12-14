@@ -53,6 +53,9 @@ interface IFromASTDeps {
   /** ADR-072: whether the parameter is a register, decided once in 2.2 */
   isRegister: boolean;
 
+  /** Whether the parameter's type is a C function type (1.4's stamp) */
+  isCFunctionType: boolean;
+
   /** #1402: where a parameter's type is declared, for ADR-029/030 provenance */
   declarationOf: (typeName: string) => ISourceSite | undefined;
 }
@@ -88,6 +91,9 @@ class ParameterInputAdapter {
     const { name, typeName, mappedType, isConst } = planned;
     if (deps.isRegister) {
       return this._buildRegisterInput(name, typeName, mappedType);
+    }
+    if (deps.isCFunctionType) {
+      return this._buildCFunctionInput(name, typeName, mappedType);
     }
 
     // Check for callback type
@@ -166,6 +172,30 @@ class ParameterInputAdapter {
     );
   }
 
+  /**
+   * A parameter of a C function type, the same in the `.c` and the `.h`:
+   * C reads it as a pointer to the function, and it is written with no
+   * qualifier, since a qualifier would qualify the function type itself,
+   * which ISO C forbids (C11 6.7.3p9)
+   */
+  private static _buildCFunctionInput(
+    name: string,
+    baseType: string,
+    mappedType: string,
+  ): IParameterInput {
+    return {
+      name,
+      baseType,
+      mappedType,
+      isConst: false,
+      isArray: false,
+      isCallback: false,
+      isString: false,
+      isPassByValue: true,
+      isPassByReference: false,
+    };
+  }
+
   /** ADR-072: a register parameter, the same in the `.c` and the `.h` */
   private static _buildRegisterInput(
     name: string,
@@ -204,6 +234,13 @@ class ParameterInputAdapter {
     const mappedType = deps.mapType(param.type);
     if (param.isRegister) {
       return this._buildRegisterInput(
+        param.emittedName,
+        param.type,
+        mappedType,
+      );
+    }
+    if (param.isCFunctionType) {
+      return this._buildCFunctionInput(
         param.emittedName,
         param.type,
         mappedType,

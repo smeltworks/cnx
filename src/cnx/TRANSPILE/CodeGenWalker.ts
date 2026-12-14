@@ -3365,6 +3365,7 @@ class CodeGenWalker {
         passing,
         isOpaqueHandle: registered.isOpaqueHandle ?? false,
         isRegister: registered.isRegister ?? false,
+        isCFunctionType: registered.isCFunctionType ?? false,
         declarationOf: (typeName) => this.host.state.declarationOf(typeName),
       },
     );

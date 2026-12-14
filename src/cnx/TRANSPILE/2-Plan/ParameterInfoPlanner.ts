@@ -54,9 +54,10 @@ class ParameterInfoPlanner {
     // asking again. No shape of the parameter is excepted: an array of handles
     // is an array of pointers (#996), and the `!isArray` this once carried is
     // what left `Dev[2] arr` as `Dev arr[2]`.
-    const isOpaqueHandle =
-      ParameterByValue.settledParameters(functionName, state)[paramIndex]
-        ?.isOpaqueHandle === true;
+    const settled = ParameterByValue.settledParameters(functionName, state)[
+      paramIndex
+    ];
+    const isOpaqueHandle = settled?.isOpaqueHandle === true;
 
     // Determine isStruct: for callback-compatible params, both typedef AND type info matter
     // - If typedef says pointer AND it's actually a struct, use -> access (isStruct=true)
@@ -64,9 +65,7 @@ class ParameterInfoPlanner {
     //   (primitives use forcePointerSemantics for dereference instead)
     // Issue #958: C-header typedef struct types are always treated as struct (pointer semantics)
     // ADR-072: a register parameter is a pointer to its layout in C and C++
-    const isRegister =
-      ParameterByValue.settledParameters(functionName, state)[paramIndex]
-        ?.isRegister === true;
+    const isRegister = settled?.isRegister === true;
 
     const isStruct =
       (typeInfo.isStruct && !passing.byValue) || isOpaqueHandle || isRegister;
@@ -110,6 +109,7 @@ class ParameterInfoPlanner {
       isOpaqueHandle,
       isPassByValue: passing.byValue,
       isRegister,
+      isCFunctionType: settled?.isCFunctionType === true || undefined,
     };
   }
 
