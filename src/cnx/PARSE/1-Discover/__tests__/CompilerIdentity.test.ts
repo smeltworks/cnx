@@ -1,0 +1,123 @@
+/**
+ * #1542 ruling 10's "same driver" question: the signedness flag is kept for
+ * the database's own compiler, so one binary spelled two ways (the database's
+ * absolute argv[0], the override's bare `PATH` name) must not read as a
+ * replacement -- and two binaries must not read as one.
+ */
+import { describe, expect, it } from "vitest";
+import CompilerIdentity from "../CompilerIdentity";
+import IFileSystem from "../../../types/IFileSystem";
+import TestFileSystem from "../../../types/__testUtils__/TestFileSystem";
+
+const fsWith = (paths: string[]): IFileSystem =>
+  TestFileSystem.with({
+    readFile: (path: string) => {
+      if (!paths.includes(path)) throw new Error(`File not found: ${path}`);
+      return "";
+    },
+    exists: (path: string) => paths.includes(path),
+    isDirectory: () => false,
+    isFile: (path: string) => paths.includes(path),
+    readdir: () => [],
+    stat: () => ({ mtimeMs: 0 }),
+  });
+
+describe("CompilerIdentity.sameBinary", () => {
+  it("one spelling is one compiler, whatever the filesystem holds", () => {
+    expect(CompilerIdentity.sameBinary("gcc", "gcc", {}, fsWith([]))).toBe(
+      true,
+    );
+  });
+
+  // The compile database's argv[0] is absolute; CNX_CROSS_COMPILER is what
+  // the user typed, resolved by the shell along PATH. One binary, both
+  // spellings.
+  it("a bare name found on PATH is the absolute binary it reaches", () => {
+    const fs = fsWith(["/usr/bin/arm-none-eabi-gcc"]);
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/bin/arm-none-eabi-gcc",
+        "arm-none-eabi-gcc",
+        { PATH: "/usr/bin" },
+        fs,
+      ),
+    ).toBe(true);
+    // The same question asked in the other order.
+    expect(
+      CompilerIdentity.sameBinary(
+        "arm-none-eabi-gcc",
+        "/usr/bin/arm-none-eabi-gcc",
+        { PATH: "/usr/bin" },
+        fs,
+      ),
+    ).toBe(true);
+  });
+
+  // Two toolchains on PATH, both holding arm-none-eabi-gcc: the shell -- and
+  // so the probe -- would run the first one, which is not the binary the
+  // database's absolute path names.
+  it("the first PATH hit decides, and another binary is not the same", () => {
+    const fs = fsWith([
+      "/opt/older/arm-none-eabi-gcc",
+      "/usr/bin/arm-none-eabi-gcc",
+    ]);
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/bin/arm-none-eabi-gcc",
+        "arm-none-eabi-gcc",
+        { PATH: "/opt/older:/usr/bin" },
+        fs,
+      ),
+    ).toBe(false);
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/bin/arm-none-eabi-gcc",
+        "arm-none-eabi-gcc",
+        { PATH: "/usr/bin:/opt/older" },
+        fs,
+      ),
+    ).toBe(true);
+  });
+
+  // A name that resolves to no file carries no information: a mock
+  // filesystem, an uninstalled toolchain, an empty PATH. Then only the
+  // exact spelling decides, and a failed lookup never invents a match.
+  it("resolves to nothing: only the exact spelling decides", () => {
+    const fs = fsWith([]);
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/bin/gcc",
+        "gcc",
+        { PATH: "/usr/bin" },
+        fs,
+      ),
+    ).toBe(false);
+    expect(CompilerIdentity.sameBinary("/usr/bin/gcc", "gcc", {}, fs)).toBe(
+      false,
+    );
+  });
+
+  it("an absolute path only counts when that file exists", () => {
+    const fs = fsWith(["/usr/bin/gcc"]);
+    expect(
+      CompilerIdentity.sameBinary("/usr/bin/gcc", "/usr/bin/gcc", {}, fs),
+    ).toBe(true);
+    expect(
+      CompilerIdentity.sameBinary("/usr/bin/gcc", "/opt/gcc", {}, fs),
+    ).toBe(false);
+  });
+
+  it("reads Path when PATH is unset", () => {
+    // Windows names it `Path`; the lookup itself is platform-agnostic,
+    // so the fallback branch is exercised here with POSIX paths.
+    const fs = fsWith(["/usr/bin/gcc"]);
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/bin/gcc",
+        "gcc",
+        { Path: "/usr/bin" },
+        fs,
+      ),
+    ).toBe(true);
+  });
+});

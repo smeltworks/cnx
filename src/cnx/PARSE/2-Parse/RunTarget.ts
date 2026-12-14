@@ -23,6 +23,7 @@ import TargetDescriptions from "./TargetDescriptions";
 import DeclarationSite from "../../utils/DeclarationSite";
 import CodedErrorText from "../../utils/CodedErrorText";
 import BuildMachine from "../../utils/BuildMachine";
+import CROSS_COMPILER_VARIABLE from "../../types/CROSS_COMPILER_VARIABLE";
 import FormError from "./FormError";
 import TARGET_DESCRIPTION_FIELDS from "./TARGET_DESCRIPTION_FIELDS";
 import type ITranspileError from "../../types/ITranspileError";
@@ -517,9 +518,17 @@ class RunTarget {
     buildMachinePlatform: string,
     known: string,
   ): string {
+    // Devin review: "Name the target" alone sends a macOS or Windows user
+    // into E0516 -- the named row's probe rejects a compiler that does not
+    // describe it -- so the help names the route that works: the configured
+    // compiler (#1542's probe) is what makes another machine's row usable.
     return (
       `'${BuildMachine.TARGET}' names the catalog row for the build machine, and no row's host_platform is this machine's ('${buildMachinePlatform}'). ` +
-      `Name the target, or add a row for this machine to the catalog (ADR-049). ${known}`
+      `Name a target this catalog has a row for, and give the run a compiler that describes it: ` +
+      // The name comes from the constant, not spelled here: one module
+      // owns the variable's spelling.
+      `\`${CROSS_COMPILER_VARIABLE}\` names one, and the data-model probe (#1542) rejects one that disagrees with the row. ` +
+      `A row for this machine can be added in a source checkout; a row added to an installed package is lost on upgrade (ADR-049). ${known}`
     );
   }
 

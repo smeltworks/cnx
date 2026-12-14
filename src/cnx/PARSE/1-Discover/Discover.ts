@@ -2,6 +2,7 @@ import { basename, dirname, join, resolve } from "node:path";
 
 import Installation from "./Installation";
 import type ITargetCatalogFile from "./types/ITargetCatalogFile";
+import CompilerIdentity from "./CompilerIdentity";
 import CppEntryPointScanner from "./CppEntryPointScanner";
 import DependencyGraph from "./DependencyGraph";
 import FileDiscovery from "./FileDiscovery";
@@ -402,9 +403,13 @@ class Discover {
     // The compiler the headers are read with: `CNX_CROSS_COMPILER`, else the
     // compile database's. The signedness flag belongs to the database's
     // command line: it describes the driver that line names, so it travels
-    // with that driver — an override naming the SAME driver keeps the flag
-    // (it is still the same compiler's build), and only a replacement naming
-    // a DIFFERENT one brings its own defaults instead (#1542 ruling 10).
+    // with that driver — an override naming the SAME compiler keeps the
+    // flag (it is still the same compiler's build), and only a replacement
+    // naming a DIFFERENT one brings its own defaults instead (#1542 ruling
+    // 10). "Same compiler" is a binary question, not a spelling one:
+    // `/usr/bin/arm-none-eabi-gcc` and `arm-none-eabi-gcc` are one compiler
+    // two ways, so `CompilerIdentity` answers it by resolved path, falling
+    // back to exact spelling when a name resolves to no file.
     const crossCompiler = CrossCompilerVariable.compiler(process.env);
     return Discover._frozen({
       cnxFiles: files.cnxFiles,
@@ -445,7 +450,14 @@ class Discover {
           : null,
         configuredCompiler: crossCompiler ?? this.anchor.compiler,
         charFlag:
-          crossCompiler === null || crossCompiler === this.anchor.compiler
+          crossCompiler === null ||
+          (this.anchor.compiler !== null &&
+            CompilerIdentity.sameBinary(
+              crossCompiler,
+              this.anchor.compiler,
+              process.env,
+              this.fs,
+            ))
             ? this.anchor.charFlag
             : null,
       },

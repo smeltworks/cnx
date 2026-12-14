@@ -7,7 +7,6 @@ import RunTarget from "../../../../../cnx/PARSE/2-Parse/RunTarget";
 import TargetCatalogFile from "../../../../TargetCatalogFile";
 import TargetDescriptions from "../../../../../cnx/PARSE/2-Parse/TargetDescriptions";
 import TargetCatalogParser from "../../../../../cnx/PARSE/2-Parse/TargetCatalogParser";
-import BuildMachine from "../../../../../cnx/utils/BuildMachine";
 import type ITargetDirective from "../../../../../cnx/types/ITargetDirective";
 import type ITargetDescription from "../../../../../cnx/types/ITargetDescription";
 import type IPlatformIOProject from "../../../../../cnx/types/IPlatformIOProject";
@@ -29,6 +28,12 @@ const catalogOn = (machine: string) =>
     machine,
   );
 
+// The machine the helpers below stand in for: `host` resolving (or not)
+// is one fixed machine's fact here, not the runner's -- on a machine the
+// catalog has no row for, these fixtures would assert different results.
+const pinnedMachine = "linux-x64";
+const pinnedCatalog = catalogOn(pinnedMachine);
+
 /** A file that declares `#pragma target <name>` at `line`, or nothing */
 function file(sourcePath: string, name?: string, line = 1) {
   const directives: ITargetDirective[] = name
@@ -40,8 +45,8 @@ function file(sourcePath: string, name?: string, line = 1) {
 function resolve(files: ReturnType<typeof file>[], option?: string) {
   return RunTarget.resolve({
     option,
-    catalog,
-    buildMachinePlatform: BuildMachine.platform(),
+    catalog: pinnedCatalog,
+    buildMachinePlatform: pinnedMachine,
     files,
   });
 }
@@ -196,8 +201,8 @@ describe("RunTarget.resolve", () => {
 
     function resolveInline(...files: ITargetDirective[][]) {
       return RunTarget.resolve({
-        catalog,
-        buildMachinePlatform: BuildMachine.platform(),
+        catalog: pinnedCatalog,
+        buildMachinePlatform: pinnedMachine,
         files: files.map((directives, i) => ({
           sourcePath: `f${i}.cnx`,
           directives,
@@ -361,8 +366,8 @@ describe("RunTarget.resolve", () => {
       extra: { option?: string; pioEnv?: string; pragma?: string } = {},
     ) {
       return RunTarget.resolve({
-        catalog,
-        buildMachinePlatform: BuildMachine.platform(),
+        catalog: pinnedCatalog,
+        buildMachinePlatform: pinnedMachine,
         platformio,
         option: extra.option,
         pioEnv: extra.pioEnv,
@@ -606,6 +611,12 @@ describe("RunTarget.resolve and the build machine", () => {
           ),
         }),
       ]);
+      // The help must name the route that works from another machine: a
+      // row plus a compiler whose probe describes it. "Name the target"
+      // alone lands the user in E0516.
+      expect(
+        target.kind === "rejected" && target.errors[0]?.helpText,
+      ).toContain("CNX_CROSS_COMPILER");
     },
   );
 

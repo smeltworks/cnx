@@ -42,8 +42,11 @@ describe("TargetToolchain.gccFor", () => {
     },
   );
 
-  it("compiles the build machine's row with the machine's own gcc", () => {
-    expect(TargetToolchain.gccFor(row("host"), true)).toEqual({
+  // Which row `host` denotes is the runner's fact, and on a machine the
+  // catalog has no row for there is no host row; the toolchain question is
+  // the row plus the Boolean, so this names one fixed row, not `host`.
+  it("compiles a build machine's row with that machine's own gcc", () => {
+    expect(TargetToolchain.gccFor(row("linux-x86_64"), true)).toEqual({
       driverPrefix: "",
       archFlags: [],
       cmsisCore: false,

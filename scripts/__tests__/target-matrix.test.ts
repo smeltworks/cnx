@@ -121,6 +121,28 @@ describe("TargetMatrix.preflight", () => {
       "catalog row 'atmega328p' disagrees with its compiler: avr-gcc: not found",
     ]);
   });
+
+  // A machine the catalog has no row for has no host cell at all -- a
+  // missing fact to report once, not a `hostToolchain` TypeError per
+  // fixture.
+  it("reports the machine no row describes, once, naming it", () => {
+    const problems = TargetMatrix.preflight(
+      (_unit, _mode, _toolchain) => ({ valid: true }),
+      "darwin-arm64",
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("no catalog row describes 'darwin-arm64'");
+    expect(problems[0]).toContain("host_platforms are");
+  });
+
+  it("asks nothing of a machine the catalog does name", () => {
+    expect(
+      TargetMatrix.hostRowProblems(TargetMatrix.allRows(), "linux-x64"),
+    ).toEqual([]);
+    expect(TargetMatrix.hostRowProblems([], "linux-x64")).toEqual([
+      expect.stringContaining("host_platforms are none"),
+    ]);
+  });
 });
 
 describe("TargetMatrix.catalogRows", () => {

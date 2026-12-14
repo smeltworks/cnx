@@ -1,6 +1,5 @@
 import Installation from "../Installation";
 import NodeFileSystem from "../NodeFileSystem";
-import BuildMachine from "../../../utils/BuildMachine";
 import noIncludes from "./noIncludes";
 import type IPipelineFile from "../types/IPipelineFile";
 import type ISourceGraph from "../types/ISourceGraph";
@@ -53,7 +52,10 @@ function testSourceGraph(
     targetCatalog: {
       path: catalog,
       text: NodeFileSystem.instance.readFile(catalog),
-      buildMachinePlatform: BuildMachine.platform(),
+      // Pinned, not the runner: which row `host` denotes must not depend on
+      // which machine runs the suite (a unit test asserts the same thing
+      // everywhere), and the graph stands in for one 1.1 read.
+      buildMachinePlatform: "linux-x64",
     },
   };
 }

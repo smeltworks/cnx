@@ -18,12 +18,18 @@ function row(name: string): ITargetDescription {
   return description!;
 }
 
+// Pinned machine: whether a row is the build machine's is the fixture's
+// claim, not the runner's -- on an AArch64 runner a `linux-x86_64` row
+// would not be one, and on a machine with no row `host` denotes nothing.
 const target = (row: ITargetDescription, name = row.name) =>
-  TestResolvedTarget.of(row, { name });
+  TestResolvedTarget.of(row, { name, platform: "linux-x64" });
 
 describe("HeaderCompiler.of", () => {
+  // `host` resolves to the runner's row, or to nothing on a machine with
+  // no row -- the toolchain answer is the row plus the pinned-machine Boolean
+  // above, so this names the row.
   it.each([
-    ["host", "gcc", []],
+    ["linux-x86_64", "gcc", []],
     ["atmega328p", "avr-gcc", ["-mmcu=atmega328p"]],
     ["cortex-m7", "arm-none-eabi-gcc", ["-mthumb", "-mcpu=cortex-m7"]],
   ])("reads %s's headers with %s", (name, driver, flags) => {
@@ -233,9 +239,13 @@ describe("HeaderCompiler.disagreement (#1542 ruling 10)", () => {
           originalFile: "data-model.c",
         }),
     };
-    expect(await HeaderCompiler.disagreement(broken, target(row("host")))).toBe(
-      "avr-gcc: error: unrecognized option '-mthumb'",
-    );
+    // The row named `host`, pinned -- the name is what the message says.
+    expect(
+      await HeaderCompiler.disagreement(
+        broken,
+        target(row("linux-x86_64"), "host"),
+      ),
+    ).toBe("avr-gcc: error: unrecognized option '-mthumb'");
   });
 });
 

@@ -48,8 +48,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   each with a `host_platform`, and `host` names the one matching the running machine. It was
   one row describing x86-64 Linux, so on AArch64 Linux, where plain `char` is unsigned, it
   stated a false fact and the target matrix's probe refused to run. On a machine no row
-  describes, `host` is E0510, naming the machine's platform. A diagnostic names the target as
-  the program did, so it reads `host` on every machine.
+  describes, `host` is E0510, naming the machine's platform. A build machine no row describes
+  — macOS, Windows — used to get the x86-64 Linux row whatever it ran on, and loses it now,
+  `host`, `#pragma target host` and PlatformIO's `platform = native` alike: until a row names
+  that machine, name a catalog row explicitly and give the run a compiler that describes it
+  (`CNX_CROSS_COMPILER`, accepted only when #1542's data-model probe agrees with the row).
+  A diagnostic names the target as the program did, so it reads `host` on every machine.
 
 ### Fixed
 
@@ -104,8 +108,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the driver the database names: each flag is recorded for the driver of the
   command that set it, so in a mixed C/C++ database another driver's flag
   never answers for the probing one — `CNX_CROSS_COMPILER` drops the flag
-  when it names a different driver, and keeps it when it repeats the same
-  one.
+  when it names a different compiler binary, and keeps it when it repeats
+  the same one, including one spelled differently: the override counts as
+  the same compiler when both names resolve to one binary, the bare name
+  found along `PATH` the absolute path the database wrote.
 
 ## [0.4.1] - 2026-11-29
 

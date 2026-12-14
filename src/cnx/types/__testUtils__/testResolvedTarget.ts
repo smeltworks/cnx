@@ -3,6 +3,16 @@ import type TResolvedTarget from "../TResolvedTarget";
 import type ITargetDescription from "../ITargetDescription";
 
 /**
+ * The machine a fixture that does not name one is on: a pinned `linux-x64`,
+ * not the runner. Read from the real machine, the same fixture asserted a
+ * different `isBuildMachine` on an x86-64 and an AArch64 runner, and asserted
+ * nothing at all on a machine the catalog has no row for -- a unit test may
+ * not depend on which machine runs it. A fixture that wants the runner says
+ * so in `platform`.
+ */
+const testMachine = "linux-x64";
+
+/**
  * A settled run target a test supplies.
  *
  * The five hand-written `kind: "resolved"` literals this replaces set the
@@ -35,7 +45,7 @@ class TestResolvedTarget {
       description,
       isBuildMachine: BuildMachine.describes(
         description,
-        given.platform ?? BuildMachine.platform(),
+        given.platform ?? testMachine,
       ),
     };
   }

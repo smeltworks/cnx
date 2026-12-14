@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import ProgramChecks from "../ProgramChecks";
-import BuildMachine from "../../../utils/BuildMachine";
 import TestResolvedTarget from "../../../types/__testUtils__/testResolvedTarget";
 import type IProgram from "../../../types/IProgram";
 import type ITargetDescription from "../../../types/ITargetDescription";
@@ -23,8 +22,8 @@ describe("ProgramChecks.runTarget — whether the run goes on (#1922 review)", (
     const checked = ProgramChecks.runTarget(
       programWith(
         TestResolvedTarget.of(
-          { host_platform: BuildMachine.platform() } as ITargetDescription,
-          { name: "host", source: "option" },
+          { host_platform: "linux-x64" } as ITargetDescription,
+          { name: "host", source: "option", platform: "linux-x64" },
         ),
       ),
       false,

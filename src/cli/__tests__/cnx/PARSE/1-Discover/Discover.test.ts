@@ -441,6 +441,133 @@ describe("Discover", () => {
       // answer for gcc's probe.
       expect(graph.anchor.charFlag).toBe("-funsigned-char");
     });
+
+    // One binary, two spellings: the database's argv[0] is the absolute
+    // path, the override repeats it as the bare name the shell resolves
+    // along PATH. Only a replacement naming a DIFFERENT compiler brings
+    // its own defaults -- dropping the flag for the same compiler would
+    // misreport its signedness to its own probe.
+    it("keeps it when the override resolves to the database's binary", () => {
+      const savedPath = process.env.PATH;
+      delete process.env.CNX_CROSS_COMPILER;
+      process.env.PATH = "/usr/bin";
+      try {
+        fs = project();
+        fs.addFile("/proj/cnx.config.json", "{}");
+        fs.addFile(
+          "/proj/compile_commands.json",
+          JSON.stringify([
+            {
+              directory: "/proj",
+              file: "/proj/src/app.c",
+              command:
+                "/usr/bin/arm-none-eabi-gcc -fsigned-char -c /proj/src/app.c",
+            },
+          ]),
+        );
+        fs.addFile("/usr/bin/arm-none-eabi-gcc", "");
+        process.env.CNX_CROSS_COMPILER = "arm-none-eabi-gcc";
+
+        const { graph, errors } = Discover.run(
+          { kind: "files" },
+          RunAnchor.at(settings.input, null, settings, fs),
+          settings,
+          fs,
+          [],
+        );
+
+        expect(errors).toEqual([]);
+        expect(graph.anchor.configuredCompiler).toBe("arm-none-eabi-gcc");
+        expect(graph.anchor.charFlag).toBe("-fsigned-char");
+      } finally {
+        delete process.env.CNX_CROSS_COMPILER;
+        if (savedPath === undefined) delete process.env.PATH;
+        else process.env.PATH = savedPath;
+      }
+    });
+
+    // Two toolchains carry the same basename: the shell -- and so the probe
+    // -- would run PATH's first hit, which is not the binary the database
+    // named. Different binaries, so the replacement brings its own defaults.
+    it("drops it when the override resolves to another binary on PATH", () => {
+      const savedPath = process.env.PATH;
+      delete process.env.CNX_CROSS_COMPILER;
+      process.env.PATH = "/opt/older:/usr/bin";
+      try {
+        fs = project();
+        fs.addFile("/proj/cnx.config.json", "{}");
+        fs.addFile(
+          "/proj/compile_commands.json",
+          JSON.stringify([
+            {
+              directory: "/proj",
+              file: "/proj/src/app.c",
+              command:
+                "/usr/bin/arm-none-eabi-gcc -funsigned-char -c /proj/src/app.c",
+            },
+          ]),
+        );
+        fs.addFile("/opt/older/arm-none-eabi-gcc", "");
+        fs.addFile("/usr/bin/arm-none-eabi-gcc", "");
+        process.env.CNX_CROSS_COMPILER = "arm-none-eabi-gcc";
+
+        const { graph, errors } = Discover.run(
+          { kind: "files" },
+          RunAnchor.at(settings.input, null, settings, fs),
+          settings,
+          fs,
+          [],
+        );
+
+        expect(errors).toEqual([]);
+        expect(graph.anchor.configuredCompiler).toBe("arm-none-eabi-gcc");
+        expect(graph.anchor.charFlag).toBeNull();
+      } finally {
+        delete process.env.CNX_CROSS_COMPILER;
+        if (savedPath === undefined) delete process.env.PATH;
+        else process.env.PATH = savedPath;
+      }
+    });
+
+    // Neither name resolves to a file the run can see: a failed lookup is
+    // no evidence two names differ, and inventing equality would keep a
+    // foreign compiler's flag. Only the exact spelling decides there.
+    it("falls back to the exact spelling when neither resolves to a file", () => {
+      const savedPath = process.env.PATH;
+      delete process.env.CNX_CROSS_COMPILER;
+      process.env.PATH = "/usr/bin";
+      try {
+        fs = project();
+        fs.addFile("/proj/cnx.config.json", "{}");
+        fs.addFile(
+          "/proj/compile_commands.json",
+          JSON.stringify([
+            {
+              directory: "/proj",
+              file: "/proj/src/app.c",
+              command: "/usr/bin/gcc -funsigned-char -c /proj/src/app.c",
+            },
+          ]),
+        );
+        // No /usr/bin/gcc in the run's filesystem.
+        process.env.CNX_CROSS_COMPILER = "gcc";
+
+        const { graph, errors } = Discover.run(
+          { kind: "files" },
+          RunAnchor.at(settings.input, null, settings, fs),
+          settings,
+          fs,
+          [],
+        );
+
+        expect(errors).toEqual([]);
+        expect(graph.anchor.charFlag).toBeNull();
+      } finally {
+        delete process.env.CNX_CROSS_COMPILER;
+        if (savedPath === undefined) delete process.env.PATH;
+        else process.env.PATH = savedPath;
+      }
+    });
   });
 
   // #2221 review: the root is walked again on every run, so a marker created

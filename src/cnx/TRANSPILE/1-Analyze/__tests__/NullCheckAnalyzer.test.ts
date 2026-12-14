@@ -11,7 +11,6 @@ import ProgramLowering from "../../../PARSE/2-Parse/ProgramLowering";
 import TranspileState from "../../TranspileState";
 import settleSource from "./settleSource";
 import testAnalysisContext from "./testAnalysisContext";
-import BuildMachine from "../../../utils/BuildMachine";
 import TestResolvedTarget from "../../../types/__testUtils__/testResolvedTarget";
 import type ITargetDescription from "../../../types/ITargetDescription";
 
@@ -40,9 +39,9 @@ function contextOf(tree: ReturnType<typeof parse>) {
       {
         pointer_bits: 64,
         int_bits: 32,
-        host_platform: BuildMachine.platform(),
+        host_platform: "linux-x64",
       } as ITargetDescription,
-      { name: "host" },
+      { name: "host", platform: "linux-x64" },
     ),
   );
   return testAnalysisContext(state);
