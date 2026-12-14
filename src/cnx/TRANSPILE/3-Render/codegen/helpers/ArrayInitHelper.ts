@@ -12,6 +12,7 @@
  */
 
 import invariant from "../../../../utils/invariant";
+import ComplianceAnnotations from "../../../2-Plan/ComplianceAnnotations";
 import UnnamedPlaceSpelling from "./UnnamedPlaceSpelling";
 import type TranspileState from "../../../TranspileState";
 import type IPlannedWholeArrayWrite from "../../../2-Plan/types/IPlannedWholeArrayWrite";
@@ -262,8 +263,8 @@ class ArrayInitHelper {
   static fillAll(
     value: string,
     size: number | null,
-    indexed = false,
-    cppMode = false,
+    indexed: boolean,
+    cppMode: boolean,
   ): string {
     if (indexed) {
       invariant(
@@ -271,7 +272,9 @@ class ArrayInitHelper {
         "E0866 rejects a fill other than zero whose size does not fold, in pass 2.1",
       );
     } else if (size === null) {
-      return cppMode ? `{${value}}` : "{0}";
+      return cppMode
+        ? `{${value}}`
+        : `{0} ${ComplianceAnnotations.render(ComplianceAnnotations.ZERO_FILL)}`;
     } else if (value === "0" || value === '""') {
       return `{${value}}`;
     }

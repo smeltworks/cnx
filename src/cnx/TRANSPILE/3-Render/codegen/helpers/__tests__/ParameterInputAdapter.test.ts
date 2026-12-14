@@ -634,9 +634,9 @@ describe("ParameterInputAdapter", () => {
    * `Dev arr[2]`, an array of an incomplete type, in both files.
    */
   // A C function type (`typedef uint8_t Handler(int32_t);`) as a
-  // parameter's type, which 2.2 passes by value: a qualifier would qualify
-  // the function type itself, so a read-only one is written bare in both
-  // files
+  // parameter's type, which 2.2 passes by value: C reads it as a pointer to
+  // the function, and it is written as that pointer, with no const, as a
+  // callback's is (ADR-071), in both files
   describe("a parameter of a C function type", () => {
     it.each([
       ["C", "*"],
@@ -650,7 +650,7 @@ describe("ParameterInputAdapter", () => {
         },
       );
       expect(ParameterSignatureBuilder.build(input, refSuffix)).toBe(
-        "Handler handler",
+        "Handler *handler",
       );
     });
 
@@ -668,7 +668,7 @@ describe("ParameterInputAdapter", () => {
         { mapType: (t: string) => t },
       );
       expect(ParameterSignatureBuilder.build(input, "*")).toBe(
-        "Handler handler",
+        "Handler *handler",
       );
     });
 

@@ -29,15 +29,15 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-uint8_t bytes[NDIM] = {0};
+uint8_t bytes[NDIM] = {0} /* MISRA C:2012 Rule 9.3: zero fill written {0} (the array's size is a macro cnx does not fold, so the fill cannot list every element, and {0} is the only partial list the rule allows). */;
 
-Color colors[NDIM] = {0};
+Color colors[NDIM] = {0} /* MISRA C:2012 Rule 9.3: zero fill written {0} (the array's size is a macro cnx does not fold, so the fill cannot list every element, and {0} is the only partial list the rule allows). */;
 
-bool flags[NDIM] = {0};
+bool flags[NDIM] = {0} /* MISRA C:2012 Rule 9.3: zero fill written {0} (the array's size is a macro cnx does not fold, so the fill cannot list every element, and {0} is the only partial list the rule allows). */;
 
-uint8_t rows[NDIM][2] = {0};
+uint8_t rows[NDIM][2] = {0} /* MISRA C:2012 Rule 9.3: zero fill written {0} (the array's size is a macro cnx does not fold, so the fill cannot list every element, and {0} is the only partial list the rule allows). */;
 
-Packet packet = { .data = {0} };
+Packet packet = { .data = {0} /* MISRA C:2012 Rule 9.3: zero fill written {0} (the array's size is a macro cnx does not fold, so the fill cannot list every element, and {0} is the only partial list the rule allows). */ };
 
 int main(void) {
     bytes[0] = 1U;

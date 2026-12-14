@@ -14,7 +14,7 @@
 
 #include <stdint.h>
 
-Packet packet = { .data = {0} };
+Packet packet = { .data = {0} /* MISRA C:2012 Rule 9.3: zero fill written {0} (the array's size is a macro cnx does not fold, so the fill cannot list every element, and {0} is the only partial list the rule allows). */ };
 
 int main(void) {
     packet.data[0] = 1U;

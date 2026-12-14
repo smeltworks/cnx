@@ -120,6 +120,16 @@ class ComplianceAnnotations {
     why: "an escape another character follows is not terminated, so the literal does not show where it ends",
   };
 
+  /**
+   * #2602: a zero fill of an array whose size cnx does not fold is written
+   * `{0}`, the one list that leaves members out which the rule allows.
+   */
+  static readonly ZERO_FILL: IComplianceAnnotation = {
+    citation: `${ComplianceAnnotations.MISRA} 9.3`,
+    what: "zero fill written {0}",
+    why: "the array's size is a macro cnx does not fold, so the fill cannot list every element, and {0} is the only partial list the rule allows",
+  };
+
   /** #2332: each arm of `?:` that builds a temporary is built in its own branch. */
   static readonly TERNARY_ARM: IComplianceAnnotation = {
     citation: "C11 6.5.15p4, C++ [expr.cond]",
@@ -275,6 +285,7 @@ class ComplianceAnnotations {
       ComplianceAnnotations.OR_OPERAND,
       ComplianceAnnotations.TERNARY_ARM,
       ComplianceAnnotations.ESCAPE_TERMINATED,
+      ComplianceAnnotations.ZERO_FILL,
       ComplianceAnnotations.STATIC_VALUE,
       ComplianceAnnotations.NULL_POINTER,
       ComplianceAnnotations.ZERO_TO_CLEAR_PROMOTION,
