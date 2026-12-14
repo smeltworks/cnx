@@ -14,7 +14,7 @@
 
 #include <stdint.h>
 
-Packet packet = { .data = {0U} };
+Packet packet = { .data = {0} };
 
 int main(void) {
     packet.data[0] = 1U;

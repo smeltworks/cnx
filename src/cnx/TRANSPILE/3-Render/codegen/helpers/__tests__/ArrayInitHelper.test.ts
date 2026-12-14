@@ -192,8 +192,12 @@ describe("ArrayInitHelper", () => {
       expect(ArrayInitHelper.fillAll('"ab"', 2)).toBe('{"ab", "ab"}');
     });
 
-    it("leaves a fill whose size did not fold as C's {v}", () => {
-      expect(ArrayInitHelper.fillAll("7U", null)).toBe("{7U}");
+    it("writes a fill whose size did not fold, a zero (E0866), as {0} in C and {v} in C++", () => {
+      expect(ArrayInitHelper.fillAll("0U", null)).toBe("{0}");
+      expect(ArrayInitHelper.fillAll("Color__RED", null)).toBe("{0}");
+      expect(ArrayInitHelper.fillAll("Color__RED", null, false, true)).toBe(
+        "{Color__RED}",
+      );
     });
 
     it("leaves a zero or empty-string fill as {v}, which C zero-fills", () => {

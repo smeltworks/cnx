@@ -3318,6 +3318,7 @@ class CodeGenWalker {
         fillValue,
         this.filePlan.fillSizes.get(expr) ?? null,
         this.filePlan.indexedLists.has(expr),
+        this.host.state.cppMode,
       );
     }
 

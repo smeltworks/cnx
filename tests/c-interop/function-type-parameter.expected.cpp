@@ -15,7 +15,7 @@
 
 #include <stdint.h>
 
-void keep(Handler handler) {
+void keep(Handler *handler) {
 }
 
 // NEGATIVE CONTROL: a read-only integer parameter keeps its const
@@ -25,7 +25,7 @@ uint32_t hold(const uint32_t value) {
 
 // A function type whose parameter is a pointer, the shape most C callbacks
 // take, is one too
-void notify(Notify callback) {
+void notify(Notify *callback) {
 }
 
 // NEGATIVE CONTROL: a typedef whose spelling ends in `)` names no function
@@ -48,7 +48,7 @@ void forward(const HandlerPointer handler) {
 
 // A parameter of a C function type is already the pointer C passes, so it
 // is passed on as written, never by its address
-void relay(Handler handler) {
+void relay(Handler *handler) {
     register_handler(handler);
 }
 

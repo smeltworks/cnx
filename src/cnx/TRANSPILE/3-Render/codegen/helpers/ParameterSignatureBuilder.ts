@@ -113,7 +113,12 @@ class ParameterSignatureBuilder {
         param.isCFunctionType === true,
       ),
     );
-    return `${constMod}${param.mappedType} ${param.name}`;
+    // A parameter of a C function type is a pointer to the function (C11
+    // 6.7.6.3p8), and is written as one: cppcheck's Rule 8.2 check reads
+    // `Handler handler` as a declarator whose parameters have no names
+    const declarator =
+      param.isCFunctionType === true ? `*${param.name}` : param.name;
+    return `${constMod}${param.mappedType} ${declarator}`;
   }
 
   /**

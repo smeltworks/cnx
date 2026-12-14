@@ -254,15 +254,25 @@ class ArrayInitHelper {
   /**
    * A fill-all's list (ADR-035): its value once per slot of its level, the
    * count 2.2 planned (#2110). C fills every slot `{v}` leaves out with zero,
-   * so a zero or empty-string fill, or a size that does not fold, stays `{v}`.
+   * so a zero or empty-string fill stays `{v}`. A size that does not fold is
+   * a zero fill (E0866), which C writes `{0}`: the one partial list MISRA
+   * C:2012 Rule 9.3 allows, where `{0U}` leaves the rest out. C++ keeps
+   * `{v}`, since it converts no `0` to an enum.
    */
-  static fillAll(value: string, size: number | null, indexed = false): string {
+  static fillAll(
+    value: string,
+    size: number | null,
+    indexed = false,
+    cppMode = false,
+  ): string {
     if (indexed) {
       invariant(
         size !== null,
         "E0866 rejects a fill other than zero whose size does not fold, in pass 2.1",
       );
-    } else if (size === null || value === "0" || value === '""') {
+    } else if (size === null) {
+      return cppMode ? `{${value}}` : "{0}";
+    } else if (value === "0" || value === '""') {
       return `{${value}}`;
     }
     return ArrayInitHelper.list(new Array<string>(size).fill(value), indexed);

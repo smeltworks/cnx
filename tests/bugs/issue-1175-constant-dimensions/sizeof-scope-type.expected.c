@@ -21,7 +21,7 @@
 typedef struct S__P {
     uint32_t a;
 } S__P;
-static const uint8_t S__buf[MACRO_N + 4] = {0U};
+static const uint8_t S__buf[MACRO_N + 4] = {0};
 
 uint8_t S__first(void) {
     return S__buf[0U];
