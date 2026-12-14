@@ -254,9 +254,28 @@ class ArrayInitHelper {
    * count 2.2 planned (#2110). C fills every slot `{v}` leaves out with zero,
    * so a zero or empty-string fill, or a size that does not fold, stays `{v}`.
    */
-  static fillAll(value: string, size: number | null): string {
-    if (size === null || value === "0" || value === '""') return `{${value}}`;
-    return `{${new Array<string>(size).fill(value).join(", ")}}`;
+  static fillAll(value: string, size: number | null, indexed = false): string {
+    if (indexed) {
+      invariant(
+        size !== null,
+        "E0866 rejects a fill other than zero whose size does not fold, in pass 2.1",
+      );
+    } else if (size === null || value === "0" || value === '""') {
+      return `{${value}}`;
+    }
+    return ArrayInitHelper.list(new Array<string>(size).fill(value), indexed);
+  }
+
+  /**
+   * A list's elements; `indexed` (`IFilePlan.indexedLists`) names each
+   * element's index, so a checker that counts a struct value as one field
+   * still sees every element initialized (MISRA C:2012 Rule 9.3)
+   */
+  static list(elements: readonly string[], indexed: boolean): string {
+    const written = indexed
+      ? elements.map((element, index) => `[${index}] = ${element}`)
+      : elements;
+    return `{${written.join(", ")}}`;
   }
 }
 

@@ -200,5 +200,24 @@ describe("ArrayInitHelper", () => {
       expect(ArrayInitHelper.fillAll("0", 4)).toBe("{0}");
       expect(ArrayInitHelper.fillAll('""', 4)).toBe('{""}');
     });
+
+    it("names each slot's index when the list is indexed", () => {
+      expect(ArrayInitHelper.fillAll("point", 3, true)).toBe(
+        "{[0] = point, [1] = point, [2] = point}",
+      );
+    });
+
+    it("refuses an indexed fill whose size did not fold", () => {
+      expect(() => ArrayInitHelper.fillAll("point", null, true)).toThrow(
+        "E0866 rejects a fill other than zero",
+      );
+    });
+  });
+
+  describe("list", () => {
+    it("keeps elements positional unless the list is indexed", () => {
+      expect(ArrayInitHelper.list(["a", "b"], false)).toBe("{a, b}");
+      expect(ArrayInitHelper.list(["a", "b"], true)).toBe("{[0] = a, [1] = b}");
+    });
   });
 });

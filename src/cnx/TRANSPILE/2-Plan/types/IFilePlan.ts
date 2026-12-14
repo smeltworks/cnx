@@ -244,6 +244,24 @@ interface IFilePlan {
    * whole array's list. A fill whose size does not fold is absent.
    */
   readonly fillSizes: ReadonlyMap<TExpressionOf<"arrayInitializer">, number>;
+  /**
+   * Each struct initializer built before its statement, into a temporary
+   * that is then its value: a C++ class with a constructor (#1534), or a
+   * struct with a `string<N>` field copied in (#2236) or a string a bounded
+   * array field is given (ADR-044). Render builds these, and a short-circuit
+   * operand holding one is lowered to an `if`, from this one set.
+   */
+  readonly builtStructInitializers: ReadonlySet<
+    TExpressionOf<"structInitializer">
+  >;
+  /**
+   * C only: each array initializer holding a struct value that is not a
+   * brace (a variable, a call, a built initializer). Each of its elements
+   * names its index, `{[0] = a, [1] = b}`: cppcheck's MISRA addon counts a
+   * struct value as the struct's first field, so `{a, b}` reads as a
+   * partially initialized array (Rule 9.3) though C initializes every element.
+   */
+  readonly indexedLists: ReadonlySet<TExpressionOf<"arrayInitializer">>;
   /** #1782: each assignment that writes a whole array, and its copy's shape */
   readonly wholeArrayWrites: ReadonlyMap<
     IAssignmentSyntax,

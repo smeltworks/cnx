@@ -3046,7 +3046,7 @@ class CodeGenWalker {
       return { fieldName, value };
     });
     const fields = this.withOmittedDefaults(typeName, written);
-    if (copied.length > 0 || narrowed.length > 0) {
+    if (this.filePlan.builtStructInitializers.has(expr)) {
       return this.builtStructInitializer(castType, fields, copied, narrowed);
     }
 
@@ -3243,6 +3243,7 @@ class CodeGenWalker {
       return ArrayInitHelper.fillAll(
         fillValue,
         this.filePlan.fillSizes.get(expr) ?? null,
+        this.filePlan.indexedLists.has(expr),
       );
     }
 
@@ -3260,7 +3261,10 @@ class CodeGenWalker {
     this.host.state.lastArrayInitCount = generatedElements.length;
     this.host.state.lastArrayFillValue = undefined;
 
-    return `{${generatedElements.join(", ")}}`;
+    return ArrayInitHelper.list(
+      generatedElements,
+      this.filePlan.indexedLists.has(expr),
+    );
   }
 
   /**

@@ -732,10 +732,7 @@ class FilePlanner {
   private planLazyOperands(
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
-    structInitializers: ReadonlyMap<
-      TExpressionOf<"structInitializer">,
-      TStructInitializerForm
-    >,
+    builtStructInitializers: ReadonlySet<TExpressionOf<"structInitializer">>,
     stringCopies: {
       readonly fields: ReadonlyMap<TExpression, number>;
       readonly forms: Map<TExpression, TStringValueForm>;
@@ -756,14 +753,12 @@ class FilePlanner {
     /** An array ternary's arm other than a call is copied in, element by element */
     readonly copiesArray: boolean;
   } {
-    const stringFields = stringCopies.fields;
     const typing = this.state.typingContext();
     const buildsApart = (expr: TExpression): boolean =>
       ExpressionNodes.direct(expr).some(
         (node) =>
           (node.kind === "structInitializer" &&
-            (structInitializers.get(node) === "cppClass" ||
-              node.fields.some((field) => stringFields.has(field.value)))) ||
+            builtStructInitializers.has(node)) ||
           stringCopies.arguments.has(node) ||
           ExpressionShape.headOf(node).ops.some((op) => bufferCalls.has(op)) ||
           (node.kind === "ternary" &&
@@ -1978,10 +1973,20 @@ class FilePlanner {
       valuePositions,
       inPlaceCalls,
     );
+    const narrowedStrings = FilePlanner.planNarrowedStrings(
+      boundedStores.arrays,
+      valuePositions,
+      this.state.typingContext(),
+    );
+    const builtStructInitializers = FilePlanner.planBuiltStructInitializers(
+      structInitializers,
+      stringCopies.fields,
+      narrowedStrings,
+    );
     const lazy = this.planLazyOperands(
       program,
       unwritten,
-      structInitializers,
+      builtStructInitializers,
       stringCopies,
       FilePlanner.stringWriteCapacities(program, valuePositions, stringCopies),
       bufferCalls,
@@ -2095,11 +2100,7 @@ class FilePlanner {
       bitmapClamps,
       boundedStores: boundedStores.values,
       boundedArrayStores: boundedStores.arrays,
-      narrowedStrings: FilePlanner.planNarrowedStrings(
-        boundedStores.arrays,
-        valuePositions,
-        this.state.typingContext(),
-      ),
+      narrowedStrings,
       entryNarrowings,
       boundedPartialWrites,
       compoundBitmapClamps,
@@ -2135,6 +2136,13 @@ class FilePlanner {
       wholeArrayWrites,
       declarationCopies,
       fillSizes,
+      builtStructInitializers,
+      indexedLists: this.planIndexedLists(
+        program,
+        unwritten,
+        structInitializers,
+        builtStructInitializers,
+      ),
       expectedTypes,
       narrowings,
       structInitializers,
@@ -3733,6 +3741,64 @@ class FilePlanner {
    * or a parameter's. A size that does not fold is absent: 2.1 rejects any
    * fill there but zero (#2196), which C's `{v}` already gives every slot.
    */
+  /**
+   * Each struct initializer built before its statement: a C++ class with a
+   * constructor, or one whose field is a string copied in or narrowed.
+   * Decided here, once, for render and for the lazy operands alike.
+   */
+  private static planBuiltStructInitializers(
+    forms: ReadonlyMap<
+      TExpressionOf<"structInitializer">,
+      TStructInitializerForm
+    >,
+    stringFields: ReadonlyMap<TExpression, number>,
+    narrowedStrings: ReadonlyMap<TExpression, IPlannedWholeArrayWrite>,
+  ): ReadonlySet<TExpressionOf<"structInitializer">> {
+    return new Set(
+      [...forms].flatMap(([initializer, form]) =>
+        form === "cppClass" ||
+        initializer.fields.some(
+          (field) =>
+            stringFields.has(field.value) || narrowedStrings.has(field.value),
+        )
+          ? [initializer]
+          : [],
+      ),
+    );
+  }
+
+  /**
+   * C only: each array initializer holding a struct value that is not a
+   * brace, whose elements then name their indexes (`IFilePlan.indexedLists`)
+   */
+  private planIndexedLists(
+    program: IProgramSyntax,
+    unwritten: IUnwrittenSyntax,
+    forms: ReadonlyMap<
+      TExpressionOf<"structInitializer">,
+      TStructInitializerForm
+    >,
+    built: ReadonlySet<TExpressionOf<"structInitializer">>,
+  ): ReadonlySet<TExpressionOf<"arrayInitializer">> {
+    const found = new Set<TExpressionOf<"arrayInitializer">>();
+    if (this.state.cppMode) return found;
+    const typing = this.state.typingContext();
+    const isStructValue = (element: TExpression): boolean => {
+      if (element.kind === "arrayInitializer") return false;
+      if (element.kind === "structInitializer") {
+        return forms.get(element) !== "designated" || built.has(element);
+      }
+      const typeName = OperandTyper.typeOf(element, typing)?.typeName ?? null;
+      return typeName !== null && this.queries.isKnownStruct(typeName);
+    };
+    for (const expr of FilePlanner.writtenExpressions(program, unwritten)) {
+      if (expr.kind !== "arrayInitializer") continue;
+      const elements = expr.fill === null ? expr.elements : [expr.fill];
+      if (elements.some(isStructValue)) found.add(expr);
+    }
+    return found;
+  }
+
   private planFillSizes(
     valuePositions: IValuePositions,
   ): ReadonlyMap<TExpressionOf<"arrayInitializer">, number> {
