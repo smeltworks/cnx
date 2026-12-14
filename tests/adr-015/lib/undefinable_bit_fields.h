@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#define SLOT_COUNT 2
+
 /* The compiler chooses whether `level` is signed (E0944) */
 typedef struct {
     int level : 3;

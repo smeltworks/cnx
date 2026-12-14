@@ -6,6 +6,16 @@
 // the fixed struct written field by field, its padding left unwritten.
 #include "lib/undefinable_bit_fields.h"
 
+// An element of an array whose size cnx cannot count keeps the reason when
+// one path writes it whole and another does not
+u8 pick(SReg given, u8 flag) {
+    mut SReg[SLOT_COUNT] slots;
+    if (flag = 1) {
+        slots[0] <- given;
+    }
+    return slots[0].mode;
+}
+
 u8 main() {
     // NEGATIVE CONTROL
     mut Fixed fixed;
