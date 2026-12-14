@@ -12,4 +12,9 @@ void reset(level_t);
 /* Control: the same prototype with its parameter named */
 uint8_t scaleNamed(uint8_t value);
 
+/* A parenthesized declarator declares what it holds: a function, and a
+   variable as the control */
+int32_t (read_value(void));
+extern int32_t (current_level);
+
 #endif

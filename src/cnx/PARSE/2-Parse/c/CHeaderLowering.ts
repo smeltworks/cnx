@@ -183,6 +183,8 @@ class CHeaderLowering {
   ): IHeaderDeclaratorSyntax | null {
     const directDeclarator = CHeaderLowering.directDeclaratorOf(declarator);
     if (directDeclarator === null) return null;
+    const held = CHeaderLowering.parenthesized(directDeclarator);
+    if (held !== null) return CHeaderLowering.unwrapped(declarator, held);
     // `f(int)` and `f()`; `(x)` is a parenthesized declarator, not a list
     const hasParams =
       directDeclarator.parameterTypeList() !== null ||
@@ -221,6 +223,33 @@ class CHeaderLowering {
     list: ReturnType<DirectDeclaratorContext["parameterTypeList"]>,
   ): string {
     return list === null ? "" : SpacedText.of(list);
+  }
+
+  /**
+   * `( D )` with no list or size of its own declares what `D` does:
+   * `int (read_value(void));` is a function and `int (x);` a variable. Null
+   * for any other direct declarator, `(*f)(void)` included.
+   */
+  private static parenthesized(
+    directDeclarator: DirectDeclaratorContext,
+  ): DeclaratorContext | null {
+    if (directDeclarator.directDeclarator() !== null) return null;
+    return directDeclarator.declarator();
+  }
+
+  /** `held`'s declarator, under the pointers written outside its parentheses */
+  private static unwrapped(
+    declarator: DeclaratorContext,
+    held: DeclaratorContext,
+  ): IHeaderDeclaratorSyntax | null {
+    const inner = CHeaderLowering.declarator(held);
+    if (inner === null) return null;
+    const outer = CHeaderLowering.pointerDepth(declarator);
+    return {
+      ...inner,
+      hasPointer: inner.hasPointer || outer > 0,
+      pointerDepth: inner.pointerDepth + outer,
+    };
   }
 
   private static directDeclaratorOf(

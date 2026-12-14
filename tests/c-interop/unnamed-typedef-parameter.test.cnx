@@ -7,6 +7,16 @@
 
 #include "unnamed-typedef-parameter.h"
 
+// `int32_t (read_value(void));` declares the function `read_value`, and
+// `extern int32_t (current_level);` the variable `current_level`
+i32 sample() {
+    return read_value();
+}
+
+i32 level() {
+    return current_level;
+}
+
 u8 run() {
     u8 scaled <- scale(4);
     reset(5);

@@ -13,6 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
+int32_t sample(void);
+int32_t level(void);
 uint8_t run(void);
 
 #ifdef __cplusplus
