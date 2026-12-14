@@ -321,7 +321,7 @@ function runAnalyzers(
       // declare is reported as itself rather than as an unknown type
       label: "fields a struct does not declare (ADR-014, E0963)",
       run: () =>
-        new UndeclaredFieldAnalyzer(context, positions().positions).analyze(
+        new UndeclaredFieldAnalyzer(context, positions()).analyze(
           parsed.program,
         ),
     },
@@ -612,10 +612,7 @@ function runAnalyzers(
     {
       label: "struct initializers (ADR-014, E0357/E0358/E0964)",
       run: () =>
-        new StructLiteralAnalyzer(context).analyze(
-          parsed.program,
-          positions().positions,
-        ),
+        new StructLiteralAnalyzer(context).analyze(parsed.program, positions()),
     },
     {
       label: "bitmap access (ADR-034, E0881-E0883)",

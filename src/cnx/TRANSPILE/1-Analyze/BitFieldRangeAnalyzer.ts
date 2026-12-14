@@ -73,6 +73,7 @@ class BitFieldRangeAnalyzer {
     if (StructInitializerType.valueTypeAt(position) === null) return [];
     const declaredAt = StructInitializerType.declarationOf(
       position,
+      this.valuePositions.sites.get(expr),
       expr.span,
       this.context,
     );

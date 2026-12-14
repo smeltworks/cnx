@@ -27,7 +27,7 @@ const errors = (source: string, symbolTable?: SymbolTable) => {
   });
   return new StructLiteralAnalyzer(built.context).analyze(
     built.syntax,
-    ValuePositions.of(built.syntax, built.context).positions,
+    ValuePositions.of(built.syntax, built.context),
   );
 };
 

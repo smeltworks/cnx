@@ -62,7 +62,7 @@ import type TExpression from "../../types/syntax/TExpression";
 import type IFieldInitializerSyntax from "../../types/syntax/IFieldInitializerSyntax";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ValuePositions from "./helpers/ValuePositions";
-import type IValuePosition from "../../types/IValuePosition";
+import type IValuePositions from "../../types/IValuePositions";
 import IStructLiteralError from "./types/IStructLiteralError";
 import type IAnalysisContext from "./types/IAnalysisContext";
 
@@ -71,7 +71,7 @@ class StructLiteralCheck {
 
   public constructor(
     private readonly context: IAnalysisContext,
-    private readonly positions: ReadonlyMap<TExpression, IValuePosition>,
+    private readonly walked: IValuePositions,
   ) {}
 
   public errors(): IStructLiteralError[] {
@@ -81,7 +81,7 @@ class StructLiteralCheck {
   public checkExpression(init: TExpression): void {
     if (init.kind !== "structInitializer") return;
     this.checkWrittenOnce(init.fields);
-    const at = ValuePositions.at(this.positions, init);
+    const at = ValuePositions.at(this.walked.positions, init);
     // The STRUCTURAL question -- "does some enclosing position supply a type?"
     // -- and deliberately not "which type", which a C-header struct's field
     // cannot answer in this pass. See `IValuePosition.supplied`.
@@ -108,6 +108,7 @@ class StructLiteralCheck {
     // C rejects.
     const target = StructInitializerType.nonStructTypeOf(
       at,
+      this.walked.sites.get(init),
       init.span,
       this.context,
     );
@@ -149,7 +150,7 @@ class StructLiteralAnalyzer {
   /** #1991: reads 1.2's syntax, not the parse tree */
   public analyze(
     program: IProgramSyntax,
-    positions: ReadonlyMap<TExpression, IValuePosition>,
+    positions: IValuePositions,
   ): IStructLiteralError[] {
     const check = new StructLiteralCheck(this.context, positions);
     for (const expr of ProgramAccesses.expressions(program)) {

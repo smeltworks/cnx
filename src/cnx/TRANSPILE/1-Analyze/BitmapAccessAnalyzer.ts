@@ -82,6 +82,7 @@ class BitmapAccessCheck {
   ): void {
     const declaredAt = StructInitializerType.declarationOf(
       ValuePositions.at(this.positions, expr),
+      this.sites.get(expr),
       expr.span,
       this.context,
     );

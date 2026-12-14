@@ -431,31 +431,30 @@ class ValuePositionWalk {
   ): void {
     // #1754 review: named from the element its position settled, which a
     // whole array has none of -- E0866 is another check's
-    const element = StructInitializerType.valueTypeAt(at);
-    const structName =
-      element === null
-        ? null
-        : StructInitializerType.structNamed(
-            element,
-            OperandTyper.scopePathAt(init.span, this.context),
-            this.context,
-          );
+    const candidates = StructInitializerType.candidatesAt(
+      at,
+      site,
+      init.span,
+      this.context,
+    );
+    const fields = this.context.symbols.structFields;
+    const structName = candidates?.find((c) => fields.has(c)) ?? null;
     // A struct no cnx file declares is a header's, read once: as the file
     // that declared what the initializer writes reads it (#2531), which
     // `site.destination` carries, and only where that reading names a struct
     const reading =
-      structName === null && element !== null
-        ? HeaderReading.of(
-            site?.destination ?? null,
-            this.context.program.cTypeNameAt(
-              this.context.sourceFile,
-              element,
-              init.span,
-            ),
-            OperandTyper.headerReader(this.context),
-          )
-        : null;
-    const headerStruct = reading?.namesStruct === true ? reading : null;
+      structName === null
+        ? (candidates ?? [])
+            .map((c) =>
+              HeaderReading.of(
+                site?.destination ?? null,
+                c,
+                OperandTyper.headerReader(this.context),
+              ),
+            )
+            .find((r) => r?.namesStruct === true)
+        : undefined;
+    const headerStruct = reading ?? null;
     for (const field of init.fields) {
       const landing =
         structName !== null

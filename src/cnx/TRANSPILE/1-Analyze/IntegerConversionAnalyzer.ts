@@ -222,6 +222,7 @@ class IntegerConversionCheck {
         // #1402: a field is declared by the struct the initializer builds
         const struct = StructInitializerType.declarationOf(
           ValuePositions.at(this.positions, expr),
+          this.sites.get(expr),
           expr.span,
           this.context,
         );

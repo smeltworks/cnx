@@ -566,4 +566,30 @@ describe("IntegerConversionAnalyzer -- on 1.2's syntax", () => {
       ).toEqual([]);
     });
   });
+
+  describe("a struct initializer's field is declared by the struct it builds", () => {
+    // Devin, #2746: the assignment target's type is a C name already, which
+    // resolving its spelling again inside `scope S` took for S's own `Point`
+    const source = [
+      "struct Point {",
+      "    u8 x;",
+      "}",
+      "mut Point shared;",
+      "scope S {",
+      "    struct Point {",
+      "        u32 x;",
+      "    }",
+      "    public void t() {",
+      "        global.shared <- { x: 300 };",
+      "        Point own <- { x: 70000 };",
+      "    }",
+      "}",
+    ].join("\n");
+
+    it("names the struct the target holds, not the scope's of its name", () => {
+      expect(
+        errors(source).map((e) => [e.code, e.span.line, e.declaredAt?.line]),
+      ).toEqual([["E0868", 10, 1]]);
+    });
+  });
 });

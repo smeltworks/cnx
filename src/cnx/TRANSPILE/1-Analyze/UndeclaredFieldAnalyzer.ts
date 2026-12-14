@@ -30,12 +30,11 @@ import OperandTyper from "../../utils/OperandTyper";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import SourceOrder from "../../utils/SourceOrder";
 import type IChainStep from "../../types/IChainStep";
-import type IValuePosition from "../../types/IValuePosition";
+import type IValuePositions from "../../types/IValuePositions";
 import type IOperandType from "../../types/IOperandType";
 import HeaderReading from "../../utils/HeaderReading";
 import type ISyntaxNode from "../../types/syntax/ISyntaxNode";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
-import type TExpression from "../../types/syntax/TExpression";
 import type TExpressionOf from "../../types/syntax/TExpressionOf";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ValuePositions from "./helpers/ValuePositions";
@@ -47,7 +46,7 @@ class UndeclaredFieldAnalyzer {
 
   public constructor(
     private readonly context: IAnalysisContext,
-    private readonly positions: ReadonlyMap<TExpression, IValuePosition>,
+    private readonly positions: IValuePositions,
   ) {}
 
   public analyze(program: IProgramSyntax): IUndeclaredFieldError[] {
@@ -61,17 +60,22 @@ class UndeclaredFieldAnalyzer {
     return this.found.sort(SourceOrder.bySpan);
   }
 
-  /** Each name a `{ field: value }` writes, against the struct it builds */
+  /**
+   * Each name a `{ field: value }` writes, against the struct it builds: the
+   * type the walk settled where it stands. An assignment's target or a
+   * parameter is already a C name, which resolving its spelling again at the
+   * initializer took for a scope's own type of that name.
+   */
   private checkInitializer(init: TExpressionOf<"structInitializer">): void {
-    const typeText = StructInitializerType.valueTypeAt(
-      ValuePositions.at(this.positions, init),
-    );
-    if (typeText === null) return;
-    const cName = this.context.program.cTypeNameAt(
-      this.context.sourceFile,
-      typeText,
+    const candidates = StructInitializerType.candidatesAt(
+      ValuePositions.at(this.positions.positions, init),
+      this.positions.sites.get(init),
       init.span,
+      this.context,
     );
+    const cName =
+      candidates?.find((c) => this.declaredFields(c, null) !== null) ?? null;
+    if (cName === null) return;
     for (const field of init.fields) {
       this.check(cName, null, field.name, field);
     }

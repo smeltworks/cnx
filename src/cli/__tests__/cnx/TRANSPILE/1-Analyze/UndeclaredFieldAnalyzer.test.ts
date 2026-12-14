@@ -20,7 +20,7 @@ const diagnostics = (source: string, symbolTable?: SymbolTable) => {
   });
   return new UndeclaredFieldAnalyzer(
     built.context,
-    ValuePositions.of(built.syntax, built.context).positions,
+    ValuePositions.of(built.syntax, built.context),
   ).analyze(built.syntax);
 };
 
