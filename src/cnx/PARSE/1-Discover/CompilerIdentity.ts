@@ -34,8 +34,28 @@ class CompilerIdentity {
     return (
       resolvedFirst !== null &&
       resolvedSecond !== null &&
-      resolvedFirst === resolvedSecond
+      CompilerIdentity.canonical(fs, resolvedFirst) ===
+        CompilerIdentity.canonical(fs, resolvedSecond)
     );
+  }
+
+  /**
+   * The file a path stands for, links followed. Debian's alternatives make
+   * `/usr/bin/cc` and `/usr/bin/gcc` one GCC behind two links, so comparing
+   * the link paths would call one compiler two and drop its flag from its
+   * own probe. The port's `realpath` when it has one and the resolution
+   * succeeds; a missing member or a dangling link says nothing, so the
+   * path itself is the answer then. The spelling the compiler is invoked
+   * by is never rewritten: this comparison only decides whether to keep
+   * the flag.
+   */
+  private static canonical(fs: IFileSystem, path: string): string {
+    if (fs.realpath === undefined) return path;
+    try {
+      return fs.realpath(path);
+    } catch {
+      return path;
+    }
   }
 
   /**

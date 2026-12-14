@@ -486,6 +486,49 @@ describe("Discover", () => {
       }
     });
 
+    // Debian's alternatives: the database and the override name two symlinks
+    // (`/usr/bin/cc`, `/usr/bin/gcc`) that point at one real compiler. One
+    // compiler, so the flag it recorded for its own commands still travels.
+    it("keeps it when the two spellings are links to one compiler", () => {
+      const savedPath = process.env.PATH;
+      delete process.env.CNX_CROSS_COMPILER;
+      process.env.PATH = "/usr/bin";
+      process.env.CNX_CROSS_COMPILER = "gcc";
+      try {
+        fs = project();
+        fs.addFile("/proj/cnx.config.json", "{}");
+        fs.addFile(
+          "/proj/compile_commands.json",
+          JSON.stringify([
+            {
+              directory: "/proj",
+              file: "/proj/src/app.c",
+              command: "/usr/bin/cc -funsigned-char -c /proj/src/app.c",
+            },
+          ]),
+        );
+        fs.addFile("/usr/bin/gcc-13", "");
+        fs.addSymlink("/usr/bin/cc", "/usr/bin/gcc-13");
+        fs.addSymlink("/usr/bin/gcc", "/usr/bin/gcc-13");
+
+        const { graph, errors } = Discover.run(
+          { kind: "files" },
+          RunAnchor.at(settings.input, null, settings, fs),
+          settings,
+          fs,
+          [],
+        );
+
+        expect(errors).toEqual([]);
+        expect(graph.anchor.configuredCompiler).toBe("gcc");
+        expect(graph.anchor.charFlag).toBe("-funsigned-char");
+      } finally {
+        delete process.env.CNX_CROSS_COMPILER;
+        if (savedPath === undefined) delete process.env.PATH;
+        else process.env.PATH = savedPath;
+      }
+    });
+
     // Two toolchains carry the same basename: the shell -- and so the probe
     // -- would run PATH's first hit, which is not the binary the database
     // named. Different binaries, so the replacement brings its own defaults.

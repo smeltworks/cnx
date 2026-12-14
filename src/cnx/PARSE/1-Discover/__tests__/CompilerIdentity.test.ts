@@ -107,6 +107,74 @@ describe("CompilerIdentity.sameBinary", () => {
     ).toBe(false);
   });
 
+  // Debian's alternatives: `/usr/bin/cc` and `/usr/bin/gcc` are two links
+  // to one GCC. Comparing link paths would call one compiler two and
+  // drop its flag from its own probe.
+  it("two links to one real file are one compiler", () => {
+    const real = "/usr/bin/gcc-13";
+    const fs = TestFileSystem.with({
+      exists: (path: string) =>
+        ["/usr/bin/cc", "/usr/bin/gcc", real].includes(path),
+      realpath: (path: string) => {
+        if (path !== "/usr/bin/cc" && path !== "/usr/bin/gcc") {
+          throw new Error(
+            `ENOENT: no such file or directory, realpath '${path}'`,
+          );
+        }
+        return real;
+      },
+    });
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/bin/cc",
+        "gcc",
+        { PATH: "/usr/bin" },
+        fs,
+      ),
+    ).toBe(true);
+  });
+
+  it("links to different real files are two compilers", () => {
+    const fs = TestFileSystem.with({
+      exists: (path: string) => ["/usr/bin/cc", "/usr/bin/gcc"].includes(path),
+      realpath: (path: string) =>
+        path === "/usr/bin/cc" ? "/usr/bin/gcc-13" : "/usr/bin/gcc-12",
+    });
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/bin/cc",
+        "gcc",
+        { PATH: "/usr/bin" },
+        fs,
+      ),
+    ).toBe(false);
+  });
+
+  // A link whose target the run cannot see resolves to nothing: the
+  // comparison falls back to the link paths themselves -- no invented
+  // equality, and two names for the same link still match.
+  it("a dangling link falls back to the link path", () => {
+    const fs = TestFileSystem.with({
+      exists: (path: string) => ["/usr/bin/cc", "/opt/x/cc"].includes(path),
+      realpath: (path: string) => {
+        throw new Error(
+          `ENOENT: no such file or directory, realpath '${path}'`,
+        );
+      },
+    });
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/bin/cc",
+        "cc",
+        { PATH: "/usr/bin" },
+        fs,
+      ),
+    ).toBe(true);
+    expect(
+      CompilerIdentity.sameBinary("/usr/bin/cc", "cc", { PATH: "/opt/x" }, fs),
+    ).toBe(false);
+  });
+
   it("reads Path when PATH is unset", () => {
     // Windows names it `Path`; the lookup itself is platform-agnostic,
     // so the fallback branch is exercised here with POSIX paths.
