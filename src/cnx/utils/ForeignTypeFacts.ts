@@ -826,8 +826,10 @@ class ForeignTypeFacts {
   /**
    * What one spelling names: an element, the typedef to follow, a type no
    * value has, or null where the walk ends -- a pointer, a reference, or a
-   * name that is none of these. A function type is spelled `result (params)`
-   * by the header's reading (#1213), and a pointer to one has its `*`.
+   * name that is none of these. A typedef of a function type says so, as
+   * 1.2 read its declarator; its spelling, `result (params)` (#1213), is
+   * never asked, since `_Atomic(int)` ends in `)` and `void (void *)` holds
+   * a `*`.
    */
   private static typedefHop(
     type: string,
@@ -837,7 +839,6 @@ class ForeignTypeFacts {
   ): TTypedefHop | null {
     if (type.includes("*") || type.includes("&")) return null;
     if (type === "void") return { noValue: "void" };
-    if (type.endsWith(")")) return { noValue: "function" };
     const known = ForeignTypeFacts.knownSpelling(type, target);
     if (known !== undefined) return { element: known };
     if (type.startsWith("enum ") || ForeignTypeFacts.isEnum(lookup, type)) {
@@ -851,7 +852,11 @@ class ForeignTypeFacts {
       return { element: { typeName: tag, category: "none", bitWidth: null } };
     }
     const typedef = ForeignTypeFacts.foreignSymbol(lookup, type);
-    if (typedef?.kind !== "type" || !typedef.type) return null;
+    if (typedef?.kind !== "type") return null;
+    if ("isFunctionType" in typedef && typedef.isFunctionType === true) {
+      return { noValue: "function" };
+    }
+    if (!typedef.type) return null;
     const dimensions =
       "arrayDimensions" in typedef ? (typedef.arrayDimensions ?? []) : [];
     return { aliases: typedef.type, dimensions };

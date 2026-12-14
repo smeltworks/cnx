@@ -50,3 +50,26 @@ Handler makeHandler() {}
 
 // NEGATIVE CONTROL: a result that is `void` through a typedef
 Nothing finish() {}
+
+// A function type with a pointer in its result or its parameters
+PointerResult pointerResult;
+PointerParameter pointerParameter;
+
+// `global.` names the header's type
+global.Nothing qualified;
+
+// NEGATIVE CONTROLS -- a typedef whose spelling ends in `)` that names no
+// function type, and a scope's own type of a header type's name
+IntLike count;
+AtomicInt shared;
+
+scope Shadow {
+    struct Nothing {
+        u8 value;
+    }
+
+    public u8 use() {
+        Nothing own <- { value: 1 };
+        return own.value;
+    }
+}

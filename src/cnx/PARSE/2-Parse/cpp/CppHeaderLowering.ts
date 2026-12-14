@@ -88,22 +88,48 @@ class CppHeaderLowering {
     const alias = block?.aliasDeclaration();
     if (alias) {
       const typeId = alias.theTypeId();
+      const abstract = typeId.abstractDeclarator();
       return {
         kind: "alias",
         span,
         name: alias.Identifier().getText(),
         type:
-          typeId.abstractDeclarator() === null
+          abstract === null
             ? typeId
                 .typeSpecifierSeq()
                 .typeSpecifier()
                 .map((spec) => spec.getText())
                 .join(" ")
             : null,
+        isFunctionType:
+          abstract !== null && CppHeaderLowering.namesFunctionType(abstract),
       };
     }
     const simple = block?.simpleDeclaration();
     return simple ? CppHeaderLowering.simpleDeclaration(simple, span) : null;
+  }
+
+  /**
+   * Whether an alias's abstract declarator names a function type:
+   * `void(int)`, or `auto(int) -> void`. Not `void(*)(int)`, a pointer to
+   * one, nor `void(&)(int)`, a reference to one.
+   */
+  private static namesFunctionType(
+    declarator: AbstractDeclaratorContext,
+  ): boolean {
+    if (declarator.trailingReturnType() !== null) {
+      return declarator.noPointerAbstractDeclarator() === null;
+    }
+    const pointer = declarator.pointerAbstractDeclarator();
+    const direct = pointer?.noPointerAbstractDeclarator() ?? null;
+    return (
+      pointer !== null &&
+      pointer.pointerOperator().length === 0 &&
+      direct !== null &&
+      direct.parametersAndQualifiers().length === 1 &&
+      direct.pointerAbstractDeclarator() === null &&
+      direct.LeftBracket().length === 0
+    );
   }
 
   private static functionDefinition(

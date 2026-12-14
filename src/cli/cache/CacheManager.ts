@@ -109,7 +109,11 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // struct now has no length, where an entry written before folds its listed
 // fields' length, and E0963 reads the fact, which an entry written before
 // does not hold.
-const CACHE_VERSION = 36;
+// 37: a header's typedef records whether it names a function type, read
+// from its declarator: `typedef void Notify(void *context);` is one and
+// `typedef __typeof__(1) IntLike;` is not, where both were guessed from the
+// spelling. An entry written before holds neither under an unchanged shape.
+const CACHE_VERSION = 37;
 
 const TRANSPILER_VERSION = packageJson.version;
 

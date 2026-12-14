@@ -117,6 +117,8 @@ class CppResolver {
             decl.span,
             decl.type,
             ctx.currentNamespace,
+            [],
+            decl.isFunctionType,
           ),
         );
         return;
@@ -159,6 +161,7 @@ class CppResolver {
             typedef.type,
             ctx.currentNamespace,
             typedef.dimensions,
+            typedef.isFunctionType,
           ),
         );
         continue;

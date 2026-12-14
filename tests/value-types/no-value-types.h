@@ -11,4 +11,12 @@ typedef Handler HandlerAlias;
 typedef uint8_t (*HandlerPointer)(int32_t);
 typedef void *Opaque;
 
+/* Function types with a pointer in them */
+typedef uint8_t *PointerResult(int32_t);
+typedef void PointerParameter(uint8_t *bytes);
+
+/* Spellings that end in `)` and name no function type */
+typedef __typeof__(1) IntLike;
+typedef _Atomic(int) AtomicInt;
+
 #endif

@@ -23,6 +23,16 @@ uint32_t hold(const uint32_t value) {
     return value;
 }
 
+// A function type whose parameter is a pointer, the shape most C callbacks
+// take, is one too
+void notify(Notify callback) {
+}
+
+// NEGATIVE CONTROL: a typedef whose spelling ends in `)` names no function
+// type, and its read-only parameter keeps its const
+void count(const IntLike value) {
+}
+
 // The callback type of `keep` (ADR-029) takes the same bare parameter,
 // and the one of `hold` keeps its const
 Holder Holder_init(void) {
@@ -40,6 +50,13 @@ void forward(const HandlerPointer handler) {
 // is passed on as written, never by its address
 void relay(Handler handler) {
     register_handler(handler);
+}
+
+// An array of pointers to a function type is where the callee stores them,
+// as an array of pointers to an object is
+void collect(void) {
+    HandlerPointer slots[2] = {};
+    fill_slots(slots);
 }
 
 void install(void) {

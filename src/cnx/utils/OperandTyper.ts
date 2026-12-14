@@ -1164,6 +1164,27 @@ class OperandTyper {
     );
   }
 
+  /**
+   * What a written type names that no value has, by the name the ladder
+   * `typeOfWritten` reads resolves it to: a header's `void` or function type,
+   * as 1.4 reads it. A cnx type the file sees -- a scope's own, which a bare
+   * name finds before a header's -- is never one, and `global.T` names the
+   * header's.
+   */
+  static noValueOfWritten(
+    type: TTypeSyntax,
+    ctx: ITypingContext,
+    at: { line: number; column: number },
+  ): { readonly cName: string; readonly noValue: "void" | "function" } | null {
+    const cName = OperandTyper.writtenTypeName(type, ctx, at)?.name ?? null;
+    if (cName === null || OperandTyper.declaresNamedType(cName, ctx)) {
+      return null;
+    }
+    const noValue =
+      OperandTyper.headerReader(ctx)(cName, true)?.noValue ?? null;
+    return noValue === null ? null : { cName, noValue };
+  }
+
   static typeOfWritten(
     type: TTypeSyntax,
     ctx: ITypingContext,

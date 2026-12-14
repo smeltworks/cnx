@@ -18,6 +18,8 @@ type TCppDeclarationSyntax =
       readonly name: string;
       /** #2473 review: the aliased type, `using R = void;`; null behind a declarator */
       readonly type: string | null;
+      /** The declarator names a function type: `using Fn = void(int);` */
+      readonly isFunctionType: boolean;
     }
   | {
       readonly kind: "simple";

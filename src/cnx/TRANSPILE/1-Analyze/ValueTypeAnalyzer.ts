@@ -62,13 +62,17 @@ class ValueTypeAnalyzer {
       );
     }
     const result = declaration.returnType;
-    if (result.kind !== "user") return;
-    if (this.noValueOf(result.name) !== "function") return;
+    const named = OperandTyper.noValueOfWritten(
+      result,
+      this.context,
+      result.span,
+    );
+    if (named?.noValue !== "function") return;
     this.found.push({
       code: "E0962",
       span: result.span,
-      declaredAt: BindingSite.ofCName(result.name, this.context),
-      message: `'${declaration.name}' cannot return '${result.name}', which is a function type: no function returns one`,
+      declaredAt: BindingSite.ofCName(named.cName, this.context),
+      message: `'${declaration.name}' cannot return '${result.text}', which is a function type: no function returns one`,
       helpText: ValueTypeAnalyzer.HELP,
     });
   }
@@ -94,28 +98,20 @@ class ValueTypeAnalyzer {
       });
       return;
     }
-    if (type.kind !== "user") return;
-    const noValue = this.noValueOf(type.name);
-    if (noValue === null || (noValue === "function" && readsAsPointer)) {
+    const named = OperandTyper.noValueOfWritten(type, this.context, type.span);
+    if (named === null || (named.noValue === "function" && readsAsPointer)) {
       return;
     }
     this.found.push({
       code: "E0962",
       span: type.span,
-      declaredAt: BindingSite.ofCName(type.name, this.context),
+      declaredAt: BindingSite.ofCName(named.cName, this.context),
       message:
-        noValue === "void"
-          ? `'${name}' cannot be '${type.name}', which is 'void': no value has that type`
-          : `'${name}' cannot be '${type.name}', which is a function type: no value has one`,
+        named.noValue === "void"
+          ? `'${name}' cannot be '${type.text}', which is 'void': no value has that type`
+          : `'${name}' cannot be '${type.text}', which is a function type: no value has one`,
       helpText: ValueTypeAnalyzer.HELP,
     });
-  }
-
-  /** What a header's type names that is no value, read by 1.4 */
-  private noValueOf(typeName: string): "void" | "function" | null {
-    return (
-      OperandTyper.headerReader(this.context)(typeName, false)?.noValue ?? null
-    );
   }
 
   private static elementOf(type: TTypeSyntax): TTypeSyntax {

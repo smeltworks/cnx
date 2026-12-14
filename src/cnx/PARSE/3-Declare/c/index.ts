@@ -210,6 +210,7 @@ class CResolver {
             ctx.span,
             typedef.dimensions,
             ctx.isConst === true,
+            typedef.isFunctionType,
           ),
         );
       } else if (

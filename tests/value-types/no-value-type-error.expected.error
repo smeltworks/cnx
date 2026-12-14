@@ -22,3 +22,9 @@
        help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
 49:0 error[E0962]: 'makeHandler' cannot return 'Handler', which is a function type: no function returns one
        help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
+55:0 error[E0962]: 'pointerResult' cannot be 'PointerResult', which is a function type: no value has one
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
+56:0 error[E0962]: 'pointerParameter' cannot be 'PointerParameter', which is a function type: no value has one
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
+59:0 error[E0962]: 'qualified' cannot be 'global.Nothing', which is 'void': no value has that type
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).

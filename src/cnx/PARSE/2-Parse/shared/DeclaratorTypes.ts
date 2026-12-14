@@ -53,18 +53,27 @@ class DeclaratorTypes {
    * spelled one (`typedef uint8_t Buf[4];`). A function typedef names the
    * function type, `uint8_t (int)`, never the type its function returns:
    * read as `uint8_t`, `Fn f <- 300` was a u8 out of range (#1213).
+   * `isFunctionType` is that decision, read from the declarator: a reader
+   * that guessed it from the spelling took `_Atomic(int)` for a function
+   * type and missed `void (void *)`.
    */
   static typedefOf(
     spelled: string,
     declarator: IHeaderDeclaratorSyntax,
-  ): { type: string; dimensions: ReadonlyArray<number | string> } {
-    const type =
-      declarator.isFunction && declarator.functionPointerParams === null
-        ? DeclaratorTypes.functionType(spelled, declarator)
-        : DeclaratorTypes.declaredType(spelled, declarator);
+  ): {
+    type: string;
+    dimensions: ReadonlyArray<number | string>;
+    isFunctionType: boolean;
+  } {
+    const isFunctionType =
+      declarator.isFunction && declarator.functionPointerParams === null;
+    const type = isFunctionType
+      ? DeclaratorTypes.functionType(spelled, declarator)
+      : DeclaratorTypes.declaredType(spelled, declarator);
     return {
       type,
       dimensions: type === spelled ? [...declarator.arrayDimensions] : [],
+      isFunctionType,
     };
   }
 
