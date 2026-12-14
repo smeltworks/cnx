@@ -118,12 +118,12 @@ describe("CPointerParameter (#1977)", () => {
     expect(CPointerParameter.constSpelled(buffer)).toBe(
       "const volatile uint8_t*",
     );
-    // A typedef that spells it: `typedef volatile uint8_t* vbytes_t`
-    const typedefed = {
-      ...param("vbytes_t"),
+    // A typedef that spells it: `typedef volatile uint8_t* volatile_bytes_t`
+    const throughTypedef = {
+      ...param("volatile_bytes_t"),
       spelledPointer: { type: "volatile uint8_t*", isConst: false },
     };
-    expect(CPointerParameter.constSpelled(typedefed)).toBe(
+    expect(CPointerParameter.constSpelled(throughTypedef)).toBe(
       "const volatile uint8_t*",
     );
     expect(CPointerParameter.constSpelled(param("uint8_t"))).toBeNull();

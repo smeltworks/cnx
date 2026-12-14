@@ -254,8 +254,8 @@ class CHeaderLowering {
 
   /**
    * What follows each `*` a pointer spells, in order: `* const *` is
-   * `["const", ""]`, read from the spaced text, where `constvolatile` is
-   * two words
+   * `["const", ""]`, read from the spaced text, since the plain text runs
+   * `const volatile` together into one word
    */
   private static pointerQualifiers(pointer: ParseTree | null): string[] {
     return pointer === null ? [] : SpacedText.of(pointer).split("*").slice(1);
