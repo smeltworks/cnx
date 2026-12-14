@@ -206,7 +206,8 @@ class VariableParts {
       : [ANY_ELEMENT];
   }
 
-  private static constantOf(
+  /** `expression`'s value when it folds to a whole number, at least 0 */
+  static constantOf(
     expression: TExpression,
     env: IConstantEnvironment,
   ): number | null {

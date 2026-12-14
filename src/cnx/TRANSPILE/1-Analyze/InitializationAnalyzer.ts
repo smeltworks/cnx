@@ -151,6 +151,7 @@ class InitializationWalk {
     dimensionAt: (place, op) => this.analyzer.dimensionAt(place, op),
     matchesNoCase: (statement) => this.analyzer.matchesNoCase(statement),
     counterWrittenIn: (loop) => this.counterWritten.get(loop) ?? true,
+    constantOf: (expression) => this.analyzer.constantOf(expression),
   });
 
   /** A file-level declaration: what its type and initializer read */
@@ -298,7 +299,7 @@ class InitializationWalk {
     // A loop that certainly runs keeps what its body defined, and defines
     // every element of an array it writes at each index
     const counter = ElementLoops.counterOf(loop);
-    if (counter !== null && ElementLoops.runsOnce(counter)) {
+    if (counter !== null && this.elementLoops.runsOnce(counter)) {
       if (!reachesUpdate) return;
       for (const write of this.elementLoops.everyElementWrites(loop)) {
         this.analyzer.defineEvery(
@@ -978,14 +979,23 @@ class InitializationAnalyzer {
     ops: readonly TPostfixOpSyntax[],
     everyElement: ReadonlySet<TPostfixOpSyntax> = new Set(),
   ): ReturnType<typeof VariableParts.reach> {
-    this.constants ??= VariableParts.environment(this.context);
     return VariableParts.reach(
       state.type,
       ops,
       this.context,
-      this.constants,
+      this.constantsOf(),
       everyElement,
     );
+  }
+
+  /** `expression`'s value when it folds to a whole number, else null */
+  public constantOf(expression: TExpression): number | null {
+    return VariableParts.constantOf(expression, this.constantsOf());
+  }
+
+  private constantsOf(): IConstantEnvironment {
+    this.constants ??= VariableParts.environment(this.context);
+    return this.constants;
   }
 
   /** `root` and `ops` as cnx writes them, up to the first call: `buf[i].x` */

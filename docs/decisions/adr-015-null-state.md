@@ -140,8 +140,8 @@ A read at a constant index needs that element defined. A read at a run-time inde
 element defined, since the compiler cannot show which one it reads.
 
 A `for` loop defines every element of an array in one form only: its counter starts at 0, steps
-by 1, and runs while it is less than the array's element count, written as a number or as
-`.type_element_count`. Its body does not write the counter, and writes the element at the counter
+by 1, and runs while it is less than the array's element count, written as a constant equal to it or
+as `.type_element_count`. Its body does not write the counter, and writes the element at the counter
 on every path through it. Loops of that form nest:
 
 ```cnx

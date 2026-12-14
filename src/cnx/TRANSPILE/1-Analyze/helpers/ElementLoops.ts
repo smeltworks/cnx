@@ -36,6 +36,8 @@ interface IElementLoopHost<TPlace> {
   matchesNoCase(statement: Extract<TStatement, { kind: "switch" }>): boolean;
   /** Whether `loop`'s walk found the counter written in its body */
   counterWrittenIn(loop: TForStatement): boolean;
+  /** `expression`'s value when it folds to a whole number, else null */
+  constantOf(expression: TExpression): number | null;
 }
 
 /**
@@ -76,15 +78,13 @@ class ElementLoops<TPlace> {
   }
 
   /**
-   * Whether the body runs at least once: a literal bound above 0, or an
-   * element count, which no array has below 1
+   * Whether the body runs at least once: a bound that folds to a number
+   * above 0, or an element count, which no array has below 1
    */
-  static runsOnce(counter: ILoopCounter): boolean {
-    const bound = counter.bound;
-    if (ElementLoops.isLiteral(bound, /^\d+$/)) {
-      return bound.kind === "literal" && Number.parseInt(bound.text, 10) > 0;
-    }
-    return ElementLoops.elementCountOf(bound) !== null;
+  runsOnce(counter: ILoopCounter): boolean {
+    const value = this.host.constantOf(counter.bound);
+    if (value !== null) return value > 0;
+    return ElementLoops.elementCountOf(counter.bound) !== null;
   }
 
   /** `arr.type_element_count`'s chain without the count, or null */
@@ -126,7 +126,7 @@ class ElementLoops<TPlace> {
   /** The counter of `loop` when it has the one form, or null */
   private coveringCounter(loop: TForStatement): ILoopCounter | null {
     const counter = ElementLoops.counterOf(loop);
-    if (counter === null || !ElementLoops.runsOnce(counter)) return null;
+    if (counter === null || !this.runsOnce(counter)) return null;
     if (!ElementLoops.stepsByOne(loop, counter)) return null;
     return this.host.counterWrittenIn(loop) ? null : counter;
   }
@@ -162,9 +162,8 @@ class ElementLoops<TPlace> {
   ): boolean {
     const dimension = this.host.dimensionAt(place, op);
     const bound = counter.bound;
-    if (bound.kind === "literal") {
-      return dimension === Number.parseInt(bound.text, 10);
-    }
+    const value = this.host.constantOf(bound);
+    if (value !== null) return dimension === value;
     const counted = ElementLoops.elementCountOf(bound);
     const array = counted === null ? null : this.host.placeOf(counted);
     if (array === null) return false;
@@ -262,7 +261,7 @@ class ElementLoops<TPlace> {
     counters: readonly string[],
   ): IElementWrite<TPlace>[] {
     const counter = ElementLoops.counterOf(loop);
-    if (counter === null || !ElementLoops.runsOnce(counter)) return [];
+    if (counter === null || !this.runsOnce(counter)) return [];
     const outer = this.mustWrites(loop.body, counters) ?? [];
     const writes = new Map(outer.map((write) => [write.id, write]));
     for (const write of this.everyElementWrites(loop)) {

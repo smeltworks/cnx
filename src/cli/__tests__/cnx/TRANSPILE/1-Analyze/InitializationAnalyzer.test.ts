@@ -2107,4 +2107,131 @@ describe("InitializationAnalyzer", () => {
       expect(undefinedReads(structs + body)).toEqual([]);
     });
   });
+  // ========================================================================
+  // ADR-015: across function calls, and the elements of an array
+  // ========================================================================
+
+  describe("across function calls and array elements (ADR-015)", () => {
+    /** Each E0381 as its code, the place it names, and its line */
+    const reads = (code: string) =>
+      analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      ).map((error) => [error.code, error.variable, error.span.line]);
+
+    it.each([
+      [
+        "a call checks what its callee needs, then defines what it defines",
+        `mut u32 total;
+void reset() {
+  total <- 0;
+}
+u32 next() {
+  total +<- 1;
+  return total;
+}
+void run() {
+  u32 early <- next();
+  reset();
+  u32 later <- next();
+}`,
+        [["E0381", "total", 10]],
+      ],
+      [
+        "a function used as a value is an entry point, though also called",
+        `mut u32 ticks;
+void onTimer() {
+  ticks +<- 1;
+}
+void main() {
+  ticks <- 0;
+  onTimer();
+  onTimer handler <- onTimer;
+}`,
+        [["E0381", "ticks", 3]],
+      ],
+      [
+        "control: the same function, called and never used as a value",
+        `mut u32 ticks;
+void onTimer() {
+  ticks +<- 1;
+}
+void main() {
+  ticks <- 0;
+  onTimer();
+}`,
+        [],
+      ],
+      [
+        "a recursive function defines what every path through it defines",
+        `mut u32 depth;
+void count(u32 n) {
+  depth <- n;
+  if (n > 0) {
+    count(n - 1);
+  }
+}
+void main() {
+  count(3);
+  u32 d <- depth;
+}`,
+        [],
+      ],
+      [
+        "control: a recursive function that defines on one path only",
+        `mut u32 depth;
+void count(u32 n) {
+  if (n > 0) {
+    depth <- n;
+    count(n - 1);
+  }
+}
+void main() {
+  count(3);
+  u32 d <- depth;
+}`,
+        [["E0381", "depth", 10]],
+      ],
+    ])("%s", (_case, code, expected) => {
+      expect(reads(code)).toEqual(expected);
+    });
+
+    const loop = (bound: string, body: string) => `u8 SIZE <- 4;
+u32 main() {
+  mut u32[SIZE] buf;
+  for (mut u8 k <- 0; k < ${bound}; k +<- 1) {
+    ${body}
+  }
+  return buf[2];
+}`;
+
+    it.each([
+      [
+        "a constant equal to the element count",
+        loop("SIZE", "buf[k] <- 1;"),
+        [],
+      ],
+      ["the element count", loop("buf.type_element_count", "buf[k] <- 1;"), []],
+      [
+        "a bound short of the element count",
+        loop("3", "buf[k] <- 1;"),
+        [["E0381", "buf", 7]],
+      ],
+      [
+        "a body that writes on one path",
+        loop("SIZE", "if (k > 0) { buf[k] <- 1; }"),
+        [["E0381", "buf", 7]],
+      ],
+      [
+        "a body that writes the counter",
+        loop("SIZE", "buf[k] <- 1; k +<- 1;"),
+        [["E0381", "buf", 7]],
+      ],
+    ])(
+      "defines every element through a loop to %s, or not",
+      (_case, code, expected) => {
+        expect(reads(code)).toEqual(expected);
+      },
+    );
+  });
 });
