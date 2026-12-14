@@ -102,6 +102,7 @@ import type TSettledConst from "../../types/TSettledConst";
 import type THeaderMacro from "../../types/THeaderMacro";
 import OverflowBounds from "../../utils/OverflowBounds";
 import type IOverflowBounds from "../../types/IOverflowBounds";
+import type TMemberMacro from "../../types/TMemberMacro";
 
 /** Shared empty result, so a miss does not allocate. */
 const EMPTY_NAMES: ReadonlySet<string> = new Set<string>();
@@ -135,6 +136,7 @@ const SETTLED = (declaration: ILocalDeclaration): ILocalDeclaration =>
  * `IForeignSymbols` is required so that a new one cannot be forgotten at a call
  * site, and a literal here would defeat that the moment one is added.
  */
+const NO_MEMBER_MACROS: ReadonlyMap<string, TMemberMacro> = new Map();
 const NO_FOREIGN: IForeignSymbols = {
   c: [],
   cpp: [],
@@ -144,6 +146,7 @@ const NO_FOREIGN: IForeignSymbols = {
   macros: new Map(),
   macrosUnread: EMPTY_NAMES,
   visibleMacros: new Map(),
+  memberMacros: new Map(),
   macroNames: EMPTY_NAMES,
   integerTypes: new Map<string, string>(),
   disputedHeaders: EMPTY_NAMES,
@@ -209,6 +212,7 @@ class Program {
     const symbolTableFor = Program.fileViews(
       symbolTable,
       inputs.headerPathsByFile,
+      (inputs.foreign ?? NO_FOREIGN).memberMacros,
     );
     const functionParamLists = new Map(
       files.flatMap((file) => [...file.parameterLists]),
@@ -522,6 +526,7 @@ class Program {
     symbolTableFor = Program.fileViews(
       inputs.symbolTable ?? new SymbolTable(),
       inputs.headerPathsByFile,
+      (inputs.foreign ?? NO_FOREIGN).memberMacros,
     ),
   ): ISettledFiles {
     const foreign = inputs.foreign ?? NO_FOREIGN;
@@ -2133,14 +2138,19 @@ class Program {
 
   /**
    * #2474: `table` as each file reads it -- the one place a file's headers
-   * choose among same-named declarations -- one view per file
+   * choose among same-named declarations, and the macros its compiler
+   * expands in a struct's members name (Devin, #2746) -- one view per file
    */
   private static fileViews(
     table: SymbolTable,
     headerPathsByFile: ReadonlyMap<string, ReadonlySet<string>> | undefined,
+    memberMacros: ReadonlyMap<string, ReadonlyMap<string, TMemberMacro>>,
   ): (sourceFile: string) => IResolvedSymbols {
     return Program.perFile((sourceFile) =>
-      table.seenFrom(headerPathsByFile?.get(sourceFile) ?? EMPTY_NAMES),
+      table.seenFrom(
+        headerPathsByFile?.get(sourceFile) ?? EMPTY_NAMES,
+        memberMacros.get(sourceFile) ?? NO_MEMBER_MACROS,
+      ),
     );
   }
 

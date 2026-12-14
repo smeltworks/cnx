@@ -8,3 +8,5 @@
        help: A bit-field shares its storage with its neighbors, so it has no memory of its own; ask the struct or bitmap that holds it.
 16:14 error[E0867]: Cannot determine .type_byte_length for type 'KMac'
        help: A struct's length is its fields' sizes together; a pointer field, a field of a type cnx does not read, a union's shared fields, a bit-field, an unnamed member or one a macro writes, and a C++ base or vtable have no size cnx fixes.
+19:16 error[E0867]: Cannot determine .type_byte_length for type 'KShape'
+       help: A struct's length is its fields' sizes together; a pointer field, a field of a type cnx does not read, a union's shared fields, a bit-field, an unnamed member or one a macro writes, and a C++ base or vtable have no size cnx fixes.

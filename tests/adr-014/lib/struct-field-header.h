@@ -4,6 +4,7 @@
 #define STRUCT_FIELD_HEADER_H
 
 #include <stdint.h>
+#include "struct-field-names.h"
 
 /* Members a macro writes, which the header's text does not show */
 #define HEADER_FIELDS int32_t id; int32_t extra
@@ -35,5 +36,13 @@ typedef struct {
 typedef struct {
     TRACE_FIELD uint32_t count;
 } HeaderTraced;
+
+/* Members named by macros, one this header defines and one the header it
+   includes does: the compiler declares `value` and `level` */
+#define NAMED_VALUE value
+typedef struct {
+    int32_t NAMED_VALUE;
+    int32_t NAMED_LEVEL;
+} HeaderNamed;
 
 #endif

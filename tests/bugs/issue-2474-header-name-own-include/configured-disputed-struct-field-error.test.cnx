@@ -1,0 +1,14 @@
+// test-error
+// Devin, #2746: ConfiguredGauge's members are one file's reading of a
+// header the files that include it read differently, so a name it does not
+// list is not rejected: `gauge.extra`, and `gauge.missing` with it, since
+// cnx cannot tell which list this file's compiler reads. A struct the files
+// read alike keeps its E0963.
+#include "lib/configured.h"
+#include "lib/configured-gauge.h"
+#include "lib/configured-gauge-reader.cnx"
+#include "lib/configured-pair.h"
+
+u8 read(ConfiguredGauge gauge, ConfiguredPair pair) {
+    return gauge.extra + gauge.missing + pair.middle;
+}

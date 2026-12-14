@@ -351,7 +351,9 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
+- `adr-014/struct-field-header-macro-name.test.cnx`
 - `adr-014/struct-inferred-every-position.test.cnx`
+- `adr-014/struct-init-scope-shadow.test.cnx`
 - `adr-014/struct-literal-argument-by-value-callback.test.cnx`
 - `adr-014/struct-literal-argument-included.test.cnx`
 - `adr-014/struct-literal-argument-transpile.test.cnx`
@@ -411,6 +413,16 @@ Linked fixtures with no derivable context:
 | top-level function | -         | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-014 E0868
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | ok        | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-014 E0963

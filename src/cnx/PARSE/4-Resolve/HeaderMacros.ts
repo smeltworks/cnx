@@ -16,6 +16,7 @@ import type IMacroReader from "./types/IMacroReader";
 import LiteralUtils from "../../utils/LiteralUtils";
 import TARGET_DESCRIPTION_FIELDS from "../2-Parse/TARGET_DESCRIPTION_FIELDS";
 import type THeaderMacro from "../../types/THeaderMacro";
+import type TMemberMacro from "../../types/TMemberMacro";
 
 type TFloatingTypeName = "f32" | "f64" | null;
 
@@ -288,6 +289,22 @@ class HeaderMacros {
       bodies.set(match[1], (match[2] ?? "").trim());
     }
     return bodies;
+  }
+
+  /**
+   * What each object-like macro of `bodies` does to a struct member it
+   * names (`TMemberMacro`): an expansion to one name no macro of `bodies`
+   * defines renames it, and any other reshapes it
+   */
+  static memberMacros(
+    bodies: ReadonlyMap<string, string>,
+  ): ReadonlyMap<string, TMemberMacro> {
+    const effects = new Map<string, TMemberMacro>();
+    for (const [name, body] of bodies) {
+      const renames = /^[A-Za-z_]\w*$/.test(body) && !bodies.has(body);
+      effects.set(name, renames ? "renames" : "reshapes");
+    }
+    return effects;
   }
 
   /** Every object-like macro a `-dM` dump defines, by name */

@@ -54,6 +54,9 @@ int main(void) {
     if (3 != 3) {
         return 10U;
     }
+    if (1 != 1) {
+        return 11U;
+    }
     const KOdd o = {0};
     if (((uint32_t)sizeof(KOdd) * 8U) != cnx_clamp_mul_u32(((uint32_t)sizeof(KOdd)), 8)) {
         return 9U;

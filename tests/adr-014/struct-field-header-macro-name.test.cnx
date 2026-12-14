@@ -1,0 +1,19 @@
+// test-execution
+// test-adr: 014
+// A header struct's member named by a macro is named by its expansion:
+// `int32_t NAMED_VALUE;` under `#define NAMED_VALUE value` declares `value`,
+// and so through a macro the header includes. `{ value: 3, level: 4 }` and
+// `n.value` were E0963, against the unexpanded names (Devin, #2746).
+
+#include "lib/struct-field-header.h"
+
+u32 main() {
+    HeaderNamed n <- { value: 3, level: 4 };
+    if (n.value != 3) {
+        return 1;
+    }
+    if (n.level != 4) {
+        return 2;
+    }
+    return 0;
+}

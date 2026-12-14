@@ -497,3 +497,25 @@ describe("HeaderMacros.width and a redefined macro (#2510 review)", () => {
     expect(read("KEPT + 1")).toBe(4);
   });
 });
+
+describe("HeaderMacros.memberMacros (Devin, #2746)", () => {
+  it("an expansion to one name no macro defines renames a member", () => {
+    const effects = HeaderMacros.memberMacros(
+      new Map([
+        ["FIELD_NAME", "value"],
+        ["SLOTS", "slots[4]"],
+        ["CHAINED", "SLOTS"],
+        ["EMPTY", ""],
+        ["TWO", "a; int b"],
+      ]),
+    );
+    expect(Object.fromEntries(effects)).toEqual({
+      FIELD_NAME: "renames",
+      SLOTS: "reshapes",
+      // a name another macro defines expands again
+      CHAINED: "reshapes",
+      EMPTY: "reshapes",
+      TWO: "reshapes",
+    });
+  });
+});

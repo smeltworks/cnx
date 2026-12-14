@@ -369,11 +369,26 @@ describe("ForeignTypeFacts.reading (#2531)", () => {
     ["ratio_t", "float"],
     ["Handle", "const uint8_t *"],
     ["Nothing", "void"],
-    ["Handler", "uint8_t (int)"],
     ["HandlerAlias", "Handler"],
     ["HandlerPointer", "uint8_t (*)(int)"],
+    // A spelling that ends in `)` and names no function type
+    ["IntLike", "__typeof__(1)"],
   ]) {
     table.addCSymbol({ ...C_HEADER, kind: "type", name, type });
+  }
+  // A function type, as 1.2 reads it from the declarator and 1.3 records it
+  // (Devin, #2746); `Notify`'s parameter is a pointer, as most C callbacks' is
+  for (const [name, type] of [
+    ["Handler", "uint8_t (int)"],
+    ["Notify", "void (void *)"],
+  ]) {
+    table.addCSymbol({
+      ...C_HEADER,
+      kind: "type",
+      name,
+      type,
+      isFunctionType: true,
+    });
   }
   table.addStructField("Pair", "a", "uint8_t", undefined, undefined, "api.h");
   table.addStructField("Pair", "b", "uint8_t", undefined, undefined, "api.h");
@@ -429,6 +444,8 @@ describe("ForeignTypeFacts.reading (#2531)", () => {
     ["Handler", "function"],
     ["HandlerAlias", "function"],
     ["HandlerPointer", null],
+    ["Notify", "function"],
+    ["IntLike", null],
     ["Handle", null],
     ["Depth", null],
   ])("records whether %s names a type no value has", (name, noValue) => {

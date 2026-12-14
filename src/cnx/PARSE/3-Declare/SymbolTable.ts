@@ -30,6 +30,7 @@ import type ITargetDescription from "../../types/ITargetDescription";
 import invariant from "../../utils/invariant";
 import CppNamespaceUtils from "../../utils/CppNamespaceUtils";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
+import type TMemberMacro from "../../types/TMemberMacro";
 
 // Enable immer support for Map and Set (must be called once at module scope)
 enableMapSet();
@@ -168,6 +169,11 @@ class SymbolTable implements IResolvedSymbols {
    * first; null on the run-wide table, which prefers none.
    */
   private visibleHeaders: ReadonlySet<string> | null = null;
+  /**
+   * Devin, #2746: what the reading file's object-like macros do to a struct
+   * member one names; none for the run-wide table, which reads no file
+   */
+  private memberMacros: ReadonlyMap<string, TMemberMacro> = new Map();
 
   /** #2514: the headers two `.cnx` files' compiles read differently */
   private disputedHeaders: ReadonlySet<string> = new Set();
@@ -517,10 +523,14 @@ class SymbolTable implements IResolvedSymbols {
    * one header declares resolves to the declaration a header in `headers`
    * makes. The view shares this table's indexes and never writes them.
    */
-  seenFrom(headers: ReadonlySet<string>): IResolvedSymbols {
+  seenFrom(
+    headers: ReadonlySet<string>,
+    memberMacros: ReadonlyMap<string, TMemberMacro> = new Map(),
+  ): IResolvedSymbols {
     // A live view: it reads this table's fields through the prototype chain
     const view: SymbolTable = Object.create(this);
     view.visibleHeaders = headers;
+    view.memberMacros = memberMacros;
     return view;
   }
 
@@ -1717,12 +1727,48 @@ class SymbolTable implements IResolvedSymbols {
    * struct's "sums" would make two fields long where it declares one.
    */
   getStructLayout(structName: string): TStructLayout | null {
+    const recorded = this.recordedStructLayout(structName);
+    if (recorded !== null) return recorded;
+    const doubt = this.membersInDoubt(structName);
+    if (doubt === "disputed") return doubt;
+    return doubt === "reshapes" ? "unrecorded-member" : null;
+  }
+
+  /** The layout the header whose fields a table reads recorded, or null */
+  private recordedStructLayout(structName: string): TStructLayout | null {
     const header = this.viewedStructHeader(structName);
     if (header === null) return null;
     const byFile = this.structState.structLayoutsByFile.get(structName);
     if (byFile === undefined) return null;
     if (header !== undefined) return byFile.get(header) ?? null;
     return [...byFile.values()][0] ?? null;
+  }
+
+  /**
+   * Why the fields a table reads of `structName` may not be the members the
+   * compiler declares, where the header that declares them does not say so
+   * itself: the header is one the .cnx files that include it read
+   * differently (#2514), so its fields are one file's reading of it; or a
+   * field is named by a macro the reading file's compiler expands (Devin,
+   * #2746). Null where neither holds. Decided here, as each file reads the
+   * table, because neither is a fact of the header alone.
+   */
+  private membersInDoubt(structName: string): "disputed" | TMemberMacro | null {
+    const viewed = this.viewedStructHeader(structName);
+    const read =
+      typeof viewed === "string"
+        ? [viewed]
+        : [...(this.structFieldsByFile.get(structName)?.keys() ?? [])];
+    if (read.some((header) => this.disputedHeaders.has(header))) {
+      return "disputed";
+    }
+    let doubt: TMemberMacro | null = null;
+    for (const field of this.getStructFields(structName)?.keys() ?? []) {
+      const macro = this.memberMacros.get(field);
+      if (macro === "reshapes") return macro;
+      doubt ??= macro ?? null;
+    }
+    return doubt;
   }
 
   /** Record that `sourceFile` declares `structName` with a member its fields do not list */
@@ -1748,6 +1794,7 @@ class SymbolTable implements IResolvedSymbols {
    * header's declaration does.
    */
   structMembersListed(structName: string): boolean {
+    if (this.membersInDoubt(structName) !== null) return false;
     const headers =
       this.structState.structsWithUnlistedMembersByFile.get(structName);
     if (headers === undefined) return true;

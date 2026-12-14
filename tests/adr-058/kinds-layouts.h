@@ -36,4 +36,16 @@ typedef struct {
     uint8_t value;
 } KMac;
 
+/* Members named by macros: one that only renames its member keeps its
+   length, 1 byte; one that writes more declares 4 bytes where the text
+   shows 1 */
+#define KREN_NAME level
+#define KSHAPE_SLOTS slots[4]
+typedef struct {
+    uint8_t KREN_NAME;
+} KRen;
+typedef struct {
+    uint8_t KSHAPE_SLOTS;
+} KShape;
+
 #endif

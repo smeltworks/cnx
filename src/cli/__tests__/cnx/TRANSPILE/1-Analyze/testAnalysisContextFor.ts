@@ -20,6 +20,7 @@ import type IAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/
 import type ILexicalFrame from "../../../../../cnx/types/ILexicalFrame";
 import NodeFileSystem from "../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 import type THeaderMacro from "../../../../../cnx/types/THeaderMacro";
+import type TMemberMacro from "../../../../../cnx/types/TMemberMacro";
 
 /** Where a test's source is taken to live */
 const TEST_SOURCE = "test.cnx";
@@ -61,6 +62,11 @@ function testAnalysisContextFor(
     overrides?: Partial<IAnalysisContext>;
     /** The test file's header macros, as its C includes' `-dM` dump gives them */
     macros?: Record<string, THeaderMacro>;
+    /**
+     * What the test file's object-like macros do to a struct member one
+     * names, as 1.4 reads them from its `-dM` dump (Devin, #2746)
+     */
+    memberMacros?: Record<string, TMemberMacro>;
     /**
      * #1619: the C type the header compiler gives each `<stdint.h>` name, as
      * its `__UINT32_TYPE__`-style macros give them
@@ -133,6 +139,9 @@ function testAnalysisContextFor(
         macrosUnread: new Set<string>(),
         visibleMacros: new Map([
           [TEST_SOURCE, new Set(Object.keys(options.macros ?? {}))],
+        ]),
+        memberMacros: new Map([
+          [TEST_SOURCE, new Map(Object.entries(options.memberMacros ?? {}))],
         ]),
         macroNames: new Set(Object.keys(options.macros ?? {})),
         integerTypes: new Map(Object.entries(options.integerTypes ?? {})),

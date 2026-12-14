@@ -13,6 +13,7 @@ import type IDeclaredSources from "../3-Declare/types/IDeclaredSources";
 import HeaderMacros from "./HeaderMacros";
 import Program from "./Program";
 import type THeaderMacro from "../../types/THeaderMacro";
+import type TMemberMacro from "../../types/TMemberMacro";
 import type IResolvedProgram from "./types/IResolvedProgram";
 
 class Resolve {
@@ -26,6 +27,9 @@ class Resolve {
     // #1881: each file's macros, of either kind, and every macro any file's
     // C includes define
     const visibleMacros = new Map<string, ReadonlySet<string>>();
+    // Devin, #2746: what each file's object-like macros do to a struct member
+    // one names
+    const memberMacros = new Map<string, ReadonlyMap<string, TMemberMacro>>();
     const macroNames = new Set<string>();
     // #1619: one compiler reads every file's headers, so its predefined
     // `<stdint.h>` types are the same in each dump
@@ -39,6 +43,7 @@ class Resolve {
       if (read.dump === null) continue;
       macros.set(path, HeaderMacros.collect(read.dump));
       macroBodies.push(HeaderMacros.bodies(read.dump));
+      memberMacros.set(path, HeaderMacros.memberMacros(macroBodies.at(-1)!));
       macroReaders.push({
         file: path,
         bodies: macroBodies.at(-1)!,
@@ -172,6 +177,7 @@ class Resolve {
           macros,
           macrosUnread,
           visibleMacros,
+          memberMacros,
           macroNames,
           integerTypes,
           disputedHeaders: table.getDisputedHeaders(),

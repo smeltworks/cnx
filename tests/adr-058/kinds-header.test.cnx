@@ -35,6 +35,10 @@ u32 main() {
     if (KPad.a.type_bit_length != 3) {
         return 10;
     }
+    // A member a macro only renames keeps its length (Devin, #2746)
+    if (KRen.type_byte_length != 1) {
+        return 11;
+    }
     KOdd o;
     if (o.memory_bit_length != KOdd.memory_byte_length * 8) {
         return 9;

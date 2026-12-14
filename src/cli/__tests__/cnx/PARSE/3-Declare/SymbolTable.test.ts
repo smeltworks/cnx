@@ -416,6 +416,71 @@ describe("SymbolTable", () => {
     });
   });
 
+  describe("members a header's reading cannot vouch for (Devin, #2746)", () => {
+    // /gauge.h declares Gauge, /pair.h declares Pair; neither header marks
+    // its own member list or layout
+    beforeEach(() => {
+      symbolTable.addStructField(
+        "Gauge",
+        "SLOT_NAME",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/gauge.h",
+      );
+      symbolTable.addStructField(
+        "Pair",
+        "left",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/pair.h",
+      );
+    });
+
+    const view = (memberMacros: ReadonlyMap<string, "renames" | "reshapes">) =>
+      symbolTable.seenFrom(new Set(["/gauge.h", "/pair.h"]), memberMacros);
+
+    it("a member a macro renames: the list is not every name, the length stands", () => {
+      const renamed = view(new Map([["SLOT_NAME", "renames"]]));
+      expect(renamed.structMembersListed("Gauge")).toBe(false);
+      expect(renamed.getStructLayout("Gauge")).toBeNull();
+      // NEGATIVE CONTROL: a struct no macro names keeps both
+      expect(renamed.structMembersListed("Pair")).toBe(true);
+      expect(renamed.getStructLayout("Pair")).toBeNull();
+    });
+
+    it("a member a macro reshapes: neither the list nor the length stands", () => {
+      const reshaped = view(new Map([["SLOT_NAME", "reshapes"]]));
+      expect(reshaped.structMembersListed("Gauge")).toBe(false);
+      expect(reshaped.getStructLayout("Gauge")).toBe("unrecorded-member");
+    });
+
+    it("a macro the reading file does not see changes nothing", () => {
+      const unseen = view(new Map([["OTHER_NAME", "reshapes"]]));
+      expect(unseen.structMembersListed("Gauge")).toBe(true);
+      expect(unseen.getStructLayout("Gauge")).toBeNull();
+      expect(symbolTable.structMembersListed("Gauge")).toBe(true);
+    });
+
+    it("a struct in a header the files read differently: neither stands, in a view or run-wide", () => {
+      symbolTable.markDisputedHeaders(new Set(["/gauge.h"]));
+      const plain = view(new Map());
+      expect(plain.structMembersListed("Gauge")).toBe(false);
+      expect(plain.getStructLayout("Gauge")).toBe("disputed");
+      expect(symbolTable.getStructLayout("Gauge")).toBe("disputed");
+      // NEGATIVE CONTROL: a header the files read alike
+      expect(plain.structMembersListed("Pair")).toBe(true);
+      expect(plain.getStructLayout("Pair")).toBeNull();
+    });
+
+    it("a layout the header recorded comes first", () => {
+      symbolTable.setStructLayout("Gauge", "union", "/gauge.h");
+      symbolTable.markDisputedHeaders(new Set(["/gauge.h"]));
+      expect(view(new Map()).getStructLayout("Gauge")).toBe("union");
+    });
+  });
+
   describe("getStructDeclaration by header (#2061)", () => {
     // Two headers declare Gauge with different fields; a diagnostic about
     // them names the declaration the fields a view reads came from
