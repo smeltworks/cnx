@@ -686,17 +686,20 @@ class IncludeResolver {
           options.macroIncludes ?? new Map(),
         ),
       ];
-      const searchPaths = [dirname(absolutePath), ...rootSearchPaths];
       const sites: IHeaderIncludeSite[] = [];
       directivesByHeader.set(file.path, { directives, includes: sites });
 
       options.onDebug?.(`Processing includes in ${file.path}:`);
-      options.onDebug?.(`  Search paths: ${searchPaths.join(", ")}`);
+      options.onDebug?.(`  Search paths: ${rootSearchPaths.join(", ")}`);
 
       for (const [index, includeInfo] of includes.entries()) {
         const resolved = IncludeDiscovery.resolveInclude(
           includeInfo.path,
-          searchPaths,
+          IncludeDiscovery.headerSearchPaths(
+            includeInfo,
+            dirname(absolutePath),
+            rootSearchPaths,
+          ),
           isFile,
         );
         if (index < named.length) {
@@ -708,9 +711,10 @@ class IncludeResolver {
           });
         }
 
-        options.onDebug?.(
-          `  #include "${includeInfo.path}" → ${resolved ?? "NOT FOUND"}`,
-        );
+        const spelled = includeInfo.isLocal
+          ? `"${includeInfo.path}"`
+          : `<${includeInfo.path}>`;
+        options.onDebug?.(`  #include ${spelled} → ${resolved ?? "NOT FOUND"}`);
 
         if (resolved !== null && written.has(resolve(resolved))) {
           includingWritten.add(file.path);

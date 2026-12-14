@@ -1,0 +1,19 @@
+// test-execution
+// A C header's include is searched for as a compiler searches it: an angle
+// include along the -I list, never beside the header, and a quoted one beside
+// the header first. `lib/sensor.h`'s `#include <calibration.h>` is the
+// `calibration.h` in this directory, not `lib/calibration.h`, and its
+// `#include "units.h"` is `lib/units.h`, not the `units.h` here.
+#include "lib/sensor.h"
+
+i32 main() {
+    u8 offset <- calibration_offset();
+    u8 scale <- units_scale();
+    if (offset != 2) {
+        return 1;
+    }
+    if (scale != 3) {
+        return 2;
+    }
+    return 0;
+}

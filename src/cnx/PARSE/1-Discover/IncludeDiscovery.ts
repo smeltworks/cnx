@@ -405,6 +405,25 @@ class IncludeDiscovery {
   }
 
   /**
+   * The directories a C or C++ header's include is searched along, in order,
+   * as a compiler searches them (C11 6.10.2p2-3): a quoted include beside the
+   * header that includes it first, then along the translation unit's search
+   * path; an angle include along the search path only.
+   *
+   * @param includerDirectory - The including header's directory
+   * @param searchPaths - The translation unit's search path (`IHeaderRoot`)
+   */
+  static headerSearchPaths(
+    include: { isLocal: boolean },
+    includerDirectory: string,
+    searchPaths: readonly string[],
+  ): string[] {
+    return include.isLocal
+      ? [includerDirectory, ...searchPaths]
+      : [...searchPaths];
+  }
+
+  /**
    * Whether a path is a file an include can name, through the run's file
    * system. #2745: a header the run writes is one whether or not a file is
    * there, so an include of it resolves alike before and after a run.

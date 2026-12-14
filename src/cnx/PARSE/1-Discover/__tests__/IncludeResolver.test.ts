@@ -937,6 +937,38 @@ describe("IncludeResolver", () => {
       expect(without.headers.map((h) => h.path)).toEqual([join(libA, "a.h")]);
       expect(without.warnings.some((w) => w.includes("b.h"))).toBe(true);
     });
+
+    it("searches an angle include along the path only, and a quoted one beside its header first (#2745)", () => {
+      const root = join(testDir, "angle");
+      const lib = join(root, "lib");
+      mkdirSync(lib, { recursive: true });
+      writeFileSync(
+        join(lib, "sensor.h"),
+        '#include <calibration.h>\n#include "units.h"\n',
+      );
+      for (const dir of [root, lib]) {
+        writeFileSync(join(dir, "calibration.h"), "void calibrate(void);");
+        writeFileSync(join(dir, "units.h"), "void scale(void);");
+      }
+
+      const walk = IncludeResolver.resolveHeadersTransitively(
+        [
+          {
+            file: { path: join(lib, "sensor.h"), type: EFileType.CHeader },
+            searchPaths: [root],
+          },
+        ],
+        { fs: NodeFileSystem.instance },
+      );
+
+      expect(walk.headers.map((h) => h.path).sort()).toEqual(
+        [
+          join(root, "calibration.h"),
+          join(lib, "units.h"),
+          join(lib, "sensor.h"),
+        ].sort(),
+      );
+    });
   });
 
   // ========================================================================
