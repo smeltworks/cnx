@@ -1,8 +1,10 @@
+import type IParameterDeclaratorFacts from "../IParameterDeclaratorFacts";
+
 /**
  * Parameter info for C++ functions.
  * Uses simple strings for types since C++ types pass through unchanged.
  */
-interface ICppParameterInfo {
+interface ICppParameterInfo extends IParameterDeclaratorFacts {
   /** Parameter name (may be empty for prototypes) */
   readonly name: string;
 

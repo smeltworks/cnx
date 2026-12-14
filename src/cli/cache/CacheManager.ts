@@ -99,7 +99,11 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // and a header whose own macro writes a parameter's type is read expanded. An
 // entry written before has no `f`, or a parameter typed by the macro's name,
 // under the same text and an unchanged shape.
-const CACHE_VERSION = 34;
+// 35: #2095 -- a C++ header's parameters lower as a C header's do: `struct
+// foo` is `foo`, `const T` is an unnamed `T`, and an array or a pointer to a
+// function keeps what its declarator says. An entry written before holds an
+// `int`, a parameter named by its type, or a `R*` with no function under it.
+const CACHE_VERSION = 35;
 
 const TRANSPILER_VERSION = packageJson.version;
 

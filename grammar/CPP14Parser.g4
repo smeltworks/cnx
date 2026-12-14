@@ -502,8 +502,10 @@ decltypeSpecifier
     : Decltype LeftParen (expression | Auto) RightParen
     ;
 
+// C++ [dcl.type.elab]: `union` is a class-key too, which classKey leaves to
+// classHead, so `union u* p` names a union (#2095)
 elaboratedTypeSpecifier
-    : classKey (
+    : (classKey | Union) (
         attributeSpecifierSeq? nestedNameSpecifier? Identifier
         | simpleTemplateId
         | nestedNameSpecifier Template? simpleTemplateId
@@ -701,8 +703,14 @@ pointerAbstractDeclarator
     : pointerOperator* (noPointerAbstractDeclarator | pointerOperator)
     ;
 
+// C++ [dcl.name]: an abstract declarator may begin with its array bound, so
+// `void rows(const byte_t[2][8]);` has an unnamed array parameter (#2745)
 noPointerAbstractDeclarator
-    : (parametersAndQualifiers | LeftParen pointerAbstractDeclarator RightParen) (
+    : (
+        parametersAndQualifiers
+        | LeftBracket constantExpression? RightBracket attributeSpecifierSeq?
+        | LeftParen pointerAbstractDeclarator RightParen
+    ) (
         parametersAndQualifiers
         | LeftBracket constantExpression? RightBracket attributeSpecifierSeq?
     )*
@@ -728,9 +736,23 @@ parameterDeclarationList
     ;
 
 parameterDeclaration
-    : attributeSpecifierSeq? declSpecifierSeq (declarator | abstractDeclarator?) (
+    : attributeSpecifierSeq? parameterDeclSpecifierSeq (declarator | abstractDeclarator?) (
         Assign initializerClause
     )?
+    ;
+
+/*
+ * C++ [dcl.spec]/3: a type name is one of the specifiers only when nothing but
+ * cv-qualifiers comes before it. So in `const T` the name `T` is the type, and
+ * in `T value` the name `value` is the parameter's.
+ */
+parameterDeclSpecifierSeq
+    : parameterLeadingSpecifier* declSpecifier declSpecifier*? attributeSpecifierSeq?
+    ;
+
+parameterLeadingSpecifier
+    : cvQualifier
+    | storageClassSpecifier
     ;
 
 functionDefinition

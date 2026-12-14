@@ -1,0 +1,2 @@
+15:9 error[E0900]: 'buffer' is read-only, and parameter 1 of 'fill' is an array 'fill' may write through
+       help: Declare 'buffer' `mut`, or declare the C parameter const.

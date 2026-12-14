@@ -12,17 +12,21 @@ import type {
   DeclarationContext,
   DeclaratorContext,
   DeclSpecifierSeqContext,
+  ElaboratedTypeSpecifierContext,
   EnumSpecifierContext,
   FunctionDefinitionContext,
   MemberdeclarationContext,
   NamespaceDefinitionContext,
   NoPointerDeclaratorContext,
   ParameterDeclarationContext,
+  ParameterDeclSpecifierSeqContext,
   ParametersAndQualifiersContext,
   PointerDeclaratorContext,
   PointerOperatorContext,
   SimpleDeclarationContext,
   TranslationUnitContext,
+  TypeNameSpecifierContext,
+  TypeSpecifierContext,
 } from "./grammar/CPP14Parser";
 import type ICppHeaderSyntax from "../types/ICppHeaderSyntax";
 import type ICppClassSyntax from "../types/ICppClassSyntax";
@@ -36,11 +40,18 @@ import type TCppTypeSpecifierSyntax from "../types/TCppTypeSpecifierSyntax";
 import type IExtractedParameter from "../shared/IExtractedParameter";
 import type ISourceSpan from "../../../types/ISourceSpan";
 import DeclaratorTypes from "../shared/DeclaratorTypes";
+import ElaboratedTypeName from "../shared/ElaboratedTypeName";
+import ParameterDeclarator from "../shared/ParameterDeclarator";
 import SpacedText from "../shared/SpacedText";
 import ParameterExtractorUtils from "../shared/ParameterExtractorUtils";
 import ArrayDimensionText from "../../../utils/ArrayDimensionText";
 import LiteralUtils from "../../../utils/LiteralUtils";
 import ParserUtils from "../../../utils/ParserUtils";
+
+/** A declaration's specifiers, or a parameter's, which may begin with cv-qualifiers (#2745) */
+type TDeclarationSpecifiers =
+  | DeclSpecifierSeqContext
+  | ParameterDeclSpecifierSeqContext;
 
 class CppHeaderLowering {
   static header(
@@ -471,13 +482,14 @@ class CppHeaderLowering {
   /**
    * As many `*`s as the declarator spells, as the C lowering keeps (#2058).
    * A reference adds none (#2062): its argument is passed as itself, where a
-   * pointer takes its address. A pointer only the text shows is one.
+   * pointer takes its address. A nested declarator's `*` is its own, as in C
+   * (#2745): `int (*make)(void)` points to a function that returns `int`.
    */
   private static parameter(
     parameterDeclaration: ParameterDeclarationContext,
   ): IExtractedParameter | null {
-    const declarationSpecifiers = parameterDeclaration.declSpecifierSeq();
-    const baseType = CppHeaderLowering.baseType(declarationSpecifiers);
+    const specifiers = parameterDeclaration.parameterDeclSpecifierSeq();
+    const baseType = CppHeaderLowering.baseType(specifiers);
     const declarator = parameterDeclaration.declarator();
     const abstractDeclarator = parameterDeclaration.abstractDeclarator();
     // #2473 review: `(void)` is no parameter, as in C
@@ -495,25 +507,27 @@ class CppHeaderLowering {
     const isReference = operators.some((operator) =>
       operator.getText().startsWith("&"),
     );
-    const isPointer =
-      (declarator !== null &&
-        CppHeaderLowering.hasPointer(declarator.pointerDeclarator())) ||
-      (abstractDeclarator !== null &&
-        CppHeaderLowering.abstractHasPointer(abstractDeclarator));
-    const depth = Math.max(
-      CppHeaderLowering.starCount(operators),
-      isPointer && !isReference ? 1 : 0,
+    const directText = CppHeaderLowering.directText(
+      declarator,
+      abstractDeclarator,
     );
     const parameter = ParameterExtractorUtils.buildParameterInfo(
       declarator,
-      DeclaratorTypes.withPointers(baseType, depth),
-      CppHeaderLowering.hasQualifier(declarationSpecifiers, "const"),
-      false,
+      DeclaratorTypes.withPointers(
+        baseType,
+        CppHeaderLowering.starCount(operators),
+      ),
+      CppHeaderLowering.hasQualifier(specifiers, "const"),
+      ParameterDeclarator.isArray(directText),
       (candidate: DeclaratorContext) =>
         CppHeaderLowering.declaratorName(candidate),
     );
     return {
       ...parameter,
+      ...ParameterDeclarator.extras(
+        CppHeaderLowering.hasQualifier(specifiers, "volatile"),
+        directText,
+      ),
       ...(isReference && { isReference }),
       ...(parameterDeclaration.initializerClause() !== null && {
         hasDefault: true,
@@ -521,47 +535,112 @@ class CppHeaderLowering {
     };
   }
 
-  private static abstractHasPointer(
-    abstractDecl: AbstractDeclaratorContext,
+  /**
+   * A parameter's declarator after its pointers (`data[4]`, `(*make)(void)`),
+   * or an abstract one's (`[2][8]`, `(*)(int)`): what ParameterDeclarator
+   * reads, as it reads the C lowering's direct declarator.
+   */
+  private static directText(
+    declarator: DeclaratorContext | null,
+    abstractDeclarator: AbstractDeclaratorContext | null,
+  ): string {
+    if (declarator !== null) {
+      const pointer = declarator.pointerDeclarator();
+      return (pointer?.noPointerDeclarator() ?? declarator).getText();
+    }
+    const pointer = abstractDeclarator?.pointerAbstractDeclarator();
+    if (pointer) return pointer.noPointerAbstractDeclarator()?.getText() ?? "";
+    return abstractDeclarator?.getText() ?? "";
+  }
+
+  /**
+   * Whether a cv-qualifier token is among the specifiers, a parameter's
+   * leading ones included (`const T`, #2745). The base type keeps type
+   * specifiers alone, so it drops `volatile` (#1760 review), and `getText()`
+   * joins tokens with no separator, so a substring test would read
+   * `constants_t` as `const` (#1377).
+   */
+  private static hasQualifier(
+    specifiers: TDeclarationSpecifiers,
+    qualifier: "const" | "volatile",
   ): boolean {
+    const leading =
+      "parameterLeadingSpecifier" in specifiers
+        ? specifiers.parameterLeadingSpecifier()
+        : [];
     return (
-      (abstractDecl.pointerAbstractDeclarator()?.pointerOperator().length ??
-        0) > 0 || abstractDecl.getText().includes("*")
+      leading.some((spec) => spec.cvQualifier()?.getText() === qualifier) ||
+      specifiers
+        .declSpecifier()
+        .some(
+          (spec) =>
+            spec
+              .typeSpecifier()
+              ?.trailingTypeSpecifier()
+              ?.cvQualifier()
+              ?.getText() === qualifier,
+        )
     );
   }
 
   /**
-   * Whether a cv-qualifier token is among the specifiers. The base type keeps
-   * simple type specifiers alone, so it drops `volatile` (#1760 review), and
-   * `getText()` joins tokens with no separator, so a substring test would read
-   * `constants_t` as `const` (#1377).
+   * The type the specifiers name: each type specifier's words in order, and
+   * one written with its keyword as the C lowering writes it (#2095).
    */
-  private static hasQualifier(
-    declSpecSeq: DeclSpecifierSeqContext,
-    qualifier: "const" | "volatile",
-  ): boolean {
-    return declSpecSeq
-      .declSpecifier()
-      .some(
-        (spec) =>
-          spec
-            .typeSpecifier()
-            ?.trailingTypeSpecifier()
-            ?.cvQualifier()
-            ?.getText() === qualifier,
-      );
+  private static baseType(specifiers: TDeclarationSpecifiers): string {
+    const parts = specifiers.declSpecifier().flatMap((spec) => {
+      const name = CppHeaderLowering.typeSpecifierName(spec.typeSpecifier());
+      return name === null ? [] : [name];
+    });
+    return parts.join(" ") || "int";
   }
 
-  private static baseType(declSpecSeq: DeclSpecifierSeqContext): string {
-    const parts: string[] = [];
-    for (const spec of declSpecSeq.declSpecifier()) {
-      const simple = spec
-        .typeSpecifier()
-        ?.trailingTypeSpecifier()
-        ?.simpleTypeSpecifier();
-      if (simple) parts.push(simple.getText());
+  /**
+   * What one type specifier names: a builtin's word, a name, `struct foo`
+   * as `foo`, `enum mode` as itself, `typename T::type` as `T::type`, and a
+   * class or enum the specifier defines as C names one. Null for a
+   * cv-qualifier, and for a class with no name, which 1.3 reads from the
+   * class itself.
+   */
+  private static typeSpecifierName(
+    typeSpec: TypeSpecifierContext | null,
+  ): string | null {
+    const trailing = typeSpec?.trailingTypeSpecifier();
+    const simple = trailing?.simpleTypeSpecifier();
+    if (simple) return simple.getText();
+    const elaborated = trailing?.elaboratedTypeSpecifier();
+    if (elaborated) {
+      return ElaboratedTypeName.of(
+        elaborated.Enum() !== null,
+        CppHeaderLowering.qualifiedName(elaborated),
+      );
     }
-    return parts.join(" ") || "int";
+    const typeName = trailing?.typeNameSpecifier();
+    if (typeName) return CppHeaderLowering.qualifiedName(typeName);
+    const className = typeSpec?.classSpecifier()?.classHead().classHeadName();
+    if (className) return className.getText();
+    const enumSpec = typeSpec?.enumSpecifier();
+    if (enumSpec) {
+      const head = enumSpec.enumHead();
+      const name = head.Identifier();
+      return name === null
+        ? ElaboratedTypeName.ofAnonymousEnum(enumSpec.getText())
+        : ElaboratedTypeName.of(
+            true,
+            (head.nestedNameSpecifier()?.getText() ?? "") + name.getText(),
+          );
+    }
+    return null;
+  }
+
+  /** `outer::foo`: a specifier's nested name, then its own */
+  private static qualifiedName(
+    spec: ElaboratedTypeSpecifierContext | TypeNameSpecifierContext,
+  ): string {
+    const own = spec.Identifier() ?? spec.simpleTemplateId();
+    return (
+      (spec.nestedNameSpecifier()?.getText() ?? "") + (own?.getText() ?? "")
+    );
   }
 }
 

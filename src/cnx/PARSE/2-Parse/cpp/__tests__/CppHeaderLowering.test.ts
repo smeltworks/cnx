@@ -75,3 +75,207 @@ describe("CppHeaderLowering class enums (#2510 review)", () => {
     ]);
   });
 });
+
+/** The parameters 1.2 lowers for the function or pointer named `name` */
+function parametersOf(source: string, name: string): unknown {
+  return parametersIn(HeaderParser.parseCpp(source).syntax, name);
+}
+
+function parametersIn(syntax: unknown, name: string): unknown {
+  expect(syntax).not.toBeNull();
+  const found: unknown[] = [];
+  const walk = (node: unknown): void => {
+    if (node === null || typeof node !== "object") return;
+    if (
+      "name" in node &&
+      node.name === name &&
+      "parameters" in node &&
+      Array.isArray(node.parameters)
+    ) {
+      found.push(node.parameters);
+    }
+    for (const value of Object.values(node)) walk(value);
+  };
+  walk(syntax);
+  expect(found).toHaveLength(1);
+  return found[0];
+}
+
+const TYPES =
+  "typedef unsigned char byte_t; struct foo { int a; }; enum Mode { A };\n";
+
+describe("CppHeaderLowering parameter types (#2095, #2745)", () => {
+  it("reads the name after only `const` as the type: C++ [dcl.spec]/3", () => {
+    expect(parametersOf(`${TYPES}void keep(const byte_t);`, "keep")).toEqual([
+      { name: "", type: "byte_t", isConst: true, isArray: false },
+    ]);
+    expect(parametersOf(`${TYPES}void vol(volatile byte_t);`, "vol")).toEqual([
+      {
+        name: "",
+        type: "byte_t",
+        isConst: false,
+        isArray: false,
+        isVolatile: true,
+      },
+    ]);
+  });
+
+  it("reads the name after the type as the parameter's name", () => {
+    expect(parametersOf(`${TYPES}void pass(byte_t);`, "pass")).toEqual([
+      { name: "", type: "byte_t", isConst: false, isArray: false },
+    ]);
+    expect(
+      parametersOf(`${TYPES}void named(const byte_t value);`, "named"),
+    ).toEqual([
+      { name: "value", type: "byte_t", isConst: true, isArray: false },
+    ]);
+    expect(
+      parametersOf(`${TYPES}void wide(const unsigned long count);`, "wide"),
+    ).toEqual([
+      { name: "count", type: "unsigned long", isConst: true, isArray: false },
+    ]);
+  });
+
+  it("keeps a default after an unnamed parameter", () => {
+    expect(
+      parametersOf(
+        `${TYPES}void withDefault(const byte_t = 3);`,
+        "withDefault",
+      ),
+    ).toEqual([
+      {
+        name: "",
+        type: "byte_t",
+        isConst: true,
+        isArray: false,
+        hasDefault: true,
+      },
+    ]);
+  });
+
+  it("spells an elaborated type as the C lowering does", () => {
+    expect(parametersOf(`${TYPES}void g(struct foo c);`, "g")).toEqual([
+      { name: "c", type: "foo", isConst: false, isArray: false },
+    ]);
+    expect(parametersOf(`${TYPES}void h(foo d);`, "h")).toEqual([
+      { name: "d", type: "foo", isConst: false, isArray: false },
+    ]);
+    expect(parametersOf(`${TYPES}void p(struct foo* c);`, "p")).toEqual([
+      { name: "c", type: "foo*", isConst: false, isArray: false },
+    ]);
+    expect(parametersOf(`${TYPES}void s(const struct foo);`, "s")).toEqual([
+      { name: "", type: "foo", isConst: true, isArray: false },
+    ]);
+    expect(parametersOf(`${TYPES}void u(union un* x);`, "u")).toEqual([
+      { name: "x", type: "un*", isConst: false, isArray: false },
+    ]);
+    expect(parametersOf(`${TYPES}void k(class foo& r);`, "k")).toEqual([
+      {
+        name: "r",
+        type: "foo",
+        isConst: false,
+        isArray: false,
+        isReference: true,
+      },
+    ]);
+    expect(parametersOf(`${TYPES}void e(enum Mode m);`, "e")).toEqual([
+      { name: "m", type: "enum Mode", isConst: false, isArray: false },
+    ]);
+    expect(parametersOf(`${TYPES}void n(struct outer::foo* c);`, "n")).toEqual([
+      { name: "c", type: "outer::foo*", isConst: false, isArray: false },
+    ]);
+  });
+
+  it("spells a typename specifier as the type it names", () => {
+    expect(parametersOf(`${TYPES}void t(typename foo::inner y);`, "t")).toEqual(
+      [{ name: "y", type: "foo::inner", isConst: false, isArray: false }],
+    );
+  });
+
+  it("reads an array parameter as the C lowering does", () => {
+    expect(parametersOf(`${TYPES}void fill(byte_t data[4]);`, "fill")).toEqual([
+      {
+        name: "data",
+        type: "byte_t",
+        isConst: false,
+        isArray: true,
+        arrayDimensions: ["4"],
+      },
+    ]);
+    expect(
+      parametersOf(`${TYPES}void rows(const byte_t[2][8]);`, "rows"),
+    ).toEqual([
+      {
+        name: "",
+        type: "byte_t",
+        isConst: true,
+        isArray: true,
+        arrayDimensions: ["2", "8"],
+      },
+    ]);
+  });
+});
+
+describe("CppHeaderLowering parameters as C lowers them (#2745)", () => {
+  // One reading of a parameter's declarator for both languages: each of these
+  // is C and C++ alike, and lowers alike
+  it.each([
+    "void f(int (*make)(void));",
+    "void f(int (*rows)[4]);",
+    "void f(int (*)(char));",
+    "void f(unsigned char data[4]);",
+    "void f(const unsigned char[2][8]);",
+    "void f(volatile int* p);",
+    "void f(int** pp);",
+    "void f(struct foo* c);",
+    "void f(const struct foo c);",
+    "void f(enum Mode m);",
+  ])("lowers %s as C does", (declaration) => {
+    const source = `struct foo { int a; }; enum Mode { A };\n${declaration}`;
+    expect(parametersOf(source, "f")).toEqual(
+      parametersIn(HeaderParser.parseC(source).syntax, "f"),
+    );
+  });
+});
+
+/** The base type 1.2 lowers for the declaration that declares `name` */
+function baseTypeOf(source: string, name: string): unknown {
+  const syntax = HeaderParser.parseCpp(source).syntax;
+  expect(syntax).not.toBeNull();
+  const found: unknown[] = [];
+  const walk = (node: unknown): void => {
+    if (node === null || typeof node !== "object") return;
+    if (
+      "kind" in node &&
+      node.kind === "simple" &&
+      "declarators" in node &&
+      Array.isArray(node.declarators) &&
+      node.declarators.some(
+        (declarator: { name?: unknown }) => declarator.name === name,
+      ) &&
+      "baseType" in node
+    ) {
+      found.push(node.baseType);
+    }
+    for (const value of Object.values(node)) walk(value);
+  };
+  walk(syntax);
+  expect(found).toHaveLength(1);
+  return found[0];
+}
+
+describe("CppHeaderLowering declaration types (#2095)", () => {
+  it("names a class or enum a declaration defines, as C names it", () => {
+    expect(baseTypeOf("struct Point { int x; } origin;", "origin")).toBe(
+      "Point",
+    );
+    expect(baseTypeOf("enum Mode { A } mode;", "mode")).toBe("enum Mode");
+    expect(baseTypeOf("enum { B, C } flag;", "flag")).toBe("enum {B,C}");
+  });
+
+  // NEGATIVE CONTROL: a type named without its definition is read as before
+  it("keeps the name of a type the declaration only names", () => {
+    expect(baseTypeOf("struct Point; Point corner;", "corner")).toBe("Point");
+    expect(baseTypeOf("unsigned long count;", "count")).toBe("unsigned long");
+  });
+});

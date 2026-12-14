@@ -1,0 +1,17 @@
+// test-cpp-only
+// test-error
+// #2745: a C++ header's parameter that points to a function is one, as a C
+// header's is (#2348): a function returning a cstring, which is const char*,
+// is E0879 where the function it points to returns `char*`, and
+// `length_of_const_made`, whose function returns `const char*`, takes it.
+#include "lib/shape.hpp"
+
+cstring label() {
+    return "abc";
+}
+
+u32 lengths() {
+    u32 made <- length_of_made(label);
+    u32 viewed <- length_of_const_made(label);
+    return made + viewed;
+}

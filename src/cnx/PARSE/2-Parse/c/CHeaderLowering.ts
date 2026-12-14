@@ -38,6 +38,8 @@ import ArrayDimensionText from "../../../utils/ArrayDimensionText";
 import LiteralUtils from "../../../utils/LiteralUtils";
 import ParserUtils from "../../../utils/ParserUtils";
 import SpacedText from "../shared/SpacedText";
+import ElaboratedTypeName from "../shared/ElaboratedTypeName";
+import ParameterDeclarator from "../shared/ParameterDeclarator";
 
 /** The specifiers a declaration, a definition or a parameter begins with */
 type TSpecifiers =
@@ -300,7 +302,7 @@ class CHeaderLowering {
         ),
         CHeaderLowering.declaratorName,
       ),
-      ...CHeaderLowering.declaratorExtras(
+      ...ParameterDeclarator.extras(
         CHeaderLowering.hasQualifier(declarationSpecifiers, "volatile"),
         directText,
       ),
@@ -336,7 +338,7 @@ class CHeaderLowering {
       type: shape[0],
       isConst: shape[1],
       isArray: shape[2],
-      ...CHeaderLowering.declaratorExtras(
+      ...ParameterDeclarator.extras(
         CHeaderLowering.hasQualifier(specifiers, "volatile"),
         directText,
       ),
@@ -361,44 +363,8 @@ class CHeaderLowering {
         (pointer?.getText() ?? "").split("*").length - 1,
       ),
       CHeaderLowering.hasQualifier(specifiers, "const"),
-      directText.includes("[") && directText.includes("]"),
+      ParameterDeclarator.isArray(directText),
     ];
-  }
-
-  /**
-   * #1619: what a parameter's type string cannot carry -- a `volatile`
-   * pointee, each `[...]` of an array, and whether the declarator nests (`(*f)(void)`, `(*rows)[4]`,
-   * `f(void)`), which makes it a pointer to a function or to an array.
-   */
-  private static declaratorExtras(
-    isVolatile: boolean,
-    directText: string,
-  ): {
-    arrayDimensions?: string[];
-    isNestedDeclarator?: true;
-    isFunctionPointer?: true;
-    isVolatile?: true;
-  } {
-    const qualifiers = isVolatile ? { isVolatile: true as const } : {};
-    if (directText.includes("(")) {
-      return {
-        ...qualifiers,
-        isNestedDeclarator: true,
-        // `(*make)(void)`: a pointer to a function returning `type` (#2348 review)
-        ...(/^\(\*\w*\)\(/.test(directText) && {
-          isFunctionPointer: true as const,
-        }),
-      };
-    }
-    const open = directText.indexOf("[");
-    if (open < 0) return qualifiers;
-    // `[4][8]` splits on `]` to `[4`, `[8`, and a trailing empty part
-    const dimensions = directText
-      .slice(open)
-      .split("]")
-      .filter((part) => part.startsWith("["))
-      .map((part) => part.slice(1));
-    return { ...qualifiers, arrayDimensions: dimensions };
   }
 
   private static struct(
@@ -494,15 +460,15 @@ class CHeaderLowering {
     if (structSpec) {
       const identifier = structSpec.Identifier();
       return identifier
-        ? identifier.getText()
+        ? ElaboratedTypeName.of(false, identifier.getText())
         : CHeaderLowering.anonymousStructText(structSpec);
     }
     const enumSpec = typeSpec.enumSpecifier();
     if (enumSpec) {
       const identifier = enumSpec.Identifier();
       return identifier
-        ? `enum ${identifier.getText()}`
-        : `enum ${enumSpec.getText().replace(/^enum/, "")}`;
+        ? ElaboratedTypeName.of(true, identifier.getText())
+        : ElaboratedTypeName.ofAnonymousEnum(enumSpec.getText());
     }
     return typeSpec.getText();
   }

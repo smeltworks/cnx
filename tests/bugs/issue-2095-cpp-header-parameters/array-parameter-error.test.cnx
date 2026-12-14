@@ -1,0 +1,19 @@
+// test-cpp-only
+// test-error
+// #2745: a C++ header's array parameter is an array, as a C header's is, so
+// `fill` may write a read-only buffer through `data[4]` (E0900), and `total`
+// only reads it through `const uint8_t data[4]`. A function passed for a
+// pointer to a function is taken as in C, with no E0896.
+#include "lib/shape.hpp"
+
+i32 twice(i32 value) {
+    return value * 2;
+}
+
+i32 run() {
+    u8[4] buffer <- [1, 2, 3, 4];
+    fill(buffer);
+    i32 sum <- total(buffer);
+    i32 doubled <- apply(twice, 3);
+    return sum + doubled;
+}
