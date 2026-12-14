@@ -96,7 +96,7 @@ int main(void) {
     if (shared.width != 4) {
         return 9;
     }
-    rack = (Rack){ .first = (Slot){ .width = 5U, .tag = 2U }, .spare = {(Slot){ .width = 6U, .tag = 3U }, (Slot){ .width = 7U, .tag = 4U }} };
+    rack = (Rack){ .first = (Slot){ .width = 5U, .tag = 2U }, .spare = {[0] = (Slot){ .width = 6U, .tag = 3U }, [1] = (Slot){ .width = 7U, .tag = 4U }} };
     if (rack.spare[1U].width != 7) {
         return 10;
     }
