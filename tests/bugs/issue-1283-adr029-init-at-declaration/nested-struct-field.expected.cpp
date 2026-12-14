@@ -20,7 +20,6 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-// test-execution
 // test-adr: 029
 // #1570: a field whose type is a struct with an ADR-029 default holds that
 // default -- for a scalar field and every element of an array field.
@@ -28,6 +27,8 @@ uint32_t onSample(const uint32_t input) {
     return cnx_clamp_add_u32(input, 1U);
 }
 
+// ADR-015 makes a read before any write E0381, so no program observes a
+// default: the snapshots assert the initializer each declaration gets.
 Inner Inner_init(void) {
     Inner value = { onSample, {} };
     return value;
@@ -40,32 +41,4 @@ Outer Outer_init(void) {
 
 extern const Outer globalOuter = { { onSample, {} }, { { onSample, {} }, { onSample, {} } } };
 
-// Read through a global: a local's default cannot be read before it is
-// assigned (ADR-015, #1980); the local forms are asserted by the snapshots.
 extern const Outer o = { { onSample, {} }, { { onSample, {} }, { onSample, {} } } };
-
-int main(void) {
-    uint32_t r = 0U;
-    uint32_t input = 0U;
-    input = 1U;
-    r = o.inner.handler(input);
-    if (r != 2) {
-        return 1U;
-    }
-    input = 2U;
-    r = o.inners[1U].handler(input);
-    if (r != 3) {
-        return 2U;
-    }
-    input = 3U;
-    r = globalOuter.inner.handler(input);
-    if (r != 4) {
-        return 3U;
-    }
-    input = 4U;
-    r = globalOuter.inners[1U].handler(input);
-    if (r != 5) {
-        return 4U;
-    }
-    return 0U;
-}

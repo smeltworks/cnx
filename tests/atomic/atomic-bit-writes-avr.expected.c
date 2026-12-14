@@ -60,7 +60,7 @@ uint8_t plain = 0;
 
 /* Scope: Sc */
 volatile Flags Sc__paf = {0};
-volatile uint8_t Sc__cnt = 0;
+volatile uint8_t Sc__cnt = 0U;
 
 void Sc__viaThis(void) {
     {

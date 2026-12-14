@@ -7,8 +7,8 @@
 #include "header-bit-field-width.h"
 
 mut WReg r;
-
 void main() {
+    r.mode <- 1;
     // NEGATIVE CONTROLS -- each stays silent.
     r.sum <- 7;
     u8 m <- r.mode;

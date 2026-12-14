@@ -8,8 +8,8 @@
        help: A bounded place is defined by an initializer or by a write: give 'sharedDial.level' a value where 'sharedDial' is declared
 37:26 error[E0381]: use of bounded 'sharedPanel.width' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'sharedPanel.width' a value where 'sharedPanel' is declared
-37:46 error[E0381]: use of bounded 'sharedPanels.width' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'sharedPanels.width' a value where 'sharedPanels' is declared
+37:46 error[E0381]: use of bounded 'sharedPanels[0].width' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'sharedPanels[0].width' a value where 'sharedPanels' is declared
 41:11 error[E0381]: use of bounded 'global.sharedUnwritten' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'global.sharedUnwritten' a value where 'sharedUnwritten' is declared
 41:36 error[E0381]: use of bounded 'Tank.fill' before it is written

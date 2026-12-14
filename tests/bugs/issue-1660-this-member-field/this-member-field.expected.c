@@ -15,7 +15,7 @@
 // Fixed on #1668's branch: the target's final subscript is the typer's kind
 // (C12b), and a bit write's base is rendered by the target's own renderer.
 /* Scope: S */
-static Cfg S__local = {0};
+static Cfg S__local = { .data = {0U, 0U, 0U, 0U}, .flags = 0U };
 
 void S__run(void) {
     S__local.flags = (S__local.flags & ~((uint32_t)1U << 4)) | ((uint32_t)1U << 4);

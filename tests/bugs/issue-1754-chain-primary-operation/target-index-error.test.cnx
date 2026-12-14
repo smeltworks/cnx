@@ -11,7 +11,7 @@ struct Pick {
 }
 
 Pick first;
-Pick second;
+Pick second <- { idx: 0 };
 mut bool flag <- true;
 mut u8[4] table;
 

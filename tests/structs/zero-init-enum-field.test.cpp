@@ -7,10 +7,11 @@
 
 #include <stdint.h>
 
-// test-execution
 // Issue #1004: C++ struct zero-init must use {} not {0} when the first field is an enum.
 // In C++ a brace-with-zero (= {0}) is an invalid int->enum narrowing conversion;
 // value-initialization (= {}) zero-initializes every field including the enum.
+// ADR-015 makes a read before any write E0381, so no program observes a
+// default: the snapshots assert the initializer each declaration gets.
 TInput TInput_init(void) {
     TInput value = { EValueId__VALUE_A, {} };
     return value;
@@ -21,19 +22,3 @@ extern const TInput input = { EValueId__VALUE_A, {} };
 
 // Array of enum-first structs: same zero-init path, same C++ {0} bug.
 extern const TInput inputs[2] = { { EValueId__VALUE_A, {} }, { EValueId__VALUE_A, {} } };
-
-int main(void) {
-    if (input.assignedValue != EValueId__VALUE_A) {
-        return 1U;
-    }
-    if (input.count != 0) {
-        return 2U;
-    }
-    if (inputs[0U].assignedValue != EValueId__VALUE_A) {
-        return 3U;
-    }
-    if (inputs[1U].assignedValue != EValueId__VALUE_A) {
-        return 4U;
-    }
-    return 0U;
-}

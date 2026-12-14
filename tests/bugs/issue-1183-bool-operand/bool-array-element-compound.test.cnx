@@ -2,7 +2,7 @@
 // Issue #1183 review: the array-element path had no test -- removing its guard
 // left every suite green. The diagnostic must also name the ELEMENT, since
 // `flags <- !flags` (the old suggestion) is not valid cnx.
-bool[2] flags;
+bool[2] flags <- [false*];
 
 void main() {
     flags[0] +<- true; // E0806: names flags[0], not flags

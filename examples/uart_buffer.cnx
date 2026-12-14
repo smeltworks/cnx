@@ -130,7 +130,7 @@ u32 SLOW_BAUD <- 9600;
 // ============================================================================
 // Global UART instances (static allocation, ADR-003)
 // ============================================================================
-mut UART Serial1; // Zero-initialized by default (ADR-015)
+mut UART Serial1; // Defined by setup(), before loop() reads it (ADR-015)
 
 mut UART Serial2;
 

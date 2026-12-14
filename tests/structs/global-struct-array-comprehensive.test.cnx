@@ -18,14 +18,17 @@ scope GlobalStruct {
 }
 
 // Global variables
-ExternalStruct globalExternal;
-CnxStruct globalCnx;
-GlobalStruct.Outer globalOuter;
+ExternalStruct globalExternal <- { data: [0*], count: 0 };
+CnxStruct globalCnx <- { buffer: [0*], values: [0*] };
+GlobalStruct.Outer globalOuter <- {
+    inner: { data: [0*], count: 0 },
+    direct: [0*]
+};
 
 scope ArrayTests {
     // Scope-level struct variable
-    ExternalStruct scopeExternal;
-    CnxStruct scopeCnx;
+    ExternalStruct scopeExternal <- { data: [0*], count: 0 };
+    CnxStruct scopeCnx <- { buffer: [0*], values: [0*] };
 
     // Test 1: Global external struct array access
     public u8 testGlobalExternal() {

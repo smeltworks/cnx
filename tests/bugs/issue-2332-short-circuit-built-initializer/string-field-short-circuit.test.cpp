@@ -43,7 +43,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // test-no-warnings
 // Tests: #2332 - a struct initializer with a string<N> field is built before its statement, yet its field values run only when the operand holding it runs: the right of && and of ||, a middle operand of a chain, and each arm of a ternary
-uint32_t calls = 0;
+uint32_t calls = 0U;
 
 uint32_t w(const Named& x) {
     return x.n;

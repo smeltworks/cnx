@@ -11,7 +11,7 @@ scope S {
     struct P {
         u32 a;
     }
-    u8[MACRO_N + P.type_byte_length] buf;
+    u8[MACRO_N + P.type_byte_length] buf <- [0*];
 
     public u8 first() {
         return this.buf[0];

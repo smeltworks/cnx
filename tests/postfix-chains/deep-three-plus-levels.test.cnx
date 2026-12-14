@@ -52,5 +52,6 @@ void main() {
 
     // 3-level ID access
     scenes[0].objects[0].id <- 42;
+    scenes[1].objects[2].id <- 0;
     i32 objId <- scenes[1].objects[2].id;
 }

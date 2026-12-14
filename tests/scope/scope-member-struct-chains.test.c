@@ -49,7 +49,10 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 Cfg S__cfg = {0};
 
 void S__init(void) {
-    Cfg c = {0};
+    /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
+    Cfg cnx_tmp0 = { .arr = {0U, 0U, 0U, 0U}, .word = 0U, .name = { 0 }, .f = 0 };
+    cnx_string_copy(cnx_tmp0.name, "", 16U);
+    Cfg c = cnx_tmp0;
     c.arr[0] = 0U;
     c.word = 0U;
     cnx_string_copy(c.name, "abc", 16U);

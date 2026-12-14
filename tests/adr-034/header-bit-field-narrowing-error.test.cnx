@@ -12,7 +12,7 @@ mut CReg r;
 
 void main() {
     u8 m <- 5;
-
+    r.wide <- m;
     // NEGATIVE CONTROLS -- each stays silent.
     r.mode <- m[0, 3];
     u8 mode <- r.mode;

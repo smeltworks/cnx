@@ -10,7 +10,7 @@ struct TInput {
     EValueId assignedValue;
 }
 
-TInput input;
+TInput input <- { assignedValue: EValueId.VALUE_A };
 
 void main() {
     EValueId val <- global.input.assignedValue;

@@ -15,7 +15,7 @@
 #include <stdint.h>
 
 /* Scope: LevelBox */
-Level LevelBox__value = {};
+Level LevelBox__value = 0U;
 
 /* Scope: WindowBox */
 Window WindowBox__data = nullptr;

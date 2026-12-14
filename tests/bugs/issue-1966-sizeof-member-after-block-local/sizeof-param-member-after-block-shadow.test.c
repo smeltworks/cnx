@@ -40,7 +40,7 @@ uint32_t measureLocalMember(const Pair* cfg) {
 }
 
 int main(void) {
-    const Pair p = {0};
+    const Pair p = { .a = 0U, .b = 0U };
     const uint32_t afterBlock = measure(&p);
     if (afterBlock == 3) {
         return 3U;

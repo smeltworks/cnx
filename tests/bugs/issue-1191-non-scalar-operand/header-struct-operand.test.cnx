@@ -4,10 +4,10 @@
 
 #include "header-aggregates.h"
 
-Dev d;
-Dev e;
+// A handle has no literal to initialize it, so the two compared below are
+// parameters, which are defined when the function starts.
 
-void main() {
+void operands(Dev d, Dev e) {
     u32 ok <- grec.n + 1;
     bool handles <- d < e;
     u32 r <- grec + 1;

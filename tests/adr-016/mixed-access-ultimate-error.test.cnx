@@ -34,7 +34,10 @@ register Peripheral {
 Peripheral PERIPH(0x50000000);
 
 scope Device {
-    MixedAccess.Controller[2] controllers;
+    MixedAccess.Controller[2] controllers <- [{
+        sensors: [{ id: 0, data: [0*], flags: 0 }*],
+        status: 0
+    }*];
 
     register Hardware {
         0x00 rw DeviceFlags STATUS,

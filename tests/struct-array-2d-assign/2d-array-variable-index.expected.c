@@ -28,7 +28,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: 2D struct array access with variable indices
 // Coverage: Runtime index computation, nested loops
-Pixel image[4][4] = {0};
+Pixel image[4][4] = {{{ .r = 0U, .g = 0U, .b = 0U }, { .r = 0U, .g = 0U, .b = 0U }, { .r = 0U, .g = 0U, .b = 0U }, { .r = 0U, .g = 0U, .b = 0U }}, {{ .r = 0U, .g = 0U, .b = 0U }, { .r = 0U, .g = 0U, .b = 0U }, { .r = 0U, .g = 0U, .b = 0U }, { .r = 0U, .g = 0U, .b = 0U }}, {{ .r = 0U, .g = 0U, .b = 0U }, { .r = 0U, .g = 0U, .b = 0U }, { .r = 0U, .g = 0U, .b = 0U }, { .r = 0U, .g = 0U, .b = 0U }}, {{ .r = 0U, .g = 0U, .b = 0U }, { .r = 0U, .g = 0U, .b = 0U }, { .r = 0U, .g = 0U, .b = 0U }, { .r = 0U, .g = 0U, .b = 0U }}};
 
 int main(void) {
     uint32_t y = 0U;

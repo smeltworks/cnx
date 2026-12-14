@@ -52,7 +52,7 @@ int main(void) {
     if (512 != 512) {
         return 5;
     }
-    uint32_t testArr[16] = {0};
+    uint32_t testArr[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
     testArr[0] = 100000U;
     result = checkArrayBitLength(testArr);
     if (result != 512) {

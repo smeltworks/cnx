@@ -5,7 +5,7 @@ struct Config {
     u8 header;
 }
 
-Config p;
+Config p <- { header: 0 };
 
 scope Dev {
     public u8 read() {

@@ -9,9 +9,9 @@ struct Flags {
     bool on;
 }
 
-mut bool done;
-mut bool[4] ready;
-mut Flags f;
+mut bool done <- false;
+mut bool[4] ready <- [false*];
+mut Flags f <- { on: false };
 
 void writes() {
     done[1] <- true;

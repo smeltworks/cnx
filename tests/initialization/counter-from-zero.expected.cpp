@@ -21,8 +21,9 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 }
 
 // test-execution
-// ADR-015: Counter pattern with zero initialization
-// Tests: counters can be incremented from their zero-initialized state
+// ADR-015: Counter pattern
+// Tests: a counter counts from the zero the program writes; its zero storage
+// is not a start (zero-storage-read-error counts before any write)
 uint32_t eventCount = 0;
 
 extern const uint32_t maxEvents = 5U;
@@ -32,6 +33,7 @@ void recordEvent(void) {
 }
 
 int main(void) {
+    eventCount = 0U;
     uint32_t i = 0U;
     while (i < maxEvents) {
         recordEvent();

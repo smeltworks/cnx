@@ -22,7 +22,7 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 
 // test-execution
 // Bug #950: array[data[N] - 1] misparses subscript as u8[8] instead of u8
-TInput inputs[8] = {0};
+TInput inputs[8] = {{ .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }};
 
 /* Scope: Test */
 

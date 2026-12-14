@@ -160,7 +160,9 @@ int main(void) {
     if (strcmp(globalNames[1U], "Benjamin") != 0) {
         return 25;
     }
-    char sparse[3][33] = {0};
+    // cppcheck-suppress misra-c2012-9.3
+    // cppcheck-suppress misra-c2012-9.4
+    char sparse[3][33] = {""};
     cnx_string_copy(sparse[1], "Middle", 32U);
     if ((uint32_t) strlen(sparse[0U]) != 0) {
         return 26;

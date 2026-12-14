@@ -20,7 +20,6 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-// test-execution
 // test-no-warnings
 // test-adr: 029
 // #1565: every element of a callback array field holds the default function,
@@ -30,6 +29,8 @@ uint32_t onSample(const uint32_t input) {
     return cnx_clamp_add_u32(input, 1U);
 }
 
+// ADR-015 makes a read before any write E0381, so no program observes a
+// default: the snapshots assert the initializer each declaration gets.
 Bank Bank_init(void) {
     Bank value = { { onSample, onSample, onSample } };
     return value;
@@ -37,32 +38,4 @@ Bank Bank_init(void) {
 
 extern const Bank globalBank = { { onSample, onSample, onSample } };
 
-// Read through a global: a local's default cannot be read before it is
-// assigned (ADR-015, #1980); the local forms are asserted by the snapshots.
 extern const Bank b = { { onSample, onSample, onSample } };
-
-int main(void) {
-    uint32_t r = 0U;
-    uint32_t input = 0U;
-    input = 1U;
-    r = b.handlers[0U](input);
-    if (r != 2) {
-        return 1U;
-    }
-    input = 2U;
-    r = b.handlers[1U](input);
-    if (r != 3) {
-        return 2U;
-    }
-    input = 3U;
-    r = b.handlers[2U](input);
-    if (r != 4) {
-        return 3U;
-    }
-    input = 4U;
-    r = globalBank.handlers[2U](input);
-    if (r != 5) {
-        return 4U;
-    }
-    return 0U;
-}

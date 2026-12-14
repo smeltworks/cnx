@@ -9,7 +9,7 @@
 
 // test-execution
 // Bug #949: E0852 incorrectly rejects enum type as array subscript index
-TValue values[4] = {0};
+TValue values[4] = {{ .data = 0U }, { .data = 0U }, { .data = 0U }, { .data = 0U }};
 
 /* Scope: Test */
 

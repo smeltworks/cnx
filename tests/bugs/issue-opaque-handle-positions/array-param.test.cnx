@@ -66,7 +66,7 @@ i32 main() {
         return 3;
     }
 
-    mut Full[2] fulls;
+    mut Full[2] fulls <- [{ pokes: 0 }*];
     bumpFirst(fulls);
     if (fulls[0].pokes != 1) {
         return 4;

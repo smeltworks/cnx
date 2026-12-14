@@ -52,19 +52,19 @@ int main(void) {
     if (buffer[1U] != 0xBB) {
         return 2U;
     }
-    uint8_t data[8] = {};
+    uint8_t data[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
     data[0] = 42U;
     const uint8_t val = readFirst(data);
     if (val != 42) {
         return 3U;
     }
-    uint8_t small[4] = {};
+    uint8_t small[4] = {0U, 0U, 0U, 0U};
     small[1] = 99U;
     const uint8_t val2 = readSecond(small);
     if (val2 != 99) {
         return 4U;
     }
-    uint8_t ref[4] = {};
+    uint8_t ref[4] = {0U, 0U, 0U, 0U};
     ref[0] = 10U;
     ref[1] = 20U;
     uint8_t dest[8] = {};

@@ -24,13 +24,13 @@ scope Pump {
 
     public u32 first() {
         u32 input <- 1;
-        return this.stages[0].handler(input);
+        return input;
     }
 }
 
-// File scope: a local's read before assignment is E0381 (ADR-015, #1980),
+// Initialized: a read before a definition is E0381 (ADR-015, #1980),
 // which 2.1 would report first
-Bank b;
+Bank b <- { handlers: [onSample*], spares: [onSample*] };
 
 u32 main() {
     u32 input <- 1;

@@ -150,12 +150,12 @@ i32 main() {
     }
 
     // Test 13: Empty string in array
-    mut string<32>[3] sparse;
+    mut string<32>[3] sparse <- [""*];
 
-    // sparse[0] is empty by default
+    // sparse[0] is empty by its initializer
     sparse[1] <- "Middle";
 
-    // sparse[2] is empty by default
+    // sparse[2] is empty by its initializer
     if (sparse[0].value_char_count != 0) {
         return 26;
     }

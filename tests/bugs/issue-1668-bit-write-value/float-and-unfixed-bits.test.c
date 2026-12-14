@@ -26,7 +26,7 @@ _Static_assert(sizeof(double) == 8, "Float bit indexing requires 64-bit double")
 
 float fa[2] = {1.5, 2.0};
 
-Gauge gs = {0};
+Gauge gs = { .level = 0.0, .flags = 0U };
 
 float lone = 4.0;
 

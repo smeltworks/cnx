@@ -32,9 +32,9 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-uint8_t witness = 0;
+uint8_t witness = 0U;
 
-uint32_t total = 0;
+uint32_t total = 0U;
 
 bool matched = false;
 

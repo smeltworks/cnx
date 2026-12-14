@@ -11,7 +11,7 @@ mut WReg r;
 
 void main() {
     u8 v <- 9;
-
+    r.wide <- v[0, 7];
     // NEGATIVE CONTROLS -- each stays silent.
     r.mode <- v[0, 3];
     u8 m <- r.wide;

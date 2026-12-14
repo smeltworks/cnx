@@ -4,7 +4,7 @@
 // Typical use case: large counters, financial data, coordinate systems
 mut i32[4][8] matrix2d;
 
-mut i32[2][3][4] cube3d;
+mut i32[2][3][4] cube3d <- [[[0*]*]*];
 
 u32 main() {
     // 2D array: Write operations with positive and negative values

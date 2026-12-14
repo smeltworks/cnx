@@ -10,7 +10,7 @@
 // Tests: cnx scopes still use _ separator after issue #516 fix
 // Ensures we didn't break existing cnx scope functionality
 /* Scope: Motor */
-uint8_t Motor__speed = 0;
+uint8_t Motor__speed = 0U;
 
 void Motor__start(void) {
     Motor__speed = 100U;

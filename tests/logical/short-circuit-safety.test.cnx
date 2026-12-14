@@ -49,7 +49,7 @@ struct TStatusRegister {
     u32 value;
 }
 
-mut TStatusRegister status;
+mut TStatusRegister status <- { enabled: 0, value: 0 };
 
 void testNullLikeCheck() {
     status.enabled <- 0;

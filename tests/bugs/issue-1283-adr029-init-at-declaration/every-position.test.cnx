@@ -1,8 +1,9 @@
-// test-execution
 // test-adr: 029
 // #1283: ADR-029 "Callback fields are always initialized to their default
 // function. There is no null state." Every declaration below has no
 // initializer, so each callback must already hold its default function.
+// ADR-015 makes a read before any write E0381, so no program observes a
+// default: the snapshots assert the initializer each declaration gets.
 // Before the fix every one of them was zero-filled ({0}): the C compiled
 // cleanly and each call jumped through a NULL function pointer.
 #include "lib/remote-callback.cnx"
@@ -34,37 +35,4 @@ scope Outer {
 
     // Scope member of a scope-nested struct type.
     this.Nested nestedMember;
-
-    public u32 viaMember() {
-        return this.member.handler();
-    }
-
-    public u32 viaNestedMember() {
-        return this.nestedMember.handler();
-    }
-}
-
-u32 main() {
-    mut u32 r <- 0;
-    r <- globalTicker.handler();
-    if (r != 10) {
-        return 1;
-    }
-    r <- globalTickers[1].handler();
-    if (r != 10) {
-        return 2;
-    }
-    r <- globalRemote.handler();
-    if (r != 50) {
-        return 3;
-    }
-    r <- Outer.viaMember();
-    if (r != 10) {
-        return 4;
-    }
-    r <- Outer.viaNestedMember();
-    if (r != 10) {
-        return 5;
-    }
-    return 0;
 }

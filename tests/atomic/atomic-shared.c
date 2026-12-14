@@ -11,6 +11,6 @@
 // that include it, directly and through atomic-shared-hop.cnx. Whether a
 // write is atomic is a property of the DECLARATION, so it has to reach across
 // the include (ADR-049 scope-context matrix, review of #2155).
-volatile uint32_t sharedCount = 0;
+volatile uint32_t sharedCount = 0U;
 
 volatile SharedFlags sharedFlags = {0};

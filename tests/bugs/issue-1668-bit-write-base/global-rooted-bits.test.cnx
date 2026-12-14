@@ -8,10 +8,10 @@ struct P {
     u8 bits;
 }
 
-mut P gp;
+mut P gp <- { bits: 0 };
 
 scope S {
-    public mut P gp;
+    public mut P gp <- { bits: 0 };
 
     public void f() {
         global.gp.bits[3] <- true;

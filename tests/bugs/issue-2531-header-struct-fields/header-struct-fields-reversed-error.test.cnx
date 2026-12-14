@@ -59,3 +59,32 @@ void controls() {
     sharedPack <- { level: 70000, named: 70001, inner: { low: 9 } };
     sharedPack.mode +<- 1;
 }
+
+// Each function reads what this defines first (ADR-015)
+u32 readLevel() {
+    return 0;
+}
+
+u8 checkLevel() {
+    return 0;
+}
+
+void main() {
+    sharedPack.level <- 0;
+    sharedPack.named <- 0;
+    sharedPack.inner.low <- 0;
+    sharedPack.mode <- 0;
+    sharedPack.bytes <- [0*];
+    sharedPack.reader <- readLevel;
+    sharedPack.check <- checkLevel;
+    PackBox.pack.level <- 0;
+    packRecord.pack.level <- 0;
+    sharedCrate.level <- 0;
+    sharedCrate.bytes <- [0*];
+    CrateBox.crate.level <- 0;
+    crateRecord.crate.level <- 0;
+    readEach();
+    callEach();
+    writeEach();
+    controls();
+}

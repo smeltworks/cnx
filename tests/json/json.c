@@ -367,10 +367,10 @@ static void Json__parseDocument(Json__ParseState* parseState) {
 }
 
 bool Json__isValidJson(const char* document) {
-    Json__ParseState parseState = { .parseStep = Json__ParseStep__Value };
-    cnx_string_copy(parseState.document, document, 1024U);
-    parseState.documentLength = (uint32_t) strlen(document);
-    parseState.stillValid = true;
+    /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
+    Json__ParseState cnx_tmp0 = { .document = { 0 }, .documentLength = (uint32_t) strlen(document), .characterIndex = 0U, .containerDepth = 0U, .stillValid = true, .parseStep = Json__ParseStep__Value, .openContainers = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U} };
+    cnx_string_copy(cnx_tmp0.document, document, 1024U);
+    Json__ParseState parseState = cnx_tmp0;
     Json__parseDocument(&parseState);
     if (parseState.stillValid == true && parseState.characterIndex != parseState.documentLength) {
         parseState.stillValid = false;

@@ -12,7 +12,7 @@ struct Outer {
     u8 data;
 }
 
-mut Outer o;
+mut Outer o <- { inner: { data: [0*] }, data: 0 };
 
 void fill(mut u8[6] buf) {
     buf[0] <- 1;

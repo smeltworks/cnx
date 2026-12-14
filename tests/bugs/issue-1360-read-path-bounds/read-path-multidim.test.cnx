@@ -7,7 +7,7 @@
 // grid[0][9] against 2 instead of 4.
 //
 // The in-bounds read above must stay SILENT.
-u8[2][4] grid;
+u8[2][4] grid <- [[0*]*];
 
 i32 main() {
     u8 inBounds <- grid[1][3];

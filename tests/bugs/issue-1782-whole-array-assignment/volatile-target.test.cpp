@@ -25,7 +25,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // through a pointer so the call runs once. The pointer kept only the element
 // type and dropped `volatile`, which C rejects under -Werror and which would
 // turn each register write into a plain store.
-volatile uint8_t regs[2][2] = {};
+volatile uint8_t regs[2][2] = {{0U, 0U}, {0U, 0U}};
 
 volatile uint8_t flags[2] = {};
 

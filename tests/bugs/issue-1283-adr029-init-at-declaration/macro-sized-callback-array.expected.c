@@ -5,7 +5,6 @@
 
 #include "macro-sized-callback-array.test.h"
 
-// test-execution
 // test-no-warnings
 // test-adr: 029
 // #1283 review: a callback array sized by a C macro still holds the default
@@ -28,6 +27,8 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
+// ADR-015 makes a read before any write E0381, so no program observes a
+// default: the snapshots assert the initializer each declaration gets.
 uint32_t onSample(const uint32_t input) {
     return cnx_clamp_add_u32(input, 1U);
 }
@@ -44,27 +45,4 @@ Bank Bank_init(void) {
 
 const Bank globalBank = { .handlers = { onSample, onSample, onSample }, .inners = { { .handler = onSample }, { .handler = onSample } } };
 
-// Read through a global: a local's default cannot be read before it is
-// assigned (ADR-015, #1980); the local forms are asserted by the snapshots.
 const Bank b = { .handlers = { onSample, onSample, onSample }, .inners = { { .handler = onSample }, { .handler = onSample } } };
-
-int main(void) {
-    uint32_t r = 0U;
-    uint32_t input = 0U;
-    input = 1U;
-    r = b.handlers[2U](input);
-    if (r != 2) {
-        return 1U;
-    }
-    input = 2U;
-    r = b.inners[1U].handler(input);
-    if (r != 3) {
-        return 2U;
-    }
-    input = 3U;
-    r = globalBank.handlers[2U](input);
-    if (r != 4) {
-        return 3U;
-    }
-    return 0U;
-}

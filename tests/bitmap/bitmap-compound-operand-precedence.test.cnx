@@ -29,7 +29,7 @@ bitmap8 Control {
     Mode MODE[2]
 }
 
-mut Plain[2] elements;
+mut Plain[2] elements <- [0*];
 mut u32 calls <- 0;
 atomic Plain shared <- 0x01;
 

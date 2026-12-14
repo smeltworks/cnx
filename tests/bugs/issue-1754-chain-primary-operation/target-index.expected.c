@@ -30,13 +30,13 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // the walk typed with no evaluations.
 //
 // CONTROL: the same index read rather than written gives the same element.
-uint8_t ring[16] = {0};
+uint8_t ring[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 
 uint8_t head = 0U;
 
 Pick first = {0};
 
-const Pick second = {0};
+const Pick second = { .idx = 0U };
 
 bool flag = true;
 
@@ -44,9 +44,9 @@ uint8_t i = 1U;
 
 uint8_t j = 2U;
 
-uint8_t table[4] = {0};
+uint8_t table[4] = {0U, 0U, 0U, 0U};
 
-uint8_t lookup[4] = {0};
+uint8_t lookup[4] = {0U, 0U, 0U, 0U};
 
 int main(void) {
     ring[(((cnx_clamp_add_u8(head, 1))) & 0xFU)] = 7U;

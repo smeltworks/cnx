@@ -15,7 +15,7 @@
 // spelled the target as written: `pv.arr[1]` for `Sc__pv.arr[1]`, `S.cfg`,
 // `p.arr` on a pointer, and `this.pv.ws[1][0, 4]` dropped `.ws` altogether.
 /* Scope: Sc */
-static P Sc__pv = {0};
+static P Sc__pv = { .bits = 0U, .arr = {0U, 0U}, .ws = {0U, 0U} };
 
 void Sc__viaThis(void) {
     Sc__pv.ws[1] = (uint16_t)((Sc__pv.ws[1] & ~(1U << 2)) | (1U << 2));
@@ -35,7 +35,7 @@ uint8_t Sc__arr(const uint32_t i) {
 }
 
 /* Scope: Cfg */
-P Cfg__cfg = {0};
+P Cfg__cfg = { .bits = 0U, .arr = {0U, 0U}, .ws = {0U, 0U} };
 
 void viaParameter(P* p) {
     p->arr[0] = (uint8_t)((p->arr[0] & ~(1U << 1)) | (1U << 1));
@@ -64,7 +64,7 @@ int main(void) {
     if (Cfg__cfg.arr[1U] != 1) {
         return 5U;
     }
-    P local = {0};
+    P local = { .bits = 0U, .arr = {0U, 0U}, .ws = {0U, 0U} };
     viaParameter(&local);
     if (local.arr[0U] != 2) {
         return 6U;

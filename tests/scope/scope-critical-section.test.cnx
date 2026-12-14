@@ -12,7 +12,7 @@ mut bool globalBufferLock <- false;
 
 scope CriticalTest {
     // Scope-level variables accessed via this. inside critical sections
-    mut u8[32] buffer;
+    mut u8[32] buffer <- [0*];
     mut u32 writeIndex <- 0;
     mut u32 readIndex <- 0;
     mut u8 count <- 0;

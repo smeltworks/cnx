@@ -14,7 +14,7 @@ u32 tock() {
     return 4;
 }
 
-mut tick sink;
+mut tick sink <- tick;
 mut tick[2] sinks;
 
 u32 main() {
