@@ -28,7 +28,7 @@ describe("VariableParts (ADR-015)", () => {
     it("splits the element a constant index names, from the most specific part", () => {
       const splits = VariableParts.splits(
         ["g.[*].[*]", "g.[0].[*]"],
-        "g.[0].[1]",
+        ["g.[0].[1]"],
       );
       expect([...splits]).toEqual([["g.[0].[1]", "g.[0].[*]"]]);
     });
@@ -38,7 +38,7 @@ describe("VariableParts (ADR-015)", () => {
       ["an element already split off", "g.[0]"],
       ["another field", "h.[0]"],
     ])("splits nothing for %s", (_case, path) => {
-      expect([...VariableParts.splits(["g.[*]", "g.[0]"], path)]).toEqual([]);
+      expect(VariableParts.splits(["g.[*]", "g.[0]"], [path])).toEqual([]);
     });
 
     it.each([

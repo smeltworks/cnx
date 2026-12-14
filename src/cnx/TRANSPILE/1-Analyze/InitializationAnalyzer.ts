@@ -305,11 +305,21 @@ class InitializationWalk {
     const counter = ElementLoops.counterOf(loop);
     if (counter !== null && this.elementLoops.runsOnce(counter)) {
       if (!reachesUpdate) return;
+      const defined = new Map<TInitKey, Set<string>>();
       for (const write of this.elementLoops.everyElementWrites(loop)) {
         this.analyzer.defineEvery(
           write.place.key,
           write.place.ops,
           write.every,
+          defined,
+        );
+      }
+      for (const leftOut of this.elementLoops.leftOutWrites(loop)) {
+        this.analyzer.leaveOut(
+          leftOut.place,
+          leftOut.value,
+          leftOut.redefined,
+          defined,
         );
       }
       return;
@@ -1127,48 +1137,102 @@ class InitializationAnalyzer {
     if (ops.some((op) => op.kind === "call")) return;
     this.writeLog.push(key);
     const reach = this.reachOf(state, ops);
-    if (reach.certain) {
-      for (const path of reach.paths) this.define(state, path);
-    }
-    const fields = WrittenFields.of(value);
-    for (const path of reach.paths) {
-      for (const part of state.parts) {
-        if (!state.bounded.has(part)) continue;
-        const relative = VariableParts.relativeTo(path, part);
-        if (relative !== null && WrittenFields.leavesOut(fields, relative)) {
-          InitializationAnalyzer.undefine(state, part);
-        }
-      }
-    }
+    if (reach.certain) this.define(state, reach.paths);
+    InitializationAnalyzer.undefineLeftOut(
+      state,
+      reach.paths,
+      value,
+      state.parts,
+    );
   }
 
-  /** Every element of the array `ops` reaches is defined, through `everyElement`'s subscripts */
+  /**
+   * Every element of the array `ops` reaches is defined, through
+   * `everyElement`'s subscripts; the parts that were not are added to
+   * `defined` under `key`
+   */
   public defineEvery(
     key: TInitKey,
     ops: readonly TPostfixOpSyntax[],
     everyElement: ReadonlySet<TPostfixOpSyntax>,
+    defined: Map<TInitKey, Set<string>>,
   ): void {
     const state = this.stateOf(key);
     if (state === undefined) return;
     const reach = this.reachOf(state, ops, everyElement);
     if (!reach.certain) return;
-    for (const path of reach.paths) this.define(state, path);
+    const changed = defined.get(key) ?? new Set<string>();
+    defined.set(key, changed);
+    this.define(state, reach.paths, changed);
   }
 
-  /** The parts at or under `path` are defined */
-  private define(state: IVariableState, path: string): void {
-    InitializationAnalyzer.split(state, path);
-    for (const part of state.parts) {
-      if (VariableParts.covers(path, part)) {
-        state.undefinedParts.delete(part);
-        state.unknownParts.delete(part);
+  /**
+   * A loop's initializer `value`, stored at `place` on a path through its
+   * body: of the parts `defined` holds, which the loop's every-element
+   * writes defined, those it leaves out are undefined again, but for the
+   * members `redefined` names
+   */
+  public leaveOut(
+    place: IPlace,
+    value: TExpression,
+    redefined: readonly string[],
+    defined: ReadonlyMap<TInitKey, ReadonlySet<string>>,
+  ): void {
+    const state = this.stateOf(place.key);
+    const fresh = defined.get(place.key);
+    if (state === undefined || fresh === undefined) return;
+    const reach = this.reachOf(state, place.ops);
+    InitializationAnalyzer.undefineLeftOut(
+      state,
+      reach.paths,
+      value,
+      [...fresh],
+      redefined,
+    );
+  }
+
+  /**
+   * Of `parts`, the bounded ones at `paths` that `value`, a struct
+   * initializer, leaves out are undefined, but for those under a member
+   * `redefined` names
+   */
+  private static undefineLeftOut(
+    state: IVariableState,
+    paths: readonly string[],
+    value: TExpression | null,
+    parts: readonly string[],
+    redefined: readonly string[] = [],
+  ): void {
+    const fields = WrittenFields.of(value);
+    if (fields === null) return;
+    const bounded = parts.filter((part) => state.bounded.has(part));
+    for (const [part, relative] of VariableParts.relatives(bounded, paths)) {
+      if (redefined.some((member) => VariableParts.covers(member, relative))) {
+        continue;
+      }
+      if (WrittenFields.leavesOut(fields, relative)) {
+        InitializationAnalyzer.undefine(state, part);
       }
     }
   }
 
-  /** Each element `path` names split off a `[*]` part, as that part stands */
-  private static split(state: IVariableState, path: string): void {
-    for (const [split, from] of VariableParts.splits(state.parts, path)) {
+  /** The parts at or under `paths` are defined; each that was not is added to `changed` */
+  private define(
+    state: IVariableState,
+    paths: readonly string[],
+    changed?: Set<string>,
+  ): void {
+    InitializationAnalyzer.split(state, paths);
+    for (const part of VariableParts.covered(state.parts, paths)) {
+      const wasUndefined = state.undefinedParts.delete(part);
+      const wasUnknown = state.unknownParts.delete(part);
+      if (wasUndefined || wasUnknown) changed?.add(part);
+    }
+  }
+
+  /** Each element `paths` name split off a `[*]` part, as that part stands */
+  private static split(state: IVariableState, paths: readonly string[]): void {
+    for (const [split, from] of VariableParts.splits(state.parts, paths)) {
       state.parts.push(split);
       if (state.undefinedParts.has(from)) state.undefinedParts.add(split);
       if (state.unknownParts.has(from)) state.unknownParts.add(split);
@@ -1176,15 +1240,19 @@ class InitializationAnalyzer {
     }
   }
 
-  /** `states` with the same parts: each splits off what another has split */
+  /**
+   * `states` with the same parts: each splits off what another has split.
+   * Membership is a set, which a split adds to: a `u8[65536]` buffer has a
+   * part per element, and a scan of them for each is 4 billion comparisons
+   */
   private static align(states: readonly IVariableState[]): string[] {
     const parts = [...new Set(states.flatMap((state) => state.parts))];
     for (const state of states) {
-      for (const part of parts) {
-        if (!state.parts.includes(part)) {
-          InitializationAnalyzer.split(state, part);
-        }
-      }
+      const has = new Set(state.parts);
+      InitializationAnalyzer.split(
+        state,
+        parts.filter((part) => !has.has(part)),
+      );
     }
     return parts;
   }
@@ -1262,16 +1330,12 @@ class InitializationAnalyzer {
       this.writeLog.push(target.key);
       if (exit.defined) {
         if (!target.certain) continue;
-        for (const path of target.paths) this.define(state, path);
+        this.define(state, target.paths);
         continue;
       }
-      for (const path of target.paths) {
-        InitializationAnalyzer.split(state, path);
-      }
-      for (const part of state.parts) {
-        if (target.paths.some((path) => VariableParts.covers(path, part))) {
-          InitializationAnalyzer.undefine(state, part);
-        }
+      InitializationAnalyzer.split(state, target.paths);
+      for (const part of VariableParts.covered(state.parts, target.paths)) {
+        InitializationAnalyzer.undefine(state, part);
       }
     }
   }

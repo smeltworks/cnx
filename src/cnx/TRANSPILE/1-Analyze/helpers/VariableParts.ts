@@ -35,6 +35,20 @@ interface IArrayLevel {
 const ANY_ELEMENT = "[*]";
 
 /**
+ * Paths arranged to match parts by lookup. A path that names no `[*]`
+ * element covers exactly the parts it leads, so a `u8[65536]` slice, one
+ * path per element, is matched against each part once, not once per path
+ */
+interface IPathIndex {
+  /** The paths that name no `[*]` element */
+  readonly named: ReadonlySet<string>;
+  /** Every leading run of segments of a named path, `""` and the path included */
+  readonly leads: ReadonlySet<string>;
+  /** The paths with a `[*]` element, compared one by one */
+  readonly unnamed: readonly string[];
+}
+
+/**
  * ADR-015: the parts of a variable that define-before-use tracks, and the
  * parts a chain through it reaches -- one encoding for both, so a part a
  * write reaches is a part a read finds.
@@ -143,16 +157,54 @@ class VariableParts {
    * except a `[*]` part where a part split from it names the element read
    */
   static reached(parts: readonly string[], paths: readonly string[]): string[] {
-    return parts.filter((part) =>
-      paths.some(
-        (path) =>
-          VariableParts.overlaps(path, part) &&
-          !(
-            part.includes(ANY_ELEMENT) &&
-            parts.some((split) => VariableParts.standsFor(split, part, path))
-          ),
-      ),
+    const index = VariableParts.indexOf(paths);
+    const has = new Set(parts);
+    return parts.filter((part) => {
+      if (part.includes(ANY_ELEMENT)) {
+        return paths.some(
+          (path) =>
+            VariableParts.overlaps(path, part) &&
+            !VariableParts.hasSplit(has, part, path),
+        );
+      }
+      return (
+        index.leads.has(part) ||
+        VariableParts.leadsOf(part).some((lead) => index.named.has(lead)) ||
+        index.unnamed.some((path) => VariableParts.overlaps(path, part))
+      );
+    });
+  }
+
+  /** The parts of `parts` a write of one of `paths` reaches all of */
+  static covered(parts: readonly string[], paths: readonly string[]): string[] {
+    const index = VariableParts.indexOf(paths);
+    return parts.filter(
+      (part) =>
+        VariableParts.leadsOf(part).some((lead) => index.named.has(lead)) ||
+        index.unnamed.some((path) => VariableParts.covers(path, part)),
     );
+  }
+
+  /** Each part of `parts` a path of `paths` may hold, with the part relative to it */
+  static relatives(
+    parts: readonly string[],
+    paths: readonly string[],
+  ): [string, string][] {
+    const index = VariableParts.indexOf(paths);
+    return parts.flatMap((part) => {
+      const holding = part.includes(ANY_ELEMENT)
+        ? paths
+        : [
+            ...VariableParts.leadsOf(part).filter((lead) =>
+              index.named.has(lead),
+            ),
+            ...index.unnamed,
+          ];
+      return holding.flatMap((path): [string, string][] => {
+        const relative = VariableParts.relativeTo(path, part);
+        return relative === null ? [] : [[part, relative]];
+      });
+    });
   }
 
   /**
@@ -161,20 +213,29 @@ class VariableParts {
    */
   static splits(
     parts: readonly string[],
-    path: string,
-  ): ReadonlyMap<string, string> {
-    const made = new Map<string, string>();
-    for (const part of parts) {
-      if (!part.includes(ANY_ELEMENT)) continue;
-      if (!VariableParts.overlaps(path, part)) continue;
-      const split = VariableParts.narrow(part, path);
-      if (split === part || parts.includes(split)) continue;
-      const from = made.get(split);
-      if (
-        from === undefined ||
-        VariableParts.unnamed(part) < VariableParts.unnamed(from)
-      ) {
-        made.set(split, part);
+    paths: readonly string[],
+  ): [string, string][] {
+    const has = new Set(parts);
+    const unnamed = parts.filter((part) => part.includes(ANY_ELEMENT));
+    const made: [string, string][] = [];
+    for (const path of paths) {
+      const found = new Map<string, string>();
+      for (const part of unnamed) {
+        if (!VariableParts.overlaps(path, part)) continue;
+        const split = VariableParts.narrow(part, path);
+        if (split === part || has.has(split)) continue;
+        const from = found.get(split);
+        if (
+          from === undefined ||
+          VariableParts.unnamed(part) < VariableParts.unnamed(from)
+        ) {
+          found.set(split, part);
+        }
+      }
+      for (const [split, from] of found) {
+        has.add(split);
+        made.push([split, from]);
+        if (split.includes(ANY_ELEMENT)) unnamed.push(split);
       }
     }
     return made;
@@ -235,23 +296,59 @@ class VariableParts {
   }
 
   /**
-   * Whether `split`, split off `part`, holds what a read of `path` reaches
-   * of it: where the two differ, `part` has `[*]` and `split` the element
-   * `path` names
+   * Whether `has` holds a part split off `part` that holds what a read of
+   * `path` reaches of it: where the two differ, `part` has `[*]` and the
+   * split the element `path` names
    */
-  private static standsFor(split: string, part: string, path: string): boolean {
-    if (split === part || path === "") return false;
-    const from = part.split(".");
-    const to = split.split(".");
+  private static hasSplit(
+    has: ReadonlySet<string>,
+    part: string,
+    path: string,
+  ): boolean {
+    if (path === "") return false;
+    const segments = part.split(".");
     const named = path.split(".");
-    if (to.length !== from.length) return false;
-    return from.every(
-      (segment, index) =>
-        segment === to[index] ||
-        (segment === ANY_ELEMENT &&
-          VariableParts.isElement(to[index]) &&
-          named[index] === to[index]),
-    );
+    // Each `[*]` the path names an element at may be narrowed to it or not
+    let candidates = [segments];
+    segments.forEach((segment, index) => {
+      if (segment !== ANY_ELEMENT || !VariableParts.isElement(named[index])) {
+        return;
+      }
+      candidates = candidates.flatMap((candidate) => [
+        candidate,
+        candidate.map((kept, at) => (at === index ? named[index] : kept)),
+      ]);
+    });
+    return candidates
+      .slice(1)
+      .some((candidate) => has.has(candidate.join(".")));
+  }
+
+  /** `paths` arranged for lookup */
+  private static indexOf(paths: readonly string[]): IPathIndex {
+    const named = new Set<string>();
+    const leads = new Set<string>();
+    const unnamed: string[] = [];
+    for (const path of paths) {
+      if (path.includes(ANY_ELEMENT)) {
+        unnamed.push(path);
+        continue;
+      }
+      named.add(path);
+      leads.add("");
+      for (const lead of VariableParts.leadsOf(path)) leads.add(lead);
+    }
+    return { named, leads, unnamed };
+  }
+
+  /** `path`, `""` first, then each leading run of its segments */
+  private static leadsOf(path: string): string[] {
+    if (path === "") return [""];
+    const segments = path.split(".");
+    return [
+      "",
+      ...segments.map((_, index) => segments.slice(0, index + 1).join(".")),
+    ];
   }
 
   /** Whether `segment` names one element: `[k]`, not `[*]` */

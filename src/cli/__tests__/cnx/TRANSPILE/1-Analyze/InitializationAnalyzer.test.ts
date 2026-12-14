@@ -5,7 +5,7 @@
 
 import TestSymbolTable from "../../../../../cnx/TRANSPILE/__tests__/TestSymbolTable";
 import { CharStream, CommonTokenStream } from "antlr4ng";
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, vi } from "vitest";
 import { CnxLexer } from "../../../../../cnx/PARSE/2-Parse/grammar/CnxLexer";
 import { CnxParser } from "../../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
 import InitializationAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/InitializationAnalyzer";
@@ -1993,6 +1993,77 @@ describe("InitializationAnalyzer", () => {
         }`,
         ["E0381 slot.width"],
       ],
+      // Devin review of #2746: an initializer in a loop that writes every element
+      [
+        "a loop fill whose initializer leaves the field out",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { tag: 1 };
+          }
+          return slots[0].width;
+        }`,
+        ["E0381 slots[0].width"],
+      ],
+      [
+        "a loop fill that leaves the field out in an if with no else",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { width: 5, tag: 1 };
+            if (pick = 1) {
+              slots[i] <- { tag: 3 };
+            }
+          }
+          return slots[0].width;
+        }`,
+        ["E0381 slots[0].width"],
+      ],
+      [
+        "a loop fill that leaves the field out in a while",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { width: 5, tag: 1 };
+            mut u8 n <- 0;
+            while (n < pick) {
+              slots[i] <- { tag: 3 };
+              n +<- 1;
+            }
+          }
+          return slots[0].width;
+        }`,
+        ["E0381 slots[0].width"],
+      ],
+      [
+        "a loop fill that writes the field, then leaves it out",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i].width <- 5;
+            slots[i] <- { tag: 3 };
+          }
+          return slots[0].width;
+        }`,
+        ["E0381 slots[0].width"],
+      ],
+      [
+        "loop fill arms that leave the field out last in one",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            if (pick = 1) {
+              slots[i] <- { tag: 1 };
+              slots[i].width <- 3;
+            } else {
+              slots[i].width <- 4;
+              slots[i] <- { tag: 2 };
+            }
+          }
+          return slots[0].width;
+        }`,
+        ["E0381 slots[0].width"],
+      ],
     ])("reports %s", (_label, body, expected) => {
       expect(undefinedReads(structs + body)).toEqual(expected);
     });
@@ -2103,6 +2174,80 @@ describe("InitializationAnalyzer", () => {
         `u8 run() {
           Slot slot <- ({ width: 5, tag: 1 });
           return slot.width;
+        }`,
+      ],
+      [
+        "a loop fill whose initializer writes every field",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { width: 5, tag: 1 };
+          }
+          return slots[0].width;
+        }`,
+      ],
+      [
+        "a loop fill that leaves the field out, then writes it",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { tag: 3 };
+            slots[i].width <- 5;
+          }
+          return slots[0].width;
+        }`,
+      ],
+      [
+        "loop fill arms that each write the field after their initializer",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            if (pick = 1) {
+              slots[i] <- { tag: 1 };
+              slots[i].width <- 3;
+            } else {
+              slots[i] <- { tag: 2 };
+              slots[i].width <- 4;
+            }
+          }
+          return slots[0].width;
+        }`,
+      ],
+      [
+        "a loop fill whose later initializer writes every field",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { tag: 3 };
+            slots[i] <- { width: 5, tag: 1 };
+          }
+          return slots[0].width;
+        }`,
+      ],
+      [
+        "a loop path that leaves the field out, then returns",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { width: 5, tag: 1 };
+            if (pick = 1) {
+              slots[i] <- { tag: 3 };
+              return 0;
+            }
+          }
+          return slots[0].width;
+        }`,
+      ],
+      [
+        "a loop that leaves a constant element's field out, then writes it",
+        `u8 run() {
+          mut Slot[2] slots <- [{ width: 5, tag: 1 }*];
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { width: 5, tag: 1 };
+            slots[0] <- { tag: 2 };
+            slots[0].width <- 3;
+          }
+          return slots[0].width;
         }`,
       ],
     ])("accepts the read after %s", (_label, body) => {
@@ -2323,5 +2468,95 @@ u32 main() {
         expect(reads(code)).toEqual(expected);
       },
     );
+
+    // Devin review of #2746: one counter in two subscripts writes a diagonal
+    const grid = (body: string, read: string) => `u8 SIZE <- 2;
+u32 main() {
+  mut u32[SIZE][SIZE] grid;
+  for (mut u8 i <- 0; i < SIZE; i +<- 1) {
+    ${body}
+  }
+  return grid${read};
+}`;
+
+    it.each([
+      [
+        "a diagonal, which one counter in both subscripts writes",
+        grid("grid[i][i] <- 1;", "[0][1]"),
+        [["E0381", "grid", 7]],
+      ],
+      [
+        "every element, which a counter in each subscript writes",
+        grid(
+          "for (mut u8 j <- 0; j < SIZE; j +<- 1) { grid[i][j] <- 1; }",
+          "[0][1]",
+        ),
+        [],
+      ],
+      ["one column, the element read", grid("grid[i][0] <- 1;", "[1][0]"), []],
+      [
+        "one column, another element read",
+        grid("grid[i][0] <- 1;", "[1][1]"),
+        [["E0381", "grid", 7]],
+      ],
+    ])("a loop that writes %s", (_case, code, expected) => {
+      expect(reads(code)).toEqual(expected);
+    });
+  });
+
+  // Devin review of #2746: an array has a part per element, and each match
+  // of a write or read against them is looked up, not compared pairwise
+  describe("a large array", () => {
+    const COMPARATORS = ["covers", "overlaps", "relativeTo"] as const;
+
+    it("compares each part of a 2048-element array a bounded number of times", () => {
+      const code = `u32 main() {
+  mut u8[2048] buffer;
+  for (mut u32 i <- 0; i < 2048; i +<- 1) {
+    buffer[i] <- 0;
+  }
+  u64 big <- 9;
+  buffer[0, 2040] <- big;
+  u32 slice <- buffer[0, 2040];
+  mut clamp(1, 9) u8[2048] levels <- [1*];
+  levels[0, 2040] <- [2, 3];
+  return slice + buffer[7] + levels[5];
+}`;
+      const context = contextFor(code);
+      const syntax = ProgramLowering.program(parse(code), null);
+      const spies = COMPARATORS.map((name) => vi.spyOn(VariableParts, name));
+      try {
+        analyzeAlone(context, syntax);
+        const calls = spies.reduce(
+          (sum, spy) => sum + spy.mock.calls.length,
+          0,
+        );
+        // Pairwise, the fill alone is 2048 x 2048 comparisons
+        expect(calls).toBeLessThan(20 * 2048);
+      } finally {
+        for (const spy of spies) spy.mockRestore();
+      }
+    });
+
+    it("writes a slice of a 65536-element array and joins two paths through it, without a scan of its parts per part", () => {
+      const code = `u8 main(u8 pick) {
+  mut u8[65536] buffer;
+  buffer[0, 65536] <- 0;
+  if (pick = 1) {
+    buffer[0] <- 1;
+  } else {
+    buffer[1] <- 2;
+  }
+  return buffer[7];
+}`;
+      const context = contextFor(code);
+      const syntax = ProgramLowering.program(parse(code), null);
+      // The scans this replaced, a split per element and a join's, are
+      // built-ins no spy counts: each took over ten seconds here, where the
+      // set lookups take well under one
+      const started = performance.now();
+      expect(analyzeAlone(context, syntax)).toEqual([]);
+      expect(performance.now() - started).toBeLessThan(3000);
+    });
   });
 });

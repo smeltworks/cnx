@@ -1,4 +1,5 @@
 import Termination from "./Termination";
+import WrittenFields from "../../../utils/WrittenFields";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import type TStatement from "../../../types/syntax/TStatement";
@@ -21,6 +22,18 @@ interface IElementWrite<TPlace> {
   readonly every: ReadonlySet<TPostfixOpSyntax>;
   /** The write as written, every-element subscripts as `[*]`, to compare two */
   readonly id: string;
+}
+
+/**
+ * A struct or array initializer a loop body stores, which a path through
+ * the body may end with: it leaves out what it does not name, except the
+ * members a later statement of its block certainly writes again
+ */
+interface ILeftOutWrite<TPlace> {
+  readonly place: TPlace;
+  readonly value: TExpression;
+  /** The members, under the place, written after it on every path */
+  readonly redefined: readonly string[];
 }
 
 /** What `ElementLoops` asks of the walk that holds it */
@@ -140,10 +153,10 @@ class ElementLoops<TPlace> {
     const byCounter = ops.filter((op) =>
       ElementLoops.indexesBy(op, counter.name),
     );
-    if (byCounter.length === 0) return [];
-    if (!byCounter.every((op) => this.indexesBound(write.place, op, counter))) {
-      return [];
-    }
+    // `grid[i][i]` writes the diagonal: one counter in two subscripts
+    // reaches only the elements where they agree, not every pair
+    if (byCounter.length !== 1) return [];
+    if (!this.indexesBound(write.place, byCounter[0], counter)) return [];
     const every = new Set([...write.every, ...byCounter]);
     return [
       {
@@ -305,6 +318,116 @@ class ElementLoops<TPlace> {
     return reached[0].filter((write) =>
       reached.every((writes) => writes.some((other) => other.id === write.id)),
     );
+  }
+
+  /**
+   * Every struct or array initializer `loop`'s body stores, on any path,
+   * that a path may end with. Each is applied after the loop's
+   * every-element writes, so what one leaves out stays undefined whatever
+   * order the paths write in
+   */
+  leftOutWrites(loop: TForStatement): ILeftOutWrite<TPlace>[] {
+    const counter = ElementLoops.counterOf(loop);
+    return this.leftOutIn(loop.body, counter === null ? [] : [counter.name]);
+  }
+
+  private leftOutIn(
+    statement: TStatement,
+    counters: readonly string[],
+  ): ILeftOutWrite<TPlace>[] {
+    switch (statement.kind) {
+      case "assignment":
+        return this.leftOutOf(statement);
+      case "block":
+        return this.leftOutInSequence(statement.statements, counters);
+      case "critical":
+      case "doWhile":
+      case "forever":
+        return this.leftOutInSequence(statement.body.statements, counters);
+      case "while":
+        return this.leftOutIn(statement.body, counters);
+      case "if":
+        return [
+          ...this.leftOutIn(statement.whenTrue, counters),
+          ...(statement.whenFalse === null
+            ? []
+            : this.leftOutIn(statement.whenFalse, counters)),
+        ];
+      case "switch":
+        return [
+          ...statement.cases.map((c) => c.body),
+          ...(statement.defaultCase === null
+            ? []
+            : [statement.defaultCase.body]),
+        ].flatMap((body) => this.leftOutInSequence(body.statements, counters));
+      case "for":
+        return this.leftOutInLoop(statement, counters);
+      default:
+        return [];
+    }
+  }
+
+  /** An inner loop's header and body, its own counter's subscripts named by it */
+  private leftOutInLoop(
+    loop: TForStatement,
+    counters: readonly string[],
+  ): ILeftOutWrite<TPlace>[] {
+    const counter = ElementLoops.counterOf(loop);
+    const inner = counter === null ? counters : [...counters, counter.name];
+    return [
+      ...(loop.init?.kind === "assignment" ? this.leftOutOf(loop.init) : []),
+      ...(loop.update === null ? [] : this.leftOutOf(loop.update)),
+      ...this.leftOutIn(loop.body, inner),
+    ];
+  }
+
+  /**
+   * Each statement's initializers, less what the statements after it in
+   * the block certainly write again; none past a statement no path leaves
+   */
+  private leftOutInSequence(
+    statements: readonly TStatement[],
+    counters: readonly string[],
+  ): ILeftOutWrite<TPlace>[] {
+    return statements.flatMap((statement, index) => {
+      let found = this.leftOutIn(statement, counters);
+      for (const later of statements.slice(index + 1)) {
+        if (found.length === 0) break;
+        const writes = this.mustWrites(later, counters);
+        if (writes === null) return [];
+        found = found.flatMap((leftOut) => this.writtenAgain(leftOut, writes));
+      }
+      return found;
+    });
+  }
+
+  /** `leftOut`, after `writes`: gone when one writes its place whole, else less the members they write */
+  private writtenAgain(
+    leftOut: ILeftOutWrite<TPlace>,
+    writes: readonly IElementWrite<TPlace>[],
+  ): ILeftOutWrite<TPlace>[] {
+    const id = this.idOf(leftOut.place, new Set());
+    const redefined = [...leftOut.redefined];
+    for (const write of writes) {
+      if (write.id === id || id.startsWith(`${write.id}.`)) return [];
+      if (id.startsWith(`${write.id}[`)) return [];
+      const member = write.id.startsWith(`${id}.`)
+        ? write.id.slice(id.length + 1)
+        : null;
+      // A member chain only: a subscript under it names one element
+      if (member !== null && !member.includes("[")) redefined.push(member);
+    }
+    return [{ ...leftOut, redefined }];
+  }
+
+  /** An initializer `assignment` stores whole, as a left-out write */
+  private leftOutOf(assignment: IAssignmentSyntax): ILeftOutWrite<TPlace>[] {
+    if (assignment.operator !== "<-") return [];
+    if (WrittenFields.of(assignment.value) === null) return [];
+    const place = this.host.placeOf(assignment.target);
+    return place === null
+      ? []
+      : [{ place, value: assignment.value, redefined: [] }];
   }
 
   /** `arr[name]`: a subscript of one element, at the counter `name` */
