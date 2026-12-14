@@ -12,8 +12,8 @@ import { join } from "node:path";
 import Transpiler from "../../../Transpiler";
 import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 
-const HEADER = `#ifndef REGS_H
-#define REGS_H
+const HEADER = `#ifndef REGISTERS_H
+#define REGISTERS_H
 typedef struct { int a : 3; int b : 3; unsigned ok : 2; } TwoSign;
 typedef struct { int s : 3; unsigned int w : sizeof(char); unsigned ok : 2; } Both;
 typedef struct { unsigned int v : sizeof(char); unsigned int x : sizeof(short); unsigned ok : 2; } TwoWidth;
@@ -33,7 +33,7 @@ async function errorsOf(
     NodeFileSystem.instance,
   ).transpile({
     kind: "source",
-    source: `#include "regs.h"\nvoid f() {\n    ${declaration}\n}\n`,
+    source: `#include "registers.h"\nvoid f() {\n    ${declaration}\n}\n`,
     sourcePath: join(directory, "use.cnx"),
     workingDir: directory,
   });
@@ -45,7 +45,7 @@ async function errorsOf(
 
 beforeAll(() => {
   directory = mkdtempSync(join(tmpdir(), "cnx-undefinable-"));
-  writeFileSync(join(directory, "regs.h"), HEADER);
+  writeFileSync(join(directory, "registers.h"), HEADER);
 });
 
 afterAll(() => {
@@ -57,7 +57,7 @@ describe("UndefinableStruct (ADR-015)", () => {
     expect(await errorsOf("TwoSign t <- { ok: 1 };")).toEqual([
       expect.objectContaining({
         message: expect.stringContaining(
-          "'TwoSign' cannot be fully defined: 'a' and 'b' are bit-fields cnx cannot write (E0944); declare each signed int or unsigned int in regs.h",
+          "'TwoSign' cannot be fully defined: 'a' and 'b' are bit-fields cnx cannot write (E0944); declare each signed int or unsigned int in registers.h",
         ),
       }),
     ]);
@@ -67,7 +67,7 @@ describe("UndefinableStruct (ADR-015)", () => {
     expect(await errorsOf("TwoWidth t <- { ok: 1 };")).toEqual([
       expect.objectContaining({
         message: expect.stringContaining(
-          "'TwoWidth' cannot be fully defined: 'v' and 'x' are bit-fields whose width cnx cannot read (E0946); write each width in regs.h as an integer constant cnx reads",
+          "'TwoWidth' cannot be fully defined: 'v' and 'x' are bit-fields whose width cnx cannot read (E0946); write each width in registers.h as an integer constant cnx reads",
         ),
       }),
     ]);
@@ -77,7 +77,7 @@ describe("UndefinableStruct (ADR-015)", () => {
     expect(await errorsOf("Both t <- { ok: 1 };")).toEqual([
       expect.objectContaining({
         message: expect.stringContaining(
-          "'Both' cannot be fully defined: 's' is a bit-field cnx cannot write (E0944); declare it signed int or unsigned int in regs.h; and 'w' is a bit-field whose width cnx cannot read (E0946); write its width in regs.h as an integer constant cnx reads",
+          "'Both' cannot be fully defined: 's' is a bit-field cnx cannot write (E0944); declare it signed int or unsigned int in registers.h; and 'w' is a bit-field whose width cnx cannot read (E0946); write its width in registers.h as an integer constant cnx reads",
         ),
       }),
     ]);

@@ -31,8 +31,8 @@ u8 main() {
     nested.part.hi <- 1;
     nested.n <- 2;
     u8 count <- nested.n;
-    mut SReg[2] regs;
-    regs[0].mode <- 1;
-    u8 first <- regs[0].mode;
+    mut SReg[2] registers;
+    registers[0].mode <- 1;
+    u8 first <- registers[0].mode;
     return mode + signMode + count + first;
 }
