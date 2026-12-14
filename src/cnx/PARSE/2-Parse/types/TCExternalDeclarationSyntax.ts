@@ -2,6 +2,7 @@ import type ISourceSpan from "../../../types/ISourceSpan";
 import type ICTypeSpecifierSyntax from "./ICTypeSpecifierSyntax";
 import type IHeaderDeclaratorSyntax from "./IHeaderDeclaratorSyntax";
 import type ICStructSyntax from "./ICStructSyntax";
+import type ICAnonymousStructSyntax from "./ICAnonymousStructSyntax";
 import type ICEnumSyntax from "./ICEnumSyntax";
 
 type TCExternalDeclarationSyntax =
@@ -21,6 +22,12 @@ type TCExternalDeclarationSyntax =
       readonly isConst?: boolean;
       readonly typeSpecifiers: readonly ICTypeSpecifierSyntax[];
       readonly struct: ICStructSyntax | null;
+      /**
+       * The struct, when it has no tag and a body, with the text its
+       * declarators' type names it by: `extern struct { uint8_t a; } loose;`
+       * (#2602)
+       */
+      readonly anonymous: ICAnonymousStructSyntax | null;
       readonly enum: ICEnumSyntax | null;
       /** null when the declaration has no init-declarator list */
       readonly declarators: readonly IHeaderDeclaratorSyntax[] | null;

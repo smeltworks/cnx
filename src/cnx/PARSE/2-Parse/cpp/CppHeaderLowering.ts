@@ -173,6 +173,10 @@ class CppHeaderLowering {
   ): TCppDeclarationSyntax | null {
     const declSpecSeq = simple.declSpecifierSeq();
     if (!declSpecSeq) return null;
+    const typeSpecifiers = CppHeaderLowering.typeSpecifiers(declSpecSeq);
+    const unnamedClass = typeSpecifiers.find(
+      (spec) => spec.kind === "class" && !spec.class.name,
+    );
     return {
       kind: "simple",
       span,
@@ -181,7 +185,11 @@ class CppHeaderLowering {
         .declSpecifier()
         .some((spec) => spec.getText() === "typedef"),
       isVolatile: CppHeaderLowering.hasQualifier(declSpecSeq, "volatile"),
-      typeSpecifiers: CppHeaderLowering.typeSpecifiers(declSpecSeq),
+      typeSpecifiers,
+      anonymous:
+        unnamedClass?.kind === "class"
+          ? CppHeaderLowering.named(unnamedClass.class)
+          : null,
       declarators:
         simple
           .initDeclaratorList()
@@ -439,17 +447,23 @@ class CppHeaderLowering {
     for (const spec of declSpecSeq.declSpecifier()) {
       const classSpec = spec.typeSpecifier()?.classSpecifier();
       if (classSpec && classSpec.classHead().classHeadName() === null) {
-        const lowered = CppHeaderLowering.classSpecifier(classSpec);
-        return {
-          name: AnonymousStructName.spell(
-            lowered.isUnion ? "union" : "struct",
-            (lowered.members ?? []).flatMap(CppHeaderLowering.anonymousMembers),
-          ),
-          class: lowered,
-        };
+        return CppHeaderLowering.named(
+          CppHeaderLowering.classSpecifier(classSpec),
+        );
       }
     }
     return null;
+  }
+
+  /** A class with no name, named by its keyword and its members' declarations */
+  private static named(lowered: ICppClassSyntax): ICppAnonymousClassSyntax {
+    return {
+      name: AnonymousStructName.spell(
+        lowered.isUnion ? "union" : "struct",
+        (lowered.members ?? []).flatMap(CppHeaderLowering.anonymousMembers),
+      ),
+      class: lowered,
+    };
   }
 
   /** Each data member a member of a class with no name declares */

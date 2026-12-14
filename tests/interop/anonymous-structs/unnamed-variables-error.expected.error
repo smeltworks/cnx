@@ -1,0 +1,10 @@
+10:13 error[E0968]: Cannot write a struct value to 'loose': its struct type has no name, and no place enclosing it has one
+       help: Nothing can spell a struct type a header writes with no name, except as a member of one whose type has a name. Write each field ('loose.<field> <- value;'), or give the struct a tag or a typedef in its header (ADR-014).
+11:15 error[E0968]: Cannot write a struct value to 'rows[0]': its struct type has no name, and no place enclosing it has one
+       help: Nothing can spell a struct type a header writes with no name, except as a member of one whose type has a name. Write each field ('rows[0].<field> <- value;'), or give the struct a tag or a typedef in its header (ADR-014).
+12:20 error[E0968]: Cannot write a struct value to 'nested.inner': its struct type has no name, and no place enclosing it has one
+       help: Nothing can spell a struct type a header writes with no name, except as a member of one whose type has a name. Write each field ('nested.inner.<field> <- value;'), or give the struct a tag or a typedef in its header (ADR-014).
+13:12 error[E0968]: Cannot write a list to 'rows': its struct type has no name, and no place enclosing it has one
+       help: Nothing can spell a struct type a header writes with no name, except as a member of one whose type has a name. Write each element's fields ('rows[0].<field> <- value;'), or give the struct a tag or a typedef in its header (ADR-014).
+14:9 error[E0968]: Cannot write a struct value here: its struct type has no name, so nothing can spell it
+       help: No value can have a struct type a header writes with no name, unless it is a member of one whose type has a name. Give the struct a tag or a typedef in its header (ADR-014).

@@ -122,7 +122,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // none of them, and names two such structs alike where only a length differs.
 // Each of those structs' members is recorded as the header's, though no
 // symbol names the struct.
-const CACHE_VERSION = 39;
+// 40: a variable whose struct type has no name, `extern struct { ... } v;`,
+// records that struct's members under the text its type spells; an entry
+// written before holds none, and in C++ reads the variable as a class.
+const CACHE_VERSION = 40;
 
 const TRANSPILER_VERSION = packageJson.version;
 

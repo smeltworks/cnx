@@ -1,0 +1,17 @@
+// test-error
+// #2602: E0968, a struct value or a list written where its struct type has
+// no name and no place enclosing the target has a type with a name, or
+// passed to a parameter of such a type. Writing through a holder whose type
+// has a name, and copying an element, which spells no type, stay silent.
+#include "unnamed_variables.h"
+#include "unnamed_parameter.h"
+
+void fill(mut Holder holder) {
+    loose <- { a: 1, b: 2 };
+    rows[0] <- { a: 3, b: 4 };
+    nested.inner <- { x: 5 };
+    rows <- [{ a: 1, b: 2 }, { a: 3, b: 4 }];
+    take({ a: 6 });
+    holder.inner <- { x: 7 };
+    rows[0] <- rows[1];
+}

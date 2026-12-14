@@ -155,6 +155,47 @@ describe("CHeaderLowering", () => {
     });
   });
 
+  describe("a declaration's struct with no name (#2602)", () => {
+    function anonymous(source: string) {
+      const decl = declarations(source)[0];
+      if (decl.kind !== "declaration") {
+        throw new Error("expected a declaration");
+      }
+      return decl.anonymous;
+    }
+
+    it.each([
+      ["a variable", "extern struct { uint8_t a; } loose;"],
+      ["an array", "struct { uint8_t a; } rows[2];"],
+      ["a union", "union { uint8_t a; uint16_t w; } either;"],
+      [
+        "a typedef, which 1.3 leaves to its own path",
+        "typedef struct { int a; } N;",
+      ],
+    ])("names %s's type by its text, with its fields", (_, source) => {
+      const found = anonymous(source);
+      expect(found).not.toBeNull();
+      expect(found!.name).toMatch(/^(?:struct|union) \{ .* \}$/);
+      expect(found!.struct.fields[0].declarator.name).toBe("a");
+    });
+
+    it("spells the text a member's type of the same struct spells", () => {
+      const variable = anonymous("struct { uint8_t a; uint8_t b; } loose;");
+      const member = struct(
+        "typedef struct { struct { uint8_t a; uint8_t b; } m; } H;",
+      ).fields[0].type;
+      expect(variable!.name).toBe(member);
+    });
+
+    it.each([
+      ["a tagged struct with a body", "struct Tag { int a; } t;"],
+      ["a tagged struct with no body", "struct Tag t;"],
+      ["a scalar", "int x;"],
+    ])("leaves %s null", (_, source) => {
+      expect(anonymous(source)).toBeNull();
+    });
+  });
+
   describe("declarators", () => {
     it("counts pointer depth and keeps the name", () => {
       const decl = declarations(`int **pp;`)[0];

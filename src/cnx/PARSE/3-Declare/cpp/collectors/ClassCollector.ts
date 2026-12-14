@@ -307,6 +307,27 @@ class ClassCollector {
   }
 
   /**
+   * The members of the class a variable's type writes with no name,
+   * `struct { int32_t a; } loose;`, recorded as a member's are (#2602)
+   */
+  static collectUnnamedVariableType(
+    anonymous: ICppAnonymousClassSyntax,
+    sourceFile: string,
+    symbolTable: SymbolTable | null,
+    warnings: string[],
+  ): void {
+    ClassCollector._collectAnonymous(anonymous, {
+      className: anonymous.name,
+      sourceFile,
+      symbolTable,
+      fields: undefined,
+      memberFunctions: [],
+      staticMembers: [],
+      warnings,
+    });
+  }
+
+  /**
    * The members of a class a member's type writes with no name, recorded as
    * a named class's are, under the text the member's type names it by
    * (ADR-015). It has no symbol, so what its fields do not say is recorded

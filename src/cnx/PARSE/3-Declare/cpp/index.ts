@@ -131,8 +131,22 @@ class CppResolver {
     decl: TCppSimpleDeclarationSyntax,
     ctx: ICppDeclarationContext,
   ): void {
-    const anonymousClass = CppResolver._processTypeSpecifiers(decl, ctx);
+    const unnamedClass = CppResolver._processTypeSpecifiers(decl, ctx);
+    // #2602: a typedef names a class it defines with no name. A variable of
+    // one names it by the text its type spells, and its members are
+    // recorded under that text.
+    const anonymousClass = decl.isTypedef ? unnamedClass : null;
+    const variableOfUnnamed = decl.isTypedef ? null : decl.anonymous;
+    if (variableOfUnnamed) {
+      ClassCollector.collectUnnamedVariableType(
+        variableOfUnnamed,
+        ctx.sourceFile,
+        ctx.symbolTable ?? null,
+        ctx.warnings,
+      );
+    }
     if (!decl.declarators) return;
+    const baseType = variableOfUnnamed?.name ?? decl.baseType;
 
     for (const declarator of decl.declarators) {
       // Issue #1164: `typedef struct opaque_t* handle_t;` is a type, not a
@@ -168,7 +182,7 @@ class CppResolver {
       }
       CppResolver._collectDeclarator(
         declarator,
-        decl.baseType,
+        baseType,
         decl.span,
         ctx,
         anonymousClass,

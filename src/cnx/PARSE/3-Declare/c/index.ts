@@ -110,6 +110,18 @@ class CResolver {
         warnings,
       );
     }
+    // #2602: a variable of a struct type with no name, `extern struct {
+    // uint8_t a; } loose;`, names it by the text its type spells; a typedef
+    // gives the struct its name instead. The grammar reads a lone declarator
+    // after the body as a typedef name, so the declaration has none to test.
+    if (decl.anonymous && !decl.isTypedef && symbolTable) {
+      StructCollector.collectAnonymous(
+        decl.anonymous,
+        sourceFile,
+        symbolTable,
+        warnings,
+      );
+    }
     if (decl.enum) {
       CResolver.collectEnumSymbols(decl.enum, ctx);
     }

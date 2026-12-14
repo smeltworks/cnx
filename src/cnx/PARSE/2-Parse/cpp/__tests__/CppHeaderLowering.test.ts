@@ -75,3 +75,39 @@ describe("CppHeaderLowering class enums (#2510 review)", () => {
     ]);
   });
 });
+
+describe("CppHeaderLowering a declaration's class with no name (#2602)", () => {
+  function anonymous(source: string) {
+    const syntax = HeaderParser.parseCpp(source).syntax;
+    expect(syntax).not.toBeNull();
+    const decl = syntax!.declarations[0];
+    if (decl.kind !== "simple")
+      throw new Error("expected a simple declaration");
+    return decl.anonymous;
+  }
+
+  it.each([
+    ["a variable", "struct { uint8_t a; uint8_t b; } loose;"],
+    ["an array", "struct { uint8_t a; } rows[2];"],
+    ["a typedef", "typedef struct { uint8_t a; } N;"],
+  ])("names %s's type by the text a C header spells it with", (_, source) => {
+    const found = anonymous(source);
+    expect(found).not.toBeNull();
+    expect(found!.name).toMatch(/^struct \{ uint8_t a; .*\}$/);
+  });
+
+  it("spells it as the C lowering does, so both read one name", () => {
+    const cpp = anonymous("struct { uint8_t a; uint8_t b; } loose;");
+    const c = HeaderParser.parseC("struct { uint8_t a; uint8_t b; } loose;")
+      .syntax!.declarations[0];
+    if (c.kind !== "declaration") throw new Error("expected a declaration");
+    expect(cpp!.name).toBe(c.anonymous!.name);
+  });
+
+  it.each([
+    ["a named class", "struct Tag { int a; } t;"],
+    ["a scalar", "int x;"],
+  ])("leaves %s null", (_, source) => {
+    expect(anonymous(source)).toBeNull();
+  });
+});

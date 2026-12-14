@@ -16,6 +16,7 @@ import UndefinableStruct from "../../../utils/UndefinableStruct";
 import AnonymousStructName from "../../../utils/AnonymousStructName";
 import type IVariablePartList from "../types/IVariablePartList";
 import type ICollectedParts from "../types/ICollectedParts";
+import type IUnnamedStructHolder from "../../../utils/types/IUnnamedStructHolder";
 
 /** The parts a chain through a variable reaches */
 interface IPartReach {
@@ -767,13 +768,12 @@ class VariableParts {
   }
 
   /** The field a part at `path` is held in: its last step not an index */
-  private static holderOf(path: string): string | null {
-    return (
-      path
-        .split(".")
-        .reverse()
-        .find((step) => step !== "" && !step.startsWith("[")) ?? null
-    );
+  private static holderOf(path: string): IUnnamedStructHolder | null {
+    const field = path
+      .split(".")
+      .reverse()
+      .find((step) => step !== "" && !step.startsWith("["));
+    return field === undefined ? null : { kind: "field", name: field };
   }
 
   /** #503: a C++ class its construction defines, not its fields */

@@ -99,6 +99,7 @@ class CHeaderLowering {
     const typeSpecifiers = CHeaderLowering.typeSpecifiers(
       declarationSpecifiers,
     );
+    const struct = structSpec ? CHeaderLowering.struct(structSpec) : null;
     return {
       kind: "declaration",
       span,
@@ -117,7 +118,11 @@ class CHeaderLowering {
       isConst: CHeaderLowering.hasQualifier(declarationSpecifiers, "const"),
       typeSpecifiers:
         prototype === null ? typeSpecifiers : typeSpecifiers.slice(0, -1),
-      struct: structSpec ? CHeaderLowering.struct(structSpec) : null,
+      struct,
+      anonymous:
+        structSpec && struct && CHeaderLowering.isUnnamed(structSpec)
+          ? { name: CHeaderLowering.anonymousStructText(structSpec), struct }
+          : null,
       enum: enumSpec ? CHeaderLowering.enum(enumSpec) : null,
       declarators:
         prototype !== null
@@ -509,11 +514,7 @@ class CHeaderLowering {
       at = at.specifierQualifierList()
     ) {
       const structSpec = at.typeSpecifier()?.structOrUnionSpecifier();
-      if (
-        structSpec &&
-        structSpec.Identifier() === null &&
-        structSpec.structDeclarationList() !== null
-      ) {
+      if (structSpec && CHeaderLowering.isUnnamed(structSpec)) {
         return {
           name: CHeaderLowering.anonymousStructText(structSpec),
           struct: CHeaderLowering.struct(structSpec),
@@ -521,6 +522,14 @@ class CHeaderLowering {
       }
     }
     return null;
+  }
+
+  /** A struct or union with no tag and a body, which a type names by its text */
+  private static isUnnamed(structSpec: StructOrUnionSpecifierContext): boolean {
+    return (
+      structSpec.Identifier() === null &&
+      structSpec.structDeclarationList() !== null
+    );
   }
 
   /**

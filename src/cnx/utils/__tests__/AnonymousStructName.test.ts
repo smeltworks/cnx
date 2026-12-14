@@ -96,3 +96,26 @@ describe("AnonymousStructName.is", () => {
     expect(AnonymousStructName.is("Point")).toBe(false);
   });
 });
+
+describe("AnonymousStructName.describe", () => {
+  const unnamed = "struct { uint8_t a; }";
+
+  it.each([
+    ["a struct with a name", "Point", { kind: "field", name: "p" }, "'Point'"],
+    ["a struct with no holder", unnamed, null, `'${unnamed}'`],
+    [
+      "a struct a field holds",
+      unnamed,
+      { kind: "field", name: "inner" },
+      "the struct in field 'inner'",
+    ],
+    [
+      "a struct a place holds",
+      unnamed,
+      { kind: "place", name: "rows[0]" },
+      "the struct in 'rows[0]'",
+    ],
+  ] as const)("names %s", (_, name, holder, shown) => {
+    expect(AnonymousStructName.describe(name, holder)).toBe(shown);
+  });
+});

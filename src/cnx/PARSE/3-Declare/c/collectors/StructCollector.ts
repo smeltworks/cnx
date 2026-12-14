@@ -188,12 +188,13 @@ class StructCollector {
   }
 
   /**
-   * The members of a struct or union a header nests with no name, recorded
-   * as a named struct's are, under the text the member's type names it by,
-   * so a reading of that type finds them (ADR-014, ADR-015). It has no
-   * symbol: nothing can name it but the member that holds it.
+   * The members of a struct or union a header writes with no name, as a
+   * member's type or a variable's, recorded as a named struct's are, under
+   * the text that type names it by, so a reading of it finds them (ADR-014,
+   * ADR-015). It has no symbol: nothing can name it but the member or the
+   * variable that holds it.
    */
-  private static collectAnonymous(
+  static collectAnonymous(
     anonymous: ICAnonymousStructSyntax,
     sourceFile: string,
     symbolTable: SymbolTable,

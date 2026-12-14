@@ -1,11 +1,10 @@
 import TYPE_MAP from "./types/TYPE_MAP";
-import AnonymousStructName from "../../utils/AnonymousStructName";
 import AssignmentTarget from "../../utils/AssignmentTarget";
 import OperandTyper from "../../utils/OperandTyper";
 import invariant from "../../utils/invariant";
+import UnnamedHolder from "../../utils/UnnamedHolder";
 import type IPlannedUnnamedPlace from "./types/IPlannedUnnamedPlace";
 import type TUnnamedPathStep from "./types/TUnnamedPathStep";
-import type IOperandType from "../../types/IOperandType";
 import type ITypingContext from "../../types/ITypingContext";
 import type IValuePositions from "../../types/IValuePositions";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
@@ -35,7 +34,7 @@ class UnnamedPlaces {
     for (const at of valuePositions.sites.values()) {
       if (at.site.kind !== "assignment") continue;
       const assignment = at.site.assignment;
-      if (planned.has(assignment) || !UnnamedPlaces.isUnnamed(at.destination)) {
+      if (planned.has(assignment) || !UnnamedHolder.isUnnamed(at.destination)) {
         continue;
       }
       planned.set(
@@ -70,12 +69,6 @@ class UnnamedPlaces {
     return place;
   }
 
-  private static isUnnamed(destination: IOperandType | null): boolean {
-    const typeName = destination?.typeName ?? null;
-    // An array's dimensions are its own, not its element type's spelling
-    return typeName !== null && AnonymousStructName.is(typeName);
-  }
-
   private static placeOf(
     target: TExpression,
     typing: ITypingContext,
@@ -92,9 +85,7 @@ class UnnamedPlaces {
       (op) => op.kind === "member",
     );
     // The last step entered from a place whose type C names
-    const at = UnnamedPlaces.lastIndexOf(steps, (step) =>
-      UnnamedPlaces.isNamedStruct(step.before),
-    );
+    const at = UnnamedHolder.stepOf(steps);
     const before = at === -1 ? null : steps[at].before;
     return {
       holder:
@@ -119,15 +110,6 @@ class UnnamedPlaces {
       if (matches(items[at])) return at;
     }
     return -1;
-  }
-
-  /** A single struct or union whose type has a name */
-  private static isNamedStruct(type: IOperandType | null): boolean {
-    return (
-      type?.typeName != null &&
-      type.dimensions.length === 0 &&
-      !AnonymousStructName.is(type.typeName)
-    );
   }
 
   private static stepOf(

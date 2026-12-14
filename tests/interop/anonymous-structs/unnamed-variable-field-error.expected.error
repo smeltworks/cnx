@@ -1,0 +1,6 @@
+8:9 error[E0963]: the struct in 'loose' has no field 'c'
+       help: the struct in 'loose' declares: a, b.
+9:11 error[E0963]: the struct in 'rows' has no field 'zz'
+       help: the struct in 'rows' declares: a, b.
+10:16 error[E0963]: the struct in field 'inner' has no field 'y'
+       help: the struct in field 'inner' declares: x.

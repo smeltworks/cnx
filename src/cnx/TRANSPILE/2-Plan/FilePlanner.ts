@@ -96,6 +96,7 @@ import type IPlannedUnnamedPlace from "./types/IPlannedUnnamedPlace";
 import CArrayDimensions from "../../utils/CArrayDimensions";
 import ValuePositions from "../1-Analyze/helpers/ValuePositions";
 import ExpressionShape from "../../utils/ExpressionShape";
+import CallParameter from "../../utils/CallParameter";
 import ReturnBuffer from "../../utils/ReturnBuffer";
 import StringOperand from "../../utils/StringOperand";
 import VariableDeclarations from "../../utils/VariableDeclarations";
@@ -2267,12 +2268,7 @@ class FilePlanner {
   private callStepAt(
     site: Extract<TValueSite, { kind: "argument" }>,
   ): IChainStep | null {
-    const head = ExpressionShape.headOf(site.call);
-    return (
-      OperandTyper.chainOf(site.call, this.state.typingContext()).steps[
-        site.op - head.opsConsumed
-      ] ?? null
-    );
+    return CallParameter.stepAt(site.call, site.op, this.state.typingContext());
   }
 
   /** #2117: the argument at `site` is one a scanf-family call's literal format fills */

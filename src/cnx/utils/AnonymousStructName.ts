@@ -1,5 +1,6 @@
 import type IAnonymousMemberSpelling from "./types/IAnonymousMemberSpelling";
 import type IAnonymousStructSpelling from "./types/IAnonymousStructSpelling";
+import type IUnnamedStructHolder from "./types/IUnnamedStructHolder";
 
 /**
  * The name a struct or union a header nests with no tag goes by: the text its
@@ -61,13 +62,20 @@ class AnonymousStructName {
   }
 
   /**
-   * How a message names a struct: by its name, or for one a header nests
-   * with no name, which has only its text, by `holder`, the field holding it
+   * How a message names a struct: by its name, or for one a header writes
+   * with no name, which has only its text, by `holder`, the field or the
+   * place holding it
    */
-  static describe(structName: string, holder: string | null): string {
-    return holder !== null && AnonymousStructName.is(structName)
-      ? `the struct in field '${holder}'`
-      : `'${structName}'`;
+  static describe(
+    structName: string,
+    holder: IUnnamedStructHolder | null,
+  ): string {
+    if (holder === null || !AnonymousStructName.is(structName)) {
+      return `'${structName}'`;
+    }
+    return holder.kind === "field"
+      ? `the struct in field '${holder.name}'`
+      : `the struct in '${holder.name}'`;
   }
 }
 

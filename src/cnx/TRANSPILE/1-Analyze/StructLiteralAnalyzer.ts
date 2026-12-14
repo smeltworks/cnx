@@ -64,6 +64,11 @@ import StructInitializerType from "./helpers/StructInitializerType";
 import ValuePositions from "./helpers/ValuePositions";
 import type IValuePositions from "../../types/IValuePositions";
 import IStructLiteralError from "./types/IStructLiteralError";
+import AnonymousStructName from "../../utils/AnonymousStructName";
+import UnnamedHolder from "../../utils/UnnamedHolder";
+import CallParameter from "../../utils/CallParameter";
+import type IValuePosition from "../../types/IValuePosition";
+import type IValueSite from "../../types/IValueSite";
 import type IAnalysisContext from "./types/IAnalysisContext";
 
 class StructLiteralCheck {
@@ -79,6 +84,10 @@ class StructLiteralCheck {
   }
 
   public checkExpression(init: TExpression): void {
+    if (init.kind === "arrayInitializer") {
+      this.checkUnnamedList(init);
+      return;
+    }
     if (init.kind !== "structInitializer") return;
     this.checkWrittenOnce(init.fields);
     const at = ValuePositions.at(this.walked.positions, init);
@@ -97,6 +106,7 @@ class StructLiteralCheck {
       });
       return;
     }
+    if (this.checkUnnamedValue(init, at)) return;
 
     // ADR-014: where a whole array is taken, a struct initializer is not a
     // list -- E0866, `WholeArrayValueAnalyzer`'s, which ran before this.
@@ -122,6 +132,107 @@ class StructLiteralCheck {
         ? `A bitmap's value is its backing integer, set field by field after: '${target.typeName} v <- 0; v.<field> <- true;' (ADR-034).`
         : `Give a value of type '${target.typeName}'; only a struct takes '{ field: value }' (ADR-014).`,
     });
+  }
+
+  /**
+   * E0968 (#2602): a struct value whose type a header writes with no name is
+   * written as a member of a place whose type has a name, since nothing else
+   * can spell its type. A field's value is its initializer's, and an
+   * element's is its list's, which `checkUnnamedList` reports once.
+   */
+  private checkUnnamedValue(init: TExpression, at: IValuePosition): boolean {
+    const site = this.walked.sites.get(init);
+    if (at.inList || site === undefined) return false;
+    const kind = site.site.kind;
+    if (kind === "field" || kind === "declaration") return false;
+    if (kind === "assignment") {
+      return (
+        UnnamedHolder.isUnnamed(site.destination) &&
+        this.reportNoHolder(init, site.site.assignment.target, "struct value")
+      );
+    }
+    if (!this.typesUnnamed(init, at, site)) return false;
+    this.found.push({
+      code: "E0968",
+      span: init.span,
+      aboutItsPosition: true,
+      message:
+        "Cannot write a struct value here: its struct type has no name, so nothing can spell it",
+      helpText:
+        "No value can have a struct type a header writes with no name, unless it is a member of one whose type has a name. Give the struct a tag or a typedef in its header (ADR-014).",
+    });
+    return true;
+  }
+
+  /**
+   * Whether the position gives `init` a struct type with no name: the type
+   * it settles, or a C callee's parameter's, which 2.1 does not type
+   */
+  private typesUnnamed(
+    init: TExpression,
+    at: IValuePosition,
+    site: IValueSite,
+  ): boolean {
+    const candidates = StructInitializerType.candidatesAt(
+      at,
+      site,
+      init.span,
+      this.context,
+    );
+    if (candidates !== null) {
+      return candidates.some((name) => AnonymousStructName.is(name));
+    }
+    if (site.site.kind !== "argument") return false;
+    const callee = CallParameter.stepAt(
+      site.site.call,
+      site.site.op,
+      this.context,
+    )?.callee;
+    const call = site.site.call.ops[site.site.op];
+    if (callee == null || call?.kind !== "call") return false;
+    const parameter = CallParameter.declared(
+      callee,
+      site.site.argument,
+      this.context.symbolTable,
+      call.arguments.length,
+    );
+    return (
+      parameter !== undefined && AnonymousStructName.is(parameter.baseType)
+    );
+  }
+
+  /** E0968: a whole array's list, whose elements' struct type has no name */
+  private checkUnnamedList(list: TExpression): void {
+    const site = this.walked.sites.get(list);
+    if (
+      site?.site.kind !== "assignment" ||
+      !UnnamedHolder.isUnnamed(site.destination) ||
+      ValuePositions.at(this.walked.positions, list).inList
+    ) {
+      return;
+    }
+    this.reportNoHolder(list, site.site.assignment.target, "list");
+  }
+
+  /** E0968 at an assignment whose target no place with a named type encloses */
+  private reportNoHolder(
+    value: TExpression,
+    target: TExpression,
+    what: "struct value" | "list",
+  ): boolean {
+    if (UnnamedHolder.encloses(target, this.context)) return false;
+    const written = target.written;
+    this.found.push({
+      code: "E0968",
+      span: value.span,
+      declaredAt: BindingSite.ofChain(target, this.context),
+      message: `Cannot write a ${what} to '${written}': its struct type has no name, and no place enclosing it has one`,
+      helpText:
+        what === "list"
+          ? `Nothing can spell a struct type a header writes with no name, except as a member of one whose type has a name. Write each element's fields ('${written}[0].<field> <- value;'), or give the struct a tag or a typedef in its header (ADR-014).`
+          : `Nothing can spell a struct type a header writes with no name, except as a member of one whose type has a name. Write each field ('${written}.<field> <- value;'), or give the struct a tag or a typedef in its header (ADR-014).`,
+    });
+    return true;
   }
 
   /** E0964: each field once, reported where it is written again */

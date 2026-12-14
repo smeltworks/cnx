@@ -64,6 +64,8 @@ import ProseList from "../../utils/ProseList";
 import type ILexicalFrame from "../../types/ILexicalFrame";
 import type TType from "../../types/TType";
 import type ISourceSpan from "../../types/ISourceSpan";
+import type IUnnamedStructHolder from "../../utils/types/IUnnamedStructHolder";
+import type IValueSite from "../../types/IValueSite";
 
 /** A struct's declared fields */
 interface IDeclaredStruct {
@@ -131,7 +133,7 @@ class DeclaredFieldsAnalyzer {
       candidates?.find((c) => this.declaredFields(c, valueOf(c)) !== null) ??
       null;
     if (cName === null) return;
-    const holder = site?.site.kind === "field" ? site.site.field : null;
+    const holder = DeclaredFieldsAnalyzer.holderAt(site);
     for (const field of init.fields) {
       this.check(cName, valueOf(cName), field.name, field, holder);
     }
@@ -146,7 +148,7 @@ class DeclaredFieldsAnalyzer {
   private checkComplete(
     struct: IDeclaredStruct,
     init: TExpressionOf<"structInitializer">,
-    holder: string | null,
+    holder: IUnnamedStructHolder | null,
   ): void {
     const given = new Set(init.fields.map((field) => field.name));
     const leftOut = struct.required.filter((field) => !given.has(field));
@@ -261,15 +263,30 @@ class DeclaredFieldsAnalyzer {
     for (const [index, step] of steps.entries()) {
       const cName = DeclaredFieldsAnalyzer.structPrefixOf(step);
       if (cName !== null && step.member !== null) {
+        const field = index > 0 ? steps[index - 1].member : null;
         this.check(
           cName,
           step.before,
           step.member,
           chain.ops[index],
-          index > 0 ? steps[index - 1].member : null,
+          field === null
+            ? { kind: "place", name: chain.primary.written }
+            : { kind: "field", name: field },
         );
       }
     }
+  }
+
+  /** What holds an initializer's struct: the field it gives, or the place assigned */
+  private static holderAt(
+    site: IValueSite | undefined,
+  ): IUnnamedStructHolder | null {
+    if (site?.site.kind === "field") {
+      return { kind: "field", name: site.site.field };
+    }
+    return site?.site.kind === "assignment"
+      ? { kind: "place", name: site.site.assignment.target.written }
+      : null;
   }
 
   /** The C name of the type a field step's prefix has, when it may be a struct */
@@ -286,7 +303,7 @@ class DeclaredFieldsAnalyzer {
     value: IOperandType | null,
     name: string,
     at: ISyntaxNode,
-    holder: string | null,
+    holder: IUnnamedStructHolder | null,
   ): void {
     const struct = this.declaredFields(cName, value);
     if (struct === null || !struct.membersListed) return;

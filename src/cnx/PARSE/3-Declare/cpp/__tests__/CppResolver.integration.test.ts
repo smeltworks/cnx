@@ -441,7 +441,7 @@ typedef void handler_t(int);`;
 
   describe("anonymous struct typedef", () => {
     it("collects anonymous struct with typedef name", () => {
-      const source = `struct { int x; int y; } Point;`;
+      const source = `typedef struct { int x; int y; } Point;`;
       const tree = TestHelpers.parseCpp(source);
       expect(tree).not.toBeNull();
       const result = CppResolver.resolve(tree!, "test.hpp", symbolTable);
@@ -449,6 +449,26 @@ typedef void handler_t(int);`;
       const classSymbol = result.symbols.find((s) => s.kind === "class");
       expect(classSymbol).toBeDefined();
       expect(classSymbol!.name).toBe("Point");
+    });
+
+    // #2602: with no typedef, the name is a variable's, of a struct type
+    // that has none, and its members are recorded under the type's text
+    it("collects a variable of a struct with no name, not a class", () => {
+      const source = `struct { int x; int y; } point;`;
+      const tree = TestHelpers.parseCpp(source);
+      expect(tree).not.toBeNull();
+      const result = CppResolver.resolve(tree!, "test.hpp", symbolTable);
+
+      expect(result.symbols.filter((s) => s.kind === "class")).toEqual([]);
+      const variable = result.symbols.find((s) => s.kind === "variable");
+      expect(variable).toMatchObject({
+        name: "point",
+        type: "struct { int x; int y; }",
+      });
+      expect([
+        ...(symbolTable.getStructFields("struct { int x; int y; }")?.keys() ??
+          []),
+      ]).toEqual(["x", "y"]);
     });
   });
 
