@@ -14,19 +14,19 @@
  * the shell would resolve the argv[0] -- to one existing file, links
  * followed. One real file is one compiler EXCEPT where the file itself
  * picks its compiler by argv[0] (ccache's compiler-named links) or its
- * target by argv[0] (clang's triple-prefixed links to one clang): there
- * the compiler that would run is the answer, not the link -- one invoked
- * name, or two invoked names that reach one underlying compiler the way
- * the dispatcher looks them up, that compiler not itself choosing by
- * name; an undecided lookup is not the same compiler. When either name
- * resolves to no file (an uninstalled toolchain, the mock filesystems
- * of unit tests), only the exact match decides: a failed lookup is no
- * evidence that two names differ.
+ * target and driver mode by argv[0] (clang's aliases): there the answer
+ * is what the two names make the file DO -- the compiler a wrapper
+ * would run, the target and mode a clang alias selects -- not the link.
+ * A selection this code cannot enumerate (a target-triple spelling) is
+ * not shown to match any other, and a lookup that decides nothing is
+ * not the same compiler. When either name resolves to no file (an
+ * uninstalled toolchain, the mock filesystems of unit tests), only the
+ * exact match decides: a failed lookup is no evidence that two names
+ * differ.
  */
 import {
   basename,
   delimiter,
-  dirname,
   isAbsolute,
   resolve as joinPath,
 } from "node:path";
@@ -45,12 +45,14 @@ class CompilerIdentity {
   private static readonly NAME_DISPATCHERS = ["ccache"];
 
   /**
-   * Compilers that choose their target -- and C/C++ mode -- from the name
-   * they were invoked as: `aarch64-none-elf-clang` is a link to one
-   * `clang` binary that selects the aarch64 target from argv[0]. One
-   * real file is NOT one compiler for these under two different names
-   * either. `gcc` is absent on purpose: Debian's `/usr/bin/cc` link
-   * reaching `/usr/bin/gcc` is one C driver, and cross-GCC binaries
+   * Compilers that choose their target -- and C/C++ driver mode -- from
+   * the name they were invoked as: `aarch64-none-elf-clang` is a link
+   * to one clang binary that selects the aarch64 target from argv[0],
+   * while `cc`, `gcc` and `clang-18` spellings of the same file all
+   * select its default C target. For these the invoked names are
+   * compared for what they select, not as text (see
+   * `selectsIdentically`). `gcc` is absent on purpose: Debian's `/usr/bin/cc`
+   * link reaching `/usr/bin/gcc` is one C driver, and cross-GCC binaries
    * are separate files, where realpath inequality already decides.
    */
   private static readonly NAME_SELECTED_TARGETS = ["clang"];
@@ -70,11 +72,7 @@ class CompilerIdentity {
     const canonicalSecond = CompilerIdentity.canonical(fs, resolvedSecond);
     if (canonicalFirst !== canonicalSecond) return false;
     // One real file: one compiler, unless that file runs the compiler
-    // its invoked name names, or selects its target by it. There one
-    // invoked name is one compiler; two different names are one compiler
-    // when the compilers looked up for those names are one and choose
-    // nothing further by name -- and not at all when that lookup
-    // decides nothing.
+    // its invoked name names, or selects its target and mode by it.
     if (
       !CompilerIdentity.dispatchesOnName(canonicalFirst) &&
       !CompilerIdentity.selectsTargetByName(canonicalFirst)
@@ -82,11 +80,16 @@ class CompilerIdentity {
       return true;
     }
     if (basename(first) === basename(second)) return true;
+    // One real clang: what matters is what the two names make it do.
+    if (CompilerIdentity.selectsTargetByName(canonicalFirst)) {
+      return CompilerIdentity.selectsIdentically(
+        basename(first),
+        basename(second),
+      );
+    }
     return CompilerIdentity.dispatcherDriversMatch(
       first,
-      resolvedFirst,
       second,
-      resolvedSecond,
       environment,
       fs,
     );
@@ -94,73 +97,91 @@ class CompilerIdentity {
 
   /**
    * Whether one name-dispatcher run under two invoked names runs one
-   * compiler: the dispatcher's own directory is hidden from the lookup --
-   * ccache removes it when finding the compiler, or the search would
-   * find the very link being run -- and the invoked names must land on
-   * one real file that is neither itself a dispatcher nor a compiler
-   * that selects its target by name. Debian's
-   * `/usr/lib/ccache/cc` and `/usr/lib/ccache/gcc` are one GCC when
-   * the rest of `PATH` names one (its `/usr/bin/cc` is a link to
-   * `/usr/bin/gcc`); they are two compilers when it names gcc and
-   * clang.
+   * compiler: each invoked name is looked up the way ccache looks it
+   * up -- its own search path, links resolving back to ccache skipped
+   * rather than run -- and the compilers found must be one real file,
+   * and one selection: a clang underneath compares what the names
+   * select, not their spelling. Debian's `/usr/lib/ccache/cc` and
+   * `/usr/lib/ccache/gcc` are one GCC when the rest of the search
+   * path names one (its `/usr/bin/cc` is a link to `/usr/bin/gcc`);
+   * they are two compilers when it names gcc and clang.
    */
   private static dispatcherDriversMatch(
     first: string,
-    resolvedFirst: string,
     second: string,
-    resolvedSecond: string,
     environment: TEnvironment,
     fs: IFileSystem,
   ): boolean {
     const driverFirst = CompilerIdentity.effectiveDriver(
       basename(first),
-      dirname(resolvedFirst),
       environment,
       fs,
     );
     const driverSecond = CompilerIdentity.effectiveDriver(
       basename(second),
-      dirname(resolvedSecond),
       environment,
       fs,
     );
     if (driverFirst === null || driverSecond === null) return false;
-    // A driver that is another wrapper, or one that picks its target
-    // from the name looked up, leaves the two names undecided -- and
-    // nothing undecided is never "the same one".
-    if (
-      CompilerIdentity.dispatchesOnName(driverFirst) ||
-      CompilerIdentity.dispatchesOnName(driverSecond) ||
-      CompilerIdentity.selectsTargetByName(driverFirst) ||
-      CompilerIdentity.selectsTargetByName(driverSecond)
-    ) {
-      return false;
+    if (driverFirst !== driverSecond) return false;
+    // One real driver: one compiler, unless it selects its target and
+    // driver mode by the name it was looked up under.
+    if (CompilerIdentity.selectsTargetByName(driverFirst)) {
+      return CompilerIdentity.selectsIdentically(
+        basename(first),
+        basename(second),
+      );
     }
-    return driverFirst === driverSecond;
+    return true;
   }
 
   /**
-   * The file the dispatcher would run for an invoked name: the first
-   * directory of its own search path holding it, its link directory
-   * hidden, links followed; null when nothing is left to decide. The
-   * search path is ccache's `path` setting exported as `CCACHE_PATH`
-   * where that is set -- ccache looks the compiler up there INSTEAD
-   * of `PATH`, so a `CCACHE_PATH` naming different drivers must not
-   * be read as ordinary `PATH` aliases.
+   * Whether two spellings of a name-selected compiler make it do the
+   * same thing: plain spellings (`cc`, `gcc`, `clang`, `clang-18`) all
+   * select clang's default target and C driver and match one another;
+   * a target-triple spelling (`aarch64-none-elf-clang`) selects a
+   * target this code cannot enumerate, and a C++ driver spelling
+   * (`clang++`, `c++`) runs a different driver -- neither can be
+   * shown to match any other name.
+   */
+  private static selectsIdentically(first: string, second: string): boolean {
+    return (
+      !CompilerIdentity.carriesTargetTriple(first) &&
+      !CompilerIdentity.carriesTargetTriple(second) &&
+      first.includes("++") === second.includes("++")
+    );
+  }
+
+  /** Whether a spelling puts a target triple in front of clang. */
+  private static carriesTargetTriple(name: string): boolean {
+    return /-(?:clang\+\+|clang)(?:-\d.*)?$/.test(basename(name, ".exe"));
+  }
+
+  /**
+   * The file the dispatcher would run for an invoked name: its own
+   * search path -- ccache's `path` setting exported as `CCACHE_PATH`
+   * where that is non-empty, `PATH` otherwise, an empty value meaning
+   * unset -- first directory holding it, links followed; null when
+   * nothing is left to decide. A candidate that resolves back to a
+   * wrapper is ccache looking at its own link, so it is skipped and
+   * the search continues, exactly as ccache keeps searching -- one
+   * directory's exact spelling (a trailing separator) is never the
+   * reason to stop.
    */
   private static effectiveDriver(
     invoked: string,
-    hiddenDir: string,
     environment: TEnvironment,
     fs: IFileSystem,
   ): string | null {
     const path =
-      environment.CCACHE_PATH ?? environment.PATH ?? environment.Path ?? "";
+      environment.CCACHE_PATH || environment.PATH || environment.Path || "";
     for (const dir of path.split(delimiter)) {
-      if (dir === "" || dir === hiddenDir) continue;
+      if (dir === "") continue;
       const candidate = joinPath(dir, invoked);
-      if (fs.exists(candidate))
-        return CompilerIdentity.canonical(fs, candidate);
+      if (!fs.exists(candidate)) continue;
+      const driver = CompilerIdentity.canonical(fs, candidate);
+      if (CompilerIdentity.dispatchesOnName(driver)) continue;
+      return driver;
     }
     return null;
   }
@@ -173,11 +194,7 @@ class CompilerIdentity {
     );
   }
 
-  /**
-   * Whether the real file selects its target -- and C/C++ mode -- by
-   * argv[0]. The versioned and C++ spellings of a listed family
-   * (`clang-15`, `clang++`) dispatch the same way.
-   */
+  /** Whether the real file selects its target and mode by argv[0]. */
   private static selectsTargetByName(realPath: string): boolean {
     const name = basename(realPath, ".exe");
     for (const compiler of CompilerIdentity.NAME_SELECTED_TARGETS) {

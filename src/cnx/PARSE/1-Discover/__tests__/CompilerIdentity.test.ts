@@ -257,42 +257,76 @@ describe("CompilerIdentity.sameBinary", () => {
     ).toBe(false);
   });
 
-  // clang derives its default target from the name it was invoked by:
-  // `aarch64-none-elf-clang` is a link to one clang binary, and one
-  // real file is not one compiler across those names either.
-  it("names reaching one clang are two compilers, clang selects target by name", () => {
+  // clang derives its default target and driver mode from the name it
+  // was invoked as: the question is what the names SELECT, not the
+  // spelling. Versioned and plain aliases are one compiler; a target
+  // triple or a C++ driver spelling selects something else.
+  it("clang aliases are one compiler when the names select the same target and mode", () => {
     const fs = TestFileSystem.with({
       exists: (path: string) =>
-        path === "/usr/bin/clang" ||
-        path === "/usr/bin/aarch64-none-elf-clang" ||
-        path === "/usr/bin/gcc" ||
-        path.startsWith("/usr/lib/ccache/"),
+        [
+          "/usr/bin/clang-18",
+          "/usr/bin/clang",
+          "/usr/bin/cc",
+          "/usr/bin/gcc",
+          "/usr/bin/clang++",
+          "/usr/bin/aarch64-none-elf-clang",
+        ].includes(path) || path.startsWith("/usr/lib/ccache/"),
       realpath: (path: string) =>
         path.startsWith("/usr/lib/ccache/")
           ? "/usr/local/bin/ccache"
-          : path === "/usr/bin/aarch64-none-elf-clang" ||
-              path === "/usr/bin/gcc"
-            ? "/usr/bin/clang"
-            : path,
+          : path === "/usr/bin/clang-18"
+            ? path
+            : path.startsWith("/usr/bin/")
+              ? "/usr/bin/clang-18"
+              : path,
     });
-    // Direct triple-prefixed link beside clang: one real clang file,
-    // two targets.
+    // Versioned and unversioned spellings of one clang, both plain C
+    // selections of its default target: one compiler -- as absolute
+    // spellings, with no PATH to consult at all.
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/bin/clang-18",
+        "/usr/bin/clang",
+        { PATH: "" },
+        fs,
+      ),
+    ).toBe(true);
+    // Debian's clang-as-cc and clang-as-gcc alternatives: one clang,
+    // both default C selections.
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/bin/cc",
+        "/usr/bin/gcc",
+        { PATH: "/usr/bin" },
+        fs,
+      ),
+    ).toBe(true);
+    // A target-triple spelling selects a target no other name can be
+    // shown to share -- directly...
     expect(
       CompilerIdentity.sameBinary(
         "/usr/bin/aarch64-none-elf-clang",
-        "clang",
+        "clang-18",
         { PATH: "/usr/bin" },
         fs,
       ),
     ).toBe(false);
-    // Through ccache, where the drivers compare equal (PATH's gcc
-    // alternative reaches clang): equal drivers still decide nothing,
-    // because clang underneath selects its target by the looked-up name.
+    // -- and through ccache, where the drivers are equal clang.
     expect(
       CompilerIdentity.sameBinary(
-        "/usr/lib/ccache/clang",
-        "gcc",
+        "/usr/lib/ccache/aarch64-none-elf-clang",
+        "clang",
         { PATH: "/usr/lib/ccache:/usr/bin" },
+        fs,
+      ),
+    ).toBe(false);
+    // C++ driver spelling against the C one: a different mode.
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/bin/clang++",
+        "clang-18",
+        { PATH: "/usr/bin" },
         fs,
       ),
     ).toBe(false);
@@ -346,6 +380,27 @@ describe("CompilerIdentity.sameBinary", () => {
         "/usr/lib/ccache/cc",
         "gcc",
         { PATH: "/usr/lib/ccache", CCACHE_PATH: "/usr/bin" },
+        fs,
+      ),
+    ).toBe(true);
+    // An EMPTY CCACHE_PATH means unset, not an empty search path:
+    // ccache performs the ordinary PATH search after all.
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/lib/ccache/cc",
+        "gcc",
+        { PATH: "/usr/lib/ccache:/usr/bin", CCACHE_PATH: "" },
+        fs,
+      ),
+    ).toBe(true);
+    // A trailing separator on the ccache directory must not stop the
+    // search at ccache's own link: the candidate is skipped because
+    // it resolves back to ccache, not because a spelling matched.
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/lib/ccache/cc",
+        "gcc",
+        { PATH: "/usr/lib/ccache", CCACHE_PATH: "/usr/lib/ccache/:/usr/bin" },
         fs,
       ),
     ).toBe(true);
