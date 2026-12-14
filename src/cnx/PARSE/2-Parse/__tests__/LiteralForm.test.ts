@@ -31,7 +31,7 @@ describe("LiteralForm (E0912)", () => {
   });
 });
 
-/** E0967 is 1.2's too: an escape C rejects or leaves undefined */
+/** E0967 is 1.2's too: an escape C requires a compiler to reject */
 const e0967 = (source: string) =>
   CnxSourceParser.parse(source).formErrors.filter((e) =>
     e.message.startsWith("error[E0967]"),

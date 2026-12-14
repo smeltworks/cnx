@@ -24,7 +24,7 @@ void main() {
     string<16> shortName <- "\u12";
     string<16> surrogate <- "\ud800";
     string<16> basic <- "\u0041";
-    char undefined <- '\q';
+    char unknown <- '\q';
     take("\%d");
 }
 

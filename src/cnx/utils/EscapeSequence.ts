@@ -36,7 +36,7 @@ const HELP_ESCAPES = String.raw`C's escapes are \' \" \? \\ \a \b \f \n \r \t \v
 /**
  * An escape sequence in a cnx string or character literal. The output carries
  * a literal as written, so cnx reads each escape as C does (C11 6.4.4.4,
- * 6.4.3), and rejects one C rejects or leaves undefined.
+ * 6.4.3), and rejects one C requires a compiler to reject.
  */
 class EscapeSequence {
   /** The escape starting at `from`, a backslash in `text`, as long as C reads it */
@@ -57,7 +57,7 @@ class EscapeSequence {
 
   /**
    * Why C rejects the escape at `from`, a backslash in `text`, or leaves
-   * what it means undefined; null for one C reads as a character
+   * C requires a compiler to reject it; null for one C reads as a character
    */
   static problem(text: string, from: number): IEscapeProblem | null {
     const escape = EscapeSequence.at(text, from);
@@ -70,7 +70,7 @@ class EscapeSequence {
       return EscapeSequence.universal(text, from, letter);
     }
     return {
-      message: `'${escape}' is no escape C defines, so C leaves what it means undefined`,
+      message: `'${escape}' is no escape C defines, and C requires a compiler to reject it`,
       help: String.raw`Write \\ for a backslash. ${HELP_ESCAPES}`,
     };
   }

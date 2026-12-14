@@ -10,9 +10,9 @@
        help: Write the character itself, or its code as an octal or \x hex escape.
 26:25 error[E0967]: '\u0041' names a code point C forbids a universal character name: one below U+00A0 other than $, @ and `, a surrogate from U+D800 to U+DFFF, or one past U+10FFFF
        help: Write the character itself, or its code as an octal or \x hex escape.
-27:23 error[E0967]: '\q' is no escape C defines, so C leaves what it means undefined
+27:21 error[E0967]: '\q' is no escape C defines, and C requires a compiler to reject it
        help: Write \\ for a backslash. C's escapes are \' \" \? \\ \a \b \f \n \r \t \v, an octal or \x hex code, and \u or \U with a code point.
-28:10 error[E0967]: '\%' is no escape C defines, so C leaves what it means undefined
+28:10 error[E0967]: '\%' is no escape C defines, and C requires a compiler to reject it
        help: Write \\ for a backslash. C's escapes are \' \" \? \\ \a \b \f \n \r \t \v, an octal or \x hex code, and \u or \U with a code point.
 32:26 error[E0967]: '\400' is 256 (octal 400), past the 255 a character holds
        help: Write the character's code as \0 to \377 in octal, or \x00 to \xFF in hex.

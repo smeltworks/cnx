@@ -9,7 +9,7 @@
  * A string or character literal is carried into the output as written, so
  * each escape in it is one C reads: E0967 for one C rejects -- a code past
  * what a character holds, `\x` with no digit, a malformed or forbidden
- * universal character name -- or leaves undefined, such as `\q`.
+ * universal character name, or one C does not define, such as `\q`.
  *
  * A token's spelling is syntax, so 1.2 reports it, off the tokens it already
  * lexed (#1991): every literal token is checked, wherever the grammar allows
@@ -38,7 +38,7 @@ const DECIMAL_TOKENS: ReadonlySet<number> = new Set([
 class LiteralForm {
   /**
    * E0912 for each decimal literal written with a leading zero, and E0967
-   * for each escape C rejects or leaves undefined
+   * for each escape C rejects
    */
   static errorsIn(tokens: CommonTokenStream): ITranspileError[] {
     return [
@@ -50,7 +50,7 @@ class LiteralForm {
     ];
   }
 
-  /** E0967 at each escape in `token` C rejects or leaves undefined */
+  /** E0967 at each escape in `token` C rejects */
   private static escapeErrors(token: Token): ITranspileError[] {
     const text = token.text ?? "";
     const errors: ITranspileError[] = [];
