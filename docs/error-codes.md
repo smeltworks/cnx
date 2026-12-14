@@ -667,6 +667,12 @@ base: bare, `this.` and `global.`.
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------- | ------------------------------------------------ |
 | E0963 | A name a cnx struct does not declare is written as one of its fields: in a struct initializer (`{ x: 1, z: 2 }`), or read or written through a `.name` (`a.z`), wherever the struct is declared. A C or C++ header's struct is not checked, since the header collectors drop some of its members (#1712); a length property is E0867's and a member of a value with no members E0927's | Name one of the fields the struct declares; the help lists them | ADR-014 | `TRANSPILE/1-Analyze/UndeclaredFieldAnalyzer.ts` |
 
+## E0964 — A Field Written Twice in One Initializer (#2061)
+
+| Code  | Message                                                                                                                                                                                     | Help                  | ADR     | Source                                         |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------- | ---------------------------------------------- |
+| E0964 | One field is written twice in one struct initializer (`{ x: 1, x: 2 }`), a header's struct as a cnx one. C keeps the last value and discards the first, which MISRA C:2012 Rule 9.4 forbids | Write each field once | ADR-014 | `TRANSPILE/1-Analyze/StructLiteralAnalyzer.ts` |
+
 ## Adding New Error Codes
 
 1. Choose the next available code in the appropriate range

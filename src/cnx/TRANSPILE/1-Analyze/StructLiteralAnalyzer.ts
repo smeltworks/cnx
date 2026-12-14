@@ -1,6 +1,14 @@
 /**
- * ADR-014 struct initializers: E0357 and E0358. Where a whole array is taken,
- * a struct initializer is E0866, `WholeArrayValueAnalyzer`'s (#1782).
+ * ADR-014 struct initializers: E0357, E0358 and E0964. Where a whole array is
+ * taken, a struct initializer is E0866, `WholeArrayValueAnalyzer`'s (#1782).
+ *
+ * ## A field written twice
+ *
+ * `{ x: 1, x: 2 }` states two values for one field. C keeps the last and
+ * discards the first in silence, which MISRA C:2012 Rule 9.4 forbids, so the
+ * value the program means is a guess (#2061). Which struct the initializer
+ * builds does not matter, so E0964 is asked of every one, a header struct's
+ * included, and before its type is.
  *
  * #1322. Two throws in `CodeGenerator._resolveStructInitializerTypeName`, both
  * reported as `1:0`, and one of them fired on valid code (#1277).
@@ -51,6 +59,7 @@ import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import SourceOrder from "../../utils/SourceOrder";
 import type TExpression from "../../types/syntax/TExpression";
+import type IFieldInitializerSyntax from "../../types/syntax/IFieldInitializerSyntax";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ValuePositions from "./helpers/ValuePositions";
 import type IValuePosition from "../../types/IValuePosition";
@@ -71,6 +80,7 @@ class StructLiteralCheck {
 
   public checkExpression(init: TExpression): void {
     if (init.kind !== "structInitializer") return;
+    this.checkWrittenOnce(init.fields);
     const at = ValuePositions.at(this.positions, init);
     // The STRUCTURAL question -- "does some enclosing position supply a type?"
     // -- and deliberately not "which type", which a C-header struct's field
@@ -111,6 +121,25 @@ class StructLiteralCheck {
         ? `A bitmap's value is its backing integer, set field by field after: '${target.typeName} v <- 0; v.<field> <- true;' (ADR-034).`
         : `Give a value of type '${target.typeName}'; only a struct takes '{ field: value }' (ADR-014).`,
     });
+  }
+
+  /** E0964: each field once, reported where it is written again */
+  private checkWrittenOnce(fields: readonly IFieldInitializerSyntax[]): void {
+    const written = new Set<string>();
+    for (const field of fields) {
+      if (!written.has(field.name)) {
+        written.add(field.name);
+        continue;
+      }
+      this.found.push({
+        code: "E0964",
+        span: field.span,
+        aboutItsPosition: true,
+        message: `Field '${field.name}' is written twice in one initializer`,
+        helpText:
+          "Write each field once. C keeps the last value and discards the first, which MISRA C:2012 Rule 9.4 forbids.",
+      });
+    }
   }
 }
 

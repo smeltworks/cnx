@@ -243,3 +243,55 @@ describe("StructLiteralAnalyzer -- positions on 1.2's syntax", () => {
     ).toEqual(["E0357", "E0357"]);
   });
 });
+
+// #2061: C keeps the last of two values for one field and discards the first,
+// which MISRA C:2012 Rule 9.4 forbids, so the value the program means is a
+// guess. The question is the initializer's own text, so it is asked whatever
+// the initializer builds, and even where nothing types it.
+describe("StructLiteralAnalyzer (E0964)", () => {
+  const types =
+    "struct Point { u32 x; u32 y; }\nstruct Box { Point corner; u32 x; }\n";
+  const found = (line: string, symbolTable?: SymbolTable) =>
+    errors(`${types}void f() {\n    ${line}\n}`, symbolTable).map(
+      (error) =>
+        `${error.code} ${error.span.line}:${error.span.column} ${error.message}`,
+    );
+
+  it.each([
+    ["each field once", "Point p <- { x: 1, y: 2 };"],
+    [
+      "a nested initializer writing a name its enclosing one writes",
+      "Box b <- { x: 1, corner: { x: 2, y: 3 } };",
+    ],
+  ])("accepts %s", (_label, line) => {
+    expect(found(line)).toEqual([]);
+  });
+
+  it("reports the second write of a field, once per repeat", () => {
+    expect(found("Point p <- { x: 1, y: 2, x: 3, x: 4 };")).toEqual([
+      "E0964 4:29 Field 'x' is written twice in one initializer",
+      "E0964 4:35 Field 'x' is written twice in one initializer",
+    ]);
+  });
+
+  it("reports a nested initializer's repeat", () => {
+    expect(found("Box b <- { corner: { y: 1, y: 2 }, x: 3 };")).toEqual([
+      "E0964 4:31 Field 'y' is written twice in one initializer",
+    ]);
+  });
+
+  it("asks it of a header's struct", () => {
+    expect(
+      found(
+        "Pair p <- { a: 1, a: 2 };",
+        header("typedef struct { int a; int b; } Pair;"),
+      ),
+    ).toEqual(["E0964 4:22 Field 'a' is written twice in one initializer"]);
+  });
+
+  it("asks it where nothing types the initializer", () => {
+    expect(
+      errors(`${types}void f() {\n    { x: 1, x: 2 };\n}`).map((e) => e.code),
+    ).toEqual(["E0357", "E0964"]);
+  });
+});

@@ -1,0 +1,44 @@
+// test-error
+// test-adr: 014
+// #2061: E0964 is one field written twice in one initializer, in each
+// context: a file's variable, a function, a scope's member and method, and a
+// `for` header, and for a header's struct as for a cnx one. Each emitted
+// `{ .x = 1U, .x = 2U }` at exit 0, where C keeps the last value and discards
+// the first, which MISRA C:2012 Rule 9.4 forbids.
+
+#include "lib/struct-field-header.h"
+
+struct Point {
+    u32 x;
+    u32 y;
+}
+
+struct Box {
+    Point corner;
+    u32 x;
+}
+
+// NEGATIVE CONTROLS -- each field once, though a nested initializer writes a
+// name its enclosing one writes too, and two initializers write the same
+// fields. Each must stay silent.
+Point once <- { x: 1, y: 2 };
+Box nested <- { x: 1, corner: { x: 2, y: 3 } };
+Point again <- { x: 1, y: 2 };
+
+Point atFileScope <- { x: 1, y: 2, x: 3 };
+
+HeaderPoint header <- { a: 1, flag: 1, a: 2 };
+
+u32 inFunction() {
+    Box local <- { corner: { x: 1, x: 2, y: 3 }, x: 4 };
+    for (mut Point p <- { x: 0, y: 0, y: 1 }; p.x < 4; p.x +<- 1) {}
+    return local.x;
+}
+
+scope Shapes {
+    Point member <- { y: 1, x: 2, y: 3 };
+
+    public Point make() {
+        return { x: 1, x: 2, y: 3 };
+    }
+}

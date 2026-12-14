@@ -610,7 +610,7 @@ function runAnalyzers(
       run: () => new WholeArrayValueAnalyzer(context).analyze(positions()),
     },
     {
-      label: "struct initializers (ADR-014, E0357/E0358)",
+      label: "struct initializers (ADR-014, E0357/E0358/E0964)",
       run: () =>
         new StructLiteralAnalyzer(context).analyze(
           parsed.program,

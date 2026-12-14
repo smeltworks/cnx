@@ -1,0 +1,12 @@
+28:35 error[E0964]: Field 'x' is written twice in one initializer
+       help: Write each field once. C keeps the last value and discards the first, which MISRA C:2012 Rule 9.4 forbids.
+30:39 error[E0964]: Field 'a' is written twice in one initializer
+       help: Write each field once. C keeps the last value and discards the first, which MISRA C:2012 Rule 9.4 forbids.
+33:35 error[E0964]: Field 'x' is written twice in one initializer
+       help: Write each field once. C keeps the last value and discards the first, which MISRA C:2012 Rule 9.4 forbids.
+34:38 error[E0964]: Field 'y' is written twice in one initializer
+       help: Write each field once. C keeps the last value and discards the first, which MISRA C:2012 Rule 9.4 forbids.
+39:34 error[E0964]: Field 'y' is written twice in one initializer
+       help: Write each field once. C keeps the last value and discards the first, which MISRA C:2012 Rule 9.4 forbids.
+42:23 error[E0964]: Field 'x' is written twice in one initializer
+       help: Write each field once. C keeps the last value and discards the first, which MISRA C:2012 Rule 9.4 forbids.
