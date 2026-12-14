@@ -2255,15 +2255,20 @@ class FilePlanner {
       id === null
         ? undefined
         : this.parameterAt(id, FilePlanner.positionOf(object));
+    const argType =
+      this.directTypeOf(object) ??
+      declared?.baseType ??
+      this.foreignVariableType(id);
     return CArgumentAddress.formOf(
       {
         param,
         filledByFormat: this.filledByFormat(site),
         promotedHandle: parameter?.forcePointerSemantics ?? false,
-        argType:
-          this.directTypeOf(object) ??
-          declared?.baseType ??
-          this.foreignVariableType(id),
+        argType,
+        argPointer:
+          argType === null
+            ? null
+            : (this.state.symbolTable?.pointerTypedefOf(argType) ?? null),
         declared,
         isArray: OperandTyper.decaysToPointer(
           OperandTyper.typeOf(object, this.state.typingContext()),

@@ -103,7 +103,11 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // foo` is `foo`, `const T` is an unnamed `T`, and an array or a pointer to a
 // function keeps what its declarator says. An entry written before holds an
 // `int`, a parameter named by its type, or a `R*` with no function under it.
-const CACHE_VERSION = 35;
+// 36: #2541 -- a C++ header's `typedef T* X;` and `using X = T*;` record the
+// pointer they name, its pointee's `const` apart, as a C header's typedef
+// does. An entry written before has no symbol for the first and no type for
+// the second.
+const CACHE_VERSION = 36;
 
 const TRANSPILER_VERSION = packageJson.version;
 

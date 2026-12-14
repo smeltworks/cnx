@@ -1,0 +1,41 @@
+// test-error
+// #2541: a read-only argument to a parameter whose type is a typedef of a
+// pointer the callee may write through is E0900, as for the pointer the
+// typedef names: through a typedef of one (`bytes_again_t`), through a const
+// pointer to bytes that are not (`const bytes_t`), for an argument that is
+// itself such a pointer (`held`, a `PointRef`, as for `move_up`'s spelled
+// `Point*`, which is no E0895), and for an opaque handle (`DeviceRef`, as
+// for `Device*`). A C string is E0900 for `fixed_mtext_t`, a const pointer
+// to characters that are not. The controls stay silent of E0900: `first`
+// takes `const_bytes_t`, `sum_of` takes `ConstPointRef` and `length_of_text`
+// takes `text_t`, pointers to const. `length_of_made` takes a pointer to a
+// function, which is no pointer to the `char` it returns, so it is not
+// E0896. The typedefs are one include away, in `lib/types.h`.
+#include "lib/bytes.h"
+
+cstring label() {
+    return "abc";
+}
+
+u8[4] data <- [0, 0, 0, 0];
+Point corner <- { x: 2, y: 3 };
+
+i32 run() {
+    fill(data);
+    fill_again(data);
+    fill_through_const(data);
+    u8 head <- first(data);
+    i32 moved <- move_right(corner);
+    i32 total <- sum_of(corner);
+    u32 length <- length_of_made(label);
+    PointRef held <- home_ref();
+    i32 right <- move_right(held);
+    i32 up <- move_up(held);
+    Device device <- open_device();
+    use_device(device);
+    use_device_spelled(device);
+    cstring name <- "abc";
+    u32 fixed <- length_of_fixed(name);
+    u32 text <- length_of_text(name);
+    return moved + total + right + up;
+}

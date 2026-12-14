@@ -1,5 +1,6 @@
 import type IArgumentPassing from "./IArgumentPassing";
 import type TTypeInfo from "../../../types/TTypeInfo";
+import type ITypeAsRead from "../../../types/symbols/ITypeAsRead";
 
 /** What 2.2 knows of one argument to a C or C++ function (#1991) */
 interface ICArgumentFacts {
@@ -11,6 +12,11 @@ interface ICArgumentFacts {
   readonly promotedHandle: boolean;
   /** Its type, or null when nothing names one */
   readonly argType: string | null;
+  /**
+   * #2541: the pointer its type names through a typedef (`PointRef` is
+   * `Point*`), which is as deep as that pointer; null for any other type
+   */
+  readonly argPointer: ITypeAsRead | null;
   /** The declared type of the variable it names, when it names one */
   readonly declared: TTypeInfo | undefined;
   /** A whole array, which C decays to a pointer to its first element */

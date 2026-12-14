@@ -1154,7 +1154,11 @@ class NullCheckWalk {
       const parameter = signature.parameters[index];
       return (
         parameter !== undefined &&
-        CPointerParameter.takesAddressOf(parameter.type, typeName, depth) &&
+        CPointerParameter.takesAddressOf(
+          CPointerParameter.asRead(parameter).type,
+          typeName,
+          depth,
+        ) &&
         CPointerParameter.storesThroughLast(parameter)
       );
     });

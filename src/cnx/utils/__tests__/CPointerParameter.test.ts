@@ -28,6 +28,48 @@ describe("CPointerParameter (#1977)", () => {
     expect(CPointerParameter.pointsToConst(param("uint8_t*"))).toBe(false);
   });
 
+  it("reads a parameter as the pointer its typedef names (#2541)", () => {
+    // `const bytes_t`: a const pointer to bytes that are not const
+    const throughTypedef = {
+      ...param("bytes_t", true),
+      spelledPointer: { type: "uint8_t*", isConst: false },
+    };
+    expect(CPointerParameter.asRead(throughTypedef)).toEqual({
+      type: "uint8_t*",
+      isConst: false,
+    });
+    expect(CPointerParameter.spelledAsRead(throughTypedef)).toBe("uint8_t*");
+    expect(CPointerParameter.pointeeOf(throughTypedef)).toBe("uint8_t");
+    expect(CPointerParameter.pointsToConst(throughTypedef)).toBe(false);
+    expect(CPointerParameter.writesThrough(throughTypedef)).toBe(true);
+    // A parameter that spells its type is read as it is written
+    expect(CPointerParameter.asRead(param("uint8_t*", true))).toEqual({
+      type: "uint8_t*",
+      isConst: true,
+    });
+    expect(CPointerParameter.spelledAsRead(param("uint8_t*", true))).toBe(
+      "const uint8_t*",
+    );
+  });
+
+  it("reaches no object through a pointer to a function (#2541)", () => {
+    // `char* (*make)(void)`: `type` is what `make` returns
+    const make = { ...param("char*"), isFunctionPointer: true };
+    expect(CPointerParameter.pointeeOf(make)).toBeNull();
+    expect(CPointerParameter.writesThrough(make)).toBe(false);
+    expect(CPointerParameter.storesThroughLast(make)).toBe(false);
+    expect(CPointerParameter.pointsToConst(make)).toBe(true);
+    // `char** (*list)(void)`: both `*`s are the return's, so no pointer is
+    // stored through `list`
+    const list = { ...param("char**"), isFunctionPointer: true };
+    expect(CPointerParameter.storesThroughLast(list)).toBe(false);
+    // Its return is still the type 2.2 and a C landing read
+    expect(CPointerParameter.asRead(make)).toEqual({
+      type: "char*",
+      isConst: false,
+    });
+  });
+
   it("writes through a C++ reference that is not const (#2062)", () => {
     const ref = (isConst: boolean) => ({
       ...param("int32_t", isConst),

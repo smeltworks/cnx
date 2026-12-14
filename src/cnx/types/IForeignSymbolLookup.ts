@@ -23,6 +23,8 @@ interface IForeignSymbolLookup {
     structName: string,
   ): Map<string, IStructFieldInfo> | undefined;
   isOpaqueType(typeName: string): boolean;
+  /** #2541: the pointer a C or C++ typedef names (`IResolvedSymbols`) */
+  readonly pointerTypedefOf: IResolvedSymbols["pointerTypedefOf"];
   /** #1975: why a header struct has no length, or null when its fields sum */
   getStructLayout(structName: string): TStructLayout | null;
 }

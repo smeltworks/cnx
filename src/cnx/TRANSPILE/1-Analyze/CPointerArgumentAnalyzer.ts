@@ -94,9 +94,7 @@ class CPointerArgumentCheck {
       }
       const parameter = only?.parameters[index];
       const pointee =
-        parameter === undefined
-          ? null
-          : CPointerParameter.pointee(parameter.type);
+        parameter === undefined ? null : CPointerParameter.pointeeOf(parameter);
       if (
         parameter !== undefined &&
         pointee !== null &&
@@ -167,7 +165,10 @@ class CPointerArgumentCheck {
         shaped !== undefined &&
         shaped.isArray !== true &&
         !CPointerParameter.pointsToConst(shaped) &&
-        CStringArgument.isWritableCharPointer(shaped.type, this.context)
+        CStringArgument.isWritableCharPointer(
+          CPointerParameter.spelledAsRead(shaped),
+          this.context,
+        )
       )
     ) {
       return false;
@@ -331,11 +332,11 @@ class CPointerArgumentCheck {
       ) {
         continue;
       }
-      const type = CLandingType.of(value, positions, this.context);
+      const landing = CLandingType.of(value, positions, this.context);
       const argument = CLandingType.cArgumentOf(value, positions, this.context);
       const writable =
-        type !== null &&
-        CStringArgument.isWritableCharPointer(type, this.context);
+        landing !== null &&
+        CStringArgument.isWritableCharPointer(landing.read, this.context);
       if (
         !writable &&
         (argument === null ||
@@ -355,9 +356,10 @@ class CPointerArgumentCheck {
       this.found.push({
         code: "E0900",
         span: value.span,
-        message: writable
-          ? `'${value.written}' is a C string, whose characters cnx does not write, and ${place} is a '${type}' C may write through`
-          : `'${value.written}' is a C string, whose characters cnx does not write, and ${place} is one C may write through`,
+        message:
+          writable && landing !== null
+            ? `'${value.written}' is a C string, whose characters cnx does not write, and ${place} is a '${landing.type}' C may write through`
+            : `'${value.written}' is a C string, whose characters cnx does not write, and ${place} is one C may write through`,
         helpText: `A cstring is const char* (ADR-046), \`mut\` or not: declare the C type const char*, or copy '${value.written}' into a \`mut\` string<N> and use that.`,
         severity: "error",
       });
@@ -464,7 +466,8 @@ class CPointerArgumentCheck {
     );
     if (
       argType === null ||
-      this.structIdentity(argType) === this.structIdentity(pointee)
+      this.structIdentity(argType) === this.structIdentity(pointee) ||
+      this.isPointerTo(argType, pointee)
     ) {
       return false;
     }
@@ -476,6 +479,21 @@ class CPointerArgumentCheck {
       severity: "error",
     });
     return true;
+  }
+
+  /**
+   * #2541: an argument whose type is a typedef of a pointer is that pointer,
+   * which a parameter of the same pointer takes as it is: a `PointRef` for a
+   * `Point*`, as 2.2 writes it (`CArgumentAddress`)
+   */
+  private isPointerTo(argType: string, pointee: string): boolean {
+    const pointer = this.context.symbolTable.pointerTypedefOf(argType);
+    const argPointee =
+      pointer === null ? null : CPointerParameter.pointee(pointer.type);
+    return (
+      argPointee !== null &&
+      this.structIdentity(argPointee) === this.structIdentity(pointee)
+    );
   }
 
   /** `widget_t` and the `_widget_t` it aliases are one type (#958) */

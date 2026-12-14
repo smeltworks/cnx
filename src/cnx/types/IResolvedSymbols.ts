@@ -1,3 +1,4 @@
+import type ITypeAsRead from "./symbols/ITypeAsRead";
 import type TStructLayout from "./TStructLayout";
 import type IConflict from "./IConflict";
 import type ITargetDescription from "./ITargetDescription";
@@ -62,6 +63,8 @@ interface IResolvedSymbols {
   isPointerTypedef(typeName: string): boolean;
   /** #1610: whether a C typedef names a pointer type, any pointer */
   isCPointerTypedef(typeName: string): boolean;
+  /** #2541: the pointer a C or C++ typedef names, typedefs followed; null for none */
+  pointerTypedefOf(typeName: string): ITypeAsRead | null;
   /** #2559 review: whether a C declared type is a pointer, any pointer */
   isCPointerType(typeText: string): boolean;
   isOpaqueType(typeName: string): boolean;

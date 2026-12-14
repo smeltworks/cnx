@@ -11,6 +11,7 @@ import IFunctionSignature from "../../types/IFunctionSignature";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
 import TypeResolver from "../../utils/TypeResolver";
 import CallReach from "../../utils/CallReach";
+import CPointerParameter from "../../utils/CPointerParameter";
 import ESourceLanguage from "../../utils/types/ESourceLanguage";
 
 class CallExprUtils {
@@ -92,17 +93,31 @@ class CallExprUtils {
         paramIndex,
       );
       if (p !== undefined) {
-        // Convert TType to string for cnx symbols, use string directly for C/C++
         const paramType = p.type;
-        const baseType =
-          typeof paramType === "string"
-            ? paramType
-            : TypeResolver.getTypeName(paramType);
+        if (typeof paramType !== "string") {
+          return {
+            param: {
+              name: p.name,
+              baseType: TypeResolver.getTypeName(paramType),
+              isConst: p.isConst,
+              isArray: p.isArray,
+            },
+          };
+        }
+        // #2541: a C or C++ parameter as 2.1 judges it, a typedef of a
+        // pointer the pointer it names
+        const read = CPointerParameter.asRead({
+          type: paramType,
+          isConst: p.isConst,
+          ...("spelledPointer" in p && p.spelledPointer !== undefined
+            ? { spelledPointer: p.spelledPointer }
+            : {}),
+        });
         return {
           param: {
             name: p.name,
-            baseType,
-            isConst: p.isConst,
+            baseType: read.type,
+            isConst: read.isConst,
             isArray: p.isArray,
           },
         };

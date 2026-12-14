@@ -18,6 +18,7 @@ class TypeAliasCollector {
     span: ISourceSpan,
     type: string | null,
     currentNamespace?: string,
+    isConst = false,
   ): ICppTypeAliasSymbol {
     return {
       kind: "type",
@@ -29,6 +30,7 @@ class TypeAliasCollector {
       visibility: "public",
       parent: currentNamespace,
       ...(type !== null && { type }),
+      ...(isConst && { isConst: true }),
     };
   }
 }

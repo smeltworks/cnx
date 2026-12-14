@@ -110,15 +110,20 @@ function cArgumentFacts(
   const bracket = text.indexOf("[");
   const array =
     bracket > 0 ? declaredTypes.get(text.slice(0, bracket)) : undefined;
+  const argType =
+    orchestrator.getExpressionType(expression) ??
+    declared?.baseType ??
+    (foreign?.kind === "variable" && !foreign.isArray ? foreign.type : null);
   return {
     param,
     filledByFormat: false,
     promotedHandle:
       orchestrator.getParameter(expression)?.forcePointerSemantics ?? false,
-    argType:
-      orchestrator.getExpressionType(expression) ??
-      declared?.baseType ??
-      (foreign?.kind === "variable" && !foreign.isArray ? foreign.type : null),
+    argType,
+    argPointer:
+      argType === null
+        ? null
+        : (symbolTable?.pointerTypedefOf(argType) ?? null),
     declared,
     isArray: orchestrator.isArrayExpression(expression),
     isHandleArrayElement:

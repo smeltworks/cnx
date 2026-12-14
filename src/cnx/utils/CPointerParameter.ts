@@ -1,11 +1,48 @@
 import type ICParameterInfo from "../types/symbols/c/ICParameterInfo";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
+import type ITypeAsRead from "../types/symbols/ITypeAsRead";
+
+type TParameter = ICParameterInfo | ICppParameterInfo;
 
 /**
  * What a C function's pointer parameter takes (#1977): 2.1's E0895 and the
  * render's address-of read the one answer.
  */
 class CPointerParameter {
+  /**
+   * #2541: the type C reads a parameter as, and whether its innermost pointee
+   * is const: the pointer its typedef names, as 1.4 settled it (`bytes_t` is
+   * `uint8_t*`), or the type it spells. 2.1's checks and 2.2's `&` read this
+   * one answer.
+   */
+  static asRead(
+    parameter: Pick<TParameter, "type" | "isConst" | "spelledPointer">,
+  ): ITypeAsRead {
+    return (
+      parameter.spelledPointer ?? {
+        type: parameter.type,
+        isConst: parameter.isConst,
+      }
+    );
+  }
+
+  /** `asRead`, spelled with its `const`: `const char*` */
+  static spelledAsRead(parameter: TParameter): string {
+    const read = CPointerParameter.asRead(parameter);
+    return `${read.isConst ? "const " : ""}${read.type}`;
+  }
+
+  /**
+   * What a parameter of exactly one pointer points to (`pointee`), as C reads
+   * it. Null for a pointer to a function, whose `type` is what that function
+   * returns (#2348 review): no object is reached through it.
+   */
+  static pointeeOf(parameter: TParameter): string | null {
+    return parameter.isFunctionPointer === true
+      ? null
+      : CPointerParameter.pointee(CPointerParameter.asRead(parameter).type);
+  }
+
   /**
    * What a parameter of exactly one pointer points to, without qualifiers:
    * `const uint8_t*` is `uint8_t`. Null for anything else.
@@ -46,8 +83,9 @@ class CPointerParameter {
    * on `isConst`, nor `FILE * const *`. `isConst` is the innermost pointee's,
    * so for `const char **` the callee may still store a `char *`.
    */
-  static storesThroughLast(parameter: ICParameterInfo): boolean {
-    const type = parameter.type;
+  static storesThroughLast(parameter: TParameter): boolean {
+    if (parameter.isFunctionPointer === true) return false;
+    const type = CPointerParameter.asRead(parameter).type;
     const last = type.lastIndexOf("*");
     const previous = last > 0 ? type.lastIndexOf("*", last - 1) : -1;
     if (previous < 0) return !CPointerParameter.pointsToConst(parameter);
@@ -58,11 +96,13 @@ class CPointerParameter {
   }
 
   /** Whether the parameter points to const: the C function will not write through it */
-  static pointsToConst(parameter: ICParameterInfo): boolean {
-    const star = parameter.type.indexOf("*");
+  static pointsToConst(parameter: TParameter): boolean {
+    if (parameter.isFunctionPointer === true) return true;
+    const read = CPointerParameter.asRead(parameter);
+    const star = read.type.indexOf("*");
     return (
-      parameter.isConst ||
-      parameter.type.slice(0, Math.max(star, 0)).split(/\s+/).includes("const")
+      read.isConst ||
+      read.type.slice(0, Math.max(star, 0)).split(/\s+/).includes("const")
     );
   }
 
@@ -70,10 +110,8 @@ class CPointerParameter {
    * #986: `uint8_t data[8]` is a `uint8_t *` the callee may write through too,
    * and #2062: so is a C++ `Sensor&` that is not `const`.
    */
-  static writesThrough(
-    parameter: ICParameterInfo | ICppParameterInfo,
-  ): boolean {
-    if (CPointerParameter.pointee(parameter.type) !== null) {
+  static writesThrough(parameter: TParameter): boolean {
+    if (CPointerParameter.pointeeOf(parameter) !== null) {
       return !CPointerParameter.pointsToConst(parameter);
     }
     if ("isReference" in parameter && parameter.isReference === true) {

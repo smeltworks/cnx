@@ -30,6 +30,9 @@ import type ITargetDescription from "../../types/ITargetDescription";
 import invariant from "../../utils/invariant";
 import CppNamespaceUtils from "../../utils/CppNamespaceUtils";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
+import type ITypeAsRead from "../../types/symbols/ITypeAsRead";
+import type ICParameterInfo from "../../types/symbols/c/ICParameterInfo";
+import type ICppParameterInfo from "../../types/symbols/cpp/ICppParameterInfo";
 
 // Enable immer support for Map and Set (must be called once at module scope)
 enableMapSet();
@@ -517,6 +520,11 @@ class SymbolTable implements IResolvedSymbols {
    * makes. The view shares this table's indexes and never writes them.
    */
   seenFrom(headers: ReadonlySet<string>): IResolvedSymbols {
+    return this.viewFrom(headers);
+  }
+
+  /** `seenFrom`'s view, as the table it is */
+  private viewFrom(headers: ReadonlySet<string>): SymbolTable {
     // A live view: it reads this table's fields through the prototype chain
     const view: SymbolTable = Object.create(this);
     view.visibleHeaders = headers;
@@ -658,7 +666,15 @@ class SymbolTable implements IResolvedSymbols {
    * followed, qualifiers stripped, until a declared type spells the pointer.
    */
   isCPointerTypedef(typeName: string): boolean {
-    return this.namesCPointer(typeName, new Set<string>());
+    return this.pointerTypedefOf(typeName) !== null;
+  }
+
+  /**
+   * #2541: the pointer a typedef names, followed through typedefs of it
+   * (`pointerTypedef`); null for a name that is no typedef of a pointer
+   */
+  pointerTypedefOf(typeName: string): ITypeAsRead | null {
+    return this.pointerTypedef(typeName, new Set<string>());
   }
 
   /**
@@ -667,27 +683,102 @@ class SymbolTable implements IResolvedSymbols {
    * pointer decision for a variable's type and a typedef's.
    */
   isCPointerType(typeText: string): boolean {
-    return this.spellsCPointer(typeText, new Set<string>());
-  }
-
-  private spellsCPointer(typeText: string, seen: Set<string>): boolean {
     const type = typeText.trimEnd();
-    if (type.endsWith("*") || type.includes("(*)")) return true;
-    return this.namesCPointer(
-      type.replaceAll(/\b(?:const|volatile)\b/g, "").trim(),
-      seen,
+    return (
+      SymbolTable.spellsPointer(type) ||
+      this.isCPointerTypedef(SymbolTable.unqualified(type))
     );
   }
 
-  private namesCPointer(name: string, seen: Set<string>): boolean {
-    if (seen.has(name)) return false;
+  /**
+   * #2541: the pointer a typedef names, followed through typedefs of it, with
+   * no typedef left in it: `bytes_t` is `uint8_t*`, and a function pointer
+   * typedef its `R (*)(...)`. A typedef's `const` is what the pointer points
+   * to when the typedef spells the `*` (`typedef const uint8_t*
+   * const_bytes_t`), and the pointer's own when it names another typedef
+   * (`typedef const bytes_t fixed_t`), which a parameter of it does not see.
+   * A C++ header's typedef or alias is one as a C header's is. Null for a
+   * name that is no typedef of a pointer.
+   */
+  private pointerTypedef(name: string, seen: Set<string>): ITypeAsRead | null {
+    if (seen.has(name)) return null;
     seen.add(name);
-    const sym = this.getCSymbol(name);
-    if (sym?.kind !== "type") return false;
-    if (!("type" in sym) || typeof sym.type !== "string") return false;
+    const typedef = this.typedefNamed(name);
     // `typedef char *names_t[4]` is an array of pointers, not a pointer
-    if ((sym.arrayDimensions?.length ?? 0) > 0) return false;
-    return this.spellsCPointer(sym.type, seen);
+    if (typedef === null || typedef.arrayDimensions.length > 0) return null;
+    const type = typedef.type.trimEnd();
+    if (SymbolTable.spellsPointer(type)) {
+      return { type, isConst: typedef.isConst };
+    }
+    return this.pointerTypedef(SymbolTable.unqualified(type), seen);
+  }
+
+  /** The type a C typedef or a C++ alias of `name` declares; null for none */
+  private typedefNamed(name: string): {
+    readonly type: string;
+    readonly isConst: boolean;
+    readonly arrayDimensions: ReadonlyArray<number | string>;
+  } | null {
+    const c = this.getCSymbol(name);
+    if (c?.kind === "type") {
+      return {
+        type: c.type,
+        isConst: c.isConst === true,
+        arrayDimensions: c.arrayDimensions ?? [],
+      };
+    }
+    const cpp = this.getCppSymbol(name);
+    if (cpp?.kind !== "type" || cpp.type === undefined) return null;
+    return {
+      type: cpp.type,
+      isConst: cpp.isConst === true,
+      arrayDimensions: [],
+    };
+  }
+
+  /** Whether a type spells a pointer itself: `T *` or `R (*)(...)` */
+  private static spellsPointer(type: string): boolean {
+    return type.endsWith("*") || type.includes("(*)");
+  }
+
+  /** A type with its `const` and `volatile` taken off */
+  private static unqualified(type: string): string {
+    return type.replaceAll(/\b(?:const|volatile)\b/g, "").trim();
+  }
+
+  /**
+   * #2541: the data pointer a parameter's type names through a typedef, as
+   * this table reads the typedef: `bytes_t` is `uint8_t*`, `bytes_t*` is
+   * `uint8_t**`, and in `const bytes_t* p` the pointer `p` points to is
+   * const. Null where the declarator says what the parameter is (an array,
+   * a reference, a pointer to a function), where the type spells its own
+   * pointers or names none, and for a callback typedef (ADR-029).
+   */
+  private spelledPointerOf(
+    parameter: ICParameterInfo | ICppParameterInfo,
+  ): ITypeAsRead | null {
+    if (
+      parameter.isArray ||
+      parameter.isNestedDeclarator === true ||
+      ("isReference" in parameter && parameter.isReference === true)
+    ) {
+      return null;
+    }
+    const type = parameter.type.trimEnd();
+    let named = type.length;
+    while (named > 0 && type[named - 1] === "*") named--;
+    const stars = type.length - named;
+    const pointer = this.pointerTypedef(
+      SymbolTable.unqualified(type.slice(0, named)),
+      new Set<string>(),
+    );
+    if (pointer === null || pointer.type.includes("(")) return null;
+    if (stars === 0) return pointer;
+    const pointerConst = parameter.isConst ? " const" : "";
+    return {
+      type: `${pointer.type}${pointerConst}${"*".repeat(stars)}`,
+      isConst: pointer.isConst,
+    };
   }
 
   /**
@@ -1120,6 +1211,67 @@ class SymbolTable implements IResolvedSymbols {
    * read it, and then the text stays for C to fold and the why is kept for
    * the error a use of the count earns.
    */
+  /**
+   * #2541: each header function's parameter whose type names a data pointer
+   * through a typedef records that pointer (`spelledPointer`), so every pass
+   * that asks what the parameter points to reads one answer. The typedef is
+   * read as the function's own header reads it: that header's declarations
+   * first (#2474).
+   */
+  settleParameterPointers(): void {
+    const readers = new Map<string, SymbolTable>();
+    this.resettle((symbol) => {
+      if (symbol.kind !== "function" || symbol.parameters === undefined) {
+        return symbol;
+      }
+      let reader = readers.get(symbol.sourceFile);
+      if (reader === undefined) {
+        reader = this.viewFrom(new Set([symbol.sourceFile]));
+        readers.set(symbol.sourceFile, reader);
+      }
+      let changed = false;
+      const parameters = symbol.parameters.map((parameter) => {
+        const spelledPointer = reader.spelledPointerOf(parameter);
+        if (spelledPointer === null) return parameter;
+        changed = true;
+        return { ...parameter, spelledPointer };
+      });
+      return changed ? { ...symbol, parameters } : symbol;
+    });
+  }
+
+  /**
+   * Replaces each C and C++ symbol in every index with what `settle` makes
+   * of it, the same object in each index that holds it
+   */
+  private resettle(
+    settle: (symbol: TCSymbol | TCppSymbol) => TCSymbol | TCppSymbol,
+  ): void {
+    const replaced = new Map<TCSymbol | TCppSymbol, TCSymbol | TCppSymbol>();
+    const settled = <T extends TCSymbol | TCppSymbol>(symbol: T): T => {
+      let next = replaced.get(symbol);
+      if (next === undefined) {
+        next = settle(symbol);
+        replaced.set(symbol, next);
+      }
+      return next as T;
+    };
+    for (const index of [this.cSymbols, this.cSymbolsByFile]) {
+      for (const list of index.values()) {
+        list.forEach((symbol, i) => (list[i] = settled(symbol)));
+      }
+    }
+    for (const index of [
+      this.cppSymbols,
+      this.cppSymbolsByFile,
+      ...this.cppMembers.values(),
+    ]) {
+      for (const list of index.values()) {
+        list.forEach((symbol, i) => (list[i] = settled(symbol)));
+      }
+    }
+  }
+
   settleArrayDimensions(
     countOf: (
       text: string,
@@ -1143,11 +1295,7 @@ class SymbolTable implements IResolvedSymbols {
         return d;
       });
     };
-    const replaced = new Map<TCSymbol | TCppSymbol, TCSymbol | TCppSymbol>();
-    const settled = <T extends TCSymbol | TCppSymbol>(symbol: T): T => {
-      const known = replaced.get(symbol);
-      if (known !== undefined) return known as T;
-      let next: T = symbol;
+    this.resettle((symbol) => {
       if (
         (symbol.kind === "variable" || symbol.kind === "type") &&
         "arrayDimensions" in symbol &&
@@ -1155,26 +1303,11 @@ class SymbolTable implements IResolvedSymbols {
       ) {
         const dimensions = settle(symbol.arrayDimensions, symbol.sourceFile);
         if (dimensions !== symbol.arrayDimensions) {
-          next = { ...symbol, arrayDimensions: dimensions };
+          return { ...symbol, arrayDimensions: dimensions };
         }
       }
-      replaced.set(symbol, next);
-      return next;
-    };
-    for (const index of [this.cSymbols, this.cSymbolsByFile]) {
-      for (const list of index.values()) {
-        list.forEach((symbol, i) => (list[i] = settled(symbol)));
-      }
-    }
-    for (const index of [
-      this.cppSymbols,
-      this.cppSymbolsByFile,
-      ...this.cppMembers.values(),
-    ]) {
-      for (const list of index.values()) {
-        list.forEach((symbol, i) => (list[i] = settled(symbol)));
-      }
-    }
+      return symbol;
+    });
     const settleFields = (
       fields: Map<string, IStructFieldInfo>,
       header: string,

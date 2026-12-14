@@ -12,6 +12,9 @@ const TYPEDEFS = [
   ["bytes_t", "uint8_t*", false],
   ["character", "char", false],
   ["letter", "char", true],
+  // #2541: `typedef const chars_t fixed_t` is a const pointer to characters
+  // that are not const
+  ["fixed_t", "chars_t", true],
 ] as const;
 
 /** The `<stdint.h>` names the compiler's macros define, as gcc spells them */
@@ -116,6 +119,7 @@ describe("CStringArgument", () => {
     const table = symbols();
     expect(CStringArgument.isWritableCharPointer("char*", table)).toBe(true);
     expect(CStringArgument.isWritableCharPointer("chars_t", table)).toBe(true);
+    expect(CStringArgument.isWritableCharPointer("fixed_t", table)).toBe(true);
     expect(CStringArgument.isWritableCharPointer("character*", table)).toBe(
       true,
     );

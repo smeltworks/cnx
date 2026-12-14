@@ -5,6 +5,7 @@
 import { describe, it, expect } from "vitest";
 import HeaderParser from "../../HeaderParser";
 import type ICppClassSyntax from "../../types/ICppClassSyntax";
+import type TCppDeclarationSyntax from "../../types/TCppDeclarationSyntax";
 
 function classOf(source: string): ICppClassSyntax {
   const syntax = HeaderParser.parseCpp(source).syntax;
@@ -277,5 +278,70 @@ describe("CppHeaderLowering declaration types (#2095)", () => {
   it("keeps the name of a type the declaration only names", () => {
     expect(baseTypeOf("struct Point; Point corner;", "corner")).toBe("Point");
     expect(baseTypeOf("unsigned long count;", "count")).toBe("unsigned long");
+  });
+});
+
+/** Every declaration of one kind a header lowers to, namespaces walked */
+function declarationsOf<TKind extends TCppDeclarationSyntax["kind"]>(
+  source: string,
+  kind: TKind,
+): Extract<TCppDeclarationSyntax, { kind: TKind }>[] {
+  const syntax = HeaderParser.parseCpp(source).syntax;
+  expect(syntax).not.toBeNull();
+  const found: Extract<TCppDeclarationSyntax, { kind: TKind }>[] = [];
+  const walk = (declarations: readonly TCppDeclarationSyntax[]): void => {
+    for (const declaration of declarations) {
+      if (declaration.kind === kind) {
+        found.push(
+          declaration as Extract<TCppDeclarationSyntax, { kind: TKind }>,
+        );
+      }
+      if (declaration.kind === "namespace") walk(declaration.declarations);
+    }
+  };
+  walk(syntax!.declarations);
+  return found;
+}
+
+describe("CppHeaderLowering pointer typedefs (#2541)", () => {
+  it("reads an alias behind pointers alone as the pointer, its const apart", () => {
+    const aliases = declarationsOf(
+      `using bytes_t = uint8_t*;
+       using const_bytes_t = const uint8_t*;
+       using cells_t = unsigned char**;
+       using plain_t = int;`,
+      "alias",
+    );
+    expect(
+      aliases.map((alias) => [alias.name, alias.type, alias.isConst]),
+    ).toEqual([
+      ["bytes_t", "uint8_t*", false],
+      ["const_bytes_t", "uint8_t*", true],
+      ["cells_t", "unsigned char**", false],
+      ["plain_t", "int", false],
+    ]);
+  });
+
+  // NEGATIVE CONTROL: a declarator other than pointers names no type here
+  it("names no type behind a pointer to a function or an array", () => {
+    const aliases = declarationsOf(
+      `using handler_t = int (*)(int);
+       using row_t = int[4];`,
+      "alias",
+    );
+    expect(aliases.map((alias) => [alias.name, alias.type])).toEqual([
+      ["handler_t", null],
+      ["row_t", null],
+    ]);
+  });
+
+  it("keeps a declaration's const apart from its base type", () => {
+    const [fixed, plain] = declarationsOf(
+      `typedef const bytes_t fixed_t;
+       typedef bytes_t again_t;`,
+      "simple",
+    );
+    expect([fixed.baseType, fixed.isConst]).toEqual(["bytes_t", true]);
+    expect([plain.baseType, plain.isConst]).toEqual(["bytes_t", false]);
   });
 });

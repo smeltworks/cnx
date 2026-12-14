@@ -108,35 +108,29 @@ class CStringArgument {
   }
 
   /**
-   * The spelling of one pointer a type is, typedefs followed, and whether it
-   * points to const: spelled so, or by a typedef's specifiers (`typedef
-   * const char* text_t`, whose `const` 1.3 keeps apart). Null for any other.
+   * The spelling of one pointer a type is, and whether it points to const:
+   * spelled so, or the pointer a typedef names, as the table reads it
+   * (`typedef const char* text_t`, whose `const` 1.3 keeps apart; #2541:
+   * `typedef const text_t fixed_t` makes the pointer const, not what it
+   * points to). Null for any other.
    */
   private static pointerOf(
     type: string,
     names: ICTypeNames,
   ): { readonly text: string; readonly pointeeConst: boolean } | null {
-    const seen = new Set<string>();
-    let text = type;
-    let pointeeConst = false;
-    for (;;) {
-      if (CPointerParameter.pointee(text) !== null) {
-        const head = text.slice(0, text.indexOf("*")).split(/\s+/);
-        return {
-          text: text.trim(),
-          pointeeConst: pointeeConst || head.includes("const"),
-        };
-      }
-      const name = CStringArgument.unqualified(text);
-      if (seen.has(name)) return null;
-      seen.add(name);
-      const symbol = names.symbolTable.getCSymbol(name);
-      if (symbol?.kind !== "type" || typeof symbol.type !== "string") {
-        return null;
-      }
-      pointeeConst ||= symbol.isConst === true;
-      text = symbol.type;
+    const pointer =
+      CPointerParameter.pointee(type) === null
+        ? names.symbolTable.pointerTypedefOf(CStringArgument.unqualified(type))
+        : { type: type.trim(), isConst: false };
+    if (pointer === null || CPointerParameter.pointee(pointer.type) === null) {
+      return null;
     }
+    // What it points to is const as 1.3 keeps it apart, or as it is spelled
+    const head = pointer.type.slice(0, pointer.type.indexOf("*")).split(/\s+/);
+    return {
+      text: pointer.type,
+      pointeeConst: pointer.isConst || head.includes("const"),
+    };
   }
 
   private static unqualified(type: string): string {

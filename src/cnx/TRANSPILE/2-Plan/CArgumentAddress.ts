@@ -57,7 +57,7 @@ class CArgumentAddress {
     const argType = facts.argType;
     if (argType === null || param.isArray || facts.isArray) return false;
     const valueDepth = CArgumentAddress.valueDepth(
-      argType,
+      facts.argPointer?.type ?? argType,
       facts.declared?.isPointer ?? false,
       facts.isHandleArrayElement || facts.isHandleField,
     );
@@ -111,7 +111,8 @@ class CArgumentAddress {
   /**
    * How many pointers deep an argument's VALUE already is.
    *
-   * A C variable says so in its declared type: `Dev**` is 2. Issue #895 Bug B:
+   * A C variable says so in its declared type: `Dev**` is 2, and so does a
+   * typedef of a pointer, as deep as the pointer it names (#2541). Issue #895 Bug B:
    * a variable inferred as a pointer is one; so is an opaque handle (ADR-030),
    * held in a scope variable (#948), as an element of an array of handles
    * (#996) or in a struct field (#1744). Anything else is a value, 0.

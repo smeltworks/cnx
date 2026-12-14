@@ -20,6 +20,7 @@ import type ICppClassSyntax from "../../2-Parse/types/ICppClassSyntax";
 import type IHeaderDeclaratorSyntax from "../../2-Parse/types/IHeaderDeclaratorSyntax";
 import type TCppDeclarationSyntax from "../../2-Parse/types/TCppDeclarationSyntax";
 import type ISourceSpan from "../../../types/ISourceSpan";
+import DeclaratorTypes from "../../2-Parse/shared/DeclaratorTypes";
 
 type TCppSimpleDeclarationSyntax = Extract<
   TCppDeclarationSyntax,
@@ -116,12 +117,43 @@ class CppResolver {
             decl.span,
             decl.type,
             ctx.currentNamespace,
+            decl.isConst,
           ),
         );
         return;
       case "simple":
         CppResolver._collectSimpleDeclaration(decl, ctx);
     }
+  }
+
+  /**
+   * #2541: `typedef uint8_t* bytes_t;` is the type a C header's typedef of
+   * the same spelling is, the pointer with what it points to kept apart on
+   * `isConst`. A typedef of a reference, a function or an array is none.
+   */
+  private static _collectPointerTypedef(
+    decl: TCppSimpleDeclarationSyntax,
+    declarator: IHeaderDeclaratorSyntax,
+    ctx: ICppDeclarationContext,
+  ): void {
+    if (
+      declarator.name === null ||
+      declarator.pointerDepth === 0 ||
+      declarator.isFunction ||
+      declarator.arrayDimensions.length > 0
+    ) {
+      return;
+    }
+    ctx.symbols.push(
+      TypeAliasCollector.collect(
+        declarator.name,
+        ctx.sourceFile,
+        decl.span,
+        DeclaratorTypes.pointerType(decl.baseType, declarator),
+        ctx.currentNamespace,
+        decl.isConst,
+      ),
+    );
   }
 
   private static _collectSimpleDeclaration(
@@ -139,6 +171,7 @@ class CppResolver {
       if (decl.isTypedef && declarator.hasPointer) {
         if (declarator.name) {
           ctx.symbolTable?.markPointerTypedef(declarator.name);
+          CppResolver._collectPointerTypedef(decl, declarator, ctx);
         }
         continue;
       }

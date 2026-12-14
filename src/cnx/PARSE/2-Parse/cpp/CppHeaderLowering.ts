@@ -24,6 +24,7 @@ import type {
   PointerDeclaratorContext,
   PointerOperatorContext,
   SimpleDeclarationContext,
+  TheTypeIdContext,
   TranslationUnitContext,
   TypeNameSpecifierContext,
   TypeSpecifierContext,
@@ -98,23 +99,53 @@ class CppHeaderLowering {
     const block = decl.blockDeclaration();
     const alias = block?.aliasDeclaration();
     if (alias) {
-      const typeId = alias.theTypeId();
       return {
         kind: "alias",
         span,
         name: alias.Identifier().getText(),
-        type:
-          typeId.abstractDeclarator() === null
-            ? typeId
-                .typeSpecifierSeq()
-                .typeSpecifier()
-                .map((spec) => spec.getText())
-                .join(" ")
-            : null,
+        ...CppHeaderLowering.aliasedType(alias.theTypeId()),
       };
     }
     const simple = block?.simpleDeclaration();
     return simple ? CppHeaderLowering.simpleDeclaration(simple, span) : null;
+  }
+
+  /**
+   * What `using X = <type-id>;` aliases: the type as written when no
+   * declarator follows its specifiers, and the pointer when only `*`s do
+   * (#2541), spelled as a typedef of it is, `uint8_t*` with `const` apart on
+   * `isConst`. Null behind any other declarator.
+   */
+  private static aliasedType(typeId: TheTypeIdContext): {
+    readonly type: string | null;
+    readonly isConst: boolean;
+  } {
+    const specifiers = typeId.typeSpecifierSeq().typeSpecifier();
+    const declarator = typeId.abstractDeclarator();
+    if (declarator === null) {
+      return {
+        type: specifiers.map((spec) => spec.getText()).join(" "),
+        isConst: false,
+      };
+    }
+    const operators =
+      declarator.pointerAbstractDeclarator()?.pointerOperator() ?? [];
+    const pointersOnly =
+      declarator.pointerAbstractDeclarator()?.noPointerAbstractDeclarator() ===
+        null &&
+      operators.length > 0 &&
+      CppHeaderLowering.starCount(operators) === operators.length;
+    if (!pointersOnly) return { type: null, isConst: false };
+    const words = specifiers.map((spec) => spec.getText());
+    return {
+      type: DeclaratorTypes.withPointers(
+        words
+          .filter((word) => word !== "const" && word !== "volatile")
+          .join(" "),
+        operators.length,
+      ),
+      isConst: words.includes("const"),
+    };
   }
 
   private static functionDefinition(
@@ -162,6 +193,7 @@ class CppHeaderLowering {
       isTypedef: declSpecSeq
         .declSpecifier()
         .some((spec) => spec.getText() === "typedef"),
+      isConst: CppHeaderLowering.hasQualifier(declSpecSeq, "const"),
       isVolatile: CppHeaderLowering.hasQualifier(declSpecSeq, "volatile"),
       typeSpecifiers: CppHeaderLowering.typeSpecifiers(declSpecSeq),
       declarators:

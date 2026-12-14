@@ -53,12 +53,15 @@ class CArgumentWrite {
       index,
     );
     if (shaped === undefined) return reached;
-    const asPointer = CallReach.passesPointer(shaped.type);
+    const asPointer = CallReach.passesPointer(
+      CPointerParameter.asRead(shaped).type,
+    );
     return reached.filter((signature) => {
       const parameter = signature.parameters[index];
       return (
         parameter === undefined ||
-        CallReach.passesPointer(parameter.type) === asPointer
+        CallReach.passesPointer(CPointerParameter.asRead(parameter).type) ===
+          asPointer
       );
     });
   }
