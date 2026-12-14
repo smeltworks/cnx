@@ -21,7 +21,6 @@ import Transpiler from "../Transpiler";
 import Preprocessor from "../../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
 import type ITranspilerResult from "../types/ITranspilerResult";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
-import WHOLE_RUN_TIMEOUT_MS from "./WholeRunTimeout";
 
 /** A cnx file whose header the run writes as `lib.h` */
 const LIB_CNX = `scope Lib {
@@ -119,13 +118,11 @@ describe.each(["host", "cortex-m7", "atmega328p"])(
       return [cold, warm, stale];
     }
 
-    it(
-      "reads a header that includes it alike, whatever is there",
-      async () => {
-        project({
-          "lib.cnx": LIB_CNX,
-          "hand.h": HAND_H,
-          "app.cnx": `#include "lib.cnx"
+    it("reads a header that includes it alike, whatever is there", async () => {
+      project({
+        "lib.cnx": LIB_CNX,
+        "hand.h": HAND_H,
+        "app.cnx": `#include "lib.cnx"
 #include "hand.h"
 
 i32 total() {
@@ -133,26 +130,22 @@ i32 total() {
     return value;
 }
 `,
-        });
+      });
 
-        const [cold, warm, stale] = await threeRuns();
+      const [cold, warm, stale] = await threeRuns();
 
-        expect(cold).toMatchObject({ success: true, errors: [] });
-        expect(warm).toEqual(cold);
-        expect(stale).toEqual(cold);
-        expect(failed).toEqual([]);
-      },
-      WHOLE_RUN_TIMEOUT_MS,
-    );
+      expect(cold).toMatchObject({ success: true, errors: [] });
+      expect(warm).toEqual(cold);
+      expect(stale).toEqual(cold);
+      expect(failed).toEqual([]);
+    });
 
-    it(
-      "reads one that reaches it through other headers alike",
-      async () => {
-        project({
-          "lib.cnx": LIB_CNX,
-          "hand.h": HAND_H,
-          // top.h's compile meets it twice, and a second read fails it
-          "outer.h": `#pragma once
+    it("reads one that reaches it through other headers alike", async () => {
+      project({
+        "lib.cnx": LIB_CNX,
+        "hand.h": HAND_H,
+        // top.h's compile meets it twice, and a second read fails it
+        "outer.h": `#pragma once
 #ifdef OUTER_READ
 #error "outer.h read twice"
 #endif
@@ -160,20 +153,20 @@ i32 total() {
 #include "hand.h"
 int outer_value(void);
 `,
-          "mid.h": `#ifndef MID_H
+        "mid.h": `#ifndef MID_H
 #define MID_H
 #include "outer.h"
 int mid_value(void);
 #endif
 `,
-          "top.h": `#ifndef TOP_H
+        "top.h": `#ifndef TOP_H
 #define TOP_H
 #include "outer.h"
 #include "mid.h"
 int top_value(void);
 #endif
 `,
-          "app.cnx": `#include "lib.cnx"
+        "app.cnx": `#include "lib.cnx"
 #include "top.h"
 
 i32 total() {
@@ -183,34 +176,30 @@ i32 total() {
     return value + other + last;
 }
 `,
-        });
+      });
 
-        const [cold, warm, stale] = await threeRuns();
+      const [cold, warm, stale] = await threeRuns();
 
-        expect(cold).toMatchObject({ success: true, errors: [] });
-        expect(warm).toEqual(cold);
-        expect(stale).toEqual(cold);
-        expect(failed).toEqual([]);
-      },
-      WHOLE_RUN_TIMEOUT_MS,
-    );
+      expect(cold).toMatchObject({ success: true, errors: [] });
+      expect(warm).toEqual(cold);
+      expect(stale).toEqual(cold);
+      expect(failed).toEqual([]);
+    });
 
-    it(
-      "finds a header beside it that only its own directory holds",
-      async () => {
-        // vendor/ is on no search path: only hand.h's own directory finds
-        // types.h, so hand.h's text, read where its file is not, names it whole
-        project({
-          "lib.cnx": LIB_CNX,
-          "vendor/hand.h": `#ifndef HAND_H
+    it("finds a header beside it that only its own directory holds", async () => {
+      // vendor/ is on no search path: only hand.h's own directory finds
+      // types.h, so hand.h's text, read where its file is not, names it whole
+      project({
+        "lib.cnx": LIB_CNX,
+        "vendor/hand.h": `#ifndef HAND_H
 #define HAND_H
 #include "lib.h"
 #include "types.h"
 HAND_RESULT hand_value(void);
 #endif
 `,
-          "vendor/types.h": "#define HAND_RESULT int\n",
-          "app.cnx": `#include "lib.cnx"
+        "vendor/types.h": "#define HAND_RESULT int\n",
+        "app.cnx": `#include "lib.cnx"
 #include "vendor/hand.h"
 
 i32 total() {
@@ -218,28 +207,24 @@ i32 total() {
     return value;
 }
 `,
-        });
+      });
 
-        const [cold, warm, stale] = await threeRuns();
+      const [cold, warm, stale] = await threeRuns();
 
-        expect(cold).toMatchObject({ success: true, errors: [] });
-        expect(warm).toEqual(cold);
-        expect(stale).toEqual(cold);
-        expect(failed).toEqual([]);
-      },
-      WHOLE_RUN_TIMEOUT_MS,
-    );
+      expect(cold).toMatchObject({ success: true, errors: [] });
+      expect(warm).toEqual(cold);
+      expect(stale).toEqual(cold);
+      expect(failed).toEqual([]);
+    });
 
-    it(
-      "hands every compile that includes such a header its text",
-      async () => {
-        // <stdio.h> is on no search path the run knows, so 1.2 also reads the
-        // unit whole: every compile of the unit includes hand.h where 1.1
-        // resolved it -- the unit read whole, each file's own, and its macro dump
-        project({
-          "lib.cnx": LIB_CNX,
-          "hand.h": HAND_H,
-          "app.cnx": `#include "lib.cnx"
+    it("hands every compile that includes such a header its text", async () => {
+      // <stdio.h> is on no search path the run knows, so 1.2 also reads the
+      // unit whole: every compile of the unit includes hand.h where 1.1
+      // resolved it -- the unit read whole, each file's own, and its macro dump
+      project({
+        "lib.cnx": LIB_CNX,
+        "hand.h": HAND_H,
+        "app.cnx": `#include "lib.cnx"
 #include "hand.h"
 #include <stdio.h>
 
@@ -248,28 +233,24 @@ i32 total() {
     return value;
 }
 `,
-        });
+      });
 
-        const result = await run();
+      const result = await run();
 
-        expect(outcome(result)).toMatchObject({ success: true, errors: [] });
-        expect(handed.filter((text) => text.includes("<stdio.h>"))).not.toEqual(
-          [],
-        );
-        expect(
-          handed.filter((text) => text.includes('#include "hand.h"')),
-        ).toEqual([]);
-        expect(failed).toEqual([]);
-      },
-      WHOLE_RUN_TIMEOUT_MS,
-    );
+      expect(outcome(result)).toMatchObject({ success: true, errors: [] });
+      expect(handed.filter((text) => text.includes("<stdio.h>"))).not.toEqual(
+        [],
+      );
+      expect(
+        handed.filter((text) => text.includes('#include "hand.h"')),
+      ).toEqual([]);
+      expect(failed).toEqual([]);
+    });
 
-    it(
-      "warns of a condition that reads a macro the header defines",
-      async () => {
-        project({
-          "lib.cnx": LIB_CNX,
-          "hand.h": `#ifndef HAND_H
+    it("warns of a condition that reads a macro the header defines", async () => {
+      project({
+        "lib.cnx": LIB_CNX,
+        "hand.h": `#ifndef HAND_H
 #define HAND_H
 #include "lib.h"
 #ifdef CNX_LIB_H
@@ -277,39 +258,35 @@ int hand_value(void);
 #endif
 #endif
 `,
-          "app.cnx": `#include "lib.cnx"
+        "app.cnx": `#include "lib.cnx"
 #include "hand.h"
 
 i32 total() {
     return 1;
 }
 `,
-        });
-        const warning = `${join(dir, "hand.h")}:4: #ifdef reads CNX_LIB_H, which ${join(dir, "lib.h")} defines. That header is written by this run, so cnx reads ${join(dir, "hand.h")} without it, as if CNX_LIB_H were not defined`;
+      });
+      const warning = `${join(dir, "hand.h")}:4: #ifdef reads CNX_LIB_H, which ${join(dir, "lib.h")} defines. That header is written by this run, so cnx reads ${join(dir, "hand.h")} without it, as if CNX_LIB_H were not defined`;
 
-        const cold = await run();
-        const warm = await run();
+      const cold = await run();
+      const warm = await run();
 
-        expect(cold.warnings).toContain(warning);
-        expect(warm.warnings).toContain(warning);
-      },
-      WHOLE_RUN_TIMEOUT_MS,
-    );
+      expect(cold.warnings).toContain(warning);
+      expect(warm.warnings).toContain(warning);
+    });
 
-    it(
-      "reads a header that needs its macros first alike",
-      async () => {
-        // needs.h reads alone only after hand.h's macros, which 1.2 gives it as
-        // -imacros of hand.h: a compile that must not open lib.h either
-        project({
-          "lib.cnx": LIB_CNX,
-          "hand.h": HAND_H,
-          "needs.h": `#ifndef HAND_COUNT
+    it("reads a header that needs its macros first alike", async () => {
+      // needs.h reads alone only after hand.h's macros, which 1.2 gives it as
+      // -imacros of hand.h: a compile that must not open lib.h either
+      project({
+        "lib.cnx": LIB_CNX,
+        "hand.h": HAND_H,
+        "needs.h": `#ifndef HAND_COUNT
 #error "include hand.h first"
 #endif
 int needs_value(void);
 `,
-          "app.cnx": `#include "lib.cnx"
+        "app.cnx": `#include "lib.cnx"
 #include "hand.h"
 #include "needs.h"
 
@@ -318,23 +295,21 @@ i32 total() {
     return value;
 }
 `,
-        });
+      });
 
-        const [cold, warm, stale] = await threeRuns();
+      const [cold, warm, stale] = await threeRuns();
 
-        expect(cold).toMatchObject({ success: true, errors: [] });
-        expect(warm).toEqual(cold);
-        expect(stale).toEqual(cold);
-        // needs.h read alone fails, which is how 1.2 learns to read it again
-        // after hand.h's macros (#1844); no other compile may
-        expect(
-          failed.filter(
-            (text) => !text.includes('#error "include hand.h first"'),
-          ),
-        ).toEqual([]);
-      },
-      WHOLE_RUN_TIMEOUT_MS,
-    );
+      expect(cold).toMatchObject({ success: true, errors: [] });
+      expect(warm).toEqual(cold);
+      expect(stale).toEqual(cold);
+      // needs.h read alone fails, which is how 1.2 learns to read it again
+      // after hand.h's macros (#1844); no other compile may
+      expect(
+        failed.filter(
+          (text) => !text.includes('#error "include hand.h first"'),
+        ),
+      ).toEqual([]);
+    });
   },
 );
 
@@ -413,28 +388,24 @@ describe.each([
     )?.code;
   }
 
-  it(
-    "generates its snapshot each time",
-    async () => {
-      const snapshot = readFileSync(
-        corpus.fixture.replace(
-          /\.test\.cnx$/,
-          corpus.cpp ? ".expected.cpp" : ".expected.c",
-        ),
-        "utf-8",
-      );
+  it("generates its snapshot each time", async () => {
+    const snapshot = readFileSync(
+      corpus.fixture.replace(
+        /\.test\.cnx$/,
+        corpus.cpp ? ".expected.cpp" : ".expected.c",
+      ),
+      "utf-8",
+    );
 
-      const fresh = await generated();
-      const again = await generated();
-      writeFileSync(join(dir, corpus.written), '#error "a stale header"\n');
-      const stale = await generated();
+    const fresh = await generated();
+    const again = await generated();
+    writeFileSync(join(dir, corpus.written), '#error "a stale header"\n');
+    const stale = await generated();
 
-      expect(fresh).toBe(snapshot);
-      expect(again).toBe(snapshot);
-      expect(stale).toBe(snapshot);
-    },
-    WHOLE_RUN_TIMEOUT_MS,
-  );
+    expect(fresh).toBe(snapshot);
+    expect(again).toBe(snapshot);
+    expect(stale).toBe(snapshot);
+  });
 });
 
 /**
@@ -494,10 +465,8 @@ unsigned char vendor_only(void);
     };
   }
 
-  it(
-    "reads the header the run writes there, before and after it is written",
-    async () => {
-      const app = `#include "../lib/lib.cnx"
+  it("reads the header the run writes there, before and after it is written", async () => {
+    const app = `#include "../lib/lib.cnx"
 #include <lib.h>
 #include "../include/lib.h"
 
@@ -506,28 +475,24 @@ u8 extra() {
     return value;
 }
 `;
-      const cold = await run(app);
-      const warm = await run(app);
+    const cold = await run(app);
+    const warm = await run(app);
 
-      // The compiler reads include/lib.h, which declares no vendor_only
-      expect(cold.success).toBe(false);
-      expect(cold.errors.map((error) => error.message).join("\n")).toMatch(
-        /E0422.*vendor_only/,
-      );
-      expect(
-        cold.warnings.filter((text) => text.includes("not found")),
-      ).toEqual([]);
-      expect(outcome(warm)).toEqual(outcome(cold));
-    },
-    WHOLE_RUN_TIMEOUT_MS,
-  );
+    // The compiler reads include/lib.h, which declares no vendor_only
+    expect(cold.success).toBe(false);
+    expect(cold.errors.map((error) => error.message).join("\n")).toMatch(
+      /E0422.*vendor_only/,
+    );
+    expect(cold.warnings.filter((text) => text.includes("not found"))).toEqual(
+      [],
+    );
+    expect(outcome(warm)).toEqual(outcome(cold));
+  });
 
-  it(
-    "reads it so through the compiler too",
-    async () => {
-      // <stdint.h> is found along no search path, so the run's headers are
-      // read through the target's compiler, which is handed the includes
-      const app = `#include "../lib/lib.cnx"
+  it("reads it so through the compiler too", async () => {
+    // <stdint.h> is found along no search path, so the run's headers are
+    // read through the target's compiler, which is handed the includes
+    const app = `#include "../lib/lib.cnx"
 #include <stdint.h>
 #include <lib.h>
 
@@ -536,22 +501,18 @@ u8 extra() {
     return value;
 }
 `;
-      const cold = await run(app);
-      const warm = await run(app);
+    const cold = await run(app);
+    const warm = await run(app);
 
-      expect(cold.success).toBe(false);
-      expect(cold.errors.map((error) => error.message).join("\n")).toMatch(
-        /E0422.*vendor_only/,
-      );
-      expect(outcome(warm)).toEqual(outcome(cold));
-    },
-    WHOLE_RUN_TIMEOUT_MS,
-  );
+    expect(cold.success).toBe(false);
+    expect(cold.errors.map((error) => error.message).join("\n")).toMatch(
+      /E0422.*vendor_only/,
+    );
+    expect(outcome(warm)).toEqual(outcome(cold));
+  });
 
-  it(
-    "control: with no header of that name written, the vendor one is read",
-    async () => {
-      const app = `#include "../lib/other.cnx"
+  it("control: with no header of that name written, the vendor one is read", async () => {
+    const app = `#include "../lib/other.cnx"
 #include <lib.h>
 
 u8 extra() {
@@ -559,12 +520,10 @@ u8 extra() {
     return value;
 }
 `;
-      const cold = await run(app);
-      const warm = await run(app);
+    const cold = await run(app);
+    const warm = await run(app);
 
-      expect(cold).toMatchObject({ success: true, errors: [] });
-      expect(outcome(warm)).toEqual(outcome(cold));
-    },
-    WHOLE_RUN_TIMEOUT_MS,
-  );
+    expect(cold).toMatchObject({ success: true, errors: [] });
+    expect(outcome(warm)).toEqual(outcome(cold));
+  });
 });

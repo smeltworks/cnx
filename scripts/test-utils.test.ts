@@ -17,11 +17,6 @@ import ITestResult from "./types/ITestResult";
 import IValidationResult from "./types/IValidationResult";
 import TestMarkers from "./TestMarkers";
 
-// A test here that runs the transpiler takes 1.5 to 3.6s at a load of 80 on
-// 24 cores, and one took 5.6s and timed out under vitest's 5s default (#1564).
-// Every test and hook in this file gets this budget.
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
-
 describe("test-utils exports", () => {
   it("should export ITools interface", () => {
     // TypeScript compile-time check - just verify we can use the type

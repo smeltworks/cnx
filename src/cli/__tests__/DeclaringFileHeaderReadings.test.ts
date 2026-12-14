@@ -21,7 +21,6 @@ import { tmpdir } from "node:os";
 
 import Transpiler from "../Transpiler";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
-import WHOLE_RUN_TIMEOUT_MS from "./WholeRunTimeout";
 
 const PACKS_TYPES_H = `#ifndef PACKS_TYPES_H
 #define PACKS_TYPES_H
@@ -170,7 +169,6 @@ describe("a header type read as its declaring file reads it (#2531, #2736)", () 
         expect(result.code).toContain(folded);
       }
     },
-    WHOLE_RUN_TIMEOUT_MS,
   );
 
   it.each(ORDERS.map((order, index) => [index, order] as const))(
@@ -192,7 +190,6 @@ describe("a header type read as its declaring file reads it (#2531, #2736)", () 
 
       expect(result.errors).toEqual(["5:16 E0869", "6:15 E0869"]);
     },
-    WHOLE_RUN_TIMEOUT_MS,
   );
 
   it.each(ORDERS.map((order, index) => [index, order] as const))(
@@ -212,7 +209,6 @@ describe("a header type read as its declaring file reads it (#2531, #2736)", () 
 
       expect(result.errors).toEqual(["2:16 E0944", "3:22 E0944"]);
     },
-    WHOLE_RUN_TIMEOUT_MS,
   );
 
   it.each(ORDERS.map((order, index) => [index, order] as const))(
@@ -232,7 +228,6 @@ describe("a header type read as its declaring file reads it (#2531, #2736)", () 
 
       expect(result.errors).toEqual(["2:23 E0881", "3:26 E0881"]);
     },
-    WHOLE_RUN_TIMEOUT_MS,
   );
 
   it.each(ORDERS.map((order, index) => [index, order] as const))(
@@ -250,7 +245,6 @@ describe("a header type read as its declaring file reads it (#2531, #2736)", () 
 
       expect(result.errors).toEqual(["2:30 E0867"]);
     },
-    WHOLE_RUN_TIMEOUT_MS,
   );
 
   it.each(ORDERS.map((order, index) => [index, order] as const))(
@@ -268,6 +262,5 @@ describe("a header type read as its declaring file reads it (#2531, #2736)", () 
 
       expect(result.errors).toEqual(["2:15 E0927"]);
     },
-    WHOLE_RUN_TIMEOUT_MS,
   );
 });
