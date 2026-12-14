@@ -1,0 +1,33 @@
+// test-error
+// A C function that stores a new pointer through its argument writes that
+// argument, so a read-only one is E0900, as for a pointer the function
+// writes through: an opaque handle (`reopen` takes a `Device**`), a typedef
+// of a pointer (`point_away` takes a `PointRef*`), and a C string (`name_of`
+// takes a `const char**`). `nudge` takes a `Point* const*`, through which
+// it writes the Point the handle points to, as a `Point*` would. `edit_name`
+// takes a `char**`, through which C may write a C string's characters. The
+// controls stay silent: `peek` writes nothing through its
+// `const Point* const*`, nor `first_length` through its `const char* const*`
+// (a `const` between two `*`s is the pointer's own), nor `count_first`
+// through `names_t`, a typedef of one, nor `fixed_first` through a pointer
+// to `fixed_name_t`, a typedef of a const pointer, and `text` is `mut`, so
+// `name_of` may write it.
+#include "lib/handles.h"
+
+i32 run() {
+    Device device <- open_device();
+    reopen(device);
+    PointRef held <- home_ref();
+    point_away(held);
+    nudge(held);
+    i32 seen <- peek(held);
+    cstring name <- "abc";
+    name_of(name);
+    u32 known <- first_length(name);
+    u32 counted <- count_first(name);
+    u32 fixed <- fixed_first(name);
+    mut cstring text <- "abc";
+    name_of(text);
+    edit_name(text);
+    return seen;
+}

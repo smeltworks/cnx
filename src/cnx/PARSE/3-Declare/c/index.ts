@@ -189,7 +189,7 @@ class CResolver {
       if (!name) continue;
       if (ctx.isTypedef) {
         const spelled = CResolver.qualified(baseType, ctx);
-        const typedefType = DeclaratorTypes.declaredType(spelled, declarator);
+        const typedefType = DeclaratorTypes.typedefType(spelled, declarator);
         ctx.symbols.push(
           TypedefCollector.collect(
             name,
@@ -198,6 +198,7 @@ class CResolver {
             ctx.span,
             typedefType === spelled ? [...declarator.arrayDimensions] : [],
             ctx.isConst === true,
+            DeclaratorTypes.isConstPointer(declarator),
           ),
         );
       } else if (
@@ -221,7 +222,7 @@ class CResolver {
             CResolver.qualified(
               // A pointer's `const` is its pointee's, which its type spells:
               // `const char* g` is not `char*` (#2348 review)
-              ctx.isConst === true && declarator.pointerDepth > 0
+              ctx.isConst === true && declarator.pointerQualifiers.length > 0
                 ? `const ${baseType}`
                 : baseType,
               ctx,

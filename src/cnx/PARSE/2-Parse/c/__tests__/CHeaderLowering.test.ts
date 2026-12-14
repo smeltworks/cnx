@@ -199,10 +199,18 @@ describe("CHeaderLowering", () => {
       ).toMatchObject({
         name: "pp",
         hasPointer: true,
-        pointerDepth: 2,
+        pointerQualifiers: ["", ""],
         isFunction: false,
         functionPointerParams: null,
       });
+    });
+
+    it("records what follows each of a declarator's `*`s", () => {
+      const decl = declarations(`int *const *volatile pp, *p;`)[0];
+      expect(
+        decl.kind === "declaration" &&
+          decl.declarators?.map((d) => d.pointerQualifiers),
+      ).toEqual([["const", "volatile"], [""]]);
     });
 
     it("records a function pointer's parameter list as written", () => {
@@ -238,6 +246,30 @@ describe("CHeaderLowering", () => {
           arrayDimensions: [""],
         },
       ]);
+    });
+
+    it("keeps a const between a parameter's pointers", () => {
+      // `const char *const *names`: the callee may not store a `char*` through
+      // `names`. The leading `const` is the parameter's `isConst`, and the last
+      // pointer's own says nothing to a caller, which passes a copy of it
+      const named = declarations(
+        `int first(const char *const *names, int *const *rows, char **out, char *const value, int *volatile const *spun);`,
+      )[0];
+      expect(
+        named.kind === "declaration" &&
+          named.declarators?.[0]?.parameters?.map((p) => [p.type, p.isConst]),
+      ).toEqual([
+        ["char* const*", true],
+        ["int* const*", false],
+        ["char**", false],
+        ["char*", false],
+        ["int* const*", false],
+      ]);
+      const unnamed = declarations(`int count(const char *const *);`)[0];
+      expect(
+        unnamed.kind === "declaration" &&
+          unnamed.declarators?.[0]?.parameters?.map((p) => p.type),
+      ).toEqual(["char* const*"]);
     });
 
     it("keeps each array dimension and marks a nested declarator (#1619)", () => {

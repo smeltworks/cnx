@@ -674,7 +674,10 @@ class SymbolTable implements IResolvedSymbols {
    * (`pointerTypedef`); null for a name that is no typedef of a pointer
    */
   pointerTypedefOf(typeName: string): ITypeAsRead | null {
-    return this.pointerTypedef(typeName, new Set<string>());
+    const pointer = this.pointerTypedef(typeName, new Set<string>());
+    return pointer === null
+      ? null
+      : { type: pointer.type, isConst: pointer.isConst };
   }
 
   /**
@@ -696,11 +699,15 @@ class SymbolTable implements IResolvedSymbols {
    * typedef its `R (*)(...)`. A typedef's `const` is what the pointer points
    * to when the typedef spells the `*` (`typedef const uint8_t*
    * const_bytes_t`), and the pointer's own when it names another typedef
-   * (`typedef const bytes_t fixed_t`), which a parameter of it does not see.
-   * A C++ header's typedef or alias is one as a C header's is. Null for a
-   * name that is no typedef of a pointer.
+   * (`typedef const bytes_t fixed_t`), as a declarator's last `* const` is
+   * (`isConstPointer`): a parameter of it does not see that one, and a
+   * pointer to it does. A C++ header's typedef or alias is one as a C
+   * header's is. Null for a name that is no typedef of a pointer.
    */
-  private pointerTypedef(name: string, seen: Set<string>): ITypeAsRead | null {
+  private pointerTypedef(
+    name: string,
+    seen: Set<string>,
+  ): (ITypeAsRead & { readonly isConstPointer: boolean }) | null {
     if (seen.has(name)) return null;
     seen.add(name);
     const typedef = this.typedefNamed(name);
@@ -708,15 +715,26 @@ class SymbolTable implements IResolvedSymbols {
     if (typedef === null || typedef.arrayDimensions.length > 0) return null;
     const type = typedef.type.trimEnd();
     if (SymbolTable.spellsPointer(type)) {
-      return { type, isConst: typedef.isConst };
+      return {
+        type,
+        isConst: typedef.isConst,
+        isConstPointer: typedef.isConstPointer,
+      };
     }
-    return this.pointerTypedef(SymbolTable.unqualified(type), seen);
+    const named = this.pointerTypedef(SymbolTable.unqualified(type), seen);
+    return named === null
+      ? null
+      : {
+          ...named,
+          isConstPointer: named.isConstPointer || typedef.isConst,
+        };
   }
 
   /** The type a C typedef or a C++ alias of `name` declares; null for none */
   private typedefNamed(name: string): {
     readonly type: string;
     readonly isConst: boolean;
+    readonly isConstPointer: boolean;
     readonly arrayDimensions: ReadonlyArray<number | string>;
   } | null {
     const c = this.getCSymbol(name);
@@ -724,6 +742,7 @@ class SymbolTable implements IResolvedSymbols {
       return {
         type: c.type,
         isConst: c.isConst === true,
+        isConstPointer: c.isConstPointer === true,
         arrayDimensions: c.arrayDimensions ?? [],
       };
     }
@@ -732,6 +751,7 @@ class SymbolTable implements IResolvedSymbols {
     return {
       type: cpp.type,
       isConst: cpp.isConst === true,
+      isConstPointer: cpp.isConstPointer === true,
       arrayDimensions: [],
     };
   }
@@ -764,19 +784,23 @@ class SymbolTable implements IResolvedSymbols {
     ) {
       return null;
     }
+    // `bytes_t* const*`: the typedef's name, then the pointers it is under
     const type = parameter.type.trimEnd();
-    let named = type.length;
-    while (named > 0 && type[named - 1] === "*") named--;
-    const stars = type.length - named;
+    const star = type.indexOf("*");
+    const pointers = star < 0 ? "" : type.slice(star);
     const pointer = this.pointerTypedef(
-      SymbolTable.unqualified(type.slice(0, named)),
+      SymbolTable.unqualified(star < 0 ? type : type.slice(0, star)),
       new Set<string>(),
     );
     if (pointer === null || pointer.type.includes("(")) return null;
-    if (stars === 0) return pointer;
-    const pointerConst = parameter.isConst ? " const" : "";
+    if (pointers === "")
+      return { type: pointer.type, isConst: pointer.isConst };
+    // `const bytes_t* p` and `fixed_name_t* p`: what `p` points to is a
+    // const pointer
+    const pointerConst =
+      parameter.isConst || pointer.isConstPointer ? " const" : "";
     return {
-      type: `${pointer.type}${pointerConst}${"*".repeat(stars)}`,
+      type: `${pointer.type}${pointerConst}${pointers}`,
       isConst: pointer.isConst,
     };
   }

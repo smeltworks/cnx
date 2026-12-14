@@ -5,6 +5,7 @@ import ScanfFormat from "../../../utils/ScanfFormat";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import CCallee from "./CCallee";
 import type ICCallee from "../types/ICCallee";
+import type ICCalleeSignature from "../types/ICCalleeSignature";
 
 /**
  * Whether a C callee may write what one argument hands it (ADR-071 Decision
@@ -14,23 +15,57 @@ import type ICCallee from "../types/ICCallee";
  * writes `x`. Past any other variadic callee's parameters, an array or a
  * string, which C passes as a pointer to its first element. A C++ overload set
  * writes it when every overload the call can reach, with the argument as 2.2
- * writes it, does: a `const` one is the one a read-only argument calls. E0899's write tracking and E0900's
- * check read this one answer.
+ * writes it, does: a `const` one is the one a read-only argument calls.
  */
 class CArgumentWrite {
+  /**
+   * Whether the callee may write the argument itself: a new pointer stored
+   * through a pointer to it counts (`CPointerParameter.writesArgument`).
+   * E0899's write tracking and E0900's read-only check read this one answer.
+   */
   static mayWrite(
     callee: ICCallee,
     index: number,
     context: IAnalysisContext,
+  ): boolean {
+    return CArgumentWrite.everyReachedWrites(
+      callee,
+      index,
+      context,
+      CPointerParameter.writesArgument,
+    );
+  }
+
+  /**
+   * Whether the callee may write what the argument points to: a C string's
+   * characters (ADR-046), which a `const char**` it stores a new string
+   * through does not write (`CPointerParameter.writesThrough`)
+   */
+  static mayWriteThrough(
+    callee: ICCallee,
+    index: number,
+    context: IAnalysisContext,
+  ): boolean {
+    return CArgumentWrite.everyReachedWrites(
+      callee,
+      index,
+      context,
+      CPointerParameter.writesThrough,
+    );
+  }
+
+  private static everyReachedWrites(
+    callee: ICCallee,
+    index: number,
+    context: IAnalysisContext,
+    writes: (parameter: ICCalleeSignature["parameters"][number]) => boolean,
   ): boolean {
     const reached = CArgumentWrite.reachedAsWritten(callee, index);
     return (
       reached.length > 0 &&
       reached.every((signature) => {
         const parameter = signature.parameters[index];
-        if (parameter !== undefined) {
-          return CPointerParameter.writesThrough(parameter);
-        }
+        if (parameter !== undefined) return writes(parameter);
         return (
           signature.isVariadic &&
           CArgumentWrite.variadicWrites(callee, index, context)

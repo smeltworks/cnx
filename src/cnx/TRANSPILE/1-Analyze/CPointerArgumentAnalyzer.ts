@@ -154,13 +154,14 @@ class CPointerArgumentCheck {
     reached: readonly ICCalleeSignature[],
     index: number,
   ): boolean {
-    // A typedef of `char*` is one too, which `CArgumentWrite` does not follow
+    // The parameter the string is built for (`CallReach.shapedFor`): one C
+    // may write through loses the write, whatever another overload takes
     const shaped = CallReach.shapedFor(
       reached.map((signature) => signature.parameters),
       index,
     );
     if (
-      !CArgumentWrite.mayWrite(callee, index, this.context) &&
+      !CArgumentWrite.mayWriteThrough(callee, index, this.context) &&
       !(
         shaped !== undefined &&
         shaped.isArray !== true &&
@@ -296,12 +297,20 @@ class CPointerArgumentCheck {
         helpText: `Declare '${arg.written}' \`mut\`.`,
       };
     }
-    if (pointee !== null) {
+    const constSpelled = CPointerParameter.constSpelled(parameter);
+    if (constSpelled !== null) {
+      const helpText = `Declare '${arg.written}' \`mut\`, or declare the C parameter ${constSpelled}.`;
+      if (pointee === null) {
+        return {
+          message: `'${arg.written}' is read-only, and parameter ${index + 1} of '${name}' is a pointer to a pointer '${name}' may write through`,
+          helpText,
+        };
+      }
       const objectType = this.objectTypeOf(arg);
       const typeSuffix = objectType === null ? "" : ` ${objectType}`;
       return {
         message: `'${arg.written}' is read-only${typeSuffix}, and parameter ${index + 1} of '${name}' is a pointer '${name}' may write through`,
-        helpText: `Declare '${arg.written}' \`mut\`, or declare the C parameter const ${pointee}*.`,
+        helpText,
       };
     }
     return {
@@ -340,7 +349,7 @@ class CPointerArgumentCheck {
       if (
         !writable &&
         (argument === null ||
-          !CArgumentWrite.mayWrite(
+          !CArgumentWrite.mayWriteThrough(
             argument.callee,
             argument.index,
             this.context,

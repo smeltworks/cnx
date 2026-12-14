@@ -328,7 +328,7 @@ class CppHeaderLowering {
       isVariadic: false,
       isConstMember: false,
       hasPointer: false,
-      pointerDepth: 0,
+      pointerQualifiers: [],
       functionPointerParams: null,
       parameters: [],
       arrayDimensions: [],
@@ -418,9 +418,9 @@ class CppHeaderLowering {
       name: noPointer ? CppHeaderLowering.noPointerName(noPointer) : null,
       isFunction: paramsAndQuals !== null,
       hasPointer: CppHeaderLowering.hasPointer(pointer),
-      pointerDepth: pointer
-        ? CppHeaderLowering.starCount(pointer.pointerOperator())
-        : 0,
+      pointerQualifiers: pointer
+        ? CppHeaderLowering.pointerQualifiers(pointer.pointerOperator())
+        : [],
       functionPointerParams:
         paramsAndQuals && CppHeaderLowering.isFunctionPointer(declarator)
           ? SpacedText.of(paramsAndQuals).slice(1, -1)
@@ -496,7 +496,22 @@ class CppHeaderLowering {
 
   /** How many of a declarator's pointer operators are `*`, not `&` */
   private static starCount(operators: PointerOperatorContext[]): number {
-    return operators.filter((op) => op.getText().startsWith("*")).length;
+    return CppHeaderLowering.pointerQualifiers(operators).length;
+  }
+
+  /**
+   * What follows each of a declarator's `*` operators, in order (an `&` is
+   * none): `* const *` is `["const", ""]`
+   */
+  private static pointerQualifiers(
+    operators: readonly PointerOperatorContext[],
+  ): string[] {
+    return operators
+      .filter((operator) => operator.getText().startsWith("*"))
+      .map((operator) => {
+        const qualifiers = operator.cvqualifierseq();
+        return qualifiers === null ? "" : SpacedText.of(qualifiers);
+      });
   }
 
   private static parameters(
@@ -545,9 +560,9 @@ class CppHeaderLowering {
     );
     const parameter = ParameterExtractorUtils.buildParameterInfo(
       declarator,
-      DeclaratorTypes.withPointers(
+      DeclaratorTypes.withQualifiedPointers(
         baseType,
-        CppHeaderLowering.starCount(operators),
+        CppHeaderLowering.pointerQualifiers(operators),
       ),
       CppHeaderLowering.hasQualifier(specifiers, "const"),
       ParameterDeclarator.isArray(directText),

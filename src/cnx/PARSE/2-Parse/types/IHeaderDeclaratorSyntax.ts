@@ -10,8 +10,11 @@ interface IHeaderDeclaratorSyntax {
   readonly isFunction: boolean;
   /** It spells a pointer operator (in C++ a reference `&` counts too) */
   readonly hasPointer: boolean;
-  /** How many `*` it spells */
-  readonly pointerDepth: number;
+  /**
+   * What follows each `*` it spells, in order: `* const *` is
+   * `["const", ""]`. How many `*`s it spells is its length.
+   */
+  readonly pointerQualifiers: readonly string[];
   /** A function pointer's parameter list as written, else null */
   readonly functionPointerParams: string | null;
   readonly parameters: readonly IExtractedParameter[];

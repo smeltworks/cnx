@@ -1,0 +1,43 @@
+// test-execution
+// A C function that stores a new pointer through its argument writes that
+// argument, so a `mut` one it writes is not E0899: a typedef of a pointer
+// (`point_away` takes a `PointRef*`), a spelled pointer (`point_home` takes
+// a `Point**`) and a C string (`name_of` takes a `const char**`), each
+// passed by its address. `first_length` reads one through a
+// `const char* const*`, `count_first` through `names_t`, a typedef of one,
+// and `fixed_first` through a pointer to a typedef of a const pointer.
+#include "lib/handles.h"
+
+i32 main() {
+    mut PointRef spot <- home_ref();
+    point_away(spot);
+    mut PointRef other <- away_ref();
+    point_home(other);
+    mut cstring name <- "abc";
+    name_of(name);
+    i32 away <- sum_of(spot);
+    i32 home <- sum_of(other);
+    u32 length <- length_of(name);
+    u32 first <- first_length(name);
+    u32 counted <- count_first(name);
+    u32 fixed <- fixed_first(name);
+    if (away != 14) {
+        return 1;
+    }
+    if (home != 10) {
+        return 2;
+    }
+    if (length != 5) {
+        return 3;
+    }
+    if (first != 5) {
+        return 4;
+    }
+    if (counted != 5) {
+        return 5;
+    }
+    if (fixed != 5) {
+        return 6;
+    }
+    return 0;
+}

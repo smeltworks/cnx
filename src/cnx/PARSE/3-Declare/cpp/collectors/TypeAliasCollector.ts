@@ -19,6 +19,7 @@ class TypeAliasCollector {
     type: string | null,
     currentNamespace?: string,
     isConst = false,
+    isConstPointer = false,
   ): ICppTypeAliasSymbol {
     return {
       kind: "type",
@@ -31,6 +32,7 @@ class TypeAliasCollector {
       parent: currentNamespace,
       ...(type !== null && { type }),
       ...(isConst && { isConst: true }),
+      ...(isConstPointer && { isConstPointer: true }),
     };
   }
 }

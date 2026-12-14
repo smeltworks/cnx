@@ -22,6 +22,14 @@ interface ICTypedefSymbol extends ICBaseSymbol {
    * CByte`, `typedef const char *cstr_t`); a declarator's `* const` is not it
    */
   readonly isConst?: boolean;
+
+  /**
+   * The pointer the typedef names is itself const: its declarator's last `*`
+   * is `* const` (`typedef const char* const fixed_name_t`). A parameter of
+   * the typedef does not see it; a pointer to one does, as `fixed_name_t*`
+   * is `char* const*`.
+   */
+  readonly isConstPointer?: boolean;
 }
 
 export default ICTypedefSymbol;

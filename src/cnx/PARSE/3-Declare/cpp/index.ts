@@ -138,7 +138,7 @@ class CppResolver {
   ): void {
     if (
       declarator.name === null ||
-      declarator.pointerDepth === 0 ||
+      declarator.pointerQualifiers.length === 0 ||
       declarator.isFunction ||
       declarator.arrayDimensions.length > 0
     ) {
@@ -149,9 +149,10 @@ class CppResolver {
         declarator.name,
         ctx.sourceFile,
         decl.span,
-        DeclaratorTypes.pointerType(decl.baseType, declarator),
+        DeclaratorTypes.typedefType(decl.baseType, declarator),
         ctx.currentNamespace,
         decl.isConst,
+        DeclaratorTypes.isConstPointer(declarator),
       ),
     );
   }
@@ -177,8 +178,10 @@ class CppResolver {
       }
 
       // #1213: `typedef Y X;` names a type, as `using X = Y;` does, so one
-      // in a namespace is read by its path too. An array or function typedef
-      // and an anonymous struct's keep the paths below, which read them.
+      // in a namespace is read by its path too, and `typedef const Y X;`
+      // holds its `const` as `using X = const Y;` does. An array or function
+      // typedef and an anonymous struct's keep the paths below, which read
+      // them.
       if (
         decl.isTypedef &&
         anonymousClass === null &&
@@ -193,6 +196,7 @@ class CppResolver {
             decl.span,
             decl.baseType,
             ctx.currentNamespace,
+            decl.isConst,
           ),
         );
         continue;

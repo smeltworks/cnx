@@ -193,6 +193,23 @@ describe("CppHeaderLowering parameter types (#2095, #2745)", () => {
     );
   });
 
+  it("keeps a const between a parameter's pointers, as the C lowering does", () => {
+    const lowered = parametersOf(
+      `int first(const char *const *names, int *const *rows, char **out, char *const value, int *volatile const *spun);`,
+      "first",
+    ) as {
+      type: string;
+      isConst: boolean;
+    }[];
+    expect(lowered.map((p) => [p.type, p.isConst])).toEqual([
+      ["char* const*", true],
+      ["int* const*", false],
+      ["char**", false],
+      ["char*", false],
+      ["int* const*", false],
+    ]);
+  });
+
   it("reads an array parameter as the C lowering does", () => {
     expect(parametersOf(`${TYPES}void fill(byte_t data[4]);`, "fill")).toEqual([
       {

@@ -70,6 +70,67 @@ describe("CPointerParameter (#1977)", () => {
     });
   });
 
+  it("writes the argument a pointer to a pointer is handed (#2745)", () => {
+    // `Device**`: the callee may store a new `Device*` in the handle
+    expect(CPointerParameter.writesArgument(param("Device**"))).toBe(true);
+    // `const char**`: a new string, though not the characters
+    expect(CPointerParameter.writesArgument(param("char**", true))).toBe(true);
+    expect(CPointerParameter.writesThrough(param("char**", true))).toBe(false);
+    // `Point* const*`: not the pointer, but the Point it points to
+    expect(CPointerParameter.writesArgument(param("Point* const*"))).toBe(true);
+    expect(CPointerParameter.writesThrough(param("Point* const*"))).toBe(true);
+    // `const Point* const*`: neither
+    expect(CPointerParameter.writesArgument(param("Point* const*", true))).toBe(
+      false,
+    );
+    // A pointer to an object: what it points to, as before
+    expect(CPointerParameter.writesArgument(param("uint8_t*"))).toBe(true);
+    expect(CPointerParameter.writesArgument(param("uint8_t*", true))).toBe(
+      false,
+    );
+    // `char** (*list)(void)`: no object
+    const list = { ...param("char**"), isFunctionPointer: true };
+    expect(CPointerParameter.writesArgument(list)).toBe(false);
+  });
+
+  it("spells a pointer to a pointer nothing is written through (#2745)", () => {
+    expect(CPointerParameter.constSpelled(param("Device**"))).toBe(
+      "const Device* const*",
+    );
+    expect(CPointerParameter.constSpelled(param("char**", true))).toBe(
+      "const char* const*",
+    );
+    expect(CPointerParameter.constSpelled(param("uint8_t***"))).toBe(
+      "const uint8_t* const* const*",
+    );
+    expect(CPointerParameter.constSpelled(param("uint8_t*"))).toBe(
+      "const uint8_t*",
+    );
+    expect(CPointerParameter.constSpelled(param("struct Point*"))).toBe(
+      "const struct Point*",
+    );
+    // `volatile uint8_t** buffers`: what it points to stays volatile
+    const buffers = { ...param("uint8_t**"), isVolatile: true };
+    expect(CPointerParameter.constSpelled(buffers)).toBe(
+      "const volatile uint8_t* const*",
+    );
+    const buffer = { ...param("uint8_t*"), isVolatile: true };
+    expect(CPointerParameter.constSpelled(buffer)).toBe(
+      "const volatile uint8_t*",
+    );
+    // A typedef that spells it: `typedef volatile uint8_t* vbytes_t`
+    const typedefed = {
+      ...param("vbytes_t"),
+      spelledPointer: { type: "volatile uint8_t*", isConst: false },
+    };
+    expect(CPointerParameter.constSpelled(typedefed)).toBe(
+      "const volatile uint8_t*",
+    );
+    expect(CPointerParameter.constSpelled(param("uint8_t"))).toBeNull();
+    const list = { ...param("char**"), isFunctionPointer: true };
+    expect(CPointerParameter.constSpelled(list)).toBeNull();
+  });
+
   it("writes through a C++ reference that is not const (#2062)", () => {
     const ref = (isConst: boolean) => ({
       ...param("int32_t", isConst),

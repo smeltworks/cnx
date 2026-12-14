@@ -107,11 +107,17 @@ class CPointerParameter {
   }
 
   /**
+   * Whether the callee may write what the argument it is handed points to.
    * #986: `uint8_t data[8]` is a `uint8_t *` the callee may write through too,
-   * and #2062: so is a C++ `Sensor&` that is not `const`.
+   * and #2062: so is a C++ `Sensor&` that is not `const`. Through a pointer
+   * to a pointer, `Point* const*`, it may write what the pointer it reaches
+   * points to, as through a `Point*`.
    */
   static writesThrough(parameter: TParameter): boolean {
-    if (CPointerParameter.pointeeOf(parameter) !== null) {
+    if (
+      CPointerParameter.pointeeOf(parameter) !== null ||
+      CPointerParameter.reachesPointer(parameter)
+    ) {
       return !CPointerParameter.pointsToConst(parameter);
     }
     if ("isReference" in parameter && parameter.isReference === true) {
@@ -121,6 +127,61 @@ class CPointerParameter {
       parameter.isArray &&
       !parameter.isConst &&
       !parameter.type.split(/\s+/).includes("const")
+    );
+  }
+
+  /**
+   * Whether the callee may write the argument it is handed: what that points
+   * to (`writesThrough`), or, for a pointer to a pointer, the pointer itself,
+   * which 2.2 passes by its address (`reopen(&device)` for a `Device**`) and
+   * the callee may store a new one through (`storesThroughLast`). E0899's
+   * write tracking and E0900's read-only check read this one answer.
+   */
+  static writesArgument(parameter: TParameter): boolean {
+    return (
+      CPointerParameter.writesThrough(parameter) ||
+      (CPointerParameter.reachesPointer(parameter) &&
+        CPointerParameter.storesThroughLast(parameter))
+    );
+  }
+
+  /**
+   * The parameter spelled so the callee writes nothing through it, which
+   * E0900 offers: `const` on what it points to and on each pointer it
+   * reaches, `const Device* const*`, with a `volatile` on what it points to
+   * kept (`const volatile uint8_t*`). Null for a pointer to a function and
+   * for a parameter that is no pointer.
+   */
+  static constSpelled(parameter: TParameter): string | null {
+    if (parameter.isFunctionPointer === true) return null;
+    const type = CPointerParameter.asRead(parameter).type;
+    const stars = type.split("*").length - 1;
+    if (stars === 0) return null;
+    const words = type
+      .slice(0, type.indexOf("*"))
+      .split(/\s+/)
+      .filter((word) => word !== "" && word !== "const");
+    // A spelled parameter's `volatile` qualifies what it points to, and 1.2
+    // keeps it apart from `type`
+    if (
+      parameter.isVolatile === true &&
+      parameter.spelledPointer === undefined &&
+      !words.includes("volatile")
+    ) {
+      words.unshift("volatile");
+    }
+    return `const ${words.join(" ")}${"* const".repeat(stars - 1)}*`;
+  }
+
+  /**
+   * Whether a parameter is a pointer to a pointer as C reads it (`Device**`,
+   * or a `PointRef*`): not a pointer to a function, whose `type` is what the
+   * function returns
+   */
+  private static reachesPointer(parameter: TParameter): boolean {
+    return (
+      parameter.isFunctionPointer !== true &&
+      CPointerParameter.asRead(parameter).type.split("*").length - 1 >= 2
     );
   }
 }

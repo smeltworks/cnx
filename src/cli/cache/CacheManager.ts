@@ -107,7 +107,12 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // pointer they name, its pointee's `const` apart, as a C header's typedef
 // does. An entry written before has no symbol for the first and no type for
 // the second.
-const CACHE_VERSION = 36;
+// 37: #2745 -- a parameter's or a typedef's type keeps a `const` between
+// two of its `*`s: `const char *const *names` is `char* const*`, and a
+// typedef records its own `* const` (`isConstPointer`), and C++'s `typedef
+// const T X` its `const`. An entry written before holds `char**` under the
+// same text.
+const CACHE_VERSION = 37;
 
 const TRANSPILER_VERSION = packageJson.version;
 

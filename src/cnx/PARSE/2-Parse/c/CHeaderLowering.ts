@@ -38,6 +38,7 @@ import ArrayDimensionText from "../../../utils/ArrayDimensionText";
 import LiteralUtils from "../../../utils/LiteralUtils";
 import ParserUtils from "../../../utils/ParserUtils";
 import SpacedText from "../shared/SpacedText";
+import type { ParseTree } from "antlr4ng";
 import ElaboratedTypeName from "../shared/ElaboratedTypeName";
 import ParameterDeclarator from "../shared/ParameterDeclarator";
 
@@ -216,7 +217,9 @@ class CHeaderLowering {
       name: CHeaderLowering.declaratorName(declarator),
       isFunction: hasParams,
       hasPointer: declarator.pointer() !== null,
-      pointerDepth: CHeaderLowering.pointerDepth(declarator),
+      pointerQualifiers: CHeaderLowering.pointerQualifiers(
+        declarator.pointer(),
+      ),
       functionPointerParams: isFunctionPointer
         ? CHeaderLowering.parameterListText(
             directDeclarator.parameterTypeList(),
@@ -249,9 +252,13 @@ class CHeaderLowering {
     return declarator?.getRuleContext(0, DirectDeclaratorContext) ?? null;
   }
 
-  /** The `*`s a declarator's pointer spells */
-  private static pointerDepth(declarator: DeclaratorContext | null): number {
-    return (declarator?.pointer()?.getText() ?? "").split("*").length - 1;
+  /**
+   * What follows each `*` a pointer spells, in order: `* const *` is
+   * `["const", ""]`, read from the spaced text, where `constvolatile` is
+   * two words
+   */
+  private static pointerQualifiers(pointer: ParseTree | null): string[] {
+    return pointer === null ? [] : SpacedText.of(pointer).split("*").slice(1);
   }
 
   private static declaratorName(
@@ -354,13 +361,13 @@ class CHeaderLowering {
   private static parameterShape(
     specifiers: TSpecifiers,
     typeSpecifiers: readonly ICTypeSpecifierSyntax[],
-    pointer: { getText(): string } | null,
+    pointer: ParseTree | null,
     directText: string,
   ): [type: string, isConst: boolean, isArray: boolean] {
     return [
-      DeclaratorTypes.withPointers(
+      DeclaratorTypes.withQualifiedPointers(
         DeclaratorTypes.baseType(typeSpecifiers),
-        (pointer?.getText() ?? "").split("*").length - 1,
+        CHeaderLowering.pointerQualifiers(pointer),
       ),
       CHeaderLowering.hasQualifier(specifiers, "const"),
       ParameterDeclarator.isArray(directText),

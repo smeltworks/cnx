@@ -22,6 +22,7 @@ class TypedefCollector {
     span: ISourceSpan,
     arrayDimensions: ReadonlyArray<number | string> = [],
     isConst = false,
+    isConstPointer = false,
   ): ICTypedefSymbol {
     return {
       kind: "type",
@@ -33,6 +34,7 @@ class TypedefCollector {
       type: baseType,
       ...(arrayDimensions.length > 0 ? { arrayDimensions } : {}),
       ...(isConst ? { isConst: true } : {}),
+      ...(isConstPointer ? { isConstPointer: true } : {}),
     };
   }
 }

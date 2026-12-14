@@ -21,6 +21,10 @@ typedef struct Point { int x; } Point, *PointRef;
 typedef struct Device* DeviceRef;
 typedef uint8_t buffer_t[4];
 typedef uint8_t* const fixed_pointer_t;
+typedef const char* const* names_t;
+typedef const char* const_text_t;
+typedef const const_text_t fixed_text_t;
+typedef const char* const fixed_name_t;
 `;
 
 const FUNCTIONS = `
@@ -35,6 +39,12 @@ void takes_spelled(uint8_t* p);
 void takes_array(bytes_t p[2]);
 void takes_maker(bytes_t (*make)(void));
 void takes_fixed_pointer(fixed_pointer_t p);
+void takes_fixed_slot(bytes_t* const* p);
+void takes_names(names_t p);
+void takes_fixed_text_out(fixed_text_t* p);
+void takes_fixed_name_out(fixed_name_t* p);
+void takes_fixed_pointer_out(fixed_pointer_t* p);
+void takes_fixed_slot_out(fixed_t* p);
 `;
 
 /** What each function's parameter is read as, once 1.4 has settled it */
@@ -49,6 +59,15 @@ const SETTLED: ReadonlyArray<readonly [string, ITypeAsRead | undefined]> = [
   ["takes_point", { type: "Point*", isConst: false }],
   // `const` after the `*` is on the pointer, not on what it points to
   ["takes_fixed_pointer", { type: "uint8_t*", isConst: false }],
+  ["takes_fixed_slot", { type: "uint8_t** const*", isConst: false }],
+  // The `const` between its `*`s stays, as a spelled parameter's does
+  ["takes_names", { type: "char* const*", isConst: true }],
+  // A pointer to a typedef that is a const pointer, by a `const` on a
+  // typedef's name or a declarator's last `* const`, points to a const one
+  ["takes_fixed_text_out", { type: "char* const*", isConst: true }],
+  ["takes_fixed_name_out", { type: "char* const*", isConst: true }],
+  ["takes_fixed_pointer_out", { type: "uint8_t* const*", isConst: false }],
+  ["takes_fixed_slot_out", { type: "uint8_t* const*", isConst: false }],
   // A parameter that spells its pointer, an array of them, and a pointer to
   // a function are each read as they are written
   ["takes_spelled", undefined],
