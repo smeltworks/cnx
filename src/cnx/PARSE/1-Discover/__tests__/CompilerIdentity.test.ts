@@ -257,6 +257,100 @@ describe("CompilerIdentity.sameBinary", () => {
     ).toBe(false);
   });
 
+  // clang derives its default target from the name it was invoked by:
+  // `aarch64-none-elf-clang` is a link to one clang binary, and one
+  // real file is not one compiler across those names either.
+  it("names reaching one clang are two compilers, clang selects target by name", () => {
+    const fs = TestFileSystem.with({
+      exists: (path: string) =>
+        path === "/usr/bin/clang" ||
+        path === "/usr/bin/aarch64-none-elf-clang" ||
+        path === "/usr/bin/gcc" ||
+        path.startsWith("/usr/lib/ccache/"),
+      realpath: (path: string) =>
+        path.startsWith("/usr/lib/ccache/")
+          ? "/usr/local/bin/ccache"
+          : path === "/usr/bin/aarch64-none-elf-clang" ||
+              path === "/usr/bin/gcc"
+            ? "/usr/bin/clang"
+            : path,
+    });
+    // Direct triple-prefixed link beside clang: one real clang file,
+    // two targets.
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/bin/aarch64-none-elf-clang",
+        "clang",
+        { PATH: "/usr/bin" },
+        fs,
+      ),
+    ).toBe(false);
+    // Through ccache, where the drivers compare equal (PATH's gcc
+    // alternative reaches clang): equal drivers still decide nothing,
+    // because clang underneath selects its target by the looked-up name.
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/lib/ccache/clang",
+        "gcc",
+        { PATH: "/usr/lib/ccache:/usr/bin" },
+        fs,
+      ),
+    ).toBe(false);
+    // One invoked name through ccache is one compiler.
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/lib/ccache/clang",
+        "clang",
+        { PATH: "/usr/lib/ccache:/usr/bin" },
+        fs,
+      ),
+    ).toBe(true);
+  });
+
+  // ccache looks the compiler up in its `path` setting, exported as
+  // CCACHE_PATH, INSTEAD of PATH: what those directories name decides
+  // what runs -- not what ordinary PATH aliases would suggest.
+  it("the driver search honors CCACHE_PATH over PATH", () => {
+    const fs = TestFileSystem.with({
+      exists: (path: string) =>
+        path.startsWith("/usr/lib/ccache/") ||
+        path === "/opt/drivers/cc" ||
+        path === "/opt/drivers/gcc" ||
+        path === "/opt/drivers/clang" ||
+        path === "/usr/bin/cc" ||
+        path === "/usr/bin/gcc" ||
+        path === "/usr/bin/ccache",
+      realpath: (path: string) =>
+        path.startsWith("/usr/lib/ccache/")
+          ? "/usr/bin/ccache"
+          : path === "/opt/drivers/cc"
+            ? "/opt/drivers/clang"
+            : path === "/usr/bin/cc"
+              ? "/usr/bin/gcc"
+              : path,
+    });
+    // PATH would say cc and gcc are one GCC; ccache's CCACHE_PATH
+    // runs clang for cc and gcc for gcc -- two compilers.
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/lib/ccache/cc",
+        "gcc",
+        { PATH: "/usr/lib/ccache:/usr/bin", CCACHE_PATH: "/opt/drivers" },
+        fs,
+      ),
+    ).toBe(false);
+    // With CCACHE_PATH naming one GCC, the names are one compiler even
+    // though PATH holds nothing but the ccache directory.
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/lib/ccache/cc",
+        "gcc",
+        { PATH: "/usr/lib/ccache", CCACHE_PATH: "/usr/bin" },
+        fs,
+      ),
+    ).toBe(true);
+  });
+
   it("reads Path when PATH is unset", () => {
     // Windows names it `Path`; the lookup itself is platform-agnostic,
     // so the fallback branch is exercised here with POSIX paths.
