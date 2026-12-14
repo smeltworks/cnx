@@ -6,7 +6,7 @@
 // controls, and stay silent.
 #include "lib/struct-init-types.cnx"
 
-Cfg atFileScope <- { word: 1, zz: 2 };
+Cfg atFileScope <- { word: 1, zz: 2, f: 0 };
 Cfg control <- { word: 1, f: 3 };
 
 u32 f() {
@@ -14,12 +14,12 @@ u32 f() {
     local.zz <- 2;
     local.f.A <- true;
     u32 size <- local.memory_byte_length;
-    for (mut Cfg c <- { word: 0, nope: 0 }; c.word < 4; c.word +<- 1) {}
+    for (mut Cfg c <- { word: 0, nope: 0, f: 0 }; c.word < 4; c.word +<- 1) {}
     return local.missing + size;
 }
 
 scope S {
-    Cfg member <- { word: 1, other: 2 };
+    Cfg member <- { word: 1, other: 2, f: 0 };
 
     public u32 method() {
         return member.absent + member.word;

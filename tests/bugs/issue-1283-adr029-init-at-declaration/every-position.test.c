@@ -11,6 +11,8 @@
 // initializer, so each callback must already hold its default function.
 // ADR-015 makes a read before any write E0381, so no program observes a
 // default: the snapshots assert the initializer each declaration gets.
+// Each is `mut`: a read-only struct is given every field where it is
+// declared (E0966), and that declaration would assert nothing here.
 // Before the fix every one of them was zero-filled ({0}): the C compiled
 // cleanly and each call jumped through a NULL function pointer.
 #include "lib/remote-callback.h"
@@ -27,13 +29,13 @@ Ticker Ticker_init(void) {
 }
 
 // File-scope variable and array.
-const Ticker globalTicker = { .handler = tickDefault };
+Ticker globalTicker = { .handler = tickDefault };
 
-const Ticker globalTickers[2] = { { .handler = tickDefault }, { .handler = tickDefault } };
+Ticker globalTickers[2] = { { .handler = tickDefault }, { .handler = tickDefault } };
 
 // Cross-file struct.
-const Remote globalRemote = { .handler = remoteDefault };
+Remote globalRemote = { .handler = remoteDefault };
 
 /* Scope: Outer */
-static const Ticker Outer__member = { .handler = tickDefault };
-static const Outer__Nested Outer__nestedMember = { .handler = tickDefault };
+Ticker Outer__member = { .handler = tickDefault };
+Outer__Nested Outer__nestedMember = { .handler = tickDefault };

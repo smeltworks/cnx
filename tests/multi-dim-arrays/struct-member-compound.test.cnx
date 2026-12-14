@@ -9,6 +9,8 @@ mut Buffer buf;
 
 i32 main() {
     // Initialize
+    buf.data <- [0*];
+    buf.counts <- [0*];
     buf.data[0] <- 50;
     buf.data[1] <- 100;
     buf.counts[0] <- 1000;

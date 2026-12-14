@@ -20,14 +20,20 @@ struct Panel {
     u8 tag;
 }
 
-// Its initializer leaves the bounded width out, and so undefined
-mut Panel sharedPanel <- { tag: 3 };
+// Declared bare, so a read of either is E0381 until every field is written,
+// and tagging each leaves the bounded width unwritten
+mut Panel sharedPanel;
+mut Panel[2] sharedPanels;
 
-// Each element's initializer leaves the bounded width out
-mut Panel[2] sharedPanels <- [{ tag: 1 }, { tag: 2 }];
+void tagPanels() {
+    sharedPanel.tag <- 3;
+    sharedPanels[0].tag <- 1;
+    sharedPanels[1].tag <- 2;
+}
 
-// Read-only, so its width is never written; and a control that writes it
-Panel fixedPanel <- { tag: 4 };
+// Read-only and declared bare, so never written (a read-only struct cannot
+// be declared so: E0966); and a control that is given every field
+wrap(10, 20) u8 fixedLevel;
 Panel fullPanel <- { width: 2, tag: 4 };
 
 scope Tank {

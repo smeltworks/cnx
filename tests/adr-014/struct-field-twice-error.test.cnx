@@ -27,7 +27,7 @@ Point again <- { x: 1, y: 2 };
 
 Point atFileScope <- { x: 1, y: 2, x: 3 };
 
-HeaderPoint header <- { a: 1, flag: 1, a: 2 };
+HeaderPoint header <- { a: 1, flag: 1, a: 2, spare: 0 };
 
 u32 inFunction() {
     Box local <- { corner: { x: 1, x: 2, y: 3 }, x: 4 };

@@ -14,6 +14,11 @@ interface IStructFieldInfo {
    * expression as written when it is no integer literal (#1975 review)
    */
   bitWidth?: number | string;
+  /**
+   * A C++ data member's default member initializer: the class's
+   * construction defines it, so no value of the class has to (ADR-015)
+   */
+  hasDefaultValue?: boolean;
   /** Why 1.4 could not settle a `bitWidth` written as text (#2484 review) */
   bitWidthUnread?: IUnreadBitWidth;
 }

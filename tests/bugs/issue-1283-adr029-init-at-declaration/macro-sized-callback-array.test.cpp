@@ -29,6 +29,8 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // ADR-015 makes a read before any write E0381, so no program observes a
 // default: the snapshots assert the initializer each declaration gets.
+// Each is `mut`: a read-only struct is given every field where it is
+// declared (E0966), and that declaration would assert nothing here.
 uint32_t onSample(const uint32_t input) {
     return cnx_clamp_add_u32(input, 1U);
 }
@@ -43,6 +45,6 @@ Bank Bank_init(void) {
     return value;
 }
 
-extern const Bank globalBank = { { onSample, onSample, onSample }, { { onSample }, { onSample } } };
+Bank globalBank = { { onSample, onSample, onSample }, { { onSample }, { onSample } } };
 
-extern const Bank b = { { onSample, onSample, onSample }, { { onSample }, { onSample } } };
+Bank b = { { onSample, onSample, onSample }, { { onSample }, { onSample } } };

@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const shared_point_t sharedOrigin;
+extern shared_point_t sharedOrigin;
 
 #ifdef __cplusplus
 }

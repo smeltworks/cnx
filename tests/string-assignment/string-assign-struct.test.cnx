@@ -22,6 +22,7 @@ void clearConfigName() {
 }
 
 u32 main() {
+    config.value <- 0;
     setConfigName();
     if (config.name.value_char_count != 10) {
         return 1;

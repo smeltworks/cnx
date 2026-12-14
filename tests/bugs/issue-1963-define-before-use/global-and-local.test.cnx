@@ -2,7 +2,7 @@
 // #1963 owner ruling: no type position may name a type declared later in the
 // file (ADR-030) -- a global, a local in a function above it, a parameter and
 // an enum alike are E0426.
-Later g;
+Later g <- { y: 0 };
 
 u32 readLater() {
     Later l <- { y: 1 };

@@ -1,0 +1,74 @@
+// test-execution
+// test-adr: 015
+// ADR-015: a `mut` struct may be declared with no initializer and written
+// field by field. Once every field is written, on every path, it is defined,
+// and may be read, copied and passed: the owner's `p`, a nested struct, an
+// array element, both arms of an if, and a global a called function writes
+// whole.
+struct Pair {
+    u8 a;
+    u8 b;
+}
+
+struct Outer {
+    Pair inner;
+    u8 n;
+}
+
+mut Pair shared;
+
+void fill() {
+    shared.a <- 5;
+    shared.b <- 6;
+}
+
+u8 sum(Pair p) {
+    return p.a + p.b;
+}
+
+u32 main() {
+    mut Pair p;
+    p.a <- 1;
+    p.b <- 2;
+    u8 pCopyA <- p.a;
+    u8 pCopyB <- p.b;
+    if (pCopyA != 1) {
+        return 1;
+    }
+    if (pCopyB != 2) {
+        return 2;
+    }
+    mut Outer o;
+    o.inner.a <- 3;
+    o.inner.b <- 4;
+    o.n <- 7;
+    Outer copied <- o;
+    u8 innerSum <- sum(copied.inner);
+    if (innerSum != 7) {
+        return 3;
+    }
+    mut Pair[2] list;
+    list[0].a <- 1;
+    list[0].b <- 1;
+    list[1] <- { a: 2, b: 2 };
+    if (list[1].a + list[0].b != 3) {
+        return 4;
+    }
+    mut Pair chosen;
+    if (o.n = 7) {
+        chosen.a <- 8;
+        chosen.b <- 9;
+    } else {
+        chosen <- { a: 0, b: 0 };
+    }
+    u8 chosenSum <- sum(chosen);
+    if (chosenSum != 17) {
+        return 5;
+    }
+    fill();
+    u8 sharedSum <- sum(shared);
+    if (sharedSum != 11) {
+        return 6;
+    }
+    return 0;
+}

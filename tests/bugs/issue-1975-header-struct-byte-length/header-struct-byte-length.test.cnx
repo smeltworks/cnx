@@ -51,8 +51,10 @@ u8[BF.b.type_bit_length] bfBits;
 
 scope Box {
     public u32 count() {
-        Slots s;
-        return s.f.type_element_count;
+        mut Slots s;
+        u32 elements <- s.f.type_element_count;
+        s <- { f: [0, 0, 0] };
+        return elements;
     }
 }
 
@@ -74,8 +76,8 @@ u32 sizeName(u32 n) {
 }
 
 u32 main() {
-    Cfg c;
-    Outer o;
+    mut Cfg c;
+    mut Outer o;
     if (Cfg.type_byte_length != 5) {
         return 1;
     }
@@ -121,7 +123,7 @@ u32 main() {
     if (gearBytes.type_element_count != 1) {
         return 15;
     }
-    Slots s;
+    mut Slots s;
     if (s.f.type_element_count != 3) {
         return 16;
     }
@@ -136,7 +138,7 @@ u32 main() {
     if (Cfg.type_element_count != 2) {
         return 19;
     }
-    BF bf;
+    mut BF bf;
     if (BF.a.type_bit_length != 3) {
         return 20;
     }
@@ -150,5 +152,10 @@ u32 main() {
     if (bitNamed != 3) {
         return 23;
     }
+    // #1867: each local is written only after every length above is taken
+    c <- { a: 0, b: 0 };
+    o <- { inner: { a: 0, b: 0 }, arr: [0, 0, 0], i: 0 };
+    s <- { f: [0, 0, 0] };
+    bf <- { a: 0, b: 0 };
     return 0;
 }

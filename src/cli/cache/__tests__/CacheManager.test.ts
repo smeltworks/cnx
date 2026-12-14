@@ -1011,6 +1011,7 @@ describe("CacheManager", () => {
         {
           ...base,
           kind: "class",
+          hasAggregateShape: false,
           name: "MyClass",
           unqualifiedName: "MyClass",
           parent: "Outer",

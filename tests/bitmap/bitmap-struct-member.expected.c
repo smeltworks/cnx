@@ -20,6 +20,8 @@ BitmapMember__Controller ctrl = {0};
 int main(void) {
     device.id = 12345U;
     device.value = 100U;
+    device.flags = 0;
+    device.status = 0;
     device.flags = (uint8_t)((device.flags & ~(1U << 0)) | (1U << 0));
     device.flags = (uint8_t)((device.flags & ~(1U << 1)) | (1U << 1));
     device.flags = (uint8_t)((device.flags & ~(1U << 2)) | (0U << 2));
@@ -56,6 +58,7 @@ int main(void) {
         return 9U;
     }
     ctrl.counter = 999U;
+    ctrl.controlFlags = 0;
     ctrl.controlFlags = (uint8_t)((ctrl.controlFlags & ~(1U << 0)) | (1U << 0));
     ctrl.controlFlags = (uint8_t)((ctrl.controlFlags & ~(0x1FU << 3)) | (7U << 3));
     if (((ctrl.controlFlags >> 0) & 0x1U) != true) {

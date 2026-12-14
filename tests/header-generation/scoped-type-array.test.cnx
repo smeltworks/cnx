@@ -27,6 +27,7 @@ mut User.Data userData;
 
 void main() {
     // Access through scoped type arrays (this.Type[N])
+    collection.items <- [{ value: 0, flags: 0 }*];
     collection.items[0].value <- 42;
     collection.items[0].flags <- 0xFF;
     collection.count <- 1;

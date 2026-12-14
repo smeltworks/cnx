@@ -1,4 +1,3 @@
-import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import ConstantFold from "../../../utils/ConstantFold";
 import ConstExprLowering from "../../../utils/ConstExprLowering";
 import SubscriptWidth from "../../../utils/SubscriptWidth";
@@ -10,6 +9,8 @@ import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import HeaderReading from "../../../utils/HeaderReading";
+import CppConstructorHelper from "../../../utils/CppConstructorHelper";
+import HeaderFieldDefinition from "../../../utils/HeaderFieldDefinition";
 
 /** A variable's parts, and the ones ADR-044 bounds */
 interface IVariablePartList {
@@ -107,18 +108,21 @@ class VariableParts {
     let structs: string[] | null = null;
     let current: TType | null = type;
     let level: IArrayLevel | null = null;
-    let inUnion = false;
+    let inOnePart = false;
     for (const op of ops) {
       if (op.kind === "call" || op.kind === "missing") break;
-      if (inUnion) {
-        // Within one member of a union, which is one part: a write there
-        // writes some of the union, and a read reads all of it
+      if (inOnePart) {
+        // Within one member of a value that is one part: a write there
+        // writes some of it, and a read reads all of it
         certain = false;
         break;
       }
       if (op.kind === "member") {
-        if (VariableParts.isUnion(current)) {
-          inUnion = true;
+        // A union's member writes all of it; a member of a struct whose
+        // fields cnx cannot see -- an anonymous one a header nests -- is
+        // within the one part it is, which cnx cannot tell is undefined
+        if (VariableParts.isOnePart(current, context)) {
+          inOnePart = true;
           continue;
         }
         if (structs === null && VariableParts.isStruct(current, context)) {
@@ -159,7 +163,7 @@ class VariableParts {
 
   /**
    * Whether `type` is a struct whose fields are parts of it: a cnx struct,
-   * or a header struct with fields, not a union, a bitmap or a C++ class
+   * or a header struct its fields define (`HeaderReading.isDefinedByFields`)
    */
   private static isStruct(
     type: TType | null,
@@ -170,19 +174,27 @@ class VariableParts {
     const symbol = context.program.symbolByCName(type.name);
     if (symbol?.kind === "struct") return true;
     if (symbol !== undefined) return false;
-    const fields = type.header?.fields ?? null;
-    return (
-      fields !== null &&
-      fields.length > 0 &&
-      !HeaderReading.isUnion(type.header)
+    return HeaderReading.isDefinedByFields(
+      type.header,
+      type.name,
+      context.symbolTable,
     );
   }
 
-  /** Whether `type` is a C union, one part however many members it has */
-  private static isUnion(type: TType | null): boolean {
+  /**
+   * Whether a member of `type` is within one part of it: a C union, one part
+   * however many members it has, or a struct whose fields cnx cannot see
+   */
+  private static isOnePart(
+    type: TType | null,
+    context: IAnalysisContext,
+  ): boolean {
+    if (type?.kind !== "struct" && type?.kind !== "external") return false;
+    if (HeaderReading.isUnion(type.header)) return true;
     return (
-      (type?.kind === "struct" || type?.kind === "external") &&
-      HeaderReading.isUnion(type.header)
+      !VariableParts.isStruct(type, context) &&
+      !VariableParts.isCppClass(type.name, context) &&
+      context.program.symbolByCName(type.name) === undefined
     );
   }
 
@@ -715,9 +727,19 @@ class VariableParts {
     if (VariableParts.isCppClass(type.name, context)) return [];
     const fields = type.header?.fields ?? null;
     if (fields === null || fields.length === 0) return [path];
-    // A union's members share one storage, so it is one part
-    if (HeaderReading.isUnion(type.header)) return [path];
-    for (const field of fields) {
+    // A union's members share one storage, so it is one part; and a struct
+    // whose fields cnx cannot tell are all of it is one part too
+    if (
+      !HeaderReading.isDefinedByFields(
+        type.header,
+        type.name,
+        context.symbolTable,
+      )
+    ) {
+      return [path];
+    }
+    // A field a value need not give is no part a program defines
+    for (const field of fields.filter(HeaderFieldDefinition.mustDefine)) {
       VariableParts.collect(
         VariableParts.readingType(field.type, field.info.arrayDimensions ?? []),
         VariableParts.join(path, field.name),
@@ -730,18 +752,12 @@ class VariableParts {
     return [];
   }
 
-  /** #503: a C++ class or struct, which its default constructor defines */
+  /** #503: a C++ class its construction defines, not its fields */
   private static isCppClass(
     typeName: string,
     context: IAnalysisContext,
   ): boolean {
-    return context.symbolTable
-      .getOverloads(typeName)
-      .some(
-        (symbol) =>
-          symbol.sourceLanguage === ESourceLanguage.Cpp &&
-          (symbol.kind === "struct" || symbol.kind === "class"),
-      );
+    return CppConstructorHelper.isConstructed(typeName, context.symbolTable);
   }
 
   /** `[i].[j]` for each element of an array of `dimensions` */

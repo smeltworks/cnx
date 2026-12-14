@@ -1,7 +1,8 @@
 // test-execution
 // test-adr: 071
 // The control: `mut` sources copied through a ternary and an array literal
-// compile, with no E0899, since the copy may write their object.
+// compile, with no E0899, since the copy may write their object. The handle
+// comes from the C API, which defines it (ADR-015).
 #include "opaque-dev-write.h"
 
 u8 pickOne(mut Dev a, mut Dev b, bool first) {
@@ -15,7 +16,7 @@ u8 viaArray(mut Dev d) {
 }
 
 u32 main() {
-    mut Dev none;
+    mut Dev none <- dev_open();
     u8 one <- pickOne(none, none, true);
     u8 two <- viaArray(none);
     if (one != 1) {

@@ -21,10 +21,14 @@
  * A read-only struct is never written after it is declared, so it is given
  * its value there or never.
  *
- * A header struct is asked only where its fields are every member it holds,
- * which 1.3 records (`membersListed`): not one with a member its header's
- * text does not show, an unnamed one or one a macro writes, and not a C++
- * class, whose members include its functions and what it inherits.
+ * A header struct's field is judged missing only where its fields are every
+ * member it holds, which 1.3 records (`membersListed`): not one with a member
+ * its header's text does not show, an unnamed one or one a macro writes, and
+ * not a C++ class, whose members include its functions and what it inherits.
+ * Whether a value gives every field is judged wherever cnx can tell: against
+ * each field the header shows, but a bit-field cnx cannot write (E0944,
+ * E0946); and for a C++ class only where it is an aggregate, since a
+ * constructor defines any other (#503).
  *
  * Not this rule's: a length property (E0867); a member of a value with no
  * members (E0927); a bitmap's member (E0882).
@@ -44,6 +48,7 @@ import type IChainStep from "../../types/IChainStep";
 import type IValuePositions from "../../types/IValuePositions";
 import type IOperandType from "../../types/IOperandType";
 import HeaderReading from "../../utils/HeaderReading";
+import HeaderFieldDefinition from "../../utils/HeaderFieldDefinition";
 import type ISyntaxNode from "../../types/syntax/ISyntaxNode";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpressionOf from "../../types/syntax/TExpressionOf";
@@ -56,10 +61,15 @@ import type ILexicalFrame from "../../types/ILexicalFrame";
 import type TType from "../../types/TType";
 import type ISourceSpan from "../../types/ISourceSpan";
 
-/** A struct's declared fields, where they are every member it holds */
+/** A struct's declared fields */
 interface IDeclaredStruct {
   readonly name: string;
+  /** Each field it declares that cnx can see */
   readonly fields: readonly string[];
+  /** Whether `fields` is every member, so a name it does not list is none */
+  readonly membersListed: boolean;
+  /** The fields a value of it gives: each but a bit-field cnx cannot write */
+  readonly required: readonly string[];
   /** A C union, whose initializer gives one member */
   readonly isUnion: boolean;
   readonly declaredAt: ISourceSite | undefined;
@@ -92,19 +102,27 @@ class DeclaredFieldsAnalyzer {
    * initializer took for a scope's own type of that name.
    */
   private checkInitializer(init: TExpressionOf<"structInitializer">): void {
+    const site = this.positions.sites.get(init);
     const candidates = StructInitializerType.candidatesAt(
       ValuePositions.at(this.positions.positions, init),
-      this.positions.sites.get(init),
+      site,
       init.span,
       this.context,
     );
+    // The type the walk settled carries the struct as the file that declared
+    // the destination reads it, which a header of the same name this file
+    // also includes may declare differently (#2531)
+    const destination = site?.destination ?? null;
+    const valueOf = (cName: string): IOperandType | null =>
+      destination?.typeName === cName ? destination : null;
     const cName =
-      candidates?.find((c) => this.declaredFields(c, null) !== null) ?? null;
+      candidates?.find((c) => this.declaredFields(c, valueOf(c)) !== null) ??
+      null;
     if (cName === null) return;
     for (const field of init.fields) {
-      this.check(cName, null, field.name, field);
+      this.check(cName, valueOf(cName), field.name, field);
     }
-    this.checkComplete(this.declaredFields(cName, null)!, init);
+    this.checkComplete(this.declaredFields(cName, valueOf(cName))!, init);
   }
 
   /** E0965: each field the struct declares, given a value */
@@ -114,14 +132,14 @@ class DeclaredFieldsAnalyzer {
   ): void {
     if (struct.isUnion) return;
     const given = new Set(init.fields.map((field) => field.name));
-    const leftOut = struct.fields.filter((field) => !given.has(field));
+    const leftOut = struct.required.filter((field) => !given.has(field));
     if (leftOut.length === 0) return;
     this.found.push({
       code: "E0965",
       span: init.span,
       declaredAt: struct.declaredAt,
       message: `struct initializer for '${struct.name}' leaves out ${ProseList.of(leftOut)}`,
-      helpText: `Give every field of '${struct.name}' a value: ${struct.fields.join(", ")}. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).`,
+      helpText: `Give every field of '${struct.name}' a value: ${struct.required.join(", ")}. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).`,
     });
   }
 
@@ -134,7 +152,7 @@ class DeclaredFieldsAnalyzer {
     const visit = (frame: ILexicalFrame): void => {
       for (const declaration of frame.declarations) {
         if (
-          declaration.kind === "local" &&
+          (declaration.kind === "local" || declaration.kind === "for") &&
           declaration.isConst &&
           !declaration.isAtomic &&
           declaration.initialValue === null
@@ -166,12 +184,14 @@ class DeclaredFieldsAnalyzer {
   private checkReadOnly(name: string, type: TType, at: ISourceSpan): void {
     if (type.kind !== "struct" && type.kind !== "external") return;
     const struct = this.declaredFields(type.name, null);
-    if (struct === null || struct.isUnion || struct.fields.length === 0) return;
+    if (struct === null || struct.isUnion || struct.required.length === 0) {
+      return;
+    }
     this.found.push({
       code: "E0966",
       span: at,
       aboutItsPosition: true,
-      message: `read-only '${name}' has no initializer, so its fields ${ProseList.of(struct.fields)} of '${struct.name}' are never written`,
+      message: `read-only '${name}' has no initializer, so its fields ${ProseList.of(struct.required)} of '${struct.name}' are never written`,
       helpText: `Give every field a value where '${name}' is declared, or declare it \`mut\` and write each field before it is used (ADR-015).`,
     });
   }
@@ -206,7 +226,8 @@ class DeclaredFieldsAnalyzer {
     at: ISyntaxNode,
   ): void {
     const struct = this.declaredFields(cName, value);
-    if (struct === null || struct.fields.includes(name)) return;
+    if (struct === null || !struct.membersListed) return;
+    if (struct.fields.includes(name)) return;
     this.found.push({
       code: "E0963",
       span: at.span,
@@ -234,9 +255,12 @@ class DeclaredFieldsAnalyzer {
   ): IDeclaredStruct | null {
     const struct = this.context.program.symbolByCName(cName);
     if (struct?.kind === "struct") {
+      const fields = [...struct.fields.keys()];
       return {
         name: struct.cnxScopedName,
-        fields: [...struct.fields.keys()],
+        fields,
+        membersListed: true,
+        required: fields,
         isUnion: false,
         declaredAt: BindingSite.ofSymbol(struct),
       };
@@ -247,10 +271,22 @@ class DeclaredFieldsAnalyzer {
       cName,
       OperandTyper.headerReader(this.context),
     );
-    if (!reading?.membersListed || reading.fields === null) return null;
+    if (!reading || reading.fields === null) return null;
+    const definedByFields = HeaderReading.isDefinedByFields(
+      reading,
+      cName,
+      this.context.symbolTable,
+    );
+    if (!reading.membersListed && !definedByFields) return null;
     return {
       name: cName,
       fields: reading.fields.map((field) => field.name),
+      membersListed: reading.membersListed,
+      required: definedByFields
+        ? reading.fields
+            .filter(HeaderFieldDefinition.mustDefine)
+            .map((field) => field.name)
+        : [],
       isUnion: HeaderReading.isUnion(reading),
       declaredAt:
         reading.declaration === null

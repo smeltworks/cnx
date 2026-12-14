@@ -151,6 +151,11 @@ class ClassCollector {
         templateMethods: classSyntax.templateMembers,
       }),
       ...(classSyntax.bases.length > 0 && { bases: classSyntax.bases }),
+      hasAggregateShape:
+        !classSyntax.hasBase &&
+        !classSyntax.hasVirtual &&
+        !classSyntax.hasNonPublicData &&
+        !classSyntax.hasUnnamedMember,
     };
   }
 
@@ -405,6 +410,7 @@ class ClassCollector {
         arrayDimensions.length > 0 ? arrayDimensions : undefined,
         declarator.bitWidth,
         ctx.sourceFile,
+        declarator.hasDefaultValue === true,
       );
     }
 

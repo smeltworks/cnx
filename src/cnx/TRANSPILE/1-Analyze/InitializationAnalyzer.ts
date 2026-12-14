@@ -56,6 +56,8 @@ import type TDefinitionPlace from "./types/TDefinitionPlace";
 import FunctionReference from "./helpers/FunctionReference";
 import DefinedFunction from "./helpers/DefinedFunction";
 import ArgumentWrite from "./helpers/ArgumentWrite";
+import MethodReceiver from "./helpers/MethodReceiver";
+import type IMethodWrite from "./types/IMethodWrite";
 import CHandleArgument from "./helpers/CHandleArgument";
 import OperandTyper from "../../utils/OperandTyper";
 import VariableParts from "./helpers/VariableParts";
@@ -436,6 +438,7 @@ class InitializationWalk {
       return;
     }
     if (expr.kind === "postfix") {
+      if (this.methodWrite(expr)) return;
       if (expr.primary.kind === "identifier") {
         this.read(expr.primary.name, expr.primary.span, expr.ops, expr);
       } else if (expr.primary.kind === "root") {
@@ -448,6 +451,26 @@ class InitializationWalk {
       return;
     }
     for (const read of ProgramExpressions.readsIn(expr)) this.expression(read);
+  }
+
+  /**
+   * ADR-071: a C++ method not `const` may write the object it is called on,
+   * as a C function may write what it is passed through a pointer that is not
+   * `const`, so the call defines the object rather than reading it: its
+   * arguments, then the write, then what the chain does with the result
+   */
+  private methodWrite(
+    expr: Extract<TExpression, { kind: "postfix" }>,
+  ): boolean {
+    const write = this.analyzer.methodWriteOf(expr);
+    if (write === null) return false;
+    const place = this.analyzer.placeOf(write.receiver);
+    if (place === null) return false;
+    const calls = this.analyzer.callsOf(expr);
+    this.ops(expr.ops.slice(0, write.callAt + 1), calls, expr.span);
+    this.analyzer.recordWrite(place.key, place.ops, null);
+    this.ops(expr.ops.slice(write.callAt + 1), calls, expr.span);
+    return true;
   }
 
   /**
@@ -738,6 +761,13 @@ class InitializationAnalyzer {
   }
 
   /** Each call in `chain`, by its operation */
+  /** The write a C++ method call makes to its object (MethodReceiver), or null */
+  public methodWriteOf(
+    expr: Extract<TExpression, { kind: "postfix" }>,
+  ): IMethodWrite | null {
+    return MethodReceiver.writeOf(expr, this.context);
+  }
+
   public callsOf(chain: TExpression): Map<TPostfixOpSyntax, IChainCall> {
     if (chain.kind !== "postfix") return new Map();
     const scopePath = OperandTyper.scopePathAt(chain.span, this.context);

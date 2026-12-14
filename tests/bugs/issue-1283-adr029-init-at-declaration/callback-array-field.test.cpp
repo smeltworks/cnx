@@ -31,11 +31,13 @@ uint32_t onSample(const uint32_t input) {
 
 // ADR-015 makes a read before any write E0381, so no program observes a
 // default: the snapshots assert the initializer each declaration gets.
+// Each is `mut`: a read-only struct is given every field where it is
+// declared (E0966), and that declaration would assert nothing here.
 Bank Bank_init(void) {
     Bank value = { { onSample, onSample, onSample } };
     return value;
 }
 
-extern const Bank globalBank = { { onSample, onSample, onSample } };
+Bank globalBank = { { onSample, onSample, onSample } };
 
-extern const Bank b = { { onSample, onSample, onSample } };
+Bank b = { { onSample, onSample, onSample } };

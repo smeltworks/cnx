@@ -9,7 +9,6 @@
 
 #include <stdint.h>
 
-// test-target-xfail: atmega328p cpp #1767 "non-trivial designated initializers not supported"
 // Issue #1300 review: a public struct field's array dimension is the ONLY path
 // from the header to this private enum.
 //
@@ -42,7 +41,7 @@ uint32_t Internal__measure(const Internal__Buffer& b) {
 }
 
 int main(void) {
-    const Internal__Buffer b = { .len = 3U };
+    const Internal__Buffer b = { .data = {0U, 0U}, .len = 3U };
     const uint32_t got = Internal__measure(b);
     if (got != 3) {
         return 1;

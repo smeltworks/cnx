@@ -8,10 +8,17 @@
 #include <stdint.h>
 
 // ADR-014: Basic struct declaration
-// Tests: struct definition and declaration
+// Tests: struct definition and declaration. A struct declared with no
+// initializer is `mut` and written field by field (ADR-015).
 /* Scope: StructDecl */
 
 int main(void) {
-    const Point p = {};
-    const StructDecl__Color c = {};
+    Point p = {};
+    p.x = 0;
+    p.y = 0;
+    StructDecl__Color c = {};
+    c.r = 0U;
+    c.g = 0U;
+    c.b = 0U;
+    c.a = 0U;
 }

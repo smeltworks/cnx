@@ -12,13 +12,15 @@
 // value-initialization (= {}) zero-initializes every field including the enum.
 // ADR-015 makes a read before any write E0381, so no program observes a
 // default: the snapshots assert the initializer each declaration gets.
+// Each struct is `mut`: a read-only struct is given every field where it
+// is declared (E0966), and that declaration would assert nothing here.
 TInput TInput_init(void) {
     TInput value = { EValueId__VALUE_A, {} };
     return value;
 }
 
 // No initializer -> generator emits the zero initializer for the struct.
-extern const TInput input = { EValueId__VALUE_A, {} };
+TInput input = { EValueId__VALUE_A, {} };
 
 // Array of enum-first structs: same zero-init path, same C++ {0} bug.
-extern const TInput inputs[2] = { { EValueId__VALUE_A, {} }, { EValueId__VALUE_A, {} } };
+TInput inputs[2] = { { EValueId__VALUE_A, {} }, { EValueId__VALUE_A, {} } };

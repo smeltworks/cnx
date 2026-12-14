@@ -38,7 +38,7 @@ const uint32_t STATUS_BIT = 7U;
 
 /* Scope: ConstExprChain */
 
-ConstExprChain__Sensor sensors[4] = {0};
+ConstExprChain__Sensor sensors[4] = {{ .id = 0U, .data = 0U }, { .id = 0U, .data = 0U }, { .id = 0U, .data = 0U }, { .id = 0U, .data = 0U }};
 
 int main(void) {
     sensors[INDEX_0].id = 100U;

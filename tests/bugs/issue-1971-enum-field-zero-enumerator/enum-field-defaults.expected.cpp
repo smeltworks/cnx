@@ -13,6 +13,8 @@
 // at any depth and in any struct, with or without a callback field.
 // ADR-015 makes a read before any write E0381, so no program observes a
 // default: the snapshots assert the initializer each declaration gets.
+// Each struct is `mut`: a read-only struct is given every field where it
+// is declared (E0966), and that declaration would assert nothing here.
 uint32_t tickDefault(void) {
     return 10U;
 }
@@ -32,14 +34,14 @@ Modes Modes_init(void) {
     return value;
 }
 
-extern const Inner standalone = { Mode__IDLE };
+Inner standalone = { Mode__IDLE };
 
 extern const Mode bare = Mode__IDLE;
 
 extern const Mode globalModes[3] = { Mode__IDLE, Mode__IDLE, Mode__IDLE };
 
-extern const Holder h = { tickDefault, Mode__IDLE, { Mode__IDLE } };
+Holder h = { tickDefault, Mode__IDLE, { Mode__IDLE } };
 
-extern const Modes modes = { { Mode__IDLE, Mode__IDLE, Mode__IDLE }, { { Mode__IDLE }, { Mode__IDLE } } };
+Modes modes = { { Mode__IDLE, Mode__IDLE, Mode__IDLE }, { { Mode__IDLE }, { Mode__IDLE } } };
 
 extern const Mode localModes[2] = { Mode__IDLE, Mode__IDLE };

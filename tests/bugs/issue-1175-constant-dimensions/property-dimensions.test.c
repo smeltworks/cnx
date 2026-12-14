@@ -22,7 +22,7 @@ const uint8_t src[3] = {0};
 
 const uint8_t sized[4] = {0};
 
-const Config cfg = {0};
+const Config cfg = { .data = {0U, 0U, 0U, 0U, 0U, 0U} };
 
 const uint8_t byCount[3] = {0};
 

@@ -29,6 +29,8 @@ uint32_t onSample(const uint32_t input) {
 
 // ADR-015 makes a read before any write E0381, so no program observes a
 // default: the snapshots assert the initializer each declaration gets.
+// Each is `mut`: a read-only struct is given every field where it is
+// declared (E0966), and that declaration would assert nothing here.
 Inner Inner_init(void) {
     Inner value = { onSample, {} };
     return value;
@@ -39,6 +41,6 @@ Outer Outer_init(void) {
     return value;
 }
 
-extern const Outer globalOuter = { { onSample, {} }, { { onSample, {} }, { onSample, {} } } };
+Outer globalOuter = { { onSample, {} }, { { onSample, {} }, { onSample, {} } } };
 
-extern const Outer o = { { onSample, {} }, { { onSample, {} }, { onSample, {} } } };
+Outer o = { { onSample, {} }, { { onSample, {} }, { onSample, {} } } };

@@ -64,7 +64,11 @@ int main(void) {
     transforms[0].scale.y = 1.0;
     transforms[0].scale.z = 1.0;
     transforms[1].position.x = 0.0;
+    transforms[1].position.y = 0.0;
+    transforms[1].position.z = 0.0;
     transforms[1].scale.x = 0.0;
+    transforms[1].scale.y = 0.0;
+    transforms[1].scale.z = 0.0;
     const float sumX = addF32(transforms[0U].position.x, transforms[0U].scale.x);
     const float sumY = addF32(transforms[0U].position.y, transforms[0U].scale.y);
     const float sumZ = addF32(transforms[0U].position.z, transforms[0U].scale.z);

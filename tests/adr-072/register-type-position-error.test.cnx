@@ -35,7 +35,7 @@ scope Shadow {
         u32 dr;
     }
 
-    GpioPort held;
+    GpioPort held <- { dr: 0 };
 }
 
 // A scoped variable named like the register type shadows no type
@@ -77,6 +77,6 @@ u32 cast(u32 raw) {
 void main() {
     GpioPort local;
     for (GpioPort p <- GPIO1; GPIO1.DR = 0; ) {}
-    Ok fine;
+    Ok fine <- { dr: 0 };
     GPIO1.DR <- 1;
 }

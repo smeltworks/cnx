@@ -4,7 +4,7 @@
 // once, and compiles: it has no include guard.
 #include "bare-config.hpp"
 
-Bare.Config config;
+Bare.Config config <- { rate: 3 };
 
 u32 rate() {
     return 3;

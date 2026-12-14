@@ -44,8 +44,10 @@ const uint8_t bfBits[5] = {0};
 /* Scope: Box */
 
 uint32_t Box__count(void) {
-    const Slots s = {0};
-    return 3;
+    Slots s = {0};
+    const uint32_t elements = 3;
+    s = (Slots){ .f = {0U, 0U, 0U} };
+    return elements;
 }
 
 uint32_t sizeName(const uint32_t n) {
@@ -70,8 +72,8 @@ uint32_t sizeName(const uint32_t n) {
 }
 
 int main(void) {
-    const Cfg c = {0};
-    const Outer o = {0};
+    Cfg c = {0};
+    Outer o = {0};
     if (5 != 5) {
         return 1U;
     }
@@ -117,7 +119,7 @@ int main(void) {
     if (1 != 1) {
         return 15U;
     }
-    const Slots s = {0};
+    Slots s = {0};
     if (3 != 3) {
         return 16U;
     }
@@ -132,7 +134,7 @@ int main(void) {
     if (2 != 2) {
         return 19U;
     }
-    const BF bf = {0};
+    BF bf = {0};
     if (3 != 3) {
         return 20U;
     }
@@ -146,5 +148,9 @@ int main(void) {
     if (bitNamed != 3) {
         return 23U;
     }
+    c = (Cfg){ .a = 0U, .b = 0U };
+    o = (Outer){ .inner = (Cfg){ .a = 0U, .b = 0U }, .arr = {0U, 0U, 0U}, .i = 0 };
+    s = (Slots){ .f = {0U, 0U, 0U} };
+    bf = (BF){ .a = 0U, .b = 0U };
     return 0U;
 }

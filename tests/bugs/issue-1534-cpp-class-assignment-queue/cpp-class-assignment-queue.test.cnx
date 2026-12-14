@@ -52,6 +52,7 @@ u32 main() {
 
     // Struct field assignment
     mut Holder h;
+    h.n <- 0;
     h.c <- { value: 5 };
     if (h.c.value != 5) {
         return 5;

@@ -18,6 +18,11 @@ interface ICppClassSyntax {
   readonly hasBitField: boolean;
   /** `union { ... };`, a member whose fields `members` does not list */
   readonly hasUnnamedMember: boolean;
+  /**
+   * A data member a designated initializer cannot name: one under
+   * `private:` or `protected:`, or in a `class` before any label
+   */
+  readonly hasNonPublicData: boolean;
   /** #2473 review: its member templates, which 1.3 does not declare */
   readonly templateMembers: readonly ICppMemberTemplate[];
   /** #2510 review: the enums its body defines, whose constants it scopes */

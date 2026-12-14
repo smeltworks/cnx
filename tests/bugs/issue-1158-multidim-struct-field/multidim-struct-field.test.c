@@ -27,7 +27,7 @@
 uint8_t topLevel[2][3] = {0};
 
 int main(void) {
-    Grid g = {0};
+    Grid g = { .cells = {{0U, 0U, 0U}, {0U, 0U, 0U}} };
     g.cells[1][2] = 42U;
     g.cells[0][0] = 7U;
     topLevel[1][2] = 42U;

@@ -43,7 +43,15 @@ struct Buffer {
 }
 
 i32 main() {
-    mut Buffer b;
+    mut Buffer b <- {
+        plain: [0*],
+        hex: [0*],
+        binary: [0*],
+        constRef: [0*],
+        addLiteral: [0*],
+        addConst: [0*],
+        byteLengthDim: [0*]
+    };
     b.plain[7] <- 1;
     b.hex[15] <- 2;
     b.binary[3] <- 3;

@@ -26,7 +26,7 @@ Flags shadowed = 0;
 Flags Sc__pfl = 0;
 Holder Sc__ps = { .fl = 0, .fls = {0} };
 static Flags Sc__fl = {};
-static Holder Sc__gs = {};
+static Holder Sc__gs = { .fl = 0, .fls = {0} };
 
 void Sc__setC(void) {
     Sc__gs.fls[0] = (uint8_t)((Sc__gs.fls[0] & ~(1U << 5)) | (1U << 5));

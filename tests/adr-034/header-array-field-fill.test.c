@@ -12,21 +12,21 @@
 #include <stdint.h>
 
 int main(void) {
-    const CBank bank = { .data = {7U, 7U, 7U, 7U} };
+    const CBank bank = { .data = {7U, 7U, 7U, 7U}, .regs = {{ .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0 }, { .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0 }} };
     if (bank.data[0U] != 7) {
         return 1U;
     }
     if (bank.data[3U] != 7) {
         return 2U;
     }
-    const CBank listed = { .data = {1U, 2U, 3U, 4U} };
+    const CBank listed = { .data = {1U, 2U, 3U, 4U}, .regs = {{ .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0 }, { .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0 }} };
     if (listed.data[1U] != 2) {
         return 3U;
     }
     if (listed.data[3U] != 4) {
         return 4U;
     }
-    const CNamed named = { .octal = {5U, 5U, 5U, 5U, 5U, 5U, 5U, 5U} };
+    const CNamed named = { .octal = {5U, 5U, 5U, 5U, 5U, 5U, 5U, 5U}, .name = {0}, .tag = {0} };
     if (named.octal[7U] != 5) {
         return 5U;
     }

@@ -82,6 +82,8 @@ int main(void) {
     }
     Person charlie = {};
     cnx_string_copy(charlie.name, "Alice", 64U);
+    cnx_string_copy(charlie.bio, "", 128U);
+    charlie.age = 0U;
     if (strcmp(alice.name, charlie.name) != 0) {
         return 12;
     }
@@ -118,6 +120,8 @@ int main(void) {
     }
     Person emptyPerson = {};
     cnx_string_copy(emptyPerson.name, "", 64U);
+    cnx_string_copy(emptyPerson.bio, "", 128U);
+    emptyPerson.age = 0U;
     if ((uint32_t) strlen(emptyPerson.name) != 0) {
         return 21;
     }

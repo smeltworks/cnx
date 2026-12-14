@@ -13,8 +13,8 @@ struct Local {
     HeaderPoint g;
 }
 
-HeaderPoint direct <- { a: 1, zz: 2 };
-Local own <- { g: { a: 1, nope: 3 } };
+HeaderPoint direct <- { a: 1, zz: 2, flag: 0, spare: 0 };
+Local own <- { g: { a: 1, nope: 3, flag: 0, spare: 0 } };
 HeaderVariant variant <- { kind: 1, i: 2 };
 
 i32 named(HeaderNamed n) {
@@ -22,16 +22,21 @@ i32 named(HeaderNamed n) {
 }
 
 i32 f(HeaderFramed framed, HeaderTraced traced) {
-    mut HeaderPoint local <- { a: 1, flag: 1 };
+    mut HeaderPoint local <- { a: 1, flag: 1, spare: 0 };
     local.zz <- 2;
     u32 bit <- local.flag + traced.trace;
-    for (mut HeaderPoint c <- { a: 0, nope: 0 }; c.a < 4; c.a +<- 1) {}
+    for (mut HeaderPoint c <- {
+        a: 0,
+        nope: 0,
+        flag: 0,
+        spare: 0
+    }; c.a < 4; c.a +<- 1) {}
     i32 controls <- variant.i + framed.id + local.a;
     return direct.missing + own.g.absent + controls;
 }
 
 scope S {
-    HeaderPoint member <- { a: 1, other: 2 };
+    HeaderPoint member <- { a: 1, other: 2, flag: 0, spare: 0 };
 
     public i32 method() {
         return member.gone + member.a;

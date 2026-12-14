@@ -6,6 +6,8 @@
 #include "handler_sizes.h"
 // ADR-015 makes a read before any write E0381, so no program observes a
 // default: the snapshots assert the initializer each declaration gets.
+// Each is `mut`: a read-only struct is given every field where it is
+// declared (E0966), and that declaration would assert nothing here.
 
 u32 onSample(u32 input) {
     return input + 1;
@@ -20,6 +22,6 @@ struct Bank {
     Inner[N_INNERS] inners;
 }
 
-Bank globalBank;
+mut Bank globalBank;
 
-Bank b;
+mut Bank b;

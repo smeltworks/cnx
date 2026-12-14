@@ -1069,6 +1069,7 @@ class SymbolTable implements IResolvedSymbols {
    * @param arrayDimensions Optional array dimensions - numbers for resolved, strings for macros
    * @param bitWidth A bit-field's declared width (#1975 review)
    * @param sourceFile The file that declares the struct (#2474)
+   * @param hasDefaultValue A C++ default member initializer (ADR-015)
    */
   addStructField(
     structName: string,
@@ -1077,6 +1078,7 @@ class SymbolTable implements IResolvedSymbols {
     arrayDimensions: readonly (number | string)[] | undefined,
     bitWidth: number | string | undefined,
     sourceFile: string,
+    hasDefaultValue = false,
   ): void {
     let fields = this.structFields.get(structName);
     if (!fields) {
@@ -1089,6 +1091,7 @@ class SymbolTable implements IResolvedSymbols {
       type: fieldType,
       arrayDimensions: arrayDimensions ? [...arrayDimensions] : undefined,
       ...(bitWidth !== undefined && { bitWidth }),
+      ...(hasDefaultValue && { hasDefaultValue }),
     };
     fields.set(fieldName, info);
     this.fieldsDeclaredIn(structName, sourceFile).set(fieldName, info);

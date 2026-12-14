@@ -32,10 +32,12 @@ Outer g = {0};
 
 int main(void) {
     Outer o = {0};
+    o.id = 0U;
     cnx_string_copy(o.inner.name, "hi", 8U);
     if (strcmp(o.inner.name, "hi") != 0) {
         return 1U;
     }
+    g.id = 0U;
     cnx_string_copy(g.inner.name, "glob", 8U);
     if (strcmp(g.inner.name, "glob") != 0) {
         return 2U;

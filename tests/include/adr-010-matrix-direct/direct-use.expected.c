@@ -30,7 +30,7 @@
 Reading gReading = {0};
 
 /* Scope: Consumer */
-static const Reading Consumer__cached = {0};
+static const Reading Consumer__cached = { .value = 0U };
 
 uint32_t Consumer__read(void) {
     return readSensor();

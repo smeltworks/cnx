@@ -91,6 +91,7 @@ int main(void) {
     if (matrix[1U][1U].flag != false) {
         return 14U;
     }
+    matrix[0][1] = (MixedData){ .byteVal = 0U, .shortVal = 0U, .intVal = 0U, .signedByte = 0, .signedShort = 0, .signedInt = 0, .flag = false };
     matrix[0][1].byteVal = 100U;
     matrix[0][1].byteVal = cnx_clamp_add_u8(matrix[0][1].byteVal, 50U);
     if (matrix[0U][1U].byteVal != 150) {

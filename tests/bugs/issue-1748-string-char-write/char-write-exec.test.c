@@ -40,9 +40,12 @@ char s[9] = "";
 const char t[9] = "QRS";
 
 int main(void) {
+    gp.bits = 0U;
     cnx_string_copy(gp.name, "abc", 8U);
     cnx_string_copy(names[1], "abc", 8U);
+    parr[0].bits = 0U;
     cnx_string_copy(parr[0].name, "", 8U);
+    parr[1].bits = 0U;
     cnx_string_copy(parr[1].name, "abc", 8U);
     cnx_string_copy(s, "hello", 8U);
     gp.name[0] = 'J';

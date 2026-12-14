@@ -20,7 +20,7 @@ scope Regs {
 }
 
 u32 main() {
-    Regs.Block b;
+    mut Regs.Block b <- { flags: 0, data: [0*] };
     b.flags <- 0;
     b.data[0] <- 1;
 

@@ -367,7 +367,7 @@ struct SensorReading {
     u8 status;
 }
 
-SensorReading reading;
+mut SensorReading reading;
 u32 bits <- reading.bit_length;        // 88 (32 + 32 + 16 + 8)
 u32 bytes <- reading.byte_length;      // 11 (sum of field sizes, no padding)
 u32 fields <- reading.element_count;   // 4 (number of fields)

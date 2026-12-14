@@ -113,7 +113,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // from its declarator: `typedef void Notify(void *context);` is one and
 // `typedef __typeof__(1) IntLike;` is not, where both were guessed from the
 // spelling. An entry written before holds neither under an unchanged shape.
-const CACHE_VERSION = 37;
+// 38: a C++ class records whether it has an aggregate's shape, which decides
+// whether its fields define it, and a field its default member initializer
+// (ADR-015); an entry written before holds neither.
+const CACHE_VERSION = 38;
 
 const TRANSPILER_VERSION = packageJson.version;
 

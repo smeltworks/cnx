@@ -8,37 +8,37 @@
        help: Inside a scope its members are reached through `this.`; the scope's name is for the outside. `global.` is allowed when the qualification is deliberate.
 61:15 error[E0435]: Cannot reference own scope 'Device' by name; use 'this.controllers' instead of 'Device.controllers'
        help: Inside a scope its members are reached through `this.`; the scope's name is for the outside. `global.` is allowed when the qualification is deliberate.
-69:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+72:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-70:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
-       help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-71:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+73:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
 74:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-75:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+77:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
 78:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-79:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+81:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-80:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+82:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-101:19 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+83:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-102:15 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+104:19 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-103:15 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+105:15 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-104:16 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+106:15 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-110:8 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+107:16 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-111:8 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+113:8 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-115:21 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+114:8 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-118:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+118:21 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
-119:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+121:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
+       help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.
+122:4 error[E0436]: Cannot access private member 'controllers' of scope 'Device' from outside the scope
        help: Only public members are accessible outside their scope. Mark it `public`, or reach it through a public member.

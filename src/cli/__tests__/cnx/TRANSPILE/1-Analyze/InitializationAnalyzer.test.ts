@@ -85,6 +85,7 @@ describe("InitializationAnalyzer", () => {
         name: "CppMessage",
         unqualifiedName: "CppMessage",
         kind: "class",
+        hasAggregateShape: false,
         sourceLanguage: ESourceLanguage.Cpp,
         sourceFile: "CppMessage.hpp",
         span: TestSourceSpan.at(1),

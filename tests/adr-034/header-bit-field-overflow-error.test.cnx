@@ -21,8 +21,22 @@ void main() {
     r.flag <- 1;
     r.count <- 13;
     r.fast <- 256 >> 8;
-    CReg built <- { mode: 7, level: -4 };
-    CBank partial <- { regs: [{ mode: 7 }, { mode: 0 }], data: [1, 2, 0, 0] };
+    CReg built <- {
+        mode: 7,
+        level: -4,
+        wide: 0,
+        flag: 0,
+        rest: 0,
+        count: 0,
+        fast: 0
+    };
+    CBank partial <- {
+        regs: [
+            { mode: 7, wide: 0, level: 0, flag: 0, rest: 0, count: 0, fast: 0 },
+            { mode: 0, wide: 0, level: 0, flag: 0, rest: 0, count: 0, fast: 0 }
+        ],
+        data: [1, 2, 0, 0]
+    };
 
     // ASSERTIONS
     r.mode <- 13;
@@ -30,7 +44,32 @@ void main() {
     r.level <- -5;
     r.flag <- 2;
     r.fast <- 0xFFFFFFFF + 1;
-    CReg init <- { mode: 13 };
-    COuter outer <- { reg: { level: 4 }, tag: 1 };
-    CBank bank <- { regs: [{ mode: 1 }, { mode: 13 }] };
+    CReg init <- {
+        mode: 13,
+        wide: 0,
+        level: 0,
+        flag: 0,
+        rest: 0,
+        count: 0,
+        fast: 0
+    };
+    COuter outer <- {
+        reg: {
+            level: 4,
+            mode: 0,
+            wide: 0,
+            flag: 0,
+            rest: 0,
+            count: 0,
+            fast: 0
+        },
+        tag: 1
+    };
+    CBank bank <- {
+        regs: [
+            { mode: 1, wide: 0, level: 0, flag: 0, rest: 0, count: 0, fast: 0 },
+            { mode: 13, wide: 0, level: 0, flag: 0, rest: 0, count: 0, fast: 0 }
+        ],
+        data: [0*]
+    };
 }

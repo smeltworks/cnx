@@ -8,7 +8,15 @@
 
 #include "header-bit-field.h"
 
-mut CReg r;
+mut CReg r <- {
+    mode: 0,
+    wide: 0,
+    level: 0,
+    flag: 0,
+    rest: 0,
+    count: 0,
+    fast: 0
+};
 
 void main() {
     u8 m <- 5;
@@ -20,16 +28,62 @@ void main() {
     r.count <- m;
     r.fast <- m[0, 3];
     r.fast <- 256 >> 8;
-    CReg built <- { mode: m[0, 3], count: m };
-    COuter nested <- { reg: { mode: m[0, 3] }, tag: 1 };
+    CReg built <- {
+        mode: m[0, 3],
+        count: m,
+        wide: 0,
+        level: 0,
+        flag: 0,
+        rest: 0,
+        fast: 0
+    };
+    COuter nested <- {
+        reg: {
+            mode: m[0, 3],
+            wide: 0,
+            level: 0,
+            flag: 0,
+            rest: 0,
+            count: 0,
+            fast: 0
+        },
+        tag: 1
+    };
 
     // ASSERTIONS
     r.mode <- m;
     u8 narrow <- r.wide;
     i8 signed <- r.mode;
     r.fast <- m;
-    CReg init <- { mode: m };
-    COuter outer <- { reg: { mode: m }, tag: 1 };
+    CReg init <- {
+        mode: m,
+        wide: 0,
+        level: 0,
+        flag: 0,
+        rest: 0,
+        count: 0,
+        fast: 0
+    };
+    COuter outer <- {
+        reg: {
+            mode: m,
+            wide: 0,
+            level: 0,
+            flag: 0,
+            rest: 0,
+            count: 0,
+            fast: 0
+        },
+        tag: 1
+    };
     u64 big <- 5;
-    CReg whole <- { count: big };
+    CReg whole <- {
+        count: big,
+        mode: 0,
+        wide: 0,
+        level: 0,
+        flag: 0,
+        rest: 0,
+        fast: 0
+    };
 }

@@ -23,7 +23,7 @@ const uint32_t B = 4U;
 
 const uint8_t table[4] = {0};
 
-const Packet packet = {0};
+const Packet packet = { .data = {0U, 0U, 0U, 0U} };
 
 /* Scope: Buffer */
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */

@@ -45,7 +45,7 @@ struct Batch {
 }
 
 u32 okArrayField() {
-    Batch b;
+    mut Batch b;
     b.samples[0].t <- 1;
     return b.samples.type_element_count;
 }

@@ -28,7 +28,7 @@ u32 measureDirect(Pair cfg) {
 u32 measureLocalMember(Pair cfg) {
     u32 flag <- 1;
     if (flag = 1) {
-        Pair cfg;
+        Pair cfg <- { a: 0, b: 0 };
         if (cfg.a.type_byte_length != 1) {
             return 5;
         }

@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "packs-interface.h"
 
 #ifdef __cplusplus
@@ -26,6 +27,8 @@ extern Tally sharedTally;
 extern Signal sharedSignal;
 
 /* Function prototypes */
+uint32_t readNothing(void);
+uint8_t checkNothing(void);
 Pack givePack(void);
 
 #ifdef __cplusplus

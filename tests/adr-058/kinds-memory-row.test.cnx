@@ -59,7 +59,7 @@ u32 main() {
     if (arr.memory_element_count != 3) {
         return 11;
     }
-    Cfg[2] two;
+    Cfg[2] two <- [{ a: 0, b: 0 }, { a: 0, b: 0 }];
     if (two.memory_byte_length != Cfg.memory_byte_length * 2) {
         return 12;
     }

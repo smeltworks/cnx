@@ -298,6 +298,14 @@ function runAnalyzers(
       run: () => new TypeDeclarationAnalyzer(context).analyze(),
     },
     {
+      // Before the declared-field, initialization, call and essential-type
+      // analyses: a type that denotes nothing feeds an unknown type into
+      // every later question, so the diagnostics after it would name a
+      // consequence rather than the cause.
+      label: "undefined type references (#1312)",
+      run: () => new UndeclaredTypeAnalyzer(context).analyze(parsed.program),
+    },
+    {
       // Before any rule reads a field's type, so a name the struct does not
       // declare is reported as itself rather than as an unknown type; and
       // before initialization, so a struct given part of a value is
@@ -315,13 +323,6 @@ function runAnalyzers(
         new InitializationAnalyzer(context, options.definitions).analyze(
           parsed.program,
         ),
-    },
-    {
-      // Before the call and essential-type analyses: a type that denotes
-      // nothing feeds an unknown type into every later question, so the
-      // diagnostics after it would name a consequence rather than the cause.
-      label: "undefined type references (#1312)",
-      run: () => new UndeclaredTypeAnalyzer(context).analyze(parsed.program),
     },
     {
       // After the undefined-type check, so every type it reads denotes one

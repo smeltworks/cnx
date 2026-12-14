@@ -5,11 +5,11 @@
 // file writes it is E0381 in every context that can read it (direct include).
 #include "adr-044-bounded.cnx"
 
-Panel copiedPanel <- fixedPanel;
+u8 copiedLevel <- fixedLevel;
 Panel copiedFull <- fullPanel;
 
 scope Gauge {
-    public Panel inner <- fixedPanel;
+    public u8 inner <- fixedLevel;
     public Panel innerFull <- fullPanel;
 
     u8 read() {
@@ -31,7 +31,10 @@ u8 primed() {
     return sharedDial.level;
 }
 
+// Tagging every panel leaves each bounded width unwritten, and a struct is
+// read whole (ADR-015)
 u8 panel() {
+    tagPanels();
     u8 tag <- sharedPanel.tag;
     u8 second <- sharedPanels[1].tag;
     return tag + second + sharedPanel.width + sharedPanels[0].width;

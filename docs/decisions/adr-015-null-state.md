@@ -112,6 +112,40 @@ it, a read of any member reads it, and its initializer gives one member. An elem
 array of structs is a struct of its own: `pairs[0]` is defined once each of its fields is,
 whatever `pairs[1]` holds.
 
+A struct a C or C++ header declares follows the same rule wherever cnx can tell what defines
+it. cnx does not judge what it cannot see, and it does not fix the header:
+
+- A C struct whose header's text shows every member, and a C++ aggregate, are defined by
+  their fields.
+- A C++ class with a constructor, a base, a virtual member or a field that is not public is
+  defined by its construction, so none of its fields is judged.
+- A C struct with a member its header's text does not show, one with no name or one a macro
+  writes, has fields cnx cannot name, so it is one part: a write of any member of it writes
+  it, and its initializer is not checked.
+- A field the header gives a value, or cnx cannot, is not one the program must write: a C++
+  field with a default member initializer (`int32_t b = 7;`), and a bit-field whose sign the
+  compiler chooses (E0944) or whose width cnx cannot read (E0946).
+- A call of a C++ method that is not `const` may write the object it is called on (ADR-071),
+  as a C function may write what it is passed through a pointer that is not `const`, so it
+  defines the object. A call of a `const` method reads it.
+- A field whose struct type has no name, so cnx cannot read that struct's fields, is one part:
+  a write of any member of it writes it.
+
+```cnx
+// agg.hpp: struct Agg { int32_t a; int32_t b; int32_t size() const; void reset(); };
+Agg g <- { a: 1 }; // ERROR E0965: struct initializer for 'Agg' leaves out 'b'
+Agg h <- { a: 1, b: 2 }; // OK
+i32 n <- h.size(); // OK: a member function is no field
+
+mut Agg half;
+half.a <- 1;
+i32 m <- half.size(); // ERROR E0381: a const method reads 'half', and 'half.b' is not written
+
+mut Agg reset;
+reset.reset(); // defines 'reset': the method is not const
+i32 k <- reset.a; // OK
+```
+
 ### Across Function Calls
 
 A global or a scope variable is judged across calls, by what each function does to it. Every
@@ -662,6 +696,72 @@ No cell is `off`: a read can stand in every context, a file-scope initializer an
 member's included, and the value it reads can be declared in this file or in one it includes.
 The cells where the read itself sits in an included file are `warn`: reachable, and not yet
 covered.
+
+<!-- MATRIX-SEVERITY code: E0965 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+E0965 is decided against the struct's declaration -- which fields it has -- so its imported
+columns count the include hops to the struct, a C header's included.
+
+<!-- MATRIX-SEVERITY code: E0966 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+E0966 is about the declaration it is reported at, which no other file's declaration answers, so
+it cannot occupy an imported column; its cross-file case is the provider side.
 
 ## References
 

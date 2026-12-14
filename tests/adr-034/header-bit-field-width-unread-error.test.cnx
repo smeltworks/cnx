@@ -9,14 +9,37 @@
 mut WReg r;
 void main() {
     r.mode <- 1;
-    // NEGATIVE CONTROLS -- each stays silent.
+    // NEGATIVE CONTROLS -- each stays silent. The fields cnx can write are
+    // every field the struct must be given (ADR-015).
     r.sum <- 7;
+    r.five <- 0;
+    r.wide <- 0;
+    r.rest <- 0;
+    r.lit <- 0;
+    r.paren <- 0;
     u8 m <- r.mode;
-    WReg fits <- { sum: 7, mode: 1 };
+    WReg fits <- {
+        sum: 7,
+        mode: 1,
+        five: 0,
+        wide: 0,
+        rest: 0,
+        lit: 0,
+        paren: 0
+    };
 
     // ASSERTIONS
     r.sized <- 1;
     u8 s <- r.sized;
-    WReg init <- { sum: 7, sized: 1 };
+    WReg init <- {
+        sum: 7,
+        sized: 1,
+        five: 0,
+        mode: 0,
+        wide: 0,
+        rest: 0,
+        lit: 0,
+        paren: 0
+    };
     r.late <- 1;
 }

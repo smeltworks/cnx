@@ -35,6 +35,10 @@ int main(void) {
     bytes.data[1] = 0x20U;
     bytes.data[2] = 0x30U;
     bytes.data[3] = 0x40U;
+    bytes.data[4] = 0U;
+    bytes.data[5] = 0U;
+    bytes.data[6] = 0U;
+    bytes.data[7] = 0U;
     if (bytes.len != 4) {
         return 1U;
     }
@@ -55,6 +59,7 @@ int main(void) {
     words.values[0] = 1000U;
     words.values[1] = 2000U;
     words.values[2] = 3000U;
+    words.values[3] = 0U;
     if (words.count != 3) {
         return 6U;
     }
@@ -71,6 +76,8 @@ int main(void) {
     longs.cap = 2U;
     longs.items[0] = 100000U;
     longs.items[1] = 200000U;
+    longs.items[2] = 0U;
+    longs.items[3] = 0U;
     if (longs.cap != 2) {
         return 10U;
     }

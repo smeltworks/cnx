@@ -26,7 +26,7 @@ scope Sc {
     public mut Flags pfl <- 0;
     public mut Holder ps <- { fl: 0, fls: [0*] };
     mut Flags fl;
-    mut Holder gs;
+    mut Holder gs <- { fl: 0, fls: [0*] };
 
     public void setC() {
         gs.fls[0].C <- true;

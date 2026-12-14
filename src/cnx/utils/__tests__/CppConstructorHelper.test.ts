@@ -20,6 +20,7 @@ const tableWith = (
   table.addCppSymbol({
     ...AT,
     kind: "class",
+    hasAggregateShape: false,
     name: "Outer::Widget",
     unqualifiedName: "Widget",
     parent: "Outer",

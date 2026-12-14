@@ -26,9 +26,11 @@ typedef struct Outer__Nested {
 } Outer__Nested;
 
 /* External variables */
-extern const Ticker globalTicker;
-extern const Ticker globalTickers[2];
-extern const Remote globalRemote;
+extern Ticker globalTicker;
+extern Ticker globalTickers[2];
+extern Remote globalRemote;
+extern Ticker Outer__member;
+extern Outer__Nested Outer__nestedMember;
 
 /* Function prototypes */
 uint32_t tickDefault(void);

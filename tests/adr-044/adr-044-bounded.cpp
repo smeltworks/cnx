@@ -50,14 +50,21 @@ Panel Panel_init(void) {
     return value;
 }
 
-// Its initializer leaves the bounded width out, and so undefined
-Panel sharedPanel = { .width = 1U, .tag = 3U };
+// Declared bare, so a read of either is E0381 until every field is written,
+// and tagging each leaves the bounded width unwritten
+Panel sharedPanel = { 1U, {} };
 
-// Each element's initializer leaves the bounded width out
-Panel sharedPanels[2] = {{ .width = 1U, .tag = 1U }, { .width = 1U, .tag = 2U }};
+Panel sharedPanels[2] = { { 1U, {} }, { 1U, {} } };
 
-// Read-only, so its width is never written; and a control that writes it
-extern const Panel fixedPanel = { .width = 1U, .tag = 4U };
+void tagPanels(void) {
+    sharedPanel.tag = 3U;
+    sharedPanels[0].tag = 1U;
+    sharedPanels[1].tag = 2U;
+}
+
+// Read-only and declared bare, so never written (a read-only struct cannot
+// be declared so: E0966); and a control that is given every field
+extern const uint8_t fixedLevel = 10U;
 
 extern const Panel fullPanel = { .width = 2U, .tag = 4U };
 

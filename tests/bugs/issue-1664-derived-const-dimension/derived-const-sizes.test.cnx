@@ -15,7 +15,7 @@ struct Packet {
 }
 
 u8[B] table;
-Packet packet;
+Packet packet <- { data: [0*] };
 
 scope Buffer {
     public u32 C <- B;

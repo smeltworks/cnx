@@ -44,6 +44,16 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 Buffer buf = {0};
 
 int main(void) {
+    /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
+    const uint8_t cnx_tmp0[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
+    for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 8U; cnx_tmp1++) {
+        buf.data[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+    }
+    /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
+    const int32_t cnx_tmp2[4] = {0};
+    for (uint32_t cnx_tmp3 = 0U; cnx_tmp3 < 4U; cnx_tmp3++) {
+        buf.counts[cnx_tmp3] = cnx_tmp2[cnx_tmp3];
+    }
     buf.data[0] = 50U;
     buf.data[1] = 100U;
     buf.counts[0] = 1000;

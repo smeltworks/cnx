@@ -1,42 +1,33 @@
-21:19 error[E0381]: use of 'fixedSlot' reads bounded 'fixedSlot.width' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'fixedSlot.width' a value where 'fixedSlot' is declared
-47:14 error[E0381]: use of bounded 'circle' before it is written
+24:18 error[E0381]: use of bounded 'fixedLevel' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'fixedLevel' a value where 'fixedLevel' is declared
+50:14 error[E0381]: use of bounded 'circle' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
-48:12 error[E0381]: use of bounded 'channel' before it is written
+51:12 error[E0381]: use of bounded 'channel' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'channel' a value where 'channel' is declared
-58:12 error[E0381]: use of bounded 'slot.width' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'slot.width' a value where 'slot' is declared
-59:20 error[E0381]: use of 'slot' reads bounded 'slot.width' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'slot.width' a value where 'slot' is declared
-97:26 error[E0381]: use of bounded 'either' before it is written
+61:12 error[E0381]: use of 'slot.tag' before 'slot' is fully defined: 'slot.width' is not written
+62:12 error[E0381]: use of 'slot.width' before 'slot' is fully defined: 'slot.width' is not written
+63:20 error[E0381]: use of 'slot' before it is fully defined: 'slot.width' is not written
+101:26 error[E0381]: use of bounded 'either' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'either' a value where 'either' is declared
-97:43 error[E0381]: use of bounded 'some' before it is written
+101:43 error[E0381]: use of bounded 'some' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'some' a value where 'some' is declared
-120:25 error[E0381]: use of 'fixedSlot' reads bounded 'fixedSlot.width' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'fixedSlot.width' a value where 'fixedSlot' is declared
-124:15 error[E0381]: use of bounded 'channel' before it is written
+124:23 error[E0381]: use of bounded 'fixedLevel' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'fixedLevel' a value where 'fixedLevel' is declared
+128:15 error[E0381]: use of bounded 'channel' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'channel' a value where 'channel' is declared
-128:15 error[E0381]: use of bounded 'this.level' before it is written
+132:15 error[E0381]: use of bounded 'this.level' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'this.level' a value where 'level' is declared
-137:18 error[E0381]: use of bounded 'Gauge.level' before it is written
+141:18 error[E0381]: use of bounded 'Gauge.level' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'Gauge.level' a value where 'level' is declared
-138:11 error[E0381]: use of bounded 'global.circle' before it is written
+142:11 error[E0381]: use of bounded 'global.circle' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'global.circle' a value where 'circle' is declared
-146:18 error[E0381]: use of bounded 'slots[0].width' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'slots[0].width' a value where 'slots' is declared
-146:35 error[E0381]: use of bounded 'rack.spare[0].width' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'rack.spare[0].width' a value where 'rack' is declared
-160:21 error[E0381]: use of bounded 'circle' before it is written
+154:15 error[E0381]: use of 'slots[1].tag' before 'slots[1]' is fully defined: 'slots[1].width' is not written
+154:30 error[E0381]: use of 'rack.spare[1].tag' before 'rack' is fully defined: 'rack.spare[0].width' and 'rack.spare[1].width' are not written
+155:18 error[E0381]: use of 'slots[0].width' before 'slots[0]' is fully defined: 'slots[0].width' is not written
+155:35 error[E0381]: use of 'rack.spare[0].width' before 'rack' is fully defined: 'rack.spare[0].width' and 'rack.spare[1].width' are not written
+171:21 error[E0381]: use of bounded 'circle' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
-173:31 error[E0381]: use of bounded 'k' before it is written
+184:31 error[E0381]: use of bounded 'k' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'k' a value where 'k' is declared
-184:11 error[E0381]: use of bounded 'slots[0].width' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'slots[0].width' a value where 'slots' is declared
-190:11 error[E0381]: use of bounded 'pick.width' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'pick.width' a value where 'pick' is declared
-199:11 error[E0381]: use of bounded 'slot.width' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'slot.width' a value where 'slot' is declared
-206:11 error[E0381]: use of bounded 'slot.width' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'slot.width' a value where 'slot' is declared
-249:33 error[E0381]: use of bounded 'quotient' before it is written
+226:33 error[E0381]: use of bounded 'quotient' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'quotient' a value where 'quotient' is declared

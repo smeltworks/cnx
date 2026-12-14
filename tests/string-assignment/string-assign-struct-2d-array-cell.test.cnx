@@ -8,6 +8,10 @@ struct Grid {
 
 u32 main() {
     mut Grid g;
+    g.cells[0][0] <- "";
+    g.cells[0][1] <- "";
+    g.cells[0][2] <- "";
+    g.cells[1][0] <- "";
     g.cells[1][1] <- "zz";
     g.cells[1][2] <- "ab";
     if (g.cells[1][2] != "ab") {

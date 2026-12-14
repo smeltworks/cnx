@@ -6,7 +6,7 @@
 #include "macro-header.h"
 #include <macro-bridge.cnx>
 
-shared_point_t sharedOrigin;
+mut shared_point_t sharedOrigin;
 
 u32 main() {
     u32 limit <- SHARED_LIMIT_MACRO;

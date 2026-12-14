@@ -87,6 +87,10 @@ mut Signal sharedSignal;
 void fillShared() {
     fillPack(sharedPack);
 }
+
+u32 readNothing() {
+    return 0;
+}
 `;
 
 const READER_CNX = `#include "other-types.h"
@@ -208,7 +212,7 @@ describe("a header type read as its declaring file reads it (#2531, #2736)", () 
         order,
         `void writeEach() {
     sharedSignal.level <- 1;
-    sharedSignal <- { level: 1 };
+    sharedSignal <- { level: 1, mode: 1 };
     sharedSignal.mode <- 1;
     sharedSignal <- { mode: 1 };
 }
@@ -228,9 +232,9 @@ describe("a header type read as its declaring file reads it (#2531, #2736)", () 
         order,
         `void writeEach() {
     sharedPack.kind <- 100;
-    sharedPack <- { kind: 100 };
+    sharedPack <- { kind: 100, level: 0, inner: { low: 0 }, samples: [0*], reader: readNothing };
     sharedPack.kind <- 7;
-    sharedPack <- { kind: 7 };
+    sharedPack <- { kind: 7, level: 0, inner: { low: 0 }, samples: [0*], reader: readNothing };
 }
 `,
       );

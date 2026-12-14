@@ -18,7 +18,7 @@ Mode readLocal() {
 }
 
 Mode readField() {
-    Holder h;
+    mut Holder h;
     return h.m;
 }
 

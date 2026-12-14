@@ -30,6 +30,11 @@ const uint8_t COUNT = 4U;
 SingleFileEnum__Config config = { .items = { { .assigned = MyEnum__A }, { .assigned = MyEnum__A }, { .assigned = MyEnum__A }, { .assigned = MyEnum__A } } };
 
 int main(void) {
+    /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
+    const SingleFileEnum__TItem cnx_tmp0[4] = {{ .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }};
+    for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
+        config.items[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+    }
     config.items[0].assigned = MyEnum__A;
     config.items[1].assigned = MyEnum__B;
     config.items[2].assigned = MyEnum__NONE;

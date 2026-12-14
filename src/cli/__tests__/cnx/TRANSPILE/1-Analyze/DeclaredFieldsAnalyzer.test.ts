@@ -44,7 +44,7 @@ function header(source: string, cpp = false): SymbolTable {
 
 /** Reads `p.<member>`, a `Point` a header declares, in a function */
 const readsMember = (member: string): string => `u8 main() {
-    Point p;
+    mut Point p;
     i32 v <- p.${member};
     return 0;
 }`;

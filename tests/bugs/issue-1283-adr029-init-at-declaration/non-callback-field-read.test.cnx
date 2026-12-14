@@ -19,16 +19,16 @@ struct Holder {
 }
 
 u32 nestedCount() {
-    Holder h;
+    mut Holder h;
     return h.inner.count;
 }
 
 u32 arrayCount() {
-    Ticker[2] arr;
+    mut Ticker[2] arr;
     return arr[0].count;
 }
 
 u32 main() {
-    Ticker t;
+    mut Ticker t;
     return t.count;
 }

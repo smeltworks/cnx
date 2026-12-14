@@ -190,4 +190,35 @@ describe("TargetDescriptions.check", () => {
       description: Object.fromEntries(fields),
     });
   });
+
+  // ADR-015: a catalog row gives every field, so one naming no toolchain
+  // writes it `""`, which names nothing
+  it("reads an empty toolchain field as one the target does not name", () => {
+    const named = new Map<string, string | number | boolean>(
+      Object.entries(
+        TargetCatalogFile.targets(NodeFileSystem.instance).get("cortex-m7")!,
+      ),
+    );
+    const empty = new Map(named)
+      .set("toolchain_triple", "")
+      .set("toolchain_cpu", "");
+    named.delete("toolchain_triple");
+    named.delete("toolchain_cpu");
+    expect(TargetDescriptions.check(empty)).toEqual({
+      description: Object.fromEntries(named),
+    });
+  });
+
+  it("still requires a field that is not optional to be given", () => {
+    const fields = new Map<string, string | number | boolean>(
+      Object.entries(
+        TargetCatalogFile.targets(NodeFileSystem.instance).get("cortex-m7")!,
+      ),
+    ).set("name", "");
+    expect(TargetDescriptions.check(fields)).not.toHaveProperty("errors");
+    expect(TargetDescriptions.check(fields)).toHaveProperty(
+      "description.name",
+      "",
+    );
+  });
 });

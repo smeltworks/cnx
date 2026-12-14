@@ -245,6 +245,7 @@ class CppHeaderLowering {
             (spec) => spec.typeSpecifier()?.classSpecifier() != null,
           ),
       ),
+      hasNonPublicData: CppHeaderLowering.hasNonPublicData(classSpec),
       templateMembers: decls.flatMap(CppHeaderLowering.memberTemplates),
       enums: decls.flatMap((decl) =>
         (decl.declSpecifierSeq()?.declSpecifier() ?? []).flatMap((spec) => {
@@ -319,6 +320,43 @@ class CppHeaderLowering {
     };
   }
 
+  /**
+   * Whether a data member of the class is one a designated initializer
+   * cannot name. `memberSpecification` holds its labels and its members in
+   * order, so a member's access is the last label before it, or the class
+   * key's where no label precedes it: private for `class`, public for
+   * `struct` and `union`.
+   */
+  private static hasNonPublicData(classSpec: ClassSpecifierContext): boolean {
+    const memberSpec = classSpec.memberSpecification();
+    if (!memberSpec) return false;
+    const labels = memberSpec.accessSpecifier();
+    const startsPrivate = classSpec.classHead().classKey()?.Class() != null;
+    return memberSpec.memberdeclaration().some((decl) => {
+      if (!CppHeaderLowering.declaresData(decl)) return false;
+      const at = decl.start?.tokenIndex ?? 0;
+      const before = labels.filter(
+        (label) => (label.start?.tokenIndex ?? 0) < at,
+      );
+      const label = before.at(-1);
+      return label === undefined ? startsPrivate : label.Public() == null;
+    });
+  }
+
+  /** A member declaration that declares a field of each instance */
+  private static declaresData(decl: MemberdeclarationContext): boolean {
+    const declSpecSeq = decl.declSpecifierSeq();
+    const list = decl.memberDeclaratorList();
+    if (!declSpecSeq || !list || CppHeaderLowering.isStatic(declSpecSeq)) {
+      return false;
+    }
+    return list.memberDeclarator().some((member) => {
+      const declarator = member.declarator();
+      if (declarator === null) return member.Colon() !== null;
+      return !CppHeaderLowering.declarator(declarator).isFunction;
+    });
+  }
+
   private static isVirtual(
     declSpecSeq: DeclSpecifierSeqContext | null,
   ): boolean {
@@ -357,7 +395,15 @@ class CppHeaderLowering {
         const declarator = member.declarator();
         const bitFieldName = member.Identifier()?.getText() ?? null;
         if (declarator) {
-          declarators.push(CppHeaderLowering.declarator(declarator));
+          const lowered = CppHeaderLowering.declarator(declarator);
+          // `int t = 1000;` parses as the `= <integer>` of a pure virtual
+          // function, which on a data member is its default value
+          const hasDefaultValue =
+            member.braceOrEqualInitializer() !== null ||
+            (member.pureSpecifier() !== null && !lowered.isFunction);
+          declarators.push(
+            hasDefaultValue ? { ...lowered, hasDefaultValue } : lowered,
+          );
         } else if (bitFieldName !== null) {
           declarators.push(
             CppHeaderLowering.bitFieldDeclarator(

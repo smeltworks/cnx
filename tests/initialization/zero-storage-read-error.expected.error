@@ -1,6 +1,6 @@
 32:21 error[E0381]: use of uninitialized variable 'counter'
 34:18 error[E0381]: use of uninitialized variable 'buffer[2]'
-36:21 error[E0381]: use of 'buffer[started]' reads 'buffer[0]' before it is defined
-38:17 error[E0381]: use of uninitialized variable 'origin.x'
+36:21 error[E0381]: use of 'buffer[started]' before 'buffer' is defined
+38:17 error[E0381]: use of 'origin.x' before 'origin' is defined: 'origin.x' and 'origin.y' are not written
 40:4 error[E0381]: call to 'recordEvent' reads 'eventCount' before it is defined
        help: 'recordEvent' reads 'eventCount' at zero-storage-read-error.test.cnx:20:4; define it before this call, or give it an initializer where it is declared

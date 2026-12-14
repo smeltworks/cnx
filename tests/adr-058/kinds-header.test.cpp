@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "kinds-header.test.hpp"
+
 // test-execution
 // test-adr: 058
 // A C header's layouts (#1975 review 2): the memory row is the C compiler's,
@@ -25,6 +27,9 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     if (b != 0 && a > UINT32_MAX / b) return UINT32_MAX;
     return (uint32_t)(a * (uint32_t)b);
 }
+
+// Its value is never read, only its memory row
+KOdd o = {};
 
 int main(void) {
     if (5 != 5) {
@@ -57,7 +62,6 @@ int main(void) {
     if (1 != 1) {
         return 11U;
     }
-    const KOdd o = {};
     if (((uint32_t)sizeof(KOdd) * 8U) != cnx_clamp_mul_u32(((uint32_t)sizeof(KOdd)), 8)) {
         return 9U;
     }

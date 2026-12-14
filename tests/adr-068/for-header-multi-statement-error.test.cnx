@@ -48,7 +48,7 @@ void strings() {
 void fields() {
     u8 n <- 0;
     string<4> a <- "ab";
-    Packet p;
+    mut Packet p;
     for (p.name <- (n = 0) ? a + "c" : a; n < 2; n +<- 1) {
         n +<- 1;
     }
@@ -84,7 +84,7 @@ void floatBits() {
     u8 n <- 0;
     f32 f <- 1.0;
     f32[2] values;
-    Sample sample;
+    mut Sample sample;
     for (f[31] <- true; n < 2; f[0, 4] <- 3) {}
     for (n <- 0; n < 2; values[1][0] <- true) {}
     for (sample.value[0] <- true; n < 2; n +<- 1) {}

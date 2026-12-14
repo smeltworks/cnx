@@ -4,6 +4,8 @@
 // initializer, so each callback must already hold its default function.
 // ADR-015 makes a read before any write E0381, so no program observes a
 // default: the snapshots assert the initializer each declaration gets.
+// Each is `mut`: a read-only struct is given every field where it is
+// declared (E0966), and that declaration would assert nothing here.
 // Before the fix every one of them was zero-filled ({0}): the C compiled
 // cleanly and each call jumped through a NULL function pointer.
 #include "lib/remote-callback.cnx"
@@ -18,15 +20,15 @@ struct Ticker {
 }
 
 // File-scope variable and array.
-Ticker globalTicker;
-Ticker[2] globalTickers;
+mut Ticker globalTicker;
+mut Ticker[2] globalTickers;
 
 // Cross-file struct.
-Remote globalRemote;
+mut Remote globalRemote;
 
 scope Outer {
     // Scope member of a top-level struct type.
-    Ticker member;
+    public mut Ticker member;
 
     // Struct declared inside a scope (a separate emitter today).
     public struct Nested {
@@ -34,5 +36,5 @@ scope Outer {
     }
 
     // Scope member of a scope-nested struct type.
-    this.Nested nestedMember;
+    public mut this.Nested nestedMember;
 }

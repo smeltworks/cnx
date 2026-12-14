@@ -9,7 +9,7 @@ scope Internal {
     }
 
     public u32 getValue() {
-        this.Secret s;
+        mut this.Secret s;
         s.value <- 42;
         return s.value;
     }
@@ -22,12 +22,12 @@ scope Open {
     }
 }
 void okPublicType() {
-    Open.Shape s;
+    mut Open.Shape s;
     s.w <- 1;
 }
 
 void main() {
     // This should fail - Secret is private
-    Internal.Secret s;
+    mut Internal.Secret s;
     s.value <- 10;
 }

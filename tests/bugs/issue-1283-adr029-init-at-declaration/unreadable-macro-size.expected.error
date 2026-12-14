@@ -2,5 +2,5 @@
        help: Size it with a read-only cnx binding, e.g. `u32 N_HANDLERS <- 3;`
 15:20 error[E0359]: Array of 'onSample' must have a size cnx can read: every element has a default that is not zero (ADR-029, ADR-017, ADR-044), so cnx spells each one, and it cannot read the value of 'N_UNREADABLE'
        help: Size it with a read-only cnx binding, e.g. `u32 N_HANDLERS <- 3;`
-23:10 error[E0359]: Array of 'Pump__Stage' must have a size cnx can read: every element has a default that is not zero (ADR-029, ADR-017, ADR-044), so cnx spells each one, and it cannot read the value of 'N_UNREADABLE'
+23:14 error[E0359]: Array of 'Pump__Stage' must have a size cnx can read: every element has a default that is not zero (ADR-029, ADR-017, ADR-044), so cnx spells each one, and it cannot read the value of 'N_UNREADABLE'
        help: Size it with a read-only cnx binding, e.g. `u32 N_HANDLERS <- 3;`

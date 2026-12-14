@@ -65,6 +65,7 @@ i32 main() {
     }
 
     mut Config cfg;
+    cfg.items[1] <- "";
     cfg.items[0] <- "eight ch";
     if (cfg.items[0] != "eight ch") {
         return 9;

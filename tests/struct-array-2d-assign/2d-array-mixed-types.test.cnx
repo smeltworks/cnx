@@ -80,6 +80,15 @@ u32 main() {
     }
 
     // Test compound assignment on different types
+    matrix[0][1] <- {
+        byteVal: 0,
+        shortVal: 0,
+        intVal: 0,
+        signedByte: 0,
+        signedShort: 0,
+        signedInt: 0,
+        flag: false
+    };
     matrix[0][1].byteVal <- 100;
     matrix[0][1].byteVal +<- 50;
     if (matrix[0][1].byteVal != 150) {

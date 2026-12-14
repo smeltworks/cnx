@@ -13,6 +13,8 @@ mut Pkt gp;
 mut string<8>[2] names;
 
 u32 main() {
+    parr[0].bits <- 0;
+    parr[1].bits <- 0;
     parr[0].name <- "zero";
     parr[1].name <- "abc";
     if (parr[1].name != "abc") {
@@ -23,6 +25,7 @@ u32 main() {
     }
 
     // NEGATIVE CONTROL: a struct's string field and a string array's element
+    gp.bits <- 0;
     gp.name <- "abc";
     if (gp.name != "abc") {
         return 3;

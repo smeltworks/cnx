@@ -19,7 +19,7 @@ u8[Outer.inner.a.type_bit_length] bits;
 u8[Point.type_byte_length] point;
 
 u32 main() {
-    Cfg c;
+    Cfg c <- { a: 0, b: 0 };
     u8[c.type_byte_length] local;
     if (raw.type_element_count != 5) {
         return 1;

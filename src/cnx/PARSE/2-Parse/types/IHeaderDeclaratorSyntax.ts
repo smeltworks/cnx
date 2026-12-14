@@ -30,6 +30,11 @@ interface IHeaderDeclaratorSyntax {
    * expression as written when it is no integer literal (#1975 review)
    */
   readonly bitWidth?: number | string;
+  /**
+   * A C++ data member's default member initializer, `int t = 1000;` or
+   * `int t{1000};`: the class's construction gives it that value
+   */
+  readonly hasDefaultValue?: boolean;
 }
 
 export default IHeaderDeclaratorSyntax;

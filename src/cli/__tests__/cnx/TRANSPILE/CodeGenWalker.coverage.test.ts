@@ -74,6 +74,7 @@ function setupGenerator(
       name: className,
       unqualifiedName: className,
       kind: "class",
+      hasAggregateShape: false,
       visibility: "public",
       sourceFile: "Class.hpp",
       span: TestSourceSpan.at(1),
@@ -431,13 +432,12 @@ describe("CodeGenWalker Coverage Tests", () => {
     });
   });
 
-  // #2746 review: a struct initializer writes its omitted fields' defaults in
-  // declaration order, and keeps a name the struct does not declare, so the
-  // compiler still rejects it rather than the name vanishing
-  describe("a struct initializer's omitted defaults", () => {
-    it("keeps a written name the struct does not declare", () => {
-      const { code } = setupGenerator(
-        `
+  // #2746 review: a struct initializer writes its fields in declaration
+  // order, and keeps a name the struct does not declare, so the compiler
+  // still rejects it rather than the name vanishing. ADR-015: one that leaves
+  // a field out is E0965 in 2.1, and render asserts it never arrives.
+  describe("a struct initializer's fields", () => {
+    const source = (fields: string): string => `
         void act() {
         }
         struct Box {
@@ -445,13 +445,24 @@ describe("CodeGenWalker Coverage Tests", () => {
           u8 tag;
         }
         u8 run() {
-          Box b <- { tga: 3 };
+          Box b <- { ${fields} };
           return b.tag;
         }
-      `,
-        { cppMode: false },
+      `;
+
+    it("keeps a written name the struct does not declare", () => {
+      const { code } = setupGenerator(source("tga: 3, tag: 3, handler: act"), {
+        cppMode: false,
+      });
+      expect(code).toContain("{ .handler = act, .tag = 3U, .tga = 3 }");
+    });
+
+    it("never receives one that leaves a field out", () => {
+      expect(() =>
+        setupGenerator(source("tag: 3"), { cppMode: false }),
+      ).toThrow(
+        "E0965 rejects an initializer for 'Box' that leaves out handler",
       );
-      expect(code).toContain("{ .handler = act, .tga = 3 }");
     });
   });
 

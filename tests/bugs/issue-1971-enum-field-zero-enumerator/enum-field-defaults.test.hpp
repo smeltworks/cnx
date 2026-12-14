@@ -36,11 +36,11 @@ typedef struct Modes {
 } Modes;
 
 /* External variables */
-extern const Inner standalone;
+extern Inner standalone;
 extern const Mode bare;
 extern const Mode globalModes[3];
-extern const Holder h;
-extern const Modes modes;
+extern Holder h;
+extern Modes modes;
 extern const Mode localModes[2];
 
 /* Function prototypes */

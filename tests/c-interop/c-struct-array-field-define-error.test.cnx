@@ -2,9 +2,10 @@
 // test-adr: 015
 // A C struct's array field is a part of its own, element by element, like a
 // cnx struct's (ADR-015), and so is each field of a C struct nested in one.
-// A read of an element nothing wrote, and a copy of a struct with an element
-// or a nested field left unwritten, are E0381. Each has a control beside it
-// that writes what it reads and stays silent.
+// A struct is read whole, so any read of one with an element or a nested
+// field left unwritten is E0381, a read of an element it did write included.
+// Each struct written whole -- by a fill, by a loop over every element, field
+// by field -- is a control beside it that stays silent.
 #include "c-interop/structs.h"
 
 u8 lengthOf(DataBuffer buffer) {

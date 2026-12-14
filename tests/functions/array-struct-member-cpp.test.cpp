@@ -42,6 +42,14 @@ uint32_t testMultipleIndices(void) {
     sensors[1].sensorType = SENSOR_HUMIDITY;
     sensors[2].status = STATUS_ERROR;
     sensors[3].value = 100U;
+    sensors[1].status = STATUS_OFF;
+    sensors[1].value = 0U;
+    sensors[2].active = false;
+    sensors[2].sensorType = SENSOR_TEMP;
+    sensors[2].value = 0U;
+    sensors[3].active = false;
+    sensors[3].sensorType = SENSOR_TEMP;
+    sensors[3].status = STATUS_OFF;
     crc = process(crc, (sensors[1U].active == true) ? 1U : 0U);
     crc = process(crc, static_cast<uint8_t>(sensors[1U].sensorType));
     crc = process(crc, static_cast<uint8_t>(sensors[2U].status));

@@ -20,7 +20,9 @@ Vec2 b = {};
 
 int main(void) {
     a.x = 1.0;
+    a.y = 0.0;
     b.x = 2.0;
+    b.y = 0.0;
     const Vec2 c = a + b;
     const bool less = a < b;
     if (less != true) {

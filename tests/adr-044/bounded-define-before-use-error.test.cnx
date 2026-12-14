@@ -3,9 +3,10 @@
 // ADR-044: a bounded place is defined by an initializer or by a write. A read
 // before a write is E0381, in a global as in a local, and a write in another
 // function does not count: nothing shows it ran first. Every read context is
-// here: a global's and a scope variable's initializer (a whole read-only
-// struct, the read E0909 allows there), a function, a scope method and a for
-// header.
+// here: a global's and a scope variable's initializer (a read-only place, the
+// read E0909 allows there), a function, a scope method and a for header. A
+// struct is read whole, so a read of any field is E0381 until its bounded
+// field is written too (ADR-015).
 mut wrap(10, 20) u8 circle;
 mut clamp(0, 19) u8 channel;
 mut wrap(10, 20) u8 ring <- 12;
@@ -16,9 +17,11 @@ struct Slot {
     u8 tag;
 }
 
-Slot fixedSlot <- { tag: 3 };
+// Read-only and declared bare, so never written. A read-only struct cannot
+// be declared so (E0966): it is given every field where it is declared.
+wrap(10, 20) u8 fixedLevel;
 Slot fullSlot <- { width: 2, tag: 3 };
-Slot copiedSlot <- fixedSlot;
+u8 copiedLevel <- fixedLevel;
 Slot copiedFull <- fullSlot;
 
 enum Mode {
@@ -53,7 +56,8 @@ u8 tick() {
 }
 
 u8 use() {
-    Slot slot <- { tag: 3 };
+    mut Slot slot;
+    slot.tag <- 3;
     u8 t <- slot.tag;
     u8 w <- slot.width;
     u8 kept <- keep(slot);
@@ -117,7 +121,7 @@ void passed() {
 scope Gauge {
     public mut wrap(100, 200) u16 level;
     public wrap(100, 200) u16 primed <- 150;
-    public Slot inner <- fixedSlot;
+    public u8 inner <- fixedLevel;
     public Slot innerFull <- fullSlot;
 
     u8 read() {
@@ -139,16 +143,23 @@ u16 spellings() {
 }
 
 u8 elements() {
-    Slot[2] slots <- [{ tag: 1 }, { tag: 2 }];
+    mut Slot[2] slots;
+    slots[0].tag <- 1;
+    slots[1].tag <- 2;
     Slot[2] filled <- [{ width: 1, tag: 1 }, { width: 2, tag: 2 }];
-    Rack rack <- { spare: [{ tag: 1 }, { tag: 2 }], count: 1 };
+    mut Rack rack;
+    rack.spare[0].tag <- 1;
+    rack.spare[1].tag <- 2;
+    rack.count <- 1;
     u8 tags <- slots[1].tag + rack.spare[1].tag + filled[0].width;
     return tags + slots[0].width + rack.spare[0].width;
 }
 
 u8 elementWrites() {
-    mut Slot[2] slots <- [{ tag: 1 }, { tag: 2 }];
-    mut Slot[2] whole <- [{ tag: 1 }, { tag: 2 }];
+    mut Slot[2] slots;
+    slots[0].tag <- 1;
+    slots[1].tag <- 2;
+    mut Slot[2] whole;
     slots[0].width <- 3;
     slots[1] <- { width: 1, tag: 1 };
     whole <- [{ width: 1, tag: 1 }*];
@@ -174,40 +185,6 @@ u8 headerCounter() {
         k <- 2;
     }
     return total;
-}
-
-// A struct initializer written to an element leaves out what it does not
-// list, so the element no longer holds it
-u8 elementReplaced() {
-    mut Slot[2] slots <- [{ width: 5, tag: 1 }*];
-    slots[0] <- { tag: 3 };
-    return slots[0].width;
-}
-
-// A ternary writes what both its arms write
-u8 chosen(bool flag) {
-    Slot pick <- (flag = true) ? { tag: 1 } : { width: 5, tag: 2 };
-    return pick.width;
-}
-
-// A block that may run leaves undefined what it leaves out
-u8 maybeReset(bool reset) {
-    mut Slot slot <- { width: 5, tag: 1 };
-    if (reset = true) {
-        slot <- { tag: 3 };
-    }
-    return slot.width;
-}
-
-// A loop's condition is read again after its body
-u8 loopBack() {
-    mut Slot slot <- { width: 5, tag: 1 };
-    mut u8 turns <- 0;
-    while (slot.width < 6) {
-        slot <- { tag: 3 };
-        turns +<- 1;
-    }
-    return turns;
 }
 
 // NEGATIVE CONTROL -- an arm that returns does not reach the read
@@ -254,7 +231,7 @@ u8 oneArmDivides(bool flag, u8 numerator, u8 divisor) {
 u8 switchEndsLoop(u8 pick) {
     mut Slot slot <- { width: 5, tag: 1 };
     while (slot.width < 6) {
-        slot <- { tag: 3 };
+        slot <- { width: 7, tag: 3 };
         switch (pick) {
             case 1 {
                 return 1;

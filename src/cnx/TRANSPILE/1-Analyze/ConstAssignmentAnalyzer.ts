@@ -36,7 +36,7 @@ import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import StatementNodes from "../../utils/StatementNodes";
 import FunctionReference from "./helpers/FunctionReference";
-import CCallee from "./helpers/CCallee";
+import MethodReceiver from "./helpers/MethodReceiver";
 import ArgumentWrite from "./helpers/ArgumentWrite";
 import type ICCallee from "./types/ICCallee";
 import type IChainCall from "./types/IChainCall";
@@ -464,28 +464,16 @@ class ConstAssignmentCheck {
   private checkMethodReceiver(
     expr: Extract<TExpression, { kind: "postfix" }>,
   ): void {
-    const callAt = expr.ops.findIndex((op) => op.kind === "call");
-    const method = expr.ops[callAt - 1];
-    if (method?.kind !== "member") return;
-    const receiver: TExpression = {
-      ...expr,
-      ops: expr.ops.slice(0, callAt - 1),
-    };
-    const methodName = CCallee.methodName(receiver, method.name, this.context);
-    if (methodName === null) return;
-    const methods = this.context.symbolTable
-      .getCppOverloads(methodName)
-      .filter((symbol) => symbol.kind === "function");
-    if (methods.length === 0) return;
-    if (methods.some((m) => m.kind === "function" && m.isConstMember)) return;
-    const target = WrittenBinding.ofExpression(receiver, this.context);
+    const write = MethodReceiver.writeOf(expr, this.context);
+    if (write === null) return;
+    const target = WrittenBinding.ofExpression(write.receiver, this.context);
     this.noteWrite(target?.binding ?? null);
     const kind = ConstAssignmentCheck.constKind(target?.binding ?? null);
     if (kind === null || target === null) return;
     this.found.push({
       code: "E0900",
       span: expr.span,
-      message: `cannot call non-\`const\` method '${method.name}' on read-only ${kind} '${target.name}'`,
+      message: `cannot call non-\`const\` method '${write.method}' on read-only ${kind} '${target.name}'`,
       helpText:
         "A C++ method not declared `const` may write its object, so the object must be declared `mut` (ADR-071).",
       declaredAt: BindingSite.of(target.binding, this.context),

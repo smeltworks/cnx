@@ -29,11 +29,12 @@ extern uint8_t sharedUnwritten;
 extern Dial sharedDial;
 extern Panel sharedPanel;
 extern Panel sharedPanels[2];
-extern const Panel fixedPanel;
+extern const uint8_t fixedLevel;
 extern const Panel fullPanel;
 extern uint8_t Tank__fill;
 
 /* Function prototypes */
+void tagPanels(void);
 void Tank__refill(void);
 uint8_t percentOf(const uint8_t raw);
 void setShared(const uint8_t percent);

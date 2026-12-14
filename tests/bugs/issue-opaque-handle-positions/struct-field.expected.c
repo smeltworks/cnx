@@ -29,6 +29,8 @@ int main(void) {
     Motor m = {0};
     m.d = dev_create();
     m.speed = 7U;
+    m.spares[0] = dev_create();
+    m.spares[1] = dev_create();
     dev_poke(m.d);
     spin(m.d);
     const int32_t pokes = dev_pokes(m.d);

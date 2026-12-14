@@ -20,7 +20,7 @@ scope Pump {
         onSample handler;
     }
 
-    Stage[N_UNREADABLE] stages;
+    mut Stage[N_UNREADABLE] stages;
 
     public u32 first() {
         u32 input <- 1;

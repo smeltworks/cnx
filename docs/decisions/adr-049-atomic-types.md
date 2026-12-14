@@ -533,7 +533,7 @@ A description must also satisfy C's relations: `short` ≤ `int` ≤ `long` ≤ 
 Named targets are published with the compiler as **one cnx source file**, the target catalog, which any conforming compiler reads as a cnx program:
 
 - The file declares its schema version, and a compiler rejects a version it does not know.
-- Each target is a `const TargetDescription` whose initializer gives every required field as a **literal**: an integer, `true` or `false`, or a string. No expression and no reference to another constant is allowed, so no compiler has to evaluate code to learn a target.
+- Each target is a `const TargetDescription` whose initializer gives every field as a **literal**, as every struct initializer gives each field (ADR-015); a toolchain field the target does not name is the empty string, `""`: an integer, `true` or `false`, or a string. No expression and no reference to another constant is allowed, so no compiler has to evaluate code to learn a target.
 - A name that denotes the same platform as another is a `const TargetAlias`, which maps the name to that target's name. No fact is written twice.
 - Names are strings, because a name such as `cortex-m0+` is not an identifier. They match **exactly**, with no case folding.
 - The build machine is a target like any other, named `host`.

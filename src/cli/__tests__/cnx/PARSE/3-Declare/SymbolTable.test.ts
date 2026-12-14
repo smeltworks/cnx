@@ -202,6 +202,7 @@ describe("SymbolTable", () => {
     });
     const classIn = (sourceFile: string): TCppSymbol => ({
       kind: "class",
+      hasAggregateShape: false,
       name: "Widget",
       unqualifiedName: "Widget",
       sourceFile,
@@ -617,6 +618,7 @@ describe("SymbolTable", () => {
     it("should add and retrieve a C++ symbol", () => {
       const symbol: TCppSymbol = {
         kind: "class",
+        hasAggregateShape: false,
         name: "MyClass",
         unqualifiedName: "MyClass",
         sourceFile: "test.hpp",
@@ -650,6 +652,7 @@ describe("SymbolTable", () => {
       symbolTable.addCppSymbol({
         ...at,
         kind: "class",
+        hasAggregateShape: false,
         name: "Outer::Widget",
         unqualifiedName: "Widget",
         parent: "Outer",
@@ -1565,6 +1568,7 @@ describe("SymbolTable", () => {
         parent?: string,
       ): TCppSymbol => ({
         kind: "class",
+        hasAggregateShape: false,
         name: parent === undefined ? name : `${parent}::${name}`,
         unqualifiedName: name,
         sourceFile: "based.hpp",

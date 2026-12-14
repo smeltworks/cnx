@@ -26,7 +26,11 @@ int main(void) {
     if (display.settings.contrast != 50) {
         return 4;
     }
-    const DisplayConfig display2 = { .resolution = { .width = 800, .height = 600 } };
+    DisplayConfig display2 = {};
+    display2.resolution.width = 800;
+    display2.resolution.height = 600;
+    display2.settings.brightness = 0;
+    display2.settings.contrast = 0;
     if (display2.resolution.width != 800) {
         return 5;
     }

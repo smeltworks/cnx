@@ -10,12 +10,24 @@
 // includes other-packs.h, which declares each of its names differently.
 #include "packs-interface.h"
 
+#include <stdint.h>
+
+// A reader and a check for Pack's function pointers, so that each Pack
+// initializer below gives every field a value
+uint32_t readNothing(void) {
+    return 0U;
+}
+
+uint8_t checkNothing(void) {
+    return 0U;
+}
+
 /* Scope: PackBox */
-Pack PackBox__pack = {0};
+Pack PackBox__pack = { .level = 0U, .named = 0U, .inner = { .low = 0U }, .flags = 0U, .mode = 0U, .kind = 0U, .bytes = {0U, 0U, 0U, 0U}, .samples = {0U, 0U, 0U}, .reader = readNothing, .check = checkNothing };
 
-Pack sharedPack = {0};
+Pack sharedPack = { .level = 0U, .named = 0U, .inner = { .low = 0U }, .flags = 0U, .mode = 0U, .kind = 0U, .bytes = {0U, 0U, 0U, 0U}, .samples = {0U, 0U, 0U}, .reader = readNothing, .check = checkNothing };
 
-PackRecord packRecord = {0};
+PackRecord packRecord = { .pack = { .level = 0U, .named = 0U, .inner = { .low = 0U }, .flags = 0U, .mode = 0U, .kind = 0U, .bytes = {0U, 0U, 0U, 0U}, .samples = {0U, 0U, 0U}, .reader = readNothing, .check = checkNothing } };
 
 Gauge sharedGauge = {0};
 
@@ -24,6 +36,6 @@ Tally sharedTally = {0};
 Signal sharedSignal = {0};
 
 Pack givePack(void) {
-    const Pack pack = { .level = 70004U, .named = 70005U, .inner = { .low = 11U }, .flags = 4001U };
+    const Pack pack = { .level = 70004U, .named = 70005U, .inner = { .low = 11U }, .flags = 4001U, .mode = 0U, .kind = 0U, .bytes = {0U, 0U, 0U, 0U}, .samples = {0U, 0U, 0U}, .reader = readNothing, .check = checkNothing };
     return pack;
 }

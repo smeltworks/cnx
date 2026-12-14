@@ -36,6 +36,8 @@ Pkt gp = {0};
 char names[2][9] = {0};
 
 int main(void) {
+    parr[0].bits = 0U;
+    parr[1].bits = 0U;
     cnx_string_copy(parr[0].name, "zero", 8U);
     cnx_string_copy(parr[1].name, "abc", 8U);
     if (strcmp(parr[1U].name, "abc") != 0) {
@@ -44,6 +46,7 @@ int main(void) {
     if (strcmp(parr[0U].name, "zero") != 0) {
         return 2U;
     }
+    gp.bits = 0U;
     cnx_string_copy(gp.name, "abc", 8U);
     if (strcmp(gp.name, "abc") != 0) {
         return 3U;

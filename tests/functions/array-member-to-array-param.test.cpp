@@ -63,6 +63,7 @@ uint32_t processPayload(const uint8_t payload[16], const uint8_t len) {
 
 uint32_t testBasicArrayMemberPassing(void) {
     CanMessage msg = {};
+    msg.id = 0U;
     msg.buf[0] = 10U;
     msg.buf[1] = 20U;
     msg.buf[2] = 30U;
@@ -78,6 +79,16 @@ uint32_t testBasicArrayMemberPassing(void) {
 
 uint32_t testMultipleArrayMembers(void) {
     PacketData packet = {};
+    /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
+    const uint8_t cnx_tmp0[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
+    for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 16U; cnx_tmp1++) {
+        packet.payload[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+    }
+    /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
+    const uint8_t cnx_tmp2[2] = {0U, 0U};
+    for (uint32_t cnx_tmp3 = 0U; cnx_tmp3 < 2U; cnx_tmp3++) {
+        packet.checksum[cnx_tmp3] = cnx_tmp2[cnx_tmp3];
+    }
     packet.header[0] = 1U;
     packet.header[1] = 2U;
     packet.header[2] = 3U;
@@ -98,6 +109,10 @@ uint32_t testArrayMemberInCondition(void) {
     msg.buf[1] = 10U;
     msg.buf[2] = 15U;
     msg.buf[3] = 20U;
+    msg.buf[4] = 0U;
+    msg.buf[5] = 0U;
+    msg.buf[6] = 0U;
+    msg.buf[7] = 0U;
     msg.len = 4U;
     uint32_t result = 0U;
     if (msg.id == 65280) {

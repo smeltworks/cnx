@@ -42,7 +42,7 @@ void writeEach() {
     sharedCrate.level <- 300;
     CrateBox.crate.level <- 300;
     crateRecord.crate.level <- 300;
-    sharedCrate <- { level: 300 };
+    sharedCrate <- { level: 300, bytes: [0*] };
 }
 
 void controls() {
@@ -56,7 +56,18 @@ void controls() {
     u8 crateCall <- giveCrate().level;
     u8 crateByte <- sharedCrate.bytes[1];
     sharedPack.level <- 70000;
-    sharedPack <- { level: 70000, named: 70001, inner: { low: 9 } };
+    sharedPack <- {
+        level: 70000,
+        named: 70001,
+        inner: { low: 9 },
+        flags: 0,
+        mode: 0,
+        kind: 0,
+        bytes: [0*],
+        samples: [0*],
+        reader: readNothing,
+        check: checkNothing
+    };
     sharedPack.mode +<- 1;
 }
 

@@ -28,7 +28,7 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a - (uint32_t)b);
 }
 
-const shared_point_t sharedOrigin = {0};
+shared_point_t sharedOrigin = {0};
 
 int main(void) {
     const uint32_t limit = SHARED_LIMIT_MACRO;
