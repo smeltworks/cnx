@@ -6,6 +6,7 @@
 #include "struct-value-elements.test.h"
 
 #include <stdint.h>
+#include <stdbool.h>
 #include <string.h>
 
 // ADR-044: Overflow helper functions
@@ -46,8 +47,9 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // - `pair`: two struct variables
 // - `made`: two calls returning a struct
 // - `named`: a fill of an initializer built before its statement (#2236)
-// NEGATIVE CONTROLS: `braced`, a list of struct initializers, and `scalars`,
-// a list of `u8` variables, keep their positional elements.
+// NEGATIVE CONTROLS: `braced`, a list of struct initializers, `scalars`, a
+// list of `u8` variables, and `flags`, a list of bitmap variables (a bitmap is
+// an integer in C), keep their positional elements.
 Point make(const uint8_t base) {
     return (Point){ .x = base, .y = cnx_clamp_add_u8(base, 1U) };
 }
@@ -83,6 +85,12 @@ int main(void) {
     const uint8_t scalars[2] = {low, high};
     if (scalars[1U] != 14) {
         return 6U;
+    }
+    const Flags lowFlags = 1;
+    const Flags highFlags = 2;
+    const Flags flags[2] = {lowFlags, highFlags};
+    if (((flags[1U] >> 1) & 0x1U) != true) {
+        return 7U;
     }
     return 0U;
 }

@@ -12,6 +12,14 @@
 extern "C" {
 #endif
 
+/* Bitmaps */
+/* Bitmap: Flags
+ *   ready: bit 0
+ *   busy: bit 1
+ *   level: bits 2-7 (6 bits)
+ */
+typedef uint8_t Flags;
+
 /* Struct definitions */
 typedef struct Point {
     uint8_t x;

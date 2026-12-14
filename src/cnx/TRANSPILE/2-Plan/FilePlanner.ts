@@ -3788,8 +3788,13 @@ class FilePlanner {
       if (element.kind === "structInitializer") {
         return forms.get(element) !== "designated" || built.has(element);
       }
-      const typeName = OperandTyper.typeOf(element, typing)?.typeName ?? null;
-      return typeName !== null && this.queries.isKnownStruct(typeName);
+      // A bitmap is an integer in C, though it is known among the structs
+      const operand = OperandTyper.typeOf(element, typing);
+      if (operand === null || operand.bitmapTypeName !== null) return false;
+      return (
+        operand.typeName !== null &&
+        this.queries.isKnownStruct(operand.typeName)
+      );
     };
     for (const expr of FilePlanner.writtenExpressions(program, unwritten)) {
       if (expr.kind !== "arrayInitializer") continue;

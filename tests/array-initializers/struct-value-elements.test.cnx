@@ -7,11 +7,18 @@
 // - `pair`: two struct variables
 // - `made`: two calls returning a struct
 // - `named`: a fill of an initializer built before its statement (#2236)
-// NEGATIVE CONTROLS: `braced`, a list of struct initializers, and `scalars`,
-// a list of `u8` variables, keep their positional elements.
+// NEGATIVE CONTROLS: `braced`, a list of struct initializers, `scalars`, a
+// list of `u8` variables, and `flags`, a list of bitmap variables (a bitmap is
+// an integer in C), keep their positional elements.
 struct Point {
     u8 x;
     u8 y;
+}
+
+bitmap8 Flags {
+    ready,
+    busy,
+    level[6]
 }
 
 struct Named {
@@ -55,6 +62,13 @@ u8 main() {
     u8[2] scalars <- [low, high];
     if (scalars[1] != 14) {
         return 6;
+    }
+
+    Flags lowFlags <- 1;
+    Flags highFlags <- 2;
+    Flags[2] flags <- [lowFlags, highFlags];
+    if (flags[1].busy != true) {
+        return 7;
     }
     return 0;
 }
