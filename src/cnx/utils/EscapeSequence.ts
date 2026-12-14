@@ -56,6 +56,35 @@ class EscapeSequence {
   }
 
   /**
+   * A string literal's text, split after each octal or hex escape another
+   * character follows, `"\377b"` as the pieces `"\377"` and `"b"`: an escape
+   * then ends where the next escape or the literal does (MISRA C:2012 Rule
+   * 4.1). Null when every escape already does.
+   */
+  static terminatedPieces(literal: string): string[] | null {
+    const pieces: string[] = [];
+    let start = 1;
+    let at = 1;
+    const end = literal.length - 1;
+    while (at < end) {
+      if (literal[at] !== "\\") {
+        at += 1;
+        continue;
+      }
+      const escape = EscapeSequence.at(literal, at);
+      at += escape.length;
+      const next = literal[at];
+      if (EscapeSequence.code(escape) !== null && at < end && next !== "\\") {
+        pieces.push(`"${literal.slice(start, at)}"`);
+        start = at;
+      }
+    }
+    if (pieces.length === 0) return null;
+    pieces.push(`"${literal.slice(start, end)}"`);
+    return pieces;
+  }
+
+  /**
    * Why C rejects the escape at `from`, a backslash in `text`, or leaves
    * C requires a compiler to reject it; null for one C reads as a character
    */

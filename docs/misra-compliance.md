@@ -239,10 +239,10 @@ fails when such a row has no guard or names one that does not exist
 
 ## Rule 4 - Character Sets
 
-| Rule | Description                           | Status        | Reference                 |
-| ---- | ------------------------------------- | ------------- | ------------------------- |
-| 4.1  | Octal/hex escape sequences terminated | **By Design** | String literals validated |
-| 4.2  | Trigraphs shall not be used           | **By Design** | Not supported in grammar  |
+| Rule | Description                           | Status        | Reference                                                                                                                                             |
+| ---- | ------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4.1  | Octal/hex escape sequences terminated | **By Design** | A literal is split after an octal or hex escape another character follows (`"\377" "b"`), with an annotation; E0967 rejects an escape C does not read |
+| 4.2  | Trigraphs shall not be used           | **By Design** | Not supported in grammar                                                                                                                              |
 
 ---
 

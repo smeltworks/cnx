@@ -67,7 +67,7 @@ void fill(Panel* panel, const uint32_t i, const uint8_t k) {
 }
 
 int main(void) {
-    Panel panel = { .timing = { .clock = 0U, .width = 0U }, .outer = { .deep = { .a = 0U, .b = 0U }, .c = 0U }, .pairs = {{ .lo = 0U, .hi = 0U }, { .lo = 0U, .hi = 0U }, { .lo = 0U, .hi = 0U }}, .either = { .wide = 0U }, .items = {{ .pairs = {{ .lo = 21U, .hi = 22U }, { .lo = 23U, .hi = 24U }}, .n = 29U }, { .pairs = {{ .lo = 25U, .hi = 26U }, { .lo = 27U, .hi = 28U }}, .n = 30U }}, .label = "ab", .raw = "\377b" };
+    Panel panel = { .timing = { .clock = 0U, .width = 0U }, .outer = { .deep = { .a = 0U, .b = 0U }, .c = 0U }, .pairs = {{ .lo = 0U, .hi = 0U }, { .lo = 0U, .hi = 0U }, { .lo = 0U, .hi = 0U }}, .either = { .wide = 0U }, .items = {{ .pairs = {{ .lo = 21U, .hi = 22U }, { .lo = 23U, .hi = 24U }}, .n = 29U }, { .pairs = {{ .lo = 25U, .hi = 26U }, { .lo = 27U, .hi = 28U }}, .n = 30U }}, .label = "ab", .raw = "\377" /* MISRA C:2012 Rule 4.1: string literal split after an octal or hex escape (an escape another character follows is not terminated, so the literal does not show where it ends). */ "b" };
     fill(&panel, 1U, 1U);
     if (panel.timing.clock != 1000) {
         return 1;

@@ -1,0 +1,44 @@
+// test-execution
+// MISRA C:2012 Rule 4.1: an octal or hex escape ends where the next escape
+// or the literal does. A literal whose escape another character follows is
+// written as two literals C joins, with an annotation, and holds the same
+// characters: an octal escape stops at three digits or a non-octal digit,
+// and a hex escape at the first character that is not a hex digit.
+//
+// NEGATIVE CONTROL: a literal whose every escape is followed by another
+// escape or by its end is written whole.
+
+u8 main() {
+    string<8> octal <- "\101b";
+    string<8> threeDigits <- "x\1012";
+    string<8> hex <- "\x41g\101\x42";
+    string<8> whole <- "\101\n\x42";
+    if (octal[0] != 'A') {
+        return 1;
+    }
+    if (octal[1] != 'b') {
+        return 2;
+    }
+    if (threeDigits[1] != 'A') {
+        return 3;
+    }
+    if (threeDigits[2] != '2') {
+        return 4;
+    }
+    if (hex[0] != 'A') {
+        return 5;
+    }
+    if (hex[1] != 'g') {
+        return 6;
+    }
+    if (hex[3] != 'B') {
+        return 7;
+    }
+    if (whole[1] != '\n') {
+        return 8;
+    }
+    if (whole[2] != 'B') {
+        return 9;
+    }
+    return 0;
+}

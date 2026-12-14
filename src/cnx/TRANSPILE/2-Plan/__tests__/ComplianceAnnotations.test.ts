@@ -86,6 +86,7 @@ describe("ComplianceAnnotations", () => {
       "MISRA C:2012 Rule 19.1",
       "MISRA C:2012 Rule 21.15",
       "MISRA C:2012 Rule 21.15",
+      "MISRA C:2012 Rule 4.1",
       "MISRA C:2012 Rule 8.4",
     ]);
   });

@@ -57,4 +57,34 @@ describe("EscapeSequence", () => {
       expect(EscapeSequence.problem(String.raw`\U0010FFFF`, 0)).toBeNull();
     });
   });
+
+  describe("terminatedPieces", () => {
+    it.each([
+      [String.raw`"\377b"`, [String.raw`"\377"`, `"b"`]],
+      [String.raw`"x\1012"`, [String.raw`"x\101"`, `"2"`]],
+      [
+        String.raw`"\x41g\101\x42"`,
+        [String.raw`"\x41"`, String.raw`"g\101\x42"`],
+      ],
+      [String.raw`"\1a\2b"`, [String.raw`"\1"`, String.raw`"a\2"`, `"b"`]],
+    ])(
+      "splits %s after each escape another character follows",
+      (literal, pieces) => {
+        expect(EscapeSequence.terminatedPieces(literal)).toEqual(pieces);
+      },
+    );
+
+    it.each([
+      String.raw`"\101\n\0"`,
+      String.raw`"ab\x41"`,
+      String.raw`"\nb\\1"`,
+      `"plain"`,
+      `""`,
+    ])(
+      "leaves %s whole: each escape ends at another or at the literal's end",
+      (literal) => {
+        expect(EscapeSequence.terminatedPieces(literal)).toBeNull();
+      },
+    );
+  });
 });
