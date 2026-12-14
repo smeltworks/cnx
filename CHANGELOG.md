@@ -111,7 +111,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when it names a different compiler binary, and keeps it when it repeats
   the same one, including one spelled differently: the override counts as
   the same compiler when both names resolve to one binary, the bare name
-  found along `PATH` the absolute path the database wrote.
+  found along `PATH` the absolute path the database wrote — and at a tool
+  that runs the compiler its invoked name names (ccache's compiler-named
+  links), when those invoked names match as well.
 
 ## [0.4.1] - 2026-11-29
 

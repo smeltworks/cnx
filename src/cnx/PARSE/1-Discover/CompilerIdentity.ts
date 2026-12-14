@@ -11,16 +11,34 @@
  *
  * The answer: identical spelling, or both names resolving -- an absolute
  * path kept as given, a bare one found along `PATH`, first hit wins, as
- * the shell would resolve the argv[0] -- to one existing file. When either
- * name resolves to no file (an uninstalled toolchain, the mock filesystems
- * of unit tests), only the exact match decides: a failed lookup is no
- * evidence that two names differ.
+ * the shell would resolve the argv[0] -- to one existing file, links
+ * followed. One real file is one compiler EXCEPT where the file itself
+ * picks its compiler by argv[0] (ccache's compiler-named links): there
+ * the invoked names must also match. When either name resolves to no
+ * file (an uninstalled toolchain, the mock filesystems of unit tests),
+ * only the exact match decides: a failed lookup is no evidence that
+ * two names differ.
  */
-import { delimiter, isAbsolute, resolve as joinPath } from "node:path";
+import {
+  basename,
+  delimiter,
+  isAbsolute,
+  resolve as joinPath,
+} from "node:path";
 import type TEnvironment from "./types/TEnvironment";
 import type IFileSystem from "../../types/IFileSystem";
 
 class CompilerIdentity {
+  /**
+   * Executables that choose the compiler by the name they were invoked as:
+   * Debian installs `/usr/lib/ccache/gcc` and `/usr/lib/ccache/clang` as
+   * links to one `ccache`, which dispatches on argv[0]. One real file is
+   * NOT one compiler for these -- the invoked name decides -- so realpath
+   * equality alone may not carry the flag between them. Extend the list
+   * when another name-dispatcher (sccache, distcc) is reported.
+   */
+  private static readonly NAME_DISPATCHERS = ["ccache"];
+
   /** Whether the two names are one compiler: one spelling, or one file. */
   static sameBinary(
     first: string,
@@ -31,11 +49,24 @@ class CompilerIdentity {
     if (first === second) return true;
     const resolvedFirst = CompilerIdentity.resolve(first, environment, fs);
     const resolvedSecond = CompilerIdentity.resolve(second, environment, fs);
+    if (resolvedFirst === null || resolvedSecond === null) return false;
+    const canonicalFirst = CompilerIdentity.canonical(fs, resolvedFirst);
+    const canonicalSecond = CompilerIdentity.canonical(fs, resolvedSecond);
+    if (canonicalFirst !== canonicalSecond) return false;
+    // One real file: one compiler, unless that file dispatches on the
+    // name it was invoked by -- then only a shared invoked name is one
+    // compiler, and different names fail closed on the flag.
     return (
-      resolvedFirst !== null &&
-      resolvedSecond !== null &&
-      CompilerIdentity.canonical(fs, resolvedFirst) ===
-        CompilerIdentity.canonical(fs, resolvedSecond)
+      !CompilerIdentity.dispatchesOnName(canonicalFirst) ||
+      basename(first) === basename(second)
+    );
+  }
+
+  /** Whether the real file picks its compiler by argv[0]. */
+  private static dispatchesOnName(realPath: string): boolean {
+    return (
+      CompilerIdentity.NAME_DISPATCHERS.includes(basename(realPath, ".exe")) ||
+      CompilerIdentity.NAME_DISPATCHERS.includes(basename(realPath))
     );
   }
 

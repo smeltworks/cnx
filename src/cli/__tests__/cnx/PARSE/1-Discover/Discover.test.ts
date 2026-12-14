@@ -529,6 +529,50 @@ describe("Discover", () => {
       }
     });
 
+    // Two compiler-named links reach one ccache, but ccache runs the
+    // compiler its invoked name names: one file is not one compiler there,
+    // so the database's gcc flag must fail closed on a clang override.
+    it("names none when both spellings reach one name-dispatching binary", () => {
+      const savedPath = process.env.PATH;
+      delete process.env.CNX_CROSS_COMPILER;
+      process.env.PATH = "/usr/lib/ccache";
+      process.env.CNX_CROSS_COMPILER = "/usr/lib/ccache/clang";
+      try {
+        fs = project();
+        fs.addFile("/proj/cnx.config.json", "{}");
+        fs.addFile(
+          "/proj/compile_commands.json",
+          JSON.stringify([
+            {
+              directory: "/proj",
+              file: "/proj/src/app.c",
+              command: "/usr/lib/ccache/gcc -funsigned-char -c /proj/src/app.c",
+            },
+          ]),
+        );
+        fs.addFile("/usr/local/bin/ccache", "");
+        fs.addSymlink("/usr/lib/ccache/gcc", "/usr/local/bin/ccache");
+        fs.addSymlink("/usr/lib/ccache/clang", "/usr/local/bin/ccache");
+
+        const { graph, errors } = Discover.run(
+          { kind: "files" },
+          RunAnchor.at(settings.input, null, settings, fs),
+          settings,
+          fs,
+          [],
+        );
+
+        expect(errors).toEqual([]);
+        expect(graph.anchor.configuredCompiler).toBe("/usr/lib/ccache/clang");
+        // gcc's flag is no answer for the clang ccache will exec.
+        expect(graph.anchor.charFlag).toBeNull();
+      } finally {
+        delete process.env.CNX_CROSS_COMPILER;
+        if (savedPath === undefined) delete process.env.PATH;
+        else process.env.PATH = savedPath;
+      }
+    });
+
     // Two toolchains carry the same basename: the shell -- and so the probe
     // -- would run PATH's first hit, which is not the binary the database
     // named. Different binaries, so the replacement brings its own defaults.

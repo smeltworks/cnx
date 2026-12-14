@@ -175,6 +175,35 @@ describe("CompilerIdentity.sameBinary", () => {
     ).toBe(false);
   });
 
+  // ccache dispatches on the name it was invoked by: compiler-named links
+  // reach one binary but run different compilers -- realpath equality is
+  // not identity there (negative control, beside the cc/gcc alias test
+  // above, which must keep passing).
+  it("compiler-named links to one dispatcher are two compilers", () => {
+    const fs = TestFileSystem.with({
+      exists: (path: string) => path.startsWith("/usr/lib/ccache/"),
+      realpath: (path: string) =>
+        path.startsWith("/usr/lib/ccache/") ? "/usr/local/bin/ccache" : path,
+    });
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/lib/ccache/gcc",
+        "clang",
+        { PATH: "/usr/lib/ccache" },
+        fs,
+      ),
+    ).toBe(false);
+    // The same invoked name through the dispatcher is one compiler.
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/lib/ccache/gcc",
+        "gcc",
+        { PATH: "/usr/lib/ccache" },
+        fs,
+      ),
+    ).toBe(true);
+  });
+
   it("reads Path when PATH is unset", () => {
     // Windows names it `Path`; the lookup itself is platform-agnostic,
     // so the fallback branch is exercised here with POSIX paths.
