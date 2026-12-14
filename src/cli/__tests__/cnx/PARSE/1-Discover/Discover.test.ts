@@ -369,6 +369,39 @@ describe("Discover", () => {
         delete process.env.CNX_CROSS_COMPILER;
       }
     });
+
+    // A same-driver override is the same compiler's build: the option the
+    // database wrote for that driver still decides its plain `char`.
+    it("keeps it when the variable names the database's own driver", () => {
+      fs = project();
+      fs.addFile("/proj/cnx.config.json", "{}");
+      fs.addFile(
+        "/proj/compile_commands.json",
+        JSON.stringify([
+          {
+            directory: "/proj",
+            file: "/proj/src/app.c",
+            command: "gcc -funsigned-char -c /proj/src/app.c",
+          },
+        ]),
+      );
+      process.env.CNX_CROSS_COMPILER = "gcc";
+      try {
+        const { graph, errors } = Discover.run(
+          { kind: "files" },
+          RunAnchor.at(settings.input, null, settings, fs),
+          settings,
+          fs,
+          [],
+        );
+
+        expect(errors).toEqual([]);
+        expect(graph.anchor.configuredCompiler).toBe("gcc");
+        expect(graph.anchor.charFlag).toBe("-funsigned-char");
+      } finally {
+        delete process.env.CNX_CROSS_COMPILER;
+      }
+    });
   });
 
   // #2221 review: the root is walked again on every run, so a marker created

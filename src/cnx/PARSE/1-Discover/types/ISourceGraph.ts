@@ -101,8 +101,9 @@ interface ISourceGraph {
      * names, which travels with `configuredCompiler`'s flags so the probe
      * measures the build the database describes -- `__CHAR_UNSIGNED__`
      * follows this flag, not the machine's default. Null when the database
-     * sets neither, and when `CNX_CROSS_COMPILER` replaced the driver the
-     * flag was written for: the replacement brings its own defaults
+     * sets neither, and when `CNX_CROSS_COMPILER` names a different driver
+     * than the flag was written for: that replacement brings its own defaults,
+     * while a same-driver override keeps the flag
      */
     readonly charFlag: string | null;
   };

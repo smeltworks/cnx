@@ -400,10 +400,11 @@ class Discover {
     const written = (paths: ReadonlyMap<string, IOutputPaths>) =>
       files.writeOutputToDisk ? paths : new Map<string, IOutputPaths>();
     // The compiler the headers are read with: `CNX_CROSS_COMPILER`, else the
-    // compile database's. Its signedness flag belongs to the database's
-    // command line, so it travels only with the driver that line names: when
-    // the variable replaces the driver, it brings that driver's own defaults,
-    // not a flag written for the command line it replaced (#1542 ruling 10).
+    // compile database's. The signedness flag belongs to the database's
+    // command line: it describes the driver that line names, so it travels
+    // with that driver — an override naming the SAME driver keeps the flag
+    // (it is still the same compiler's build), and only a replacement naming
+    // a DIFFERENT one brings its own defaults instead (#1542 ruling 10).
     const crossCompiler = CrossCompilerVariable.compiler(process.env);
     return Discover._frozen({
       cnxFiles: files.cnxFiles,
@@ -443,7 +444,10 @@ class Discover {
           ? PlatformIOIni.read(this.anchor.projectRoot, this.fs, process.env)
           : null,
         configuredCompiler: crossCompiler ?? this.anchor.compiler,
-        charFlag: crossCompiler === null ? this.anchor.charFlag : null,
+        charFlag:
+          crossCompiler === null || crossCompiler === this.anchor.compiler
+            ? this.anchor.charFlag
+            : null,
       },
       writeOutputToDisk: files.writeOutputToDisk,
       outputs,

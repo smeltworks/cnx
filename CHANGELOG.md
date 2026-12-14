@@ -101,8 +101,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   contributes that option to the configured compiler's probe argv, as the database
   already contributes its defines and search paths, so a project setting its signedness
   by flag is no longer rejected by its own probe. The option travels only with the
-  driver the database names: `CNX_CROSS_COMPILER` replaces that driver and brings its
-  own defaults.
+  driver the database names — `CNX_CROSS_COMPILER` drops it when it names a
+  different driver, and keeps it when it repeats the same one.
 
 ## [0.4.1] - 2026-11-29
 
