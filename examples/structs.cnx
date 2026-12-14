@@ -147,13 +147,14 @@ u8 SPI_BIT_ORDER <- 0;
 
 void main() {
     // -----------------------------------------
-    // Zero initialization (ADR-015)
+    // Zero storage (ADR-015)
     // -----------------------------------------
 
-    // Uninitialized structs are zero-initialized
-    Point origin; // origin.x = 0, origin.y = 0
-    Vector3 direction; // direction.x = 0, direction.y = 0, direction.z = 0
-    UARTConfig uart; // All fields zero
+    // A struct with no initializer has zeroed storage, and is not defined:
+    // each field must be written before it is read
+    Point origin; // storage: origin.x = 0, origin.y = 0
+    Vector3 direction; // storage: every field 0
+    UARTConfig uart; // storage: every field 0
 
     // -----------------------------------------
     // Struct initializer syntax (inferred types)

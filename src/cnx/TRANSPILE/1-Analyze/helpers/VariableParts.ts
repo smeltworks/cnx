@@ -1,0 +1,399 @@
+import ESourceLanguage from "../../../utils/types/ESourceLanguage";
+import ConstantFold from "../../../utils/ConstantFold";
+import ConstExprLowering from "../../../utils/ConstExprLowering";
+import SubscriptWidth from "../../../utils/SubscriptWidth";
+import type IConstantEnvironment from "../../../utils/types/IConstantEnvironment";
+import type TType from "../../../types/TType";
+import type TExpression from "../../../types/syntax/TExpression";
+import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
+import type IAnalysisContext from "../types/IAnalysisContext";
+
+/** A variable's parts, and the ones ADR-044 bounds */
+interface IVariablePartList {
+  readonly parts: readonly string[];
+  readonly bounded: ReadonlySet<string>;
+}
+
+/** The parts a chain through a variable reaches */
+interface IPartReach {
+  /** The path of each place it may reach; `[*]` stands for any element */
+  readonly paths: readonly string[];
+  /** Whether it reaches each of them whole: no run-time index, no bit range */
+  readonly certain: boolean;
+  /** The dimension each subscript of an array indexes */
+  readonly dimensions: ReadonlyMap<TPostfixOpSyntax, number | string>;
+}
+
+/** An array's dimensions not yet subscripted, with the type of its elements */
+interface IArrayLevel {
+  readonly dimensions: readonly (number | string)[];
+  readonly elementType: TType;
+}
+
+const ANY_ELEMENT = "[*]";
+
+/**
+ * ADR-015: the parts of a variable that define-before-use tracks, and the
+ * parts a chain through it reaches -- one encoding for both, so a part a
+ * write reaches is a part a read finds.
+ *
+ * A part is a path: `""` for a whole variable, a field's name, and `[k]`
+ * for an array's element `k`, joined by `.`, so `pts[2].x` is `[2].x`. An
+ * array is defined element by element: a write defines only the elements
+ * the compiler can show it writes, a constant index or a whole array, and
+ * a read at a run-time index reads every element. An array whose dimension
+ * is not a number, a C macro passed through, has one element part, `[*]`,
+ * which only a write of the whole array defines.
+ */
+class VariableParts {
+  static readonly ANY_ELEMENT = ANY_ELEMENT;
+
+  /** The parts of a variable of `type`, every one bounded when `bounded` */
+  static of(
+    type: TType,
+    bounded: boolean,
+    context: IAnalysisContext,
+  ): IVariablePartList {
+    const parts: string[] = [];
+    const boundedParts = new Set<string>();
+    VariableParts.collect(type, "", bounded, context, new Set(), {
+      parts,
+      bounded: boundedParts,
+    });
+    return { parts, bounded: boundedParts };
+  }
+
+  /**
+   * The parts `ops`, a chain through a variable of `type`, reaches. A chain
+   * stops at a call, and at a bit, a bit range or a character of a string,
+   * which is within the part before it. Each subscript in `everyElement`
+   * reaches every element of its dimension, as a loop that writes them all
+   * does.
+   */
+  static reach(
+    type: TType,
+    ops: readonly TPostfixOpSyntax[],
+    context: IAnalysisContext,
+    env: IConstantEnvironment,
+    everyElement: ReadonlySet<TPostfixOpSyntax> = new Set(),
+  ): IPartReach {
+    let paths: string[] = [""];
+    let certain = true;
+    const dimensions = new Map<TPostfixOpSyntax, number | string>();
+    let current: TType | null = type;
+    let level: IArrayLevel | null = null;
+    for (const op of ops) {
+      if (op.kind === "call" || op.kind === "missing") break;
+      if (op.kind === "member") {
+        paths = paths.map((path) => VariableParts.join(path, op.name));
+        current = VariableParts.fieldType(current, op.name, context);
+        level = null;
+        continue;
+      }
+      level ??= VariableParts.arrayLevel(current);
+      if (level === null) {
+        // A bit or a bit range of an integer, or a string's character
+        certain = false;
+        break;
+      }
+      const dimension = level.dimensions[0];
+      dimensions.set(op, dimension);
+      const segments = everyElement.has(op)
+        ? VariableParts.everySegment(dimension)
+        : VariableParts.segmentsOf(op, dimension, context, env);
+      if (segments === null) certain = false;
+      paths = paths.flatMap((path) =>
+        (segments ?? [ANY_ELEMENT]).map((segment) =>
+          VariableParts.join(path, segment),
+        ),
+      );
+      const rest = level.dimensions.slice(1);
+      if (rest.length === 0) {
+        current = level.elementType;
+        level = null;
+      } else {
+        level = { dimensions: rest, elementType: level.elementType };
+      }
+    }
+    return { paths, certain, dimensions };
+  }
+
+  /** Whether the place at `outer` holds the place at `inner`, element for element */
+  static contains(outer: string, inner: string): boolean {
+    return outer === "" || inner === outer || inner.startsWith(`${outer}.`);
+  }
+
+  /**
+   * Whether a read of `read` reads any of `part`: one holds the other, an
+   * element `[*]` of either matching any element of the other
+   */
+  static overlaps(read: string, part: string): boolean {
+    if (read === "" || part === "") return true;
+    const left = read.split(".");
+    const right = part.split(".");
+    const shared = Math.min(left.length, right.length);
+    for (let i = 0; i < shared; i++) {
+      if (!VariableParts.sameSegment(left[i], right[i])) return false;
+    }
+    return true;
+  }
+
+  /**
+   * `part` relative to `outer` when `outer` may hold it, an element `[*]`
+   * of `outer` matching any element; null when it cannot
+   */
+  static relativeTo(outer: string, part: string): string | null {
+    if (outer === "") return part;
+    const left = outer.split(".");
+    const right = part.split(".");
+    if (right.length < left.length) return null;
+    for (let i = 0; i < left.length; i++) {
+      if (!VariableParts.sameSegment(left[i], right[i])) return null;
+    }
+    return right.slice(left.length).join(".");
+  }
+
+  static join(outer: string, inner: string): string {
+    if (outer === "") return inner;
+    return inner === "" ? outer : `${outer}.${inner}`;
+  }
+
+  /** `root` and `path` as cnx writes them: `pts[2].x` */
+  static display(root: string, path: string): string {
+    return VariableParts.join(root, path).replaceAll(".[", "[");
+  }
+
+  /** Whether `path` reaches an element at a run-time index */
+  static anyElement(path: string): boolean {
+    return path.split(".").includes(ANY_ELEMENT);
+  }
+
+  private static sameSegment(left: string, right: string): boolean {
+    if (left === right) return true;
+    return (
+      (left === ANY_ELEMENT && right.startsWith("[")) ||
+      (right === ANY_ELEMENT && left.startsWith("["))
+    );
+  }
+
+  /**
+   * The element segments subscript `op` reaches at one dimension: its start
+   * and length when both fold and the dimension is a number, else null
+   */
+  private static segmentsOf(
+    op: Extract<TPostfixOpSyntax, { kind: "subscript" }>,
+    dimension: number | string | undefined,
+    context: IAnalysisContext,
+    env: IConstantEnvironment,
+  ): string[] | null {
+    if (typeof dimension !== "number") return null;
+    const start = VariableParts.constantOf(op.start, env);
+    const length = SubscriptWidth.of(op.length, context);
+    if (start === null || length === null) return null;
+    const segments: string[] = [];
+    for (let index = start; index < start + length; index++) {
+      if (index < dimension) segments.push(`[${index}]`);
+    }
+    return segments;
+  }
+
+  /** Every element segment of a dimension */
+  private static everySegment(
+    dimension: number | string | undefined,
+  ): string[] {
+    return typeof dimension === "number"
+      ? Array.from({ length: dimension }, (_, index) => `[${index}]`)
+      : [ANY_ELEMENT];
+  }
+
+  private static constantOf(
+    expression: TExpression,
+    env: IConstantEnvironment,
+  ): number | null {
+    const value = ConstExprLowering.valueOf(expression, env);
+    return value !== undefined && Number.isInteger(value) && value >= 0
+      ? value
+      : null;
+  }
+
+  /**
+   * A declaration's whole type: 1.3 records an array's element type and its
+   * dimensions apart, on a variable, a local and a field alike
+   */
+  static declaredType(
+    type: TType,
+    dimensions: ReadonlyArray<number | string> | undefined,
+  ): TType {
+    if (type.kind === "array" || dimensions === undefined) return type;
+    return dimensions.length === 0
+      ? type
+      : { kind: "array", elementType: type, dimensions };
+  }
+
+  /** The constants `context`'s file sees, for an index that folds */
+  static environment(context: IAnalysisContext): IConstantEnvironment {
+    return ConstantFold.environment(context.program, context.sourceFile);
+  }
+
+  private static arrayLevel(type: TType | null): IArrayLevel | null {
+    if (type?.kind !== "array") return null;
+    return {
+      dimensions: type.dimensions.length > 0 ? type.dimensions : [ANY_ELEMENT],
+      elementType: type.elementType,
+    };
+  }
+
+  /** The type of field `name` of `type`, or null where it is not known */
+  private static fieldType(
+    type: TType | null,
+    name: string,
+    context: IAnalysisContext,
+  ): TType | null {
+    if (type?.kind !== "struct") return null;
+    const symbol = context.program.symbolByCName(type.name);
+    if (symbol?.kind !== "struct") return null;
+    const field = symbol.fields.get(name);
+    return field === undefined
+      ? null
+      : VariableParts.declaredType(field.type, field.dimensions);
+  }
+
+  private static collect(
+    type: TType,
+    path: string,
+    bounded: boolean,
+    context: IAnalysisContext,
+    visiting: Set<string>,
+    out: { parts: string[]; bounded: Set<string> },
+  ): void {
+    const level = VariableParts.arrayLevel(type);
+    if (level !== null) {
+      for (const element of VariableParts.elementPaths(level.dimensions)) {
+        VariableParts.collect(
+          level.elementType,
+          VariableParts.join(path, element),
+          bounded,
+          context,
+          visiting,
+          out,
+        );
+      }
+      return;
+    }
+    if (bounded) {
+      out.parts.push(path);
+      out.bounded.add(path);
+      return;
+    }
+    for (const part of VariableParts.fieldParts(
+      type,
+      path,
+      context,
+      visiting,
+      out,
+    )) {
+      out.parts.push(part);
+    }
+  }
+
+  /**
+   * A struct's or bitmap's parts, each field's; a C++ class has none, its
+   * constructor defines it (#503); anything else is one part
+   */
+  private static fieldParts(
+    type: TType,
+    path: string,
+    context: IAnalysisContext,
+    visiting: Set<string>,
+    out: { parts: string[]; bounded: Set<string> },
+  ): string[] {
+    if (type.kind !== "struct" && type.kind !== "bitmap") {
+      return type.kind === "external"
+        ? VariableParts.externalParts(type.name, path, context, visiting)
+        : [path];
+    }
+    if (VariableParts.isCppClass(type.name, context)) return [];
+    const symbol = context.program.symbolByCName(type.name);
+    if (symbol?.kind === "bitmap") {
+      return [...symbol.fields.keys()].map((field) =>
+        VariableParts.join(path, field),
+      );
+    }
+    if (symbol?.kind === "struct" && !visiting.has(type.name)) {
+      visiting.add(type.name);
+      for (const [name, field] of symbol.fields) {
+        VariableParts.collect(
+          VariableParts.declaredType(field.type, field.dimensions),
+          VariableParts.join(path, name),
+          field.overflowBounds !== null,
+          context,
+          visiting,
+          out,
+        );
+      }
+      visiting.delete(type.name);
+      return [];
+    }
+    return VariableParts.externalParts(type.name, path, context, visiting);
+  }
+
+  /**
+   * A C or C++ struct's fields, as 1.4 derived them, each a header struct's
+   * own fields in turn; one part without
+   */
+  private static externalParts(
+    typeName: string,
+    path: string,
+    context: IAnalysisContext,
+    visiting: Set<string>,
+  ): string[] {
+    if (VariableParts.isCppClass(typeName, context)) return [];
+    const fields = context.program.externalStructFields().get(typeName);
+    if (fields === undefined || fields.size === 0 || visiting.has(typeName)) {
+      return [path];
+    }
+    visiting.add(typeName);
+    const parts = [...fields].flatMap((field) => {
+      const fieldPath = VariableParts.join(path, field);
+      const fieldType = context.symbolTable.getStructFieldInfo(
+        typeName,
+        field,
+      )?.type;
+      return fieldType === undefined
+        ? [fieldPath]
+        : VariableParts.externalParts(fieldType, fieldPath, context, visiting);
+    });
+    visiting.delete(typeName);
+    return parts;
+  }
+
+  /** #503: a C++ class or struct, which its default constructor defines */
+  private static isCppClass(
+    typeName: string,
+    context: IAnalysisContext,
+  ): boolean {
+    return context.symbolTable
+      .getOverloads(typeName)
+      .some(
+        (symbol) =>
+          symbol.sourceLanguage === ESourceLanguage.Cpp &&
+          (symbol.kind === "struct" || symbol.kind === "class"),
+      );
+  }
+
+  /** `[i].[j]` for each element of an array of `dimensions` */
+  private static elementPaths(
+    dimensions: readonly (number | string)[],
+  ): string[] {
+    let paths = [""];
+    for (const dimension of dimensions) {
+      const segments = VariableParts.everySegment(dimension);
+      paths = paths.flatMap((path) =>
+        segments.map((segment) => VariableParts.join(path, segment)),
+      );
+    }
+    return paths;
+  }
+}
+
+export default VariableParts;

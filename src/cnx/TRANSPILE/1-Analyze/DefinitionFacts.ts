@@ -1,0 +1,247 @@
+/**
+ * ADR-015: each cnx function's definition facts, over every file in the run
+ * -- what it needs defined when it is called, and what it defines -- and which
+ * functions are entry points.
+ *
+ * An entry point is a function no cnx call in the run reaches, or one used as
+ * a value: a callback, an ISR, `main`, a library's uncalled function. No
+ * function is one by its name. Each function's facts come from one walk of
+ * its body, in its own file, the first time a caller or its own file asks.
+ *
+ * A call that reaches a function whose walk is under way -- recursion, which
+ * MISRA C:2012 Rule 17.2 forbids but cnx does not yet reject when it is
+ * indirect -- reads that function's facts so far: its needs, and what it
+ * leaves undefined, never what it defines. The walk under way is repeated
+ * until its facts stop changing, and a walk that read facts still being
+ * decided is not kept.
+ */
+import invariant from "../../utils/invariant";
+import ExpressionNodes from "../../utils/ExpressionNodes";
+import DeclarationParts from "../../utils/DeclarationParts";
+import OperandTyper from "../../utils/OperandTyper";
+import FunctionReference from "./helpers/FunctionReference";
+import DefinedFunction from "./helpers/DefinedFunction";
+import InitializationAnalyzer from "./InitializationAnalyzer";
+import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
+import type IFunctionDeclarationSyntax from "../../types/syntax/IFunctionDeclarationSyntax";
+import type IProgramMember from "../../types/syntax/IProgramMember";
+import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
+import type TExpression from "../../types/syntax/TExpression";
+import type IAnalysisContext from "./types/IAnalysisContext";
+import type IDefinitionFacts from "./types/IDefinitionFacts";
+import type IFunctionDefinitions from "./types/IFunctionDefinitions";
+
+/** One file of the run, with its syntax */
+interface IFactsSource {
+  readonly sourceFile: string;
+  readonly program: IProgramSyntax;
+}
+
+/** A function the run defines, and the file that defines it */
+interface IDefinedFunction {
+  readonly syntax: IFunctionDeclarationSyntax;
+  readonly sourceFile: string;
+}
+
+const NO_FACTS: IFunctionDefinitions = { errors: [], needs: [], exits: [] };
+
+/** A cycle's facts only grow, over a finite set of parts; this bounds a defect */
+const MOST_WALKS = 64;
+
+class DefinitionFacts implements IDefinitionFacts {
+  private readonly functions = new Map<string, IDefinedFunction>();
+
+  private readonly called = new Set<string>();
+
+  private readonly usedAsValue = new Set<string>();
+
+  private readonly settled = new Map<string, IFunctionDefinitions>();
+
+  /** Each function whose walk is under way, with its facts so far */
+  private readonly underWay = new Map<string, IFunctionDefinitions>();
+
+  /** For each walk under way, innermost last: the functions under way whose facts so far it read */
+  private readonly provisionalReads: Set<string>[] = [];
+
+  private readonly contexts = new Map<string, IAnalysisContext>();
+
+  /** The run's files, indexed the first time a file's analysis asks */
+  private unindexed: readonly IFactsSource[] | null;
+
+  private constructor(
+    sources: readonly IFactsSource[],
+    private readonly contextOf: (sourceFile: string) => IAnalysisContext,
+  ) {
+    this.unindexed = sources;
+  }
+
+  /**
+   * The facts of every function in `sources`, each file's context from
+   * `contextOf`. Nothing is read until a file's analysis asks, so an error
+   * reading another file is reported against the file whose analysis asked.
+   */
+  static of(
+    sources: readonly IFactsSource[],
+    contextOf: (sourceFile: string) => IAnalysisContext,
+  ): DefinitionFacts {
+    return new DefinitionFacts(sources, contextOf);
+  }
+
+  isEntryPoint(callee: IFunctionSymbol): boolean {
+    this.indexAll();
+    const name = callee.fullyQualifiedCName;
+    return !this.called.has(name) || this.usedAsValue.has(name);
+  }
+
+  of(callee: IFunctionSymbol): IFunctionDefinitions | null {
+    this.indexAll();
+    const name = callee.fullyQualifiedCName;
+    const settled = this.settled.get(name);
+    if (settled !== undefined) return settled;
+    const soFar = this.underWay.get(name);
+    if (soFar !== undefined) {
+      this.provisionalReads.at(-1)?.add(name);
+      return soFar;
+    }
+    const defined = this.functions.get(name);
+    return defined === undefined ? null : this.walk(name, defined);
+  }
+
+  private walk(name: string, defined: IDefinedFunction): IFunctionDefinitions {
+    this.underWay.set(name, NO_FACTS);
+    let facts: IFunctionDefinitions = NO_FACTS;
+    let read = new Set<string>();
+    for (let walks = 0; ; walks++) {
+      invariant(walks < MOST_WALKS, `the facts of '${name}' settle`);
+      this.provisionalReads.push(new Set());
+      facts = new InitializationAnalyzer(
+        this.context(defined.sourceFile),
+        this,
+      ).definitionsOf(defined.syntax);
+      read = this.provisionalReads.pop()!;
+      const soFar = this.underWay.get(name)!;
+      if (!read.has(name) || DefinitionFacts.same(soFar, facts)) break;
+      this.underWay.set(name, DefinitionFacts.soFar(facts));
+    }
+    this.underWay.delete(name);
+    read.delete(name);
+    if (read.size === 0) {
+      this.settled.set(name, facts);
+    } else {
+      // Facts it read are still being decided, and so are its own
+      for (const other of read) this.provisionalReads.at(-1)?.add(other);
+    }
+    return facts;
+  }
+
+  /** What a recursive call reads of a walk under way: its needs, and what it leaves undefined */
+  private static soFar(facts: IFunctionDefinitions): IFunctionDefinitions {
+    return {
+      errors: [],
+      needs: facts.needs,
+      exits: facts.exits.filter((exit) => !exit.defined),
+    };
+  }
+
+  private static same(
+    before: IFunctionDefinitions,
+    after: IFunctionDefinitions,
+  ): boolean {
+    const needs = (facts: IFunctionDefinitions): string[] =>
+      facts.needs
+        .map(
+          (need) =>
+            `${JSON.stringify(need.place)}#${need.path}@${need.at.line}:${need.at.column}`,
+        )
+        .sort((a, b) => a.localeCompare(b));
+    const undefinedExits = (facts: IFunctionDefinitions): string[] =>
+      facts.exits
+        .filter((exit) => !exit.defined)
+        .map((exit) => `${JSON.stringify(exit.place)}#${exit.path}`)
+        .sort((a, b) => a.localeCompare(b));
+    return (
+      needs(before).join("\n") === needs(after).join("\n") &&
+      undefinedExits(before).join("\n") === undefinedExits(after).join("\n")
+    );
+  }
+
+  private context(sourceFile: string): IAnalysisContext {
+    let context = this.contexts.get(sourceFile);
+    if (context === undefined) {
+      context = this.contextOf(sourceFile);
+      this.contexts.set(sourceFile, context);
+    }
+    return context;
+  }
+
+  // ========================================================================
+  // The run's functions, and who calls them
+  // ========================================================================
+
+  private indexAll(): void {
+    const sources = this.unindexed;
+    if (sources === null) return;
+    this.unindexed = null;
+    for (const source of sources) this.index(source);
+  }
+
+  /** One file's functions, the calls it makes, and the functions it uses as values */
+  private index(source: IFactsSource): void {
+    const context = this.context(source.sourceFile);
+    for (const member of source.program.members) {
+      const declaration = member.declaration;
+      if (declaration.kind === "function") {
+        const symbol = DefinedFunction.symbolOf(
+          member,
+          declaration,
+          context.program,
+        );
+        this.functions.set(symbol.fullyQualifiedCName, {
+          syntax: declaration,
+          sourceFile: source.sourceFile,
+        });
+      }
+      this.indexUses(member, context);
+    }
+  }
+
+  /**
+   * Each function a member calls by name, and each it uses as a value: named
+   * without a call, or named as a type, whose value ADR-029 makes it
+   */
+  private indexUses(member: IProgramMember, context: IAnalysisContext): void {
+    const parts = DeclarationParts.of(member.declaration);
+    const callees = new Set<TExpression>();
+    for (const node of parts.flatMap(ExpressionNodes.of)) {
+      if (callees.has(node)) continue;
+      const scopePath = OperandTyper.scopePathAt(node.span, context);
+      if (node.kind === "postfix") {
+        if (node.ops[0]?.kind === "call") callees.add(node.primary);
+        for (const call of FunctionReference.callsIn(
+          node,
+          scopePath,
+          context,
+        )) {
+          if (call.callee !== null && call.named) {
+            this.called.add(call.callee.fullyQualifiedCName);
+          }
+        }
+      }
+      const value = FunctionReference.ofValue(node, scopePath, context);
+      if (value !== null) this.usedAsValue.add(value.fullyQualifiedCName);
+    }
+    const scopePath =
+      member.scope === null ? "" : context.program.scopePathOf(member.scope);
+    for (const part of ExpressionNodes.typePartsIn(parts)) {
+      if (part.kind !== "type") continue;
+      const named = FunctionReference.ofTypeText(
+        part.type.text,
+        scopePath,
+        context,
+      );
+      if (named !== null) this.usedAsValue.add(named.fullyQualifiedCName);
+    }
+  }
+}
+
+export default DefinitionFacts;

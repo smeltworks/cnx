@@ -1,0 +1,347 @@
+import Termination from "./Termination";
+import type TExpression from "../../../types/syntax/TExpression";
+import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
+import type TStatement from "../../../types/syntax/TStatement";
+import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
+
+type TForStatement = Extract<TStatement, { kind: "for" }>;
+type TSubscript = Extract<TPostfixOpSyntax, { kind: "subscript" }>;
+
+/** A `for` loop's counter: it starts at 0 and runs while below `bound` */
+interface ILoopCounter {
+  readonly name: string;
+  /** The counter as the condition names it */
+  readonly at: Extract<TExpression, { kind: "identifier" }>;
+  readonly bound: TExpression;
+}
+
+/** A place a loop body writes: the chain, and the subscripts that reach every element */
+interface IElementWrite<TPlace> {
+  readonly place: TPlace;
+  readonly every: ReadonlySet<TPostfixOpSyntax>;
+  /** The write as written, every-element subscripts as `[*]`, to compare two */
+  readonly id: string;
+}
+
+/** What `ElementLoops` asks of the walk that holds it */
+interface IElementLoopHost<TPlace> {
+  /** The variable a chain names, with the operations after it */
+  placeOf(chain: TExpression): TPlace | null;
+  opsOf(place: TPlace): readonly TPostfixOpSyntax[];
+  /** `place` and `ops` as cnx writes them, the variable's binding included */
+  idOf(place: TPlace, ops: readonly TPostfixOpSyntax[]): string;
+  /** The dimension subscript `op` of `place` indexes */
+  dimensionAt(place: TPlace, op: TPostfixOpSyntax): number | string | undefined;
+  /** Whether a switch's subject can match no case */
+  matchesNoCase(statement: Extract<TStatement, { kind: "switch" }>): boolean;
+  /** Whether `loop`'s walk found the counter written in its body */
+  counterWrittenIn(loop: TForStatement): boolean;
+}
+
+/**
+ * ADR-015: the one loop form that defines every element of an array. Its
+ * counter starts at 0 and steps by 1 while below the element count, nothing
+ * in its body writes the counter, and every path through its body writes
+ * the element at the counter. A loop of that form inside another writes,
+ * for the outer loop, every element of its dimension.
+ */
+class ElementLoops<TPlace> {
+  constructor(private readonly host: IElementLoopHost<TPlace>) {}
+
+  /** `for (i <- 0; i < N; ...)`'s counter, whatever its step */
+  static counterOf(loop: TForStatement): ILoopCounter | null {
+    const init = loop.init;
+    const condition = loop.condition;
+    if (!init || !condition) return null;
+    // `i +<- 0` adds zero: only a plain `<-` sets the counter to zero
+    if (init.kind === "assignment" && init.operator !== "<-") return null;
+    const start = init.kind === "assignment" ? init.value : init.initializer;
+    if (!ElementLoops.isLiteral(start, /^0$/)) return null;
+    if (
+      condition.kind !== "binary" ||
+      condition.operators.length !== 1 ||
+      condition.operators[0] !== "<"
+    ) {
+      return null;
+    }
+    const left = condition.operands[0];
+    const name =
+      init.kind === "variableDeclaration"
+        ? init.name
+        : init.target.kind === "identifier"
+          ? init.target.name
+          : null;
+    if (left.kind !== "identifier" || left.name !== name) return null;
+    return { name, at: left, bound: condition.operands[1] };
+  }
+
+  /**
+   * Whether the body runs at least once: a literal bound above 0, or an
+   * element count, which no array has below 1
+   */
+  static runsOnce(counter: ILoopCounter): boolean {
+    const bound = counter.bound;
+    if (ElementLoops.isLiteral(bound, /^\d+$/)) {
+      return bound.kind === "literal" && Number.parseInt(bound.text, 10) > 0;
+    }
+    return ElementLoops.elementCountOf(bound) !== null;
+  }
+
+  /** `arr.type_element_count`'s chain without the count, or null */
+  static elementCountOf(bound: TExpression): TExpression | null {
+    if (bound.kind !== "postfix") return null;
+    const last = bound.ops.at(-1);
+    if (last?.kind !== "member" || last.name !== "type_element_count") {
+      return null;
+    }
+    return bound.ops.length === 1
+      ? bound.primary
+      : { ...bound, ops: bound.ops.slice(0, -1) };
+  }
+
+  /** Whether `loop` steps its counter by 1: `i +<- 1` or `i <- i + 1` */
+  static stepsByOne(loop: TForStatement, counter: ILoopCounter): boolean {
+    const update = loop.update;
+    if (update?.target.kind !== "identifier") return false;
+    if (update.target.name !== counter.name) return false;
+    if (update.operator === "+<-") {
+      return ElementLoops.isLiteral(update.value, /^1$/);
+    }
+    return (
+      update.operator === "<-" && ElementLoops.isIncrement(update, counter)
+    );
+  }
+
+  /**
+   * Each place `loop` writes every element of, through its counter's
+   * subscripts and the every-element subscripts of the loops inside it
+   */
+  everyElementWrites(loop: TForStatement): IElementWrite<TPlace>[] {
+    const counter = this.coveringCounter(loop);
+    if (counter === null) return [];
+    const writes = this.mustWrites(loop.body, [counter.name]) ?? [];
+    return writes.flatMap((write) => this.covered(write, counter));
+  }
+
+  /** The counter of `loop` when it has the one form, or null */
+  private coveringCounter(loop: TForStatement): ILoopCounter | null {
+    const counter = ElementLoops.counterOf(loop);
+    if (counter === null || !ElementLoops.runsOnce(counter)) return null;
+    if (!ElementLoops.stepsByOne(loop, counter)) return null;
+    return this.host.counterWrittenIn(loop) ? null : counter;
+  }
+
+  /** `write` with its subscripts by `counter` reaching every element, when each indexes the bound */
+  private covered(
+    write: IElementWrite<TPlace>,
+    counter: ILoopCounter,
+  ): IElementWrite<TPlace>[] {
+    const ops = this.host.opsOf(write.place);
+    const byCounter = ops.filter((op) =>
+      ElementLoops.indexesBy(op, counter.name),
+    );
+    if (byCounter.length === 0) return [];
+    if (!byCounter.every((op) => this.indexesBound(write.place, op, counter))) {
+      return [];
+    }
+    const every = new Set([...write.every, ...byCounter]);
+    return [
+      {
+        place: write.place,
+        every,
+        id: this.idOf(write.place, every),
+      },
+    ];
+  }
+
+  /** Whether subscript `op` of `place` indexes a dimension of exactly the loop's bound */
+  private indexesBound(
+    place: TPlace,
+    op: TPostfixOpSyntax,
+    counter: ILoopCounter,
+  ): boolean {
+    const dimension = this.host.dimensionAt(place, op);
+    const bound = counter.bound;
+    if (bound.kind === "literal") {
+      return dimension === Number.parseInt(bound.text, 10);
+    }
+    const counted = ElementLoops.elementCountOf(bound);
+    const array = counted === null ? null : this.host.placeOf(counted);
+    if (array === null) return false;
+    const ops = this.host.opsOf(place);
+    const prefix = ops.slice(0, ops.indexOf(op));
+    return (
+      this.host.idOf(array, this.host.opsOf(array)) ===
+      this.host.idOf(place, prefix)
+    );
+  }
+
+  /**
+   * The writes every path through `statement` that reaches its end makes
+   * through a subscript by one of `counters`; null when no path reaches its
+   * end, which writes everything as far as a path past it can tell
+   */
+  private mustWrites(
+    statement: TStatement,
+    counters: readonly string[],
+  ): IElementWrite<TPlace>[] | null {
+    if (Termination.isTerminal(statement)) return null;
+    switch (statement.kind) {
+      case "assignment":
+        return this.assignmentWrites(statement, counters);
+      case "block":
+        return this.sequenceWrites(statement.statements, counters);
+      case "critical":
+      case "doWhile":
+        return this.sequenceWrites(statement.body.statements, counters);
+      case "if":
+        return statement.whenFalse === null
+          ? []
+          : ElementLoops.allOf([
+              this.mustWrites(statement.whenTrue, counters),
+              this.mustWrites(statement.whenFalse, counters),
+            ]);
+      case "switch":
+        return this.switchWrites(statement, counters);
+      case "for":
+        return this.innerLoopWrites(statement, counters);
+      default:
+        return [];
+    }
+  }
+
+  private assignmentWrites(
+    assignment: IAssignmentSyntax,
+    counters: readonly string[],
+  ): IElementWrite<TPlace>[] {
+    if (assignment.operator !== "<-") return [];
+    const place = this.host.placeOf(assignment.target);
+    if (place === null) return [];
+    const ops = this.host.opsOf(place);
+    if (
+      !ops.some((op) =>
+        counters.some((name) => ElementLoops.indexesBy(op, name)),
+      )
+    ) {
+      return [];
+    }
+    return [{ place, every: new Set(), id: this.idOf(place, new Set()) }];
+  }
+
+  private sequenceWrites(
+    statements: readonly TStatement[],
+    counters: readonly string[],
+  ): IElementWrite<TPlace>[] | null {
+    const writes = new Map<string, IElementWrite<TPlace>>();
+    for (const statement of statements) {
+      const each = this.mustWrites(statement, counters);
+      if (each === null) return null;
+      for (const write of each) writes.set(write.id, write);
+    }
+    return [...writes.values()];
+  }
+
+  private switchWrites(
+    statement: Extract<TStatement, { kind: "switch" }>,
+    counters: readonly string[],
+  ): IElementWrite<TPlace>[] | null {
+    const bodies = [
+      ...statement.cases.map((c) => c.body),
+      ...(statement.defaultCase === null ? [] : [statement.defaultCase.body]),
+    ];
+    const each = bodies.map((body) =>
+      this.sequenceWrites(body.statements, counters),
+    );
+    if (this.host.matchesNoCase(statement)) each.push([]);
+    return ElementLoops.allOf(each);
+  }
+
+  /** A loop inside: the writes of its body when it certainly runs, its own counter's reaching every element */
+  private innerLoopWrites(
+    loop: TForStatement,
+    counters: readonly string[],
+  ): IElementWrite<TPlace>[] {
+    const counter = ElementLoops.counterOf(loop);
+    if (counter === null || !ElementLoops.runsOnce(counter)) return [];
+    const outer = this.mustWrites(loop.body, counters) ?? [];
+    const writes = new Map(outer.map((write) => [write.id, write]));
+    for (const write of this.everyElementWrites(loop)) {
+      if (this.indexesAny(write, counters)) writes.set(write.id, write);
+    }
+    return [...writes.values()].filter((write) =>
+      this.indexesAny(write, counters),
+    );
+  }
+
+  /** Whether `write` has a subscript by one of `counters` not yet every-element */
+  private indexesAny(
+    write: IElementWrite<TPlace>,
+    counters: readonly string[],
+  ): boolean {
+    return this.host
+      .opsOf(write.place)
+      .some(
+        (op) =>
+          !write.every.has(op) &&
+          counters.some((name) => ElementLoops.indexesBy(op, name)),
+      );
+  }
+
+  private idOf(place: TPlace, every: ReadonlySet<TPostfixOpSyntax>): string {
+    const ops = this.host.opsOf(place);
+    const marked = ops.map((op) =>
+      every.has(op) && op.kind === "subscript"
+        ? { ...op, start: { ...op.start, written: "*" } }
+        : op,
+    );
+    return this.host.idOf(place, marked as readonly TPostfixOpSyntax[]);
+  }
+
+  /** The writes every one of `each` makes; null in `each` is every write */
+  private static allOf<T extends { readonly id: string }>(
+    each: readonly (T[] | null)[],
+  ): T[] | null {
+    const reached = each.filter((writes): writes is T[] => writes !== null);
+    if (reached.length === 0) return null;
+    return reached[0].filter((write) =>
+      reached.every((writes) => writes.some((other) => other.id === write.id)),
+    );
+  }
+
+  /** `arr[name]`: a subscript of one element, at the counter `name` */
+  private static indexesBy(
+    op: TPostfixOpSyntax,
+    name: string,
+  ): op is TSubscript {
+    return (
+      op.kind === "subscript" &&
+      op.start.kind === "identifier" &&
+      op.start.name === name &&
+      ElementLoops.isLiteral(op.length, /^1$/)
+    );
+  }
+
+  private static isIncrement(
+    update: IAssignmentSyntax,
+    counter: ILoopCounter,
+  ): boolean {
+    const value = update.value;
+    return (
+      value.kind === "binary" &&
+      value.operators.length === 1 &&
+      value.operators[0] === "+" &&
+      value.operands[0].kind === "identifier" &&
+      value.operands[0].name === counter.name &&
+      ElementLoops.isLiteral(value.operands[1], /^1$/)
+    );
+  }
+
+  private static isLiteral(
+    expression: TExpression | null,
+    text: RegExp,
+  ): boolean {
+    return expression?.kind === "literal" && text.test(expression.text);
+  }
+}
+
+export default ElementLoops;

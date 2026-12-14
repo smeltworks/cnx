@@ -32,17 +32,43 @@ describe("WrittenFields (ADR-044, #2602)", () => {
 
     it.each([
       [
-        "what every element lists",
+        "each element it lists, by index",
         "[{ tag: 1, first: { width: 2 } }, { first: { width: 3, depth: 4 } }]",
-        [{ name: "first", fields: [{ name: "width", fields: null }] }],
+        [
+          {
+            name: "[0]",
+            fields: [
+              { name: "tag", fields: null },
+              { name: "first", fields: [{ name: "width", fields: null }] },
+            ],
+          },
+          {
+            name: "[1]",
+            fields: [
+              {
+                name: "first",
+                fields: [
+                  { name: "width", fields: null },
+                  { name: "depth", fields: null },
+                ],
+              },
+            ],
+          },
+        ],
       ],
-      ["a fill's element", "[{ tag: 1 }*]", [{ name: "tag", fields: null }]],
       [
-        "an element's list beside one written whole",
-        "[other, { tag: 1 }]",
-        [{ name: "tag", fields: null }],
+        "a fill's element, for every element",
+        "[{ tag: 1 }*]",
+        [{ name: "[*]", fields: [{ name: "tag", fields: null }] }],
       ],
-      ["nothing for elements written whole", "[other, more]", null],
+      [
+        "an element written whole beside one in part",
+        "[other, { tag: 1 }]",
+        [
+          { name: "[0]", fields: null },
+          { name: "[1]", fields: [{ name: "tag", fields: null }] },
+        ],
+      ],
     ])("lists, for an array initializer, %s", (_case, source, expected) => {
       expect(WrittenFields.of(initializer(source))).toEqual(expected);
     });
@@ -90,6 +116,26 @@ describe("WrittenFields (ADR-044, #2602)", () => {
 
     it("leaves nothing out of a value written whole", () => {
       expect(WrittenFields.leavesOut(null, "first.width")).toBe(false);
+    });
+
+    it.each([
+      ["an element's field its element lists", "[0].tag", false],
+      ["an element's field its element leaves out", "[1].tag", true],
+      ["an element the initializer does not list", "[2].tag", true],
+      ["an element at no constant index", "[*].tag", true],
+    ])("leaves out, of an array initializer, %s", (_case, path, expected) => {
+      const elements = WrittenFields.of(
+        initializer("[{ tag: 1 }, { first: other }]"),
+      );
+      expect(WrittenFields.leavesOut(elements, path)).toBe(expected);
+    });
+
+    it.each([
+      ["an element at a constant index", "[3].tag"],
+      ["an element at no constant index", "[*].tag"],
+    ])("writes, through a fill, %s", (_case, path) => {
+      const filled = WrittenFields.of(initializer("[{ tag: 1 }*]"));
+      expect(WrittenFields.leavesOut(filled, path)).toBe(false);
     });
 
     it("writes every field under one given a whole value", () => {

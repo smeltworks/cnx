@@ -62,7 +62,7 @@ describe("2.2 plans every clamp helper 2.3 calls", () => {
 
   it("a compound write to a struct field calls its helper", async () => {
     const code = await generate(
-      "struct S { clamp i16 v; }\nmut S s;\nvoid f() { s.v -<- 3; }\n",
+      "struct S { clamp i16 v; }\nmut S s <- { v: 0 };\nvoid f() { s.v -<- 3; }\n",
     );
     expect(code).toContain("s.v = cnx_clamp_sub_i16(s.v, 3");
     expect(code).toContain("static inline int16_t cnx_clamp_sub_i16(");

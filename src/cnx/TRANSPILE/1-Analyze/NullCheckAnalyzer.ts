@@ -29,8 +29,8 @@ import type TStatement from "../../types/syntax/TStatement";
 import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import CCallee from "./helpers/CCallee";
+import CHandleArgument from "./helpers/CHandleArgument";
 import ArgumentWrite from "./helpers/ArgumentWrite";
-import CPointerParameter from "../../utils/CPointerParameter";
 import type IChainCall from "./types/IChainCall";
 import FunctionReference from "./helpers/FunctionReference";
 import Termination from "./helpers/Termination";
@@ -1127,14 +1127,7 @@ class NullCheckWalk {
     const typeName = pointerName ?? this.lookupVariable(place)?.typeName ?? "";
     const depth =
       pointerName === null ? Math.max(typeName.split("*").length - 1, 1) : 0;
-    return CCallee.reachable(callee).some((signature) => {
-      const parameter = signature.parameters[index];
-      return (
-        parameter !== undefined &&
-        CPointerParameter.takesAddressOf(parameter.type, typeName, depth) &&
-        CPointerParameter.storesThroughLast(parameter)
-      );
-    });
+    return CHandleArgument.storedThrough(callee, index, typeName, depth);
   }
 
   /** `place` may hold something else now, so no check on it holds */

@@ -15,6 +15,8 @@ interface IInitializationError extends IBaseAnalysisError {
   declaration: IDeclarationInfo;
   /** Whether this is a "may be uninitialized" (conditional) or "definitely uninitialized" */
   mayBeUninitialized: boolean;
+  /** The rule that decided it: ADR-015's, or ADR-044's for a bounded part */
+  adr: "015" | "044";
 }
 
 export default IInitializationError;

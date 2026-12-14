@@ -80,6 +80,7 @@ describe("IBaseAnalysisError", () => {
         declaration: { name: "x", line: 3, column: 4 },
         mayBeUninitialized: false,
         message: "use of uninitialized variable 'x'",
+        adr: "015",
       };
 
       const baseError: IBaseAnalysisError = error;

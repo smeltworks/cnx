@@ -75,7 +75,6 @@ import LoopAnalyzer from "./LoopAnalyzer";
 import SliceAssignmentAnalyzer from "./SliceAssignmentAnalyzer";
 import ControllingExpressionAnalyzer from "./ControllingExpressionAnalyzer";
 import IntegerConversionAnalyzer from "./IntegerConversionAnalyzer";
-import FileTyping from "./helpers/FileTyping";
 import WholeBitmapOperations from "./helpers/WholeBitmapOperations";
 import type IFileAnalysis from "./types/IFileAnalysis";
 import type IValuePositions from "../../types/IValuePositions";
@@ -203,7 +202,7 @@ function runAnalyzers(
   // #1991, #1754: one walk, shared by every step that types a value by its
   // position, and the evaluations decided after it, each the first time a
   // step asks, and both handed on to 2.2
-  const typing = new FileTyping(parsed.program, options.context);
+  const typing = options.typing;
   const positions = (): IValuePositions => typing.positions();
   // Every step types with them
   const context: IAnalysisContext = typing.context;
@@ -298,7 +297,10 @@ function runAnalyzers(
     },
     {
       label: "initialization (Rust-style use-before-init)",
-      run: () => new InitializationAnalyzer(context).analyze(parsed.program),
+      run: () =>
+        new InitializationAnalyzer(context, options.definitions).analyze(
+          parsed.program,
+        ),
     },
     {
       // Before the call and essential-type analyses: a type that denotes

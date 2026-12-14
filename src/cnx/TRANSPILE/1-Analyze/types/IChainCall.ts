@@ -8,6 +8,11 @@ interface IChainCall {
   readonly call: Extract<TPostfixOpSyntax, { kind: "call" }>;
   /** Null for a C callee, or a name the program does not declare */
   readonly callee: IFunctionSymbol | null;
+  /**
+   * Whether the chain names `callee` (`S.f(...)`), rather than calling a
+   * value whose type is that function (`h.cb(...)`, ADR-029)
+   */
+  readonly named: boolean;
   readonly calledAs: string;
   /** The C (or C++) function it reaches (`CCallee`); null for a cnx callee or one no header declares */
   readonly cCallee: ICCallee | null;

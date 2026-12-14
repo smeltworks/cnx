@@ -73,6 +73,93 @@ path to the read. Where it cannot, the read is E0381. A write that may not run b
 read, such as one in an `if` with no `else` or in a loop body that may not run, does not
 define the variable for that read.
 
+### Across Function Calls
+
+A global or a scope variable is judged across calls, by what each function does to it. Every
+function has two facts:
+
+- **What it needs**: each part it reads, on some path, before that path defines it
+- **What it defines**: each part that every path to its return defines
+
+A call is checked against what the callee needs, where the call runs, and then defines what the
+callee defines:
+
+```cnx
+mut u32 total;
+
+void reset() {
+    total <- 0;
+}
+
+u32 next() {
+    total +<- 1; // needs 'total'
+    return total;
+}
+
+void run() {
+    u32 early <- next(); // ERROR E0381: next() reads 'total' before it is defined
+    reset(); // defines 'total'
+    u32 later <- next(); // OK
+}
+```
+
+An **entry point** starts with only what initializers define: `main`, a function that no cnx
+call reaches, and a function used as a value, such as a callback or an interrupt handler. No
+function is an entry point, or is exempt from being one, because of its name. An interrupt
+handler can run before `main` writes anything, so what it reads needs an initializer:
+
+```cnx
+mut u32 ticks;
+
+void onTimer() {
+    ticks +<- 1; // ERROR E0381: the interrupt can run before anything writes 'ticks'
+}
+```
+
+A framework's `main` that the build compiles is part of the program. The Arduino framework's
+calls `setup()` once and then `loop()` again and again, so neither is an entry point, and what
+`setup()` defines is defined in `loop()`.
+
+A variable passed to a parameter that is not `mut` is read at the call. One passed to a `mut`
+parameter is checked against what the callee needs of that parameter, and is defined where the
+callee defines it. A C function writes what it is passed through a pointer parameter that is not
+`const`, unless the argument is a handle, a pointer the function takes by value.
+
+### Elements of an Array
+
+A write defines only the elements the compiler can show it writes:
+
+| Write                                                   | Defines       |
+| ------------------------------------------------------- | ------------- |
+| The whole array: `buf <- [1, 2, 3, 4];`, `buf <- [0*];` | Every element |
+| A constant index: `buf[2] <- 7;`                        | That element  |
+| A loop over every element (below)                       | Every element |
+| A run-time index: `buf[i] <- 7;`                        | No element    |
+
+A read at a constant index needs that element defined. A read at a run-time index needs every
+element defined, since the compiler cannot show which one it reads.
+
+A `for` loop defines every element of an array in one form only: its counter starts at 0, steps
+by 1, and runs while it is less than the array's element count, written as a number or as
+`.type_element_count`. Its body does not write the counter, and writes the element at the counter
+on every path through it. Loops of that form nest:
+
+```cnx
+mut u8[8] rxBuffer;
+u8 first <- rxBuffer[0]; // ERROR E0381: no element of 'rxBuffer' is defined
+
+mut u8[4][8] grid;
+for (mut u8 row <- 0; row < 4; row +<- 1) {
+    for (mut u8 column <- 0; column < 8; column +<- 1) {
+        grid[row][column] <- 0;
+    }
+}
+u8 corner <- grid[3][7]; // OK: every element is defined
+```
+
+A write of a bit range, `flags[0, 4] <- mode`, or of one character of a string defines nothing:
+the rest of the place stays as undefined as it was.
+
 A declaration's own initializer cannot read it at all, in any context: the
 variable is defined once its declaration closes, so `u32 n <- n + 1` names
 nothing yet and is ADR-030's E0427, not a read of an uninitialized value

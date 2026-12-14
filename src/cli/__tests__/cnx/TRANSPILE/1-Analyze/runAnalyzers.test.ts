@@ -10,6 +10,11 @@ import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
 import testAnalysisContextFor from "./testAnalysisContextFor";
+import FileTyping from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/FileTyping";
+import DefinitionFacts from "../../../../../cnx/TRANSPILE/1-Analyze/DefinitionFacts";
+import type IAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/IAnalysisContext";
+import type IAnalyzerOptions from "../../../../../cnx/TRANSPILE/1-Analyze/types/IAnalyzerOptions";
+import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
 import type IIncludeContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/IIncludeContext";
 import EFileType from "../../../../../cnx/PARSE/1-Discover/types/EFileType";
 
@@ -57,6 +62,25 @@ function parseWithComments(source: string) {
   };
 }
 
+/**
+ * ADR-015: 2.1's options for `parsed` analyzed as the run's one file, so the
+ * calls it makes reach only its own functions
+ */
+function aloneOptions(
+  parsed: { readonly program: IProgramSyntax },
+  context: IAnalysisContext,
+): IAnalyzerOptions {
+  const typing = new FileTyping(parsed.program, context);
+  return {
+    typing,
+    includes: NO_INCLUDES,
+    definitions: DefinitionFacts.of(
+      [{ sourceFile: context.sourceFile, program: parsed.program }],
+      () => typing.context,
+    ),
+  };
+}
+
 describe("runAnalyzers", () => {
   // ========================================================================
   // Happy Path
@@ -70,19 +94,19 @@ describe("runAnalyzers", () => {
           u32 y <- x + 3;
         }
       `);
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      ).errors;
       expect(errors).toHaveLength(0);
     });
 
     it("should return no errors for empty program", () => {
       const { parsed, contextWith } = parseWithComments(``);
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      ).errors;
       expect(errors).toHaveLength(0);
     });
   });
@@ -94,10 +118,10 @@ describe("runAnalyzers", () => {
   describe("bounded stores", () => {
     const boundedErrors = (source: string): string[] => {
       const { parsed, contextWith } = parseWithComments(source);
-      return runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      })
+      return runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      )
         .errors.map((e) => `${e.line}:${e.column} ${e.message}`)
         .filter((line) => line.includes("E0868"));
     };
@@ -183,10 +207,10 @@ void run(u8 index) {
     // (IdentifierForm). 2.1 reporting it too would print it twice.
     it("leaves E0201 to 1.2", () => {
       const { parsed, contextWith } = parseWithComments(`u8 value_ <- 1;`);
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      ).errors;
 
       expect(errors.map((e) => e.message).join("\n")).not.toContain("E0201");
     });
@@ -198,10 +222,10 @@ void run(u8 index) {
           u8 x <- _local;
         }
       `);
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      ).errors;
 
       expect(errors).toHaveLength(0);
     });
@@ -218,10 +242,10 @@ void run(u8 index) {
           u32 x <- process_data;
         }
       `);
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      ).errors;
 
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].severity).toBe("error");
@@ -250,10 +274,10 @@ void run(u8 index) {
           u32 y <- x;
         }
       `);
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      ).errors;
 
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].severity).toBe("error");
@@ -276,10 +300,10 @@ void run(u8 index) {
           u32 x <- 5;
         }
       `);
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      ).errors;
 
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].severity).toBe("error");
@@ -300,10 +324,10 @@ void run(u8 index) {
           strchr(str, 'x');
         }
       `);
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      ).errors;
 
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].severity).toBe("error");
@@ -322,10 +346,10 @@ void run(u8 index) {
           u32 x <- 10 / 0;
         }
       `);
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      ).errors;
 
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].severity).toBe("error");
@@ -350,10 +374,7 @@ void run(u8 index) {
       const { context } = testAnalysisContextFor(source, {
         cppMode: false,
       });
-      const errors = runAnalyzers(parsed, {
-        context,
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(parsed, aloneOptions(parsed, context)).errors;
 
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].severity).toBe("error");
@@ -370,10 +391,10 @@ void run(u8 index) {
       // MISRA 3.1: no nested comment start markers inside comments
       const code = "/* outer /* nested */ \nvoid main() { u32 x <- 1; }";
       const { parsed, contextWith } = parseWithComments(code);
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      ).errors;
 
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].severity).toBe("error");
@@ -417,10 +438,10 @@ void run(u8 index) {
         "test.h",
       );
 
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(headers),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(headers)),
+      ).errors;
       expect(errors).toHaveLength(0);
     });
 
@@ -442,10 +463,10 @@ void run(u8 index) {
         type: "void",
       });
 
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(symbolTable),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(symbolTable)),
+      ).errors;
       expect(errors).toHaveLength(0);
     });
 
@@ -488,10 +509,10 @@ void run(u8 index) {
         "test.h",
       );
 
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(caller),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(caller)),
+      ).errors;
       expect(errors).toHaveLength(0);
     });
   });
@@ -507,10 +528,10 @@ void run(u8 index) {
           u32 x <- 10 / 0;
         }
       `);
-      const errors = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      }).errors;
+      const errors = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      ).errors;
 
       for (const error of errors) {
         expect(error).toHaveProperty("line");
@@ -534,10 +555,10 @@ void run(u8 index) {
 
     it("hands on where each value stands", () => {
       const { parsed, contextWith } = parseWithComments(`u8 g <- 5;`);
-      const analysis = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      });
+      const analysis = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      );
       const declaration = parsed.program.declarations[0].declaration;
       expect(declaration.kind).toBe("variableDeclaration");
       const initializer =
@@ -553,10 +574,10 @@ void run(u8 index) {
     it("walks them once, for every step that reads them", () => {
       const walk = vi.spyOn(ValuePositions, "of");
       const { parsed, contextWith } = parseWithComments(`u8 g <- 5;`);
-      runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      });
+      runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      );
       expect(walk).toHaveBeenCalledTimes(1);
     });
 
@@ -567,10 +588,10 @@ void run(u8 index) {
           u32 y <- x;
         }
       `);
-      const analysis = runAnalyzers(parsed, {
-        context: contextWith(new SymbolTable()),
-        includes: NO_INCLUDES,
-      });
+      const analysis = runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      );
       expect(analysis.errors.length).toBeGreaterThan(0);
       expect(analysis.typing).toBeNull();
     });

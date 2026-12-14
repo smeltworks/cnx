@@ -36,6 +36,7 @@ typedef struct {
     sample_t samples;
     uint32_t (*reader)(void);
 } Pack;
+void fillPack(Pack *pack);
 typedef struct {
     uint8_t low;
     uint8_t high;
@@ -82,6 +83,10 @@ mut Pack sharedPack;
 mut Gauge sharedGauge;
 mut Tally sharedTally;
 mut Signal sharedSignal;
+
+void fillShared() {
+    fillPack(sharedPack);
+}
 `;
 
 const READER_CNX = `#include "other-types.h"
@@ -179,6 +184,7 @@ describe("a header type read as its declaring file reads it (#2531, #2736)", () 
         `narrows-${index}`,
         order,
         `void readEach() {
+    fillShared();
     if (sharedPack.reader = C_NULL) {
         return;
     }
@@ -189,7 +195,7 @@ describe("a header type read as its declaring file reads it (#2531, #2736)", () 
 `,
       );
 
-      expect(result.errors).toEqual(["5:16 E0869", "6:15 E0869"]);
+      expect(result.errors).toEqual(["6:16 E0869", "7:15 E0869"]);
     },
     30_000,
   );
