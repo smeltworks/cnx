@@ -182,15 +182,15 @@ class VariableParts {
   }
 
   /**
-   * Whether a member of `type` is within one part of it: a C union, one part
-   * however many members it has, or a struct whose fields cnx cannot see
+   * Whether a member of `type` is within one part of it: a header struct its
+   * fields do not define, such as a union, one part however many members it
+   * has, or one whose fields cnx cannot see
    */
   private static isOnePart(
     type: TType | null,
     context: IAnalysisContext,
   ): boolean {
     if (type?.kind !== "struct" && type?.kind !== "external") return false;
-    if (HeaderReading.isUnion(type.header)) return true;
     return (
       !VariableParts.isStruct(type, context) &&
       !VariableParts.isCppClass(type.name, context) &&

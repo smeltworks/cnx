@@ -21,6 +21,7 @@ const readingOf = (
   noValue: null,
   fields: null,
   membersListed: false,
+  isUnion: false,
   declaration: null,
   each: null,
   ...facts,

@@ -116,7 +116,11 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 38: a C++ class records whether it has an aggregate's shape, which decides
 // whether its fields define it, and a field its default member initializer
 // (ADR-015); an entry written before holds neither.
-const CACHE_VERSION = 38;
+// 39: a header struct's member whose struct or union has no name records
+// that struct's members, layout and listing under the text naming it, which
+// now spells each member's whole declarator; an entry written before holds
+// none of them, and names two such structs alike where only a length differs.
+const CACHE_VERSION = 39;
 
 const TRANSPILER_VERSION = packageJson.version;
 

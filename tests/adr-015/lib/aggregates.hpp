@@ -39,4 +39,13 @@ class Hidden {
 public:
     int32_t b;
 };
+/* A union's members share one storage, so a write of one defines it */
+union Either {
+    uint8_t narrow;
+    uint16_t wide;
+};
+struct Holder {
+    Either either;
+    int32_t n;
+};
 #endif

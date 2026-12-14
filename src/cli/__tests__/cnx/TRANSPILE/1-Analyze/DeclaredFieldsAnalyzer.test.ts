@@ -248,7 +248,7 @@ u8 run() {
       ]);
     });
 
-    it("reports a header struct given part of its value, but not a union, which holds one member", () => {
+    it("reports a header struct given part of its value, but not a union, which holds one member, unless it holds none", () => {
       const table = header(
         "typedef struct { int a; int b; } Point; typedef union { int i; float f; } Value;",
       );
@@ -264,6 +264,7 @@ u8 run() {
       ).toEqual([
         "E0965 struct initializer for 'Point' leaves out 'b'",
         "E0966 read-only 'none' has no initializer, so its fields 'a' and 'b' of 'Point' are never written",
+        "E0966 read-only 'unset' has no initializer, so 'Value', a union, is never given a value",
       ]);
     });
   });

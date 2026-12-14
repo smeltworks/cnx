@@ -115,6 +115,7 @@ describe("LengthProperty (ADR-058, #1175, #1975 review 2)", () => {
         noValue: null,
         fields: null,
         membersListed: false,
+        isUnion: false,
         declaration: null,
         each: null,
       });

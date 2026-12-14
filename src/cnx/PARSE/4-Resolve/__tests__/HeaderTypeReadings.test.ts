@@ -26,7 +26,57 @@ function headersDeclaring(name: string, type: string): SymbolTable {
   return table;
 }
 
+/**
+ * The headers of a file that reads `Alias` as `typedef Shared Alias;`, where
+ * `Shared` is a struct of two fields recorded with `layout`, if any
+ */
+function headersAliasing(layout: "union" | "bit-packed" | null): SymbolTable {
+  const table = headersDeclaring("Alias", "Shared");
+  table.addStructField(
+    "Shared",
+    "narrow",
+    "uint8_t",
+    undefined,
+    undefined,
+    "levels.h",
+  );
+  table.addStructField(
+    "Shared",
+    "wide",
+    "uint16_t",
+    undefined,
+    undefined,
+    "levels.h",
+  );
+  if (layout !== null) table.setStructLayout("Shared", layout, "levels.h");
+  return table;
+}
+
 describe("HeaderTypeReadings.readerFor (#2531)", () => {
+  // ADR-015: a union is one part, whatever typedef names it, so the fact is
+  // read where the typedefs lead, not from the name the file wrote
+  it("reads a union through a typedef naming it as a union", () => {
+    const read = HeaderTypeReadings.readerFor(
+      headersAliasing("union"),
+      NO_CNX_TYPES,
+      null,
+    );
+
+    expect(read("Alias", false)?.isUnion).toBe(true);
+  });
+
+  it("reads a struct, a bit-packed one too, as no union", () => {
+    for (const layout of [null, "bit-packed"] as const) {
+      const read = HeaderTypeReadings.readerFor(
+        headersAliasing(layout),
+        NO_CNX_TYPES,
+        null,
+      );
+
+      expect(read("Alias", false)?.isUnion).toBe(false);
+    }
+  });
+
   it("records a header's typedef as the declaring file's headers make it", () => {
     const read = HeaderTypeReadings.readerFor(
       headersDeclaring("Level", "uint32_t"),
@@ -109,6 +159,7 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
       noValue: null,
       fields: null,
       membersListed: false,
+      isUnion: false,
       declaration: null,
       each: null,
     });

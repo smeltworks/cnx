@@ -61,6 +61,12 @@ interface IHeaderTypeReading {
    */
   readonly membersListed: boolean;
   /**
+   * Whether the struct the typedefs name is a union, C's or C++'s, whose
+   * members share one storage: a value gives one of them, and a write of one
+   * is a write of all of it. False for any other type.
+   */
+  readonly isUnion: boolean;
+  /**
    * The struct's declaration in the header `fields` are read from, so a
    * diagnostic about them names where they are declared, however the
    * reading file reaches that header. Null where `fields` is null.

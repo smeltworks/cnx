@@ -627,11 +627,14 @@ module.exports = {
         // a type holds template arguments and dimension expressions, and a
         // cast's `clamp(low, high)` holds its bounds' expressions (#2602).
         // A header type's reading (#2531) recurses as a struct does: a field
-        // has a type, which may be a struct with fields of its own.
+        // has a type, which may be a struct with fields of its own. A
+        // header's struct syntax recurses the same way: a member's type may
+        // be a struct or class with no name, lowered whole (ADR-015).
         // Type-only cycles are erased at compile time.
         pathNot: [
           "^src/cnx/types/symbols/I(Scope|Function|Base)Symbol\\.ts$",
           "^src/cnx/types/IHeader(Type|Field)Reading\\.ts$",
+          "^src/cnx/PARSE/2-Parse/types/(ICFieldSyntax|ICStructSyntax|ICAnonymousStructSyntax|TCppMemberSyntax|ICppClassSyntax|ICppAnonymousClassSyntax)\\.ts$",
           "^src/cnx/types/syntax/(TExpression|TTypeSyntax|TPostfixOpSyntax|TTemplateArgumentSyntax|IFieldInitializerSyntax|IOverflowBoundsSyntax)\\.ts$",
         ],
       },

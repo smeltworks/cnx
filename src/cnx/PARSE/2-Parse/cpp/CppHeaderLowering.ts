@@ -26,6 +26,7 @@ import type {
 } from "./grammar/CPP14Parser";
 import type ICppHeaderSyntax from "../types/ICppHeaderSyntax";
 import type ICppClassSyntax from "../types/ICppClassSyntax";
+import type ICppAnonymousClassSyntax from "../types/ICppAnonymousClassSyntax";
 import type ICppMemberTemplate from "../../../types/symbols/cpp/ICppMemberTemplate";
 import type ICppEnumSyntax from "../types/ICppEnumSyntax";
 import type ICppFunctionDefinitionSyntax from "../types/ICppFunctionDefinitionSyntax";
@@ -39,6 +40,8 @@ import DeclaratorTypes from "../shared/DeclaratorTypes";
 import SpacedText from "../shared/SpacedText";
 import ParameterExtractorUtils from "../shared/ParameterExtractorUtils";
 import ArrayDimensionText from "../../../utils/ArrayDimensionText";
+import AnonymousStructName from "../../../utils/AnonymousStructName";
+import type IAnonymousMemberSpelling from "../../../utils/types/IAnonymousMemberSpelling";
 import LiteralUtils from "../../../utils/LiteralUtils";
 import ParserUtils from "../../../utils/ParserUtils";
 
@@ -390,6 +393,7 @@ class CppHeaderLowering {
       const declSpecSeq = memberDecl.declSpecifierSeq();
       const list = memberDecl.memberDeclaratorList();
       if (!declSpecSeq || !list) continue;
+      const anonymous = CppHeaderLowering.anonymousClass(declSpecSeq);
       const declarators: IHeaderDeclaratorSyntax[] = [];
       for (const member of list.memberDeclarator()) {
         const declarator = member.declarator();
@@ -416,12 +420,49 @@ class CppHeaderLowering {
       members.push({
         kind: "declaration",
         span,
-        fieldType: CppHeaderLowering.baseType(declSpecSeq),
+        fieldType: anonymous?.name ?? CppHeaderLowering.baseType(declSpecSeq),
         isStatic: CppHeaderLowering.isStatic(declSpecSeq),
         declarators,
+        ...(anonymous !== null && { anonymous }),
       });
     }
     return members;
+  }
+
+  /**
+   * The class a member's type writes with no name, `struct { ... } inner;`,
+   * named as a C header's is, by its keyword and its members' declarations
+   */
+  private static anonymousClass(
+    declSpecSeq: DeclSpecifierSeqContext,
+  ): ICppAnonymousClassSyntax | null {
+    for (const spec of declSpecSeq.declSpecifier()) {
+      const classSpec = spec.typeSpecifier()?.classSpecifier();
+      if (classSpec && classSpec.classHead().classHeadName() === null) {
+        const lowered = CppHeaderLowering.classSpecifier(classSpec);
+        return {
+          name: AnonymousStructName.spell(
+            lowered.isUnion ? "union" : "struct",
+            (lowered.members ?? []).flatMap(CppHeaderLowering.anonymousMembers),
+          ),
+          class: lowered,
+        };
+      }
+    }
+    return null;
+  }
+
+  /** Each data member a member of a class with no name declares */
+  private static anonymousMembers(
+    member: TCppMemberSyntax,
+  ): IAnonymousMemberSpelling[] {
+    if (member.kind !== "declaration") return [];
+    return member.declarators.length === 0
+      ? [{ type: member.fieldType, declarator: null }]
+      : member.declarators.map((declarator) => ({
+          type: member.fieldType,
+          declarator,
+        }));
   }
 
   private static enumSpecifier(enumSpec: EnumSpecifierContext): ICppEnumSyntax {

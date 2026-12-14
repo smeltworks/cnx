@@ -13,7 +13,6 @@ import type {
   SpecifierQualifierListContext,
   StructDeclarationContext,
   StructDeclarationListContext,
-  StructDeclaratorContext,
   StructOrUnionSpecifierContext,
   TypeSpecifierContext,
 } from "./grammar/CParser";
@@ -23,12 +22,15 @@ import type IHeaderDeclaratorSyntax from "../types/IHeaderDeclaratorSyntax";
 import type ICEnumSyntax from "../types/ICEnumSyntax";
 import type ICFieldSyntax from "../types/ICFieldSyntax";
 import type ICStructSyntax from "../types/ICStructSyntax";
+import type ICAnonymousStructSyntax from "../types/ICAnonymousStructSyntax";
 import type ICTypeSpecifierSyntax from "../types/ICTypeSpecifierSyntax";
 import type TCExternalDeclarationSyntax from "../types/TCExternalDeclarationSyntax";
 import type IExtractedParameter from "../shared/IExtractedParameter";
 import ParameterExtractorUtils from "../shared/ParameterExtractorUtils";
 import DeclaratorTypes from "../shared/DeclaratorTypes";
 import ArrayDimensionText from "../../../utils/ArrayDimensionText";
+import AnonymousStructName from "../../../utils/AnonymousStructName";
+import type IAnonymousMemberSpelling from "../../../utils/types/IAnonymousMemberSpelling";
 import LiteralUtils from "../../../utils/LiteralUtils";
 import ParserUtils from "../../../utils/ParserUtils";
 import SpacedText from "../shared/SpacedText";
@@ -471,6 +473,7 @@ class CHeaderLowering {
       specifierQualifierList,
       misread !== null,
     );
+    const anonymous = CHeaderLowering.anonymousStruct(specifierQualifierList);
     return declaratorList.structDeclarator().flatMap((structDecl, index) => {
       const declarator = structDecl.declarator();
       let lowered = declarator ? CHeaderLowering.declarator(declarator) : null;
@@ -484,8 +487,40 @@ class CHeaderLowering {
           bitWidth: LiteralUtils.cIntegerLiteral(width) ?? width,
         };
       }
-      return lowered ? [{ type, declarator: lowered }] : [];
+      if (!lowered) return [];
+      return [
+        anonymous === null
+          ? { type, declarator: lowered }
+          : { type, declarator: lowered, anonymous },
+      ];
     });
+  }
+
+  /**
+   * The struct or union a member's type writes with no tag and a body,
+   * named by the text the member's type spells it as
+   */
+  private static anonymousStruct(
+    list: SpecifierQualifierListContext,
+  ): ICAnonymousStructSyntax | null {
+    for (
+      let at: SpecifierQualifierListContext | null = list;
+      at !== null;
+      at = at.specifierQualifierList()
+    ) {
+      const structSpec = at.typeSpecifier()?.structOrUnionSpecifier();
+      if (
+        structSpec &&
+        structSpec.Identifier() === null &&
+        structSpec.structDeclarationList() !== null
+      ) {
+        return {
+          name: CHeaderLowering.anonymousStructText(structSpec),
+          struct: CHeaderLowering.struct(structSpec),
+        };
+      }
+    }
+    return null;
   }
 
   /**
@@ -691,42 +726,31 @@ class CHeaderLowering {
     structSpec: StructOrUnionSpecifierContext,
   ): string {
     const keyword = structSpec.structOrUnion().Struct() ? "struct" : "union";
-    const declList = structSpec.structDeclarationList();
-    if (!declList) return `${keyword} { }`;
-    const fields = declList
-      .structDeclaration()
-      .flatMap((decl) => CHeaderLowering.anonymousFieldText(decl) ?? [])
-      .join(" ");
-    return `${keyword} { ${fields} }`;
+    const members = (
+      structSpec.structDeclarationList()?.structDeclaration() ?? []
+    ).flatMap(CHeaderLowering.anonymousMembers);
+    return AnonymousStructName.spell(keyword, members);
   }
 
-  private static anonymousFieldText(
+  /**
+   * Each member a member declaration of a struct with no tag declares, as
+   * its name spells it; one with no declarator, an unnamed struct, by its
+   * type alone
+   */
+  private static anonymousMembers(
     decl: StructDeclarationContext,
-  ): string | null {
-    const specifierQualifierList = decl.specifierQualifierList();
-    if (!specifierQualifierList) return null;
-    const baseType = CHeaderLowering.specifierQualifierText(
-      specifierQualifierList,
-    );
-    const declarators = (
-      decl.structDeclaratorList()?.structDeclarator() ?? []
-    ).flatMap(
-      (structDecl) => CHeaderLowering.anonymousDeclaratorText(structDecl) ?? [],
-    );
-    return declarators.length === 0
-      ? `${baseType};`
-      : `${baseType} ${declarators.join(", ")};`;
-  }
-
-  private static anonymousDeclaratorText(
-    structDecl: StructDeclaratorContext,
-  ): string | null {
-    const name = CHeaderLowering.declaratorName(structDecl.declarator()) ?? "";
-    const width = structDecl.constantExpression();
-    if (structDecl.Colon() !== null && width) {
-      return `${name}: ${width.getText()}`;
-    }
-    return name || null;
+  ): IAnonymousMemberSpelling[] {
+    const lowered = CHeaderLowering.fields(decl);
+    if (lowered.length > 0) return lowered;
+    const list = decl.specifierQualifierList();
+    return list
+      ? [
+          {
+            type: CHeaderLowering.specifierQualifierText(list),
+            declarator: null,
+          },
+        ]
+      : [];
   }
 }
 

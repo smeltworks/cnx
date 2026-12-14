@@ -466,8 +466,10 @@ class SymbolTable implements IResolvedSymbols {
   /**
    * Register C struct fields in structFields map for cross-file type resolution.
    * Issue #981: Required for macro-sized array field detection on local struct variables.
+   * A struct a header nests with no name is registered here too, under the
+   * text its member's type names it by, which no symbol carries (ADR-015).
    */
-  private registerCStructFields(
+  registerCStructFields(
     structName: string,
     fields: ReadonlyMap<
       string,

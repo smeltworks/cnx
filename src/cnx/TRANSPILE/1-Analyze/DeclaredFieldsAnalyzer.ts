@@ -39,6 +39,7 @@
  * - E0966: a read-only struct declared with no initializer
  */
 import BindingSite from "../../utils/BindingSite";
+import AnonymousStructName from "../../utils/AnonymousStructName";
 import type ISourceSite from "../../types/ISourceSite";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
@@ -70,7 +71,10 @@ interface IDeclaredStruct {
   readonly membersListed: boolean;
   /** The fields a value of it gives: each but a bit-field cnx cannot write */
   readonly required: readonly string[];
-  /** A C union, whose initializer gives one member */
+  /**
+   * A union, C's or C++'s, which an initializer naming one member defines,
+   * so `required` is empty, though a value of it is still given
+   */
   readonly isUnion: boolean;
   readonly declaredAt: ISourceSite | undefined;
 }
@@ -119,28 +123,44 @@ class DeclaredFieldsAnalyzer {
       candidates?.find((c) => this.declaredFields(c, valueOf(c)) !== null) ??
       null;
     if (cName === null) return;
+    const holder = site?.site.kind === "field" ? site.site.field : null;
     for (const field of init.fields) {
-      this.check(cName, valueOf(cName), field.name, field);
+      this.check(cName, valueOf(cName), field.name, field, holder);
     }
-    this.checkComplete(this.declaredFields(cName, valueOf(cName))!, init);
+    this.checkComplete(
+      this.declaredFields(cName, valueOf(cName))!,
+      init,
+      holder,
+    );
   }
 
   /** E0965: each field the struct declares, given a value */
   private checkComplete(
     struct: IDeclaredStruct,
     init: TExpressionOf<"structInitializer">,
+    holder: string | null,
   ): void {
-    if (struct.isUnion) return;
     const given = new Set(init.fields.map((field) => field.name));
     const leftOut = struct.required.filter((field) => !given.has(field));
     if (leftOut.length === 0) return;
+    const shown = DeclaredFieldsAnalyzer.describe(struct.name, holder);
     this.found.push({
       code: "E0965",
       span: init.span,
       declaredAt: struct.declaredAt,
-      message: `struct initializer for '${struct.name}' leaves out ${ProseList.of(leftOut)}`,
-      helpText: `Give every field of '${struct.name}' a value: ${struct.required.join(", ")}. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).`,
+      message: `struct initializer for ${shown} leaves out ${ProseList.of(leftOut)}`,
+      helpText: `Give every field of ${shown} a value: ${struct.required.join(", ")}. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).`,
     });
+  }
+
+  /**
+   * How a message names a struct: by its name, or for one a header nests
+   * with no name, which has only its text, by the field that holds it
+   */
+  private static describe(structName: string, holder: string | null): string {
+    return holder !== null && AnonymousStructName.is(structName)
+      ? `the struct in field '${holder}'`
+      : `'${structName}'`;
   }
 
   /**
@@ -184,9 +204,17 @@ class DeclaredFieldsAnalyzer {
   private checkReadOnly(name: string, type: TType, at: ISourceSpan): void {
     if (type.kind !== "struct" && type.kind !== "external") return;
     const struct = this.declaredFields(type.name, null);
-    if (struct === null || struct.isUnion || struct.required.length === 0) {
+    if (struct?.isUnion === true) {
+      this.found.push({
+        code: "E0966",
+        span: at,
+        aboutItsPosition: true,
+        message: `read-only '${name}' has no initializer, so '${struct.name}', a union, is never given a value`,
+        helpText: `Give one member a value where '${name}' is declared, or declare it \`mut\` and write a member before it is used (ADR-015).`,
+      });
       return;
     }
+    if (struct === null || struct.required.length === 0) return;
     this.found.push({
       code: "E0966",
       span: at,
@@ -205,7 +233,13 @@ class DeclaredFieldsAnalyzer {
     for (const [index, step] of steps.entries()) {
       const cName = DeclaredFieldsAnalyzer.structPrefixOf(step);
       if (cName !== null && step.member !== null) {
-        this.check(cName, step.before, step.member, chain.ops[index]);
+        this.check(
+          cName,
+          step.before,
+          step.member,
+          chain.ops[index],
+          index > 0 ? steps[index - 1].member : null,
+        );
       }
     }
   }
@@ -224,19 +258,21 @@ class DeclaredFieldsAnalyzer {
     value: IOperandType | null,
     name: string,
     at: ISyntaxNode,
+    holder: string | null,
   ): void {
     const struct = this.declaredFields(cName, value);
     if (struct === null || !struct.membersListed) return;
     if (struct.fields.includes(name)) return;
+    const shown = DeclaredFieldsAnalyzer.describe(struct.name, holder);
     this.found.push({
       code: "E0963",
       span: at.span,
       declaredAt: struct.declaredAt,
-      message: `'${struct.name}' has no field '${name}'`,
+      message: `${shown} has no field '${name}'`,
       helpText:
         struct.fields.length === 0
-          ? `'${struct.name}' declares no fields.`
-          : `'${struct.name}' declares: ${struct.fields.join(", ")}.`,
+          ? `${shown} declares no fields.`
+          : `${shown} declares: ${struct.fields.join(", ")}.`,
     });
   }
 

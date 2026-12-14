@@ -3,9 +3,10 @@
 // ADR-015: a read-only struct is written only where it is declared, so one
 // declared with no initializer is E0966, naming the fields it never gets: a
 // global, a scope variable, a local in a function and in a scope method, a
-// for header's, and a C header's struct. A read-only struct given every
-// field, a `mut` one written field by field, and a C union (one storage) are
-// controls that stay silent.
+// for header's, and a C header's struct. A C union is one storage, which one
+// member gives a value, so a bare one is E0966 too, naming no field. A
+// read-only struct given every field, a union given one member, and a `mut`
+// struct written field by field are controls that stay silent.
 #include "lib/pair-header.h"
 
 struct Pair {
@@ -17,6 +18,7 @@ Pair globalPair;
 Pair globalFull <- { a: 1, b: 2 };
 HeaderPoint globalPoint;
 HeaderValue globalValue;
+HeaderValue globalValueGiven <- { whole: 5 };
 
 scope Holder {
     Pair member;

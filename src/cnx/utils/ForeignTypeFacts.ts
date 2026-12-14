@@ -1,5 +1,6 @@
 import type IResolvedSymbols from "../types/IResolvedSymbols";
 import UnreadBitWidth from "./UnreadBitWidth";
+import AnonymousStructName from "./AnonymousStructName";
 import ESourceLanguage from "./types/ESourceLanguage";
 import type TTypeInfo from "../types/TTypeInfo";
 import TYPE_WIDTH from "../types/TYPE_WIDTH";
@@ -261,6 +262,9 @@ class ForeignTypeFacts {
       membersListed:
         fields !== null &&
         ForeignTypeFacts.membersListed(element?.typeName ?? null, lookup),
+      isUnion:
+        element?.typeName != null &&
+        lookup.getStructLayout(element.typeName) === "union",
       declaration:
         fields === null || element?.typeName == null
           ? null
@@ -763,6 +767,8 @@ class ForeignTypeFacts {
     /** Where the walk ended on a type no value has */
     noValue: "void" | "function" | null;
   } | null {
+    const anonymous = ForeignTypeFacts.anonymousStruct(cType, lookup);
+    if (anonymous !== undefined) return anonymous;
     const dimensions: Array<number | string> = [];
     // Read before `spellingOf` strips it: a `volatile` at any hop -- the
     // declaration's, or a typedef's -- makes each read a side effect
@@ -821,6 +827,33 @@ class ForeignTypeFacts {
       type = ForeignTypeFacts.spellingOf(step.aliases);
     }
     return null;
+  }
+
+  /**
+   * A struct or union a header nests with no name, `struct { uint8_t a; }`:
+   * named by that text, which its members are recorded under (ADR-015), and
+   * qualified only by what stands outside its braces, since a qualifier or a
+   * `*` inside them is a member's. Undefined where the spelling writes no
+   * such struct, so the walk reads it as any other; null where it points to
+   * one, or to one whose members were not recorded.
+   */
+  private static anonymousStruct(
+    cType: string,
+    lookup: IForeignSymbolLookup,
+  ): ReturnType<typeof ForeignTypeFacts.elementOf> | undefined {
+    const spelled = AnonymousStructName.of(cType);
+    if (spelled === null) return undefined;
+    const outside = spelled.outside;
+    if (outside.includes("*") || outside.includes("&")) return null;
+    if (!ForeignTypeFacts.isStruct(lookup, spelled.name)) return null;
+    return {
+      element: { typeName: spelled.name, category: "none", bitWidth: null },
+      dimensions: [],
+      volatile: ForeignTypeFacts.isVolatile(outside),
+      spelling: null,
+      named: spelled.name,
+      noValue: null,
+    };
   }
 
   /**
