@@ -19,6 +19,8 @@ interface ICArgumentFacts {
   readonly isHandleArrayElement: boolean;
   /** ADR-030 / #1744: a struct field holding a handle, or one element of an array of them */
   readonly isHandleField: boolean;
+  /** A parameter of a C function type, which C holds as a pointer to the function (1.4's stamp) */
+  readonly isFunctionTypeParameter: boolean;
 }
 
 export default ICArgumentFacts;

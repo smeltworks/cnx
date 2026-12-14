@@ -36,6 +36,12 @@ void forward(const HandlerPointer handler) {
     register_handler(handler);
 }
 
+// A parameter of a C function type is already the pointer C passes, so it
+// is passed on as written, never by its address
+void relay(Handler handler) {
+    register_handler(handler);
+}
+
 void install(void) {
     keep(twice);
     register_handler(twice);

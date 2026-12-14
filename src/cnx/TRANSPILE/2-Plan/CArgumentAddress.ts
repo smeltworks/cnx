@@ -59,7 +59,9 @@ class CArgumentAddress {
     const valueDepth = CArgumentAddress.valueDepth(
       argType,
       facts.declared?.isPointer ?? false,
-      facts.isHandleArrayElement || facts.isHandleField,
+      facts.isHandleArrayElement ||
+        facts.isHandleField ||
+        facts.isFunctionTypeParameter,
     );
     if (valueDepth > 0) {
       return CPointerParameter.takesAddressOf(
@@ -114,15 +116,16 @@ class CArgumentAddress {
    * A C variable says so in its declared type: `Dev**` is 2. Issue #895 Bug B:
    * a variable inferred as a pointer is one; so is an opaque handle (ADR-030),
    * held in a scope variable (#948), as an element of an array of handles
-   * (#996) or in a struct field (#1744). Anything else is a value, 0.
+   * (#996) or in a struct field (#1744), and a parameter of a C function type,
+   * which C holds as a pointer to the function. Anything else is a value, 0.
    */
   private static valueDepth(
     argType: string,
     declaredPointer: boolean,
-    isHeldHandle: boolean,
+    isHeldPointer: boolean,
   ): number {
     if (argType.endsWith("*")) return argType.split("*").length - 1;
-    return declaredPointer || isHeldHandle ? 1 : 0;
+    return declaredPointer || isHeldPointer ? 1 : 0;
   }
 }
 

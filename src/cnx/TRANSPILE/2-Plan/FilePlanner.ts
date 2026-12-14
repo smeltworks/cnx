@@ -2272,6 +2272,7 @@ class FilePlanner {
         ),
         isHandleArrayElement: this.isHandleArrayElement(object),
         isHandleField: this.isHandleField(object),
+        isFunctionTypeParameter: parameter?.isCFunctionType === true,
       },
       this.queries,
     );
