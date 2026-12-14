@@ -17,6 +17,7 @@ describe("ValueTypeAnalyzer", () => {
     ["a statement's variable", "void run() {\n    void v;\n}", 2, 4],
     ["a struct field", "struct Holder {\n    void field;\n}", 2, 4],
     ["a scope's variable", "scope Panel {\n    void member;\n}", 2, 4],
+    ["a parameter", "void take(void value) {\n}", 1, 10],
   ])("rejects `void` as %s, at the type", (_place, source, line, column) => {
     const found = errors(source);
     expect(found.map((e) => e.code)).toEqual(["E0962"]);
