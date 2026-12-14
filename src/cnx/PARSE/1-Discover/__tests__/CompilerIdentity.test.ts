@@ -204,6 +204,59 @@ describe("CompilerIdentity.sameBinary", () => {
     ).toBe(true);
   });
 
+  // ccache hides its own link directory when finding the compiler to run,
+  // so two invoked names can reach one real compiler after all: Debian's
+  // cc alternative is a link to the gcc the gcc name reaches.
+  it("ccache's cc and gcc names are one compiler when PATH names one GCC", () => {
+    const fs = TestFileSystem.with({
+      exists: (path: string) =>
+        path.startsWith("/usr/lib/ccache/") ||
+        path === "/usr/bin/cc" ||
+        path === "/usr/bin/gcc" ||
+        path === "/usr/bin/clang",
+      realpath: (path: string) =>
+        path.startsWith("/usr/lib/ccache/")
+          ? "/usr/local/bin/ccache"
+          : path === "/usr/bin/cc"
+            ? "/usr/bin/gcc"
+            : path,
+    });
+    const environment = { PATH: "/usr/lib/ccache:/usr/bin" };
+    expect(
+      CompilerIdentity.sameBinary("/usr/lib/ccache/cc", "gcc", environment, fs),
+    ).toBe(true);
+    // The same links over a PATH that names gcc and clang: two compilers.
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/lib/ccache/cc",
+        "clang",
+        environment,
+        fs,
+      ),
+    ).toBe(false);
+  });
+
+  // A lookup that lands on another dispatcher says nothing about which
+  // compiler would finally run, and nothing is never "the same one".
+  it("names whose lookup reaches another dispatcher decide nothing", () => {
+    const fs = TestFileSystem.with({
+      exists: (path: string) =>
+        path.startsWith("/usr/lib/ccache/") || path.startsWith("/opt/ccache/"),
+      realpath: (path: string) =>
+        path.startsWith("/usr/lib/ccache/") || path.startsWith("/opt/ccache/")
+          ? "/usr/local/bin/ccache"
+          : path,
+    });
+    expect(
+      CompilerIdentity.sameBinary(
+        "/usr/lib/ccache/gcc",
+        "clang",
+        { PATH: "/usr/lib/ccache:/opt/ccache" },
+        fs,
+      ),
+    ).toBe(false);
+  });
+
   it("reads Path when PATH is unset", () => {
     // Windows names it `Path`; the lookup itself is platform-agnostic,
     // so the fallback branch is exercised here with POSIX paths.

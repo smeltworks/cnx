@@ -573,6 +573,51 @@ describe("Discover", () => {
       }
     });
 
+    // Debian's ccache: the database's cc link and a bare gcc override reach
+    // one GCC once the dispatcher hides its own directory, so the flag
+    // belongs to the probe -- the negative case above must not over-drop.
+    it("keeps it across ccache's cc and gcc names when PATH names one GCC", () => {
+      const savedPath = process.env.PATH;
+      delete process.env.CNX_CROSS_COMPILER;
+      process.env.PATH = "/usr/lib/ccache:/usr/bin";
+      process.env.CNX_CROSS_COMPILER = "gcc";
+      try {
+        fs = project();
+        fs.addFile("/proj/cnx.config.json", "{}");
+        fs.addFile(
+          "/proj/compile_commands.json",
+          JSON.stringify([
+            {
+              directory: "/proj",
+              file: "/proj/src/app.c",
+              command: "/usr/lib/ccache/cc -fsigned-char -c /proj/src/app.c",
+            },
+          ]),
+        );
+        fs.addFile("/usr/bin/gcc", "");
+        fs.addSymlink("/usr/bin/cc", "/usr/bin/gcc");
+        fs.addFile("/usr/local/bin/ccache", "");
+        fs.addSymlink("/usr/lib/ccache/cc", "/usr/local/bin/ccache");
+        fs.addSymlink("/usr/lib/ccache/gcc", "/usr/local/bin/ccache");
+
+        const { graph, errors } = Discover.run(
+          { kind: "files" },
+          RunAnchor.at(settings.input, null, settings, fs),
+          settings,
+          fs,
+          [],
+        );
+
+        expect(errors).toEqual([]);
+        expect(graph.anchor.configuredCompiler).toBe("gcc");
+        expect(graph.anchor.charFlag).toBe("-fsigned-char");
+      } finally {
+        delete process.env.CNX_CROSS_COMPILER;
+        if (savedPath === undefined) delete process.env.PATH;
+        else process.env.PATH = savedPath;
+      }
+    });
+
     // Two toolchains carry the same basename: the shell -- and so the probe
     // -- would run PATH's first hit, which is not the binary the database
     // named. Different binaries, so the replacement brings its own defaults.

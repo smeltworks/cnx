@@ -14,14 +14,17 @@
  * the shell would resolve the argv[0] -- to one existing file, links
  * followed. One real file is one compiler EXCEPT where the file itself
  * picks its compiler by argv[0] (ccache's compiler-named links): there
- * the invoked names must also match. When either name resolves to no
- * file (an uninstalled toolchain, the mock filesystems of unit tests),
- * only the exact match decides: a failed lookup is no evidence that
- * two names differ.
+ * the compiler that would run is the answer, not the link -- one invoked
+ * name, or two invoked names that reach one underlying compiler the way
+ * the dispatcher looks them up; an undecided lookup is not the same
+ * compiler. When either name resolves to no file (an uninstalled toolchain,
+ * the mock filesystems of unit tests), only the exact match decides: a
+ * failed lookup is no evidence that two names differ.
  */
 import {
   basename,
   delimiter,
+  dirname,
   isAbsolute,
   resolve as joinPath,
 } from "node:path";
@@ -53,13 +56,83 @@ class CompilerIdentity {
     const canonicalFirst = CompilerIdentity.canonical(fs, resolvedFirst);
     const canonicalSecond = CompilerIdentity.canonical(fs, resolvedSecond);
     if (canonicalFirst !== canonicalSecond) return false;
-    // One real file: one compiler, unless that file dispatches on the
-    // name it was invoked by -- then only a shared invoked name is one
-    // compiler, and different names fail closed on the flag.
-    return (
-      !CompilerIdentity.dispatchesOnName(canonicalFirst) ||
-      basename(first) === basename(second)
+    // One real file: one compiler, unless that file runs the compiler its
+    // invoked name names. There one invoked name is one compiler; two
+    // different names are one compiler when the compilers the dispatcher
+    // looks those names up to are one -- and not at all when that
+    // lookup decides nothing.
+    if (!CompilerIdentity.dispatchesOnName(canonicalFirst)) return true;
+    if (basename(first) === basename(second)) return true;
+    return CompilerIdentity.dispatcherDriversMatch(
+      first,
+      resolvedFirst,
+      second,
+      resolvedSecond,
+      environment,
+      fs,
     );
+  }
+
+  /**
+   * Whether one name-dispatcher run under two invoked names runs one
+   * compiler: the dispatcher's own directory is hidden from the lookup --
+   * ccache removes it when finding the compiler, or the search would
+   * find the very link being run -- and the invoked names must land on
+   * one real file that is not itself a dispatcher. Debian's
+   * `/usr/lib/ccache/cc` and `/usr/lib/ccache/gcc` are one GCC when
+   * the rest of `PATH` names one (its `/usr/bin/cc` is a link to
+   * `/usr/bin/gcc`); they are two compilers when it names gcc and
+   * clang.
+   */
+  private static dispatcherDriversMatch(
+    first: string,
+    resolvedFirst: string,
+    second: string,
+    resolvedSecond: string,
+    environment: TEnvironment,
+    fs: IFileSystem,
+  ): boolean {
+    const driverFirst = CompilerIdentity.effectiveDriver(
+      basename(first),
+      dirname(resolvedFirst),
+      environment,
+      fs,
+    );
+    const driverSecond = CompilerIdentity.effectiveDriver(
+      basename(second),
+      dirname(resolvedSecond),
+      environment,
+      fs,
+    );
+    if (driverFirst === null || driverSecond === null) return false;
+    if (
+      CompilerIdentity.dispatchesOnName(driverFirst) ||
+      CompilerIdentity.dispatchesOnName(driverSecond)
+    ) {
+      return false;
+    }
+    return driverFirst === driverSecond;
+  }
+
+  /**
+   * The file the dispatcher would run for an invoked name: the first
+   * `PATH` directory holding it, its own link directory hidden, links
+   * followed; null when nothing is left to decide.
+   */
+  private static effectiveDriver(
+    invoked: string,
+    hiddenDir: string,
+    environment: TEnvironment,
+    fs: IFileSystem,
+  ): string | null {
+    const path = environment.PATH ?? environment.Path ?? "";
+    for (const dir of path.split(delimiter)) {
+      if (dir === "" || dir === hiddenDir) continue;
+      const candidate = joinPath(dir, invoked);
+      if (fs.exists(candidate))
+        return CompilerIdentity.canonical(fs, candidate);
+    }
+    return null;
   }
 
   /** Whether the real file picks its compiler by argv[0]. */

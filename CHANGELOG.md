@@ -113,7 +113,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the same compiler when both names resolve to one binary, the bare name
   found along `PATH` the absolute path the database wrote — and at a tool
   that runs the compiler its invoked name names (ccache's compiler-named
-  links), when those invoked names match as well.
+  links), when the same name is invoked or, with the dispatcher's own
+  directory hidden from the lookup as ccache hides it, those invoked
+  names reach one underlying compiler; a lookup that decides nothing
+  drops the flag.
 
 ## [0.4.1] - 2026-11-29
 
