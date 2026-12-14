@@ -1,0 +1,18 @@
+13:23 error[E0967]: '\x41b' is 0x41B, past the 0xFF a character holds: C reads every hex digit after \x as one escape
+       help: Write each character after the escape as an escape too, as in \x41\x62 for "Ab", or write the character itself.
+22:25 error[E0967]: '\777' is 511 (octal 777), past the 255 a character holds
+       help: Write the character's code as \0 to \377 in octal, or \x00 to \xFF in hex.
+23:28 error[E0967]: '\x' has no hex digit after it, which C requires
+       help: Write \\x for a backslash and an x, or give the escape its digits, as in \x41.
+24:29 error[E0967]: '\u12' has 2 hex digits, but \u takes 4, so it is no universal character name
+       help: Write every digit of the code point: \u takes four, as in \u00E9, and \U eight.
+25:29 error[E0967]: '\ud800' names a code point C forbids a universal character name: one below U+00A0 other than $, @ and `, a surrogate from U+D800 to U+DFFF, or one past U+10FFFF
+       help: Write the character itself, or its code as an octal or \x hex escape.
+26:25 error[E0967]: '\u0041' names a code point C forbids a universal character name: one below U+00A0 other than $, @ and `, a surrogate from U+D800 to U+DFFF, or one past U+10FFFF
+       help: Write the character itself, or its code as an octal or \x hex escape.
+27:23 error[E0967]: '\q' is no escape C defines, so C leaves what it means undefined
+       help: Write \\ for a backslash. C's escapes are \' \" \? \\ \a \b \f \n \r \t \v, an octal or \x hex code, and \u or \U with a code point.
+28:10 error[E0967]: '\%' is no escape C defines, so C leaves what it means undefined
+       help: Write \\ for a backslash. C's escapes are \' \" \? \\ \a \b \f \n \r \t \v, an octal or \x hex code, and \u or \U with a code point.
+32:26 error[E0967]: '\400' is 256 (octal 400), past the 255 a character holds
+       help: Write the character's code as \0 to \377 in octal, or \x00 to \xFF in hex.

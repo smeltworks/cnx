@@ -8,6 +8,7 @@ import LengthProperty from "./LengthProperty";
 import type TRenderedStringPart from "../types/TRenderedStringPart";
 import type TStringValueForm from "../types/TStringValueForm";
 import ReservedCnxName from "./ReservedCnxName";
+import EscapeSequence from "./EscapeSequence";
 
 /** C null terminator character literal for generated code */
 const C_NULL_CHAR = String.raw`'\0'`;
@@ -164,12 +165,11 @@ class StringUtils {
    * hex digit after it, so "\101" and "\x41" are each one `A`
    */
   private static characters(content: string): string[] {
-    const escape = /^\\(?:[0-7]{1,3}|x[\da-fA-F]+|[\s\S])/;
     const characters: string[] = [];
     let i = 0;
     while (i < content.length) {
-      const match = escape.exec(content.slice(i));
-      const width = match === null ? 1 : match[0].length;
+      const width =
+        content[i] === "\\" ? EscapeSequence.at(content, i).length : 1;
       characters.push(content.slice(i, i + width));
       i += width;
     }
@@ -189,31 +189,18 @@ class StringUtils {
         out += text[at++];
         continue;
       }
-      const escape = StringUtils.numericEscape(text, at + 1);
-      if (escape === null) {
+      const escape = EscapeSequence.at(text, at);
+      const code = EscapeSequence.code(escape);
+      if (code === null) {
         out += text[at + 1];
         at += 2;
         continue;
       }
-      if (escape.code === 0) break;
-      out += String.fromCodePoint(escape.code);
-      at = escape.end;
+      if (code === 0) break;
+      out += String.fromCodePoint(code);
+      at += escape.length;
     }
     return out;
-  }
-
-  /** The `\x` hex or octal escape whose digits start at `from`; null for any other */
-  private static numericEscape(
-    text: string,
-    from: number,
-  ): { code: number; end: number } | null {
-    const hex = /^x([0-9a-fA-F]+)/.exec(text.slice(from));
-    if (hex !== null) {
-      return { code: Number.parseInt(hex[1], 16), end: from + hex[0].length };
-    }
-    const octal = /^[0-7]{1,3}/.exec(text.slice(from));
-    if (octal === null) return null;
-    return { code: Number.parseInt(octal[0], 8), end: from + octal[0].length };
   }
 }
 
