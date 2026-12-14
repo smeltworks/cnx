@@ -1755,6 +1755,33 @@ class SymbolTable implements IResolvedSymbols {
     return typeof header === "string" ? !headers.has(header) : false;
   }
 
+  /**
+   * #2061: `structName`'s declaration in the header whose fields a view
+   * reads (`viewedStructHeader`), so a diagnostic about its fields names the
+   * declaration they came from. The run-wide table, and a view that reads no
+   * header naming it, take the first header that declares its fields, as
+   * they take its fields. Null where no header declares them.
+   */
+  getStructDeclaration(structName: string): TCSymbol | TCppSymbol | null {
+    const viewed = this.viewedStructHeader(structName);
+    const header =
+      viewed === undefined
+        ? this.structFieldsByFile.get(structName)?.keys().next().value
+        : viewed;
+    if (header === null || header === undefined) return null;
+    const declared = [
+      ...(this.cSymbols.get(structName) ?? []),
+      ...(this.cppSymbols.get(structName) ?? []),
+    ];
+    return (
+      declared.find(
+        (symbol) =>
+          symbol.sourceFile === header &&
+          (symbol.kind === "struct" || symbol.kind === "class"),
+      ) ?? null
+    );
+  }
+
   /** Issue #985: The struct tag a typedef aliases, if any (e.g. lv_obj_t -> _lv_obj_t). */
   getStructTagForTypedef(typedefName: string): string | undefined {
     return this.structState.typedefToTag.get(typedefName);

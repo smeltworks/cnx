@@ -13,7 +13,7 @@ import testAnalysisContextFor from "./testAnalysisContextFor";
  * fields -- in an initializer, or read or written through a `.name` -- for a
  * cnx struct, and a header struct whose fields are every member it holds.
  */
-const errors = (source: string, symbolTable?: SymbolTable): string[] => {
+const diagnostics = (source: string, symbolTable?: SymbolTable) => {
   const built = testAnalysisContextFor(source, {
     symbolTable,
     cppMode: false,
@@ -21,10 +21,13 @@ const errors = (source: string, symbolTable?: SymbolTable): string[] => {
   return new UndeclaredFieldAnalyzer(
     built.context,
     ValuePositions.of(built.syntax, built.context).positions,
-  )
-    .analyze(built.syntax)
-    .map((e) => `${e.span.line}:${e.span.column} ${e.message}`);
+  ).analyze(built.syntax);
 };
+
+const errors = (source: string, symbolTable?: SymbolTable): string[] =>
+  diagnostics(source, symbolTable).map(
+    (e) => `${e.span.line}:${e.span.column} ${e.message}`,
+  );
 
 /** A C or C++ header's symbols, as Stage 2 declares them */
 function header(source: string, cpp = false): SymbolTable {
@@ -133,6 +136,11 @@ u8 main() {
       "2:32 'Point' has no field 'other'",
       "3:14 'Point' has no field 'missing'",
     ]);
+    // The declaration is the header's, which the file need not include
+    // itself to reach the struct
+    expect(
+      diagnostics(source, table).map((e) => e.declaredAt?.sourcePath),
+    ).toEqual(["api.h", "api.h"]);
   });
 
   // The struct's fields are not every member it holds, so a name they do

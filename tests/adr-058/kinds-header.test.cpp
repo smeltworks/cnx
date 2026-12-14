@@ -7,7 +7,8 @@
 // test-adr: 058
 // A C header's layouts (#1975 review 2): the memory row is the C compiler's,
 // so it answers where cnx cannot sum -- a pointer, a union, bit-fields --
-// and a bit-field member's type length is its declared width.
+// and a bit-field member's type length is its declared width, padding
+// declared after it in the same declaration not included.
 #include "kinds-layouts.h"
 
 #include <stdint.h>
@@ -49,6 +50,9 @@ int main(void) {
     }
     if (2 != 2) {
         return 8U;
+    }
+    if (3 != 3) {
+        return 10U;
     }
     const KOdd o = {};
     if (((uint32_t)sizeof(KOdd) * 8U) != cnx_clamp_mul_u32(((uint32_t)sizeof(KOdd)), 8)) {

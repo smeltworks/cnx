@@ -90,6 +90,30 @@ describe("CHeaderLowering", () => {
       );
     });
 
+    // The grammar reads the name in only the first declarator: an unnamed
+    // bit-field after it is padding, and gave `a` its width
+    it("names only the first declarator by the misread name", () => {
+      const fields = struct(
+        `typedef struct { uint8_t a : 3, : 4; uint8_t c; } P;`,
+      ).fields;
+      expect(
+        fields.map((f) => [f.declarator.name, f.declarator.bitWidth]),
+      ).toEqual([
+        ["a", 3],
+        ["c", undefined],
+      ]);
+    });
+
+    // A named first declarator means no name was misread: `uint32_t` is a
+    // second type specifier, not the field's name
+    it("keeps both type names of a field with a named declarator", () => {
+      const field = struct(`typedef struct { __IO uint32_t CR; } R;`).fields[0];
+      expect([field.declarator.name, field.type]).toEqual([
+        "CR",
+        "__IO uint32_t",
+      ]);
+    });
+
     // NEGATIVE CONTROL: a lone typedef name is the field's type, not its name
     it("keeps a field's typedef name as its type", () => {
       const field = struct(`struct S { uint32_t a; };`).fields[0];
@@ -115,6 +139,8 @@ describe("CHeaderLowering", () => {
     it.each([
       ["plain fields", "int a; unsigned int b; volatile long long c;"],
       ["a bit-field the grammar reads as a second type", "uint32_t a : 3;"],
+      ["bit-fields in one declaration", "uint32_t a : 3, b : 4;"],
+      ["a bit-field before padding", "uint8_t a : 3, : 4;"],
       ["an unnamed bit-field", "int a; int : 3;"],
       ["a static assertion", 'int a; _Static_assert(1, "x");'],
       [

@@ -24,6 +24,7 @@
  * - E0963: a field the struct does not declare
  */
 import BindingSite from "../../utils/BindingSite";
+import type ISourceSite from "../../types/ISourceSite";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import ProgramAccesses from "../../utils/ProgramAccesses";
@@ -110,7 +111,7 @@ class UndeclaredFieldAnalyzer {
     this.found.push({
       code: "E0963",
       span: at.span,
-      declaredAt: BindingSite.ofCName(cName, this.context),
+      declaredAt: struct.declaredAt,
       message: `'${struct.name}' has no field '${name}'`,
       helpText:
         struct.fields.length === 0
@@ -124,15 +125,25 @@ class UndeclaredFieldAnalyzer {
    * header struct's or union's as the file's headers read it, where those
    * fields are every member it has. Null where they are not known to be:
    * an opaque type, a struct with a member its header's text does not show,
-   * a C++ class, and any other type.
+   * a C++ class, and any other type. `declaredAt` is the declaration the
+   * fields are read from: a header's, the one in the headers that read them,
+   * wherever the file reaches the struct through.
    */
   private declaredFields(
     cName: string,
     value: IOperandType | null,
-  ): { readonly name: string; readonly fields: readonly string[] } | null {
+  ): {
+    readonly name: string;
+    readonly fields: readonly string[];
+    readonly declaredAt: ISourceSite | undefined;
+  } | null {
     const struct = this.context.program.symbolByCName(cName);
     if (struct?.kind === "struct") {
-      return { name: struct.cnxScopedName, fields: [...struct.fields.keys()] };
+      return {
+        name: struct.cnxScopedName,
+        fields: [...struct.fields.keys()],
+        declaredAt: BindingSite.ofSymbol(struct),
+      };
     }
     if (struct !== undefined) return null;
     const reading = HeaderReading.of(
@@ -141,7 +152,14 @@ class UndeclaredFieldAnalyzer {
       OperandTyper.headerReader(this.context),
     );
     if (!reading?.membersListed || reading.fields === null) return null;
-    return { name: cName, fields: reading.fields.map((field) => field.name) };
+    return {
+      name: cName,
+      fields: reading.fields.map((field) => field.name),
+      declaredAt:
+        reading.declaration === null
+          ? undefined
+          : BindingSite.ofSymbol(reading.declaration),
+    };
   }
 }
 

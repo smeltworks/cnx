@@ -261,6 +261,10 @@ class ForeignTypeFacts {
       membersListed:
         fields !== null &&
         ForeignTypeFacts.membersListed(element?.typeName ?? null, lookup),
+      declaration:
+        fields === null || element?.typeName == null
+          ? null
+          : lookup.getStructDeclaration(element.typeName),
       each,
     };
   }

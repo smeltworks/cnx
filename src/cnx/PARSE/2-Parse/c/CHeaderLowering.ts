@@ -437,15 +437,15 @@ class CHeaderLowering {
     const specifierQualifierList = decl.specifierQualifierList();
     const declaratorList = decl.structDeclaratorList();
     if (!specifierQualifierList || !declaratorList) return [];
-    const misread = CHeaderLowering.misreadFieldName(specifierQualifierList);
+    const misread = CHeaderLowering.misreadFieldName(decl);
     const type = CHeaderLowering.specifierQualifierText(
       specifierQualifierList,
       misread !== null,
     );
-    return declaratorList.structDeclarator().flatMap((structDecl) => {
+    return declaratorList.structDeclarator().flatMap((structDecl, index) => {
       const declarator = structDecl.declarator();
       let lowered = declarator ? CHeaderLowering.declarator(declarator) : null;
-      if (lowered === null && misread !== null) {
+      if (index === 0 && misread !== null) {
         lowered = CHeaderLowering.nameDeclarator(misread);
       }
       const width = structDecl.constantExpression()?.getText();
@@ -491,15 +491,13 @@ class CHeaderLowering {
   private static isRecorded(decl: StructDeclarationContext): boolean {
     const list = decl.specifierQualifierList();
     if (list === null) return true; // a static assertion
-    const declaratorList = decl.structDeclaratorList();
-    if (declaratorList === null) return false;
-    const structDecls = declaratorList.structDeclarator();
+    if (decl.structDeclaratorList() === null) return false;
     const types = CHeaderLowering.memberTypeSpecifiers(list);
     // `uint32_t a : 3;`, whose last typedef name is the field's
-    const misread =
-      CHeaderLowering.misreadFieldName(list) !== null &&
-      structDecls.every((structDecl) => structDecl.declarator() === null);
-    const written = misread ? types.slice(0, -1) : types;
+    const written =
+      CHeaderLowering.misreadFieldName(decl) === null
+        ? types
+        : types.slice(0, -1);
     return !(
       written.length > 1 && written.some((type) => type.typedefName() !== null)
     );
@@ -509,11 +507,19 @@ class CHeaderLowering {
    * #1975 review: in `uint32_t a : 3;` the grammar reads `a` as a second type
    * (a typedef name) and the bit-field as unnamed. A typedef name is the only
    * type specifier a declaration may have (C11 6.7.2), so one that follows
-   * another names the field.
+   * another names the field -- the first declarator's, and only where that
+   * one has no name of its own. `uint8_t a : 3, : 4;` names `a` once, and the
+   * padding after it nothing; `__IO uint32_t CR;` names `CR`, and keeps
+   * `uint32_t` in its type.
    */
   private static misreadFieldName(
-    list: SpecifierQualifierListContext,
+    decl: StructDeclarationContext,
   ): string | null {
+    const list = decl.specifierQualifierList();
+    const first = decl.structDeclaratorList()?.structDeclarator()[0];
+    if (list === null || first === undefined || first.declarator() !== null) {
+      return null;
+    }
     const types = CHeaderLowering.memberTypeSpecifiers(list);
     const last = types.at(-1)?.typedefName() ?? null;
     return types.length > 1 && last !== null ? last.getText() : null;

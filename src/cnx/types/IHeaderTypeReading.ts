@@ -1,5 +1,7 @@
 import type IHeaderFieldReading from "./IHeaderFieldReading";
 import type TEssentialCategory from "./TEssentialCategory";
+import type TCSymbol from "./symbols/c/TCSymbol";
+import type TCppSymbol from "./symbols/cpp/TCppSymbol";
 
 /**
  * A header's type named in a cnx declaration, as the file that wrote the
@@ -58,6 +60,12 @@ interface IHeaderTypeReading {
    * one a macro writes), and for a C++ class.
    */
   readonly membersListed: boolean;
+  /**
+   * The struct's declaration in the header `fields` are read from, so a
+   * diagnostic about them names where they are declared, however the
+   * reading file reaches that header. Null where `fields` is null.
+   */
+  readonly declaration: TCSymbol | TCppSymbol | null;
   /**
    * One element of a typedef array, read in the same headers: `uint16_t` of
    * `typedef uint16_t buf_t[4]`, which a field of the type is measured by,

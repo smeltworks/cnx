@@ -9,9 +9,11 @@
 #define HEADER_FIELDS int32_t id; int32_t extra
 #define TRACE_FIELD uint32_t trace;
 
+/* Two bit-fields in one declaration: the grammar reads `flag` as a type,
+   and both are still fields */
 typedef struct {
     int32_t a;
-    uint32_t flag : 1;
+    uint32_t flag : 1, spare : 2;
 } HeaderPoint;
 
 /* A member with no name: `i` and `f` are members its fields do not list */

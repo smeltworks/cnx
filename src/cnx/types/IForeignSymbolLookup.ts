@@ -27,6 +27,8 @@ interface IForeignSymbolLookup {
   getStructLayout(structName: string): TStructLayout | null;
   /** Whether a header struct's fields are every member it declares */
   structMembersListed(structName: string): boolean;
+  /** A header struct's declaration in the header whose fields are read */
+  getStructDeclaration(structName: string): TCSymbol | TCppSymbol | null;
 }
 
 export default IForeignSymbolLookup;

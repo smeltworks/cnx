@@ -6,6 +6,8 @@
 import UnreadBitWidth from "../../../../../cnx/utils/UnreadBitWidth";
 import { describe, it, expect, beforeEach } from "vitest";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TSymbol from "../../../../../cnx/types/symbols/TSymbol";
 import IVariableSymbol from "../../../../../cnx/types/symbols/IVariableSymbol";
@@ -411,6 +413,38 @@ describe("SymbolTable", () => {
       const fromMacro = symbolTable.seenFrom(new Set(["/macro.h"]));
       expect(fromCached.structMembersListed("Gauge")).toBe(false);
       expect(fromMacro.structMembersListed("Gauge")).toBe(false);
+    });
+  });
+
+  describe("getStructDeclaration by header (#2061)", () => {
+    // Two headers declare Gauge with different fields; a diagnostic about
+    // them names the declaration the fields a view reads came from
+    beforeEach(() => {
+      for (const [path, body] of [
+        ["/plain.h", "uint8_t low;"],
+        ["/wide.h", "uint8_t low; uint8_t high;"],
+      ]) {
+        const tree = HeaderParser.parseC(
+          `typedef struct { ${body} } Gauge;`,
+        ).syntax;
+        symbolTable.addCSymbols(
+          CResolver.resolve(tree!, path, symbolTable).symbols,
+        );
+      }
+    });
+
+    it("names the declaration in the header whose fields a view reads", () => {
+      for (const path of ["/plain.h", "/wide.h"]) {
+        const view = symbolTable.seenFrom(new Set([path]));
+        expect(view.getStructDeclaration("Gauge")?.sourceFile).toBe(path);
+      }
+    });
+
+    it("names the first header's run-wide, and none for an unread name", () => {
+      expect(symbolTable.getStructDeclaration("Gauge")?.sourceFile).toBe(
+        "/plain.h",
+      );
+      expect(symbolTable.getStructDeclaration("Missing")).toBeNull();
     });
   });
 
