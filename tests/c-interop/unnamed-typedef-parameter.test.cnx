@@ -1,0 +1,14 @@
+// Tests: a C prototype whose one parameter is an unnamed typedef name,
+// `uint8_t scale(uint8_t);`, declares the function, so a call to it is
+// accepted. The C grammar reads `scale` as a second type and `(uint8_t)` as
+// a parenthesized declarator naming `uint8_t`, which lost the function, and
+// each call was E0422.
+// ADR-010: Unified ANTLR parsing for C interoperability
+
+#include "unnamed-typedef-parameter.h"
+
+u8 run() {
+    u8 scaled <- scale(4);
+    reset(5);
+    return scaleNamed(scaled);
+}

@@ -89,6 +89,13 @@ class CHeaderLowering {
     const enumSpec = typeSpecs.find((t) => t.enumSpecifier())?.enumSpecifier();
     const span = ParserUtils.getSpan(decl);
     const initDeclaratorList = decl.initDeclaratorList();
+    const prototype = CHeaderLowering.misreadPrototype(
+      typeSpecs,
+      initDeclaratorList?.initDeclarator().map((d) => d.declarator()) ?? [],
+    );
+    const typeSpecifiers = CHeaderLowering.typeSpecifiers(
+      declarationSpecifiers,
+    );
     return {
       kind: "declaration",
       span,
@@ -105,18 +112,22 @@ class CHeaderLowering {
         "volatile",
       ),
       isConst: CHeaderLowering.hasQualifier(declarationSpecifiers, "const"),
-      typeSpecifiers: CHeaderLowering.typeSpecifiers(declarationSpecifiers),
+      typeSpecifiers:
+        prototype === null ? typeSpecifiers : typeSpecifiers.slice(0, -1),
       struct: structSpec ? CHeaderLowering.struct(structSpec) : null,
       enum: enumSpec ? CHeaderLowering.enum(enumSpec) : null,
-      declarators: initDeclaratorList
-        ? initDeclaratorList.initDeclarator().flatMap((initDeclarator) => {
-            const declarator = initDeclarator.declarator();
-            const lowered = declarator
-              ? CHeaderLowering.declarator(declarator)
-              : null;
-            return lowered ? [lowered] : [];
-          })
-        : null,
+      declarators:
+        prototype !== null
+          ? [prototype]
+          : initDeclaratorList
+            ? initDeclaratorList.initDeclarator().flatMap((initDeclarator) => {
+                const declarator = initDeclarator.declarator();
+                const lowered = declarator
+                  ? CHeaderLowering.declarator(declarator)
+                  : null;
+                return lowered ? [lowered] : [];
+              })
+            : null,
     };
   }
 
@@ -171,9 +182,11 @@ class CHeaderLowering {
   ): IHeaderDeclaratorSyntax | null {
     const directDeclarator = CHeaderLowering.directDeclaratorOf(declarator);
     if (directDeclarator === null) return null;
+    // `f(int)` and `f()`; `(x)` is a parenthesized declarator, not a list
     const hasParams =
       directDeclarator.parameterTypeList() !== null ||
-      directDeclarator.LeftParen() !== null;
+      (directDeclarator.LeftParen() !== null &&
+        directDeclarator.declarator() === null);
     const isFunctionPointer =
       hasParams &&
       (directDeclarator.directDeclarator()?.declarator()?.pointer() ?? null) !==
@@ -473,6 +486,46 @@ class CHeaderLowering {
     }
     const last = types.at(-1)?.typedefName() ?? null;
     return types.length > 1 && last !== null ? last.getText() : null;
+  }
+
+  /**
+   * `uint8_t scale(uint8_t);`: a prototype whose one parameter is an unnamed
+   * typedef name. The grammar reads the function's name as a second type
+   * specifier (a typedef name) and `(uint8_t)` as a parenthesized declarator
+   * naming `uint8_t`, so the function was lost: a call to it was E0422, and
+   * `typedef uint8_t Fn(uint8_t);` declared nothing cnx could see. A typedef
+   * name is the only type specifier a declaration may have (C11 6.7.2), so
+   * one that follows another names the function, as `misreadFieldName`
+   * reads a bit-field's name, and the name in parentheses is its
+   * parameter's type.
+   */
+  private static misreadPrototype(
+    typeSpecs: readonly TypeSpecifierContext[],
+    declarators: ReadonlyArray<DeclaratorContext | null>,
+  ): IHeaderDeclaratorSyntax | null {
+    const name = typeSpecs.at(-1)?.typedefName()?.getText() ?? null;
+    const declarator = declarators.length === 1 ? declarators[0] : null;
+    if (typeSpecs.length < 2 || name === null || !declarator) return null;
+    if (declarator.pointer() !== null) return null;
+    const inner = CHeaderLowering.directDeclaratorOf(declarator)?.declarator();
+    if (!inner || inner.pointer() !== null) return null;
+    const parameterType = CHeaderLowering.directDeclaratorOf(inner)
+      ?.Identifier()
+      ?.getText();
+    // Exactly `(T)`: anything more is not a parameter list
+    if (
+      parameterType === undefined ||
+      declarator.getText() !== `(${parameterType})`
+    ) {
+      return null;
+    }
+    return {
+      ...CHeaderLowering.nameDeclarator(name),
+      isFunction: true,
+      parameters: [
+        { name: "", type: parameterType, isConst: false, isArray: false },
+      ],
+    };
   }
 
   private static nameDeclarator(name: string): IHeaderDeclaratorSyntax {

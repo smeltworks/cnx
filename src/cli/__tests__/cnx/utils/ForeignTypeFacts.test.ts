@@ -368,6 +368,10 @@ describe("ForeignTypeFacts.reading (#2531)", () => {
     ["volatile_level_t", "volatile uint32_t"],
     ["ratio_t", "float"],
     ["Handle", "const uint8_t *"],
+    ["Nothing", "void"],
+    ["Handler", "uint8_t (int)"],
+    ["HandlerAlias", "Handler"],
+    ["HandlerPointer", "uint8_t (*)(int)"],
   ]) {
     table.addCSymbol({ ...C_HEADER, kind: "type", name, type });
   }
@@ -418,6 +422,22 @@ describe("ForeignTypeFacts.reading (#2531)", () => {
     expect(reading.element).toBeNull();
     expect(reading.bits).toBeNull();
     expect(ForeignTypeFacts.readOperand(reading, [])).toBeNull();
+  });
+
+  it.each([
+    ["Nothing", "void"],
+    ["Handler", "function"],
+    ["HandlerAlias", "function"],
+    ["HandlerPointer", null],
+    ["Handle", null],
+    ["Depth", null],
+  ])("records whether %s names a type no value has", (name, noValue) => {
+    const reading = ForeignTypeFacts.reading(name, table, null);
+
+    expect(reading.noValue).toBe(noValue);
+    if (noValue !== null) {
+      expect(ForeignTypeFacts.readOperand(reading, [])).toBeNull();
+    }
   });
 
   it("records a header struct's field count", () => {

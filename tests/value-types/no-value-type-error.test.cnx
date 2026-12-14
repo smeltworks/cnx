@@ -1,0 +1,34 @@
+// test-error
+// E0962: a variable, a struct field or an array element typed by a type no
+// value has -- `void`, or a C header's function type, which names the
+// function, not a pointer to one. Each was emitted as written at exit 0, and
+// the compiler rejected it.
+
+#include "no-value-types.h"
+
+// NEGATIVE CONTROLS -- a pointer to a function and a pointer to void are
+// values, a function type is a parameter's (C reads it as a pointer), and a
+// function's result may be void.
+HandlerPointer pointer;
+Opaque handle;
+
+void accepts(Handler parameter) {}
+
+void nothing() {}
+
+void fileLevel;
+Handler handler;
+
+struct Holder {
+    Nothing nothingField;
+    HandlerAlias[2] handlers;
+}
+
+scope Panel {
+    Handler member;
+}
+
+void run() {
+    void local;
+    HandlerAlias alias;
+}

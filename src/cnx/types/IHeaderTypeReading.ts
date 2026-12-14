@@ -39,6 +39,11 @@ interface IHeaderTypeReading {
    */
   readonly namesStruct: boolean;
   /**
+   * Where the typedefs name a type no value has, which: `void`, or a function
+   * type (`typedef uint8_t Fn(int)`, not a pointer to one); null otherwise
+   */
+  readonly noValue: "void" | "function" | null;
+  /**
    * The fields of the struct the typedefs name, each read in the same
    * headers, so a field of the value is the field the declaring file reads.
    * Null for a type that is no struct, and for one those headers declare no

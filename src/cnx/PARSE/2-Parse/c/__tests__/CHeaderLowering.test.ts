@@ -191,6 +191,52 @@ describe("CHeaderLowering", () => {
       ]);
     });
 
+    it.each([
+      ["uint8_t scale(uint8_t);", "scale", false, ["uint8_t"]],
+      ["void reset(level_t);", "reset", false, ["void"]],
+      ["typedef uint8_t Fn(uint8_t);", "Fn", true, ["uint8_t"]],
+    ])(
+      "names the function in `%s`, which the grammar reads as a second type",
+      (source, name, isTypedef, types) => {
+        const decl = declarations(
+          `typedef unsigned char uint8_t;\ntypedef int level_t;\n${source}`,
+        )[2];
+        expect(decl.kind).toBe("declaration");
+        if (decl.kind !== "declaration") return;
+        expect(decl.isTypedef).toBe(isTypedef);
+        expect(decl.typeSpecifiers.map((spec) => spec.text)).toEqual(types);
+        expect(decl.declarators).toHaveLength(1);
+        expect(decl.declarators?.[0]).toMatchObject({
+          name,
+          isFunction: true,
+          parameters: [
+            {
+              name: "",
+              type: source.includes("level_t") ? "level_t" : "uint8_t",
+              isConst: false,
+              isArray: false,
+            },
+          ],
+        });
+      },
+    );
+
+    it.each([
+      ["a parenthesized variable", "int (x);", "x", false],
+      ["a named parameter", "uint8_t scale(uint8_t v);", "scale", true],
+      ["two parameters", "uint8_t add(uint8_t, uint8_t);", "add", true],
+    ])(
+      "leaves %s as the grammar reads it",
+      (_shape, source, name, isFunction) => {
+        const decl = declarations(
+          `typedef unsigned char uint8_t;\n${source}`,
+        )[1];
+        expect(
+          decl.kind === "declaration" && decl.declarators?.[0],
+        ).toMatchObject({ name, isFunction });
+      },
+    );
+
     it("lowers `(void)` as no parameters", () => {
       const decl = declarations(`int tick(void);`)[0];
       expect(

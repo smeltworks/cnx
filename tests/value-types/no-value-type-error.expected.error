@@ -1,0 +1,14 @@
+19:0 error[E0962]: 'fileLevel' cannot be 'void': no value has that type
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
+20:0 error[E0962]: 'handler' cannot be 'Handler', which is a function type: no value has one
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
+23:4 error[E0962]: 'nothingField' cannot be 'Nothing', which is 'void': no value has that type
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
+24:4 error[E0962]: 'handlers' cannot be 'HandlerAlias', which is a function type: no value has one
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
+28:4 error[E0962]: 'member' cannot be 'Handler', which is a function type: no value has one
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
+32:4 error[E0962]: 'local' cannot be 'void': no value has that type
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
+33:4 error[E0962]: 'alias' cannot be 'HandlerAlias', which is a function type: no value has one
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).

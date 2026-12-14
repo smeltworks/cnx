@@ -18,6 +18,7 @@ const readingOf = (
   bits,
   fieldCount: null,
   namesStruct: false,
+  noValue: null,
   fields: null,
   each: null,
   ...facts,

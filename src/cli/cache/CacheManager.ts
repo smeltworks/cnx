@@ -99,7 +99,12 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // typedef in either names its function type (`void (int)`), where a C one
 // named its return type. An entry written before holds `Buf` as a variable,
 // `Fn` as a function or as `void`, under an unchanged shape.
-const CACHE_VERSION = 34;
+// 35: #2602 -- a C prototype whose one parameter is an unnamed typedef name,
+// `uint8_t scale(uint8_t);`, declares the function `scale`, and
+// `typedef uint8_t Fn(uint8_t);` the function type `Fn`; and `int (x);` is a
+// variable, not a function. An entry written before holds a variable named
+// `uint8_t`, or `x` as a function, under an unchanged shape.
+const CACHE_VERSION = 35;
 
 const TRANSPILER_VERSION = packageJson.version;
 

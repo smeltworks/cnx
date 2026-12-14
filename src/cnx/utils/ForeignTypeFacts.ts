@@ -45,6 +45,8 @@ type TKnownSpelling = {
  */
 type TTypedefHop =
   | { readonly element: TForeignElement }
+  /** A type no value has, where the walk ends: `void`, or a function type */
+  | { readonly noValue: "void" | "function" }
   | {
       readonly aliases: string;
       readonly dimensions: ReadonlyArray<number | string>;
@@ -248,6 +250,7 @@ class ForeignTypeFacts {
       bits: ForeignTypeFacts.typeBits(name, lookup, target),
       fieldCount: ForeignTypeFacts.fieldCount(name, lookup),
       namesStruct: ForeignTypeFacts.namesStruct(element, lookup),
+      noValue: walked?.noValue ?? null,
       // An array typedef's element is read in `each`, fields and all, which
       // a reader reaches through `HeaderReading.elementOf`
       fields:
@@ -741,6 +744,8 @@ class ForeignTypeFacts {
     spelling: string | null;
     /** The spelling the element was named by, typedefs followed to it */
     named: string | null;
+    /** Where the walk ended on a type no value has */
+    noValue: "void" | "function" | null;
   } | null {
     const dimensions: Array<number | string> = [];
     // Read before `spellingOf` strips it: a `volatile` at any hop -- the
@@ -765,8 +770,19 @@ class ForeignTypeFacts {
               volatile,
               spelling: null,
               named: null,
+              noValue: null,
             }
           : null;
+      }
+      if ("noValue" in step) {
+        return {
+          element: null,
+          dimensions,
+          volatile,
+          spelling: null,
+          named: null,
+          noValue: step.noValue,
+        };
       }
       if ("element" in step) {
         const spelling =
@@ -780,6 +796,7 @@ class ForeignTypeFacts {
           volatile,
           spelling,
           named: type,
+          noValue: null,
         };
       }
       dimensions.push(...step.dimensions);
@@ -791,8 +808,10 @@ class ForeignTypeFacts {
   }
 
   /**
-   * What one spelling names: an element, the typedef to follow, or null where
-   * the walk ends -- a pointer, a reference, or a name that is none of these.
+   * What one spelling names: an element, the typedef to follow, a type no
+   * value has, or null where the walk ends -- a pointer, a reference, or a
+   * name that is none of these. A function type is spelled `result (params)`
+   * by the header's reading (#1213), and a pointer to one has its `*`.
    */
   private static typedefHop(
     type: string,
@@ -801,6 +820,8 @@ class ForeignTypeFacts {
     target: ITargetDescription | null,
   ): TTypedefHop | null {
     if (type.includes("*") || type.includes("&")) return null;
+    if (type === "void") return { noValue: "void" };
+    if (type.endsWith(")")) return { noValue: "function" };
     const known = ForeignTypeFacts.knownSpelling(type, target);
     if (known !== undefined) return { element: known };
     if (type.startsWith("enum ") || ForeignTypeFacts.isEnum(lookup, type)) {

@@ -29,6 +29,7 @@ import TypeDeclarationAnalyzer from "./TypeDeclarationAnalyzer";
 import InitializationAnalyzer from "./InitializationAnalyzer";
 import FunctionCallAnalyzer from "./FunctionCallAnalyzer";
 import UndeclaredTypeAnalyzer from "./UndeclaredTypeAnalyzer";
+import ValueTypeAnalyzer from "./ValueTypeAnalyzer";
 import UndeclaredValueAnalyzer from "./UndeclaredValueAnalyzer";
 import NullCheckAnalyzer from "./NullCheckAnalyzer";
 import DivisionByZeroAnalyzer from "./DivisionByZeroAnalyzer";
@@ -308,6 +309,11 @@ function runAnalyzers(
       // diagnostics after it would name a consequence rather than the cause.
       label: "undefined type references (#1312)",
       run: () => new UndeclaredTypeAnalyzer(context).analyze(parsed.program),
+    },
+    {
+      // After the undefined-type check, so every type it reads denotes one
+      label: "types no value has (E0962)",
+      run: () => new ValueTypeAnalyzer(context).analyze(parsed.program),
     },
     {
       // After the undefined-type check, so every written type reaching here

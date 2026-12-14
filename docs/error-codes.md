@@ -655,6 +655,12 @@ base: bare, `this.` and `global.`.
 | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ------- | ------------------------------------------------ |
 | E0961 | A counted `default(n)` on a `switch` whose value is not a cnx enum. The count says how many of an enum's variants the default stands for, so only an enum switch can have one | Write a plain `default` | ADR-025 | `TRANSPILE/1-Analyze/SwitchStatementAnalyzer.ts` |
 
+## E0962 — A Place Typed by a Type No Value Has
+
+| Code  | Message                                                                                                                                                                                                                                                                                                                                                      | Help                                                                                                                                                      | ADR | Source                                     |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ------------------------------------------ |
+| E0962 | A variable, a struct field or an array element is typed `void`, or by a C header type that names no value: a `void` typedef, or a function type such as `typedef uint8_t Handler(int32_t);`, which names a function, not a pointer to one, through any chain of typedefs. A parameter of a function type is not one: C reads it as a pointer to the function | Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029) | —   | `TRANSPILE/1-Analyze/ValueTypeAnalyzer.ts` |
+
 ## Adding New Error Codes
 
 1. Choose the next available code in the appropriate range
