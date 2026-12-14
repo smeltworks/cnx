@@ -459,6 +459,7 @@ Linked fixtures with no derivable context:
 
 - `adr-015/callback-call-defines.test.cnx`
 - `adr-015/cpp-aggregate-written.test.cnx`
+- `adr-015/cpp-union-member-defines.test.cnx`
 - `adr-015/struct-written-field-by-field.test.cnx`
 - `adr-015/union-member-defines.test.cnx`
 
