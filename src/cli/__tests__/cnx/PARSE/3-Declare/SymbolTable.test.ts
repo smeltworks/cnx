@@ -21,6 +21,7 @@ import TestSymbolUtils from "../../../../../cnx/PARSE/3-Declare/cnx/__tests__/te
 import TVisibility from "../../../../../cnx/types/TVisibility";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
 import NodeFileSystem from "../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
+import AnonymousStructName from "../../../../../cnx/utils/AnonymousStructName";
 
 describe("SymbolTable", () => {
   let symbolTable: SymbolTable;
@@ -511,6 +512,31 @@ describe("SymbolTable", () => {
         "/plain.h",
       );
       expect(symbolTable.getStructDeclaration("Missing")).toBeNull();
+    });
+
+    it("gives the header whose fields a view reads, run-wide the first", () => {
+      for (const path of ["/plain.h", "/wide.h"]) {
+        expect(
+          symbolTable.seenFrom(new Set([path])).getStructHeader("Gauge"),
+        ).toBe(path);
+      }
+      expect(symbolTable.getStructHeader("Gauge")).toBe("/plain.h");
+      expect(symbolTable.getStructHeader("Missing")).toBeNull();
+    });
+
+    it("gives the header of a struct with no name, which has no declaration", () => {
+      const tree = HeaderParser.parseC(
+        "typedef struct { struct { uint8_t lo; } part; } Nest;",
+      ).syntax;
+      symbolTable.addCSymbols(
+        CResolver.resolve(tree!, "/nest.h", symbolTable).symbols,
+      );
+      const unnamed = symbolTable
+        .getStructNamesByFile("/nest.h")
+        .filter((name) => AnonymousStructName.is(name));
+      expect(unnamed).toHaveLength(1);
+      expect(symbolTable.getStructHeader(unnamed[0])).toBe("/nest.h");
+      expect(symbolTable.getStructDeclaration(unnamed[0])).toBeNull();
     });
   });
 

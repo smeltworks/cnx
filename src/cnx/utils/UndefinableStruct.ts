@@ -1,5 +1,6 @@
 import { basename } from "node:path";
 import BitFieldRange from "./BitFieldRange";
+import invariant from "./invariant";
 import ForeignTypeFacts from "./ForeignTypeFacts";
 import ProseList from "./ProseList";
 import type IHeaderFieldReading from "../types/IHeaderFieldReading";
@@ -27,8 +28,12 @@ class UndefinableStruct {
       (field) => names.includes(field.name) && !BitFieldRange.isWritable(field),
     );
     if (fields.length === 0) return null;
-    const header =
-      reading?.header == null ? "its header" : basename(reading.header);
+    // A reading with fields has the header they are read from
+    invariant(
+      reading?.header != null,
+      "a header struct's reading with fields names its header",
+    );
+    const header = basename(reading.header);
     const sign = fields.filter(UndefinableStruct.signChosenByCompiler);
     const width = fields.filter(
       (field) => !UndefinableStruct.signChosenByCompiler(field),
