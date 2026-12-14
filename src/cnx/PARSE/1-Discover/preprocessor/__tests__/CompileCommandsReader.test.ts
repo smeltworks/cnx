@@ -245,6 +245,50 @@ describe("CompileCommandsReader.parse", () => {
 
     expect(CompileCommandsReader.parse(db).charFlag).toBe("-fsigned-char");
   });
+
+  // A mixed-driver database (one build's C and C++ commands) runs the probe
+  // with ONE driver -- the first entry's argv[0]. Binding the flag globally
+  // lets a later command from another driver answer for it, so the probe
+  // measures a flag the probing compiler never ran; each flag must stay
+  // with the driver whose command supplied it.
+  it("binds each flag to the driver of the command that supplied it", () => {
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -funsigned-char -c a.c",
+      },
+      {
+        directory: "/p",
+        file: "/p/b.cpp",
+        command: "g++ -fsigned-char -c b.cpp",
+      },
+    ]);
+
+    const result = CompileCommandsReader.parse(db);
+    expect(result.compiler).toBe("gcc"); // the first entry with args wins
+    // gcc's own command set unsigned; g++'s opposite flag is no answer for it.
+    expect(result.charFlag).toBe("-funsigned-char");
+
+    // Reversed: g++ is the selected driver and only its own flag counts,
+    // so a later gcc flag cannot become the answer.
+    const reversed = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/b.cpp",
+        command: "g++ -fsigned-char -c b.cpp",
+      },
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -funsigned-char -c a.c",
+      },
+    ]);
+
+    const flipped = CompileCommandsReader.parse(reversed);
+    expect(flipped.compiler).toBe("g++");
+    expect(flipped.charFlag).toBe("-fsigned-char");
+  });
 });
 
 describe("CompileCommandsReader.load", () => {

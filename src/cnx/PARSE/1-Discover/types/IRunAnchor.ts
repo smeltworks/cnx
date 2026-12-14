@@ -26,9 +26,10 @@ interface IRunAnchor extends IAnchorFacts {
   readonly compiler: string | null;
 
   /**
-   * The plain-char signedness flag the compile database names: the token that
-   * decides ADR-049's `char_signed` fact for the configured compiler's probe
-   * (#1542 ruling 10), null when the database sets neither.
+   * The plain-char signedness flag the compile database's selected driver
+   * set in its own commands: the token that decides ADR-049's `char_signed`
+   * fact for the configured compiler's probe (#1542 ruling 10), null when
+   * those commands set neither.
    */
   readonly charFlag: string | null;
 

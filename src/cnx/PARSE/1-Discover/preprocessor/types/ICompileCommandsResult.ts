@@ -12,10 +12,11 @@ interface ICompileCommandsResult {
   compiler: string | null;
   /**
    * The option deciding plain-`char` signedness — `-fsigned-char` or
-   * `-funsigned-char`, last write across entries, each spelling including
-   * GCC's negated one normalized to the positive option it selects — or
-   * null when the database sets neither and the compiler's own default
-   * decides it.
+   * `-funsigned-char`, last write by the `compiler` entry's own commands,
+   * each spelling including GCC's negated one normalized to the positive
+   * option it selects — or null when those commands set neither and the
+   * compiler's own default decides it. A mixed-driver database records each
+   * driver's flag separately; only `compiler`'s is returned.
    */
   charFlag: string | null;
 }

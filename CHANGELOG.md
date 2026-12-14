@@ -100,9 +100,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `-funsigned-char` — including GCC's negated spellings, last option winning —
   contributes that option to the configured compiler's probe argv, as the database
   already contributes its defines and search paths, so a project setting its signedness
-  by flag is no longer rejected by its own probe. The option travels only with the
-  driver the database names — `CNX_CROSS_COMPILER` drops it when it names a
-  different driver, and keeps it when it repeats the same one.
+  by flag is no longer rejected by its own probe. The option travels only with
+  the driver the database names: each flag is recorded for the driver of the
+  command that set it, so in a mixed C/C++ database another driver's flag
+  never answers for the probing one — `CNX_CROSS_COMPILER` drops the flag
+  when it names a different driver, and keeps it when it repeats the same
+  one.
 
 ## [0.4.1] - 2026-11-29
 

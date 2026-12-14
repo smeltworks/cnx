@@ -97,13 +97,13 @@ interface ISourceGraph {
      */
     readonly configuredCompiler: string | null;
     /**
-     * #1542 ruling 10: the plain-char signedness flag the compile database
-     * names, which travels with `configuredCompiler`'s flags so the probe
-     * measures the build the database describes -- `__CHAR_UNSIGNED__`
-     * follows this flag, not the machine's default. Null when the database
-     * sets neither, and when `CNX_CROSS_COMPILER` names a different driver
-     * than the flag was written for: that replacement brings its own defaults,
-     * while a same-driver override keeps the flag
+     * #1542 ruling 10: the plain-char signedness flag the compile database's
+     * selected driver set in its own commands, which travels with
+     * `configuredCompiler`'s flags so the probe measures the build the
+     * database describes -- `__CHAR_UNSIGNED__` follows this flag, not the
+     * machine's default. Null when those commands set neither, and when
+     * `CNX_CROSS_COMPILER` names a different driver: that replacement brings
+     * its own defaults, while a same-driver override keeps the flag
      */
     readonly charFlag: string | null;
   };

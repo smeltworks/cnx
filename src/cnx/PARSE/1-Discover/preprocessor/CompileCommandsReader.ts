@@ -17,7 +17,9 @@
  * `charFlag` is the argv token that decides plain-`char` signedness: #1542's
  * probe of a configured compiler measures `__CHAR_UNSIGNED__`, which the
  * flag — not the machine's default — decides, so a database that sets one
- * reaches the probe that checks it.
+ * reaches the probe that checks it. The flag returned is the one the
+ * selected driver's own commands set — a mixed-driver database's other
+ * driver never lends it its flag.
  */
 import { resolve, isAbsolute } from "node:path";
 import ICompileCommandsResult from "./types/ICompileCommandsResult";
@@ -51,12 +53,14 @@ interface ICompileCommandsAccumulator {
   /** Compiler binary — the first entry-with-args argv[0] wins. */
   compiler: string | null;
   /**
-   * The option deciding plain-`char` signedness — `-fsigned-char` or
-   * `-funsigned-char`, last write wins across entries, GCC's negated
-   * spellings normalized to the option they select — or null when the
-   * database sets neither and the compiler's own default decides it.
+   * The signedness option each driver's own commands set, keyed by the entry's
+   * argv[0] — last write per driver wins, GCC's negated spellings normalized
+   * to the option they select. A mixed-driver database (C and C++ commands)
+   * must not let one driver's flag answer for another's: the probe runs the
+   * one driver in `compiler`, and only its own commands' flags decide that
+   * compiler's plain-`char` signedness.
    */
-  charFlag: string | null;
+  charFlagByDriver: Map<string, string>;
 }
 
 class CompileCommandsReader {
@@ -95,7 +99,7 @@ class CompileCommandsReader {
       seen: new Set<string>(),
       defines: {},
       compiler: null,
-      charFlag: null,
+      charFlagByDriver: new Map<string, string>(),
     };
 
     const entries = JSON.parse(jsonContent) as ICompileCommandsEntry[];
@@ -115,7 +119,14 @@ class CompileCommandsReader {
       includePaths: accumulator.includePaths,
       defines: accumulator.defines,
       compiler: accumulator.compiler,
-      charFlag: accumulator.charFlag,
+      // The selected driver's own option, or null: another driver's flag
+      // never answers for it, so a mixed-driver database cannot misreport
+      // the compiler the probe will run. `compiler === null` — no entry has
+      // args — means the map is empty, so the answer is null either way.
+      charFlag:
+        accumulator.compiler === null
+          ? null
+          : (accumulator.charFlagByDriver.get(accumulator.compiler) ?? null),
     };
   }
 
@@ -178,11 +189,13 @@ class CompileCommandsReader {
     // `-fno-unsigned-char` removes the macro, and `-funsigned-char` followed
     // by it too). All four spellings are collected as the option each selects,
     // so the probe sees the build the database describes and the argv carries
-    // one token. Last write wins, as for defines. No operand: each flag is
-    // one token.
+    // one token. Recorded against the entry's argv[0] — the driver this
+    // command ran — so a later command from another driver cannot overwrite
+    // this driver's answer. Last write per driver wins, as for defines. No
+    // operand: each flag is one token.
     const signedness = CompileCommandsReader.matchCharSignedness(args[index]);
     if (signedness !== null) {
-      accumulator.charFlag = signedness;
+      accumulator.charFlagByDriver.set(args[0], signedness);
       return 0;
     }
     return 0;

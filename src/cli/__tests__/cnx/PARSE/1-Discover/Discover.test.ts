@@ -402,6 +402,45 @@ describe("Discover", () => {
         delete process.env.CNX_CROSS_COMPILER;
       }
     });
+
+    // One build's C and C++ commands: the probe runs the database's selected
+    // driver, and only that driver's own commands' flags decide its plain
+    // `char` -- a flag on a later command from another driver must not
+    // travel to the graph as the selected driver's answer.
+    it("keeps the flag with the driver whose command set it", () => {
+      delete process.env.CNX_CROSS_COMPILER;
+      fs = project();
+      fs.addFile("/proj/cnx.config.json", "{}");
+      fs.addFile(
+        "/proj/compile_commands.json",
+        JSON.stringify([
+          {
+            directory: "/proj",
+            file: "/proj/src/app.c",
+            command: "gcc -funsigned-char -c /proj/src/app.c",
+          },
+          {
+            directory: "/proj",
+            file: "/proj/src/helper.cpp",
+            command: "g++ -fsigned-char -c /proj/src/helper.cpp",
+          },
+        ]),
+      );
+
+      const { graph, errors } = Discover.run(
+        { kind: "files" },
+        RunAnchor.at(settings.input, null, settings, fs),
+        settings,
+        fs,
+        [],
+      );
+
+      expect(errors).toEqual([]);
+      expect(graph.anchor.configuredCompiler).toBe("gcc");
+      // gcc's own command set unsigned; the g++ entry's opposite flag is no
+      // answer for gcc's probe.
+      expect(graph.anchor.charFlag).toBe("-funsigned-char");
+    });
   });
 
   // #2221 review: the root is walked again on every run, so a marker created
