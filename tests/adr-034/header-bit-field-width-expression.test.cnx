@@ -5,8 +5,7 @@
 #include "header-bit-field-width.h"
 
 u32 main() {
-    // Every field cnx can write is written before one is read (ADR-015);
-    // sized and late are fields cnx cannot write (E0946)
+    // Every field is written before one is read (ADR-015)
     mut WReg r;
     r.mode <- 0;
     r.rest <- 0;

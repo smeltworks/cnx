@@ -130,6 +130,8 @@ interface IVariableState {
   readonly parts: string[];
   /** The parts ADR-044 bounds, which E0381 names as bounded */
   readonly bounded: Set<string>;
+  /** Each part no program can write, and why, which E0381 says (ADR-015) */
+  readonly undefinable: Map<string, string>;
   /** Parts some path to here leaves undefined */
   undefinedParts: Set<string>;
   /** Parts as the caller left them, not yet defined on every path to here */
@@ -809,6 +811,7 @@ class InitializationAnalyzer {
     );
     const parts = [...partList.parts];
     const bounded = new Set(partList.bounded);
+    const undefinable = new Map(partList.undefinable);
     const written = !unwritten && record.initialValue != null;
     const fields = record.initializerFields ?? null;
     const undefinedParts =
@@ -829,6 +832,7 @@ class InitializationAnalyzer {
       type,
       parts,
       bounded,
+      undefinable,
       undefinedParts: new Set(undefinedParts),
       unknownParts: new Set(entry === "caller" ? parts : []),
     };
@@ -1283,6 +1287,8 @@ class InitializationAnalyzer {
       if (state.undefinedParts.has(from)) state.undefinedParts.add(split);
       if (state.unknownParts.has(from)) state.unknownParts.add(split);
       if (state.bounded.has(from)) state.bounded.add(split);
+      const why = state.undefinable.get(from);
+      if (why !== undefined) state.undefinable.set(split, why);
     }
   }
 
@@ -1622,6 +1628,12 @@ class InitializationAnalyzer {
       typeof key === "string"
         ? BindingSite.ofCName(key, this.context, "variable")
         : BindingSite.ofSpan(state.declaration, this.context);
+    // A part no program can write says why: no write here would define it
+    const undefinable = [
+      ...new Set(
+        undefinedParts.flatMap((part) => state.undefinable.get(part) ?? []),
+      ),
+    ];
     this.errors.push({
       code: "E0381",
       variable: described.name,
@@ -1630,7 +1642,7 @@ class InitializationAnalyzer {
       declaredAt,
       mayBeUninitialized: false,
       adr: bounded ? "044" : "015",
-      message: described.message,
+      message: [described.message, ...undefinable].join("; "),
       helpText: InitializationAnalyzer.helpOf(
         described.name,
         read,

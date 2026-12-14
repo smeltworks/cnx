@@ -269,6 +269,10 @@ class ForeignTypeFacts {
         fields === null || element?.typeName == null
           ? null
           : lookup.getStructDeclaration(element.typeName),
+      header:
+        fields === null || element?.typeName == null
+          ? null
+          : lookup.getStructHeader(element.typeName),
       each,
     };
   }

@@ -138,6 +138,7 @@ describe("DeferredTypes.settle", () => {
       noValue,
       fields: null,
       membersListed: false,
+      header: null,
       isUnion: false,
       declaration: null,
       each: null,

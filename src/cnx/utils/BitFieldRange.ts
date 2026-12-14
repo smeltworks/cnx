@@ -7,9 +7,8 @@ import type IOperandType from "../types/IOperandType";
  * judge a value by -- one whose sign the compiler chooses, or one whose width
  * cnx cannot read -- which cnx neither reads nor writes (E0944, E0946).
  *
- * ADR-015: so it is no part of a value a program must write. A struct's
- * initializer gives every field but such a bit-field, and a struct written
- * field by field is defined once each of the others is.
+ * ADR-015: it is still a field a value must give, so a struct holding one
+ * is never fully defined until its header is fixed (`UndefinableStruct`).
  */
 class BitFieldRange {
   /** Whether a value is a bit-field cnx has no range for */

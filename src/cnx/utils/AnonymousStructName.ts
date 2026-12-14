@@ -59,6 +59,16 @@ class AnonymousStructName {
   static is(name: string): boolean {
     return AnonymousStructName.of(name)?.outside === "";
   }
+
+  /**
+   * How a message names a struct: by its name, or for one a header nests
+   * with no name, which has only its text, by `holder`, the field holding it
+   */
+  static describe(structName: string, holder: string | null): string {
+    return holder !== null && AnonymousStructName.is(structName)
+      ? `the struct in field '${holder}'`
+      : `'${structName}'`;
+  }
 }
 
 export default AnonymousStructName;

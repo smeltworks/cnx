@@ -1814,6 +1814,22 @@ class SymbolTable implements IResolvedSymbols {
   }
 
   /**
+   * The header whose fields a view reads for `structName` (`viewedStructHeader`).
+   * The run-wide table, and a view that reads no header naming it, take the
+   * first header that declares its fields. A struct a header nests with no
+   * name has fields and so a header, but no declaration. Null where no
+   * header declares its fields.
+   */
+  getStructHeader(structName: string): string | null {
+    const viewed = this.viewedStructHeader(structName);
+    const header =
+      viewed === undefined
+        ? this.structFieldsByFile.get(structName)?.keys().next().value
+        : viewed;
+    return header ?? null;
+  }
+
+  /**
    * #2061: `structName`'s declaration in the header whose fields a view
    * reads (`viewedStructHeader`), so a diagnostic about its fields names the
    * declaration they came from. The run-wide table, and a view that reads no
@@ -1821,12 +1837,8 @@ class SymbolTable implements IResolvedSymbols {
    * they take its fields. Null where no header declares them.
    */
   getStructDeclaration(structName: string): TCSymbol | TCppSymbol | null {
-    const viewed = this.viewedStructHeader(structName);
-    const header =
-      viewed === undefined
-        ? this.structFieldsByFile.get(structName)?.keys().next().value
-        : viewed;
-    if (header === null || header === undefined) return null;
+    const header = this.getStructHeader(structName);
+    if (header === null) return null;
     const declared = [
       ...(this.cSymbols.get(structName) ?? []),
       ...(this.cppSymbols.get(structName) ?? []),

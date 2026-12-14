@@ -1,0 +1,28 @@
+// test-error
+// test-adr: 015
+// ADR-015: a struct with a bit-field cnx cannot write (E0944, E0946) is
+// never fully defined by writes either, so a read of one of its fields is
+// E0381, and the error says what to change in the header. CONTROL, silent:
+// the fixed struct written field by field, its padding left unwritten.
+#include "lib/undefinable_bit_fields.h"
+
+u8 main() {
+    // NEGATIVE CONTROL
+    mut Fixed fixed;
+    fixed.level <- 1;
+    fixed.mode <- 2;
+    u8 mode <- fixed.mode;
+
+    // ASSERTIONS
+    mut SReg sign;
+    sign.mode <- 1;
+    u8 signMode <- sign.mode;
+    mut Nest nested;
+    nested.part.hi <- 1;
+    nested.n <- 2;
+    u8 count <- nested.n;
+    mut SReg[2] regs;
+    regs[0].mode <- 1;
+    u8 first <- regs[0].mode;
+    return mode + signMode + count + first;
+}

@@ -306,6 +306,17 @@ function runAnalyzers(
       run: () => new UndeclaredTypeAnalyzer(context).analyze(parsed.program),
     },
     {
+      // ADR-072 ruling 20, #2494: before every rule that judges a value by
+      // its range, since such a bit-field has no range to judge it by; and
+      // before a struct's declared fields and initialization, so a read or
+      // write of one is reported as itself, not as the struct it leaves
+      // undefinable (ADR-015)
+      label:
+        "header bit-fields with no range cnx knows (ADR-034, E0944, E0946)",
+      run: () =>
+        new BitFieldRangeAnalyzer(context, positions()).analyze(parsed.program),
+    },
+    {
       // Before any rule reads a field's type, so a name the struct does not
       // declare is reported as itself rather than as an unknown type; and
       // before initialization, so a struct given part of a value is
@@ -347,14 +358,6 @@ function runAnalyzers(
       // type rather than every use of it.
       label: "undefined value references (#1353)",
       run: () => new UndeclaredValueAnalyzer(context).analyze(parsed.program),
-    },
-    {
-      // ADR-072 ruling 20, #2494: before every rule that judges a value by
-      // its range, since such a bit-field has no range to judge it by
-      label:
-        "header bit-fields with no range cnx knows (ADR-034, E0944, E0946)",
-      run: () =>
-        new BitFieldRangeAnalyzer(context, positions()).analyze(parsed.program),
     },
     {
       label: "call analysis (ADR-030: define-before-use)",

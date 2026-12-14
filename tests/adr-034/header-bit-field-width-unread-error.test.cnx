@@ -4,42 +4,19 @@
 // the field no range to judge a value by, so it is neither read nor written.
 // The struct's other fields still are.
 
-#include "header-bit-field-width.h"
+#include "header-bit-field-width-unread.h"
 
-mut WReg r;
+mut UReg r;
 void main() {
+    // NEGATIVE CONTROLS -- each stays silent: a field whose width cnx reads
+    // is read and written as any other
     r.mode <- 1;
-    // NEGATIVE CONTROLS -- each stays silent. The fields cnx can write are
-    // every field the struct must be given (ADR-015).
-    r.sum <- 7;
-    r.five <- 0;
-    r.wide <- 0;
     r.rest <- 0;
-    r.lit <- 0;
-    r.paren <- 0;
     u8 m <- r.mode;
-    WReg fits <- {
-        sum: 7,
-        mode: 1,
-        five: 0,
-        wide: 0,
-        rest: 0,
-        lit: 0,
-        paren: 0
-    };
 
     // ASSERTIONS
     r.sized <- 1;
     u8 s <- r.sized;
-    WReg init <- {
-        sum: 7,
-        sized: 1,
-        five: 0,
-        mode: 0,
-        wide: 0,
-        rest: 0,
-        lit: 0,
-        paren: 0
-    };
+    UReg init <- { sized: 1, mode: 0, late: 0, rest: 0 };
     r.late <- 1;
 }

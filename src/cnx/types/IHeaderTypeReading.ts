@@ -73,6 +73,12 @@ interface IHeaderTypeReading {
    */
   readonly declaration: TCSymbol | TCppSymbol | null;
   /**
+   * The header `fields` are read from, which an error about them names: a
+   * struct a header nests with no name has one but no `declaration`. Null
+   * where `fields` is null.
+   */
+  readonly header: string | null;
+  /**
    * One element of a typedef array, read in the same headers: `uint16_t` of
    * `typedef uint16_t buf_t[4]`, which a field of the type is measured by,
    * one element at a time. Null where the typedefs add no dimensions.

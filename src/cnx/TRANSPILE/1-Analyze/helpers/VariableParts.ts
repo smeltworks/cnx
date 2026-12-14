@@ -11,12 +11,11 @@ import type IAnalysisContext from "../types/IAnalysisContext";
 import HeaderReading from "../../../utils/HeaderReading";
 import CppConstructorHelper from "../../../utils/CppConstructorHelper";
 import HeaderFieldDefinition from "../../../utils/HeaderFieldDefinition";
-
-/** A variable's parts, and the ones ADR-044 bounds */
-interface IVariablePartList {
-  readonly parts: readonly string[];
-  readonly bounded: ReadonlySet<string>;
-}
+import BitFieldRange from "../../../utils/BitFieldRange";
+import UndefinableStruct from "../../../utils/UndefinableStruct";
+import AnonymousStructName from "../../../utils/AnonymousStructName";
+import type IVariablePartList from "../types/IVariablePartList";
+import type ICollectedParts from "../types/ICollectedParts";
 
 /** The parts a chain through a variable reaches */
 interface IPartReach {
@@ -79,13 +78,13 @@ class VariableParts {
     bounded: boolean,
     context: IAnalysisContext,
   ): IVariablePartList {
-    const parts: string[] = [];
-    const boundedParts = new Set<string>();
-    VariableParts.collect(type, "", bounded, context, new Set(), {
-      parts,
-      bounded: boundedParts,
-    });
-    return { parts, bounded: boundedParts };
+    const out: ICollectedParts = {
+      parts: [],
+      bounded: new Set(),
+      undefinable: new Map(),
+    };
+    VariableParts.collect(type, "", bounded, context, new Set(), out);
+    return out;
   }
 
   /**
@@ -638,7 +637,7 @@ class VariableParts {
     bounded: boolean,
     context: IAnalysisContext,
     visiting: Set<string>,
-    out: { parts: string[]; bounded: Set<string> },
+    out: ICollectedParts,
   ): void {
     const level = VariableParts.arrayLevel(type);
     if (level !== null) {
@@ -679,7 +678,7 @@ class VariableParts {
     path: string,
     context: IAnalysisContext,
     visiting: Set<string>,
-    out: { parts: string[]; bounded: Set<string> },
+    out: ICollectedParts,
   ): string[] {
     if (type.kind !== "struct" && type.kind !== "bitmap") {
       return type.kind === "external"
@@ -722,7 +721,7 @@ class VariableParts {
     path: string,
     context: IAnalysisContext,
     visiting: Set<string>,
-    out: { parts: string[]; bounded: Set<string> },
+    out: ICollectedParts,
   ): string[] {
     if (VariableParts.isCppClass(type.name, context)) return [];
     const fields = type.header?.fields ?? null;
@@ -739,7 +738,8 @@ class VariableParts {
       return [path];
     }
     // A field a value need not give is no part a program defines
-    for (const field of fields.filter(HeaderFieldDefinition.mustDefine)) {
+    const required = fields.filter(HeaderFieldDefinition.mustDefine);
+    for (const field of required) {
       VariableParts.collect(
         VariableParts.readingType(field.type, field.info.arrayDimensions ?? []),
         VariableParts.join(path, field.name),
@@ -749,7 +749,31 @@ class VariableParts {
         out,
       );
     }
+    // A bit-field cnx cannot write is a part no program defines (E0944,
+    // E0946), and an error that finds it unwritten says why
+    const why = UndefinableStruct.why(
+      AnonymousStructName.describe(type.name, VariableParts.holderOf(path)),
+      type.header,
+      required.map((field) => field.name),
+    );
+    if (why !== null) {
+      for (const field of required) {
+        if (!BitFieldRange.isWritable(field)) {
+          out.undefinable.set(VariableParts.join(path, field.name), why);
+        }
+      }
+    }
     return [];
+  }
+
+  /** The field a part at `path` is held in: its last step not an index */
+  private static holderOf(path: string): string | null {
+    return (
+      path
+        .split(".")
+        .reverse()
+        .find((step) => step !== "" && !step.startsWith("[")) ?? null
+    );
   }
 
   /** #503: a C++ class its construction defines, not its fields */

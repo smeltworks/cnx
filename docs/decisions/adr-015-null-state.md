@@ -124,9 +124,12 @@ it. cnx does not judge what it cannot see, and it does not fix the header:
 - A C struct with a member its header's text does not show, one with no name or one a macro
   writes, has fields cnx cannot name, so it is one part: a write of any member of it writes
   it, and its initializer is not checked.
-- A field the header gives a value, or cnx cannot, is not one the program must write: a C++
-  field with a default member initializer (`int32_t b = 7;`), and a bit-field whose sign the
-  compiler chooses (E0944) or whose width cnx cannot read (E0946).
+- A field the header gives a value is not one the program must write: a C++ field with a
+  default member initializer (`int32_t b = 7;`).
+- A bit-field cnx cannot write, one whose sign the compiler chooses (E0944) or whose width cnx
+  cannot read (E0946), is still a field. No value of its struct is fully defined until the
+  header is fixed, and the error says what to change there. An unnamed bit-field, such as the
+  padding `unsigned : 3;`, is not a field: no program can name it.
 - A call of a C++ method that is not `const` may write the object it is called on (ADR-071),
   as a C function may write what it is passed through a pointer that is not `const`, so it
   defines the object. A call of a `const` method reads it.
@@ -146,6 +149,11 @@ i32 m <- half.size(); // ERROR E0381: a const method reads 'half', and 'half.b' 
 mut Agg reset;
 reset.reset(); // defines 'reset': the method is not const
 i32 k <- reset.a; // OK
+```
+
+```cnx
+// sreg.h: typedef struct { int level : 3; unsigned mode : 2; unsigned : 3; } SReg;
+SReg s <- { mode: 1 }; // ERROR E0965: 'SReg' cannot be fully defined: 'level' is a bit-field cnx cannot write (E0944); declare it signed int or unsigned int in sreg.h
 ```
 
 ```cnx

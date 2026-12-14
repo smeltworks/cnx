@@ -26,8 +26,9 @@
  * its header's text does not show, an unnamed one or one a macro writes, and
  * not a C++ class, whose members include its functions and what it inherits.
  * Whether a value gives every field is judged wherever cnx can tell: against
- * each field the header shows, but a bit-field cnx cannot write (E0944,
- * E0946); and for a C++ class only where it is an aggregate, since a
+ * each field the header shows, a bit-field cnx cannot write (E0944, E0946)
+ * included, which no value can give, so the error says the header must be
+ * fixed; and for a C++ class only where it is an aggregate, since a
  * constructor defines any other (#503).
  *
  * Not this rule's: a length property (E0867); a member of a value with no
@@ -50,6 +51,8 @@ import type IValuePositions from "../../types/IValuePositions";
 import type IOperandType from "../../types/IOperandType";
 import HeaderReading from "../../utils/HeaderReading";
 import HeaderFieldDefinition from "../../utils/HeaderFieldDefinition";
+import UndefinableStruct from "../../utils/UndefinableStruct";
+import type IHeaderTypeReading from "../../types/IHeaderTypeReading";
 import type ISyntaxNode from "../../types/syntax/ISyntaxNode";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpressionOf from "../../types/syntax/TExpressionOf";
@@ -69,8 +72,13 @@ interface IDeclaredStruct {
   readonly fields: readonly string[];
   /** Whether `fields` is every member, so a name it does not list is none */
   readonly membersListed: boolean;
-  /** The fields a value of it gives: each but a bit-field cnx cannot write */
+  /**
+   * The fields a value of it gives: each but a C++ field its default member
+   * initializer gives a value, a bit-field cnx cannot write included
+   */
   readonly required: readonly string[];
+  /** A header struct's reading, which says why a field cannot be written */
+  readonly reading: IHeaderTypeReading | null;
   /**
    * A union, C's or C++'s, which an initializer naming one member defines,
    * so `required` is empty, though a value of it is still given
@@ -143,24 +151,32 @@ class DeclaredFieldsAnalyzer {
     const given = new Set(init.fields.map((field) => field.name));
     const leftOut = struct.required.filter((field) => !given.has(field));
     if (leftOut.length === 0) return;
-    const shown = DeclaredFieldsAnalyzer.describe(struct.name, holder);
+    const shown = AnonymousStructName.describe(struct.name, holder);
+    const undefinable = UndefinableStruct.why(shown, struct.reading, leftOut);
     this.found.push({
       code: "E0965",
       span: init.span,
       declaredAt: struct.declaredAt,
-      message: `struct initializer for ${shown} leaves out ${ProseList.of(leftOut)}`,
-      helpText: `Give every field of ${shown} a value: ${struct.required.join(", ")}. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).`,
+      message:
+        undefinable ??
+        `struct initializer for ${shown} leaves out ${ProseList.of(leftOut)}`,
+      helpText:
+        undefinable === null
+          ? `Give every field of ${shown} a value: ${struct.required.join(", ")}. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).`
+          : DeclaredFieldsAnalyzer.headerHelp(
+              shown,
+              `The initializer leaves out ${ProseList.of(leftOut)}.`,
+            ),
     });
   }
 
   /**
-   * How a message names a struct: by its name, or for one a header nests
-   * with no name, which has only its text, by the field that holds it
+   * The help for a struct no value defines until its header is fixed, and
+   * what else the error found
    */
-  private static describe(structName: string, holder: string | null): string {
-    return holder !== null && AnonymousStructName.is(structName)
-      ? `the struct in field '${holder}'`
-      : `'${structName}'`;
+  private static headerHelp(shown: string, also: string | null): string {
+    const fixed = `Fix the header: until then no initializer can give ${shown} every field, and no write can (ADR-015).`;
+    return also === null ? fixed : `${fixed} ${also}`;
   }
 
   /**
@@ -215,12 +231,24 @@ class DeclaredFieldsAnalyzer {
       return;
     }
     if (struct === null || struct.required.length === 0) return;
+    const shown = `'${struct.name}'`;
+    const undefinable = UndefinableStruct.why(
+      shown,
+      struct.reading,
+      struct.required,
+    );
     this.found.push({
       code: "E0966",
       span: at,
       aboutItsPosition: true,
-      message: `read-only '${name}' has no initializer, so its fields ${ProseList.of(struct.required)} of '${struct.name}' are never written`,
-      helpText: `Give every field a value where '${name}' is declared, or declare it \`mut\` and write each field before it is used (ADR-015).`,
+      message:
+        undefinable === null
+          ? `read-only '${name}' has no initializer, so its fields ${ProseList.of(struct.required)} of '${struct.name}' are never written`
+          : `read-only '${name}' has no initializer, and ${undefinable}`,
+      helpText:
+        undefinable === null
+          ? `Give every field a value where '${name}' is declared, or declare it \`mut\` and write each field before it is used (ADR-015).`
+          : DeclaredFieldsAnalyzer.headerHelp(shown, null),
     });
   }
 
@@ -263,7 +291,7 @@ class DeclaredFieldsAnalyzer {
     const struct = this.declaredFields(cName, value);
     if (struct === null || !struct.membersListed) return;
     if (struct.fields.includes(name)) return;
-    const shown = DeclaredFieldsAnalyzer.describe(struct.name, holder);
+    const shown = AnonymousStructName.describe(struct.name, holder);
     this.found.push({
       code: "E0963",
       span: at.span,
@@ -297,6 +325,7 @@ class DeclaredFieldsAnalyzer {
         fields,
         membersListed: true,
         required: fields,
+        reading: null,
         isUnion: false,
         declaredAt: BindingSite.ofSymbol(struct),
       };
@@ -323,6 +352,7 @@ class DeclaredFieldsAnalyzer {
             .filter(HeaderFieldDefinition.mustDefine)
             .map((field) => field.name)
         : [],
+      reading,
       isUnion: HeaderReading.isUnion(reading),
       declaredAt:
         reading.declaration === null
