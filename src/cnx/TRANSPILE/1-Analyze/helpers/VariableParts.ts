@@ -2,6 +2,7 @@ import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import ConstantFold from "../../../utils/ConstantFold";
 import ConstExprLowering from "../../../utils/ConstExprLowering";
 import SubscriptWidth from "../../../utils/SubscriptWidth";
+import LengthProperty from "../../../utils/LengthProperty";
 import type IConstantEnvironment from "../../../utils/types/IConstantEnvironment";
 import type IHeaderTypeReading from "../../../types/IHeaderTypeReading";
 import type TType from "../../../types/TType";
@@ -405,7 +406,25 @@ class VariableParts {
     const field = symbol.fields.get(name);
     return field === undefined
       ? null
-      : VariableParts.declaredType(field.type, field.dimensions);
+      : VariableParts.fieldDeclaredType(field.type, field.dimensions);
+  }
+
+  /**
+   * A cnx struct field's whole type. A string field's symbol carries its C
+   * buffer as its last dimension; that buffer is the string itself, not
+   * elements of it, so it is left off as the typer leaves it off
+   * (`LengthProperty.fieldDimensions`): a character is no part of its own
+   */
+  private static fieldDeclaredType(
+    type: TType,
+    dimensions: ReadonlyArray<number | string> | undefined,
+  ): TType {
+    return VariableParts.declaredType(
+      type,
+      dimensions === undefined
+        ? undefined
+        : LengthProperty.fieldDimensions(type, dimensions),
+    );
   }
 
   private static collect(
@@ -473,7 +492,7 @@ class VariableParts {
       visiting.add(type.name);
       for (const [name, field] of symbol.fields) {
         VariableParts.collect(
-          VariableParts.declaredType(field.type, field.dimensions),
+          VariableParts.fieldDeclaredType(field.type, field.dimensions),
           VariableParts.join(path, name),
           field.overflowBounds !== null,
           context,

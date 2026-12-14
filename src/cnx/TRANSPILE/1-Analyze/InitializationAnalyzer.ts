@@ -557,6 +557,8 @@ class InitializationAnalyzer {
   private exits: TState[] = [];
 
   private needs: IDefinitionNeed[] = [];
+  /** Each need's place, path and site, so one is recorded once */
+  private readonly needIds = new Set<string>();
 
   /** Each `mut` parameter of the function being walked, by its position */
   private readonly mutParameters = new Map<ILocalDeclaration, number>();
@@ -620,6 +622,7 @@ class InitializationAnalyzer {
     return {
       errors: this.errors,
       needs: this.needs,
+      callNeeds: InitializationAnalyzer.callNeedsOf(this.needs),
       exits: this.exitFacts(),
     };
   }
@@ -640,6 +643,7 @@ class InitializationAnalyzer {
     this.states = new Map();
     this.exits = [];
     this.needs = [];
+    this.needIds.clear();
     this.writeLog.length = 0;
     this.mutParameters.clear();
   }
@@ -1072,15 +1076,28 @@ class InitializationAnalyzer {
   ): void {
     const place = this.definitionPlaceOf(key);
     if (place === null) return;
-    const id = InitializationAnalyzer.placeId(place);
-    const known = this.needs.some(
-      (need) =>
-        InitializationAnalyzer.placeId(need.place) === id &&
-        need.path === path &&
-        need.at.line === at.line &&
-        need.at.column === at.column,
-    );
-    if (!known) this.needs.push({ place, path, at, read, calledAs });
+    const id = `${InitializationAnalyzer.placeId(place)}|${path}|${at.line}:${at.column}`;
+    if (this.needIds.has(id)) return;
+    this.needIds.add(id);
+    this.needs.push({ place, path, at, read, calledAs });
+  }
+
+  /** The first need of each part as each spelling reads it (`IFunctionDefinitions.callNeeds`) */
+  private static callNeedsOf(
+    needs: readonly IDefinitionNeed[],
+  ): IDefinitionNeed[] {
+    const seen = new Set<string>();
+    return needs.filter((need) => {
+      const id = [
+        InitializationAnalyzer.placeId(need.place),
+        need.path,
+        need.read.text,
+        need.read.field ?? "",
+      ].join("|");
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
   }
 
   /** What a fact about `key` is about, or null for a local's */
@@ -1232,7 +1249,7 @@ class InitializationAnalyzer {
   ): void {
     const facts = this.facts.of(callee);
     if (facts === null) return;
-    for (const need of facts.needs) {
+    for (const need of facts.callNeeds) {
       const target = this.targetOf(need.place, need.path, places);
       if (target !== null) {
         this.checkNeed(target, need, chainCall.calledAs, at);

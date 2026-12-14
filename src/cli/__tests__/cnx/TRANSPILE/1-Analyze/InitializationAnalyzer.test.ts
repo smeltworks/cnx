@@ -18,6 +18,8 @@ import Program from "../../../../../cnx/PARSE/4-Resolve/Program";
 import type IProgram from "../../../../../cnx/types/IProgram";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 import DefinitionFacts from "../../../../../cnx/TRANSPILE/1-Analyze/DefinitionFacts";
+import VariableParts from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/VariableParts";
+import type IFunctionSymbol from "../../../../../cnx/types/symbols/IFunctionSymbol";
 import type IAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/IAnalysisContext";
 import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
 
@@ -2193,6 +2195,22 @@ void main() {
         [["E0381", "depth", 10]],
       ],
       [
+        "a character write to a string field defines nothing; a whole write does",
+        `struct Named {
+  string<8> name;
+  u8 tag;
+}
+void main() {
+  mut Named n;
+  n.tag <- 1;
+  n.name[0] <- 'a';
+  u8 first <- n.name[0];
+  n.name <- "ab";
+  u8 again <- n.name[0];
+}`,
+        [["E0381", "n.name", 9]],
+      ],
+      [
         "a parenthesized argument names its place, and its subscript is read",
         `struct Cell {
   u32 x;
@@ -2215,6 +2233,46 @@ void main() {
       ],
     ])("%s", (_case, code, expected) => {
       expect(reads(code)).toEqual(expected);
+    });
+
+    it("a string field is one part, not one per character", () => {
+      const context = contextFor(`struct Named {
+  string<8> name;
+  string<4>[3] names;
+  u8 tag;
+}
+void main() {
+}`);
+      expect(
+        VariableParts.of({ kind: "struct", name: "Named" }, false, context)
+          .parts,
+      ).toEqual(["name", "names.[0]", "names.[1]", "names.[2]", "tag"]);
+    });
+
+    it("a call checks each part a callee needs once, however many reads need it", () => {
+      const code = `mut u32 total;
+u32 twice() {
+  u32 a <- total;
+  u32 b <- total;
+  return a + b;
+}
+void main() {
+  u32 c <- twice();
+}`;
+      const context = contextFor(code);
+      const facts = DefinitionFacts.of(
+        [
+          {
+            sourceFile: context.sourceFile,
+            program: ProgramLowering.program(parse(code), null),
+          },
+        ],
+        () => context,
+      );
+      const twice = context.program.symbolByCName("twice") as IFunctionSymbol;
+      const definitions = facts.of(twice);
+      expect(definitions?.needs.map((need) => need.at.line)).toEqual([3, 4]);
+      expect(definitions?.callNeeds.map((need) => need.at.line)).toEqual([3]);
     });
 
     const loop = (bound: string, body: string) => `u8 SIZE <- 4;

@@ -10,6 +10,12 @@ import type IInitializationError from "./IInitializationError";
 interface IFunctionDefinitions {
   readonly errors: readonly IInitializationError[];
   readonly needs: readonly IDefinitionNeed[];
+  /**
+   * The first of `needs` for each part as each spelling reads it: what a
+   * call checks. Every site that reads one part gives the same answer at the
+   * call, so a call checks it once
+   */
+  readonly callNeeds: readonly IDefinitionNeed[];
   readonly exits: readonly IDefinitionExit[];
 }
 

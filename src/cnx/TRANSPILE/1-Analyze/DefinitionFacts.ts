@@ -43,7 +43,12 @@ interface IDefinedFunction {
   readonly sourceFile: string;
 }
 
-const NO_FACTS: IFunctionDefinitions = { errors: [], needs: [], exits: [] };
+const NO_FACTS: IFunctionDefinitions = {
+  errors: [],
+  needs: [],
+  callNeeds: [],
+  exits: [],
+};
 
 /** A cycle's facts only grow, over a finite set of parts; this bounds a defect */
 const MOST_WALKS = 64;
@@ -139,6 +144,7 @@ class DefinitionFacts implements IDefinitionFacts {
     return {
       errors: [],
       needs: facts.needs,
+      callNeeds: facts.callNeeds,
       exits: facts.exits.filter((exit) => !exit.defined),
     };
   }
