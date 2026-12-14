@@ -625,7 +625,7 @@ error: `.length` is not a built-in property. Use explicit properties instead.
   signed integer: cast to unsigned first, as C++'s `std::bit_width` requires.
 - Where a value's length cannot differ from its type's (a struct, an array, a
   float, a `bool`), `.value_*` gives the same as `.type_*`, so every name works
-  on every subject: `Cfg c; c.value_byte_length` is 5.
+  on every subject: `mut Cfg c; c.value_byte_length` is 5.
 - An integer's `.value_char_count` is the characters it prints as in decimal,
   at runtime: `5` is 1, `255` is 3, and `-5` is 2.
 - `.value_*` on a type name is a compile error whose help names `.type_*`: a

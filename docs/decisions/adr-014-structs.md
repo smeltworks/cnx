@@ -100,22 +100,26 @@ struct Point {
     i32 y;
 }
 
-Point p;
-p <- { x: 10, y: 20 };
+mut Point p;
+
+void place() {
+    p <- { x: 10, y: 20 };
+}
 ```
 
 Generates:
 
 ```c
-typedef struct {
+typedef struct Point {
     int32_t x;
     int32_t y;
 } Point;
 
 Point p = {0};
 
-// In function:
-p = (Point){ .x = 10, .y = 20 };
+void place(void) {
+    p = (Point){ .x = 10, .y = 20 };
+}
 ```
 
 ## What Structs Do NOT Have

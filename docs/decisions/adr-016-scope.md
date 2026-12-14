@@ -334,9 +334,9 @@ u32 UART_receive(UART self, mut u8[] buffer, u32 maxLen) {
     // Implementation...
 }
 
-// Usage
-UART uart1;
-UART uart2;
+// Usage: UART_init writes every field, so each is declared `mut`
+mut UART uart1;
+mut UART uart2;
 
 void init() {
     UART_init(uart1, UART1_BASE, 115200);
