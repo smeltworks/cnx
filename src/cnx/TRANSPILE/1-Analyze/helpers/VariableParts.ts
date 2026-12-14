@@ -290,6 +290,11 @@ class VariableParts {
     return inner === "" ? outer : `${outer}.${inner}`;
   }
 
+  /** Whether `path` holds an element no constant names, `[*]`, which cnx cannot spell */
+  static namesAnyElement(path: string): boolean {
+    return path.includes(ANY_ELEMENT);
+  }
+
   /** `root` and `path` as cnx writes them: `pts[2].x` */
   static display(root: string, path: string): string {
     return VariableParts.join(root, path).replaceAll(".[", "[");

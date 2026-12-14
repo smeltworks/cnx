@@ -558,6 +558,8 @@ class InitializationAnalyzer {
   ) {}
 
   private errors: IInitializationError[] = [];
+  /** Each variable and position an error has been reported at (`report`) */
+  private readonly reportedAt = new Set<string>();
 
   private states: TState = new Map();
 
@@ -650,6 +652,7 @@ class InitializationAnalyzer {
   private begin(entry: TEntry): void {
     this.entry = entry;
     this.errors = [];
+    this.reportedAt.clear();
     this.states = new Map();
     this.exits = [];
     this.needs = [];
@@ -956,16 +959,16 @@ class InitializationAnalyzer {
     const undefinedPart = reached.find((part) =>
       state.undefinedParts.has(part),
     );
+    // The element a constant index read, not every one `[*]` stands for
+    const narrowed = (part: string): string =>
+      paths.length === 1 ? VariableParts.narrow(part, paths[0]) : part;
     if (undefinedPart !== undefined) {
-      this.report(key, state, undefinedPart, read, at, calledAs);
+      this.report(key, state, undefinedPart, read, at, calledAs, narrowed);
       return;
     }
     for (const part of reached) {
       if (state.unknownParts.has(part)) {
-        // The element a constant index read, not every one `[*]` stands for
-        const needed =
-          paths.length === 1 ? VariableParts.narrow(part, paths[0]) : part;
-        this.need(key, needed, read, at, calledAs);
+        this.need(key, narrowed(part), read, at, calledAs);
       }
     }
   }
@@ -1469,23 +1472,19 @@ class InitializationAnalyzer {
     read: IDefinitionRead,
     at: ISourceSpan,
     calledAs: string | null,
+    narrowed: (part: string) => string = (whole) => whole,
   ): void {
+    // One error for a variable at one position, whichever of its parts
+    // each path or need found undefined there
+    const id = `${typeof key === "string" ? key : `${state.declaration.line}:${state.declaration.column}`}|${at.line}:${at.column}`;
+    if (this.reportedAt.has(id)) return;
+    this.reportedAt.add(id);
     const bounded = state.bounded.has(part);
-    const name = bounded
-      ? VariableParts.display(read.text, part)
-      : read.field === null
-        ? read.text
-        : `${read.text}.${read.field}`;
-    if (
-      this.errors.some(
-        (error) =>
-          error.variable === name &&
-          error.span.line === at.line &&
-          error.span.column === at.column,
-      )
-    ) {
-      return;
-    }
+    // The part as cnx spells it; where it is still an element no constant
+    // names (`[*]`), the variable as written
+    const shown = VariableParts.display(read.text, narrowed(part));
+    const spelled = !VariableParts.namesAnyElement(shown);
+    const name = spelled ? shown : read.text;
     // A global another file declares is about that file's declaration
     const declaredAt =
       typeof key === "string"
@@ -1502,7 +1501,7 @@ class InitializationAnalyzer {
       message: InitializationAnalyzer.messageOf(
         name,
         read,
-        part,
+        spelled ? part : "",
         bounded,
         calledAs,
       ),
@@ -1528,7 +1527,11 @@ class InitializationAnalyzer {
         ? `call to '${calledAs}' reads bounded '${name}' before it is written`
         : `call to '${calledAs}' reads '${name}' before it is defined`;
     }
-    if (!bounded) return `use of uninitialized variable '${name}'`;
+    if (!bounded) {
+      return part === "" || read.written === name
+        ? `use of uninitialized variable '${name}'`
+        : `use of '${read.written}' reads '${name}' before it is defined`;
+    }
     return part === "" || read.written === name
       ? `use of bounded '${name}' before it is written`
       : `use of '${read.written}' reads bounded '${name}' before it is written`;

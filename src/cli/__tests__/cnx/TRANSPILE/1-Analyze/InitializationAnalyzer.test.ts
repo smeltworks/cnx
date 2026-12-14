@@ -1238,7 +1238,7 @@ describe("InitializationAnalyzer", () => {
       // Array is uninitialized, reading arr[0] for compound assignment is an error
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
-      expect(errors[0].variable).toBe("arr");
+      expect(errors[0].variable).toBe("arr[0]");
     });
 
     it("should not flag compound assignment on array element with initialized array", () => {
@@ -1577,7 +1577,7 @@ describe("InitializationAnalyzer", () => {
           `${array}\n          u32 r <- stages[1].handler();`,
         );
         expect(errorsOf(code).map((e) => [e.code, e.variable])).toEqual([
-          ["E0381", "stages"],
+          ["E0381", "stages[1].handler"],
         ]);
       },
     );
@@ -1602,7 +1602,7 @@ describe("InitializationAnalyzer", () => {
     it("flags a callback inside a nested struct field before assignment (E0381)", () => {
       const code = HOLDER.replace("READ", "u32 r <- h.inner.handler();");
       expect(errorsOf(code).map((e) => [e.code, e.variable])).toEqual([
-        ["E0381", "h.inner"],
+        ["E0381", "h.inner.handler"],
       ]);
     });
 
@@ -1611,7 +1611,7 @@ describe("InitializationAnalyzer", () => {
         HOLDER.replace("READ", "u32 c <- h.inner.count;"),
       );
       expect(errors.map((e) => [e.code, e.variable])).toEqual([
-        ["E0381", "h.inner"],
+        ["E0381", "h.inner.count"],
       ]);
     });
 
@@ -1627,7 +1627,7 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       expect(errorsOf(code).map((e) => [e.code, e.variable])).toEqual([
-        ["E0381", "o.inner"],
+        ["E0381", "o.inner.handler"],
       ]);
     });
   });
@@ -2384,7 +2384,7 @@ void main() {
 }`,
         [
           ["E0381", "i", 10],
-          ["E0381", "cells", 13],
+          ["E0381", "cells[1].x", 13],
         ],
       ],
     ])("%s", (_case, code, expected) => {
@@ -2450,17 +2450,17 @@ u32 main() {
       [
         "a bound short of the element count",
         loop("3", "buf[k] <- 1;"),
-        [["E0381", "buf", 7]],
+        [["E0381", "buf[2]", 7]],
       ],
       [
         "a body that writes on one path",
         loop("SIZE", "if (k > 0) { buf[k] <- 1; }"),
-        [["E0381", "buf", 7]],
+        [["E0381", "buf[2]", 7]],
       ],
       [
         "a body that writes the counter",
         loop("SIZE", "buf[k] <- 1; k +<- 1;"),
-        [["E0381", "buf", 7]],
+        [["E0381", "buf[2]", 7]],
       ],
     ])(
       "defines every element through a loop to %s, or not",
@@ -2483,7 +2483,7 @@ u32 main() {
       [
         "a diagonal, which one counter in both subscripts writes",
         grid("grid[i][i] <- 1;", "[0][1]"),
-        [["E0381", "grid", 7]],
+        [["E0381", "grid[0][1]", 7]],
       ],
       [
         "every element, which a counter in each subscript writes",
@@ -2497,10 +2497,78 @@ u32 main() {
       [
         "one column, another element read",
         grid("grid[i][0] <- 1;", "[1][1]"),
-        [["E0381", "grid", 7]],
+        [["E0381", "grid[1][1]", 7]],
       ],
     ])("a loop that writes %s", (_case, code, expected) => {
       expect(reads(code)).toEqual(expected);
+    });
+  });
+
+  // #2746: E0381 names the part a read reaches that is not defined, as a
+  // bounded place's has, rather than the variable that holds it
+  describe("the part E0381 names", () => {
+    const messages = (body: string) => {
+      const code = `struct Pair { u32 a; u32 b; }
+u32 main(u32 i) {
+${body}
+}`;
+      return analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      ).map((error) => [error.variable, error.message]);
+    };
+
+    it.each([
+      [
+        "an element read at a constant index",
+        "  mut u8[4] a;\n  a[0] <- 1;\n  return a[1];",
+        [["a[1]", "use of uninitialized variable 'a[1]'"]],
+      ],
+      [
+        "an element read at a run-time index",
+        "  mut u8[4] a;\n  a[0] <- 1;\n  return a[i];",
+        [["a[1]", "use of 'a[i]' reads 'a[1]' before it is defined"]],
+      ],
+      [
+        "a field of an element",
+        "  mut Pair[2] ps;\n  ps[0].a <- 1;\n  return ps[0].b;",
+        [["ps[0].b", "use of uninitialized variable 'ps[0].b'"]],
+      ],
+      [
+        "a struct read whole, one field not defined",
+        "  mut Pair p;\n  p.a <- 1;\n  Pair q <- p;\n  return q.a;",
+        [["p.b", "use of 'p' reads 'p.b' before it is defined"]],
+      ],
+      [
+        "a variable nothing defines",
+        "  mut u32 x;\n  return x;",
+        [["x", "use of uninitialized variable 'x'"]],
+      ],
+      [
+        "a field defined before it is read",
+        "  mut Pair p;\n  p.a <- 1;\n  return p.a;",
+        [],
+      ],
+    ])("%s", (_case, body, expected) => {
+      expect(messages(body)).toEqual(expected);
+    });
+
+    it("reports a global read at a run-time index once, at its first undefined element", () => {
+      const code = `mut u8[4] buffer;
+u32 main(u32 i) {
+  return buffer[i];
+}`;
+      expect(
+        analyzeAlone(
+          contextFor(code),
+          ProgramLowering.program(parse(code), null),
+        ).map((error) => [error.variable, error.message]),
+      ).toEqual([
+        [
+          "buffer[0]",
+          "use of 'buffer[i]' reads 'buffer[0]' before it is defined",
+        ],
+      ]);
     });
   });
 
