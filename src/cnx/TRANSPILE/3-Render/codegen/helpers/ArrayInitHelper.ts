@@ -12,6 +12,7 @@
  */
 
 import invariant from "../../../../utils/invariant";
+import UnnamedPlaceSpelling from "./UnnamedPlaceSpelling";
 import type TranspileState from "../../../TranspileState";
 import type IPlannedWholeArrayWrite from "../../../2-Plan/types/IPlannedWholeArrayWrite";
 
@@ -178,7 +179,7 @@ class ArrayInitHelper {
     const name = state.getNextTempVarName();
     return {
       name,
-      declaration: `const ${array.elementCType} ${name}${ArrayInitHelper.shapeOf(array)} = ${renderedValue};`,
+      declaration: `const ${UnnamedPlaceSpelling.named(array.elementCType)} ${name}${ArrayInitHelper.shapeOf(array)} = ${renderedValue};`,
     };
   }
 
@@ -202,6 +203,7 @@ class ArrayInitHelper {
     // in braces initializes a `uint8_t` array (C11 6.7.9p14, C++ [dcl.init.string])
     const init = array.fromList ? renderedValue : `{${renderedValue}}`;
     const shape = ArrayInitHelper.shapeOf(array);
+    UnnamedPlaceSpelling.named(array.elementCType);
     if (!state.cppMode) return `(const ${array.elementCType}${shape})${init}`;
     const type = `${state.getNextTempVarName()}_t`;
     state.pendingTempDeclarations.push(

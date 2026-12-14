@@ -8,6 +8,7 @@
  * - TCppSymbol: C++ header symbols (string types)
  */
 
+import AnonymousStructName from "../../utils/AnonymousStructName";
 import type IUnreadBitWidth from "../../types/IUnreadBitWidth";
 import DeclarationSite from "../../utils/DeclarationSite";
 import OpaqueTypeResolution from "../../utils/OpaqueTypeResolution";
@@ -1365,14 +1366,19 @@ class SymbolTable implements IResolvedSymbols {
   }
 
   /**
-   * Get struct names defined in a specific source file
+   * The structs a source file defines: each symbol it declares that has
+   * fields, and (#2602) each struct or union with no name whose members it
+   * declares, which is no symbol and is named by the text spelling it
    * @param file Source file path
-   * @returns Array of struct names defined in that file
    */
   getStructNamesByFile(file: string): string[] {
-    const fileSymbols = this.getSymbolsByFile(file);
-    const symbolNames = fileSymbols.map((s) => s.name);
-    return symbolNames.filter((name) => this.structFields.has(name));
+    const named = this.getSymbolsByFile(file)
+      .map((symbol) => symbol.name)
+      .filter((name) => this.structFields.has(name));
+    const unnamed = [...this.structFieldsByFile].flatMap(([name, byFile]) =>
+      byFile.has(file) && AnonymousStructName.is(name) ? [name] : [],
+    );
+    return [...named, ...unnamed];
   }
 
   // ========================================================================

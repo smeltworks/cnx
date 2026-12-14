@@ -131,6 +131,23 @@ class StringUtils {
   }
 
   /**
+   * A string literal's characters as a C initializer list, its terminator
+   * last, each cast to `castType` where one is given: `"ab"` is
+   * `{ 'a', 'b', '\0' }`
+   */
+  static characterList(literal: string, castType: string | null): string {
+    const count = StringUtils.characters(
+      literal.slice(literal.indexOf('"') + 1, -1),
+    ).length;
+    const cast = castType === null ? "" : `(${castType})`;
+    const characters = Array.from(
+      { length: count + 1 },
+      (_, k) => cast + StringUtils.characterAt(literal, k),
+    );
+    return `{ ${characters.join(", ")} }`;
+  }
+
+  /**
    * Get the actual character length of a string literal,
    * accounting for escape sequences like \n, \t, \\, etc.
    *

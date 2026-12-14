@@ -120,6 +120,8 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // that struct's members, layout and listing under the text naming it, which
 // now spells each member's whole declarator; an entry written before holds
 // none of them, and names two such structs alike where only a length differs.
+// Each of those structs' members is recorded as the header's, though no
+// symbol names the struct.
 const CACHE_VERSION = 39;
 
 const TRANSPILER_VERSION = packageJson.version;

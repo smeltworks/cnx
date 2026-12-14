@@ -14,8 +14,6 @@
 // tokens without spaces: "unsignedintflag_a" instead of "unsigned int flag_a"
 #include "anon-struct.h"
 
-#include <stdbool.h>
-
 void test(void) {
-    const config_t cfg = { .value = 42, .flags = { .flag_a = true } };
+    const config_t cfg = { .value = 42, .flags = { .flag_a = 1U, .flag_b = 0U } };
 }

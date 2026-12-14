@@ -20,7 +20,7 @@ int main(void) {
     if (v1.data.int_val != 42) {
         return 2;
     }
-    const Variant v2 = { .type = 3, .data = { .point = { .x = 100, .y = 200 } } };
+    const Variant v2 = { .type = 3, .data = { .point = { .x = 100U, .y = 200U } } };
     if (v2.type != 3) {
         return 3;
     }

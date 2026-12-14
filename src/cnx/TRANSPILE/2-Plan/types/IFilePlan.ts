@@ -1,3 +1,4 @@
+import type IPlannedUnnamedPlace from "./IPlannedUnnamedPlace";
 import type IPlannedBitmapOperation from "./IPlannedBitmapOperation";
 import type IPlannedCharacterWrite from "./IPlannedCharacterWrite";
 import type IPlannedOverflowHelper from "../../../types/IPlannedOverflowHelper";
@@ -131,6 +132,12 @@ interface IFilePlan {
    * time, each narrowed (`FilePlanner.planNarrowedStrings`)
    */
   readonly narrowedStrings: ReadonlyMap<TExpression, IPlannedWholeArrayWrite>;
+  /**
+   * C++: each string literal a struct initializer gives an array field,
+   * written as its characters, by the C type each is cast to, null for a
+   * `char` element (`FilePlanner.planCharacterListStrings`)
+   */
+  readonly characterListStrings: ReadonlyMap<TExpression, string | null>;
   /** ADR-044 (#2602): each bounded parameter passed by value, narrowed on entry */
   readonly entryNarrowings: ReadonlyMap<
     IParameterSyntax,
@@ -266,6 +273,19 @@ interface IFilePlan {
   readonly wholeArrayWrites: ReadonlyMap<
     IAssignmentSyntax,
     IPlannedWholeArrayWrite
+  >;
+  /**
+   * #2602: each assignment whose target's type C cannot spell, and the holder
+   * C writes it through
+   */
+  readonly unnamedPlaces: ReadonlyMap<IAssignmentSyntax, IPlannedUnnamedPlace>;
+  /**
+   * #2602: each assignment's value of a type C cannot spell, and the place it
+   * is spelled from: its holder in C, the target's `decltype` in C++
+   */
+  readonly heldStructInitializers: ReadonlyMap<
+    TExpressionOf<"structInitializer">,
+    IPlannedUnnamedPlace
   >;
   /**
    * #1209, #2491: each declaration's initializer that is another array, and

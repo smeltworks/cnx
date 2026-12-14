@@ -87,7 +87,12 @@ import type TBlockSyntax from "../../types/syntax/TBlockSyntax";
 import AssignmentTarget from "../../utils/AssignmentTarget";
 import SubscriptWidth from "../../utils/SubscriptWidth";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
+import cTypeName from "../../utils/cTypeName";
 import TypeText from "../../utils/TypeText";
+import AnonymousStructName from "../../utils/AnonymousStructName";
+import userCType from "../../utils/userCType";
+import UnnamedPlaces from "./UnnamedPlaces";
+import type IPlannedUnnamedPlace from "./types/IPlannedUnnamedPlace";
 import CArrayDimensions from "../../utils/CArrayDimensions";
 import ValuePositions from "../1-Analyze/helpers/ValuePositions";
 import ExpressionShape from "../../utils/ExpressionShape";
@@ -1115,22 +1120,41 @@ class FilePlanner {
     );
   }
 
+  /**
+   * How each written struct initializer is written, and (#2602) the place
+   * each assignment's value of a type C cannot spell is spelled from
+   */
   private planStructInitializers(
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
     expectedTypes: ReadonlyMap<TExpression, IPlannedExpectedType>,
     wholeArrayValues: ReadonlySet<TExpression>,
-  ): ReadonlyMap<TExpressionOf<"structInitializer">, TStructInitializerForm> {
-    const { declarationInits, inFunctions } =
-      FilePlanner.initializerPositions(program);
-    const planned = new Map<
+    placeAssignedBy: (initializer: TExpression) => IPlannedUnnamedPlace,
+  ): {
+    readonly forms: ReadonlyMap<
       TExpressionOf<"structInitializer">,
       TStructInitializerForm
+    >;
+    readonly held: ReadonlyMap<
+      TExpressionOf<"structInitializer">,
+      IPlannedUnnamedPlace
+    >;
+  } {
+    const { declarationInits, inFunctions } =
+      FilePlanner.initializerPositions(program);
+    const forms = new Map<
+      TExpressionOf<"structInitializer">,
+      TStructInitializerForm
+    >();
+    const held = new Map<
+      TExpressionOf<"structInitializer">,
+      IPlannedUnnamedPlace
     >();
     const visit = (
       expr: TExpression,
       plain: boolean,
       inFunction: boolean,
+      braced: boolean,
     ): void => {
       if (expr.kind === "structInitializer") {
         const typeName = expectedTypes.get(expr)?.type ?? null;
@@ -1139,16 +1163,36 @@ class FilePlanner {
           "a struct initializer takes its type from its position -- E0357 " +
             "rejects this in pass 2.1, before this runs",
         );
-        planned.set(
-          expr,
-          this.structInitializerForm(typeName, plain, inFunction),
+        const form = this.structInitializerForm(
+          typeName,
+          plain,
+          inFunction,
+          braced,
         );
+        forms.set(expr, form);
+        // #2602: an assignment's value of a type with no name is spelled
+        // from the place it is assigned to
+        if (
+          AnonymousStructName.is(typeName) &&
+          inFunction &&
+          !plain &&
+          !braced
+        ) {
+          held.set(expr, placeAssignedBy(expr));
+        }
       }
+      const opens =
+        expr.kind === "structInitializer" || expr.kind === "arrayInitializer";
       for (const [child, childPlain] of FilePlanner.initializerChildren(
         expr,
         plain,
       )) {
-        visit(child, childPlain || wholeArrayValues.has(child), inFunction);
+        visit(
+          child,
+          childPlain || wholeArrayValues.has(child),
+          inFunction,
+          opens,
+        );
       }
     };
     for (const { part } of WrittenParts.of(program, unwritten)) {
@@ -1158,9 +1202,10 @@ class FilePlanner {
         declarationInits.has(part.expression) ||
           wholeArrayValues.has(part.expression),
         inFunctions.has(part.expression),
+        false,
       );
     }
-    return planned;
+    return { forms, held };
   }
 
   /**
@@ -1225,18 +1270,20 @@ class FilePlanner {
 
   /**
    * How a struct initializer of `typeName` is written: through a C++ class's
-   * constructor, designated, or as a compound literal
+   * constructor, designated, or as a compound literal. A type with no name
+   * (#2602) is never cast to: C++ needs no cast for a designated list, and
+   * inside another initializer's braces C takes the type from them.
    */
   private structInitializerForm(
     typeName: string,
     plain: boolean,
     inFunction: boolean,
+    braced: boolean,
   ): TStructInitializerForm {
     const cppMode = this.state.cppMode;
     if (cppMode && this._isCppClassWithConstructor(typeName)) return "cppClass";
-    const anonymous =
-      typeName.startsWith("struct {") || typeName.startsWith("union {");
-    return plain || !inFunction || (cppMode && anonymous)
+    const unnamed = AnonymousStructName.is(typeName);
+    return plain || !inFunction || (unnamed && (cppMode || braced))
       ? "designated"
       : "compound";
   }
@@ -1947,7 +1994,16 @@ class FilePlanner {
       decidedCTypes,
     );
     const fillSizes = this.planFillSizes(valuePositions);
-    const structInitializers = this.planStructInitializers(
+    const unnamedPlaces = UnnamedPlaces.plan(
+      valuePositions,
+      this.state.typingContext(),
+      (typeName) =>
+        userCType(
+          typeName,
+          this.state.symbolTable.checkNeedsStructKeyword(typeName),
+        ),
+    );
+    const initializerForms = this.planStructInitializers(
       program,
       unwritten,
       expectedTypes,
@@ -1955,7 +2011,10 @@ class FilePlanner {
         ...[...wholeArrayWrites.keys()].map((site) => site.value),
         ...wholeArrayArguments.keys(),
       ]),
+      (initializer) =>
+        UnnamedPlaces.assignedBy(initializer, valuePositions, unnamedPlaces),
     );
+    const structInitializers = initializerForms.forms;
     const arrayReturns = this.planArrayReturns(valuePositions);
     const bufferCalls = this.planBufferCalls(program, unwritten);
     const boundedStores = BoundsNarrowing.ofStores(
@@ -1983,6 +2042,13 @@ class FilePlanner {
       stringCopies.fields,
       narrowedStrings,
     );
+    const characterListStrings = this.state.cppMode
+      ? this.planCharacterListStrings(
+          valuePositions,
+          stringCopies.fields,
+          narrowedStrings,
+        )
+      : new Map<TExpression, string | null>();
     const lazy = this.planLazyOperands(
       program,
       unwritten,
@@ -2101,6 +2167,7 @@ class FilePlanner {
       boundedStores: boundedStores.values,
       boundedArrayStores: boundedStores.arrays,
       narrowedStrings,
+      characterListStrings,
       entryNarrowings,
       boundedPartialWrites,
       compoundBitmapClamps,
@@ -2134,6 +2201,8 @@ class FilePlanner {
       stringFields: stringCopies.fields,
       stringCopyHelper: stringCopies.helper || lazy.copiesString,
       wholeArrayWrites,
+      unnamedPlaces,
+      heldStructInitializers: initializerForms.held,
       declarationCopies,
       fillSizes,
       builtStructInitializers,
@@ -3471,6 +3540,62 @@ class FilePlanner {
       }
     }
     return counts;
+  }
+
+  /**
+   * Each string literal a C++ struct initializer gives an array field, which
+   * 2.3 writes as the literal's characters, its terminator included, by the
+   * C type each character is cast to: null for a `char` element, which takes
+   * a character as it is. GCC before 11 takes no string literal for an array
+   * member in a C++ designated initializer ("C99 designator ... outside
+   * aggregate initializer"), and the characters initialize the array alike.
+   * A `string<N>` a function writes is copied in instead (#2236), since its
+   * value need not be a literal; a literal stays in the initializer, so only
+   * its spelling changes. One narrowed (ADR-044) is not written there at all.
+   */
+  private planCharacterListStrings(
+    valuePositions: IValuePositions,
+    copied: ReadonlyMap<TExpression, number>,
+    narrowed: ReadonlyMap<TExpression, unknown>,
+  ): ReadonlyMap<TExpression, string | null> {
+    const strings = new Map<TExpression, string | null>();
+    for (const [value, at] of valuePositions.sites) {
+      if (!FilePlanner.isFieldValue(value, at.site)) continue;
+      if (!ExpressionShape.isStringLiteral(value)) continue;
+      if (copied.has(value) || narrowed.has(value)) continue;
+      const position = ValuePositions.at(valuePositions.positions, value);
+      if (position.typeText === null || position.inList) continue;
+      const isString =
+        TypeCheckUtils.sizedStringCapacity(position.typeText) !== null;
+      if (!isString && !position.isArray) continue;
+      const element = TypeText.withoutDimensions(position.typeText)
+        .replace(/\b(?:const|volatile)\b/g, "")
+        .trim();
+      strings.set(
+        value,
+        isString || element === "char"
+          ? null
+          : cTypeName(element, this.state.symbolTable),
+      );
+    }
+    return strings;
+  }
+
+  /** Whether `value` is a struct initializer's field value itself */
+  private static isFieldValue(
+    value: TExpression,
+    site: IValuePositions["sites"] extends ReadonlyMap<TExpression, infer S>
+      ? S extends { readonly site: infer T }
+        ? T
+        : never
+      : never,
+  ): boolean {
+    return (
+      site.kind === "field" &&
+      site.initializer.fields.some(
+        (field) => field.name === site.field && field.value === value,
+      )
+    );
   }
 
   private static planStringFields(

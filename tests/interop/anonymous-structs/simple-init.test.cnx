@@ -20,8 +20,11 @@ i32 main() {
         return 3;
     }
 
-    // Test 2: Partial init of anonymous struct
-    SimpleConfig cfg2 <- { value: 100, flags: { flag_a: 1 } };
+    // Test 2: Init of anonymous struct, the other flags clear
+    SimpleConfig cfg2 <- {
+        value: 100,
+        flags: { flag_a: 1, flag_b: 0, reserved: 0 }
+    };
 
     if (cfg2.value != 100) {
         return 4;

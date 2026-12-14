@@ -51,6 +51,7 @@ interface IContextBuilderDeps extends Pick<
   | "plannedStringCapacity"
   | "plannedStringParts"
   | "plannedWholeArray"
+  | "plannedUnnamedPlace"
   | "plannedCompoundCast"
   | "plannedBitmapWidth"
   | "plannedBitmapClamp"
@@ -350,6 +351,8 @@ function buildAssignmentContext(
         targetExpr,
         postfixOps.length - (fieldBits === null ? 1 : 2),
       ),
+    renderTargetPrefix: (opCount) =>
+      deps.generateAssignmentTarget(targetExpr, opCount),
     analyzeTargetForBitAccess: () =>
       deps.analyzeMemberChainForBitAccess(targetExpr, deps.target.last),
     targetLine: targetExpr.span.line,
@@ -368,6 +371,7 @@ function buildAssignmentContext(
     plannedStringCapacity: deps.plannedStringCapacity,
     plannedStringParts: deps.plannedStringParts,
     plannedWholeArray: deps.plannedWholeArray,
+    plannedUnnamedPlace: deps.plannedUnnamedPlace,
     plannedCompoundCast: deps.plannedCompoundCast,
     plannedBitmapWidth: deps.plannedBitmapWidth,
     plannedBitmapClamp: deps.plannedBitmapClamp,

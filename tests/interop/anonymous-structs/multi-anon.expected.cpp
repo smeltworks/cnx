@@ -13,7 +13,7 @@
 #include <stdint.h>
 
 int main(void) {
-    const DisplayConfig display = { .resolution = { .width = 1920, .height = 1080 }, .settings = { .brightness = 80, .contrast = 50 } };
+    const DisplayConfig display = { .resolution = { .width = 1920U, .height = 1080U }, .settings = { .brightness = 80U, .contrast = 50U } };
     if (display.resolution.width != 1920) {
         return 1;
     }
@@ -27,10 +27,10 @@ int main(void) {
         return 4;
     }
     DisplayConfig display2 = {};
-    display2.resolution.width = 800;
-    display2.resolution.height = 600;
-    display2.settings.brightness = 0;
-    display2.settings.contrast = 0;
+    display2.resolution.width = 800U;
+    display2.resolution.height = 600U;
+    display2.settings.brightness = 0U;
+    display2.settings.contrast = 0U;
     if (display2.resolution.width != 800) {
         return 5;
     }
