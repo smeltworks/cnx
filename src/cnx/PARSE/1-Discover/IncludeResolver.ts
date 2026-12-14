@@ -317,9 +317,21 @@ class IncludeResolver {
     }
 
     // After every directive is resolved, so each `.cnx` include's header is
-    // known. Issue #1467 review: one predicate for "is this a cnx
-    // include?" -- a substring test disagreed with the resolver. #1444:
-    // and that predicate is the kind recorded above.
+    // known
+    IncludeResolver._classifyDirectives(directives, result);
+    return result;
+  }
+
+  /**
+   * Each directive `result` read, as a `.cnx` include or a C header include.
+   * Issue #1467 review: one predicate for "is this a cnx include?" -- a
+   * substring test disagreed with the resolver. #1444: and that predicate is
+   * the kind `result` recorded.
+   */
+  private static _classifyDirectives(
+    directives: readonly string[],
+    result: IResolvedIncludes,
+  ): void {
     for (const directive of directives) {
       if (IncludeRewriter.namesCnx(directive, result.kinds)) {
         result.cnxDirectives.push(directive);
@@ -333,8 +345,6 @@ class IncludeResolver {
         }
       }
     }
-
-    return result;
   }
 
   /**
@@ -746,6 +756,52 @@ class IncludeResolver {
     const generated: string[] = [];
     let includesUnresolved = false;
 
+    /**
+     * What one include of a header leads to. The walk notes an include it
+     * cannot find, marks the includer of a header the run writes, and follows
+     * an include of any other C or C++ header to that header.
+     */
+    const followInclude = (
+      includer: {
+        file: IDiscoveredFile;
+        absolutePath: string;
+        included: string[];
+      },
+      root: IHeaderRoot,
+      includeInfo: { path: string; isLocal: boolean },
+      resolved: string | null,
+    ): void => {
+      const spelled = includeInfo.isLocal
+        ? `"${includeInfo.path}"`
+        : `<${includeInfo.path}>`;
+      options.onDebug?.(`  #include ${spelled} → ${resolved ?? "NOT FOUND"}`);
+
+      if (resolved !== null && written.has(resolve(resolved))) {
+        includingWritten.add(includer.file.path);
+        return;
+      }
+      if (!resolved) {
+        includesUnresolved = true;
+        if (includeInfo.isLocal) {
+          warnings.push(
+            `#include "${includeInfo.path}" not found (from ${includer.file.path}). ` +
+              `Struct field types from this header will not be detected.`,
+          );
+        }
+        return;
+      }
+
+      const includedFile = FileDiscovery.discoverFile(resolved, fs);
+      if (!IncludeResolver.isProcessableHeader(includedFile)) return;
+
+      const includedPath = resolve(includedFile!.path);
+      depGraph.addDependency(includer.absolutePath, includedPath);
+      includer.included.push(includedFile!.path);
+
+      options.onDebug?.(`    → Recursively processing ${includedFile!.path}`);
+      processHeader(includedFile!, root);
+    };
+
     const processHeader = (file: IDiscoveredFile, root: IHeaderRoot): void => {
       const rootSearchPaths = root.searchPaths;
       const absolutePath = resolve(file.path);
@@ -774,6 +830,7 @@ class IncludeResolver {
       texts.set(file.path, content);
       const included: string[] = [];
       edges.set(file.path, included);
+      const includer = { file, absolutePath, included };
 
       const directives = DirectiveLines.of(content);
       const named = DirectiveLines.includes(directives);
@@ -808,36 +865,7 @@ class IncludeResolver {
             target: resolved,
           });
         }
-
-        const spelled = includeInfo.isLocal
-          ? `"${includeInfo.path}"`
-          : `<${includeInfo.path}>`;
-        options.onDebug?.(`  #include ${spelled} → ${resolved ?? "NOT FOUND"}`);
-
-        if (resolved !== null && written.has(resolve(resolved))) {
-          includingWritten.add(file.path);
-          continue;
-        }
-        if (!resolved) {
-          includesUnresolved = true;
-          if (includeInfo.isLocal) {
-            warnings.push(
-              `#include "${includeInfo.path}" not found (from ${file.path}). ` +
-                `Struct field types from this header will not be detected.`,
-            );
-          }
-          continue;
-        }
-
-        const includedFile = FileDiscovery.discoverFile(resolved, fs);
-        if (!IncludeResolver.isProcessableHeader(includedFile)) continue;
-
-        const includedPath = resolve(includedFile!.path);
-        depGraph.addDependency(absolutePath, includedPath);
-        included.push(includedFile!.path);
-
-        options.onDebug?.(`    → Recursively processing ${includedFile!.path}`);
-        processHeader(includedFile!, root);
+        followInclude(includer, root, includeInfo, resolved);
       }
     };
 
