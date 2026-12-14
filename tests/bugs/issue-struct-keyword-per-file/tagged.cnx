@@ -1,0 +1,21 @@
+#include "lib/tagged.h"
+
+u8 readTagged(cfg settings) {
+    return settings.a;
+}
+
+u8 taggedValue() {
+    cfg settings <- { a: 7 };
+    return readTagged(settings);
+}
+
+u32 taggedBytes() {
+    return cfg.memory_byte_length;
+}
+
+// A file-scope dimension is settled before any function is generated
+mut u8[cfg.memory_byte_length] taggedBuffer;
+
+u32 taggedBufferBytes() {
+    return taggedBuffer.memory_byte_length;
+}

@@ -12,7 +12,6 @@ import type TJsonSafe from "../../../utils/types/TJsonSafe";
 interface IHeaderDeclarationRecord {
   readonly symbols: ReadonlyArray<TCSymbol | TCppSymbol>;
   readonly structFields: Map<string, Map<string, IStructFieldInfo>>;
-  readonly needsStructKeyword: string[];
   readonly enumBitWidth: Map<string, number>;
   /** #2494 review: the macros this header `#undef`s */
   readonly undefinedMacros: readonly string[];

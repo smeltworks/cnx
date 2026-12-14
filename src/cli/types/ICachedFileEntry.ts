@@ -29,8 +29,6 @@ interface ICachedFileEntry {
   symbols: TJsonValue[];
   /** Struct fields: struct name -> (field name -> field info) */
   structFields: Record<string, Record<string, IStructFieldInfo>>;
-  /** Issue #196 Bug 3: Struct names requiring 'struct' keyword in C */
-  needsStructKeyword?: string[];
   /** Issue #208: Enum bit widths from typed enums (enum name -> bit width) */
   enumBitWidth?: Record<string, number>;
   /** #2494 review: the macros a header `#undef`s; a header entry without it is a miss */

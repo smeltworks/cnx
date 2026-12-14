@@ -136,13 +136,6 @@ class SymbolTable implements IResolvedSymbols {
   > = new Map();
 
   /**
-   * Issue #196 Bug 3: Track C struct names that need the 'struct' keyword
-   * These are structs defined as 'struct Name { ... }' without typedef
-   * In C, they must be referred to as 'struct Name', not just 'Name'
-   */
-  private readonly needsStructKeyword: Set<string> = new Set();
-
-  /**
    * Issue #985 recovery: names of external function-like MACROS recovered by
    * translation-unit preprocessing (ExternalDeclarationOracle) for headers cnx
    * could not preprocess standalone. Macros have no declaration to parse, so
@@ -1517,42 +1510,22 @@ class SymbolTable implements IResolvedSymbols {
   }
 
   // ========================================================================
-  // Struct Keyword Tracking
+  // Struct Keyword
   // ========================================================================
 
   /**
-   * Issue #196 Bug 3: Mark a struct as requiring 'struct' keyword in C
-   * @param structName Name of the struct (e.g., "NamedPoint")
-   */
-  markNeedsStructKeyword(structName: string): void {
-    this.needsStructKeyword.add(structName);
-  }
-
-  /**
-   * Issue #196 Bug 3: Check if a struct requires 'struct' keyword in C
-   * @param structName Name of the struct
-   * @returns true if the struct was defined as 'struct Name { ... }' without typedef
+   * Whether C names `structName` with the `struct` keyword (#196): a
+   * declaration of it this table's reader reads is a tag with no typedef,
+   * `struct Name { ... }`. Each C struct symbol records that of its own
+   * declaration, so a file reads it in its own headers (#2745): with the tag
+   * `struct cfg` in one header and `typedef struct { ... } cfg;` in another,
+   * a file that includes only the second spells `cfg`.
    */
   checkNeedsStructKeyword(structName: string): boolean {
-    return this.needsStructKeyword.has(structName);
-  }
-
-  /**
-   * Issue #196 Bug 3: Get all struct names requiring 'struct' keyword
-   * @returns Array of struct names
-   */
-  getAllNeedsStructKeyword(): string[] {
-    return Array.from(this.needsStructKeyword);
-  }
-
-  /**
-   * Issue #196 Bug 3: Restore needsStructKeyword from cache
-   * @param structNames Array of struct names requiring 'struct' keyword
-   */
-  restoreNeedsStructKeyword(structNames: string[]): void {
-    for (const name of structNames) {
-      this.needsStructKeyword.add(name);
-    }
+    return this.poolOf(this.cSymbols.get(structName) ?? []).some(
+      (symbol) =>
+        symbol.kind === "struct" && symbol.needsStructKeyword === true,
+    );
   }
 
   // ========================================================================

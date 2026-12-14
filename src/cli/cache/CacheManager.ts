@@ -225,7 +225,6 @@ class CacheManager {
   getSymbols(filePath: string): {
     symbols: TJsonValue[];
     structFields: Map<string, Map<string, IStructFieldInfo>>;
-    needsStructKeyword: string[];
     enumBitWidth: Map<string, number>;
     undefinedMacros: string[] | undefined;
     structState: TJsonSafe<Required<IStructSymbolState>>;
@@ -277,7 +276,6 @@ class CacheManager {
     return {
       symbols,
       structFields,
-      needsStructKeyword: cachedEntry.needsStructKeyword ?? [],
       enumBitWidth,
       undefinedMacros: cachedEntry.undefinedMacros,
       structState,
@@ -297,7 +295,6 @@ class CacheManager {
     structFields: Map<string, Map<string, IStructFieldInfo>>,
     options: {
       structState: TJsonSafe<Required<IStructSymbolState>>;
-      needsStructKeyword?: string[];
       enumBitWidth?: Map<string, number>;
       undefinedMacros?: readonly string[];
       reader?: string;
@@ -340,7 +337,6 @@ class CacheManager {
       cacheKey,
       symbols,
       structFields: serializedFields,
-      needsStructKeyword: options.needsStructKeyword,
       enumBitWidth: serializedEnumBitWidth,
       undefinedMacros: options.undefinedMacros && [...options.undefinedMacros],
       structState: options.structState,
@@ -363,7 +359,6 @@ class CacheManager {
       record.structFields,
       {
         structState: record.structState,
-        needsStructKeyword: record.needsStructKeyword,
         enumBitWidth: record.enumBitWidth,
         undefinedMacros: record.undefinedMacros,
         reader,

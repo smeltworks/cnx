@@ -12958,7 +12958,7 @@ describe("CodeGenWalker", () => {
         const symbolTable = new SymbolTable();
         symbolTable.addTSymbols(tSymbols);
         // What a C header's `struct Point { ... };` with no typedef records.
-        symbolTable.markNeedsStructKeyword("Point");
+        TestSymbolTable.declareTaggedStruct(symbolTable, "Point");
         TestSymbolTable.install(host.state, symbolTable);
         const symbols = TSymbolInfoAdapter.convert(tSymbols);
 

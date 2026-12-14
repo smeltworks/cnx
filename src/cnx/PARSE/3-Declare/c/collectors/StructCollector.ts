@@ -30,7 +30,6 @@ interface ICollectOptions {
 
 /** Options for symbol table updates */
 interface IUpdateOptions {
-  needsStructKeyword: boolean;
   hasBody: boolean;
   isTypedef?: boolean;
   typedefName?: string;
@@ -83,8 +82,7 @@ class StructCollector {
     const needsStructKeyword = Boolean(tag && !isTypedef);
 
     if (symbolTable) {
-      StructCollector.updateSymbolTable(symbolTable, name, {
-        needsStructKeyword,
+      StructCollector.updateSymbolTable(symbolTable, {
         hasBody,
         isTypedef,
         typedefName,
@@ -112,21 +110,12 @@ class StructCollector {
    */
   private static updateSymbolTable(
     symbolTable: SymbolTable,
-    name: string,
     options: IUpdateOptions,
   ): void {
-    const {
-      needsStructKeyword,
-      hasBody,
-      isTypedef,
-      typedefName,
-      structTag,
-      isPointerTypedef,
-    } = options;
-
-    if (needsStructKeyword) {
-      symbolTable.markNeedsStructKeyword(name);
-    }
+    const typedefName = options.typedefName;
+    const structTag = options.structTag;
+    const isTypedef = options.isTypedef;
+    const isPointerTypedef = options.isPointerTypedef;
 
     // Issue #957/#1164: a pointer typedef is not opaque, but the header still
     // must not forward-declare it as a struct. Record it rather than only
@@ -141,7 +130,7 @@ class StructCollector {
     // decides. Inline typedefs with bodies (typedef struct { ... } X;) are
     // concrete value types. Issue #957: a pointer typedef
     // ("typedef struct X *Y") is already a pointer, not a handle.
-    if (isTypedef && !hasBody && typedefName && !isPointerTypedef) {
+    if (isTypedef && !options.hasBody && typedefName && !isPointerTypedef) {
       symbolTable.markOpaqueType(typedefName);
     }
 
@@ -152,7 +141,7 @@ class StructCollector {
     }
 
     // Issue #958: Record struct tag body for query-time opaque resolution
-    if (hasBody && structTag) {
+    if (options.hasBody && structTag) {
       symbolTable.markStructTagHasBody(structTag);
     }
   }

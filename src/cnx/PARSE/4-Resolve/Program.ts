@@ -634,8 +634,9 @@ class Program {
       hidesHeaderName,
       headerReading: (sourceFile, name, knownForeign) =>
         readHeaderTypeIn(sourceFile)(name, knownForeign),
-      headerNeedsStructKeyword: (structName) =>
-        headers?.checkNeedsStructKeyword(structName) ?? false,
+      headerNeedsStructKeyword: (sourceFile, structName) =>
+        headers !== null &&
+        symbolTableFor(sourceFile).checkNeedsStructKeyword(structName),
       headerTypeHead: (name) =>
         headers === null
           ? null
@@ -1364,7 +1365,7 @@ class Program {
         options.files.qualifiedTypeName(file(), written),
       headerTypeHead: (name) => options.files.headerTypeHead(name),
       headerNeedsStructKeyword: (structName) =>
-        options.files.headerNeedsStructKeyword(structName),
+        options.files.headerNeedsStructKeyword(file(), structName),
       constValue: (symbol) => {
         const value = constants.consts.get(symbol.fullyQualifiedCName);
         if (value === undefined)

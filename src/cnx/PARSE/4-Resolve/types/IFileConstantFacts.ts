@@ -31,8 +31,11 @@ interface IFileConstantFacts {
   ): IHeaderTypeReading | null;
   /** #1975 review: `TypeHead.header` over the run's headers */
   headerTypeHead(name: string): TType | null;
-  /** A header struct declared without a typedef, which C names `struct X` */
-  headerNeedsStructKeyword(structName: string): boolean;
+  /**
+   * A header struct declared without a typedef, which C names `struct X`, in
+   * the headers `sourceFile` reads (#2745)
+   */
+  headerNeedsStructKeyword(sourceFile: string, structName: string): boolean;
 }
 
 export default IFileConstantFacts;

@@ -59,7 +59,6 @@ interface IResolvedSymbols {
   getAllStructFields(): Map<string, Map<string, IStructFieldInfo>>;
   getStructNamesByFile(file: string): string[];
   checkNeedsStructKeyword(structName: string): boolean;
-  getAllNeedsStructKeyword(): string[];
   isPointerTypedef(typeName: string): boolean;
   /** #1610: whether a C typedef names a pointer type, any pointer */
   isCPointerTypedef(typeName: string): boolean;

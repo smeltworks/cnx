@@ -1,0 +1,36 @@
+// test-execution
+// test-c-only
+// One header declares `cfg` as a struct tag, another as a typedef of an
+// anonymous struct, and each file spells `cfg` as the headers it includes
+// declare it: `struct cfg` beside the tag, `cfg` beside the typedef. C++
+// cannot hold both in one translation unit, which this entry is.
+#include "tagged.cnx"
+#include "typedefed.cnx"
+
+i32 main() {
+    u8 tagged <- taggedValue();
+    if (tagged != 7) {
+        return 1;
+    }
+    u32 typedefed <- typedefedValue();
+    if (typedefed != 6) {
+        return 2;
+    }
+    u32 taggedSize <- taggedBytes();
+    if (taggedSize != 1) {
+        return 3;
+    }
+    u32 typedefedSize <- typedefedBytes();
+    if (typedefedSize != 8) {
+        return 4;
+    }
+    u32 taggedBufferSize <- taggedBufferBytes();
+    if (taggedBufferSize != 1) {
+        return 5;
+    }
+    u32 typedefedBufferSize <- typedefedBufferBytes();
+    if (typedefedBufferSize != 8) {
+        return 6;
+    }
+    return 0;
+}
