@@ -43,11 +43,11 @@ not restated here.
 ### Declaration and Initialization
 
 ```cnx
-// Declaration (zero-initialized per ADR-015)
-Point origin;
-UARTConfig config;
+// Declaration: the storage is zero, and nothing may read it yet (ADR-015)
+mut Point origin;
+mut UARTConfig config;
 
-// Initialization in init()
+// Each is defined here, before any read
 void init() {
     origin <- { x: 0, y: 0 };
     config <- {
@@ -195,18 +195,23 @@ Not positional (error-prone with many fields):
 Point p <- Point(10, 20);
 ```
 
-### Zero Initialization by Default
+### Zero Storage Is Not a Value
 
-Per ADR-015, uninitialized structs are zero-initialized:
-
-```cnx
-Point p;  // p.x = 0, p.y = 0
-```
-
-This is explicit in generated C:
+A struct declared without an initializer has zero storage, never garbage, and the generated C
+says so:
 
 ```c
 Point p = {0};
+```
+
+Zero storage is not a definition. ADR-015 rejects a read of any field before the program writes
+it:
+
+```cnx
+mut Point p;
+// i32 x <- p.x;  // ERROR E0381: p.x is read before it is written
+p <- { x: 0, y: 0 };
+i32 y <- p.y;     // OK: every field is written
 ```
 
 ## Relationship to Namespaces and Classes

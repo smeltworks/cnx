@@ -64,8 +64,11 @@ bool same <- (flag = true);
 if (x = 42) { }     // "x equals 42"
 if (x != 0) { }     // "x not equal to 0"
 
-// Variables are zero-initialized by default
-u32 counter;        // counter = 0, not garbage!
+// Storage starts at zero, never garbage, but zero is not a value: reading a
+// variable before the program writes it is an error (E0381, ADR-015)
+mut u32 counter;    // storage is 0
+// u32 n <- counter; // ERROR E0381: counter is read before it is written
+counter <- 0;       // defined from here on
 
 // =============================================================================
 // 2. OPERATORS
@@ -457,8 +460,9 @@ struct Point {
     i32 y;
 }
 
-// Zero-initialized by default
-Point origin;                   // x=0, y=0
+// An initializer that names every field defines the struct
+Point origin <- { x: 0, y: 0 };
+// Point unset;                 // storage is zero, but reading unset.x is E0381
 
 // Named field initializer (type inferred)
 mut Point p <- { x: 10, y: 20 };

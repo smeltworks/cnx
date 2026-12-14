@@ -51,7 +51,7 @@ if (c_file != C_NULL) {
 }
 
 // Non-nullable cnx variable - no prefix, never null
-string<64> buffer;  // Always valid, zero-initialized
+string<64> buffer <- "";  // Never null, and defined before any read (ADR-015)
 ```
 
 ### When c\_ Prefix is Required
