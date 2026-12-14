@@ -13,3 +13,5 @@ u32 e1 <- KOdd.type_byte_length;
 u32 e2 <- KUn.type_bit_length;
 u32 e3 <- KBF.type_byte_length;
 u32 e4 <- KBF.a.memory_byte_length;
+u32 e5 <- KMac.type_byte_length;
+u32 ok3 <- KMac.memory_byte_length;

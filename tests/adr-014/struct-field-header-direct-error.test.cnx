@@ -1,0 +1,34 @@
+// test-error
+// test-adr: 014
+// #2061: E0963 for a name a C header's struct does not declare, the header
+// one include away: a variable of the header's type, and a cnx struct with
+// a field of it, in each context. A declared field and bit-field are
+// controls, and so are the members a header's text does not show -- one
+// with no name, and ones a macro writes -- which stay silent: those
+// structs' fields are not every member they hold.
+#include "lib/struct-field-header.h"
+
+struct Local {
+    HeaderPoint g;
+}
+
+HeaderPoint direct <- { a: 1, zz: 2 };
+Local own <- { g: { a: 1, nope: 3 } };
+HeaderVariant variant <- { kind: 1, i: 2 };
+
+i32 f(HeaderFramed framed, HeaderTraced traced) {
+    mut HeaderPoint local <- { a: 1, flag: 1 };
+    local.zz <- 2;
+    u32 bit <- local.flag + traced.trace;
+    for (mut HeaderPoint c <- { a: 0, nope: 0 }; c.a < 4; c.a +<- 1) {}
+    i32 controls <- variant.i + framed.id + local.a;
+    return direct.missing + own.g.absent + controls;
+}
+
+scope S {
+    HeaderPoint member <- { a: 1, other: 2 };
+
+    public i32 method() {
+        return member.gone + member.a;
+    }
+}

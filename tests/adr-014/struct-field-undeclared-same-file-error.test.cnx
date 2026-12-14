@@ -5,8 +5,8 @@
 // scope's member and method, and a `for` header. Each was emitted as written
 // at exit 0 and gcc rejected the C. A declared field, a length property and
 // a bitmap's field beside them are the controls, and stay silent, as does a
-// header struct's bit-field: the header collectors can drop a member (#1712),
-// so a header struct's fields are not checked.
+// header struct's declared bit-field. A name a header struct does not declare
+// is struct-field-header-direct-error's.
 
 #include "lib/struct-field-header.h"
 

@@ -351,6 +351,7 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
+- `adr-014/struct-field-header-transitive-error.test.cnx`
 - `adr-014/struct-inferred-every-position.test.cnx`
 - `adr-014/struct-literal-argument-by-value-callback.test.cnx`
 - `adr-014/struct-literal-argument-included.test.cnx`

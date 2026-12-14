@@ -172,6 +172,9 @@ class StructCollector {
     if (symbolTable && layout !== null) {
       symbolTable.setStructLayout(structName, layout, sourceFile);
     }
+    if (symbolTable && structSpec.hasUnrecordedMember) {
+      symbolTable.markStructMembersUnlisted(structName, sourceFile);
+    }
     return fields;
   }
 
@@ -179,7 +182,7 @@ class StructCollector {
   private static layoutOf(structSpec: ICStructSyntax): TStructLayout | null {
     if (structSpec.isUnion) return "union";
     if (structSpec.hasBitField) return "bit-packed";
-    return structSpec.hasUnnamedMember ? "unrecorded-member" : null;
+    return structSpec.hasUnrecordedMember ? "unrecorded-member" : null;
   }
 
   private static processField(

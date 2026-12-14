@@ -44,6 +44,15 @@ interface IStructSymbolState {
    * time, as every other fact here merges in entry by entry.
    */
   structLayoutsByFile: Map<string, Map<string, TStructLayout>>;
+  /**
+   * Header structs whose fields are not every member they declare, by the
+   * headers that declare each so: struct name -> those headers. A C struct
+   * is here when a member was not read (one with no name, one a macro
+   * writes); a C++ class always, since its members include functions,
+   * static members and what it inherits. A struct absent here lists every
+   * member, so a name it does not list is no member of it.
+   */
+  structsWithUnlistedMembersByFile: Map<string, Set<string>>;
 }
 
 export default IStructSymbolState;

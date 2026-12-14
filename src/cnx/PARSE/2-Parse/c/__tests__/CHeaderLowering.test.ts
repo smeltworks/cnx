@@ -97,6 +97,38 @@ describe("CHeaderLowering", () => {
     });
   });
 
+  describe("members its fields do not list", () => {
+    // A member the header's text shows without its name: the struct's
+    // fields are then not all of its members (E0963), and do not sum to its
+    // length
+    it.each([
+      ["a member with no name", "int kind; union { int i; float f; };"],
+      ["a macro written as a declaration", "HEADER_FIELDS; int value;"],
+      ["a macro beside a builtin type", "TRACE_FIELD int count;"],
+      ["a macro beside a typedef name", "TRACE_FIELD uint32_t count;"],
+    ])("marks %s", (_, body) => {
+      expect(struct(`typedef struct { ${body} } R;`).hasUnrecordedMember).toBe(
+        true,
+      );
+    });
+
+    it.each([
+      ["plain fields", "int a; unsigned int b; volatile long long c;"],
+      ["a bit-field the grammar reads as a second type", "uint32_t a : 3;"],
+      ["an unnamed bit-field", "int a; int : 3;"],
+      ["a static assertion", 'int a; _Static_assert(1, "x");'],
+      [
+        "a named struct and enum member",
+        "struct { int x; } r; enum { ONE } k;",
+      ],
+      ["a qualified typedef name", "const uint32_t a;"],
+    ])("leaves %s recorded", (_, body) => {
+      expect(struct(`typedef struct { ${body} } R;`).hasUnrecordedMember).toBe(
+        false,
+      );
+    });
+  });
+
   describe("declarators", () => {
     it("counts pointer depth and keeps the name", () => {
       const decl = declarations(`int **pp;`)[0];

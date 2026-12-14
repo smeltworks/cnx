@@ -22,4 +22,12 @@ typedef struct {
     uint32_t b : 5;
 } KBF;
 
+/* Members a macro writes, which the header's text does not show: summing
+   the fields it does show would give 1 byte, where the struct holds 12 */
+#define KMAC_FIELDS uint32_t id; uint32_t extra
+typedef struct {
+    KMAC_FIELDS;
+    uint8_t value;
+} KMac;
+
 #endif

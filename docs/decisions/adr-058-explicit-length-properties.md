@@ -386,8 +386,9 @@ follows the same rule -- its fields' sizes summed, no padding -- so
 cnx has no pointers, so a header's pointer field, and a struct that holds
 one, has no length: E0867. Nor has a header struct whose members do not each
 hold their own bytes, since cnx could only sum them wrongly: a union, a
-struct with a bit-field or an unnamed member, a C++ class with a base or a
-virtual member, and a header enum, whose width the C compiler picks. A C++
+struct with a bit-field, an unnamed member or a member written through a
+macro, a C++ class with a base or a virtual member, and a header enum, whose
+width the C compiler picks. A C++
 class's static members and methods are values, not storage, and are not
 counted. A header bit-field is its declared width, as a cnx bitmap field
 is (#1975 review, owner ruling): in

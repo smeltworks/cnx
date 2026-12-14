@@ -25,6 +25,8 @@ interface IForeignSymbolLookup {
   isOpaqueType(typeName: string): boolean;
   /** #1975: why a header struct has no length, or null when its fields sum */
   getStructLayout(structName: string): TStructLayout | null;
+  /** Whether a header struct's fields are every member it declares */
+  structMembersListed(structName: string): boolean;
 }
 
 export default IForeignSymbolLookup;

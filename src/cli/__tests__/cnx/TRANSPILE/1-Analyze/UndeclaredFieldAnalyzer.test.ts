@@ -2,15 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
 import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
+import CppResolver from "../../../../../cnx/PARSE/3-Declare/cpp/index";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import UndeclaredFieldAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/UndeclaredFieldAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
- * #2061: E0963, a name a cnx struct does not declare, written as one of its
- * fields -- in an initializer, or read or written through a `.name`. A header
- * struct is not checked, since the header collectors can drop a member (#1712).
+ * #2061: E0963, a name a struct does not declare, written as one of its
+ * fields -- in an initializer, or read or written through a `.name` -- for a
+ * cnx struct, and a header struct whose fields are every member it holds.
  */
 const errors = (source: string, symbolTable?: SymbolTable): string[] => {
   const built = testAnalysisContextFor(source, {
@@ -25,13 +26,25 @@ const errors = (source: string, symbolTable?: SymbolTable): string[] => {
     .map((e) => `${e.span.line}:${e.span.column} ${e.message}`);
 };
 
-/** A C header's symbols, as Stage 2 declares them */
-function header(source: string): SymbolTable {
+/** A C or C++ header's symbols, as Stage 2 declares them */
+function header(source: string, cpp = false): SymbolTable {
   const table = new SymbolTable();
-  const tree = HeaderParser.parseC(source).syntax;
-  table.addCSymbols(CResolver.resolve(tree!, "api.h", table).symbols);
+  if (cpp) {
+    const tree = HeaderParser.parseCpp(source).syntax;
+    table.addCppSymbols(CppResolver.resolve(tree!, "api.hpp", table).symbols);
+  } else {
+    const tree = HeaderParser.parseC(source).syntax;
+    table.addCSymbols(CResolver.resolve(tree!, "api.h", table).symbols);
+  }
   return table;
 }
+
+/** Reads `p.<member>`, a `Point` a header declares, in a function */
+const readsMember = (member: string): string => `u8 main() {
+    Point p;
+    i32 v <- p.${member};
+    return 0;
+}`;
 
 const DECLS = `struct Inner { u8 a; }
 struct Outer { Inner inner; Inner[2] list; }
@@ -109,13 +122,39 @@ u8 main() {
     expect(errors(source)).toEqual(["5:25 'S.Local' has no field 'q'"]);
   });
 
-  it("leaves a header struct's fields to the header", () => {
+  it("reports a name a header struct does not declare", () => {
     const table = header("typedef struct { int a; unsigned flag : 1; } Point;");
     const source = `u8 main() {
     Point p <- { a: 1, flag: 1, other: 2 };
     i32 v <- p.missing;
     return 0;
 }`;
-    expect(errors(source, table)).toEqual([]);
+    expect(errors(source, table)).toEqual([
+      "2:32 'Point' has no field 'other'",
+      "3:14 'Point' has no field 'missing'",
+    ]);
+  });
+
+  // The struct's fields are not every member it holds, so a name they do
+  // not list may be one of its members
+  it.each([
+    ["a member with no name", "int kind; union { int i; float f; };", "i"],
+    ["members a macro writes", "HEADER_FIELDS; int value;", "id"],
+    [
+      "a member a macro writes beside a type",
+      "TRACE_FIELD int count;",
+      "trace",
+    ],
+  ])("leaves a header struct with %s alone", (_, body, member) => {
+    const table = header(`typedef struct { ${body} } Point;`);
+    expect(errors(readsMember(member), table)).toEqual([]);
+  });
+
+  it("leaves a C++ class alone, whose members include its functions", () => {
+    const table = header(
+      "struct Point { int a; int total() const { return a; } };",
+      true,
+    );
+    expect(errors(readsMember("total"), table)).toEqual([]);
   });
 });

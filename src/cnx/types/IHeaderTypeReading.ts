@@ -52,6 +52,13 @@ interface IHeaderTypeReading {
    */
   readonly fields: ReadonlyArray<IHeaderFieldReading> | null;
   /**
+   * Whether `fields` is every member the struct declares, so a name it does
+   * not list is no member of it. False where `fields` is null, for a C
+   * struct with a member its header's text did not show (one with no name,
+   * one a macro writes), and for a C++ class.
+   */
+  readonly membersListed: boolean;
+  /**
    * One element of a typedef array, read in the same headers: `uint16_t` of
    * `typedef uint16_t buf_t[4]`, which a field of the type is measured by,
    * one element at a time. Null where the typedefs add no dimensions.

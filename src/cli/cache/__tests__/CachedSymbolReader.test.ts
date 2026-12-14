@@ -31,6 +31,7 @@ function realStructState(): TJsonValue {
   table.markOpaqueType("widget_t");
   table.registerStructTagAlias("_widget", "widget_t");
   table.setStructLayout("Gauge", "union", "/gauge.h");
+  table.markStructMembersUnlisted("Meter", "/meter.hpp");
   return JsonCodec.encode(table.serializeStructState());
 }
 
@@ -114,6 +115,8 @@ describe("CachedSymbolReader", () => {
       expect(restored.isOpaqueType("widget_t")).toBe(true);
       // A struct's layouts by header are a Map of Maps (#2736)
       expect(restored.getStructLayout("Gauge")).toBe("union");
+      // And the headers a struct's members are unlisted in, a Map of Sets
+      expect(restored.structMembersListed("Meter")).toBe(false);
     });
 
     it("rejects a field of the wrong type instead of throwing (#1225 review)", () => {
@@ -167,6 +170,21 @@ describe("CachedSymbolReader", () => {
         const state = {
           ...(realStructState() as Record<string, TJsonValue>),
           structLayoutsByFile: layouts,
+        };
+
+        expect(CachedSymbolReader.readStructState(state)).toBeNull();
+      },
+    );
+
+    it.each([
+      ["a header that is not a string", [["Meter", ["/meter.hpp", 3]]]],
+      ["headers mixed with an entry", [["Meter", ["/meter.hpp", ["a", "b"]]]]],
+    ])(
+      "rejects the headers a struct's members are unlisted in holding %s",
+      (_label, unlisted) => {
+        const state = {
+          ...(realStructState() as Record<string, TJsonValue>),
+          structsWithUnlistedMembersByFile: unlisted,
         };
 
         expect(CachedSymbolReader.readStructState(state)).toBeNull();

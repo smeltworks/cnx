@@ -287,7 +287,7 @@ class LengthPropertyCheck {
           span: at.span,
           message: `Cannot determine .${property} for type '${subject}'`,
           helpText:
-            "A struct's length is its fields' sizes together; a pointer field, a field of a type cnx does not read, a union's shared fields, a bit-field, an unnamed member, and a C++ base or vtable have no size cnx fixes.",
+            "A struct's length is its fields' sizes together; a pointer field, a field of a type cnx does not read, a union's shared fields, a bit-field, an unnamed member or one a macro writes, and a C++ base or vtable have no size cnx fixes.",
         });
       }
       return;

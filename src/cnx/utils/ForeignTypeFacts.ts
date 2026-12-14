@@ -241,6 +241,12 @@ class ForeignTypeFacts {
       walked !== null && walked.dimensions.length > 0 && walked.named !== null
         ? ForeignTypeFacts.readingIn(walked.named, lookup, target, visiting)
         : null;
+    // An array typedef's element is read in `each`, fields and all, which
+    // a reader reaches through `HeaderReading.elementOf`
+    const fields =
+      each === null
+        ? ForeignTypeFacts.fieldsOf(element, lookup, target, visiting)
+        : null;
     return {
       element,
       dimensions: walked?.dimensions ?? [],
@@ -251,12 +257,10 @@ class ForeignTypeFacts {
       fieldCount: ForeignTypeFacts.fieldCount(name, lookup),
       namesStruct: ForeignTypeFacts.namesStruct(element, lookup),
       noValue: walked?.noValue ?? null,
-      // An array typedef's element is read in `each`, fields and all, which
-      // a reader reaches through `HeaderReading.elementOf`
-      fields:
-        each === null
-          ? ForeignTypeFacts.fieldsOf(element, lookup, target, visiting)
-          : null,
+      fields,
+      membersListed:
+        fields !== null &&
+        ForeignTypeFacts.membersListed(element?.typeName ?? null, lookup),
       each,
     };
   }
@@ -268,6 +272,14 @@ class ForeignTypeFacts {
   ): boolean {
     const typeName = element?.typeName ?? null;
     return typeName !== null && ForeignTypeFacts.isStruct(lookup, typeName);
+  }
+
+  /** Whether the struct a walk names lists every member it declares */
+  private static membersListed(
+    structName: string | null,
+    lookup: IForeignSymbolLookup,
+  ): boolean {
+    return structName !== null && lookup.structMembersListed(structName);
   }
 
   /**

@@ -20,6 +20,7 @@ const readingOf = (
   namesStruct: false,
   noValue: null,
   fields: null,
+  membersListed: false,
   each: null,
   ...facts,
 });

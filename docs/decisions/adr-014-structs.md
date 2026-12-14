@@ -197,6 +197,11 @@ Point p <- { x: 10, z: 20 };  // E0963: Point declares no field z
 Point q <- { x: 10, x: 20 };  // E0964: x is written twice
 ```
 
+A struct a C header declares is held to the members its header declares, at
+an initializer and at a `.name` alike. Where cnx cannot know every member a
+header struct holds -- an unnamed member, a member written through a macro,
+a C++ class's functions and what it inherits -- no name is rejected.
+
 Not positional (error-prone with many fields):
 
 ```cnx

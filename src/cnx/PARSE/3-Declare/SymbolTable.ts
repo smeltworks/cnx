@@ -50,6 +50,7 @@ function createInitialStructState(): IStructSymbolState {
     structTagsWithBodies: new Set(),
     pointerTypedefs: new Set(),
     structLayoutsByFile: new Map(),
+    structsWithUnlistedMembersByFile: new Map(),
   };
 }
 
@@ -1424,6 +1425,13 @@ class SymbolTable implements IResolvedSymbols {
           Array.from(byFile),
         ],
       ),
+      structsWithUnlistedMembersByFile: Array.from(
+        this.structState.structsWithUnlistedMembersByFile,
+        ([structName, headers]): [string, string[]] => [
+          structName,
+          Array.from(headers),
+        ],
+      ),
     };
   }
 
@@ -1460,6 +1468,14 @@ class SymbolTable implements IResolvedSymbols {
           ([structName, byFile]): [string, Map<string, TStructLayout>] => [
             structName,
             new Map(byFile.filter(SymbolTable.isLayoutEntry)),
+          ],
+        ),
+      ),
+      structsWithUnlistedMembersByFile: new Map(
+        state.structsWithUnlistedMembersByFile.map(
+          ([structName, headers]): [string, Set<string>] => [
+            structName,
+            new Set(headers),
           ],
         ),
       ),
@@ -1527,6 +1543,8 @@ class SymbolTable implements IResolvedSymbols {
       const held = into.get(entryKey);
       if (held instanceof Map && entryValue instanceof Map) {
         SymbolTable.mergeMap(held, entryValue);
+      } else if (held instanceof Set && entryValue instanceof Set) {
+        for (const member of entryValue) held.add(member);
       } else {
         into.set(entryKey, entryValue);
       }
@@ -1705,6 +1723,36 @@ class SymbolTable implements IResolvedSymbols {
     if (byFile === undefined) return null;
     if (header !== undefined) return byFile.get(header) ?? null;
     return [...byFile.values()][0] ?? null;
+  }
+
+  /** Record that `sourceFile` declares `structName` with a member its fields do not list */
+  markStructMembersUnlisted(structName: string, sourceFile: string): void {
+    this.structState = produce(this.structState, (draft) => {
+      const headers = draft.structsWithUnlistedMembersByFile.get(structName);
+      if (headers === undefined) {
+        draft.structsWithUnlistedMembersByFile.set(
+          structName,
+          new Set([sourceFile]),
+        );
+      } else {
+        headers.add(sourceFile);
+      }
+    });
+  }
+
+  /**
+   * Whether `structName`'s fields are every member it declares, read from
+   * the header whose fields a view reads, as `getStructLayout` is (#2736).
+   * The run-wide table, and a view that reads no header naming it, merge
+   * every header's fields, so they list every member only when every
+   * header's declaration does.
+   */
+  structMembersListed(structName: string): boolean {
+    const headers =
+      this.structState.structsWithUnlistedMembersByFile.get(structName);
+    if (headers === undefined) return true;
+    const header = this.viewedStructHeader(structName);
+    return typeof header === "string" ? !headers.has(header) : false;
   }
 
   /** Issue #985: The struct tag a typedef aliases, if any (e.g. lv_obj_t -> _lv_obj_t). */

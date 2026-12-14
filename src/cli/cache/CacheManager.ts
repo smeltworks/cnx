@@ -104,7 +104,12 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // `typedef uint8_t Fn(uint8_t);` the function type `Fn`; and `int (x);` is a
 // variable, not a function. An entry written before holds a variable named
 // `uint8_t`, or `x` as a function, under an unchanged shape.
-const CACHE_VERSION = 35;
+// 36: a header struct records whether its fields are every member it
+// declares, which a member a macro writes (`HEADER_FIELDS;`) is not: such a
+// struct now has no length, where an entry written before folds its listed
+// fields' length, and E0963 reads the fact, which an entry written before
+// does not hold.
+const CACHE_VERSION = 36;
 
 const TRANSPILER_VERSION = packageJson.version;
 

@@ -1,5 +1,5 @@
 /**
- * #2061: a name a cnx struct does not declare, written as one of its fields.
+ * #2061: a name a struct does not declare, written as one of its fields.
  *
  * A struct initializer names fields (`{ x: 1, z: 2 }`) and a chain reads or
  * writes one (`a.z`). Each was emitted as written at exit 0, and the compiler
@@ -9,12 +9,16 @@
  * One question at both positions: does the struct declare the name. The
  * struct is the one the position settles -- the type the initializer's
  * position gives it, or the type the typer gave a chain's prefix -- and its
- * fields are the ones 1.3 declared, wherever the struct is declared.
+ * fields are the ones 1.3 declared, wherever the struct is declared: a cnx
+ * struct's, or a C header struct's as the headers that declare it read.
  *
- * Not this rule's: a C or C++ header's struct, whose members the header
- * collectors can drop (#1712), so a name it does declare would be rejected;
- * a length property (E0867); a member of a value with no members (E0927);
- * a bitmap's member (E0882).
+ * A header struct is asked only where its fields are every member it holds,
+ * which 1.3 records (`membersListed`): not one with a member its header's
+ * text does not show, an unnamed one or one a macro writes, and not a C++
+ * class, whose members include its functions and what it inherits.
+ *
+ * Not this rule's: a length property (E0867); a member of a value with no
+ * members (E0927); a bitmap's member (E0882).
  *
  * Error code:
  * - E0963: a field the struct does not declare
@@ -26,7 +30,8 @@ import ProgramAccesses from "../../utils/ProgramAccesses";
 import SourceOrder from "../../utils/SourceOrder";
 import type IChainStep from "../../types/IChainStep";
 import type IValuePosition from "../../types/IValuePosition";
-import type IStructSymbol from "../../types/symbols/IStructSymbol";
+import type IOperandType from "../../types/IOperandType";
+import HeaderReading from "../../utils/HeaderReading";
 import type ISyntaxNode from "../../types/syntax/ISyntaxNode";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
@@ -67,7 +72,7 @@ class UndeclaredFieldAnalyzer {
       init.span,
     );
     for (const field of init.fields) {
-      this.check(cName, field.name, field);
+      this.check(cName, null, field.name, field);
     }
   }
 
@@ -80,7 +85,7 @@ class UndeclaredFieldAnalyzer {
     for (const [index, step] of steps.entries()) {
       const cName = UndeclaredFieldAnalyzer.structPrefixOf(step);
       if (cName !== null && step.member !== null) {
-        this.check(cName, step.member, chain.ops[index]);
+        this.check(cName, step.before, step.member, chain.ops[index]);
       }
     }
   }
@@ -93,24 +98,50 @@ class UndeclaredFieldAnalyzer {
     return before.bitmapTypeName === null ? before.typeName : null;
   }
 
-  /** `name` is not a field of the cnx struct `cName` */
-  private check(cName: string, name: string, at: ISyntaxNode): void {
-    const struct = this.context.program.symbolByCName(cName);
-    if (struct?.kind !== "struct" || struct.fields.has(name)) return;
+  /** `name` is not a field of the struct `cName`, where its fields are known */
+  private check(
+    cName: string,
+    value: IOperandType | null,
+    name: string,
+    at: ISyntaxNode,
+  ): void {
+    const struct = this.declaredFields(cName, value);
+    if (struct === null || struct.fields.includes(name)) return;
     this.found.push({
       code: "E0963",
       span: at.span,
       declaredAt: BindingSite.ofCName(cName, this.context),
-      message: `'${struct.cnxScopedName}' has no field '${name}'`,
-      helpText: UndeclaredFieldAnalyzer.helpFor(struct),
+      message: `'${struct.name}' has no field '${name}'`,
+      helpText:
+        struct.fields.length === 0
+          ? `'${struct.name}' declares no fields.`
+          : `'${struct.name}' declares: ${struct.fields.join(", ")}.`,
     });
   }
 
-  private static helpFor(struct: IStructSymbol): string {
-    const names = [...struct.fields.keys()];
-    return names.length === 0
-      ? `'${struct.cnxScopedName}' declares no fields.`
-      : `'${struct.cnxScopedName}' declares: ${names.join(", ")}.`;
+  /**
+   * The members the struct `cName` declares: a cnx struct's fields, or a
+   * header struct's or union's as the file's headers read it, where those
+   * fields are every member it has. Null where they are not known to be:
+   * an opaque type, a struct with a member its header's text does not show,
+   * a C++ class, and any other type.
+   */
+  private declaredFields(
+    cName: string,
+    value: IOperandType | null,
+  ): { readonly name: string; readonly fields: readonly string[] } | null {
+    const struct = this.context.program.symbolByCName(cName);
+    if (struct?.kind === "struct") {
+      return { name: struct.cnxScopedName, fields: [...struct.fields.keys()] };
+    }
+    if (struct !== undefined) return null;
+    const reading = HeaderReading.of(
+      value,
+      cName,
+      OperandTyper.headerReader(this.context),
+    );
+    if (!reading?.membersListed || reading.fields === null) return null;
+    return { name: cName, fields: reading.fields.map((field) => field.name) };
   }
 }
 

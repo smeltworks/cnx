@@ -347,6 +347,73 @@ describe("SymbolTable", () => {
     });
   });
 
+  describe("structMembersListed by header", () => {
+    // Two headers declare Gauge: /plain.h whose fields are every member,
+    // /macro.h with a member a macro writes, which its fields do not list
+    beforeEach(() => {
+      for (const header of ["/plain.h", "/macro.h"]) {
+        symbolTable.addStructField(
+          "Gauge",
+          "low",
+          "uint8_t",
+          undefined,
+          undefined,
+          header,
+        );
+      }
+      symbolTable.markStructMembersUnlisted("Gauge", "/macro.h");
+    });
+
+    it("reads the fact of the header whose fields a view reads", () => {
+      expect(
+        symbolTable
+          .seenFrom(new Set(["/plain.h"]))
+          .structMembersListed("Gauge"),
+      ).toBe(true);
+      expect(
+        symbolTable
+          .seenFrom(new Set(["/macro.h"]))
+          .structMembersListed("Gauge"),
+      ).toBe(false);
+    });
+
+    it("lists every member run-wide only when every header's declaration does", () => {
+      expect(symbolTable.structMembersListed("Gauge")).toBe(false);
+      expect(
+        symbolTable
+          .seenFrom(new Set(["/other.h"]))
+          .structMembersListed("Gauge"),
+      ).toBe(false);
+      expect(symbolTable.structMembersListed("Unmarked")).toBe(true);
+    });
+
+    it("merges a cached header's fact beside the one the table holds", () => {
+      const cached = new SymbolTable();
+      cached.markStructMembersUnlisted("Gauge", "/cached.h");
+      cached.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/cached.h",
+      );
+      symbolTable.restoreStructState(cached.serializeStructState());
+      symbolTable.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/cached.h",
+      );
+      const fromCached = symbolTable.seenFrom(new Set(["/cached.h"]));
+      const fromMacro = symbolTable.seenFrom(new Set(["/macro.h"]));
+      expect(fromCached.structMembersListed("Gauge")).toBe(false);
+      expect(fromMacro.structMembersListed("Gauge")).toBe(false);
+    });
+  });
+
   describe("indexBoundsOf (#2474)", () => {
     const arrayIn = (
       sourceFile: string,

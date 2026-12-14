@@ -94,7 +94,7 @@ class ClassCollector {
       };
       ClassCollector._collectClassMembers(ctx, members);
     }
-    ClassCollector._recordLayout(
+    ClassCollector._recordShape(
       fullName,
       classSyntax,
       sourceFile,
@@ -191,7 +191,7 @@ class ClassCollector {
       warnings,
     };
     ClassCollector._collectClassMembers(ctx, members);
-    ClassCollector._recordLayout(
+    ClassCollector._recordShape(
       typedefName,
       classSyntax,
       sourceFile,
@@ -242,8 +242,13 @@ class ClassCollector {
     );
   }
 
-  /** #1975 review: why a class's fields do not sum to its length, if so */
-  private static _recordLayout(
+  /**
+   * What a class's fields do not say: why they do not sum to its length, if
+   * so (#1975 review), and that they are not all its members -- a class's
+   * members include its functions, its static members, its nested types and
+   * what it inherits, none of which are fields
+   */
+  private static _recordShape(
     className: string,
     classSyntax: ICppClassSyntax,
     sourceFile: string,
@@ -253,6 +258,7 @@ class ClassCollector {
     if (symbolTable && layout !== null) {
       symbolTable.setStructLayout(className, layout, sourceFile);
     }
+    symbolTable?.markStructMembersUnlisted(className, sourceFile);
   }
 
   private static _layoutOf(classSyntax: ICppClassSyntax): TStructLayout | null {

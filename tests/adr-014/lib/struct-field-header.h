@@ -1,12 +1,37 @@
-/* Helper (not a test): a header struct, which E0963 does not check */
+/* Helper (not a test): header structs whose fields E0963 checks, and ones
+   with a member the header's text does not show, which it leaves alone */
 #ifndef STRUCT_FIELD_HEADER_H
 #define STRUCT_FIELD_HEADER_H
 
 #include <stdint.h>
 
+/* Members a macro writes, which the header's text does not show */
+#define HEADER_FIELDS int32_t id; int32_t extra
+#define TRACE_FIELD uint32_t trace;
+
 typedef struct {
     int32_t a;
     uint32_t flag : 1;
 } HeaderPoint;
+
+/* A member with no name: `i` and `f` are members its fields do not list */
+typedef struct {
+    int32_t kind;
+    union {
+        int32_t i;
+        float f;
+    };
+} HeaderVariant;
+
+/* A macro that writes members as a declaration of its own */
+typedef struct {
+    HEADER_FIELDS;
+    int32_t value;
+} HeaderFramed;
+
+/* A macro that writes a member beside another member's type */
+typedef struct {
+    TRACE_FIELD uint32_t count;
+} HeaderTraced;
 
 #endif

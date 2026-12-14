@@ -12,6 +12,7 @@ import type {
   ParameterDeclarationContext,
   SpecifierQualifierListContext,
   StructDeclarationContext,
+  StructDeclarationListContext,
   StructDeclaratorContext,
   StructOrUnionSpecifierContext,
   TypeSpecifierContext,
@@ -396,7 +397,8 @@ class CHeaderLowering {
           (structDecl) => structDecl.Colon() !== null,
         ),
       ),
-      hasUnnamedMember: decls.some(CHeaderLowering.isUnnamedMember),
+      hasUnrecordedMember:
+        declList !== null && CHeaderLowering.hasUnrecordedMember(declList),
       fields: decls.flatMap((decl) => CHeaderLowering.fields(decl)),
       enums: CHeaderLowering.memberEnums(decls),
     };
@@ -457,15 +459,50 @@ class CHeaderLowering {
     });
   }
 
-  /** #1975 review: `union { ... };`, a member with no declarator */
-  private static isUnnamedMember(decl: StructDeclarationContext): boolean {
-    if (decl.structDeclaratorList() !== null) return false;
-    let current = decl.specifierQualifierList();
-    while (current) {
-      if (current.typeSpecifier()?.structOrUnionSpecifier()) return true;
-      current = current.specifierQualifierList();
-    }
-    return false;
+  /**
+   * Whether a struct's body holds a member `fields` does not list. The body
+   * is read as the header wrote it, macros unexpanded, so a member can be
+   * there and not be read:
+   *
+   * - one with no name, `union { ... };` (#1975 review);
+   * - a macro that writes members, `HEADER_FIELDS;`, read as a declaration
+   *   with no declarator;
+   * - a macro beside a member's type, `TRACE_FIELD uint32_t count;`: a
+   *   typedef name is the only type specifier a declaration may have (C11
+   *   6.7.2), so a name beside another type is something the header did not
+   *   expand, which may write members of its own.
+   *
+   * An unnamed bit-field (`uint32_t : 3;`) is padding, and a static
+   * assertion declares nothing: both are read whole. A body the parser
+   * cannot read is not here: the struct is lost with it and has no fields
+   * at all, which every syntax error tried inside a body showed (a missing
+   * `;`, a stray token, a declarator with no name, a bad array bound, a
+   * macro call).
+   */
+  private static hasUnrecordedMember(
+    declList: StructDeclarationListContext,
+  ): boolean {
+    return declList
+      .structDeclaration()
+      .some((decl) => !CHeaderLowering.isRecorded(decl));
+  }
+
+  /** Whether `fields` lists everything one struct declaration declares */
+  private static isRecorded(decl: StructDeclarationContext): boolean {
+    const list = decl.specifierQualifierList();
+    if (list === null) return true; // a static assertion
+    const declaratorList = decl.structDeclaratorList();
+    if (declaratorList === null) return false;
+    const structDecls = declaratorList.structDeclarator();
+    const types = CHeaderLowering.memberTypeSpecifiers(list);
+    // `uint32_t a : 3;`, whose last typedef name is the field's
+    const misread =
+      CHeaderLowering.misreadFieldName(list) !== null &&
+      structDecls.every((structDecl) => structDecl.declarator() === null);
+    const written = misread ? types.slice(0, -1) : types;
+    return !(
+      written.length > 1 && written.some((type) => type.typedefName() !== null)
+    );
   }
 
   /**
@@ -477,6 +514,15 @@ class CHeaderLowering {
   private static misreadFieldName(
     list: SpecifierQualifierListContext,
   ): string | null {
+    const types = CHeaderLowering.memberTypeSpecifiers(list);
+    const last = types.at(-1)?.typedefName() ?? null;
+    return types.length > 1 && last !== null ? last.getText() : null;
+  }
+
+  /** The type specifiers of a member's specifier-qualifier list, in order */
+  private static memberTypeSpecifiers(
+    list: SpecifierQualifierListContext,
+  ): TypeSpecifierContext[] {
     const types: TypeSpecifierContext[] = [];
     let current: SpecifierQualifierListContext | null = list;
     while (current) {
@@ -484,8 +530,7 @@ class CHeaderLowering {
       if (typeSpec) types.push(typeSpec);
       current = current.specifierQualifierList();
     }
-    const last = types.at(-1)?.typedefName() ?? null;
-    return types.length > 1 && last !== null ? last.getText() : null;
+    return types;
   }
 
   /**
