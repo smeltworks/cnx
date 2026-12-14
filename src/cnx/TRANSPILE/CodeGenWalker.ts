@@ -578,7 +578,7 @@ class CodeGenWalker {
   }
 
   /**
-   * The lines a file-scope or scope declaration's initializer queued, which a
+   * The lines a file-scope declaration's initializer queued, which a
    * statement's renderer would put before the statement: only notes, since
    * no temporary is declared outside a function
    */
@@ -2713,8 +2713,6 @@ class CodeGenWalker {
       false,
       this.host.state,
     );
-    // Rendered now, so the notes it queues are written above the declaration
-    const initializer = this.renderScopeInitializer(decl, isArray);
     return {
       kind: "regular",
       fullName,
@@ -2744,11 +2742,8 @@ class CodeGenWalker {
         ArrayDimensionUtils.renderStringCapacityDimension(
           FilePlanner.stringCapacityOf(decl.type),
         ),
-      renderInitializer: () => initializer,
-      note:
-        this.staticValueNote(decl) +
-        this.nullPointerNote(decl) +
-        this.pendingNotes(),
+      renderInitializer: () => this.renderScopeInitializer(decl, isArray),
+      note: this.staticValueNote(decl) + this.nullPointerNote(decl),
     };
   }
 

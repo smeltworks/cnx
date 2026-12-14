@@ -14,7 +14,7 @@
 #include <stdint.h>
 
 int main(void) {
-    const CNamed named = { .name = "cfg", .octal = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .tag = "" };
+    const CNamed named = { .octal = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .name = "cfg", .tag = "" };
     if (named.name[0U] != 'c') {
         return 1U;
     }
