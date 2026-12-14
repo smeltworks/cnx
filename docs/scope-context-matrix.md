@@ -413,6 +413,16 @@ Linked fixtures with no derivable context:
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-015 E0381
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | ok     | ok         | warn        | warn       |
+| top-level function | ok        | ok     | ok         | warn        | warn       |
+| scope member       | ok        | ok     | ok         | warn        | warn       |
+| scope method       | ok        | ok     | ok         | warn        | warn       |
+| for header         | ok        | ok     | ok         | warn        | warn       |
+
 ## ADR-015 E0433
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -447,9 +457,9 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | -         | -      | -          | -           | -          |
-| top-level function | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
-| scope method       | ok        | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-016 E0425
@@ -2497,6 +2507,8 @@ Linked fixtures with no derivable context:
 Linked fixtures with no derivable context:
 
 - `adr-071/c-callback-mut-match.test.cnx`
+- `adr-071/c-write-imported-direct-error.test.cnx`
+- `adr-071/c-write-imported-transitive-error.test.cnx`
 - `adr-071/callback-initializer-wiring.test.cnx`
 - `adr-071/const-keyword-imported-error.test.cnx`
 - `adr-071/cpp-constructed-member.test.cnx`

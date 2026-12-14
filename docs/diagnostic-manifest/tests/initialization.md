@@ -13,3 +13,4 @@
 - `tests/initialization/partial-branch-init-error.test.cnx`: E0381
 - `tests/initialization/self-read-assignment-error.test.cnx`: E0381
 - `tests/initialization/use-before-init.test.cnx`: E0381
+- `tests/initialization/zero-storage-read-error.test.cnx`: E0381
