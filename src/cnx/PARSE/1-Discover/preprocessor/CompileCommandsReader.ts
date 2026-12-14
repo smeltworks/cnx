@@ -51,8 +51,9 @@ interface ICompileCommandsAccumulator {
   /** Compiler binary — the first entry-with-args argv[0] wins. */
   compiler: string | null;
   /**
-   * The argv token deciding plain-`char` signedness — `-fsigned-char` or
-   * `-funsigned-char`, last write wins across entries — or null when the
+   * The option deciding plain-`char` signedness — `-fsigned-char` or
+   * `-funsigned-char`, last write wins across entries, GCC's negated
+   * spellings normalized to the option they select — or null when the
    * database sets neither and the compiler's own default decides it.
    */
   charFlag: string | null;
@@ -171,17 +172,36 @@ class CompileCommandsReader {
       return operand.extraConsumed;
     }
     // #1542 ruling 10: the probe of a configured compiler measures
-    // `__CHAR_UNSIGNED__`, and this flag — not the compiler's machine default
-    // — decides it (measured: this box's gcc defines the macro, and
-    // `gcc -fsigned-char` does not). Collecting it lets the probe see the
-    // build the database describes; an uncollected flag made a project
-    // setting its plain-char signedness by flag fail its own probe. No
-    // operand: the flag is one token. Last write wins, as for defines.
-    if (args[index] === "-fsigned-char" || args[index] === "-funsigned-char") {
-      accumulator.charFlag = args[index];
+    // `__CHAR_UNSIGNED__`, and a signedness flag — not the compiler's machine
+    // default — decides it. GCC honors the LAST signedness option on a line,
+    // negated spellings included (measured on this unsigned-by-default box:
+    // `-fno-unsigned-char` removes the macro, and `-funsigned-char` followed
+    // by it too). All four spellings are collected as the option each selects,
+    // so the probe sees the build the database describes and the argv carries
+    // one token. Last write wins, as for defines. No operand: each flag is
+    // one token.
+    const signedness = CompileCommandsReader.matchCharSignedness(args[index]);
+    if (signedness !== null) {
+      accumulator.charFlag = signedness;
       return 0;
     }
     return 0;
+  }
+
+  /**
+   * The signedness option an argv token selects, or null. GCC accepts each
+   * flag's negated spelling as the opposite option, so all four spellings
+   * normalize to the positive one they decide — one vocabulary for the
+   * guard's probe, none for the probe to re-derive.
+   */
+  private static matchCharSignedness(arg: string): string | null {
+    if (arg === "-fsigned-char" || arg === "-fno-unsigned-char") {
+      return "-fsigned-char";
+    }
+    if (arg === "-funsigned-char" || arg === "-fno-signed-char") {
+      return "-funsigned-char";
+    }
+    return null;
   }
 
   /**

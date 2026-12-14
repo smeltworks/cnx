@@ -100,8 +100,9 @@ interface ISourceGraph {
      * #1542 ruling 10: the plain-char signedness flag the compile database
      * names, which travels with `configuredCompiler`'s flags so the probe
      * measures the build the database describes -- `__CHAR_UNSIGNED__`
-     * follows this flag, not the machine's default; null when the database
-     * sets neither
+     * follows this flag, not the machine's default. Null when the database
+     * sets neither, and when `CNX_CROSS_COMPILER` replaced the driver the
+     * flag was written for: the replacement brings its own defaults
      */
     readonly charFlag: string | null;
   };

@@ -189,6 +189,7 @@
     "fmax",
     "fmin",
     "fmod",
+    "fno",
     "footgun",
     "footguns",
     "fopen",

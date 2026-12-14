@@ -201,6 +201,50 @@ describe("CompileCommandsReader.parse", () => {
 
     expect(CompileCommandsReader.parse(db).charFlag).toBe("-fsigned-char");
   });
+
+  // GCC honors the LAST signedness option on a line, negated spellings
+  // included (measured on this unsigned-by-default box: `-fno-unsigned-char`
+  // removes `__CHAR_UNSIGNED__`, and so does `-funsigned-char` followed by
+  // it). A missed negated spelling leaves the earlier one in force, and the
+  // probe rejects a build whose actual signedness matches the target.
+  it("normalizes a negated spelling to the option it selects", () => {
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -fno-unsigned-char -c a.c",
+      },
+      {
+        directory: "/p",
+        file: "/p/b.c",
+        command: "gcc -fno-signed-char -c b.c",
+      },
+    ]);
+
+    // Last entry wins: -fno-signed-char selects unsigned.
+    expect(CompileCommandsReader.parse(db).charFlag).toBe("-funsigned-char");
+    // And the first entry alone selects signed.
+    const one = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -fno-unsigned-char -c a.c",
+      },
+    ]);
+    expect(CompileCommandsReader.parse(one).charFlag).toBe("-fsigned-char");
+  });
+
+  it("a negated spelling overrides the positive one before it", () => {
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -funsigned-char -fno-unsigned-char -c a.c",
+      },
+    ]);
+
+    expect(CompileCommandsReader.parse(db).charFlag).toBe("-fsigned-char");
+  });
 });
 
 describe("CompileCommandsReader.load", () => {

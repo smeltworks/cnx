@@ -97,9 +97,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `__CHAR_UNSIGNED__` exactly when plain `char` is unsigned, so the probe reads that macro too
   and rejects the mismatch. The probe measures the build the project configures: a
   `compile_commands.json` that sets plain-`char` signedness with `-fsigned-char` or
-  `-funsigned-char` contributes that flag to the configured compiler's probe argv — as
-  the database already contributes its defines and search paths — so a project setting
-  its signedness by flag is no longer rejected by its own probe.
+  `-funsigned-char` — including GCC's negated spellings, last option winning —
+  contributes that option to the configured compiler's probe argv, as the database
+  already contributes its defines and search paths, so a project setting its signedness
+  by flag is no longer rejected by its own probe. The option travels only with the
+  driver the database names: `CNX_CROSS_COMPILER` replaces that driver and brings its
+  own defaults.
 
 ## [0.4.1] - 2026-11-29
 

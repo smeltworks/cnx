@@ -11,9 +11,11 @@ interface ICompileCommandsResult {
   /** The compiler binary (argv[0]) of the entries, or null if none found. */
   compiler: string | null;
   /**
-   * The argv token deciding plain-`char` signedness — `-fsigned-char` or
-   * `-funsigned-char`, last write wins — or null when the database sets
-   * neither and the compiler's own default decides it.
+   * The option deciding plain-`char` signedness — `-fsigned-char` or
+   * `-funsigned-char`, last write across entries, each spelling including
+   * GCC's negated one normalized to the positive option it selects — or
+   * null when the database sets neither and the compiler's own default
+   * decides it.
    */
   charFlag: string | null;
 }

@@ -399,6 +399,12 @@ class Discover {
     // directory each `.cnx` is in, where they would be generated beside it
     const written = (paths: ReadonlyMap<string, IOutputPaths>) =>
       files.writeOutputToDisk ? paths : new Map<string, IOutputPaths>();
+    // The compiler the headers are read with: `CNX_CROSS_COMPILER`, else the
+    // compile database's. Its signedness flag belongs to the database's
+    // command line, so it travels only with the driver that line names: when
+    // the variable replaces the driver, it brings that driver's own defaults,
+    // not a flag written for the command line it replaced (#1542 ruling 10).
+    const crossCompiler = CrossCompilerVariable.compiler(process.env);
     return Discover._frozen({
       cnxFiles: files.cnxFiles,
       headerFiles: files.headerFiles,
@@ -436,9 +442,8 @@ class Discover {
         platformio: this.anchor.projectRoot
           ? PlatformIOIni.read(this.anchor.projectRoot, this.fs, process.env)
           : null,
-        configuredCompiler:
-          CrossCompilerVariable.compiler(process.env) ?? this.anchor.compiler,
-        charFlag: this.anchor.charFlag,
+        configuredCompiler: crossCompiler ?? this.anchor.compiler,
+        charFlag: crossCompiler === null ? this.anchor.charFlag : null,
       },
       writeOutputToDisk: files.writeOutputToDisk,
       outputs,

@@ -302,6 +302,7 @@ describe("Discover", () => {
   // -- `__CHAR_UNSIGNED__` follows the flag, not the machine's default.
   describe("the compile database's plain-char signedness flag", () => {
     it("carries it, last entry winning", () => {
+      delete process.env.CNX_CROSS_COMPILER;
       fs = project();
       fs.addFile("/proj/cnx.config.json", "{}");
       fs.addFile(
@@ -331,6 +332,42 @@ describe("Discover", () => {
       expect(errors).toEqual([]);
       expect(graph.anchor.configuredCompiler).toBe("gcc");
       expect(graph.anchor.charFlag).toBe("-funsigned-char");
+    });
+
+    // The flag was written for the database's command line. `CNX_CROSS_
+    // COMPILER` replaces the driver that line named, and the replacement
+    // brings its own defaults -- a foreign flag would misreport the
+    // replacement to its own probe.
+    it("names none when the variable replaced the database's driver", () => {
+      process.env.CNX_CROSS_COMPILER = "xtensa-esp32-elf-gcc";
+      try {
+        fs = project();
+        fs.addFile("/proj/cnx.config.json", "{}");
+        fs.addFile(
+          "/proj/compile_commands.json",
+          JSON.stringify([
+            {
+              directory: "/proj",
+              file: "/proj/src/app.c",
+              command: "gcc -funsigned-char -c /proj/src/app.c",
+            },
+          ]),
+        );
+
+        const { graph, errors } = Discover.run(
+          { kind: "files" },
+          RunAnchor.at(settings.input, null, settings, fs),
+          settings,
+          fs,
+          [],
+        );
+
+        expect(errors).toEqual([]);
+        expect(graph.anchor.configuredCompiler).toBe("xtensa-esp32-elf-gcc");
+        expect(graph.anchor.charFlag).toBeNull();
+      } finally {
+        delete process.env.CNX_CROSS_COMPILER;
+      }
     });
   });
 
