@@ -4,6 +4,7 @@ import CPointerParameter from "../../../utils/CPointerParameter";
 import ScanfFormat from "../../../utils/ScanfFormat";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import CCallee from "./CCallee";
+import CFunctionPointerParameter from "./CFunctionPointerParameter";
 import type ICCallee from "../types/ICCallee";
 
 /**
@@ -29,7 +30,10 @@ class CArgumentWrite {
       reached.every((signature) => {
         const parameter = signature.parameters[index];
         if (parameter !== undefined) {
-          return CPointerParameter.writesThrough(parameter);
+          return (
+            !CFunctionPointerParameter.pointsToFunction(parameter, context) &&
+            CPointerParameter.writesThrough(parameter)
+          );
         }
         return (
           signature.isVariadic &&

@@ -28,8 +28,15 @@ Holder Holder_init(void) {
     return value;
 }
 
+// A C parameter that points to a function type takes a function, and a
+// function pointer of that type, as a function pointer typedef's does
+void forward(const HandlerPointer handler) {
+    register_handler(handler);
+}
+
 void install(void) {
     keep(twice);
+    register_handler(twice);
     const Holder holder = { .slot = keep, .check = hold };
     holder.slot(twice);
 }

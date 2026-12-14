@@ -26,6 +26,7 @@ typedef struct Holder {
 /* Function prototypes */
 void keep(Handler handler);
 uint32_t hold(const uint32_t value);
+void forward(const HandlerPointer handler);
 void install(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 Holder Holder_init(void);

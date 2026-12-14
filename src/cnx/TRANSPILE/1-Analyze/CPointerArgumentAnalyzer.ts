@@ -27,6 +27,7 @@
 
 import OperandTyper from "../../utils/OperandTyper";
 import CCallee from "./helpers/CCallee";
+import CFunctionPointerParameter from "./helpers/CFunctionPointerParameter";
 import FunctionReference from "./helpers/FunctionReference";
 import CArgumentWrite from "./helpers/CArgumentWrite";
 import WrittenBinding from "./helpers/WrittenBinding";
@@ -93,8 +94,10 @@ class CPointerArgumentCheck {
         return;
       }
       const parameter = only?.parameters[index];
+      // A pointer to a function type takes a function, not an object
       const pointee =
-        parameter === undefined
+        parameter === undefined ||
+        CFunctionPointerParameter.pointsToFunction(parameter, this.context)
           ? null
           : CPointerParameter.pointee(parameter.type);
       if (

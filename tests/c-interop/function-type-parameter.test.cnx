@@ -19,8 +19,15 @@ struct Holder {
     hold check;
 }
 
+// A C parameter that points to a function type takes a function, and a
+// function pointer of that type, as a function pointer typedef's does
+void forward(HandlerPointer handler) {
+    register_handler(handler);
+}
+
 void install() {
     keep(twice);
+    register_handler(twice);
     Holder holder <- { slot: keep, check: hold };
     holder.slot(twice);
 }
