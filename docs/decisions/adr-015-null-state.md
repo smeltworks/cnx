@@ -559,7 +559,40 @@ The learning curve is real: ["Senior engineers may struggle for weeks/months or 
 cnx takes Rust's rule for every variable and Go's zero storage as a defense behind it
 (Decision).
 
-<!-- MATRIX-NONE -->
+<!-- MATRIX-SEVERITY code: E0381 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+No cell is `off`: a read can stand in every context, a file-scope initializer and a scope
+member's included, and the value it reads can be declared in this file or in one it includes.
+The cells where the read itself sits in an included file are `warn`: reachable, and not yet
+covered.
 
 ## References
 

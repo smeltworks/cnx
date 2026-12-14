@@ -1,0 +1,5 @@
+16:14 error[E0381]: use of uninitialized variable 'sharedTotal'
+19:16 error[E0381]: use of uninitialized variable 'sharedTotal'
+22:15 error[E0381]: use of uninitialized variable 'sharedLevel'
+32:17 error[E0381]: use of uninitialized variable 'sharedCount'
+34:22 error[E0381]: use of uninitialized variable 'sharedCount'

@@ -2192,6 +2192,27 @@ void main() {
 }`,
         [["E0381", "depth", 10]],
       ],
+      [
+        "a parenthesized argument names its place, and its subscript is read",
+        `struct Cell {
+  u32 x;
+}
+void fill(mut u32 v) {
+  v <- 1;
+}
+void main() {
+  mut Cell[2] cells;
+  mut u32 i;
+  fill((cells[i]).x);
+  fill((cells[0]).x);
+  u32 first <- (cells[0]).x;
+  u32 second <- (cells[1]).x;
+}`,
+        [
+          ["E0381", "i", 10],
+          ["E0381", "cells", 13],
+        ],
+      ],
     ])("%s", (_case, code, expected) => {
       expect(reads(code)).toEqual(expected);
     });

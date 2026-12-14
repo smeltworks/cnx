@@ -1,0 +1,32 @@
+// test-error
+// test-adr: 015
+// #2353: a scope member is defined by a write that runs before the read, not
+// by a write somewhere in its scope. `set` writes `counter` and nothing calls
+// it, so `read` returns a member nothing has defined. `limit`'s writer runs
+// before its reader, so that call is silent.
+scope Lib {
+    mut u32 counter;
+    mut u32 limit;
+
+    public u32 read() {
+        return counter;
+    }
+
+    public void set() {
+        counter <- 5;
+    }
+
+    public u32 readLimit() {
+        return limit;
+    }
+
+    public void setLimit() {
+        limit <- 10;
+    }
+}
+
+u32 main() {
+    Lib.setLimit();
+    u32 bound <- Lib.readLimit();
+    return bound + Lib.read();
+}

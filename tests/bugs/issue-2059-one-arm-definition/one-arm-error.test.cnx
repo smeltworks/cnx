@@ -1,0 +1,73 @@
+// test-error
+// test-adr: 015
+// #2059: a variable is defined after an if/else only when both arms define
+// it, and after a switch only when every case and the default do. A read
+// through `this.` is checked like the bare read of the same member. Each
+// error has a control beside it that defines what it reads and stays silent.
+mut u32 hits;
+
+u32 oneArm(bool c) {
+    mut u32 x;
+    if (c = true) {
+        x <- 1;
+    } else {
+        hits <- 1;
+    }
+    return x;
+}
+
+u32 bothArms(bool c) {
+    mut u32 x;
+    if (c = true) {
+        x <- 1;
+    } else {
+        x <- 2;
+    }
+    return x;
+}
+
+u32 oneCase(u8 k) {
+    mut u32 x;
+    switch (k) {
+        case 1 {
+            x <- 10;
+        }
+        case 2 {
+            hits <- 2;
+        }
+        default {
+            hits <- 3;
+        }
+    }
+    return x;
+}
+
+u32 everyCase(u8 k) {
+    mut u32 x;
+    switch (k) {
+        case 1 {
+            x <- 10;
+        }
+        case 2 {
+            x <- 20;
+        }
+        default {
+            x <- 30;
+        }
+    }
+    return x;
+}
+
+scope S {
+    mut u32 count;
+    mut u32 written;
+
+    public u32 viaThis() {
+        return this.count;
+    }
+
+    public u32 writtenViaThis() {
+        this.written <- 4;
+        return this.written;
+    }
+}

@@ -162,4 +162,26 @@ describe("ExpressionShape", () => {
       expect(head.identifier?.span).toMatchObject({ line: 1, column: 28 });
     });
   });
+
+  describe("placeHeadOf", () => {
+    it.each([
+      ["myVar", null, "myVar", 0, 0],
+      ["(a).b", null, "a", 0, 1],
+      ["((a)).b[0]", null, "a", 0, 2],
+      ["(this.x).y", "this", "x", 1, 2],
+      ["(a.b[1]).c", null, "a", 0, 3],
+      ["(a + b).c", null, null, 0, 1],
+    ])("%s", (source, root, name, opsConsumed, opCount) => {
+      const head = ExpressionShape.placeHeadOf(lowered(source));
+
+      expect(head.root).toBe(root);
+      expect(head.identifier?.name ?? null).toBe(name);
+      expect(head.opsConsumed).toBe(opsConsumed);
+      expect(head.ops).toHaveLength(opCount);
+    });
+
+    it("keeps the parentheses headOf sees", () => {
+      expect(ExpressionShape.headOf(lowered("(a).b")).identifier).toBeNull();
+    });
+  });
 });

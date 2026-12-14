@@ -37,4 +37,18 @@ describe("CPointerParameter (#1977)", () => {
     expect(CPointerParameter.writesThrough(ref(true))).toBe(false);
     expect(CPointerParameter.writesThrough(param("int32_t"))).toBe(false);
   });
+
+  it.each([
+    ["Dev**", false, true],
+    ["const char**", true, true],
+    ["Dev* const*", false, false],
+    ["Dev***", false, true],
+  ])(
+    "writes through the last level of a pointer to a pointer: %s",
+    (type, isConst, writes) => {
+      expect(CPointerParameter.writesThrough(param(type, isConst))).toBe(
+        writes,
+      );
+    },
+  );
 });
