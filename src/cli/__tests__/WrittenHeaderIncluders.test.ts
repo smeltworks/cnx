@@ -21,13 +21,7 @@ import Transpiler from "../Transpiler";
 import Preprocessor from "../../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
 import type ITranspilerResult from "../types/ITranspilerResult";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
-
-/**
- * Each test transpiles a whole run up to three times with no cache, which
- * takes past vitest's 5s default on a loaded runner, as `SourceRunAnchor`'s
- * runs do
- */
-const RUNS_TIMEOUT_MS = 30_000;
+import WHOLE_RUN_TIMEOUT_MS from "./WholeRunTimeout";
 
 /** A cnx file whose header the run writes as `lib.h` */
 const LIB_CNX = `scope Lib {
@@ -148,7 +142,7 @@ i32 total() {
         expect(stale).toEqual(cold);
         expect(failed).toEqual([]);
       },
-      RUNS_TIMEOUT_MS,
+      WHOLE_RUN_TIMEOUT_MS,
     );
 
     it(
@@ -198,7 +192,7 @@ i32 total() {
         expect(stale).toEqual(cold);
         expect(failed).toEqual([]);
       },
-      RUNS_TIMEOUT_MS,
+      WHOLE_RUN_TIMEOUT_MS,
     );
 
     it(
@@ -233,7 +227,7 @@ i32 total() {
         expect(stale).toEqual(cold);
         expect(failed).toEqual([]);
       },
-      RUNS_TIMEOUT_MS,
+      WHOLE_RUN_TIMEOUT_MS,
     );
 
     it(
@@ -267,7 +261,7 @@ i32 total() {
         ).toEqual([]);
         expect(failed).toEqual([]);
       },
-      RUNS_TIMEOUT_MS,
+      WHOLE_RUN_TIMEOUT_MS,
     );
 
     it(
@@ -299,7 +293,7 @@ i32 total() {
         expect(cold.warnings).toContain(warning);
         expect(warm.warnings).toContain(warning);
       },
-      RUNS_TIMEOUT_MS,
+      WHOLE_RUN_TIMEOUT_MS,
     );
 
     it(
@@ -339,7 +333,7 @@ i32 total() {
           ),
         ).toEqual([]);
       },
-      RUNS_TIMEOUT_MS,
+      WHOLE_RUN_TIMEOUT_MS,
     );
   },
 );
@@ -439,7 +433,7 @@ describe.each([
       expect(again).toBe(snapshot);
       expect(stale).toBe(snapshot);
     },
-    RUNS_TIMEOUT_MS,
+    WHOLE_RUN_TIMEOUT_MS,
   );
 });
 
@@ -525,7 +519,7 @@ u8 extra() {
       ).toEqual([]);
       expect(outcome(warm)).toEqual(outcome(cold));
     },
-    RUNS_TIMEOUT_MS,
+    WHOLE_RUN_TIMEOUT_MS,
   );
 
   it(
@@ -551,7 +545,7 @@ u8 extra() {
       );
       expect(outcome(warm)).toEqual(outcome(cold));
     },
-    RUNS_TIMEOUT_MS,
+    WHOLE_RUN_TIMEOUT_MS,
   );
 
   it(
@@ -571,6 +565,6 @@ u8 extra() {
       expect(cold).toMatchObject({ success: true, errors: [] });
       expect(outcome(warm)).toEqual(outcome(cold));
     },
-    RUNS_TIMEOUT_MS,
+    WHOLE_RUN_TIMEOUT_MS,
   );
 });

@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 
 import Transpiler from "../Transpiler";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
+import WHOLE_RUN_TIMEOUT_MS from "./WholeRunTimeout";
 
 describe("where a source run is anchored (#1719)", () => {
   let base: string;
@@ -80,27 +81,33 @@ u8 preferred() {
       });
     }
 
-    it("are the same from any cwd", async () => {
-      const outputs: string[] = [];
-      for (const cwd of [
-        base,
-        project,
-        join(project, "src"),
-        join(base, "elsewhere", "deeper"),
-      ]) {
-        const main = await inDir(cwd, () => preview("main.cnx", MAIN));
-        const colors = await inDir(cwd, () =>
-          preview(join("drv", "colors.cnx"), COLORS),
-        );
-        expect(main.errors).toEqual([]);
-        expect(colors.errors).toEqual([]);
-        outputs.push(`${main.files[0]?.code}\n${colors.files[0]?.headerCode}`);
-      }
+    it(
+      "are the same from any cwd",
+      async () => {
+        const outputs: string[] = [];
+        for (const cwd of [
+          base,
+          project,
+          join(project, "src"),
+          join(base, "elsewhere", "deeper"),
+        ]) {
+          const main = await inDir(cwd, () => preview("main.cnx", MAIN));
+          const colors = await inDir(cwd, () =>
+            preview(join("drv", "colors.cnx"), COLORS),
+          );
+          expect(main.errors).toEqual([]);
+          expect(colors.errors).toEqual([]);
+          outputs.push(
+            `${main.files[0]?.code}\n${colors.files[0]?.headerCode}`,
+          );
+        }
 
-      expect(new Set(outputs).size).toBe(1);
-      // Eight full transpiles; past vitest's 5 s default when the machine is
-      // loaded (it timed out at a load average near 100, and passes alone).
-    }, 30_000);
+        expect(new Set(outputs).size).toBe(1);
+        // Eight full transpiles; past vitest's 5 s default when the machine is
+        // loaded (it timed out at a load average near 100, and passes alone).
+      },
+      WHOLE_RUN_TIMEOUT_MS,
+    );
 
     it("match what the CLI writes for the same file", async () => {
       const cli = await inDir(project, () =>
@@ -170,7 +177,7 @@ u8 preferred() {
       },
       // Four full transpiles per case. It took 963-3857 ms on CI and timed out
       // at 5176 ms on the loaded self-hosted runners, as the cwd test did.
-      30_000,
+      WHOLE_RUN_TIMEOUT_MS,
     );
   });
 

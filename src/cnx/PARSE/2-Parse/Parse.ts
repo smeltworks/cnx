@@ -7,6 +7,7 @@ import type ITranspileError from "../../types/ITranspileError";
 import type IRecoveredDeclarations from "./types/IRecoveredDeclarations";
 import invariant from "../../utils/invariant";
 import HeaderParser from "./HeaderParser";
+import EHeaderLanguage from "../1-Discover/types/EHeaderLanguage";
 import SourceSyntax from "./SourceSyntax";
 import type IParsedRecovery from "./types/IParsedRecovery";
 import type TParsedHeaderEntry from "./types/TParsedHeaderEntry";
@@ -141,11 +142,18 @@ class Parse {
   ): IParsedRecovery | null {
     if (recovered === null) return null;
     return {
-      slices: [...recovered.slices].map(([path, slice]) => ({
-        path,
-        parsed: slice.ownReading ? null : HeaderParser.parse(slice),
-        asC: HeaderParser.parseC(slice.text).syntax,
-      })),
+      slices: [...recovered.slices].map(([path, slice]) => {
+        const parsed = slice.ownReading ? null : HeaderParser.parse(slice);
+        return {
+          path,
+          parsed,
+          // A C slice's own parse is its parse as C, so it is parsed once
+          asC:
+            parsed !== null && parsed.language === EHeaderLanguage.C
+              ? parsed.syntax
+              : HeaderParser.parseC(slice.text).syntax,
+        };
+      }),
       macroNames: recovered.macroNames,
     };
   }

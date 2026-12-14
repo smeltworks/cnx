@@ -15,6 +15,7 @@ import { execFileSync } from "node:child_process";
 import Transpiler from "../Transpiler";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 import ToolchainDetector from "../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
+import WHOLE_RUN_TIMEOUT_MS from "./WholeRunTimeout";
 
 const DEVICE_H = `#ifndef DEVICE_H
 #define DEVICE_H
@@ -110,28 +111,36 @@ describe("a header reached through another file's include (#1725)", () => {
     };
   }
 
-  it("spells it from the file whose header is being written", async () => {
-    const headers = await headersOf("src", "lib", "../lib/a.cnx");
+  it(
+    "spells it from the file whose header is being written",
+    async () => {
+      const headers = await headersOf("src", "lib", "../lib/a.cnx");
 
-    for (const main of [headers.files, headers.source]) {
-      expect(main).toContain('#include "../lib/device.h"');
-      expect(main).toContain('#include "../lib/b.h"');
-      expect(main).not.toContain('#include "device.h"');
-      expect(main).not.toContain('#include "b.h"');
-    }
-    // Control: the file that wrote the spelling keeps it, as its own.
-    expect(headers.a).toContain('#include "device.h"');
-    expect(headers.a).toContain('#include "b.h"');
-  });
+      for (const main of [headers.files, headers.source]) {
+        expect(main).toContain('#include "../lib/device.h"');
+        expect(main).toContain('#include "../lib/b.h"');
+        expect(main).not.toContain('#include "device.h"');
+        expect(main).not.toContain('#include "b.h"');
+      }
+      // Control: the file that wrote the spelling keeps it, as its own.
+      expect(headers.a).toContain('#include "device.h"');
+      expect(headers.a).toContain('#include "b.h"');
+    },
+    WHOLE_RUN_TIMEOUT_MS,
+  );
 
-  it("control: in one directory the spelling is the same from every file", async () => {
-    const headers = await headersOf("flat", "flat", "a.cnx");
+  it(
+    "control: in one directory the spelling is the same from every file",
+    async () => {
+      const headers = await headersOf("flat", "flat", "a.cnx");
 
-    for (const main of [headers.files, headers.source]) {
-      expect(main).toContain('#include "device.h"');
-      expect(main).toContain('#include "b.h"');
-    }
-  });
+      for (const main of [headers.files, headers.source]) {
+        expect(main).toContain('#include "device.h"');
+        expect(main).toContain('#include "b.h"');
+      }
+    },
+    WHOLE_RUN_TIMEOUT_MS,
+  );
 });
 
 /**
@@ -150,45 +159,49 @@ describe("a quoted include spelled from the generated file (#2272)", () => {
     rmSync(project, { recursive: true, force: true });
   });
 
-  it("spells each header's includes from the header's directory", async () => {
-    mkdirSync(join(project, "lib"), { recursive: true });
-    writeFileSync(join(project, "lib", "device.h"), DEVICE_H);
-    writeFileSync(join(project, "lib", "b.cnx"), B_CNX);
-    writeFileSync(join(project, "lib", "a.cnx"), A_CNX);
-    const mainPath = join(project, "main.cnx");
-    writeFileSync(mainPath, mainIncluding("lib/a.cnx"));
+  it(
+    "spells each header's includes from the header's directory",
+    async () => {
+      mkdirSync(join(project, "lib"), { recursive: true });
+      writeFileSync(join(project, "lib", "device.h"), DEVICE_H);
+      writeFileSync(join(project, "lib", "b.cnx"), B_CNX);
+      writeFileSync(join(project, "lib", "a.cnx"), A_CNX);
+      const mainPath = join(project, "main.cnx");
+      writeFileSync(mainPath, mainIncluding("lib/a.cnx"));
 
-    const result = await new Transpiler(
-      {
-        target: "host",
-        input: mainPath,
-        outDir: join(project, "out", "src"),
-        headerOutDir: join(project, "out", "include"),
-        noCache: true,
-      },
-      NodeFileSystem.instance,
-    ).transpile({ kind: "files" });
-    expect(result.errors).toEqual([]);
-    const fileOf = (name: string) =>
-      result.files.find((f) => f.sourcePath === join(project, name));
+      const result = await new Transpiler(
+        {
+          target: "host",
+          input: mainPath,
+          outDir: join(project, "out", "src"),
+          headerOutDir: join(project, "out", "include"),
+          noCache: true,
+        },
+        NodeFileSystem.instance,
+      ).transpile({ kind: "files" });
+      expect(result.errors).toEqual([]);
+      const fileOf = (name: string) =>
+        result.files.find((f) => f.sourcePath === join(project, name));
 
-    // out/include/main.h
-    const main = fileOf("main.cnx")?.headerCode ?? "";
-    expect(main).toContain('#include "../../lib/device.h"');
-    expect(main).not.toContain('#include "device.h"');
-    expect(main).toContain('#include "lib/b.h"');
-    // out/include/lib/a.h: one spelling per header (#2271 review)
-    const a = fileOf("lib/a.cnx")?.headerCode ?? "";
-    expect(a).toContain('#include "../../../lib/device.h"');
-    expect(a).not.toContain('#include "device.h"');
-    expect(a).toContain('#include "b.h"');
-    // out/src/lib/a.c: its own C header too (#1746)
-    const aSource = fileOf("lib/a.cnx")?.code ?? "";
-    expect(aSource).toContain('#include "../../include/lib/a.h"');
-    expect(aSource).toContain('#include "../../include/lib/b.h"');
-    expect(aSource).toContain('#include "../../../lib/device.h"');
-    expect(aSource).not.toContain('#include "device.h"');
-  });
+      // out/include/main.h
+      const main = fileOf("main.cnx")?.headerCode ?? "";
+      expect(main).toContain('#include "../../lib/device.h"');
+      expect(main).not.toContain('#include "device.h"');
+      expect(main).toContain('#include "lib/b.h"');
+      // out/include/lib/a.h: one spelling per header (#2271 review)
+      const a = fileOf("lib/a.cnx")?.headerCode ?? "";
+      expect(a).toContain('#include "../../../lib/device.h"');
+      expect(a).not.toContain('#include "device.h"');
+      expect(a).toContain('#include "b.h"');
+      // out/src/lib/a.c: its own C header too (#1746)
+      const aSource = fileOf("lib/a.cnx")?.code ?? "";
+      expect(aSource).toContain('#include "../../include/lib/a.h"');
+      expect(aSource).toContain('#include "../../include/lib/b.h"');
+      expect(aSource).toContain('#include "../../../lib/device.h"');
+      expect(aSource).not.toContain('#include "device.h"');
+    },
+    WHOLE_RUN_TIMEOUT_MS,
+  );
 });
 
 // #1746: a quoted C header beside the `.cnx` is named from where each
@@ -282,6 +295,7 @@ scope Uart {
         includesOf(uart?.code).filter((line) => line.includes("device.h")),
       ).toHaveLength(1);
     },
+    WHOLE_RUN_TIMEOUT_MS,
   );
 
   it.skipIf(gcc === null).each(layouts)(
@@ -290,5 +304,6 @@ scope Uart {
       const result = await transpile(outDir, headerOutDir);
       compilesAlone(result.outputFiles);
     },
+    WHOLE_RUN_TIMEOUT_MS,
   );
 });
