@@ -11,6 +11,11 @@ interface IDefinitionNeed {
   readonly place: TDefinitionPlace;
   /** The part, by path: `""` for the whole place, a field's path in a struct */
   readonly path: string;
+  /**
+   * The value the read reads whole, by path: the struct whose field it
+   * names, or the part itself -- what an error names as not fully defined
+   */
+  readonly value: string;
   /** In the function itself: the read, or the call that leads to it */
   readonly at: ISourceSpan;
   readonly read: IDefinitionRead;

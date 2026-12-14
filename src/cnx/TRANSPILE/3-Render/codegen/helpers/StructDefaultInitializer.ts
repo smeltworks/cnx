@@ -95,9 +95,8 @@ class StructDefaultInitializer {
 
   /**
    * Each field of `structName` whose default is not zero, as its value is
-   * written, in declaration order: a declaration's default lists them, and
-   * a struct initializer writes each one it leaves out (ADR-029, ADR-017,
-   * ADR-044), so the two cannot disagree on what a field holds.
+   * written, in declaration order: what a declaration's default lists
+   * (ADR-029, ADR-017, ADR-044).
    */
   static fieldDefaults(
     structName: string,

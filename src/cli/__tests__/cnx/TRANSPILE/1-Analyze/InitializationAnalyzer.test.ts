@@ -11,6 +11,8 @@ import { CnxParser } from "../../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
 import InitializationAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/InitializationAnalyzer";
 import ProgramLowering from "../../../../../cnx/PARSE/2-Parse/ProgramLowering";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
 import TranspileState from "../../../../../cnx/TRANSPILE/TranspileState";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
@@ -136,7 +138,7 @@ describe("InitializationAnalyzer", () => {
       // SHOULD have an error - cnx struct is NOT initialized
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].code).toBe("E0381");
-      expect(errors[0].variable).toContain("value");
+      expect(errors[0].message).toContain("'s.value'");
     });
 
     it("should not flag C++ struct variables as uninitialized", () => {
@@ -478,7 +480,7 @@ describe("InitializationAnalyzer", () => {
         found(
           `struct P {\n  u8 x;\n  u8 y;\n}\nvoid main() {\n  mut P p;\n  p.x[0] <- true;\n  u8 v <- p.y;\n}`,
         ),
-      ).toEqual([["E0381", "p.y", 8]]);
+      ).toEqual([["E0381", "p", 8]]);
     });
 
     it("does not read an array for its .length", () => {
@@ -642,7 +644,9 @@ describe("InitializationAnalyzer", () => {
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
-      expect(errors[0].variable).toContain("p.y");
+      expect(errors[0].message).toBe(
+        "use of 'p.y' before 'p' is fully defined: 'p.y' is not written",
+      );
     });
 
     it("should recognize struct parameter fields as initialized", () => {
@@ -710,7 +714,9 @@ describe("InitializationAnalyzer", () => {
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
-      expect(errors[0].variable).toContain("v.z");
+      expect(errors[0].message).toBe(
+        "use of 'v.z' before 'v' is fully defined: 'v.z' is not written",
+      );
     });
   });
 
@@ -920,7 +926,7 @@ describe("InitializationAnalyzer", () => {
         ProgramLowering.program(tree, null),
       );
 
-      expect(errors.map((error) => error.variable)).toEqual(["p.x"]);
+      expect(errors.map((error) => error.variable)).toEqual(["p"]);
     });
   });
 
@@ -1085,9 +1091,7 @@ describe("InitializationAnalyzer", () => {
         ProgramLowering.program(tree, null),
       );
 
-      expect(errors.map((error) => error.variable)).toEqual([
-        "globalConfig.timeout",
-      ]);
+      expect(errors.map((error) => error.variable)).toEqual(["globalConfig"]);
     });
   });
 
@@ -1149,7 +1153,8 @@ describe("InitializationAnalyzer", () => {
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
-      expect(errors[0].variable).toContain("p.x");
+      expect(errors[0].message).toContain("'p.x'");
+      expect(errors[0].variable).toBe("p");
     });
 
     it("should not flag compound assignment on initialized struct field", () => {
@@ -1577,7 +1582,7 @@ describe("InitializationAnalyzer", () => {
           `${array}\n          u32 r <- stages[1].handler();`,
         );
         expect(errorsOf(code).map((e) => [e.code, e.variable])).toEqual([
-          ["E0381", "stages[1].handler"],
+          ["E0381", "stages[1]"],
         ]);
       },
     );
@@ -1602,7 +1607,7 @@ describe("InitializationAnalyzer", () => {
     it("flags a callback inside a nested struct field before assignment (E0381)", () => {
       const code = HOLDER.replace("READ", "u32 r <- h.inner.handler();");
       expect(errorsOf(code).map((e) => [e.code, e.variable])).toEqual([
-        ["E0381", "h.inner.handler"],
+        ["E0381", "h"],
       ]);
     });
 
@@ -1610,9 +1615,7 @@ describe("InitializationAnalyzer", () => {
       const errors = errorsOf(
         HOLDER.replace("READ", "u32 c <- h.inner.count;"),
       );
-      expect(errors.map((e) => [e.code, e.variable])).toEqual([
-        ["E0381", "h.inner.count"],
-      ]);
+      expect(errors.map((e) => [e.code, e.variable])).toEqual([["E0381", "h"]]);
     });
 
     it("flags a nested struct read whole before assignment, though its default covers every field (E0381)", () => {
@@ -1627,7 +1630,7 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       expect(errorsOf(code).map((e) => [e.code, e.variable])).toEqual([
-        ["E0381", "o.inner.handler"],
+        ["E0381", "o"],
       ]);
     });
   });
@@ -1670,10 +1673,30 @@ describe("InitializationAnalyzer", () => {
           return a + b + c + d + e + f;
         }
       `;
-      expect(undefinedReads(code)).toEqual([
-        "E0381 rack.first.width",
-        "E0381 rack.spare[0].width",
-      ]);
+      // Each read uses all of `rack`, whose two left-out bounded fields
+      // are the parts not written
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      );
+      expect(errors.map((error) => error.variable)).toEqual(
+        Array(6).fill("rack"),
+      );
+      expect(new Set(errors.map((error) => error.message))).toEqual(
+        new Set(
+          [
+            "count",
+            "first.tag",
+            "first.width",
+            "spare[1].tag",
+            "spare[1].width",
+            "spare[0].width",
+          ].map(
+            (field) =>
+              `use of 'rack.${field}' before 'rack' is fully defined: 'rack.first.width' and 'rack.spare[0].width' are not written`,
+          ),
+        ),
+      );
     });
 
     it("defines an element's field where that element's initializer writes it", () => {
@@ -1685,7 +1708,7 @@ describe("InitializationAnalyzer", () => {
           return listed[0].width + filled[1].width + partly[0].width + partly[1].width;
         }
       `;
-      expect(undefinedReads(code)).toEqual(["E0381 partly[1].width"]);
+      expect(undefinedReads(code)).toEqual(["E0381 partly[1]"]);
     });
 
     it("reads a place written with this., global. or its scope's name", () => {
@@ -1727,10 +1750,7 @@ describe("InitializationAnalyzer", () => {
           Slot inner <- fixed;
         }
       `;
-      expect(undefinedReads(code)).toEqual([
-        "E0381 fixed.width",
-        "E0381 fixed.width",
-      ]);
+      expect(undefinedReads(code)).toEqual(["E0381 fixed", "E0381 fixed"]);
     });
 
     it("starts each initializer from the declarations, not a function's writes", () => {
@@ -1786,7 +1806,7 @@ describe("InitializationAnalyzer", () => {
           return slots[0].width + slots[1].width + slots[2].width + whole[1].width;
         }
       `;
-      expect(undefinedReads(code)).toEqual(["E0381 slots[2].width"]);
+      expect(undefinedReads(code)).toEqual(["E0381 slots[2]"]);
     });
 
     it("defines the parts under a member written whole, except those its initializer leaves out", () => {
@@ -1801,7 +1821,17 @@ describe("InitializationAnalyzer", () => {
           return a + b + copy.tag;
         }
       `;
-      expect(undefinedReads(code)).toEqual(["E0381 rack.first.width"]);
+      // `rack.first.width` is defined by its write; the spare widths the
+      // initializer leaves out are not, so `rack` is used undefined
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      ).map((error) => error.message);
+      expect(errors).toEqual([
+        "use of 'rack.first.width' before 'rack' is fully defined: 'rack.first.width', 'rack.spare[0].width' and 'rack.spare[1].width' are not written",
+        "use of 'rack.first.width' before 'rack' is fully defined: 'rack.spare[0].width' and 'rack.spare[1].width' are not written",
+        "use of 'rack.first' before 'rack' is fully defined: 'rack.spare[0].width' and 'rack.spare[1].width' are not written",
+      ]);
     });
 
     it("defines a constant index's element only, and everything through a whole write", () => {
@@ -1882,7 +1912,7 @@ describe("InitializationAnalyzer", () => {
           slots[0] <- { tag: 3 };
           return slots[0].width;
         }`,
-        ["E0381 slots[0].width"],
+        ["E0381 slots[0]"],
       ],
       [
         "a ternary's arm that leaves the field out",
@@ -1890,7 +1920,7 @@ describe("InitializationAnalyzer", () => {
           Slot pick <- (flag = true) ? { tag: 1 } : { width: 5, tag: 2 };
           return pick.width;
         }`,
-        ["E0381 pick.width"],
+        ["E0381 pick"],
       ],
       [
         "a replacement in an if with no else",
@@ -1901,7 +1931,7 @@ describe("InitializationAnalyzer", () => {
           }
           return slot.width;
         }`,
-        ["E0381 slot.width"],
+        ["E0381 slot"],
       ],
       [
         "a replacement in a for loop that may not run",
@@ -1912,7 +1942,7 @@ describe("InitializationAnalyzer", () => {
           }
           return slot.width;
         }`,
-        ["E0381 slot.width"],
+        ["E0381 slot"],
       ],
       [
         "a while loop's condition, read again after its body",
@@ -1925,7 +1955,7 @@ describe("InitializationAnalyzer", () => {
           }
           return turns;
         }`,
-        ["E0381 slot.width"],
+        ["E0381 slot"],
       ],
       [
         "a for header's declaration, read at the condition",
@@ -1991,7 +2021,7 @@ describe("InitializationAnalyzer", () => {
           }
           return 0;
         }`,
-        ["E0381 slot.width"],
+        ["E0381 slot"],
       ],
       // Devin review of #2746: an initializer in a loop that writes every element
       [
@@ -2003,7 +2033,7 @@ describe("InitializationAnalyzer", () => {
           }
           return slots[0].width;
         }`,
-        ["E0381 slots[0].width"],
+        ["E0381 slots[0]"],
       ],
       [
         "a loop fill that leaves the field out in an if with no else",
@@ -2017,7 +2047,7 @@ describe("InitializationAnalyzer", () => {
           }
           return slots[0].width;
         }`,
-        ["E0381 slots[0].width"],
+        ["E0381 slots[0]"],
       ],
       [
         "a loop fill that leaves the field out in a while",
@@ -2033,7 +2063,7 @@ describe("InitializationAnalyzer", () => {
           }
           return slots[0].width;
         }`,
-        ["E0381 slots[0].width"],
+        ["E0381 slots[0]"],
       ],
       [
         "a loop fill that writes the field, then leaves it out",
@@ -2045,7 +2075,7 @@ describe("InitializationAnalyzer", () => {
           }
           return slots[0].width;
         }`,
-        ["E0381 slots[0].width"],
+        ["E0381 slots[0]"],
       ],
       [
         "loop fill arms that leave the field out last in one",
@@ -2062,7 +2092,7 @@ describe("InitializationAnalyzer", () => {
           }
           return slots[0].width;
         }`,
-        ["E0381 slots[0].width"],
+        ["E0381 slots[0]"],
       ],
     ])("reports %s", (_label, body, expected) => {
       expect(undefinedReads(structs + body)).toEqual(expected);
@@ -2348,7 +2378,7 @@ void main() {
   mut Named n;
   u32 count <- n.name.value_char_count;
 }`,
-        [["E0381", "n.name", 6]],
+        [["E0381", "n", 6]],
       ],
       [
         "a character write to a string field defines nothing; a whole write does",
@@ -2364,7 +2394,7 @@ void main() {
   n.name <- "ab";
   u8 again <- n.name[0];
 }`,
-        [["E0381", "n.name", 9]],
+        [["E0381", "n", 9]],
       ],
       [
         "a parenthesized argument names its place, and its subscript is read",
@@ -2384,7 +2414,7 @@ void main() {
 }`,
         [
           ["E0381", "i", 10],
-          ["E0381", "cells[1].x", 13],
+          ["E0381", "cells[1]", 13],
         ],
       ],
     ])("%s", (_case, code, expected) => {
@@ -2504,8 +2534,136 @@ u32 main() {
     });
   });
 
-  // #2746: E0381 names the part a read reaches that is not defined, as a
-  // bounded place's has, rather than the variable that holds it
+  // #2746: E0381 names the value a read uses -- an element a constant index
+  // names, or else the array or struct the read reaches into -- and each part
+  // of it not yet written (ADR-015: a struct is used once all of it is)
+  // ADR-015: a C union's members share one storage, so it is one part
+  describe("a C union", () => {
+    it("is written by a write of any member, and read by a read of any", () => {
+      const table = new SymbolTable();
+      table.addCSymbols(
+        CResolver.resolve(
+          HeaderParser.parseC(
+            "typedef union { int i; float f; } Value; typedef struct { Value v; int n; } Box;",
+          ).syntax!,
+          "api.h",
+          table,
+        ).symbols,
+      );
+      const code = `u32 run() {
+  mut Value v;
+  v.i <- 1;
+  f32 value <- v.f;
+  mut Box b;
+  b.v.f <- 2.0;
+  i32 early <- b.n;
+  return 0;
+}`;
+      expect(
+        analyzeAlone(
+          contextFor(code, table),
+          ProgramLowering.program(parse(code), null),
+        ).map((error) => error.message),
+      ).toEqual([
+        "use of 'b.n' before 'b' is fully defined: 'b.n' is not written",
+      ]);
+    });
+  });
+
+  // ADR-015: a call through a callback value is a call of each function the
+  // value may hold -- each the run names as a value with its signature
+  describe("a call through a callback value", () => {
+    const reads = (code: string) =>
+      analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      ).map((error) => [error.variable, error.span.line]);
+    const SLOT = `mut u8 ticks;
+void onTick() {
+  ticks <- 1;
+}
+void idle() {
+}
+struct Slot { onTick handler; u8 tag; }`;
+
+    it.each([
+      [
+        "defines what the function it holds defines",
+        `${SLOT}
+u32 main() {
+  mut Slot slot;
+  slot.handler <- onTick;
+  slot.tag <- 3;
+  slot.handler();
+  return ticks;
+}`,
+        [],
+      ],
+      [
+        "defines only what every function it may hold defines",
+        `${SLOT}
+u32 main() {
+  mut Slot slot;
+  slot.handler <- onTick;
+  slot.tag <- 3;
+  slot.handler <- idle;
+  slot.handler();
+  return ticks;
+}`,
+        [["ticks", 14]],
+      ],
+      [
+        "defines nothing where the run names no function as a value",
+        `mut u8 ticks;
+void onTick() {
+  ticks <- 1;
+}
+struct Slot { onTick handler; u8 tag; }
+u32 run(Slot slot) {
+  slot.handler();
+  return ticks;
+}`,
+        [["ticks", 8]],
+      ],
+      [
+        "hands a mut argument to the function it holds",
+        `void fill(mut u8 out) {
+  out <- 4;
+}
+struct Filler { fill run; }
+u32 main() {
+  Filler f <- { run: fill };
+  mut u8 v;
+  f.run(v);
+  return v;
+}`,
+        [],
+      ],
+      [
+        "checks what any function it may hold needs",
+        `mut u8 seen;
+void count() {
+  seen +<- 1;
+}
+void other() {
+}
+struct Hook { count run; }
+u32 main() {
+  Hook h <- { run: other };
+  Hook g <- { run: count };
+  h.run();
+  return 0;
+}`,
+        [
+          ["seen", 3],
+          ["seen", 11],
+        ],
+      ],
+    ])("%s", (_case, code, expected) => {
+      expect(reads(code)).toEqual(expected);
+    });
+  });
+
   describe("the part E0381 names", () => {
     const messages = (body: string) => {
       const code = `struct Pair { u32 a; u32 b; }
@@ -2527,17 +2685,27 @@ ${body}
       [
         "an element read at a run-time index",
         "  mut u8[4] a;\n  a[0] <- 1;\n  return a[i];",
-        [["a[1]", "use of 'a[i]' reads 'a[1]' before it is defined"]],
+        [
+          [
+            "a",
+            "use of 'a[i]' before 'a' is fully defined: 'a[1]', 'a[2]' and 'a[3]' are not written",
+          ],
+        ],
       ],
       [
         "a field of an element",
         "  mut Pair[2] ps;\n  ps[0].a <- 1;\n  return ps[0].b;",
-        [["ps[0].b", "use of uninitialized variable 'ps[0].b'"]],
+        [
+          [
+            "ps[0]",
+            "use of 'ps[0].b' before 'ps[0]' is fully defined: 'ps[0].b' is not written",
+          ],
+        ],
       ],
       [
         "a struct read whole, one field not defined",
         "  mut Pair p;\n  p.a <- 1;\n  Pair q <- p;\n  return q.a;",
-        [["p.b", "use of 'p' reads 'p.b' before it is defined"]],
+        [["p", "use of 'p' before it is fully defined: 'p.b' is not written"]],
       ],
       [
         "a variable nothing defines",
@@ -2545,15 +2713,35 @@ ${body}
         [["x", "use of uninitialized variable 'x'"]],
       ],
       [
-        "a field defined before it is read",
+        "a field written, read before the struct is",
         "  mut Pair p;\n  p.a <- 1;\n  return p.a;",
+        [
+          [
+            "p",
+            "use of 'p.a' before 'p' is fully defined: 'p.b' is not written",
+          ],
+        ],
+      ],
+      [
+        "a field read once every field is written",
+        "  mut Pair p;\n  p.a <- 1;\n  p.b <- 2;\n  return p.a;",
         [],
+      ],
+      [
+        "a field of a struct nothing has written",
+        "  mut Pair p;\n  return p.a;",
+        [
+          [
+            "p",
+            "use of 'p.a' before 'p' is defined: 'p.a' and 'p.b' are not written",
+          ],
+        ],
       ],
     ])("%s", (_case, body, expected) => {
       expect(messages(body)).toEqual(expected);
     });
 
-    it("reports a global read at a run-time index once, at its first undefined element", () => {
+    it("reports a global read at a run-time index once, naming the array", () => {
       const code = `mut u8[4] buffer;
 u32 main(u32 i) {
   return buffer[i];
@@ -2563,12 +2751,7 @@ u32 main(u32 i) {
           contextFor(code),
           ProgramLowering.program(parse(code), null),
         ).map((error) => [error.variable, error.message]),
-      ).toEqual([
-        [
-          "buffer[0]",
-          "use of 'buffer[i]' reads 'buffer[0]' before it is defined",
-        ],
-      ]);
+      ).toEqual([["buffer", "use of 'buffer[i]' before 'buffer' is defined"]]);
     });
   });
 

@@ -3045,7 +3045,7 @@ class CodeGenWalker {
           : this.renderExpression(field.value);
       return { fieldName, value };
     });
-    const fields = this.withOmittedDefaults(typeName, written);
+    const fields = this.inDeclarationOrder(typeName, written);
     if (this.filePlan.builtStructInitializers.has(expr)) {
       return this.builtStructInitializer(castType, fields, copied, narrowed);
     }
@@ -3062,30 +3062,35 @@ class CodeGenWalker {
   }
 
   /**
-   * The fields a struct initializer writes, each one it leaves out whose
-   * default is not zero included: a callback its function (ADR-029, never
-   * null), an enum its zero enumerator (ADR-017) and a bounded field its
-   * low (ADR-044), as a declaration without an initializer holds them. C
-   * zero-fills every other field. The list is in declaration order, which
+   * The fields a struct initializer writes, in declaration order, which
    * C++'s designated initializers require. A written name the struct does
    * not declare is kept, after them, so the compiler still rejects it.
+   *
+   * ADR-015: an initializer gives every field a value. 2.1 rejects one that
+   * leaves a field out of a struct whose fields it can see (E0965), so no
+   * field reaches here unwritten whose default is not zero: a callback's
+   * function (ADR-029), an enum's zero enumerator (ADR-017) or a bounded
+   * field's low (ADR-044). C would zero-fill it, which is none of those.
    */
-  private withOmittedDefaults(
+  private inDeclarationOrder(
     structName: string,
     written: readonly { readonly fieldName: string; readonly value: string }[],
   ): { readonly fieldName: string; readonly value: string }[] {
     const declared = this.host.state.symbols!.structFields.get(structName);
-    const defaults = this.host.renderStructFieldDefaults(structName);
-    if (declared === undefined || defaults.size === 0) return [...written];
+    if (declared === undefined) return [...written];
     const byName = new Map(written.map((field) => [field.fieldName, field]));
-    const inOrder = [...declared.keys()].flatMap((fieldName) => {
-      const field = byName.get(fieldName);
-      if (field !== undefined) return [field];
-      const value = defaults.get(fieldName);
-      return value === undefined ? [] : [{ fieldName, value }];
-    });
+    const omitted = this.host
+      .structFieldsWithDefaults(structName)
+      .filter((fieldName) => !byName.has(fieldName));
+    invariant(
+      omitted.length === 0,
+      `E0965 rejects an initializer for '${structName}' that leaves out ${omitted.join(", ")} in pass 2.1, before this runs`,
+    );
     return [
-      ...inOrder,
+      ...[...declared.keys()].flatMap((fieldName) => {
+        const field = byName.get(fieldName);
+        return field === undefined ? [] : [field];
+      }),
       ...written.filter((field) => !declared.has(field.fieldName)),
     ];
   }

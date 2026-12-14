@@ -110,6 +110,61 @@ describe("VariableParts (ADR-015)", () => {
     });
   });
 
+  describe("summarize", () => {
+    const undefinedOf =
+      (...parts: string[]) =>
+      (part: string) =>
+        parts.includes(part);
+
+    it("names each field of a struct nothing has written", () => {
+      expect(
+        VariableParts.summarize("", ["a", "b"], undefinedOf("a", "b")),
+      ).toEqual(["a", "b"]);
+    });
+
+    it("names a member all of whose parts are unwritten by the member", () => {
+      expect(
+        VariableParts.summarize(
+          "",
+          ["inner.x", "inner.y", "n"],
+          undefinedOf("inner.x", "inner.y", "n"),
+        ),
+      ).toEqual(["inner", "n"]);
+    });
+
+    it("names the parts of a member some of which are written", () => {
+      expect(
+        VariableParts.summarize(
+          "",
+          ["inner.x", "inner.y", "n"],
+          undefinedOf("inner.y"),
+        ),
+      ).toEqual(["inner.y"]);
+    });
+
+    it("summarizes under a unit, an element of an array", () => {
+      expect(
+        VariableParts.summarize(
+          "[1]",
+          ["[0].a", "[0].b", "[1].a", "[1].b"],
+          undefinedOf("[1].b", "[0].a"),
+        ),
+      ).toEqual(["[1].b"]);
+    });
+  });
+
+  describe("commonPath", () => {
+    it.each([
+      [[], ""],
+      [["a.b", "a.c"], "a"],
+      [["[0].x", "[0].x"], "[0].x"],
+      [["[*]", "[0]"], ""],
+      [[""], ""],
+    ])("of %j is %j", (paths, common) => {
+      expect(VariableParts.commonPath(paths)).toBe(common);
+    });
+  });
+
   describe("declaredType", () => {
     it("wraps an element type in the dimensions 1.3 recorded apart", () => {
       expect(VariableParts.declaredType(U8, [4, "N"])).toEqual({

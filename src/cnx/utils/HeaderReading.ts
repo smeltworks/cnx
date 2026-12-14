@@ -105,6 +105,19 @@ class HeaderReading {
    * typedef, its element's reading, as `typedef uint16_t buf_t[4]` is read one
    * `uint16_t` at a time; else the type's own
    */
+  /**
+   * Whether the reading names a C union, whose members share one storage:
+   * a value gives one of them, and a write of one is a write of all of it
+   */
+  static isUnion(reading: IHeaderTypeReading | null | undefined): boolean {
+    const declaration = reading?.declaration ?? null;
+    return (
+      declaration?.kind === "struct" &&
+      "isUnion" in declaration &&
+      declaration.isUnion
+    );
+  }
+
   static elementOf(reading: IHeaderTypeReading): IHeaderTypeReading {
     return reading.each ?? reading;
   }

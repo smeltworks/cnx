@@ -85,11 +85,10 @@ interface IOrchestrator extends IPlanQueries {
   ): string | null;
 
   /**
-   * Each field of a struct whose default is not zero, as written, in
-   * declaration order: what a struct initializer writes for a field it
-   * leaves out, so it holds what a declaration without one would
+   * The fields of a struct whose default is not zero, in declaration order:
+   * the ones no struct initializer may leave out (ADR-015, E0965)
    */
-  renderStructFieldDefaults(structName: string): ReadonlyMap<string, string>;
+  structFieldsWithDefaults(structName: string): readonly string[];
 
   // === Expression Analysis ===
 

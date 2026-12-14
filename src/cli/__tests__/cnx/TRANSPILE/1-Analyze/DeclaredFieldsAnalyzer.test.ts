@@ -4,7 +4,7 @@ import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
 import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
 import CppResolver from "../../../../../cnx/PARSE/3-Declare/cpp/index";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
-import UndeclaredFieldAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/UndeclaredFieldAnalyzer";
+import DeclaredFieldsAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/DeclaredFieldsAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
@@ -18,7 +18,7 @@ const diagnostics = (source: string, symbolTable?: SymbolTable) => {
     symbolTable,
     cppMode: false,
   });
-  return new UndeclaredFieldAnalyzer(
+  return new DeclaredFieldsAnalyzer(
     built.context,
     ValuePositions.of(built.syntax, built.context),
   ).analyze(built.syntax);
@@ -57,7 +57,7 @@ struct Holder { Flags flags; u8 length; }`;
 const inMain = (body: string): string =>
   `${DECLS}\nu8 main() {\n    ${body}\n    return 0;\n}`;
 
-describe("UndeclaredFieldAnalyzer", () => {
+describe("DeclaredFieldsAnalyzer", () => {
   it.each([
     ["an initializer's declared fields", "Inner i <- { a: 1 };"],
     [
@@ -78,7 +78,7 @@ describe("UndeclaredFieldAnalyzer", () => {
     ],
     [
       "a member of an array of structs, E0927's",
-      "Outer o <- { list: [{ a: 1 }*] }; u8 v <- o.list.z;",
+      "Outer o <- { inner: { a: 1 }, list: [{ a: 1 }*] }; u8 v <- o.list.z;",
     ],
     ["a member of a type's name, E0897's", "u8 v <- Inner.z;"],
   ])("accepts %s", (_, body) => {
@@ -89,20 +89,20 @@ describe("UndeclaredFieldAnalyzer", () => {
     ["an initializer's field", "Inner i <- { a: 1, z: 2 };", "6:23"],
     [
       "a nested initializer's field",
-      "Outer o <- { inner: { a: 1, z: 2 } };",
+      "Outer o <- { inner: { a: 1, z: 2 }, list: [{ a: 3 }*] };",
       "6:32",
     ],
     [
       "a field of a list's element",
-      "Outer o <- { list: [{ a: 1, z: 2 }*] };",
+      "Outer o <- { list: [{ a: 1, z: 2 }*], inner: { a: 3 } };",
       "6:32",
     ],
     ["a read", "Inner i <- { a: 1 }; u8 v <- i.z;", "6:34"],
     ["a write", "mut Inner i <- { a: 1 }; i.z <- 2;", "6:30"],
     [
       "a field of an element of a field",
-      "Outer o <- { list: [{ a: 1 }*] }; u8 v <- o.list[0].z;",
-      "6:55",
+      "Outer o <- { list: [{ a: 1 }*], inner: { a: 3 } }; u8 v <- o.list[0].z;",
+      "6:72",
     ],
   ])("rejects %s", (_, body, at) => {
     expect(errors(inMain(body))).toEqual([`${at} 'Inner' has no field 'z'`]);
@@ -110,8 +110,12 @@ describe("UndeclaredFieldAnalyzer", () => {
 
   it("reports a chain once, at its first undeclared field", () => {
     expect(
-      errors(inMain("Outer o <- { inner: { a: 1 } }; u8 v <- o.missing.a;")),
-    ).toEqual(["6:45 'Outer' has no field 'missing'"]);
+      errors(
+        inMain(
+          "Outer o <- { inner: { a: 1 }, list: [{ a: 2 }*] }; u8 v <- o.missing.a;",
+        ),
+      ),
+    ).toEqual(["6:64 'Outer' has no field 'missing'"]);
   });
 
   it("names a scope's struct by its cnx name", () => {
@@ -164,5 +168,103 @@ u8 main() {
       true,
     );
     expect(errors(readsMember("total"), table)).toEqual([]);
+  });
+
+  // ADR-015: a struct is given all of its value, or none of it
+  describe("a struct given part of its value", () => {
+    const PAIR = `struct Pair { u8 a; u8 b; }
+struct Wide { u8 a; u8 b; u8 c; }
+struct Nest { Pair inner; u8 n; }`;
+    const coded = (source: string) =>
+      diagnostics(source).map(
+        (e) => `${e.code} ${e.span.line}:${e.span.column} ${e.message}`,
+      );
+    const inRun = (body: string) =>
+      `${PAIR}\nu8 run() {\n    ${body}\n    return 0;\n}`;
+
+    it.each([
+      [
+        "an initializer that leaves a field out",
+        "mut Pair q <- { a: 1 };",
+        ["E0965 5:18 struct initializer for 'Pair' leaves out 'b'"],
+      ],
+      [
+        "one that leaves several out, each named",
+        "Wide w <- { b: 1 };",
+        ["E0965 5:14 struct initializer for 'Wide' leaves out 'a' and 'c'"],
+      ],
+      [
+        "a nested initializer, and the one holding it",
+        "Nest n <- { inner: { a: 1 } };",
+        [
+          "E0965 5:14 struct initializer for 'Nest' leaves out 'n'",
+          "E0965 5:23 struct initializer for 'Pair' leaves out 'b'",
+        ],
+      ],
+      [
+        "an element of a list",
+        "Pair[2] ps <- [{ a: 1, b: 2 }, { b: 3 }];",
+        ["E0965 5:35 struct initializer for 'Pair' leaves out 'a'"],
+      ],
+      [
+        "a value written to a field",
+        "mut Nest n <- { inner: { a: 1, b: 2 }, n: 3 }; n.inner <- { a: 4 };",
+        ["E0965 5:62 struct initializer for 'Pair' leaves out 'b'"],
+      ],
+    ])("reports %s (E0965)", (_, body, expected) => {
+      expect(coded(inRun(body))).toEqual(expected);
+    });
+
+    it.each([
+      ["every field given", "Pair p <- { a: 1, b: 2 };"],
+      ["every field, in another order", "Pair p <- { b: 2, a: 1 };"],
+      [
+        "a mut struct written a field at a time",
+        "mut Pair p; p.a <- 1; p.b <- 2;",
+      ],
+      ["a copy of a whole struct", "Pair p <- { a: 1, b: 2 }; Pair q <- p;"],
+    ])("accepts %s", (_, body) => {
+      expect(coded(inRun(body))).toEqual([]);
+    });
+
+    it("reports a read-only struct with no initializer, in a function, a scope and the file (E0966)", () => {
+      const source = `${PAIR}
+Pair origin;
+mut Pair moving;
+scope Store {
+    Pair kept;
+}
+u8 run() {
+    Wide w;
+    mut Pair written;
+    written.a <- 1;
+    written.b <- 2;
+    return w.a + written.a;
+}`;
+      expect(coded(source)).toEqual([
+        "E0966 4:0 read-only 'origin' has no initializer, so its fields 'a' and 'b' of 'Pair' are never written",
+        "E0966 7:4 read-only 'kept' has no initializer, so its fields 'a' and 'b' of 'Pair' are never written",
+        "E0966 10:9 read-only 'w' has no initializer, so its fields 'a', 'b' and 'c' of 'Wide' are never written",
+      ]);
+    });
+
+    it("reports a header struct given part of its value, but not a union, which holds one member", () => {
+      const table = header(
+        "typedef struct { int a; int b; } Point; typedef union { int i; float f; } Value;",
+      );
+      const source = `u8 main() {
+    Point p <- { a: 1 };
+    Value v <- { i: 1 };
+    Point none;
+    Value unset;
+    return 0;
+}`;
+      expect(
+        diagnostics(source, table).map((e) => `${e.code} ${e.message}`),
+      ).toEqual([
+        "E0965 struct initializer for 'Point' leaves out 'b'",
+        "E0966 read-only 'none' has no initializer, so its fields 'a' and 'b' of 'Point' are never written",
+      ]);
+    });
   });
 });

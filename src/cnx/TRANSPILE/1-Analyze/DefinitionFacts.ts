@@ -5,7 +5,12 @@
  *
  * An entry point is a function no cnx call in the run reaches, or one used as
  * a value: a callback, an ISR, `main`, a library's uncalled function. No
- * function is one by its name. Each function's facts come from one walk of
+ * function is one by its name.
+ *
+ * A call through a callback value is a call of each function the value may
+ * hold: each the run uses as a value with the callback type's signature
+ * (ADR-029). It needs what any of them needs, and defines what every one of
+ * them defines, as one function needs and defines along each way out. Each function's facts come from one walk of
  * its body, in its own file, the first time a caller or its own file asks.
  *
  * A call that reaches a function whose walk is under way -- recursion, which
@@ -21,6 +26,8 @@ import DeclarationParts from "../../utils/DeclarationParts";
 import OperandTyper from "../../utils/OperandTyper";
 import FunctionReference from "./helpers/FunctionReference";
 import DefinedFunction from "./helpers/DefinedFunction";
+import CallbackSignature from "./helpers/CallbackSignature";
+import type IDefinitionExit from "./types/IDefinitionExit";
 import InitializationAnalyzer from "./InitializationAnalyzer";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type IFunctionDeclarationSyntax from "../../types/syntax/IFunctionDeclarationSyntax";
@@ -59,6 +66,9 @@ class DefinitionFacts implements IDefinitionFacts {
   private readonly called = new Set<string>();
 
   private readonly usedAsValue = new Set<string>();
+
+  /** Each function the run names as a value, which a callback value may hold */
+  private readonly values = new Map<string, IFunctionSymbol>();
 
   private readonly settled = new Map<string, IFunctionDefinitions>();
 
@@ -110,6 +120,53 @@ class DefinitionFacts implements IDefinitionFacts {
     }
     const defined = this.functions.get(name);
     return defined === undefined ? null : this.walk(name, defined);
+  }
+
+  ofCallback(type: IFunctionSymbol): IFunctionDefinitions | null {
+    this.indexAll();
+    const held = [...this.values.values()].filter((value) =>
+      CallbackSignature.matches(type, value),
+    );
+    if (held.length === 0) return null;
+    return DefinitionFacts.anyOf(
+      held.map((value) => this.of(value) ?? NO_FACTS),
+    );
+  }
+
+  /**
+   * The facts of a call of any one of several functions: every need of each,
+   * a part defined where each defines it, and undefined where any leaves it so
+   */
+  private static anyOf(
+    all: readonly IFunctionDefinitions[],
+  ): IFunctionDefinitions {
+    const exitId = (exit: IDefinitionExit): string =>
+      `${JSON.stringify(exit.place)}#${exit.path}`;
+    const exits = new Map<string, IDefinitionExit>();
+    const definedBy = new Map<string, number>();
+    for (const facts of all) {
+      const defines = new Set<string>();
+      for (const exit of facts.exits) {
+        const id = exitId(exit);
+        if (!exit.defined) {
+          exits.set(id, exit);
+          continue;
+        }
+        defines.add(id);
+        if (!exits.has(id)) exits.set(id, exit);
+      }
+      for (const id of defines) definedBy.set(id, (definedBy.get(id) ?? 0) + 1);
+    }
+    return {
+      errors: [],
+      needs: all.flatMap((facts) => facts.needs),
+      callNeeds: all.flatMap((facts) => facts.callNeeds),
+      exits: [...exits]
+        .filter(
+          ([id, exit]) => !exit.defined || definedBy.get(id) === all.length,
+        )
+        .map(([, exit]) => exit),
+    };
   }
 
   private walk(name: string, defined: IDefinedFunction): IFunctionDefinitions {
@@ -234,7 +291,10 @@ class DefinitionFacts implements IDefinitionFacts {
         }
       }
       const value = FunctionReference.ofValue(node, scopePath, context);
-      if (value !== null) this.usedAsValue.add(value.fullyQualifiedCName);
+      if (value !== null) {
+        this.usedAsValue.add(value.fullyQualifiedCName);
+        this.values.set(value.fullyQualifiedCName, value);
+      }
     }
     const scopePath =
       member.scope === null ? "" : context.program.scopePathOf(member.scope);

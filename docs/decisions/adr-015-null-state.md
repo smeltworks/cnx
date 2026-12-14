@@ -66,12 +66,51 @@ The rule covers every part of a variable: a field, a nested field and an array e
 read before it is written are each an error (E0381), as the variable itself is. A type's
 default value does not count as a write: an enum's zero enumerator (ADR-017) is what an
 unwritten enum variable, field or element holds, not an assignment of it, and a callback's
-ADR-029 default is the same (`Ticker t; t.handler();` is E0381).
+ADR-029 default is the same (`mut Ticker t; t.handler();` is E0381).
 
 The compiler accepts a read only where it can show that a definition runs first, on every
 path to the read. Where it cannot, the read is E0381. A write that may not run before the
 read, such as one in an `if` with no `else` or in a loop body that may not run, does not
 define the variable for that read.
+
+### Structs
+
+A struct is defined whole. A value that gives every field one defines it, and so does a write
+of each of its fields, on every path, to a `mut` struct. Until then any use of it is E0381,
+a read of a field that is already written included: the struct is one value, used before it
+is fully defined. The error names the struct and every field not yet written.
+
+```cnx
+struct Pair {
+    u8 a;
+    u8 b;
+}
+
+mut Pair p;
+p.a <- 1;
+p.b <- 2;
+u8 pa <- p.a; // OK: every field of 'p' is written
+
+mut Pair r;
+r.a <- 1;
+u8 ra <- r.a; // ERROR E0381: use of 'r.a' before 'r' is fully defined: 'r.b' is not written
+```
+
+A struct initializer gives every field of its struct a value. One that leaves a field out is
+E0965 wherever it stands: a declaration, a write, an element of an array, or a field of
+another initializer. A read-only struct is never written after its declaration, so one
+declared with no initializer is E0966. Each error names every field it leaves out.
+
+```cnx
+mut Pair q <- { a: 1 }; // ERROR E0965: struct initializer for 'Pair' leaves out 'b'
+Pair origin; // ERROR E0966: read-only 'origin' has no initializer
+Pair start <- { a: 1, b: 2 }; // OK
+```
+
+A C union's members share one storage, so a union is one part: a write of any member writes
+it, a read of any member reads it, and its initializer gives one member. An element of an
+array of structs is a struct of its own: `pairs[0]` is defined once each of its fields is,
+whatever `pairs[1]` holds.
 
 ### Across Function Calls
 
@@ -115,6 +154,34 @@ void onTimer() {
     ticks +<- 1; // ERROR E0381: the interrupt can run before anything writes 'ticks'
 }
 ```
+
+A call through a callback value is a call of each function the value may hold: each function
+the program names as a value with the callback type's signature (ADR-029). It needs what any of
+them needs, and defines what every one of them defines:
+
+```cnx
+mut u8 ticks;
+
+void onTick() {
+    ticks <- 1;
+}
+
+struct Slot {
+    onTick handler;
+    u8 tag;
+}
+
+u32 main() {
+    mut Slot slot;
+    slot.handler <- onTick;
+    slot.tag <- 3;
+    slot.handler(); // defines 'ticks', as onTick() does
+    return ticks; // OK
+}
+```
+
+Where the program names no function of that signature as a value, nothing says what the call
+does: it defines nothing, and a variable passed to one of its `mut` parameters is read at the call.
 
 A framework's `main` that the build compiles is part of the program. The Arduino framework's
 calls `setup()` once and then `loop()` again and again, so neither is an entry point, and what
@@ -290,7 +357,9 @@ void example(bool condition) {
 
 #### Error Code
 
-Use-before-initialization errors use Rust's error code **E0381**:
+A struct given part of its value is E0965 (an initializer that leaves a field out) or E0966 (a
+read-only struct with no initializer), where the value is given. A read before a definition
+uses Rust's error code **E0381**:
 
 ```
 error[E0381]: use of uninitialized variable 'value'
@@ -389,9 +458,9 @@ counterpart here. That storage is a defense, not a definition: the variable is d
 only by its initializer or a write (Decision).
 
 ```cnx
-u32 count;
-u8[4] buffer;
-Point origin;
+mut u32 count;
+mut u8[4] buffer;
+mut Point origin; // a read-only struct with no initializer is E0966 (Decision)
 ```
 
 ```c
@@ -412,8 +481,8 @@ one indeterminate case still requires every reader to know which case it is.
 | `bool f;`      | `bool f = false;`         |
 | `f32 v;`       | `float v = 0.0f;`         |
 | `u8[256] buf;` | `uint8_t buf[256] = {0};` |
-| `Point p;`     | `Point p = {0};`          |
-| `UART u;`      | `UART u = {0};`           |
+| `mut Point p;` | `Point p = {0};`          |
+| `mut UART u;`  | `UART u = {0};`           |
 | `cstring s;`   | `const char* s = NULL;`   |
 | `Dev d;`       | `Dev* d = NULL;`          |
 | `Handle h;`    | `Handle h = NULL;`        |

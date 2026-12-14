@@ -1,16 +1,25 @@
 /**
- * #2061: a name a struct does not declare, written as one of its fields.
+ * A struct's declared fields, against every place that names or gives them
+ * (#2061, ADR-014, ADR-015).
  *
  * A struct initializer names fields (`{ x: 1, z: 2 }`) and a chain reads or
  * writes one (`a.z`). Each was emitted as written at exit 0, and the compiler
  * rejected the C: `'P' has no member named 'z'`. A bitmap has this rule
  * already (E0882); a struct had none.
  *
- * One question at both positions: does the struct declare the name. The
+ * One question at every position: which fields does the struct declare. The
  * struct is the one the position settles -- the type the initializer's
  * position gives it, or the type the typer gave a chain's prefix -- and its
  * fields are the ones 1.3 declared, wherever the struct is declared: a cnx
  * struct's, or a C header struct's as the headers that declare it read.
+ *
+ * Asked the other way, the same fields decide whether a struct is given a
+ * complete value (ADR-015). A struct initializer gives every field a value,
+ * so one that leaves a field out is an error wherever it stands: C would
+ * write zero there, or a callback's default, and neither is a value the
+ * program wrote. A union's initializer gives one member, which is all of it.
+ * A read-only struct is never written after it is declared, so it is given
+ * its value there or never.
  *
  * A header struct is asked only where its fields are every member it holds,
  * which 1.3 records (`membersListed`): not one with a member its header's
@@ -20,8 +29,10 @@
  * Not this rule's: a length property (E0867); a member of a value with no
  * members (E0927); a bitmap's member (E0882).
  *
- * Error code:
+ * Error codes:
  * - E0963: a field the struct does not declare
+ * - E0965: a struct initializer that leaves out a field
+ * - E0966: a read-only struct declared with no initializer
  */
 import BindingSite from "../../utils/BindingSite";
 import type ISourceSite from "../../types/ISourceSite";
@@ -39,17 +50,30 @@ import type TExpressionOf from "../../types/syntax/TExpressionOf";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ValuePositions from "./helpers/ValuePositions";
 import type IAnalysisContext from "./types/IAnalysisContext";
-import type IUndeclaredFieldError from "./types/IUndeclaredFieldError";
+import type IDeclaredFieldsError from "./types/IDeclaredFieldsError";
+import ProseList from "../../utils/ProseList";
+import type ILexicalFrame from "../../types/ILexicalFrame";
+import type TType from "../../types/TType";
+import type ISourceSpan from "../../types/ISourceSpan";
 
-class UndeclaredFieldAnalyzer {
-  private readonly found: IUndeclaredFieldError[] = [];
+/** A struct's declared fields, where they are every member it holds */
+interface IDeclaredStruct {
+  readonly name: string;
+  readonly fields: readonly string[];
+  /** A C union, whose initializer gives one member */
+  readonly isUnion: boolean;
+  readonly declaredAt: ISourceSite | undefined;
+}
+
+class DeclaredFieldsAnalyzer {
+  private readonly found: IDeclaredFieldsError[] = [];
 
   public constructor(
     private readonly context: IAnalysisContext,
     private readonly positions: IValuePositions,
   ) {}
 
-  public analyze(program: IProgramSyntax): IUndeclaredFieldError[] {
+  public analyze(program: IProgramSyntax): IDeclaredFieldsError[] {
     for (const expr of ProgramAccesses.expressions(program)) {
       if (expr.kind === "structInitializer") this.checkInitializer(expr);
     }
@@ -57,6 +81,7 @@ class UndeclaredFieldAnalyzer {
     for (const expr of ExpressionNodes.ofProgram(program)) {
       if (expr.kind === "postfix") this.checkChain(expr);
     }
+    this.checkReadOnlyStructs();
     return this.found.sort(SourceOrder.bySpan);
   }
 
@@ -79,6 +104,76 @@ class UndeclaredFieldAnalyzer {
     for (const field of init.fields) {
       this.check(cName, null, field.name, field);
     }
+    this.checkComplete(this.declaredFields(cName, null)!, init);
+  }
+
+  /** E0965: each field the struct declares, given a value */
+  private checkComplete(
+    struct: IDeclaredStruct,
+    init: TExpressionOf<"structInitializer">,
+  ): void {
+    if (struct.isUnion) return;
+    const given = new Set(init.fields.map((field) => field.name));
+    const leftOut = struct.fields.filter((field) => !given.has(field));
+    if (leftOut.length === 0) return;
+    this.found.push({
+      code: "E0965",
+      span: init.span,
+      declaredAt: struct.declaredAt,
+      message: `struct initializer for '${struct.name}' leaves out ${ProseList.of(leftOut)}`,
+      helpText: `Give every field of '${struct.name}' a value: ${struct.fields.join(", ")}. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).`,
+    });
+  }
+
+  /**
+   * E0966: a read-only struct with no initializer -- a local, a global or a
+   * scope variable -- which nothing can write after it is declared
+   */
+  private checkReadOnlyStructs(): void {
+    const program = this.context.program;
+    const visit = (frame: ILexicalFrame): void => {
+      for (const declaration of frame.declarations) {
+        if (
+          declaration.kind === "local" &&
+          declaration.isConst &&
+          !declaration.isAtomic &&
+          declaration.initialValue === null
+        ) {
+          this.checkReadOnly(
+            declaration.name,
+            declaration.type,
+            declaration.span,
+          );
+        }
+      }
+      for (const child of frame.children) visit(child);
+    };
+    visit(
+      program.lexicalFrameAt(this.context.sourceFile, { line: 0, column: 0 }),
+    );
+    for (const symbol of program.symbolsInFile(this.context.sourceFile)) {
+      if (
+        symbol.kind === "variable" &&
+        symbol.isConst &&
+        !symbol.isAtomic &&
+        (symbol.initialValue ?? null) === null
+      ) {
+        this.checkReadOnly(symbol.name, symbol.type, symbol.span);
+      }
+    }
+  }
+
+  private checkReadOnly(name: string, type: TType, at: ISourceSpan): void {
+    if (type.kind !== "struct" && type.kind !== "external") return;
+    const struct = this.declaredFields(type.name, null);
+    if (struct === null || struct.isUnion || struct.fields.length === 0) return;
+    this.found.push({
+      code: "E0966",
+      span: at,
+      aboutItsPosition: true,
+      message: `read-only '${name}' has no initializer, so its fields ${ProseList.of(struct.fields)} of '${struct.name}' are never written`,
+      helpText: `Give every field a value where '${name}' is declared, or declare it \`mut\` and write each field before it is used (ADR-015).`,
+    });
   }
 
   /**
@@ -88,7 +183,7 @@ class UndeclaredFieldAnalyzer {
   private checkChain(chain: TExpressionOf<"postfix">): void {
     const steps = OperandTyper.chainOf(chain, this.context).steps;
     for (const [index, step] of steps.entries()) {
-      const cName = UndeclaredFieldAnalyzer.structPrefixOf(step);
+      const cName = DeclaredFieldsAnalyzer.structPrefixOf(step);
       if (cName !== null && step.member !== null) {
         this.check(cName, step.before, step.member, chain.ops[index]);
       }
@@ -136,16 +231,13 @@ class UndeclaredFieldAnalyzer {
   private declaredFields(
     cName: string,
     value: IOperandType | null,
-  ): {
-    readonly name: string;
-    readonly fields: readonly string[];
-    readonly declaredAt: ISourceSite | undefined;
-  } | null {
+  ): IDeclaredStruct | null {
     const struct = this.context.program.symbolByCName(cName);
     if (struct?.kind === "struct") {
       return {
         name: struct.cnxScopedName,
         fields: [...struct.fields.keys()],
+        isUnion: false,
         declaredAt: BindingSite.ofSymbol(struct),
       };
     }
@@ -159,6 +251,7 @@ class UndeclaredFieldAnalyzer {
     return {
       name: cName,
       fields: reading.fields.map((field) => field.name),
+      isUnion: HeaderReading.isUnion(reading),
       declaredAt:
         reading.declaration === null
           ? undefined
@@ -167,4 +260,4 @@ class UndeclaredFieldAnalyzer {
   }
 }
 
-export default UndeclaredFieldAnalyzer;
+export default DeclaredFieldsAnalyzer;

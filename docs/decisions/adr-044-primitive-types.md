@@ -826,11 +826,13 @@ uint8_t channel = 0U;
 uint8_t ring = 12U;
 ```
 
-**A struct initializer that leaves out a bounded field** leaves that field undefined. Its storage
-holds `low` when its bounds exclude 0, and 0 otherwise, which the C initializer writes. A field
-without bounds that is left out reads 0. Reading a whole aggregate reads every part, so copying a
-struct or a bitmap, passing it by value, or arithmetic on a whole bitmap, while a bounded part is
-undefined is E0381 too:
+**A struct is given every field's value, or none**
+([ADR-015](adr-015-null-state.md#structs)): a struct initializer that leaves out a field, a
+bounded one included, is E0965, so C's zero never stands in for a bounded field's value. A `mut`
+struct declared with no initializer holds `low` in each bounded field whose bounds exclude 0, and
+0 in every other, which the C initializer writes, until each field is written. Any use of it
+before then is E0381. Reading a whole aggregate reads every part, so copying a bitmap, passing it
+by value, or arithmetic on it while a bounded part is undefined is E0381 too:
 
 ```cnx
 struct Slot {
@@ -839,15 +841,18 @@ struct Slot {
 }
 void keep(Slot s) {}
 void use() {
-    Slot slot <- { tag: 3 };
-    u8 t <- slot.tag; // OK: 3
-    u8 w <- slot.width; // ERROR E0381: width is not written first
+    Slot short <- { tag: 3 }; // ERROR E0965: struct initializer for 'Slot' leaves out 'width'
+    mut Slot slot;
+    slot.tag <- 3;
+    u8 w <- slot.width; // ERROR E0381: use of 'slot.width' before 'slot' is fully defined
     keep(slot); // ERROR E0381: passing slot reads width
+    slot.width <- 2;
+    keep(slot); // OK: every field is written
 }
 ```
 
 ```c
-const Slot slot = {.width = 1U, .tag = 3U}; /* width holds low, not C's 0 */
+Slot slot = {.width = 1U}; /* width holds low, not C's 0 */
 ```
 
 **A run-time value is narrowed when it is stored.** `clamp(low, high)` gives the bound nearest to

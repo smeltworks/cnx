@@ -289,13 +289,11 @@ export default class CodeGenerator implements IOrchestrator {
 
   /**
    * ADR-029 / ADR-017 / ADR-044: each field of `structName` whose default
-   * is not zero, as written, in declaration order: what a struct
-   * initializer writes for a field it leaves out (`StructDefaultInitializer.fieldDefaults`)
+   * is not zero, in declaration order (`StructDefault.fieldsOf`)
    */
-  renderStructFieldDefaults(structName: string): ReadonlyMap<string, string> {
-    return StructDefaultInitializer.fieldDefaults(
-      structName,
-      this.structDefaultContext(),
+  structFieldsWithDefaults(structName: string): readonly string[] {
+    return StructDefault.fieldsOf(structName, this.structDefaultContext()).map(
+      (field) => field.fieldName,
     );
   }
 

@@ -9,6 +9,7 @@ import type TType from "../../../types/TType";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import type IAnalysisContext from "../types/IAnalysisContext";
+import HeaderReading from "../../../utils/HeaderReading";
 
 /** A variable's parts, and the ones ADR-044 bounds */
 interface IVariablePartList {
@@ -24,6 +25,11 @@ interface IPartReach {
   readonly certain: boolean;
   /** The dimension each subscript of an array indexes */
   readonly dimensions: ReadonlyMap<TPostfixOpSyntax, number | string>;
+  /**
+   * The path of each struct the chain names a field of first, which a read
+   * of any of its fields reads whole (ADR-015); null where it names none
+   */
+  readonly structs: readonly string[] | null;
 }
 
 /** An array's dimensions not yet subscripted, with the type of its elements */
@@ -98,11 +104,26 @@ class VariableParts {
     let paths: string[] = [""];
     let certain = true;
     const dimensions = new Map<TPostfixOpSyntax, number | string>();
+    let structs: string[] | null = null;
     let current: TType | null = type;
     let level: IArrayLevel | null = null;
+    let inUnion = false;
     for (const op of ops) {
       if (op.kind === "call" || op.kind === "missing") break;
+      if (inUnion) {
+        // Within one member of a union, which is one part: a write there
+        // writes some of the union, and a read reads all of it
+        certain = false;
+        break;
+      }
       if (op.kind === "member") {
+        if (VariableParts.isUnion(current)) {
+          inUnion = true;
+          continue;
+        }
+        if (structs === null && VariableParts.isStruct(current, context)) {
+          structs = paths;
+        }
         paths = paths.map((path) => VariableParts.join(path, op.name));
         current = VariableParts.fieldType(current, op.name, context);
         level = null;
@@ -133,7 +154,84 @@ class VariableParts {
         level = { dimensions: rest, elementType: level.elementType };
       }
     }
-    return { paths, certain, dimensions };
+    return { paths, certain, dimensions, structs };
+  }
+
+  /**
+   * Whether `type` is a struct whose fields are parts of it: a cnx struct,
+   * or a header struct with fields, not a union, a bitmap or a C++ class
+   */
+  private static isStruct(
+    type: TType | null,
+    context: IAnalysisContext,
+  ): boolean {
+    if (type?.kind !== "struct" && type?.kind !== "external") return false;
+    if (VariableParts.isCppClass(type.name, context)) return false;
+    const symbol = context.program.symbolByCName(type.name);
+    if (symbol?.kind === "struct") return true;
+    if (symbol !== undefined) return false;
+    const fields = type.header?.fields ?? null;
+    return (
+      fields !== null &&
+      fields.length > 0 &&
+      !HeaderReading.isUnion(type.header)
+    );
+  }
+
+  /** Whether `type` is a C union, one part however many members it has */
+  private static isUnion(type: TType | null): boolean {
+    return (
+      (type?.kind === "struct" || type?.kind === "external") &&
+      HeaderReading.isUnion(type.header)
+    );
+  }
+
+  /**
+   * The parts of `parts` under `unit` that `isUndefined` holds, each subtree
+   * every part of which it holds named once by its own path: `inner`, not
+   * `inner.x` and `inner.y`. The unit itself is never collapsed, so a
+   * struct nothing has written lists each of its fields.
+   */
+  static summarize(
+    unit: string,
+    parts: readonly string[],
+    isUndefined: (part: string) => boolean,
+  ): string[] {
+    const under = (
+      prefix: string,
+      members: readonly string[],
+      top: boolean,
+    ): string[] => {
+      if (!top && members.every(isUndefined)) return [prefix];
+      const children = new Map<string, string[]>();
+      for (const part of members) {
+        const rest = VariableParts.relativeTo(prefix, part);
+        if (rest === null) continue;
+        if (rest === "") {
+          if (isUndefined(part)) children.set(part, []);
+          continue;
+        }
+        const child = VariableParts.join(prefix, rest.split(".")[0]);
+        children.set(child, [...(children.get(child) ?? []), part]);
+      }
+      return [...children].flatMap(([child, held]) =>
+        held.length === 0 ? [child] : under(child, held, false),
+      );
+    };
+    return under(unit, parts, true);
+  }
+
+  /** The longest leading run of segments every path of `paths` shares */
+  static commonPath(paths: readonly string[]): string {
+    if (paths.length === 0) return "";
+    const split = paths.map((path) => (path === "" ? [] : path.split(".")));
+    const shared: string[] = [];
+    for (let i = 0; i < split[0].length; i++) {
+      const segment = split[0][i];
+      if (!split.every((segments) => segments[i] === segment)) break;
+      shared.push(segment);
+    }
+    return shared.join(".");
   }
 
   /**
@@ -617,6 +715,8 @@ class VariableParts {
     if (VariableParts.isCppClass(type.name, context)) return [];
     const fields = type.header?.fields ?? null;
     if (fields === null || fields.length === 0) return [path];
+    // A union's members share one storage, so it is one part
+    if (HeaderReading.isUnion(type.header)) return [path];
     for (const field of fields) {
       VariableParts.collect(
         VariableParts.readingType(field.type, field.info.arrayDimensions ?? []),

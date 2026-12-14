@@ -43,7 +43,6 @@ import type TChainRoot from "../../types/TChainRoot";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
 import type TStatement from "../../types/syntax/TStatement";
-import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type IOverflowBounds from "../../types/IOverflowBounds";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IChainCall from "./types/IChainCall";
@@ -60,6 +59,7 @@ import ArgumentWrite from "./helpers/ArgumentWrite";
 import CHandleArgument from "./helpers/CHandleArgument";
 import OperandTyper from "../../utils/OperandTyper";
 import VariableParts from "./helpers/VariableParts";
+import ProseList from "../../utils/ProseList";
 import ElementLoops from "./helpers/ElementLoops";
 import type IConstantEnvironment from "../../utils/types/IConstantEnvironment";
 import type IChainStep from "../../types/IChainStep";
@@ -104,6 +104,9 @@ interface ITarget {
 
 /** ADR-044's rule table for a bounded place read before it is written */
 const BOUNDED_DEFINE_BEFORE_USE = "bounded-define-before-use";
+
+/** The most parts one E0381 names before it counts the rest */
+const MOST_NAMED = 8;
 
 /**
  * Where a walk starts a file-level variable: a function's walk as its
@@ -525,10 +528,7 @@ class InitializationWalk {
       this.ops(place.ops, this.analyzer.callsOf(arg), arg.span);
       if (kind === "write") written.push(place);
     });
-    const callee = chainCall?.callee ?? null;
-    if (callee !== null && chainCall?.named === true) {
-      this.analyzer.applyCall(chainCall, callee, places, at);
-    }
+    if (chainCall !== undefined) this.analyzer.applyCall(chainCall, places, at);
     for (const place of written) {
       this.analyzer.recordWrite(place.key, place.ops, null);
     }
@@ -940,7 +940,16 @@ class InitializationAnalyzer {
       sourceFile: this.context.sourceFile,
       functionName: this.functionName,
     };
-    this.readParts(place.key, state, reach.paths, read, at, null);
+    // A read of a struct's field reads the struct: it is used only once
+    // every field is written (ADR-015)
+    this.readParts(
+      place.key,
+      state,
+      reach.structs ?? reach.paths,
+      read,
+      at,
+      null,
+    );
   }
 
   /**
@@ -954,6 +963,7 @@ class InitializationAnalyzer {
     read: IDefinitionRead,
     at: ISourceSpan,
     calledAs: string | null,
+    values: readonly string[] = paths,
   ): void {
     const reached = VariableParts.reached(state.parts, paths);
     const undefinedPart = reached.find((part) =>
@@ -963,12 +973,14 @@ class InitializationAnalyzer {
     const narrowed = (part: string): string =>
       paths.length === 1 ? VariableParts.narrow(part, paths[0]) : part;
     if (undefinedPart !== undefined) {
-      this.report(key, state, undefinedPart, read, at, calledAs, narrowed);
+      this.report(key, state, paths, read, at, calledAs, values);
       return;
     }
     for (const part of reached) {
       if (state.unknownParts.has(part)) {
-        this.need(key, narrowed(part), read, at, calledAs);
+        const value =
+          values.find((path) => VariableParts.overlaps(path, part)) ?? part;
+        this.need(key, narrowed(part), read, at, calledAs, value);
       }
     }
   }
@@ -1086,13 +1098,14 @@ class InitializationAnalyzer {
     read: IDefinitionRead,
     at: ISourceSpan,
     calledAs: string | null,
+    value: string,
   ): void {
     const place = this.definitionPlaceOf(key);
     if (place === null) return;
     const id = `${InitializationAnalyzer.placeId(place)}|${path}|${at.line}:${at.column}`;
     if (this.needIds.has(id)) return;
     this.needIds.add(id);
-    this.needs.push({ place, path, at, read, calledAs });
+    this.needs.push({ place, path, value, at, read, calledAs });
   }
 
   /** The first need of each part as each spelling reads it (`IFunctionDefinitions.callNeeds`) */
@@ -1273,8 +1286,9 @@ class InitializationAnalyzer {
    * How a call takes argument `index`: read; written by a C callee, the
    * out-parameter convention, unless it is a handle passed by value, whose
    * pointer is the value the callee reads; or handed to a cnx `mut`
-   * parameter, whose facts the callee's say. A call through a callback value
-   * reads its `mut` arguments: which function it reaches is not known.
+   * parameter, whose facts the callee's say -- for a call through a callback
+   * value, the facts of the functions it may hold, and where the run uses
+   * none as a value, nothing says what it writes, so it reads them.
    */
   public argumentKind(
     chainCall: IChainCall | undefined,
@@ -1289,7 +1303,9 @@ class InitializationAnalyzer {
         : "write";
     }
     if (chainCall.callee === null) return "write";
-    return chainCall.named ? "mut" : "read";
+    return this.factsOf(chainCall) === null && !chainCall.named
+      ? "read"
+      : "mut";
   }
 
   /** Whether `arg` is a C handle, a pointer, that the callee takes by value */
@@ -1312,19 +1328,56 @@ class InitializationAnalyzer {
    * caller's where the caller's caller left it -- then what it defines, or
    * leaves undefined, is so after the call
    */
+  /**
+   * The facts of what a call reaches: a function it names, or any function
+   * a callback value it calls through may hold; null for a C callee, and
+   * where nothing says
+   */
+  private factsOf(chainCall: IChainCall): IFunctionDefinitions | null {
+    const callee = chainCall.callee;
+    if (callee === null) return null;
+    return chainCall.named
+      ? this.facts.of(callee)
+      : this.facts.ofCallback(callee);
+  }
+
   public applyCall(
     chainCall: IChainCall,
-    callee: IFunctionSymbol,
     places: ReadonlyArray<IPlace | null>,
     at: ISourceSpan,
   ): void {
-    const facts = this.facts.of(callee);
+    const facts = this.factsOf(chainCall);
     if (facts === null) return;
+    // Every part the callee needs of one variable is checked together, so
+    // its error names each one the call finds undefined
+    const grouped = new Map<
+      TInitKey,
+      { target: ITarget; need: IDefinitionNeed; values: string[] }
+    >();
     for (const need of facts.callNeeds) {
       const target = this.targetOf(need.place, need.path, places);
-      if (target !== null) {
-        this.checkNeed(target, need, chainCall.calledAs, at);
+      if (target === null) continue;
+      const values =
+        this.targetOf(need.place, need.value, places)?.paths ?? target.paths;
+      const held = grouped.get(target.key);
+      if (held === undefined) {
+        grouped.set(target.key, { target, need, values: [...values] });
+        continue;
       }
+      held.target = {
+        ...held.target,
+        paths: [...held.target.paths, ...target.paths],
+      };
+      held.values.push(...values);
+    }
+    for (const group of grouped.values()) {
+      this.checkNeed(
+        group.target,
+        group.need,
+        chainCall.calledAs,
+        at,
+        group.values,
+      );
     }
     for (const exit of facts.exits) {
       const target = this.targetOf(exit.place, exit.path, places);
@@ -1370,6 +1423,7 @@ class InitializationAnalyzer {
     need: IDefinitionNeed,
     calledAs: string,
     at: ISourceSpan,
+    values: readonly string[],
   ): void {
     const state = this.stateOf(target.key);
     if (state === undefined) return;
@@ -1382,7 +1436,7 @@ class InitializationAnalyzer {
             field: null,
             written: target.text,
           };
-    this.readParts(target.key, state, target.paths, read, at, calledAs);
+    this.readParts(target.key, state, target.paths, read, at, calledAs, values);
   }
 
   // ========================================================================
@@ -1436,21 +1490,47 @@ class InitializationAnalyzer {
   ): IInitializationError[] {
     this.begin("declared");
     const errors: IInitializationError[] = [];
+    // The needs of one read, each part of a variable it reads, together
+    const reads = new Map<
+      string,
+      {
+        cName: string;
+        need: IDefinitionNeed;
+        paths: string[];
+        values: string[];
+      }
+    >();
     for (const need of needs) {
       if (need.place.kind !== "variable") continue;
-      const state = this.entryState(need.place.cName);
+      const id = `${need.place.cName}|${need.at.line}:${need.at.column}|${need.calledAs ?? ""}`;
+      const held = reads.get(id);
+      if (held === undefined) {
+        reads.set(id, {
+          cName: need.place.cName,
+          need,
+          paths: [need.path],
+          values: [need.value],
+        });
+      } else {
+        held.paths.push(need.path);
+        held.values.push(need.value);
+      }
+    }
+    for (const read of reads.values()) {
+      const state = this.entryState(read.cName);
       if (state === undefined) continue;
-      const undefinedPart = VariableParts.reached(state.parts, [
-        need.path,
-      ]).find((part) => state.undefinedParts.has(part));
+      const undefinedPart = VariableParts.reached(state.parts, read.paths).find(
+        (part) => state.undefinedParts.has(part),
+      );
       if (undefinedPart === undefined) continue;
       this.report(
-        need.place.cName,
+        read.cName,
         state,
-        undefinedPart,
-        need.read,
-        need.at,
-        need.calledAs,
+        read.paths,
+        read.need.read,
+        read.need.at,
+        read.need.calledAs,
+        read.values,
       );
     }
     errors.push(...this.errors);
@@ -1468,23 +1548,45 @@ class InitializationAnalyzer {
   private report(
     key: TInitKey,
     state: IVariableState,
-    part: string,
+    paths: readonly string[],
     read: IDefinitionRead,
     at: ISourceSpan,
     calledAs: string | null,
-    narrowed: (part: string) => string = (whole) => whole,
+    values: readonly string[] = paths,
   ): void {
     // One error for a variable at one position, whichever of its parts
     // each path or need found undefined there
     const id = `${typeof key === "string" ? key : `${state.declaration.line}:${state.declaration.column}`}|${at.line}:${at.column}`;
     if (this.reportedAt.has(id)) return;
     this.reportedAt.add(id);
-    const bounded = state.bounded.has(part);
-    // The part as cnx spells it; where it is still an element no constant
-    // names (`[*]`), the variable as written
-    const shown = VariableParts.display(read.text, narrowed(part));
-    const spelled = !VariableParts.namesAnyElement(shown);
-    const name = spelled ? shown : read.text;
+    const reached = VariableParts.reached(state.parts, paths);
+    const undefinedParts = reached.filter((part) =>
+      state.undefinedParts.has(part),
+    );
+    const bounded = state.bounded.has(undefinedParts[0]);
+    // The value the read uses is one part -- a variable, a field, an element
+    // -- or a struct or an array of several, each named where unwritten
+    const whole = VariableParts.reached(state.parts, values);
+    const onePart =
+      whole.length === 1 &&
+      values.some(
+        (value) => VariableParts.relativeTo(whole[0], value) !== null,
+      );
+    const described = onePart
+      ? InitializationAnalyzer.describePart(
+          read,
+          paths,
+          undefinedParts[0],
+          bounded,
+          calledAs,
+        )
+      : InitializationAnalyzer.describeValue(
+          read,
+          values,
+          whole,
+          new Set(undefinedParts),
+          calledAs,
+        );
     // A global another file declares is about that file's declaration
     const declaredAt =
       typeof key === "string"
@@ -1492,12 +1594,41 @@ class InitializationAnalyzer {
         : BindingSite.ofSpan(state.declaration, this.context);
     this.errors.push({
       code: "E0381",
-      variable: name,
+      variable: described.name,
       span: at,
       declaration: state.declaration,
       declaredAt,
       mayBeUninitialized: false,
       adr: bounded ? "044" : "015",
+      message: described.message,
+      helpText: InitializationAnalyzer.helpOf(
+        described.name,
+        read,
+        bounded && onePart,
+        calledAs,
+        state.declaration.name,
+      ),
+    });
+  }
+
+  /**
+   * A read of one part: named as cnx spells it, the element a constant
+   * index read in place of `[*]`, or the variable where no constant names it
+   */
+  private static describePart(
+    read: IDefinitionRead,
+    paths: readonly string[],
+    part: string,
+    bounded: boolean,
+    calledAs: string | null,
+  ): { name: string; message: string } {
+    const narrowed =
+      paths.length === 1 ? VariableParts.narrow(part, paths[0]) : part;
+    const shown = VariableParts.display(read.text, narrowed);
+    const spelled = !VariableParts.namesAnyElement(shown);
+    const name = spelled ? shown : read.text;
+    return {
+      name,
       message: InitializationAnalyzer.messageOf(
         name,
         read,
@@ -1505,14 +1636,58 @@ class InitializationAnalyzer {
         bounded,
         calledAs,
       ),
-      helpText: InitializationAnalyzer.helpOf(
+    };
+  }
+
+  /**
+   * A read of a value of several parts -- a struct, which a read of any of
+   * its fields reads, or an array read whole or at a run-time index --
+   * naming the value and each part of it not yet written (ADR-015)
+   */
+  private static describeValue(
+    read: IDefinitionRead,
+    paths: readonly string[],
+    reached: readonly string[],
+    undefinedParts: ReadonlySet<string>,
+    calledAs: string | null,
+  ): { name: string; message: string } {
+    const common = VariableParts.commonPath(paths).split(".");
+    const anyAt = common.indexOf("[*]");
+    const unit = (anyAt === -1 ? common : common.slice(0, anyAt)).join(".");
+    const name = VariableParts.display(read.text, unit);
+    const unwritten = VariableParts.summarize(unit, reached, (part) =>
+      undefinedParts.has(part),
+    );
+    const listsFields = unwritten.some(
+      (part) => !(VariableParts.relativeTo(unit, part) ?? "").startsWith("["),
+    );
+    const none = undefinedParts.size === reached.length;
+    const lead =
+      calledAs === null
+        ? `use of '${read.written}'`
+        : `call to '${calledAs}' reads '${read.written}'`;
+    const subject = read.written === name ? "it" : `'${name}'`;
+    const detail =
+      listsFields || !none
+        ? `: ${ProseList.join(
+            unwritten.map((part) =>
+              VariableParts.namesAnyElement(part)
+                ? `an element of '${VariableParts.display(read.text, part.slice(0, part.indexOf("[*]")).replace(/\.$/, ""))}' no constant names`
+                : `'${VariableParts.display(read.text, part)}'`,
+            ),
+            MOST_NAMED,
+          )} ${unwritten.length === 1 ? "is" : "are"} not written`
+        : "";
+    if (calledAs === null && subject === "it" && none) {
+      return {
         name,
-        read,
-        bounded,
-        calledAs,
-        state.declaration.name,
-      ),
-    });
+        message: `use of uninitialized variable '${name}'${detail}`,
+      };
+    }
+    return {
+      name,
+      message: `${lead} before ${subject} is ${none ? "" : "fully "}defined${detail}`,
+    };
   }
 
   private static messageOf(

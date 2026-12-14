@@ -30,7 +30,7 @@ import InitializationAnalyzer from "./InitializationAnalyzer";
 import FunctionCallAnalyzer from "./FunctionCallAnalyzer";
 import UndeclaredTypeAnalyzer from "./UndeclaredTypeAnalyzer";
 import ValueTypeAnalyzer from "./ValueTypeAnalyzer";
-import UndeclaredFieldAnalyzer from "./UndeclaredFieldAnalyzer";
+import DeclaredFieldsAnalyzer from "./DeclaredFieldsAnalyzer";
 import UndeclaredValueAnalyzer from "./UndeclaredValueAnalyzer";
 import NullCheckAnalyzer from "./NullCheckAnalyzer";
 import DivisionByZeroAnalyzer from "./DivisionByZeroAnalyzer";
@@ -298,6 +298,18 @@ function runAnalyzers(
       run: () => new TypeDeclarationAnalyzer(context).analyze(),
     },
     {
+      // Before any rule reads a field's type, so a name the struct does not
+      // declare is reported as itself rather than as an unknown type; and
+      // before initialization, so a struct given part of a value is
+      // reported where it is given, not where a field it left out is read
+      label:
+        "a struct's declared fields: one it does not declare (ADR-014, E0963), one a definition leaves out (ADR-015, E0965, E0966)",
+      run: () =>
+        new DeclaredFieldsAnalyzer(context, positions()).analyze(
+          parsed.program,
+        ),
+    },
+    {
       label: "initialization (Rust-style use-before-init)",
       run: () =>
         new InitializationAnalyzer(context, options.definitions).analyze(
@@ -315,15 +327,6 @@ function runAnalyzers(
       // After the undefined-type check, so every type it reads denotes one
       label: "types no value has (E0962)",
       run: () => new ValueTypeAnalyzer(context).analyze(parsed.program),
-    },
-    {
-      // Before any rule reads a field's type, so a name the struct does not
-      // declare is reported as itself rather than as an unknown type
-      label: "fields a struct does not declare (ADR-014, E0963)",
-      run: () =>
-        new UndeclaredFieldAnalyzer(context, positions()).analyze(
-          parsed.program,
-        ),
     },
     {
       // After the undefined-type check, so every written type reaching here

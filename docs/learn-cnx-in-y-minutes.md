@@ -462,7 +462,15 @@ struct Point {
 
 // An initializer that names every field defines the struct
 Point origin <- { x: 0, y: 0 };
-// Point unset;                 // storage is zero, but reading unset.x is E0381
+// Point half <- { x: 0 };      // E0965: an initializer names every field
+// Point unset;                 // E0966: a read-only struct needs an initializer
+
+// A mut struct can be written field by field; it is used once every field is
+mut Point step;
+step.x <- 1;
+// i32 early <- step.x;         // E0381: 'step.y' is not written yet
+step.y <- 2;
+i32 later <- step.x;            // OK
 
 // Named field initializer (type inferred)
 mut Point p <- { x: 10, y: 20 };
