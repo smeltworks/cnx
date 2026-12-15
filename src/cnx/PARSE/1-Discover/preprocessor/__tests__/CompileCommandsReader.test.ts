@@ -423,13 +423,17 @@ describe("CompileCommandsReader: an entry's directory", () => {
   });
 
   it("loads a database relative to its own folder, not the process's", () => {
-    const dir = mkdtempSync(join(tmpdir(), "cnx-ccdb-dir-"));
+    const dir = mkdtempSync(join(tmpdir(), "cnx-compile-database-dir-"));
     try {
       const path = join(dir, "compile_commands.json");
       writeFileSync(
         path,
         JSON.stringify([
-          { directory: ".", file: "core/main.cpp", command: "g++ -Icore -c x" },
+          {
+            directory: ".",
+            file: "core/main.cpp",
+            command: "g++ -I core -c x",
+          },
         ]),
       );
       expect(
