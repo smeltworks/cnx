@@ -151,11 +151,15 @@ class IncludeDirectiveChecks {
   }
 
   /**
-   * E0506: `#include "helper.cnx"` naming a file that is not there.
+   * E0506: `#include "helper.cnx"` or `#include <helper.cnx>` naming a file
+   * that is not there.
    *
-   * Quoted only, and resolved relative to the including file, because that is
-   * what ADR-010 says a quoted include means. An angle include is searched
-   * along the run's paths and its absence is discovery's warning to give.
+   * Discovery resolved each form where ADR-010 says it is searched: a quoted
+   * include beside the including file, an angle include along the run's
+   * include path. A cnx source named but absent is an error either way; the
+   * angle form was left to a discovery warning that discovery never gave, so
+   * `#include <missing.cnx>` transpiled and emitted an include of a header
+   * nothing would write.
    */
   private checkMissingCnxFile(
     ctx: ISyntaxNode,
@@ -163,7 +167,7 @@ class IncludeDirectiveChecks {
     kind: EFileType,
     resolved: string | null,
   ): boolean {
-    if (!spec.isLocal || kind !== EFileType.Cnx) return false;
+    if (kind !== EFileType.Cnx) return false;
     if (resolved !== null) return false;
     // The help names no absolute path on purpose. The throw this replaces put
     // the resolved path in its message; it had no fixture, and the first one
@@ -175,8 +179,9 @@ class IncludeDirectiveChecks {
       code: "E0506",
       span: ctx.span,
       message: `Included cnx file not found: ${spec.path}`,
-      helpText:
-        "A quoted include is resolved relative to the file it appears in (ADR-010); check the spelling and the path from this file's own directory.",
+      helpText: spec.isLocal
+        ? "A quoted include is resolved relative to the file it appears in (ADR-010); check the spelling and the path from this file's own directory."
+        : "An angle include is searched along the run's include path: this file's directory, the directories the invocation adds with --include, and the project's own (ADR-010); check the spelling, or add the directory that holds it.",
     });
     return true;
   }

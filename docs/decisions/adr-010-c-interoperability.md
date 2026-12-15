@@ -129,8 +129,8 @@ uint32_t main(void) {
 **Key features:**
 
 - Supports both `<file.cnx>` and `"file.cnx"` syntax
-- Validates that quoted (local) `.cnx` files exist at transpile time
-- Angle bracket includes (system/library) are transformed without validation
+- Validates that every included `.cnx` file exists at transpile time: a quoted one beside the including file, an angle one along the run's include path
+- Angle bracket includes of headers (system/library) are transformed without validation
 
 This enables modular cnx code while ensuring the generated C code includes the correct header files.
 
@@ -140,7 +140,7 @@ This enables modular cnx code while ensuring the generated C code includes the c
 | ----- | -------------------------------------------------------------------------- |
 | E0503 | `#include` of an implementation file (`.c`, `.cpp`, `.cc`, `.cxx`, `.c++`) |
 | E0504 | a header is included where its cnx source exists                           |
-| E0506 | a quoted cnx include names a file that is not there                        |
+| E0506 | a cnx include names a file that is not there                               |
 | E0509 | a generated header records a cnx source that is not there                  |
 | E0518 | `.cnx` spelled in any case but lowercase                                   |
 
@@ -165,7 +165,8 @@ successfully having produced nothing.
 choice.** A quoted include is resolved relative to the file it appears in, so
 E0504 and E0506 look there and nowhere else. An angle include is searched along
 the run's include path — the including file's directory, the directories the
-invocation adds, and the project's own — so E0504 must consult the whole of it.
+invocation adds, and the project's own — so E0504 and E0506 must consult the
+whole of it.
 A narrower search silently accepts the very case the rule exists to reject; that
 was live until #1322, where a header and its cnx twin sitting together in an
 added include directory transpiled with no diagnostic while the same two files
