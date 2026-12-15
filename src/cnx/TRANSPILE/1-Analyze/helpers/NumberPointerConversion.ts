@@ -1,8 +1,8 @@
 import DeclaredTypeInfo from "../../../PARSE/3-Declare/DeclaredTypeInfo";
 import CPointerParameter from "../../../utils/CPointerParameter";
 import DeclaredPointer from "../../../utils/DeclaredPointer";
-import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
 import NullCheckAnalyzer from "../NullCheckAnalyzer";
+import HeaderVariable from "./HeaderVariable";
 import type IHeldPointer from "../types/IHeldPointer";
 import OperandTyper from "../../../utils/OperandTyper";
 import type IOperandType from "../../../types/IOperandType";
@@ -166,24 +166,12 @@ class NumberPointerConversion {
     value: Extract<TExpression, { kind: "identifier" }>,
     context: IAnalysisContext,
   ): IHeldPointer | null {
-    const binding = context.program.bindValue(
-      context.sourceFile,
-      null,
-      value.name,
-      { line: value.span.line, column: value.span.column },
-    );
-    if (binding?.kind !== "foreign") return null;
-    const symbol = ForeignTypeFacts.foreignSymbol(
-      context.symbolTable,
-      binding.name,
-    );
-    if (symbol?.kind !== "variable" || !symbol.type || symbol.isArray) {
-      return null;
-    }
-    return CPointerParameter.isPointer(symbol.type, context.symbolTable)
+    const variable = HeaderVariable.named(value, context);
+    if (variable === null) return null;
+    return CPointerParameter.isPointer(variable.type, context.symbolTable)
       ? {
-          text: `C pointer (${symbol.type.trim()})`,
-          declared: binding.name,
+          text: `C pointer (${variable.type.trim()})`,
+          declared: variable.name,
           holder: "header",
         }
       : null;

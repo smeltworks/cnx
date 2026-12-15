@@ -1,7 +1,10 @@
 import CPointerParameter from "../../../utils/CPointerParameter";
 import type IResolvedSymbols from "../../../types/IResolvedSymbols";
 import CCallee from "./CCallee";
+import HeaderVariable from "./HeaderVariable";
+import OperandTyper from "../../../utils/OperandTyper";
 import type IAnalysisContext from "../types/IAnalysisContext";
+import type TExpression from "../../../types/syntax/TExpression";
 import type ICCallee from "../types/ICCallee";
 
 /**
@@ -39,6 +42,38 @@ class CHandleArgument {
   }
 
   /**
+   * The C type of an argument a C callee is passed: a header's type is its C
+   * name, `Dev`; a C-spelled pointer, `Dev*`; a header's pointer variable,
+   * which the typer leaves untyped, the type its header spells. Null where
+   * it has none. The one reading 2.1 takes of what
+   * `CPointerParameter.takesAddressOf` compares.
+   */
+  static cTypeOf(arg: TExpression, context: IAnalysisContext): string | null {
+    const typed = OperandTyper.typeOf(arg, context);
+    const cType = typed?.cType ?? typed?.typeName ?? null;
+    return cType ?? HeaderVariable.named(arg, context)?.type ?? null;
+  }
+
+  /**
+   * Whether an argument of C type `cType`, a pointer at least one deep, goes
+   * by its address to a parameter some overload may store through
+   */
+  static storesThroughAddress(
+    callee: ICCallee,
+    index: number,
+    cType: string,
+    symbols: IResolvedSymbols,
+  ): boolean {
+    return CHandleArgument.storedThrough(
+      callee,
+      index,
+      cType.replaceAll("*", "").trim(),
+      Math.max(cType.split("*").length - 1, 1),
+      symbols,
+    );
+  }
+
+  /**
    * Whether an argument of C type `cType` is a pointer the callee takes by
    * value: a handle passed to a `Dev*` is read, where `&handle` passed to a
    * `Dev**` is written
@@ -49,16 +84,17 @@ class CHandleArgument {
     cType: string,
     context: Pick<IAnalysisContext, "symbolTable">,
   ): boolean {
-    const typeName = cType.replaceAll("*", "").trim();
     const stars = cType.split("*").length - 1;
-    if (stars === 0 && !context.symbolTable.isOpaqueType(typeName)) {
+    if (
+      stars === 0 &&
+      !context.symbolTable.isOpaqueType(cType.replaceAll("*", "").trim())
+    ) {
       return false;
     }
-    return !CHandleArgument.storedThrough(
+    return !CHandleArgument.storesThroughAddress(
       callee,
       index,
-      typeName,
-      Math.max(stars, 1),
+      cType,
       context.symbolTable,
     );
   }

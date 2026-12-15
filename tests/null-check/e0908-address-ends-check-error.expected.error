@@ -1,0 +1,4 @@
+15:17 error[E0908]: Nullable variable 'c_text' used without NULL check
+       help: Check for NULL before use: if (c_text != C_NULL) { ... }
+26:17 error[E0908]: Nullable variable 'c_f' used without NULL check
+       help: Check for NULL before use: if (c_f != C_NULL) { ... }

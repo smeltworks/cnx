@@ -1356,9 +1356,7 @@ class InitializationAnalyzer {
     arg: TExpression,
   ): boolean {
     if (this.placeOf(arg) === null) return false;
-    // A header's type is its C name, `Dev`; a C-spelled pointer, `Dev*`
-    const typed = OperandTyper.typeOf(arg, this.context);
-    const cType = typed?.cType ?? typed?.typeName ?? null;
+    const cType = CHandleArgument.cTypeOf(arg, this.context);
     if (cType === null) return false;
     return CHandleArgument.passedByValue(callee, index, cType, this.context);
   }

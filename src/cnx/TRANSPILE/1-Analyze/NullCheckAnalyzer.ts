@@ -1098,7 +1098,7 @@ class NullCheckWalk {
           chainCall.cCallee === null && chainCall.callee !== null;
         const place = cnxCallee ? null : this.trackedPlace(arg);
         if (place !== null) {
-          if (!this.passesAddress(chainCall, index, arg, place)) return;
+          if (!this.passesAddress(chainCall, index, arg)) return;
           this.endCheckOn(place);
         } else if (!ArgumentWrite.writes(chainCall, index, this.context)) {
           return;
@@ -1113,26 +1113,33 @@ class NullCheckWalk {
    * address, as 2.2 writes the call (`CPointerParameter.takesAddressOf`), and
    * may store through it: `unset(&fp)` for a `getter_t*`, `close(&c_f)` for a
    * `FILE**`. A `c_` pointer is already one pointer deep, or as deep as its
-   * type spells it; a C function pointer is a value of its typedef.
+   * type spells it, read as 2.1 reads every argument's C type
+   * (`CHandleArgument.cTypeOf`); a C function pointer is a value of its
+   * typedef. One with no C type cannot be shown to stay unwritten, so the
+   * check ends.
    */
   private passesAddress(
     chainCall: IChainCall,
     index: number,
     arg: TExpression,
-    place: string,
   ): boolean {
     const callee = chainCall.cCallee;
     if (callee === null) return false;
+    const symbols = this.context.symbolTable;
     const pointerName = CCallee.functionPointerTypeName(arg, this.context);
-    const typeName = pointerName ?? this.lookupVariable(place)?.typeName ?? "";
-    const depth =
-      pointerName === null ? Math.max(typeName.split("*").length - 1, 1) : 0;
-    return CHandleArgument.storedThrough(
-      callee,
-      index,
-      typeName,
-      depth,
-      this.context.symbolTable,
+    if (pointerName !== null) {
+      return CHandleArgument.storedThrough(
+        callee,
+        index,
+        pointerName,
+        0,
+        symbols,
+      );
+    }
+    const cType = CHandleArgument.cTypeOf(arg, this.context);
+    return (
+      cType === null ||
+      CHandleArgument.storesThroughAddress(callee, index, cType, symbols)
     );
   }
 
