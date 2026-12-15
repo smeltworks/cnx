@@ -420,17 +420,22 @@ class Preprocessor implements IHeaderPreprocessor {
     const ownText = run.text?.content ?? null;
     if (!MissingHeaderStandIns.canStandIn(first.missing, ownText)) return null;
     const made = this.writer.temporaryDirectory(MissingHeaderStandIns.PREFIX);
-    const standIns = MissingHeaderStandIns.searched(made);
-    this.writeEmpty(made, first.missing);
-    const names = [...first.missing];
+    const names: string[] = [];
     try {
+      let missing = first.missing;
       for (let round = 0; round < STAND_IN_ROUNDS; round++) {
+        this.writeEmpty(made, names.length, missing);
+        names.push(...missing);
+        const standIns = names.map((_, index) =>
+          MissingHeaderStandIns.searched(made, index),
+        );
         const listing = await this.listing(
           toolchain,
           filePath,
           options,
           run,
           made,
+          standIns,
         );
         if (listing.missing.length === 0) {
           const own = run.text === null ? dirname(filePath) : null;
@@ -445,8 +450,7 @@ class Preprocessor implements IHeaderPreprocessor {
         if (!MissingHeaderStandIns.canStandIn(listing.missing, ownText)) {
           return null;
         }
-        this.writeEmpty(made, listing.missing);
-        names.push(...listing.missing);
+        missing = listing.missing;
       }
       return null;
     } finally {
@@ -454,17 +458,26 @@ class Preprocessor implements IHeaderPreprocessor {
     }
   }
 
-  /** An empty file for each of `names`, inside `made` */
-  private writeEmpty(made: string, names: readonly string[]): void {
-    for (const name of names) {
+  /**
+   * An empty file for each of `names`, inside `made`, in a root of its own:
+   * the names read empty before them hold the roots below `first`
+   */
+  private writeEmpty(
+    made: string,
+    first: number,
+    names: readonly string[],
+  ): void {
+    names.forEach((name, offset) => {
+      const index = first + offset;
       for (const directory of MissingHeaderStandIns.directoriesFor(
         made,
+        index,
         name,
       )) {
         this.writer.directory(directory);
       }
-      this.writer.file(MissingHeaderStandIns.fileFor(made, name), "");
-    }
+      this.writer.file(MissingHeaderStandIns.fileFor(made, index, name), "");
+    });
   }
 
   /**
@@ -480,9 +493,8 @@ class Preprocessor implements IHeaderPreprocessor {
     options: IPreprocessOptions,
     run: IRunInput,
     made: string | null,
+    standIns: readonly string[] = [],
   ): Promise<IIncludeListing> {
-    const standIns =
-      made === null ? null : MissingHeaderStandIns.searched(made);
     const own = run.text === null ? dirname(filePath) : null;
     const outcome = await this.exec(
       toolchain,
@@ -666,7 +678,7 @@ class Preprocessor implements IHeaderPreprocessor {
   private argsFor(
     ownDirectory: string | null,
     options: IPreprocessOptions,
-    standIns: string | null = null,
+    standIns: readonly string[] = [],
   ): string[] {
     const args: string[] = [
       // #1713: the target's own flags, so cpp defines the macros its compiler does
@@ -708,7 +720,7 @@ class Preprocessor implements IHeaderPreprocessor {
       }
     }
     // Searched after every real directory: a header added is found first
-    if (standIns !== null) args.push("-idirafter", standIns);
+    for (const standIn of standIns) args.push("-idirafter", standIn);
     return args;
   }
 

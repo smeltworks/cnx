@@ -241,6 +241,67 @@ describe.skipIf(!available)(
       },
     );
 
+    it.each([
+      ["in one listing", "#include <Gone>\n#include <Gone/Inner.h>\n"],
+      [
+        "in one listing, the directory first",
+        "#include <Gone/Inner.h>\n#include <Gone>\n",
+      ],
+      [
+        "a round apart",
+        "#include <Gone>\n#if __has_include(<Gone>)\n#include <Gone/Inner.h>\n#endif\n",
+      ],
+    ])(
+      "is read when one name needs a file where another needs a directory, %s",
+      async (_, includes) => {
+        const path = header("h.h", `${includes}int x;\n`);
+
+        const result = await preprocessor(false).preprocess(path);
+
+        expect(result.success).toBe(true);
+        expect(result.content).toContain("int x;");
+      },
+    );
+
+    it.each([
+      ["names the directory it is searched from", "."],
+      ["ends with a separator", "Gone/"],
+      ["climbs back to a directory it needs", "a/.."],
+    ])(
+      "stays an error, leaving nothing behind, for a name that %s",
+      async (_, name) => {
+        const made = vi.spyOn(fs, "makeTemporaryDirectory");
+        const path = header("h.h", `#include <${name}>\nint x;\n`);
+
+        const result = await preprocessor(false).preprocess(path);
+
+        expect(result.success).toBe(false);
+        expect(
+          made.mock.results
+            .map((each) => each.value as string)
+            .filter((directory) => existsSync(directory)),
+        ).toEqual([]);
+      },
+    );
+
+    it("removes the directory of empty files when writing one fails", async () => {
+      const made = vi.spyOn(fs, "makeTemporaryDirectory");
+      vi.spyOn(fs, "writeFile").mockImplementation(() => {
+        throw new Error("no space left on the device");
+      });
+      const path = header("h.h", "#include <Gone.h>\nint x;\n");
+
+      await preprocessor(false)
+        .preprocess(path)
+        .catch(() => null);
+
+      const directories = made.mock.results.map((each) => each.value as string);
+      expect(directories).toHaveLength(1);
+      expect(directories.filter((directory) => existsSync(directory))).toEqual(
+        [],
+      );
+    });
+
     it("does not keep a run it could not read empty", async () => {
       // A name climbing past the directory made, which names `dir`'s own
       // `gone_parent.h` from the root: where it would be found if added is
