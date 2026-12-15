@@ -128,5 +128,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/level.cpp",
     "file": "core/level.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/oror.cpp",
+    "file": "core/oror.cpp"
   }
 ]
