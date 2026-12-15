@@ -248,6 +248,23 @@ describe("CHeaderLowering", () => {
       ).toMatchObject({ functionPointerParams: "char const*text" });
     });
 
+    it.each([
+      ["Dev *const *slot", "Dev* const*"],
+      ["Dev *__const *slot", "Dev* const*"],
+      ["Dev *volatile *restrict *slot", "Dev* volatile**"],
+      ["Dev **slot", "Dev**"],
+      ["Dev *const slot", "Dev*"],
+      ["Dev *const *", "Dev* const*"],
+    ])(
+      "spells the qualifiers between the stars of %s (Devin, #2746)",
+      (parameter, type) => {
+        const decl = declarations(`void f(${parameter});`)[0];
+        expect(
+          decl.kind === "declaration" && decl.declarators?.[0]?.parameters,
+        ).toEqual([expect.objectContaining({ type })]);
+      },
+    );
+
     it("lowers a prototype's parameters", () => {
       const decl = declarations(`int add(const int a, int b[]);`)[0];
       expect(

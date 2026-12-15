@@ -454,9 +454,19 @@ class CPointerArgumentCheck {
       };
     }
     return {
-      message: `'${arg.written}' is read-only, and parameter ${index + 1} of '${name}' is ${parameter.isArray ? "an array" : "a reference"} '${name}' may write through`,
+      message: `'${arg.written}' is read-only, and parameter ${index + 1} of '${name}' is ${CPointerArgumentCheck.kindOf(parameter)} '${name}' may write through`,
       helpText: `Declare '${arg.written}' \`mut\`, or declare the C parameter const.`,
     };
+  }
+
+  /** What E0900 calls a parameter with no one pointee: C++ has references */
+  private static kindOf(
+    parameter: ICCalleeSignature["parameters"][number],
+  ): string {
+    if (parameter.isArray) return "an array";
+    return "isReference" in parameter && parameter.isReference === true
+      ? "a reference"
+      : "a pointer";
   }
 
   /** ADR-046: a C string, whose characters are C's and cnx never writes */

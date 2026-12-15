@@ -57,13 +57,24 @@ describe("CPointerParameter (#1977)", () => {
   });
 
   it("writes through a C++ reference that is not const (#2062)", () => {
-    const ref = (isConst: boolean) => ({
-      ...param("int32_t", isConst),
+    const ref = (type: string, referencesConst: boolean) => ({
+      ...param(type),
       isReference: true,
+      ...(referencesConst && { referencesConst: true as const }),
     });
-    expect(CPointerParameter.writesThrough(ref(false))).toBe(true);
-    expect(CPointerParameter.writesThrough(ref(true))).toBe(false);
+    expect(CPointerParameter.writesThrough(ref("int32_t", false))).toBe(true);
+    expect(CPointerParameter.writesThrough(ref("int32_t", true))).toBe(false);
     expect(CPointerParameter.writesThrough(param("int32_t"))).toBe(false);
+    // Devin (#2746): a reference to a pointer writes the pointer, whatever it
+    // points to, unless the pointer is const
+    expect(CPointerParameter.writesThrough(ref("Handler*", false))).toBe(true);
+    expect(CPointerParameter.writesThrough(ref("Handler*", true))).toBe(false);
+    expect(
+      CPointerParameter.writesThrough({
+        ...ref("uint8_t*", false),
+        isConst: true,
+      }),
+    ).toBe(true);
   });
 
   it.each([

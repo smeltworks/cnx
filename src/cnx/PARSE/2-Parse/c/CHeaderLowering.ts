@@ -10,13 +10,17 @@ import type {
   EnumSpecifierContext,
   FunctionDefinitionContext,
   ParameterDeclarationContext,
+  PointerContext,
   SpecifierQualifierListContext,
   StructDeclarationContext,
   StructDeclarationListContext,
   StructOrUnionSpecifierContext,
   TypeSpecifierContext,
 } from "./grammar/CParser";
-import { DirectDeclaratorContext } from "./grammar/CParser";
+import {
+  DirectDeclaratorContext,
+  TypeQualifierListContext,
+} from "./grammar/CParser";
 import type ICHeaderSyntax from "../types/ICHeaderSyntax";
 import type IHeaderDeclaratorSyntax from "../types/IHeaderDeclaratorSyntax";
 import type ICEnumSyntax from "../types/ICEnumSyntax";
@@ -385,17 +389,35 @@ class CHeaderLowering {
   private static parameterShape(
     specifiers: IQualifiedSpecifiers,
     typeSpecifiers: readonly ICTypeSpecifierSyntax[],
-    pointer: { getText(): string } | null,
+    pointer: PointerContext | null,
     directText: string,
   ): [type: string, isConst: boolean, isArray: boolean] {
     return [
-      DeclaratorTypes.withPointers(
+      DeclaratorTypes.withQualifiedPointers(
         DeclaratorTypes.baseType(typeSpecifiers),
-        (pointer?.getText() ?? "").split("*").length - 1,
+        CHeaderLowering.pointerLevels(pointer),
       ),
       CHeaderLowering.hasQualifier(specifiers, "const"),
       directText.includes("[") && directText.includes("]"),
     ];
+  }
+
+  /**
+   * The qualifiers written after each `*` of a pointer, outermost first:
+   * `*const *` is `[["const"], []]`. A `^` (Clang's blocks) is no level.
+   */
+  private static pointerLevels(pointer: PointerContext | null): string[][] {
+    const levels: string[][] = [];
+    let current: string[] | null = null;
+    for (const child of pointer?.children ?? []) {
+      if (child instanceof TypeQualifierListContext) {
+        current?.push(...child.typeQualifier().map((word) => word.getText()));
+      } else {
+        current = child.getText() === "*" ? [] : null;
+        if (current !== null) levels.push(current);
+      }
+    }
+    return levels;
   }
 
   /**

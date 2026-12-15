@@ -632,21 +632,39 @@ class CppHeaderLowering {
         CppHeaderLowering.hasPointer(declarator.pointerDeclarator())) ||
       (abstractDeclarator !== null &&
         CppHeaderLowering.abstractHasPointer(abstractDeclarator));
-    const depth = Math.max(
-      CppHeaderLowering.starCount(operators),
-      isPointer && !isReference ? 1 : 0,
+    const levels = operators
+      .filter((operator) => operator.Star() !== null)
+      .map(
+        (operator) =>
+          operator
+            .cvqualifierseq()
+            ?.cvQualifier()
+            .map((qualifier) => qualifier.getText()) ?? [],
+      );
+    // A pointer only the text shows is one
+    if (levels.length === 0 && isPointer && !isReference) levels.push([]);
+    const isConst = CppHeaderLowering.hasQualifier(
+      declarationSpecifiers,
+      "const",
     );
     const parameter = ParameterExtractorUtils.buildParameterInfo(
       declarator,
-      DeclaratorTypes.withPointers(baseType, depth),
-      CppHeaderLowering.hasQualifier(declarationSpecifiers, "const"),
+      DeclaratorTypes.withQualifiedPointers(baseType, levels),
+      isConst,
       false,
       (candidate: DeclaratorContext) =>
         CppHeaderLowering.declaratorName(candidate),
     );
+    // What a reference binds to is const as its last pointer is, and with
+    // none, as its type is: `Handler *const &` and `const Sensor &`
+    const bindsConst =
+      levels.length === 0
+        ? isConst
+        : DeclaratorTypes.cv(levels.at(-1)!).includes("const");
     return {
       ...parameter,
       ...(isReference && { isReference }),
+      ...(isReference && bindsConst && { referencesConst: true }),
       ...(parameterDeclaration.initializerClause() !== null && {
         hasDefault: true,
       }),

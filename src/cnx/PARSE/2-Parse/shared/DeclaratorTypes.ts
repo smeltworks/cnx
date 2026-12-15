@@ -27,6 +27,37 @@ class DeclaratorTypes {
     );
   }
 
+  /**
+   * A parameter's type: `baseType` with one `*` for each pointer level, and
+   * the qualifiers written after each `*` but the last: `Dev *const *slot`
+   * is `Dev* const*`, which says the callee stores no handle through it.
+   * The last level's are the parameter's own, which its caller passes a copy
+   * of. `levels` holds the qualifiers after each `*`, outermost first.
+   */
+  static withQualifiedPointers(
+    baseType: string,
+    levels: ReadonlyArray<readonly string[]>,
+  ): string {
+    return levels
+      .map((qualifiers, index) => {
+        const kept =
+          index === levels.length - 1 ? [] : DeclaratorTypes.cv(qualifiers);
+        return kept.length === 0 ? "*" : `* ${kept.join(" ")}`;
+      })
+      .reduce((type, level) => type + level, baseType);
+  }
+
+  /**
+   * `const` and `volatile` among a declarator's qualifiers, GCC's spellings
+   * (`__const`, `__volatile__`) as the standard's; `restrict` and the rest
+   * say nothing about a write
+   */
+  static cv(qualifiers: readonly string[]): string[] {
+    return qualifiers
+      .map((qualifier) => qualifier.replaceAll(/^_+|_+$/g, ""))
+      .filter((word) => word === "const" || word === "volatile");
+  }
+
   /** `baseType` with `depth` `*`s */
   static withPointers(baseType: string, depth: number): string {
     return baseType + "*".repeat(depth);

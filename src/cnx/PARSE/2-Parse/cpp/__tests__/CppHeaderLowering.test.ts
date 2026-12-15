@@ -111,3 +111,54 @@ describe("CppHeaderLowering a declaration's class with no name (#2602)", () => {
     expect(anonymous(source)).toBeNull();
   });
 });
+
+describe("CppHeaderLowering a parameter's pointer qualifiers (Devin, #2746)", () => {
+  function parametersOf(source: string): unknown[] {
+    const syntax = HeaderParser.parseCpp(source).syntax;
+    const found: unknown[][] = [];
+    const walk = (node: unknown): void => {
+      if (node === null || typeof node !== "object") return;
+      if ("parameters" in node && "isVariadic" in node) {
+        found.push((node as { parameters: unknown[] }).parameters);
+      }
+      for (const value of Object.values(node)) walk(value);
+    };
+    walk(syntax);
+    expect(found).toHaveLength(1);
+    return found[0];
+  }
+
+  it.each([
+    ["Handler *const &slot", "Handler*", true],
+    ["Handler *&slot", "Handler*", false],
+    ["const Sensor &sensor", "Sensor", true],
+    ["Sensor &sensor", "Sensor", false],
+    // The pointer is not const, though what it points to is
+    ["const uint8_t *&cursor", "uint8_t*", false],
+  ])("records what %s binds to", (parameter, type, referencesConst) => {
+    expect(parametersOf(`void f(${parameter});`)).toEqual([
+      expect.objectContaining({
+        type,
+        isReference: true,
+        ...(referencesConst && { referencesConst: true }),
+      }),
+    ]);
+    if (!referencesConst) {
+      expect(parametersOf(`void f(${parameter});`)[0]).not.toHaveProperty(
+        "referencesConst",
+      );
+    }
+  });
+
+  it.each([
+    ["Dev *const *slot", "Dev* const*"],
+    ["Dev *volatile const *slot", "Dev* volatile const*"],
+    ["Dev **slot", "Dev**"],
+    // The last level's qualifier is the parameter's own copy's
+    ["Dev *const slot", "Dev*"],
+  ])("spells the qualifiers between the stars of %s", (parameter, type) => {
+    expect(parametersOf(`void f(${parameter});`)).toEqual([
+      expect.objectContaining({ type }),
+    ]);
+  });
+});

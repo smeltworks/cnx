@@ -131,7 +131,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 42: a C typedef of a pointer to a function in parentheses that only group
 // it, `((*Handler))(void *)`, is a pointer, where an entry written before
 // records a function type (Devin, #2746)
-const CACHE_VERSION = 42;
+// 43: a parameter's type spells the qualifiers between its stars, `Dev*
+// const*`, and a C++ reference records that what it binds to is const; an
+// entry written before holds `Dev**` and neither (Devin, #2746)
+const CACHE_VERSION = 43;
 
 const TRANSPILER_VERSION = packageJson.version;
 

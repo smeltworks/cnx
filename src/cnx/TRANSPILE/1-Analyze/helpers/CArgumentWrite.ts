@@ -30,9 +30,11 @@ class CArgumentWrite {
       reached.every((signature) => {
         const parameter = signature.parameters[index];
         if (parameter !== undefined) {
+          // C stores nothing through a pointer to a function it was handed
           return (
-            !CFunctionPointerParameter.pointsToFunction(parameter, context) &&
-            CPointerParameter.writesThrough(parameter)
+            CPointerParameter.writesThrough(parameter) &&
+            (("isReference" in parameter && parameter.isReference === true) ||
+              !CFunctionPointerParameter.pointsToFunction(parameter, context))
           );
         }
         return (
