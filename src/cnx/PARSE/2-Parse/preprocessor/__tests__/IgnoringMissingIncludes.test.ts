@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, sep } from "node:path";
+import { basename, join, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
@@ -165,6 +165,26 @@ describe.skipIf(!available)(
       );
 
       expect((await preprocessor(false).preprocess(path)).success).toBe(false);
+    });
+
+    it("searches every name's root as deep as the furthest climb", async () => {
+      // The empty files' directory and `dir` are both in the temporary one.
+      // A root searched for `near_gone.h` alone would sit three levels below
+      // it, so the far name, three levels up from there, would name this
+      // real file; from the header's own directory it names nothing.
+      const escaped = header("escaped.h", "int escaped;\n");
+      mkdirSync(join(dir, "a/b/c"), { recursive: true });
+      const far = `../../../${basename(dir)}/${basename(escaped)}`;
+      const path = header(
+        "a/b/c/h.h",
+        `#include <near_gone.h>\n#include "${far}"\nint x;\n`,
+      );
+
+      const result = await preprocessor(false).preprocess(path);
+
+      expect(result.success).toBe(true);
+      expect(result.content).toContain("int x;");
+      expect(result.content).not.toContain("int escaped;");
     });
 
     it("is read as an empty file however far its name climbs", async () => {
