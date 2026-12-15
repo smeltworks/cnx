@@ -1127,7 +1127,13 @@ class NullCheckWalk {
     const typeName = pointerName ?? this.lookupVariable(place)?.typeName ?? "";
     const depth =
       pointerName === null ? Math.max(typeName.split("*").length - 1, 1) : 0;
-    return CHandleArgument.storedThrough(callee, index, typeName, depth);
+    return CHandleArgument.storedThrough(
+      callee,
+      index,
+      typeName,
+      depth,
+      this.context.symbolTable,
+    );
   }
 
   /** `place` may hold something else now, so no check on it holds */

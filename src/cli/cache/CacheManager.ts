@@ -134,7 +134,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 43: a parameter's type spells the qualifiers between its stars, `Dev*
 // const*`, and a C++ reference records that what it binds to is const; an
 // entry written before holds `Dev**` and neither (Devin, #2746)
-const CACHE_VERSION = 43;
+// 44: a C++ header's `struct Dev` names `Dev`, where an entry written before
+// records `int`, and `typedef struct Dev Dev;` made a handle of it an int
+// (Devin, #2746)
+const CACHE_VERSION = 44;
 
 const TRANSPILER_VERSION = packageJson.version;
 

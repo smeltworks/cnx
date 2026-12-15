@@ -79,6 +79,7 @@ function planArguments(
             ? CArgumentAddress.formOf(
                 cArgumentFacts(orchestrator, expression, passing.param),
                 orchestrator,
+                null,
               )
             : null,
         enumCast:

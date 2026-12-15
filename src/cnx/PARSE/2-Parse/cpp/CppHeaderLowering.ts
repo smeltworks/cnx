@@ -702,14 +702,28 @@ class CppHeaderLowering {
       );
   }
 
+  /**
+   * The type a declaration's specifiers name. An elaborated one names its
+   * class, as C++ spells it without the key: `struct Dev` is `Dev`, where it
+   * read as C's implicit `int`, and `typedef struct Dev Dev;` made a handle
+   * of `Dev` an `int` (Devin, #2746)
+   */
   private static baseType(declSpecSeq: DeclSpecifierSeqContext): string {
     const parts: string[] = [];
     for (const spec of declSpecSeq.declSpecifier()) {
-      const simple = spec
-        .typeSpecifier()
-        ?.trailingTypeSpecifier()
-        ?.simpleTypeSpecifier();
+      const trailing = spec.typeSpecifier()?.trailingTypeSpecifier();
+      const simple = trailing?.simpleTypeSpecifier();
+      const elaborated = trailing?.elaboratedTypeSpecifier();
       if (simple) parts.push(simple.getText());
+      if (elaborated) {
+        // Every child after the class key or `enum`: `ns::Dev`, `Box<int>`
+        parts.push(
+          (elaborated.children ?? [])
+            .slice(1)
+            .map((child) => child.getText())
+            .join(""),
+        );
+      }
     }
     return parts.join(" ") || "int";
   }

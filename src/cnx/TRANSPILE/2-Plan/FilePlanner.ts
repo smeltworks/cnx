@@ -2344,6 +2344,7 @@ class FilePlanner {
         isFunctionTypeParameter: parameter?.isCFunctionType === true,
       },
       this.queries,
+      this.state.symbolTable,
     );
   }
 

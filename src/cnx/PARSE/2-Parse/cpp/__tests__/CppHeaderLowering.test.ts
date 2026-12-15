@@ -162,3 +162,20 @@ describe("CppHeaderLowering a parameter's pointer qualifiers (Devin, #2746)", ()
     ]);
   });
 });
+
+describe("CppHeaderLowering an elaborated type specifier (Devin, #2746)", () => {
+  it.each([
+    ["typedef struct Dev Dev;", "Dev"],
+    ["typedef struct Tag Alias;", "Tag"],
+    ["typedef class ns::Cls Cls;", "ns::Cls"],
+    ["typedef enum Mode ModeAlias;", "Mode"],
+    // NEGATIVE CONTROL: no type specifier is C's implicit int
+    ["typedef unsigned Count;", "unsigned"],
+  ])("reads %s as naming %s, not int", (source, baseType) => {
+    const syntax = HeaderParser.parseCpp(source).syntax;
+    expect(syntax?.declarations[0]).toMatchObject({
+      isTypedef: true,
+      baseType,
+    });
+  });
+});

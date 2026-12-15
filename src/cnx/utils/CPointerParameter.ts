@@ -4,6 +4,12 @@ import type IResolvedSymbols from "../types/IResolvedSymbols";
 import type IOperandType from "../types/IOperandType";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 
+/** What reading a C type's identity asks of the symbols */
+type TTypeLookups = Pick<
+  IResolvedSymbols,
+  "getCSymbol" | "getStructTagForTypedef"
+>;
+
 /** One spelling of a C type on its typedef chain */
 interface ITypeSpelling {
   readonly text: string;
@@ -96,20 +102,58 @@ class CPointerParameter {
   /**
    * Whether a pointer parameter takes the address of a value `valueDepth`
    * pointers deep whose C type is `argType`: a `Dev*` handle for a `Dev**`
-   * (#895), a `handle_t` for a `handle_t*` (#832). 2.2's `&` and the end of a
-   * C_NULL check (#2559 review) read this one answer.
+   * (#895), a `handle_t` for a `handle_t*` (#832). A value already a pointer
+   * goes by its address only to a parameter one pointer deeper whose
+   * innermost type is the value's, typedefs and struct tags followed: an
+   * `int**` takes no `Handler` a C function type parameter holds, and the
+   * first overload of `choose(int**)`, `choose(Handler*)` made `&cb` pick
+   * `choose(void*)` (Devin, #2746). 2.2's `&`, 2.1's write through it and
+   * the end of a C_NULL check (#2559 review) read this one answer.
    */
   static takesAddressOf(
     paramType: string,
     argType: string,
     valueDepth: number,
+    symbols: TTypeLookups | null,
   ): boolean {
     if (valueDepth > 0) {
-      return paramType.split("*").length - 1 === valueDepth + 1;
+      return (
+        paramType.split("*").length - 1 === valueDepth + 1 &&
+        CPointerParameter.sameInnermost(paramType, argType, symbols)
+      );
     }
     // indexOf/slice instead of a regex, which SonarCloud S5852 flags
     const star = paramType.indexOf("*");
     return star >= 0 && paramType.slice(0, star).trim() === argType;
+  }
+
+  /**
+   * Whether two C types name one innermost type, under their pointers and
+   * qualifiers: some spelling each has on its typedef chain, read as the
+   * struct tag it aliases, is the other's
+   */
+  private static sameInnermost(
+    one: string,
+    other: string,
+    symbols: TTypeLookups | null,
+  ): boolean {
+    const names = (type: string): string[] =>
+      CPointerParameter.spellings(
+        CPointerParameter.innermost(type),
+        symbols,
+      ).map((spelling) => {
+        const name = CPointerParameter.innermost(spelling.text);
+        return symbols?.getStructTagForTypedef(name) ?? name;
+      });
+    const theirs = new Set(names(other));
+    return names(one).some((name) => theirs.has(name));
+  }
+
+  /** A type under its pointers, qualifiers and `struct`/`union` keyword */
+  private static innermost(type: string): string {
+    return CPointerParameter.unqualified(type.replaceAll("*", " "))
+      .replace(/^(?:struct|union|enum) /, "")
+      .trim();
   }
 
   /**

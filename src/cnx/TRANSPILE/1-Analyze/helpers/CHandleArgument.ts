@@ -1,4 +1,5 @@
 import CPointerParameter from "../../../utils/CPointerParameter";
+import type IResolvedSymbols from "../../../types/IResolvedSymbols";
 import CCallee from "./CCallee";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type ICCallee from "../types/ICCallee";
@@ -20,12 +21,18 @@ class CHandleArgument {
     index: number,
     typeName: string,
     depth: number,
+    symbols: IResolvedSymbols,
   ): boolean {
     return CCallee.reachable(callee).some((signature) => {
       const parameter = signature.parameters[index];
       return (
         parameter !== undefined &&
-        CPointerParameter.takesAddressOf(parameter.type, typeName, depth) &&
+        CPointerParameter.takesAddressOf(
+          parameter.type,
+          typeName,
+          depth,
+          symbols,
+        ) &&
         CPointerParameter.storesThroughLast(parameter)
       );
     });
@@ -52,6 +59,7 @@ class CHandleArgument {
       index,
       typeName,
       Math.max(stars, 1),
+      context.symbolTable,
     );
   }
 }

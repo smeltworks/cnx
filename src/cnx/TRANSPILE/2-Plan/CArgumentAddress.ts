@@ -4,6 +4,7 @@ import type IPlanQueries from "./types/IPlanQueries";
 import type TCArgumentForm from "./types/TCArgumentForm";
 import CPointerParameter from "../../utils/CPointerParameter";
 import ParameterByValue from "../../utils/ParameterByValue";
+import type IResolvedSymbols from "../../types/IResolvedSymbols";
 
 type TTypeQueries = Pick<
   IPlanQueries,
@@ -17,7 +18,11 @@ type TTypeQueries = Pick<
  * it once per argument and 2.3 writes the answer.
  */
 class CArgumentAddress {
-  static formOf(facts: ICArgumentFacts, queries: TTypeQueries): TCArgumentForm {
+  static formOf(
+    facts: ICArgumentFacts,
+    queries: TTypeQueries,
+    symbols: IResolvedSymbols | null,
+  ): TCArgumentForm {
     const param = facts.param;
     if (param === undefined) {
       // A whole array or a string is already where the conversion writes
@@ -29,7 +34,7 @@ class CArgumentAddress {
     // Issue #937: a callback-promoted parameter is already the pointer the
     // callback's typedef takes, so it is passed as its own name
     if (facts.promotedHandle) return "promoted-handle";
-    return CArgumentAddress.needsAddressOf(param, facts, queries)
+    return CArgumentAddress.needsAddressOf(param, facts, queries, symbols)
       ? "address-of"
       : "as-written";
   }
@@ -51,6 +56,7 @@ class CArgumentAddress {
     param: NonNullable<IArgumentPassing["param"]>,
     facts: ICArgumentFacts,
     queries: TTypeQueries,
+    symbols: IResolvedSymbols | null,
   ): boolean {
     const argType = facts.argType;
     // Only an object has an address: 2.1's E0970 rejects any other value a
@@ -69,6 +75,7 @@ class CArgumentAddress {
         param.baseType,
         argType,
         valueDepth,
+        symbols,
       );
     }
     return (
@@ -106,7 +113,7 @@ class CArgumentAddress {
     ) {
       return argCType === CPointerParameter.pointee(paramType);
     }
-    return CPointerParameter.takesAddressOf(paramType, argType, 0);
+    return CPointerParameter.takesAddressOf(paramType, argType, 0, null);
   }
 
   /**

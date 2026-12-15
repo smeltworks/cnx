@@ -51,7 +51,11 @@ describe("CArgumentAddress.formOf", () => {
     "passes %s object by its address",
     (_kind, argType, argCType, paramType) => {
       expect(
-        CArgumentAddress.formOf(facts(argType, argCType, paramType), queries),
+        CArgumentAddress.formOf(
+          facts(argType, argCType, paramType),
+          queries,
+          null,
+        ),
       ).toBe("address-of");
     },
   );
@@ -69,7 +73,11 @@ describe("CArgumentAddress.formOf", () => {
     "passes %s for another type as it is",
     (_kind, argType, argCType, paramType) => {
       expect(
-        CArgumentAddress.formOf(facts(argType, argCType, paramType), queries),
+        CArgumentAddress.formOf(
+          facts(argType, argCType, paramType),
+          queries,
+          null,
+        ),
       ).toBe("as-written");
     },
   );
@@ -79,10 +87,15 @@ describe("CArgumentAddress.formOf", () => {
       CArgumentAddress.formOf(
         facts("u32", "uint32_t", "uint32_t*", { isArray: true }),
         queries,
+        null,
       ),
     ).toBe("as-written");
     expect(
-      CArgumentAddress.formOf(facts("u32", "uint32_t", "uint32_t"), queries),
+      CArgumentAddress.formOf(
+        facts("u32", "uint32_t", "uint32_t"),
+        queries,
+        null,
+      ),
     ).toBe("as-written");
   });
 
@@ -91,6 +104,7 @@ describe("CArgumentAddress.formOf", () => {
       CArgumentAddress.formOf(
         facts("CPoint", "CPoint", "CPoint*", { promotedHandle: true }),
         queries,
+        null,
       ),
     ).toBe("promoted-handle");
   });
@@ -100,10 +114,51 @@ describe("CArgumentAddress.formOf", () => {
       CArgumentAddress.formOf(
         facts("u32", "uint32_t", null, { filledByFormat: true }),
         queries,
+        null,
       ),
     ).toBe("address-of");
     expect(
-      CArgumentAddress.formOf(facts("u32", "uint32_t", null), queries),
+      CArgumentAddress.formOf(facts("u32", "uint32_t", null), queries, null),
     ).toBe("as-written");
+  });
+});
+
+describe("CArgumentAddress.formOf a value already a pointer (Devin, #2746)", () => {
+  // `HandlerAlias` names `Handler`, and `Dev` is the typedef of `struct _dev`
+  const symbols = {
+    getCSymbol: (name: string) =>
+      name === "HandlerAlias" ? { kind: "type", type: "Handler" } : undefined,
+    getStructTagForTypedef: (name: string) =>
+      name === "Dev" ? "_dev" : undefined,
+  } as unknown as Parameters<typeof CArgumentAddress.formOf>[2];
+
+  it.each([
+    ["a function type parameter", "Handler", "Handler**", "address-of"],
+    ["a function type parameter", "Handler", "HandlerAlias**", "address-of"],
+    ["a function type parameter", "Handler", "int**", "as-written"],
+    ["a function type parameter", "Handler", "void**", "as-written"],
+    ["a function type parameter", "Handler", "Handler*", "as-written"],
+  ])("passes %s of %s for a %s %s", (_kind, argType, paramType, form) => {
+    expect(
+      CArgumentAddress.formOf(
+        facts(argType, argType, paramType, { isFunctionTypeParameter: true }),
+        queries,
+        symbols,
+      ),
+    ).toBe(form);
+  });
+
+  it.each([
+    ["Dev**", "address-of"],
+    ["struct _dev**", "address-of"],
+    ["Other**", "as-written"],
+  ])("passes a handle for a %s %s", (paramType, form) => {
+    expect(
+      CArgumentAddress.formOf(
+        facts("Dev", "Dev", paramType, { isHandleField: true }),
+        queries,
+        symbols,
+      ),
+    ).toBe(form);
   });
 });
