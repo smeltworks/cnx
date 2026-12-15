@@ -55,7 +55,6 @@ class StructConversion {
     if (NumberPointerConversion.declaredPointer(typed, context) !== null) {
       return null;
     }
-    if (context.symbols.knownBitmaps.has(name)) return null;
     const cpp = context.symbolTable.getCppSymbol(name);
     if (cpp?.kind === "class" || cpp?.kind === "struct") return null;
     return DeclaredTypeFacts.isStruct(
