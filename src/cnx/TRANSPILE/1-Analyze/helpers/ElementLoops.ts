@@ -80,14 +80,17 @@ class ElementLoops<TPlace> {
       return null;
     }
     const left = condition.operands[0];
-    const name =
-      init.kind === "variableDeclaration"
-        ? init.name
-        : init.target.kind === "identifier"
-          ? init.target.name
-          : null;
+    const name = ElementLoops.counterName(init);
     if (left.kind !== "identifier" || left.name !== name) return null;
     return { name, at: left, bound: condition.operands[1] };
+  }
+
+  /** The name a loop's start declares or assigns, when it names one */
+  private static counterName(
+    init: NonNullable<TForStatement["init"]>,
+  ): string | null {
+    if (init.kind === "variableDeclaration") return init.name;
+    return init.target.kind === "identifier" ? init.target.name : null;
   }
 
   /**

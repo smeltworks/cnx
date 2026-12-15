@@ -1,12 +1,24 @@
 import type TMacroExpansion from "../../types/TMacroExpansion";
+import CTokenSource from "../../utils/CTokenSource";
 
 /**
  * A string or character literal, a comment, a directive with its continued
  * lines, a number, or a name: only a name is counted, and the rest are
  * matched so that nothing inside them is
  */
-const TOKEN =
-  /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/\*[\s\S]*?\*\/|\/\/[^\n]*|^[ \t]*#(?:[^\n\\]|\\[\s\S])*|\.?\d(?:[eEpP][+-]|[\w.])*|([A-Za-z_]\w*)/gm;
+const TOKEN = CTokenSource.anyOf(
+  [
+    CTokenSource.STRING_LITERAL,
+    CTokenSource.CHARACTER_CONSTANT,
+    CTokenSource.BLOCK_COMMENT,
+    CTokenSource.LINE_COMMENT,
+    // A directive, with its continued lines
+    String.raw`^[ \t]*#(?:[^\n\\]|\\[\s\S])*`,
+    CTokenSource.PP_NUMBER,
+    CTokenSource.NAME,
+  ],
+  "gm",
+);
 
 /**
  * Devin, #2746: which names a compile expanded in a header's own code, from

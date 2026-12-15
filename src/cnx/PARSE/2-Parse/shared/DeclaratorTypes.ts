@@ -54,8 +54,17 @@ class DeclaratorTypes {
    */
   static cv(qualifiers: readonly string[]): string[] {
     return qualifiers
-      .map((qualifier) => qualifier.replaceAll(/^_+|_+$/g, ""))
+      .map((qualifier) => DeclaratorTypes.withoutUnderscores(qualifier))
       .filter((word) => word === "const" || word === "volatile");
+  }
+
+  /** `word` without the underscores GCC puts before and after it */
+  private static withoutUnderscores(word: string): string {
+    let start = 0;
+    let end = word.length;
+    while (start < end && word[start] === "_") start++;
+    while (end > start && word[end - 1] === "_") end--;
+    return word.slice(start, end);
   }
 
   /** `baseType` with `depth` `*`s */

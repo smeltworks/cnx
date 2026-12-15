@@ -1634,7 +1634,11 @@ class InitializationAnalyzer {
   ): void {
     // One error for a variable at one position, whichever of its parts
     // each path or need found undefined there
-    const id = `${typeof key === "string" ? key : `${state.declaration.line}:${state.declaration.column}`}|${at.line}:${at.column}`;
+    const variable =
+      typeof key === "string"
+        ? key
+        : `${state.declaration.line}:${state.declaration.column}`;
+    const id = `${variable}|${at.line}:${at.column}`;
     if (this.reportedAt.has(id)) return;
     this.reportedAt.add(id);
     const reached = VariableParts.reached(state.parts, paths);

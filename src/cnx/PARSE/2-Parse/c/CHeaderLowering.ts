@@ -9,6 +9,7 @@ import type {
   DeclaratorContext,
   EnumSpecifierContext,
   FunctionDefinitionContext,
+  InitDeclaratorListContext,
   ParameterDeclarationContext,
   PointerContext,
   SpecifierQualifierListContext,
@@ -128,19 +129,27 @@ class CHeaderLowering {
           ? { name: CHeaderLowering.anonymousStructText(structSpec), struct }
           : null,
       enum: enumSpec ? CHeaderLowering.enum(enumSpec) : null,
-      declarators:
-        prototype !== null
-          ? [prototype]
-          : initDeclaratorList
-            ? initDeclaratorList.initDeclarator().flatMap((initDeclarator) => {
-                const declarator = initDeclarator.declarator();
-                const lowered = declarator
-                  ? CHeaderLowering.declarator(declarator)
-                  : null;
-                return lowered ? [lowered] : [];
-              })
-            : null,
+      declarators: CHeaderLowering.declarators(prototype, initDeclaratorList),
     };
+  }
+
+  /**
+   * A declaration's declarators: the prototype GCC's grammar misread as a
+   * type, else each declarator that lowers; null when it declares none
+   */
+  private static declarators(
+    prototype: IHeaderDeclaratorSyntax | null,
+    initDeclaratorList: InitDeclaratorListContext | null,
+  ): IHeaderDeclaratorSyntax[] | null {
+    if (prototype !== null) return [prototype];
+    if (!initDeclaratorList) return null;
+    return initDeclaratorList.initDeclarator().flatMap((initDeclarator) => {
+      const declarator = initDeclarator.declarator();
+      const lowered = declarator
+        ? CHeaderLowering.declarator(declarator)
+        : null;
+      return lowered ? [lowered] : [];
+    });
   }
 
   /**

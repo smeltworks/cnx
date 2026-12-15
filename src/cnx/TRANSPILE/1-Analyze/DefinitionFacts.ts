@@ -173,8 +173,8 @@ class DefinitionFacts implements IDefinitionFacts {
 
   private walk(name: string, defined: IDefinedFunction): IFunctionDefinitions {
     this.underWay.set(name, NO_FACTS);
-    let facts: IFunctionDefinitions = NO_FACTS;
-    let read = new Set<string>();
+    let facts: IFunctionDefinitions;
+    let read: Set<string>;
     for (let walks = 0; ; walks++) {
       invariant(walks < MOST_WALKS, `the facts of '${name}' settle`);
       this.provisionalReads.push(new Set());

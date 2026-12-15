@@ -10,6 +10,7 @@
  * headers and the compiler's builtins: one definition per name, the one C
  * sees.
  */
+import CTokenSource from "../../utils/CTokenSource";
 import UnreadBitWidth from "../../utils/UnreadBitWidth";
 import type IUnreadBitWidth from "../../types/IUnreadBitWidth";
 import type IMacroReader from "./types/IMacroReader";
@@ -41,8 +42,15 @@ const OBJECT_LIKE_DEFINE =
  * character literal and a number are read whole, so no name is read inside
  * one
  */
-const BODY_TOKEN =
-  /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\.?\d[\w.]*|([A-Za-z_]\w*)/g;
+const BODY_TOKEN = CTokenSource.anyOf(
+  [
+    CTokenSource.STRING_LITERAL,
+    CTokenSource.CHARACTER_CONSTANT,
+    CTokenSource.PP_NUMBER,
+    CTokenSource.NAME,
+  ],
+  "g",
+);
 
 const FLOATING_LITERAL = String.raw`0[xX][0-9a-fA-F]*\.?[0-9a-fA-F]*[pP][+-]?\d+[fFlL]?|(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?[fFlL]?|\d+[eE][+-]?\d+[fFlL]?`;
 const INTEGER_LITERAL = String.raw`0[xX][0-9a-fA-F]+[uUlL]*|0[bB][01]+[uUlL]*|\d+[uUlL]*`;

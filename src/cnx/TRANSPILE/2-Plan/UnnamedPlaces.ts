@@ -6,6 +6,7 @@ import UnnamedHolder from "../../utils/UnnamedHolder";
 import type IPlannedUnnamedPlace from "./types/IPlannedUnnamedPlace";
 import type TUnnamedPathStep from "./types/TUnnamedPathStep";
 import type ITypingContext from "../../types/ITypingContext";
+import type IOperandType from "../../types/IOperandType";
 import type IValuePositions from "../../types/IValuePositions";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type TExpression from "../../types/syntax/TExpression";
@@ -125,16 +126,19 @@ class UnnamedPlaces {
       OperandTyper.hasSideEffect(op.start, typing) ||
       OperandTyper.hasSideEffect(op.length, typing);
     const index = OperandTyper.typeOf(op.start, typing);
-    const onceCType = once
-      ? (index?.cType ??
-        (index?.typeName == null ? null : TYPE_MAP[index.typeName]) ??
-        null)
-      : null;
+    const onceCType = once ? UnnamedPlaces.cTypeOf(index) : null;
     invariant(
       !once || onceCType !== null,
       `2.1 typed the index on line ${op.start.span.line} it reads once`,
     );
     return { kind: "element", index: op.start, onceCType };
+  }
+
+  /** The C type an index of `index`'s type is held in, when cnx knows it */
+  private static cTypeOf(index: IOperandType | null): string | null {
+    if (index === null) return null;
+    if (index.cType != null) return index.cType;
+    return index.typeName == null ? null : (TYPE_MAP[index.typeName] ?? null);
   }
 }
 
