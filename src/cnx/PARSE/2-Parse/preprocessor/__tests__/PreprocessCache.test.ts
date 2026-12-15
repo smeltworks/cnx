@@ -252,6 +252,47 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
     expect(new PreprocessCache(root, fs).lookup("D")?.stdout).toBe("int d;");
   });
 
+  it("keeps the later use of an entry another run used meanwhile", () => {
+    const first = new PreprocessCache(root, fs);
+    first.record("K", entry("int k;"));
+    first.flush(writer);
+    const slow = new PreprocessCache(root, fs);
+    for (const key of ["A", "B", "C"]) {
+      const quick = new PreprocessCache(root, fs);
+      expect(quick.lookup("K")?.stdout).toBe("int k;");
+      quick.record(key, entry(`int ${key};`));
+      quick.flush(writer);
+    }
+    const index = () =>
+      JSON.parse(readFileSync(cachePath("preprocess.json"), "utf-8"));
+    const latest = index().entries.K;
+    slow.record("D", entry("int d;"));
+    slow.flush(writer);
+
+    expect(index().entries.K).toBe(latest);
+  });
+
+  it("writes its own use as the latest, whatever others wrote", () => {
+    const first = new PreprocessCache(root, fs);
+    first.record("K", entry("int k;"));
+    first.flush(writer);
+    const slow = new PreprocessCache(root, fs);
+    expect(slow.lookup("K")?.stdout).toBe("int k;");
+    for (const key of ["A", "B", "C"]) {
+      const quick = new PreprocessCache(root, fs);
+      expect(quick.lookup("K")?.stdout).toBe("int k;");
+      quick.record(key, entry(`int ${key};`));
+      quick.flush(writer);
+    }
+    slow.record("D", entry("int d;"));
+    slow.flush(writer);
+
+    const index = JSON.parse(
+      readFileSync(cachePath("preprocess.json"), "utf-8"),
+    );
+    expect(index.entries.K).toBe(index.generation);
+  });
+
   it("does not bring back an entry this run found changed", () => {
     const first = new PreprocessCache(root, fs);
     first.record("A", entry("int a;"));

@@ -147,8 +147,12 @@ class PreprocessCache {
    */
   private mergeIndexOnDisk(): number {
     const now = PreprocessCache.read(this.path, this.fs);
+    const usedHere = this.written + 1;
     for (const [key, used] of now.used) {
-      if (!this.used.has(key) && !this.forgotten.has(key)) {
+      if (this.forgotten.has(key)) continue;
+      const mine = this.used.get(key);
+      // A use by this run is the latest; else the later of the two
+      if (mine === undefined || (mine !== usedHere && used > mine)) {
         this.used.set(key, used);
       }
     }
