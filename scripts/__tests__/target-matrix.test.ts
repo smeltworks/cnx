@@ -9,6 +9,8 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import TargetMatrix from "../TargetMatrix";
 import TestUtils from "../test-utils";
+import TargetResolver from "../../src/cli/TargetResolver";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 
 const gccAvailable = spawnSync("gcc", ["--version"]).status === 0;
@@ -119,12 +121,37 @@ describe("TargetMatrix.preflight", () => {
       "catalog row 'atmega328p' disagrees with its compiler: avr-gcc: not found",
     ]);
   });
+
+  // A machine the catalog has no row for has no host cell at all -- a
+  // missing fact to report once, not a `hostToolchain` TypeError per
+  // fixture.
+  it("reports the machine no row describes, once, naming it", () => {
+    const problems = TargetMatrix.preflight(
+      (_unit, _mode, _toolchain) => ({ valid: true }),
+      "darwin-arm64",
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("no catalog row describes 'darwin-arm64'");
+    expect(problems[0]).toContain("host_platforms are");
+  });
+
+  it("asks nothing of a machine the catalog does name", () => {
+    expect(
+      TargetMatrix.hostRowProblems(TargetMatrix.allRows(), "linux-x64"),
+    ).toEqual([]);
+    expect(TargetMatrix.hostRowProblems([], "linux-x64")).toEqual([
+      expect.stringContaining("host_platforms are none"),
+    ]);
+  });
 });
 
 describe("TargetMatrix.catalogRows", () => {
   it("lists each row with a toolchain once, and skips one without", () => {
     const names = TargetMatrix.catalogRows().map((row) => row.name);
-    expect(names).toContain("host");
+    // The build machine's row, under its own name (ADR-049)
+    expect(names).toContain(
+      TargetResolver.byName("host", NodeFileSystem.instance)!.name,
+    );
     expect(names).toContain("cortex-m0+");
     expect(names).toContain("atmega328p");
     // `avr` and `arduino-uno` are aliases of the atmega328p row
@@ -152,7 +179,10 @@ describe.skipIf(!gccAvailable)("TargetMatrix.modelProbeSource", () => {
     }
   }
 
-  const host = TargetMatrix.catalogRows().find((row) => row.name === "host");
+  const host = TargetResolver.byName(
+    TargetMatrix.HOST,
+    NodeFileSystem.instance,
+  );
 
   it("compiles for the host row, whose facts are this machine's", () => {
     expect(compilesOnHost(TargetMatrix.modelProbeSource(host!))).toBe(true);

@@ -67,6 +67,7 @@ class RunAnchor {
       includeDirs: settled.includeDirs,
       defines: settled.defines,
       compiler: settled.compiler,
+      charFlag: settled.charFlag,
       // Issue #586: path resolution for output files
       pathResolver: new PathResolver(
         {
@@ -89,13 +90,15 @@ class RunAnchor {
    * What `projectRoot`'s compile_commands.json contributes: its include search
    * paths after the caller's (so both preprocessing and include-tree resolution
    * see what the compiler sees), its defines beneath the caller's, which win on
-   * conflict, and the compiler it names.
+   * conflict, the compiler it names, and the plain-char signedness flag it names
+   * (last write across entries), which #1542's probe of that compiler needs
+   * to measure the build the database describes rather than the machine's default.
    */
   private static _compileDatabaseAt(
     projectRoot: string | undefined,
     settings: TAnchorSettings,
     fs: IFileSystem,
-  ): Pick<IRunAnchor, "includeDirs" | "defines" | "compiler"> {
+  ): Pick<IRunAnchor, "includeDirs" | "defines" | "compiler" | "charFlag"> {
     const db = projectRoot
       ? CompileCommandsReader.load(
           join(projectRoot, "compile_commands.json"),
@@ -114,6 +117,7 @@ class RunAnchor {
       includeDirs,
       defines: { ...db?.defines, ...settings.defines },
       compiler: db?.compiler ?? null,
+      charFlag: db?.charFlag ?? null,
     };
   }
 

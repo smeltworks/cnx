@@ -30,6 +30,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import ExecFailure from "../src/cnx/utils/ExecFailure";
+import IRQ_WRAPPER_GUARDS from "../src/cnx/utils/constants/IRQ_WRAPPER_GUARDS";
 import InterruptMask from "../src/cnx/TRANSPILE/3-Render/codegen/helpers/InterruptMask";
 import MisraBaseline from "./misra-baseline";
 import MisraDump from "./misra-dump";
@@ -85,7 +86,15 @@ function hostDataModelArgs(): string[] {
 
 const HOST_DATA_MODEL_ARGS = hostDataModelArgs();
 
-const ARM_ARCH_ARGS: readonly string[] = ["-D__arm__=1"];
+/**
+ * The macros that pick the wrappers' ARM arm, read from the guard itself
+ * (`IRQ_WRAPPER_GUARDS.armDefines`): the M profile, which that arm's `#if`
+ * requires (ADR-050: PRIMASK is M-profile only). They used to be spelled
+ * here as `-D__arm__=1` plus the profile -- and once the guard moved to
+ * `__ARM_ARCH_PROFILE`, `__arm__` was read by nothing, so the batch asked
+ * for an arm it was not selecting.
+ */
+const ARM_ARCH_ARGS: readonly string[] = IRQ_WRAPPER_GUARDS.armDefines;
 
 /**
  * #1147: the critical-section wrappers have an arm for the compilers that can

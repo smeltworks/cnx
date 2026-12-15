@@ -22,6 +22,8 @@ import type ISourceSite from "../../types/ISourceSite";
 import TargetDescriptions from "./TargetDescriptions";
 import DeclarationSite from "../../utils/DeclarationSite";
 import CodedErrorText from "../../utils/CodedErrorText";
+import BuildMachine from "../../utils/BuildMachine";
+import CROSS_COMPILER_VARIABLE from "../../types/CROSS_COMPILER_VARIABLE";
 import FormError from "./FormError";
 import TARGET_DESCRIPTION_FIELDS from "./TARGET_DESCRIPTION_FIELDS";
 import type ITranspileError from "../../types/ITranspileError";
@@ -62,13 +64,20 @@ class RunTarget {
     const errors: ITranspileError[] = [];
     const declared: IDeclaredTarget[] = [];
     for (const file of inputs.files) {
-      RunTarget.readFile(file, inputs.catalog, declared, errors);
+      RunTarget.readFile(file, inputs, declared, errors);
     }
 
     const option = inputs.option;
     const fromOption = option ? inputs.catalog.get(option) : undefined;
     if (option && !fromOption) {
-      errors.push(RunTarget.unknown(option, inputs.catalog, null));
+      errors.push(
+        RunTarget.unknown(
+          option,
+          inputs.catalog,
+          null,
+          inputs.buildMachinePlatform,
+        ),
+      );
     }
 
     const first = declared[0];
@@ -91,26 +100,27 @@ class RunTarget {
     // dependency's.
     const named = declared.at(-1);
     if (named) {
-      return {
-        kind: "resolved",
-        name: named.name,
-        source: "pragma",
-        description: named.description,
-      };
+      return RunTarget.resolved(
+        named.name,
+        "pragma",
+        named.description,
+        inputs.buildMachinePlatform,
+      );
     }
     if (option && fromOption) {
-      return {
-        kind: "resolved",
-        name: option,
-        source: "option",
-        description: fromOption,
-      };
+      return RunTarget.resolved(
+        option,
+        "option",
+        fromOption,
+        inputs.buildMachinePlatform,
+      );
     }
     const fromBuild = inputs.platformio
       ? RunTarget.fromPlatformIO(
           inputs.platformio,
           inputs.pioEnv,
           inputs.catalog,
+          inputs.buildMachinePlatform,
         )
       : null;
     if (fromBuild) {
@@ -139,6 +149,7 @@ class RunTarget {
     project: IPlatformIOProject,
     pioEnv: string | undefined,
     catalog: ReadonlyMap<string, ITargetDescription>,
+    buildMachinePlatform: string,
   ): TRunTarget | null {
     const names = RunTarget.builtEnvs(project, pioEnv);
     if (names.length === 0) {
@@ -159,6 +170,7 @@ class RunTarget {
         envName,
         catalog,
         addedBy(envName),
+        buildMachinePlatform,
       );
       if ("error" in target) {
         errors.push(target.error);
@@ -171,11 +183,33 @@ class RunTarget {
       return { kind: "rejected", errors, absent: false };
     }
     const first = mapped[0];
+    return RunTarget.resolved(
+      first.name,
+      "platformio",
+      first.description,
+      buildMachinePlatform,
+    );
+  }
+
+  /**
+   * A settled target. `isBuildMachine` is the one question ADR-049 asks of a
+   * description -- does this row describe the machine the run is on -- answered
+   * by `BuildMachine.describes`, the same predicate the catalog's `host` entry
+   * is built from. An inline description never is one (no `host_platform`
+   * pragma), and a row is one whichever of its names chose it.
+   */
+  private static resolved(
+    name: string,
+    source: "pragma" | "option" | "platformio",
+    description: ITargetDescription,
+    buildMachinePlatform: string,
+  ): TRunTarget {
     return {
       kind: "resolved",
-      name: first.name,
-      source: "platformio",
-      description: first.description,
+      name,
+      source,
+      description,
+      isBuildMachine: BuildMachine.describes(description, buildMachinePlatform),
     };
   }
 
@@ -202,6 +236,7 @@ class RunTarget {
     envName: string,
     catalog: ReadonlyMap<string, ITargetDescription>,
     addedBy: string | null,
+    buildMachinePlatform: string,
   ): IEnvTarget | { error: ITranspileError } {
     const env = project.envs.find((candidate) => candidate.name === envName);
     const name = env ? RunTarget.boardTarget(env, catalog) : undefined;
@@ -213,13 +248,21 @@ class RunTarget {
       addedBy === null
         ? `platformio.ini has no environment '${envName}'`
         : `${addedBy} names environment '${envName}', which platformio.ini does not declare`;
+    const known = `Known targets: ${[...catalog.keys()].join(", ")}.`;
+    // A `platform = native` board maps to `host`, so a catalog with no row
+    // for this machine reaches the same state as `#pragma target host`, and
+    // says the same thing: which machine has no row, and how to add one.
+    const helpText =
+      name === BuildMachine.TARGET
+        ? RunTarget.unknownHostHelp(buildMachinePlatform, known)
+        : `Name the target with '#pragma target <name>' or --target <name>. A board maps to a target when the catalog names it, or when its platform is atmelavr (avr) or native (host). ${known}`;
     return {
       error: RunTarget.unplaced(
         "E0510",
         env
           ? `platformio.ini environment '${envName}' builds board '${env.board ?? "(none)"}', which is not a known target`
           : missing,
-        `Name the target with '#pragma target <name>' or --target <name>. A board maps to a target when the catalog names it, or when its platform is atmelavr (avr) or native (host). Known targets: ${[...catalog.keys()].join(", ")}.`,
+        helpText,
       ),
     };
   }
@@ -292,7 +335,7 @@ class RunTarget {
   /** One file's pragmas: its named targets, and its inline description */
   private static readFile(
     file: IRunTargetInputs["files"][number],
-    catalog: ReadonlyMap<string, ITargetDescription>,
+    inputs: Pick<IRunTargetInputs, "catalog" | "buildMachinePlatform">,
     declared: IDeclaredTarget[],
     errors: ITranspileError[],
   ): void {
@@ -308,7 +351,7 @@ class RunTarget {
         continue;
       }
       if (directive.key === "target") {
-        RunTarget.readName(directive, site, catalog, declared, errors);
+        RunTarget.readName(directive, site, inputs, declared, errors);
         continue;
       }
       firstField ??= site;
@@ -335,7 +378,10 @@ class RunTarget {
   private static readName(
     directive: ITargetDirective,
     site: ISourceSite,
-    catalog: ReadonlyMap<string, ITargetDescription>,
+    {
+      catalog,
+      buildMachinePlatform,
+    }: Pick<IRunTargetInputs, "catalog" | "buildMachinePlatform">,
     declared: IDeclaredTarget[],
     errors: ITranspileError[],
   ): void {
@@ -350,7 +396,7 @@ class RunTarget {
     if (description) {
       declared.push({ name, inline: false, description, site });
     } else {
-      errors.push(RunTarget.unknown(name, catalog, site));
+      errors.push(RunTarget.unknown(name, catalog, site, buildMachinePlatform));
     }
   }
 
@@ -439,8 +485,14 @@ class RunTarget {
     name: string,
     catalog: ReadonlyMap<string, ITargetDescription>,
     site: ISourceSite | null,
+    buildMachinePlatform: string,
   ): ITranspileError {
-    const helpText = `Known targets: ${[...catalog.keys()].join(", ")}. Names match exactly (ADR-049).`;
+    const known = `Known targets: ${[...catalog.keys()].join(", ")}.`;
+    // `host` is the one name that is known on some machines and not others
+    const helpText =
+      name === BuildMachine.TARGET
+        ? RunTarget.unknownHostHelp(buildMachinePlatform, known)
+        : `${known} Names match exactly (ADR-049).`;
     if (!site) {
       return RunTarget.unplaced(
         "E0510",
@@ -454,6 +506,30 @@ class RunTarget {
       helpText,
       severity: "error",
     };
+  }
+
+  /**
+   * Why `host` names nothing here: the one target known on some machines and
+   * not others. Two rungs reach it -- a name given to 1.4, and a PlatformIO
+   * `platform = native` environment -- and both say this, so neither has to
+   * remember the other exists.
+   */
+  private static unknownHostHelp(
+    buildMachinePlatform: string,
+    known: string,
+  ): string {
+    // Devin review: "Name the target" alone sends a macOS or Windows user
+    // into E0516 -- the named row's probe rejects a compiler that does not
+    // describe it -- so the help names the route that works: the configured
+    // compiler (#1542's probe) is what makes another machine's row usable.
+    return (
+      `'${BuildMachine.TARGET}' names the catalog row for the build machine, and no row's host_platform is this machine's ('${buildMachinePlatform}'). ` +
+      `Name a target this catalog has a row for, and give the run a compiler that describes it: ` +
+      // The name comes from the constant, not spelled here: one module
+      // owns the variable's spelling.
+      `\`${CROSS_COMPILER_VARIABLE}\` names one, and the data-model probe (#1542) rejects one that disagrees with the row. ` +
+      `A row for this machine can be added in a source checkout; a row added to an installed package is lost on upgrade (ADR-049). ${known}`
+    );
   }
 
   /** E0512, at a pragma whose key is not one of ADR-049's */

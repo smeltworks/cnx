@@ -166,6 +166,128 @@ describe("CompileCommandsReader.parse", () => {
     expect(result.includePaths).toEqual([]);
     expect(result.defines).toEqual({});
     expect(result.compiler).toBeNull();
+    expect(result.charFlag).toBeNull();
+  });
+
+  // #1542 ruling 10: the probe of a configured compiler measures
+  // `__CHAR_UNSIGNED__`, which this flag -- not the compiler's machine
+  // default -- decides. The flag must survive the parse in its own spelling:
+  // it is carried to the probe's argv.
+  it("collects the plain-char signedness flag, last write winning", () => {
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -fsigned-char -c a.c",
+      },
+      {
+        directory: "/p",
+        file: "/p/b.c",
+        arguments: ["gcc", "-funsigned-char", "-c", "b.c"],
+      },
+    ]);
+
+    expect(CompileCommandsReader.parse(db).charFlag).toBe("-funsigned-char");
+  });
+
+  it("keeps a later flag of one entry over an earlier one", () => {
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -funsigned-char -fsigned-char -c a.c",
+      },
+    ]);
+
+    expect(CompileCommandsReader.parse(db).charFlag).toBe("-fsigned-char");
+  });
+
+  // GCC honors the LAST signedness option on a line, negated spellings
+  // included (measured on this unsigned-by-default box: `-fno-unsigned-char`
+  // removes `__CHAR_UNSIGNED__`, and so does `-funsigned-char` followed by
+  // it). A missed negated spelling leaves the earlier one in force, and the
+  // probe rejects a build whose actual signedness matches the target.
+  it("normalizes a negated spelling to the option it selects", () => {
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -fno-unsigned-char -c a.c",
+      },
+      {
+        directory: "/p",
+        file: "/p/b.c",
+        command: "gcc -fno-signed-char -c b.c",
+      },
+    ]);
+
+    // Last entry wins: -fno-signed-char selects unsigned.
+    expect(CompileCommandsReader.parse(db).charFlag).toBe("-funsigned-char");
+    // And the first entry alone selects signed.
+    const one = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -fno-unsigned-char -c a.c",
+      },
+    ]);
+    expect(CompileCommandsReader.parse(one).charFlag).toBe("-fsigned-char");
+  });
+
+  it("a negated spelling overrides the positive one before it", () => {
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -funsigned-char -fno-unsigned-char -c a.c",
+      },
+    ]);
+
+    expect(CompileCommandsReader.parse(db).charFlag).toBe("-fsigned-char");
+  });
+
+  // A mixed-driver database (one build's C and C++ commands) runs the probe
+  // with ONE driver -- the first entry's argv[0]. Binding the flag globally
+  // lets a later command from another driver answer for it, so the probe
+  // measures a flag the probing compiler never ran; each flag must stay
+  // with the driver whose command supplied it.
+  it("binds each flag to the driver of the command that supplied it", () => {
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -funsigned-char -c a.c",
+      },
+      {
+        directory: "/p",
+        file: "/p/b.cpp",
+        command: "g++ -fsigned-char -c b.cpp",
+      },
+    ]);
+
+    const result = CompileCommandsReader.parse(db);
+    expect(result.compiler).toBe("gcc"); // the first entry with args wins
+    // gcc's own command set unsigned; g++'s opposite flag is no answer for it.
+    expect(result.charFlag).toBe("-funsigned-char");
+
+    // Reversed: g++ is the selected driver and only its own flag counts,
+    // so a later gcc flag cannot become the answer.
+    const reversed = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/b.cpp",
+        command: "g++ -fsigned-char -c b.cpp",
+      },
+      {
+        directory: "/p",
+        file: "/p/a.c",
+        command: "gcc -funsigned-char -c a.c",
+      },
+    ]);
+
+    const flipped = CompileCommandsReader.parse(reversed);
+    expect(flipped.compiler).toBe("g++");
+    expect(flipped.charFlag).toBe("-fsigned-char");
   });
 });
 

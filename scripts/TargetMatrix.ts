@@ -27,6 +27,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import TargetResolver from "../src/cli/TargetResolver";
 import TargetToolchain from "../src/cnx/utils/TargetToolchain";
+import BuildMachine from "../src/cnx/utils/BuildMachine";
 import TargetCatalogFile from "../src/cli/TargetCatalogFile";
 import RunTarget from "../src/cnx/PARSE/2-Parse/RunTarget";
 import TargetDescriptions from "../src/cnx/PARSE/2-Parse/TargetDescriptions";
@@ -40,7 +41,7 @@ import InterruptMask from "../src/cnx/TRANSPILE/3-Render/codegen/helpers/Interru
 
 class TargetMatrix {
   /** The build machine: the one target a fixture is executed on */
-  static readonly HOST = "host";
+  static readonly HOST = BuildMachine.TARGET;
 
   /**
    * The compile-checked targets a fixture with no target of its own also runs
@@ -75,7 +76,39 @@ class TargetMatrix {
     if (description === undefined) {
       return `'${target}' is not a catalog target, so no toolchain is known for it`;
     }
-    return TargetToolchain.gccFor(description);
+    return TargetMatrix.gccFor(description);
+  }
+
+  /**
+   * The matrix cell a catalog row is: `host` for the build machine's row,
+   * the row's own name for any other. Which row that is comes from the row's
+   * own `host_platform` (`BuildMachine.describes`) -- the same fact the
+   * catalog resolves `host` by, read off the row instead of through the catalog
+   * a second time. Row names are unique, so the name identifies the row.
+   *
+   * This deliberately does not read the catalog. `TargetCatalogFile.targets`
+   * parses it on every call by design (#1444 removed the cache), and this sits
+   * on the preflight's clock, measured against vitest's 5s default test ceiling:
+   * a catalog read per row here roughly doubled the matrix's cost (#1668's
+   * host-row fix measured it at ~8 ms per read on a CI runner).
+   */
+  static cellName(row: ITargetDescription): string {
+    return BuildMachine.describes(row, BuildMachine.platform())
+      ? TargetMatrix.HOST
+      : row.name;
+  }
+
+  /**
+   * A catalog row's GCC toolchain. The Boolean is asked of the row directly
+   * (`BuildMachine.describes`), not round-tripped through its cell name: the
+   * cell answers "which cell is this", and the toolchain question is the
+   * narrower one.
+   */
+  private static gccFor(row: ITargetDescription): IGccToolchain | string {
+    return TargetToolchain.gccFor(
+      row,
+      BuildMachine.describes(row, BuildMachine.platform()),
+    );
   }
 
   /**
@@ -93,6 +126,8 @@ class TargetMatrix {
     const catalog = TargetCatalogFile.targets(NodeFileSystem.instance);
     const target = RunTarget.resolve({
       catalog,
+      // 1.4 requires the machine it is on: it decides which row `host` names
+      buildMachinePlatform: BuildMachine.platform(),
       files: files.map((file) => ({
         sourcePath: file.sourcePath,
         directives: CnxSourceParser.parse(file.source).targetDirectives,
@@ -103,13 +138,19 @@ class TargetMatrix {
     }
     for (const row of new Set(catalog.values())) {
       if (!TargetDescriptions.equal(row, target.description)) continue;
-      const toolchain = TargetToolchain.gccFor(row);
+      const toolchain = TargetMatrix.gccFor(row);
       if (typeof toolchain !== "string") return toolchain;
     }
     return "no catalog row with a toolchain has the inline description's platform facts";
   }
 
-  /** The build machine's toolchain; the catalog's host row always has one */
+  /**
+   * The build machine's toolchain. "Always has one" was a false premise:
+   * a machine the catalog has no row for has no host row at all, and
+   * `preflight` reports that case before any fixture asks. The throw
+   * guards the harness's own wiring -- preflight passing while this
+   * throws means something else is wrong.
+   */
   static hostToolchain(): IGccToolchain {
     const toolchain = TargetMatrix.toolchainFor(TargetMatrix.HOST);
     if (typeof toolchain === "string") {
@@ -176,8 +217,17 @@ class TargetMatrix {
       mode: TTestMode,
       toolchain: IGccToolchain,
     ) => IValidationResult,
+    machine: string = BuildMachine.platform(),
   ): string[] {
     const problems: string[] = [];
+    const rows = TargetMatrix.allRows();
+    // The matrix runs every fixture's host cell with the build machine's
+    // own GCC, which is a fact about the machine the cells are for, not an
+    // invariant: on a machine the catalog has no row for, `hostToolchain`
+    // would throw once per fixture. Say it once, here, with the platform
+    // that is missing. `machine` defaults to this one; the tests ask the
+    // question of a machine this box is not.
+    problems.push(...TargetMatrix.hostRowProblems(rows, machine));
     const dir = mkdtempSync(join(tmpdir(), "cnx-matrix-probe-"));
     try {
       for (const target of TargetMatrix.CROSS) {
@@ -196,7 +246,7 @@ class TargetMatrix {
         }
       }
       for (const row of TargetMatrix.catalogRows()) {
-        const toolchain = TargetToolchain.gccFor(row);
+        const toolchain = TargetMatrix.gccFor(row);
         if (typeof toolchain === "string") {
           continue;
         }
@@ -216,19 +266,53 @@ class TargetMatrix {
   }
 
   /**
-   * Every catalog row that names a toolchain, once each: an alias resolves to
-   * the row it names
+   * Why no fixture can run its host cell for `machine`: the host cell
+   * compiles with the build machine's own GCC, and which row that is comes
+   * from a `host_platform` the catalog carries -- or does not. Empty when
+   * a row describes the machine.
+   */
+  static hostRowProblems(
+    rows: readonly ITargetDescription[],
+    machine: string,
+  ): string[] {
+    if (rows.some((row) => BuildMachine.describes(row, machine))) return [];
+    const platforms = rows
+      .map((row) => row.host_platform)
+      .filter((platform) => platform)
+      .join(", ");
+    return [
+      `host: no catalog row describes '${machine}'; the catalog's host_platforms are ${
+        platforms || "none"
+      } (add one, or run on a machine the catalog names)`,
+    ];
+  }
+
+  /**
+   * Every catalog row that names a toolchain, once each. One read of the
+   * catalog, not one per name and one per row: `TargetCatalogFile.targets`
+   * parses the catalog on every call by design (#1444 removed the cache), and
+   * this sits on the preflight's clock, which is measured against vitest's
+   * 5s default test ceiling. Aliases need no extra step: they denote the row
+   * they name, and `rows` is keyed by that row's own name.
    */
   static catalogRows(): ITargetDescription[] {
+    return TargetMatrix.allRows().filter(
+      (row) => typeof TargetMatrix.gccFor(row) !== "string",
+    );
+  }
+
+  /**
+   * Every row the catalog defines, aliases folded onto the row they denote,
+   * once each: the host-row question ranges over all rows -- a row without
+   * a toolchain still names a `host_platform` -- while `catalogRows`
+   * narrows to the ones with toolchains.
+   */
+  static allRows(): ITargetDescription[] {
     const rows = new Map<string, ITargetDescription>();
-    for (const name of TargetResolver.names(NodeFileSystem.instance)) {
-      const description = TargetResolver.byName(name, NodeFileSystem.instance);
-      if (
-        description !== undefined &&
-        typeof TargetToolchain.gccFor(description) !== "string"
-      ) {
-        rows.set(description.name, description);
-      }
+    for (const row of TargetCatalogFile.targets(
+      NodeFileSystem.instance,
+    ).values()) {
+      rows.set(row.name, row);
     }
     return [...rows.values()];
   }

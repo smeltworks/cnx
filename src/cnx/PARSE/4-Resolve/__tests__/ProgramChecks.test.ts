@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import ProgramChecks from "../ProgramChecks";
+import TestResolvedTarget from "../../../types/__testUtils__/testResolvedTarget";
 import type IProgram from "../../../types/IProgram";
 import type ITargetDescription from "../../../types/ITargetDescription";
 import type ITranspileError from "../../../types/ITranspileError";
@@ -19,12 +20,12 @@ const unknownTarget: ITranspileError = {
 describe("ProgramChecks.runTarget — whether the run goes on (#1922 review)", () => {
   it("goes on with a resolved target", () => {
     const checked = ProgramChecks.runTarget(
-      programWith({
-        kind: "resolved",
-        name: "host",
-        source: "option",
-        description: {} as ITargetDescription,
-      }),
+      programWith(
+        TestResolvedTarget.of(
+          { host_platform: "linux-x64" } as ITargetDescription,
+          { name: "host", source: "option", platform: "linux-x64" },
+        ),
+      ),
       false,
       "main.cnx",
     );

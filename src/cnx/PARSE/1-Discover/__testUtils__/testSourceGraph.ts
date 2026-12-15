@@ -37,6 +37,7 @@ function testSourceGraph(
       defines: {},
       platformio: null,
       configuredCompiler: null,
+      charFlag: null,
     },
     includes: { c: includes, cpp: includes },
     outputs: { c: new Map(), cpp: new Map() },
@@ -51,6 +52,10 @@ function testSourceGraph(
     targetCatalog: {
       path: catalog,
       text: NodeFileSystem.instance.readFile(catalog),
+      // Pinned, not the runner: which row `host` denotes must not depend on
+      // which machine runs the suite (a unit test asserts the same thing
+      // everywhere), and the graph stands in for one 1.1 read.
+      buildMachinePlatform: "linux-x64",
     },
   };
 }
