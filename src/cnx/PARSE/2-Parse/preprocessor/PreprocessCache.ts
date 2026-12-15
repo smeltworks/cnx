@@ -54,6 +54,8 @@ class PreprocessCache {
   private readonly written: number;
   /** The entries this run recorded, written at `flush` */
   private readonly recorded = new Map<string, IPreprocessCacheEntry>();
+  /** The entries this run found changed, which no merge brings back */
+  private readonly forgotten = new Set<string>();
   private dirty: boolean;
   /** Whether each `absent` path exists, asked once a run */
   private readonly exists = new Map<string, boolean>();
@@ -88,12 +90,14 @@ class PreprocessCache {
     // Changed, or its file is gone or unreadable: either way a miss
     this.used.delete(key);
     this.recorded.delete(key);
+    this.forgotten.add(key);
     this.dirty = true;
     return null;
   }
 
   /** `key` must be a `keyOf` digest: it names the entry's file */
   record(key: string, entry: IPreprocessCacheEntry): void {
+    this.forgotten.delete(key);
     this.recorded.set(key, entry);
     this.used.set(key, this.written + 1);
     this.dirty = true;
@@ -103,16 +107,23 @@ class PreprocessCache {
    * Write the entries this run recorded, delete every other file no kept
    * entry names, and write the index, if this run changed any of them.
    *
+   * The index is merged with the one on disk now, not the one this run
+   * read: runs that share the cache (the fixtures of one project, an editor
+   * and a build) each flush, and without the merge each deleted the entries
+   * the others had written since it started.
+   *
    * #1443: changed by the caller, not here. 3.1 Write owns the filesystem's
    * side effects, and 1.2 may not import a later pass; the host, which owns
    * the cache's lifetime, passes 3.1's writer in.
    */
   flush(writer: ICacheWriter): void {
     if (!this.dirty) return;
-    const generation = this.written + 1;
+    const generation = this.mergeIndexOnDisk() + 1;
     const kept: Record<string, number> = {};
     for (const [key, used] of this.used) {
-      if (used > generation - KEEP) kept[key] = used;
+      // This run's uses are of the generation it writes
+      const last = used === this.written + 1 ? generation : used;
+      if (last > generation - KEEP) kept[key] = last;
     }
     for (const [key, entry] of this.recorded) {
       if (key in kept) writer.file(this.fileOf(key), JSON.stringify(entry));
@@ -128,6 +139,20 @@ class PreprocessCache {
     );
     this.recorded.clear();
     this.dirty = false;
+  }
+
+  /**
+   * Take in what runs sharing the cache recorded since this one read the
+   * index, except what this run found changed; the latest generation
+   */
+  private mergeIndexOnDisk(): number {
+    const now = PreprocessCache.read(this.path, this.fs);
+    for (const [key, used] of now.used) {
+      if (!this.used.has(key) && !this.forgotten.has(key)) {
+        this.used.set(key, used);
+      }
+    }
+    return Math.max(this.written, now.generation);
   }
 
   /**

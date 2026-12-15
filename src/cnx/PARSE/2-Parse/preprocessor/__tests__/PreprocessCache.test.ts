@@ -1,4 +1,5 @@
 import {
+  utimesSync,
   existsSync,
   mkdtempSync,
   readdirSync,
@@ -197,6 +198,75 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
       "A.json",
       "B.json",
     ]);
+  });
+
+  it("keeps what a run that shares the cache wrote while this one ran", () => {
+    // Both start from the same index, as two fixtures of one project do
+    const first = new PreprocessCache(root, fs);
+    const second = new PreprocessCache(root, fs);
+    first.record("A", entry("int a;"));
+    first.flush(writer);
+    second.record("B", entry("int b;"));
+    second.flush(writer);
+
+    expect(readdirSync(cachePath("preprocess")).sort()).toEqual([
+      "A.json",
+      "B.json",
+    ]);
+    const third = new PreprocessCache(root, fs);
+    expect(third.lookup("A")?.stdout).toBe("int a;");
+    expect(third.lookup("B")?.stdout).toBe("int b;");
+  });
+
+  it("writes a later generation than any run that flushed while it ran", () => {
+    const slow = new PreprocessCache(root, fs);
+    for (const key of ["A", "B", "C"]) {
+      const quick = new PreprocessCache(root, fs);
+      quick.record(key, entry(`int ${key};`));
+      quick.flush(writer);
+    }
+    const generationOf = () =>
+      JSON.parse(readFileSync(cachePath("preprocess.json"), "utf-8"))
+        .generation;
+    const before = generationOf();
+    slow.record("D", entry("int d;"));
+    slow.flush(writer);
+
+    expect(generationOf()).toBeGreaterThan(before);
+  });
+
+  it("counts a long run's use in the generation it writes", () => {
+    const slow = new PreprocessCache(root, fs);
+    slow.record("D", entry("int d;"));
+    for (const key of ["A", "B", "C", "E"]) {
+      const quick = new PreprocessCache(root, fs);
+      quick.record(key, entry(`int ${key};`));
+      quick.flush(writer);
+    }
+    slow.flush(writer);
+    // One more run that does not use D: D was used one generation ago
+    const next = new PreprocessCache(root, fs);
+    next.record("F", entry("int f;"));
+    next.flush(writer);
+
+    expect(new PreprocessCache(root, fs).lookup("D")?.stdout).toBe("int d;");
+  });
+
+  it("does not bring back an entry this run found changed", () => {
+    const first = new PreprocessCache(root, fs);
+    first.record("A", entry("int a;"));
+    first.flush(writer);
+    writeFileSync(read, "int changed;\n");
+    utimesSync(read, new Date(), new Date(Date.now() + 5000));
+
+    const second = new PreprocessCache(root, fs);
+    expect(second.lookup("A")).toBeNull();
+    second.flush(writer);
+
+    expect(readdirSync(cachePath("preprocess"))).toEqual([]);
+    expect(
+      JSON.parse(readFileSync(cachePath("preprocess.json"), "utf-8")).entries,
+    ).toEqual({});
   });
 
   // Runs that share a cache sweep it concurrently: the test harness runs
