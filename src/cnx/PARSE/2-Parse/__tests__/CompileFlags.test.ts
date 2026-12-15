@@ -51,7 +51,7 @@ describe("CompileFlags.preprocessing", () => {
     [["-dumpbase", "main", "-dumpbase-ext", ".c", "-dumpdir", "out/"]],
     [["-fdiagnostics-format=sarif-file", "-fdiagnostics-format=json-file"]],
     [["-fdiagnostics-color=always", "-fcrash-diagnostics-dir=crash"]],
-    [["-MJ", "entry.json", "-MJentry.json"]],
+    [["-MJ", "entry.json", "-MJx.json"]],
     [
       [
         "--serialize-diagnostics",

@@ -16,7 +16,7 @@ const mockGetDefaultIncludePaths = vi.fn().mockReturnValue([]);
 
 // #1991: execFile is called as (file, args, options, callback) with the
 // callback's (error, stdout, stderr), and returns the child, whose stdin
-// receives a string's content.
+// receives a string's content, and takes a handler for a failed write.
 const mockStdin = vi.fn();
 vi.mock("node:child_process", () => ({
   execFile: (
@@ -32,7 +32,12 @@ vi.mock("node:child_process", () => ({
         else cb(null, r?.stdout ?? "", r?.stderr ?? "");
       })
       .catch((e: Error) => cb(e, "", ""));
-    return { stdin: { end: (content: string) => mockStdin(content) } };
+    return {
+      stdin: {
+        on: () => undefined,
+        end: (content: string) => mockStdin(content),
+      },
+    };
   },
 }));
 

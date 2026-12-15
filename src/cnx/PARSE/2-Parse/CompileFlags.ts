@@ -50,7 +50,7 @@ const LEFT_OUT_PREFIXES = [
 ];
 
 /** GCC's `-d` dumps of the macros and includes, `-dM` printing them alone */
-const DUMP = /^-d[DIMNU]+$/;
+const DUMP = /^-d(?:D|I|M|N|U)+$/;
 
 /** What names a file the run writes, or a name only such a file uses, its operand next */
 const WITH_OPERAND = new Set([
