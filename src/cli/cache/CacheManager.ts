@@ -128,7 +128,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 41: a header's struct state is its own facts (Devin, #2746); an entry
 // written before holds every header's declared ahead of it, and replays
 // their stale facts into a warm build.
-const CACHE_VERSION = 41;
+// 42: a C typedef of a pointer to a function in parentheses that only group
+// it, `((*Handler))(void *)`, is a pointer, where an entry written before
+// records a function type (Devin, #2746)
+const CACHE_VERSION = 42;
 
 const TRANSPILER_VERSION = packageJson.version;
 

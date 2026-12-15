@@ -15,6 +15,12 @@ typedef void *Opaque;
 typedef uint8_t *PointerResult(int32_t);
 typedef void PointerParameter(uint8_t *bytes);
 
+/* Parentheses that only group the name: a pointer stays a pointer, and a
+   function type a function type */
+typedef uint8_t ((*GroupedPointer))(int32_t);
+typedef uint8_t (((*DeeperPointer)))(int32_t);
+typedef uint8_t (GroupedHandler)(int32_t);
+
 /* Spellings that end in `)` and name no function type */
 typedef __typeof__(1) IntLike;
 typedef _Atomic(int) AtomicInt;

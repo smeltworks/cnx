@@ -28,3 +28,5 @@
        help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
 59:0 error[E0962]: 'qualified' cannot be 'global.Nothing', which is 'void': no value has that type
        help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
+83:0 error[E0962]: 'groupedHandler' cannot be 'GroupedHandler', which is a function type: no value has one
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).

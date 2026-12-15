@@ -73,3 +73,11 @@ scope Shadow {
         return own.value;
     }
 }
+
+// NEGATIVE CONTROLS -- a pointer to a function in parentheses that only
+// group its name is a pointer still
+GroupedPointer grouped;
+DeeperPointer deeper;
+
+// A function type in parentheses that only group its name
+GroupedHandler groupedHandler;

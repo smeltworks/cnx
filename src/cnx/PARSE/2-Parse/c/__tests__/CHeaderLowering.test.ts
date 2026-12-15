@@ -221,6 +221,25 @@ describe("CHeaderLowering", () => {
       });
     });
 
+    it.each([
+      ["one group", "typedef void ((*cb_t))(void *);", "void*"],
+      ["two groups", "typedef void (((*cb_t)))(void *);", "void*"],
+      ["a function type in a group", "typedef void (cb_t)(void *);", null],
+    ])(
+      "reads a pointer through parentheses that only group it: %s",
+      (_, source, parameters) => {
+        // Devin (#2746): `((*cb_t))` read as a function type was E0962
+        const decl = declarations(source)[0];
+        expect(
+          decl.kind === "declaration" && decl.declarators?.[0],
+        ).toMatchObject({
+          name: "cb_t",
+          isFunction: true,
+          functionPointerParams: parameters,
+        });
+      },
+    );
+
     it("keeps a function pointer's parameter words apart", () => {
       // #2348 review: `charconst` would read as a type of that name
       const decl = declarations(`void (*g)(char const *text);`)[0];

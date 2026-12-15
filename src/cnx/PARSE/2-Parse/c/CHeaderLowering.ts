@@ -198,9 +198,7 @@ class CHeaderLowering {
       (directDeclarator.LeftParen() !== null &&
         directDeclarator.declarator() === null);
     const isFunctionPointer =
-      hasParams &&
-      (directDeclarator.directDeclarator()?.declarator()?.pointer() ?? null) !==
-        null;
+      hasParams && CHeaderLowering.listAppliesToPointer(directDeclarator);
     return {
       name: CHeaderLowering.declaratorName(declarator),
       isFunction: hasParams,
@@ -242,6 +240,23 @@ class CHeaderLowering {
   ): DeclaratorContext | null {
     if (directDeclarator.directDeclarator() !== null) return null;
     return directDeclarator.declarator();
+  }
+
+  /**
+   * Whether the declarator a parameter list applies to is a pointer, through
+   * any parentheses that only group it: `(*f)(void)` and `((*f))(void)` both
+   * declare a pointer to a function, and `(f)(void)` a function (Devin, #2746)
+   */
+  private static listAppliesToPointer(
+    directDeclarator: DirectDeclaratorContext,
+  ): boolean {
+    let held = directDeclarator.directDeclarator()?.declarator() ?? null;
+    while (held !== null) {
+      if (held.pointer() !== null) return true;
+      const inner = CHeaderLowering.directDeclaratorOf(held);
+      held = inner === null ? null : CHeaderLowering.parenthesized(inner);
+    }
+    return false;
   }
 
   /** `held`'s declarator, under the pointers written outside its parentheses */

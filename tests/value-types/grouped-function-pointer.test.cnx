@@ -1,0 +1,25 @@
+// test-execution
+// A C typedef of a pointer to a function holds one when parentheses that only
+// group its name surround the pointer: `((*Grouped))` declares what
+// `(*Grouped)` does, so a variable of it is a value, not E0962
+
+#include "grouped-function-pointer.h"
+
+u32 main() {
+    mut Grouped grouped <- twice;
+    Deeper deeper <- thrice;
+    u8 doubled <- global.apply(grouped, 3);
+    if (doubled != 6) {
+        return 1;
+    }
+    grouped <- thrice;
+    u8 tripled <- global.apply(grouped, 3);
+    if (tripled != 9) {
+        return 2;
+    }
+    u8 deeperResult <- global.applyDeeper(deeper, 4);
+    if (deeperResult != 12) {
+        return 3;
+    }
+    return 0;
+}
