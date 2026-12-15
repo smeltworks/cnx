@@ -469,25 +469,34 @@ class CPointerArgumentCheck {
       : "a pointer";
   }
 
-  /** ADR-046: a C string, whose characters are C's and cnx never writes */
-  private isCString(value: TExpression): boolean {
-    return OperandTyper.typeOf(value, this.context)?.typeName === "cstring";
+  /**
+   * ADR-046: a C string, whose characters are C's and cnx never writes, by
+   * its C type (`CPointerParameter.valueType`, `const char*`); null for any
+   * other value
+   */
+  private cStringType(value: TExpression): string | null {
+    const typed = OperandTyper.typeOf(value, this.context);
+    return typed?.typeName === "cstring"
+      ? CPointerParameter.valueType(typed, typed.typeName)
+      : null;
   }
 
   /**
    * E0900 (#2348 review), the one decision: a C string landing where C may
    * write its characters -- a place whose C type is a `char*` that is not
-   * const (`CLandingType`), or an argument a C callee may write through
-   * (`CArgumentWrite`: `void*`, `...`, every overload). `mut` reassigns a
-   * `cstring`, and never writes its characters (ADR-046).
+   * const (`CLandingType`), or an argument a C callee may write the
+   * characters of (`CArgumentWrite.mayWritePointee`: `void*`, `...`, every
+   * overload, `char **`). `mut` reassigns a `cstring`, and never writes its
+   * characters (ADR-046), so its address to a `const char **` is no landing.
    */
   public checkCStringLandings(positions: IValuePositions): void {
     for (const [value, site] of positions.sites) {
       // A ternary's arms are sites of their own: judging it too reports one write three times
+      const cType = this.cStringType(value);
       if (
         !CLandingType.isLanding(site.site) ||
         value.kind === "ternary" ||
-        !this.isCString(value)
+        cType === null
       ) {
         continue;
       }
@@ -499,9 +508,10 @@ class CPointerArgumentCheck {
       if (
         !writable &&
         (argument === null ||
-          !CArgumentWrite.mayWrite(
+          !CArgumentWrite.mayWritePointee(
             argument.callee,
             argument.index,
+            cType,
             this.context,
           ))
       ) {

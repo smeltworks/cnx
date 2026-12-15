@@ -1052,8 +1052,11 @@ class NullCheckWalk {
 
   private postfix(expr: Extract<TExpression, { kind: "postfix" }>): void {
     this.callsThroughPointers(expr);
-    if (expr.primary.kind !== "identifier") return;
-    const funcName = expr.primary.name;
+    // A C function is named bare or through `global.`: `global.use_text(c_x)`
+    // passes `c_x` as `use_text(c_x)` does. `this.fgets()` is the scope's own
+    const head = ExpressionShape.headOf(expr);
+    const funcName = head.identifier?.name;
+    if (funcName === undefined || head.root === "this") return;
     if (!expr.ops.some((op) => op.kind === "call")) return;
     const span = expr.span;
 

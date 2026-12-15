@@ -2,7 +2,6 @@ import type IRegisterSymbol from "../../types/symbols/IRegisterSymbol";
 import RegisterInstance from "../../utils/RegisterInstance";
 import RegisterAddress from "../../utils/RegisterAddress";
 import BindingSite from "../../utils/BindingSite";
-import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import SubscriptDepthValidator from "./SubscriptDepthValidator";
 import UnwrittenIncludes from "./UnwrittenIncludes";
 import type TTypeInfo from "../../types/TTypeInfo";
@@ -95,6 +94,7 @@ import UnnamedPlaces from "./UnnamedPlaces";
 import type IPlannedUnnamedPlace from "./types/IPlannedUnnamedPlace";
 import CArrayDimensions from "../../utils/CArrayDimensions";
 import ValuePositions from "../1-Analyze/helpers/ValuePositions";
+import HeaderVariable from "../1-Analyze/helpers/HeaderVariable";
 import ExpressionShape from "../../utils/ExpressionShape";
 import CallParameter from "../../utils/CallParameter";
 import ReturnBuffer from "../../utils/ReturnBuffer";
@@ -2332,7 +2332,8 @@ class FilePlanner {
         argType:
           this.directTypeOf(object) ??
           declared?.baseType ??
-          this.foreignVariableType(id),
+          HeaderVariable.named(object, this.state.typingContext())?.type ??
+          null,
         argCType:
           typed?.typeName == null
             ? null
@@ -2346,18 +2347,6 @@ class FilePlanner {
       this.queries,
       this.state.symbolTable,
     );
-  }
-
-  /**
-   * The type of an extern C or C++ global a bare name refers to, which only
-   * header symbol collection knows (e.g. an lvgl font `lv_font_montserrat_32`
-   * of type `lv_font_t`, Issue #985; #2058 for C++)
-   */
-  private foreignVariableType(id: string | null): string | null {
-    const symbolTable = this.state.symbolTable;
-    if (id === null || symbolTable === null) return null;
-    const symbol = ForeignTypeFacts.foreignSymbol(symbolTable, id);
-    return symbol?.kind === "variable" && !symbol.isArray ? symbol.type : null;
   }
 
   /**

@@ -44,15 +44,19 @@ class CHandleArgument {
 
   /**
    * The C type of an argument a C callee is passed: a header's type is its C
-   * name, `Dev`; a C-spelled pointer, `Dev*`; a header's pointer variable,
+   * name, `Dev`; a C-spelled pointer, `Dev*`; a cnx type as 2.2 spells it, a
+   * `cstring` `const char*`, a `u8` `uint8_t`; a header's pointer variable,
    * which the typer leaves untyped, the type its header spells. Null where
    * it has none. The one reading 2.1 takes of what
    * `CPointerParameter.takesAddressOf` compares.
    */
   static cTypeOf(arg: TExpression, context: IAnalysisContext): string | null {
     const typed = OperandTyper.typeOf(arg, context);
-    const cType = typed?.cType ?? typed?.typeName ?? null;
-    return cType ?? HeaderVariable.named(arg, context)?.type ?? null;
+    // As 2.2 spells it (`CPointerParameter.valueType`): `cstring` is `const char*`
+    if (typed?.typeName != null) {
+      return CPointerParameter.valueType(typed, typed.typeName);
+    }
+    return typed?.cType ?? HeaderVariable.named(arg, context)?.type ?? null;
   }
 
   /**

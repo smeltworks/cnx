@@ -2,7 +2,8 @@
 // deeper whose type is its own, read through a typedef (`HandlerAlias **`)
 // or the struct tag a typedef names (`struct sensor_tag **`), and as written
 // to a parameter of its own type. A typedef of a pointer is one deep by its
-// type, whether the parameter spells the pointer or the typedef.
+// type, whether the parameter spells the pointer or the typedef, and named
+// through `global.` or bare.
 #include "held-pointer-address.h"
 
 i32 keepAlias(mut Handler callback) {
@@ -27,5 +28,6 @@ i32 pointerTypedefs() {
     i32 deleted <- global.task_delete(task);
     i32 reset <- global.reset_text(name_text);
     i32 aliased <- global.reset_alias(name_text);
-    return used + deleted + reset + aliased;
+    i32 qualified <- global.reset_text(global.name_text);
+    return used + deleted + reset + aliased + qualified;
 }

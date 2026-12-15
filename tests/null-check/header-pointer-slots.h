@@ -7,6 +7,7 @@ extern const char *c_text;
 void reset_text(const char **slot);
 void use_text(const char *text);
 void peek_text(const char *const *slot);
+const char *find_text(void);
 
 void file_use(FILE *file);
 void file_reopen(FILE **slot);

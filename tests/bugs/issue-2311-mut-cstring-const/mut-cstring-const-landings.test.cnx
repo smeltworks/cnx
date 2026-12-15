@@ -1,7 +1,9 @@
 // test-execution
 // #2348 review: the controls for mut-cstring-landings -- each place there,
 // declared const char*, takes a cstring -- and a header's function-pointer
-// variables, written inline or through a typedef, are called.
+// variables, written inline or through a typedef, are called. A cstring's
+// address goes to a `const char **`, which writes the pointer, not the
+// characters (ADR-046).
 #include "lib/const-places.h"
 
 mut string<8> stored <- "abc";
@@ -18,7 +20,7 @@ const_text_ptr give() {
 
 u32 main() {
     if (g_op = C_NULL || g_top = C_NULL) {
-        return 9;
+        return 12;
     }
     cstring text <- stored;
     g_label <- text;
@@ -62,6 +64,16 @@ u32 main() {
     }
     if (k != 10) {
         return 9;
+    }
+    // A cstring's address goes to a `const char **`, which retargets it
+    mut cstring retargeted <- text;
+    u32 m <- const_retarget(retargeted);
+    u32 n <- const_len(retargeted);
+    if (m != 5) {
+        return 10;
+    }
+    if (n != 5) {
+        return 11;
     }
     return 0;
 }

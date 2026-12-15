@@ -63,8 +63,10 @@ class CArgumentAddress {
     // parameter would take the address of (#1978)
     if (argType === null) return false;
     if (param.isArray || facts.isArray) return false;
+    // As C spells it, which 2.1 compares too: a `cstring` is `const char*`
+    const cType = facts.argCType ?? argType;
     const valueDepth = CPointerParameter.valueDepth(
-      argType,
+      cType,
       CArgumentAddress.heldDepth(
         facts.declared?.isPointer ?? false,
         facts.isHandleArrayElement ||
@@ -76,7 +78,7 @@ class CArgumentAddress {
     if (valueDepth > 0) {
       return CPointerParameter.takesAddressOf(
         param.baseType,
-        argType,
+        cType,
         valueDepth,
         symbols,
       );
