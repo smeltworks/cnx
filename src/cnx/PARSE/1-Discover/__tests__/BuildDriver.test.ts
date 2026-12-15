@@ -1,0 +1,130 @@
+/**
+ * ADR-015: the reader runs only the run's own compiler or its counterpart,
+ * so a compile database cannot make it run a program by naming one.
+ */
+import { describe, expect, it } from "vitest";
+import BuildDriver from "../BuildDriver";
+import IFileSystem from "../../../types/IFileSystem";
+import TestFileSystem from "../../../types/__testUtils__/TestFileSystem";
+
+/** A filesystem holding `paths`, each `links` entry a link to another */
+const fsWith = (
+  paths: string[],
+  links: Record<string, string> = {},
+): IFileSystem =>
+  TestFileSystem.with({
+    readFile: () => "",
+    exists: (path: string) => paths.includes(path),
+    isDirectory: () => false,
+    isFile: (path: string) => paths.includes(path),
+    readdir: () => [],
+    stat: () => ({ mtimeMs: 0 }),
+    realpath: (path: string) => links[path] ?? path,
+  });
+
+/** A command compiling `main.cpp` in /proj with `driver` */
+const command = (driver: string) => ({
+  file: "/proj/main.cpp",
+  directory: "/proj",
+  arguments: [driver, "-c", "main.cpp"],
+});
+
+const ON_PATH = { PATH: "/usr/bin" };
+
+describe("BuildDriver.of", () => {
+  it("is the run's compiler when the build names it, however it spells it", () => {
+    const fs = fsWith(["/usr/bin/gcc"]);
+    expect(BuildDriver.of(command("gcc"), "gcc", ON_PATH, fs)).toBe("gcc");
+    expect(BuildDriver.of(command("/usr/bin/gcc"), "gcc", ON_PATH, fs)).toBe(
+      "gcc",
+    );
+  });
+
+  it("is the run's counterpart for a file the build compiles with it", () => {
+    const fs = fsWith([
+      "/opt/x/bin/xtensa-elf-gcc",
+      "/opt/x/bin/xtensa-elf-g++",
+    ]);
+    expect(
+      BuildDriver.of(
+        command("/opt/x/bin/xtensa-elf-gcc"),
+        "/opt/x/bin/xtensa-elf-g++",
+        {},
+        fs,
+      ),
+    ).toBe("/opt/x/bin/xtensa-elf-gcc");
+  });
+
+  it("is the run's own file for a bare name no PATH directory holds, which the build's tool finds in its own folders", () => {
+    const fs = fsWith(["/opt/x/bin/xtensa-elf-g++"]);
+    expect(
+      BuildDriver.of(
+        command("xtensa-elf-g++"),
+        "/opt/x/bin/xtensa-elf-g++",
+        ON_PATH,
+        fs,
+      ),
+    ).toBe("/opt/x/bin/xtensa-elf-g++");
+  });
+
+  it("is the run's compiler for the spelling the run runs, a relative one included", () => {
+    expect(
+      BuildDriver.of(command("./tools/cc"), "./tools/cc", ON_PATH, fsWith([])),
+    ).toBe("./tools/cc");
+  });
+
+  it("is the run's compiler for a relative path that reaches it from the command's directory", () => {
+    const fs = fsWith(["/opt/x/bin/xtensa-elf-g++"]);
+    expect(
+      BuildDriver.of(
+        command("../opt/x/bin/xtensa-elf-g++"),
+        "/opt/x/bin/xtensa-elf-g++",
+        {},
+        fs,
+      ),
+    ).toBe("/opt/x/bin/xtensa-elf-g++");
+  });
+
+  it("is a link's target, so `c++` is the `g++` it links to", () => {
+    const fs = fsWith(["/usr/bin/c++", "/usr/bin/g++", "/usr/bin/g++-13"], {
+      "/usr/bin/c++": "/usr/bin/g++-13",
+      "/usr/bin/g++": "/usr/bin/g++-13",
+    });
+    expect(BuildDriver.of(command("c++"), "g++", ON_PATH, fs)).toBe("g++");
+  });
+
+  it("is null for a compiler the build names by a path the run does not run", () => {
+    const fs = fsWith(["/usr/bin/gcc", "/proj/evil-gcc"]);
+    expect(
+      BuildDriver.of(command("./evil-gcc"), "gcc", ON_PATH, fs),
+    ).toBeNull();
+    expect(
+      BuildDriver.of(command("/proj/evil-gcc"), "gcc", ON_PATH, fs),
+    ).toBeNull();
+  });
+
+  it("is null for a path that names the run's compiler's file name elsewhere", () => {
+    const fs = fsWith(["/usr/bin/gcc", "/proj/bin/gcc"]);
+    expect(BuildDriver.of(command("bin/gcc"), "gcc", ON_PATH, fs)).toBeNull();
+  });
+
+  it("is null for a bare name PATH holds as another compiler than the run's", () => {
+    const fs = fsWith(["/usr/bin/clang", "/opt/x/bin/clang"]);
+    expect(
+      BuildDriver.of(command("clang"), "/opt/x/bin/clang", ON_PATH, fs),
+    ).toBeNull();
+  });
+
+  it("is null for a run with no compiler, or a command with none", () => {
+    const fs = fsWith(["/usr/bin/gcc"]);
+    expect(BuildDriver.of(command("gcc"), null, ON_PATH, fs)).toBeNull();
+    expect(
+      BuildDriver.of(
+        { file: "/proj/main.c", directory: "/proj", arguments: [] },
+        "gcc",
+        ON_PATH,
+        fs,
+      ),
+    ).toBeNull();
+  });
+});

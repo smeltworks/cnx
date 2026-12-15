@@ -18,6 +18,7 @@ function source(name: string, text = "", ...flags: string[]): ICompileSource {
     directory: "/work",
     arguments: ["c++", ...flags, "-c", `${name}.cpp`],
     text,
+    driver: "c++",
   };
 }
 
@@ -25,8 +26,9 @@ function source(name: string, text = "", ...flags: string[]): ICompileSource {
 function services(
   units: Record<string, IUnit>,
   available = true,
-): { services: IHeaderServices; ran: string[] } {
+): { services: IHeaderServices; ran: string[]; drivers: string[] } {
   const ran: string[] = [];
+  const drivers: string[] = [];
   const preprocessor: IHeaderPreprocessor = {
     isAvailable: () => available,
     compilerPath: () => "/usr/bin/c++",
@@ -44,8 +46,15 @@ function services(
     },
   };
   return {
-    services: { preprocessorFor: () => preprocessor, headerCache: null },
+    services: {
+      preprocessorFor: (compiler) => {
+        drivers.push(compiler.driver);
+        return preprocessor;
+      },
+      headerCache: null,
+    },
     ran,
+    drivers,
   };
 }
 
@@ -149,6 +158,33 @@ describe("FrameworkCalls.read", () => {
       await FrameworkCalls.read([source("main"), gone], NAMES, host.services),
     ).toBe(FrameworkCalls.NONE);
     expect(host.ran).not.toContain("gone.cpp");
+  });
+
+  it("runs the compiler 1.1 trusts for a file, never the one its command names", async () => {
+    const host = services({
+      "main.cpp": preprocessed("main", "int main() { setup(); }"),
+    });
+    const named = {
+      ...source("main"),
+      arguments: ["./tools/other-c++", "-c", "main.cpp"],
+      driver: "/usr/bin/c++",
+    };
+
+    await FrameworkCalls.read([named], NAMES, host.services);
+
+    expect(host.drivers).toEqual(["/usr/bin/c++"]);
+  });
+
+  it("says nothing when the build compiles a file with a compiler it does not trust, and runs nothing for it", async () => {
+    const host = services({
+      "main.cpp": preprocessed("main", "int main() { setup(); }"),
+    });
+    const other = { ...source("other"), driver: null };
+
+    expect(
+      await FrameworkCalls.read([source("main"), other], NAMES, host.services),
+    ).toBe(FrameworkCalls.NONE);
+    expect(host.ran).not.toContain("other.cpp");
   });
 
   it("says nothing when a run prints something else than the file", async () => {

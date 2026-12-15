@@ -12,21 +12,38 @@ function command(...args: string[]) {
 }
 
 describe("CompileFlags.preprocessing", () => {
-  it("keeps every argument but the compiler's, its file's included", () => {
+  it("keeps what shapes what the run prints, its file included", () => {
     const kept = [
       "-I",
       "inc",
+      "-I../shared",
+      "-isystem",
+      "sys",
       "-DVERSION=3",
+      "-U",
+      "NDEBUG",
       "-std=gnu11",
       "-mcpu=cortex-m4",
-      "--specs=nano.specs",
+      "-mlongcalls",
+      "-fno-rtti",
+      "-fexceptions",
+      "-Os",
+      "-g3",
+      "-Wall",
+      "-Wl,--gc-sections",
       "-include",
       "config.h",
       "-Wp,-DDEBUG",
+      "-Wp,-I,deep",
       "-Xpreprocessor",
       "-DKEY",
       "-x",
       "c++",
+      "--sysroot=/opt/sysroot",
+      "--param",
+      "inline-unit-growth=20",
+      "-pthread",
+      "-ansi",
     ];
 
     expect(CompileFlags.preprocessing(command(...kept))).toEqual([
@@ -47,18 +64,13 @@ describe("CompileFlags.preprocessing", () => {
     [["-C", "-CC", "-P", "-fdirectives-only"]],
     [["-dM", "-dD", "-dI", "-dN", "-dU", "-dDI"]],
     [["-dumpversion", "-dumpfullversion", "-dumpmachine", "-dumpspecs"]],
-    [["--version", "--help", "--help=warnings", "-print-search-dirs"]],
+    [["-print-search-dirs", "-fhelp", "-fversion"]],
     [["-dumpbase", "main", "-dumpbase-ext", ".c", "-dumpdir", "out/"]],
     [["-fdiagnostics-format=sarif-file", "-fdiagnostics-format=json-file"]],
     [["-fdiagnostics-color=always", "-fcrash-diagnostics-dir=crash"]],
     [["-MJ", "entry.json", "-MJx.json"]],
-    [
-      [
-        "--serialize-diagnostics",
-        "main.dia",
-        "--serialize-diagnostics=main.dia",
-      ],
-    ],
+    [["-fdump-go-spec=spec.go", "-fdump-tree-all"]],
+    [["-Lout", "-lm"]],
     [
       [
         "-ftime-trace",
@@ -84,10 +96,67 @@ describe("CompileFlags.preprocessing", () => {
     [["-Wp,-DDEBUG,-dM"]],
     [["-Xpreprocessor", "-P"]],
     [["-Xpreprocessor", "-fdirectives-only"]],
+    [["-Wp,-fplugin=./x.so"]],
+    [["-Xpreprocessor", "-fplugin=./x.so"]],
+    [["-Wp,@more.rsp"]],
   ])(
     "is null for what may write a file, or hide what the run reads: %j",
     (hiding) => {
       expect(CompileFlags.preprocessing(command(...hiding))).toBeNull();
     },
   );
+
+  it.each([
+    [["-B/tmp/passes/"]],
+    [["-B", "passes"]],
+    [["-wrapper", "sh,-c,touch,x"]],
+    [["-specs=nano.specs"]],
+    [["--specs=nano.specs"]],
+    [["-fplugin=./x.so"]],
+    [["-fplugin-arg-x-y=z"]],
+    [["-fpass-plugin=./x.so"]],
+    [["-iplugindir=plugins"]],
+    [["-fmodule-mapper=|evil"]],
+    [["-fmodules-ts"]],
+    [["-Xclang", "-load"]],
+    [["-mllvm", "-x"]],
+    [["-ccc-install-dir", "bin"]],
+    [["-gcc-toolchain", "/opt"]],
+    [["-no-integrated-cpp"]],
+  ])(
+    "is null for what runs or loads a program of the build's choosing: %j",
+    (running) => {
+      expect(CompileFlags.preprocessing(command(...running))).toBeNull();
+    },
+  );
+
+  it.each([
+    [["--output=main.i"]],
+    [["--output", "main.i"]],
+    [["--write-dependencies"]],
+    [["--write-dep"]],
+    [["--no-line-commands"]],
+    [["--comments"]],
+    [["--prefix=/tmp/passes/"]],
+    [["--serialize-diagnostics", "main.dia"]],
+    [["--version"]],
+    [["-T", "link.ld"]],
+    [["-"]],
+    [[""]],
+  ])(
+    "is null for an option it does not know, a long one included, since GCC takes an abbreviation of any: %j",
+    (unknown) => {
+      expect(CompileFlags.preprocessing(command(...unknown))).toBeNull();
+    },
+  );
+
+  it("is null for an option whose operand is missing", () => {
+    expect(
+      CompileFlags.preprocessing({
+        file: "/work/main.c",
+        directory: "/work",
+        arguments: ["gcc", "main.c", "-include"],
+      }),
+    ).toBeNull();
+  });
 });

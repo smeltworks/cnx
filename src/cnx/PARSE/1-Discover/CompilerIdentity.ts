@@ -232,9 +232,9 @@ class CompilerIdentity {
   /**
    * The file a compiler name denotes through this environment: an absolute
    * path when it exists, else the first `PATH` directory holding it, else
-   * null -- no file, no answer.
+   * null -- no file, no answer. Nothing is run to find it.
    */
-  private static resolve(
+  static resolve(
     name: string,
     environment: TEnvironment,
     fs: IFileSystem,

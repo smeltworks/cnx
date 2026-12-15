@@ -2,6 +2,7 @@ import { basename, dirname, join, resolve } from "node:path";
 
 import Installation from "./Installation";
 import type ITargetCatalogFile from "./types/ITargetCatalogFile";
+import BuildDriver from "./BuildDriver";
 import CompilerIdentity from "./CompilerIdentity";
 import CppEntryPointScanner from "./CppEntryPointScanner";
 import DependencyGraph from "./DependencyGraph";
@@ -467,7 +468,10 @@ class Discover {
       writeOutputToDisk: files.writeOutputToDisk,
       outputs,
       targetCatalog: this._targetCatalog(),
-      compileSources: this._compileSources(outputs),
+      compileSources: this._compileSources(
+        outputs,
+        crossCompiler ?? this.anchor.compiler,
+      ),
       run: {
         debugMode: this.settings.debugMode,
         parseOnly: this.settings.parseOnly ?? false,
@@ -488,10 +492,12 @@ class Discover {
    * ADR-015: each file the compile database builds, with its text, null for
    * one it cannot read, but each this run generates, in either language:
    * the run replaces its text. A file cnx generated for another program is
-   * compiled as it is, so it is one.
+   * compiled as it is, so it is one. Each carries the trusted compiler it
+   * is read with, from `configured`, the run's.
    */
   private _compileSources(
     outputs: IByOutputMode<ReadonlyMap<string, IOutputPaths>>,
+    configured: string | null,
   ): ICompileSource[] {
     const generated = new Set(
       [...outputs.c.values(), ...outputs.cpp.values()].map((paths) =>
@@ -500,7 +506,11 @@ class Discover {
     );
     return this.anchor.compileCommands
       .filter((command) => !generated.has(resolve(command.file)))
-      .map((command) => ({ ...command, text: this._textOf(command.file) }));
+      .map((command) => ({
+        ...command,
+        text: this._textOf(command.file),
+        driver: BuildDriver.of(command, configured, process.env, this.fs),
+      }));
   }
 
   private _textOf(path: string): string | null {

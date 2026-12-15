@@ -708,11 +708,14 @@ describe("Discover", () => {
   // ADR-015: what a framework's files call is read from the files the
   // database builds, which 1.1 reads so that no later pass reads the disk
   describe("the files the compile database builds", () => {
-    function sourcesOf(files: MockFileSystem): ISourceGraph["compileSources"] {
+    function sourcesOf(
+      files: MockFileSystem,
+      driverOf: (file: string) => string = () => "cc",
+    ): ISourceGraph["compileSources"] {
       const entry = (file: string) => ({
         directory: "/proj",
         file,
-        command: `cc -c ${file}`,
+        command: `${driverOf(file)} -c ${file}`,
       });
       fs = files
         .addFile("/proj/cnx.config.json", "{}")
@@ -755,6 +758,27 @@ describe("Discover", () => {
         ["/proj/build/other.c", generated],
       ]);
       expect(sources[0].arguments).toEqual(["cc", "-c", "core/main.cpp"]);
+      expect(sources.map((source) => source.driver)).toEqual([
+        "cc",
+        "cc",
+        "cc",
+      ]);
+    });
+
+    it("gives a file the build compiles with a compiler the run does not trust no compiler to read it with", () => {
+      const sources = sourcesOf(
+        project()
+          .addFile("/proj/core/main.cpp", "int main() { setup(); }\n")
+          .addFile("/proj/core/gone.cpp", "void gone() { }\n")
+          .addFile("/proj/tools/other-cc", "#!/bin/sh\n"),
+        (file) => (file === "core/gone.cpp" ? "./tools/other-cc" : "cc"),
+      );
+
+      expect(sources.map((source) => [source.file, source.driver])).toEqual([
+        ["/proj/core/main.cpp", "cc"],
+        ["/proj/core/gone.cpp", null],
+        ["/proj/build/other.c", "cc"],
+      ]);
     });
 
     it("has none without a compile database", async () => {

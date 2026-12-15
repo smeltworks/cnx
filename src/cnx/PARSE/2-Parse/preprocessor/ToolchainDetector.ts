@@ -12,6 +12,7 @@ import ToolchainFolderLayouts from "./ToolchainFolderLayouts";
 import type IFoundToolchain from "./types/IFoundToolchain";
 import type IToolchainLocation from "./types/IToolchainLocation";
 import type IToolchainSearch from "./types/IToolchainSearch";
+import CompilerCounterpart from "../../../utils/CompilerCounterpart";
 
 /**
  * Detects available C/C++ toolchains
@@ -71,7 +72,7 @@ class ToolchainDetector {
   private static at(cc: string, fs: IFileSystem): IToolchain {
     // Best-effort C++ driver alongside the C driver (only cpp is used for
     // preprocessing; cxx is derived for completeness).
-    const cxxCandidate = cc.replace(/gcc(\.exe)?$/, "g++$1");
+    const cxxCandidate = CompilerCounterpart.cxxOf(cc);
     const cxx =
       cxxCandidate !== cc && fs.isExecutable(cxxCandidate) ? cxxCandidate : cc;
 

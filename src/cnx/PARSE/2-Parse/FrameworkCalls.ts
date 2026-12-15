@@ -88,11 +88,11 @@ class FrameworkCalls {
   private async readOne(
     source: ICompileSource,
   ): Promise<IFrameworkCalls | null> {
-    if (source.text === null) return null;
+    if (source.text === null || source.driver === null) return null;
     const args = CompileFlags.preprocessing(source);
     if (args === null) return null;
     const preprocessor = this.services.preprocessorFor({
-      driver: source.arguments[0],
+      driver: source.driver,
       flags: [],
     });
     if (!preprocessor.isAvailable()) return null;
