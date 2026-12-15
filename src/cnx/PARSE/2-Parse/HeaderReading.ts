@@ -316,15 +316,18 @@ class HeaderReading {
 
   /**
    * The headers a `.cnx` file includes that 1.1 found nowhere on the run's
-   * own paths. A header whose cnx source the include would find is the one
-   * that source generates, and E0504 says to include the source instead.
+   * own paths. An implementation file is E0503's whether it exists or not,
+   * and a header whose cnx source the include would find is the one that
+   * source generates: E0504 says to include the source instead.
    */
   private static _unresolvedHeaders(own: IFileIncludes): readonly string[] {
     return own.cHeaderSpecs.filter((spec) => {
       const directive = IncludeDirectiveText.ofSpec(spec);
+      const kind = own.kinds.get(directive);
       return (
         own.resolutions.get(directive) === null &&
-        !own.cnxAlternatives.has(directive)
+        !own.cnxAlternatives.has(directive) &&
+        (kind === undefined || !FileKinds.isImplementation(kind))
       );
     });
   }

@@ -49,8 +49,12 @@ const LANGUAGE_OF_EXTENSION: Readonly<Record<string, string>> = {
   ".tcc": "c++-header",
 };
 
-/** What `missingIncludes` writes for an include the compiler does not find */
-const NOT_FOUND_MARK = "cnx_include_not_found_";
+/**
+ * What `missingIncludes` writes for an include the compiler does not find. A
+ * reserved identifier (C11 7.1.3), so no -D the run passes can be a macro
+ * that rewrites it.
+ */
+const NOT_FOUND_MARK = "__INCLUDE_NOT_FOUND_";
 
 /** A string the preprocessor reads on standard input, and where it runs */
 interface IStringInput {

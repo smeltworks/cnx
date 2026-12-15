@@ -43,6 +43,7 @@ import IncludeDirective from "./helpers/IncludeDirective";
 import IIncludeContext from "./types/IIncludeContext";
 import IIncludeDirectiveError from "./types/IIncludeDirectiveError";
 import CnxSourcePath from "../../utils/CnxSourcePath";
+import FileKinds from "../../utils/FileKinds";
 
 /**
  * Files that carry definitions; including one duplicates every symbol in it.
@@ -51,11 +52,6 @@ import CnxSourcePath from "../../utils/CnxSourcePath";
  * `.cc`, `.cxx`, `.c++`) beside discovery's, and the two had diverged on
  * `.c++`. 1.1 Discover classifies every directive, and this reads its answer.
  */
-const IMPLEMENTATION_KINDS: ReadonlySet<EFileType> = new Set([
-  EFileType.CSource,
-  EFileType.CppSource,
-]);
-
 class IncludeDirectiveChecks {
   private readonly found: IIncludeDirectiveError[] = [];
 
@@ -139,7 +135,7 @@ class IncludeDirectiveChecks {
     spec: { path: string; isLocal: boolean },
     kind: EFileType,
   ): boolean {
-    if (!IMPLEMENTATION_KINDS.has(kind)) return false;
+    if (!FileKinds.isImplementation(kind)) return false;
     this.found.push({
       code: "E0503",
       span: ctx.span,
