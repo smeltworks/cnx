@@ -1,5 +1,6 @@
 import type IPreprocessOptions from "./IPreprocessOptions";
 import type IPreprocessResult from "./IPreprocessResult";
+import type ICompilerCandidate from "./ICompilerCandidate";
 
 /**
  * #1713: the compiler run 1.2 reads headers with. The host constructs it for
@@ -16,7 +17,7 @@ interface IHeaderPreprocessor {
    * Each compiler the run's bare compiler name was found as, when it was
    * found more than once and so none was chosen; else empty
    */
-  compilersFound(): readonly string[];
+  compilersFound(): readonly ICompilerCandidate[];
 
   preprocess(
     filePath: string,

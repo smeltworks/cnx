@@ -104,12 +104,20 @@ describe("CNX_CROSS_COMPILER (#2166)", () => {
     );
   });
 
-  /** An executable `name` in the `bin` of a PlatformIO package */
-  function inPlatformIO(pkg: string, name: string): string {
+  /**
+   * An executable `name` in the `bin` of a PlatformIO package, which prints
+   * `version` for `--version`, or fails when it is null
+   */
+  function inPlatformIO(
+    pkg: string,
+    name: string,
+    version: string | null,
+  ): string {
     const bin = join(dir, "platformio", "packages", pkg, "bin");
     mkdirSync(bin, { recursive: true });
     const path = join(bin, name);
-    writeFileSync(path, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    const body = version === null ? "exit 1" : `echo '${version}'`;
+    writeFileSync(path, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
     return path;
   }
 
@@ -125,13 +133,21 @@ describe("CNX_CROSS_COMPILER (#2166)", () => {
 
   it("chooses no compiler that more than one toolchain folder holds, and names each (E0516)", async () => {
     process.env.CNX_CROSS_COMPILER = "cnx-twice-elf-gcc";
-    const first = inPlatformIO("toolchain-twice", "cnx-twice-elf-gcc");
-    const second = inPlatformIO("toolchain-twice@2.0.0", "cnx-twice-elf-gcc");
+    const first = inPlatformIO(
+      "toolchain-twice",
+      "cnx-twice-elf-gcc",
+      "cnx-twice-elf-gcc (cnx test) 13.2.0",
+    );
+    const second = inPlatformIO(
+      "toolchain-twice@2.0.0",
+      "cnx-twice-elf-gcc",
+      null,
+    );
 
     const result = await transpile("cortex-m7");
 
     expect(result.errors.map((e) => e.helpText)).toEqual([
-      `Target 'cortex-m7' reads its headers with 'cnx-twice-elf-gcc', which is not on the PATH and is in more than one toolchain folder: '${first}', '${second}'. Set CNX_CROSS_COMPILER to the one your build uses.`,
+      `Target 'cortex-m7' reads its headers with 'cnx-twice-elf-gcc', which is not on the PATH and is in more than one toolchain folder: '${first}' (cnx-twice-elf-gcc (cnx test) 13.2.0), '${second}'. Set the one your build uses, as CNX_CROSS_COMPILER=${first}, or have the project's compile_commands.json name it by its full path (\`pio run -t compiledb\` writes one).`,
     ]);
   });
 });

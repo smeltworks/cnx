@@ -16,6 +16,7 @@ import IFileSystem from "../../../types/IFileSystem";
 import LineMarkers from "./LineMarkers";
 import PreprocessCache from "./PreprocessCache";
 import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
+import type ICompilerCandidate from "./types/ICompilerCandidate";
 
 /** What one run of the compiler printed, and why it failed, if it did */
 type IPreprocessOutcome = Omit<IPreprocessCacheEntry, "deps" | "absent">;
@@ -74,7 +75,7 @@ class Preprocessor implements IHeaderPreprocessor {
   private readonly cache: PreprocessCache | null;
 
   /** Each compiler a bare name was found as, when none was chosen */
-  private readonly found: readonly string[];
+  private readonly found: readonly ICompilerCandidate[];
 
   /**
    * #1713: the host constructs one for the compiler 1.2 chose for the run's
@@ -87,7 +88,7 @@ class Preprocessor implements IHeaderPreprocessor {
       readonly headerFreeDirectory: string;
       readonly cache: PreprocessCache | null;
       /** Each compiler `toolchain`'s bare name was found as, when it is null */
-      readonly found?: readonly string[];
+      readonly found?: readonly ICompilerCandidate[];
     },
   ) {
     this.fs = fs;
@@ -114,7 +115,7 @@ class Preprocessor implements IHeaderPreprocessor {
     return this.toolchain?.cc ?? null;
   }
 
-  compilersFound(): readonly string[] {
+  compilersFound(): readonly ICompilerCandidate[] {
     return this.found.length > 1 ? this.found : [];
   }
 

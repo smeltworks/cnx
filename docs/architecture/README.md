@@ -75,8 +75,10 @@ print in source order.
   folders build tools install compilers into (`ToolchainFolders`: PlatformIO's
   packages, the Arduino tools', ESP-IDF's), since a tool puts its folder on the PATH
   only for its own build; one found there is used, and one found in more than one is
-  E0516 naming each, since which one the build ran is not something cnx can read
-  (owner ruling of 2026-12-15). Declarations
+  E0516, since which one the build ran is not something cnx can read (owner ruling of
+  2026-12-15). Its help is as specific as the run can make it: each candidate with the
+  first line its `--version` prints, the `CNX_CROSS_COMPILER=` line choosing the first,
+  and the command that writes a database naming it by path where the tool has one. Declarations
   that agree are one target; declarations that disagree are E0511 (ADR-049). A header's
   cached declarations are good only for the same compiler, flags, defines and search
   paths (#1250).

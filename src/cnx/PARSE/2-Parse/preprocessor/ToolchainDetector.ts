@@ -48,13 +48,18 @@ class ToolchainDetector {
     search: IToolchainSearch = ToolchainFolders.current(),
   ): IToolchainLocation {
     if (compiler.includes("/")) {
-      const path = fs.isExecutable(compiler) ? compiler : null;
-      return { path, found: path === null ? [] : [path] };
+      return {
+        path: fs.isExecutable(compiler) ? compiler : null,
+        inFolders: [],
+      };
     }
     const onPath = ToolchainDetector.findExecutable(compiler, fs);
-    if (onPath !== null) return { path: onPath, found: [onPath] };
-    const found = ToolchainFolders.find(compiler, fs, search);
-    return { path: found.length === 1 ? found[0] : null, found };
+    if (onPath !== null) return { path: onPath, inFolders: [] };
+    const inFolders = ToolchainFolders.find(compiler, fs, search);
+    return {
+      path: inFolders.length === 1 ? inFolders[0].path : null,
+      inFolders,
+    };
   }
 
   /** The toolchain whose C driver is the executable at `cc` */
@@ -70,7 +75,7 @@ class ToolchainDetector {
       cc,
       cxx,
       cpp: cc,
-      version: this.getVersion(cc),
+      version: ToolchainDetector.versionOf(cc),
       isCrossCompiler: true,
     };
   }
@@ -93,10 +98,8 @@ class ToolchainDetector {
     return null;
   }
 
-  /**
-   * Get compiler version string
-   */
-  private static getVersion(compiler: string): string | undefined {
+  /** The first line a compiler's `--version` prints, if it runs */
+  static versionOf(compiler: string): string | undefined {
     try {
       const result = execFileSync(compiler, ["--version"], {
         encoding: "utf-8",

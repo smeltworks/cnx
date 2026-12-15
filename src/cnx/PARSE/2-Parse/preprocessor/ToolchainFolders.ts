@@ -13,6 +13,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import IFileSystem from "../../../types/IFileSystem";
 import type IToolchainSearch from "./types/IToolchainSearch";
+import type IFolderCompiler from "./types/IFolderCompiler";
 
 /** Any one folder at this level of a layout */
 const ANY = "*";
@@ -22,12 +23,15 @@ const LAYOUTS: ReadonlyArray<{
   readonly tool: string;
   readonly root: (search: IToolchainSearch) => string;
   readonly levels: readonly string[];
+  /** The command that writes a compile database where cnx reads one, if any */
+  readonly database?: string;
 }> = [
   {
     tool: "PlatformIO",
     root: (search) =>
       search.variables.PLATFORMIO_CORE_DIR ?? join(search.home, ".platformio"),
     levels: ["packages", ANY, "bin"],
+    database: "pio run -t compiledb",
   },
   {
     tool: "Arduino",
@@ -59,6 +63,14 @@ class ToolchainFolders {
   }
 
   /**
+   * The command that writes `tool`'s compile database at the project root,
+   * where cnx reads one, or null where the tool writes it elsewhere
+   */
+  static databaseCommand(tool: string): string | null {
+    return LAYOUTS.find((layout) => layout.tool === tool)?.database ?? null;
+  }
+
+  /**
    * Every executable `name` in a build tool's `bin` folder, in a fixed order.
    * `name` is only ever joined to a folder the walk found (#1827), and the
    * walk asks whether a path is a folder before it lists one.
@@ -67,12 +79,13 @@ class ToolchainFolders {
     name: string,
     fs: IFileSystem,
     search: IToolchainSearch,
-  ): string[] {
+  ): IFolderCompiler[] {
     return LAYOUTS.flatMap((layout) =>
-      ToolchainFolders.expand([layout.root(search)], layout.levels, fs),
-    )
-      .map((bin) => join(bin, name))
-      .filter((candidate) => fs.isExecutable(candidate));
+      ToolchainFolders.expand([layout.root(search)], layout.levels, fs)
+        .map((bin) => join(bin, name))
+        .filter((candidate) => fs.isExecutable(candidate))
+        .map((path) => ({ path, tool: layout.tool })),
+    );
   }
 
   /**

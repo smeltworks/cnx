@@ -25,6 +25,7 @@ import FileKinds from "../../utils/FileKinds";
 import invariant from "../../utils/invariant";
 import SourceOrder from "../../utils/SourceOrder";
 import ToolchainFolders from "./preprocessor/ToolchainFolders";
+import type ICompilerCandidate from "./preprocessor/types/ICompilerCandidate";
 
 /** What 1.2 reads a run's headers from: 1.1's walk of them */
 type THeaderGraph = Pick<
@@ -275,7 +276,7 @@ class HeaderReading {
     graph: THeaderGraph,
     target: TResolvedTarget,
     compiler: Exclude<ReturnType<typeof HeaderCompiler.of>, string> | string,
-    found: readonly string[],
+    found: readonly ICompilerCandidate[],
   ): void {
     this.errors.push({
       ...HeaderReading._firstSite(graph),
@@ -289,6 +290,37 @@ class HeaderReading {
   }
 
   /**
+   * The owner's "as helpful as possible" (2026-12-15) for a compiler more
+   * than one toolchain folder holds: each one with the version it reports,
+   * the line that chooses the first, and the database that settles it
+   */
+  private static _ambiguousHelp(found: readonly ICompilerCandidate[]): string {
+    const listed = found
+      .map((candidate) =>
+        candidate.version === null
+          ? `'${candidate.path}'`
+          : `'${candidate.path}' (${candidate.version})`,
+      )
+      .join(", ");
+    const commands = [
+      ...new Set(
+        found.flatMap((candidate) => {
+          const command = ToolchainFolders.databaseCommand(candidate.tool);
+          return command === null ? [] : [`\`${command}\``];
+        }),
+      ),
+    ];
+    const writes =
+      commands.length === 0 ? "" : ` (${commands.join(" or ")} writes one)`;
+    return (
+      `which is not on the PATH and is in more than one toolchain folder: ` +
+      `${listed}. Set the one your build uses, as ` +
+      `${CROSS_COMPILER_VARIABLE}=${found[0].path}, or have the project's ` +
+      `compile_commands.json name it by its full path${writes}.`
+    );
+  }
+
+  /**
    * Why no compiler was found: the target names none; the compiler is in
    * more than one build tool's toolchain folder, so none was chosen; or it is
    * on neither the PATH nor in one of those folders
@@ -296,7 +328,7 @@ class HeaderReading {
   private static _noPreprocessorHelp(
     target: TResolvedTarget,
     compiler: Exclude<ReturnType<typeof HeaderCompiler.of>, string> | string,
-    found: readonly string[],
+    found: readonly ICompilerCandidate[],
   ): string {
     if (typeof compiler === "string") {
       return (
@@ -306,11 +338,7 @@ class HeaderReading {
     }
     const reads = `Target '${target.name}' reads its headers with '${compiler.driver}'`;
     if (found.length > 1) {
-      return (
-        `${reads}, which is not on the PATH and is in more than one ` +
-        `toolchain folder: ${found.map((path) => `'${path}'`).join(", ")}. ` +
-        `Set ${CROSS_COMPILER_VARIABLE} to the one your build uses.`
-      );
+      return `${reads}, ${HeaderReading._ambiguousHelp(found)}`;
     }
     return (
       `${reads}, which is not installed: it is not on the PATH or in ` +
