@@ -238,6 +238,7 @@ Linked fixtures with no derivable context:
 - `include/cpp-syntax-undeclared.test.cnx`
 - `include/cpp-transitive-undeclared.test.cnx`
 - `include/cpp-undeclared.test.cnx`
+- `include/missing-cnx-angle-include-error.test.cnx`
 - `include/missing-cnx-include-error.test.cnx`
 - `include/self-include-public-scope.test.cnx`
 - `preprocessor/include-impl-file-error.test.cnx`
