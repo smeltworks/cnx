@@ -3,8 +3,9 @@
 // ADR-046: a `c_` variable holds a C pointer, and a cnx native type never
 // is one. A `c_` declaration with no value stores no nullable call, so its
 // type must be nullable, as for one with a value: E0906 for each u32 here,
-// a global, a scope member and a local, with and without a value. The
-// controls must stay silent: a `FILE` and a `cstring` with no value.
+// a global, a scope member and a local, with and without a value, and for
+// an array of `FILE`, which is an array and not a pointer. The controls
+// must stay silent: a `FILE` and a `cstring` with no value.
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -27,6 +28,12 @@ u32 local() {
     c_localBare <- 2;
     c_globalBare <- 3;
     return c_local + c_localBare + c_global + c_globalBare;
+}
+
+i32 fileArray() {
+    mut FILE[2] c_files;
+    c_files[0] <- global.fopen("one.txt", "r");
+    return 0;
 }
 
 i32 controls() {

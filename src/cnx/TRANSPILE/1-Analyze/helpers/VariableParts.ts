@@ -15,6 +15,7 @@ import BitFieldRange from "../../../utils/BitFieldRange";
 import UndefinableStruct from "../../../utils/UndefinableStruct";
 import AnonymousStructName from "../../../utils/AnonymousStructName";
 import type IVariablePartList from "../types/IVariablePartList";
+import type TPartLeaf from "../types/TPartLeaf";
 import type ICollectedParts from "../types/ICollectedParts";
 import type IUnnamedStructHolder from "../../../utils/types/IUnnamedStructHolder";
 
@@ -85,10 +86,10 @@ interface IPathIndex {
  * typedef's dimensions included.
  */
 class VariableParts {
-  /** The parts of a variable of `type`, every one bounded when `bounded` */
+  /** The parts of a variable of `type`, each element's as `leaf` says */
   static of(
     type: TType,
-    bounded: boolean,
+    leaf: TPartLeaf,
     context: IAnalysisContext,
   ): IVariablePartList {
     const out: ICollectedParts = {
@@ -96,7 +97,7 @@ class VariableParts {
       bounded: new Set(),
       undefinable: new Map(),
     };
-    VariableParts.collect(type, "", bounded, context, new Set(), out);
+    VariableParts.collect(type, "", leaf, context, new Set(), out);
     return out;
   }
 
@@ -694,7 +695,7 @@ class VariableParts {
   private static collect(
     type: TType,
     path: string,
-    bounded: boolean,
+    leaf: TPartLeaf,
     context: IAnalysisContext,
     visiting: Set<string>,
     out: ICollectedParts,
@@ -705,7 +706,7 @@ class VariableParts {
         VariableParts.collect(
           level.elementType,
           VariableParts.join(path, element),
-          bounded,
+          leaf,
           context,
           visiting,
           out,
@@ -713,9 +714,9 @@ class VariableParts {
       }
       return;
     }
-    if (bounded) {
+    if (leaf !== "fields") {
       out.parts.push(path);
-      out.bounded.add(path);
+      if (leaf === "bounded") out.bounded.add(path);
       return;
     }
     for (const part of VariableParts.fieldParts(
@@ -758,7 +759,7 @@ class VariableParts {
         VariableParts.collect(
           VariableParts.fieldDeclaredType(field.type, field.dimensions),
           VariableParts.join(path, name),
-          field.overflowBounds !== null,
+          field.overflowBounds === null ? "fields" : "bounded",
           context,
           visiting,
           out,
@@ -803,7 +804,7 @@ class VariableParts {
       VariableParts.collect(
         VariableParts.readingType(field.type, field.info.arrayDimensions ?? []),
         VariableParts.join(path, field.name),
-        false,
+        "fields",
         context,
         visiting,
         out,

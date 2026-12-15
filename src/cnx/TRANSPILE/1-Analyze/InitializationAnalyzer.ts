@@ -61,7 +61,7 @@ import type IMethodWrite from "./types/IMethodWrite";
 import CHandleArgument from "./helpers/CHandleArgument";
 import OperandTyper from "../../utils/OperandTyper";
 import VariableParts from "./helpers/VariableParts";
-import type IVariablePartList from "./types/IVariablePartList";
+import type TPartLeaf from "./types/TPartLeaf";
 import DeclaredTypeInfo from "../../PARSE/3-Declare/DeclaredTypeInfo";
 import ProseList from "../../utils/ProseList";
 import ElementLoops from "./helpers/ElementLoops";
@@ -74,13 +74,6 @@ import type IChainStep from "../../types/IChainStep";
  * or scope member by its C name
  */
 type TInitKey = ILocalDeclaration | string;
-
-/** The one part of a variable tracked whole */
-const WHOLE_VARIABLE: IVariablePartList = {
-  parts: [""],
-  bounded: new Set(),
-  undefinable: new Map(),
-};
 
 /** What 1.3 recorded of a declaration that decides its parts */
 type IDeclaredRecord = {
@@ -819,17 +812,11 @@ class InitializationAnalyzer {
       record.type,
       record.arrayDimensions,
     );
-    // A variable C holds through a pointer is the pointer, one part
-    const partList = DeclaredTypeInfo.heldAsPointer(
-      {
-        ...record,
-        initialValue: record.initialValue ?? null,
-        initializerCallee: record.initializerCallee ?? null,
-      },
-      this.context.symbolTable,
-    )
-      ? WHOLE_VARIABLE
-      : VariableParts.of(type, record.overflowBounds !== null, this.context);
+    const partList = VariableParts.of(
+      type,
+      this.partLeafOf(record),
+      this.context,
+    );
     const parts = [...partList.parts];
     const bounded = new Set(partList.bounded);
     const undefinable = new Map(partList.undefinable);
@@ -857,6 +844,24 @@ class InitializationAnalyzer {
       undefinedParts: new Set(undefinedParts),
       unknownParts: new Set(entry === "caller" ? parts : []),
     };
+  }
+
+  /**
+   * What each element of `record` is tracked as: a bounded place's one part;
+   * the pointer, for a variable C holds through one (a handle, a `c_`
+   * variable), whatever the fields of the struct it points to; else its fields
+   */
+  private partLeafOf(record: IDeclaredRecord): TPartLeaf {
+    if (record.overflowBounds !== null) return "bounded";
+    const heldAsPointer = DeclaredTypeInfo.heldAsPointer(
+      {
+        ...record,
+        initialValue: record.initialValue ?? null,
+        initializerCallee: record.initializerCallee ?? null,
+      },
+      this.context.symbolTable,
+    );
+    return heldAsPointer ? "pointer" : "fields";
   }
 
   /** `key`'s state now, tracking a file-level variable at its first touch */

@@ -2431,7 +2431,7 @@ void main() {
 void main() {
 }`);
       expect(
-        VariableParts.of({ kind: "struct", name: "Named" }, false, context)
+        VariableParts.of({ kind: "struct", name: "Named" }, "fields", context)
           .parts,
       ).toEqual(["name", "names.[0]", "names.[1]", "names.[2]", "tag"]);
     });
