@@ -15,6 +15,7 @@ import type {
   EnumSpecifierContext,
   FunctionDefinitionContext,
   MemberdeclarationContext,
+  MemberDeclaratorContext,
   NamespaceDefinitionContext,
   NoPointerDeclaratorContext,
   ParameterDeclarationContext,
@@ -402,29 +403,9 @@ class CppHeaderLowering {
       const list = memberDecl.memberDeclaratorList();
       if (!declSpecSeq || !list) continue;
       const anonymous = CppHeaderLowering.anonymousClass(declSpecSeq);
-      const declarators: IHeaderDeclaratorSyntax[] = [];
-      for (const member of list.memberDeclarator()) {
-        const declarator = member.declarator();
-        const bitFieldName = member.Identifier()?.getText() ?? null;
-        if (declarator) {
-          const lowered = CppHeaderLowering.declarator(declarator);
-          // `int t = 1000;` parses as the `= <integer>` of a pure virtual
-          // function, which on a data member is its default value
-          const hasDefaultValue =
-            member.braceOrEqualInitializer() !== null ||
-            (member.pureSpecifier() !== null && !lowered.isFunction);
-          declarators.push(
-            hasDefaultValue ? { ...lowered, hasDefaultValue } : lowered,
-          );
-        } else if (bitFieldName !== null) {
-          declarators.push(
-            CppHeaderLowering.bitFieldDeclarator(
-              bitFieldName,
-              member.constantExpression()?.getText() ?? "",
-            ),
-          );
-        }
-      }
+      const declarators = list
+        .memberDeclarator()
+        .flatMap((member) => CppHeaderLowering.memberDeclarator(member));
       members.push({
         kind: "declaration",
         span,
@@ -435,6 +416,30 @@ class CppHeaderLowering {
       });
     }
     return members;
+  }
+
+  /** One declarator of a data member, a bit-field's included; none if neither */
+  private static memberDeclarator(
+    member: MemberDeclaratorContext,
+  ): IHeaderDeclaratorSyntax[] {
+    const declarator = member.declarator();
+    if (declarator) {
+      const lowered = CppHeaderLowering.declarator(declarator);
+      // `int t = 1000;` parses as the `= <integer>` of a pure virtual
+      // function, which on a data member is its default value
+      const hasDefaultValue =
+        member.braceOrEqualInitializer() !== null ||
+        (member.pureSpecifier() !== null && !lowered.isFunction);
+      return [hasDefaultValue ? { ...lowered, hasDefaultValue } : lowered];
+    }
+    const bitFieldName = member.Identifier()?.getText() ?? null;
+    if (bitFieldName === null) return [];
+    return [
+      CppHeaderLowering.bitFieldDeclarator(
+        bitFieldName,
+        member.constantExpression()?.getText() ?? "",
+      ),
+    ];
   }
 
   /**

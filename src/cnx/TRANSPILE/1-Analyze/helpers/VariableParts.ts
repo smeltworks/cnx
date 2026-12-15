@@ -39,6 +39,18 @@ interface IArrayLevel {
   readonly elementType: TType;
 }
 
+/** A chain's walk so far through the parts of a variable */
+interface IReachState {
+  paths: string[];
+  certain: boolean;
+  structs: string[] | null;
+  /** The type the chain has reached, null where cnx cannot type it */
+  current: TType | null;
+  level: IArrayLevel | null;
+  /** Inside one member of a value that is one part */
+  inOnePart: boolean;
+}
+
 const ANY_ELEMENT = "[*]";
 
 /**
@@ -102,63 +114,98 @@ class VariableParts {
     env: IConstantEnvironment,
     everyElement: ReadonlySet<TPostfixOpSyntax> = new Set(),
   ): IPartReach {
-    let paths: string[] = [""];
-    let certain = true;
+    const state: IReachState = {
+      paths: [""],
+      certain: true,
+      structs: null,
+      current: type,
+      level: null,
+      inOnePart: false,
+    };
     const dimensions = new Map<TPostfixOpSyntax, number | string>();
-    let structs: string[] | null = null;
-    let current: TType | null = type;
-    let level: IArrayLevel | null = null;
-    let inOnePart = false;
     for (const op of ops) {
       if (op.kind === "call" || op.kind === "missing") break;
-      if (inOnePart) {
+      if (state.inOnePart) {
         // Within one member of a value that is one part: a write there
         // writes some of it, and a read reads all of it
-        certain = false;
+        state.certain = false;
         break;
       }
       if (op.kind === "member") {
-        // A union's member writes all of it; a member of a struct whose
-        // fields cnx cannot see -- an anonymous one a header nests -- is
-        // within the one part it is, which cnx cannot tell is undefined
-        if (VariableParts.isOnePart(current, context)) {
-          inOnePart = true;
-          continue;
-        }
-        if (structs === null && VariableParts.isStruct(current, context)) {
-          structs = paths;
-        }
-        paths = paths.map((path) => VariableParts.join(path, op.name));
-        current = VariableParts.fieldType(current, op.name, context);
-        level = null;
+        VariableParts.reachMember(state, op.name, context);
         continue;
       }
-      level ??= VariableParts.arrayLevel(current);
-      if (level === null) {
-        // A bit or a bit range of an integer, or a string's character
-        certain = false;
-        break;
-      }
-      const dimension = level.dimensions[0];
-      dimensions.set(op, dimension);
-      const segments = everyElement.has(op)
-        ? VariableParts.everySegment(dimension)
-        : VariableParts.segmentsOf(op, dimension, context, env);
-      if (segments === null) certain = false;
-      paths = paths.flatMap((path) =>
-        (segments ?? [ANY_ELEMENT]).map((segment) =>
+      const segments = VariableParts.reachElement(state, op, dimensions);
+      if (segments === undefined) break;
+      const named = everyElement.has(op)
+        ? VariableParts.everySegment(segments.dimension)
+        : VariableParts.segmentsOf(op, segments.dimension, context, env);
+      if (named === null) state.certain = false;
+      state.paths = state.paths.flatMap((path) =>
+        (named ?? [ANY_ELEMENT]).map((segment) =>
           VariableParts.join(path, segment),
         ),
       );
-      const rest = level.dimensions.slice(1);
-      if (rest.length === 0) {
-        current = level.elementType;
-        level = null;
-      } else {
-        level = { dimensions: rest, elementType: level.elementType };
-      }
     }
-    return { paths, certain, dimensions, structs };
+    return {
+      paths: state.paths,
+      certain: state.certain,
+      dimensions,
+      structs: state.structs,
+    };
+  }
+
+  /**
+   * One member of the chain: a union's member writes all of it; a member of
+   * a struct whose fields cnx cannot see -- an anonymous one a header nests
+   * -- is within the one part it is, which cnx cannot tell is undefined
+   */
+  private static reachMember(
+    state: IReachState,
+    name: string,
+    context: IAnalysisContext,
+  ): void {
+    if (VariableParts.isOnePart(state.current, context)) {
+      state.inOnePart = true;
+      return;
+    }
+    if (
+      state.structs === null &&
+      VariableParts.isStruct(state.current, context)
+    ) {
+      state.structs = state.paths;
+    }
+    state.paths = state.paths.map((path) => VariableParts.join(path, name));
+    state.current = VariableParts.fieldType(state.current, name, context);
+    state.level = null;
+  }
+
+  /**
+   * One subscript of the chain: the dimension it indexes, with the walk
+   * moved past it. Undefined for a bit or a bit range of an integer, or a
+   * string's character, which is within the part before it.
+   */
+  private static reachElement(
+    state: IReachState,
+    op: TPostfixOpSyntax,
+    dimensions: Map<TPostfixOpSyntax, number | string>,
+  ): { readonly dimension: number | string } | undefined {
+    state.level ??= VariableParts.arrayLevel(state.current);
+    const level = state.level;
+    if (level === null) {
+      state.certain = false;
+      return undefined;
+    }
+    const dimension = level.dimensions[0];
+    dimensions.set(op, dimension);
+    const rest = level.dimensions.slice(1);
+    if (rest.length === 0) {
+      state.current = level.elementType;
+      state.level = null;
+    } else {
+      state.level = { dimensions: rest, elementType: level.elementType };
+    }
+    return { dimension };
   }
 
   /**
@@ -329,26 +376,38 @@ class VariableParts {
     const unnamed = parts.filter((part) => part.includes(ANY_ELEMENT));
     const made: [string, string][] = [];
     for (const path of paths) {
-      const found = new Map<string, string>();
-      for (const part of unnamed) {
-        if (!VariableParts.overlaps(path, part)) continue;
-        const split = VariableParts.narrow(part, path);
-        if (split === part || has.has(split)) continue;
-        const from = found.get(split);
-        if (
-          from === undefined ||
-          VariableParts.unnamed(part) < VariableParts.unnamed(from)
-        ) {
-          found.set(split, part);
-        }
-      }
-      for (const [split, from] of found) {
+      for (const [split, from] of VariableParts.splitsBy(path, unnamed, has)) {
         has.add(split);
         made.push([split, from]);
         if (split.includes(ANY_ELEMENT)) unnamed.push(split);
       }
     }
     return made;
+  }
+
+  /**
+   * The parts one write of `path` splits off `unnamed`, none of them in
+   * `has`, each from the most specific part it narrows
+   */
+  private static splitsBy(
+    path: string,
+    unnamed: readonly string[],
+    has: ReadonlySet<string>,
+  ): Map<string, string> {
+    const found = new Map<string, string>();
+    for (const part of unnamed) {
+      if (!VariableParts.overlaps(path, part)) continue;
+      const split = VariableParts.narrow(part, path);
+      if (split === part || has.has(split)) continue;
+      const from = found.get(split);
+      if (
+        from === undefined ||
+        VariableParts.unnamed(part) < VariableParts.unnamed(from)
+      ) {
+        found.set(split, part);
+      }
+    }
+    return found;
   }
 
   /** `part` with the elements `path` names in place of its `[*]` segments */

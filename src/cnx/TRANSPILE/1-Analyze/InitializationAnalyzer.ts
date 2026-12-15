@@ -440,19 +440,24 @@ class InitializationWalk {
       return;
     }
     if (expr.kind === "postfix") {
-      if (this.methodWrite(expr)) return;
-      if (expr.primary.kind === "identifier") {
-        this.read(expr.primary.name, expr.primary.span, expr.ops, expr);
-      } else if (expr.primary.kind === "root") {
-        const place = this.analyzer.placeOf(expr);
-        if (place !== null) this.analyzer.access(place, expr.span, expr);
-      } else {
-        this.expression(expr.primary);
-      }
-      this.ops(expr.ops, this.analyzer.callsOf(expr), expr.span);
+      this.chain(expr);
       return;
     }
     for (const read of ProgramExpressions.readsIn(expr)) this.expression(read);
+  }
+
+  /** A chain: its primary, then each link, a call's arguments among them */
+  private chain(expr: Extract<TExpression, { kind: "postfix" }>): void {
+    if (this.methodWrite(expr)) return;
+    if (expr.primary.kind === "identifier") {
+      this.read(expr.primary.name, expr.primary.span, expr.ops, expr);
+    } else if (expr.primary.kind === "root") {
+      const place = this.analyzer.placeOf(expr);
+      if (place !== null) this.analyzer.access(place, expr.span, expr);
+    } else {
+      this.expression(expr.primary);
+    }
+    this.ops(expr.ops, this.analyzer.callsOf(expr), expr.span);
   }
 
   /**
@@ -1384,13 +1389,25 @@ class InitializationAnalyzer {
   ): void {
     const facts = this.factsOf(chainCall);
     if (facts === null) return;
-    // Every part the callee needs of one variable is checked together, so
-    // its error names each one the call finds undefined
+    this.checkCallNeeds(facts.callNeeds, chainCall, places, at);
+    this.applyExits(facts.exits, places);
+  }
+
+  /**
+   * Every part the callee needs of one variable is checked together, so its
+   * error names each one the call finds undefined
+   */
+  private checkCallNeeds(
+    needs: IFunctionDefinitions["callNeeds"],
+    chainCall: IChainCall,
+    places: ReadonlyArray<IPlace | null>,
+    at: ISourceSpan,
+  ): void {
     const grouped = new Map<
       TInitKey,
       { target: ITarget; need: IDefinitionNeed; values: string[] }
     >();
-    for (const need of facts.callNeeds) {
+    for (const need of needs) {
       const target = this.targetOf(need.place, need.path, places);
       if (target === null) continue;
       const values =
@@ -1415,14 +1432,20 @@ class InitializationAnalyzer {
         group.values,
       );
     }
-    for (const exit of facts.exits) {
+  }
+
+  /** What the callee leaves each place it reaches: defined, or not */
+  private applyExits(
+    exits: IFunctionDefinitions["exits"],
+    places: ReadonlyArray<IPlace | null>,
+  ): void {
+    for (const exit of exits) {
       const target = this.targetOf(exit.place, exit.path, places);
       const state = target === null ? undefined : this.stateOf(target.key);
       if (target === null || state === undefined) continue;
       this.writeLog.push(target.key);
       if (exit.defined) {
-        if (!target.certain) continue;
-        this.define(state, target.paths);
+        if (target.certain) this.define(state, target.paths);
         continue;
       }
       InitializationAnalyzer.split(state, target.paths);

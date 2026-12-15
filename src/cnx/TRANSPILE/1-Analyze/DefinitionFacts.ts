@@ -33,6 +33,8 @@ import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type IFunctionDeclarationSyntax from "../../types/syntax/IFunctionDeclarationSyntax";
 import type IProgramMember from "../../types/syntax/IProgramMember";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
+import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
+import type TExpressionOf from "../../types/syntax/TExpressionOf";
 import type TExpression from "../../types/syntax/TExpression";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IDefinitionFacts from "./types/IDefinitionFacts";
@@ -279,25 +281,48 @@ class DefinitionFacts implements IDefinitionFacts {
       if (callees.has(node)) continue;
       const scopePath = OperandTyper.scopePathAt(node.span, context);
       if (node.kind === "postfix") {
-        if (node.ops[0]?.kind === "call") callees.add(node.primary);
-        for (const call of FunctionReference.callsIn(
-          node,
-          scopePath,
-          context,
-        )) {
-          if (call.callee !== null && call.named) {
-            this.called.add(call.callee.fullyQualifiedCName);
-          }
-        }
+        this.indexCalls(node, scopePath, callees, context);
       }
-      const value = FunctionReference.ofValue(node, scopePath, context);
-      if (value !== null) {
-        this.usedAsValue.add(value.fullyQualifiedCName);
-        this.values.set(value.fullyQualifiedCName, value);
-      }
+      this.indexValue(node, scopePath, context);
     }
     const scopePath =
       member.scope === null ? "" : context.program.scopePathOf(member.scope);
+    this.indexTypeNames(parts, scopePath, context);
+  }
+
+  /** Each function a chain calls by name; its callee is no value use */
+  private indexCalls(
+    node: TExpressionOf<"postfix">,
+    scopePath: string,
+    callees: Set<TExpression>,
+    context: IAnalysisContext,
+  ): void {
+    if (node.ops[0]?.kind === "call") callees.add(node.primary);
+    for (const call of FunctionReference.callsIn(node, scopePath, context)) {
+      if (call.callee !== null && call.named) {
+        this.called.add(call.callee.fullyQualifiedCName);
+      }
+    }
+  }
+
+  /** A function named without a call: a value */
+  private indexValue(
+    node: TExpression,
+    scopePath: string,
+    context: IAnalysisContext,
+  ): void {
+    const value = FunctionReference.ofValue(node, scopePath, context);
+    if (value === null) return;
+    this.usedAsValue.add(value.fullyQualifiedCName);
+    this.values.set(value.fullyQualifiedCName, value);
+  }
+
+  /** A function named as a type, whose value ADR-029 makes it */
+  private indexTypeNames(
+    parts: readonly TSyntaxPart[],
+    scopePath: string,
+    context: IAnalysisContext,
+  ): void {
     for (const part of ExpressionNodes.typePartsIn(parts)) {
       if (part.kind !== "type") continue;
       const named = FunctionReference.ofTypeText(

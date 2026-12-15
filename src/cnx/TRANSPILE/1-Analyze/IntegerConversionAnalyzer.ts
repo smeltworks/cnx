@@ -70,6 +70,7 @@ import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
+import type TExpressionOf from "../../types/syntax/TExpressionOf";
 import type TExpression from "../../types/syntax/TExpression";
 import StatementNodes from "../../utils/StatementNodes";
 import OperandTyper from "../../utils/OperandTyper";
@@ -216,25 +217,13 @@ class IntegerConversionCheck {
   public checkExpression(expr: TExpression): void {
     switch (expr.kind) {
       case "postfix":
-        for (const op of expr.ops) {
-          if (op.kind !== "call") continue;
-          for (const argument of op.arguments) this.checkAt(argument);
-        }
+        this.checkCallArguments(expr);
         return;
-      case "structInitializer": {
-        // #1402: a field is declared by the struct the initializer builds
-        const struct = StructInitializerType.declarationOf(
-          ValuePositions.at(this.positions, expr),
-          this.sites.get(expr),
-          expr.span,
-          this.context,
-        );
-        for (const field of expr.fields) this.checkAt(field.value, struct);
+      case "structInitializer":
+        this.checkFields(expr);
         return;
-      }
       case "arrayInitializer":
-        if (expr.fill) this.checkAt(expr.fill);
-        for (const element of expr.elements) this.checkAt(element);
+        this.checkElements(expr);
         return;
       case "cast":
         this.checkCast(expr);
@@ -247,6 +236,31 @@ class IntegerConversionCheck {
       default:
         return;
     }
+  }
+
+  /** Each argument of each call in a chain, at its parameter's type */
+  private checkCallArguments(expr: TExpressionOf<"postfix">): void {
+    for (const op of expr.ops) {
+      if (op.kind !== "call") continue;
+      for (const argument of op.arguments) this.checkAt(argument);
+    }
+  }
+
+  /** #1402: each field, declared by the struct the initializer builds */
+  private checkFields(expr: TExpressionOf<"structInitializer">): void {
+    const struct = StructInitializerType.declarationOf(
+      ValuePositions.at(this.positions, expr),
+      this.sites.get(expr),
+      expr.span,
+      this.context,
+    );
+    for (const field of expr.fields) this.checkAt(field.value, struct);
+  }
+
+  /** A list's fill and each element, at the element type */
+  private checkElements(expr: TExpressionOf<"arrayInitializer">): void {
+    if (expr.fill) this.checkAt(expr.fill);
+    for (const element of expr.elements) this.checkAt(element);
   }
 
   /** E0969: a C pointer compared with a number, either side (ADR-024) */
