@@ -174,16 +174,13 @@ describe("ToolchainDetector.locate", () => {
     const fs = tree("/usr/bin/xtensa-esp32s3-elf-g++", PIO_S3);
     expect(
       ToolchainDetector.locate("xtensa-esp32s3-elf-g++", fs, linux()),
-    ).toEqual({ path: "/usr/bin/xtensa-esp32s3-elf-g++", inFolders: [] });
+    ).toEqual({ path: "/usr/bin/xtensa-esp32s3-elf-g++", unchosen: [] });
   });
 
   it("takes the one tool folder's compiler when the PATH has none", () => {
     expect(
       ToolchainDetector.locate("xtensa-esp32s3-elf-g++", tree(PIO_S3), linux()),
-    ).toEqual({
-      path: PIO_S3,
-      inFolders: [{ path: PIO_S3, tool: "PlatformIO" }],
-    });
+    ).toEqual({ path: PIO_S3, unchosen: [] });
     expect(
       ToolchainDetector.fromPath(
         "xtensa-esp32s3-elf-g++",
@@ -199,7 +196,7 @@ describe("ToolchainDetector.locate", () => {
     const fs = tree(pio, idf);
     expect(ToolchainDetector.locate("arm-none-eabi-gcc", fs, linux())).toEqual({
       path: null,
-      inFolders: [
+      unchosen: [
         { path: pio, tool: "PlatformIO" },
         { path: idf, tool: "ESP-IDF" },
       ],
@@ -212,6 +209,6 @@ describe("ToolchainDetector.locate", () => {
   it("looks in no folder for a compiler named by its path", () => {
     expect(
       ToolchainDetector.locate("/opt/bin/avr-gcc", tree(PIO_S3), linux()),
-    ).toEqual({ path: null, inFolders: [] });
+    ).toEqual({ path: null, unchosen: [] });
   });
 });

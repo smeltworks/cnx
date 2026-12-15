@@ -105,20 +105,56 @@ describe("CNX_CROSS_COMPILER (#2166)", () => {
   });
 
   /**
-   * An executable `name` in the `bin` of a PlatformIO package, which prints
-   * `version` for `--version`, or fails when it is null
+   * An executable `name` in `bin`, which prints `version` for `--version`,
+   * or fails when it is null
    */
-  function inPlatformIO(
-    pkg: string,
-    name: string,
-    version: string | null,
-  ): string {
-    const bin = join(dir, "platformio", "packages", pkg, "bin");
+  function compilerIn(bin: string, name: string, version: string | null) {
     mkdirSync(bin, { recursive: true });
     const path = join(bin, name);
     const body = version === null ? "exit 1" : `echo '${version}'`;
     writeFileSync(path, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
     return path;
+  }
+
+  /** `compilerIn` the `bin` of PlatformIO package `pkg` */
+  function inPlatformIO(pkg: string, name: string, version: string | null) {
+    return compilerIn(
+      join(dir, "platformio", "packages", pkg, "bin"),
+      name,
+      version,
+    );
+  }
+
+  /** `compilerIn` the `bin` of an Arduino tool, version `release` */
+  function inArduino(release: string, name: string) {
+    return compilerIn(
+      join(
+        dir,
+        "arduino",
+        "packages",
+        "arduino",
+        "tools",
+        "gcc",
+        release,
+        "bin",
+      ),
+      name,
+      null,
+    );
+  }
+
+  /**
+   * Run `body` with a PATH that holds no compiler, so the target's own
+   * compiler is looked for only in the build tools' folders
+   */
+  async function withoutCompilersOnPath<T>(body: () => Promise<T>) {
+    const path = process.env.PATH;
+    process.env.PATH = join(dir, "no-compilers");
+    try {
+      return await body();
+    } finally {
+      process.env.PATH = path;
+    }
   }
 
   it("says where it looked for a bare compiler name it found nowhere (E0516)", async () => {
@@ -147,7 +183,37 @@ describe("CNX_CROSS_COMPILER (#2166)", () => {
     const result = await transpile("cortex-m7");
 
     expect(result.errors.map((e) => e.helpText)).toEqual([
-      `Target 'cortex-m7' reads its headers with 'cnx-twice-elf-gcc', which is not on the PATH and is in more than one toolchain folder: '${first}' (cnx-twice-elf-gcc (cnx test) 13.2.0), '${second}'. Set the one your build uses, as CNX_CROSS_COMPILER=${first}, or have the project's compile_commands.json name it by its full path (\`pio run -t compiledb\` writes one).`,
+      `Target 'cortex-m7' reads its headers with 'cnx-twice-elf-gcc', which is not on the PATH and is in more than one toolchain folder: '${first}' (cnx-twice-elf-gcc (cnx test) 13.2.0), '${second}'. Set the one your build uses, as CNX_CROSS_COMPILER=${first}, or have the project's compile_commands.json name it by its full path.`,
+    ]);
+  });
+
+  it("names the command that writes a database when the target named the compiler (E0516)", async () => {
+    const first = inPlatformIO(
+      "toolchain-gccarmnoneeabi",
+      "arm-none-eabi-gcc",
+      null,
+    );
+    const second = inPlatformIO(
+      "toolchain-gccarmnoneeabi-teensy",
+      "arm-none-eabi-gcc",
+      null,
+    );
+
+    const result = await withoutCompilersOnPath(() => transpile("cortex-m7"));
+
+    expect(result.errors.map((e) => e.helpText)).toEqual([
+      `Target 'cortex-m7' reads its headers with 'arm-none-eabi-gcc', which is not on the PATH and is in more than one toolchain folder: '${first}', '${second}'. Set the one your build uses, as CNX_CROSS_COMPILER=${first}, or give the project a compile_commands.json that names it by its full path (\`pio run -t compiledb\` writes one).`,
+    ]);
+  });
+
+  it("names no command where no folder's tool writes a database at the project root (E0516)", async () => {
+    const first = inArduino("7-2017q4", "arm-none-eabi-gcc");
+    const second = inArduino("10.3.1", "arm-none-eabi-gcc");
+
+    const result = await withoutCompilersOnPath(() => transpile("cortex-m7"));
+
+    expect(result.errors.map((e) => e.helpText)).toEqual([
+      `Target 'cortex-m7' reads its headers with 'arm-none-eabi-gcc', which is not on the PATH and is in more than one toolchain folder: '${second}', '${first}'. Set the one your build uses, as CNX_CROSS_COMPILER=${second}, or give the project a compile_commands.json that names it by its full path.`,
     ]);
   });
 });

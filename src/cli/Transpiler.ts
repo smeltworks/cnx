@@ -360,13 +360,10 @@ class Transpiler {
         headerFreeDirectory: Installation.headerFreeDirectory(this.fs),
         cache: this.preprocessCache,
         // Each candidate's version, so E0516 can say which is which
-        found:
-          located.inFolders.length > 1
-            ? located.inFolders.map((candidate) => ({
-                ...candidate,
-                version: ToolchainDetector.versionOf(candidate.path) ?? null,
-              }))
-            : [],
+        found: located.unchosen.map((candidate) => ({
+          ...candidate,
+          version: ToolchainDetector.versionOf(candidate.path) ?? null,
+        })),
       },
     );
     this.preprocessors.set(key, preprocessor);

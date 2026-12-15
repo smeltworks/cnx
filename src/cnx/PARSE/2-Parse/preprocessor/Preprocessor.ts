@@ -87,7 +87,7 @@ class Preprocessor implements IHeaderPreprocessor {
     settings: {
       readonly headerFreeDirectory: string;
       readonly cache: PreprocessCache | null;
-      /** Each compiler `toolchain`'s bare name was found as, when it is null */
+      /** Each compiler the bare name was found as, when none was chosen */
       readonly found?: readonly ICompilerCandidate[];
     },
   ) {
@@ -95,7 +95,7 @@ class Preprocessor implements IHeaderPreprocessor {
     this.toolchain = toolchain;
     this.headerFreeDirectory = settings.headerFreeDirectory;
     this.cache = settings.cache;
-    this.found = toolchain === null ? (settings.found ?? []) : [];
+    this.found = settings.found ?? [];
 
     if (this.toolchain) {
       this.defaultIncludePaths = ToolchainDetector.getDefaultIncludePaths(
@@ -116,7 +116,7 @@ class Preprocessor implements IHeaderPreprocessor {
   }
 
   compilersFound(): readonly ICompilerCandidate[] {
-    return this.found.length > 1 ? this.found : [];
+    return this.found;
   }
 
   /**

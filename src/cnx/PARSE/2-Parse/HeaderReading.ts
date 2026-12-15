@@ -104,6 +104,7 @@ class HeaderReading {
         target,
         compiler,
         offered?.compilersFound() ?? [],
+        graph.anchor.configuredCompiler !== null,
       );
       // E0516 ends the run before any macro is read
       return reading._result(
@@ -277,6 +278,7 @@ class HeaderReading {
     target: TResolvedTarget,
     compiler: Exclude<ReturnType<typeof HeaderCompiler.of>, string> | string,
     found: readonly ICompilerCandidate[],
+    projectNamed: boolean,
   ): void {
     this.errors.push({
       ...HeaderReading._firstSite(graph),
@@ -284,7 +286,12 @@ class HeaderReading {
         "E0516",
         "this run includes C headers, and no C preprocessor was found to read them",
       ),
-      helpText: HeaderReading._noPreprocessorHelp(target, compiler, found),
+      helpText: HeaderReading._noPreprocessorHelp(
+        target,
+        compiler,
+        found,
+        projectNamed,
+      ),
       severity: "error",
     });
   }
@@ -292,9 +299,15 @@ class HeaderReading {
   /**
    * The owner's "as helpful as possible" (2026-12-15) for a compiler more
    * than one toolchain folder holds: each one with the version it reports,
-   * the line that chooses the first, and the database that settles it
+   * the line that chooses the first, and the database that settles it. The
+   * command that writes a database is named only where the target, not the
+   * project, named the compiler: a project's own database naming it bare is
+   * what the command writes, so naming it again would send the reader round.
    */
-  private static _ambiguousHelp(found: readonly ICompilerCandidate[]): string {
+  private static _ambiguousHelp(
+    found: readonly ICompilerCandidate[],
+    projectNamed: boolean,
+  ): string {
     const listed = found
       .map((candidate) =>
         candidate.version === null
@@ -302,6 +315,13 @@ class HeaderReading {
           : `'${candidate.path}' (${candidate.version})`,
       )
       .join(", ");
+    const choose =
+      `which is not on the PATH and is in more than one toolchain folder: ` +
+      `${listed}. Set the one your build uses, as ` +
+      `${CROSS_COMPILER_VARIABLE}=${found[0].path}, or `;
+    if (projectNamed) {
+      return `${choose}have the project's compile_commands.json name it by its full path.`;
+    }
     const commands = [
       ...new Set(
         found.flatMap((candidate) => {
@@ -312,12 +332,7 @@ class HeaderReading {
     ];
     const writes =
       commands.length === 0 ? "" : ` (${commands.join(" or ")} writes one)`;
-    return (
-      `which is not on the PATH and is in more than one toolchain folder: ` +
-      `${listed}. Set the one your build uses, as ` +
-      `${CROSS_COMPILER_VARIABLE}=${found[0].path}, or have the project's ` +
-      `compile_commands.json name it by its full path${writes}.`
-    );
+    return `${choose}give the project a compile_commands.json that names it by its full path${writes}.`;
   }
 
   /**
@@ -329,6 +344,7 @@ class HeaderReading {
     target: TResolvedTarget,
     compiler: Exclude<ReturnType<typeof HeaderCompiler.of>, string> | string,
     found: readonly ICompilerCandidate[],
+    projectNamed: boolean,
   ): string {
     if (typeof compiler === "string") {
       return (
@@ -337,8 +353,8 @@ class HeaderReading {
       );
     }
     const reads = `Target '${target.name}' reads its headers with '${compiler.driver}'`;
-    if (found.length > 1) {
-      return `${reads}, ${HeaderReading._ambiguousHelp(found)}`;
+    if (found.length > 0) {
+      return `${reads}, ${HeaderReading._ambiguousHelp(found, projectNamed)}`;
     }
     return (
       `${reads}, which is not installed: it is not on the PATH or in ` +

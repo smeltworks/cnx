@@ -50,16 +50,15 @@ class ToolchainDetector {
     if (compiler.includes("/")) {
       return {
         path: fs.isExecutable(compiler) ? compiler : null,
-        inFolders: [],
+        unchosen: [],
       };
     }
     const onPath = ToolchainDetector.findExecutable(compiler, fs);
-    if (onPath !== null) return { path: onPath, inFolders: [] };
+    if (onPath !== null) return { path: onPath, unchosen: [] };
     const inFolders = ToolchainFolders.find(compiler, fs, search);
-    return {
-      path: inFolders.length === 1 ? inFolders[0].path : null,
-      inFolders,
-    };
+    return inFolders.length === 1
+      ? { path: inFolders[0].path, unchosen: [] }
+      : { path: null, unchosen: inFolders };
   }
 
   /** The toolchain whose C driver is the executable at `cc` */

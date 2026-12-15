@@ -1,13 +1,13 @@
 import type IFolderCompiler from "./IFolderCompiler";
 
 /**
- * Where a compiler was found: `path`, the one cnx uses, or null; and each
- * build tool's folder that holds it, which is looked in only when the name is
- * a bare one not on the PATH. More than one there, and none is chosen.
+ * Where a compiler was found: `path`, the one cnx uses, or null. A bare name
+ * not on the PATH is looked for in build tools' folders, and when more than
+ * one holds it none is chosen: `unchosen` lists each, and is otherwise empty.
  */
 interface IToolchainLocation {
   readonly path: string | null;
-  readonly inFolders: readonly IFolderCompiler[];
+  readonly unchosen: readonly IFolderCompiler[];
 }
 
 export default IToolchainLocation;
