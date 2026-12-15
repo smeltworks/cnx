@@ -1,4 +1,6 @@
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, sep } from "node:path";
+
+import invariant from "../../../utils/invariant";
 
 /**
  * Owner decision 1 (2026-12-14, #2602): a missing include in the cnx program
@@ -55,11 +57,52 @@ class MissingHeaderStandIns {
     );
   }
 
+  /**
+   * Each directory an empty file for `name` needs, the searched one first,
+   * then each its name passes through: the compiler opens the name as
+   * spelled, and a path resolves one name at a time, so `a/../x.h` needs `a`
+   * and `../x.h` the searched directory itself, where its file is beside it
+   */
+  static directoriesFor(made: string, name: string): string[] {
+    let directory = MissingHeaderStandIns.searched(made);
+    const directories = [directory];
+    for (const segment of MissingHeaderStandIns.segmentsOf(name).slice(0, -1)) {
+      directory = join(directory, segment);
+      directories.push(MissingHeaderStandIns.inside(made, directory));
+    }
+    return directories;
+  }
+
+  /** Where the empty file for `name` is written */
+  static fileFor(made: string, name: string): string {
+    return MissingHeaderStandIns.inside(
+      made,
+      join(MissingHeaderStandIns.searched(made), name),
+    );
+  }
+
+  /** `path`, which `canStandIn` keeps inside `made` or at it */
+  private static inside(made: string, path: string): string {
+    invariant(
+      path === made || path.startsWith(made + sep),
+      "a name read as an empty file is written inside the directory made for it (canStandIn)",
+    );
+    return path;
+  }
+
+  /**
+   * A name's segments as this platform's paths split it: `\` separates them
+   * only where it is the separator, as it is for the compiler and `join`
+   */
+  private static segmentsOf(name: string): string[] {
+    return sep === "\\" ? name.split(/[\\/]/) : name.split("/");
+  }
+
   /** How many levels above the directory it is searched from `name` reaches */
   private static climbs(name: string): number {
     let level = 0;
     let lowest = 0;
-    for (const segment of name.split(/[\\/]/)) {
+    for (const segment of MissingHeaderStandIns.segmentsOf(name)) {
       if (segment === "..") {
         level--;
       } else if (segment !== "." && segment !== "") {

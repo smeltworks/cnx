@@ -1,12 +1,13 @@
 import {
   existsSync,
   mkdirSync,
+  readFileSync,
   mkdtempSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
@@ -220,6 +221,24 @@ describe.skipIf(!available)(
         [],
       );
     });
+
+    it.skipIf(sep === "\\")(
+      "writes nothing outside the directory made for a name with a backslash",
+      async () => {
+        // On this platform `a\b\c\d\e\f\g\h` is one directory, not eight,
+        // so the sixteen `..` after it climb out of the directory made and
+        // name `dir`'s own victim.h from the root
+        const victim = header("victim.h", "int keep;\n");
+        mkdirSync(join(dir, "sub"));
+        const name = `${String.raw`a\b\c\d\e\f\g\h`}/${"../".repeat(16)}${dir.slice(1)}/victim.h`;
+        const path = header("sub/h.h", `#include "${name}"\nint x;\n`);
+
+        const result = await preprocessor(false).preprocess(path);
+
+        expect(result.success).toBe(false);
+        expect(readFileSync(victim, "utf8")).toBe("int keep;\n");
+      },
+    );
 
     it("does not keep a run it could not read empty", async () => {
       // A name climbing past the directory made, which names `dir`'s own

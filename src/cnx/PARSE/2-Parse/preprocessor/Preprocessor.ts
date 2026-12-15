@@ -416,7 +416,7 @@ class Preprocessor implements IHeaderPreprocessor {
     if (!MissingHeaderStandIns.canStandIn(first.missing, ownText)) return null;
     const made = this.fs.makeTemporaryDirectory(MissingHeaderStandIns.PREFIX);
     const standIns = MissingHeaderStandIns.searched(made);
-    this.writeEmpty(standIns, first.missing);
+    this.writeEmpty(made, first.missing);
     const names = [...first.missing];
     try {
       for (let round = 0; round < STAND_IN_ROUNDS; round++) {
@@ -440,7 +440,7 @@ class Preprocessor implements IHeaderPreprocessor {
         if (!MissingHeaderStandIns.canStandIn(listing.missing, ownText)) {
           return null;
         }
-        this.writeEmpty(standIns, listing.missing);
+        this.writeEmpty(made, listing.missing);
         names.push(...listing.missing);
       }
       return null;
@@ -449,21 +449,16 @@ class Preprocessor implements IHeaderPreprocessor {
     }
   }
 
-  /**
-   * An empty file in `directory` for each of `names`, and each directory its
-   * name passes through: the compiler opens the name as spelled, and a path
-   * resolves one name at a time, so `a/../x.h` needs `a` as well, and
-   * `../x.h` needs `directory` itself, where its file is beside it
-   */
-  private writeEmpty(directory: string, names: readonly string[]): void {
-    this.fs.mkdir(directory, { recursive: true });
+  /** An empty file for each of `names`, inside `made` */
+  private writeEmpty(made: string, names: readonly string[]): void {
     for (const name of names) {
-      let path = directory;
-      for (const segment of dirname(name).split(/[\\/]/)) {
-        path = join(path, segment);
-        this.fs.mkdir(path, { recursive: true });
+      for (const directory of MissingHeaderStandIns.directoriesFor(
+        made,
+        name,
+      )) {
+        this.fs.mkdir(directory, { recursive: true });
       }
-      this.fs.writeFile(join(directory, name), "");
+      this.fs.writeFile(MissingHeaderStandIns.fileFor(made, name), "");
     }
   }
 
