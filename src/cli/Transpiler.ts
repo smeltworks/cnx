@@ -348,13 +348,18 @@ class Transpiler {
     const key = HeaderCompiler.key(compiler);
     const known = this.preprocessors.get(key);
     if (known !== undefined) return known;
-    const toolchain = ToolchainDetector.fromPath(compiler.driver, this.fs);
+    const located = ToolchainDetector.locate(compiler.driver, this.fs);
+    const toolchain =
+      located.path === null
+        ? null
+        : ToolchainDetector.at(located.path, this.fs);
     const preprocessor = new Preprocessor(
       this.fs,
       toolchain === null ? null : { ...toolchain, flags: [...compiler.flags] },
       {
         headerFreeDirectory: Installation.headerFreeDirectory(this.fs),
         cache: this.preprocessCache,
+        found: located.found,
       },
     );
     this.preprocessors.set(key, preprocessor);

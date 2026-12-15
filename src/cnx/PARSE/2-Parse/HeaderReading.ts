@@ -24,6 +24,7 @@ import DeclarationSite from "../../utils/DeclarationSite";
 import FileKinds from "../../utils/FileKinds";
 import invariant from "../../utils/invariant";
 import SourceOrder from "../../utils/SourceOrder";
+import ToolchainFolders from "./preprocessor/ToolchainFolders";
 
 /** What 1.2 reads a run's headers from: 1.1's walk of them */
 type THeaderGraph = Pick<
@@ -97,7 +98,12 @@ class HeaderReading {
       compiler !== null &&
       preprocessor === null
     ) {
-      reading._noPreprocessor(graph, target, compiler);
+      reading._noPreprocessor(
+        graph,
+        target,
+        compiler,
+        offered?.compilersFound() ?? [],
+      );
       // E0516 ends the run before any macro is read
       return reading._result(
         [],
@@ -269,6 +275,7 @@ class HeaderReading {
     graph: THeaderGraph,
     target: TResolvedTarget,
     compiler: Exclude<ReturnType<typeof HeaderCompiler.of>, string> | string,
+    found: readonly string[],
   ): void {
     this.errors.push({
       ...HeaderReading._firstSite(graph),
@@ -276,14 +283,39 @@ class HeaderReading {
         "E0516",
         "this run includes C headers, and no C preprocessor was found to read them",
       ),
-      helpText:
-        typeof compiler === "string"
-          ? `${compiler}. Set ${CROSS_COMPILER_VARIABLE} to the compiler for the ` +
-            "target's headers."
-          : `Target '${target.name}' reads its headers with ` +
-            `'${compiler.driver}', which is not installed. Install it.`,
+      helpText: HeaderReading._noPreprocessorHelp(target, compiler, found),
       severity: "error",
     });
+  }
+
+  /**
+   * Why no compiler was found: the target names none; the compiler is in
+   * more than one build tool's toolchain folder, so none was chosen; or it is
+   * on neither the PATH nor in one of those folders
+   */
+  private static _noPreprocessorHelp(
+    target: TResolvedTarget,
+    compiler: Exclude<ReturnType<typeof HeaderCompiler.of>, string> | string,
+    found: readonly string[],
+  ): string {
+    if (typeof compiler === "string") {
+      return (
+        `${compiler}. Set ${CROSS_COMPILER_VARIABLE} to the compiler for the ` +
+        "target's headers."
+      );
+    }
+    const reads = `Target '${target.name}' reads its headers with '${compiler.driver}'`;
+    if (found.length > 1) {
+      return (
+        `${reads}, which is not on the PATH and is in more than one ` +
+        `toolchain folder: ${found.map((path) => `'${path}'`).join(", ")}. ` +
+        `Set ${CROSS_COMPILER_VARIABLE} to the one your build uses.`
+      );
+    }
+    return (
+      `${reads}, which is not installed: it is not on the PATH or in ` +
+      `${ToolchainFolders.described()}. Install it.`
+    );
   }
 
   /**

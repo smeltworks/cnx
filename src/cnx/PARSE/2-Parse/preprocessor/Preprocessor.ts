@@ -73,6 +73,9 @@ class Preprocessor implements IHeaderPreprocessor {
   /** Where each run is kept, so a warm run starts none (#1844) */
   private readonly cache: PreprocessCache | null;
 
+  /** Each compiler a bare name was found as, when none was chosen */
+  private readonly found: readonly string[];
+
   /**
    * #1713: the host constructs one for the compiler 1.2 chose for the run's
    * target; `toolchain` is null when that compiler is not installed.
@@ -83,12 +86,15 @@ class Preprocessor implements IHeaderPreprocessor {
     settings: {
       readonly headerFreeDirectory: string;
       readonly cache: PreprocessCache | null;
+      /** Each compiler `toolchain`'s bare name was found as, when it is null */
+      readonly found?: readonly string[];
     },
   ) {
     this.fs = fs;
     this.toolchain = toolchain;
     this.headerFreeDirectory = settings.headerFreeDirectory;
     this.cache = settings.cache;
+    this.found = toolchain === null ? (settings.found ?? []) : [];
 
     if (this.toolchain) {
       this.defaultIncludePaths = ToolchainDetector.getDefaultIncludePaths(
@@ -106,6 +112,10 @@ class Preprocessor implements IHeaderPreprocessor {
 
   compilerPath(): string | null {
     return this.toolchain?.cc ?? null;
+  }
+
+  compilersFound(): readonly string[] {
+    return this.found.length > 1 ? this.found : [];
   }
 
   /**

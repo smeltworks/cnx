@@ -7,6 +7,9 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { basename, delimiter, join } from "node:path";
 import IToolchain from "./types/IToolchain";
 import IFileSystem from "../../../types/IFileSystem";
+import ToolchainFolders from "./ToolchainFolders";
+import type IToolchainLocation from "./types/IToolchainLocation";
+import type IToolchainSearch from "./types/IToolchainSearch";
 
 /**
  * Detects available C/C++ toolchains
@@ -19,15 +22,43 @@ class ToolchainDetector {
    * the one a project names for a target that names none. A path and a PATH name resolve by the same test: an
    * executable file, as `fs.isExecutable` answers it.
    */
-  static fromPath(compiler: string, fs: IFileSystem): IToolchain | null {
-    let cc: string | null;
-    if (compiler.includes("/")) {
-      cc = fs.isExecutable(compiler) ? compiler : null;
-    } else {
-      cc = this.findExecutable(compiler, fs);
-    }
-    if (!cc) return null;
+  static fromPath(
+    compiler: string,
+    fs: IFileSystem,
+    search: IToolchainSearch = ToolchainFolders.current(),
+  ): IToolchain | null {
+    const located = ToolchainDetector.locate(compiler, fs, search);
+    return located.path === null
+      ? null
+      : ToolchainDetector.at(located.path, fs);
+  }
 
+  /**
+   * Where `compiler` is: the path itself, or a bare name on the PATH, or,
+   * when the PATH has none, in a build tool's toolchain folder
+   * (`ToolchainFolders`). A build tool puts its folder on the PATH for its
+   * own build and writes the bare name into the compile database, so cnx
+   * looks where the tool would. A name more than one folder holds is
+   * found more than once and chosen nowhere: which one the build used is
+   * not something cnx can read, so it does not guess.
+   */
+  static locate(
+    compiler: string,
+    fs: IFileSystem,
+    search: IToolchainSearch = ToolchainFolders.current(),
+  ): IToolchainLocation {
+    if (compiler.includes("/")) {
+      const path = fs.isExecutable(compiler) ? compiler : null;
+      return { path, found: path === null ? [] : [path] };
+    }
+    const onPath = ToolchainDetector.findExecutable(compiler, fs);
+    if (onPath !== null) return { path: onPath, found: [onPath] };
+    const found = ToolchainFolders.find(compiler, fs, search);
+    return { path: found.length === 1 ? found[0] : null, found };
+  }
+
+  /** The toolchain whose C driver is the executable at `cc` */
+  static at(cc: string, fs: IFileSystem): IToolchain {
     // Best-effort C++ driver alongside the C driver (only cpp is used for
     // preprocessing; cxx is derived for completeness).
     const cxxCandidate = cc.replace(/gcc(\.exe)?$/, "g++$1");

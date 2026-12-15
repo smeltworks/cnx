@@ -12,6 +12,12 @@ interface IHeaderPreprocessor {
   /** Where the compiler it runs was found, so two of one name are told apart; null when none is */
   compilerPath(): string | null;
 
+  /**
+   * Each compiler the run's bare compiler name was found as, when it was
+   * found more than once and so none was chosen; else empty
+   */
+  compilersFound(): readonly string[];
+
   preprocess(
     filePath: string,
     options?: IPreprocessOptions,

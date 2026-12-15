@@ -246,6 +246,45 @@ describe("CompileCommandsReader.parse", () => {
     expect(CompileCommandsReader.parse(db).charFlag).toBe("-fsigned-char");
   });
 
+  // A build tool that puts its toolchain on the PATH can write one command's
+  // compiler by its bare name and another's by the full path to it, as
+  // PlatformIO's ESP32 databases do. The path is the compiler the build ran.
+  it("reads a bare driver as the one path the database also spells it as", () => {
+    const path =
+      "/home/u/.platformio/packages/toolchain-xtensa-esp32s3/bin/xtensa-esp32s3-elf-g++";
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/Esp.cpp",
+        command: "xtensa-esp32s3-elf-g++ -funsigned-char -c Esp.cpp",
+      },
+      { directory: "/p", file: "/p/main.cpp", command: `${path} -c main.cpp` },
+    ]);
+
+    const result = CompileCommandsReader.parse(db);
+    expect(result.compiler).toBe(path);
+    // The bare-named command's flag is the path's: one driver, two spellings
+    expect(result.charFlag).toBe("-funsigned-char");
+  });
+
+  it("leaves a bare driver as written when the database spells it as two paths", () => {
+    const db = JSON.stringify([
+      { directory: "/p", file: "/p/a.c", command: "arm-none-eabi-gcc -c a.c" },
+      {
+        directory: "/p",
+        file: "/p/b.c",
+        command: "/opt/a/bin/arm-none-eabi-gcc -c b.c",
+      },
+      {
+        directory: "/p",
+        file: "/p/c.c",
+        command: "/opt/b/bin/arm-none-eabi-gcc -c c.c",
+      },
+    ]);
+
+    expect(CompileCommandsReader.parse(db).compiler).toBe("arm-none-eabi-gcc");
+  });
+
   // A mixed-driver database (one build's C and C++ commands) runs the probe
   // with ONE driver -- the first entry's argv[0]. Binding the flag globally
   // lets a later command from another driver answer for it, so the probe

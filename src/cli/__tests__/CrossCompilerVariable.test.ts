@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -26,11 +26,23 @@ describe("CNX_CROSS_COMPILER (#2166)", () => {
   let dir: string;
   const exported = {
     CNX_CROSS_COMPILER: process.env.CNX_CROSS_COMPILER,
+    PLATFORMIO_CORE_DIR: process.env.PLATFORMIO_CORE_DIR,
+    ARDUINO_DIRECTORIES_DATA: process.env.ARDUINO_DIRECTORIES_DATA,
+    IDF_TOOLS_PATH: process.env.IDF_TOOLS_PATH,
   };
 
   beforeEach(() => {
     delete process.env.CNX_CROSS_COMPILER;
     dir = mkdtempSync(join(tmpdir(), "cnx-2166-"));
+    // Every build tool's folder is one this test makes, so no case reads
+    // this machine's own
+    for (const [variable, folder] of [
+      ["PLATFORMIO_CORE_DIR", "platformio"],
+      ["ARDUINO_DIRECTORIES_DATA", "arduino"],
+      ["IDF_TOOLS_PATH", "espressif"],
+    ]) {
+      process.env[variable] = join(dir, folder);
+    }
     writeFileSync(join(dir, "board.h"), "#define LED 13\n");
     writeFileSync(
       join(dir, "main.cnx"),
@@ -90,5 +102,36 @@ describe("CNX_CROSS_COMPILER (#2166)", () => {
     expect(result.errors[0].helpText).toMatch(
       /^target 'atmega328p' has .*\. Set CNX_CROSS_COMPILER \(or compile_commands\.json\) to a compiler for 'atmega328p', or remove it to use the target's own\.$/,
     );
+  });
+
+  /** An executable `name` in the `bin` of a PlatformIO package */
+  function inPlatformIO(pkg: string, name: string): string {
+    const bin = join(dir, "platformio", "packages", pkg, "bin");
+    mkdirSync(bin, { recursive: true });
+    const path = join(bin, name);
+    writeFileSync(path, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    return path;
+  }
+
+  it("says where it looked for a bare compiler name it found nowhere (E0516)", async () => {
+    process.env.CNX_CROSS_COMPILER = "cnx-absent-elf-gcc";
+
+    const result = await transpile("cortex-m7");
+
+    expect(result.errors.map((e) => e.helpText)).toEqual([
+      "Target 'cortex-m7' reads its headers with 'cnx-absent-elf-gcc', which is not installed: it is not on the PATH or in PlatformIO's, Arduino's or ESP-IDF's toolchain folders. Install it.",
+    ]);
+  });
+
+  it("chooses no compiler that more than one toolchain folder holds, and names each (E0516)", async () => {
+    process.env.CNX_CROSS_COMPILER = "cnx-twice-elf-gcc";
+    const first = inPlatformIO("toolchain-twice", "cnx-twice-elf-gcc");
+    const second = inPlatformIO("toolchain-twice@2.0.0", "cnx-twice-elf-gcc");
+
+    const result = await transpile("cortex-m7");
+
+    expect(result.errors.map((e) => e.helpText)).toEqual([
+      `Target 'cortex-m7' reads its headers with 'cnx-twice-elf-gcc', which is not on the PATH and is in more than one toolchain folder: '${first}', '${second}'. Set CNX_CROSS_COMPILER to the one your build uses.`,
+    ]);
   });
 });

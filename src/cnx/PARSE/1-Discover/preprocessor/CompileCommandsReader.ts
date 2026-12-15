@@ -21,7 +21,7 @@
  * selected driver's own commands set — a mixed-driver database's other
  * driver never lends it its flag.
  */
-import { resolve, isAbsolute } from "node:path";
+import { basename, resolve, isAbsolute } from "node:path";
 import ICompileCommandsResult from "./types/ICompileCommandsResult";
 import IFileSystem from "../../../types/IFileSystem";
 
@@ -103,16 +103,22 @@ class CompileCommandsReader {
     };
 
     const entries = JSON.parse(jsonContent) as ICompileCommandsEntry[];
-    for (const entry of entries) {
-      const args = CompileCommandsReader.entryArgs(entry);
+    const commands = entries.map((entry) => ({
+      args: CompileCommandsReader.entryArgs(entry),
+      directory: entry.directory ?? "",
+    }));
+    const spelled = CompileCommandsReader.driverPaths(
+      commands.map((command) => command.args),
+    );
+    for (const command of commands) {
+      const driver = command.args[0];
+      const path = driver === undefined ? undefined : spelled.get(driver);
+      const args =
+        path === undefined ? command.args : [path, ...command.args.slice(1)];
       if (accumulator.compiler === null && args.length > 0) {
         accumulator.compiler = args[0]; // argv[0] is the compiler binary
       }
-      CompileCommandsReader.processArgs(
-        accumulator,
-        args,
-        entry.directory ?? "",
-      );
+      CompileCommandsReader.processArgs(accumulator, args, command.directory);
     }
 
     return {
@@ -128,6 +134,31 @@ class CompileCommandsReader {
           ? null
           : (accumulator.charFlagByDriver.get(accumulator.compiler) ?? null),
     };
+  }
+
+  /**
+   * The path each bare driver name stands for, where the database says so: a
+   * build tool that puts its toolchain on the PATH can write one entry's
+   * compiler as `xtensa-esp32s3-elf-g++` and another's as the full path to
+   * it, and the path is the compiler the build ran. A bare name spelled as
+   * more than one path is left as written, since the database does not say
+   * which of them it means.
+   */
+  private static driverPaths(
+    commandLines: readonly (readonly string[])[],
+  ): Map<string, string> {
+    const pathsByName = new Map<string, Set<string>>();
+    for (const driver of commandLines.map((args) => args[0])) {
+      if (driver === undefined || !driver.includes("/")) continue;
+      const paths = pathsByName.get(basename(driver)) ?? new Set<string>();
+      paths.add(driver);
+      pathsByName.set(basename(driver), paths);
+    }
+    const spelled = new Map<string, string>();
+    for (const [name, paths] of pathsByName) {
+      if (paths.size === 1) spelled.set(name, [...paths][0]);
+    }
+    return spelled;
   }
 
   /**
