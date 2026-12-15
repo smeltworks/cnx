@@ -74,6 +74,41 @@ describe.skipIf(!available)(
       expect(result.content).toContain("int helper(void);");
     });
 
+    it.each([
+      ["without a cache", false],
+      ["with a cache", true],
+    ])(
+      "is read as an empty file when the directory cpp runs in holds the name, %s",
+      async (_, cached) => {
+        // A header given by a relative path, from a directory holding a file
+        // of the missing name that no search reaches: it is not the include
+        const lib = join(dir, "lib");
+        const elsewhere = join(dir, "elsewhere");
+        mkdirSync(lib);
+        mkdirSync(elsewhere);
+        writeFileSync(
+          join(lib, "h.h"),
+          '#include "gone_inner.h"\nint helper(void);\n',
+        );
+        writeFileSync(
+          join(elsewhere, "gone_inner.h"),
+          '#error "no search reaches this file"\n',
+        );
+        const cwd = process.cwd();
+        process.chdir(elsewhere);
+        try {
+          const result = await preprocessor(cached).preprocess(
+            join("..", "lib", "h.h"),
+          );
+
+          expect(result.success).toBe(true);
+          expect(result.content).toContain("int helper(void);");
+        } finally {
+          process.chdir(cwd);
+        }
+      },
+    );
+
     it("is read as an empty file two headers deep", async () => {
       header("g.h", "#include <Gone.h>\nint from_g(void);\n");
       const path = header("h.h", '#include "g.h"\nint helper(void);\n');
@@ -103,9 +138,30 @@ describe.skipIf(!available)(
       expect(throughHeader.success).toBe(true);
     });
 
-    it("stays an error when its name climbs out of the directory", async () => {
-      mkdirSync(join(dir, "sub"));
-      const path = header("sub/h.h", '#include "../gone_parent.h"\nint x;\n');
+    it.each([
+      ["without a cache", false],
+      ["with a cache", true],
+    ])(
+      "is read as an empty file when its name climbs with .., %s",
+      async (_, cached) => {
+        mkdirSync(join(dir, "sub/deeper"), { recursive: true });
+        const path = header(
+          "sub/deeper/h.h",
+          '#include "../gone_parent.h"\n#include "../../a/../gone_grandparent.h"\nint x;\n',
+        );
+
+        const result = await preprocessor(cached).preprocess(path);
+
+        expect(result.success).toBe(true);
+        expect(result.content).toContain("int x;");
+      },
+    );
+
+    it.each([
+      ["an absolute name", "/cnx-no-such-directory/gone.h"],
+      ["a name climbing past the directory made", `${"../".repeat(9)}gone.h`],
+    ])("stays an error for %s", async (_, name) => {
+      const path = header("h.h", `#include "${name}"\nint x;\n`);
 
       expect((await preprocessor(false).preprocess(path)).success).toBe(false);
     });
@@ -166,9 +222,12 @@ describe.skipIf(!available)(
     });
 
     it("does not keep a run it could not read empty", async () => {
-      // Where `../gone_parent.h` would be found if added is not recorded
+      // A name climbing past the directory made, which names `dir`'s own
+      // `gone_parent.h` from the root: where it would be found if added is
+      // not recorded
       mkdirSync(join(dir, "sub"));
-      const path = header("sub/h.h", '#include "../gone_parent.h"\nint x;\n');
+      const name = `${"../".repeat(9)}${dir.slice(1)}/gone_parent.h`;
+      const path = header("sub/h.h", `#include "${name}"\nint x;\n`);
       const run = async () => {
         const runCache = new PreprocessCache(dir, fs);
         const result = await testPreprocessor(

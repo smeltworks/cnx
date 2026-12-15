@@ -72,9 +72,15 @@ const LANGUAGE_OF_EXTENSION: Readonly<Record<string, string>> = {
  */
 const NOT_FOUND_MARK = "__INCLUDE_NOT_FOUND_";
 
-/** What a run reads: its input arguments, and the string on stdin if any */
+/**
+ * What a run reads: its input arguments, and the string on stdin if any.
+ * `listed` is the input a listing reads: a file named absolute, so that every
+ * file the compiler finds is listed absolute and a relative name is one it
+ * found nowhere, whatever directory this process runs in.
+ */
 interface IRunInput {
   readonly input: string[];
+  readonly listed: string[];
   readonly text: IStringInput | null;
 }
 
@@ -274,6 +280,11 @@ class Preprocessor implements IHeaderPreprocessor {
     }
     const input =
       language === null ? [filePath] : ["-x", language, Preprocessor.STDIN];
+    const run: IRunInput = {
+      input,
+      listed: language === null ? [resolve(filePath)] : input,
+      text,
+    };
     const args = this.argsFor(
       text === null ? dirname(filePath) : null,
       options,
@@ -291,17 +302,11 @@ class Preprocessor implements IHeaderPreprocessor {
       ]);
       outcome =
         cache.lookup(key) ??
-        (await this.runRecorded(toolchain, filePath, options, key, cache, {
-          input,
-          text,
-        }));
+        (await this.runRecorded(toolchain, filePath, options, key, cache, run));
     } else {
       outcome = await this.exec(toolchain, [...args, ...input], filePath, text);
       if (outcome.error !== null) {
-        outcome = await this.recovered(toolchain, filePath, options, {
-          input,
-          text,
-        });
+        outcome = await this.recovered(toolchain, filePath, options, run);
       }
     }
     return this.resultOf(outcome, filePath, options, toolchain);
@@ -409,9 +414,8 @@ class Preprocessor implements IHeaderPreprocessor {
   } | null> {
     const ownText = run.text?.content ?? null;
     if (!MissingHeaderStandIns.canStandIn(first.missing, ownText)) return null;
-    const standIns = this.fs.makeTemporaryDirectory(
-      MissingHeaderStandIns.PREFIX,
-    );
+    const made = this.fs.makeTemporaryDirectory(MissingHeaderStandIns.PREFIX);
+    const standIns = MissingHeaderStandIns.searched(made);
     this.writeEmpty(standIns, first.missing);
     const names = [...first.missing];
     try {
@@ -421,7 +425,7 @@ class Preprocessor implements IHeaderPreprocessor {
           filePath,
           options,
           run,
-          standIns,
+          made,
         );
         if (listing.missing.length === 0) {
           const own = run.text === null ? dirname(filePath) : null;
@@ -441,32 +445,44 @@ class Preprocessor implements IHeaderPreprocessor {
       }
       return null;
     } finally {
-      this.fs.removeDirectory(standIns);
+      this.fs.removeDirectory(made);
     }
   }
 
-  /** An empty file in `directory` for each of `names` */
+  /**
+   * An empty file in `directory` for each of `names`, and each directory its
+   * name passes through: the compiler opens the name as spelled, and a path
+   * resolves one name at a time, so `a/../x.h` needs `a` as well, and
+   * `../x.h` needs `directory` itself, where its file is beside it
+   */
   private writeEmpty(directory: string, names: readonly string[]): void {
+    this.fs.mkdir(directory, { recursive: true });
     for (const name of names) {
-      const path = join(directory, name);
-      this.fs.mkdir(dirname(path), { recursive: true });
-      this.fs.writeFile(path, "");
+      let path = directory;
+      for (const segment of dirname(name).split(/[\\/]/)) {
+        path = join(path, segment);
+        this.fs.mkdir(path, { recursive: true });
+      }
+      this.fs.writeFile(join(directory, name), "");
     }
   }
 
   /**
    * `-M -MG`: the files a run reads, and the includes it finds nowhere, which
    * `-MG` lists as their directives spell them where `-M` stops at the first.
-   * A relative name that does not exist is one of those; every directory the
-   * run searches is absolute, so every file it found is listed absolute.
+   * Every directory the run searches is absolute, and so is a file it reads
+   * (`IRunInput.listed`), so every file it found is listed absolute but one a
+   * string's quoted include finds in the directory cpp runs in (`openedAs`).
    */
   private async listing(
     toolchain: IToolchain,
     filePath: string,
     options: IPreprocessOptions,
     run: IRunInput,
-    standIns: string | null,
+    made: string | null,
   ): Promise<IIncludeListing> {
+    const standIns =
+      made === null ? null : MissingHeaderStandIns.searched(made);
     const own = run.text === null ? dirname(filePath) : null;
     const outcome = await this.exec(
       toolchain,
@@ -476,23 +492,35 @@ class Preprocessor implements IHeaderPreprocessor {
         "-MG",
         "-MT",
         DEPS_TARGET,
-        ...run.input,
+        ...run.listed,
       ],
       filePath,
       run.text,
     );
-    const cwd = this.cwdFor(run.text) ?? ".";
+    const cwd = this.cwdFor(run.text);
     const read: string[] = [];
     const missing: string[] = [];
     for (const name of Preprocessor.listedOf(outcome.stdout)) {
-      const path = resolve(cwd, name);
-      if (!isAbsolute(name) && !this.fs.exists(path)) {
+      const path = this.openedAs(name, cwd);
+      if (path === null) {
         missing.push(name);
-      } else if (standIns === null || !path.startsWith(standIns + sep)) {
+      } else if (made === null || !path.startsWith(made + sep)) {
         read.push(path);
       }
     }
     return { outcome, read, missing };
+  }
+
+  /**
+   * The file a listed name is, or null for an include found nowhere. Only a
+   * run reading a string has a directory a relative name was found in: the
+   * one cpp runs in, which a string's quoted include is searched in first.
+   */
+  private openedAs(name: string, cwd: string | null): string | null {
+    if (isAbsolute(name)) return name;
+    if (cwd === null) return null;
+    const path = resolve(cwd, name);
+    return this.fs.exists(path) ? path : null;
   }
 
   /**
