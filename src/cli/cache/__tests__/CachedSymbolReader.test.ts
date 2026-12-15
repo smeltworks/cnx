@@ -27,12 +27,14 @@ const C_FUNCTION = {
 /** Struct state as the serializer really produces it. */
 function realStructState(): TJsonValue {
   const table = new SymbolTable();
-  table.markPointerTypedef("handle_t");
-  table.markOpaqueType("widget_t");
-  table.registerStructTagAlias("_widget", "widget_t");
-  table.setStructLayout("Gauge", "union", "/gauge.h");
-  table.markStructMembersUnlisted("Meter", "/meter.hpp");
-  return JsonCodec.encode(table.serializeStructState());
+  table.declaring("/gauge.h", () => {
+    table.markPointerTypedef("handle_t");
+    table.markOpaqueType("widget_t");
+    table.registerStructTagAlias("_widget", "widget_t");
+    table.setStructLayout("Gauge", "union", "/gauge.h");
+    table.markStructMembersUnlisted("Meter", "/meter.hpp");
+  });
+  return JsonCodec.encode(table.serializeStructState("/gauge.h"));
 }
 
 describe("CachedSymbolReader", () => {
@@ -194,7 +196,9 @@ describe("CachedSymbolReader", () => {
     it("validates against keys derived from the serializer, not a list", () => {
       // If this ever diverges, the reader is validating a shape the writer no
       // longer produces — the exact drift #1225 was.
-      const produced = Object.keys(new SymbolTable().serializeStructState());
+      const produced = Object.keys(
+        new SymbolTable().serializeStructState("/empty.h"),
+      );
 
       expect(SymbolTable.structStateKeys()).toStrictEqual(produced);
     });

@@ -25,6 +25,19 @@ import AnonymousStructName from "../../../../../cnx/utils/AnonymousStructName";
 import type TMemberMacro from "../../../../../cnx/types/TMemberMacro";
 import type TMacroExpansion from "../../../../../cnx/types/TMacroExpansion";
 
+/**
+ * The struct facts `declare` records into a fresh table as the declaration
+ * of `header`, as that header's cache record holds them
+ */
+function cachedRecord(
+  header: string,
+  declare: (table: SymbolTable) => void,
+): ReturnType<SymbolTable["serializeStructState"]> {
+  const table = new SymbolTable();
+  table.declaring(header, () => declare(table));
+  return table.serializeStructState(header);
+}
+
 describe("SymbolTable", () => {
   let symbolTable: SymbolTable;
 
@@ -323,10 +336,11 @@ describe("SymbolTable", () => {
     });
 
     it("merges a cached header's layout beside the one the table holds", () => {
-      const cached = new SymbolTable();
-      cached.setStructLayout("Gauge", "union", "/union.h");
-
-      symbolTable.restoreStructState(cached.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/union.h", (cached) =>
+          cached.setStructLayout("Gauge", "union", "/union.h"),
+        ),
+      );
 
       const fromUnion = symbolTable.seenFrom(new Set(["/union.h"]));
       const fromPacked = symbolTable.seenFrom(new Set(["/packed.h"]));
@@ -344,7 +358,11 @@ describe("SymbolTable", () => {
 
     it("carries each header's layout across the cache round trip", () => {
       const warm = new SymbolTable();
-      warm.restoreStructState(symbolTable.serializeStructState());
+      warm.restoreStructState(
+        cachedRecord("/packed.h", (cached) =>
+          cached.setStructLayout("Gauge", "bit-packed", "/packed.h"),
+        ),
+      );
       declareGauge(warm);
       const fromPlain = warm.seenFrom(new Set(["/plain.h"]));
       const fromPacked = warm.seenFrom(new Set(["/packed.h"]));
@@ -394,17 +412,11 @@ describe("SymbolTable", () => {
     });
 
     it("merges a cached header's fact beside the one the table holds", () => {
-      const cached = new SymbolTable();
-      cached.markStructMembersUnlisted("Gauge", "/cached.h");
-      cached.addStructField(
-        "Gauge",
-        "low",
-        "uint8_t",
-        undefined,
-        undefined,
-        "/cached.h",
+      symbolTable.restoreStructState(
+        cachedRecord("/cached.h", (cached) =>
+          cached.markStructMembersUnlisted("Gauge", "/cached.h"),
+        ),
       );
-      symbolTable.restoreStructState(cached.serializeStructState());
       symbolTable.addStructField(
         "Gauge",
         "low",
@@ -1069,11 +1081,12 @@ describe("SymbolTable", () => {
       // Issue #1225: round-trip through the real serializer rather than a
       // hand-built payload -- a payload the production path never writes can
       // pass while the production path is broken.
-      const source = new SymbolTable();
-      source.markOpaqueType("widget_t");
-      source.markOpaqueType("handle_t");
-
-      symbolTable.restoreStructState(source.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/cached.h", (source) => {
+          source.markOpaqueType("widget_t");
+          source.markOpaqueType("handle_t");
+        }),
+      );
 
       expect(symbolTable.isOpaqueType("widget_t")).toBe(true);
       expect(symbolTable.isOpaqueType("handle_t")).toBe(true);
@@ -1153,41 +1166,46 @@ describe("SymbolTable", () => {
     });
 
     it("should restore struct tag aliases from cache", () => {
-      const source = new SymbolTable();
-      source.registerStructTagAlias("_foo", "foo_t");
-      source.registerStructTagAlias("_bar", "bar_t");
-
-      symbolTable.restoreStructState(source.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/cached.h", (source) => {
+          source.registerStructTagAlias("_foo", "foo_t");
+          source.registerStructTagAlias("_bar", "bar_t");
+        }),
+      );
 
       expect(symbolTable.getStructTagForTypedef("foo_t")).toBe("_foo");
       expect(symbolTable.getStructTagForTypedef("bar_t")).toBe("_bar");
     });
 
     it("should restore reverse map (typedefToTag) so isOpaqueType resolves after cache restore", () => {
-      const opaque = new SymbolTable();
-      opaque.registerStructTagAlias("_widget", "widget_t");
-      opaque.markOpaqueType("widget_t");
-
-      symbolTable.restoreStructState(opaque.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/opaque.h", (opaque) => {
+          opaque.registerStructTagAlias("_widget", "widget_t");
+          opaque.markOpaqueType("widget_t");
+        }),
+      );
 
       // widget_t is opaque (no body for _widget)
       expect(symbolTable.isOpaqueType("widget_t")).toBe(true);
 
       // Now restore a body — isOpaqueType resolves via typedefToTag, which
       // only works because serializeStructState captures that map too.
-      const withBody = new SymbolTable();
-      withBody.markStructTagHasBody("_widget");
-      symbolTable.restoreStructState(withBody.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/body.h", (withBody) =>
+          withBody.markStructTagHasBody("_widget"),
+        ),
+      );
 
       expect(symbolTable.isOpaqueType("widget_t")).toBe(false);
     });
 
     it("should restore struct tags with bodies from cache", () => {
-      const source = new SymbolTable();
-      source.markStructTagHasBody("_foo");
-      source.markStructTagHasBody("_bar");
-
-      symbolTable.restoreStructState(source.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/cached.h", (source) => {
+          source.markStructTagHasBody("_foo");
+          source.markStructTagHasBody("_bar");
+        }),
+      );
 
       const bodies = symbolTable.getAllStructTagsWithBodies();
       expect(bodies).toContain("_foo");
@@ -1199,27 +1217,77 @@ describe("SymbolTable", () => {
       // nothing captured it, so a warm-cache build forgot that handle_t is a
       // pointer and forward-declared it as an incomplete struct -- a different
       // type, in a header that cannot compile.
-      const source = new SymbolTable();
-      source.markPointerTypedef("handle_t");
-
-      symbolTable.restoreStructState(source.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/cached.h", (source) =>
+          source.markPointerTypedef("handle_t"),
+        ),
+      );
 
       expect(symbolTable.isPointerTypedef("handle_t")).toBe(true);
     });
 
     it("carries a struct's layout across the cache round trip (#1975 review)", () => {
       // A warm-cache build that forgot `Un` is a union would sum its fields
-      const source = new SymbolTable();
-      source.setStructLayout("Un", "union", "/un.h");
-
-      symbolTable.restoreStructState(source.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/un.h", (source) =>
+          source.setStructLayout("Un", "union", "/un.h"),
+        ),
+      );
 
       expect(symbolTable.getStructLayout("Un")).toBe("union");
       expect(symbolTable.getStructLayout("Cfg")).toBeNull();
     });
 
+    it("gives a header's record its own facts, not a header's declared before it (Devin, #2746)", () => {
+      const table = new SymbolTable();
+      table.declaring("/gauge.h", () => {
+        table.setStructLayout("Gauge", "union", "/gauge.h");
+        table.markStructMembersUnlisted("Gauge", "/gauge.h");
+        table.registerStructTagAlias("Widget", "Widget");
+        table.markStructTagHasBody("Widget");
+      });
+      table.declaring("/other.h", () => {
+        table.markPointerTypedef("other_ref");
+      });
+      // A fact recorded once every header is declared belongs to no record
+      table.markOpaqueType("late_t");
+
+      const other = table.serializeStructState("/other.h");
+      expect(other).toEqual({
+        ...new SymbolTable().serializeStructState("/other.h"),
+        pointerTypedefs: ["other_ref"],
+      });
+      const gauge = table.serializeStructState("/gauge.h");
+      expect(gauge.structTagsWithBodies).toEqual(["Widget"]);
+      expect(gauge.structLayoutsByFile).toEqual([
+        ["Gauge", [["/gauge.h", "union"]]],
+      ]);
+      expect(gauge.opaqueTypes).toEqual([]);
+      // The table itself holds every one of them
+      expect(table.getStructLayout("Gauge")).toBe("union");
+      expect(table.isPointerTypedef("other_ref")).toBe(true);
+      expect(table.getAllOpaqueTypes()).toEqual(["late_t"]);
+    });
+
+    it("gives each header that declares a fact its own copy of it, though another declared it first", () => {
+      // NEGATIVE CONTROL for a record that keeps only what a header added:
+      // `/b.h` repeats `/a.h`'s forward declaration, so a warm build that
+      // reads `/b.h` from the cache after `/a.h` changed still knows it
+      const table = new SymbolTable();
+      for (const header of ["/a.h", "/b.h"]) {
+        table.declaring(header, () => {
+          table.registerStructTagAlias("_widget", "widget_t");
+          table.markOpaqueType("widget_t");
+        });
+      }
+      const warm = new SymbolTable();
+      warm.restoreStructState(table.serializeStructState("/b.h"));
+      expect(warm.isOpaqueType("widget_t")).toBe(true);
+      expect(warm.getStructTagForTypedef("widget_t")).toBe("_widget");
+    });
+
     it("drops a cached layout it does not know", () => {
-      const state = new SymbolTable().serializeStructState();
+      const state = new SymbolTable().serializeStructState("/un.h");
 
       symbolTable.restoreStructState({
         ...state,

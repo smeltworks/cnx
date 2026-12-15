@@ -168,6 +168,18 @@ class SymbolTable implements IResolvedSymbols {
   private structState: IStructSymbolState = createInitialStructState();
 
   /**
+   * Devin, #2746: each header's own struct facts, as `declaring` recorded
+   * them while it was declared, which its cache record holds. `structState`
+   * merges every header's; a record that held all of it replayed other
+   * headers' facts into a warm build, the stale ones of a header edited
+   * since included.
+   */
+  private readonly structStateByHeader = new Map<string, IStructSymbolState>();
+
+  /** The header `declaring` is declaring, or null outside one */
+  private declaringHeader: string | null = null;
+
+  /**
    * Issue #208: Track enum backing type bit widths
    * C++14 typed enums: enum Name : uint8_t { ... } have explicit bit widths
    */
@@ -1483,7 +1495,9 @@ class SymbolTable implements IResolvedSymbols {
   // ========================================================================
 
   /**
-   * Issue #1225: capture the whole struct state for the cache.
+   * Issue #1225: capture `header`'s struct state for its cache record: the
+   * facts it recorded while it was declared (`declaring`), and no other
+   * header's (Devin, #2746).
    *
    * The return type is derived from `IStructSymbolState`, so a field added
    * there makes this method fail to compile until it is written here. That
@@ -1491,21 +1505,32 @@ class SymbolTable implements IResolvedSymbols {
    * `pointerTypedefs` when #1164 added it — a warm-cache build then emitted a
    * header that contradicted the real typedef.
    */
-  serializeStructState(): TJsonSafe<Required<IStructSymbolState>> {
+  serializeStructState(
+    header: string,
+  ): TJsonSafe<Required<IStructSymbolState>> {
+    return SymbolTable.serialize(
+      this.structStateByHeader.get(header) ?? createInitialStructState(),
+    );
+  }
+
+  /** `state` as JSON can hold it */
+  private static serialize(
+    state: IStructSymbolState,
+  ): TJsonSafe<Required<IStructSymbolState>> {
     return {
-      opaqueTypes: Array.from(this.structState.opaqueTypes),
-      typedefToTag: Array.from(this.structState.typedefToTag),
-      structTagsWithBodies: Array.from(this.structState.structTagsWithBodies),
-      pointerTypedefs: Array.from(this.structState.pointerTypedefs),
+      opaqueTypes: Array.from(state.opaqueTypes),
+      typedefToTag: Array.from(state.typedefToTag),
+      structTagsWithBodies: Array.from(state.structTagsWithBodies),
+      pointerTypedefs: Array.from(state.pointerTypedefs),
       structLayoutsByFile: Array.from(
-        this.structState.structLayoutsByFile,
+        state.structLayoutsByFile,
         ([structName, byFile]): [string, Array<[string, TStructLayout]>] => [
           structName,
           Array.from(byFile),
         ],
       ),
       structsWithUnlistedMembersByFile: Array.from(
-        this.structState.structsWithUnlistedMembersByFile,
+        state.structsWithUnlistedMembersByFile,
         ([structName, headers]): [string, string[]] => [
           structName,
           Array.from(headers),
@@ -1523,7 +1548,7 @@ class SymbolTable implements IResolvedSymbols {
    * that invalidates entries written under an older shape.
    */
   static structStateKeys(): string[] {
-    return Object.keys(new SymbolTable().serializeStructState());
+    return Object.keys(SymbolTable.serialize(createInitialStructState()));
   }
 
   /**
@@ -1570,6 +1595,34 @@ class SymbolTable implements IResolvedSymbols {
     entry: readonly [string, string],
   ): entry is [string, TStructLayout] {
     return STRUCT_LAYOUTS.has(entry[1]);
+  }
+
+  /**
+   * Run `declare` as the declaration of `header`: each struct fact recorded
+   * meanwhile is that header's own, which `serializeStructState` gives its
+   * cache record (Devin, #2746)
+   */
+  declaring<T>(header: string, declare: () => T): T {
+    const outer = this.declaringHeader;
+    this.declaringHeader = header;
+    try {
+      return declare();
+    } finally {
+      this.declaringHeader = outer;
+    }
+  }
+
+  /**
+   * The one way a struct fact is recorded: into the table's state, and the
+   * state of the header `declaring` is declaring, when there is one
+   */
+  private recordStructFact(record: (draft: IStructSymbolState) => void): void {
+    this.structState = produce(this.structState, record);
+    const header = this.declaringHeader;
+    if (header === null) return;
+    const own =
+      this.structStateByHeader.get(header) ?? createInitialStructState();
+    this.structStateByHeader.set(header, produce(own, record));
   }
 
   /**
@@ -1635,7 +1688,7 @@ class SymbolTable implements IResolvedSymbols {
    * @param typeName Typedef name (e.g., "widget_t")
    */
   markOpaqueType(typeName: string): void {
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       draft.opaqueTypes.add(typeName);
     });
   }
@@ -1669,7 +1722,7 @@ class SymbolTable implements IResolvedSymbols {
    * Issue #957/#1164: record a typedef of a pointer to a struct.
    */
   markPointerTypedef(typeName: string): void {
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       draft.pointerTypedefs.add(typeName);
     });
   }
@@ -1735,7 +1788,7 @@ class SymbolTable implements IResolvedSymbols {
    * @param typedefName The typedef alias name (e.g., "foo_t")
    */
   registerStructTagAlias(structTag: string, typedefName: string): void {
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       draft.typedefToTag.set(typedefName, structTag);
     });
   }
@@ -1746,7 +1799,7 @@ class SymbolTable implements IResolvedSymbols {
    * @param structTag The struct tag name (e.g., "_widget_t")
    */
   markStructTagHasBody(structTag: string): void {
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       draft.structTagsWithBodies.add(structTag);
     });
   }
@@ -1761,7 +1814,7 @@ class SymbolTable implements IResolvedSymbols {
    */
   clearStructTagHasBody(structTag: string): void {
     if (!this.structState.structTagsWithBodies.has(structTag)) return;
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       draft.structTagsWithBodies.delete(structTag);
     });
   }
@@ -1772,7 +1825,7 @@ class SymbolTable implements IResolvedSymbols {
     layout: TStructLayout,
     sourceFile: string,
   ): void {
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       const byFile = draft.structLayoutsByFile.get(structName);
       if (byFile === undefined) {
         draft.structLayoutsByFile.set(
@@ -1847,7 +1900,7 @@ class SymbolTable implements IResolvedSymbols {
 
   /** Record that `sourceFile` declares `structName` with a member its fields do not list */
   markStructMembersUnlisted(structName: string, sourceFile: string): void {
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       const headers = draft.structsWithUnlistedMembersByFile.get(structName);
       if (headers === undefined) {
         draft.structsWithUnlistedMembersByFile.set(

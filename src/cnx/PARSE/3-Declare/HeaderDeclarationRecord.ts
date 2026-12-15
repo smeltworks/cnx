@@ -39,7 +39,7 @@ class HeaderDeclarationRecord {
       ),
       enumBitWidth,
       undefinedMacros: table.undefinedMacrosOf(path),
-      structState: table.serializeStructState(),
+      structState: table.serializeStructState(path),
     };
   }
 

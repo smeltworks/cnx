@@ -125,7 +125,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 40: a variable whose struct type has no name, `extern struct { ... } v;`,
 // records that struct's members under the text its type spells; an entry
 // written before holds none, and in C++ reads the variable as a class.
-const CACHE_VERSION = 40;
+// 41: a header's struct state is its own facts (Devin, #2746); an entry
+// written before holds every header's declared ahead of it, and replays
+// their stale facts into a warm build.
+const CACHE_VERSION = 41;
 
 const TRANSPILER_VERSION = packageJson.version;
 
