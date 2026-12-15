@@ -16,6 +16,8 @@ extern "C" {
 /* Function prototypes */
 int32_t keepAlias(Handler *callback);
 int32_t reopenSensor(void);
+int32_t reopenGauge(void);
+int32_t pointerTypedefs(void);
 
 #ifdef __cplusplus
 }

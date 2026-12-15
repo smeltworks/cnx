@@ -5,12 +5,11 @@ import type IOperandType from "../types/IOperandType";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import ForeignTypeFacts from "./ForeignTypeFacts";
 
+/** More pointer levels than a typedef chain of any valid header holds */
+const MAX_TYPEDEF_HOPS = 8;
+
 /** What following a C or C++ header's typedefs asks of the symbols */
 type TTypedefLookup = Pick<IResolvedSymbols, "getCSymbol" | "getCppSymbol">;
-
-/** What reading a C type's identity asks of the symbols */
-type TTypeLookups = TTypedefLookup &
-  Pick<IResolvedSymbols, "getStructTagForTypedef">;
 
 /** One spelling of a C type on its typedef chain */
 interface ITypeSpelling {
@@ -100,60 +99,99 @@ class CPointerParameter {
   }
 
   /**
-   * Whether a pointer parameter takes the address of a value `valueDepth`
-   * pointers deep whose C type is `argType`: a `Dev*` handle for a `Dev**`
-   * (#895), a `handle_t` for a `handle_t*` (#832). A value already a pointer
-   * goes by its address only to a parameter one pointer deeper whose
-   * innermost type is the value's, typedefs and struct tags followed: an
-   * `int**` takes no `Handler` a C function type parameter holds, and the
-   * first overload of `choose(int**)`, `choose(Handler*)` made `&cb` pick
-   * `choose(void*)` (Devin, #2746). 2.2's `&`, 2.1's write through it and
-   * the end of a C_NULL check (#2559 review) read this one answer.
+   * Whether a pointer parameter takes the address of a value whose C type is
+   * `argType`: a `Dev*` handle for a `Dev**` (#895), a `handle_t` for a
+   * `handle_t*` (#832), a `text_t` C declares `const char *` for a `const
+   * char **`. The parameter is one pointer deeper than the value, each
+   * counted through its typedefs (`depthOf`), and names the value's own
+   * innermost type, typedefs and struct tags followed: an `int**` takes no
+   * `Handler` a C function type parameter holds, and the first overload of
+   * `choose(int**)`, `choose(Handler*)` made `&cb` pick `choose(void*)`
+   * (Devin, #2746). `valueDepth` is the value's own, from `valueDepth`.
+   * 2.2's `&`, 2.1's write through it and the end of a C_NULL check (#2559
+   * review) read this one answer.
    */
   static takesAddressOf(
     paramType: string,
     argType: string,
     valueDepth: number,
-    symbols: TTypeLookups | null,
+    symbols: TTypedefLookup | null,
   ): boolean {
-    if (valueDepth > 0) {
-      return (
-        paramType.split("*").length - 1 === valueDepth + 1 &&
-        CPointerParameter.sameInnermost(paramType, argType, symbols)
-      );
+    return (
+      CPointerParameter.depthOf(paramType, symbols) === valueDepth + 1 &&
+      CPointerParameter.sameInnermost(paramType, argType, symbols)
+    );
+  }
+
+  /**
+   * How many pointers deep a value of C type `argType` is: as its type says
+   * (`depthOf`), or as its holder makes it where its type does not say so,
+   * `heldDepth`: 1 for a handle or a C function type parameter
+   */
+  static valueDepth(
+    argType: string,
+    heldDepth: number,
+    symbols: TTypedefLookup | null,
+  ): number {
+    return Math.max(CPointerParameter.depthOf(argType, symbols), heldDepth);
+  }
+
+  /**
+   * How many pointers deep a value of C type `type` is, its typedefs
+   * followed: `Dev**` is 2, a `TaskHandle_t` C declares `struct Task *` is
+   * 1, and a `TaskHandle_t *` 2. A typedef chain is followed for at most
+   * `MAX_TYPEDEF_HOPS` pointer levels, which no valid header reaches.
+   */
+  static depthOf(type: string, symbols: TTypedefLookup | null): number {
+    let depth = CPointerParameter.stars(type);
+    let name = CPointerParameter.withoutPointers(type);
+    for (let hop = 0; hop < MAX_TYPEDEF_HOPS; hop++) {
+      const chain = CPointerParameter.spellings(name, symbols);
+      const last = chain[chain.length - 1].text;
+      if (chain.length === 1 || CPointerParameter.stars(last) === 0) {
+        return depth;
+      }
+      depth += CPointerParameter.stars(last);
+      name = CPointerParameter.withoutPointers(last);
     }
-    // indexOf/slice instead of a regex, which SonarCloud S5852 flags
-    const star = paramType.indexOf("*");
-    return star >= 0 && paramType.slice(0, star).trim() === argType;
+    return depth;
+  }
+
+  private static stars(type: string): number {
+    return type.split("*").length - 1;
+  }
+
+  /** A type without its pointers and qualifiers, its `struct` kept */
+  private static withoutPointers(type: string): string {
+    return CPointerParameter.unqualified(type.replaceAll("*", " ")).trim();
   }
 
   /**
    * Whether two C types name one innermost type, under their pointers and
-   * qualifiers: some spelling each has on its typedef chain, read as the
-   * struct tag it aliases, is the other's
+   * qualifiers: some spelling each has on its typedef chain is the other's.
+   * A typedef of a struct reaches its tag on the chain: `Dev` for `typedef
+   * struct _dev Dev;` spells `struct _dev`, in a C header and a C++ one.
    */
   private static sameInnermost(
     one: string,
     other: string,
-    symbols: TTypeLookups | null,
+    symbols: TTypedefLookup | null,
   ): boolean {
     const names = (type: string): string[] =>
       CPointerParameter.spellings(
         CPointerParameter.innermost(type),
         symbols,
-      ).map((spelling) => {
-        const name = CPointerParameter.innermost(spelling.text);
-        return symbols?.getStructTagForTypedef(name) ?? name;
-      });
+      ).map((spelling) => CPointerParameter.innermost(spelling.text));
     const theirs = new Set(names(other));
     return names(one).some((name) => theirs.has(name));
   }
 
   /** A type under its pointers, qualifiers and `struct`/`union` keyword */
   private static innermost(type: string): string {
-    return CPointerParameter.unqualified(type.replaceAll("*", " "))
-      .replace(/^(?:struct|union|enum) /, "")
-      .trim();
+    return CPointerParameter.withoutPointers(type).replace(
+      /^(?:struct|union|enum) /,
+      "",
+    );
   }
 
   /**

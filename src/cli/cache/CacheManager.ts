@@ -137,7 +137,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 44: a C++ header's `struct Dev` names `Dev`, where an entry written before
 // records `int`, and `typedef struct Dev Dev;` made a handle of it an int
 // (Devin, #2746)
-const CACHE_VERSION = 44;
+// 45: a C++ header's `struct gauge_tag { ... }` names `gauge_tag` as the type
+// of the declaration it begins, where it read as C's implicit `int`, so a
+// `typedef struct gauge_tag {...} Gauge;` written before made `Gauge` an `int`.
+const CACHE_VERSION = 45;
 
 const TRANSPILER_VERSION = packageJson.version;
 

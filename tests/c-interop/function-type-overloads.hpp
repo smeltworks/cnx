@@ -56,3 +56,18 @@ inline int32_t sensor_reopen(struct sensor_tag **slot) {
     *slot = sensor_open();
     return 6;
 }
+
+// A typedef of a struct with a body, which C++ read as `int`
+typedef struct gauge_tag {
+    int32_t level;
+} Gauge;
+
+inline Gauge *gauge_open() {
+    static Gauge storage = {0};
+    return &storage;
+}
+
+inline int32_t gauge_reopen(struct gauge_tag **slot) {
+    *slot = gauge_open();
+    return 7;
+}

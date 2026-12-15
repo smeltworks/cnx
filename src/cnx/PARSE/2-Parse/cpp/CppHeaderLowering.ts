@@ -24,6 +24,7 @@ import type {
   PointerOperatorContext,
   SimpleDeclarationContext,
   TranslationUnitContext,
+  TypeSpecifierContext,
 } from "./grammar/CPP14Parser";
 import type ICppHeaderSyntax from "../types/ICppHeaderSyntax";
 import type ICppClassSyntax from "../types/ICppClassSyntax";
@@ -703,29 +704,44 @@ class CppHeaderLowering {
   }
 
   /**
-   * The type a declaration's specifiers name. An elaborated one names its
-   * class, as C++ spells it without the key: `struct Dev` is `Dev`, where it
-   * read as C's implicit `int`, and `typedef struct Dev Dev;` made a handle
-   * of `Dev` an `int` (Devin, #2746)
+   * The type a declaration's specifiers name. One that names a class or an
+   * enum names it as C++ spells it, without the key: `struct Dev` and
+   * `struct gauge_tag { ... }` are `Dev` and `gauge_tag`, where both read as
+   * C's implicit `int`, so `typedef struct Dev Dev;` made a handle of `Dev`
+   * an `int` (Devin, #2746). An unnamed one names nothing here.
    */
   private static baseType(declSpecSeq: DeclSpecifierSeqContext): string {
-    const parts: string[] = [];
-    for (const spec of declSpecSeq.declSpecifier()) {
-      const trailing = spec.typeSpecifier()?.trailingTypeSpecifier();
-      const simple = trailing?.simpleTypeSpecifier();
-      const elaborated = trailing?.elaboratedTypeSpecifier();
-      if (simple) parts.push(simple.getText());
-      if (elaborated) {
-        // Every child after the class key or `enum`: `ns::Dev`, `Box<int>`
-        parts.push(
-          (elaborated.children ?? [])
-            .slice(1)
-            .map((child) => child.getText())
-            .join(""),
-        );
-      }
-    }
+    const parts = declSpecSeq
+      .declSpecifier()
+      .map((spec) => CppHeaderLowering.specifierType(spec.typeSpecifier()))
+      .filter((part): part is string => part !== null);
     return parts.join(" ") || "int";
+  }
+
+  /** The type one type specifier names: a simple type, a class or an enum */
+  private static specifierType(
+    spec: TypeSpecifierContext | null,
+  ): string | null {
+    const trailing = spec?.trailingTypeSpecifier();
+    const simple = trailing?.simpleTypeSpecifier();
+    if (simple) return simple.getText();
+    const elaborated = trailing?.elaboratedTypeSpecifier();
+    // Every child after the class key or `enum`: `ns::Dev`, `Box<int>`
+    if (elaborated) {
+      return (elaborated.children ?? [])
+        .slice(1)
+        .map((child) => child.getText())
+        .join("");
+    }
+    const classHead = spec?.classSpecifier()?.classHead().classHeadName();
+    if (classHead) {
+      const qualifier = classHead.nestedNameSpecifier()?.getText() ?? "";
+      return qualifier + classHead.className().getText();
+    }
+    const enumHead = spec?.enumSpecifier()?.enumHead();
+    const enumName = enumHead?.Identifier()?.getText();
+    if (enumHead === undefined || enumName === undefined) return null;
+    return (enumHead.nestedNameSpecifier()?.getText() ?? "") + enumName;
   }
 }
 

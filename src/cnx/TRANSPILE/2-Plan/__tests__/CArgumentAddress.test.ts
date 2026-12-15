@@ -125,12 +125,16 @@ describe("CArgumentAddress.formOf", () => {
 
 describe("CArgumentAddress.formOf a value already a pointer (Devin, #2746)", () => {
   // `HandlerAlias` names `Handler`, and `Dev` is the typedef of `struct _dev`
+  const typedefs = new Map([
+    ["HandlerAlias", "Handler"],
+    ["Dev", "struct _dev"],
+  ]);
   const symbols = {
-    getCSymbol: (name: string) =>
-      name === "HandlerAlias" ? { kind: "type", type: "Handler" } : undefined,
+    getCSymbol: (name: string) => {
+      const type = typedefs.get(name);
+      return type === undefined ? undefined : { kind: "type", type };
+    },
     getCppSymbol: () => undefined,
-    getStructTagForTypedef: (name: string) =>
-      name === "Dev" ? "_dev" : undefined,
   } as unknown as Parameters<typeof CArgumentAddress.formOf>[2];
 
   it.each([

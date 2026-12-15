@@ -1,7 +1,8 @@
 // A value already a pointer goes by its address to a parameter one pointer
 // deeper whose type is its own, read through a typedef (`HandlerAlias **`)
 // or the struct tag a typedef names (`struct sensor_tag **`), and as written
-// to a parameter of its own type.
+// to a parameter of its own type. A typedef of a pointer is one deep by its
+// type, whether the parameter spells the pointer or the typedef.
 #include "held-pointer-address.h"
 
 i32 keepAlias(mut Handler callback) {
@@ -13,4 +14,18 @@ i32 reopenSensor() {
     i32 reopened <- global.sensor_reopen(sensor);
     i32 peeked <- global.sensor_peek(sensor);
     return reopened + peeked;
+}
+
+i32 reopenGauge() {
+    mut Gauge gauge <- global.gauge_open();
+    return global.gauge_reopen(gauge);
+}
+
+i32 pointerTypedefs() {
+    mut TaskHandle_t task <- global.task_create();
+    i32 used <- global.task_use(task);
+    i32 deleted <- global.task_delete(task);
+    i32 reset <- global.reset_text(name_text);
+    i32 aliased <- global.reset_alias(name_text);
+    return used + deleted + reset + aliased;
 }

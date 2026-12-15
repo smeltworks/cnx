@@ -17,13 +17,14 @@ import type ICCallee from "../types/ICCallee";
 class CHandleArgument {
   /**
    * Whether some overload the call can reach takes the address of a value
-   * of `typeName`, `depth` pointers deep, and may store through it
+   * of C type `cType`, at least `heldDepth` pointers deep, and may store
+   * through it
    */
   static storedThrough(
     callee: ICCallee,
     index: number,
-    typeName: string,
-    depth: number,
+    cType: string,
+    heldDepth: number,
     symbols: IResolvedSymbols,
   ): boolean {
     return CCallee.reachable(callee).some((signature) => {
@@ -32,8 +33,8 @@ class CHandleArgument {
         parameter !== undefined &&
         CPointerParameter.takesAddressOf(
           parameter.type,
-          typeName,
-          depth,
+          cType,
+          CPointerParameter.valueDepth(cType, heldDepth, symbols),
           symbols,
         ) &&
         CPointerParameter.storesThroughLast(parameter)
@@ -64,19 +65,14 @@ class CHandleArgument {
     cType: string,
     symbols: IResolvedSymbols,
   ): boolean {
-    return CHandleArgument.storedThrough(
-      callee,
-      index,
-      cType.replaceAll("*", "").trim(),
-      Math.max(cType.split("*").length - 1, 1),
-      symbols,
-    );
+    return CHandleArgument.storedThrough(callee, index, cType, 1, symbols);
   }
 
   /**
    * Whether an argument of C type `cType` is a pointer the callee takes by
    * value: a handle passed to a `Dev*` is read, where `&handle` passed to a
-   * `Dev**` is written
+   * `Dev**` is written. A pointer is one as its type says, typedefs
+   * followed (a `buffer_t` C declares `char *`), or an opaque handle.
    */
   static passedByValue(
     callee: ICCallee,
@@ -84,9 +80,8 @@ class CHandleArgument {
     cType: string,
     context: Pick<IAnalysisContext, "symbolTable">,
   ): boolean {
-    const stars = cType.split("*").length - 1;
     if (
-      stars === 0 &&
+      CPointerParameter.depthOf(cType, context.symbolTable) === 0 &&
       !context.symbolTable.isOpaqueType(cType.replaceAll("*", "").trim())
     ) {
       return false;

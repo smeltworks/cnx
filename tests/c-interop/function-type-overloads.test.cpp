@@ -13,7 +13,8 @@
 // overload; a C++ header's `typedef struct Device Device;` read `Device` as
 // `int`, so a handle reached neither its overload nor `struct Device **`.
 // A C++ typedef is followed as a C one is: `HandlerAlias **` and
-// `struct sensor_tag **` take the address of a `Handler` and a `Sensor`.
+// `struct sensor_tag **` take the address of a `Handler` and a `Sensor`, and
+// `typedef struct gauge_tag { ... } Gauge;` names `gauge_tag`, not `int`.
 #include "function-type-overloads.hpp"
 
 #include <stdint.h>
@@ -53,6 +54,11 @@ int main(void) {
     const int32_t sensorReopened = sensor_reopen(&sensor);
     if (sensorReopened != 6) {
         return 5U;
+    }
+    Gauge* gauge = gauge_open();
+    const int32_t gaugeReopened = gauge_reopen(&gauge);
+    if (gaugeReopened != 7) {
+        return 6U;
     }
     return 0U;
 }

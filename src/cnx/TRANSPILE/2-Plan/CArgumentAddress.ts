@@ -63,12 +63,15 @@ class CArgumentAddress {
     // parameter would take the address of (#1978)
     if (argType === null) return false;
     if (param.isArray || facts.isArray) return false;
-    const valueDepth = CArgumentAddress.valueDepth(
+    const valueDepth = CPointerParameter.valueDepth(
       argType,
-      facts.declared?.isPointer ?? false,
-      facts.isHandleArrayElement ||
-        facts.isHandleField ||
-        facts.isFunctionTypeParameter,
+      CArgumentAddress.heldDepth(
+        facts.declared?.isPointer ?? false,
+        facts.isHandleArrayElement ||
+          facts.isHandleField ||
+          facts.isFunctionTypeParameter,
+      ),
+      symbols,
     );
     if (valueDepth > 0) {
       return CPointerParameter.takesAddressOf(
@@ -85,6 +88,7 @@ class CArgumentAddress {
         argType,
         facts.argCType,
         queries,
+        symbols,
       )
     );
   }
@@ -105,6 +109,7 @@ class CArgumentAddress {
     argType: string,
     argCType: string | null,
     queries: TTypeQueries,
+    symbols: IResolvedSymbols | null,
   ): boolean {
     if (
       queries.isIntegerType(argType) ||
@@ -113,24 +118,22 @@ class CArgumentAddress {
     ) {
       return argCType === CPointerParameter.pointee(paramType);
     }
-    return CPointerParameter.takesAddressOf(paramType, argType, 0, null);
+    return CPointerParameter.takesAddressOf(paramType, argType, 0, symbols);
   }
 
   /**
-   * How many pointers deep an argument's VALUE already is.
-   *
-   * A C variable says so in its declared type: `Dev**` is 2. Issue #895 Bug B:
-   * a variable inferred as a pointer is one; so is an opaque handle (ADR-030),
-   * held in a scope variable (#948), as an element of an array of handles
-   * (#996) or in a struct field (#1744), and a parameter of a C function type,
-   * which C holds as a pointer to the function. Anything else is a value, 0.
+   * How many pointers deep an argument's holder makes its VALUE where its C
+   * type does not say so (`CPointerParameter.valueDepth` adds what the type
+   * says). Issue #895 Bug B: a variable inferred as a pointer is one; so is
+   * an opaque handle (ADR-030), held in a scope variable (#948), as an
+   * element of an array of handles (#996) or in a struct field (#1744), and
+   * a parameter of a C function type, which C holds as a pointer to the
+   * function. Anything else is 0.
    */
-  private static valueDepth(
-    argType: string,
+  private static heldDepth(
     declaredPointer: boolean,
     isHeldPointer: boolean,
   ): number {
-    if (argType.endsWith("*")) return argType.split("*").length - 1;
     return declaredPointer || isHeldPointer ? 1 : 0;
   }
 }
