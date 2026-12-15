@@ -965,9 +965,10 @@ class Transpiler {
     if (this.cacheManager) {
       this.cacheManager.flush();
     }
-    this.preprocessCache?.flush((path, content) =>
-      Write.file(this.fs, path, content),
-    );
+    this.preprocessCache?.flush({
+      file: (path, content) => Write.file(this.fs, path, content),
+      remove: (path) => Write.remove(this.fs, path),
+    });
     return result;
   }
 
