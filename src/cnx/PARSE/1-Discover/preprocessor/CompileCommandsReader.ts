@@ -1,7 +1,7 @@
 /**
  * CompileCommandsReader — derive the compiler's own view (include search path,
- * preprocessor defines, compiler binary) from a `compile_commands.json`
- * compilation database.
+ * preprocessor defines, compiler binary, plain-char signedness flag) from a
+ * `compile_commands.json` compilation database.
  *
  * cnx is a source consumer that must resolve external C/C++ headers exactly as
  * the compiler will. Rather than couple to any one build system's path logic (or
@@ -13,7 +13,13 @@
  * the search path cnx needs; defines and the compiler binary come along for free.
  *
  * This is the pure parse layer: a database string in, `{ includePaths, defines,
- * compiler }` out. No filesystem access — the loader layer reads the file.
+ * compiler, charFlag }` out. No filesystem access — the loader layer reads the file.
+ * `charFlag` is the argv token that decides plain-`char` signedness: #1542's
+ * probe of a configured compiler measures `__CHAR_UNSIGNED__`, which the
+ * flag — not the machine's default — decides, so a database that sets one
+ * reaches the probe that checks it. The flag returned is the one the
+ * selected driver's own commands set — a mixed-driver database's other
+ * driver never lends it its flag.
  */
 import { resolve, isAbsolute } from "node:path";
 import ICompileCommandsResult from "./types/ICompileCommandsResult";
@@ -46,6 +52,15 @@ interface ICompileCommandsAccumulator {
   defines: Record<string, string | boolean>;
   /** Compiler binary — the first entry-with-args argv[0] wins. */
   compiler: string | null;
+  /**
+   * The signedness option each driver's own commands set, keyed by the entry's
+   * argv[0] — last write per driver wins, GCC's negated spellings normalized
+   * to the option they select. A mixed-driver database (C and C++ commands)
+   * must not let one driver's flag answer for another's: the probe runs the
+   * one driver in `compiler`, and only its own commands' flags decide that
+   * compiler's plain-`char` signedness.
+   */
+  charFlagByDriver: Map<string, string>;
 }
 
 class CompileCommandsReader {
@@ -84,6 +99,7 @@ class CompileCommandsReader {
       seen: new Set<string>(),
       defines: {},
       compiler: null,
+      charFlagByDriver: new Map<string, string>(),
     };
 
     const entries = JSON.parse(jsonContent) as ICompileCommandsEntry[];
@@ -103,6 +119,14 @@ class CompileCommandsReader {
       includePaths: accumulator.includePaths,
       defines: accumulator.defines,
       compiler: accumulator.compiler,
+      // The selected driver's own option, or null: another driver's flag
+      // never answers for it, so a mixed-driver database cannot misreport
+      // the compiler the probe will run. `compiler === null` — no entry has
+      // args — means the map is empty, so the answer is null either way.
+      charFlag:
+        accumulator.compiler === null
+          ? null
+          : (accumulator.charFlagByDriver.get(accumulator.compiler) ?? null),
     };
   }
 
@@ -158,7 +182,39 @@ class CompileCommandsReader {
       CompileCommandsReader.collectDefine(accumulator, operand.value);
       return operand.extraConsumed;
     }
+    // #1542 ruling 10: the probe of a configured compiler measures
+    // `__CHAR_UNSIGNED__`, and a signedness flag — not the compiler's machine
+    // default — decides it. GCC honors the LAST signedness option on a line,
+    // negated spellings included (measured on this unsigned-by-default box:
+    // `-fno-unsigned-char` removes the macro, and `-funsigned-char` followed
+    // by it too). All four spellings are collected as the option each selects,
+    // so the probe sees the build the database describes and the argv carries
+    // one token. Recorded against the entry's argv[0] — the driver this
+    // command ran — so a later command from another driver cannot overwrite
+    // this driver's answer. Last write per driver wins, as for defines. No
+    // operand: each flag is one token.
+    const signedness = CompileCommandsReader.matchCharSignedness(args[index]);
+    if (signedness !== null) {
+      accumulator.charFlagByDriver.set(args[0], signedness);
+      return 0;
+    }
     return 0;
+  }
+
+  /**
+   * The signedness option an argv token selects, or null. GCC accepts each
+   * flag's negated spelling as the opposite option, so all four spellings
+   * normalize to the positive one they decide — one vocabulary for the
+   * guard's probe, none for the probe to re-derive.
+   */
+  private static matchCharSignedness(arg: string): string | null {
+    if (arg === "-fsigned-char" || arg === "-fno-unsigned-char") {
+      return "-fsigned-char";
+    }
+    if (arg === "-funsigned-char" || arg === "-fno-signed-char") {
+      return "-funsigned-char";
+    }
+    return null;
   }
 
   /**

@@ -336,7 +336,9 @@ class TestUtils {
    * provenance run and the C++ snapshot generator cannot disagree.
    */
   static harnessTarget(source: string): string | undefined {
-    return TestMarkers.has("test-no-target", source) ? undefined : "host";
+    return TestMarkers.has("test-no-target", source)
+      ? undefined
+      : TargetMatrix.HOST;
   }
 
   /** The `Target: <name> (<source>)` line of CLI output, if printed */
@@ -374,8 +376,8 @@ class TestUtils {
     if (pin !== undefined && pin !== target.name) {
       return `ran for target '${target.name}' (${target.source}), but the fixture pins '${pin}'`;
     }
-    if (target.source === "option" && target.name !== "host") {
-      return `ran for target '${target.name}' from the option, but the harness passes host`;
+    if (target.source === "option" && target.name !== TargetMatrix.HOST) {
+      return `ran for target '${target.name}' from the option, but the harness passes ${TargetMatrix.HOST}`;
     }
     return null;
   }
@@ -1194,9 +1196,12 @@ class TestUtils {
     passed: "executed" | "compiled",
     xfails: readonly ITargetXfail[],
   ): ITargetCell {
+    // `catalogName` resolves through the catalog, so once per cell, not
+    // once per candidate marker
+    const cellName = TestUtils.catalogName(target);
     const xfail = xfails.find(
       (candidate) =>
-        candidate.target === TestUtils.catalogName(target) &&
+        candidate.target === cellName &&
         (candidate.mode === undefined || candidate.mode === mode),
     );
     if (xfail === undefined) {
@@ -1228,11 +1233,19 @@ class TestUtils {
     };
   }
 
-  /** The catalog row a target name resolves to, aliases included */
+  /**
+   * The matrix cell a target _name_ denotes: the catalog row it resolves
+   * to, aliases included, which is `host` for the build machine's row
+   * whatever name chose it (`TargetMatrix.cellName`). Where a caller already
+   * holds the row, it calls `cellName` on that instead of resolving the name
+   * a second time; what both go through is `cellName`, so a marker and a
+   * cell cannot name one cell two ways.
+   */
   private static catalogName(target: string): string {
-    return (
-      TargetResolver.byName(target, NodeFileSystem.instance)?.name ?? target
-    );
+    const description = TargetResolver.byName(target, NodeFileSystem.instance);
+    return description === undefined
+      ? target
+      : TargetMatrix.cellName(description);
   }
 
   /**
@@ -1278,7 +1291,7 @@ class TestUtils {
           return `\`// test-target-xfail: ${argument}\` names '${target}', which is not a catalog target`;
         }
         xfails.push({
-          target: description.name,
+          target: TargetMatrix.cellName(description),
           mode: modes.at(0),
           issue: Number(issue[1]),
           ...(quoted === null ? {} : { expect: quoted[2] }),
@@ -2101,11 +2114,17 @@ class TestUtils {
     if (!result.passed || cells.length === 0 || typeof xfails === "string") {
       return result;
     }
+    // One resolution per cell: `catalogName` reads the catalog, and doing
+    // it inside the pair loop would read it for every (marker, cell) pair
+    const cellNames = cells.map((cell) => ({
+      name: TestUtils.catalogName(cell.target),
+      mode: cell.mode,
+    }));
     const stray = xfails.find(
       (xfail) =>
-        !cells.some(
+        !cellNames.some(
           (cell) =>
-            TestUtils.catalogName(cell.target) === xfail.target &&
+            cell.name === xfail.target &&
             (xfail.mode === undefined || cell.mode === xfail.mode),
         ),
     );

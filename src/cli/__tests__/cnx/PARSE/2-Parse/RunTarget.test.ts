@@ -5,12 +5,34 @@
 import { describe, it, expect } from "vitest";
 import RunTarget from "../../../../../cnx/PARSE/2-Parse/RunTarget";
 import TargetCatalogFile from "../../../../TargetCatalogFile";
+import TargetDescriptions from "../../../../../cnx/PARSE/2-Parse/TargetDescriptions";
+import TargetCatalogParser from "../../../../../cnx/PARSE/2-Parse/TargetCatalogParser";
 import type ITargetDirective from "../../../../../cnx/types/ITargetDirective";
 import type ITargetDescription from "../../../../../cnx/types/ITargetDescription";
 import type IPlatformIOProject from "../../../../../cnx/types/IPlatformIOProject";
 import NodeFileSystem from "../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 
 const catalog = TargetCatalogFile.targets(NodeFileSystem.instance);
+const catalogText = NodeFileSystem.instance.readFile(
+  TargetCatalogFile.locate(NodeFileSystem.instance),
+);
+
+/**
+ * The shipped catalog as one fixed machine reads it, so a case that depends
+ * on `host` resolving -- or not -- does not depend on the machine running it
+ */
+const catalogOn = (machine: string) =>
+  TargetDescriptions.catalog(
+    TargetCatalogParser.parse(catalogText),
+    "test",
+    machine,
+  );
+
+// The machine the helpers below stand in for: `host` resolving (or not)
+// is one fixed machine's fact here, not the runner's -- on a machine the
+// catalog has no row for, these fixtures would assert different results.
+const pinnedMachine = "linux-x64";
+const pinnedCatalog = catalogOn(pinnedMachine);
 
 /** A file that declares `#pragma target <name>` at `line`, or nothing */
 function file(sourcePath: string, name?: string, line = 1) {
@@ -21,7 +43,12 @@ function file(sourcePath: string, name?: string, line = 1) {
 }
 
 function resolve(files: ReturnType<typeof file>[], option?: string) {
-  return RunTarget.resolve({ option, catalog, files });
+  return RunTarget.resolve({
+    option,
+    catalog: pinnedCatalog,
+    buildMachinePlatform: pinnedMachine,
+    files,
+  });
 }
 
 describe("RunTarget.resolve", () => {
@@ -174,7 +201,8 @@ describe("RunTarget.resolve", () => {
 
     function resolveInline(...files: ITargetDirective[][]) {
       return RunTarget.resolve({
-        catalog,
+        catalog: pinnedCatalog,
+        buildMachinePlatform: pinnedMachine,
         files: files.map((directives, i) => ({
           sourcePath: `f${i}.cnx`,
           directives,
@@ -338,7 +366,8 @@ describe("RunTarget.resolve", () => {
       extra: { option?: string; pioEnv?: string; pragma?: string } = {},
     ) {
       return RunTarget.resolve({
-        catalog,
+        catalog: pinnedCatalog,
+        buildMachinePlatform: pinnedMachine,
         platformio,
         option: extra.option,
         pioEnv: extra.pioEnv,
@@ -356,6 +385,28 @@ describe("RunTarget.resolve", () => {
         name,
         source: "platformio",
       });
+    });
+
+    it("names the machine a native environment has no row for (E0510)", () => {
+      // `platform = native` maps to `host`, so this rung reaches the state
+      // `#pragma target host` reaches on a machine no row describes -- and
+      // says the same thing: which machine, and how to add its row. It used
+      // to get the generic board help, which cannot name either.
+      const target = RunTarget.resolve({
+        catalog: catalogOn("win32-x64"),
+        buildMachinePlatform: "win32-x64",
+        platformio: project([native]),
+        files: [file("main.cnx")],
+      });
+      expect(target.kind === "rejected" && target.errors).toEqual([
+        expect.objectContaining({
+          message:
+            "error[E0510]: platformio.ini environment 'native' builds board '(none)', which is not a known target",
+          helpText: expect.stringContaining(
+            "'host' names the catalog row for the build machine, and no row's host_platform is this machine's ('win32-x64')",
+          ),
+        }),
+      ]);
     });
 
     it("rejects an unmapped board when it decides (E0510)", () => {
@@ -479,5 +530,105 @@ describe("RunTarget.resolve", () => {
         );
       }
     });
+  });
+});
+
+// ADR-049: `host` names the catalog row whose host_platform is the build
+// machine's. Each catalog here is read as a fixed machine reads it, so the
+// cases do not depend on the machine running them.
+describe("RunTarget.resolve and the build machine", () => {
+  const arm = catalogOn("linux-arm64");
+
+  function resolveOn(
+    targets: ReadonlyMap<string, ITargetDescription>,
+    machine: string,
+    files: ReturnType<typeof file>[],
+    option?: string,
+  ) {
+    return RunTarget.resolve({
+      option,
+      catalog: targets,
+      buildMachinePlatform: machine,
+      files,
+    });
+  }
+
+  it("resolves host to this machine's row, keeping the name it was given", () => {
+    expect(
+      resolveOn(arm, "linux-arm64", [file("main.cnx")], "host"),
+    ).toMatchObject({
+      kind: "resolved",
+      name: "host",
+      description: arm.get("linux-aarch64"),
+      isBuildMachine: true,
+    });
+  });
+
+  it("treats the machine's row as the build machine by any of its names", () => {
+    expect(
+      resolveOn(arm, "linux-arm64", [file("main.cnx", "linux-aarch64")]),
+    ).toMatchObject({ name: "linux-aarch64", isBuildMachine: true });
+  });
+
+  it("does not treat another machine's row as the build machine", () => {
+    expect(
+      resolveOn(arm, "linux-arm64", [file("main.cnx")], "linux-x86_64"),
+    ).toMatchObject({ name: "linux-x86_64", isBuildMachine: false });
+  });
+
+  it("does not treat an inline description as the build machine, even with its facts", () => {
+    const row = arm.get("linux-aarch64")!;
+    const directives: ITargetDirective[] =
+      TargetDescriptions.PLATFORM_FACTS.map((key, index) => ({
+        key,
+        values: [String(row[key as keyof ITargetDescription])],
+        line: index + 1,
+        column: 0,
+      }));
+    expect(
+      resolveOn(arm, "linux-arm64", [{ sourcePath: "main.cnx", directives }]),
+    ).toMatchObject({ kind: "resolved", isBuildMachine: false });
+  });
+
+  it.each([
+    ["the option", [file("main.cnx")], "host"],
+    ["a pragma", [file("main.cnx", "host")], undefined],
+  ])(
+    "rejects host from %s on a machine no row describes, naming the machine (E0510)",
+    (_from, files, option) => {
+      const target = resolveOn(
+        catalogOn("darwin-arm64"),
+        "darwin-arm64",
+        files,
+        option,
+      );
+      expect(target).toMatchObject({ kind: "rejected", absent: false });
+      expect(target.kind === "rejected" && target.errors).toEqual([
+        expect.objectContaining({
+          message: expect.stringContaining("error[E0510]"),
+          helpText: expect.stringContaining(
+            "'host' names the catalog row for the build machine, and no row's host_platform is this machine's ('darwin-arm64')",
+          ),
+        }),
+      ]);
+      // The help must name the route that works from another machine: a
+      // row plus a compiler whose probe describes it. "Name the target"
+      // alone lands the user in E0516.
+      expect(
+        target.kind === "rejected" && target.errors[0]?.helpText,
+      ).toContain("CNX_CROSS_COMPILER");
+    },
+  );
+
+  it("keeps the plain E0510 help for any other unknown name", () => {
+    const target = resolveOn(
+      catalogOn("darwin-arm64"),
+      "darwin-arm64",
+      [file("main.cnx")],
+      "hots",
+    );
+    expect(target.kind === "rejected" && target.errors[0]?.helpText).toMatch(
+      /^Known targets: .* Names match exactly \(ADR-049\)\.$/,
+    );
   });
 });

@@ -43,6 +43,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   constant is judged across the member: `IC8[0, w] <- 0x100` stores 0 in a `u8` member at any
   width. The message says what was stored.
 
+- **`host` names the catalog row for the machine you build on** (ADR-049, schema version 3).
+  The catalog describes build machines as ordinary rows, `linux-x86_64` and `linux-aarch64`,
+  each with a `host_platform`, and `host` names the one matching the running machine. It was
+  one row describing x86-64 Linux, so on AArch64 Linux, where plain `char` is unsigned, it
+  stated a false fact and the target matrix's probe refused to run. On a machine no row
+  describes, `host` is E0510, naming the machine's platform. A build machine no row describes
+  — macOS, Windows — used to get the x86-64 Linux row whatever it ran on, and loses it now,
+  `host`, `#pragma target host` and PlatformIO's `platform = native` alike: until a row names
+  that machine, name a catalog row explicitly and give the run a compiler that describes it
+  (`CNX_CROSS_COMPILER`, accepted only when #1542's data-model probe agrees with the row).
+  A diagnostic names the target as the program did, so it reads `host` on every machine.
+
 ### Fixed
 
 - **An array copied into a declaration is copied, whatever names its type** (ADR-035, Issue
@@ -76,6 +88,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A header declares no struct for an unsized `string` parameter** (#2160). A function taking a
   `string` with no capacity made its header emit `typedef struct string string;` beside the
   `const char*` it declares the parameter as.
+
+- **A critical section on a non-Cortex-M ARM core stops at cnx's `#error`** (ADR-050). The
+  interrupt wrappers' ARM branch was selected by `__arm__` or `__ARM_ARCH`, which AArch64 and
+  32-bit Cortex-A and Cortex-R compilers also define, so they took the PRIMASK code and the
+  assembler rejected it (`unknown mnemonic 'cpsid'`). The branch now requires the M profile
+  (`__ARM_ARCH_PROFILE == 'M'`), and any other core reaches the wrappers' `#error`.
+- **A configured compiler is checked for plain-`char` signedness** (ADR-049). The probe of
+  `--configured-compiler` compared the integer widths and endianness, identical on the catalog's
+  two Linux rows, so an x86-64 `gcc` was accepted for `--target linux-aarch64` and cnx read a
+  C header through a compiler whose plain `char` the row does not describe. GCC and Clang define
+  `__CHAR_UNSIGNED__` exactly when plain `char` is unsigned, so the probe reads that macro too
+  and rejects the mismatch. The probe measures the build the project configures: a
+  `compile_commands.json` that sets plain-`char` signedness with `-fsigned-char` or
+  `-funsigned-char` — including GCC's negated spellings, last option winning —
+  contributes that option to the configured compiler's probe argv, as the database
+  already contributes its defines and search paths, so a project setting its signedness
+  by flag is no longer rejected by its own probe. The option travels only with
+  the driver the database names: each flag is recorded for the driver of the
+  command that set it, so in a mixed C/C++ database another driver's flag
+  never answers for the probing one — `CNX_CROSS_COMPILER` drops the flag
+  when it names a different compiler binary, and keeps it when it repeats
+  the same one, including one spelled differently: the override counts as
+  the same compiler when both names resolve to one binary, the bare name
+  found along `PATH` the absolute path the database wrote — and at a tool
+  that runs the compiler its invoked name names (ccache's compiler-named
+  links), when the compilers it would run are one: each name is looked
+  up the way ccache looks it up -- in its non-empty `CCACHE_PATH` where
+  set, `PATH` otherwise, its own links skipped -- and the compilers
+  found are one. One clang is one compiler too, unless the two names
+  select a different target (a target triple) or driver mode (C++).
+  A lookup or selection that decides nothing drops the flag.
 
 ## [0.4.1] - 2026-11-29
 

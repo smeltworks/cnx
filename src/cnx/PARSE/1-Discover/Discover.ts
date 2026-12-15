@@ -2,6 +2,7 @@ import { basename, dirname, join, resolve } from "node:path";
 
 import Installation from "./Installation";
 import type ITargetCatalogFile from "./types/ITargetCatalogFile";
+import CompilerIdentity from "./CompilerIdentity";
 import CppEntryPointScanner from "./CppEntryPointScanner";
 import DependencyGraph from "./DependencyGraph";
 import FileDiscovery from "./FileDiscovery";
@@ -41,6 +42,7 @@ import type IFileIncludes from "./types/IFileIncludes";
 import type ISourceGraph from "./types/ISourceGraph";
 import CnxSourcePath from "../../utils/CnxSourcePath";
 import IncludePath from "../../utils/IncludePath";
+import BuildMachine from "../../utils/BuildMachine";
 import CrossCompilerVariable from "./CrossCompilerVariable";
 
 /** The configuration a run's discovery reads. */
@@ -438,6 +440,17 @@ class Discover {
     // directory each `.cnx` is in, where they would be generated beside it
     const written = (paths: ReadonlyMap<string, IOutputPaths>) =>
       files.writeOutputToDisk ? paths : new Map<string, IOutputPaths>();
+    // The compiler the headers are read with: `CNX_CROSS_COMPILER`, else the
+    // compile database's. The signedness flag belongs to the database's
+    // command line: it describes the driver that line names, so it travels
+    // with that driver — an override naming the SAME compiler keeps the
+    // flag (it is still the same compiler's build), and only a replacement
+    // naming a DIFFERENT one brings its own defaults instead (#1542 ruling
+    // 10). "Same compiler" is a binary question, not a spelling one:
+    // `/usr/bin/arm-none-eabi-gcc` and `arm-none-eabi-gcc` are one compiler
+    // two ways, so `CompilerIdentity` answers it by resolved path, falling
+    // back to exact spelling when a name resolves to no file.
+    const crossCompiler = CrossCompilerVariable.compiler(process.env);
     return Discover._frozen({
       cnxFiles: files.cnxFiles,
       headerFiles: files.headerFiles,
@@ -470,8 +483,18 @@ class Discover {
         platformio: this.anchor.projectRoot
           ? PlatformIOIni.read(this.anchor.projectRoot, this.fs, process.env)
           : null,
-        configuredCompiler:
-          CrossCompilerVariable.compiler(process.env) ?? this.anchor.compiler,
+        configuredCompiler: crossCompiler ?? this.anchor.compiler,
+        charFlag:
+          crossCompiler === null ||
+          (this.anchor.compiler !== null &&
+            CompilerIdentity.sameBinary(
+              crossCompiler,
+              this.anchor.compiler,
+              process.env,
+              this.fs,
+            ))
+            ? this.anchor.charFlag
+            : null,
       },
       writeOutputToDisk: files.writeOutputToDisk,
       outputs,
@@ -493,10 +516,17 @@ class Discover {
     });
   }
 
-  /** ADR-049: the catalog this compiler ships, found by `Installation` */
+  /**
+   * ADR-049: the catalog this compiler ships, found by `Installation`, and the
+   * machine the run is on, which settles the row `host` names
+   */
   private _targetCatalog(): ITargetCatalogFile {
     const path = Installation.catalog(this.fs);
-    return { path, text: this.fs.readFile(path) };
+    return {
+      path,
+      text: this.fs.readFile(path),
+      buildMachinePlatform: BuildMachine.platform(),
+    };
   }
 
   /**

@@ -1,6 +1,7 @@
 /**
  * ADR-049: a target is a complete description of the platform facts the
- * language depends on (schema version 1).
+ * language depends on (the schema the catalog's `TARGET_SCHEMA_VERSION`
+ * names).
  *
  * The keys are spelled exactly as the catalog's `struct TargetDescription`
  * members and as the description pragmas, so one name means one fact in all
@@ -46,6 +47,12 @@ interface ITargetDescription {
   readonly toolchain_triple?: string;
   /** As `toolchain_triple` */
   readonly toolchain_cpu?: string;
+  /**
+   * The build machine this row describes, as `<os>-<cpu>` in Node's names
+   * (`linux-arm64`). The name `host` denotes the row whose value is the
+   * running machine's; never changes the program's meaning (ADR-049).
+   */
+  readonly host_platform?: string;
 }
 
 export default ITargetDescription;
