@@ -20,6 +20,7 @@ import IPreprocessOptions from "./types/IPreprocessOptions";
 import ToolchainDetector from "./ToolchainDetector";
 import ExecFailure from "../../../utils/ExecFailure";
 import type IPreprocessCacheEntry from "./types/IPreprocessCacheEntry";
+import type IStandIn from "./types/IStandIn";
 import IFileSystem from "../../../types/IFileSystem";
 import LineMarkers from "./LineMarkers";
 import PreprocessCache from "./PreprocessCache";
@@ -424,11 +425,10 @@ class Preprocessor implements IHeaderPreprocessor {
     try {
       let missing = first.missing;
       for (let round = 0; round < STAND_IN_ROUNDS; round++) {
-        this.writeEmpty(made, names.length, missing);
         names.push(...missing);
-        const standIns = names.map((_, index) =>
-          MissingHeaderStandIns.searched(made, index),
-        );
+        const placed = MissingHeaderStandIns.placed(made, round, names);
+        this.writeEmpty(placed);
+        const standIns = placed.map((standIn) => standIn.searched);
         const listing = await this.listing(
           toolchain,
           filePath,
@@ -458,26 +458,14 @@ class Preprocessor implements IHeaderPreprocessor {
     }
   }
 
-  /**
-   * An empty file for each of `names`, inside `made`, in a root of its own:
-   * the names read empty before them hold the roots below `first`
-   */
-  private writeEmpty(
-    made: string,
-    first: number,
-    names: readonly string[],
-  ): void {
-    names.forEach((name, offset) => {
-      const index = first + offset;
-      for (const directory of MissingHeaderStandIns.directoriesFor(
-        made,
-        index,
-        name,
-      )) {
+  /** The empty file each of `placed` is read as */
+  private writeEmpty(placed: readonly IStandIn[]): void {
+    for (const standIn of placed) {
+      for (const directory of standIn.directories) {
         this.writer.directory(directory);
       }
-      this.writer.file(MissingHeaderStandIns.fileFor(made, index, name), "");
-    });
+      this.writer.file(standIn.file, "");
+    }
   }
 
   /**

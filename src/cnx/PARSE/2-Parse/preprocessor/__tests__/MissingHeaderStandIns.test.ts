@@ -4,44 +4,66 @@ import { describe, expect, it } from "vitest";
 import MissingHeaderStandIns from "../MissingHeaderStandIns";
 
 const made = join(sep, "made");
-const root = join(made, "0");
-const searched = MissingHeaderStandIns.searched(made, 0);
+
+/** Where the only name placed, in the first round, is read */
+const placedAlone = (name: string) =>
+  MissingHeaderStandIns.placed(made, 0, [name])[0];
 
 describe("MissingHeaderStandIns", () => {
-  it("searches a directory inside a root of each name's own", () => {
-    expect(searched.startsWith(root + sep)).toBe(true);
-    expect(MissingHeaderStandIns.searched(made, 1)).toBe(
-      join(made, "1", searched.slice(root.length + 1)),
-    );
+  it("places each name in a root of its own, inside the round's directory", () => {
+    const placed = MissingHeaderStandIns.placed(made, 2, ["Gone", "Gone/x.h"]);
+
+    expect(placed.map((standIn) => standIn.searched)).toEqual([
+      join(made, "2", "0"),
+      join(made, "2", "1"),
+    ]);
+    expect(placed.map((standIn) => standIn.file)).toEqual([
+      join(made, "2", "0", "Gone"),
+      join(made, "2", "1", "Gone", "x.h"),
+    ]);
   });
 
   it("makes each directory a name passes through, inside its root", () => {
-    expect(
-      MissingHeaderStandIns.directoriesFor(made, 0, "a/../../x.h"),
-    ).toEqual([searched, join(searched, "a"), searched, join(searched, "..")]);
-    expect(MissingHeaderStandIns.fileFor(made, 0, "a/../../x.h")).toBe(
-      join(searched, "..", "x.h"),
-    );
+    const standIn = placedAlone("a/../../x.h");
+    const root = join(made, "0", "0");
+    const searched = join(root, "0");
+
+    expect(standIn.searched).toBe(searched);
+    expect(standIn.directories).toEqual([
+      searched,
+      join(searched, "a"),
+      searched,
+      root,
+    ]);
+    expect(standIn.file).toBe(join(root, "x.h"));
   });
 
-  it("reaches its root with as many levels as the searched directory is deep", () => {
-    const name = `${"../".repeat(8)}x.h`;
+  it("searches every root as deep as the furthest any name climbs", () => {
+    const climb = `${"../".repeat(40)}x.h`;
+    const placed = MissingHeaderStandIns.placed(made, 0, ["near.h", climb]);
+    const chain = Array.from({ length: 40 }, () => "0");
 
-    expect(MissingHeaderStandIns.canStandIn([name], null)).toBe(true);
-    expect(MissingHeaderStandIns.directoriesFor(made, 0, name).at(-1)).toBe(
-      root,
-    );
-    expect(MissingHeaderStandIns.fileFor(made, 0, name)).toBe(
-      join(root, "x.h"),
-    );
+    expect(MissingHeaderStandIns.canStandIn([climb], null)).toBe(true);
+    expect(placed.map((standIn) => standIn.searched)).toEqual([
+      join(made, "0", "0", ...chain),
+      join(made, "0", "1", ...chain),
+    ]);
+    expect(placed[1].file).toBe(join(made, "0", "1", "x.h"));
+  });
+
+  it("names the chain what no name spells, so none lands on it", () => {
+    // `../0` would land on the searched directory were the chain named `0`
+    const standIn = placedAlone("../0");
+
+    expect(MissingHeaderStandIns.canStandIn(["../0"], null)).toBe(true);
+    expect(standIn.searched).toBe(join(made, "0", "0", "1"));
+    expect(standIn.file).toBe(join(made, "0", "0", "0"));
   });
 
   it.each([
-    ["climbs out of its root", `${"../".repeat(9)}x.h`],
     ["names the directory it is searched from", "."],
     ["ends with a separator", "Gone/"],
     ["ends by climbing", "a/.."],
-    ["climbs back to the directory it is searched from", "../7"],
     ["lands on a directory it passes through", "a/../a"],
   ])("refuses a name that %s", (_, name) => {
     expect(MissingHeaderStandIns.canStandIn([name], null)).toBe(false);
@@ -51,29 +73,30 @@ describe("MissingHeaderStandIns", () => {
     ["passes through a directory and back", "a/../b.h"],
     ["spells the directory it is in", "./x.h"],
     ["doubles a separator", "a//b.h"],
+    ["climbs further than any fixed depth", `${"../".repeat(64)}x.h`],
   ])("admits a name that %s", (_, name) => {
     expect(MissingHeaderStandIns.canStandIn([name], null)).toBe(true);
   });
 
   it.skipIf(sep === "\\")(
-    "counts a backslash as part of a name where it is not a separator",
+    "keeps a name with a backslash inside its root where it is no separator",
     () => {
-      // One directory, then sixteen levels up: past its root
+      // One directory, then sixteen levels up
       const oneDirectory = String.raw`a\b\c\d\e\f\g\h`;
       const name = `${oneDirectory}/${"../".repeat(16)}x.h`;
+      const standIn = placedAlone(name);
+      const root = join(made, "0", "0");
 
-      expect(MissingHeaderStandIns.canStandIn([name], null)).toBe(false);
+      expect(standIn.searched).toBe(
+        join(root, ...Array.from({ length: 15 }, () => "0")),
+      );
+      expect(standIn.file).toBe(join(root, "x.h"));
     },
   );
 
-  it.each([
-    ["directoriesFor", MissingHeaderStandIns.directoriesFor],
-    ["fileFor", MissingHeaderStandIns.fileFor],
-  ])("%s refuses a name canStandIn rules out", (_, place) => {
-    for (const name of [`${"../".repeat(9)}x/y.h`, "."]) {
-      expect(() => place(made, 0, name)).toThrow(
-        "Internal: canStandIn admits a name only where it lands on a file inside its root",
-      );
-    }
+  it("refuses to place a name canStandIn rules out", () => {
+    expect(() => placedAlone(".")).toThrow(
+      "Internal: canStandIn admits a name only where it lands on a file inside its root",
+    );
   });
 });

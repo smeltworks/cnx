@@ -1,6 +1,7 @@
 import { isAbsolute, join, sep } from "node:path";
 
 import invariant from "../../../utils/invariant";
+import type IStandIn from "./types/IStandIn";
 
 /**
  * Owner decision 1 (2026-12-14, #2602): a missing include in the cnx program
@@ -11,42 +12,27 @@ import invariant from "../../../utils/invariant";
  * for the rest of that run, so a `__has_include` of its name is true there.
  *
  * The compiler run makes the empty files in a new directory only this user
- * can write. Each name has a root of its own inside it and a directory inside
- * that (`searched`), searched after every real directory (`-idirafter`), only
- * on the run that needs it. A header added later is found ahead of its
- * stand-in, and the run that asks which of the program's own includes are
- * found (E0972) never sees one. Two names never share a root, so `<Gone>` and
- * `<Gone/Inner.h>` are both read: the compiler skips a directory, or a file
- * where it needs a directory, and searches the next root. This decides which
- * names may be read so, and where.
+ * can write. Each name has a root of its own inside it, and a directory below
+ * that root (`IStandIn.searched`) is searched after every real directory
+ * (`-idirafter`), only on the run that needs it. A header added later is
+ * found ahead of its stand-in, and the run that asks which of the program's
+ * own includes are found (E0972) never sees one. Two names never share a
+ * root, so `<Gone>` and `<Gone/Inner.h>` are both read: the compiler skips a
+ * directory, or a file where it needs a directory, and searches the next
+ * root. The searched directory sits as deep below its root as the furthest
+ * any name climbs with `..`, so every name lands inside its root, in a chain
+ * of directories whose name no listed name spells.
  */
 class MissingHeaderStandIns {
   /** The start of each directory's name, under the system's temporary one */
   static readonly PREFIX = "cnx-missing-headers-";
 
   /**
-   * How many directories inside its root the searched one sits, so that a
-   * name climbing out of it with `..` still lands inside the root
-   */
-  private static readonly DEPTH = 8;
-
-  /** The directories from a root down to the searched one */
-  private static readonly CHAIN = Array.from(
-    { length: MissingHeaderStandIns.DEPTH },
-    (_, level) => `${level}`,
-  );
-
-  /** The directory the compiler searches for the `index`th name read empty */
-  static searched(made: string, index: number): string {
-    return join(made, `${index}`, ...MissingHeaderStandIns.CHAIN);
-  }
-
-  /**
    * Whether every one of `names`, as the compiler lists them, can be read as
-   * an empty file. Each must be a relative name that lands on a file inside
-   * its root (`walk`); an absolute name is searched nowhere. None may be a
-   * name `ownText` includes itself, which is the program's own include (E0972)
-   * and not a header's.
+   * an empty file. Each must be a relative name some file can have: an
+   * absolute name is searched nowhere, and none can have a name that ends
+   * where a directory is (`walk`). None may be a name `ownText` includes
+   * itself, which is the program's own include (E0972) and not a header's.
    */
   static canStandIn(names: readonly string[], ownText: string | null): boolean {
     if (names.length === 0) return false;
@@ -57,51 +43,88 @@ class MissingHeaderStandIns {
     return names.every(
       (name) =>
         !isAbsolute(name) &&
-        MissingHeaderStandIns.walk(name) !== null &&
-        !own.has(name),
+        !own.has(name) &&
+        MissingHeaderStandIns.walk(
+          name,
+          MissingHeaderStandIns.chainFor([name]),
+        ) !== null,
     );
   }
 
-  /** Each directory the empty file for the `index`th name, `name`, needs */
-  static directoriesFor(made: string, index: number, name: string): string[] {
-    return MissingHeaderStandIns.landing(name).directories.map((directory) =>
-      join(made, `${index}`, ...directory),
-    );
+  /**
+   * Where each of `names` is read as an empty file, in the order given, in
+   * the `round`th directory inside `made`: a round places every name again,
+   * since a name it adds can climb further than the ones before it
+   */
+  static placed(
+    made: string,
+    round: number,
+    names: readonly string[],
+  ): IStandIn[] {
+    const chain = MissingHeaderStandIns.chainFor(names);
+    return names.map((name, index) => {
+      const landing = MissingHeaderStandIns.walk(name, chain);
+      invariant(
+        landing !== null,
+        "canStandIn admits a name only where it lands on a file inside its root",
+      );
+      const root = join(made, `${round}`, `${index}`);
+      return {
+        searched: join(root, ...chain),
+        directories: landing.directories.map((directory) =>
+          join(root, ...directory),
+        ),
+        file: join(root, ...landing.file),
+      };
+    });
   }
 
-  /** Where the empty file for the `index`th name, `name`, is written */
-  static fileFor(made: string, index: number, name: string): string {
-    return join(made, `${index}`, ...MissingHeaderStandIns.landing(name).file);
+  /**
+   * The directories from a root down to the one searched for `names`: as
+   * many as the furthest any of them climbs, each named what none of them
+   * spells, so no name lands on one
+   */
+  private static chainFor(names: readonly string[]): string[] {
+    const spelled = new Set(names.flatMap(MissingHeaderStandIns.segmentsOf));
+    let link = 0;
+    while (spelled.has(`${link}`)) link++;
+    const depth = Math.max(0, ...names.map(MissingHeaderStandIns.climbs));
+    return Array.from({ length: depth }, () => `${link}`);
   }
 
-  /** Where `name` lands, which `canStandIn` admits only when it can */
-  private static landing(name: string): {
-    readonly directories: readonly string[][];
-    readonly file: readonly string[];
-  } {
-    const landing = MissingHeaderStandIns.walk(name);
-    invariant(
-      landing !== null,
-      "canStandIn admits a name only where it lands on a file inside its root",
-    );
-    return landing;
+  /** How many levels above the directory it is searched from `name` reaches */
+  private static climbs(name: string): number {
+    let level = 0;
+    let lowest = 0;
+    for (const segment of MissingHeaderStandIns.segmentsOf(name)) {
+      if (segment === "..") {
+        level--;
+      } else if (segment !== "." && segment !== "") {
+        level++;
+      }
+      lowest = Math.min(lowest, level);
+    }
+    return -lowest;
   }
 
   /**
    * Where the compiler lands opening `name` from the searched directory, as
-   * the segments below its root: every directory it needs, the searched one
-   * first, then each its name passes through, and its file. The compiler
-   * opens a name as spelled and a path resolves one segment at a time, so
-   * `a/../x.h` needs `a`. Every path is built from these segments, never by
-   * joining the name, so none is outside the root whatever the name spells.
-   * Null when no empty file can be read so: the name climbs out of the root,
-   * or it ends where a directory is (`.`, `Gone/`, `a/..`, `../7`).
+   * the segments below its root, `chain` down: every directory it needs, the
+   * searched one first, then each its name passes through, and its file. The
+   * compiler opens a name as spelled and a path resolves one segment at a
+   * time, so `a/../x.h` needs `a`. Every path is built from these segments,
+   * never by joining the name, so none is outside the root whatever the name
+   * spells. Null when the name climbs out of the root, or ends where a
+   * directory is, which no file can: `.`, `Gone/`, `a/..`, `a/../a`.
    */
-  private static walk(name: string): {
+  private static walk(
+    name: string,
+    chain: readonly string[],
+  ): {
     readonly directories: readonly string[][];
     readonly file: readonly string[];
   } | null {
-    const position = [...MissingHeaderStandIns.CHAIN];
+    const position = [...chain];
     const directories = [[...position]];
     const segments = MissingHeaderStandIns.segmentsOf(name);
     const last = segments.pop() ?? "";
@@ -118,12 +141,9 @@ class MissingHeaderStandIns {
     const key = (segmentsOfPath: readonly string[]): string =>
       JSON.stringify(segmentsOfPath);
     const directoriesThere = new Set(
-      [
-        ...MissingHeaderStandIns.CHAIN.map((_, level) =>
-          MissingHeaderStandIns.CHAIN.slice(0, level),
-        ),
-        ...directories,
-      ].map(key),
+      [...chain.map((_, level) => chain.slice(0, level)), ...directories].map(
+        key,
+      ),
     );
     const namesADirectory = last === "" || last === "." || last === "..";
     return namesADirectory || directoriesThere.has(key(file))

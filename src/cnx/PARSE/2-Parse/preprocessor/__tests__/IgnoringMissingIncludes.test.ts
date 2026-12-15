@@ -158,13 +158,25 @@ describe.skipIf(!available)(
       },
     );
 
-    it.each([
-      ["an absolute name", "/cnx-no-such-directory/gone.h"],
-      ["a name climbing past the directory made", `${"../".repeat(9)}gone.h`],
-    ])("stays an error for %s", async (_, name) => {
-      const path = header("h.h", `#include "${name}"\nint x;\n`);
+    it("stays an error for an absolute name (#2754)", async () => {
+      const path = header(
+        "h.h",
+        '#include "/cnx-no-such-directory/gone.h"\nint x;\n',
+      );
 
       expect((await preprocessor(false).preprocess(path)).success).toBe(false);
+    });
+
+    it("is read as an empty file however far its name climbs", async () => {
+      const path = header(
+        "h.h",
+        `#include "${"../".repeat(12)}cnx-gone-far.h"\n#include "../gone_near.h"\nint x;\n`,
+      );
+
+      const result = await preprocessor(false).preprocess(path);
+
+      expect(result.success).toBe(true);
+      expect(result.content).toContain("int x;");
     });
 
     it("reaches a miss only an empty file's __has_include leads to", async () => {
@@ -226,8 +238,8 @@ describe.skipIf(!available)(
       "writes nothing outside the directory made for a name with a backslash",
       async () => {
         // On this platform `a\b\c\d\e\f\g\h` is one directory, not eight,
-        // so the sixteen `..` after it climb out of the directory made and
-        // name `dir`'s own victim.h from the root
+        // so the sixteen `..` after it climb fifteen levels: from the root,
+        // they name `dir`'s own victim.h. Its empty file is inside its root
         const victim = header("victim.h", "int keep;\n");
         mkdirSync(join(dir, "sub"));
         const oneDirectory = String.raw`a\b\c\d\e\f\g\h`;
@@ -236,7 +248,7 @@ describe.skipIf(!available)(
 
         const result = await preprocessor(false).preprocess(path);
 
-        expect(result.success).toBe(false);
+        expect(result.success).toBe(true);
         expect(readFileSync(victim, "utf8")).toBe("int keep;\n");
       },
     );
@@ -302,13 +314,8 @@ describe.skipIf(!available)(
       );
     });
 
-    it("does not keep a run it could not read empty", async () => {
-      // A name climbing past the directory made, which names `dir`'s own
-      // `gone_parent.h` from the root: where it would be found if added is
-      // not recorded
-      mkdirSync(join(dir, "sub"));
-      const name = `${"../".repeat(9)}${dir.slice(1)}/gone_parent.h`;
-      const path = header("sub/h.h", `#include "${name}"\nint x;\n`);
+    /** `path` preprocessed twice, each with its own cache, `between` run between */
+    const twice = async (path: string, between: () => void) => {
       const run = async () => {
         const runCache = new PreprocessCache(dir, fs);
         const result = await testPreprocessor(
@@ -321,11 +328,38 @@ describe.skipIf(!available)(
       };
 
       const before = await run();
-      header("gone_parent.h", "int parent;\n");
-      const after = await run();
+      between();
+      return { before, after: await run() };
+    };
+
+    it("does not keep a run it could not read empty", async () => {
+      // An absolute name (#2754): where it would be found is not recorded
+      const path = header(
+        "h.h",
+        `#include "${join(dir, "gone_parent.h")}"\nint x;\n`,
+      );
+
+      const { before, after } = await twice(path, () =>
+        header("gone_parent.h", "int parent;\n"),
+      );
 
       expect(before.success).toBe(false);
       expect(after.success).toBe(true);
+    });
+
+    it("finds a far-climbing name once it is added, on a warm run", async () => {
+      // From `sub`, twelve levels up is the root: the name is `dir`'s own
+      mkdirSync(join(dir, "sub"));
+      const name = `${"../".repeat(12)}${dir.slice(1)}/gone_parent.h`;
+      const path = header("sub/h.h", `#include "${name}"\nint x;\n`);
+
+      const { before, after } = await twice(path, () =>
+        header("gone_parent.h", "int parent;\n"),
+      );
+
+      expect(before.success).toBe(true);
+      expect(before.content).not.toContain("int parent;");
+      expect(after.content).toContain("int parent;");
     });
 
     it.skipIf(avr === null)(

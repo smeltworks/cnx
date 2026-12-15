@@ -150,23 +150,23 @@ npm link
 
 ```bash
 # Transpile to C (output alongside input file)
-cnx examples/teensy4/blink.cnx
+cnx examples/nucleo-f446re/blink.cnx
 
 # Explicit output path
-cnx examples/teensy4/blink.cnx -o blink.c
+cnx examples/nucleo-f446re/blink.cnx -o blink.c
 
 # Parse only (syntax check)
-cnx examples/teensy4/blink.cnx --parse
+cnx examples/nucleo-f446re/blink.cnx --parse
 
 # Output as C++ (.cpp)
-cnx examples/teensy4/blink.cnx --cpp
+cnx examples/nucleo-f446re/blink.cnx --cpp
 
 # Target platform (ADR-049). Every program names exactly one target: a
 # `#pragma target` in the source, this option, "target" in cnx.config.json,
 # or a PlatformIO environment's board. `cnx --help` lists the known targets.
 # Upgrading: a program that names none is now error E0515, so an existing
 # project adds one of these -- "target" in cnx.config.json covers every file.
-cnx examples/teensy4/blink.cnx --target teensy41
+cnx examples/nucleo-f446re/blink.cnx --target stm32f4
 
 # Separate output directories for code and headers
 cnx src/main.cnx -o build/src --header-out build/include

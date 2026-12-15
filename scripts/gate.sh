@@ -108,7 +108,7 @@ run_check "CLI Tests"         "test:cli"                 npm run test:cli
 # fixtures green and this check passing. Deleting first turns "did not write"
 # into a missing file, which both this assertion and `working tree clean` catch.
 run_check "CLI Tests"         "cli smoke" \
-  bash -c 'rm -f examples/teensy4/blink.c examples/teensy4/blink.h && node dist/index.js examples/teensy4/blink.cnx && test -f examples/teensy4/blink.c && test -f examples/teensy4/blink.h'
+  bash -c 'rm -f examples/nucleo-f446re/blink.c examples/nucleo-f446re/blink.h && node dist/index.js examples/nucleo-f446re/blink.cnx && test -f examples/nucleo-f446re/blink.c && test -f examples/nucleo-f446re/blink.h'
 # #2563: deletes dist/ and runs the harness from there. Every other check
 # that runs the harness has a bundle already, as every CI job does. This
 # check leaves a freshly built bundle behind for the checks after it.
