@@ -534,20 +534,14 @@ class CPointerArgumentCheck {
 
   /**
    * The C type of what an argument hands over: a cnx value's, a header
-   * object's (#1978), or a struct a header's call returns. Null for any other
-   * header value that is no object, such as the pointer a call returns: C
+   * object's (#1978), or a struct a header's call returns. Null for a value
+   * cnx gives no C type, such as the pointer a header's call returns: C
    * passes it as it is.
    */
   private objectTypeOf(arg: TExpression): string | null {
-    const typed = OperandTyper.typeOf(arg, this.context);
-    if (
-      typed?.form.kind === "foreign" &&
-      !MutArgument.isWritable(arg, this.context) &&
-      (typed.typeName === null || !this.isStruct(typed.typeName))
-    ) {
-      return null;
-    }
-    return CPointerArgumentAnalyzer.cTypeOf(typed);
+    return CPointerArgumentAnalyzer.cTypeOf(
+      OperandTyper.typeOf(arg, this.context),
+    );
   }
 
   /**
