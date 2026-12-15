@@ -42,3 +42,7 @@
        help: C compares no struct (ADR-024): compare the fields you mean, as `p.x = q.x`.
 73:24 error[E0971]: 'p' is a struct Point, compared with '='; C compares no struct
        help: C compares no struct (ADR-024): compare the fields you mean, as `p.x = q.x`.
+89:21 error[E0971]: 'held' is a CPoint pointer, written where a struct cpoint goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+90:12 error[E0971]: 'made' is a struct cpoint, written where a CPoint pointer goes; a struct converts to no other type
+       help: A struct converts to no other type (ADR-024): read the field you mean, as `point.x`.

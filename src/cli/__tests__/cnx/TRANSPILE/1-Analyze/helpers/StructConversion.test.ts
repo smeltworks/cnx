@@ -24,6 +24,8 @@ const HEADER = [
   "extern CPoint shared_point;",
   "CPoint make_cpoint(void);",
   "Dev *dev_open(void);",
+  "CPoint *cpoint_get(void);",
+  "uint8_t *bytes_get(void);",
   "#endif",
   "",
 ].join("\n");
@@ -279,6 +281,23 @@ describe("E0971: what is not a struct conversion", () => {
     expect(found).toEqual([]);
   });
 
+  // #895: a C function's `T*` result held as a `T` makes it a `T*`
+  it("treats a variable C holds through a pointer as the pointer it is", async () => {
+    const found = await e0971(
+      inFunction([
+        "mut CPoint held <- cpoint_get();",
+        "held <- cpoint_get();",
+        "CPoint made <- make_cpoint();",
+        "CPoint copy <- held;",
+        "held <- made;",
+      ]),
+    );
+    expect(found).toEqual([
+      "error[E0971]: 'held' is a CPoint pointer, written where a struct cpoint goes; a struct holds only a struct of its own type",
+      "error[E0971]: 'made' is a struct cpoint, written where a CPoint pointer goes; a struct converts to no other type",
+    ]);
+  });
+
   it("does not judge a C++ class, whose constructors may convert", async () => {
     const found = await errorsOf(
       "E0971",
@@ -286,6 +305,24 @@ describe("E0971: what is not a struct conversion", () => {
       "meters.hpp",
     );
     expect(found).toEqual([]);
+  });
+});
+
+describe("E0969: a variable C holds through a pointer is no number", () => {
+  it("takes no number, and is none where it is read", async () => {
+    const found = await errorsOf(
+      "E0969",
+      inFunction([
+        "mut u8 bytes <- bytes_get();",
+        "bytes <- 5;",
+        "u8 first <- bytes;",
+        "bytes <- bytes_get();",
+      ]),
+    );
+    expect(found.map((error) => error.message)).toEqual([
+      "error[E0969]: '5' is an integer, written where a u8 pointer goes; cnx makes no pointer from a number",
+      "error[E0969]: 'bytes' is a u8 pointer, written where a u8 goes; cnx makes no number from a pointer",
+    ]);
   });
 });
 

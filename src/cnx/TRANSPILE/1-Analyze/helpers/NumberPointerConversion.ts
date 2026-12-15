@@ -145,7 +145,7 @@ class NumberPointerConversion {
    * so: ADR-046's `FILE c_file <- fopen(...)`, or one a C function returning
    * `T*` initializes. The one answer its declaration was emitted from.
    */
-  private static declaredPointer(
+  static declaredPointer(
     typed: IOperandType,
     context: IAnalysisContext,
   ): Omit<IHeldPointer, "holder"> | null {
@@ -215,14 +215,31 @@ class NumberPointerConversion {
       : null;
   }
 
-  /** How a message says a number lands at a C handle: `written where a Dev handle goes` */
-  static atHandle(handle: string): string {
-    return `written where a ${handle} handle goes`;
+  /**
+   * The C pointer a place holds, as a message names it: a handle
+   * (`Dev handle`), or a variable C holds through a pointer though cnx
+   * spells its type without one (`uint8_t pointer`, #895 and ADR-046).
+   * Null for every other place, a number's included.
+   */
+  static pointerPlace(
+    typed: IOperandType | null,
+    context: IAnalysisContext,
+  ): Omit<IHeldPointer, "holder"> | null {
+    const handle = NumberPointerConversion.handleOf(typed, context);
+    if (handle !== null) return { text: `${handle} handle`, declared: handle };
+    return typed === null
+      ? null
+      : NumberPointerConversion.declaredPointer(typed, context);
+  }
+
+  /** How a message says a value lands at a place: `written where a Dev handle goes` */
+  static writtenAt(place: string): string {
+    return `written where a ${place} goes`;
   }
 
   /**
    * E0969: a number where C takes a pointer; `where` says how it got there,
-   * as `atHandle` or a C pointer parameter's phrase does, and `declaredAt`
+   * as `writtenAt` or a C pointer parameter's phrase does, and `declaredAt`
    * is where C declares the pointer: the handle's type, or the function
    */
   static numberAtPointer(

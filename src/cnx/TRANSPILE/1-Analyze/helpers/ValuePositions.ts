@@ -132,12 +132,26 @@ class ValuePositionWalk {
     this.stored(declaration.initializer);
     const type = declaration.type;
     // ADR-044 (#2602): a bounded declaration is a bounded place
-    const destination = OperandTyper.withOverflow(
+    const written = OperandTyper.withOverflow(
       OperandTyper.typeOfDeclaration(declaration, this.context),
       declaration.modifiers.overflow,
       declaration.modifiers.overflowBounds,
       this.context,
     );
+    // The place is the variable declared, so a check that asks what C holds
+    // it as reads the one answer its declaration is emitted from: a
+    // `Full held <- full_get();` is a `Full*` (#895)
+    const destination =
+      written === null
+        ? null
+        : {
+            ...written,
+            binding: this.context.program.declarationOf(
+              this.context.sourceFile,
+              declaration.name,
+              declaration.nameSpan,
+            ),
+          };
     this.place(
       declaration.initializer,
       {

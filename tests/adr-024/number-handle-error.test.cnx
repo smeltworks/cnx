@@ -48,6 +48,11 @@ void write(u32 wide) {
     bool headerNone <- shared_dev = DEV_NONE;
     u32 fromCall <- dev_open();
     bool callNone <- dev_open() = DEV_NONE;
+    // #895: a C function's `uint8_t*` result held as a u8 is a pointer, so no
+    // number goes into it, and it is no number where it is read
+    mut u8 bytes <- bytes_get();
+    bytes <- 5;
+    u8 first <- bytes;
     // Controls: a handle from C, a handle copied, a number into a number,
     // two handles compared, two numbers compared
     Dev copied <- dev_open();
@@ -56,4 +61,5 @@ void write(u32 wide) {
     bool same <- handle = copied;
     bool counted <- count = 4;
     use(handle);
+    bytes <- bytes_get();
 }

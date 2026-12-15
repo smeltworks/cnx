@@ -751,10 +751,16 @@ class IntegerConversionCheck {
       : StructConversion.outOfStruct(value, place, this.context);
   }
 
-  /** How a message names a place a struct does not convert to: `u32`, `Dev handle` */
+  /**
+   * How a message names a place a struct does not convert to: `u32`,
+   * `Dev handle`, or `Full pointer` for a variable C holds through a pointer
+   */
   private placeName(destination: IOperandType): string | null {
-    const handle = NumberPointerConversion.handleOf(destination, this.context);
-    if (handle !== null) return `${handle} handle`;
+    const pointer = NumberPointerConversion.pointerPlace(
+      destination,
+      this.context,
+    );
+    if (pointer !== null) return pointer.text;
     return IntegerConversionCheck.isScalar(destination)
       ? IntegerConversionCheck.landingOf(destination).type
       : null;
@@ -765,11 +771,16 @@ class IntegerConversionCheck {
     value: TExpression,
     destination: IOperandType,
   ): boolean {
-    const handle = NumberPointerConversion.handleOf(destination, this.context);
-    const numberType = IntegerConversionCheck.isScalar(destination)
-      ? IntegerConversionCheck.landingOf(destination).type
-      : null;
-    if (handle === null && numberType === null) return false;
+    // A place C holds a pointer in is no number, whatever cnx spells it as
+    const pointer = NumberPointerConversion.pointerPlace(
+      destination,
+      this.context,
+    );
+    const numberType =
+      pointer === null && IntegerConversionCheck.isScalar(destination)
+        ? IntegerConversionCheck.landingOf(destination).type
+        : null;
+    if (pointer === null && numberType === null) return false;
     const found = NumberPointerConversion.landing(value).flatMap((leaf) => {
       const typed = OperandTyper.typeOf(leaf, this.context);
       const number = NumberPointerConversion.numberName(
@@ -777,13 +788,13 @@ class IntegerConversionCheck {
         typed,
         this.context,
       );
-      if (handle !== null && number !== null) {
+      if (pointer !== null && number !== null) {
         return [
           NumberPointerConversion.numberAtPointer(
             leaf,
             number,
-            NumberPointerConversion.atHandle(handle),
-            BindingSite.ofCName(handle, this.context),
+            NumberPointerConversion.writtenAt(pointer.text),
+            BindingSite.ofCName(pointer.declared, this.context),
             this.context,
           ),
         ];

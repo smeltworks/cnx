@@ -83,4 +83,11 @@ void write(u32 wide) {
     Flags flags <- 0;
     u8 raw <- flags;
     take(copied);
+    // #895: a C function's `CPoint*` result held as a CPoint is a pointer, so
+    // it is no struct where it is read, and holds no struct
+    mut CPoint held <- cpoint_get();
+    CPoint unheld <- held;
+    held <- made;
+    // Control: a pointer goes into it
+    held <- cpoint_get();
 }

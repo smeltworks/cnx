@@ -39,7 +39,10 @@ const COMPARED_HELP =
 class StructConversion {
   /**
    * The struct a value or a place is, by the name 2.1 settled for it. Null
-   * for any other type, an array of structs, a bitmap, and a C++ class.
+   * for any other type, an array of structs, a bitmap, a C++ class, and a
+   * variable C holds through a pointer though cnx spells it as the struct
+   * (`Full held <- full_get();` is a `Full*`, #895): a pointer goes into
+   * it, and it is a pointer where it is read.
    */
   static structOf(
     typed: IOperandType | null,
@@ -49,6 +52,9 @@ class StructConversion {
     if (typed === null || name === null) return null;
     if (typed.dimensions.length > 0) return null;
     if (typed.bitmapTypeName !== null) return null;
+    if (NumberPointerConversion.declaredPointer(typed, context) !== null) {
+      return null;
+    }
     if (context.symbols.knownBitmaps.has(name)) return null;
     const cpp = context.symbolTable.getCppSymbol(name);
     if (cpp?.kind === "class" || cpp?.kind === "struct") return null;

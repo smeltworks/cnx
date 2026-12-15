@@ -12,4 +12,5 @@ typedef struct cpoint CAlias;
 extern CPoint shared_point;
 
 CPoint make_cpoint(void);
+CPoint *cpoint_get(void);
 #endif

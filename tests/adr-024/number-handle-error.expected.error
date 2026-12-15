@@ -44,3 +44,7 @@
        help: A pointer converts to no number (ADR-024). Where C needs a pointer as a number, do it in a C wrapper.
 50:34 error[E0969]: 'DEV_NONE' is C's null pointer, compared with a C pointer (Dev*); cnx does not create a null pointer
        help: A header's pointer is C's: cnx creates no null pointer to compare it with (ADR-046). Where it may be null, check it in a C wrapper.
+54:13 error[E0969]: '5' is an integer, written where a u8 pointer goes; cnx makes no pointer from a number
+       help: A number converts to no pointer (ADR-024). Pass an object of the type the pointer points to, or a handle a C function returned.
+55:16 error[E0969]: 'bytes' is a u8 pointer, written where a u8 goes; cnx makes no number from a pointer
+       help: A pointer converts to no number (ADR-024). Where C needs a pointer as a number, do it in a C wrapper.
