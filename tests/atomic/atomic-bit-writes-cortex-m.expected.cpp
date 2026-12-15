@@ -17,7 +17,7 @@ static_assert(sizeof(float) == 4, "Float bit indexing requires 32-bit float");
 static_assert(sizeof(double) == 8, "Float bit indexing requires 64-bit double");
 
 // ADR-050: Platform-portable IRQ wrappers for critical sections
-#if defined(__arm__) || defined(__ARM_ARCH)
+#if defined(__ARM_ARCH_PROFILE) && (__ARM_ARCH_PROFILE == 'M')
 // ARM platforms (including ARM Arduino like Teensy 4.x, Due, Zero)
 // Provide inline assembly PRIMASK access to avoid CMSIS header dependencies
 __attribute__((always_inline)) static inline uint32_t __cnx_get_PRIMASK(void) {

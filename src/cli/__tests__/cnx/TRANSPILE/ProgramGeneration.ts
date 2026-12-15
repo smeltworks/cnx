@@ -7,6 +7,7 @@ import SymbolRegistry from "../../../../cnx/PARSE/3-Declare/SymbolRegistry";
 import Program from "../../../../cnx/PARSE/4-Resolve/Program";
 import TargetCatalogFile from "../../../TargetCatalogFile";
 import RunTarget from "../../../../cnx/PARSE/2-Parse/RunTarget";
+import BuildMachine from "../../../../cnx/utils/BuildMachine";
 import CodeGenWalker from "../../../../cnx/TRANSPILE/CodeGenWalker";
 import CodeGenerator from "../../../../cnx/TRANSPILE/3-Render/codegen/CodeGenerator";
 import CnxSourceParser from "../../../../cnx/PARSE/2-Parse/CnxSourceParser";
@@ -111,6 +112,7 @@ class ProgramGeneration {
       target: RunTarget.resolve({
         option: targetName,
         catalog: TargetCatalogFile.targets(NodeFileSystem.instance),
+        buildMachinePlatform: BuildMachine.platform(),
         files: [{ sourcePath, directives: [] }],
       }),
     });
@@ -188,6 +190,7 @@ class ProgramGeneration {
           defines: {},
           platformio: null,
           configuredCompiler: null,
+          charFlag: null,
         },
         includes: new Map([[sourcePath, includes]]),
         outputs: new Map([

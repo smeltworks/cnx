@@ -10,6 +10,7 @@ import CallbackAssignmentAnalyzer from "../CallbackAssignmentAnalyzer";
 import ValuePositions from "../helpers/ValuePositions";
 import settleSource from "./settleSource";
 import testAnalysisContext from "./testAnalysisContext";
+import TestResolvedTarget from "../../../types/__testUtils__/testResolvedTarget";
 
 const REGISTERS = `
 register GpioPort {
@@ -30,12 +31,10 @@ function analyze(body: string) {
   const program = settleSource(
     `${REGISTERS}\nvoid main() {\n${body}\n}\n`,
     state,
-    {
-      kind: "resolved",
-      name: "cortex-m7",
-      source: "pragma",
-      description: { pointer_bits: 32, int_bits: 32 } as ITargetDescription,
-    },
+    TestResolvedTarget.of(
+      { pointer_bits: 32, int_bits: 32 } as ITargetDescription,
+      { name: "cortex-m7" },
+    ),
   );
   const context = testAnalysisContext(state);
   return new CallbackAssignmentAnalyzer(context).analyze(

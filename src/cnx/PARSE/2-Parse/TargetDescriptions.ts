@@ -13,6 +13,7 @@
  */
 import TARGET_DESCRIPTION_FIELDS from "./TARGET_DESCRIPTION_FIELDS";
 import invariant from "../../utils/invariant";
+import BuildMachine from "../../utils/BuildMachine";
 import type ITargetCatalogEntry from "../../types/ITargetCatalogEntry";
 import type ITargetCatalogSource from "../../types/ITargetCatalogSource";
 import type ITargetDescription from "../../types/ITargetDescription";
@@ -20,7 +21,7 @@ import type ITargetFieldSpec from "./types/ITargetFieldSpec";
 import type TTargetFieldValue from "../../types/TTargetFieldValue";
 
 /** The catalog schema versions this compiler reads */
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 const DESCRIPTION_STRUCT = "TargetDescription";
 const ALIAS_STRUCT = "TargetAlias";
@@ -49,15 +50,19 @@ interface ICollected {
 
 class TargetDescriptions {
   /**
-   * The facts that define a platform: every schema field but the name and
-   * the optional toolchain fields. Two descriptions are one platform when
-   * these agree (`equal`), and they are what a program's description
-   * pragmas give (#1760 review: RunTarget spelled this rule a second time).
+   * The facts that define a platform: every schema field whose spec marks it
+   * one. Two descriptions are one platform when these agree (`equal`), and
+   * they are what a program's description pragmas give (#1760 review: RunTarget
+   * spelled this rule a second time).
+   *
+   * Filtered on `fact`, not on `optional`: the two coincide today, and
+   * `host_platform` landing on the right side by that accident is what made
+   * one flag stand for two questions.
    */
   static readonly PLATFORM_FACTS: readonly string[] = Object.entries(
     TARGET_DESCRIPTION_FIELDS,
   )
-    .filter(([field, spec]) => field !== "name" && !spec.optional)
+    .filter(([, spec]) => spec.fact)
     .map(([field]) => field);
 
   /**
@@ -67,7 +72,7 @@ class TargetDescriptions {
    */
   static readonly PLATFORM_TARGETS: ReadonlyMap<string, string> = new Map([
     ["atmelavr", "avr"],
-    ["native", "host"],
+    ["native", BuildMachine.TARGET],
   ]);
 
   /**
@@ -178,11 +183,11 @@ class TargetDescriptions {
   }
 
   /**
-   * Whether two descriptions describe the same platform: every required fact
+   * Whether two descriptions describe the same platform: every platform fact
    * equal, whatever the names. So an alias agrees with its target, and an
-   * inline description agrees with the catalog row it spells out. The
-   * toolchain fields are not compared -- they never change a program's
-   * meaning.
+   * inline description agrees with the catalog row it spells out. The fields
+   * that pick a compiler or name a build machine are not compared -- they
+   * never change a program's meaning, which is what makes them not facts.
    */
   static equal(a: ITargetDescription, b: ITargetDescription): boolean {
     return TargetDescriptions.PLATFORM_FACTS.every(
@@ -194,11 +199,14 @@ class TargetDescriptions {
 
   /**
    * Every name the catalog defines, aliases included, mapped to the
-   * description it denotes. Throws on any defect, listing all of them.
+   * description it denotes, and `host` to the row whose `host_platform` is
+   * `buildMachinePlatform` (`BuildMachine.platform()`), when one is. Throws on
+   * any defect, listing all of them.
    */
   static catalog(
     source: ITargetCatalogSource,
     path: string,
+    buildMachinePlatform: string,
   ): ReadonlyMap<string, ITargetDescription> {
     const errors = [...source.errors];
     TargetDescriptions.checkSchema(source, errors);
@@ -226,8 +234,19 @@ class TargetDescriptions {
       }
     }
 
+    const host = TargetDescriptions.buildMachineRow(
+      collected.descriptions,
+      buildMachinePlatform,
+      errors,
+    );
+    if (host) {
+      targets.set(BuildMachine.TARGET, host);
+    }
+
     for (const [platform, name] of TargetDescriptions.PLATFORM_TARGETS) {
-      if (!targets.has(name)) {
+      // `host` names a row only on a machine the catalog describes; on any
+      // other, naming it is the run's E0510, not an installation defect
+      if (name !== BuildMachine.TARGET && !targets.has(name)) {
         errors.push(
           `PlatformIO platform '${platform}' maps to '${name}', which the catalog does not name`,
         );
@@ -290,7 +309,36 @@ class TargetDescriptions {
     }
   }
 
-  /** Whether `name` may be defined: one pragma word, not defined before */
+  /**
+   * The row describing the build machine: the one whose `host_platform` is
+   * `buildMachine`, or undefined when none is. Two rows giving one
+   * `host_platform` would make `host` ambiguous, so that is a defect.
+   */
+  private static buildMachineRow(
+    descriptions: ReadonlyMap<string, ITargetDescription>,
+    buildMachinePlatform: string,
+    errors: string[],
+  ): ITargetDescription | undefined {
+    const byPlatform = new Map<string, ITargetDescription>();
+    for (const row of descriptions.values()) {
+      const platform = row.host_platform;
+      if (platform === undefined) continue;
+      const other = byPlatform.get(platform);
+      if (other) {
+        errors.push(
+          `'${other.name}' and '${row.name}' both give host_platform '${platform}', so '${BuildMachine.TARGET}' would name two rows`,
+        );
+      } else {
+        byPlatform.set(platform, row);
+      }
+    }
+    return byPlatform.get(buildMachinePlatform);
+  }
+
+  /**
+   * Whether `name` may be defined: one pragma word, not defined before, and
+   * not `host`, which names the build machine's row (ADR-049)
+   */
   private static claim(
     name: string,
     line: number,
@@ -299,6 +347,12 @@ class TargetDescriptions {
   ): boolean {
     if (!PRAGMA_WORD.test(name)) {
       errors.push(`line ${line}: '${name}' is not one pragma word`);
+      return false;
+    }
+    if (name === BuildMachine.TARGET) {
+      errors.push(
+        `line ${line}: '${name}' is reserved: it names the row whose host_platform is the build machine's`,
+      );
       return false;
     }
     if (collected.names.has(name)) {

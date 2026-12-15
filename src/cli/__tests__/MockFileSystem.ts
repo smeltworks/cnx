@@ -24,6 +24,9 @@ class MockFileSystem implements IFileSystem {
   /** In-memory directory storage */
   private readonly directories = new Set<string>();
 
+  /** In-memory symlink storage: link path -> target it points at */
+  private readonly links = new Map<string, string>();
+
   /** Track write operations for assertions */
   private writeLog: Array<{ path: string; content: string }> = [];
 
@@ -74,6 +77,22 @@ class MockFileSystem implements IFileSystem {
     this.files.set(path, content);
     this.fileMtimes.set(path, mtime ?? Date.now());
     // Auto-create parent directories
+    let dir = dirname(path);
+    while (dir && dir !== "/" && dir !== ".") {
+      this.directories.add(dir);
+      dir = dirname(dir);
+    }
+    return this;
+  }
+
+  /**
+   * Make `path` a symlink to `target`, as Debian's alternatives install
+   * `/usr/bin/cc` and `/usr/bin/gcc` pointing at one real compiler. Only
+   * `realpath` follows links: `exists`/`readFile` see the link itself, so a
+   * test that does not care about links models an installation without them.
+   */
+  addSymlink(path: string, target: string): this {
+    this.links.set(path, target);
     let dir = dirname(path);
     while (dir && dir !== "/" && dir !== ".") {
       this.directories.add(dir);
@@ -150,9 +169,18 @@ class MockFileSystem implements IFileSystem {
     this.writeLog.push({ path, content });
   }
 
+  // A symlink path exists whether or not its target does -- like POSIX,
+  // where a dangling link still answers `test -e`... except that POSIX
+  // `test -e` follows links; the port's `exists` is the existence of the
+  // NAME, which is what `PATH` lookup asks, and what a probe's spawn would
+  // ask too.
   exists(path: string): boolean {
     const normalized = this.normalizePath(path);
-    return this.files.has(normalized) || this.directories.has(normalized);
+    return (
+      this.files.has(normalized) ||
+      this.directories.has(normalized) ||
+      this.links.has(normalized)
+    );
   }
 
   isDirectory(path: string): boolean {
@@ -223,6 +251,29 @@ class MockFileSystem implements IFileSystem {
       throw new Error(`ENOENT: no such file or directory, stat '${path}'`);
     }
     return { mtimeMs: mtime };
+  }
+
+  /**
+   * Follow `addSymlink` links to the real path. Dangling (a link whose
+   * end was never added) and loops throw like the real port, so callers
+   * that catch get the same shape from both filesystems.
+   */
+  realpath(path: string): string {
+    const visited = new Set<string>();
+    let current = this.normalizePath(path);
+    while (this.links.has(current)) {
+      if (visited.has(current)) {
+        throw new Error(
+          `ELOOP: too many symbolic links encountered, realpath '${path}'`,
+        );
+      }
+      visited.add(current);
+      current = this.normalizePath(this.links.get(current) as string);
+    }
+    if (this.files.has(current) || this.directories.has(current)) {
+      return current;
+    }
+    throw new Error(`ENOENT: no such file or directory, realpath '${path}'`);
   }
 }
 
