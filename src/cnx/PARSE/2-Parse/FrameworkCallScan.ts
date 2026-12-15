@@ -267,18 +267,20 @@ class FrameworkCallScan {
    * before it makes it none; -1 for none
    */
   private declaratorAt(start: number, end: number): number {
-    for (let index = start; index < end; index++) {
-      if (this.text(index) !== "(") continue;
-      if (ATTRIBUTE_WORDS.has(this.text(index - 1))) {
-        index = this.closing(index);
-        continue;
+    let index = start;
+    while (index < end) {
+      if (this.text(index) !== "(") {
+        index++;
+      } else if (ATTRIBUTE_WORDS.has(this.text(index - 1))) {
+        index = this.closing(index) + 1;
+      } else {
+        const name = index - 1;
+        const named =
+          name >= start &&
+          this.tokens[name].name &&
+          !QUALIFIED_BEFORE.has(this.text(name - 1));
+        return named ? name : -1;
       }
-      const name = index - 1;
-      const named =
-        name >= start &&
-        this.tokens[name].name &&
-        !QUALIFIED_BEFORE.has(this.text(name - 1));
-      return named ? name : -1;
     }
     return -1;
   }
@@ -313,17 +315,19 @@ class FrameworkCallScan {
     let item: string[] = [];
     let previousNamed = false;
     let proven = false;
-    for (let index = open + 1; index <= close; index++) {
+    let index = open + 1;
+    while (index <= close) {
       const text = this.text(index);
       if (index === close || text === ",") {
         proven ||= item.length > 0 && item.every((word) => TYPE_ONLY.has(word));
         item = [];
         previousNamed = false;
+        index++;
         continue;
       }
       const closer = GROUP_CLOSER.get(text);
       if (closer !== undefined) {
-        index = this.closingOf(index, text, closer);
+        index = this.closingOf(index, text, closer) + 1;
         item.push(text);
         previousNamed = false;
         continue;
@@ -335,6 +339,7 @@ class FrameworkCallScan {
       proven ||= named && previousNamed;
       previousNamed = named && !OPERATOR_WORDS.has(text);
       item.push(text);
+      index++;
     }
     return proven;
   }
