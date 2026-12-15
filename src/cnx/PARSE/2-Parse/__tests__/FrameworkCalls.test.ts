@@ -139,6 +139,18 @@ describe("FrameworkCalls.read", () => {
     ).toBe(FrameworkCalls.NONE);
   });
 
+  it("says nothing when a file cannot be read, and runs nothing for it", async () => {
+    const host = services({
+      "main.cpp": preprocessed("main", "int main() { setup(); }"),
+    });
+    const gone = { ...source("gone"), text: null };
+
+    expect(
+      await FrameworkCalls.read([source("main"), gone], NAMES, host.services),
+    ).toBe(FrameworkCalls.NONE);
+    expect(host.ran).not.toContain("gone.cpp");
+  });
+
   it("says nothing when a run prints something else than the file", async () => {
     const host = services({
       "main.cpp": preprocessed("main", "int main() { setup(); }"),

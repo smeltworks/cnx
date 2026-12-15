@@ -18,8 +18,8 @@ const AT_ONCE = 8;
  * read by `FrameworkCallScan`. A header it includes, or a macro, can name a
  * function its own text does not, so every file is read.
  *
- * A file that cannot be preprocessed as the build does says nothing about
- * what it uses, and it may use any of the program's functions, so then the
+ * A file that cannot be read, or preprocessed as the build does, says
+ * nothing about what it uses, and it may use any of the program's functions, so then the
  * build says nothing at all: `NONE`.
  */
 class FrameworkCalls {
@@ -88,6 +88,7 @@ class FrameworkCalls {
   private async readOne(
     source: ICompileSource,
   ): Promise<IFrameworkCalls | null> {
+    if (source.text === null) return null;
     const args = CompileFlags.preprocessing(source);
     if (args === null) return null;
     const preprocessor = this.services.preprocessorFor({

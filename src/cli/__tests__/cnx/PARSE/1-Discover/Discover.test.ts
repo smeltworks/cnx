@@ -709,53 +709,52 @@ describe("Discover", () => {
   // database builds, which 1.1 reads so that no later pass reads the disk
   describe("the files the compile database builds", () => {
     function sourcesOf(files: MockFileSystem): ISourceGraph["compileSources"] {
-      fs = files.addFile("/proj/cnx.config.json", "{}").addFile(
-        "/proj/compile_commands.json",
-        JSON.stringify([
-          {
-            directory: "/proj",
-            file: "core/main.cpp",
-            command: "c++ -c core/main.cpp",
-          },
-          {
-            directory: "/proj",
-            file: "core/gone.cpp",
-            command: "c++ -c core/gone.cpp",
-          },
-          {
-            directory: "/proj",
-            file: "build/app.c",
-            command: "cc -c build/app.c",
-          },
-        ]),
-      );
+      const entry = (file: string) => ({
+        directory: "/proj",
+        file,
+        command: `cc -c ${file}`,
+      });
+      fs = files
+        .addFile("/proj/cnx.config.json", "{}")
+        .addFile(
+          "/proj/compile_commands.json",
+          JSON.stringify(
+            [
+              "core/main.cpp",
+              "core/gone.cpp",
+              "build/other.c",
+              "src/app.cpp",
+              "src/lib.c",
+            ].map(entry),
+          ),
+        );
+      // The run writes beside each source
+      const writing = { ...settings, outDir: "/proj/src" };
       return Discover.run(
         { kind: "files" },
-        RunAnchor.at(settings.input, null, settings, fs),
-        settings,
+        RunAnchor.at(writing.input, null, writing, fs),
+        writing,
         fs,
         [],
       ).graph.compileSources;
     }
 
-    it("carries each one's text, but no file it cannot read and none cnx generated", () => {
+    it("carries each one's text, null for one it cannot read, and none this run generates", () => {
+      const generated = `/**\n${GeneratedBanner.line("other.cnx")}\n */\nvoid setup(void) { }\n`;
       const sources = sourcesOf(
         project()
           .addFile("/proj/core/main.cpp", "int main() { setup(); }\n")
-          .addFile(
-            "/proj/build/app.c",
-            `/**\n${GeneratedBanner.line("app.cnx")}\n */\nvoid setup(void) { }\n`,
-          ),
+          .addFile("/proj/build/other.c", generated)
+          .addFile("/proj/src/app.cpp", "stale\n")
+          .addFile("/proj/src/lib.c", "stale\n"),
       );
 
-      expect(sources).toEqual([
-        {
-          file: "/proj/core/main.cpp",
-          directory: "/proj",
-          arguments: ["c++", "-c", "core/main.cpp"],
-          text: "int main() { setup(); }\n",
-        },
+      expect(sources.map((source) => [source.file, source.text])).toEqual([
+        ["/proj/core/main.cpp", "int main() { setup(); }\n"],
+        ["/proj/core/gone.cpp", null],
+        ["/proj/build/other.c", generated],
       ]);
+      expect(sources[0].arguments).toEqual(["cc", "-c", "core/main.cpp"]);
     });
 
     it("has none without a compile database", async () => {

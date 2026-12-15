@@ -32,9 +32,9 @@ import invariant from "../../utils/invariant";
 import IncludeDirectiveText from "../../utils/IncludeDirectiveText";
 import OutputExtensions from "../../utils/OutputExtensions";
 import type IOutputPaths from "./types/IOutputPaths";
+import type IByOutputMode from "./types/IByOutputMode";
 import ReadOnceFileSystem from "./ReadOnceFileSystem";
 import RunAnchor from "./RunAnchor";
-import CnxMarkerDetector from "./CnxMarkerDetector";
 import type ICompileSource from "./types/ICompileSource";
 import type IFileIncludes from "./types/IFileIncludes";
 import type ISourceGraph from "./types/ISourceGraph";
@@ -467,7 +467,7 @@ class Discover {
       writeOutputToDisk: files.writeOutputToDisk,
       outputs,
       targetCatalog: this._targetCatalog(),
-      compileSources: this._compileSources(),
+      compileSources: this._compileSources(outputs),
       run: {
         debugMode: this.settings.debugMode,
         parseOnly: this.settings.parseOnly ?? false,
@@ -485,24 +485,30 @@ class Discover {
   }
 
   /**
-   * ADR-015: each file the compile database builds, with its text, but those
-   * it cannot read and those cnx generated: what a generated file calls is
-   * what a cnx program called when it was generated
+   * ADR-015: each file the compile database builds, with its text, null for
+   * one it cannot read, but each this run generates, in either language:
+   * the run replaces its text. A file cnx generated for another program is
+   * compiled as it is, so it is one.
    */
-  private _compileSources(): ICompileSource[] {
-    const sources: ICompileSource[] = [];
-    for (const command of this.anchor.compileCommands) {
-      let text: string;
-      try {
-        text = this.fs.readFile(command.file);
-      } catch {
-        continue;
-      }
-      if (!CnxMarkerDetector.isCnxGenerated(text)) {
-        sources.push({ ...command, text });
-      }
+  private _compileSources(
+    outputs: IByOutputMode<ReadonlyMap<string, IOutputPaths>>,
+  ): ICompileSource[] {
+    const generated = new Set(
+      [...outputs.c.values(), ...outputs.cpp.values()].map((paths) =>
+        resolve(paths.source),
+      ),
+    );
+    return this.anchor.compileCommands
+      .filter((command) => !generated.has(resolve(command.file)))
+      .map((command) => ({ ...command, text: this._textOf(command.file) }));
+  }
+
+  private _textOf(path: string): string | null {
+    try {
+      return this.fs.readFile(path);
+    } catch {
+      return null;
     }
-    return sources;
   }
 
   /**

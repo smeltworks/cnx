@@ -41,8 +41,8 @@
   },
   {
     "directory": ".",
-    "command": "cc -c build/stale.c",
-    "file": "build/stale.c"
+    "command": "cc -c build/other.c",
+    "file": "build/other.c"
   },
   {
     "directory": ".",

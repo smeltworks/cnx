@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// This project's compile_commands.json builds core/gone.cpp, which is not
+// there to read. A file that cannot be read may call any of this program's
+// functions, so the build says nothing of what calls setup() and loop(): each
+// is an entry point, and loop() reads what nothing has defined, though
+// core/main.cpp calls setup() first.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 count;
+
+void setup() {
+    count <- 0;
+}
+
+void loop() {
+    count +<- 1; // ERROR E0381
+}

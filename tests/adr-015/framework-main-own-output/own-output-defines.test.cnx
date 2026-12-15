@@ -1,0 +1,21 @@
+// test-transpile-only
+// test-adr: 015
+// This project's compile_commands.json also builds the files this run
+// generates from this program, in C and in C++. The run replaces their text,
+// so neither is read: each defines setup() and loop(), which would make the
+// calls of core/main.cpp another setup()'s and another loop()'s. core/main.cpp
+// calls setup() once and then loop() again and again, so what setup()
+// defines is defined in loop().
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 count;
+
+void setup() {
+    count <- 0;
+}
+
+void loop() {
+    count +<- 1;
+}
