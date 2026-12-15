@@ -4,58 +4,59 @@
  *
  * Issue #1048: example .cnx files are not part of the integration suite, so
  * they silently rotted. The transpile check alone is not enough — codegen can
- * succeed yet emit C that does not compile, so we also compile-check the output.
- * Examples that pull in platform headers (e.g. <Arduino.h>) can't compile
- * standalone, so a *missing-header* error is tolerated; any other compile error
- * fails the test.
+ * succeed yet emit C that does not compile, so we also compile the output,
+ * with the compiler of the target the example names, as the fixture matrix
+ * does: a Cortex-M example compiled by the host's gcc fails on the CMSIS
+ * header it needs, which is a fact about the wrong compiler, not the example.
+ *
+ * An Arduino sketch is not checked here: it reads its framework's headers and
+ * its framework's main(), which this host-only job has neither of, so it
+ * could only pass by tolerating what it is missing (owner ruling, #2602).
+ * ADR-015's framework-main fixtures hold that case instead.
  */
 import { describe, it, expect } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, relative, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import Transpiler from "../../src/cli/Transpiler";
 import FileScanner from "../utils/FileScanner";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import TargetMatrix from "../TargetMatrix";
+import TestUtils from "../test-utils";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const examplesDir = join(repoRoot, "examples");
-const examples = FileScanner.findFiles(examplesDir, ".cnx").map(
-  (absolutePath) => [relative(repoRoot, absolutePath), absolutePath] as const,
-);
-
-const gccAvailable =
-  spawnSync("gcc", ["--version"], { encoding: "utf-8" }).status === 0;
+/** An Arduino sketch includes its framework's header */
+const ARDUINO_SKETCH = /^\s*#\s*include\s*<Arduino\.h>/m;
+const examples = FileScanner.findFiles(examplesDir, ".cnx")
+  .filter(
+    (absolutePath) => !ARDUINO_SKETCH.test(readFileSync(absolutePath, "utf-8")),
+  )
+  .map(
+    (absolutePath) => [relative(repoRoot, absolutePath), absolutePath] as const,
+  );
 
 /**
- * Compile-check one generated C file. Returns null on success (or a tolerated
- * missing-platform-header failure), or the gcc stderr on a real failure.
+ * Compile one generated C file with `target`'s compiler: null on success,
+ * else why it failed, which includes a target nothing compiles for
  */
-function compileCheck(cPath: string, includeDir: string): string | null {
-  const gcc = spawnSync(
-    "gcc",
-    [
-      "-fsyntax-only",
-      "-std=c99",
-      "-I",
-      join(repoRoot, "tests/include"),
-      "-I",
-      includeDir,
-      cPath,
-    ],
-    { encoding: "utf-8" },
+function compileCheck(
+  cPath: string,
+  includeDir: string,
+  target: string,
+): string | null {
+  const toolchain = TargetMatrix.toolchainFor(target);
+  if (typeof toolchain === "string") return toolchain;
+  const compiled = TestUtils.compileTranslationUnit(
+    cPath,
+    includeDir,
+    repoRoot,
+    "c",
+    toolchain,
+    false,
   );
-  if (gcc.status === 0) {
-    return null;
-  }
-  const errorLines = (gcc.stderr || "")
-    .split("\n")
-    .filter((line) => /error:/i.test(line));
-  const onlyMissingHeaders =
-    errorLines.length > 0 &&
-    errorLines.every((line) => /No such file or directory/.test(line));
-  return onlyMissingHeaders ? null : gcc.stderr;
+  return compiled.valid ? null : (compiled.message ?? "compile failed");
 }
 
 describe("examples transpile and compile cleanly (Issue #1048)", () => {
@@ -88,9 +89,8 @@ describe("examples transpile and compile cleanly (Issue #1048)", () => {
         .join("\n");
       expect(result.success, errorText).toBe(true);
 
-      if (!gccAvailable) {
-        return;
-      }
+      const target = result.target?.name;
+      expect(target, "the run reports the target it built for").toBeDefined();
 
       for (const fileResult of result.files) {
         if (!fileResult.code) {
@@ -102,7 +102,7 @@ describe("examples transpile and compile cleanly (Issue #1048)", () => {
         if (fileResult.headerCode) {
           writeFileSync(join(outDir, `${base}.h`), fileResult.headerCode);
         }
-        const failure = compileCheck(cPath, outDir);
+        const failure = compileCheck(cPath, outDir, target ?? "");
         expect(
           failure,
           `Generated C from ${base} does not compile:\n${failure}`,
