@@ -163,10 +163,16 @@ class ForeignTypeFacts {
     return lookup.getCSymbol(name) ?? lookup.getCppSymbol(name);
   }
 
-  /** A header struct, or an opaque (incomplete) one -- the one predicate */
+  /**
+   * A header struct, or an opaque (incomplete) one -- the one predicate. A
+   * struct a header writes with no name is one by its spelling (#2602): a
+   * parameter's has no other record, and no value can be passed to it
+   */
   private static isStruct(lookup: IForeignSymbolLookup, type: string): boolean {
     return (
-      lookup.isOpaqueType(type) || lookup.getStructFields(type) !== undefined
+      lookup.isOpaqueType(type) ||
+      lookup.getStructFields(type) !== undefined ||
+      AnonymousStructName.is(type)
     );
   }
 

@@ -9,7 +9,7 @@ mut i32 order;
 
 void main() {
     mut cstring c_first <- strstr(haystack, "o");
-    cstring c_last <- strrchr(haystack, 'o');
+    cstring c_last <- strrchr(haystack, (i16)'o');
     if (c_first != C_NULL) {
         if (c_last != C_NULL) {
             same <- c_first = c_last;

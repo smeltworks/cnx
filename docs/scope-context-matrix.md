@@ -764,6 +764,8 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
+- `adr-024/c-parameter-cpp-error.test.cnx`
+- `adr-024/c-parameter-int-avr-error.test.cnx`
 - `adr-024/cpp-namespace-alias-arithmetic.test.cnx`
 - `adr-024/cpp-typedef-arithmetic.test.cnx`
 - `adr-024/narrowing-cast-header-error.test.cnx`
@@ -919,6 +921,26 @@ Linked fixtures with no derivable context:
 | scope member       | warn      | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-024 E0963
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | ok     | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-024 E0965
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | ok     | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
 
 ## ADR-025
 
@@ -2578,8 +2600,6 @@ Linked fixtures with no derivable context:
 Linked fixtures with no derivable context:
 
 - `adr-071/c-callback-mut-match.test.cnx`
-- `adr-071/c-write-imported-direct-error.test.cnx`
-- `adr-071/c-write-imported-transitive-error.test.cnx`
 - `adr-071/callback-initializer-wiring.test.cnx`
 - `adr-071/const-keyword-imported-error.test.cnx`
 - `adr-071/cpp-constructed-member.test.cnx`
@@ -2902,7 +2922,7 @@ ADR declares a position table.
 | struct field assignment   | error    | ok (1)   |
 | compound assignment       | error    | ok (3)   |
 | return statement          | error    | ok (3)   |
-| call argument             | error    | ok (4)   |
+| call argument             | error    | ok (7)   |
 | array element initializer | error    | ok (2)   |
 | struct field initializer  | error    | ok (5)   |
 | ternary branch            | error    | ok (1)   |
@@ -2919,7 +2939,7 @@ ADR declares a position table.
 | struct field assignment   | error    | ok (2)   |
 | compound assignment       | error    | ok (4)   |
 | return statement          | error    | ok (8)   |
-| call argument             | error    | ok (7)   |
+| call argument             | error    | ok (8)   |
 | array element initializer | error    | ok (5)   |
 | struct field initializer  | error    | ok (6)   |
 | ternary branch            | error    | ok (5)   |

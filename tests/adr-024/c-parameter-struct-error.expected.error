@@ -1,0 +1,6 @@
+10:15 error[E0965]: struct initializer for 'Named' leaves out 'b'
+       help: Give every field of 'Named' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+10:23 error[E0963]: 'Named' has no field 'zz'
+       help: 'Named' declares: a, b.
+11:15 error[E0965]: struct initializer for 'Named' leaves out 'b'
+       help: Give every field of 'Named' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).

@@ -1,0 +1,17 @@
+// test-error
+// test-cpp-only
+// test-adr: 024
+// A C++ function's parameter is a call argument's destination (ADR-024):
+// 300 into uint8_t is E0868. CONTROL, both silent: a reference parameter,
+// whose argument binds rather than converts (#1764), and an overload set,
+// where C++ picks the parameter from the argument. Pinned to the ATmega328P,
+// where int is 16 bits, so typing the reference as a value would narrow.
+
+#pragma target atmega328p
+#include "c-parameter-cpp.hpp"
+
+void f(i32 wide) {
+    take_cpp_byte(300);
+    read_int(wide);
+    pick(300);
+}

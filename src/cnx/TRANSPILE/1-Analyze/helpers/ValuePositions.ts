@@ -13,6 +13,7 @@ import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
 import TypeResolver from "../../../utils/TypeResolver";
 import FunctionReference from "./FunctionReference";
+import CallParameter from "../../../utils/CallParameter";
 import StructInitializerType from "./StructInitializerType";
 import ConstantExpression from "./ConstantExpression";
 import TypeText from "../../../utils/TypeText";
@@ -388,7 +389,8 @@ class ValuePositionWalk {
       this.context,
       callAt,
     );
-    const param = callee?.parameters[index];
+    if (callee === null) return this.foreignParameter(chain, callAt, index);
+    const param = callee.parameters[index];
     if (param === undefined) {
       return { position: NO_TYPE, destination: null, callee };
     }
@@ -421,6 +423,56 @@ class ValuePositionWalk {
               overflowBounds: param.overflowBounds,
             },
       callee,
+    };
+  }
+
+  /**
+   * A C or C++ function's parameter (#2326): a destination as a header
+   * variable of its type is (ADR-024), when the call reaches one declaration
+   * that takes the argument as a value. A pointer is untyped there, as it is
+   * everywhere a header's type is read.
+   */
+  private foreignParameter(
+    chain: TPostfix,
+    callAt: number,
+    index: number,
+  ): {
+    position: IValuePosition;
+    destination: IOperandType | null;
+    callee: null;
+  } {
+    const call = chain.ops[callAt];
+    const name = CallParameter.stepAt(chain, callAt, this.context)?.callee;
+    const param =
+      name == null || call?.kind !== "call"
+        ? undefined
+        : CallParameter.destination(
+            name,
+            index,
+            this.context.symbolTable,
+            call.arguments.length,
+          );
+    const destination =
+      param === undefined
+        ? null
+        : ForeignTypeFacts.operandType(
+            param.baseType,
+            this.context.symbolTable,
+            OperandTyper.target(this.context),
+          );
+    if (param === undefined || destination === null) {
+      return { position: NO_TYPE, destination: null, callee: null };
+    }
+    return {
+      position: {
+        ...NO_TYPE,
+        ...ValuePositions.projected(param.baseType, destination, () => ({
+          isArray: false,
+          dimensions: [],
+        })),
+      },
+      destination,
+      callee: null,
     };
   }
 

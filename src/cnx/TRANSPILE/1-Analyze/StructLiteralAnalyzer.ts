@@ -66,7 +66,6 @@ import type IValuePositions from "../../types/IValuePositions";
 import IStructLiteralError from "./types/IStructLiteralError";
 import AnonymousStructName from "../../utils/AnonymousStructName";
 import UnnamedHolder from "../../utils/UnnamedHolder";
-import CallParameter from "../../utils/CallParameter";
 import type IValuePosition from "../../types/IValuePosition";
 import type IValueSite from "../../types/IValueSite";
 import type IAnalysisContext from "./types/IAnalysisContext";
@@ -164,10 +163,7 @@ class StructLiteralCheck {
     return true;
   }
 
-  /**
-   * Whether the position gives `init` a struct type with no name: the type
-   * it settles, or a C callee's parameter's, which 2.1 does not type
-   */
+  /** Whether the position gives `init` a struct type with no name */
   private typesUnnamed(
     init: TExpression,
     at: IValuePosition,
@@ -179,26 +175,7 @@ class StructLiteralCheck {
       init.span,
       this.context,
     );
-    if (candidates !== null) {
-      return candidates.some((name) => AnonymousStructName.is(name));
-    }
-    if (site.site.kind !== "argument") return false;
-    const callee = CallParameter.stepAt(
-      site.site.call,
-      site.site.op,
-      this.context,
-    )?.callee;
-    const call = site.site.call.ops[site.site.op];
-    if (callee == null || call?.kind !== "call") return false;
-    const parameter = CallParameter.declared(
-      callee,
-      site.site.argument,
-      this.context.symbolTable,
-      call.arguments.length,
-    );
-    return (
-      parameter !== undefined && AnonymousStructName.is(parameter.baseType)
-    );
+    return candidates?.some((name) => AnonymousStructName.is(name)) ?? false;
   }
 
   /** E0968: a whole array's list, whose elements' struct type has no name */
