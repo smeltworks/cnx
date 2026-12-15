@@ -3,12 +3,14 @@ import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
 import type IOperandType from "../types/IOperandType";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
+import ForeignTypeFacts from "./ForeignTypeFacts";
+
+/** What following a C or C++ header's typedefs asks of the symbols */
+type TTypedefLookup = Pick<IResolvedSymbols, "getCSymbol" | "getCppSymbol">;
 
 /** What reading a C type's identity asks of the symbols */
-type TTypeLookups = Pick<
-  IResolvedSymbols,
-  "getCSymbol" | "getStructTagForTypedef"
->;
+type TTypeLookups = TTypedefLookup &
+  Pick<IResolvedSymbols, "getStructTagForTypedef">;
 
 /** One spelling of a C type on its typedef chain */
 interface ITypeSpelling {
@@ -52,12 +54,13 @@ class CPointerParameter {
   /**
    * Each spelling a C type has, its typedefs followed: `text_t`, then the
    * `const char*` it names. The chain ends at a name that is no typedef, or
-   * one already seen. The one typedef walk every reader of a C pointer's
-   * type takes.
+   * one already seen. A C++ header's typedef or `using` alias is one too
+   * (Devin, #2746: `HandlerAlias**` read as no pointer to a `Handler`). The
+   * one typedef walk every reader of a C pointer's type takes.
    */
   static spellings(
     type: string,
-    symbols: Pick<IResolvedSymbols, "getCSymbol"> | null,
+    symbols: TTypedefLookup | null,
   ): ITypeSpelling[] {
     const found: ITypeSpelling[] = [];
     const seen = new Set<string>();
@@ -68,11 +71,11 @@ class CPointerParameter {
       const name = CPointerParameter.unqualified(text);
       if (symbols === null || seen.has(name)) return found;
       seen.add(name);
-      const symbol = symbols.getCSymbol(name);
+      const symbol = ForeignTypeFacts.foreignSymbol(symbols, name);
       if (symbol?.kind !== "type" || typeof symbol.type !== "string") {
         return found;
       }
-      typedefConst ||= symbol.isConst === true;
+      typedefConst ||= "isConst" in symbol && symbol.isConst === true;
       text = symbol.type;
     }
   }
@@ -82,10 +85,7 @@ class CPointerParameter {
    * `char*`, `char**`, or a `TaskHandle_t` declared `typedef struct Task*
    * TaskHandle_t`
    */
-  static isPointer(
-    type: string,
-    symbols: Pick<IResolvedSymbols, "getCSymbol"> | null,
-  ): boolean {
+  static isPointer(type: string, symbols: TTypedefLookup | null): boolean {
     return CPointerParameter.spellings(type, symbols).some((spelling) =>
       spelling.text.trim().endsWith("*"),
     );

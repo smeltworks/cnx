@@ -35,3 +35,24 @@ inline int32_t reopen(struct Device **slot) {
     *slot = device_open();
     return 4;
 }
+
+// A typedef of the callback type, and a handle whose struct tag is not its
+// typedef's name: both followed to the value's own type
+typedef Handler HandlerAlias;
+
+inline int32_t store_alias(HandlerAlias **slot) {
+    *slot = ignore;
+    return 5;
+}
+
+typedef struct sensor_tag Sensor;
+
+inline Sensor *sensor_open() {
+    static int32_t storage = 0;
+    return reinterpret_cast<Sensor *>(&storage);
+}
+
+inline int32_t sensor_reopen(struct sensor_tag **slot) {
+    *slot = sensor_open();
+    return 6;
+}

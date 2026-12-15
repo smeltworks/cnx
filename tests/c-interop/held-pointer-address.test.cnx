@@ -1,0 +1,16 @@
+// A value already a pointer goes by its address to a parameter one pointer
+// deeper whose type is its own, read through a typedef (`HandlerAlias **`)
+// or the struct tag a typedef names (`struct sensor_tag **`), and as written
+// to a parameter of its own type.
+#include "held-pointer-address.h"
+
+i32 keepAlias(mut Handler callback) {
+    return global.store_alias(callback);
+}
+
+i32 reopenSensor() {
+    mut Sensor sensor <- global.sensor_open();
+    i32 reopened <- global.sensor_reopen(sensor);
+    i32 peeked <- global.sensor_peek(sensor);
+    return reopened + peeked;
+}

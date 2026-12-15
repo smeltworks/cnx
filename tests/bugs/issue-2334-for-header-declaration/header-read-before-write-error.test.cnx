@@ -1,7 +1,8 @@
 // test-error
 // #2334: a `for` header's declaration is a local like any other, so its
 // read before it is written is E0381 (ADR-015): an integer at the condition
-// and the update, a pointer typedef in the body.
+// and the update, a pointer typedef in the body, and a global at a condition
+// and as a compound's target.
 #include "user-pointer-typedefs.h"
 
 mut u8 witness <- 0;
@@ -20,6 +21,18 @@ void handled() {
         if (h = first) {
             matched <- true;
         }
+    }
+}
+
+// A global is defined by a write, not by its zero storage: a `for` header's
+// condition reads one nothing has written, and a compound reads its target
+// before it writes it
+mut u8 unsetWitness;
+mut u32 unsetTotal;
+
+void unsetGlobals() {
+    for (mut u32 k <- 2; unsetWitness < 1; k +<- 1) {
+        unsetTotal +<- k;
     }
 }
 

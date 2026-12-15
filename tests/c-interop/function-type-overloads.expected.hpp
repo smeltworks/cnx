@@ -16,6 +16,7 @@ extern "C" {
 /* Function prototypes */
 int32_t relay(Handler *callback);
 int32_t keep(Handler *callback);
+int32_t keepAlias(Handler *callback);
 void noop(const int32_t value);
 
 #ifdef __cplusplus

@@ -128,6 +128,7 @@ describe("CArgumentAddress.formOf a value already a pointer (Devin, #2746)", () 
   const symbols = {
     getCSymbol: (name: string) =>
       name === "HandlerAlias" ? { kind: "type", type: "Handler" } : undefined,
+    getCppSymbol: () => undefined,
     getStructTagForTypedef: (name: string) =>
       name === "Dev" ? "_dev" : undefined,
   } as unknown as Parameters<typeof CArgumentAddress.formOf>[2];

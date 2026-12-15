@@ -12,6 +12,8 @@
 // overload takes `int**`, a callback took `&`, and C++ called the `void*`
 // overload; a C++ header's `typedef struct Device Device;` read `Device` as
 // `int`, so a handle reached neither its overload nor `struct Device **`.
+// A C++ typedef is followed as a C one is: `HandlerAlias **` and
+// `struct sensor_tag **` take the address of a `Handler` and a `Sensor`.
 #include "function-type-overloads.hpp"
 
 #include <stdint.h>
@@ -24,6 +26,10 @@ int32_t relay(Handler *callback) {
 // function type can be its argument, so it is compiled and not called
 int32_t keep(Handler *callback) {
     return store(&callback);
+}
+
+int32_t keepAlias(Handler *callback) {
+    return store_alias(&callback);
 }
 
 void noop(const int32_t value) {
@@ -42,6 +48,11 @@ int main(void) {
     const int32_t reopened = reopen(&device);
     if (reopened != 4) {
         return 4U;
+    }
+    Sensor* sensor = sensor_open();
+    const int32_t sensorReopened = sensor_reopen(&sensor);
+    if (sensorReopened != 6) {
+        return 5U;
     }
     return 0U;
 }

@@ -105,6 +105,24 @@ describe("CPointerParameter typedef chain (#2602)", () => {
     ]);
   });
 
+  it("follows a C++ header's typedef as a C one (Devin, #2746)", () => {
+    const table = typedefs();
+    table.addCppSymbol({
+      name: "HandleAlias",
+      unqualifiedName: "HandleAlias",
+      kind: "type",
+      sourceLanguage: ESourceLanguage.Cpp,
+      sourceFile: "cpp.hpp",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      type: "Alias",
+    });
+    expect(
+      CPointerParameter.spellings("HandleAlias", table).map((s) => s.text),
+    ).toEqual(["HandleAlias", "Alias", "TaskHandle", "struct Task *"]);
+    expect(CPointerParameter.isPointer("HandleAlias", table)).toBe(true);
+  });
+
   it("ends at a typedef it has seen, and at no symbol table", () => {
     expect(
       CPointerParameter.spellings("loop_a", typedefs()).map((s) => s.text),
