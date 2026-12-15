@@ -26,6 +26,7 @@ import PreprocessCache from "./PreprocessCache";
 import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
 import type ICompilerCandidate from "./types/ICompilerCandidate";
 import type IIncludeListing from "./types/IIncludeListing";
+import type IStandInWriter from "./types/IStandInWriter";
 import MissingHeaderStandIns from "./MissingHeaderStandIns";
 
 /** What one run of the compiler printed, and why it failed, if it did */
@@ -108,6 +109,7 @@ class Preprocessor implements IHeaderPreprocessor {
 
   /** Where each run is kept, so a warm run starts none (#1844) */
   private readonly cache: PreprocessCache | null;
+  private readonly writer: IStandInWriter;
 
   /** Each compiler a bare name was found as, when none was chosen */
   private readonly found: readonly ICompilerCandidate[];
@@ -122,6 +124,8 @@ class Preprocessor implements IHeaderPreprocessor {
     settings: {
       readonly headerFreeDirectory: string;
       readonly cache: PreprocessCache | null;
+      /** How an include a header makes that is found nowhere is read empty */
+      readonly writer: IStandInWriter;
       /** Each compiler the bare name was found as, when none was chosen */
       readonly found?: readonly ICompilerCandidate[];
     },
@@ -130,6 +134,7 @@ class Preprocessor implements IHeaderPreprocessor {
     this.toolchain = toolchain;
     this.headerFreeDirectory = settings.headerFreeDirectory;
     this.cache = settings.cache;
+    this.writer = settings.writer;
     this.found = settings.found ?? [];
 
     if (this.toolchain) {
@@ -414,7 +419,7 @@ class Preprocessor implements IHeaderPreprocessor {
   } | null> {
     const ownText = run.text?.content ?? null;
     if (!MissingHeaderStandIns.canStandIn(first.missing, ownText)) return null;
-    const made = this.fs.makeTemporaryDirectory(MissingHeaderStandIns.PREFIX);
+    const made = this.writer.temporaryDirectory(MissingHeaderStandIns.PREFIX);
     const standIns = MissingHeaderStandIns.searched(made);
     this.writeEmpty(made, first.missing);
     const names = [...first.missing];
@@ -445,7 +450,7 @@ class Preprocessor implements IHeaderPreprocessor {
       }
       return null;
     } finally {
-      this.fs.removeDirectory(made);
+      this.writer.deleteDirectory(made);
     }
   }
 
@@ -456,9 +461,9 @@ class Preprocessor implements IHeaderPreprocessor {
         made,
         name,
       )) {
-        this.fs.mkdir(directory, { recursive: true });
+        this.writer.directory(directory);
       }
-      this.fs.writeFile(MissingHeaderStandIns.fileFor(made, name), "");
+      this.writer.file(MissingHeaderStandIns.fileFor(made, name), "");
     }
   }
 

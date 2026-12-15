@@ -6,6 +6,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type IFileSystem from "../../../../../../cnx/types/IFileSystem";
 import Installation from "../../../../../../cnx/PARSE/1-Discover/Installation";
 import IToolchain from "../../../../../../cnx/PARSE/2-Parse/preprocessor/types/IToolchain";
+import type IStandInWriter from "../../../../../../cnx/PARSE/2-Parse/preprocessor/types/IStandInWriter";
+import Write from "../../../../../../cnx/WRITE/1-Write/Write";
 
 // We need to define our mock functions before vi.mock calls
 const mockExec = vi.fn();
@@ -54,10 +56,12 @@ import MockFileSystem from "../../../../MockFileSystem";
 function settingsFor(fs: IFileSystem): {
   readonly headerFreeDirectory: string;
   readonly cache: null;
+  readonly writer: IStandInWriter;
 } {
   return {
     headerFreeDirectory: Installation.headerFreeDirectory(fs),
     cache: null,
+    writer: Write.standInWriter(fs),
   };
 }
 

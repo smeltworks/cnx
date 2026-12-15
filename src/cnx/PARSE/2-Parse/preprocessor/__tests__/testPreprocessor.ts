@@ -4,6 +4,7 @@ import type IFileSystem from "../../../../types/IFileSystem";
 import Preprocessor from "../Preprocessor";
 import type PreprocessCache from "../PreprocessCache";
 import ToolchainDetector from "../ToolchainDetector";
+import Write from "../../../../WRITE/1-Write/Write";
 import type IToolchain from "../types/IToolchain";
 
 /** The host's gcc run, as the transpiler builds one for a `host` target (#1713) */
@@ -15,6 +16,7 @@ function testPreprocessor(
   return new Preprocessor(fs, toolchain, {
     headerFreeDirectory: Installation.headerFreeDirectory(fs),
     cache,
+    writer: Write.standInWriter(fs),
   });
 }
 
