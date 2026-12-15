@@ -11,7 +11,7 @@ import { availableParallelism } from "node:os";
 
 import ConcurrencyLimit from "../../utils/ConcurrencyLimit";
 import ExternalDeclarationOracle from "./preprocessor/ExternalDeclarationOracle";
-import HeaderSources from "./HeaderSources";
+import HeaderFileKeys from "./HeaderFileKeys";
 import MacroExpansions from "./MacroExpansions";
 import type IDiscoveredFile from "../1-Discover/types/IDiscoveredFile";
 import type TMacroExpansion from "../../types/TMacroExpansion";
@@ -110,11 +110,11 @@ class HeaderMacroDumps {
       readonly texts: ReadonlyMap<string, string>;
     },
   ): ReadonlyMap<string, ReadonlyMap<string, TMacroExpansion>> {
-    const real = HeaderSources.realPaths(headers.files);
-    const read = HeaderSources.resolvedKeys(slices, real);
+    const real = HeaderFileKeys.realPaths(headers.files);
+    const read = HeaderFileKeys.resolvedKeys(slices, real);
     const expanded = new Map<string, ReadonlyMap<string, TMacroExpansion>>();
     for (const file of headers.files) {
-      const slice = read.get(HeaderSources.keyOf(file.path, real));
+      const slice = read.get(HeaderFileKeys.keyOf(file.path, real));
       const text = headers.texts.get(file.path);
       if (slice !== undefined && text !== undefined) {
         expanded.set(file.path, MacroExpansions.of(text, slice));
