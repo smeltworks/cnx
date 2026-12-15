@@ -1,0 +1,30 @@
+15:16 error[E0969]: '0' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+18:18 error[E0969]: '0' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+21:12 error[E0969]: '0' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+27:37 error[E0969]: '0' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+32:16 error[E0969]: '0' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+33:14 error[E0969]: 'wide' is an integer, written where a Dev handle goes; cnx makes no pointer from a number
+       help: A number converts to no pointer (ADR-024). Pass an object of the type the pointer points to, or a handle a C function returned.
+34:14 error[E0969]: 'false' is a bool, written where a Dev handle goes; cnx makes no pointer from a number
+       help: A number converts to no pointer (ADR-024). Pass an object of the type the pointer points to, or a handle a C function returned.
+35:14 error[E0969]: 'DEV_NONE' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+36:19 error[E0969]: '0' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+37:29 error[E0969]: '0' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+38:8 error[E0969]: '0' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+39:20 error[E0969]: 'handle' is a Dev handle, written where a u32 goes; cnx makes no number from a pointer
+       help: A pointer converts to no number (ADR-024). Where the handle may be null, hold it in a `c_` variable and compare it with C_NULL (ADR-046).
+40:21 error[E0969]: 'handle' is a Dev handle, written where a u32 goes; cnx makes no number from a pointer
+       help: A pointer converts to no number (ADR-024). Where the handle may be null, hold it in a `c_` variable and compare it with C_NULL (ADR-046).
+41:18 error[E0969]: 'handle' is a Dev handle, written where a bool goes; cnx makes no number from a pointer
+       help: A pointer converts to no number (ADR-024). Where the handle may be null, hold it in a `c_` variable and compare it with C_NULL (ADR-046).
+42:22 error[E0969]: 'handle' is a Dev handle, written where a u32 goes; cnx makes no number from a pointer
+       help: A pointer converts to no number (ADR-024). Where the handle may be null, hold it in a `c_` variable and compare it with C_NULL (ADR-046).

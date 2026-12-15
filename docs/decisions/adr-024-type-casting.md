@@ -713,6 +713,25 @@ GpioPort GPIO(0x40000000);
 GPIO.DR <- 0xFF;  // Safe, typed register access
 ```
 
+A number and a C pointer do not convert into each other anywhere, with or
+without a cast (E0969). cnx holds a C pointer only as a handle a C function
+returned (ADR-030), and passes an object to a C function's pointer parameter
+by its address. A number written where a handle goes, or passed for a pointer
+parameter, is an error, and so is a handle written where a number goes. A
+number is a literal, a value of an integer, floating, Boolean, character or
+enum type, a bitmap, or a constant, a header's integer macro included. `0` is
+C's null pointer, which cnx does not create (ADR-046): take the handle from the
+C function that returns one, inside a function, and where a C function takes a
+null pointer, call it from a C wrapper.
+
+```cnx
+Dev none <- 0;              // ERROR E0969: C's null pointer
+dev_close(5);               // ERROR E0969: a number for a pointer parameter
+show(0);                    // ERROR E0969: C's null pointer for a char*
+Dev opened <- dev_open();   // OK: a handle from C
+u32 address <- (u32)opened; // ERROR E0969: no number from a pointer
+```
+
 ### Float to Integer Casts (Truncation)
 
 Casting a float to an integer **truncates** the value (discards the fractional part):
@@ -1184,6 +1203,44 @@ warn: the fixture assigns across categories in a same-file top-level function; e
 | for header         | exercised through chain | warn     |
 
 warn: an `f64` value can reach an `f32` place in every context, a `for` header's initializer included, and no fixture asserts E0959 yet.
+
+<!-- MATRIX-SEVERITY code: E0969 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | off      |
+| scope member       | same file               | off      |
+| scope method       | same file               | off      |
+| for header         | same file               | off      |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+E0969 is about a C pointer, and only a header declares one: a handle's type, or
+a function with a pointer parameter. A cnx file declares neither, so no `same
+file` cell can exist. A handle or a number meets the other wherever a value
+lands -- a global's or a scope member's initializer, a function or a method,
+and a `for` header's initializer -- and each of those cells is `error`,
+occupied one include and two includes away, beside a handle from C that stays
+silent.
 
 A conversion happens wherever a value meets a typed target, so it reaches an
 initializer as well as a function body -- all four same-file contexts. The two

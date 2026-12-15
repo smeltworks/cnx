@@ -882,6 +882,16 @@ Linked fixtures with no derivable context:
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | ok        | ok     | ok         | warn        | warn       |
 
+## ADR-024 E0896
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-024 E0910
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -941,6 +951,16 @@ Linked fixtures with no derivable context:
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
+
+## ADR-024 E0969
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | ok     | ok         | warn        | warn       |
+| top-level function | -         | ok     | ok         | warn        | warn       |
+| scope member       | -         | ok     | ok         | warn        | warn       |
+| scope method       | -         | ok     | ok         | warn        | warn       |
+| for header         | -         | ok     | ok         | warn        | warn       |
 
 ## ADR-025
 

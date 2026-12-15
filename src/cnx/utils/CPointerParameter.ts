@@ -1,5 +1,16 @@
 import type ICParameterInfo from "../types/symbols/c/ICParameterInfo";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
+import type IResolvedSymbols from "../types/IResolvedSymbols";
+
+/** One spelling of a C type on its typedef chain */
+interface ITypeSpelling {
+  readonly text: string;
+  /**
+   * Whether a typedef followed to reach it was declared const (`typedef
+   * const char* text_t`, whose `const` 1.3 keeps apart from the type)
+   */
+  readonly typedefConst: boolean;
+}
 
 /**
  * What a C function's pointer parameter takes (#1977): 2.1's E0895 and the
@@ -19,6 +30,56 @@ class CPointerParameter {
       .split(/\s+/)
       .filter((word) => word !== "" && word !== "const" && word !== "volatile")
       .join(" ");
+  }
+
+  /**
+   * Each spelling a C type has, its typedefs followed: `text_t`, then the
+   * `const char*` it names. The chain ends at a name that is no typedef, or
+   * one already seen. The one typedef walk every reader of a C pointer's
+   * type takes.
+   */
+  static spellings(
+    type: string,
+    symbols: Pick<IResolvedSymbols, "getCSymbol"> | null,
+  ): ITypeSpelling[] {
+    const found: ITypeSpelling[] = [];
+    const seen = new Set<string>();
+    let text = type;
+    let typedefConst = false;
+    for (;;) {
+      found.push({ text, typedefConst });
+      const name = CPointerParameter.unqualified(text);
+      if (symbols === null || seen.has(name)) return found;
+      seen.add(name);
+      const symbol = symbols.getCSymbol(name);
+      if (symbol?.kind !== "type" || typeof symbol.type !== "string") {
+        return found;
+      }
+      typedefConst ||= symbol.isConst === true;
+      text = symbol.type;
+    }
+  }
+
+  /**
+   * Whether a C type is a pointer, of any depth, its typedefs followed:
+   * `char*`, `char**`, or a `TaskHandle_t` declared `typedef struct Task*
+   * TaskHandle_t`
+   */
+  static isPointer(
+    type: string,
+    symbols: Pick<IResolvedSymbols, "getCSymbol"> | null,
+  ): boolean {
+    return CPointerParameter.spellings(type, symbols).some((spelling) =>
+      spelling.text.trim().endsWith("*"),
+    );
+  }
+
+  /** A type's spelling without `const` or `volatile` */
+  static unqualified(type: string): string {
+    return type
+      .replaceAll(/\b(?:const|volatile)\b/g, "")
+      .replaceAll(/\s+/g, " ")
+      .trim();
   }
 
   /**

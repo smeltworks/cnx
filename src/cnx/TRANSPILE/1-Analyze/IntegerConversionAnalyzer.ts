@@ -93,6 +93,7 @@ import type IValuePosition from "../../types/IValuePosition";
 import type IOperandType from "../../types/IOperandType";
 import SourceOrder from "../../utils/SourceOrder";
 import BitFieldIntegerType from "../../utils/BitFieldIntegerType";
+import NumberPointerConversion from "./helpers/NumberPointerConversion";
 
 const INTEGER_LITERAL = /^-?(?:\d+|0[xX][0-9a-fA-F]+|0[bB][01]+)$/;
 
@@ -189,6 +190,7 @@ class IntegerConversionCheck {
   public checkDeclaration(declaration: IVariableDeclarationSyntax): void {
     if (!declaration.initializer) return;
     if (this.checkStringsAt(declaration.initializer)) return;
+    if (this.checkPointerAt(declaration.initializer)) return;
     // The declared type as 2.1 settled it, so a C typedef is checked at the
     // integer it names, as an assignment to the variable is (#2721). A whole
     // array's elements are checked where each one lands (#1618).
@@ -247,6 +249,7 @@ class IntegerConversionCheck {
    */
   public checkAt(value: TExpression, declaredAt?: ISourceSite): void {
     if (this.checkStringsAt(value)) return;
+    if (this.checkPointerAt(value)) return;
     // The type 2.1 settled for the site, so a C typedef is judged as the type
     // it names, as its u8 twin is (#2721)
     const landing = this.landingAt(value);
@@ -306,6 +309,7 @@ class IntegerConversionCheck {
       return;
     }
     if (window) return;
+    if (site.operator === "<-" && this.checkPointerAt(site.value)) return;
     const targetTyping = ValuePositions.assignedTo(this.sites, site);
     if (targetTyping === null) return;
     const landing = IntegerConversionCheck.landingOf(targetTyping);
@@ -624,6 +628,61 @@ class IntegerConversionCheck {
     return true;
   }
 
+  /**
+   * E0969 (ADR-024, ADR-046): a number where the value lands in a C handle,
+   * or a handle where it lands in a number. True when reported, so the value
+   * is not judged again as a number.
+   */
+  private checkPointerAt(value: TExpression): boolean {
+    const landing = this.landingAt(value);
+    return landing !== null && this.reportPointers(value, landing.typing);
+  }
+
+  /** E0969 for each value `value` lands as in `destination`; true when any */
+  private reportPointers(
+    value: TExpression,
+    destination: IOperandType,
+  ): boolean {
+    const handle = NumberPointerConversion.handleOf(destination, this.context);
+    const numberType = IntegerConversionCheck.isScalar(destination)
+      ? IntegerConversionCheck.landingOf(destination).type
+      : null;
+    if (handle === null && numberType === null) return false;
+    const found = NumberPointerConversion.landing(value).flatMap((leaf) => {
+      const typed = OperandTyper.typeOf(leaf, this.context);
+      const number = NumberPointerConversion.numberName(
+        leaf,
+        typed,
+        this.context,
+      );
+      if (handle !== null && number !== null) {
+        return [
+          NumberPointerConversion.numberAtPointer(
+            leaf,
+            number,
+            NumberPointerConversion.atHandle(handle),
+            BindingSite.ofCName(handle, this.context),
+            this.context,
+          ),
+        ];
+      }
+      const held = NumberPointerConversion.handleOf(typed, this.context);
+      if (numberType !== null && held !== null) {
+        return [
+          NumberPointerConversion.handleAtNumber(
+            leaf,
+            held,
+            numberType,
+            BindingSite.ofCName(held, this.context),
+          ),
+        ];
+      }
+      return [];
+    });
+    this.found.push(...found);
+    return found.length > 0;
+  }
+
   /** Whether the write lands one whole string<N>, by the copy's own rule */
   private writesWholeString(site: IAssignmentSyntax): boolean {
     return OperandTyper.stringCopyCapacity(site.target, this.context) !== null;
@@ -698,6 +757,8 @@ class IntegerConversionCheck {
   private checkCast(cast: Extract<TExpression, { kind: "cast" }>): void {
     const typing = OperandTyper.typeOf(cast, this.context);
     if (typing === null) return;
+    // ADR-024: no cast converts between a number and a pointer
+    if (this.reportPointers(cast.operand, typing)) return;
     const landing = IntegerConversionCheck.landingOf(typing);
     if (!TypeCheckUtils.isInteger(landing.type)) return;
     const source = this.conversionSource(cast.operand, false);

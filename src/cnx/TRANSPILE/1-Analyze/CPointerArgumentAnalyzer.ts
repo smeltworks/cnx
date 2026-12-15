@@ -41,6 +41,7 @@ import CStringArgument from "../../utils/CStringArgument";
 import CallReach from "../../utils/CallReach";
 import BuiltStringArgument from "./helpers/BuiltStringArgument";
 import CLandingType from "./helpers/CLandingType";
+import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import type TValueSite from "../../types/TValueSite";
 import SourceOrder from "../../utils/SourceOrder";
 import type IValuePositions from "../../types/IValuePositions";
@@ -94,6 +95,12 @@ class CPointerArgumentCheck {
         return;
       }
       const parameter = only?.parameters[index];
+      if (
+        parameter !== undefined &&
+        this.rejectsNumber(arg, parameter, index, callee.name)
+      ) {
+        return;
+      }
       // A pointer to a function type takes a function, not an object
       const pointee =
         parameter === undefined ||
@@ -114,6 +121,72 @@ class CPointerArgumentCheck {
       if (pointee === null) return;
       this.warnsNotMemorySafe(arg, callee, index);
     });
+  }
+
+  /**
+   * E0969 (ADR-024, ADR-046): a number for a pointer parameter -- one C
+   * spells with a `*`, through its typedefs too, an array or a function
+   * pointer. Only an object is passed by its address; any other number
+   * reaches C as the pointer itself, and `0` as its null pointer.
+   */
+  private rejectsNumber(
+    arg: TExpression,
+    parameter: ICCalleeSignature["parameters"][number],
+    index: number,
+    name: string,
+  ): boolean {
+    const pointer = CPointerArgumentCheck.pointerText(parameter, this.context);
+    if (pointer === null) return false;
+    const where = `passed for parameter ${index + 1} of '${name}' (${pointer})`;
+    const found = NumberPointerConversion.landing(arg).flatMap((leaf) => {
+      const typed = OperandTyper.typeOf(leaf, this.context);
+      if (CPointerArgumentCheck.isObject(typed)) return [];
+      const number = NumberPointerConversion.numberName(
+        leaf,
+        typed,
+        this.context,
+      );
+      return number === null
+        ? []
+        : [
+            NumberPointerConversion.numberAtPointer(
+              leaf,
+              number,
+              where,
+              BindingSite.ofCName(name, this.context, "function"),
+              this.context,
+            ),
+          ];
+    });
+    this.found.push(...found);
+    return found.length > 0;
+  }
+
+  /**
+   * How a message names a pointer parameter's type as C declares it --
+   * `const char*`, `TaskHandle`, `uint8_t[]`, `function pointer` -- or null
+   * for one that is no pointer. 1.3 keeps a leading `const` apart.
+   */
+  private static pointerText(
+    parameter: ICCalleeSignature["parameters"][number],
+    context: IAnalysisContext,
+  ): string | null {
+    if ("isFunctionPointer" in parameter && parameter.isFunctionPointer) {
+      return "function pointer";
+    }
+    const spelled = `${parameter.isConst ? "const " : ""}${parameter.type.trim()}`;
+    if (parameter.isArray) return `${spelled}[]`;
+    return CPointerParameter.isPointer(parameter.type, context.symbolTable)
+      ? spelled
+      : null;
+  }
+
+  /**
+   * An object 2.2 passes by its address: a declared value, or a header's
+   * variable. A header's macro is no object: it folds to a number
+   */
+  private static isObject(typed: IOperandType | null): boolean {
+    return typed?.form.kind === "declared" || typed?.form.kind === "foreign";
   }
 
   /** E0896: cnx cannot see how far C reads or writes through the pointer */

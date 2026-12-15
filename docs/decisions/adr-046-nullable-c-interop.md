@@ -204,6 +204,18 @@ if (c_pos != NULL) {        // ERROR E0949: write C_NULL
 Until #2559 cnx spelled it `NULL` (ADR-047), the same as C. Asserted by
 `tests/bugs/issue-2559-c-null/`.
 
+`C_NULL` is only compared with. cnx does not create a null pointer, so `0`,
+or a constant that folds to it such as a header's `#define NONE 0`, written
+where a C handle goes or passed for a C function's pointer parameter, is E0969
+(ADR-024). A handle comes from the C function that returns one, inside a
+function; where a C function takes a null pointer, call it from a C wrapper.
+
+```cnx
+Dev none <- 0;            // ERROR E0969: C's null pointer
+dev_close(0);             // ERROR E0969: C's null pointer
+Dev opened <- dev_open(); // OK: a handle from C
+```
+
 ### Operators on a C String
 
 A `cstring` is a C pointer, and cnx has no pointer arithmetic (ADR-006), so
@@ -267,6 +279,7 @@ failed to compile under `-Werror` while the transpiler exited 0.
 | E0907 | NULL comparison on non-nullable variable          |
 | E0908 | Missing NULL check before use                     |
 | E0949 | `NULL` written where cnx spells it `C_NULL`       |
+| E0969 | `0` where a C pointer goes (ADR-024)              |
 
 ### Retired Error Codes
 

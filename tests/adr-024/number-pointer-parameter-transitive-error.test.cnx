@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 024
+// E0969 (ADR-024, ADR-046) for a pointer parameter of a function a header
+// declares two includes away
+#include "c-pointer-outer.h"
+
+scope Port {
+    public void close() {
+        dev_close(0);
+    }
+}
+
+void run() {
+    dev_close(5);
+    // Control: a handle from C
+    Dev opened <- dev_open();
+    dev_show(opened);
+}

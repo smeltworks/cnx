@@ -1,0 +1,6 @@
+17:13 warning[E0896]: cnx cannot see how 'dev_show' uses parameter 1, so passing 'opened' to it is not memory safe
+       help: Consider converting 'dev_show' to cnx.
+9:18 error[E0969]: '0' is C's null pointer, passed for parameter 1 of 'dev_close' (Dev*); cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+14:14 error[E0969]: '5' is an integer, passed for parameter 1 of 'dev_close' (Dev*); cnx makes no pointer from a number
+       help: A number converts to no pointer (ADR-024). Pass an object of the type the pointer points to, or a handle a C function returned.

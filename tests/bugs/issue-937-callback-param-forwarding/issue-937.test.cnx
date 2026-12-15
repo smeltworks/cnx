@@ -11,7 +11,7 @@ scope Port {
         i32 x2 <- area.x2 + 1;
         i32 y2 <- area.y2 + 1;
         // buf should be passed as-is (uint8_t*), not dereferenced (*buf = uint8_t)
-        global.draw_bitmap(0, area.x1, area.y1, x2, y2, buf);
+        global.draw_bitmap(global.display(), area.x1, area.y1, x2, y2, buf);
         // w should be passed as-is (widget_t*), not &(*w)
         global.flush_ready(w);
     }

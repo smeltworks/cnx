@@ -1,0 +1,22 @@
+#ifndef C_POINTER_H
+#define C_POINTER_H
+#include <stdint.h>
+
+/* E0969: C pointers cnx holds only as handles a C function returned */
+typedef struct Dev Dev;
+typedef struct Task *TaskHandle;
+
+#define DEV_NONE 0
+#define DEV_COUNT 4
+
+Dev *dev_open(void);
+void dev_close(Dev *d);
+void dev_show(const Dev *d);
+void show(const char *s);
+void show_bytes(const uint8_t *b);
+long parse(const char *s, char **end);
+TaskHandle task_current(void);
+void task_delete(TaskHandle t);
+void with_array(const uint8_t v[4]);
+void on_done(void (*cb)(void));
+#endif

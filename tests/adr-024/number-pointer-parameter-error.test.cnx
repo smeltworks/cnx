@@ -1,0 +1,30 @@
+// test-error
+// test-adr: 024
+// E0969 (ADR-024, ADR-046): a number for a C pointer parameter -- one
+// spelled with a `*`, through a typedef, an array or a function pointer.
+// cnx passes an object by its address; it makes no pointer from a number.
+#include "c-pointer.h"
+
+void call(u8 narrow) {
+    dev_close(0);
+    dev_close(5);
+    dev_close(DEV_NONE);
+    show(0);
+    show_bytes(narrow + 1);
+    i64 parsed <- parse("12", 0);
+    task_delete(0);
+    with_array(0);
+    on_done(0);
+    // Controls: an object passed by its address, a handle from C
+    u8 byte <- narrow;
+    show_bytes(byte);
+    TaskHandle task <- task_current();
+    task_delete(task);
+    show("ok");
+}
+
+scope Port {
+    public void close() {
+        dev_close(0);
+    }
+}

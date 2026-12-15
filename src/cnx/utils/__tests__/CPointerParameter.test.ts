@@ -1,6 +1,34 @@
 import { describe, expect, it } from "vitest";
 
 import CPointerParameter from "../CPointerParameter";
+import SymbolTable from "../../PARSE/3-Declare/SymbolTable";
+import ESourceLanguage from "../types/ESourceLanguage";
+import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
+
+/** Typedefs: a pointer, one naming it, a const one, a value, and a cycle */
+const typedefs = (): SymbolTable => {
+  const table = new SymbolTable();
+  for (const [name, type, isConst] of [
+    ["TaskHandle", "struct Task *", false],
+    ["Alias", "TaskHandle", false],
+    ["text_t", "char*", true],
+    ["count_t", "uint32_t", false],
+    ["loop_a", "loop_b", false],
+    ["loop_b", "loop_a", false],
+  ] as const) {
+    table.addCSymbol({
+      name,
+      kind: "type",
+      sourceLanguage: ESourceLanguage.C,
+      sourceFile: "c.h",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      type,
+      ...(isConst ? { isConst: true } : {}),
+    });
+  }
+  return table;
+};
 
 const param = (type: string, isConst = false) => ({
   name: "p",
@@ -51,4 +79,45 @@ describe("CPointerParameter (#1977)", () => {
       );
     },
   );
+});
+
+describe("CPointerParameter typedef chain (#2602)", () => {
+  it("follows each typedef, and says which one was const", () => {
+    expect(CPointerParameter.spellings("Alias", typedefs())).toEqual([
+      { text: "Alias", typedefConst: false },
+      { text: "TaskHandle", typedefConst: false },
+      { text: "struct Task *", typedefConst: false },
+    ]);
+    expect(CPointerParameter.spellings("text_t", typedefs())).toEqual([
+      { text: "text_t", typedefConst: false },
+      { text: "char*", typedefConst: true },
+    ]);
+  });
+
+  it("ends at a typedef it has seen, and at no symbol table", () => {
+    expect(
+      CPointerParameter.spellings("loop_a", typedefs()).map((s) => s.text),
+    ).toEqual(["loop_a", "loop_b", "loop_a"]);
+    expect(CPointerParameter.spellings("Alias", null)).toEqual([
+      { text: "Alias", typedefConst: false },
+    ]);
+  });
+
+  it.each([
+    ["char*", true],
+    ["char **", true],
+    ["Alias", true],
+    ["const text_t", true],
+    ["count_t", false],
+    ["uint8_t", false],
+    ["loop_a", false],
+  ])("reads %s as a pointer: %s", (type, pointer) => {
+    expect(CPointerParameter.isPointer(type, typedefs())).toBe(pointer);
+  });
+
+  it("drops const and volatile, and spaces them out", () => {
+    expect(CPointerParameter.unqualified("const  volatile uint8_t")).toBe(
+      "uint8_t",
+    );
+  });
 });
