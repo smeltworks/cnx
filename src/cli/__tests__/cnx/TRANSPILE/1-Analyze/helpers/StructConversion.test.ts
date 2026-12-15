@@ -281,6 +281,14 @@ describe("E0971: what is not a struct conversion", () => {
     expect(found).toEqual([]);
   });
 
+  // #2583: a whole-bitmap operation is typed by the bitmap's name, and is not
+  // a whole bitmap value, so only the name says it is no struct
+  it("leaves a whole-bitmap operation alone", async () => {
+    expect(
+      await e0971(inFunction(["Flags squared <- flags * flags;"])),
+    ).toEqual([]);
+  });
+
   // #895: a C function's `T*` result held as a `T` makes it a `T*`
   it("treats a variable C holds through a pointer as the pointer it is", async () => {
     const found = await e0971(

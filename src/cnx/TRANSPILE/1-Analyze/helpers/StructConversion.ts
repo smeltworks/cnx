@@ -51,10 +51,13 @@ class StructConversion {
     const name = typed?.typeName ?? null;
     if (typed === null || name === null) return null;
     if (typed.dimensions.length > 0) return null;
-    if (typed.bitmapTypeName !== null) return null;
     if (NumberPointerConversion.declaredPointer(typed, context) !== null) {
       return null;
     }
+    // `isStruct` counts a bitmap, which C passes as a struct is passed. Asked
+    // of the name, since a whole-bitmap operation's result is typed by the
+    // bitmap's name and is not itself a whole bitmap value (#2583)
+    if (context.symbols.knownBitmaps.has(name)) return null;
     const cpp = context.symbolTable.getCppSymbol(name);
     if (cpp?.kind === "class" || cpp?.kind === "struct") return null;
     return DeclaredTypeFacts.isStruct(
