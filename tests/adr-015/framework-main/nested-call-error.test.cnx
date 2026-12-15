@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/cups.cpp calls pour(fill()), which runs fill() first, so fill() cannot
+// count on what pour() defines.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 cup;
+
+u32 pour(u32 amount) {
+    cup <- amount;
+    return cup;
+}
+
+u32 fill() {
+    cup +<- 1; // ERROR E0381
+    return cup;
+}

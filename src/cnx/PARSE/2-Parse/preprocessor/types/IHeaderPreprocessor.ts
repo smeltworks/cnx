@@ -24,6 +24,14 @@ interface IHeaderPreprocessor {
     options?: IPreprocessOptions,
   ): Promise<IPreprocessResult>;
 
+  /**
+   * ADR-015: a file the build compiles, preprocessed by the build's own
+   * arguments from its own directory, adding nothing; null when it cannot be
+   */
+  preprocessUnit(
+    args: readonly string[],
+    directory: string,
+  ): Promise<string | null>;
   preprocessString(
     content: string,
     filename: string,

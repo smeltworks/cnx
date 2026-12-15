@@ -135,11 +135,6 @@ class DefinitionFacts implements IDefinitionFacts {
     return this.callers;
   }
 
-  definedIn(callee: IFunctionSymbol): string | null {
-    this.indexAll();
-    return this.functions.get(callee.fullyQualifiedCName)?.sourceFile ?? null;
-  }
-
   of(callee: IFunctionSymbol): IFunctionDefinitions | null {
     this.indexAll();
     const name = callee.fullyQualifiedCName;

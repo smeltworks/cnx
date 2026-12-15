@@ -1599,7 +1599,7 @@ class InitializationAnalyzer {
     for (const step of steps) {
       const facts = this.facts.of(step.callee);
       if (facts === null) continue;
-      if (this.facts.definedIn(step.callee) === this.context.sourceFile) {
+      if (step.callee.sourceFile === this.context.sourceFile) {
         this.reportUnmet(facts.needs);
       }
       if (step.unconditional) this.applyExits(facts.exits, []);

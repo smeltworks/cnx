@@ -1,0 +1,31 @@
+// test-transpile-only
+// test-adr: 015
+// core/level.cpp calls level(5) and stamp(thePad), whose callees take
+// parameters, and then settle() and blot(): what level() and stamp() define is
+// defined in both.
+// The database describes a host build, so the fixture is pinned to the host
+// and checked by its transpile.
+#pragma target host
+struct Pad {
+    u32 inked;
+}
+
+mut u32 height;
+mut u32 blots;
+
+void level(u32 to) {
+    height <- to;
+}
+
+void stamp(mut Pad pad) {
+    pad.inked <- 1;
+    blots <- 0;
+}
+
+void settle() {
+    height +<- 1;
+}
+
+void blot() {
+    blots +<- 1;
+}

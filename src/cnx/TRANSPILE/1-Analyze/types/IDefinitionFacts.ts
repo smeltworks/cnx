@@ -23,8 +23,6 @@ interface IDefinitionFacts {
    * program's functions, as its calls of them in order
    */
   frameworkCallers(): readonly (readonly IFrameworkStep[])[];
-  /** The file that defines `callee`; null for a function whose body the run does not have */
-  definedIn(callee: IFunctionSymbol): string | null;
 }
 
 export default IDefinitionFacts;

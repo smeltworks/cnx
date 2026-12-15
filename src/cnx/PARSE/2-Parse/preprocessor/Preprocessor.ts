@@ -81,6 +81,12 @@ const NOT_FOUND_MARK = "__INCLUDE_NOT_FOUND_";
  * file the compiler finds is listed absolute and a relative name is one it
  * found nowhere, whatever directory this process runs in.
  */
+/** The most output a header's run may print */
+const HEADER_BUFFER = 50 * 1024 * 1024;
+
+/** The most a file the build compiles may preprocess to: a framework's are large */
+const UNIT_BUFFER = 256 * 1024 * 1024;
+
 interface IRunInput {
   readonly input: string[];
   readonly listed: string[];
@@ -197,6 +203,31 @@ class Preprocessor implements IHeaderPreprocessor {
     );
     result.originalFile = filePath;
     return result;
+  }
+
+  /**
+   * ADR-015: a file the build compiles, preprocessed as the build's own
+   * command runs it: `args`, the command's own, from `directory`, its own.
+   * Nothing of the run's is added -- no include directory, no stand-in for a
+   * header found nowhere, no cache -- since what the build compiles is what
+   * is read. Null when that run fails, or when there is no compiler to run.
+   */
+  async preprocessUnit(
+    args: readonly string[],
+    directory: string,
+  ): Promise<string | null> {
+    if (this.toolchain === null) return null;
+    try {
+      const { stdout } = await Preprocessor.spawn(
+        this.toolchain.cpp,
+        [...args, "-E"],
+        { content: null, cwd: directory },
+        UNIT_BUFFER,
+      );
+      return stdout;
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -841,18 +872,23 @@ class Preprocessor implements IHeaderPreprocessor {
     }
   }
 
-  /** `execFile`, handing `stdin.content` to the process from `stdin.cwd` */
+  /**
+   * `execFile` from `stdin.cwd`, handing the process `stdin.content`, or no
+   * input. A process that exits before reading its input closes the pipe
+   * first; how it exited is the run's answer, so that write's failure is not.
+   */
   private static spawn(
     file: string,
     args: readonly string[],
-    stdin: { readonly content: string; readonly cwd: string } | null,
+    stdin: { readonly content: string | null; readonly cwd: string } | null,
+    maxBuffer = HEADER_BUFFER,
   ): Promise<{ stdout: string; stderr: string }> {
     return new Promise((resolvePromise, reject) => {
       const child = execFile(
         file,
         args,
         {
-          maxBuffer: 50 * 1024 * 1024, // 50MB buffer for large headers
+          maxBuffer,
           ...(stdin === null ? {} : { cwd: stdin.cwd }),
         },
         (error, stdout, stderr) => {
@@ -863,7 +899,10 @@ class Preprocessor implements IHeaderPreprocessor {
           }
         },
       );
-      child.stdin?.end(stdin?.content ?? "");
+      child.stdin?.on("error", () => undefined);
+      const content = stdin?.content ?? null;
+      if (content === null) child.stdin?.end();
+      else child.stdin?.end(content);
     });
   }
 

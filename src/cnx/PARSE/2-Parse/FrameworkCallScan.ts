@@ -58,6 +58,67 @@ const EXPRESSION_WORDS = new Set([
  */
 const NOT_A_CALL_AFTER = new Set(["::", "~", ">", "*", "&", "&&", "]"]);
 
+/** Words a name follows in an expression, so a name and one of them in a row may be no declaration */
+const BEFORE_AN_OPERAND = new Set([
+  "sizeof",
+  "alignof",
+  "new",
+  "delete",
+  "throw",
+  "co_await",
+  "co_yield",
+  "not",
+  "compl",
+  "typename",
+  "template",
+  "operator",
+]);
+
+/** Operators spelled as words */
+const OPERATOR_WORDS = new Set([
+  "and",
+  "and_eq",
+  "bitand",
+  "bitor",
+  "not_eq",
+  "or",
+  "or_eq",
+  "xor",
+  "xor_eq",
+]);
+
+/** Words and marks that name or qualify a type, and are no value */
+const TYPE_ONLY = new Set([
+  "void",
+  "bool",
+  "_Bool",
+  "char",
+  "char8_t",
+  "char16_t",
+  "char32_t",
+  "wchar_t",
+  "short",
+  "int",
+  "long",
+  "signed",
+  "unsigned",
+  "float",
+  "double",
+  "const",
+  "volatile",
+  "*",
+  "&",
+  "&&",
+]);
+
+/** What opens a group a parameter's own words are outside of, `<` included */
+const GROUP_CLOSER: ReadonlyMap<string, string> = new Map([
+  ["(", ")"],
+  ["[", "]"],
+  ["{", "}"],
+  ["<", ">"],
+]);
+
 /** What a statement of a body starts after */
 const STATEMENT_START_AFTER = new Set(["{", ";", "}"]);
 
@@ -186,14 +247,7 @@ class FrameworkCallScan {
   /** The index of what closes the `(`, `[` or `{` at `open`, or the last token's */
   private closing(open: number): number {
     const opener = this.text(open);
-    const closer = CLOSER.get(opener);
-    let depth = 0;
-    for (let index = open; index < this.tokens.length; index++) {
-      const text = this.text(index);
-      if (text === opener) depth++;
-      else if (text === closer && --depth === 0) return index;
-    }
-    return this.tokens.length - 1;
+    return this.closingOf(open, opener, CLOSER.get(opener) ?? opener);
   }
 
   private isNamed(index: number): boolean {
@@ -229,16 +283,71 @@ class FrameworkCallScan {
     return -1;
   }
 
-  /** A declaration with no body: every name it uses but a plain function's own is unfollowed */
+  /**
+   * A declaration with no body: every name it uses but a plain function's
+   * own is unfollowed. In C++ `T name(x);` may declare an object `x`
+   * initializes, so a function's is one whose parentheses no initializer
+   * can be.
+   */
   private declared(start: number, end: number): void {
     const plain = !this.anyIn(start, end, NOT_PLAIN);
-    const declarator = plain ? this.declaratorAt(start, end) : -1;
+    const named = plain ? this.declaratorAt(start, end) : -1;
+    const declarator =
+      named >= 0 && this.declaresParameters(named + 1) ? named : -1;
     for (let index = start; index < end; index++) {
       if (index === declarator) continue;
       if (this.isNamed(index) && !this.isMember(index)) {
         this.unitUnfollowed.add(this.text(index));
       }
     }
+  }
+
+  /**
+   * True when the parentheses at `open` list a function's parameters and can
+   * be no initializer: they are empty, or one item in them is no
+   * expression, as two names in a row are, or words that only name a type
+   */
+  private declaresParameters(open: number): boolean {
+    const close = this.closing(open);
+    if (close === open + 1) return true;
+    let item: string[] = [];
+    let previousNamed = false;
+    let proven = false;
+    for (let index = open + 1; index <= close; index++) {
+      const text = this.text(index);
+      if (index === close || text === ",") {
+        proven ||= item.length > 0 && item.every((word) => TYPE_ONLY.has(word));
+        item = [];
+        previousNamed = false;
+        continue;
+      }
+      const closer = GROUP_CLOSER.get(text);
+      if (closer !== undefined) {
+        index = this.closingOf(index, text, closer);
+        item.push(text);
+        previousNamed = false;
+        continue;
+      }
+      const named =
+        this.tokens[index].name &&
+        !BEFORE_AN_OPERAND.has(text) &&
+        !OPERATOR_WORDS.has(text);
+      proven ||= named && previousNamed;
+      previousNamed = named && !OPERATOR_WORDS.has(text);
+      item.push(text);
+    }
+    return proven;
+  }
+
+  /** What closes the group `opener` opens at `open` with `closer`, or the last token */
+  private closingOf(open: number, opener: string, closer: string): number {
+    let depth = 0;
+    for (let index = open; index < this.tokens.length; index++) {
+      const text = this.text(index);
+      if (text === opener) depth++;
+      else if (text === closer && --depth === 0) return index;
+    }
+    return this.tokens.length - 1;
   }
 
   private anyIn(
@@ -303,14 +412,18 @@ class FrameworkCallScan {
   ): IFrameworkCall[] {
     const calls: IFrameworkCall[] = [];
     let jumps = false;
+    // Braces, and parentheses and brackets, the name is inside of
     let depth = 0;
+    let grouped = 0;
     for (let index = open + 1; index < close; index++) {
       const text = this.text(index);
       if (text === "{") depth++;
       else if (text === "}") depth--;
+      else if (text === "(" || text === "[") grouped++;
+      else if (text === ")" || text === "]") grouped--;
       else if (text === "goto") jumps = true;
       if (!this.isNamed(index) || this.isMember(index)) continue;
-      const call = this.callAt(index, depth);
+      const call = this.callAt(index, depth + grouped);
       if (call === null) shadowed.add(text);
       else calls.push(call);
     }

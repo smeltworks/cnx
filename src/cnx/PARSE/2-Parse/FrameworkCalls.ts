@@ -9,40 +9,41 @@ import type IHeaderServices from "./types/IHeaderServices";
 /** A name in a file's text, read whole */
 const NAME = /[A-Za-z_$][\w$]*/g;
 
+/** How many of the build's files are preprocessed at once */
+const AT_ONCE = 8;
+
 /**
  * ADR-015: what the C and C++ files the build compiles call of the program's
- * functions. A file is read only when its text names one: each such file is
- * preprocessed with its own command and read by `FrameworkCallScan`, and
- * every name in a file that cannot be is unfollowed.
+ * functions. Each file is preprocessed as its own command preprocesses it and
+ * read by `FrameworkCallScan`. A header it includes, or a macro, can name a
+ * function its own text does not, so every file is read.
+ *
+ * A file that cannot be preprocessed as the build does says nothing about
+ * what it uses, and it may use any of the program's functions, so then the
+ * build says nothing at all: `NONE`.
  */
 class FrameworkCalls {
   static readonly NONE: IFrameworkCalls = { callers: [], unfollowed: [] };
 
   /**
    * What `sources` call of a function named by one of `names`, the names
-   * the program's functions are declared by. A name in C is the
-   * declared name, or ends with it, so every name in a file that does is read.
+   * the program's functions are declared by. A name in C is the declared
+   * name, or ends with it, so every name that does is read.
    */
   static async read(
     sources: readonly ICompileSource[],
     names: ReadonlySet<string>,
     services: IHeaderServices,
   ): Promise<IFrameworkCalls> {
-    if (names.size === 0) return FrameworkCalls.NONE;
-    const isCandidate = FrameworkCalls.endsWithOneOf(names);
+    if (names.size === 0 || sources.length === 0) return FrameworkCalls.NONE;
+    const reader = new FrameworkCalls(names, services);
+    const reads = await FrameworkCalls.inTurn(sources, (source) =>
+      reader.readOne(source),
+    );
     const callers: IFrameworkCaller[] = [];
     const unfollowed = new Set<string>();
-    for (const source of sources) {
-      const named = FrameworkCalls.namesIn(source.text, isCandidate);
-      if (named.size === 0) continue;
-      const content = await FrameworkCalls.preprocessed(source, services);
-      const read =
-        content === null
-          ? { callers: [], unfollowed: [...named] }
-          : FrameworkCallScan.of(
-              CompilationTokens.of(content, source.file),
-              isCandidate,
-            );
+    for (const read of reads) {
+      if (read === null) return FrameworkCalls.NONE;
       callers.push(...read.callers);
       for (const name of read.unfollowed) unfollowed.add(name);
     }
@@ -50,6 +51,61 @@ class FrameworkCalls {
       callers,
       unfollowed: [...unfollowed].sort((a, b) => a.localeCompare(b)),
     };
+  }
+
+  private readonly isCandidate: (name: string) => boolean;
+
+  /** A name in preprocessed text that may be a candidate: one that ends with one of the names */
+  private readonly mention: RegExp;
+
+  private constructor(
+    names: ReadonlySet<string>,
+    private readonly services: IHeaderServices,
+  ) {
+    this.isCandidate = FrameworkCalls.endsWithOneOf(names);
+    this.mention = new RegExp(String.raw`(?:${[...names].join("|")})(?![\w$])`);
+  }
+
+  /** `read` of each of `items`, `AT_ONCE` at a time, in their order */
+  private static async inTurn<T, R>(
+    items: readonly T[],
+    read: (item: T) => Promise<R>,
+  ): Promise<R[]> {
+    const results: R[] = [];
+    let next = 0;
+    const reading = async (): Promise<void> => {
+      while (next < items.length) {
+        const index = next++;
+        results[index] = await read(items[index]);
+      }
+    };
+    const readers = Math.min(AT_ONCE, items.length);
+    await Promise.all(Array.from({ length: readers }, reading));
+    return results;
+  }
+
+  /** What `source` calls and uses, or null when it cannot be read as the build reads it */
+  private async readOne(
+    source: ICompileSource,
+  ): Promise<IFrameworkCalls | null> {
+    const args = CompileFlags.preprocessing(source);
+    if (args === null) return null;
+    const preprocessor = this.services.preprocessorFor({
+      driver: source.arguments[0],
+      flags: [],
+    });
+    if (!preprocessor.isAvailable()) return null;
+    const content = await preprocessor.preprocessUnit(args, source.directory);
+    if (content === null) return null;
+    // An assembler's file is not preprocessed: its text is what the build reads
+    if (content === "") {
+      return { callers: [], unfollowed: [...this.namesIn(source.text)] };
+    }
+    if (!this.mention.test(content)) return FrameworkCalls.NONE;
+    return FrameworkCallScan.of(
+      CompilationTokens.of(content, source.file),
+      this.isCandidate,
+    );
   }
 
   /** True for a name that is one of `names`, or ends with one */
@@ -63,29 +119,12 @@ class FrameworkCalls {
       );
   }
 
-  private static namesIn(
-    text: string,
-    isCandidate: (name: string) => boolean,
-  ): Set<string> {
+  private namesIn(text: string): Set<string> {
     const named = new Set<string>();
     for (const match of text.matchAll(NAME)) {
-      if (isCandidate(match[0])) named.add(match[0]);
+      if (this.isCandidate(match[0])) named.add(match[0]);
     }
     return named;
-  }
-
-  /** `source` as its own command preprocesses it, or null when it cannot be */
-  private static async preprocessed(
-    source: ICompileSource,
-    services: IHeaderServices,
-  ): Promise<string | null> {
-    const preprocessor = services.preprocessorFor({
-      driver: source.arguments[0],
-      flags: CompileFlags.preprocessing(source),
-    });
-    if (!preprocessor.isAvailable()) return null;
-    const result = await preprocessor.preprocess(source.file);
-    return result.success ? result.content : null;
   }
 }
 

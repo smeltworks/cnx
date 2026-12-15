@@ -88,5 +88,45 @@
     "directory": ".",
     "command": "c++ -I core -c core/spaced.cpp",
     "file": "core/spaced.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/forhead.cpp",
+    "file": "core/forhead.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/lamp.cpp",
+    "file": "core/lamp.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/rinsing.cpp",
+    "file": "core/rinsing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/washing.cpp",
+    "file": "core/washing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/broom.cpp",
+    "file": "core/broom.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/stew.cpp",
+    "file": "core/stew.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/cups.cpp",
+    "file": "core/cups.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/level.cpp",
+    "file": "core/level.cpp"
   }
 ]

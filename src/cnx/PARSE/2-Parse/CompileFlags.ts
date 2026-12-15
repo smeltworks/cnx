@@ -1,134 +1,68 @@
-import { isAbsolute, resolve } from "node:path";
 import type ICompileCommand from "../1-Discover/types/ICompileCommand";
 
-/** Flags whose operand is a path, attached or the next argument */
-const PATH_FLAGS = [
-  "-isystem",
-  "-iquote",
-  "-idirafter",
-  "-include",
-  "-imacros",
-  "-isysroot",
-  "-iprefix",
-  "-iwithprefixbefore",
-  "-iwithprefix",
-  "--sysroot",
-  "-I",
-];
+/** What decides a run's mode: preprocessing is asked for by `-E` alone */
+const MODES = new Set(["-c", "-S", "-E", "-fsyntax-only", "-###"]);
 
-/** Flags whose operand is no path, attached or the next argument */
-const VALUE_FLAGS = ["-D", "-U", "-x", "-target", "--target"];
+/** What writes a dependency file beside the run's output */
+const DEPENDENCY_OUTPUTS = new Set(["-M", "-MM", "-MD", "-MMD", "-MP", "-MG"]);
 
-/** Flags that say what the compiler predefines, kept whole */
-const KEPT_PREFIXES = [
-  "-std=",
-  "-m",
-  "-f",
-  "-O",
-  "-ansi",
-  "-nostdinc",
-  "-undef",
-  "-pthread",
-];
+/** What names a file the run writes, or a dependency file's target, with its operand */
+const WITH_OPERAND = ["-o", "-MF", "-MT", "-MQ"];
 
 /**
- * `-f` flags that write files, load code, or change what `-E` writes, none of
- * which preprocessing a file to read it may do
- */
-const DROPPED_F_PREFIXES = [
-  "-fdump-",
-  "-fplugin",
-  "-fprofile-",
-  "-fcallgraph-info",
-  "-fstack-usage",
-  "-fsave-optimization-record",
-  "-fopt-info",
-  "-fdirectives-only",
-  "-fpreprocessed",
-  "-fsyntax-only",
-  "-fworking-directory",
-  "-fdiagnostics-",
-];
-
-/** Flags that take the next argument, which goes with them */
-const DROPPED_WITH_OPERAND = new Set([
-  "-o",
-  "-MF",
-  "-MT",
-  "-MQ",
-  "-Xlinker",
-  "-Xpreprocessor",
-  "-Xassembler",
-  "-arch",
-  "--param",
-  "-mllvm",
-]);
-
-/**
- * ADR-015: the flags of a compile database's command that decide how its file
- * preprocesses -- include paths, macros, the language and target -- with each
- * path resolved from the command's directory. Nothing that writes a file,
- * names another input, or changes what preprocessing writes is kept.
+ * ADR-015: a compile command's arguments for preprocessing its file as the
+ * build does, run from its directory so each relative path means what it
+ * means to the build. Every argument is kept but what sets the run's mode or
+ * names a file it writes.
  */
 class CompileFlags {
-  static preprocessing(command: ICompileCommand): string[] {
-    const args = command.arguments;
+  /**
+   * `command`'s arguments, its compiler's and its file's aside, for a run
+   * that preprocesses it to standard output; null when one may write a file
+   * or hide what the run reads: a response file, or a dependency file asked
+   * for through `-Wp,` or `-Xpreprocessor`
+   */
+  static preprocessing(command: ICompileCommand): string[] | null {
     const kept: string[] = [];
+    const args = command.arguments;
     for (let index = 1; index < args.length; index++) {
       const arg = args[index];
-      if (DROPPED_WITH_OPERAND.has(arg)) {
-        index++;
+      if (CompileFlags.hidesWhatItDoes(arg, args[index - 1])) return null;
+      const operand = WITH_OPERAND.find((flag) => arg.startsWith(flag));
+      if (operand !== undefined) {
+        // `-o out` names its file next; `-oout` in the same argument
+        if (arg === operand) index++;
         continue;
       }
-      const taken = CompileFlags.withOperand(args, index, command.directory);
-      if (taken !== null) {
-        kept.push(...taken.kept);
-        index += taken.consumed - 1;
-      } else if (CompileFlags.isKept(arg)) {
-        kept.push(arg);
+      if (
+        MODES.has(arg) ||
+        DEPENDENCY_OUTPUTS.has(arg) ||
+        arg.startsWith("-save-temps")
+      ) {
+        continue;
       }
+      kept.push(arg);
     }
     return kept;
   }
 
   /**
-   * A path or value flag at `index`, with its operand attached or as the
-   * next argument, and how many arguments it takes; null for any other
+   * True for an argument whose effect is not read from it: a response
+   * file's arguments, or a preprocessor option passed on that may write a
+   * dependency file
    */
-  private static withOperand(
-    args: readonly string[],
-    index: number,
-    directory: string,
-  ): { kept: string[]; consumed: number } | null {
-    const arg = args[index];
-    const path = PATH_FLAGS.find((flag) => arg.startsWith(flag));
-    const flag = path ?? VALUE_FLAGS.find((value) => arg.startsWith(value));
-    if (flag === undefined) return null;
-    // A long option's operand follows `=`; a short one's follows directly
-    const joiner = flag.startsWith("--") ? "=" : "";
-    const attached = arg.slice(
-      flag.length + (arg.length > flag.length ? joiner.length : 0),
-    );
-    const separate = attached === "";
-    const operand = separate ? args[index + 1] : attached;
-    // A flag that ends the command with no operand is the build's own error
-    if (operand === undefined) return { kept: [], consumed: 1 };
-    const value =
-      path === undefined ? operand : CompileFlags.pathFrom(operand, directory);
-    return separate
-      ? { kept: [flag, value], consumed: 2 }
-      : { kept: [`${flag}${joiner}${value}`], consumed: 1 };
-  }
-
-  /** A sysroot-relative path (`=dir`) as written, else resolved from `directory` */
-  private static pathFrom(operand: string, directory: string): string {
-    if (operand.startsWith("=") || isAbsolute(operand)) return operand;
-    return resolve(directory, operand);
-  }
-
-  private static isKept(arg: string): boolean {
-    if (!KEPT_PREFIXES.some((prefix) => arg.startsWith(prefix))) return false;
-    return !DROPPED_F_PREFIXES.some((prefix) => arg.startsWith(prefix));
+  private static hidesWhatItDoes(
+    arg: string,
+    before: string | undefined,
+  ): boolean {
+    if (arg.startsWith("@")) return true;
+    if (arg.startsWith("-Wp,")) {
+      return arg
+        .slice("-Wp,".length)
+        .split(",")
+        .some((option) => option.startsWith("-M"));
+    }
+    return before === "-Xpreprocessor" && arg.startsWith("-M");
   }
 }
 
