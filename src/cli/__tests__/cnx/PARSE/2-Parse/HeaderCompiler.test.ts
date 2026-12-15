@@ -288,4 +288,15 @@ describe("HeaderCompiler.identity (#1250)", () => {
     ).not.toBe(HeaderCompiler.identity(gcc, reading));
     expect(HeaderCompiler.identity(null, reading)).toBe("unpreprocessed");
   });
+
+  it("stays one digest long however many search paths the reading names", () => {
+    const paths = Array.from({ length: 400 }, (_, i) => `/sdk/include/${i}`);
+    const wide = {
+      ...reading,
+      includeSearchPaths: paths,
+      headerSearchPaths: new Map(paths.map((path) => [`${path}/h.h`, paths])),
+    };
+    expect(HeaderCompiler.identity(gcc, wide)).toMatch(/^[0-9a-f]{64}$/);
+    expect(HeaderCompiler.identity(gcc, reading)).toMatch(/^[0-9a-f]{64}$/);
+  });
 });
