@@ -739,8 +739,9 @@ bool none <- opened = 0;    // ERROR E0969: a pointer compared with a number
 
 A struct and a value of any other type do not convert into each other, with
 or without a cast (E0971). A struct holds only a struct of its own type, and
-converts to no number, bool, enum, bitmap or handle. No cast makes a struct,
-and no struct is compared with `=` or `!=`: compare the fields. A header's
+converts to no number, bool, enum, bitmap or handle. No cast makes a struct.
+Two structs are not compared with `=` or `!=` until what that comparison
+means is decided (_Open Questions_); compare the fields. A header's
 typedef of a struct and its tag are one struct. An array of structs takes an
 array of the same struct (E0866). A C++ class is not judged, since its own
 constructors and conversion operators may convert it.
@@ -750,7 +751,7 @@ Point p <- 5;               // ERROR E0971: a number where a struct goes
 u32 n <- p;                 // ERROR E0971: a struct where a number goes
 Other o <- p;               // ERROR E0971: a struct of another type
 Point q <- (Point)5;        // ERROR E0971: no cast makes a struct
-bool same <- p = q;         // ERROR E0971: no struct is compared
+bool same <- p = q;         // ERROR E0971: compare the fields
 Point[2] ps <- others;      // ERROR E0866: an array of another struct
 bool x <- p.x = q.x;        // OK: fields compared
 ```
@@ -940,6 +941,16 @@ Casts are primarily removed from the language. Bit indexing (ADR-007) handles na
 5. No pointer/address casts supported (use ADR-004 registers)
 
 ---
+
+## Open Questions
+
+### Comparing two structs of one type
+
+Two structs of the same type compared with `=` or `!=` are meant to compare
+field by field. What that means for a nested struct, an array or string field,
+a floating field and a union is not decided yet, so `cnx@0.4.2` rejects every
+struct comparison (E0971, _No Struct Conversions_) and a program compares the
+fields it means.
 
 ## Scope-context matrix
 
