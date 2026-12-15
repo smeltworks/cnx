@@ -1,16 +1,18 @@
-16:30 error[E0963]: 'HeaderPoint' has no field 'zz'
+17:30 error[E0963]: 'HeaderPoint' has no field 'zz'
        help: 'HeaderPoint' declares: a, flag, spare.
-17:26 error[E0963]: 'HeaderPoint' has no field 'nope'
+18:26 error[E0963]: 'HeaderPoint' has no field 'nope'
        help: 'HeaderPoint' declares: a, flag, spare.
-26:9 error[E0963]: 'HeaderPoint' has no field 'zz'
+22:32 error[E0963]: 'HeaderNamed' has no field 'NAMED_GONE'
+       help: 'HeaderNamed' declares: value, level.
+27:9 error[E0963]: 'HeaderPoint' has no field 'zz'
        help: 'HeaderPoint' declares: a, flag, spare.
-30:8 error[E0963]: 'HeaderPoint' has no field 'nope'
+31:8 error[E0963]: 'HeaderPoint' has no field 'nope'
        help: 'HeaderPoint' declares: a, flag, spare.
-35:17 error[E0963]: 'HeaderPoint' has no field 'missing'
+36:17 error[E0963]: 'HeaderPoint' has no field 'missing'
        help: 'HeaderPoint' declares: a, flag, spare.
-35:33 error[E0963]: 'HeaderPoint' has no field 'absent'
+36:33 error[E0963]: 'HeaderPoint' has no field 'absent'
        help: 'HeaderPoint' declares: a, flag, spare.
-39:34 error[E0963]: 'HeaderPoint' has no field 'other'
+40:34 error[E0963]: 'HeaderPoint' has no field 'other'
        help: 'HeaderPoint' declares: a, flag, spare.
-42:21 error[E0963]: 'HeaderPoint' has no field 'gone'
+43:21 error[E0963]: 'HeaderPoint' has no field 'gone'
        help: 'HeaderPoint' declares: a, flag, spare.

@@ -4,9 +4,10 @@
 // one include away: a variable of the header's type, and a cnx struct with
 // a field of it, in each context. A declared field and bit-field are
 // controls, and so are the members a header's text does not show -- one
-// with no name, ones a macro writes, and ones a macro names (Devin, #2746)
-// -- which stay silent: those structs' fields are not every member they
-// hold.
+// with no name, and ones a macro writes -- which stay silent: those
+// structs' fields are not every member they hold. A member a macro names is
+// the member it expands to (Devin, #2746): `n.value` and `n.level` are
+// controls, and a name it declares neither way is E0963.
 #include "lib/struct-field-header.h"
 
 struct Local {
@@ -18,7 +19,7 @@ Local own <- { g: { a: 1, nope: 3, flag: 0, spare: 0 } };
 HeaderVariant variant <- { kind: 1, i: 2 };
 
 i32 named(HeaderNamed n) {
-    return n.value + n.level;
+    return n.value + n.level + n.NAMED_GONE;
 }
 
 i32 f(HeaderFramed framed, HeaderTraced traced) {

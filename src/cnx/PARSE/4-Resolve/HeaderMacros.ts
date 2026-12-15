@@ -294,7 +294,7 @@ class HeaderMacros {
   /**
    * What each object-like macro of `bodies` does to a struct member it
    * names (`TMemberMacro`): an expansion to one name no macro of `bodies`
-   * defines renames it, and any other reshapes it
+   * defines renames it to that name, and any other reshapes it
    */
   static memberMacros(
     bodies: ReadonlyMap<string, string>,
@@ -302,7 +302,10 @@ class HeaderMacros {
     const effects = new Map<string, TMemberMacro>();
     for (const [name, body] of bodies) {
       const renames = /^[A-Za-z_]\w*$/.test(body) && !bodies.has(body);
-      effects.set(name, renames ? "renames" : "reshapes");
+      effects.set(
+        name,
+        renames ? { effect: "renames", name: body } : { effect: "reshapes" },
+      );
     }
     return effects;
   }

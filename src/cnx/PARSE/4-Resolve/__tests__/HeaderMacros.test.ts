@@ -509,13 +509,14 @@ describe("HeaderMacros.memberMacros (Devin, #2746)", () => {
         ["TWO", "a; int b"],
       ]),
     );
+    const reshapes = { effect: "reshapes" };
     expect(Object.fromEntries(effects)).toEqual({
-      FIELD_NAME: "renames",
-      SLOTS: "reshapes",
+      FIELD_NAME: { effect: "renames", name: "value" },
+      SLOTS: reshapes,
       // a name another macro defines expands again
-      CHAINED: "reshapes",
-      EMPTY: "reshapes",
-      TWO: "reshapes",
+      CHAINED: reshapes,
+      EMPTY: reshapes,
+      TWO: reshapes,
     });
   });
 });

@@ -1288,9 +1288,31 @@ class SymbolTable implements IResolvedSymbols {
   ): Map<string, IStructFieldInfo> | undefined {
     const header = this.viewedStructHeader(structName);
     if (header === null) return undefined;
-    return header === undefined
-      ? this.structFields.get(structName)
-      : this.structFieldsByFile.get(structName)?.get(header);
+    const fields =
+      header === undefined
+        ? this.structFields.get(structName)
+        : this.structFieldsByFile.get(structName)?.get(header);
+    return fields === undefined ? undefined : this.expandedNames(fields);
+  }
+
+  /**
+   * `fields` as the reading file's compiler names them (Devin, #2746): a
+   * member a macro renames, `int32_t NAMED_VALUE;` under `#define NAMED_VALUE
+   * value`, is the member `value`, which a program writes, reads and lists
+   */
+  private expandedNames(
+    fields: Map<string, IStructFieldInfo>,
+  ): Map<string, IStructFieldInfo> {
+    const renamed = (name: string): string | null => {
+      const macro = this.memberMacros.get(name);
+      return macro?.effect === "renames" ? macro.name : null;
+    };
+    if (![...fields.keys()].some((name) => renamed(name) !== null)) {
+      return fields;
+    }
+    return new Map(
+      [...fields].map(([name, info]) => [renamed(name) ?? name, info]),
+    );
   }
 
   /**
@@ -1760,11 +1782,13 @@ class SymbolTable implements IResolvedSymbols {
    * compiler declares, where the header that declares them does not say so
    * itself: the header is one the .cnx files that include it read
    * differently (#2514), so its fields are one file's reading of it; or a
-   * field is named by a macro the reading file's compiler expands (Devin,
-   * #2746). Null where neither holds. Decided here, as each file reads the
-   * table, because neither is a fact of the header alone.
+   * field is named by a macro the reading file's compiler expands to more
+   * than a name (Devin, #2746). A macro that renames a member leaves no
+   * doubt: the member is read under the name it expands to
+   * (`expandedNames`). Null where neither holds. Decided here, as each file
+   * reads the table, because neither is a fact of the header alone.
    */
-  private membersInDoubt(structName: string): "disputed" | TMemberMacro | null {
+  private membersInDoubt(structName: string): "disputed" | "reshapes" | null {
     const viewed = this.viewedStructHeader(structName);
     const read =
       typeof viewed === "string"
@@ -1773,13 +1797,12 @@ class SymbolTable implements IResolvedSymbols {
     if (read.some((header) => this.disputedHeaders.has(header))) {
       return "disputed";
     }
-    let doubt: TMemberMacro | null = null;
     for (const field of this.getStructFields(structName)?.keys() ?? []) {
-      const macro = this.memberMacros.get(field);
-      if (macro === "reshapes") return macro;
-      doubt ??= macro ?? null;
+      if (this.memberMacros.get(field)?.effect === "reshapes") {
+        return "reshapes";
+      }
     }
-    return doubt;
+    return null;
   }
 
   /** Record that `sourceFile` declares `structName` with a member its fields do not list */
