@@ -18,11 +18,13 @@ removed, each a compile error whose help names its replacement. ADR-023 stays
 Rejected: cnx has no `sizeof` operator; `.memory_byte_length` emits one for
 the C compiler to answer.
 
-A length property is not assignable. A write whose chain ends in one --
-through the value (`p.type_byte_length <- 3`) or through the type
-(`Point.type_byte_length <- 3`), plain or compound (`+<-`) -- is a compile
-error (E0960): a length is a compile-time fact of a type, not storage. A
-removed or deprecated name written to keeps its own rejection, not E0960's.
+A length property is not assignable. A write whose chain passes through one
+-- ending on it (`p.type_byte_length <- 3`) or not: through the value or the
+type (`Point.type_byte_length <- 3`), plain or compound (`+<-`), or on the
+way to a subscript past it (`p.type_bit_length[0] <- true`) -- is a compile
+error (E0960): a length is a compile-time fact of a type, not storage, and
+a subscript written into that fact writes it too. A removed or deprecated
+name written to keeps its own rejection, not E0960's.
 
 ## Related
 
@@ -703,7 +705,7 @@ Rejected: cnx has no `sizeof` operator.
 | E0909 | A memory size is where cnx needs the number itself, as an enum member's value (the C compiler decides it for the target)                                 | `tests/adr-058/kinds-memory-dimension-error.test.cnx`                                                                                      |
 | E0897 | A chain that names a type does not end in a length property                                                                                              | `tests/bugs/issue-1975-header-struct-byte-length/type-named-as-value-error.test.cnx`, `tests/adr-058/type-named-as-value-*-error.test.cnx` |
 | E0927 | A member other than a length property is asked of a value whose type declares no members -- a primitive, a string, an enum, a function-as-type (ADR-029) | `tests/bugs/issue-1805-member-on-primitive/`, `tests/bugs/issue-1287-member-on-function-type/`                                             |
-| E0960 | A length property is written through -- plain or compound, through the value or the type (#2079)                                                         | `tests/bugs/issue-2079-length-property-assignment/`                                                                                        |
+| E0960 | A length property is written through -- plain or compound, through the value or the type, or past a subscript (#2079)                                    | `tests/bugs/issue-2079-length-property-assignment/`                                                                                        |
 
 `.length` is rejected by NAME and needs no subject: naming a different thing on
 a string, an array and a scalar is what these four properties replaced.

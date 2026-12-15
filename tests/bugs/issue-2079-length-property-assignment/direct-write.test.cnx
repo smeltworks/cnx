@@ -2,13 +2,18 @@
 // test-adr: 058
 // ADR-058: writing through a length property of a struct declared in an
 // included file is E0960 too -- matrix cells: imported direct (1 hop to the
-// struct's declaration), from a top-level function and a scope method.
-// (compound form too). CONTROL: reading the same properties stays silent.
+// struct's declaration), from a top-level function and a scope method; the
+// `for` update covers the compound form. CONTROL: reading the same properties
+// stays silent.
 
 #include "point.cnx"
 
 u32 main() {
     Point.type_byte_length <- 3;
+    // The through form (#2079 review): the chain ENDS on a subscript and
+    // passes THROUGH the length; its subject is the type one include away,
+    // so the position is about THAT declaration (#1402).
+    Point.type_bit_length[0] <- true;
     for (u32 i <- 0; i < 1; Point.type_bit_length +<- 1) {
         u32 k <- 0;
     }

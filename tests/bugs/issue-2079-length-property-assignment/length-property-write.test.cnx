@@ -19,6 +19,15 @@ u32 main() {
     Point.type_byte_length <- 3;
     p.byte_length <- 3;
     Point.byte_length <- 3;
+    // The through forms (#2079 review): the chain need not END on the
+    // property -- a subscript past it still writes it -- and a compound
+    // `+<-` through one is E0960 too, not E0857: "split the read from the
+    // write" cannot make a read-only fact writable. The deferral's control
+    // (a bit-index compound on real storage keeps E0857) lives in
+    // compound-control.test.cnx, this directory: 2.1 stops at a file's
+    // first failing stage, so one file cannot assert both.
+    p.type_bit_length[0] <- true;
+    p.type_bit_length[0] +<- 1;
     for (u32 i <- 0; i < 1; p.type_byte_length +<- 1) {
         u32 k <- 0;
     }

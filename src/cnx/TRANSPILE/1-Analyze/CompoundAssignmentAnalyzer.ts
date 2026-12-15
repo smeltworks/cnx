@@ -35,6 +35,7 @@ import type TExpression from "../../types/syntax/TExpression";
 import StatementNodes from "../../utils/StatementNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import BitmapFieldStep from "../../utils/BitmapFieldStep";
+import PropertyWrite from "../../utils/PropertyWrite";
 import ICompoundAssignmentError from "./types/ICompoundAssignmentError";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import ValuePositions from "./helpers/ValuePositions";
@@ -103,6 +104,12 @@ class CompoundAssignmentCheck {
     written: IOperandType | null,
     context: IAnalysisContext,
   ): TRejection | null {
+    // #2079 review: a chain that passes through a length property writes a
+    // length, and E0960 (LengthPropertyAnalyzer's step, same file's chain)
+    // owns that position -- "write the read and the write out separately"
+    // is advice that cannot make a read-only fact writable. One decision,
+    // one owner: this check defers, it does not report its own reason first.
+    if (PropertyWrite.isLengthWrite(target, context)) return null;
     // A range or a slice is never one storage location, whatever it
     // indexes, so this needs no resolved shape.
     const typing = OperandTyper.chainOf(target, context);

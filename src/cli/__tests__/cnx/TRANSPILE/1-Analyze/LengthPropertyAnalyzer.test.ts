@@ -180,10 +180,20 @@ describe("LengthPropertyAnalyzer", () => {
   it("never asks the subject rules of a chain being written, and judges the property instead (#1991, #2079)", () => {
     // #1991: the subject rules ask about a value read -- a written chain is
     // never their subject (no E0867 for `args[0].type_element_count <- 3`).
-    // #2079 revised what "not a subject" means: a written chain ending in a
-    // property is judged by its own rule -- a current length name is E0960,
-    // a removed or deprecated name keeps its E0886 -- and only a chain the
-    // typer resolves as a field, in any of these three positions, stays silent.
+    // #2079 revised what "not a subject" means: a written chain passing
+    // through a property is judged by its own rule -- a current length name
+    // is E0960, a removed or deprecated name keeps its E0886 -- and only a
+    // chain the typer resolves as a field, in any of these three positions,
+    // stays silent.
+    // #2079 review: this pins the claim. The earlier cases cannot reach a
+    // subject rule at all; here the READ of `x.type_element_count` WOULD be
+    // E0867 (a u8 answers no element count), and the write is E0960 alone.
+    // Making `written()` also run `check()` reddens exactly this assertion.
+    expect(
+      errors(
+        "u32 f() {\n    mut u8 x <- 0;\n    x.type_element_count <- 1;\n    return x;\n}",
+      ).map((e) => e.code),
+    ).toEqual(["E0960"]);
     const writes = [
       "void f() {\n    mut u8 x <- 0;\n    x.length <- 1;\n}",
       "scope S {\n    public void f() {\n        mut u8 x <- 0;\n        x.length <- 1;\n    }\n}",
@@ -206,6 +216,37 @@ describe("LengthPropertyAnalyzer", () => {
       errors("void f() {\n    u8 x <- 0;\n    u8 y <- x.length;\n}").map(
         (e) => e.code,
       ),
+    ).toEqual(["E0886"]);
+  });
+
+  it("judges a chain written THROUGH a property, wherever the chain ends (#2079 review)", () => {
+    // `p.type_bit_length[0] <- true` ENDS on a subscript and PASSES THROUGH
+    // the length -- one op further along, and the same #2079 defect: exit
+    // 0, and a C the compiler rejects. The removed spelling written through
+    // a subscript keeps its own E0886.
+    const struct =
+      "struct Point {\n    u32 x;\n}\nu32 f() {\n    mut Point p <- {x: 1};\n";
+    expect(
+      errors(
+        `${struct}    p.type_bit_length[0] <- true;\n    return p.x;\n}`,
+      ).map((e) => e.code),
+    ).toEqual(["E0960"]);
+    expect(
+      errors(`${struct}    p.byte_length[0] <- 1;\n    return p.x;\n}`).map(
+        (e) => e.code,
+      ),
+    ).toEqual(["E0886"]);
+  });
+
+  it("rejects the deprecated `.length` by name, ahead of the subject rules (#2079 review)", () => {
+    // #2079 review measured: on the parent, `args.length` fell through to
+    // the subject rules (E0867: not available on 'args'); `reportRemovedName`
+    // now answers the name first. Better, but nothing pinned it -- this does,
+    // so the ordering cannot silently flip back.
+    expect(
+      errors(
+        "i32 main(string args[]) {\n    u32 count <- args.length;\n    return 0;\n}",
+      ).map((e) => e.code),
     ).toEqual(["E0886"]);
   });
 

@@ -555,7 +555,16 @@ class OperandTyper {
       }),
     );
     return {
-      typing: { root: start.binding, steps: typed, endsOnBitField: bitField },
+      // `steps[i]` is the step `ops[i]` resolved, in `start.ops`' order (#2079
+      // review: a rule naming the op a chain passes a property through reads
+      // it at the step's index; `start.ops`, not the chain's, is what the walk
+      // consumed -- a `this.` root has its first `.name` already)
+      typing: {
+        root: start.binding,
+        steps: typed,
+        ops: start.ops,
+        endsOnBitField: bitField,
+      },
       last: current.k === "value" ? current.t : null,
     };
   }
