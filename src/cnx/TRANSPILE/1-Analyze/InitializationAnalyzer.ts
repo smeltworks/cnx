@@ -144,6 +144,15 @@ interface IVariableState {
 
 type TState = Map<TInitKey, IVariableState>;
 
+/** A callee's exits in a row that leave the paths of one variable alike */
+interface IExitRun {
+  readonly state: IVariableState;
+  readonly defined: boolean;
+  /** Whether the exits reach each path whole: no run-time index, no bit range */
+  readonly certain: boolean;
+  readonly paths: string[];
+}
+
 type TForStatement = Extract<TStatement, { kind: "for" }>;
 
 /**
@@ -1470,23 +1479,53 @@ class InitializationAnalyzer {
     }
   }
 
-  /** What the callee leaves each place it reaches: defined, or not */
+  /**
+   * What the callee leaves each place it reaches: defined, or not. The exits
+   * in a row that one variable's parts leave alike are applied together: a
+   * `u8[46080]` buffer has an exit per element, and a split and a cover of
+   * its parts for each is two billion comparisons.
+   */
   private applyExits(
     exits: IFunctionDefinitions["exits"],
     places: ReadonlyArray<IPlace | null>,
   ): void {
+    const pending: IExitRun[] = [];
     for (const exit of exits) {
+      // A `mut` parameter's place is found through the state the exits before it leave
+      if (exit.place.kind !== "variable") this.applyRuns(pending.splice(0));
       const target = this.targetOf(exit.place, exit.path, places);
       const state = target === null ? undefined : this.stateOf(target.key);
       if (target === null || state === undefined) continue;
       this.writeLog.push(target.key);
-      if (exit.defined) {
-        if (target.certain) this.define(state, target.paths);
+      const last = pending.at(-1);
+      if (
+        last?.state === state &&
+        last.defined === exit.defined &&
+        last.certain === target.certain
+      ) {
+        last.paths.push(...target.paths);
+      } else {
+        pending.push({
+          state,
+          defined: exit.defined,
+          certain: target.certain,
+          paths: [...target.paths],
+        });
+      }
+    }
+    this.applyRuns(pending);
+  }
+
+  /** Each run of exits, in order */
+  private applyRuns(runs: readonly IExitRun[]): void {
+    for (const run of runs) {
+      if (run.defined) {
+        if (run.certain) this.define(run.state, run.paths);
         continue;
       }
-      InitializationAnalyzer.split(state, target.paths);
-      for (const part of VariableParts.covered(state.parts, target.paths)) {
-        InitializationAnalyzer.undefine(state, part);
+      InitializationAnalyzer.split(run.state, run.paths);
+      for (const part of VariableParts.covered(run.state.parts, run.paths)) {
+        InitializationAnalyzer.undefine(run.state, part);
       }
     }
   }

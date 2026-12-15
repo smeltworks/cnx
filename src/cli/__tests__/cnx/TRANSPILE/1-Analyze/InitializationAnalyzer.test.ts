@@ -2813,5 +2813,23 @@ u32 main(u32 i) {
       expect(analyzeAlone(context, syntax)).toEqual([]);
       expect(performance.now() - started).toBeLessThan(3000);
     });
+
+    it("applies a call that defines each element of a 65536-element array at once, not with a scan of its parts per element", () => {
+      const code = `mut u8[65536] buffer;
+void fill() {
+  buffer[0, 65536] <- 0;
+}
+u8 main() {
+  fill();
+  return buffer[7];
+}`;
+      const context = contextFor(code);
+      const syntax = ProgramLowering.program(parse(code), null);
+      // An exit per element, each split and covered over every part, took
+      // minutes here
+      const started = performance.now();
+      expect(analyzeAlone(context, syntax)).toEqual([]);
+      expect(performance.now() - started).toBeLessThan(3000);
+    });
   });
 });
