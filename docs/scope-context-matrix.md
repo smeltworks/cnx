@@ -240,6 +240,8 @@ Linked fixtures with no derivable context:
 - `include/cpp-undeclared.test.cnx`
 - `include/missing-cnx-angle-include-error.test.cnx`
 - `include/missing-cnx-include-error.test.cnx`
+- `include/missing-header-error.test.cnx`
+- `include/missing-header-no-target-error.test.cnx`
 - `include/self-include-public-scope.test.cnx`
 - `preprocessor/include-impl-file-error.test.cnx`
 
@@ -284,6 +286,16 @@ Linked fixtures with no derivable context:
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-010 E0518
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-010 E0972
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
