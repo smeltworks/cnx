@@ -1,4 +1,9 @@
+import DeclaredTypeInfo from "../../../PARSE/3-Declare/DeclaredTypeInfo";
+import CPointerParameter from "../../../utils/CPointerParameter";
 import DeclaredPointer from "../../../utils/DeclaredPointer";
+import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
+import NullCheckAnalyzer from "../NullCheckAnalyzer";
+import type IHeldPointer from "../types/IHeldPointer";
 import OperandTyper from "../../../utils/OperandTyper";
 import type IOperandType from "../../../types/IOperandType";
 import type TEssentialCategory from "../../../types/TEssentialCategory";
@@ -23,8 +28,13 @@ const NULL_HELP =
 const NUMBER_HELP =
   "A number converts to no pointer (ADR-024). Pass an object of the type the pointer points to, or a handle a C function returned.";
 
+const COMPARED_HELP =
+  "A handle cnx holds is never null (ADR-046): cnx makes none. Where a C function may give a null pointer, call it from a C wrapper that checks.";
+
+const NULLABLE_COMPARED_HELP = "Compare it with C_NULL (ADR-046).";
+
 const HANDLE_HELP =
-  "A pointer converts to no number (ADR-024). Where the handle may be null, hold it in a `c_` variable and compare it with C_NULL (ADR-046).";
+  "A pointer converts to no number (ADR-024). Where C needs a pointer as a number, do it in a C wrapper.";
 
 /**
  * E0969 (ADR-024, ADR-046): a number and a C pointer never convert into each
@@ -70,6 +80,8 @@ class NumberPointerConversion {
       return NumberPointerConversion.literalName(value.literalKind);
     }
     if (typed !== null) {
+      // An array is no number: C passes it as a pointer to its first element
+      if (typed.dimensions.length > 0) return null;
       return typed.bitmapTypeName === null
         ? (NUMBER_NAME[typed.category] ?? null)
         : "a bitmap";
@@ -93,6 +105,79 @@ class NumberPointerConversion {
       folded.value === 0n &&
       folded.typeName !== "bool"
     );
+  }
+
+  /**
+   * The C pointer a value holds, as a message names it: a handle, a cnx
+   * variable C holds through a pointer, or a header variable C spells with a
+   * `*`. Null for anything else.
+   */
+  static heldPointer(
+    value: TExpression,
+    typed: IOperandType | null,
+    context: IAnalysisContext,
+  ): IHeldPointer | null {
+    const handle = NumberPointerConversion.handleOf(typed, context);
+    if (value.kind !== "identifier") {
+      return handle === null
+        ? null
+        : { text: `${handle} handle`, declared: handle, nullable: false };
+    }
+    const nullable = NullCheckAnalyzer.hasNullablePrefix(value.name);
+    if (handle !== null) {
+      return { text: `${handle} handle`, declared: handle, nullable };
+    }
+    const held =
+      typed === null
+        ? NumberPointerConversion.headerPointer(value, context)
+        : NumberPointerConversion.declaredPointer(typed, context);
+    return held === null ? null : { ...held, nullable };
+  }
+
+  /**
+   * A cnx variable C holds through a pointer though its type does not say
+   * so: ADR-046's `FILE c_file <- fopen(...)`, or one a C function returning
+   * `T*` initializes. The one answer its declaration was emitted from.
+   */
+  private static declaredPointer(
+    typed: IOperandType,
+    context: IAnalysisContext,
+  ): Omit<IHeldPointer, "nullable"> | null {
+    if (typed.dimensions.length > 0) return null;
+    const info = DeclaredTypeInfo.of(
+      typed.binding,
+      context.symbols,
+      context.symbolTable,
+      null,
+    );
+    // As the declaration spells it: `FILE`, not the struct C names it by
+    return info?.isPointer === true && info.isString !== true
+      ? { text: `${info.baseType} pointer`, declared: info.baseType }
+      : null;
+  }
+
+  /** A header variable C spells with a `*`, which the typer leaves untyped */
+  private static headerPointer(
+    value: Extract<TExpression, { kind: "identifier" }>,
+    context: IAnalysisContext,
+  ): Omit<IHeldPointer, "nullable"> | null {
+    const binding = context.program.bindValue(
+      context.sourceFile,
+      null,
+      value.name,
+      { line: value.span.line, column: value.span.column },
+    );
+    if (binding?.kind !== "foreign") return null;
+    const symbol = ForeignTypeFacts.foreignSymbol(
+      context.symbolTable,
+      binding.name,
+    );
+    if (symbol?.kind !== "variable" || !symbol.type || symbol.isArray) {
+      return null;
+    }
+    return CPointerParameter.isPointer(symbol.type, context.symbolTable)
+      ? { text: `C pointer (${symbol.type.trim()})`, declared: binding.name }
+      : null;
   }
 
   /** Whether a typed value or place is a C handle, held through a pointer */
@@ -142,18 +227,45 @@ class NumberPointerConversion {
     };
   }
 
-  /** E0969: a handle where cnx takes a number of type `numberType` */
+  /**
+   * E0969: a C pointer where cnx takes a number of type `numberType`; `held`
+   * is `heldPointer`'s phrase
+   */
   static handleAtNumber(
     value: TExpression,
-    handle: string,
+    held: string,
     numberType: string,
     declaredAt: ISourceSite | undefined,
   ): IBaseAnalysisError {
     return {
       code: "E0969",
       span: value.span,
-      message: `'${value.written}' is a ${handle} handle, written where a ${numberType} goes; cnx makes no number from a pointer`,
+      message: `'${value.written}' is a ${held}, written where a ${numberType} goes; cnx makes no number from a pointer`,
       helpText: HANDLE_HELP,
+      declaredAt,
+    };
+  }
+
+  /**
+   * E0969: a number compared with a C pointer. `0` is C's null check, which
+   * cnx spells `c_handle = C_NULL` (ADR-046)
+   */
+  static numberComparedWithPointer(
+    value: TExpression,
+    number: string,
+    held: IHeldPointer,
+    declaredAt: ISourceSite | undefined,
+    context: IAnalysisContext,
+  ): IBaseAnalysisError {
+    const isNull = NumberPointerConversion.isZero(value, context);
+    const nullHelp = held.nullable ? NULLABLE_COMPARED_HELP : COMPARED_HELP;
+    return {
+      code: "E0969",
+      span: value.span,
+      message: isNull
+        ? `'${value.written}' is C's null pointer, compared with a ${held.text}; cnx does not create a null pointer`
+        : `'${value.written}' is ${number}, compared with a ${held.text}; cnx compares no pointer with a number`,
+      helpText: isNull ? nullHelp : NUMBER_HELP,
       declaredAt,
     };
   }
@@ -162,6 +274,8 @@ class NumberPointerConversion {
     kind: Extract<TExpression, { kind: "literal" }>["literalKind"],
   ): string | null {
     switch (kind) {
+      // C_NULL is ADR-046's, and a string is E0914's
+      case "null":
       case "string":
         return null;
       case "float":

@@ -69,6 +69,7 @@ import BindingSite from "../../utils/BindingSite";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
+import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type TExpression from "../../types/syntax/TExpression";
 import StatementNodes from "../../utils/StatementNodes";
 import OperandTyper from "../../utils/OperandTyper";
@@ -238,9 +239,46 @@ class IntegerConversionCheck {
       case "cast":
         this.checkCast(expr);
         return;
+      case "binary":
+        if (expr.level === "equality" || expr.level === "relational") {
+          this.checkComparedPointers(expr);
+        }
+        return;
       default:
         return;
     }
+  }
+
+  /** E0969: a C pointer compared with a number, either side (ADR-024) */
+  private checkComparedPointers(level: TBinaryExpression): void {
+    level.operators.forEach((_operator, i) => {
+      const pair = [level.operands[i], level.operands[i + 1]];
+      for (const [pointer, number] of [pair, [...pair].reverse()]) {
+        const held = NumberPointerConversion.heldPointer(
+          pointer,
+          OperandTyper.typeOf(pointer, this.context),
+          this.context,
+        );
+        if (held === null) continue;
+        for (const leaf of NumberPointerConversion.landing(number)) {
+          const name = NumberPointerConversion.numberName(
+            leaf,
+            OperandTyper.typeOf(leaf, this.context),
+            this.context,
+          );
+          if (name === null) continue;
+          this.found.push(
+            NumberPointerConversion.numberComparedWithPointer(
+              leaf,
+              name,
+              held,
+              BindingSite.ofCName(held.declared, this.context),
+              this.context,
+            ),
+          );
+        }
+      }
+    });
   }
 
   /**
@@ -269,13 +307,13 @@ class IntegerConversionCheck {
   private landingAt(value: TExpression): TLanding | null {
     const typing = ValuePositions.destinationOf(this.sites, value);
     if (typing === null) return null;
-    if (
-      typing.dimensions.length > 0 &&
-      !ValuePositions.at(this.positions, value).inList
-    ) {
-      return null;
+    if (typing.dimensions.length === 0) {
+      return IntegerConversionCheck.landingOf(typing);
     }
-    return IntegerConversionCheck.landingOf(typing);
+    // A value in a list lands as one element of the array the list builds
+    return ValuePositions.at(this.positions, value).inList
+      ? IntegerConversionCheck.landingOf({ ...typing, dimensions: [] })
+      : null;
   }
 
   /** Where a value lands in a window -- one element, whatever its size */
@@ -666,14 +704,17 @@ class IntegerConversionCheck {
           ),
         ];
       }
-      const held = NumberPointerConversion.handleOf(typed, this.context);
+      const held =
+        numberType === null
+          ? null
+          : NumberPointerConversion.heldPointer(leaf, typed, this.context);
       if (numberType !== null && held !== null) {
         return [
           NumberPointerConversion.handleAtNumber(
             leaf,
-            held,
+            held.text,
             numberType,
-            BindingSite.ofCName(held, this.context),
+            BindingSite.ofCName(held.declared, this.context),
           ),
         ];
       }

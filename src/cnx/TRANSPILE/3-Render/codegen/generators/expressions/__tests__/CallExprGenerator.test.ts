@@ -120,6 +120,9 @@ function cArgumentFacts(
       declared?.baseType ??
       (foreign?.kind === "variable" && !foreign.isArray ? foreign.type : null),
     declared,
+    isObject:
+      (declared !== undefined && !declared.isArray) ||
+      (foreign?.kind === "variable" && !foreign.isArray),
     isArray: orchestrator.isArrayExpression(expression),
     isHandleArrayElement:
       (array?.isArray ?? false) && (array?.isPointer ?? false),

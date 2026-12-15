@@ -55,7 +55,10 @@ class CArgumentAddress {
     queries: TTypeQueries,
   ): boolean {
     const argType = facts.argType;
-    if (argType === null || param.isArray || facts.isArray) return false;
+    // Only an object has an address; 2.1's E0970 rejects any other value a
+    // parameter would take the address of (#1978)
+    if (!facts.isObject || argType === null) return false;
+    if (param.isArray || facts.isArray) return false;
     const valueDepth = CArgumentAddress.valueDepth(
       argType,
       facts.declared?.isPointer ?? false,
@@ -75,7 +78,7 @@ class CArgumentAddress {
       CArgumentAddress.parameterTakesAddress(
         param.baseType,
         argType,
-        facts.declared !== undefined && !facts.declared.isArray,
+        facts.isObject,
         queries,
       )
     );
@@ -85,28 +88,30 @@ class CArgumentAddress {
    * Whether a pointer parameter takes the address of a value of `argType`.
    *
    * An array of primitives decays to a pointer by itself (uint8_t[] to
-   * uint8_t*); a declared scalar of the pointee's type is passed by its
-   * address (#1978: `const u8 b` to `const uint8_t*` was `b`, a pointer made
-   * from an integer). A typedef'd pointer type matches: `handle_t` takes `&`
-   * for a `handle_t*`.
+   * uint8_t*); a scalar object of the pointee's type -- a variable, a field,
+   * an element, a header's variable -- is passed by its address (#1978:
+   * `const u8 b` to `const uint8_t*` was `b`, a pointer made from an
+   * integer). A typedef'd pointer type matches: `handle_t` takes `&` for a
+   * `handle_t*`.
    */
   private static parameterTakesAddress(
     paramType: string,
     argType: string,
-    declaredScalar: boolean,
+    isObject: boolean,
     queries: TTypeQueries,
   ): boolean {
+    const pointee = CPointerParameter.pointee(paramType);
     if (
       queries.isIntegerType(argType) ||
       queries.isFloatType(argType) ||
       ParameterByValue.isKnownPrimitiveType(argType)
     ) {
-      return (
-        declaredScalar &&
-        CNX_TO_C_TYPE_MAP[argType] === CPointerParameter.pointee(paramType)
-      );
+      return isObject && CNX_TO_C_TYPE_MAP[argType] === pointee;
     }
-    if (argType in C_TYPE_WIDTH) return false;
+    // A header's `size_t`, which cnx does not fix a width for
+    if (argType in C_TYPE_WIDTH) {
+      return isObject && CPointerParameter.unqualified(argType) === pointee;
+    }
     return CPointerParameter.takesAddressOf(paramType, argType, 0);
   }
 

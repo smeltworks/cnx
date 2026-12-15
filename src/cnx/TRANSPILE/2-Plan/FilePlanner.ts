@@ -2332,6 +2332,7 @@ class FilePlanner {
           declared?.baseType ??
           this.foreignVariableType(id),
         declared,
+        isObject: MutArgument.isWritable(object, this.state.typingContext()),
         isArray: OperandTyper.decaysToPointer(
           OperandTyper.typeOf(object, this.state.typingContext()),
         ),
