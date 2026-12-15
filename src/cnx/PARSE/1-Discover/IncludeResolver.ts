@@ -266,24 +266,35 @@ class IncludeResolver {
     }
 
     // After every directive is resolved, so each `.cnx` include's header is
-    // known. Issue #1467 review: one predicate for "is this a cnx
-    // include?" -- a substring test disagreed with the resolver. #1444:
-    // and that predicate is the kind recorded above.
+    // known
     for (const directive of directives) {
-      if (IncludeRewriter.namesCnx(directive, result.kinds)) {
-        result.cnxDirectives.push(directive);
-      } else {
-        result.cHeaderIncludes.push(directive);
-        const spec = IncludeDirectiveText.spec(directive);
-        if (spec !== null) result.cHeaderSpecs.push(spec);
-        const path = result.resolutions.get(directive);
-        if (path !== null && path !== undefined) {
-          result.cHeaderPaths.add(resolve(path));
-        }
-      }
+      IncludeResolver._sortDirective(directive, result);
     }
 
     return result;
+  }
+
+  /**
+   * File one resolved directive as a cnx include or a C header's. Issue
+   * #1467 review: one predicate for "is this a cnx include?" -- a substring
+   * test disagreed with the resolver. #1444: and that predicate is the kind
+   * `resolve` recorded.
+   */
+  private static _sortDirective(
+    directive: string,
+    result: IResolvedIncludes,
+  ): void {
+    if (IncludeRewriter.namesCnx(directive, result.kinds)) {
+      result.cnxDirectives.push(directive);
+      return;
+    }
+    result.cHeaderIncludes.push(directive);
+    const spec = IncludeDirectiveText.spec(directive);
+    if (spec !== null) result.cHeaderSpecs.push(spec);
+    const path = result.resolutions.get(directive);
+    if (path !== null && path !== undefined) {
+      result.cHeaderPaths.add(resolve(path));
+    }
   }
 
   /**
