@@ -49,6 +49,7 @@ import type IChainCall from "./types/IChainCall";
 import type ICCallee from "./types/ICCallee";
 import type IDefinitionFacts from "./types/IDefinitionFacts";
 import type IDefinitionNeed from "./types/IDefinitionNeed";
+import type IFrameworkStep from "./types/IFrameworkStep";
 import type IDefinitionExit from "./types/IDefinitionExit";
 import type IDefinitionRead from "./types/IDefinitionRead";
 import type IFunctionDefinitions from "./types/IFunctionDefinitions";
@@ -640,6 +641,9 @@ class InitializationAnalyzer {
         reported.push(...this.unmetAtStart(facts.needs));
       }
     }
+    for (const steps of this.facts.frameworkCallers()) {
+      reported.push(...this.unmetAlong(steps));
+    }
     for (const error of reported) {
       if (error.adr !== "044") continue;
       AdrProvenance.record(
@@ -649,7 +653,20 @@ class InitializationAnalyzer {
         error.declaredAt ?? "its-position",
       );
     }
-    return reported;
+    return InitializationAnalyzer.once(reported);
+  }
+
+  /** Each error once: two ways to one read report it alike */
+  private static once(
+    errors: readonly IInitializationError[],
+  ): IInitializationError[] {
+    const seen = new Set<string>();
+    return errors.filter((error) => {
+      const id = `${error.span.line}:${error.span.column}:${error.code}:${error.message}`;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
   }
 
   /** One function's facts, from a walk of its body in its own file */
@@ -1567,7 +1584,31 @@ class InitializationAnalyzer {
     needs: readonly IDefinitionNeed[],
   ): IInitializationError[] {
     this.begin("declared");
-    const errors: IInitializationError[] = [];
+    this.reportUnmet(needs);
+    return this.errors;
+  }
+
+  /**
+   * E0381 for each need of a call a framework's function makes, of a
+   * function this file defines, that the calls before it leave undefined.
+   * The walk starts where the program starts, and a call each way through
+   * the framework's function makes defines what its callee defines.
+   */
+  private unmetAlong(steps: readonly IFrameworkStep[]): IInitializationError[] {
+    this.begin("declared");
+    for (const step of steps) {
+      const facts = this.facts.of(step.callee);
+      if (facts === null) continue;
+      if (this.facts.definedIn(step.callee) === this.context.sourceFile) {
+        this.reportUnmet(facts.needs);
+      }
+      if (step.unconditional) this.applyExits(facts.exits, []);
+    }
+    return this.errors;
+  }
+
+  /** E0381 for each need of a variable the walk so far leaves undefined */
+  private reportUnmet(needs: readonly IDefinitionNeed[]): void {
     // The needs of one read, each part of a variable it reads, together
     const reads = new Map<
       string,
@@ -1595,7 +1636,7 @@ class InitializationAnalyzer {
       }
     }
     for (const read of reads.values()) {
-      const state = this.entryState(read.cName);
+      const state = this.stateOf(read.cName);
       if (state === undefined) continue;
       const undefinedPart = VariableParts.reached(state.parts, read.paths).find(
         (part) => state.undefinedParts.has(part),
@@ -1611,8 +1652,6 @@ class InitializationAnalyzer {
         read.values,
       );
     }
-    errors.push(...this.errors);
-    return errors;
   }
 
   // ========================================================================

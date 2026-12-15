@@ -10,6 +10,12 @@ class CTokenSource {
   /** A character constant, its escapes included */
   static readonly CHARACTER_CONSTANT = String.raw`'(?:[^'\\\n]|\\.)*'`;
 
+  /**
+   * A C++ raw string literal, `R"tag(...)tag"` with any prefix, read whole:
+   * what it holds is no code, quotes and newlines included
+   */
+  static readonly RAW_STRING_LITERAL = String.raw`(?:u8|[uUL])?R"([^()\\\s]{0,16})\([\s\S]*?\)\1"`;
+
   /** A block comment */
   static readonly BLOCK_COMMENT = String.raw`/\*[\s\S]*?\*/`;
 

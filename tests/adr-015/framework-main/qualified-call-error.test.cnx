@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 015
+// core/qualified.cpp calls Vendor::prepare(), a function of a C++ namespace,
+// and then serve(). Only serve() is this program's.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 served;
+
+void prepare() {
+    served <- 0;
+}
+
+void serve() {
+    served +<- 1; // ERROR E0381
+}

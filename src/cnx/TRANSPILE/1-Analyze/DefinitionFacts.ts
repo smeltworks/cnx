@@ -7,6 +7,11 @@
  * a value: a callback, an ISR, `main`, a library's uncalled function. No
  * function is one by its name.
  *
+ * A function a framework the build compiles calls is no entry point either,
+ * when every use the build's files make of its name is such a call: the
+ * framework starts it from what each call before it defines. A use that
+ * was not read keeps it one.
+ *
  * A call through a callback value is a call of each function the value may
  * hold: each the run uses as a value with the callback type's signature
  * (ADR-029). It needs what any of them needs, and defines what every one of
@@ -39,6 +44,9 @@ import type TExpression from "../../types/syntax/TExpression";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IDefinitionFacts from "./types/IDefinitionFacts";
 import type IFunctionDefinitions from "./types/IFunctionDefinitions";
+import type IFrameworkStep from "./types/IFrameworkStep";
+import type IFrameworkCalls from "../../PARSE/2-Parse/types/IFrameworkCalls";
+import Linkage from "../../utils/Linkage";
 
 /** One file of the run, with its syntax */
 interface IFactsSource {
@@ -50,6 +58,7 @@ interface IFactsSource {
 interface IDefinedFunction {
   readonly syntax: IFunctionDeclarationSyntax;
   readonly sourceFile: string;
+  readonly symbol: IFunctionSymbol;
 }
 
 const NO_FACTS: IFunctionDefinitions = {
@@ -68,6 +77,11 @@ class DefinitionFacts implements IDefinitionFacts {
   private readonly called = new Set<string>();
 
   private readonly usedAsValue = new Set<string>();
+
+  /** Each function a framework's file may call from anywhere: a use of its name that was not read */
+  private readonly unfollowed = new Set<string>();
+
+  private readonly callers: IFrameworkStep[][] = [];
 
   /** Each function the run names as a value, which a callback value may hold */
   private readonly values = new Map<string, IFunctionSymbol>();
@@ -88,6 +102,7 @@ class DefinitionFacts implements IDefinitionFacts {
   private constructor(
     sources: readonly IFactsSource[],
     private readonly contextOf: (sourceFile: string) => IAnalysisContext,
+    private readonly framework: IFrameworkCalls,
   ) {
     this.sourcesToIndex = sources;
   }
@@ -100,14 +115,29 @@ class DefinitionFacts implements IDefinitionFacts {
   static of(
     sources: readonly IFactsSource[],
     contextOf: (sourceFile: string) => IAnalysisContext,
+    framework: IFrameworkCalls,
   ): DefinitionFacts {
-    return new DefinitionFacts(sources, contextOf);
+    return new DefinitionFacts(sources, contextOf, framework);
   }
 
   isEntryPoint(callee: IFunctionSymbol): boolean {
     this.indexAll();
     const name = callee.fullyQualifiedCName;
-    return !this.called.has(name) || this.usedAsValue.has(name);
+    return (
+      !this.called.has(name) ||
+      this.usedAsValue.has(name) ||
+      this.unfollowed.has(name)
+    );
+  }
+
+  frameworkCallers(): readonly (readonly IFrameworkStep[])[] {
+    this.indexAll();
+    return this.callers;
+  }
+
+  definedIn(callee: IFunctionSymbol): string | null {
+    this.indexAll();
+    return this.functions.get(callee.fullyQualifiedCName)?.sourceFile ?? null;
   }
 
   of(callee: IFunctionSymbol): IFunctionDefinitions | null {
@@ -248,6 +278,36 @@ class DefinitionFacts implements IDefinitionFacts {
     if (sources === null) return;
     this.sourcesToIndex = null;
     for (const source of sources) this.index(source);
+    this.indexFramework();
+  }
+
+  /**
+   * Each call a framework's function makes of one of the program's
+   * functions, by its C name. A call of a function the linker keeps inside
+   * its own file, or with as many arguments as it has no parameters, calls
+   * another function by that name, and the name was not read.
+   */
+  private indexFramework(): void {
+    for (const name of this.framework.unfollowed) {
+      if (this.functions.has(name)) this.unfollowed.add(name);
+    }
+    for (const caller of this.framework.callers) {
+      const steps: IFrameworkStep[] = [];
+      for (const call of caller.calls) {
+        const callee = this.functions.get(call.callee)?.symbol;
+        if (callee === undefined) continue;
+        if (
+          !Linkage.isExternal(callee) ||
+          call.arguments !== callee.parameters.length
+        ) {
+          this.unfollowed.add(call.callee);
+          continue;
+        }
+        this.called.add(call.callee);
+        steps.push({ callee, unconditional: call.unconditional });
+      }
+      if (steps.length > 0) this.callers.push(steps);
+    }
   }
 
   /** One file's functions, the calls it makes, and the functions it uses as values */
@@ -264,6 +324,7 @@ class DefinitionFacts implements IDefinitionFacts {
         this.functions.set(symbol.fullyQualifiedCName, {
           syntax: declaration,
           sourceFile: source.sourceFile,
+          symbol,
         });
       }
       this.indexUses(member, context);

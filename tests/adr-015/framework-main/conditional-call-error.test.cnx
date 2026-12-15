@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 015
+// core/conditional.cpp calls arm() only when a condition holds, then fire().
+// A call that may not be made defines nothing.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 shots;
+
+void arm() {
+    shots <- 0;
+}
+
+void fire() {
+    shots +<- 1; // ERROR E0381
+}

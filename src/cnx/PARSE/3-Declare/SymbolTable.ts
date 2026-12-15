@@ -29,6 +29,7 @@ import IStructSymbol from "../../types/symbols/IStructSymbol";
 import TypeResolver from "../../utils/TypeResolver";
 import type ITargetDescription from "../../types/ITargetDescription";
 import invariant from "../../utils/invariant";
+import Linkage from "../../utils/Linkage";
 import CppNamespaceUtils from "../../utils/CppNamespaceUtils";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
 import type TMemberMacro from "../../types/TMemberMacro";
@@ -1001,7 +1002,7 @@ class SymbolTable implements IResolvedSymbols {
     const seen = new Set<string>();
 
     for (const symbol of symbols) {
-      if (!SymbolTable.hasExternalLinkage(symbol)) {
+      if (!Linkage.isExternal(symbol)) {
         continue;
       }
 
@@ -1022,22 +1023,6 @@ class SymbolTable implements IResolvedSymbols {
     }
 
     return byPrefix;
-  }
-
-  /**
-   * True when the symbol is a cnx declaration emitted with external linkage.
-   *
-   * Only variables and functions have linkage in C; a typedef or an enumeration
-   * constant names nothing the linker resolves.
-   */
-  private static hasExternalLinkage(symbol: TAnySymbol): boolean {
-    if (symbol.sourceLanguage !== ESourceLanguage.Cnx) {
-      return false;
-    }
-    if (symbol.kind !== "variable" && symbol.kind !== "function") {
-      return false;
-    }
-    return symbol.visibility === "public";
   }
 
   /**

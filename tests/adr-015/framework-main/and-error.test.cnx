@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 015
+// core/andand.cpp calls latch() only when the left operand of && is true, so
+// release() after it cannot count on what latch() defines.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 latched;
+
+void latch() {
+    latched <- 0;
+}
+
+void release() {
+    latched +<- 1; // ERROR E0381
+}

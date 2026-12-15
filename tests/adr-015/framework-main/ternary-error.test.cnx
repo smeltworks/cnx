@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 015
+// core/ternary.cpp calls aim() on one arm of a conditional expression only,
+// so shoot() after it cannot count on what aim() defines.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 aimed;
+
+void aim() {
+    aimed <- 0;
+}
+
+void shoot() {
+    aimed +<- 1; // ERROR E0381
+}

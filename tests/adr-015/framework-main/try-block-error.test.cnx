@@ -1,0 +1,16 @@
+// test-error
+// test-adr: 015
+// core/trying.cpp calls brace() and strike() from a function-try-block,
+// whose handler may run after either. Its body is not read, so both stay entry
+// points.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 braced;
+
+void brace() {
+    braced <- 0;
+}
+
+void strike() {
+    braced +<- 1; // ERROR E0381
+}

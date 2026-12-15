@@ -26,6 +26,7 @@ function testSourceGraph(
   | "headerSearchPaths"
   | "includeSearchPaths"
   | "run"
+  | "compileSources"
 > {
   const catalog = Installation.catalog(NodeFileSystem.instance);
   const includes = new Map(files.map((file) => [file.path, noIncludes()]));
@@ -49,6 +50,7 @@ function testSourceGraph(
     headerSearchPaths: new Map(),
     includeSearchPaths: [],
     run: { debugMode: false, parseOnly: false, target: {} },
+    compileSources: [],
     targetCatalog: {
       path: catalog,
       text: NodeFileSystem.instance.readFile(catalog),

@@ -2,6 +2,7 @@ import type ISourceGraph from "../../1-Discover/types/ISourceGraph";
 import type IFileIncludes from "../../1-Discover/types/IFileIncludes";
 import type IOutputPaths from "../../1-Discover/types/IOutputPaths";
 import type IHeaderMacroDump from "./IHeaderMacroDump";
+import type IFrameworkCalls from "./IFrameworkCalls";
 
 /**
  * The run's facts the passes after 1.2 read: 1.1's anchor and settings, and
@@ -14,6 +15,8 @@ type TRunFacts = Pick<ISourceGraph, "anchor" | "run"> & {
   readonly includes: ReadonlyMap<string, IFileIncludes>;
   readonly outputs: ReadonlyMap<string, IOutputPaths>;
   readonly headerMacroDumps: ReadonlyMap<string, IHeaderMacroDump>;
+  /** ADR-015: what the files the build compiles call of the program's functions */
+  readonly frameworkCalls: IFrameworkCalls;
 };
 
 export default TRunFacts;

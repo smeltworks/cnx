@@ -1,5 +1,6 @@
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type IFunctionDefinitions from "./IFunctionDefinitions";
+import type IFrameworkStep from "./IFrameworkStep";
 
 /**
  * ADR-015: each cnx function's definition facts, over every file in the run,
@@ -17,6 +18,13 @@ interface IDefinitionFacts {
    */
   ofCallback(type: IFunctionSymbol): IFunctionDefinitions | null;
   isEntryPoint(callee: IFunctionSymbol): boolean;
+  /**
+   * Each function of a framework the build compiles that calls the
+   * program's functions, as its calls of them in order
+   */
+  frameworkCallers(): readonly (readonly IFrameworkStep[])[];
+  /** The file that defines `callee`; null for a function whose body the run does not have */
+  definedIn(callee: IFunctionSymbol): string | null;
 }
 
 export default IDefinitionFacts;

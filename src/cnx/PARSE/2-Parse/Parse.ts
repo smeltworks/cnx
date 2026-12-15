@@ -15,6 +15,7 @@ import HeaderReading from "./HeaderReading";
 import type IHeaderServices from "./types/IHeaderServices";
 import type IReadHeaders from "./types/IReadHeaders";
 import RunTarget from "./RunTarget";
+import FrameworkCalls from "./FrameworkCalls";
 import TargetDescriptions from "./TargetDescriptions";
 import type TRunTarget from "../../types/TRunTarget";
 import type IParsedSource from "./types/IParsedSource";
@@ -41,6 +42,7 @@ class Parse {
       | "outputs"
       | "anchor"
       | "run"
+      | "compileSources"
     >,
     services: IHeaderServices,
   ): Promise<IParsedSources> {
@@ -62,6 +64,14 @@ class Parse {
     const target = Parse._target(graph, sources);
     const headers = await HeaderReading.read(graph, target, services);
     const mode = headers.cppMode ? "cpp" : "c";
+    // A run that analyzes nothing reads no call
+    const frameworkCalls = graph.run.parseOnly
+      ? FrameworkCalls.NONE
+      : await FrameworkCalls.read(
+          graph.compileSources,
+          Parse._functionNames(sources),
+          services,
+        );
     return {
       headers: Parse._headers(headers),
       headerReaders: headers.readers,
@@ -77,6 +87,7 @@ class Parse {
         outputs: graph.outputs[mode],
         headerMacroDumps: headers.macroDumps,
         run: graph.run,
+        frameworkCalls,
       },
     };
   }
@@ -106,6 +117,21 @@ class Parse {
         directives: syntax.targetDirectives,
       })),
     });
+  }
+
+  /** ADR-015: the name each of the program's functions is declared by */
+  private static _functionNames(
+    sources: readonly IParsedSource[],
+  ): Set<string> {
+    const names = new Set<string>();
+    for (const source of sources) {
+      for (const member of source.syntax.program.members) {
+        if (member.declaration.kind === "function") {
+          names.add(member.declaration.name);
+        }
+      }
+    }
+    return names;
   }
 
   /** #1991: each header read, in its order: its cache record, or its syntax */

@@ -61,6 +61,7 @@ class Analyze {
             program: entry.syntax.program,
           })),
           (sourceFile) => typingOf(byPath.get(sourceFile)!).context,
+          discovery.frameworkCalls,
         );
     // A symbol-only file is still parsed, declared and resolved -- that is
     // why it was discovered -- but nothing reads its syntax after 1.4.

@@ -17,6 +17,7 @@ import type IAnalyzerOptions from "../../../../../cnx/TRANSPILE/1-Analyze/types/
 import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
 import type IIncludeContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/IIncludeContext";
 import EFileType from "../../../../../cnx/PARSE/1-Discover/types/EFileType";
+import FrameworkCalls from "../../../../../cnx/PARSE/2-Parse/FrameworkCalls";
 
 /**
  * #1322 / #1672: discovery's answer, for a test that has no file.
@@ -77,6 +78,7 @@ function aloneOptions(
     definitions: DefinitionFacts.of(
       [{ sourceFile: context.sourceFile, program: parsed.program }],
       () => typing.context,
+      FrameworkCalls.NONE,
     ),
   };
 }

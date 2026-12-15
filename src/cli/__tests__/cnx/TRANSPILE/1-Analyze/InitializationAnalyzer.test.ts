@@ -24,6 +24,7 @@ import VariableParts from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/Variab
 import type IFunctionSymbol from "../../../../../cnx/types/symbols/IFunctionSymbol";
 import type IAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/IAnalysisContext";
 import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
+import FrameworkCalls from "../../../../../cnx/PARSE/2-Parse/FrameworkCalls";
 
 /**
  * Parse cnx source code into an AST
@@ -54,6 +55,7 @@ function analyzeAlone(context: IAnalysisContext, syntax: IProgramSyntax) {
   const facts = DefinitionFacts.of(
     [{ sourceFile: context.sourceFile, program: syntax }],
     () => context,
+    FrameworkCalls.NONE,
   );
   return new InitializationAnalyzer(context, facts).analyze(syntax);
 }
@@ -2455,6 +2457,7 @@ void main() {
           },
         ],
         () => context,
+        FrameworkCalls.NONE,
       );
       const twice = context.program.symbolByCName("twice") as IFunctionSymbol;
       const definitions = facts.of(twice);
