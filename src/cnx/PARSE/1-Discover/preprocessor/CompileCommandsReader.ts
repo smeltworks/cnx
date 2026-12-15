@@ -21,7 +21,7 @@
  * selected driver's own commands set — a mixed-driver database's other
  * driver never lends it its flag.
  */
-import { basename, resolve, isAbsolute } from "node:path";
+import { basename, dirname, resolve, isAbsolute } from "node:path";
 import ICompileCommandsResult from "./types/ICompileCommandsResult";
 import IFileSystem from "../../../types/IFileSystem";
 
@@ -83,7 +83,7 @@ class CompileCommandsReader {
    */
   static load(path: string, fs: IFileSystem): ICompileCommandsResult | null {
     try {
-      return CompileCommandsReader.parse(fs.readFile(path));
+      return CompileCommandsReader.parse(fs.readFile(path), dirname(path));
     } catch {
       return null;
     }
@@ -92,8 +92,17 @@ class CompileCommandsReader {
   /**
    * Parse a `compile_commands.json` string into the compiler's include search
    * path, defines, and compiler binary (combined across all entries).
+   *
+   * `databaseDirectory` is where the database is. An entry's `directory` is
+   * the compilation's working directory, and its relative paths are relative
+   * to it; the specification makes it absolute, so one that is relative, or
+   * left out, is taken as relative to the database rather than to wherever
+   * cnx happens to run.
    */
-  static parse(jsonContent: string): ICompileCommandsResult {
+  static parse(
+    jsonContent: string,
+    databaseDirectory: string,
+  ): ICompileCommandsResult {
     const accumulator: ICompileCommandsAccumulator = {
       includePaths: [],
       seen: new Set<string>(),
@@ -105,7 +114,7 @@ class CompileCommandsReader {
     const entries = JSON.parse(jsonContent) as ICompileCommandsEntry[];
     const commands = entries.map((entry) => ({
       args: CompileCommandsReader.entryArgs(entry),
-      directory: entry.directory ?? "",
+      directory: resolve(databaseDirectory, entry.directory ?? ""),
     }));
     const spelled = CompileCommandsReader.driverPaths(
       commands.map((command) => command.args),

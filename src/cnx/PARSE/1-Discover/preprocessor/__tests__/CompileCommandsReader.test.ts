@@ -32,7 +32,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = CompileCommandsReader.parse(db, "/db");
 
     // Absolute -I kept verbatim.
     expect(result.includePaths).toContain("/abs/include");
@@ -58,7 +58,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = CompileCommandsReader.parse(db, "/db");
 
     expect(result.includePaths).toContain("/project/sep/include"); // -I <path>
     expect(result.includePaths).toContain("/opt/toolchain/include"); // -isystem <path>
@@ -82,7 +82,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = CompileCommandsReader.parse(db, "/db");
 
     expect(result.defines.ARDUINO).toBe("10812"); // -DKEY=VAL
     expect(result.defines.CORE_DEBUG_LEVEL).toBe(true); // bare -DKEY
@@ -106,7 +106,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = CompileCommandsReader.parse(db, "/db");
 
     expect(result.compiler).toBe("xtensa-esp32s3-elf-g++"); // argv[0]
     expect(result.includePaths).toContain("/project/include"); // -Iinclude, rel
@@ -127,7 +127,7 @@ describe("CompileCommandsReader.parse", () => {
     const command = String.raw`cc -DA="x\\y" -DB="p\$q" -DD="lit\z" -DE=v\ w -c f.c`;
     const db = JSON.stringify([{ directory: "/p", file: "/p/f.c", command }]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = CompileCommandsReader.parse(db, "/db");
 
     expect(result.defines.A).toBe("x\\y"); // "\\" -> one literal backslash
     expect(result.defines.B).toBe("p\\$q"); // "\$" -> backslash kept
@@ -143,8 +143,8 @@ describe("CompileCommandsReader.parse", () => {
       { directory: "/p", file: "a.c", arguments: ["cc", "-D"] },
     ]);
 
-    expect(CompileCommandsReader.parse(dbI).includePaths).toEqual([]);
-    expect(CompileCommandsReader.parse(dbD).defines).toEqual({});
+    expect(CompileCommandsReader.parse(dbI, "/db").includePaths).toEqual([]);
+    expect(CompileCommandsReader.parse(dbD, "/db").defines).toEqual({});
   });
 
   it("drops a trailing backslash without crashing", () => {
@@ -152,7 +152,7 @@ describe("CompileCommandsReader.parse", () => {
       { directory: "/p", file: "/p/f.c", command: "cc -DA=1 -c f.c\\" },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = CompileCommandsReader.parse(db, "/db");
 
     expect(result.defines.A).toBe("1");
     expect(result.compiler).toBe("cc");
@@ -161,7 +161,7 @@ describe("CompileCommandsReader.parse", () => {
   it("tolerates an entry with neither command nor arguments", () => {
     const db = JSON.stringify([{ directory: "/p", file: "/p/a.c" }]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = CompileCommandsReader.parse(db, "/db");
 
     expect(result.includePaths).toEqual([]);
     expect(result.defines).toEqual({});
@@ -187,7 +187,9 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    expect(CompileCommandsReader.parse(db).charFlag).toBe("-funsigned-char");
+    expect(CompileCommandsReader.parse(db, "/db").charFlag).toBe(
+      "-funsigned-char",
+    );
   });
 
   it("keeps a later flag of one entry over an earlier one", () => {
@@ -199,7 +201,9 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    expect(CompileCommandsReader.parse(db).charFlag).toBe("-fsigned-char");
+    expect(CompileCommandsReader.parse(db, "/db").charFlag).toBe(
+      "-fsigned-char",
+    );
   });
 
   // GCC honors the LAST signedness option on a line, negated spellings
@@ -222,7 +226,9 @@ describe("CompileCommandsReader.parse", () => {
     ]);
 
     // Last entry wins: -fno-signed-char selects unsigned.
-    expect(CompileCommandsReader.parse(db).charFlag).toBe("-funsigned-char");
+    expect(CompileCommandsReader.parse(db, "/db").charFlag).toBe(
+      "-funsigned-char",
+    );
     // And the first entry alone selects signed.
     const one = JSON.stringify([
       {
@@ -231,7 +237,9 @@ describe("CompileCommandsReader.parse", () => {
         command: "gcc -fno-unsigned-char -c a.c",
       },
     ]);
-    expect(CompileCommandsReader.parse(one).charFlag).toBe("-fsigned-char");
+    expect(CompileCommandsReader.parse(one, "/db").charFlag).toBe(
+      "-fsigned-char",
+    );
   });
 
   it("a negated spelling overrides the positive one before it", () => {
@@ -243,7 +251,9 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    expect(CompileCommandsReader.parse(db).charFlag).toBe("-fsigned-char");
+    expect(CompileCommandsReader.parse(db, "/db").charFlag).toBe(
+      "-fsigned-char",
+    );
   });
 
   // A build tool that puts its toolchain on the PATH can write one command's
@@ -261,7 +271,7 @@ describe("CompileCommandsReader.parse", () => {
       { directory: "/p", file: "/p/main.cpp", command: `${path} -c main.cpp` },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = CompileCommandsReader.parse(db, "/db");
     expect(result.compiler).toBe(path);
     // The bare-named command's flag is the path's: one driver, two spellings
     expect(result.charFlag).toBe("-funsigned-char");
@@ -282,7 +292,9 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    expect(CompileCommandsReader.parse(db).compiler).toBe("arm-none-eabi-gcc");
+    expect(CompileCommandsReader.parse(db, "/db").compiler).toBe(
+      "arm-none-eabi-gcc",
+    );
   });
 
   // A mixed-driver database (one build's C and C++ commands) runs the probe
@@ -304,7 +316,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = CompileCommandsReader.parse(db, "/db");
     expect(result.compiler).toBe("gcc"); // the first entry with args wins
     // gcc's own command set unsigned; g++'s opposite flag is no answer for it.
     expect(result.charFlag).toBe("-funsigned-char");
@@ -324,7 +336,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const flipped = CompileCommandsReader.parse(reversed);
+    const flipped = CompileCommandsReader.parse(reversed, "/db");
     expect(flipped.compiler).toBe("g++");
     expect(flipped.charFlag).toBe("-fsigned-char");
   });
@@ -378,6 +390,51 @@ describe("CompileCommandsReader.load", () => {
           NodeFileSystem.instance,
         ),
       ).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("CompileCommandsReader: an entry's directory", () => {
+  const includesOf = (directory: string | undefined): string[] =>
+    CompileCommandsReader.parse(
+      JSON.stringify([
+        {
+          ...(directory === undefined ? {} : { directory }),
+          file: "core/main.cpp",
+          arguments: ["g++", "-I", "core", "-c", "core/main.cpp"],
+        },
+      ]),
+      "/db",
+    ).includePaths;
+
+  it("keeps an absolute directory", () => {
+    expect(includesOf("/build")).toEqual(["/build/core"]);
+  });
+
+  it("reads a relative directory as relative to the database", () => {
+    expect(includesOf(".")).toEqual(["/db/core"]);
+    expect(includesOf("out")).toEqual(["/db/out/core"]);
+  });
+
+  it("reads a missing directory as the database's", () => {
+    expect(includesOf(undefined)).toEqual(["/db/core"]);
+  });
+
+  it("loads a database relative to its own folder, not the process's", () => {
+    const dir = mkdtempSync(join(tmpdir(), "cnx-ccdb-dir-"));
+    try {
+      const path = join(dir, "compile_commands.json");
+      writeFileSync(
+        path,
+        JSON.stringify([
+          { directory: ".", file: "core/main.cpp", command: "g++ -Icore -c x" },
+        ]),
+      );
+      expect(
+        CompileCommandsReader.load(path, NodeFileSystem.instance)?.includePaths,
+      ).toEqual([join(dir, "core")]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
