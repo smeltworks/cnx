@@ -3,14 +3,18 @@
 // E0969 (ADR-024, ADR-046): a number for a C pointer parameter -- one
 // spelled with a `*`, through a typedef, an array or a function pointer.
 // cnx passes an object by its address; it makes no pointer from a number.
+// An operator's result of another type than the pointer's is a number; one
+// of that type, `narrow + 1` for a `const uint8_t*`, is E0970: cnx would
+// pass its address, and it has none.
 #include "c-pointer.h"
 
-void call(u8 narrow) {
+void call(u8 narrow, u32 wide) {
     dev_close(0);
     dev_close(5);
     dev_close(DEV_NONE);
     show(0);
     show_bytes(narrow + 1);
+    show_bytes(wide + 1);
     i64 parsed <- parse("12", 0);
     task_delete(0);
     with_array(0);
