@@ -119,7 +119,7 @@ class PreprocessCache {
     }
     for (const name of this.filesOnDisk()) {
       if (!(PreprocessCache.keyOfFile(name) in kept)) {
-        writer.remove(join(this.directory, name));
+        this.remove(writer, join(this.directory, name));
       }
     }
     writer.file(
@@ -128,6 +128,19 @@ class PreprocessCache {
     );
     this.recorded.clear();
     this.dirty = false;
+  }
+
+  /**
+   * Delete `path`, which another run sharing this cache may have deleted
+   * first: a removal that fails leaves the run to fail only when the file is
+   * still there
+   */
+  private remove(writer: ICacheWriter, path: string): void {
+    try {
+      writer.remove(path);
+    } catch (error) {
+      if (this.fs.exists(path)) throw error;
+    }
   }
 
   private fileOf(key: string): string {

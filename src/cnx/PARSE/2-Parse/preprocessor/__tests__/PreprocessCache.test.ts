@@ -199,6 +199,51 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
     ]);
   });
 
+  // Runs that share a cache sweep it concurrently: the test harness runs
+  // many fixtures in one project, and each deleted the others' files
+  describe("a file another run deleted first", () => {
+    const withOrphan = () => {
+      const first = new PreprocessCache(root, fs);
+      first.record("A", entry("int a;"));
+      first.flush(writer);
+      writeFileSync(cachePath("preprocess", "orphan.json"), "{}");
+      const second = new PreprocessCache(root, fs);
+      second.record("B", entry("int b;"));
+      return second;
+    };
+
+    it("is gone, which is what deleting it was for", () => {
+      const second = withOrphan();
+      second.flush({
+        file: writer.file,
+        remove: (path) => {
+          // The other run's unlink lands between this run's listing and its own
+          rmSync(path);
+          throw new Error(
+            `ENOENT: no such file or directory, unlink '${path}'`,
+          );
+        },
+      });
+
+      expect(readdirSync(cachePath("preprocess")).sort()).toEqual([
+        "A.json",
+        "B.json",
+      ]);
+    });
+
+    it("control: a file that could not be deleted and is still there fails the run", () => {
+      const second = withOrphan();
+      expect(() =>
+        second.flush({
+          file: writer.file,
+          remove: () => {
+            throw new Error("EACCES: permission denied");
+          },
+        }),
+      ).toThrow("EACCES");
+    });
+  });
+
   it("replaces an index another version wrote, with every entry in it", () => {
     Write.file(
       fs,
