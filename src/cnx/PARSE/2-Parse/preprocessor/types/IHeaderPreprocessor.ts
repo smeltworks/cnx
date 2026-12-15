@@ -29,6 +29,15 @@ interface IHeaderPreprocessor {
     filename: string,
     options?: IPreprocessOptions,
   ): Promise<IPreprocessResult>;
+
+  /**
+   * Which of `specs` (`<name>` or `"name"`, as written) the compiler finds
+   * nowhere on its include search path; null when it cannot be asked
+   */
+  missingIncludes(
+    specs: readonly string[],
+    options?: IPreprocessOptions,
+  ): Promise<readonly string[] | null>;
 }
 
 export default IHeaderPreprocessor;

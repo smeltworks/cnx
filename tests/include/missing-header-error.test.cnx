@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 010
+// ADR-010: a header a cnx file includes is an error when the target's
+// compiler finds it nowhere on its include search path, in either form of
+// include. Only the compiler knows its own system directories, so it is the
+// one asked, and the message names no compiler and no directory: every target
+// this runs for reports the same thing.
+//
+// Two negative controls:
+//   - <stdint.h>, found only in the compiler's own directories, so a rule
+//     that asked discovery's search path instead would flag it;
+//   - "external-status.h", a quoted header found beside this file.
+
+#include <stdint.h>
+#include "external-status.h"
+#include <no-such-system-header.h>
+#include "no-such-local-header.h"
+
+void test() {}

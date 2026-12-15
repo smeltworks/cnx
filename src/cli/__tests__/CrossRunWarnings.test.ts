@@ -9,21 +9,41 @@
  * `private static transpiler`, so every result it returns carried every earlier
  * request's warnings.
  *
+ * The warning it counts is the include graph's cycle warning, from two
+ * headers that include each other. It used to be a missing header's, which
+ * 1.1 no longer reports: whether a header exists is the target compiler's to
+ * say (E0972).
+ *
  * Found by the #1657 review, which reproduced it on BASE as well as HEAD -- it
  * predates #1452. It is fixed here rather than left filed because #1452 rewrote
  * that teardown as hand-listed `.clear()` calls and already dropped two fields
  * doing it; a third missing field in the same method is the same defect, not a
  * neighboring one.
  */
-import { describe, it, expect } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, it, expect } from "vitest";
 import Transpiler from "../Transpiler";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 
-const SOURCE = `#include "definitely-missing-header.h"
+let directory = "";
+let SOURCE = "";
+
+beforeAll(() => {
+  directory = mkdtempSync(join(tmpdir(), "cnx-cross-run-warnings-"));
+  writeFileSync(join(directory, "a.h"), '#pragma once\n#include "b.h"\n');
+  writeFileSync(join(directory, "b.h"), '#pragma once\n#include "a.h"\n');
+  SOURCE = `#include "${join(directory, "a.h")}"
 
 i32 main() {
     return 0;
 }`;
+});
+
+afterAll(() => {
+  rmSync(directory, { recursive: true, force: true });
+});
 
 describe("run-scoped warnings (#1662)", () => {
   it("reports each run's own warnings, not every earlier run's too", async () => {

@@ -1,0 +1,4 @@
+16:0 error[E0972]: Included header not found: <no-such-system-header.h>
+       help: No directory on the target compiler's include search path holds it (ADR-010). A header from a build tool's framework or libraries is found through the build's compile_commands.json; give the project that database, or add the directory that holds it with --include.
+17:0 error[E0972]: Included header not found: "no-such-local-header.h"
+       help: A quoted include is searched beside the file it appears in, then along the target compiler's include search path, and no directory there holds it (ADR-010). Check the spelling, or add the directory that holds it with --include.

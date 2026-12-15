@@ -31,9 +31,6 @@ interface IResolvedIncludes {
   /** cnx files to parse for symbol collection */
   cnxIncludes: IDiscoveredFile[];
 
-  /** Warnings for unresolved local includes */
-  warnings: string[];
-
   /**
    * Whether any include brings in names this transpiler cannot see -- a C/C++
    * header, or an include that resolved to nothing and does not name cnx
@@ -200,7 +197,6 @@ interface IIncludeSpelling {
  * - Extract #include directives from source content
  * - Resolve include paths using search directories
  * - Categorize resolved files into headers vs cnx includes
- * - Track warnings for unresolved local includes
  * - Deduplicate resolved files by path
  *
  * @example
@@ -237,14 +233,12 @@ class IncludeResolver {
    *
    * @param content - A `.cnx` file's content. Its directives are read as the
    *   grammar reads them (#1745), so C header text does not belong here.
-   * @param sourceFilePath - Optional path to source file (for error messages)
-   * @returns Resolved includes categorized by type, plus warnings
+   * @returns Resolved includes categorized by type
    */
-  resolve(content: string, sourceFilePath?: string): IResolvedIncludes {
+  resolve(content: string): IResolvedIncludes {
     const result: IResolvedIncludes = {
       headers: [],
       cnxIncludes: [],
-      warnings: [],
       resolutions: new Map<string, string | null>(),
       cnxAlternatives: new Map<string, string>(),
       kinds: new Map<string, EFileType>(),
@@ -267,7 +261,7 @@ class IncludeResolver {
         if (!result.positions.has(key)) {
           result.positions.set(key, { line, column });
         }
-        this._processInclude(includeInfo, sourceFilePath, result);
+        this._processInclude(includeInfo, result);
       }
     }
 
@@ -408,7 +402,6 @@ class IncludeResolver {
    */
   private _processInclude(
     includeInfo: { path: string; isLocal: boolean },
-    sourceFilePath: string | undefined,
     result: IResolvedIncludes,
   ): void {
     const resolved = this._resolveSpelling(includeInfo);
@@ -424,7 +417,7 @@ class IncludeResolver {
     }
 
     if (!resolved) {
-      this._handleUnresolvedInclude(includeInfo, sourceFilePath, result);
+      IncludeResolver._handleUnresolvedInclude(includeInfo, result);
       return;
     }
 
@@ -531,11 +524,10 @@ class IncludeResolver {
   }
 
   /**
-   * Handle an unresolved include (warn for local includes only)
+   * Handle an unresolved include: it still supplies names at compile time
    */
-  private _handleUnresolvedInclude(
+  private static _handleUnresolvedInclude(
     includeInfo: { path: string; isLocal: boolean },
-    sourceFilePath: string | undefined,
     result: IResolvedIncludes,
   ): void {
     // An include that resolved to nothing still supplies names at compile
@@ -546,17 +538,9 @@ class IncludeResolver {
     if (FileDiscovery.classifyFile(includeInfo.path).type !== EFileType.Cnx) {
       result.hasForeignInclude = true;
     }
-
-    const warnings = result.warnings;
-
-    // System includes (<...>) that aren't found are silently ignored
-    if (!includeInfo.isLocal) return;
-
-    const fromFile = sourceFilePath ? ` (from ${sourceFilePath})` : "";
-    warnings.push(
-      `#include "${includeInfo.path}" not found${fromFile}. ` +
-        `Struct field types from this header will not be detected.`,
-    );
+    // Whether it is missing is not 1.1's to say: a cnx source is searched
+    // where ADR-010 says and is E0506 in 2.1, and a header may be on the
+    // target compiler's own path, which 1.2 asks (E0972).
   }
 
   /**

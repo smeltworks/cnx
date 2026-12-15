@@ -865,12 +865,11 @@ class Discover {
     );
 
     const resolver = new IncludeResolver(searchPaths, this.fs, sourceDir);
-    const resolved = resolver.resolve(content, cnxFile.path);
+    const resolved = resolver.resolve(content);
     this.resolvedIncludes.set(cnxFile.path, {
       resolved,
       quotedIncludeDirectory: sourceDir,
     });
-    this.warnings.push(...resolved.warnings);
     return { resolved, searchPaths, content };
   }
 

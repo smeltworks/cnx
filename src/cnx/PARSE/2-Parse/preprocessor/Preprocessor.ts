@@ -49,6 +49,9 @@ const LANGUAGE_OF_EXTENSION: Readonly<Record<string, string>> = {
   ".tcc": "c++-header",
 };
 
+/** What `missingIncludes` writes for an include the compiler does not find */
+const NOT_FOUND_MARK = "cnx_include_not_found_";
+
 /** A string the preprocessor reads on standard input, and where it runs */
 interface IStringInput {
   readonly filename: string;
@@ -162,14 +165,62 @@ class Preprocessor implements IHeaderPreprocessor {
   }
 
   /**
+   * Which of `specs` (`<name>` or `"name"`, as written) the compiler finds
+   * nowhere on its include search path, or null when it cannot be asked.
+   *
+   * Asked with `__has_include`, which GCC has had since 5. Asked as C, and
+   * what C does not find is asked again as C++, whose standard headers only
+   * a C++ compile searches; a C++ question that cannot be asked leaves C's
+   * answer. Never cached: the compiler lists no file it did not open, so a
+   * cached "not found" would outlive the header being added.
+   */
+  async missingIncludes(
+    specs: readonly string[],
+    options: IPreprocessOptions = {},
+  ): Promise<readonly string[] | null> {
+    const inC = await this.notFound(specs, "cnx-has-include.h", options);
+    if (inC === null || inC.length === 0) return inC;
+    return (await this.notFound(inC, "cnx-has-include.hpp", options)) ?? inC;
+  }
+
+  private async notFound(
+    specs: readonly string[],
+    filename: string,
+    options: IPreprocessOptions,
+  ): Promise<readonly string[] | null> {
+    const content = specs
+      .map(
+        (spec, index) =>
+          `#if !__has_include(${spec})\n${NOT_FOUND_MARK}${index}\n#endif\n`,
+      )
+      .join("");
+    const result = await this.run(
+      filename,
+      options,
+      { filename, content },
+      false,
+    );
+    if (!result.success) return null;
+    const missing = new Set(
+      [
+        ...result.content.matchAll(
+          new RegExp(`^${NOT_FOUND_MARK}(\\d+)$`, "gm"),
+        ),
+      ].map((match) => Number(match[1])),
+    );
+    return specs.filter((_, index) => missing.has(index));
+  }
+
+  /**
    * One preprocessor run, from `options.cache` when no file it read has
-   * changed (#1844). For a string, `filePath` is its `filename`, and the key
-   * names it with its text.
+   * changed (#1844), unless `cached` is false. For a string, `filePath` is its
+   * `filename`, and the key names it with its text.
    */
   private async run(
     filePath: string,
     options: IPreprocessOptions,
     text: IStringInput | null,
+    cached = true,
   ): Promise<IPreprocessResult> {
     const toolchain = options.toolchain ?? this.toolchain;
     if (!toolchain) {
@@ -201,7 +252,7 @@ class Preprocessor implements IHeaderPreprocessor {
       text === null ? dirname(filePath) : null,
       options,
     );
-    const cache = this.cache;
+    const cache = cached ? this.cache : null;
     let outcome: IPreprocessOutcome;
     if (cache) {
       const key = PreprocessCache.keyOf([

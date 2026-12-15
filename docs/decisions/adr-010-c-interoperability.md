@@ -130,19 +130,20 @@ uint32_t main(void) {
 
 - Supports both `<file.cnx>` and `"file.cnx"` syntax
 - Validates that every included `.cnx` file exists at transpile time: a quoted one beside the including file, an angle one along the run's include path
-- Angle bracket includes of headers (system/library) are transformed without validation
+- Validates that every included header exists: one not found on the run's own include path is looked for along the target compiler's include search path, which alone holds its system headers, and one found nowhere is an error
 
 This enables modular cnx code while ensuring the generated C code includes the correct header files.
 
 ### Diagnostics
 
-| Code  | Rejects                                                                    |
-| ----- | -------------------------------------------------------------------------- |
-| E0503 | `#include` of an implementation file (`.c`, `.cpp`, `.cc`, `.cxx`, `.c++`) |
-| E0504 | a header is included where its cnx source exists                           |
-| E0506 | a cnx include names a file that is not there                               |
-| E0509 | a generated header records a cnx source that is not there                  |
-| E0518 | `.cnx` spelled in any case but lowercase                                   |
+| Code  | Rejects                                                                      |
+| ----- | ---------------------------------------------------------------------------- |
+| E0503 | `#include` of an implementation file (`.c`, `.cpp`, `.cc`, `.cxx`, `.c++`)   |
+| E0504 | a header is included where its cnx source exists                             |
+| E0506 | a cnx include names a file that is not there                                 |
+| E0509 | a generated header records a cnx source that is not there                    |
+| E0518 | `.cnx` spelled in any case but lowercase                                     |
+| E0972 | a header a cnx file includes is on no directory the target compiler searches |
 
 The first three are reported at the directive's own line and column.
 
@@ -185,11 +186,11 @@ case while the name of each generated file was derived from the lowercase
 spelling only, so an in-place build of `Colors.CNX` wrote its generated header
 over the source and finished successfully.
 
-**None of these five occupies a cell of the scope-context matrix, and that is a
+**None of these six occupies a cell of the scope-context matrix, and that is a
 property of the construct rather than a coverage gap.** An `#include` is only
 grammatical before the first declaration, so it is enclosed by no scope, no
 function and no variable, and the matrix's context axis asks exactly that. This
-statement is scoped to these five codes — E0509 the most plainly, since the
+statement is scoped to these six codes — E0509 the most plainly, since the
 reference it rejects is not in cnx source at all; ADR-010's other decisions
 are about
 declarations and are not covered by it.
@@ -470,6 +471,38 @@ off: E0509 is reported at the marker of a generated C header, which is not cnx s
 | for header         | exercised through chain | off      |
 
 off: E0518 is reported at the `#include` directive or at `1:0` of a run input, and neither is enclosed by a context; a directive inside a `for` header is a parse error, and an included file's directive is reported at that file's head.
+
+<!-- MATRIX-SEVERITY code: E0972 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | off      |
+| scope member       | same file               | off      |
+| scope method       | same file               | off      |
+| for header         | same file               | off      |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | off      |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | off      |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | off      |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | off      |
+| for header         | exercised through chain | off      |
+
+off: E0972 is reported at the `#include` directive, which is grammatical only before the first declaration and so is enclosed by no context; a directive inside a `for` header is a parse error, and an included file's directive is reported at that file's head.
 
 ---
 

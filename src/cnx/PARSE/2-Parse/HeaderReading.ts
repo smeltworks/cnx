@@ -22,10 +22,12 @@ import type TResolvedTarget from "../../types/TResolvedTarget";
 import CodedErrorText from "../../utils/CodedErrorText";
 import DeclarationSite from "../../utils/DeclarationSite";
 import FileKinds from "../../utils/FileKinds";
+import IncludeDirectiveText from "../../utils/IncludeDirectiveText";
 import invariant from "../../utils/invariant";
 import SourceOrder from "../../utils/SourceOrder";
 import ToolchainFolderLayouts from "./preprocessor/ToolchainFolderLayouts";
 import type ICompilerCandidate from "./preprocessor/types/ICompilerCandidate";
+import type IHeaderPreprocessor from "./preprocessor/types/IHeaderPreprocessor";
 
 /** What 1.2 reads a run's headers from: 1.1's walk of them */
 type THeaderGraph = Pick<
@@ -137,6 +139,9 @@ class HeaderReading {
           new Map(),
         );
       }
+    }
+    if (preprocessor !== null) {
+      await reading._missingIncludes(graph, preprocessor);
     }
     const macros = await HeaderMacroDumps.read(
       graph.cnxFiles,
@@ -265,6 +270,95 @@ class HeaderReading {
       macroDumps,
       errors: this.errors,
     };
+  }
+
+  /**
+   * E0972, the owner's ruling of 2026-12-14: a missing include in the cnx
+   * program is an error, while one inside a C or C++ header is ignored. A
+   * header a `.cnx` file names that discovery did not find on the run's own
+   * paths may still be on the target compiler's, which alone knows its
+   * system directories, so the compiler is asked, with the same search path
+   * the file's headers are read along. One it finds nowhere is reported at
+   * the include. With no compiler to ask, nothing is reported: the answer is
+   * not known.
+   */
+  private async _missingIncludes(
+    graph: THeaderGraph,
+    preprocessor: IHeaderPreprocessor,
+  ): Promise<void> {
+    // Files in one directory search the same path, so each directory's
+    // compiler is asked once, about every header its files left unresolved
+    const byDirectory = new Map<string, Map<string, readonly string[]>>();
+    for (const file of graph.cnxFiles) {
+      const own = graph.includes.c.get(file.path);
+      if (own === undefined) continue;
+      const unresolved = HeaderReading._unresolvedHeaders(own);
+      if (unresolved.length === 0) continue;
+      const files = byDirectory.get(own.quotedIncludeDirectory) ?? new Map();
+      files.set(file.path, unresolved);
+      byDirectory.set(own.quotedIncludeDirectory, files);
+    }
+    for (const [directory, files] of byDirectory) {
+      const missing = await preprocessor.missingIncludes(
+        [...new Set([...files.values()].flat())],
+        {
+          includePaths: [directory, ...graph.includeSearchPaths],
+          defines: { ...graph.anchor.defines },
+        },
+      );
+      for (const [path, specs] of files) {
+        for (const spec of specs.filter((one) => missing?.includes(one))) {
+          this.errors.push(HeaderReading._notFound(graph, spec, path));
+        }
+      }
+    }
+  }
+
+  /**
+   * The headers a `.cnx` file includes that 1.1 found nowhere on the run's
+   * own paths. A header whose cnx source the include would find is the one
+   * that source generates, and E0504 says to include the source instead.
+   */
+  private static _unresolvedHeaders(own: IFileIncludes): readonly string[] {
+    return own.cHeaderSpecs.filter((spec) => {
+      const directive = IncludeDirectiveText.ofSpec(spec);
+      return (
+        own.resolutions.get(directive) === null &&
+        !own.cnxAlternatives.has(directive)
+      );
+    });
+  }
+
+  /** E0972 at the include of `spec` in `path` */
+  private static _notFound(
+    graph: THeaderGraph,
+    spec: string,
+    path: string,
+  ): ITranspileError {
+    return {
+      ...HeaderReading._siteIn(graph, spec, path),
+      message: CodedErrorText.of("E0972", `Included header not found: ${spec}`),
+      helpText: spec.startsWith('"')
+        ? "A quoted include is searched beside the file it appears in, then along the target compiler's include search path, and no directory there holds it (ADR-010). Check the spelling, or add the directory that holds it with --include."
+        : "No directory on the target compiler's include search path holds it (ADR-010). A header from a build tool's framework or libraries is found through the build's compile_commands.json; give the project that database, or add the directory that holds it with --include.",
+      severity: "error",
+    };
+  }
+
+  /** Where `path` wrote the include of `spec` */
+  private static _siteIn(
+    graph: THeaderGraph,
+    spec: string,
+    path: string,
+  ): ISourceSite {
+    const site = graph.headerUnit.sites
+      .get(spec)
+      ?.find((candidate) => candidate.sourcePath === path);
+    invariant(
+      site !== undefined,
+      `1.1 records where each file includes each header (missing ${spec} in ${path})`,
+    );
+    return site;
   }
 
   /**

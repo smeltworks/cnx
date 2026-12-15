@@ -103,6 +103,7 @@ function compilerDefining(macros: Record<string, string>): IHeaderPreprocessor {
     compilerPath: () => "/usr/bin/gcc",
     compilersFound: () => [],
     preprocess: () => Promise.reject(new Error("not used")),
+    missingIncludes: () => Promise.reject(new Error("not used")),
     preprocessString: () =>
       Promise.resolve({
         content: dump,
