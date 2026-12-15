@@ -28,6 +28,7 @@ import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
 import type ICompilerCandidate from "./types/ICompilerCandidate";
 import type IIncludeListing from "./types/IIncludeListing";
 import type IStandInWriter from "./types/IStandInWriter";
+import CaughtError from "../../../utils/CaughtError";
 import MissingHeaderStandIns from "./MissingHeaderStandIns";
 
 /** What one run of the compiler printed, and why it failed, if it did */
@@ -98,6 +99,19 @@ interface IStringInput {
 class Preprocessor implements IHeaderPreprocessor {
   /** The input argument that names standard input */
   private static readonly STDIN = "-";
+
+  /**
+   * gcc's flag to list a header found in a system directory, which every
+   * directory searched for an empty file is (`-idirafter`), as the path it
+   * opened, `..` and all, rather than the file's own shortest path
+   */
+  private static readonly KEEP_OPENED_PATHS = "-fno-canonical-system-headers";
+
+  /** Each compiler's flags for `KEEP_OPENED_PATHS`, by its preprocessor */
+  private readonly openedPathFlags = new Map<
+    string,
+    Promise<readonly string[]>
+  >();
 
   private readonly toolchain: IToolchain | null;
 
@@ -335,7 +349,7 @@ class Preprocessor implements IHeaderPreprocessor {
     run: IRunInput,
   ): Promise<IPreprocessOutcome> {
     const own = run.text === null ? dirname(filePath) : null;
-    const first = await this.listing(toolchain, filePath, options, run, null);
+    const first = await this.listing(toolchain, filePath, options, run);
     const ignored =
       first.missing.length === 0
         ? null
@@ -379,7 +393,7 @@ class Preprocessor implements IHeaderPreprocessor {
     options: IPreprocessOptions,
     run: IRunInput,
   ): Promise<IPreprocessOutcome> {
-    const first = await this.listing(toolchain, filePath, options, run, null);
+    const first = await this.listing(toolchain, filePath, options, run);
     const own = run.text === null ? dirname(filePath) : null;
     const failed = (): Promise<IPreprocessOutcome> =>
       this.exec(
@@ -427,15 +441,14 @@ class Preprocessor implements IHeaderPreprocessor {
       for (let round = 0; round < STAND_IN_ROUNDS; round++) {
         names.push(...missing);
         const placed = MissingHeaderStandIns.placed(made, round, names);
-        this.writeEmpty(placed);
+        if (!this.wroteEmpty(placed)) return null;
         const standIns = placed.map((standIn) => standIn.searched);
         const listing = await this.listing(
           toolchain,
           filePath,
           options,
           run,
-          made,
-          standIns,
+          placed,
         );
         if (listing.missing.length === 0) {
           const own = run.text === null ? dirname(filePath) : null;
@@ -458,13 +471,22 @@ class Preprocessor implements IHeaderPreprocessor {
     }
   }
 
-  /** The empty file each of `placed` is read as */
-  private writeEmpty(placed: readonly IStandIn[]): void {
-    for (const standIn of placed) {
-      for (const directory of standIn.directories) {
-        this.writer.directory(directory);
+  /**
+   * The empty file each of `placed` is read as; false when one has a path
+   * too long for this system, which the compiler then cannot read either
+   */
+  private wroteEmpty(placed: readonly IStandIn[]): boolean {
+    try {
+      for (const standIn of placed) {
+        for (const directory of standIn.directories) {
+          this.writer.directory(directory);
+        }
+        this.writer.file(standIn.file, "");
       }
-      this.writer.file(standIn.file, "");
+      return true;
+    } catch (error) {
+      if (CaughtError.systemCodeOf(error) === "ENAMETOOLONG") return false;
+      throw error;
     }
   }
 
@@ -480,14 +502,18 @@ class Preprocessor implements IHeaderPreprocessor {
     filePath: string,
     options: IPreprocessOptions,
     run: IRunInput,
-    made: string | null,
-    standIns: readonly string[] = [],
+    placed: readonly IStandIn[] = [],
   ): Promise<IIncludeListing> {
     const own = run.text === null ? dirname(filePath) : null;
+    const standIns = placed.map((standIn) => standIn.searched);
+    // A name climbing out of its root must be listed as found through it
+    const keepOpened =
+      placed.length === 0 ? [] : await this.keepOpenedPaths(toolchain);
     const outcome = await this.exec(
       toolchain,
       [
         ...this.argsFor(own, { ...options, dumpMacros: false }, standIns),
+        ...keepOpened,
         "-M",
         "-MG",
         "-MT",
@@ -502,13 +528,41 @@ class Preprocessor implements IHeaderPreprocessor {
     const missing: string[] = [];
     for (const name of Preprocessor.listedOf(outcome.stdout)) {
       const path = this.openedAs(name, cwd);
+      const through =
+        path === null ? null : MissingHeaderStandIns.throughRoot(placed, path);
       if (path === null) {
         missing.push(name);
-      } else if (made === null || !path.startsWith(made + sep)) {
-        read.push(path);
+      } else if (through === null) {
+        // Spelled as the search path is, whatever spelling the listing kept
+        read.push(resolve(path));
+      } else if (!through.empty) {
+        missing.push(through.name);
       }
     }
     return { outcome, read, missing };
+  }
+
+  /**
+   * The flags that make `toolchain` list a header found through a directory
+   * searched for an empty file as the path it opened. gcc shortens it, which
+   * would hide a name climbing out of its root to a real file
+   * (`MissingHeaderStandIns.throughRoot`). A compiler that rejects the flag
+   * (clang) lists the path as it opened it already.
+   */
+  private keepOpenedPaths(toolchain: IToolchain): Promise<readonly string[]> {
+    let flags = this.openedPathFlags.get(toolchain.cpp);
+    if (flags === undefined) {
+      flags = this.exec(
+        toolchain,
+        [Preprocessor.KEEP_OPENED_PATHS, "-E", "-x", "c", Preprocessor.STDIN],
+        toolchain.cpp,
+        { filename: "probe.c", content: "" },
+      ).then((probe) =>
+        probe.error === null ? [Preprocessor.KEEP_OPENED_PATHS] : [],
+      );
+      this.openedPathFlags.set(toolchain.cpp, flags);
+    }
+    return flags;
   }
 
   /**

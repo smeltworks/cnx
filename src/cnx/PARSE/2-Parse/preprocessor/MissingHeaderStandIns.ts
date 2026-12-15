@@ -1,4 +1,4 @@
-import { isAbsolute, join, sep } from "node:path";
+import { isAbsolute, join, resolve, sep } from "node:path";
 
 import invariant from "../../../utils/invariant";
 import type IStandIn from "./types/IStandIn";
@@ -77,6 +77,29 @@ class MissingHeaderStandIns {
         file: join(root, ...landing.file),
       };
     });
+  }
+
+  /**
+   * Whether `path`, a file the compiler listed, was found through one of
+   * `placed`'s searched directories, and if so the name it was found by, as
+   * spelled after that directory, and whether it is that name's empty file.
+   * Null for a file found anywhere else. A name first met after its round
+   * was placed can climb further than the roots are deep, out of them, to a
+   * real file: that is a miss for the next round to place, never a read.
+   */
+  static throughRoot(
+    placed: readonly IStandIn[],
+    path: string,
+  ): { readonly name: string; readonly empty: boolean } | null {
+    const root = placed.find((standIn) =>
+      path.startsWith(standIn.searched + sep),
+    );
+    if (root === undefined) return null;
+    const opened = resolve(path);
+    return {
+      name: path.slice(root.searched.length + 1),
+      empty: placed.some((standIn) => standIn.file === opened),
+    };
   }
 
   /**

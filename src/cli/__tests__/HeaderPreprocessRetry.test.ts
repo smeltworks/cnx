@@ -48,7 +48,7 @@ int c_fn(void);
 // assertions below can fail, and two of them pin E0517 to the includes that
 // reached them. (A missing include no longer serves: one inside a header is
 // read as an empty file, owner decision 1 of 2026-12-14.)
-const unrescuable = (
+const noPredecessorRescues = (
   fn: string,
 ): string => `#error "no predecessor rescues this header"
 #if A_FEATURE
@@ -76,8 +76,8 @@ describe("header preprocessing retry (#1817)", () => {
     writeFileSync(join(dir, "a.h"), A_H);
     writeFileSync(join(dir, "b.h"), B_H);
     writeFileSync(join(dir, "c.h"), C_H);
-    writeFileSync(join(dir, "x.h"), unrescuable("x_fn"));
-    writeFileSync(join(dir, "y.h"), unrescuable("y_fn"));
+    writeFileSync(join(dir, "x.h"), noPredecessorRescues("x_fn"));
+    writeFileSync(join(dir, "y.h"), noPredecessorRescues("y_fn"));
     writeFileSync(join(dir, "main.cnx"), MAIN_CNX);
   });
 

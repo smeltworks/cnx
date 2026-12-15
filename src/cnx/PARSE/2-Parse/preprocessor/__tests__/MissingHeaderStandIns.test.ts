@@ -94,6 +94,46 @@ describe("MissingHeaderStandIns", () => {
     },
   );
 
+  describe("throughRoot", () => {
+    const placed = MissingHeaderStandIns.placed(made, 0, ["near.h"]);
+    const searched = placed[0].searched;
+
+    it("knows a name's own empty file", () => {
+      expect(
+        MissingHeaderStandIns.throughRoot(placed, join(searched, "near.h")),
+      ).toEqual({ name: "near.h", empty: true });
+    });
+
+    it("takes a file reached out of a root for a miss, by its name", () => {
+      const name = "../../../real/escaped.h";
+
+      expect(
+        MissingHeaderStandIns.throughRoot(placed, `${searched}${sep}${name}`),
+      ).toEqual({ name, empty: false });
+    });
+
+    it("is null for a file found anywhere else", () => {
+      expect(
+        MissingHeaderStandIns.throughRoot(placed, join(sep, "usr", "x.h")),
+      ).toBeNull();
+    });
+
+    it("tells apart roots one of whose names starts the other's", () => {
+      const eleven = MissingHeaderStandIns.placed(
+        made,
+        0,
+        Array.from({ length: 11 }, (_, index) => `n${index}.h`),
+      );
+
+      expect(
+        MissingHeaderStandIns.throughRoot(
+          eleven,
+          join(eleven[10].searched, "n10.h"),
+        ),
+      ).toEqual({ name: "n10.h", empty: true });
+    });
+  });
+
   it("refuses to place a name canStandIn rules out", () => {
     expect(() => placedAlone(".")).toThrow(
       "Internal: canStandIn admits a name only where it lands on a file inside its root",

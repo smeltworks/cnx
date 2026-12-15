@@ -14,6 +14,7 @@ import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
 import PreprocessCache from "../PreprocessCache";
 import Write from "../../../../WRITE/1-Write/Write";
 import type ICacheWriter from "../types/ICacheWriter";
+import type IToolchain from "../types/IToolchain";
 import testPreprocessor from "./testPreprocessor";
 import ToolchainDetector from "../ToolchainDetector";
 
@@ -22,6 +23,13 @@ const avr = ToolchainDetector.find(
   "avr-gcc",
   NodeFileSystem.instance,
 ).toolchain;
+/** A compiler that lists each header as it opened it, and has no flag to ask */
+const clang =
+  ["clang", "clang-18"]
+    .map(
+      (name) => ToolchainDetector.find(name, NodeFileSystem.instance).toolchain,
+    )
+    .find((toolchain) => toolchain !== null) ?? null;
 
 /**
  * Owner decision 1 (2026-12-14): a missing include inside a C/C++ header is
@@ -44,6 +52,7 @@ describe.skipIf(!available)(
 
     afterEach(() => {
       vi.restoreAllMocks();
+      vi.unstubAllEnvs();
       rmSync(dir, { recursive: true, force: true });
     });
 
@@ -187,6 +196,50 @@ describe.skipIf(!available)(
       expect(result.content).not.toContain("int escaped;");
     });
 
+    it.for<[string, IToolchain | null | undefined]>([
+      ["gcc", undefined],
+      ["clang", clang],
+    ])(
+      "reads no real file through a root placed before a name climbing further (%s)",
+      async ([, toolchain], ctx) => {
+        if (toolchain === null) ctx.skip();
+        // The far name is reached only once near_gone.h is read empty, so it is
+        // first searched in a root placed for near_gone.h alone
+        const escaped = header("escaped.h", "int escaped;\n");
+        mkdirSync(join(dir, "a/b/c"), { recursive: true });
+        const far = `../../../${basename(dir)}/${basename(escaped)}`;
+        const path = header(
+          "a/b/c/h.h",
+          `#include <near_gone.h>\n#if __has_include(<near_gone.h>)\n#include "${far}"\n#endif\nint x;\n`,
+        );
+
+        const result = await testPreprocessor(fs, toolchain).preprocess(path);
+
+        expect(result.success).toBe(true);
+        expect(result.content).toContain("int x;");
+        expect(result.content).not.toContain("int escaped;");
+      },
+    );
+
+    it("stays an error for a name too long to write below the directory made", async () => {
+      // The directory made sits deep enough that only its paths pass the
+      // system's 4096-byte limit; every directory the compiler searches,
+      // the header's own and its own system ones, is shorter
+      const deep = join(dir, "t".repeat(200), "t".repeat(200));
+      mkdirSync(deep, { recursive: true });
+      vi.stubEnv("TMPDIR", deep);
+      const made = vi.spyOn(fs, "makeTemporaryDirectory");
+      const length = 4094 - Math.max(dir.length, 200) - 10;
+      const name = `${"d/".repeat(Math.floor((length - 3) / 2))}z.h`;
+      const path = header("h.h", `#include "${name}"\nint x;\n`);
+
+      const result = await preprocessor(false).preprocess(path);
+
+      expect(result.success).toBe(false);
+      expect(made).toHaveBeenCalledTimes(1);
+      expect(existsSync(made.mock.results[0].value as string)).toBe(false);
+    });
+
     it("is read as an empty file however far its name climbs", async () => {
       const path = header(
         "h.h",
@@ -323,9 +376,10 @@ describe.skipIf(!available)(
       });
       const path = header("h.h", "#include <Gone.h>\nint x;\n");
 
-      await preprocessor(false)
-        .preprocess(path)
-        .catch(() => null);
+      // A failure of the system's own is not the header's, so it is thrown
+      await expect(preprocessor(false).preprocess(path)).rejects.toThrow(
+        "no space left on the device",
+      );
 
       const directories = made.mock.results.map((each) => each.value as string);
       expect(directories).toHaveLength(1);
@@ -394,6 +448,37 @@ describe.skipIf(!available)(
 
         expect(result.success).toBe(false);
         expect(result.diagnostics).toContain("needs what Gone.h would define");
+      },
+    );
+
+    it.skipIf(avr === null)(
+      "records the system headers a run with empty files reads as a run without them does",
+      async () => {
+        // avr-gcc spells its own directories with `..`, and keeps the `..`
+        // in a listing that keeps it for the directories of empty files
+        const record = vi.spyOn(cache, "record");
+        const run = (folder: string, text: string) => {
+          mkdirSync(join(dir, folder));
+          return testPreprocessor(fs, avr, cache).preprocess(
+            header(join(folder, "h.h"), text),
+          );
+        };
+        await run("plain", "#include <stdint.h>\n");
+        await run("stood", "#include <Gone.h>\n#include <stdint.h>\n");
+        const outside = (paths: readonly string[]) =>
+          paths.filter((path) => !path.startsWith(tmpdir()));
+        const gone = (path: string) => basename(path) === "Gone.h";
+
+        const [plain, stood] = record.mock.calls.map((call) => call[1]);
+
+        expect(outside(plain.deps.map((dep) => dep[0]))).not.toEqual([]);
+        expect(outside(stood.deps.map((dep) => dep[0]))).toEqual(
+          outside(plain.deps.map((dep) => dep[0])),
+        );
+        expect(outside(stood.absent).filter((path) => !gone(path))).toEqual(
+          outside(plain.absent),
+        );
+        expect(outside(stood.absent).filter(gone)).not.toEqual([]);
       },
     );
 
