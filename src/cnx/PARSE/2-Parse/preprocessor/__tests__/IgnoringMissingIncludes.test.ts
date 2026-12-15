@@ -230,7 +230,8 @@ describe.skipIf(!available)(
         // name `dir`'s own victim.h from the root
         const victim = header("victim.h", "int keep;\n");
         mkdirSync(join(dir, "sub"));
-        const name = `${String.raw`a\b\c\d\e\f\g\h`}/${"../".repeat(16)}${dir.slice(1)}/victim.h`;
+        const oneDirectory = String.raw`a\b\c\d\e\f\g\h`;
+        const name = `${oneDirectory}/${"../".repeat(16)}${dir.slice(1)}/victim.h`;
         const path = header("sub/h.h", `#include "${name}"\nint x;\n`);
 
         const result = await preprocessor(false).preprocess(path);

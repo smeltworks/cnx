@@ -31,7 +31,8 @@ describe("MissingHeaderStandIns", () => {
     "counts a backslash as part of a name where it is not a separator",
     () => {
       // One directory, then sixteen levels up: past the directory made
-      const name = `${String.raw`a\b\c\d\e\f\g\h`}/${"../".repeat(16)}x.h`;
+      const oneDirectory = String.raw`a\b\c\d\e\f\g\h`;
+      const name = `${oneDirectory}/${"../".repeat(16)}x.h`;
 
       expect(MissingHeaderStandIns.canStandIn([name], null)).toBe(false);
     },

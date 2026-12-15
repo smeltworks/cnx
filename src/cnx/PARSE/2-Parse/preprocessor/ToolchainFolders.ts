@@ -45,12 +45,23 @@ class ToolchainFolders {
       reached = reached
         .flatMap((folder) =>
           level === ToolchainFolderLayouts.ANY
-            ? [...fs.readdir(folder)].sort().map((entry) => join(folder, entry))
+            ? [...fs.readdir(folder)]
+                .sort(ToolchainFolders.byCodeUnit)
+                .map((entry) => join(folder, entry))
             : [join(folder, level)],
         )
         .filter((folder) => fs.isDirectory(folder));
     }
     return reached;
+  }
+
+  /**
+   * The order a bare `.sort()` gives, named: by UTF-16 code unit. Not
+   * `localeCompare`, which would make the order E0516 lists its candidates
+   * in depend on the reader's locale.
+   */
+  private static byCodeUnit(left: string, right: string): number {
+    return Number(left > right) - Number(left < right);
   }
 }
 
