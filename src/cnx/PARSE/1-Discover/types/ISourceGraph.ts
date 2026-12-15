@@ -9,6 +9,7 @@ import type IRunSettings from "./IRunSettings";
 import type IByOutputMode from "./IByOutputMode";
 import type IHeaderInclude from "./IHeaderInclude";
 import type IHeaderUnit from "./IHeaderUnit";
+import type ICompileSource from "./ICompileSource";
 
 /**
  * `SourceGraph` — the artifact 1.1 Discover emits (#1444).
@@ -127,6 +128,13 @@ interface ISourceGraph {
 
   /** #1991: the run's settings, which a later pass reads instead of the host's config */
   readonly run: IRunSettings;
+
+  /**
+   * ADR-015: each C or C++ file the project's compile database builds, with
+   * its text, which a framework's calls into the program are read from. A
+   * file the run cannot read, and one cnx generated, is not one.
+   */
+  readonly compileSources: readonly ICompileSource[];
 }
 
 export default ISourceGraph;

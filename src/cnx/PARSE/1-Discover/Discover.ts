@@ -34,6 +34,8 @@ import OutputExtensions from "../../utils/OutputExtensions";
 import type IOutputPaths from "./types/IOutputPaths";
 import ReadOnceFileSystem from "./ReadOnceFileSystem";
 import RunAnchor from "./RunAnchor";
+import CnxMarkerDetector from "./CnxMarkerDetector";
+import type ICompileSource from "./types/ICompileSource";
 import type IFileIncludes from "./types/IFileIncludes";
 import type ISourceGraph from "./types/ISourceGraph";
 import CnxSourcePath from "../../utils/CnxSourcePath";
@@ -64,6 +66,7 @@ type TDiscoveredFiles = Omit<
   | "targetCatalog"
   | "headerTexts"
   | "headerUnit"
+  | "compileSources"
 > & {
   /** #1844: per header, the headers the walk found it includes */
   readonly headerEdges: ReadonlyMap<string, readonly string[]>;
@@ -464,6 +467,7 @@ class Discover {
       writeOutputToDisk: files.writeOutputToDisk,
       outputs,
       targetCatalog: this._targetCatalog(),
+      compileSources: this._compileSources(),
       run: {
         debugMode: this.settings.debugMode,
         parseOnly: this.settings.parseOnly ?? false,
@@ -478,6 +482,27 @@ class Discover {
         },
       },
     });
+  }
+
+  /**
+   * ADR-015: each file the compile database builds, with its text, but those
+   * it cannot read and those cnx generated: what a generated file calls is
+   * what a cnx program called when it was generated
+   */
+  private _compileSources(): ICompileSource[] {
+    const sources: ICompileSource[] = [];
+    for (const command of this.anchor.compileCommands) {
+      let text: string;
+      try {
+        text = this.fs.readFile(command.file);
+      } catch {
+        continue;
+      }
+      if (!CnxMarkerDetector.isCnxGenerated(text)) {
+        sources.push({ ...command, text });
+      }
+    }
+    return sources;
   }
 
   /**

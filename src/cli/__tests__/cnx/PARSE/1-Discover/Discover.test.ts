@@ -5,6 +5,7 @@ import Preprocessor from "../../../../../cnx/PARSE/2-Parse/preprocessor/Preproce
 import RunAnchor from "../../../../../cnx/PARSE/1-Discover/RunAnchor";
 import EFileType from "../../../../../cnx/PARSE/1-Discover/types/EFileType";
 import MockFileSystem from "../../../MockFileSystem";
+import GeneratedBanner from "../../../../../cnx/utils/GeneratedBanner";
 import type ISourceGraph from "../../../../../cnx/PARSE/1-Discover/types/ISourceGraph";
 import type TTranspileInput from "../../../../../cnx/types/TTranspileInput";
 
@@ -704,6 +705,66 @@ describe("Discover", () => {
 
   // #2221 review: the root is walked again on every run, so a marker created
   // between runs moves it, and an unchanged root keeps the anchor
+  // ADR-015: what a framework's files call is read from the files the
+  // database builds, which 1.1 reads so that no later pass reads the disk
+  describe("the files the compile database builds", () => {
+    function sourcesOf(files: MockFileSystem): ISourceGraph["compileSources"] {
+      fs = files.addFile("/proj/cnx.config.json", "{}").addFile(
+        "/proj/compile_commands.json",
+        JSON.stringify([
+          {
+            directory: "/proj",
+            file: "core/main.cpp",
+            command: "c++ -c core/main.cpp",
+          },
+          {
+            directory: "/proj",
+            file: "core/gone.cpp",
+            command: "c++ -c core/gone.cpp",
+          },
+          {
+            directory: "/proj",
+            file: "build/app.c",
+            command: "cc -c build/app.c",
+          },
+        ]),
+      );
+      return Discover.run(
+        { kind: "files" },
+        RunAnchor.at(settings.input, null, settings, fs),
+        settings,
+        fs,
+        [],
+      ).graph.compileSources;
+    }
+
+    it("carries each one's text, but no file it cannot read and none cnx generated", () => {
+      const sources = sourcesOf(
+        project()
+          .addFile("/proj/core/main.cpp", "int main() { setup(); }\n")
+          .addFile(
+            "/proj/build/app.c",
+            `/**\n${GeneratedBanner.line("app.cnx")}\n */\nvoid setup(void) { }\n`,
+          ),
+      );
+
+      expect(sources).toEqual([
+        {
+          file: "/proj/core/main.cpp",
+          directory: "/proj",
+          arguments: ["c++", "-c", "core/main.cpp"],
+          text: "int main() { setup(); }\n",
+        },
+      ]);
+    });
+
+    it("has none without a compile database", async () => {
+      const { graph } = await discover(project());
+
+      expect(graph.compileSources).toEqual([]);
+    });
+  });
+
   describe("the anchor's project root across runs", () => {
     it("follows a marker created between runs, at the same anchor", () => {
       fs = project();

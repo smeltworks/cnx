@@ -444,3 +444,61 @@ describe("CompileCommandsReader: an entry's directory", () => {
     }
   });
 });
+
+describe("CompileCommandsReader: each file the build compiles", () => {
+  it("keeps each entry's file, directory and command, the file read from its directory", () => {
+    const db = JSON.stringify([
+      {
+        directory: "build",
+        file: "../core/main.cpp",
+        arguments: ["c++", "-I", "core", "-c", "../core/main.cpp"],
+      },
+      {
+        directory: "/abs",
+        file: "/abs/task.c",
+        command: "cc -c task.c",
+      },
+    ]);
+
+    expect(CompileCommandsReader.parse(db, "/project").commands).toEqual([
+      {
+        file: "/project/core/main.cpp",
+        directory: "/project/build",
+        arguments: ["c++", "-I", "core", "-c", "../core/main.cpp"],
+      },
+      {
+        file: "/abs/task.c",
+        directory: "/abs",
+        arguments: ["cc", "-c", "task.c"],
+      },
+    ]);
+  });
+
+  it("names the driver as the one path the database spells it as", () => {
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "a.c",
+        arguments: ["/opt/bin/gcc", "-c", "a.c"],
+      },
+      { directory: "/p", file: "b.c", arguments: ["gcc", "-c", "b.c"] },
+    ]);
+
+    const commands = CompileCommandsReader.parse(db, "/p").commands;
+
+    expect(commands.map((command) => command.arguments[0])).toEqual([
+      "/opt/bin/gcc",
+      "/opt/bin/gcc",
+    ]);
+  });
+
+  it("keeps no entry that names no file, or no command", () => {
+    const db = JSON.stringify([
+      { directory: "/p", arguments: ["gcc", "-c", "a.c"] },
+      { directory: "/p", file: "b.c" },
+      { directory: "/p", file: "c.c", arguments: [] },
+    ]);
+
+    expect(CompileCommandsReader.parse(db, "/p").commands).toEqual([]);
+  });
+});

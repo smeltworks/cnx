@@ -68,6 +68,7 @@ class RunAnchor {
       defines: settled.defines,
       compiler: settled.compiler,
       charFlag: settled.charFlag,
+      compileCommands: settled.compileCommands,
       // Issue #586: path resolution for output files
       pathResolver: new PathResolver(
         {
@@ -98,7 +99,10 @@ class RunAnchor {
     projectRoot: string | undefined,
     settings: TAnchorSettings,
     fs: IFileSystem,
-  ): Pick<IRunAnchor, "includeDirs" | "defines" | "compiler" | "charFlag"> {
+  ): Pick<
+    IRunAnchor,
+    "includeDirs" | "defines" | "compiler" | "charFlag" | "compileCommands"
+  > {
     const db = projectRoot
       ? CompileCommandsReader.load(
           join(projectRoot, "compile_commands.json"),
@@ -118,6 +122,7 @@ class RunAnchor {
       defines: { ...db?.defines, ...settings.defines },
       compiler: db?.compiler ?? null,
       charFlag: db?.charFlag ?? null,
+      compileCommands: db?.commands ?? [],
     };
   }
 

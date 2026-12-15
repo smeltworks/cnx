@@ -23,6 +23,7 @@
  */
 import { basename, dirname, resolve, isAbsolute } from "node:path";
 import ICompileCommandsResult from "./types/ICompileCommandsResult";
+import type ICompileCommand from "../types/ICompileCommand";
 import IFileSystem from "../../../types/IFileSystem";
 
 /** One compile_commands.json entry (clang spec: `command` OR `arguments`). */
@@ -115,7 +116,9 @@ class CompileCommandsReader {
     const commands = entries.map((entry) => ({
       args: CompileCommandsReader.entryArgs(entry),
       directory: resolve(databaseDirectory, entry.directory ?? ""),
+      file: entry.file,
     }));
+    const listed: ICompileCommand[] = [];
     const spelled = CompileCommandsReader.driverPaths(
       commands.map((command) => command.args),
     );
@@ -126,6 +129,13 @@ class CompileCommandsReader {
         path === undefined ? command.args : [path, ...command.args.slice(1)];
       if (accumulator.compiler === null && args.length > 0) {
         accumulator.compiler = args[0]; // argv[0] is the compiler binary
+      }
+      if (command.file !== undefined && args.length > 0) {
+        listed.push({
+          file: resolve(command.directory, command.file),
+          directory: command.directory,
+          arguments: args,
+        });
       }
       CompileCommandsReader.processArgs(accumulator, args, command.directory);
     }
@@ -142,6 +152,7 @@ class CompileCommandsReader {
         accumulator.compiler === null
           ? null
           : (accumulator.charFlagByDriver.get(accumulator.compiler) ?? null),
+      commands: listed,
     };
   }
 

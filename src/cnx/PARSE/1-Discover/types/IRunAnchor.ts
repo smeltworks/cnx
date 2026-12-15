@@ -1,5 +1,6 @@
 import type PathResolver from "../PathResolver";
 import type IAnchorFacts from "./IAnchorFacts";
+import type ICompileCommand from "./ICompileCommand";
 
 /**
  * Where a run is anchored (#1719): every fact that follows from the location of
@@ -32,6 +33,9 @@ interface IRunAnchor extends IAnchorFacts {
    * those commands set neither.
    */
   readonly charFlag: string | null;
+
+  /** ADR-015: each file the compile database builds, and how */
+  readonly compileCommands: readonly ICompileCommand[];
 
   readonly pathResolver: PathResolver;
 }
