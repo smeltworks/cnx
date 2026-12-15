@@ -3107,7 +3107,7 @@ class CodeGenWalker {
       place,
       initializer,
       this.generateAssignmentTarget(place.target, place.declaredOps),
-      state.cppMode,
+      state,
     );
   }
 

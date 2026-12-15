@@ -42,29 +42,34 @@ uint32_t pick(void) {
 
 void fill(Panel& panel, const uint32_t i, const uint8_t k) {
     /* ADR-014 / Issue #2602: the member's struct type has no name, so the value's type is named by decltype from the member it is written to. */
-    panel.timing = decltype(panel.timing){ .clock = 1000U, .width = 320U };
+    typedef decltype(panel.timing) cnx_tmp0;
+    panel.timing = cnx_tmp0{ .clock = 1000U, .width = 320U };
     /* ADR-014 / Issue #2602: the member's struct type has no name, so the value's type is named by decltype from the member it is written to. */
-    panel.outer.deep = decltype(panel.outer.deep){ .a = 4U, .b = 5U };
+    typedef decltype(panel.outer.deep) cnx_tmp1;
+    panel.outer.deep = cnx_tmp1{ .a = 4U, .b = 5U };
     panel.outer.c = 6U;
     /* ADR-014 / Issue #2602: the member's struct type has no name, so the value's type is named by decltype from the member it is written to. */
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
-    const decltype(panel.pairs) cnx_tmp0 = {{ .lo = 7U, .hi = 8U }, { .lo = 9U, .hi = 10U }, { .lo = 11U, .hi = 12U }};
-    for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 3U; cnx_tmp1++) {
-        panel.pairs[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+    const decltype(panel.pairs) cnx_tmp2 = {{ .lo = 7U, .hi = 8U }, { .lo = 9U, .hi = 10U }, { .lo = 11U, .hi = 12U }};
+    for (uint32_t cnx_tmp3 = 0U; cnx_tmp3 < 3U; cnx_tmp3++) {
+        panel.pairs[cnx_tmp3] = cnx_tmp2[cnx_tmp3];
     }
     /* ADR-014 / Issue #2602: the member's struct type has no name, so the value's type is named by decltype from the member it is written to. */
-    panel.pairs[i] = decltype(panel.pairs){ { .lo = 13U, .hi = 14U } }[0];
+    typedef decltype(panel.pairs) cnx_tmp4;
+    panel.pairs[i] = cnx_tmp4{ { .lo = 13U, .hi = 14U } }[0];
     /* ADR-014 / Issue #2602: the member's struct type has no name, so the value's type is named by decltype from the member it is written to. */
-    panel.either = decltype(panel.either){ .wide = 15U };
+    typedef decltype(panel.either) cnx_tmp5;
+    panel.either = cnx_tmp5{ .wide = 15U };
     /* ADR-014 / Issue #2602: the member's struct type has no name, so the value's type is named by decltype from the member it is written to. */
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
-    const decltype(panel.items[pick()].pairs) cnx_tmp2 = {{ .lo = 31U, .hi = 32U }, { .lo = 33U, .hi = 34U }};
-    auto *const cnx_tmp3 = &panel.items[pick()].pairs;
-    for (uint32_t cnx_tmp4 = 0U; cnx_tmp4 < 2U; cnx_tmp4++) {
-        (*cnx_tmp3)[cnx_tmp4] = cnx_tmp2[cnx_tmp4];
+    const decltype(panel.items[pick()].pairs) cnx_tmp6 = {{ .lo = 31U, .hi = 32U }, { .lo = 33U, .hi = 34U }};
+    auto *const cnx_tmp7 = &panel.items[pick()].pairs;
+    for (uint32_t cnx_tmp8 = 0U; cnx_tmp8 < 2U; cnx_tmp8++) {
+        (*cnx_tmp7)[cnx_tmp8] = cnx_tmp6[cnx_tmp8];
     }
     /* ADR-014 / Issue #2602: the member's struct type has no name, so the value's type is named by decltype from the member it is written to. */
-    panel.outer.deep = (k == 1) ? decltype(panel.outer.deep){ .a = 41U, .b = 42U } : decltype(panel.outer.deep){ .a = 43U, .b = 44U };
+    typedef decltype(panel.outer.deep) cnx_tmp9;
+    panel.outer.deep = (k == 1) ? cnx_tmp9{ .a = 41U, .b = 42U } : cnx_tmp9{ .a = 43U, .b = 44U };
 }
 
 int main(void) {

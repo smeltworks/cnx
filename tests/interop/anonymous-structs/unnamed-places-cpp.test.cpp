@@ -17,9 +17,11 @@
 
 void set(Gauge& gauge, const uint32_t i) {
     /* ADR-014 / Issue #2602: the member's struct type has no name, so the value's type is named by decltype from the member it is written to. */
-    gauge.range = decltype(gauge.range){ .low = 10U, .high = 20U };
+    typedef decltype(gauge.range) cnx_tmp0;
+    gauge.range = cnx_tmp0{ .low = 10U, .high = 20U };
     /* ADR-014 / Issue #2602: the member's struct type has no name, so the value's type is named by decltype from the member it is written to. */
-    gauge.colors[i] = decltype(gauge.colors){ { .r = 30U, .g = 40U } }[0];
+    typedef decltype(gauge.colors) cnx_tmp1;
+    gauge.colors[i] = cnx_tmp1{ { .r = 30U, .g = 40U } }[0];
 }
 
 int main(void) {
@@ -42,9 +44,9 @@ int main(void) {
     }
     /* ADR-014 / Issue #2602: the member's struct type has no name, so the value's type is named by decltype from the member it is written to. */
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
-    const decltype(gauge.colors) cnx_tmp0 = {{ .r = 5U, .g = 6U }, { .r = 7U, .g = 8U }};
-    for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 2U; cnx_tmp1++) {
-        gauge.colors[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+    const decltype(gauge.colors) cnx_tmp2 = {{ .r = 5U, .g = 6U }, { .r = 7U, .g = 8U }};
+    for (uint32_t cnx_tmp3 = 0U; cnx_tmp3 < 2U; cnx_tmp3++) {
+        gauge.colors[cnx_tmp3] = cnx_tmp2[cnx_tmp3];
     }
     if (gauge.colors[1U].g != 8) {
         return 6;

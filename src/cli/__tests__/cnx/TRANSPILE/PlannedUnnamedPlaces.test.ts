@@ -148,18 +148,30 @@ describe("C writes an unnamed member's value as a member of its holder", () => {
   });
 });
 
-describe("C++ names an unnamed member's type with decltype", () => {
+describe("C++ names an unnamed member's type with a typedef of decltype", () => {
   const cpp = () => generated.get(true)!;
 
   it("a member", () => {
-    expect(cpp()).toContain(
-      "panel.timing = decltype(panel.timing){ .clock = 1000U, .width = 320U };",
+    expect(cpp()).toMatch(
+      /typedef decltype\(panel\.timing\) (cnx_tmp\d+);\s*panel\.timing = \1\{ \.clock = 1000U, \.width = 320U \};/,
     );
   });
 
-  it("an element, through its array's type", () => {
-    expect(cpp()).toContain(
-      "panel.pairs[i] = decltype(panel.pairs){ { .lo = 13U, .hi = 14U } }[0];",
+  it("each arm of a ternary, through one typedef", () => {
+    expect(cpp()).toMatch(
+      /typedef decltype\(panel\.outer\.deep\) (cnx_tmp\d+);\s*panel\.outer\.deep = \(k == 1\) \? \1\{ \.a = 41U, \.b = 42U \} : \1\{ \.a = 43U, \.b = 44U \};/,
+    );
+  });
+
+  // cppcheck cannot parse a decltype's braced value as a ternary operand or
+  // under a subscript (internalAstError)
+  it("never writes a value as decltype(...){ ... }", () => {
+    expect(cpp()).not.toMatch(/decltype\([^)]*\)\{/);
+  });
+
+  it("an element, through a typedef of its array's type before the statement", () => {
+    expect(cpp()).toMatch(
+      /typedef decltype\(panel\.pairs\) (cnx_tmp\d+);\s*panel\.pairs\[i\] = \1\{ \{ \.lo = 13U, \.hi = 14U \} \}\[0\];/,
     );
   });
 

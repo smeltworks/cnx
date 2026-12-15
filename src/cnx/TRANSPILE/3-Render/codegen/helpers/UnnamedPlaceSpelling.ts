@@ -18,7 +18,11 @@ interface IReachedOnce {
  * compatible, so C writes the value as a member of its holder, whose type it
  * names. C++'s `decltype` names the type from the place itself, without
  * evaluating it; an element would read as a reference, so it names the last
- * member and an array of the type is taken apart again.
+ * member and an array of the type is taken apart again. The type is named by
+ * a typedef declared before the statement, one for all of its values:
+ * cppcheck cannot parse `decltype(...){ ... }` as a ternary's operand or
+ * under a subscript (internalAstError), and only the type is moved, so a
+ * ternary's arms are still evaluated only when taken.
  *
  * Every C designator nests in braces: GCC before 11 warns that a path such as
  * `.items[0].pairs` leaves the rest of `items[0]` out
@@ -47,20 +51,37 @@ class UnnamedPlaceSpelling {
 
   /**
    * A struct value for the place: `((Box){ .items = { [0] = value } }).items[0]`
-   * in C, `decltype(box.items){ value }[0]` in C++, where `declared` is the
-   * target through its last member
+   * in C, `cnx_tmp0{ { value } }[0]` after `typedef decltype(box.items)
+   * cnx_tmp0;` in C++, where `declared` is the target through its last member
    */
   static value(
     place: IPlannedUnnamedPlace,
     value: string,
     declared: string,
-    cppMode: boolean,
+    state: TranspileState,
   ): string {
-    if (cppMode) {
-      return `decltype(${declared})${UnnamedPlaceSpelling.nested(value, place.elementSteps)}${"[0]".repeat(place.elementSteps)}`;
+    if (state.cppMode) {
+      return `${UnnamedPlaceSpelling.declaredType(declared, state)}${UnnamedPlaceSpelling.nested(value, place.elementSteps)}${"[0]".repeat(place.elementSteps)}`;
     }
     const holder = UnnamedPlaceSpelling.requireHolder(place.holder);
     return `((${holder.cType})${UnnamedPlaceSpelling.designated(holder, value)})${UnnamedPlaceSpelling.path(holder)}`;
+  }
+
+  /**
+   * The typedef naming `declared`'s type, declared before the statement: the
+   * one a value before it in the statement declared, or a new one
+   */
+  private static declaredType(declared: string, state: TranspileState): string {
+    const opening = `typedef decltype(${declared}) `;
+    const pending = state.pendingTempDeclarations.find((declaration) =>
+      declaration.startsWith(opening),
+    );
+    if (pending !== undefined) {
+      return pending.slice(opening.length, -";".length);
+    }
+    const name = state.getNextTempVarName();
+    state.pendingTempDeclarations.push(`${opening}${name};`);
+    return name;
   }
 
   /** A temporary holding `list`, and what reads it as the place's array */
