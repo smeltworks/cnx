@@ -1,0 +1,237 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
+import PreprocessCache from "../PreprocessCache";
+import Write from "../../../../WRITE/1-Write/Write";
+import type ICacheWriter from "../types/ICacheWriter";
+import testPreprocessor from "./testPreprocessor";
+import ToolchainDetector from "../ToolchainDetector";
+
+const available = testPreprocessor().isAvailable();
+const avr = ToolchainDetector.find(
+  "avr-gcc",
+  NodeFileSystem.instance,
+).toolchain;
+
+/**
+ * Owner decision 1 (2026-12-14): a missing include inside a C/C++ header is
+ * ignored -- read as an empty file -- while one in the cnx program itself is
+ * an error (E0972). A name the program needs that nothing then declares is an
+ * undefined error like any other, which the fixtures under tests/include/
+ * show; these pin the preprocessor's half.
+ */
+describe.skipIf(!available)(
+  "an include a header makes that is found nowhere",
+  () => {
+    let dir: string;
+    let cache: PreprocessCache;
+    const fs = NodeFileSystem.instance;
+
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), "cnx-ignoring-missing-"));
+      cache = new PreprocessCache(dir, fs);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      rmSync(dir, { recursive: true, force: true });
+    });
+
+    const header = (name: string, text: string): string => {
+      const path = join(dir, name);
+      writeFileSync(path, text);
+      return path;
+    };
+    const writer: ICacheWriter = {
+      file: (file, content) => Write.file(fs, file, content),
+      remove: (file) => Write.remove(fs, file),
+    };
+    const preprocessor = (cached: boolean) =>
+      testPreprocessor(fs, undefined, cached ? cache : null);
+
+    it.each([
+      ["without a cache", false],
+      ["with a cache", true],
+    ])("is read as an empty file, %s", async (_, cached) => {
+      const path = header(
+        "h.h",
+        '#include "gone_inner.h"\n#include <Gone.h>\n#include <gone/Deep.h>\n' +
+          "int helper(void);\n",
+      );
+
+      const result = await preprocessor(cached).preprocess(path);
+
+      expect(result.success).toBe(true);
+      expect(result.content).toContain("int helper(void);");
+    });
+
+    it("is read as an empty file two headers deep", async () => {
+      header("g.h", "#include <Gone.h>\nint from_g(void);\n");
+      const path = header("h.h", '#include "g.h"\nint helper(void);\n');
+
+      const result = await preprocessor(false).preprocess(path);
+
+      expect(result.success).toBe(true);
+      expect(result.content).toContain("int from_g(void);");
+    });
+
+    it("stays an error when the run's own text includes it", async () => {
+      // The program's own include: E0972 reports it, and nothing reads it empty
+      header("h.h", "#include <Gone.h>\nint helper(void);\n");
+
+      const own = await preprocessor(false).preprocessString(
+        "#include <GoneOwn.h>\n",
+        "unit.c",
+        { includePaths: [dir] },
+      );
+      const throughHeader = await preprocessor(false).preprocessString(
+        '#include "h.h"\n',
+        "unit.c",
+        { includePaths: [dir] },
+      );
+
+      expect(own.success).toBe(false);
+      expect(throughHeader.success).toBe(true);
+    });
+
+    it("stays an error when its name climbs out of the directory", async () => {
+      mkdirSync(join(dir, "sub"));
+      const path = header("sub/h.h", '#include "../gone_parent.h"\nint x;\n');
+
+      expect((await preprocessor(false).preprocess(path)).success).toBe(false);
+    });
+
+    it("reaches a miss only an empty file's __has_include leads to", async () => {
+      const path = header(
+        "h.h",
+        "#include <A.h>\n#if __has_include(<A.h>)\n#include <B.h>\n#endif\n" +
+          "int helper(void);\n",
+      );
+
+      const result = await preprocessor(false).preprocess(path);
+
+      expect(result.success).toBe(true);
+      expect(result.content).toContain("int helper(void);");
+    });
+
+    it.each([
+      ["without a cache", false],
+      ["with a cache", true],
+    ])("keeps the #error a header reaches, %s", async (_, cached) => {
+      const path = header(
+        "h.h",
+        '#include <Gone.h>\n#error "needs what Gone.h would define"\n',
+      );
+
+      const result = await preprocessor(cached).preprocess(path);
+
+      expect(result.success).toBe(false);
+      expect(result.diagnostics).toContain("needs what Gone.h would define");
+    });
+
+    it("turns __has_include true for the name in the same run", async () => {
+      // The empty file is found, so a header asking about it in the run that
+      // needed it sees it. Pinned, since the alternative is no file at all.
+      const path = header(
+        "h.h",
+        "#include <Flip.h>\n#if __has_include(<Flip.h>)\nint flipped;\n" +
+          "#else\nint not_flipped;\n#endif\n",
+      );
+
+      const result = await preprocessor(false).preprocess(path);
+
+      expect(result.content).toContain("int flipped;");
+    });
+
+    it("removes the directory of empty files once the run is over", async () => {
+      const made = vi.spyOn(fs, "makeTemporaryDirectory");
+      const path = header("h.h", "#include <Gone.h>\nint helper(void);\n");
+
+      await preprocessor(false).preprocess(path);
+
+      const directories = made.mock.results.map((result) => result.value);
+      expect(directories).toHaveLength(1);
+      expect(directories.filter((directory) => existsSync(directory))).toEqual(
+        [],
+      );
+    });
+
+    it("does not keep a run it could not read empty", async () => {
+      // Where `../gone_parent.h` would be found if added is not recorded
+      mkdirSync(join(dir, "sub"));
+      const path = header("sub/h.h", '#include "../gone_parent.h"\nint x;\n');
+      const run = async () => {
+        const runCache = new PreprocessCache(dir, fs);
+        const result = await testPreprocessor(
+          fs,
+          undefined,
+          runCache,
+        ).preprocess(path);
+        runCache.flush(writer);
+        return result;
+      };
+
+      const before = await run();
+      header("gone_parent.h", "int parent;\n");
+      const after = await run();
+
+      expect(before.success).toBe(false);
+      expect(after.success).toBe(true);
+    });
+
+    it.skipIf(avr === null)(
+      "keeps the #error on a compiler that stops listing at it (avr-gcc)",
+      async () => {
+        const path = header(
+          "h.h",
+          '#include <Gone.h>\n#error "needs what Gone.h would define"\n',
+        );
+
+        const result = await testPreprocessor(fs, avr).preprocess(path);
+
+        expect(result.success).toBe(false);
+        expect(result.diagnostics).toContain("needs what Gone.h would define");
+      },
+    );
+
+    it("finds the header once it is added, on a warm run", async () => {
+      const made = vi.spyOn(fs, "makeTemporaryDirectory");
+      mkdirSync(join(dir, "include"));
+      const path = header("h.h", '#include "inner.h"\nint helper(void);\n');
+      const options = { includePaths: [join(dir, "include")] };
+
+      // One cache a run, as the transpiler keeps one, flushed when it ends
+      const run = async () => {
+        const runCache = new PreprocessCache(dir, fs);
+        const result = await testPreprocessor(
+          fs,
+          undefined,
+          runCache,
+        ).preprocess(path, options);
+        runCache.flush(writer);
+        return result;
+      };
+
+      const cold = await run();
+      const warm = await run();
+      // The warm run is the cache's: it made no directory of its own
+      const madeBeforeAdding = made.mock.calls.length;
+      header("include/inner.h", "int inner_value(void);\n");
+      const added = await run();
+
+      expect(cold.content).not.toContain("inner_value");
+      expect(warm.content).toBe(cold.content);
+      expect(madeBeforeAdding).toBe(1);
+      expect(added.content).toContain("int inner_value(void);");
+    });
+  },
+);

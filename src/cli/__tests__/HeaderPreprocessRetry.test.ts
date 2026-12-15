@@ -43,10 +43,14 @@ int c_fn(void);
 #endif
 `;
 
-// Negative controls: no predecessor can rescue a missing header, so both fail
-// the first attempt, the retry and the unit. They prove the assertions below
-// can fail, and two of them pin E0517 to the includes that reached them.
-const missing = (fn: string): string => `#include <cnx_no_such_header_zzz.h>
+// Negative controls: no predecessor can rescue an unconditional #error, so
+// both fail the first attempt, the retry and the unit. They prove the
+// assertions below can fail, and two of them pin E0517 to the includes that
+// reached them. (A missing include no longer serves: one inside a header is
+// read as an empty file, owner decision 1 of 2026-12-14.)
+const unrescuable = (
+  fn: string,
+): string => `#error "no predecessor rescues this header"
 #if A_FEATURE
 int ${fn}(void);
 #endif
@@ -72,8 +76,8 @@ describe("header preprocessing retry (#1817)", () => {
     writeFileSync(join(dir, "a.h"), A_H);
     writeFileSync(join(dir, "b.h"), B_H);
     writeFileSync(join(dir, "c.h"), C_H);
-    writeFileSync(join(dir, "x.h"), missing("x_fn"));
-    writeFileSync(join(dir, "y.h"), missing("y_fn"));
+    writeFileSync(join(dir, "x.h"), unrescuable("x_fn"));
+    writeFileSync(join(dir, "y.h"), unrescuable("y_fn"));
     writeFileSync(join(dir, "main.cnx"), MAIN_CNX);
   });
 

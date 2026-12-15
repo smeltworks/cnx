@@ -245,6 +245,16 @@ Linked fixtures with no derivable context:
 - `include/self-include-public-scope.test.cnx`
 - `preprocessor/include-impl-file-error.test.cnx`
 
+## ADR-010 E0422
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-010 E0503
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |

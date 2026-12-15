@@ -684,15 +684,10 @@ class IncludeResolver {
           `  #include "${includeInfo.path}" → ${resolved ?? "NOT FOUND"}`,
         );
 
-        if (!resolved) {
-          if (includeInfo.isLocal) {
-            warnings.push(
-              `#include "${includeInfo.path}" not found (from ${file.path}). ` +
-                `Struct field types from this header will not be detected.`,
-            );
-          }
-          continue;
-        }
+        // Owner decision 1 (2026-12-14): an include a header makes that is
+        // found nowhere is ignored -- the compiler reads it as an empty file
+        // in 1.2 -- so the walk, which ignores #if, has nothing to say of it
+        if (!resolved) continue;
 
         const includedFile = FileDiscovery.discoverFile(resolved, fs);
         if (!IncludeResolver.isProcessableHeader(includedFile)) continue;

@@ -460,7 +460,7 @@ describe("a header's language is decided once, in 1.1 (#1844)", () => {
 
     const INACTIVE = (enabled: 0 | 1): Record<string, string> => ({
       "lib.h": `#define USE_IMPL ${enabled}\n#if USE_IMPL\n#include "impl.h"\n#endif\nint lib(void);\n`,
-      "impl.h": "#include <cnx_no_such_header_zzz.h>\n",
+      "impl.h": '#error "this header cannot be preprocessed"\n',
     });
 
     it("settles no header behind a false #if, so one that cannot preprocess is no error", async (ctx) => {
@@ -509,7 +509,7 @@ describe("a header's language is decided once, in 1.1 (#1844)", () => {
       const runs = await coldThenWarmMain(
         {
           "c.h": '#if 0\n#include "bad.h"\n#endif\nint c(void);\n',
-          "bad.h": "#include <cnx_no_such_header_zzz.h>\n",
+          "bad.h": '#error "this header cannot be preprocessed"\n',
         },
         '#include "c.h"\n#include "bad.h"\n\nvoid main() { }\n',
       );

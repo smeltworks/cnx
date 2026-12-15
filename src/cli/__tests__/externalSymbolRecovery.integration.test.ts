@@ -36,10 +36,12 @@ const GUARD_H = `#define WIDGET_GUARD 1
 `;
 
 // A header cnx's include walk finds (it ignores #if) but that cannot
-// preprocess -- its <no-such-header> mirrors lvgl's OSAL headers probing
-// <semaphore.h>. USE_PTHREAD is 0, so a C compile never opens it, and #1844
-// settles nothing from it: no language, no error, no symbols.
-const PTHREAD_IMPL_H = `#include <cnx_no_such_header_zzz.h>\n`;
+// preprocess, as lvgl's OSAL headers cannot off their platform. An #error,
+// since an include found nowhere inside a header is now read as an empty
+// file (owner decision 1 of 2026-12-14). USE_PTHREAD is 0, so a C compile
+// never opens it, and #1844 settles nothing from it: no language, no error,
+// no symbols.
+const PTHREAD_IMPL_H = `#error "pthread_impl.h is for another platform"\n`;
 
 // Preprocesses on its own, but not once guard.h has run. So widget.h, which
 // fails alone, fails again when retried with the macros of the headers before
@@ -279,7 +281,7 @@ const PASTE_GUARD_H = `#define REC_GUARD 1
 
 // Found by cnx's include walk but never opened by a C compile (USE_BROKEN
 // is 0), exactly as pthread_impl.h is above, so it counts for nothing.
-const PASTE_BROKEN_H = `#include <cnx_no_such_header_zzz.h>\n`;
+const PASTE_BROKEN_H = `#error "paste_broken.h cannot be preprocessed"\n`;
 
 // paste_sinker.h sinks paste_widget.h's retry, as sinker.h does above, so the
 // widget is settled from the unit's slice.

@@ -131,6 +131,7 @@ uint32_t main(void) {
 - Supports both `<file.cnx>` and `"file.cnx"` syntax
 - Validates that every included `.cnx` file exists at transpile time: a quoted one beside the including file, an angle one along the run's include path
 - Validates that every included header exists: one not found on the run's own include path is looked for along the target compiler's include search path, which alone holds its system headers, and one found nowhere is an error
+- Ignores an include that a C or C++ header makes and the compiler finds nowhere. cnx does not fix C: it keeps the header's own `#if` branches and reads the missing file as empty, so a name the program needs that nothing then declares is an undefined error like any other. A header that cannot be read for any other reason, such as its own `#error`, is still an error at the include that reached it
 
 This enables modular cnx code while ensuring the generated C code includes the correct header files.
 

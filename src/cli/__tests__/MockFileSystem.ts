@@ -30,6 +30,9 @@ class MockFileSystem implements IFileSystem {
   /** Track write operations for assertions */
   private writeLog: Array<{ path: string; content: string }> = [];
 
+  /** How many temporary directories were made, which names the next one */
+  private temporaryDirectories = 0;
+
   /** Track mkdir operations for assertions */
   private readonly mkdirLog: Array<{ path: string; recursive?: boolean }> = [];
 
@@ -208,6 +211,26 @@ class MockFileSystem implements IFileSystem {
       throw new Error(`ENOENT: no such file or directory, unlink '${path}'`);
     }
     this.fileMtimes.delete(normalized);
+  }
+
+  makeTemporaryDirectory(prefix: string): string {
+    this.temporaryDirectories += 1;
+    const path = `/tmp/${prefix}${this.temporaryDirectories}`;
+    this.directories.add(path);
+    return path;
+  }
+
+  removeDirectory(path: string): void {
+    const root = this.normalizePath(path);
+    const inside = (entry: string) =>
+      entry === root || entry.startsWith(`${root}/`);
+    for (const file of [...this.files.keys()].filter(inside)) {
+      this.files.delete(file);
+      this.fileMtimes.delete(file);
+    }
+    for (const directory of [...this.directories].filter(inside)) {
+      this.directories.delete(directory);
+    }
   }
 
   rename(from: string, to: string): void {

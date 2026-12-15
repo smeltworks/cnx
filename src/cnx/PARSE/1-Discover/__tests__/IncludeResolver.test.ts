@@ -792,7 +792,9 @@ describe("IncludeResolver", () => {
       expect(result.headers[0].path).toContain("user.h");
     });
 
-    it("should warn about unresolved local includes", () => {
+    it("says nothing of an include a header makes that is found nowhere", () => {
+      // Owner decision 1 (2026-12-14): it is ignored, and 1.2's compiler reads
+      // it as an empty file. The walk ignores #if, so it is no judge of it.
       const warningDir = join(testDir, "warning_test");
       mkdirSync(warningDir, { recursive: true });
       writeFileSync(
@@ -813,10 +815,10 @@ describe("IncludeResolver", () => {
       );
 
       expect(result.headers).toHaveLength(1);
-      expect(result.warnings.some((w) => w.includes("missing.h"))).toBe(true);
+      expect(result.warnings).toEqual([]);
     });
 
-    it("searches a root's own includes along that root's path, and says so (#1723)", () => {
+    it("searches a root's own includes along that root's path (#1723)", () => {
       const libA = join(testDir, "libA");
       const libB = join(testDir, "libB");
       mkdirSync(libA, { recursive: true });
@@ -833,7 +835,7 @@ describe("IncludeResolver", () => {
         { fs: NodeFileSystem.instance },
       );
       // Control: the same root on a path without libB, as every header was
-      // searched before -- b.h is not found and is warned about.
+      // searched before -- b.h is not found.
       const without = IncludeResolver.resolveHeadersTransitively(
         [{ file: aHeader, searchPaths: [libA] }],
         { fs: NodeFileSystem.instance },
@@ -846,7 +848,6 @@ describe("IncludeResolver", () => {
       expect(along.warnings).toEqual([]);
       expect(along.searchPaths.get(join(libB, "b.h"))).toEqual([libA, libB]);
       expect(without.headers.map((h) => h.path)).toEqual([join(libA, "a.h")]);
-      expect(without.warnings.some((w) => w.includes("b.h"))).toBe(true);
     });
   });
 

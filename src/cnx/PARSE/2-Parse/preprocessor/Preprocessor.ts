@@ -4,7 +4,15 @@
  */
 
 import { execFile } from "node:child_process";
-import { dirname, extname, join, relative, resolve, sep } from "node:path";
+import {
+  dirname,
+  extname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import IToolchain from "./types/IToolchain";
 import IPreprocessResult from "./types/IPreprocessResult";
 import ISourceMapping from "./types/ISourceMapping";
@@ -17,12 +25,20 @@ import LineMarkers from "./LineMarkers";
 import PreprocessCache from "./PreprocessCache";
 import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
 import type ICompilerCandidate from "./types/ICompilerCandidate";
+import type IIncludeListing from "./types/IIncludeListing";
+import MissingHeaderStandIns from "./MissingHeaderStandIns";
 
 /** What one run of the compiler printed, and why it failed, if it did */
 type IPreprocessOutcome = Omit<IPreprocessCacheEntry, "deps" | "absent">;
 
 /** The `-MT` target the dependency list is printed for */
 const DEPS_TARGET = "cnx";
+
+/**
+ * How many times a run's missing includes are listed again with stand-ins:
+ * an empty file can turn a `__has_include` true and reach another one
+ */
+const STAND_IN_ROUNDS = 8;
 
 /**
  * The language cpp gives a file of each extension, which a string on standard
@@ -55,6 +71,12 @@ const LANGUAGE_OF_EXTENSION: Readonly<Record<string, string>> = {
  * that rewrites it.
  */
 const NOT_FOUND_MARK = "__INCLUDE_NOT_FOUND_";
+
+/** What a run reads: its input arguments, and the string on stdin if any */
+interface IRunInput {
+  readonly input: string[];
+  readonly text: IStringInput | null;
+}
 
 /** A string the preprocessor reads on standard input, and where it runs */
 interface IStringInput {
@@ -275,6 +297,12 @@ class Preprocessor implements IHeaderPreprocessor {
         }));
     } else {
       outcome = await this.exec(toolchain, [...args, ...input], filePath, text);
+      if (outcome.error !== null) {
+        outcome = await this.recovered(toolchain, filePath, options, {
+          input,
+          text,
+        });
+      }
     }
     return this.resultOf(outcome, filePath, options, toolchain);
   }
@@ -283,9 +311,9 @@ class Preprocessor implements IHeaderPreprocessor {
    * Ask the compiler which files a run reads (`-M`) and stat them at once,
    * then run, and record the outcome under `key` with every one of them: a
    * file saved after the stat is newer than its entry, so the next run misses.
-   * A run whose dependencies the compiler could not list (a missing
-   * `#include` stops it before it prints them) is not recorded: what it would
-   * have read is not known.
+   * An include found nowhere is read as an empty file (`ignoringMissing`), and
+   * where adding it would be found is recorded as absent. A run with one that
+   * cannot be is not recorded: where it would be found is not known.
    */
   private async runRecorded(
     toolchain: IToolchain,
@@ -293,14 +321,159 @@ class Preprocessor implements IHeaderPreprocessor {
     options: IPreprocessOptions,
     key: string,
     cache: PreprocessCache,
-    run: { readonly input: string[]; readonly text: IStringInput | null },
+    run: IRunInput,
   ): Promise<IPreprocessOutcome> {
     const own = run.text === null ? dirname(filePath) : null;
-    const listed = await this.exec(
+    const first = await this.listing(toolchain, filePath, options, run, null);
+    const ignored =
+      first.missing.length === 0
+        ? null
+        : await this.ignoringMissing(toolchain, filePath, options, run, first);
+    const listed = ignored?.listing ?? first;
+    // An `#error` fails the run after the list is printed (measured on gcc)
+    const deps = this.modifiedTimes(listed.read);
+    const outcome =
+      ignored?.outcome ??
+      this.reported(
+        await this.exec(
+          toolchain,
+          [...this.argsFor(own, options), ...run.input],
+          filePath,
+          run.text,
+        ),
+        first,
+      );
+    const known = first.missing.length === 0 || ignored !== null;
+    if (known && listed.read.length > 0 && deps !== null) {
+      const search = this.searchPath(own, options);
+      cache.record(key, {
+        ...outcome,
+        deps,
+        absent: [
+          ...this.shadowing(listed.read, search),
+          ...this.wouldBeFound(ignored?.names ?? [], listed.read, search),
+        ],
+      });
+    }
+    return outcome;
+  }
+
+  /**
+   * A run that failed, again with each include found nowhere read as an
+   * empty file, when that is what failed it; else as it failed
+   */
+  private async recovered(
+    toolchain: IToolchain,
+    filePath: string,
+    options: IPreprocessOptions,
+    run: IRunInput,
+  ): Promise<IPreprocessOutcome> {
+    const first = await this.listing(toolchain, filePath, options, run, null);
+    const own = run.text === null ? dirname(filePath) : null;
+    const failed = (): Promise<IPreprocessOutcome> =>
+      this.exec(
+        toolchain,
+        [...this.argsFor(own, options), ...run.input],
+        filePath,
+        run.text,
+      );
+    if (first.missing.length === 0) {
+      return this.reported(await failed(), first);
+    }
+    const ignored = await this.ignoringMissing(
+      toolchain,
+      filePath,
+      options,
+      run,
+      first,
+    );
+    return ignored?.outcome ?? (await failed());
+  }
+
+  /**
+   * Owner decision 1 (`MissingHeaderStandIns`): the run with each include
+   * `first` found nowhere read as an empty file, listed again until no
+   * include is missing; null when one cannot be read so. The directory of
+   * empty files is removed once the run is over.
+   */
+  private async ignoringMissing(
+    toolchain: IToolchain,
+    filePath: string,
+    options: IPreprocessOptions,
+    run: IRunInput,
+    first: IIncludeListing,
+  ): Promise<{
+    readonly outcome: IPreprocessOutcome;
+    readonly listing: IIncludeListing;
+    readonly names: readonly string[];
+  } | null> {
+    const ownText = run.text?.content ?? null;
+    if (!MissingHeaderStandIns.canStandIn(first.missing, ownText)) return null;
+    const standIns = this.fs.makeTemporaryDirectory(
+      MissingHeaderStandIns.PREFIX,
+    );
+    this.writeEmpty(standIns, first.missing);
+    const names = [...first.missing];
+    try {
+      for (let round = 0; round < STAND_IN_ROUNDS; round++) {
+        const listing = await this.listing(
+          toolchain,
+          filePath,
+          options,
+          run,
+          standIns,
+        );
+        if (listing.missing.length === 0) {
+          const own = run.text === null ? dirname(filePath) : null;
+          const outcome = await this.exec(
+            toolchain,
+            [...this.argsFor(own, options, standIns), ...run.input],
+            filePath,
+            run.text,
+          );
+          return { outcome, listing, names };
+        }
+        if (!MissingHeaderStandIns.canStandIn(listing.missing, ownText)) {
+          return null;
+        }
+        this.writeEmpty(standIns, listing.missing);
+        names.push(...listing.missing);
+      }
+      return null;
+    } finally {
+      this.fs.removeDirectory(standIns);
+    }
+  }
+
+  /** An empty file in `directory` for each of `names` */
+  private writeEmpty(directory: string, names: readonly string[]): void {
+    for (const name of names) {
+      const path = join(directory, name);
+      this.fs.mkdir(dirname(path), { recursive: true });
+      this.fs.writeFile(path, "");
+    }
+  }
+
+  /**
+   * `-M -MG`: the files a run reads, and the includes it finds nowhere, which
+   * `-MG` lists as their directives spell them where `-M` stops at the first.
+   * A relative name that does not exist is one of those; every directory the
+   * run searches is absolute, so every file it found is listed absolute.
+   */
+  private async listing(
+    toolchain: IToolchain,
+    filePath: string,
+    options: IPreprocessOptions,
+    run: IRunInput,
+    standIns: string | null,
+  ): Promise<IIncludeListing> {
+    const own = run.text === null ? dirname(filePath) : null;
+    const outcome = await this.exec(
       toolchain,
       [
-        ...this.argsFor(own, { ...options, dumpMacros: false }),
+        ...this.argsFor(own, { ...options, dumpMacros: false }, standIns),
         "-M",
+        "-MG",
         "-MT",
         DEPS_TARGET,
         ...run.input,
@@ -308,23 +481,58 @@ class Preprocessor implements IHeaderPreprocessor {
       filePath,
       run.text,
     );
-    // An `#error` fails the run after the list is printed (measured on gcc)
-    const read = Preprocessor.depsOf(listed.stdout, this.cwdFor(run.text));
-    const deps = this.modifiedTimes(read);
-    const outcome = await this.exec(
-      toolchain,
-      [...this.argsFor(own, options), ...run.input],
-      filePath,
-      run.text,
-    );
-    if (read.length > 0 && deps !== null) {
-      cache.record(key, {
-        ...outcome,
-        deps,
-        absent: this.shadowing(read, this.searchPath(own, options)),
-      });
+    const cwd = this.cwdFor(run.text) ?? ".";
+    const read: string[] = [];
+    const missing: string[] = [];
+    for (const name of Preprocessor.listedOf(outcome.stdout)) {
+      const path = resolve(cwd, name);
+      if (!isAbsolute(name) && !this.fs.exists(path)) {
+        missing.push(name);
+      } else if (standIns === null || !path.startsWith(standIns + sep)) {
+        read.push(path);
+      }
     }
-    return outcome;
+    return { outcome, read, missing };
+  }
+
+  /**
+   * A run that failed when its listing failed too and listed nothing: the
+   * listing's message. It is the run's failure with each include found
+   * nowhere passed over, which a compiler that stops the list at an `#error`
+   * (avr-gcc 7.3) gives where gcc lists the file and reads it empty.
+   */
+  private reported(
+    outcome: IPreprocessOutcome,
+    first: IIncludeListing,
+  ): IPreprocessOutcome {
+    const listedNothing =
+      first.outcome.error !== null && first.read.length === 0;
+    return outcome.error !== null && listedNothing ? first.outcome : outcome;
+  }
+
+  /**
+   * Where each of `names`, read as an empty file, would be found if it were
+   * added: each directory the run searches, and each directory of a file it
+   * read, which is where a quoted include is searched first. A listing does
+   * not say which include is quoted, so each counts for both.
+   */
+  private wouldBeFound(
+    names: readonly string[],
+    read: readonly string[],
+    search: readonly string[],
+  ): string[] {
+    const directories = new Set([
+      ...search,
+      ...read.map((path) => dirname(path)),
+    ]);
+    const absent: string[] = [];
+    for (const name of names) {
+      for (const directory of directories) {
+        const candidate = join(directory, name);
+        if (!this.fs.exists(candidate)) absent.push(candidate);
+      }
+    }
+    return absent;
   }
 
   /** Each file's mtime; null when one is already gone: nothing to key on */
@@ -365,12 +573,11 @@ class Preprocessor implements IHeaderPreprocessor {
   }
 
   /**
-   * The files a `-M -MT ${DEPS_TARGET}` dependency list names: the target,
-   * then each file, with backslash-newline continuations, `\ ` for a space
-   * and `\#` for a `#` in a path. A relative path is relative to the
-   * compiler's directory, `cwd`, or this process's when null.
+   * The names a `-M -MT ${DEPS_TARGET}` dependency list holds after the
+   * target, unescaped: backslash-newline continuations, `\ ` for a space and
+   * `\#` for a `#` in a path
    */
-  private static depsOf(text: string, cwd: string | null): string[] {
+  private static listedOf(text: string): string[] {
     const body = text.replaceAll(/\\\r?\n/g, " ").trim();
     if (!body.startsWith(`${DEPS_TARGET}:`)) return [];
     return body
@@ -379,13 +586,10 @@ class Preprocessor implements IHeaderPreprocessor {
       .split(/(?<!\\)\s+/)
       .filter((path) => path !== "")
       .map((path) =>
-        resolve(
-          cwd ?? ".",
-          path
-            .replaceAll(String.raw`\ `, " ")
-            .replaceAll(String.raw`\#`, "#")
-            .replaceAll("$$", "$"),
-        ),
+        path
+          .replaceAll(String.raw`\ `, " ")
+          .replaceAll(String.raw`\#`, "#")
+          .replaceAll("$$", "$"),
       );
   }
 
@@ -434,6 +638,7 @@ class Preprocessor implements IHeaderPreprocessor {
   private argsFor(
     ownDirectory: string | null,
     options: IPreprocessOptions,
+    standIns: string | null = null,
   ): string[] {
     const args: string[] = [
       // #1713: the target's own flags, so cpp defines the macros its compiler does
@@ -463,16 +668,7 @@ class Preprocessor implements IHeaderPreprocessor {
       args.push(`-I${path}`);
     }
 
-    // Add defines
-    if (options.defines) {
-      for (const [key, value] of Object.entries(options.defines)) {
-        if (value === true) {
-          args.push(`-D${key}`);
-        } else if (value !== false) {
-          args.push(`-D${key}=${value}`);
-        }
-      }
-    }
+    args.push(...Preprocessor.defineArgs(options.defines));
 
     // Import predecessor macros (gcc/clang -imacros) so include-order-dependent
     // headers get the guards/attribute macros their includer would have defined
@@ -481,6 +677,21 @@ class Preprocessor implements IHeaderPreprocessor {
     if (options.imacros) {
       for (const macroHeader of options.imacros) {
         args.push("-imacros", resolve(macroHeader));
+      }
+    }
+    // Searched after every real directory: a header added is found first
+    if (standIns !== null) args.push("-idirafter", standIns);
+    return args;
+  }
+
+  /** `-D` for each define: `true` names it alone, `false` leaves it out */
+  private static defineArgs(defines: IPreprocessOptions["defines"]): string[] {
+    const args: string[] = [];
+    for (const [key, value] of Object.entries(defines ?? {})) {
+      if (value === true) {
+        args.push(`-D${key}`);
+      } else if (value !== false) {
+        args.push(`-D${key}=${value}`);
       }
     }
     return args;
