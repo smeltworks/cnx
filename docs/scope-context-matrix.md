@@ -445,6 +445,16 @@ Linked fixtures with no derivable context:
 | scope method       | ok        | -      | -          | warn        | warn       |
 | for header         | ok        | -      | -          | warn        | warn       |
 
+## ADR-014 E0965
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | ok     | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-015
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -2635,6 +2645,7 @@ Linked fixtures with no derivable context:
 - `adr-071/c-callback-mut-match.test.cnx`
 - `adr-071/callback-initializer-wiring.test.cnx`
 - `adr-071/const-keyword-imported-error.test.cnx`
+- `adr-071/cpp-callback-references.test.cnx`
 - `adr-071/cpp-constructed-member.test.cnx`
 - `adr-071/cpp-method-receiver.test.cnx`
 - `adr-071/cpp-opaque-handle-global.test.cnx`

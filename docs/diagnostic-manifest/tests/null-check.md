@@ -2,6 +2,7 @@
      Source: every .expected.error under tests/.
      Regenerate: npm run diagnostics:manifest -->
 
+- `tests/null-check/e0908-address-ends-check-error.test.cnx`: E0908
 - `tests/null-check/e0908-basic.test.cnx`: E0908
 - `tests/null-check/e0908-reassignment.test.cnx`: E0908
 - `tests/null-check/forbidden-fopen.test.cnx`: E0901
