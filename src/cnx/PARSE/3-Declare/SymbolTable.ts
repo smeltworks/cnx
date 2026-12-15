@@ -32,9 +32,18 @@ import invariant from "../../utils/invariant";
 import CppNamespaceUtils from "../../utils/CppNamespaceUtils";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
 import type TMemberMacro from "../../types/TMemberMacro";
+import type IMemberMacros from "../../types/IMemberMacros";
 
 // Enable immer support for Map and Set (must be called once at module scope)
 enableMapSet();
+
+/** The run-wide table's macros: it reads no file, so none */
+const NO_MEMBER_MACROS: IMemberMacros = {
+  effects: new Map(),
+  expandedIn: new Map(),
+};
+const RESHAPES: TMemberMacro = { effect: "reshapes" };
+const HIDES: TMemberMacro = { effect: "hides" };
 
 const STRUCT_LAYOUTS: ReadonlySet<string> = new Set<TStructLayout>([
   "union",
@@ -171,10 +180,11 @@ class SymbolTable implements IResolvedSymbols {
    */
   private visibleHeaders: ReadonlySet<string> | null = null;
   /**
-   * Devin, #2746: what the reading file's object-like macros do to a struct
-   * member one names; none for the run-wide table, which reads no file
+   * Devin, #2746: the macros the reading file's compile ends with, as they
+   * bear on a struct's members; none for the run-wide table, which reads no
+   * file
    */
-  private memberMacros: ReadonlyMap<string, TMemberMacro> = new Map();
+  private memberMacros: IMemberMacros = NO_MEMBER_MACROS;
 
   /** #2514: the headers two `.cnx` files' compiles read differently */
   private disputedHeaders: ReadonlySet<string> = new Set();
@@ -528,7 +538,7 @@ class SymbolTable implements IResolvedSymbols {
    */
   seenFrom(
     headers: ReadonlySet<string>,
-    memberMacros: ReadonlyMap<string, TMemberMacro> = new Map(),
+    memberMacros: IMemberMacros = NO_MEMBER_MACROS,
   ): IResolvedSymbols {
     // A live view: it reads this table's fields through the prototype chain
     const view: SymbolTable = Object.create(this);
@@ -1286,33 +1296,55 @@ class SymbolTable implements IResolvedSymbols {
   getStructFields(
     structName: string,
   ): Map<string, IStructFieldInfo> | undefined {
-    const header = this.viewedStructHeader(structName);
-    if (header === null) return undefined;
-    const fields =
-      header === undefined
-        ? this.structFields.get(structName)
-        : this.structFieldsByFile.get(structName)?.get(header);
-    return fields === undefined ? undefined : this.expandedNames(fields);
-  }
-
-  /**
-   * `fields` as the reading file's compiler names them (Devin, #2746): a
-   * member a macro renames, `int32_t NAMED_VALUE;` under `#define NAMED_VALUE
-   * value`, is the member `value`, which a program writes, reads and lists
-   */
-  private expandedNames(
-    fields: Map<string, IStructFieldInfo>,
-  ): Map<string, IStructFieldInfo> {
+    const fields = this.headerStructFields(structName);
+    if (fields === undefined) return undefined;
+    const header = this.getStructHeader(structName);
     const renamed = (name: string): string | null => {
-      const macro = this.memberMacros.get(name);
+      const macro = this.memberMacro(header, name);
       return macro?.effect === "renames" ? macro.name : null;
     };
+    // Devin, #2746: a member a macro in force at it renames, `int32_t
+    // NAMED_VALUE;` under `#define NAMED_VALUE value`, is the member `value`,
+    // which a program writes, reads and lists
     if (![...fields.keys()].some((name) => renamed(name) !== null)) {
       return fields;
     }
     return new Map(
       [...fields].map(([name, info]) => [renamed(name) ?? name, info]),
     );
+  }
+
+  /** `structName`'s fields as the header a table reads writes their names */
+  private headerStructFields(
+    structName: string,
+  ): Map<string, IStructFieldInfo> | undefined {
+    const header = this.viewedStructHeader(structName);
+    if (header === null) return undefined;
+    return header === undefined
+      ? this.structFields.get(structName)
+      : this.structFieldsByFile.get(structName)?.get(header);
+  }
+
+  /**
+   * What a macro the reading file's compile ends with did to `member` of a
+   * struct `header` declares (Devin, #2746). Expanded at every use the header
+   * writes of the name, it was in force at the member and does what its body
+   * does. Expanded at none, it came after the member, which is declared as
+   * written and hidden by it. Expanded at some, or in a header the compile
+   * did not read, cnx cannot say what the compiler declared: it reshapes.
+   */
+  private memberMacro(
+    header: string | null,
+    member: string,
+  ): TMemberMacro | null {
+    const effect = this.memberMacros.effects.get(member);
+    if (effect === undefined) return null;
+    const expanded =
+      header === null ? undefined : this.memberMacros.expandedIn.get(header);
+    if (expanded === undefined) return RESHAPES;
+    const use = expanded.get(member);
+    if (use === undefined) return HIDES;
+    return use === "everywhere" ? effect : RESHAPES;
   }
 
   /**
@@ -1782,13 +1814,16 @@ class SymbolTable implements IResolvedSymbols {
    * compiler declares, where the header that declares them does not say so
    * itself: the header is one the .cnx files that include it read
    * differently (#2514), so its fields are one file's reading of it; or a
-   * field is named by a macro the reading file's compiler expands to more
-   * than a name (Devin, #2746). A macro that renames a member leaves no
-   * doubt: the member is read under the name it expands to
-   * (`expandedNames`). Null where neither holds. Decided here, as each file
-   * reads the table, because neither is a fact of the header alone.
+   * field is named by a macro the reading file's compiler ends with
+   * (`memberMacro`, Devin, #2746) that reshapes it, or hides it, so that no
+   * program names it. A macro that renames a member leaves no doubt: the
+   * member is read under the name it expands to (`getStructFields`). Null
+   * where none holds. Decided here, as each file reads the table, because
+   * none is a fact of the header alone.
    */
-  private membersInDoubt(structName: string): "disputed" | "reshapes" | null {
+  private membersInDoubt(
+    structName: string,
+  ): "disputed" | "reshapes" | "hides" | null {
     const viewed = this.viewedStructHeader(structName);
     const read =
       typeof viewed === "string"
@@ -1797,12 +1832,14 @@ class SymbolTable implements IResolvedSymbols {
     if (read.some((header) => this.disputedHeaders.has(header))) {
       return "disputed";
     }
-    for (const field of this.getStructFields(structName)?.keys() ?? []) {
-      if (this.memberMacros.get(field)?.effect === "reshapes") {
-        return "reshapes";
-      }
+    const header = this.getStructHeader(structName);
+    let doubt: "hides" | null = null;
+    for (const field of this.headerStructFields(structName)?.keys() ?? []) {
+      const macro = this.memberMacro(header, field)?.effect;
+      if (macro === "reshapes") return macro;
+      if (macro === "hides") doubt = macro;
     }
-    return null;
+    return doubt;
   }
 
   /** Record that `sourceFile` declares `structName` with a member its fields do not list */

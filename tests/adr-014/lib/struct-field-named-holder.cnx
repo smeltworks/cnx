@@ -1,0 +1,13 @@
+// Helper (not a test): a cnx struct holding a header struct whose members
+// macros name, and a function that reads the whole of it
+#include "struct-field-header.h"
+
+struct NamedHolder {
+    HeaderNamed n;
+}
+
+scope Named {
+    public i32 sum(NamedHolder holder) {
+        return holder.n.value + holder.n.level;
+    }
+}

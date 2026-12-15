@@ -102,7 +102,7 @@ import type TSettledConst from "../../types/TSettledConst";
 import type THeaderMacro from "../../types/THeaderMacro";
 import OverflowBounds from "../../utils/OverflowBounds";
 import type IOverflowBounds from "../../types/IOverflowBounds";
-import type TMemberMacro from "../../types/TMemberMacro";
+import type IMemberMacros from "../../types/IMemberMacros";
 
 /** Shared empty result, so a miss does not allocate. */
 const EMPTY_NAMES: ReadonlySet<string> = new Set<string>();
@@ -136,7 +136,6 @@ const SETTLED = (declaration: ILocalDeclaration): ILocalDeclaration =>
  * `IForeignSymbols` is required so that a new one cannot be forgotten at a call
  * site, and a literal here would defeat that the moment one is added.
  */
-const NO_MEMBER_MACROS: ReadonlyMap<string, TMemberMacro> = new Map();
 const NO_FOREIGN: IForeignSymbols = {
   c: [],
   cpp: [],
@@ -2144,12 +2143,12 @@ class Program {
   private static fileViews(
     table: SymbolTable,
     headerPathsByFile: ReadonlyMap<string, ReadonlySet<string>> | undefined,
-    memberMacros: ReadonlyMap<string, ReadonlyMap<string, TMemberMacro>>,
+    memberMacros: ReadonlyMap<string, IMemberMacros>,
   ): (sourceFile: string) => IResolvedSymbols {
     return Program.perFile((sourceFile) =>
       table.seenFrom(
         headerPathsByFile?.get(sourceFile) ?? EMPTY_NAMES,
-        memberMacros.get(sourceFile) ?? NO_MEMBER_MACROS,
+        memberMacros.get(sourceFile),
       ),
     );
   }

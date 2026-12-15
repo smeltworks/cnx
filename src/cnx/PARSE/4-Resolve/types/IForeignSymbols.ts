@@ -2,7 +2,7 @@ import type TCSymbol from "../../../types/symbols/c/TCSymbol";
 import type TCppSymbol from "../../../types/symbols/cpp/TCppSymbol";
 import type THeaderMacro from "../../../types/THeaderMacro";
 import type IUnreadBitWidth from "../../../types/IUnreadBitWidth";
-import type TMemberMacro from "../../../types/TMemberMacro";
+import type IMemberMacros from "../../../types/IMemberMacros";
 
 /**
  * The symbols this program's C and C++ headers declare.
@@ -59,7 +59,7 @@ interface IForeignSymbols {
    * Devin, #2746: what each cnx file's object-like macros do to a struct
    * member one names (`TMemberMacro`), by file
    */
-  readonly memberMacros: ReadonlyMap<string, ReadonlyMap<string, TMemberMacro>>;
+  readonly memberMacros: ReadonlyMap<string, IMemberMacros>;
 
   /** #1881: every macro some cnx file's C includes define, builtins included */
   readonly macroNames: ReadonlySet<string>;

@@ -138,6 +138,7 @@ class HeaderReading {
         includeSearchPaths: graph.includeSearchPaths,
         defines: graph.anchor.defines,
       },
+      { files: graph.headerFiles, texts: graph.headerTexts },
     );
     const settled =
       needed && preprocessor !== null

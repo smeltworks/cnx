@@ -1,0 +1,12 @@
+// test-error
+// test-adr: 058
+// One header that defines a member's macro above its struct and another's
+// below (Devin, #2746): the one in force at its member reshapes it, which cnx
+// cannot read, so its length is E0867. The one defined after its struct
+// changes nothing C declared, and is the control.
+
+#include "late-member-one.h"
+
+u32 reshaped <- EarlyInOne.type_byte_length;
+// NEGATIVE CONTROL
+u32 declared <- LateInOne.type_byte_length;

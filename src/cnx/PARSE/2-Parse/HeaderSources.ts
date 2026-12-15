@@ -180,11 +180,11 @@ class HeaderSources {
       );
     }
     const alone = await Promise.all(settled);
-    const real = HeaderSources._realPaths(headers);
+    const real = HeaderSources.realPaths(headers);
     // Each file by its key, with every spelling the walk found it under
     const index = new Map<string, number[]>();
     headers.forEach((file, i) => {
-      const key = HeaderSources._keyOf(file.path, real);
+      const key = HeaderSources.keyOf(file.path, real);
       index.set(key, [...(index.get(key) ?? []), i]);
     });
     const spelled = headers.map((file) => resolve(file.path));
@@ -215,7 +215,7 @@ class HeaderSources {
           unitOptions,
         )
       : null;
-    const slices = HeaderSources._resolvedKeys(
+    const slices = HeaderSources.resolvedKeys(
       recovery?.perFileContent ?? null,
       real,
     );
@@ -230,7 +230,7 @@ class HeaderSources {
       : NO_READINGS;
     // #1542 ruling 4: a header's language is judged on the text C meets
     const cTextOf = (file: IDiscoveredFile): string | undefined =>
-      cReadings.get(HeaderSources._keyOf(file.path, real))?.text;
+      cReadings.get(HeaderSources.keyOf(file.path, real))?.text;
     // One judgement, before any reading is chosen: every file the C compile
     // opens -- a header the walk reached, one only its preprocessing opened
     // (`#include IMPL_HEADER`), and one only the unit's toolchain found
@@ -241,15 +241,15 @@ class HeaderSources {
     // whose unit never opened it
     const direct = new Set(
       [...unit.headers].flatMap(
-        (path) => index.get(HeaderSources._keyOf(path, real)) ?? [],
+        (path) => index.get(HeaderSources.keyOf(path, real)) ?? [],
       ),
     );
     const keyAt = (i: number): string =>
-      HeaderSources._keyOf(headers[i].path, real);
+      HeaderSources.keyOf(headers[i].path, real);
     const parents = new Map<string, number[]>();
     for (const j of counted) {
       for (const path of alone[j].source === null ? [] : alone[j].entered) {
-        const key = HeaderSources._keyOf(path, real);
+        const key = HeaderSources.keyOf(path, real);
         parents.set(key, [...(parents.get(key) ?? []), j]);
       }
     }
@@ -276,7 +276,7 @@ class HeaderSources {
         if (headers[i].type === EFileType.CppHeader) return true;
         const cText =
           cTextOf(headers[i]) ??
-          slices.get(HeaderSources._keyOf(headers[i].path, real));
+          slices.get(HeaderSources.keyOf(headers[i].path, real));
         return cText === undefined
           ? alone[i].source?.language === EHeaderLanguage.Cpp
           : isCpp(headers[i].type, cText);
@@ -289,7 +289,7 @@ class HeaderSources {
           const unitRead = cRead && cReadings.has(keyAt(i));
           const own = LineMarkers.byFile(header.preprocessed);
           return [...header.entered].some((path) => {
-            const key = HeaderSources._keyOf(path, real);
+            const key = HeaderSources.keyOf(path, real);
             // a .hpp spelling is C++ even when the file is a walked .h (#211);
             // a file only preprocessing opened is judged on the text C meets
             return (
@@ -320,7 +320,7 @@ class HeaderSources {
       }
     }
     const keyOf = (file: IDiscoveredFile): string =>
-      HeaderSources._keyOf(file.path, real);
+      HeaderSources.keyOf(file.path, real);
     const cppOf = (file: IDiscoveredFile): boolean =>
       file.type === EFileType.CppHeader || cppBuild;
     const readingsOf = (file: IDiscoveredFile): TReadings =>
@@ -340,7 +340,7 @@ class HeaderSources {
       const met = readingsOf(file).get(keyOf(file)) ?? undefined;
       if (header.source === null) {
         if (met !== undefined) return [{ i, reading: met }];
-        const slice = slices.get(HeaderSources._keyOf(file.path, real));
+        const slice = slices.get(HeaderSources.keyOf(file.path, real));
         return slice === undefined
           ? []
           : [{ i, reading: { text: slice, directives: null } }];
@@ -431,15 +431,12 @@ class HeaderSources {
    * names one file twice, and under `#pragma once` the compile opens it under
    * only the first spelling
    */
-  private static _keyOf(
-    path: string,
-    real: ReadonlyMap<string, string>,
-  ): string {
+  static keyOf(path: string, real: ReadonlyMap<string, string>): string {
     return real.get(resolve(path)) ?? resolve(path);
   }
 
   /** Each walked header's resolved path, and the real path 1.1 found it at */
-  private static _realPaths(
+  static realPaths(
     headers: readonly IDiscoveredFile[],
   ): ReadonlyMap<string, string> {
     return new Map(
@@ -455,13 +452,13 @@ class HeaderSources {
    * by the one it resolved. Both name the same file, and two spellings of it
    * (`"dev.h"`, `"../lib/dev.h"`) are one file's lines.
    */
-  private static _resolvedKeys(
+  static resolvedKeys(
     slices: ReadonlyMap<string, string> | null,
     real: ReadonlyMap<string, string>,
   ): ReadonlyMap<string, string> {
     const resolved = new Map<string, string>();
     for (const [path, text] of slices ?? []) {
-      const key = HeaderSources._keyOf(path, real);
+      const key = HeaderSources.keyOf(path, real);
       const earlier = resolved.get(key);
       resolved.set(key, earlier === undefined ? text : `${earlier}\n${text}`);
     }
@@ -498,7 +495,7 @@ class HeaderSources {
       directivesOnly: boolean,
     ): Promise<ReadonlyMap<string, string>> =>
       read.limit(async () =>
-        HeaderSources._resolvedKeys(
+        HeaderSources.resolvedKeys(
           await ExternalDeclarationOracle.slices(
             file.directives,
             read.settings.preprocessor,
@@ -517,7 +514,7 @@ class HeaderSources {
         expanded:
           file.expanded === undefined
             ? await sliceOf(file, false)
-            : HeaderSources._resolvedKeys(file.expanded, read.real),
+            : HeaderSources.resolvedKeys(file.expanded, read.real),
         directives: await sliceOf(file, true),
       })),
     );
@@ -585,13 +582,12 @@ class HeaderSources {
   ): void {
     const openedOnly = [...header.entered].filter(
       (path) =>
-        !index.has(HeaderSources._keyOf(path, units.real)) &&
-        !sources.has(path),
+        !index.has(HeaderSources.keyOf(path, units.real)) && !sources.has(path),
     );
     if (openedOnly.length === 0) return;
     const own = LineMarkers.byFile(header.preprocessed);
     for (const path of openedOnly) {
-      const key = HeaderSources._keyOf(path, units.real);
+      const key = HeaderSources.keyOf(path, units.real);
       // #2504: read as the build's compile meets it, after the includes
       // before it; judged C or C++ on the text C meets (#1542 ruling 4)
       const ownText = own.get(path) ?? "";
@@ -628,7 +624,7 @@ class HeaderSources {
     const followed = new Set<number>();
     for (let path = pending.pop(); path !== undefined; path = pending.pop()) {
       const all =
-        headers.index.get(HeaderSources._keyOf(path, headers.real)) ?? [];
+        headers.index.get(HeaderSources.keyOf(path, headers.real)) ?? [];
       const opened = all.filter((i) => headers.spelled[i] === resolve(path));
       for (const i of opened.length > 0 ? opened : all.slice(0, 1)) {
         if (followed.has(i) || counted.has(i)) continue;
@@ -657,14 +653,14 @@ class HeaderSources {
   ): IRecoveredDeclarations {
     const reached = new Map(
       headers.map((file) => [
-        HeaderSources._keyOf(file.path, real),
+        HeaderSources.keyOf(file.path, real),
         sources.get(file.path),
       ]),
     );
     const slices = new Map<string, IRecoveredSlice>();
     for (const [path, text] of recovery.perFileContent) {
       const language =
-        reached.get(HeaderSources._keyOf(path, real))?.language ??
+        reached.get(HeaderSources.keyOf(path, real))?.language ??
         HeaderSources._languageOf(FileKinds.of(path), text);
       slices.set(
         path,

@@ -1,3 +1,5 @@
+import type TMacroExpansion from "../../../types/TMacroExpansion";
+
 /**
  * #1688: the preprocessor's macro dump of one cnx file's own C includes.
  * `dump` is null when nothing could be preprocessed; `complete` is false when
@@ -16,6 +18,14 @@ interface IHeaderMacroDump {
    */
   readonly redefinedNames: ReadonlySet<string>;
   readonly complete: boolean;
+  /**
+   * Devin, #2746: each header the file's compile read, by path, to the names
+   * it expanded in that header's own code (`MacroExpansions`)
+   */
+  readonly expandedNames: ReadonlyMap<
+    string,
+    ReadonlyMap<string, TMacroExpansion>
+  >;
 }
 
 export default IHeaderMacroDump;

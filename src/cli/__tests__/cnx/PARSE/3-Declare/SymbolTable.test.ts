@@ -23,6 +23,7 @@ import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpa
 import NodeFileSystem from "../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 import AnonymousStructName from "../../../../../cnx/utils/AnonymousStructName";
 import type TMemberMacro from "../../../../../cnx/types/TMemberMacro";
+import type TMacroExpansion from "../../../../../cnx/types/TMacroExpansion";
 
 describe("SymbolTable", () => {
   let symbolTable: SymbolTable;
@@ -441,14 +442,26 @@ describe("SymbolTable", () => {
       );
     });
 
-    const view = (memberMacros: ReadonlyMap<string, TMemberMacro>) =>
-      symbolTable.seenFrom(new Set(["/gauge.h", "/pair.h"]), memberMacros);
+    // The reading file's compile expanded SLOT_NAME at every use /gauge.h
+    // writes, unless a test says otherwise, so the macro was in force there
+    const view = (
+      effects: ReadonlyMap<string, TMemberMacro>,
+      gauge: ReadonlyMap<string, TMacroExpansion> | null = new Map([
+        ["SLOT_NAME", "everywhere"],
+      ]),
+    ) =>
+      symbolTable.seenFrom(new Set(["/gauge.h", "/pair.h"]), {
+        effects,
+        expandedIn: new Map([
+          ...(gauge === null ? [] : [["/gauge.h", gauge] as const]),
+          ["/pair.h", new Map()],
+        ]),
+      });
     const reshapes: TMemberMacro = { effect: "reshapes" };
+    const renames: TMemberMacro = { effect: "renames", name: "slot" };
 
     it("a member a macro renames is read under the name it expands to: the list and the length stand", () => {
-      const renamed = view(
-        new Map([["SLOT_NAME", { effect: "renames", name: "slot" }]]),
-      );
+      const renamed = view(new Map([["SLOT_NAME", renames]]));
       expect([...(renamed.getStructFields("Gauge")?.keys() ?? [])]).toEqual([
         "slot",
       ]);
@@ -468,6 +481,32 @@ describe("SymbolTable", () => {
       const reshaped = view(new Map([["SLOT_NAME", reshapes]]));
       expect(reshaped.structMembersListed("Gauge")).toBe(false);
       expect(reshaped.getStructLayout("Gauge")).toBe("unrecorded-member");
+    });
+
+    it("a macro the compile expanded nowhere in the header came after the member: it hides it, and the length stands", () => {
+      for (const effect of [renames, reshapes]) {
+        const late = view(new Map([["SLOT_NAME", effect]]), new Map());
+        expect([...(late.getStructFields("Gauge")?.keys() ?? [])]).toEqual([
+          "SLOT_NAME",
+        ]);
+        expect(late.structMembersListed("Gauge")).toBe(false);
+        expect(late.getStructLayout("Gauge")).toBeNull();
+      }
+    });
+
+    it("a macro expanded at some of the header's uses, or in a header the compile did not read, reshapes", () => {
+      const partly = view(
+        new Map([["SLOT_NAME", renames]]),
+        new Map([["SLOT_NAME", "in-part"]]),
+      );
+      const unread = view(new Map([["SLOT_NAME", renames]]), null);
+      for (const doubted of [partly, unread]) {
+        expect([...(doubted.getStructFields("Gauge")?.keys() ?? [])]).toEqual([
+          "SLOT_NAME",
+        ]);
+        expect(doubted.structMembersListed("Gauge")).toBe(false);
+        expect(doubted.getStructLayout("Gauge")).toBe("unrecorded-member");
+      }
     });
 
     it("a macro the reading file does not see changes nothing", () => {
