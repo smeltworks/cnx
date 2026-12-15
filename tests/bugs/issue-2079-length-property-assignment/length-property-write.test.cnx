@@ -28,6 +28,11 @@ u32 main() {
     // first failing stage, so one file cannot assert both.
     p.type_bit_length[0] <- true;
     p.type_bit_length[0] +<- 1;
+    // The deferral's own case (devin review): a bit index UNDER the length
+    // gives CompoundAssignmentCheck a reason (E0857) whose advice cannot
+    // apply -- the deferral to E0960 is what keeps that from winning.
+    mut u8 bits <- 8;
+    bits[0].type_bit_length +<- 1;
     for (u32 i <- 0; i < 1; p.type_byte_length +<- 1) {
         u32 k <- 0;
     }
