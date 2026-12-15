@@ -1,5 +1,5 @@
 /**
- * Unit tests for ToolchainDetector.fromPath, which finds the compiler CNX_CROSS_COMPILER names.
+ * Unit tests for ToolchainDetector.find, which finds the compiler CNX_CROSS_COMPILER names.
  *
  * Cross-compilation targets (e.g. ESP32/xtensa) ship framework headers that
  * only preprocess with the target compiler — host gcc lacks their system
@@ -26,7 +26,7 @@ import TestFileSystem from "../../../../types/__testUtils__/TestFileSystem";
 
 const installed = TestFileSystem.installedExecutables;
 
-describe("ToolchainDetector.fromPath", () => {
+describe("ToolchainDetector.find", () => {
   const originalPath = process.env.PATH;
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => {
@@ -40,10 +40,10 @@ describe("ToolchainDetector.fromPath", () => {
       "xtensa-esp32s3-elf-gcc (crosstool-NG) 12.2.0\n",
     );
 
-    const tc = ToolchainDetector.fromPath(
+    const tc = ToolchainDetector.find(
       "xtensa-esp32s3-elf-gcc",
       installed("/opt/xt/bin/xtensa-esp32s3-elf-gcc"),
-    );
+    ).toolchain;
 
     expect(tc).not.toBeNull();
     expect(tc!.cpp).toBe("/opt/xt/bin/xtensa-esp32s3-elf-gcc");
@@ -54,17 +54,17 @@ describe("ToolchainDetector.fromPath", () => {
   it("accepts an absolute compiler path directly", () => {
     vi.mocked(execFileSync).mockReturnValue("gcc 13\n");
 
-    const tc = ToolchainDetector.fromPath(
+    const tc = ToolchainDetector.find(
       "/usr/bin/xtensa-esp32s3-elf-gcc",
       installed("/usr/bin/xtensa-esp32s3-elf-gcc"),
-    );
+    ).toolchain;
 
     expect(tc!.cpp).toBe("/usr/bin/xtensa-esp32s3-elf-gcc");
   });
 
   it("returns null when the compiler path does not exist", () => {
     expect(
-      ToolchainDetector.fromPath("/nope/xtensa-gcc", installed()),
+      ToolchainDetector.find("/nope/xtensa-gcc", installed()).toolchain,
     ).toBeNull();
   });
 });
@@ -72,7 +72,7 @@ describe("ToolchainDetector.fromPath", () => {
 // The real filesystem: a path resolves only to a file this process may run,
 // the same test a PATH name passes. The double above cannot tell "exists" from
 // "executable", so these cases need real permissions.
-describe("ToolchainDetector.fromPath on the real filesystem", () => {
+describe("ToolchainDetector.find on the real filesystem", () => {
   let dir: string;
   beforeEach(() => {
     vi.clearAllMocks();
@@ -88,7 +88,7 @@ describe("ToolchainDetector.fromPath on the real filesystem", () => {
       chmodSync(path, 0o644);
 
       expect(
-        ToolchainDetector.fromPath(path, NodeFileSystem.instance),
+        ToolchainDetector.find(path, NodeFileSystem.instance).toolchain,
       ).toBeNull();
     },
   );
@@ -98,7 +98,7 @@ describe("ToolchainDetector.fromPath on the real filesystem", () => {
     mkdirSync(path);
 
     expect(
-      ToolchainDetector.fromPath(`${path}/`, NodeFileSystem.instance),
+      ToolchainDetector.find(`${path}/`, NodeFileSystem.instance).toolchain,
     ).toBeNull();
   });
 
@@ -111,13 +111,13 @@ describe("ToolchainDetector.fromPath on the real filesystem", () => {
     writeFileSync(gxx, "");
     chmodSync(gxx, 0o644);
 
-    expect(ToolchainDetector.fromPath(gcc, NodeFileSystem.instance)!.cxx).toBe(
-      gcc,
-    );
+    expect(
+      ToolchainDetector.find(gcc, NodeFileSystem.instance).toolchain!.cxx,
+    ).toBe(gcc);
 
     chmodSync(gxx, 0o755);
-    expect(ToolchainDetector.fromPath(gcc, NodeFileSystem.instance)!.cxx).toBe(
-      gxx,
-    );
+    expect(
+      ToolchainDetector.find(gcc, NodeFileSystem.instance).toolchain!.cxx,
+    ).toBe(gxx);
   });
 });

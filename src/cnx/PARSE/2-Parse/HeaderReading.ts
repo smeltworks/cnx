@@ -24,7 +24,7 @@ import DeclarationSite from "../../utils/DeclarationSite";
 import FileKinds from "../../utils/FileKinds";
 import invariant from "../../utils/invariant";
 import SourceOrder from "../../utils/SourceOrder";
-import ToolchainFolders from "./preprocessor/ToolchainFolders";
+import ToolchainFolderLayouts from "./preprocessor/ToolchainFolderLayouts";
 import type ICompilerCandidate from "./preprocessor/types/ICompilerCandidate";
 
 /** What 1.2 reads a run's headers from: 1.1's walk of them */
@@ -325,7 +325,9 @@ class HeaderReading {
     const commands = [
       ...new Set(
         found.flatMap((candidate) => {
-          const command = ToolchainFolders.databaseCommand(candidate.tool);
+          const command = ToolchainFolderLayouts.databaseCommand(
+            candidate.tool,
+          );
           return command === null ? [] : [`\`${command}\``];
         }),
       ),
@@ -358,7 +360,7 @@ class HeaderReading {
     }
     return (
       `${reads}, which is not installed: it is not on the PATH or in ` +
-      `${ToolchainFolders.described()}. Install it.`
+      `${ToolchainFolderLayouts.described()}. Install it.`
     );
   }
 

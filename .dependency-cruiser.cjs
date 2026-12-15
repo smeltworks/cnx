@@ -442,7 +442,8 @@ module.exports = {
         "host, outside this box by the owner's 2026-10-11 ruling, and is not " +
         "under src/cnx/." +
         " #1713: and the compiler run (`Preprocessor`, `ToolchainDetector`, " +
-        "`PreprocessCache`), which the host constructs and 1.2 reaches only " +
+        "`ToolchainFolders`, `PreprocessCache`), which the host constructs " +
+        "and 1.2 reaches only " +
         "through `IHeaderPreprocessor`: a compile reads the files it opens, " +
         "and its cache is kept on what they were (owner ruling 2026-10-16).",
       from: {
@@ -451,7 +452,7 @@ module.exports = {
           "(__tests__|__testUtils__)",
           "^src/cnx/PARSE/1-Discover/",
           "^src/cnx/WRITE/1-Write/",
-          "^src/cnx/PARSE/2-Parse/preprocessor/(Preprocessor|ToolchainDetector|PreprocessCache)\\.ts$",
+          "^src/cnx/PARSE/2-Parse/preprocessor/(Preprocessor|ToolchainDetector|ToolchainFolders|PreprocessCache)\\.ts$",
           "^src/cnx/types/IFileSystem\\.ts$",
         ],
       },

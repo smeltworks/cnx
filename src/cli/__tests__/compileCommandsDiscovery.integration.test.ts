@@ -42,7 +42,7 @@ scope Demo {
 describe("compile_commands.json auto-discovery (integration)", () => {
   let dir: string;
   const available =
-    ToolchainDetector.fromPath("gcc", NodeFileSystem.instance) !== null;
+    ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain !== null;
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-cc-discovery-"));

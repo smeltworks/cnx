@@ -348,11 +348,8 @@ class Transpiler {
     const key = HeaderCompiler.key(compiler);
     const known = this.preprocessors.get(key);
     if (known !== undefined) return known;
-    const located = ToolchainDetector.locate(compiler.driver, this.fs);
-    const toolchain =
-      located.path === null
-        ? null
-        : ToolchainDetector.at(located.path, this.fs);
+    const found = ToolchainDetector.find(compiler.driver, this.fs);
+    const toolchain = found.toolchain;
     const preprocessor = new Preprocessor(
       this.fs,
       toolchain === null ? null : { ...toolchain, flags: [...compiler.flags] },
@@ -360,7 +357,7 @@ class Transpiler {
         headerFreeDirectory: Installation.headerFreeDirectory(this.fs),
         cache: this.preprocessCache,
         // Each candidate's version, so E0516 can say which is which
-        found: located.unchosen.map((candidate) => ({
+        found: found.unchosen.map((candidate) => ({
           ...candidate,
           version: ToolchainDetector.versionOf(candidate.path) ?? null,
         })),

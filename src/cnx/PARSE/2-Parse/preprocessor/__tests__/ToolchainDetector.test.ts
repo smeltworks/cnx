@@ -49,10 +49,10 @@ describe("ToolchainDetector", () => {
       process.env.PATH = ["/opt/a", "/usr/bin"].join(delimiter);
       whenRun(() => "gcc 13\n");
 
-      const result = ToolchainDetector.fromPath(
+      const result = ToolchainDetector.find(
         "gcc",
         installed("/opt/a/gcc", "/usr/bin/gcc"),
-      );
+      ).toolchain;
 
       expect(result!.cc).toBe("/opt/a/gcc");
     });
@@ -62,7 +62,7 @@ describe("ToolchainDetector", () => {
       const fs = installed();
       const asked = vi.spyOn(fs, "isExecutable");
 
-      ToolchainDetector.fromPath("gcc", fs);
+      ToolchainDetector.find("gcc", fs);
 
       expect(asked).toHaveBeenCalled();
       for (const call of asked.mock.calls) {
@@ -74,7 +74,7 @@ describe("ToolchainDetector", () => {
       delete process.env.PATH;
 
       expect(
-        ToolchainDetector.fromPath("gcc", installed("/usr/bin/gcc")),
+        ToolchainDetector.find("gcc", installed("/usr/bin/gcc")).toolchain,
       ).toBeNull();
     });
   });
@@ -176,10 +176,10 @@ End of search list.
         throw new Error("not found");
       });
 
-      const result = ToolchainDetector.fromPath(
+      const result = ToolchainDetector.find(
         "gcc",
         installed("/usr/bin/gcc"),
-      );
+      ).toolchain;
 
       expect(result!.version).toBe("gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0");
     });
@@ -189,10 +189,10 @@ End of search list.
         throw new Error("version failed");
       });
 
-      const result = ToolchainDetector.fromPath(
+      const result = ToolchainDetector.find(
         "gcc",
         installed("/usr/bin/gcc"),
-      );
+      ).toolchain;
 
       expect(result!.version).toBeUndefined();
     });

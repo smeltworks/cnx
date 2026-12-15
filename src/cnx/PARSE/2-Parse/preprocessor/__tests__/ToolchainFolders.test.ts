@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { posix } from "node:path";
 import ToolchainFolders from "../ToolchainFolders";
+import ToolchainFolderLayouts from "../ToolchainFolderLayouts";
 import ToolchainDetector from "../ToolchainDetector";
 import TestFileSystem from "../../../../types/__testUtils__/TestFileSystem";
 import type IFileSystem from "../../../../types/IFileSystem";
@@ -144,22 +145,22 @@ describe("ToolchainFolders.find", () => {
   });
 
   it("names the command that writes a database where cnx reads one", () => {
-    expect(ToolchainFolders.databaseCommand("PlatformIO")).toBe(
+    expect(ToolchainFolderLayouts.databaseCommand("PlatformIO")).toBe(
       "pio run -t compiledb",
     );
     // Arduino and ESP-IDF write theirs into a build folder, not the root
-    expect(ToolchainFolders.databaseCommand("Arduino")).toBeNull();
-    expect(ToolchainFolders.databaseCommand("ESP-IDF")).toBeNull();
+    expect(ToolchainFolderLayouts.databaseCommand("Arduino")).toBeNull();
+    expect(ToolchainFolderLayouts.databaseCommand("ESP-IDF")).toBeNull();
   });
 
   it("names the folders it searches", () => {
-    expect(ToolchainFolders.described()).toBe(
+    expect(ToolchainFolderLayouts.described()).toBe(
       "PlatformIO's, Arduino's or ESP-IDF's toolchain folders",
     );
   });
 });
 
-describe("ToolchainDetector.locate", () => {
+describe("ToolchainDetector.find", () => {
   const originalPath = process.env.PATH;
 
   beforeEach(() => {
@@ -170,45 +171,43 @@ describe("ToolchainDetector.locate", () => {
     process.env.PATH = originalPath;
   });
 
+  /** Where `find` found `compiler`, and what it left unchosen */
+  function found(compiler: string, fs: IFileSystem) {
+    const result = ToolchainDetector.find(compiler, fs, linux());
+    return { cc: result.toolchain?.cc ?? null, unchosen: result.unchosen };
+  }
+
   it("takes the PATH's compiler before a tool folder's", () => {
     const fs = tree("/usr/bin/xtensa-esp32s3-elf-g++", PIO_S3);
-    expect(
-      ToolchainDetector.locate("xtensa-esp32s3-elf-g++", fs, linux()),
-    ).toEqual({ path: "/usr/bin/xtensa-esp32s3-elf-g++", unchosen: [] });
+    expect(found("xtensa-esp32s3-elf-g++", fs)).toEqual({
+      cc: "/usr/bin/xtensa-esp32s3-elf-g++",
+      unchosen: [],
+    });
   });
 
   it("takes the one tool folder's compiler when the PATH has none", () => {
-    expect(
-      ToolchainDetector.locate("xtensa-esp32s3-elf-g++", tree(PIO_S3), linux()),
-    ).toEqual({ path: PIO_S3, unchosen: [] });
-    expect(
-      ToolchainDetector.fromPath(
-        "xtensa-esp32s3-elf-g++",
-        tree(PIO_S3),
-        linux(),
-      )?.cc,
-    ).toBe(PIO_S3);
+    expect(found("xtensa-esp32s3-elf-g++", tree(PIO_S3))).toEqual({
+      cc: PIO_S3,
+      unchosen: [],
+    });
   });
 
   it("chooses none when more than one tool folder holds it", () => {
     const pio = `${HOME}/.platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-gcc`;
     const idf = `${HOME}/.espressif/tools/arm/13/arm/bin/arm-none-eabi-gcc`;
-    const fs = tree(pio, idf);
-    expect(ToolchainDetector.locate("arm-none-eabi-gcc", fs, linux())).toEqual({
-      path: null,
+    expect(found("arm-none-eabi-gcc", tree(pio, idf))).toEqual({
+      cc: null,
       unchosen: [
         { path: pio, tool: "PlatformIO" },
         { path: idf, tool: "ESP-IDF" },
       ],
     });
-    expect(
-      ToolchainDetector.fromPath("arm-none-eabi-gcc", fs, linux()),
-    ).toBeNull();
   });
 
   it("looks in no folder for a compiler named by its path", () => {
-    expect(
-      ToolchainDetector.locate("/opt/bin/avr-gcc", tree(PIO_S3), linux()),
-    ).toEqual({ path: null, unchosen: [] });
+    expect(found("/opt/bin/avr-gcc", tree(PIO_S3))).toEqual({
+      cc: null,
+      unchosen: [],
+    });
   });
 });

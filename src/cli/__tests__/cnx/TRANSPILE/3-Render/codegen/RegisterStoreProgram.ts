@@ -27,10 +27,10 @@ const MEMBER_MACRO =
 
 class RegisterStoreProgram {
   /** The build machine's gcc, which builds and runs the stores */
-  private static readonly compiler = ToolchainDetector.fromPath(
+  private static readonly compiler = ToolchainDetector.find(
     "gcc",
     NodeFileSystem.instance,
-  )?.cc;
+  ).toolchain?.cc;
 
   /** Skipped only off CI, where a machine may have no gcc */
   static readonly skipped =

@@ -65,7 +65,7 @@ void run() {
 describe("header preprocessing retry (#1817)", () => {
   let dir: string;
   const available =
-    ToolchainDetector.fromPath("gcc", NodeFileSystem.instance) !== null;
+    ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain !== null;
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-retry-"));

@@ -12,7 +12,8 @@ import NodeFileSystem from "../../../../../../cnx/PARSE/1-Discover/NodeFileSyste
 import ToolchainDetector from "../../../../../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 
 /** The build machine's gcc, which a `host` run reads its system headers with */
-const HOST_GCC = ToolchainDetector.fromPath("gcc", NodeFileSystem.instance)?.cc;
+const HOST_GCC = ToolchainDetector.find("gcc", NodeFileSystem.instance)
+  .toolchain?.cc;
 
 describe("CodeGenerator requireInclude", () => {
   let mockFs: MockFileSystem;

@@ -9,7 +9,7 @@ import type IToolchain from "../types/IToolchain";
 /** The host's gcc run, as the transpiler builds one for a `host` target (#1713) */
 function testPreprocessor(
   fs: IFileSystem = NodeFileSystem.instance,
-  toolchain: IToolchain | null = ToolchainDetector.fromPath("gcc", fs),
+  toolchain: IToolchain | null = ToolchainDetector.find("gcc", fs).toolchain,
   cache: PreprocessCache | null = null,
 ): Preprocessor {
   return new Preprocessor(fs, toolchain, {

@@ -8,6 +8,8 @@ import { basename, delimiter, join } from "node:path";
 import IToolchain from "./types/IToolchain";
 import IFileSystem from "../../../types/IFileSystem";
 import ToolchainFolders from "./ToolchainFolders";
+import ToolchainFolderLayouts from "./ToolchainFolderLayouts";
+import type IFoundToolchain from "./types/IFoundToolchain";
 import type IToolchainLocation from "./types/IToolchainLocation";
 import type IToolchainSearch from "./types/IToolchainSearch";
 
@@ -16,21 +18,25 @@ import type IToolchainSearch from "./types/IToolchainSearch";
  */
 class ToolchainDetector {
   /**
-   * Build a toolchain from an explicit compiler path or executable name (e.g. a
-   * target cross-compiler such as xtensa-esp32s3-elf-gcc). The host builds the toolchain 1.2 chose
-   * for the run's headers from it (#1713): the target's own compiler, or
-   * the one a project names for a target that names none. A path and a PATH name resolve by the same test: an
-   * executable file, as `fs.isExecutable` answers it.
+   * The toolchain for an explicit compiler path or executable name (e.g. a
+   * target cross-compiler such as xtensa-esp32s3-elf-gcc), and, when a bare
+   * name is in more than one build tool's folder and so none is chosen, each
+   * one. The host builds the toolchain 1.2 chose for the run's headers from
+   * it (#1713): the target's own compiler, or the one a project names for a
+   * target that names none. A path and a PATH name resolve by the same test:
+   * an executable file, as `fs.isExecutable` answers it.
    */
-  static fromPath(
+  static find(
     compiler: string,
     fs: IFileSystem,
-    search: IToolchainSearch = ToolchainFolders.current(),
-  ): IToolchain | null {
+    search: IToolchainSearch = ToolchainFolderLayouts.current(),
+  ): IFoundToolchain {
     const located = ToolchainDetector.locate(compiler, fs, search);
-    return located.path === null
-      ? null
-      : ToolchainDetector.at(located.path, fs);
+    return {
+      toolchain:
+        located.path === null ? null : ToolchainDetector.at(located.path, fs),
+      unchosen: located.unchosen,
+    };
   }
 
   /**
@@ -42,10 +48,10 @@ class ToolchainDetector {
    * found more than once and chosen nowhere: which one the build used is
    * not something cnx can read, so it does not guess.
    */
-  static locate(
+  private static locate(
     compiler: string,
     fs: IFileSystem,
-    search: IToolchainSearch = ToolchainFolders.current(),
+    search: IToolchainSearch,
   ): IToolchainLocation {
     if (compiler.includes("/")) {
       return {
@@ -62,7 +68,7 @@ class ToolchainDetector {
   }
 
   /** The toolchain whose C driver is the executable at `cc` */
-  static at(cc: string, fs: IFileSystem): IToolchain {
+  private static at(cc: string, fs: IFileSystem): IToolchain {
     // Best-effort C++ driver alongside the C driver (only cpp is used for
     // preprocessing; cxx is derived for completeness).
     const cxxCandidate = cc.replace(/gcc(\.exe)?$/, "g++$1");

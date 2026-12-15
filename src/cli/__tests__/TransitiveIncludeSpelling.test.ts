@@ -195,7 +195,7 @@ describe("a quoted include spelled from the generated file (#2272)", () => {
 // generated file is written, so output compiles with no `-I` wherever
 // `-o`/`--header-out` put it
 describe("a C header beside the .cnx, wherever the output goes (#1746)", () => {
-  const gcc = ToolchainDetector.fromPath("gcc", NodeFileSystem.instance);
+  const gcc = ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain;
   let project: string;
 
   beforeEach(() => {

@@ -76,7 +76,7 @@ const emitted = (result: ITranspilerResult, ext: ".c" | ".cpp"): boolean =>
 describe("a header's language is decided once, in 1.1 (#1844)", () => {
   let dir: string;
   const preprocessorAvailable =
-    ToolchainDetector.fromPath("gcc", NodeFileSystem.instance) !== null;
+    ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain !== null;
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-header-language-"));

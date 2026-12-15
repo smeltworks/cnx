@@ -81,7 +81,7 @@ scope Demo {
 describe("external-symbol recovery (integration)", () => {
   let dir: string;
   const available =
-    ToolchainDetector.fromPath("gcc", NodeFileSystem.instance) !== null;
+    ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain !== null;
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-recovery-"));
@@ -309,7 +309,7 @@ void main() { }
 describe("diagnostics on a recovery slice (#1319, integration)", () => {
   let dir: string;
   const available =
-    ToolchainDetector.fromPath("gcc", NodeFileSystem.instance) !== null;
+    ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain !== null;
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-recovery-e0507-"));

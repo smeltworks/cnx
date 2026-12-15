@@ -15,7 +15,7 @@ import ToolchainDetector from "../../cnx/PARSE/2-Parse/preprocessor/ToolchainDet
 import invariant from "../../cnx/utils/invariant";
 
 /** The host's gcc, by its full path, so no call looks it up on PATH */
-const GCC = ToolchainDetector.fromPath("gcc", NodeFileSystem.instance);
+const GCC = ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain;
 
 class DebugBuild {
   /**
