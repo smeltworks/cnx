@@ -10,7 +10,8 @@
 // ADR-046: a `c_` variable holds a C pointer from its declaration, so one
 // declared with no value is a `FILE*`: a local, a scope member and a global
 // alike. `fopen` stores NULL into each, for a file that does not exist, and
-// each is checked against C_NULL. Reading one before that store is E0381
+// each is checked against C_NULL, and closed if a file opened after all.
+// Reading one before that store is E0381
 // (ADR-015), which c-prefix-without-value-read-error asserts.
 // cppcheck-suppress misra-c2012-21.6
 #include <stdio.h>
@@ -28,6 +29,7 @@ static FILE* Log__c_file = NULL;
 uint32_t Log__open(void) {
     Log__c_file = fopen("/nonexistent/cnx-log.txt", "r");
     if (Log__c_file != NULL) {
+        (void)fclose(Log__c_file);
         return 2U;
     }
     return 0U;
@@ -38,10 +40,12 @@ int main(void) {
     FILE* c_local = NULL;
     c_local = fopen("/nonexistent/cnx-local.txt", "r");
     if (c_local != NULL) {
+        (void)fclose(c_local);
         return 4U;
     }
     c_shared = fopen("/nonexistent/cnx-shared.txt", "r");
     if (c_shared != NULL) {
+        (void)fclose(c_shared);
         return 6U;
     }
     const uint32_t opened = Log__open();
