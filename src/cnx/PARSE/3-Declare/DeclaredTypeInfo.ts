@@ -157,16 +157,30 @@ class DeclaredTypeInfo {
       overflowBehavior: d.overflowBehavior,
       isAtomic: d.isAtomic,
       ...DeclaredTypeFacts.of(baseType, symbols, TYPE_WIDTH[baseType] || 0),
-      isPointer: DeclaredPointer.of(
-        {
-          cType: TypeMapping.mapType(baseType),
-          name: d.name,
-          initializerCallee: d.initializerCallee,
-          initialValue: d.initialValue,
-        },
-        symbolTable,
-      ),
+      isPointer: DeclaredTypeInfo.heldAsPointer(d, symbolTable),
     };
+  }
+
+  /**
+   * Whether C holds a local or a global through a pointer its type does not
+   * spell (`DeclaredPointer.of`): a handle, a `c_` variable, or one a C
+   * function's `T*` initializes. Its type info and 2.1's define-before-use,
+   * which tracks such a variable as one part, not its struct's fields, read
+   * this one answer.
+   */
+  static heldAsPointer(
+    d: Pick<IDeclared, "name" | "type" | "initialValue" | "initializerCallee">,
+    symbolTable: IResolvedSymbols,
+  ): boolean {
+    return DeclaredPointer.of(
+      {
+        cType: TypeMapping.mapType(TypeResolver.getTypeName(d.type)),
+        name: d.name,
+        initializerCallee: d.initializerCallee,
+        initialValue: d.initialValue,
+      },
+      symbolTable,
+    );
   }
 
   /**

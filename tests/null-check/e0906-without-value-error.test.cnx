@@ -1,0 +1,44 @@
+// test-error
+// test-adr: 046
+// ADR-046: a `c_` variable holds a C pointer, and a cnx native type never
+// is one. A `c_` declaration with no value stores no nullable call, so its
+// type must be nullable, as for one with a value: E0906 for each u32 here,
+// a global, a scope member and a local, with and without a value. The
+// controls must stay silent: a `FILE` and a `cstring` with no value.
+#include <stdio.h>
+#include <stdlib.h>
+
+u32 c_global <- 5;
+mut u32 c_globalBare;
+
+scope Meter {
+    u32 c_member <- 5;
+    mut u32 c_memberBare;
+
+    public u32 read() {
+        c_memberBare <- 1;
+        return c_member + c_memberBare;
+    }
+}
+
+u32 local() {
+    u32 c_local <- 5;
+    mut u32 c_localBare;
+    c_localBare <- 2;
+    c_globalBare <- 3;
+    return c_local + c_localBare + c_global + c_globalBare;
+}
+
+i32 controls() {
+    mut FILE c_file;
+    c_file <- global.fopen("control.txt", "r");
+    mut cstring c_home;
+    c_home <- global.getenv("HOME");
+    if (c_home != C_NULL) {
+        return 1;
+    }
+    if (c_file != C_NULL) {
+        return global.fclose(c_file);
+    }
+    return 0;
+}

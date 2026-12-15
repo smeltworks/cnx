@@ -1,7 +1,7 @@
 import DeclaredTypeInfo from "../../../PARSE/3-Declare/DeclaredTypeInfo";
 import CPointerParameter from "../../../utils/CPointerParameter";
 import DeclaredPointer from "../../../utils/DeclaredPointer";
-import NullCheckAnalyzer from "../NullCheckAnalyzer";
+import NullableCPointer from "../../../utils/NullableCPointer";
 import HeaderVariable from "./HeaderVariable";
 import type IHeldPointer from "../types/IHeldPointer";
 import OperandTyper from "../../../utils/OperandTyper";
@@ -125,7 +125,7 @@ class NumberPointerConversion {
         ? null
         : { text: `${handle} handle`, declared: handle, holder: "cnx" };
     }
-    const nullable = NullCheckAnalyzer.hasNullablePrefix(value.name);
+    const nullable = NullableCPointer.hasPrefix(value.name);
     if (handle !== null) {
       const holder = nullable ? "nullable" : "cnx";
       return { text: `${handle} handle`, declared: handle, holder };

@@ -1,0 +1,4 @@
+25:8 error[E0381]: use of uninitialized variable 'c_local'
+28:8 error[E0381]: use of uninitialized variable 'c_shared'
+38:18 error[E0381]: call to 'open' reads 'c_file' before it is defined
+       help: 'open' reads 'c_file' at c-prefix-without-value-read-error.test.cnx:16:12; define it before this call, or give it an initializer where it is declared

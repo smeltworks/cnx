@@ -61,6 +61,8 @@ import type IMethodWrite from "./types/IMethodWrite";
 import CHandleArgument from "./helpers/CHandleArgument";
 import OperandTyper from "../../utils/OperandTyper";
 import VariableParts from "./helpers/VariableParts";
+import type IVariablePartList from "./types/IVariablePartList";
+import DeclaredTypeInfo from "../../PARSE/3-Declare/DeclaredTypeInfo";
 import ProseList from "../../utils/ProseList";
 import ElementLoops from "./helpers/ElementLoops";
 import type IConstantEnvironment from "../../utils/types/IConstantEnvironment";
@@ -73,6 +75,13 @@ import type IChainStep from "../../types/IChainStep";
  */
 type TInitKey = ILocalDeclaration | string;
 
+/** The one part of a variable tracked whole */
+const WHOLE_VARIABLE: IVariablePartList = {
+  parts: [""],
+  bounded: new Set(),
+  undefinable: new Map(),
+};
+
 /** What 1.3 recorded of a declaration that decides its parts */
 type IDeclaredRecord = {
   readonly name: string;
@@ -82,6 +91,7 @@ type IDeclaredRecord = {
   readonly arrayDimensions?: ReadonlyArray<number | string>;
   readonly overflowBounds: IOverflowBounds | null;
   readonly initialValue?: string | null;
+  readonly initializerCallee?: string | null;
   readonly initializerFields?: readonly IWrittenField[] | null;
 };
 
@@ -809,11 +819,17 @@ class InitializationAnalyzer {
       record.type,
       record.arrayDimensions,
     );
-    const partList = VariableParts.of(
-      type,
-      record.overflowBounds !== null,
-      this.context,
-    );
+    // A variable C holds through a pointer is the pointer, one part
+    const partList = DeclaredTypeInfo.heldAsPointer(
+      {
+        ...record,
+        initialValue: record.initialValue ?? null,
+        initializerCallee: record.initializerCallee ?? null,
+      },
+      this.context.symbolTable,
+    )
+      ? WHOLE_VARIABLE
+      : VariableParts.of(type, record.overflowBounds !== null, this.context);
     const parts = [...partList.parts];
     const bounded = new Set(partList.bounded);
     const undefinable = new Map(partList.undefinable);

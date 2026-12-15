@@ -11,11 +11,13 @@
  * 2. #895 Bug B: an initializer that calls a C function returning `T*`, for a
  *    declared `T`, makes the variable a `T*`.
  * 3. ADR-046: a `c_`-prefixed variable initialized from one of the C library
- *    functions that return a struct pointer.
+ *    functions that return a struct pointer, or declared with no value and a
+ *    type a `c_` variable holds by pointer (`NullableCPointer`): `FILE`.
  */
 import type IResolvedSymbols from "../types/IResolvedSymbols";
 import ForeignTypeFacts from "./ForeignTypeFacts";
 import STRUCT_POINTER_C_FUNCTIONS from "./constants/STRUCT_POINTER_C_FUNCTIONS";
+import NullableCPointer from "./NullableCPointer";
 
 /** What the three arms read of a declaration */
 interface IPointerFacts {
@@ -62,7 +64,14 @@ class DeclaredPointer {
   ): boolean {
     if (facts.cType.endsWith("*")) return true;
     if (DeclaredPointer.isHandleType(facts.cType, foreign)) return true;
-    if (facts.initialValue === null) return false;
+    if (facts.initialValue === null) {
+      // ADR-046: a `c_` variable holds a C pointer before anything is
+      // stored in it, so `mut FILE c_f;` is a `FILE*`
+      return (
+        NullableCPointer.hasPrefix(facts.name) &&
+        NullableCPointer.isNullableType(facts.cType)
+      );
+    }
 
     if (facts.initializerCallee !== null) {
       // #2058: a C++ prototype says so as a C one does
@@ -82,7 +91,7 @@ class DeclaredPointer {
 
     const initialValue = facts.initialValue;
     return (
-      facts.name.startsWith("c_") &&
+      NullableCPointer.hasPrefix(facts.name) &&
       [...STRUCT_POINTER_C_FUNCTIONS].some((fn) =>
         // As written: `fopen ("f", "r")` calls `fopen` too
         new RegExp(String.raw`${fn}\s*\(`).test(initialValue),

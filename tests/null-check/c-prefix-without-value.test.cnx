@@ -1,0 +1,39 @@
+// test-execution
+// test-adr: 046
+// ADR-046: a `c_` variable holds a C pointer from its declaration, so one
+// declared with no value is a `FILE*`: a local, a scope member and a global
+// alike. `fopen` stores NULL into each, for a file that does not exist, and
+// each is checked against C_NULL. Reading one before that store is E0381
+// (ADR-015), which c-prefix-without-value-read-error asserts.
+#include <stdio.h>
+
+mut FILE c_shared;
+
+scope Log {
+    mut FILE c_file;
+
+    public u32 open() {
+        c_file <- global.fopen("/nonexistent/cnx-log.txt", "r");
+        if (c_file != C_NULL) {
+            return 2;
+        }
+        return 0;
+    }
+}
+
+u32 main() {
+    mut FILE c_local;
+    c_local <- global.fopen("/nonexistent/cnx-local.txt", "r");
+    if (c_local != C_NULL) {
+        return 4;
+    }
+    c_shared <- global.fopen("/nonexistent/cnx-shared.txt", "r");
+    if (c_shared != C_NULL) {
+        return 6;
+    }
+    u32 opened <- Log.open();
+    if (opened != 0) {
+        return opened;
+    }
+    return 0;
+}

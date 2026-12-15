@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 046
+// ADR-046: the `c_` prefix is `c_` and nothing more, so `c_1st` is a `c_`
+// variable whatever follows the underscore: one passed before its NULL
+// check is E0908, as `c_first` is. `c_2nd`, checked first, is the control.
+#include <stdio.h>
+
+void readTwo() {
+    mut FILE c_1st <- global.fopen("one.txt", "r");
+    i32 first <- global.fclose(c_1st);
+    mut FILE c_2nd <- global.fopen("two.txt", "r");
+    if (c_2nd != C_NULL) {
+        i32 second <- global.fclose(c_2nd);
+    }
+}
