@@ -1,0 +1,50 @@
+// test-execution
+// #1978: a scalar object of the type a C pointer parameter points to is
+// passed by its address -- a field, an element and a header's variable, as a
+// variable is. Each was a pointer made from an integer, exit 0. Each call also
+// carries warning E0896: cnx cannot see how the C function uses it.
+
+#include "object-header.h"
+
+struct Counter {
+    u32 count;
+    CPoint at;
+}
+
+i32 main() {
+    // NEGATIVE CONTROL -- a variable was already passed by its address
+    u32 local <- 9;
+    u32 fromLocal <- read_count(local);
+    if (fromLocal != 9) {
+        return 1;
+    }
+    // THE ASSERTIONS
+    Counter counter <- { count: 7, at: { x: 2, y: 3 } };
+    u32 fromField <- read_count(counter.count);
+    if (fromField != 7) {
+        return 2;
+    }
+    u32[3] table <- [1, 2, 3];
+    u32 fromElement <- read_count(table[2]);
+    if (fromElement != 3) {
+        return 3;
+    }
+    u32 fromHeader <- read_count(shared_count);
+    if (fromHeader != 11) {
+        return 4;
+    }
+    i32 fromStructField <- point_sum(counter.at);
+    if (fromStructField != 5) {
+        return 5;
+    }
+    i32 fromHeaderStruct <- point_sum(shared_point);
+    if (fromHeaderStruct != 9) {
+        return 6;
+    }
+    mut Counter written <- { count: 0, at: { x: 0, y: 0 } };
+    put_count(written.count);
+    if (written.count != 42) {
+        return 7;
+    }
+    return 0;
+}

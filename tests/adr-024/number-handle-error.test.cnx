@@ -40,9 +40,18 @@ void write(u32 wide) {
     u32 cast <- (u32)handle;
     bool truth <- handle;
     for (u32 index <- handle; index < 3; index +<- 1) {}
-    // Controls: a handle from C, a handle copied, a number into a number
+    Dev[2] pair <- [0, dev_open()];
+    bool none <- handle = 0;
+    bool less <- handle < 5;
+    bool flipped <- 0 != handle;
+    u32 fromHeader <- shared_dev;
+    bool headerNone <- shared_dev = DEV_NONE;
+    // Controls: a handle from C, a handle copied, a number into a number,
+    // two handles compared, two numbers compared
     Dev copied <- dev_open();
     handle <- copied;
     u32 count <- DEV_COUNT;
+    bool same <- handle = copied;
+    bool counted <- count = 4;
     use(handle);
 }

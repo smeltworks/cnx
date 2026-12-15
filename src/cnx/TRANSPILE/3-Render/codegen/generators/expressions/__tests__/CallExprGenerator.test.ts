@@ -94,6 +94,9 @@ function planArguments(
   });
 }
 
+/** A name, then fields and elements: what a mock argument's text names */
+const OBJECT_PATH = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\[[^\]]+\])*$/;
+
 /** The facts `FilePlanner.cArgumentForm` gathers, read off the case's stubs */
 function cArgumentFacts(
   orchestrator: IArgumentPlannerStub,
@@ -120,10 +123,12 @@ function cArgumentFacts(
       declared?.baseType ??
       (foreign?.kind === "variable" && !foreign.isArray ? foreign.type : null),
     declared,
-    isObject:
-      (declared !== undefined && !declared.isArray) ||
-      (foreign?.kind === "variable" && !foreign.isArray),
-    isArray: orchestrator.isArrayExpression(expression),
+    // #1978: `MutArgument.isWritable` reads the parse tree; a mock carries
+    // only text, so a name, a field or an element path is the object here
+    isObject: OBJECT_PATH.test(text),
+    // `OperandTyper.decaysToPointer`: a declared array decays by itself
+    isArray:
+      orchestrator.isArrayExpression(expression) || declared?.isArray === true,
     isHandleArrayElement:
       (array?.isArray ?? false) && (array?.isPointer ?? false),
     isHandleField: false,

@@ -2456,10 +2456,15 @@ class FilePlanner {
               base,
               this.queries,
             );
-      const cForm =
-        passing.mode === "c"
-          ? this.cArgumentForm(expression, passing.param, site)
-          : null;
+      // A string built into a buffer before the call (#2239) is the buffer,
+      // which decays: never an object passed by its address (#1978)
+      let cForm: TCArgumentForm | null = null;
+      if (passing.mode === "c") {
+        cForm =
+          built === undefined
+            ? this.cArgumentForm(expression, passing.param, site)
+            : "as-written";
+      }
       planned.set(expression, { passing, form, cForm, enumCast });
       const cType = form === null ? enumCast : ArgumentForm.cTypeOf(form);
       if (cType !== null) cTypes.add(cType);

@@ -1,9 +1,11 @@
 /**
  * E0969 (ADR-024, ADR-046): a number and a C pointer never convert into each
- * other, and `0` is C's null pointer, which cnx does not create. This runs
- * the whole transpile against a header that declares a handle, so it fails
- * if either place E0969 is decided -- a value landing in a handle or a
- * number, or an argument for a C pointer parameter -- stops asking.
+ * other, and `0` is C's null pointer, which cnx does not create. E0970
+ * (#1978): C takes the address of an argument for a pointer to its type, so
+ * the argument must have one. This runs the whole transpile against a header
+ * that declares a handle, so it fails if any place either is decided -- a
+ * value landing in a handle or a number, a comparison, or an argument for a
+ * C pointer parameter -- stops asking.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
@@ -17,11 +19,17 @@ const HEADER = [
   "#define DEVICE_H",
   "#include <stdint.h>",
   "typedef struct Dev Dev;",
+  "typedef struct { int32_t x; int32_t y; } CPoint;",
   "typedef struct Task *TaskHandle;",
   "#define DEV_NONE 0",
   "#define DEV_ONE 1",
   "#define DEV_NULL ((Dev *)0)",
   "extern uint8_t shared_bytes[4];",
+  "extern Dev *shared_dev;",
+  "uint8_t next_byte(void);",
+  "CPoint make_point(void);",
+  "void show_point(const CPoint *p);",
+  "void any_size(const void *p);",
   "Dev *dev_open(void);",
   "void dev_show(const Dev *d);",
   "void show_bytes(const uint8_t *b);",
@@ -44,8 +52,11 @@ afterAll(() => {
   rmSync(directory, { recursive: true, force: true });
 });
 
-/** Each E0969 message, the rest of the run's codes dropped */
-async function e0969(body: readonly string[]): Promise<string[]> {
+/** Each error of one code, message and help, the run's others dropped */
+async function errorsOf(
+  code: string,
+  body: readonly string[],
+): Promise<{ message: string; help: string }[]> {
   const source = ['#include "device.h"', ...body, ""].join("\n");
   const sourcePath = join(directory, "sample.cnx");
   writeFileSync(sourcePath, source);
@@ -67,8 +78,13 @@ async function e0969(body: readonly string[]): Promise<string[]> {
     sourcePath,
   });
   return result.errors
-    .map((e) => e.message)
-    .filter((message) => message.includes("E0969"));
+    .filter((e) => e.message.includes(code))
+    .map((e) => ({ message: e.message, help: e.helpText ?? "" }));
+}
+
+/** Each E0969 message */
+async function e0969(body: readonly string[]): Promise<string[]> {
+  return (await errorsOf("E0969", body)).map((e) => e.message);
 }
 
 describe("E0969: a number where a C handle goes", () => {
@@ -165,8 +181,8 @@ describe("E0969: a handle where a number goes", () => {
 describe("E0969: a number for a C pointer parameter", () => {
   it("names the parameter's pointer, through a typedef, an array or a function pointer", async () => {
     const found = await e0969([
-      "void f(u8 narrow) {",
-      "    show_bytes(narrow + 1);",
+      "void f(u32 wide) {",
+      "    show_bytes(wide + 1);",
       "    task_delete(0);",
       "    with_array(DEV_NONE);",
       "    on_done(0);",
@@ -174,7 +190,7 @@ describe("E0969: a number for a C pointer parameter", () => {
     ]);
     expect(found).toEqual([
       expect.stringContaining(
-        "'narrow + 1' is an integer, passed for parameter 1 of 'show_bytes' (const uint8_t*); cnx makes no pointer from a number",
+        "'wide + 1' is an integer, passed for parameter 1 of 'show_bytes' (const uint8_t*); cnx makes no pointer from a number",
       ),
       expect.stringContaining(
         "'0' is C's null pointer, passed for parameter 1 of 'task_delete' (TaskHandle)",
@@ -194,6 +210,139 @@ describe("E0969: a number for a C pointer parameter", () => {
       "    show_bytes(narrow);",
       "    show_bytes(shared_bytes);",
       "    take_word(5);",
+      "}",
+    ]);
+    expect(found).toEqual([]);
+  });
+});
+
+describe("E0969: a list element, a header's pointer, a comparison", () => {
+  it("lands each element of a list as one element of its array", async () => {
+    const found = await e0969([
+      "void f() {",
+      "    Dev[2] pair <- [0, dev_open()];",
+      "    dev_show(pair[1]);",
+      "}",
+    ]);
+    expect(found).toEqual([
+      expect.stringContaining("'0' is C's null pointer, written where a Dev"),
+    ]);
+  });
+
+  it("reads a header's pointer variable as the pointer it is", async () => {
+    const found = await errorsOf("E0969", [
+      "void f() {",
+      "    u32 fromHeader <- shared_dev;",
+      "    bool none <- shared_dev = DEV_NONE;",
+      "}",
+    ]);
+    expect(found.map((e) => e.message)).toEqual([
+      expect.stringContaining(
+        "'shared_dev' is a C pointer (Dev*), written where a u32 goes",
+      ),
+      expect.stringContaining(
+        "'DEV_NONE' is C's null pointer, compared with a C pointer (Dev*)",
+      ),
+    ]);
+    // A header's pointer is C's, which may leave it null: a wrapper checks
+    expect(found[1].help).toContain("A header's pointer is C's");
+  });
+
+  it("judges either side of an equality or an order", async () => {
+    const found = await errorsOf("E0969", [
+      "void f() {",
+      "    Dev handle <- dev_open();",
+      "    Dev other <- dev_open();",
+      "    u32 count <- 4;",
+      "    bool none <- handle = 0;",
+      "    bool flipped <- 0 != handle;",
+      "    bool less <- handle < 5;",
+      "    bool same <- handle = other;",
+      "    bool counted <- count = 4;",
+      "}",
+    ]);
+    expect(found.map((e) => e.message)).toEqual([
+      expect.stringContaining("'0' is C's null pointer, compared with a Dev"),
+      expect.stringContaining("'0' is C's null pointer, compared with a Dev"),
+      expect.stringContaining(
+        "'5' is an integer, compared with a Dev handle; cnx compares no pointer with a number",
+      ),
+    ]);
+    // A handle cnx holds is never null: no C_NULL to point it at
+    expect(found[0].help).toContain("C wrapper");
+    expect(found[0].help).not.toContain("C_NULL");
+  });
+
+  it("points a `c_` variable at C_NULL, and leaves C_NULL itself alone", async () => {
+    const found = await errorsOf("E0969", [
+      "#include <stdio.h>",
+      "void f() {",
+      '    FILE c_file <- fopen("a", "r");',
+      "    bool missing <- c_file = 0;",
+      "    bool checked <- c_file = C_NULL;",
+      "}",
+    ]);
+    expect(found).toEqual([
+      {
+        message: expect.stringContaining(
+          "'0' is C's null pointer, compared with a FILE pointer",
+        ),
+        help: "Compare it with C_NULL (ADR-046).",
+      },
+    ]);
+  });
+
+  it("names a parameter and a struct's field as numbers, not pointers", async () => {
+    const found = await e0969([
+      "struct Pt { i32 x; }",
+      "void f(mut u32 n, Pt p) {",
+      "    if (n = 0) {",
+      "        n <- 1;",
+      "    }",
+      "    bool origin <- p.x = 0;",
+      "}",
+    ]);
+    expect(found).toEqual([]);
+  });
+});
+
+describe("E0970: a value with no address where C takes one", () => {
+  it("rejects a call's or an operator's result, a struct literal, a struct for void*", async () => {
+    const found = await errorsOf("E0970", [
+      "void f(u8 narrow) {",
+      "    show_bytes(next_byte());",
+      "    show_bytes(narrow + 1);",
+      "    show_point(make_point());",
+      "    show_point({x: 1, y: 2});",
+      "    any_size(make_point());",
+      "}",
+    ]);
+    expect(found.map((e) => e.message)).toEqual([
+      expect.stringContaining(
+        "'next_byte()' has no address, and parameter 1 of 'show_bytes' (const uint8_t*) takes one",
+      ),
+      expect.stringContaining("'narrow + 1' has no address"),
+      expect.stringContaining("'make_point()' has no address"),
+      expect.stringContaining("'{x: 1, y: 2}' has no address"),
+      expect.stringContaining(
+        "'make_point()' has no address, and parameter 1 of 'any_size' (const void*) takes one",
+      ),
+    ]);
+    expect(found[0].help).toContain("Copy it into a variable and pass that");
+  });
+
+  it("passes an object, a handle and a literal on", async () => {
+    const found = await errorsOf("E0970", [
+      "struct Holder { u8 count; CPoint at; }",
+      "void f(u8 narrow) {",
+      "    Holder held <- {count: 1, at: {x: 1, y: 2}};",
+      "    CPoint made <- make_point();",
+      "    show_bytes(narrow);",
+      "    show_bytes(held.count);",
+      "    show_point(held.at);",
+      "    any_size(made);",
+      "    dev_show(dev_open());",
+      "    show_bytes(0);",
       "}",
     ]);
     expect(found).toEqual([]);

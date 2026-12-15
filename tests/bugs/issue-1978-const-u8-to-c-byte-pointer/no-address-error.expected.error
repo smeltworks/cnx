@@ -1,0 +1,22 @@
+27:31 warning[E0896]: cnx cannot see how 'read_count' uses parameter 1, so passing 'left' to it is not memory safe
+       help: Consider converting 'read_count' to cnx.
+29:30 warning[E0896]: cnx cannot see how 'point_sum' uses parameter 1, so passing 'made' to it is not memory safe
+       help: Consider converting 'point_sum' to cnx.
+30:32 warning[E0896]: cnx cannot see how 'any_size' uses parameter 1, so passing 'made' to it is not memory safe
+       help: Consider converting 'any_size' to cnx.
+31:33 warning[E0896]: cnx cannot see how 'read_count' uses parameter 1, so passing 'shared_count' to it is not memory safe
+       help: Consider converting 'read_count' to cnx.
+16:29 error[E0970]: 'next_byte()' has no address, and parameter 1 of 'read_byte' (const uint8_t*) takes one
+       help: C takes its address, and it has none: a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result are values. Copy it into a variable and pass that.
+17:35 error[E0970]: 'left + right' has no address, and parameter 1 of 'read_count' (const uint32_t*) takes one
+       help: C takes its address, and it has none: a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result are values. Copy it into a variable and pass that.
+19:35 error[E0970]: 'bits.flag' has no address, and parameter 1 of 'read_count' (const uint32_t*) takes one
+       help: C takes its address, and it has none: a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result are values. Copy it into a variable and pass that.
+22:33 error[E0970]: 'flags.ready' has no address, and parameter 1 of 'read_flag' (const bool*) takes one
+       help: C takes its address, and it has none: a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result are values. Copy it into a variable and pass that.
+23:32 error[E0970]: 'make_point()' has no address, and parameter 1 of 'point_sum' (const CPoint*) takes one
+       help: C takes its address, and it has none: a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result are values. Copy it into a variable and pass that.
+24:33 error[E0970]: '{ x: 1, y: 2 }' has no address, and parameter 1 of 'point_sum' (const CPoint*) takes one
+       help: C takes its address, and it has none: a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result are values. Copy it into a variable and pass that.
+25:28 error[E0970]: 'make_point()' has no address, and parameter 1 of 'any_size' (const void*) takes one
+       help: C takes its address, and it has none: a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result are values. Copy it into a variable and pass that.

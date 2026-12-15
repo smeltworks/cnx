@@ -32,6 +32,8 @@ const COMPARED_HELP =
   "A handle cnx holds is never null (ADR-046): cnx makes none. Where a C function may give a null pointer, call it from a C wrapper that checks.";
 
 const NULLABLE_COMPARED_HELP = "Compare it with C_NULL (ADR-046).";
+const HEADER_COMPARED_HELP =
+  "A header's pointer is C's: cnx creates no null pointer to compare it with (ADR-046). Where it may be null, check it in a C wrapper.";
 
 const HANDLE_HELP =
   "A pointer converts to no number (ADR-024). Where C needs a pointer as a number, do it in a C wrapper.";
@@ -121,17 +123,20 @@ class NumberPointerConversion {
     if (value.kind !== "identifier") {
       return handle === null
         ? null
-        : { text: `${handle} handle`, declared: handle, nullable: false };
+        : { text: `${handle} handle`, declared: handle, holder: "cnx" };
     }
     const nullable = NullCheckAnalyzer.hasNullablePrefix(value.name);
     if (handle !== null) {
-      return { text: `${handle} handle`, declared: handle, nullable };
+      const holder = nullable ? "nullable" : "cnx";
+      return { text: `${handle} handle`, declared: handle, holder };
     }
-    const held =
-      typed === null
-        ? NumberPointerConversion.headerPointer(value, context)
-        : NumberPointerConversion.declaredPointer(typed, context);
-    return held === null ? null : { ...held, nullable };
+    if (typed === null) {
+      return NumberPointerConversion.headerPointer(value, context);
+    }
+    const held = NumberPointerConversion.declaredPointer(typed, context);
+    return held === null
+      ? null
+      : { ...held, holder: nullable ? "nullable" : "cnx" };
   }
 
   /**
@@ -142,7 +147,7 @@ class NumberPointerConversion {
   private static declaredPointer(
     typed: IOperandType,
     context: IAnalysisContext,
-  ): Omit<IHeldPointer, "nullable"> | null {
+  ): Omit<IHeldPointer, "holder"> | null {
     if (typed.dimensions.length > 0) return null;
     const info = DeclaredTypeInfo.of(
       typed.binding,
@@ -160,7 +165,7 @@ class NumberPointerConversion {
   private static headerPointer(
     value: Extract<TExpression, { kind: "identifier" }>,
     context: IAnalysisContext,
-  ): Omit<IHeldPointer, "nullable"> | null {
+  ): IHeldPointer | null {
     const binding = context.program.bindValue(
       context.sourceFile,
       null,
@@ -176,7 +181,11 @@ class NumberPointerConversion {
       return null;
     }
     return CPointerParameter.isPointer(symbol.type, context.symbolTable)
-      ? { text: `C pointer (${symbol.type.trim()})`, declared: binding.name }
+      ? {
+          text: `C pointer (${symbol.type.trim()})`,
+          declared: binding.name,
+          holder: "header",
+        }
       : null;
   }
 
@@ -258,7 +267,7 @@ class NumberPointerConversion {
     context: IAnalysisContext,
   ): IBaseAnalysisError {
     const isNull = NumberPointerConversion.isZero(value, context);
-    const nullHelp = held.nullable ? NULLABLE_COMPARED_HELP : COMPARED_HELP;
+    const nullHelp = NumberPointerConversion.comparedHelp(held);
     return {
       code: "E0969",
       span: value.span,
@@ -268,6 +277,18 @@ class NumberPointerConversion {
       helpText: isNull ? nullHelp : NUMBER_HELP,
       declaredAt,
     };
+  }
+
+  /** How a null comparison is written, by who holds the pointer */
+  private static comparedHelp(held: IHeldPointer): string {
+    switch (held.holder) {
+      case "nullable":
+        return NULLABLE_COMPARED_HELP;
+      case "header":
+        return HEADER_COMPARED_HELP;
+      default:
+        return COMPARED_HELP;
+    }
   }
 
   private static literalName(

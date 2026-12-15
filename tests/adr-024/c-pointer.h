@@ -9,6 +9,8 @@ typedef struct Task *TaskHandle;
 #define DEV_NONE 0
 #define DEV_COUNT 4
 
+extern Dev *shared_dev;
+
 Dev *dev_open(void);
 void dev_close(Dev *d);
 void dev_show(const Dev *d);

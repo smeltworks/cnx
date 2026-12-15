@@ -2,8 +2,11 @@
 interface IHeldPointer {
   /** `Dev handle`, or `C pointer (Dev *)` */
   readonly text: string;
-  /** ADR-046: a `c_` variable, the one pointer cnx checks with C_NULL */
-  readonly nullable: boolean;
+  /**
+   * Who holds it: an ADR-046 `c_` variable, the one pointer cnx checks with
+   * C_NULL; a value cnx holds, never null; or a header's variable, C's
+   */
+  readonly holder: "nullable" | "cnx" | "header";
   /** The handle's type, or the header variable */
   readonly declared: string;
 }

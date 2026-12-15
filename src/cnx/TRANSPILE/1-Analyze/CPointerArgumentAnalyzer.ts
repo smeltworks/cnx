@@ -208,19 +208,21 @@ class CPointerArgumentCheck {
     if (leaf.kind === "structInitializer") return true;
     const typed = OperandTyper.typeOf(leaf, this.context);
     const typeName = typed?.typeName ?? null;
+    // A literal is E0969's, `0` C's null pointer; a string is a pointer already
     if (
       typed === null ||
       typeName === null ||
+      typed.form.kind === "literal" ||
       typed.dimensions.length > 0 ||
+      typed.stringCapacity !== null ||
+      typeName === "string" ||
+      typeName === "cstring" ||
       NumberPointerConversion.handleOf(typed, this.context) !== null
     ) {
       return false;
     }
-    const cType = CPointerArgumentAnalyzer.cTypeOf(typed);
-    if (
-      cType !== null &&
-      this.structIdentity(cType) === this.structIdentity(pointee)
-    ) {
+    const cType = CNX_TO_C_TYPE_MAP[typeName] ?? typeName;
+    if (this.structIdentity(cType) === this.structIdentity(pointee)) {
       return true;
     }
     return (
