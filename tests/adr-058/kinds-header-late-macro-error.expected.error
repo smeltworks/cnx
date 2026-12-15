@@ -1,2 +1,4 @@
 10:26 error[E0867]: Cannot determine .type_byte_length for type 'EarlyInOne'
        help: A struct's length is its fields' sizes together; a pointer field, a field of a type cnx does not read, a union's shared fields, a bit-field, an unnamed member or one a macro writes, and a C++ base or vtable have no size cnx fixes.
+16:24 error[E0867]: Cannot determine .type_byte_length for type 'SelfInOne'
+       help: A struct's length is its fields' sizes together; a pointer field, a field of a type cnx does not read, a union's shared fields, a bit-field, an unnamed member or one a macro writes, and a C++ base or vtable have no size cnx fixes.

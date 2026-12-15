@@ -483,14 +483,29 @@ describe("SymbolTable", () => {
       expect(reshaped.getStructLayout("Gauge")).toBe("unrecorded-member");
     });
 
-    it("a macro the compile expanded nowhere in the header came after the member: it hides it, and the length stands", () => {
+    it("a macro the compile expanded nowhere in the header came after the member: it hides it, and the list and the length stand", () => {
       for (const effect of [renames, reshapes]) {
         const late = view(new Map([["SLOT_NAME", effect]]), new Map());
         expect([...(late.getStructFields("Gauge")?.keys() ?? [])]).toEqual([
           "SLOT_NAME",
         ]);
-        expect(late.structMembersListed("Gauge")).toBe(false);
+        expect(late.structMembersListed("Gauge")).toBe(true);
         expect(late.getStructLayout("Gauge")).toBeNull();
+      }
+    });
+
+    it("a macro whose expansion can hold its own name: whether it was in force is unknown, wherever the compile expanded it", () => {
+      const unknown: TMemberMacro = { effect: "unknown" };
+      for (const gauge of [
+        new Map(),
+        new Map<string, TMacroExpansion>([["SLOT_NAME", "everywhere"]]),
+      ]) {
+        const doubted = view(new Map([["SLOT_NAME", unknown]]), gauge);
+        expect([...(doubted.getStructFields("Gauge")?.keys() ?? [])]).toEqual([
+          "SLOT_NAME",
+        ]);
+        expect(doubted.structMembersListed("Gauge")).toBe(false);
+        expect(doubted.getStructLayout("Gauge")).toBe("unrecorded-member");
       }
     });
 

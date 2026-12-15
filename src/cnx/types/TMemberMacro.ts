@@ -7,11 +7,15 @@
  * slots[4]`), which may change its type, its count or its length as well.
  * Defined only after the member, it `hides` it: the member is declared as
  * written, and every use of its name in the file expands, so no program
- * names it.
+ * names it. An expansion that can hold the macro's own name again (`#define
+ * LEVEL LEVEL[4]`, or through another macro) leaves the name in the
+ * compiler's text either way, so whether it was in force at the member is
+ * `unknown`, and so what the member is.
  */
 type TMemberMacro =
   | { readonly effect: "renames"; readonly name: string }
   | { readonly effect: "reshapes" }
-  | { readonly effect: "hides" };
+  | { readonly effect: "hides" }
+  | { readonly effect: "unknown" };
 
 export default TMemberMacro;

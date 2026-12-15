@@ -508,6 +508,7 @@ describe("HeaderMacros.memberMacros (Devin, #2746)", () => {
         ["EMPTY", ""],
         ["TWO", "a; int b"],
       ]),
+      ["FIELD_NAME", "SLOTS", "CHAINED", "EMPTY", "TWO"],
     );
     const reshapes = { effect: "reshapes" };
     expect(Object.fromEntries(effects)).toEqual({
@@ -517,6 +518,53 @@ describe("HeaderMacros.memberMacros (Devin, #2746)", () => {
       CHAINED: reshapes,
       EMPTY: reshapes,
       TWO: reshapes,
+    });
+  });
+
+  it("an expansion that can hold the macro's own name again leaves its effect unknown", () => {
+    const effects = HeaderMacros.memberMacros(
+      new Map([
+        ["LEVEL", "LEVEL[4]"],
+        ["ALPHA", "BETA"],
+        ["BETA", "ALPHA"],
+        ["VIA", "wrap[SIZE]"],
+        ["SIZE", "VIA"],
+        ["CALLS", "MAKE(4)"],
+        // NEGATIVE CONTROLS -- its name only inside a literal, a number, or
+        // another macro's expansion that cannot lead back
+        ["QUOTED", '"QUOTED"[0]'],
+        ["NUMBERED", "slot[0x1F]"],
+        ["COUNTED", "slot[COUNT]"],
+        ["COUNT", "4"],
+      ]),
+      [
+        "LEVEL",
+        "ALPHA",
+        "BETA",
+        "VIA",
+        "SIZE",
+        "CALLS",
+        "MAKE",
+        "QUOTED",
+        "NUMBERED",
+        "COUNTED",
+        "COUNT",
+      ],
+    );
+    const unknown = { effect: "unknown" };
+    const reshapes = { effect: "reshapes" };
+    expect(Object.fromEntries(effects)).toEqual({
+      LEVEL: unknown,
+      ALPHA: unknown,
+      BETA: unknown,
+      VIA: unknown,
+      SIZE: unknown,
+      // a function-like macro's expansion is not read, so it may hold it
+      CALLS: unknown,
+      QUOTED: reshapes,
+      NUMBERED: reshapes,
+      COUNTED: reshapes,
+      COUNT: reshapes,
     });
   });
 });

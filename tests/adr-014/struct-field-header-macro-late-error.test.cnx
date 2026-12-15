@@ -1,0 +1,26 @@
+// test-error
+// test-adr: 014
+// A header struct's member named as a macro this file's headers define
+// (Devin, #2746): the C the file generates names what the macro expands to,
+// so writing the name as a field is E0963, whichever member the header
+// declares. `LATE_SLOT` is declared before its macro, which hides it;
+// `EARLY_SLOT` after its own, which makes the member `early[4]`, and
+// `p.EARLY_SLOT` would read `p.early[4]`. A struct whose member a later
+// macro hides still lists every member, so a name it declares under no
+// spelling is E0963 too. `marker` is the control: no macro names it.
+#include "lib/struct-field-late-slot.h"
+#include "lib/struct-field-late-slot-macro.h"
+
+void write() {
+    mut LatePacket late;
+    late.LATE_SLOT <- 1;
+    late.marker <- 2;
+    mut EarlyPacket early;
+    early.EARLY_SLOT <- 3;
+    early.marker <- 4;
+}
+
+void literals() {
+    LatePacket named <- { LATE_SLOT: 1, marker: 2 };
+    LatePacket expanded <- { payload: [1, 2, 3, 4], marker: 2 };
+}

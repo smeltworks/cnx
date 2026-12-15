@@ -15,4 +15,11 @@ typedef struct {
 } LateInOne;
 #define LATE_SLOT late[2]
 
+/* A macro whose expansion holds its own name: in force or not, the compiled
+   text names SELF_SLOT once */
+#define SELF_SLOT SELF_SLOT[4]
+typedef struct {
+    uint8_t SELF_SLOT;
+} SelfInOne;
+
 #endif

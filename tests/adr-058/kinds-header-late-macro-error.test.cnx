@@ -10,3 +10,7 @@
 u32 reshaped <- EarlyInOne.type_byte_length;
 // NEGATIVE CONTROL
 u32 declared <- LateInOne.type_byte_length;
+// A macro whose expansion holds its own name leaves its name in the compiled
+// text whether or not it was in force at the member, so cnx cannot tell
+// `uint8_t SELF_SLOT[4];` from `uint8_t SELF_SLOT;`: C says 4
+u32 unknown <- SelfInOne.type_byte_length;

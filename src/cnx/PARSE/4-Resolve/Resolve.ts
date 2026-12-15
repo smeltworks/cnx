@@ -43,8 +43,9 @@ class Resolve {
       if (read.dump === null) continue;
       macros.set(path, HeaderMacros.collect(read.dump));
       macroBodies.push(HeaderMacros.bodies(read.dump));
+      const names = HeaderMacros.names(read.dump);
       memberMacros.set(path, {
-        effects: HeaderMacros.memberMacros(macroBodies.at(-1)!),
+        effects: HeaderMacros.memberMacros(macroBodies.at(-1)!, names),
         expandedIn: read.expandedNames,
       });
       macroReaders.push({
@@ -53,7 +54,6 @@ class Resolve {
         redefinedNames: read.redefinedNames,
         headerFiles: new Set(read.headerFiles),
       });
-      const names = HeaderMacros.names(read.dump);
       visibleMacros.set(path, new Set(names));
       for (const name of names) macroNames.add(name);
       for (const [name, type] of HeaderMacros.integerTypes(read.dump)) {

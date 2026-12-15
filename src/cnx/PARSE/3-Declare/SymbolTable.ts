@@ -1332,13 +1332,17 @@ class SymbolTable implements IResolvedSymbols {
    * does. Expanded at none, it came after the member, which is declared as
    * written and hidden by it. Expanded at some, or in a header the compile
    * did not read, cnx cannot say what the compiler declared: it reshapes.
+   * One whose expansion can hold its own name is not told by the count:
+   * its effect stays unknown.
    */
   private memberMacro(
     header: string | null,
     member: string,
   ): TMemberMacro | null {
     const effect = this.memberMacros.effects.get(member);
-    if (effect === undefined) return null;
+    if (effect === undefined || effect.effect === "unknown") {
+      return effect ?? null;
+    }
     const expanded =
       header === null ? undefined : this.memberMacros.expandedIn.get(header);
     if (expanded === undefined) return RESHAPES;
@@ -1815,15 +1819,15 @@ class SymbolTable implements IResolvedSymbols {
    * itself: the header is one the .cnx files that include it read
    * differently (#2514), so its fields are one file's reading of it; or a
    * field is named by a macro the reading file's compiler ends with
-   * (`memberMacro`, Devin, #2746) that reshapes it, or hides it, so that no
-   * program names it. A macro that renames a member leaves no doubt: the
-   * member is read under the name it expands to (`getStructFields`). Null
-   * where none holds. Decided here, as each file reads the table, because
-   * none is a fact of the header alone.
+   * (`memberMacro`, Devin, #2746) that reshapes it, or whose effect on it is
+   * unknown. A macro that renames a member leaves no doubt: the member is
+   * read under the name it expands to (`getStructFields`); nor does one
+   * that hides it, which is declared as written, and which a program cannot
+   * name, since the generated C names what the macro expands to (E0963).
+   * Null where none holds. Decided here, as each file reads the table,
+   * because none is a fact of the header alone.
    */
-  private membersInDoubt(
-    structName: string,
-  ): "disputed" | "reshapes" | "hides" | null {
+  private membersInDoubt(structName: string): "disputed" | "reshapes" | null {
     const viewed = this.viewedStructHeader(structName);
     const read =
       typeof viewed === "string"
@@ -1833,13 +1837,12 @@ class SymbolTable implements IResolvedSymbols {
       return "disputed";
     }
     const header = this.getStructHeader(structName);
-    let doubt: "hides" | null = null;
-    for (const field of this.headerStructFields(structName)?.keys() ?? []) {
+    const fields = this.headerStructFields(structName)?.keys() ?? [];
+    for (const field of fields) {
       const macro = this.memberMacro(header, field)?.effect;
-      if (macro === "reshapes") return macro;
-      if (macro === "hides") doubt = macro;
+      if (macro === "reshapes" || macro === "unknown") return "reshapes";
     }
-    return doubt;
+    return null;
   }
 
   /** Record that `sourceFile` declares `structName` with a member its fields do not list */

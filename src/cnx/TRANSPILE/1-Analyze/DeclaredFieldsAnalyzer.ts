@@ -305,6 +305,7 @@ class DeclaredFieldsAnalyzer {
     at: ISyntaxNode,
     holder: IUnnamedStructHolder | null,
   ): void {
+    if (this.namesMacro(cName, value, name, at, holder)) return;
     const struct = this.declaredFields(cName, value);
     if (struct === null || !struct.membersListed) return;
     if (struct.fields.includes(name)) return;
@@ -319,6 +320,48 @@ class DeclaredFieldsAnalyzer {
           ? `${shown} declares no fields.`
           : `${shown} declares: ${struct.fields.join(", ")}.`,
     });
+  }
+
+  /**
+   * Whether `name`, written as a field of the header struct `cName`, is an
+   * object-like macro this file's headers define (Devin, #2746): the C the
+   * file generates names whatever the macro expands to, whichever member the
+   * header declares. A member declared before the macro is hidden by it
+   * (`uint8_t SLOT;`, then `#define SLOT payload[4]`); one it reshapes is
+   * the expansion, which as an operand indexes it (`p.payload[4]`); and one
+   * it renames is read under the name it expands to, which is the one to
+   * write. Reported as E0963, the name not reaching a field.
+   */
+  private namesMacro(
+    cName: string,
+    value: IOperandType | null,
+    name: string,
+    at: ISyntaxNode,
+    holder: IUnnamedStructHolder | null,
+  ): boolean {
+    if (this.context.program.symbolByCName(cName) !== undefined) return false;
+    const reading = HeaderReading.of(
+      value,
+      cName,
+      OperandTyper.headerReader(this.context),
+    );
+    if (reading?.fields == null) return false;
+    const program = this.context.program;
+    if (program.headerMacro(this.context.sourceFile, name) === null) {
+      return false;
+    }
+    const shown = AnonymousStructName.describe(cName, holder);
+    this.found.push({
+      code: "E0963",
+      span: at.span,
+      declaredAt:
+        reading.declaration === null
+          ? undefined
+          : BindingSite.ofSymbol(reading.declaration),
+      message: `'${name}' is a macro this file's headers define, so it names no field of ${shown}: the generated C names what it expands to`,
+      helpText: `${shown} declares: ${reading.fields.map((field) => field.name).join(", ")}. A member its header names as a macro cannot be named here; rename the member or the macro in the header, or do not include the header that defines the macro.`,
+    });
+    return true;
   }
 
   /**
