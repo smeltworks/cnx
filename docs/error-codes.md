@@ -643,6 +643,12 @@ base: bare, `this.` and `global.`.
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------- | ------- |
 | E0959 | An `f64` value is converted implicitly to `f32` (MISRA C:2012 Rule 10.3): alone at every conversion position, a compound assignment included, and as an operand under an operator that runs at `f32`, inside a cast too. A header `double` variable and a floating macro whose literals are not all `f`-suffixed are `f64` sources, and so is a literal suffixed `f64` (ADR-024; Planned, #1754, #1910) | Write the conversion as a cast, which rounds to the nearest `f32`: `(f32)value` | ADR-024 | Planned |
 
+## E0960 — A Write Through a Length Property (#2079)
+
+| Code  | Message                                                                                                                                                                                                                                                                 | Help                                                                   | ADR     | Source                                          |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------- | ----------------------------------------------- |
+| E0960 | A length property is written through: an assignment or compound assignment whose chain ends in one, through the value (`p.type_byte_length <- 3`) or through the type (`Point.type_byte_length <- 3`); a length is a compile-time fact of a type, not storage (ADR-058) | Assign to a field or a binding; ask the length of what it is (ADR-058) | ADR-058 | `TRANSPILE/1-Analyze/LengthPropertyAnalyzer.ts` |
+
 ## Adding New Error Codes
 
 1. Choose the next available code in the appropriate range

@@ -34,6 +34,18 @@
  * `.type_byte_length` with its fields' sizes together, without C padding -- the
  * owner's ruling, ADR-058 resolved question 7. `LengthProperty` decides the
  * number, for this pass, render and 1.4's constants alike.
+ *
+ * ## Written chains (#2079)
+ *
+ * The subject rules ask about a value read. The chains a value is WRITTEN TO
+ * were collected away from them (#1991) and left with no rule at all: `p.type_byte_length
+ * <- 3;` exited 0 and emitted the source spelling, which gcc rejects. A length
+ * property is a compile-time fact of a type, not storage (ADR-058's Decision),
+ * so a written chain ending in one is E0960, and a written chain ending in a
+ * removed or deprecated name keeps that name's own rejection -- the write position
+ * reached neither. Whether the chain's tail resolves as a property at all is
+ * the typer's decision, the same one the read position asks: a scope member
+ * named `type_bit_length` is a member, and no property rule applies.
  */
 
 import TYPE_WIDTH from "../../types/TYPE_WIDTH";
@@ -113,16 +125,7 @@ class LengthPropertyCheck {
 
     // ADR-058 (#1975 review 2): the unprefixed lengths are removed, each
     // named one kind of length without saying which
-    const replacement = LengthProperty.removedHelp(property);
-    if (replacement !== null) {
-      this.report(declaredAt, {
-        code: "E0886",
-        span: last.span,
-        message: `'.${property}' is removed`,
-        helpText: replacement,
-      });
-      return;
-    }
+    if (this.reportRemovedName(last, property, declaredAt)) return;
 
     if (LengthPropertyCheck.subjectIsArgs(chain)) {
       if (LengthProperty.parse(property)?.unit !== "element_count") {
@@ -311,6 +314,64 @@ class LengthPropertyCheck {
     }
   }
 
+  /**
+   * #2079: the rule for a chain a value is written to. A length property is a
+   * compile-time fact of a type, not storage (ADR-058), so a written chain
+   * ending in one is E0960; a removed or deprecated name keeps its own
+   * rejection. Whether the tail is a property at all is the typer's decision,
+   * as on the read side (#1760: a field spelled like a property is a field).
+   */
+  public written(chain: TExpression): void {
+    if (chain.kind !== "postfix") return;
+    const ops = chain.ops;
+    const last = ops.at(-1);
+    if (last?.kind !== "member") return;
+    // Only a property's name can be one; the rest need no typing
+    if (!PROPERTY_NAMES.has(last.name)) return;
+    const step = OperandTyper.chainOf(chain, this.context).steps.at(-1);
+    const property = step?.property ?? null;
+    if (property === null) return;
+    let declaredAt = BindingSite.ofSubject(chain, this.context);
+    if (declaredAt === undefined && step?.beforeNamesType) {
+      // The chain answers the type itself, so that type's declaration is what
+      // the position is about -- one or two includes away (#1402).
+      declaredAt = BindingSite.ofCName(
+        step.before?.typeName ?? "",
+        this.context,
+      );
+    }
+    if (this.reportRemovedName(last, property, declaredAt)) return;
+    if (LengthProperty.parse(property) === null) return;
+    this.report(declaredAt, {
+      code: "E0960",
+      span: last.span,
+      message: `Cannot assign to '.${property}': a length property is read-only`,
+      helpText:
+        "A length property is a compile-time fact of a type, not storage (ADR-058). Assign to a field or a binding; ask the length of what it is.",
+    });
+  }
+
+  /** E0886 for a removed length name, or for the deprecated `.length` (#2079: writes reached neither) */
+  private reportRemovedName(
+    at: TPostfixOpSyntax,
+    property: string,
+    declaredAt: ISourceSite | undefined,
+  ): boolean {
+    if (property === "length") {
+      this.reportDeprecatedLength(at, declaredAt);
+      return true;
+    }
+    const replacement = LengthProperty.removedHelp(property);
+    if (replacement === null) return false;
+    this.report(declaredAt, {
+      code: "E0886",
+      span: at.span,
+      message: `'.${property}' is removed`,
+      helpText: replacement,
+    });
+    return true;
+  }
+
   private reportDeprecatedLength(
     at: TPostfixOpSyntax,
     declaredAt: ISourceSite | undefined,
@@ -368,7 +429,7 @@ class LengthPropertyAnalyzer {
   /** #1456: handed in rather than read off shared state. */
   constructor(private readonly context: IAnalysisContext) {}
 
-  /** Every chain 1.2 returned that is read, not written (#1991) */
+  /** Every chain 1.2 returned: read chains get the subject rules, written chains #2079's */
   public analyze(program: IProgramSyntax): ILengthPropertyError[] {
     const check = new LengthPropertyCheck(this.context);
     // only a function body is inside a function -- a scope's members are at
@@ -378,7 +439,8 @@ class LengthPropertyAnalyzer {
       const inFunction = declaration.kind === "function";
       for (const part of DeclarationParts.of(declaration)) {
         for (const expr of ExpressionNodes.of(part)) {
-          if (!targets.has(expr)) check.expression(expr, inFunction);
+          if (targets.has(expr)) check.written(expr);
+          else check.expression(expr, inFunction);
         }
       }
     };
