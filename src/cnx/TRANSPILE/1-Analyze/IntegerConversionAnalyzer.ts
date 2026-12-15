@@ -96,6 +96,7 @@ import type IOperandType from "../../types/IOperandType";
 import SourceOrder from "../../utils/SourceOrder";
 import BitFieldIntegerType from "../../utils/BitFieldIntegerType";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
+import StructConversion from "./helpers/StructConversion";
 
 const INTEGER_LITERAL = /^-?(?:\d+|0[xX][0-9a-fA-F]+|0[bB][01]+)$/;
 
@@ -193,6 +194,7 @@ class IntegerConversionCheck {
     if (!declaration.initializer) return;
     if (this.checkStringsAt(declaration.initializer)) return;
     if (this.checkPointerAt(declaration.initializer)) return;
+    if (this.checkStructAt(declaration.initializer)) return;
     // The declared type as 2.1 settled it, so a C typedef is checked at the
     // integer it names, as an assignment to the variable is (#2721). A whole
     // array's elements are checked where each one lands (#1618).
@@ -232,6 +234,7 @@ class IntegerConversionCheck {
         if (expr.level === "equality" || expr.level === "relational") {
           this.checkComparedPointers(expr);
         }
+        if (expr.level === "equality") this.checkComparedStructs(expr);
         return;
       default:
         return;
@@ -261,6 +264,23 @@ class IntegerConversionCheck {
   private checkElements(expr: TExpressionOf<"arrayInitializer">): void {
     if (expr.fill) this.checkAt(expr.fill);
     for (const element of expr.elements) this.checkAt(element);
+  }
+
+  /**
+   * E0971: an equality with a struct on either side (ADR-024). C compares
+   * no struct with `==`, of its own type or any other; a relational one is
+   * E0925's. Each comparison is reported once, at the first struct.
+   */
+  private checkComparedStructs(level: TBinaryExpression): void {
+    level.operators.forEach((operator, i) => {
+      const found = StructConversion.compared(
+        level.operands[i],
+        operator,
+        level.operands[i + 1],
+        this.context,
+      );
+      if (found !== null) this.found.push(found);
+    });
   }
 
   /** E0969: a C pointer compared with a number, either side (ADR-024) */
@@ -302,6 +322,7 @@ class IntegerConversionCheck {
   public checkAt(value: TExpression, declaredAt?: ISourceSite): void {
     if (this.checkStringsAt(value)) return;
     if (this.checkPointerAt(value)) return;
+    if (this.checkStructAt(value)) return;
     // The type 2.1 settled for the site, so a C typedef is judged as the type
     // it names, as its u8 twin is (#2721)
     const landing = this.landingAt(value);
@@ -364,6 +385,12 @@ class IntegerConversionCheck {
     if (site.operator === "<-" && this.checkPointerAt(site.value)) return;
     const targetTyping = ValuePositions.assignedTo(this.sites, site);
     if (targetTyping === null) return;
+    if (
+      site.operator === "<-" &&
+      this.reportStructs(site.value, targetTyping)
+    ) {
+      return;
+    }
     const landing = IntegerConversionCheck.landingOf(targetTyping);
     const targetType = landing.type;
     if (targetType === "bool" && site.operator === "<-") {
@@ -690,6 +717,49 @@ class IntegerConversionCheck {
     return landing !== null && this.reportPointers(value, landing.typing);
   }
 
+  /**
+   * E0971 (ADR-024): a value of another type where a struct goes, or a
+   * struct where a number or a handle goes. True when reported, so the value
+   * is not judged again as a number.
+   */
+  private checkStructAt(value: TExpression): boolean {
+    const landing = this.landingAt(value);
+    return landing !== null && this.reportStructs(value, landing.typing);
+  }
+
+  /** E0971 for each value `value` lands as in `destination`; true when any */
+  private reportStructs(
+    value: TExpression,
+    destination: IOperandType,
+  ): boolean {
+    const found = this.structErrors(value, destination);
+    this.found.push(...found);
+    return found.length > 0;
+  }
+
+  /** E0971 into a struct place, or out of a struct into a number or a handle */
+  private structErrors(
+    value: TExpression,
+    destination: IOperandType,
+  ): IIntegerConversionError[] {
+    if (StructConversion.structOf(destination, this.context) !== null) {
+      return StructConversion.intoStruct(value, destination, this.context);
+    }
+    const place = this.placeName(destination);
+    return place === null
+      ? []
+      : StructConversion.outOfStruct(value, place, this.context);
+  }
+
+  /** How a message names a place a struct does not convert to: `u32`, `Dev handle` */
+  private placeName(destination: IOperandType): string | null {
+    const handle = NumberPointerConversion.handleOf(destination, this.context);
+    if (handle !== null) return `${handle} handle`;
+    return IntegerConversionCheck.isScalar(destination)
+      ? IntegerConversionCheck.landingOf(destination).type
+      : null;
+  }
+
   /** E0969 for each value `value` lands as in `destination`; true when any */
   private reportPointers(
     value: TExpression,
@@ -814,6 +884,12 @@ class IntegerConversionCheck {
     if (typing === null) return;
     // ADR-024: no cast converts between a number and a pointer
     if (this.reportPointers(cast.operand, typing)) return;
+    const toStruct = StructConversion.castToStruct(cast, typing, this.context);
+    if (toStruct !== null) {
+      this.found.push(toStruct);
+      return;
+    }
+    if (this.reportStructs(cast.operand, typing)) return;
     const landing = IntegerConversionCheck.landingOf(typing);
     if (!TypeCheckUtils.isInteger(landing.type)) return;
     const source = this.conversionSource(cast.operand, false);

@@ -1,0 +1,86 @@
+// test-error
+// test-adr: 024
+// E0971 (ADR-024): a struct and a value of any other type never convert into
+// each other, with or without a cast, and C compares no struct. Each line
+// below is C that gcc rejects: `Point p = 5;`, `uint32_t n = p;`,
+// `Other o = p;`, `(Point)5` and `p == q`.
+#include "c-pointer.h"
+#include "struct-conversion.h"
+
+struct Point {
+    i32 x;
+    i32 y;
+}
+
+struct Other {
+    i32 x;
+    i32 y;
+}
+
+bitmap8 Flags {
+    ready,
+    busy,
+    mode[6]
+}
+
+struct Line {
+    Point start;
+    Point end;
+}
+
+Point origin <- 0;
+
+scope Shape {
+    Point corner <- 5;
+
+    public u32 width() {
+        Point p <- { x: 1, y: 2 };
+        u32 w <- p;
+        return w;
+    }
+}
+
+Point give() {
+    return 5;
+}
+
+void take(Point p) {
+    dev_show(dev_open());
+}
+
+void write(u32 wide) {
+    Point p <- { x: 1, y: 2 };
+    Point q <- { x: 3, y: 4 };
+    Other o <- p;
+    Point cast <- (Point)5;
+    u32 n <- (u32)p;
+    mut Point m <- { x: 1, y: 2 };
+    m <- wide;
+    m <- o;
+    take(7);
+    Line l <- { start: 5, end: q };
+    Point[2] pair <- [p, 3];
+    Point pick <- (wide = 1) ? p : o;
+    mut Dev handle <- dev_open();
+    handle <- p;
+    Point fromCall <- dev_open();
+    bool flag <- p;
+    CPoint c <- p;
+    Point fromHeader <- shared_point;
+    for (u32 index <- p; index < 3; index +<- 1) {}
+    bool same <- p = q;
+    bool other <- p != 5;
+    bool flipped <- 5 = p;
+    // Controls: a struct of its own type, a header's typedef and its tag, a
+    // struct literal, fields compared, a number cast
+    Point copied <- p;
+    CPoint made <- make_cpoint();
+    CAlias alias <- made;
+    Point built <- { x: 1, y: 0 };
+    bool fields <- p.x = q.x;
+    u32 counted <- (u32)wide;
+    // Controls: a bitmap is not a struct, so it holds a number and is read as one
+    Flags flags <- 0;
+    u8 raw <- flags;
+    take(copied);
+}

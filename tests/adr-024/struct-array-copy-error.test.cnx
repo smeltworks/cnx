@@ -1,0 +1,35 @@
+// test-error
+// test-adr: 024
+// E0866 (ADR-024, ADR-035): an array of structs takes an array of the same
+// struct. C copies the elements one by one, `ps[i] = os[i]`, which it rejects
+// for structs of two types.
+#include "struct-conversion.h"
+
+struct Point {
+    i32 x;
+    i32 y;
+}
+
+struct Other {
+    i32 x;
+    i32 y;
+}
+
+void takeAll(Point[2] points) {
+    Point first <- points[0];
+    i32 x <- first.x;
+}
+
+u32 main() {
+    Other[2] others <- [{ x: 1, y: 2 }*];
+    Point[2] points <- others;
+    takeAll(others);
+    mut Point[2] written <- [{ x: 1, y: 2 }*];
+    written <- others;
+    // Controls: an array of its own struct, and a header's typedef and its tag
+    Point[2] copied <- written;
+    CPoint[2] headers <- [make_cpoint(), shared_point];
+    CAlias[2] aliases <- headers;
+    takeAll(copied);
+    return 0;
+}

@@ -1,0 +1,13 @@
+// Helper (not a test): the structs the cross-file E0971 fixtures convert.
+// The rule is about the struct's declaration, which lives here.
+struct Spot {
+    i32 x;
+    i32 y;
+}
+
+struct Place {
+    i32 x;
+    i32 y;
+}
+
+u32 STRUCT_CONVERSION_MARKER <- 1;

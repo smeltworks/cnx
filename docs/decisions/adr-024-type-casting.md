@@ -735,6 +735,26 @@ u32 address <- (u32)opened; // ERROR E0969: no number from a pointer
 bool none <- opened = 0;    // ERROR E0969: a pointer compared with a number
 ```
 
+### No Struct Conversions
+
+A struct and a value of any other type do not convert into each other, with
+or without a cast (E0971). A struct holds only a struct of its own type, and
+converts to no number, bool, enum, bitmap or handle. No cast makes a struct,
+and no struct is compared with `=` or `!=`: compare the fields. A header's
+typedef of a struct and its tag are one struct. An array of structs takes an
+array of the same struct (E0866). A C++ class is not judged, since its own
+constructors and conversion operators may convert it.
+
+```cnx
+Point p <- 5;               // ERROR E0971: a number where a struct goes
+u32 n <- p;                 // ERROR E0971: a struct where a number goes
+Other o <- p;               // ERROR E0971: a struct of another type
+Point q <- (Point)5;        // ERROR E0971: no cast makes a struct
+bool same <- p = q;         // ERROR E0971: no struct is compared
+Point[2] ps <- others;      // ERROR E0866: an array of another struct
+bool x <- p.x = q.x;        // OK: fields compared
+```
+
 ### Float to Integer Casts (Truncation)
 
 Casting a float to an integer **truncates** the value (discards the fractional part):
@@ -810,6 +830,7 @@ CNX does not support:
 | u8 + u8 → u16           | Operands widened, added at u16           | Destination's type first      |
 | f32 → u32 (reinterpret) | Use float bit indexing `floatVal[0, 32]` | Raw IEEE-754 access (ADR-007) |
 | int → pointer           | **Not supported**                        | Use `register` (ADR-004)      |
+| struct ↔ any other type | **Error** (E0971)                        | C converts no struct          |
 
 ### Where a conversion is checked
 
@@ -1244,6 +1265,42 @@ lands -- a global's or a scope member's initializer, a function or a method,
 and a `for` header's initializer -- and each of those cells is `error`,
 occupied one include and two includes away, beside a handle from C that stays
 silent.
+
+<!-- MATRIX-SEVERITY code: E0971 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+E0971 is about the declaration of the struct: the one a value lands in, or
+the one a value is. A cnx file declares a struct as readily as a header does,
+so each context is `error` in the same file and one and two includes away. A
+value meets a struct wherever it lands -- a global's or a scope member's
+initializer, a function or a method, and a `for` header's initializer.
 
 A conversion happens wherever a value meets a typed target, so it reaches an
 initializer as well as a function body -- all four same-file contexts. The two

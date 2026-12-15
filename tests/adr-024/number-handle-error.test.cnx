@@ -46,6 +46,8 @@ void write(u32 wide) {
     bool flipped <- 0 != handle;
     u32 fromHeader <- shared_dev;
     bool headerNone <- shared_dev = DEV_NONE;
+    u32 fromCall <- dev_open();
+    bool callNone <- dev_open() = DEV_NONE;
     // Controls: a handle from C, a handle copied, a number into a number,
     // two handles compared, two numbers compared
     Dev copied <- dev_open();

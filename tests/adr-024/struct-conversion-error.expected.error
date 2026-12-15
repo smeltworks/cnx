@@ -1,0 +1,44 @@
+31:16 error[E0971]: '0' is an integer, written where a struct Point goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+34:20 error[E0971]: '5' is an integer, written where a struct Point goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+38:17 error[E0971]: 'p' is a struct Point, written where a u32 goes; a struct converts to no other type
+       help: A struct converts to no other type (ADR-024): read the field you mean, as `point.x`.
+44:11 error[E0971]: '5' is an integer, written where a struct Point goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+54:15 error[E0971]: 'p' is a struct Point, written where a struct Other goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+55:18 error[E0971]: '(Point)5' casts to the struct Point; a cast converts only between numbers
+       help: A cast converts a number (ADR-024); no cast makes a struct. Write its fields, as `{ x: 1, y: 2 }`.
+56:18 error[E0971]: 'p' is a struct Point, written where a u32 goes; a struct converts to no other type
+       help: A struct converts to no other type (ADR-024): read the field you mean, as `point.x`.
+58:9 error[E0971]: 'wide' is an integer, written where a struct Point goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+59:9 error[E0971]: 'o' is a struct Other, written where a struct Point goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+60:9 error[E0971]: '7' is an integer, written where a struct Point goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+61:23 error[E0971]: '5' is an integer, written where a struct Point goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+62:25 error[E0971]: '3' is an integer, written where a struct Point goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+63:35 error[E0971]: 'o' is a struct Other, written where a struct Point goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+65:14 error[E0971]: 'p' is a struct Point, written where a Dev handle goes; a struct converts to no other type
+       help: A struct converts to no other type (ADR-024): read the field you mean, as `point.x`.
+66:22 error[E0971]: 'dev_open()' is a C pointer (Dev*), written where a struct Point goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+67:17 error[E0971]: 'p' is a struct Point, written where a bool goes; a struct converts to no other type
+       help: A struct converts to no other type (ADR-024): read the field you mean, as `point.x`.
+68:16 error[E0971]: 'p' is a struct Point, written where a struct cpoint goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+69:24 error[E0971]: 'shared_point' is a struct cpoint, written where a struct Point goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+70:22 error[E0971]: 'p' is a struct Point, written where a u32 goes; a struct converts to no other type
+       help: A struct converts to no other type (ADR-024): read the field you mean, as `point.x`.
+71:17 error[E0971]: 'p' is a struct Point, compared with '='; C compares no struct
+       help: C compares no struct (ADR-024): compare the fields you mean, as `p.x = q.x`.
+72:18 error[E0971]: 'p' is a struct Point, compared with '!='; C compares no struct
+       help: C compares no struct (ADR-024): compare the fields you mean, as `p.x = q.x`.
+73:24 error[E0971]: 'p' is a struct Point, compared with '='; C compares no struct
+       help: C compares no struct (ADR-024): compare the fields you mean, as `p.x = q.x`.

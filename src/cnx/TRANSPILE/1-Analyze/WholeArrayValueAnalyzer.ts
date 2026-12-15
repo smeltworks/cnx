@@ -19,6 +19,7 @@
 
 import BindingSite from "../../utils/BindingSite";
 import ArrayListCount from "./helpers/ArrayListCount";
+import StructConversion from "./helpers/StructConversion";
 import SourceOrder from "../../utils/SourceOrder";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ExpressionChildren from "../../utils/ExpressionChildren";
@@ -40,9 +41,12 @@ import type IAnalysisContext from "./types/IAnalysisContext";
 type TCopyNoun = "parameter" | "target" | "declaration" | "return type";
 
 class WholeArrayValueAnalyzer {
+  private sites: IValuePositions["sites"] = new Map();
+
   public constructor(private readonly context: IAnalysisContext) {}
 
   public analyze(positions: IValuePositions): IArrayDeclarationError[] {
+    this.sites = positions.sites;
     const found: IArrayDeclarationError[] = [];
     // A value's operands stand in its position too; only the value is asked
     const asked = new Set<TExpression>();
@@ -299,7 +303,8 @@ class WholeArrayValueAnalyzer {
       TypeCheckUtils.isInteger(taken) ||
       TypeCheckUtils.isFloat(taken) ||
       taken === "bool" ||
-      TypeCheckUtils.isSizedStringName(taken);
+      TypeCheckUtils.isSizedStringName(taken) ||
+      this.takesStructOtherThan(value, given);
     if (!compared) return [];
     return [
       {
@@ -315,6 +320,22 @@ class WholeArrayValueAnalyzer {
             : "Copy an array of the same element type; an array's elements are not converted (ADR-035).",
       },
     ];
+  }
+
+  /**
+   * E0971's rule for an array's elements (ADR-024, #2602): an array of
+   * structs takes an array of the same struct, by the name 2.1 settled for
+   * each, so a header's typedef and its tag agree. C copies the elements one
+   * by one, `ps[i] = os[i]`, which it rejects for structs of two types.
+   */
+  private takesStructOtherThan(value: TExpression, given: string): boolean {
+    const destination = this.sites.get(value)?.destination ?? null;
+    if (destination === null) return false;
+    const element = { ...destination, dimensions: [] };
+    return (
+      StructConversion.structOf(element, this.context) !== null &&
+      destination.typeName !== given
+    );
   }
 
   private static markAsked(

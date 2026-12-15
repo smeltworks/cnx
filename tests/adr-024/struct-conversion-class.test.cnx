@@ -1,0 +1,11 @@
+// test-cpp-only
+// test-adr: 024
+// E0971 (ADR-024) judges no C++ class. A class's constructors and conversion
+// operators may convert a value into it, so `Meters m = 5;` is C++ that
+// compiles, and cnx leaves it to the compiler.
+#include "struct-conversion-class.hpp"
+
+u32 main() {
+    Meters fromNumber <- 5;
+    return 0;
+}

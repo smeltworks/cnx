@@ -2,6 +2,7 @@ import DeclaredTypeInfo from "../../../PARSE/3-Declare/DeclaredTypeInfo";
 import CPointerParameter from "../../../utils/CPointerParameter";
 import DeclaredPointer from "../../../utils/DeclaredPointer";
 import NullableCPointer from "../../../utils/NullableCPointer";
+import CCallee from "./CCallee";
 import HeaderVariable from "./HeaderVariable";
 import type IHeldPointer from "../types/IHeldPointer";
 import OperandTyper from "../../../utils/OperandTyper";
@@ -122,7 +123,7 @@ class NumberPointerConversion {
     const handle = NumberPointerConversion.handleOf(typed, context);
     if (value.kind !== "identifier") {
       return handle === null
-        ? null
+        ? NumberPointerConversion.returnedPointer(value, context)
         : { text: `${handle} handle`, declared: handle, holder: "cnx" };
     }
     const nullable = NullableCPointer.hasPrefix(value.name);
@@ -158,6 +159,31 @@ class NumberPointerConversion {
     // As the declaration spells it: `FILE`, not the struct C names it by
     return info?.isPointer === true && info.isString !== true
       ? { text: `${info.baseType} pointer`, declared: info.baseType }
+      : null;
+  }
+
+  /**
+   * A call to a C function that returns a pointer, which the typer leaves
+   * untyped as it does a header variable: `dev_open()` for `Dev *dev_open(void)`.
+   * Null unless every overload the call can reach returns one.
+   */
+  private static returnedPointer(
+    value: TExpression,
+    context: IAnalysisContext,
+  ): IHeldPointer | null {
+    const callee = CCallee.of(value, context);
+    if (callee === null) return null;
+    const returned = CCallee.reachable(callee).map(
+      (signature) => signature.returnType,
+    );
+    const first = returned[0] ?? null;
+    if (first === null || returned.some((type) => type !== first)) return null;
+    return CPointerParameter.isPointer(first, context.symbolTable)
+      ? {
+          text: `C pointer (${first.trim()})`,
+          declared: callee.name,
+          holder: "header",
+        }
       : null;
   }
 
