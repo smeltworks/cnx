@@ -26,6 +26,7 @@ const HEADER = [
   "#define DEV_NULL ((Dev *)0)",
   "extern uint8_t shared_bytes[4];",
   "extern Dev *shared_dev;",
+  "extern uint32_t shared_word;",
   "uint8_t next_byte(void);",
   "CPoint make_point(void);",
   "void show_point(const CPoint *p);",
@@ -346,5 +347,21 @@ describe("E0970: a value with no address where C takes one", () => {
       "}",
     ]);
     expect(found).toEqual([]);
+  });
+});
+
+describe("E0895: an object of another type for a C pointer parameter", () => {
+  it("types a header's scalar as C declares it", async () => {
+    const found = await errorsOf("E0895", [
+      "void f() {",
+      "    show_bytes(shared_word);",
+      "    show_bytes(shared_bytes);",
+      "}",
+    ]);
+    expect(found.map((e) => e.message)).toEqual([
+      expect.stringContaining(
+        "'shared_word' is uint32_t, and parameter 1 of 'show_bytes' points to uint8_t",
+      ),
+    ]);
   });
 });
