@@ -28,7 +28,8 @@ describe("CompileFlags.preprocessing", () => {
       "-fno-rtti",
       "-fexceptions",
       "-Os",
-      "-g3",
+      "-finput-charset=UTF-8",
+      "-fmacro-prefix-map=/src=.",
       "-Wall",
       "-Wl,--gc-sections",
       "-include",
@@ -37,6 +38,8 @@ describe("CompileFlags.preprocessing", () => {
       "-Wp,-I,deep",
       "-Xpreprocessor",
       "-DKEY",
+      "-Xpreprocessor",
+      "-DKEY=1,2",
       "-x",
       "c++",
       "--sysroot=/opt/sysroot",
@@ -70,6 +73,9 @@ describe("CompileFlags.preprocessing", () => {
     [["-fdiagnostics-color=always", "-fcrash-diagnostics-dir=crash"]],
     [["-MJ", "entry.json", "-MJx.json"]],
     [["-fdump-go-spec=spec.go", "-fdump-tree-all"]],
+    [["-fdeps-format=p1689r5", "-fdeps-file=main.ddi"]],
+    [["-fproc-stat-report=stats.csv", "-fsave-optimization-record"]],
+    [["-g", "-g3", "-ggdb", "-gdwarf-4", "-gsplit-dwarf"]],
     [["-Lout", "-lm"]],
     [
       [
@@ -99,6 +105,12 @@ describe("CompileFlags.preprocessing", () => {
     [["-Wp,-fplugin=./x.so"]],
     [["-Xpreprocessor", "-fplugin=./x.so"]],
     [["-Wp,@more.rsp"]],
+    [["-Wp,-D,-D,-fplugin=./x.so"]],
+    [["-Wp,-D,-DX"]],
+    [["-Wp,-D"]],
+    [["-Wp,other.c"]],
+    [["-Wp,-Xpreprocessor,X"]],
+    [["-Xpreprocessor", "-D"]],
   ])(
     "is null for what may write a file, or hide what the run reads: %j",
     (hiding) => {
@@ -123,6 +135,10 @@ describe("CompileFlags.preprocessing", () => {
     [["-ccc-install-dir", "bin"]],
     [["-gcc-toolchain", "/opt"]],
     [["-no-integrated-cpp"]],
+    [["-fcompare-debug"]],
+    [["-fcompare-debug=-gtoggle"]],
+    [["-module-dependency-dir", "deps"]],
+    [["-gen-cdb-fragment-path", "fragments"]],
   ])(
     "is null for what runs or loads a program of the build's choosing: %j",
     (running) => {
@@ -141,6 +157,9 @@ describe("CompileFlags.preprocessing", () => {
     [["--serialize-diagnostics", "main.dia"]],
     [["--version"]],
     [["-T", "link.ld"]],
+    [["-fcallgraph-info=su"]],
+    [["-fopt-info=notes.txt"]],
+    [["-O9"]],
     [["-"]],
     [[""]],
   ])(

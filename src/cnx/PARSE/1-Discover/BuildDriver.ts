@@ -13,35 +13,43 @@ import CompilerCounterpart from "../../utils/CompilerCounterpart";
  * installs beside it. A file the build compiles with any other compiler is
  * read with none, and the reader then says nothing of the build. A compile
  * database cannot make the reader run a program by naming it.
+ *
+ * Each path is made absolute, from the directory it is relative to: the
+ * build's from its command's, the run's from the run's. The reader runs a
+ * file's compiler from that file's directory, so a relative path would name
+ * another program for each file.
  */
 class BuildDriver {
   /**
-   * The trusted compiler `command`'s own driver is, spelled as the run
-   * spells it, or null: the run's own spelling, which the run already
-   * runs, or a name that resolves to the same compiler. Each name is
-   * resolved without running anything.
+   * The trusted compiler `command`'s own driver is, or null: the run's
+   * compiler, from `runDirectory`, or its counterpart, a path made absolute.
+   * Each name is resolved without running anything.
    */
   static of(
     command: ICompileCommand,
     configured: string | null,
     environment: TEnvironment,
     fs: IFileSystem,
+    runDirectory: string,
   ): string | null {
     const own = command.arguments[0];
     if (configured === null || own === undefined || own === "") return null;
-    const spelled = BuildDriver.isBare(own)
-      ? own
-      : resolve(command.directory, own);
+    const spelled = BuildDriver.located(own, command.directory);
     const counterpart = CompilerCounterpart.of(configured);
     const trusted =
       counterpart === null ? [configured] : [configured, counterpart];
     return (
-      trusted.find(
-        (driver) =>
-          own === driver ||
+      trusted
+        .map((driver) => BuildDriver.located(driver, runDirectory))
+        .find((driver) =>
           BuildDriver.denotes(spelled, driver, environment, fs),
-      ) ?? null
+        ) ?? null
     );
+  }
+
+  /** `name` as `directory` reaches it: a bare name as it is, a path made absolute */
+  private static located(name: string, directory: string): string {
+    return BuildDriver.isBare(name) ? name : resolve(directory, name);
   }
 
   /**

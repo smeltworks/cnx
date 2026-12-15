@@ -509,7 +509,13 @@ class Discover {
       .map((command) => ({
         ...command,
         text: this._textOf(command.file),
-        driver: BuildDriver.of(command, configured, process.env, this.fs),
+        driver: BuildDriver.of(
+          command,
+          configured,
+          process.env,
+          this.fs,
+          process.cwd(),
+        ),
       }));
   }
 

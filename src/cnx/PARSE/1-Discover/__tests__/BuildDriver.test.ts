@@ -31,13 +31,16 @@ const command = (driver: string) => ({
 
 const ON_PATH = { PATH: "/usr/bin" };
 
+/** The directory the run is started from */
+const RUN = "/run";
+
 describe("BuildDriver.of", () => {
   it("is the run's compiler when the build names it, however it spells it", () => {
     const fs = fsWith(["/usr/bin/gcc"]);
-    expect(BuildDriver.of(command("gcc"), "gcc", ON_PATH, fs)).toBe("gcc");
-    expect(BuildDriver.of(command("/usr/bin/gcc"), "gcc", ON_PATH, fs)).toBe(
-      "gcc",
-    );
+    expect(BuildDriver.of(command("gcc"), "gcc", ON_PATH, fs, RUN)).toBe("gcc");
+    expect(
+      BuildDriver.of(command("/usr/bin/gcc"), "gcc", ON_PATH, fs, RUN),
+    ).toBe("gcc");
   });
 
   it("is the run's counterpart for a file the build compiles with it", () => {
@@ -51,6 +54,7 @@ describe("BuildDriver.of", () => {
         "/opt/x/bin/xtensa-elf-g++",
         {},
         fs,
+        RUN,
       ),
     ).toBe("/opt/x/bin/xtensa-elf-gcc");
   });
@@ -63,14 +67,23 @@ describe("BuildDriver.of", () => {
         "/opt/x/bin/xtensa-elf-g++",
         ON_PATH,
         fs,
+        RUN,
       ),
     ).toBe("/opt/x/bin/xtensa-elf-g++");
   });
 
-  it("is the run's compiler for the spelling the run runs, a relative one included", () => {
+  it("is the run's compiler, made absolute, for a relative path that reaches it from the command's directory and the run's", () => {
+    const fs = fsWith(["/proj/tools/cc"]);
     expect(
-      BuildDriver.of(command("./tools/cc"), "./tools/cc", ON_PATH, fsWith([])),
-    ).toBe("./tools/cc");
+      BuildDriver.of(command("./tools/cc"), "./tools/cc", ON_PATH, fs, "/proj"),
+    ).toBe("/proj/tools/cc");
+  });
+
+  it("is null for a relative path that reaches another file from the command's directory than from the run's", () => {
+    const fs = fsWith(["/proj/tools/cc", "/run/tools/cc"]);
+    expect(
+      BuildDriver.of(command("./tools/cc"), "./tools/cc", ON_PATH, fs, RUN),
+    ).toBeNull();
   });
 
   it("is the run's compiler for a relative path that reaches it from the command's directory", () => {
@@ -81,6 +94,7 @@ describe("BuildDriver.of", () => {
         "/opt/x/bin/xtensa-elf-g++",
         {},
         fs,
+        RUN,
       ),
     ).toBe("/opt/x/bin/xtensa-elf-g++");
   });
@@ -90,40 +104,43 @@ describe("BuildDriver.of", () => {
       "/usr/bin/c++": "/usr/bin/g++-13",
       "/usr/bin/g++": "/usr/bin/g++-13",
     });
-    expect(BuildDriver.of(command("c++"), "g++", ON_PATH, fs)).toBe("g++");
+    expect(BuildDriver.of(command("c++"), "g++", ON_PATH, fs, RUN)).toBe("g++");
   });
 
   it("is null for a compiler the build names by a path the run does not run", () => {
     const fs = fsWith(["/usr/bin/gcc", "/proj/evil-gcc"]);
     expect(
-      BuildDriver.of(command("./evil-gcc"), "gcc", ON_PATH, fs),
+      BuildDriver.of(command("./evil-gcc"), "gcc", ON_PATH, fs, RUN),
     ).toBeNull();
     expect(
-      BuildDriver.of(command("/proj/evil-gcc"), "gcc", ON_PATH, fs),
+      BuildDriver.of(command("/proj/evil-gcc"), "gcc", ON_PATH, fs, RUN),
     ).toBeNull();
   });
 
   it("is null for a path that names the run's compiler's file name elsewhere", () => {
     const fs = fsWith(["/usr/bin/gcc", "/proj/bin/gcc"]);
-    expect(BuildDriver.of(command("bin/gcc"), "gcc", ON_PATH, fs)).toBeNull();
+    expect(
+      BuildDriver.of(command("bin/gcc"), "gcc", ON_PATH, fs, RUN),
+    ).toBeNull();
   });
 
   it("is null for a bare name PATH holds as another compiler than the run's", () => {
     const fs = fsWith(["/usr/bin/clang", "/opt/x/bin/clang"]);
     expect(
-      BuildDriver.of(command("clang"), "/opt/x/bin/clang", ON_PATH, fs),
+      BuildDriver.of(command("clang"), "/opt/x/bin/clang", ON_PATH, fs, RUN),
     ).toBeNull();
   });
 
   it("is null for a run with no compiler, or a command with none", () => {
     const fs = fsWith(["/usr/bin/gcc"]);
-    expect(BuildDriver.of(command("gcc"), null, ON_PATH, fs)).toBeNull();
+    expect(BuildDriver.of(command("gcc"), null, ON_PATH, fs, RUN)).toBeNull();
     expect(
       BuildDriver.of(
         { file: "/proj/main.c", directory: "/proj", arguments: [] },
         "gcc",
         ON_PATH,
         fs,
+        RUN,
       ),
     ).toBeNull();
   });

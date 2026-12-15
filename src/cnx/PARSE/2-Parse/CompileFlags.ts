@@ -45,6 +45,9 @@ const LEFT_OUT_PREFIXES = [
   "-fdiagnostics-",
   "-fcrash-diagnostics",
   "-fdump-",
+  "-fdeps-",
+  "-fproc-stat-report",
+  "-fsave-optimization-record",
   "-ftime-trace",
   "-print-",
   "-L",
@@ -53,6 +56,16 @@ const LEFT_OUT_PREFIXES = [
 
 /** GCC's `-d` dumps of the macros and includes, `-dM` printing them alone */
 const DUMP = /^-d(?:D|I|M|N|U)+$/;
+
+/**
+ * The debugging options, which set no macro, and with which `-g3` makes
+ * `-E` print the macros' definitions as well
+ */
+const DEBUG =
+  /^-g(?:[0-3]|gdb[0-3]?|dwarf(?:-[2-5])?|z(?:=[a-z]+)?|split-dwarf|(?:no-)?column-info|line-tables-only|(?:no-)?record-gcc-switches|strict-dwarf|pubnames)?$/;
+
+/** The optimization levels, which set `__OPTIMIZE__` and its kin */
+const OPTIMIZATION = /^-O(?:[0-3sgz]|fast)?$/;
 
 /** What names a file the run writes, or a name only such a file uses, its operand next */
 const LEFT_OUT_WITH_OPERAND = new Set([
@@ -67,12 +80,14 @@ const LEFT_OUT_WITH_OPERAND = new Set([
 ]);
 
 /**
- * What runs or loads a program of the build's choosing: another
- * directory's compiler passes (`-B`), a wrapper, a specs file, a plugin,
- * a module mapper, an option handed past the driver (`-Xclang`, `-mllvm`),
- * another toolchain. A file whose command holds one is not read.
+ * What runs or loads a program of the build's choosing, or writes into a
+ * directory it names: another directory's compiler passes (`-B`), a
+ * wrapper, a specs file, a plugin, modules and their mapper, an option
+ * handed past the driver (`-Xclang`, `-mllvm`), another toolchain, a
+ * second compilation (`-fcompare-debug`), clang's module dependency
+ * directory. A file whose command holds one is not read.
  */
-const RUNS_ANOTHER = [
+const NOT_READ = [
   "-B",
   "-wrapper",
   "-specs",
@@ -86,6 +101,8 @@ const RUNS_ANOTHER = [
   "-gcc-toolchain",
   "-no-integrated-cpp",
   "-load",
+  "-fcompare-debug",
+  "-module",
 ];
 
 /**
@@ -111,11 +128,11 @@ const KEPT = new Set([
 
 /**
  * What it keeps by how it starts: where headers are found, which macros
- * are defined, the language and its standard, and the target,
- * optimization, debugging, warning and code options, which set the macros
- * a file's `#if`s read. A long option is kept only by its whole name: GCC
- * takes any unambiguous abbreviation of one (`--write-dep` writes a
- * dependency file), so no list of the ones to leave out is whole.
+ * are defined, the language and its standard, and the target, warning and
+ * code options, which set the macros a file's `#if`s read. A long option
+ * is kept only by its whole name: GCC takes any unambiguous abbreviation
+ * of one (`--write-dep` writes a dependency file), so no list of the ones
+ * to leave out is whole.
  */
 const KEPT_PREFIXES = [
   "-I",
@@ -134,8 +151,6 @@ const KEPT_PREFIXES = [
   "-std=",
   "-stdlib=",
   "-x",
-  "-O",
-  "-g",
   "-W",
   "-m",
   "-f",
@@ -144,6 +159,42 @@ const KEPT_PREFIXES = [
   "--target=",
   "--param",
 ];
+
+/**
+ * The code options that take a value which it keeps, each named without
+ * its `-f`: the ones that set a macro, the language, or what `__FILE__`
+ * spells. Any other code option with a value may name a file to write
+ * (`-fdeps-file=`, `-fdump-go-spec=`), so it leaves the file unread.
+ */
+const VALUE_OPTIONS = new Set([
+  "abi-version",
+  "aligned-new",
+  "cf-protection",
+  "constexpr-depth",
+  "constexpr-loop-limit",
+  "constexpr-ops-limit",
+  "constexpr-steps",
+  "debug-prefix-map",
+  "excess-precision",
+  "exec-charset",
+  "file-prefix-map",
+  "gnuc-version",
+  "input-charset",
+  "macro-prefix-map",
+  "max-errors",
+  "message-length",
+  "ms-compatibility-version",
+  "no-sanitize",
+  "pack-struct",
+  "permitted-flt-eval-methods",
+  "sanitize",
+  "strong-eval-order",
+  "tabstop",
+  "template-depth",
+  "trivial-auto-var-init",
+  "visibility",
+  "wide-exec-charset",
+]);
 
 /** What it keeps with its operand when that operand is the next argument */
 const KEPT_WITH_OPERAND = new Set([
@@ -199,7 +250,8 @@ class CompileFlags {
       kept.push(arg);
       if (!KEPT_WITH_OPERAND.has(arg)) continue;
       const operand = args[index + 1];
-      const passed = arg !== "-Xpreprocessor" || CompileFlags.passable(operand);
+      const passed =
+        arg !== "-Xpreprocessor" || CompileFlags.passableAlone(operand);
       if (operand === undefined || !passed) return null;
       kept.push(operand);
       index++;
@@ -212,39 +264,73 @@ class CompileFlags {
     // A response file's arguments are not read from it
     if (arg === "" || arg.startsWith("@")) return "not read";
     if (!arg.startsWith("-")) return "kept";
-    if (LEFT_OUT.has(arg) || DUMP.test(arg) || LEFT_OUT_WITH_OPERAND.has(arg)) {
-      return "left out";
-    }
-    if (RUNS_ANOTHER.some((prefix) => arg.startsWith(prefix))) {
-      return "not read";
-    }
+    if (NOT_READ.some((prefix) => arg.startsWith(prefix))) return "not read";
+    if (CompileFlags.isLeftOut(arg)) return "left out";
     if (arg.startsWith("-Wp,")) {
-      return CompileFlags.passable(arg.slice("-Wp,".length))
+      return CompileFlags.passableList(arg.slice("-Wp,".length))
         ? "kept"
         : "not read";
     }
-    if (LEFT_OUT_PREFIXES.some((prefix) => arg.startsWith(prefix))) {
-      return "left out";
+    return CompileFlags.isKept(arg) ? "kept" : "not read";
+  }
+
+  /** Whether a run leaves `arg` out */
+  private static isLeftOut(arg: string): boolean {
+    return (
+      LEFT_OUT.has(arg) ||
+      LEFT_OUT_WITH_OPERAND.has(arg) ||
+      DUMP.test(arg) ||
+      DEBUG.test(arg) ||
+      LEFT_OUT_PREFIXES.some((prefix) => arg.startsWith(prefix))
+    );
+  }
+
+  /** Whether a run keeps `arg`, which it does not leave out */
+  private static isKept(arg: string): boolean {
+    if (KEPT.has(arg) || KEPT_WITH_OPERAND.has(arg) || OPTIMIZATION.test(arg)) {
+      return true;
     }
-    if (KEPT.has(arg) || KEPT_WITH_OPERAND.has(arg)) return "kept";
-    return KEPT_PREFIXES.some((prefix) => arg.startsWith(prefix))
-      ? "kept"
-      : "not read";
+    const value = arg.indexOf("=");
+    if (arg.startsWith("-f") && value > 0) {
+      return VALUE_OPTIONS.has(arg.slice("-f".length, value));
+    }
+    return KEPT_PREFIXES.some((prefix) => arg.startsWith(prefix));
+  }
+
+  /**
+   * Whether `option`, handed on to the preprocessor alone as
+   * `-Xpreprocessor` does, may be: an option a run keeps, with any operand
+   * in the same argument, since the preprocessor would take its next
+   * argument for one
+   */
+  private static passableAlone(option: string | undefined): boolean {
+    return (
+      option?.startsWith("-") === true &&
+      !KEPT_WITH_OPERAND.has(option) &&
+      CompileFlags.useOf(option) === "kept"
+    );
   }
 
   /**
    * Whether `options`, handed on to the preprocessor comma-separated as
-   * `-Wp,` takes them, may be: each one a run keeps, or the operand of the
-   * one before it, since none can be taken out of the list
+   * `-Wp,` hands them, may be: read in order as the preprocessor reads
+   * them, each an option a run keeps, one that takes an operand followed by
+   * it. An operand that starts with `-` is not taken for one, since none
+   * can be taken out of the list.
    */
-  private static passable(options: string | undefined): boolean {
-    if (options === undefined) return false;
+  private static passableList(options: string): boolean {
     const passed = options.split(",");
-    return passed.every(
-      (option, index) =>
-        CompileFlags.useOf(option) === "kept" ||
-        (index > 0 && KEPT_WITH_OPERAND.has(passed[index - 1])),
-    );
+    for (let index = 0; index < passed.length; index++) {
+      const option = passed[index];
+      if (option !== "-Xpreprocessor" && KEPT_WITH_OPERAND.has(option)) {
+        index++;
+        const operand = passed[index];
+        if (operand === undefined || operand.startsWith("-")) return false;
+      } else if (!CompileFlags.passableAlone(option)) {
+        return false;
+      }
+    }
+    return true;
   }
 }
 
