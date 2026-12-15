@@ -5,14 +5,15 @@ import type ICompilationToken from "./types/ICompilationToken";
 const LINE_MARKER = /^[ \t]*#[ \t]*(?:line[ \t]+)?\d+[ \t]+"((?:[^"\\]|\\.)*)"/;
 
 /**
- * One token at a time: a directive line, a raw string (before the name that
- * is its prefix), a string or character literal, a number, a name, or a
- * punctuator. `::` and `->` are one punctuator each, since a name after one
+ * One token at a time: a directive line, a comment, a raw string (before
+ * the name that is its prefix), a string or character literal, a number, a
+ * name, or a punctuator. `::` and `->` are one punctuator each, since a name after one
  * is no name of its own.
  */
 const TOKEN = new RegExp(
   [
     String.raw`^[ \t]*#[^\n]*`,
+    String.raw`/\*[\s\S]*?\*/|//[^\n]*`,
     CTokenSource.RAW_STRING_LITERAL,
     String.raw`(?:u8|[uUL])?` + CTokenSource.STRING_LITERAL,
     String.raw`[uUL]?` + CTokenSource.CHARACTER_CONSTANT,
@@ -29,6 +30,11 @@ const TOKEN = new RegExp(
  * with the file its line markers say it comes from
  */
 class CompilationTokens {
+  /** True when `content` starts as a preprocessing run's output does: with a line marker */
+  static isPreprocessed(content: string): boolean {
+    return LINE_MARKER.test(content.trimStart());
+  }
+
   /** `content`, preprocessed with line markers, as tokens; `file` until a marker names one */
   static of(content: string, file: string): ICompilationToken[] {
     const tokens: ICompilationToken[] = [];
@@ -40,7 +46,8 @@ class CompilationTokens {
         current = marker[1];
         continue;
       }
-      if (text.trimStart().startsWith("#")) continue; // `#pragma`, `#ident`
+      // `#pragma`, `#ident`, or a comment a run asked to keep
+      if (/^\s*#|^\/[/*]/.test(text)) continue;
       tokens.push({ text, name: /^[A-Za-z_$]/.test(text), file: current });
     }
     return tokens;

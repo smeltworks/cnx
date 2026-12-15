@@ -44,6 +44,28 @@ describe("CompileFlags.preprocessing", () => {
     [["-M", "-MM", "-MG"]],
     [["-S", "-E", "-fsyntax-only", "-###"]],
     [["-save-temps", "-save-temps=obj"]],
+    [["-C", "-CC", "-P", "-fdirectives-only"]],
+    [["-dM", "-dD", "-dI", "-dN", "-dU", "-dDI"]],
+    [["-dumpversion", "-dumpfullversion", "-dumpmachine", "-dumpspecs"]],
+    [["--version", "--help", "--help=warnings", "-print-search-dirs"]],
+    [["-dumpbase", "main", "-dumpbase-ext", ".c", "-dumpdir", "out/"]],
+    [["-fdiagnostics-format=sarif-file", "-fdiagnostics-format=json-file"]],
+    [["-fdiagnostics-color=always", "-fcrash-diagnostics-dir=crash"]],
+    [["-MJ", "entry.json", "-MJentry.json"]],
+    [
+      [
+        "--serialize-diagnostics",
+        "main.dia",
+        "--serialize-diagnostics=main.dia",
+      ],
+    ],
+    [
+      [
+        "-ftime-trace",
+        "-ftime-trace=trace.json",
+        "-ftime-trace-granularity=50",
+      ],
+    ],
   ])(
     "drops what sets the run's mode or names a file it writes: %j",
     (dropped) => {
@@ -58,6 +80,10 @@ describe("CompileFlags.preprocessing", () => {
     [["-Wp,-MD,main.d"]],
     [["-Wp,-DDEBUG,-MMD,main.d"]],
     [["-Xpreprocessor", "-MD"]],
+    [["-Wp,-C"]],
+    [["-Wp,-DDEBUG,-dM"]],
+    [["-Xpreprocessor", "-P"]],
+    [["-Xpreprocessor", "-fdirectives-only"]],
   ])(
     "is null for what may write a file, or hide what the run reads: %j",
     (hiding) => {

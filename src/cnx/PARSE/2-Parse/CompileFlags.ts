@@ -1,26 +1,82 @@
 import type ICompileCommand from "../1-Discover/types/ICompileCommand";
 
-/** What decides a run's mode: preprocessing is asked for by `-E` alone */
-const MODES = new Set(["-c", "-S", "-E", "-fsyntax-only", "-###"]);
+/**
+ * What a preprocessing run leaves out by name: what sets the run's mode,
+ * writes a dependency file, or shapes what `-E` prints and nothing a compile
+ * reads -- comments kept, line markers left out, macros left unexpanded, a
+ * version printed instead
+ */
+const LEFT_OUT = new Set([
+  "-c",
+  "-S",
+  "-E",
+  "-fsyntax-only",
+  "-###",
+  "-M",
+  "-MM",
+  "-MD",
+  "-MMD",
+  "-MP",
+  "-MG",
+  "-C",
+  "-CC",
+  "-P",
+  "-fdirectives-only",
+  "-dumpversion",
+  "-dumpfullversion",
+  "-dumpmachine",
+  "-dumpspecs",
+  "--version",
+]);
 
-/** What writes a dependency file beside the run's output */
-const DEPENDENCY_OUTPUTS = new Set(["-M", "-MM", "-MD", "-MMD", "-MP", "-MG"]);
+/**
+ * What it leaves out by how it starts: a file named in the same argument,
+ * diagnostics written to a file, a time trace, a temporary kept, or what
+ * prints something else than the file
+ */
+const LEFT_OUT_PREFIXES = [
+  "-o",
+  "-MF",
+  "-MT",
+  "-MQ",
+  "-MJ",
+  "--serialize-diagnostics=",
+  "-save-temps",
+  "-fdiagnostics-",
+  "-fcrash-diagnostics",
+  "-ftime-trace",
+  "-print-",
+  "--help",
+];
 
-/** What names a file the run writes, or a dependency file's target, with its operand */
-const WITH_OPERAND = ["-o", "-MF", "-MT", "-MQ"];
+/** GCC's `-d` dumps of the macros and includes, `-dM` printing them alone */
+const DUMP = /^-d[DIMNU]+$/;
+
+/** What names a file the run writes, or a name only such a file uses, its operand next */
+const WITH_OPERAND = new Set([
+  "-o",
+  "-MF",
+  "-MT",
+  "-MQ",
+  "-MJ",
+  "--serialize-diagnostics",
+  "-dumpbase",
+  "-dumpbase-ext",
+  "-dumpdir",
+]);
 
 /**
  * ADR-015: a compile command's arguments for preprocessing its file as the
  * build does, run from its directory so each relative path means what it
- * means to the build. Every argument is kept but what sets the run's mode or
- * names a file it writes.
+ * means to the build. Every argument is kept but what sets the run's mode,
+ * shapes what it prints, or names a file it writes.
  */
 class CompileFlags {
   /**
-   * `command`'s arguments, its compiler's and its file's aside, for a run
-   * that preprocesses it to standard output; null when one may write a file
-   * or hide what the run reads: a response file, or a dependency file asked
-   * for through `-Wp,` or `-Xpreprocessor`
+   * `command`'s arguments, its compiler's aside, for a run that preprocesses
+   * its file to standard output; null when one may write a file or change
+   * what the run prints and cannot be taken out: a response file, or such an
+   * option passed on through `-Wp,` or `-Xpreprocessor`
    */
   static preprocessing(command: ICompileCommand): string[] | null {
     const kept: string[] = [];
@@ -28,41 +84,36 @@ class CompileFlags {
     for (let index = 1; index < args.length; index++) {
       const arg = args[index];
       if (CompileFlags.hidesWhatItDoes(arg, args[index - 1])) return null;
-      const operand = WITH_OPERAND.find((flag) => arg.startsWith(flag));
-      if (operand !== undefined) {
-        // `-o out` names its file next; `-oout` in the same argument
-        if (arg === operand) index++;
-        continue;
-      }
-      if (
-        MODES.has(arg) ||
-        DEPENDENCY_OUTPUTS.has(arg) ||
-        arg.startsWith("-save-temps")
-      ) {
-        continue;
-      }
-      kept.push(arg);
+      if (WITH_OPERAND.has(arg)) index++;
+      else if (!CompileFlags.isLeftOut(arg)) kept.push(arg);
     }
     return kept;
   }
 
+  private static isLeftOut(arg: string): boolean {
+    return (
+      LEFT_OUT.has(arg) ||
+      DUMP.test(arg) ||
+      LEFT_OUT_PREFIXES.some((prefix) => arg.startsWith(prefix))
+    );
+  }
+
   /**
    * True for an argument whose effect is not read from it: a response
-   * file's arguments, or a preprocessor option passed on that may write a
-   * dependency file
+   * file's arguments, or an option passed on to the preprocessor that a
+   * run would leave out
    */
   private static hidesWhatItDoes(
     arg: string,
     before: string | undefined,
   ): boolean {
     if (arg.startsWith("@")) return true;
-    if (arg.startsWith("-Wp,")) {
-      return arg
-        .slice("-Wp,".length)
-        .split(",")
-        .some((option) => option.startsWith("-M"));
-    }
-    return before === "-Xpreprocessor" && arg.startsWith("-M");
+    let passed: string[] = [];
+    if (arg.startsWith("-Wp,")) passed = arg.slice("-Wp,".length).split(",");
+    else if (before === "-Xpreprocessor") passed = [arg];
+    return passed.some(
+      (option) => WITH_OPERAND.has(option) || CompileFlags.isLeftOut(option),
+    );
   }
 }
 

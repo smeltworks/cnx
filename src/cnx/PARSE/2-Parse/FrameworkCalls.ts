@@ -101,6 +101,8 @@ class FrameworkCalls {
     if (content === "") {
       return { callers: [], unfollowed: [...this.namesIn(source.text)] };
     }
+    // What a run prints in place of the file is not what the build reads
+    if (!CompilationTokens.isPreprocessed(content)) return null;
     if (!this.mention.test(content)) return FrameworkCalls.NONE;
     return FrameworkCallScan.of(
       CompilationTokens.of(content, source.file),

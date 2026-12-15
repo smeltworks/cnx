@@ -32,6 +32,30 @@ describe("CompilationTokens.of", () => {
     expect(texts(content)).toEqual(expected);
   });
 
+  it("skips a comment a run kept, whatever it holds", () => {
+    expect(texts("/* setup(); */ loop(); // stop();\nend")).toEqual([
+      "loop",
+      "(",
+      ")",
+      ";",
+      "end",
+    ]);
+  });
+
+  it("reads a comment's opener inside a string as the string's", () => {
+    expect(texts('"a /* b" c')).toEqual(['"a /* b"', "c"]);
+  });
+
+  it.each([
+    ['# 0 "main.c"\nint a;', true],
+    ['\n# 1 "main.c" 1\nint a;', true],
+    ["#define A 1\n", false],
+    ["13.3.0\n", false],
+    ["int a;\n", false],
+  ])("reads %j as a run's output: %s", (content, expected) => {
+    expect(CompilationTokens.isPreprocessed(content)).toBe(expected);
+  });
+
   it("marks names, and nothing else", () => {
     expect(
       CompilationTokens.of('setup ( "loop" ) 3', "main.c").map(

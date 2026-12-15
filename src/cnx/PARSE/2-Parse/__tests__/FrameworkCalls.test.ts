@@ -139,6 +139,21 @@ describe("FrameworkCalls.read", () => {
     ).toBe(FrameworkCalls.NONE);
   });
 
+  it("says nothing when a run prints something else than the file", async () => {
+    const host = services({
+      "main.cpp": preprocessed("main", "int main() { setup(); }"),
+      "macros.cpp": { preprocessed: "#define SETUP setup\n" },
+    });
+
+    expect(
+      await FrameworkCalls.read(
+        [source("main"), source("macros")],
+        NAMES,
+        host.services,
+      ),
+    ).toBe(FrameworkCalls.NONE);
+  });
+
   it("says nothing when a file's command hides what it reads", async () => {
     const host = services({
       "main.cpp": preprocessed("main", "int main() { setup(); }"),
