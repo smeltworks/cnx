@@ -75,12 +75,7 @@ class CArgumentAddress {
     }
     return (
       queries.isKnownStruct(argType) ||
-      CArgumentAddress.parameterTakesAddress(
-        param.baseType,
-        argType,
-        facts.isObject,
-        queries,
-      )
+      CArgumentAddress.parameterTakesAddress(param.baseType, argType, queries)
     );
   }
 
@@ -97,7 +92,6 @@ class CArgumentAddress {
   private static parameterTakesAddress(
     paramType: string,
     argType: string,
-    isObject: boolean,
     queries: TTypeQueries,
   ): boolean {
     const pointee = CPointerParameter.pointee(paramType);
@@ -106,11 +100,11 @@ class CArgumentAddress {
       queries.isFloatType(argType) ||
       ParameterByValue.isKnownPrimitiveType(argType)
     ) {
-      return isObject && CNX_TO_C_TYPE_MAP[argType] === pointee;
+      return CNX_TO_C_TYPE_MAP[argType] === pointee;
     }
     // A header's `size_t`, which cnx does not fix a width for
     if (argType in C_TYPE_WIDTH) {
-      return isObject && CPointerParameter.unqualified(argType) === pointee;
+      return CPointerParameter.unqualified(argType) === pointee;
     }
     return CPointerParameter.takesAddressOf(paramType, argType, 0);
   }
