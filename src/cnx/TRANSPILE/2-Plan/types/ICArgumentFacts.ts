@@ -11,15 +11,14 @@ interface ICArgumentFacts {
   readonly promotedHandle: boolean;
   /** Its type, or null when nothing names one */
   readonly argType: string | null;
+  /**
+   * How C spells its type (`CPointerParameter.valueType`): what 2.1's E0895
+   * and E0970 compare with the pointee, a header's `size_t` included. Null
+   * when it has no one type.
+   */
+  readonly argCType: string | null;
   /** The declared type of the variable it names, when it names one */
   readonly declared: TTypeInfo | undefined;
-  /**
-   * #1978: an object C can take the address of -- a variable, a field, an
-   * element or a header's variable (`MutArgument.isWritable`), the one answer
-   * 2.1's E0969 and E0895 read. A call's or an operator's result, a bit or a
-   * bitmap's field has none.
-   */
-  readonly isObject: boolean;
   /** A whole array, which C decays to a pointer to its first element */
   readonly isArray: boolean;
   /** ADR-030: one element of an array of handles, already a pointer */

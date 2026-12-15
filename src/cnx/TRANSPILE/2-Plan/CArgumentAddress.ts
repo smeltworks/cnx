@@ -2,9 +2,7 @@ import type IArgumentPassing from "./types/IArgumentPassing";
 import type ICArgumentFacts from "./types/ICArgumentFacts";
 import type IPlanQueries from "./types/IPlanQueries";
 import type TCArgumentForm from "./types/TCArgumentForm";
-import C_TYPE_WIDTH from "./types/C_TYPE_WIDTH";
 import CPointerParameter from "../../utils/CPointerParameter";
-import CNX_TO_C_TYPE_MAP from "../../utils/constants/TypeMappings";
 import ParameterByValue from "../../utils/ParameterByValue";
 
 type TTypeQueries = Pick<
@@ -55,9 +53,9 @@ class CArgumentAddress {
     queries: TTypeQueries,
   ): boolean {
     const argType = facts.argType;
-    // Only an object has an address; 2.1's E0970 rejects any other value a
+    // Only an object has an address: 2.1's E0970 rejects any other value a
     // parameter would take the address of (#1978)
-    if (!facts.isObject || argType === null) return false;
+    if (argType === null) return false;
     if (param.isArray || facts.isArray) return false;
     const valueDepth = CArgumentAddress.valueDepth(
       argType,
@@ -75,7 +73,12 @@ class CArgumentAddress {
     }
     return (
       queries.isKnownStruct(argType) ||
-      CArgumentAddress.parameterTakesAddress(param.baseType, argType, queries)
+      CArgumentAddress.parameterTakesAddress(
+        param.baseType,
+        argType,
+        facts.argCType,
+        queries,
+      )
     );
   }
 
@@ -86,25 +89,22 @@ class CArgumentAddress {
    * uint8_t*); a scalar object of the pointee's type -- a variable, a field,
    * an element, a header's variable -- is passed by its address (#1978:
    * `const u8 b` to `const uint8_t*` was `b`, a pointer made from an
-   * integer). A typedef'd pointer type matches: `handle_t` takes `&` for a
-   * `handle_t*`.
+   * integer), compared as C spells its type, so a header's `size_t` takes
+   * `&` for a `size_t*` and a `u64` does not. A typedef'd pointer type
+   * matches: `handle_t` takes `&` for a `handle_t*`.
    */
   private static parameterTakesAddress(
     paramType: string,
     argType: string,
+    argCType: string | null,
     queries: TTypeQueries,
   ): boolean {
-    const pointee = CPointerParameter.pointee(paramType);
     if (
       queries.isIntegerType(argType) ||
       queries.isFloatType(argType) ||
       ParameterByValue.isKnownPrimitiveType(argType)
     ) {
-      return CNX_TO_C_TYPE_MAP[argType] === pointee;
-    }
-    // A header's `size_t`, which cnx does not fix a width for
-    if (argType in C_TYPE_WIDTH) {
-      return CPointerParameter.unqualified(argType) === pointee;
+      return argCType === CPointerParameter.pointee(paramType);
     }
     return CPointerParameter.takesAddressOf(paramType, argType, 0);
   }

@@ -1,6 +1,8 @@
 import type ICParameterInfo from "../types/symbols/c/ICParameterInfo";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
+import type IOperandType from "../types/IOperandType";
+import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 
 /** One spelling of a C type on its typedef chain */
 interface ITypeSpelling {
@@ -17,6 +19,15 @@ interface ITypeSpelling {
  * render's address-of read the one answer.
  */
 class CPointerParameter {
+  /**
+   * The C type of a value an argument hands over, as the pointee is compared
+   * with it: a header's spelling of a type whose width cnx does not fix
+   * (`size_t`), or cnx's type as C writes it (`u8` is `uint8_t`)
+   */
+  static valueType(typed: IOperandType, typeName: string): string {
+    return typed.cType ?? CNX_TO_C_TYPE_MAP[typeName] ?? typeName;
+  }
+
   /**
    * What a parameter of exactly one pointer points to, without qualifiers:
    * `const uint8_t*` is `uint8_t`. Null for anything else.

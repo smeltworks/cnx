@@ -3,6 +3,7 @@ import CArgumentAddress from "../../../../../2-Plan/CArgumentAddress";
 import type ICArgumentFacts from "../../../../../2-Plan/types/ICArgumentFacts";
 import type ICallArgumentFacts from "../../../../../2-Plan/types/ICallArgumentFacts";
 import ForeignTypeFacts from "../../../../../../utils/ForeignTypeFacts";
+import CNX_TO_C_TYPE_MAP from "../../../../../../utils/constants/TypeMappings";
 import type TParameterInfo from "../../../../../../types/TParameterInfo";
 import TestSymbolTable from "../../../../../__tests__/TestSymbolTable";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -94,9 +95,6 @@ function planArguments(
   });
 }
 
-/** A name, then fields and elements: what a mock argument's text names */
-const OBJECT_PATH = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\[[^\]]+\])*$/;
-
 /** The facts `FilePlanner.cArgumentForm` gathers, read off the case's stubs */
 function cArgumentFacts(
   orchestrator: IArgumentPlannerStub,
@@ -113,19 +111,19 @@ function cArgumentFacts(
   const bracket = text.indexOf("[");
   const array =
     bracket > 0 ? declaredTypes.get(text.slice(0, bracket)) : undefined;
+  const argType =
+    orchestrator.getExpressionType(expression) ??
+    declared?.baseType ??
+    (foreign?.kind === "variable" && !foreign.isArray ? foreign.type : null);
   return {
     param,
     filledByFormat: false,
     promotedHandle:
       orchestrator.getParameter(expression)?.forcePointerSemantics ?? false,
-    argType:
-      orchestrator.getExpressionType(expression) ??
-      declared?.baseType ??
-      (foreign?.kind === "variable" && !foreign.isArray ? foreign.type : null),
+    argType,
+    // `CPointerParameter.valueType`: no stub here spells a header's `size_t`
+    argCType: argType === null ? null : (CNX_TO_C_TYPE_MAP[argType] ?? argType),
     declared,
-    // #1978: `MutArgument.isWritable` reads the parse tree; a mock carries
-    // only text, so a name, a field or an element path is the object here
-    isObject: OBJECT_PATH.test(text),
     // `OperandTyper.decaysToPointer`: a declared array decays by itself
     isArray:
       orchestrator.isArrayExpression(expression) || declared?.isArray === true,

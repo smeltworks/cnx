@@ -14,9 +14,13 @@ const queries = {
   isFloatType: (name: string) => name === "f32" || name === "f64",
 };
 
-/** One argument's facts: an object of `argType` for a `paramType` */
+/**
+ * One argument's facts: an object of `argType`, which C spells `argCType`,
+ * for a `paramType`
+ */
 function facts(
   argType: string | null,
+  argCType: string | null,
   paramType: string | null,
   overrides: Partial<ICArgumentFacts> = {},
 ): ICArgumentFacts {
@@ -28,8 +32,8 @@ function facts(
     filledByFormat: false,
     promotedHandle: false,
     argType,
+    argCType,
     declared: undefined,
-    isObject: true,
     isArray: false,
     isHandleArrayElement: false,
     isHandleField: false,
@@ -40,56 +44,52 @@ function facts(
 
 describe("CArgumentAddress.formOf", () => {
   it.each([
-    ["a cnx scalar", "u32", "uint32_t*"],
-    ["a header's scalar the target sizes", "size_t", "size_t*"],
-    ["a struct", "CPoint", "CPoint*"],
-  ])("passes %s object by its address", (_kind, argType, paramType) => {
-    expect(CArgumentAddress.formOf(facts(argType, paramType), queries)).toBe(
-      "address-of",
-    );
-  });
+    ["a cnx scalar", "u32", "uint32_t", "uint32_t*"],
+    ["a header's scalar the target sizes", "u64", "size_t", "size_t*"],
+    ["a struct", "CPoint", "CPoint", "CPoint*"],
+  ])(
+    "passes %s object by its address",
+    (_kind, argType, argCType, paramType) => {
+      expect(
+        CArgumentAddress.formOf(facts(argType, argCType, paramType), queries),
+      ).toBe("address-of");
+    },
+  );
 
   it.each([
-    ["a cnx scalar", "u32", "uint32_t*"],
-    ["a header's scalar the target sizes", "size_t", "size_t*"],
-    ["a struct", "CPoint", "CPoint*"],
+    ["a narrower scalar", "u8", "uint8_t", "uint32_t*"],
+    ["a header's size_t", "u64", "size_t", "uint64_t*"],
+    [
+      "a cnx u64, which a target may size apart from size_t",
+      "u64",
+      "uint64_t",
+      "size_t*",
+    ],
   ])(
-    "passes %s value with no address as it is",
-    (_kind, argType, paramType) => {
+    "passes %s for another type as it is",
+    (_kind, argType, argCType, paramType) => {
       expect(
-        CArgumentAddress.formOf(
-          facts(argType, paramType, { isObject: false }),
-          queries,
-        ),
+        CArgumentAddress.formOf(facts(argType, argCType, paramType), queries),
       ).toBe("as-written");
     },
   );
 
-  it("passes an object of another type as it is", () => {
-    expect(CArgumentAddress.formOf(facts("u8", "uint32_t*"), queries)).toBe(
-      "as-written",
-    );
-    expect(CArgumentAddress.formOf(facts("size_t", "uint32_t*"), queries)).toBe(
-      "as-written",
-    );
-  });
-
   it("lets a whole array decay, and passes a value parameter as it is", () => {
     expect(
       CArgumentAddress.formOf(
-        facts("u32", "uint32_t*", { isArray: true }),
+        facts("u32", "uint32_t", "uint32_t*", { isArray: true }),
         queries,
       ),
     ).toBe("as-written");
-    expect(CArgumentAddress.formOf(facts("u32", "uint32_t"), queries)).toBe(
-      "as-written",
-    );
+    expect(
+      CArgumentAddress.formOf(facts("u32", "uint32_t", "uint32_t"), queries),
+    ).toBe("as-written");
   });
 
   it("passes a callback-promoted parameter as the pointer it holds", () => {
     expect(
       CArgumentAddress.formOf(
-        facts("CPoint", "CPoint*", { promotedHandle: true }),
+        facts("CPoint", "CPoint", "CPoint*", { promotedHandle: true }),
         queries,
       ),
     ).toBe("promoted-handle");
@@ -98,12 +98,12 @@ describe("CArgumentAddress.formOf", () => {
   it("fills a scanf argument with no parameter by its address", () => {
     expect(
       CArgumentAddress.formOf(
-        facts("u32", null, { filledByFormat: true }),
+        facts("u32", "uint32_t", null, { filledByFormat: true }),
         queries,
       ),
     ).toBe("address-of");
-    expect(CArgumentAddress.formOf(facts("u32", null), queries)).toBe(
-      "as-written",
-    );
+    expect(
+      CArgumentAddress.formOf(facts("u32", "uint32_t", null), queries),
+    ).toBe("as-written");
   });
 });

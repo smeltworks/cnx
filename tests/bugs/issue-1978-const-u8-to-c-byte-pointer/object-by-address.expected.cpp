@@ -10,8 +10,9 @@
 // test-execution
 // #1978: a scalar object of the type a C pointer parameter points to is
 // passed by its address -- a field, an element and a header's variable, as a
-// variable is. Each was a pointer made from an integer, exit 0. Each call also
-// carries warning E0896: cnx cannot see how the C function uses it.
+// variable is. Each was a pointer made from an integer, exit 0. A header's
+// size_t is compared as C declares it. Each call also carries warning E0896:
+// cnx cannot see how the C function uses it.
 #include "object-header.h"
 
 #include <stdint.h>
@@ -48,6 +49,14 @@ int main(void) {
     put_count(&written.count);
     if (written.count != 42) {
         return 7;
+    }
+    const uint32_t fromSize = read_size(&shared_size);
+    if (fromSize != 13) {
+        return 8;
+    }
+    const uint8_t fromPointer = read_byte(next_pointer());
+    if (fromPointer != 6) {
+        return 9;
     }
     return 0;
 }

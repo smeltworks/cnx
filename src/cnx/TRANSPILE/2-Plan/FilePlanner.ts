@@ -101,6 +101,7 @@ import ReturnBuffer from "../../utils/ReturnBuffer";
 import StringOperand from "../../utils/StringOperand";
 import VariableDeclarations from "../../utils/VariableDeclarations";
 import MutArgument from "../1-Analyze/helpers/MutArgument";
+import CPointerParameter from "../../utils/CPointerParameter";
 import BoundDeclaration from "../1-Analyze/helpers/BoundDeclaration";
 import StringWriteSites from "../1-Analyze/helpers/StringWriteSites";
 import SafeDivision from "../../utils/SafeDivision";
@@ -2318,6 +2319,7 @@ class FilePlanner {
     const object = ExpressionShape.unparenthesized(expression);
     const id = ExpressionShape.simpleIdentifier(object);
     const declared = this.nameTypeOf(object);
+    const typed = OperandTyper.typeOf(object, this.state.typingContext());
     const parameter =
       id === null
         ? undefined
@@ -2331,11 +2333,12 @@ class FilePlanner {
           this.directTypeOf(object) ??
           declared?.baseType ??
           this.foreignVariableType(id),
+        argCType:
+          typed?.typeName == null
+            ? null
+            : CPointerParameter.valueType(typed, typed.typeName),
         declared,
-        isObject: MutArgument.isWritable(object, this.state.typingContext()),
-        isArray: OperandTyper.decaysToPointer(
-          OperandTyper.typeOf(object, this.state.typingContext()),
-        ),
+        isArray: OperandTyper.decaysToPointer(typed),
         isHandleArrayElement: this.isHandleArrayElement(object),
         isHandleField: this.isHandleField(object),
         isFunctionTypeParameter: parameter?.isCFunctionType === true,

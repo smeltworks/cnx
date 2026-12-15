@@ -17,9 +17,11 @@ import NodeFileSystem from "../../../../../../cnx/PARSE/1-Discover/NodeFileSyste
 const HEADER = [
   "#ifndef DEVICE_H",
   "#define DEVICE_H",
+  "#include <stddef.h>",
   "#include <stdint.h>",
   "typedef struct Dev Dev;",
   "typedef struct { int32_t x; int32_t y; } CPoint;",
+  "typedef struct { int32_t z; } COther;",
   "typedef struct Task *TaskHandle;",
   "#define DEV_NONE 0",
   "#define DEV_ONE 1",
@@ -27,8 +29,14 @@ const HEADER = [
   "extern uint8_t shared_bytes[4];",
   "extern Dev *shared_dev;",
   "extern uint32_t shared_word;",
+  "extern size_t shared_size;",
   "uint8_t next_byte(void);",
   "CPoint make_point(void);",
+  "COther make_other(void);",
+  "const uint8_t *next_ptr(void);",
+  "void show_char(const char *c);",
+  "void show_size(const size_t *s);",
+  "void show_word(const uint32_t *w);",
   "void show_point(const CPoint *p);",
   "void any_size(const void *p);",
   "Dev *dev_open(void);",
@@ -260,6 +268,9 @@ describe("E0969: a list element, a header's pointer, a comparison", () => {
       "    bool less <- handle < 5;",
       "    bool same <- handle = other;",
       "    bool counted <- count = 4;",
+      // An array is no number: what C makes of a handle and one is C's
+      "    u8[4] bytes <- [1, 2, 3, 4];",
+      "    bool withArray <- handle = bytes;",
       "}",
     ]);
     expect(found.map((e) => e.message)).toEqual([
@@ -307,6 +318,23 @@ describe("E0969: a list element, a header's pointer, a comparison", () => {
   });
 });
 
+describe("E0969: a ternary for a C pointer parameter", () => {
+  it("judges each arm, since C gives a ternary no address", async () => {
+    const found = await e0969([
+      "void f(u8 narrow, u8 wide) {",
+      "    show_word((narrow = 1) ? narrow : wide);",
+      "    show_word((narrow));",
+      "}",
+    ]);
+    expect(found).toEqual([
+      expect.stringContaining(
+        "'narrow' is an integer, passed for parameter 1 of 'show_word' (const uint32_t*)",
+      ),
+      expect.stringContaining("'wide' is an integer, passed for parameter 1"),
+    ]);
+  });
+});
+
 describe("E0970: a value with no address where C takes one", () => {
   it("rejects a call's or an operator's result, a struct literal, a struct for void*", async () => {
     const found = await errorsOf("E0970", [
@@ -316,6 +344,8 @@ describe("E0970: a value with no address where C takes one", () => {
       "    show_point(make_point());",
       "    show_point({x: 1, y: 2});",
       "    any_size(make_point());",
+      "    show_bytes((narrow = 1) ? narrow : narrow);",
+      "    show_bytes([1, 2, 3, 4]);",
       "}",
     ]);
     expect(found.map((e) => e.message)).toEqual([
@@ -328,6 +358,10 @@ describe("E0970: a value with no address where C takes one", () => {
       expect.stringContaining(
         "'make_point()' has no address, and parameter 1 of 'any_size' (const void*) takes one",
       ),
+      expect.stringContaining(
+        "'(narrow = 1) ? narrow : narrow' has no address",
+      ),
+      expect.stringContaining("'[1, 2, 3, 4]' has no address"),
     ]);
     expect(found[0].help).toContain("Copy it into a variable and pass that");
   });
@@ -344,6 +378,10 @@ describe("E0970: a value with no address where C takes one", () => {
       "    any_size(made);",
       "    dev_show(dev_open());",
       "    show_bytes(0);",
+      "    show_bytes((narrow));",
+      "    show_bytes(next_ptr());",
+      // A literal of the pointee's type is a number, E0969's
+      "    show_char('a');",
       "}",
     ]);
     expect(found).toEqual([]);
@@ -356,11 +394,26 @@ describe("E0895: an object of another type for a C pointer parameter", () => {
       "void f() {",
       "    show_bytes(shared_word);",
       "    show_bytes(shared_bytes);",
+      "    show_size(shared_size);",
       "}",
     ]);
     expect(found.map((e) => e.message)).toEqual([
       expect.stringContaining(
         "'shared_word' is uint32_t, and parameter 1 of 'show_bytes' points to uint8_t",
+      ),
+    ]);
+  });
+
+  it("types a struct a header's call returns, and passes a pointer it returns", async () => {
+    const found = await errorsOf("E0895", [
+      "void f() {",
+      "    show_point(make_other());",
+      "    show_bytes(next_ptr());",
+      "}",
+    ]);
+    expect(found.map((e) => e.message)).toEqual([
+      expect.stringContaining(
+        "'make_other()' is COther, and parameter 1 of 'show_point' points to CPoint",
       ),
     ]);
   });
