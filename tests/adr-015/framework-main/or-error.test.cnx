@@ -1,6 +1,6 @@
 // test-error
 // test-adr: 015
-// core/oror.cpp calls hoist() only when the left operand of || is false, so
+// core/logical-or.cpp calls hoist() only when the left operand of || is false, so
 // lower() after it cannot count on what hoist() defines.
 // The database describes a host build, so the fixture is pinned to the host.
 #pragma target host

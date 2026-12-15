@@ -71,8 +71,8 @@
   },
   {
     "directory": ".",
-    "command": "c++ -I core -c core/andand.cpp",
-    "file": "core/andand.cpp"
+    "command": "c++ -I core -c core/logical-and.cpp",
+    "file": "core/logical-and.cpp"
   },
   {
     "directory": ".",
@@ -91,8 +91,8 @@
   },
   {
     "directory": ".",
-    "command": "c++ -I core -c core/forhead.cpp",
-    "file": "core/forhead.cpp"
+    "command": "c++ -I core -c core/for-header.cpp",
+    "file": "core/for-header.cpp"
   },
   {
     "directory": ".",
@@ -131,7 +131,7 @@
   },
   {
     "directory": ".",
-    "command": "c++ -I core -c core/oror.cpp",
-    "file": "core/oror.cpp"
+    "command": "c++ -I core -c core/logical-or.cpp",
+    "file": "core/logical-or.cpp"
   }
 ]

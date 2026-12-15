@@ -1,6 +1,6 @@
 // test-error
 // test-adr: 015
-// core/forhead.cpp calls seed() in a for statement's condition, so grow()
+// core/for-header.cpp calls seed() in a for statement's condition, so grow()
 // after it cannot count on what seed() defines.
 // The database describes a host build, so the fixture is pinned to the host.
 #pragma target host
