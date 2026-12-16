@@ -1,5 +1,5 @@
-// C++ names the program's tock() again in the header it includes
-#include "tock.hpp"
+// C++ names the program's gong() again in the header it includes
+#include "gong.hpp"
 
 void wind(void);
 
