@@ -171,6 +171,9 @@ class FrameworkCallScan {
 
   private readonly unfollowed = new Set<string>();
 
+  /** The program's function names the compilation defines a function by */
+  private readonly defined = new Set<string>();
+
   /** Whether the compilation overloads `&&`, `||` or `,`, which then order nothing */
   private readonly overloadsSequencing: boolean;
 
@@ -188,7 +191,7 @@ class FrameworkCallScan {
     this.overloadsSequencing = tokens.some(
       (token, index) =>
         token.text === "operator" &&
-        ["&&", "|", ","].includes(tokens[index + 1]?.text ?? ""),
+        FrameworkCallScan.namesSequencing(tokens, index + 1),
     );
   }
 
@@ -219,7 +222,21 @@ class FrameworkCallScan {
     return {
       callers,
       unfollowed: [...unfollowed].sort((a, b) => a.localeCompare(b)),
+      defined: [...scan.defined].sort((a, b) => a.localeCompare(b)),
     };
+  }
+
+  /**
+   * Whether the operator named from `at` is `&&`, `||` or `,`. `||` is two
+   * `|` tokens, and one `|` alone is bitwise or, which orders nothing
+   */
+  private static namesSequencing(
+    tokens: readonly ICompilationToken[],
+    at: number,
+  ): boolean {
+    const text = tokens[at]?.text;
+    if (text === "&&" || text === ",") return true;
+    return text === "|" && tokens[at + 1]?.text === "|";
   }
 
   /** True when each `(`, `[` and `{` closes, innermost first */
@@ -644,6 +661,7 @@ class FrameworkCallScan {
     // build cannot link; in C++ it may be an overload, which a call reaches
     if (this.isCandidate(name)) {
       (this.inC ? this.unitOwn : this.unitUnfollowed).add(name);
+      this.defined.add(name);
     }
     const shadowed = new Set<string>();
     for (let index = start; index < open; index++) {

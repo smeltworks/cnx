@@ -43,7 +43,7 @@ describe("Preprocessor.readUnit with a compiler that does not finish", () => {
 
     const reading = await preprocessor.readUnit(
       { args: ["main.c"], directory: "/work", file: "/work/main.c", key: [] },
-      () => ({ callers: [], unfollowed: [] }),
+      () => ({ callers: [], unfollowed: [], defined: [] }),
     );
 
     expect(started).toEqual([

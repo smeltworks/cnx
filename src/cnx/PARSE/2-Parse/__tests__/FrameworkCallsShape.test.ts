@@ -37,13 +37,28 @@ describe("FrameworkCallsShape.holdsCalls", () => {
     ).toBe(true);
   });
 
+  it("holds a reading that defines one of the names", () => {
+    expect(
+      FrameworkCallsShape.holdsCalls({
+        callers: [],
+        unfollowed: [],
+        defined: ["loop"],
+      }),
+    ).toBe(true);
+  });
+
   // Each a cache entry written wrong, which must read as a miss
   it.each([
-    ["no callers", { unfollowed: [] }],
-    ["a name that is no string", { callers: [], unfollowed: [1] }],
+    ["no callers", { unfollowed: [], defined: [] }],
+    ["a name that is no string", { callers: [], unfollowed: [1], defined: [] }],
+    ["no defined names", { callers: [], unfollowed: [] }],
+    [
+      "a defined name that is no string",
+      { callers: [], unfollowed: [], defined: [1] },
+    ],
     [
       "a caller with no body",
-      { callers: [{ file: "a.c", name: "a" }], unfollowed: [] },
+      { callers: [{ file: "a.c", name: "a" }], unfollowed: [], defined: [] },
     ],
     ["a flow of no kind", { kind: "jump" }],
     ["a call with no callee", { kind: "call", arguments: 0 }],
@@ -60,6 +75,7 @@ describe("FrameworkCallsShape.holdsCalls", () => {
         ? {
             callers: [{ file: "a.c", name: "a", body: value }],
             unfollowed: [],
+            defined: [],
           }
         : value;
 

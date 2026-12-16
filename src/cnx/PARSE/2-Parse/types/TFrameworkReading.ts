@@ -1,4 +1,5 @@
 import type IFrameworkCalls from "./IFrameworkCalls";
+import type IFrameworkDefinition from "./IFrameworkDefinition";
 import type ICompileSource from "../../1-Discover/types/ICompileSource";
 
 /**
@@ -8,7 +9,12 @@ import type ICompileSource from "../../1-Discover/types/ICompileSource";
  * (ADR-010, E0975)
  */
 type TFrameworkReading =
-  | { readonly kind: "read"; readonly calls: IFrameworkCalls }
+  | {
+      readonly kind: "read";
+      readonly calls: IFrameworkCalls;
+      /** Each file that defines a function by one of the program's names */
+      readonly definitions: readonly IFrameworkDefinition[];
+    }
   | {
       readonly kind: "unread";
       readonly source: ICompileSource;

@@ -3,6 +3,8 @@
  * Issue #503: Tests for C++ class initialization handling
  */
 
+import type IFrameworkDefinition from "../../../../../cnx/PARSE/2-Parse/types/IFrameworkDefinition";
+import CompileDatabaseHelp from "../../../../../cnx/utils/CompileDatabaseHelp";
 import TestSymbolTable from "../../../../../cnx/TRANSPILE/__tests__/TestSymbolTable";
 import { CharStream, CommonTokenStream } from "antlr4ng";
 import { describe, expect, it, beforeEach, vi } from "vitest";
@@ -51,11 +53,17 @@ function contextFor(
  * ADR-015: `syntax` analyzed as the run's one file, so the calls it makes
  * reach only its own functions
  */
-function analyzeAlone(context: IAnalysisContext, syntax: IProgramSyntax) {
+function analyzeAlone(
+  context: IAnalysisContext,
+  syntax: IProgramSyntax,
+  database: string | null = null,
+  definitions: readonly IFrameworkDefinition[] = [],
+) {
   const facts = DefinitionFacts.of(
     [{ sourceFile: context.sourceFile, program: syntax }],
     () => context,
     FrameworkCalls.NONE,
+    { database, definitions },
   );
   return new InitializationAnalyzer(context, facts).analyze(syntax);
 }
@@ -258,6 +266,51 @@ describe("InitializationAnalyzer", () => {
   // ========================================================================
   // Basic Initialization Checks
   // ========================================================================
+
+  // ADR-010: a database could have shown what calls an entry point, so its
+  // E0381 help says which was missing: a database, or a file it lists that
+  // calls the function
+  describe("an entry point's help names what the build did not say", () => {
+    const code = `
+      mut u32 count;
+      void tick() {
+        count +<- 1;
+      }
+    `;
+    const helpOf = (
+      database: string | null,
+      definitions: readonly IFrameworkDefinition[] = [],
+    ) =>
+      analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+        database,
+        definitions,
+      ).map((error) => error.helpText);
+
+    it("says no compile database was found, and the line that names one", () => {
+      expect(helpOf(null)).toEqual([
+        `'tick' starts with only what initializers define: nothing else in the program calls it or hands it over. ${CompileDatabaseHelp.NONE_FOUND}`,
+      ]);
+    });
+
+    it("names the file the database lists that defines it too, and that file's entry", () => {
+      expect(
+        helpOf("/proj/compile_commands.json", [
+          { name: "other", file: "/proj/src/other.cpp", line: 2 },
+          { name: "tick", file: "/proj/src/old.cpp", line: 7 },
+        ]),
+      ).toEqual([
+        "'tick' starts with only what initializers define: nothing else in the program calls it or hands it over, and no file the compile database lists calls it. src/old.cpp, at compile_commands.json:7, defines 'tick' too, so the framework's calls of it are not credited; if it is an old copy of this program's output, remove it or rebuild it",
+      ]);
+    });
+
+    it("says no file the database lists calls it, and nothing of finding one", () => {
+      expect(helpOf("/proj/compile_commands.json")).toEqual([
+        "'tick' starts with only what initializers define: nothing else in the program calls it or hands it over, and no file the compile database lists calls it",
+      ]);
+    });
+  });
 
   describe("basic initialization", () => {
     it("should not flag initialized variables", () => {
@@ -2526,6 +2579,7 @@ void main() {
         ],
         () => context,
         FrameworkCalls.NONE,
+        { database: null, definitions: [] },
       );
       const twice = context.program.symbolByCName("twice") as IFunctionSymbol;
       const definitions = facts.of(twice);

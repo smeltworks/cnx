@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 010
+// This project's compile_commands.json builds src/old.cpp, an older copy of
+// the program that defines loop() itself. The framework's calls of loop()
+// may then be that file's function, not this program's, so loop() is an
+// entry point that starts with only what initializers define, and reads
+// what nothing has defined. The help names the file that defines loop() and
+// its entry. setup(), which no file defines again, is credited to the
+// framework's main() and says nothing.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 count;
+
+void setup() {
+    count <- 0;
+}
+
+void loop() {
+    count +<- 1; // ERROR E0381
+}

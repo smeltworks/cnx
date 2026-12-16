@@ -226,6 +226,11 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "run: {setup(0), loop(0)} {setup(0), loop(0)}",
     ]);
   });
+
+  it("still sequences || in a unit that overloads only bitwise |", () => {
+    const unit = `Flag operator|(Flag a, Flag b); ${inRun("setup() || loop();")}`;
+    expect(read(unit).calls).toEqual(["run: setup(0) (loop(0) | -)"]);
+  });
 });
 
 describe("FrameworkCallScan: what it unfollows", () => {

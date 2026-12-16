@@ -1,9 +1,9 @@
 24:18 error[E0381]: use of bounded 'fixedLevel' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'fixedLevel' a value where 'fixedLevel' is declared
 50:14 error[E0381]: use of bounded 'circle' before it is written
-       help: 'tick' starts with only what initializers define: nothing else in the program calls it or hands it over. A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
+       help: 'tick' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
 51:12 error[E0381]: use of bounded 'channel' before it is written
-       help: 'tick' starts with only what initializers define: nothing else in the program calls it or hands it over. A bounded place is defined by an initializer or by a write: give 'channel' a value where 'channel' is declared
+       help: 'tick' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). A bounded place is defined by an initializer or by a write: give 'channel' a value where 'channel' is declared
 61:12 error[E0381]: use of 'slot.tag' before 'slot' is fully defined: 'slot.width' is not written
 62:12 error[E0381]: use of 'slot.width' before 'slot' is fully defined: 'slot.width' is not written
 63:20 error[E0381]: use of 'slot' before it is fully defined: 'slot.width' is not written
@@ -14,19 +14,19 @@
 124:23 error[E0381]: use of bounded 'fixedLevel' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'fixedLevel' a value where 'fixedLevel' is declared
 128:15 error[E0381]: use of bounded 'channel' before it is written
-       help: 'read' starts with only what initializers define: nothing else in the program calls it or hands it over. A bounded place is defined by an initializer or by a write: give 'channel' a value where 'channel' is declared
+       help: 'read' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). A bounded place is defined by an initializer or by a write: give 'channel' a value where 'channel' is declared
 132:15 error[E0381]: use of bounded 'this.level' before it is written
-       help: 'viaThis' starts with only what initializers define: nothing else in the program calls it or hands it over. A bounded place is defined by an initializer or by a write: give 'this.level' a value where 'level' is declared
+       help: 'viaThis' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). A bounded place is defined by an initializer or by a write: give 'this.level' a value where 'level' is declared
 141:18 error[E0381]: use of bounded 'Gauge.level' before it is written
-       help: 'spellings' starts with only what initializers define: nothing else in the program calls it or hands it over. A bounded place is defined by an initializer or by a write: give 'Gauge.level' a value where 'level' is declared
+       help: 'spellings' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). A bounded place is defined by an initializer or by a write: give 'Gauge.level' a value where 'level' is declared
 142:11 error[E0381]: use of bounded 'global.circle' before it is written
-       help: 'spellings' starts with only what initializers define: nothing else in the program calls it or hands it over. A bounded place is defined by an initializer or by a write: give 'global.circle' a value where 'circle' is declared
+       help: 'spellings' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). A bounded place is defined by an initializer or by a write: give 'global.circle' a value where 'circle' is declared
 154:15 error[E0381]: use of 'slots[1].tag' before 'slots[1]' is fully defined: 'slots[1].width' is not written
 154:30 error[E0381]: use of 'rack.spare[1].tag' before 'rack' is fully defined: 'rack.spare[0].width' and 'rack.spare[1].width' are not written
 155:18 error[E0381]: use of 'slots[0].width' before 'slots[0]' is fully defined: 'slots[0].width' is not written
 155:35 error[E0381]: use of 'rack.spare[0].width' before 'rack' is fully defined: 'rack.spare[0].width' and 'rack.spare[1].width' are not written
 171:21 error[E0381]: use of bounded 'circle' before it is written
-       help: 'counted' starts with only what initializers define: nothing else in the program calls it or hands it over. A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
+       help: 'counted' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). A bounded place is defined by an initializer or by a write: give 'circle' a value where 'circle' is declared
 184:31 error[E0381]: use of bounded 'k' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'k' a value where 'k' is declared
 226:33 error[E0381]: use of bounded 'quotient' before it is written

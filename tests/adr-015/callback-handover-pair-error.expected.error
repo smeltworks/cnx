@@ -1,2 +1,2 @@
 14:16 error[E0381]: use of uninitialized variable 'count'
-       help: 'ping' starts with only what initializers define: only functions that nothing else in the program starts call it or hand it over; the same read is also reached by the handover of 'pong' at 15:23, the handover of 'ping' at 19:23
+       help: 'ping' starts with only what initializers define: only functions that nothing else in the program starts call it or hand it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010); the same read is also reached by the handover of 'pong' at 15:23, the handover of 'ping' at 19:23

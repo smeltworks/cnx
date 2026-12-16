@@ -25,9 +25,12 @@ class FrameworkCallsShape {
     if (!FrameworkCallsShape.isFields(value)) return false;
     const callers = value.callers;
     const unfollowed = value.unfollowed;
+    const defined = value.defined;
     return (
       Array.isArray(unfollowed) &&
       unfollowed.every((name) => typeof name === "string") &&
+      Array.isArray(defined) &&
+      defined.every((name) => typeof name === "string") &&
       Array.isArray(callers) &&
       callers.every(
         (caller: unknown) =>

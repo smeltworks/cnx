@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import CompileDatabaseHelp from "../../utils/CompileDatabaseHelp";
 import HeaderCompiler from "./HeaderCompiler";
 import HeaderMacroDumps from "./HeaderMacroDumps";
 import HeaderSources from "./HeaderSources";
@@ -343,11 +344,24 @@ class HeaderReading {
     return {
       ...HeaderReading._siteIn(graph, spec, path),
       message: CodedErrorText.of("E0972", `Included header not found: ${spec}`),
-      helpText: spec.startsWith('"')
-        ? "A quoted include is searched beside the file it appears in, then along the target compiler's include search path, and no directory there holds it (ADR-010). Check the spelling, or add the directory that holds it with --include."
-        : "No directory on the target compiler's include search path holds it (ADR-010). A header from a build tool's framework or libraries is found through the build's compile_commands.json; give the project that database, or add the directory that holds it with --include.",
+      helpText: HeaderReading._notFoundHelp(
+        spec,
+        graph.anchor.compileDatabase !== null,
+      ),
       severity: "error",
     };
+  }
+
+  /**
+   * E0972's help. ADR-010: a header from a build tool's framework or
+   * libraries is found along the include paths of the build's compile
+   * database, so where the run found none the help says so.
+   */
+  private static _notFoundHelp(spec: string, hasDatabase: boolean): string {
+    const where = spec.startsWith('"')
+      ? "A quoted include is searched beside the file it appears in, then along the target compiler's include search path, and no directory there holds it (ADR-010). Check the spelling, or add the directory that holds it with --include."
+      : "No directory on the target compiler's include search path, the compile database's included, holds it (ADR-010). Add the directory that holds it with --include.";
+    return hasDatabase ? where : `${where} ${CompileDatabaseHelp.NONE_FOUND}.`;
   }
 
   /** Where `path` wrote the include of `spec` */

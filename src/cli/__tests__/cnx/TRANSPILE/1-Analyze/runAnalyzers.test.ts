@@ -79,6 +79,7 @@ function aloneOptions(
       [{ sourceFile: context.sourceFile, program: parsed.program }],
       () => typing.context,
       FrameworkCalls.NONE,
+      { database: null, definitions: [] },
     ),
   };
 }

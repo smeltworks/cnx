@@ -25,6 +25,7 @@ const available = testPreprocessor().isAvailable();
 const printed = (content: string): IFrameworkCalls => ({
   callers: [],
   unfollowed: [content],
+  defined: [],
 });
 
 /** What a run read, or null when it read nothing */

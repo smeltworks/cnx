@@ -1,11 +1,4 @@
-import {
-  basename,
-  dirname,
-  isAbsolute,
-  join,
-  relative,
-  resolve,
-} from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 import Installation from "./Installation";
 import type ITargetCatalogFile from "./types/ITargetCatalogFile";
@@ -590,12 +583,7 @@ class Discover {
   /** E0975 at `command`, whose file cannot be read */
   private _unreadableFile(command: ICompileCommand): ITranspileError {
     const database = this.anchor.compileDatabase;
-    const spelled =
-      database === null
-        ? command.file
-        : relative(dirname(database), command.file);
-    const shown =
-      spelled.startsWith("..") || isAbsolute(spelled) ? command.file : spelled;
+    const shown = DatabaseEntryError.fileOf(database, command.file);
     return DatabaseEntryError.of(
       "E0975",
       database,

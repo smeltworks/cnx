@@ -2,6 +2,7 @@ import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type IFunctionDefinitions from "./IFunctionDefinitions";
 import type IFrameworkBody from "./IFrameworkBody";
 import type TEntryReason from "./TEntryReason";
+import type IFrameworkDefinition from "../../../PARSE/2-Parse/types/IFrameworkDefinition";
 import type ISyntaxNode from "../../../types/syntax/ISyntaxNode";
 import type IProgramMember from "../../../types/syntax/IProgramMember";
 
@@ -22,6 +23,17 @@ interface IDefinitionFacts {
    * the run uses no such function as a value.
    */
   ofCallback(type: IFunctionSymbol): IFunctionDefinitions | null;
+  /**
+   * ADR-010: the compile database what the build's own files call was read
+   * from; null when the run found none, and so read no such call
+   */
+  compileDatabase(): string | null;
+  /**
+   * ADR-010: the first file the build compiles that defines a function by
+   * `cName` itself, where the framework's calls of it are its own; null
+   * where none does
+   */
+  definedElsewhere(cName: string): IFrameworkDefinition | null;
   /** Why `callee` is an entry point, or null where something in the run starts it */
   entryPointReason(callee: IFunctionSymbol): TEntryReason | null;
   /**

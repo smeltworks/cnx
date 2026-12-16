@@ -14,6 +14,11 @@ interface IFrameworkCalls {
    * program with one of these names may be called from anywhere.
    */
   readonly unfollowed: readonly string[];
+  /**
+   * Each of the program's function names a file defines a function by
+   * itself, at file scope: its calls of the name are its own function's
+   */
+  readonly defined: readonly string[];
 }
 
 export default IFrameworkCalls;

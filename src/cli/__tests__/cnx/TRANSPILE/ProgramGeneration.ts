@@ -213,6 +213,7 @@ class ProgramGeneration {
         ]),
         headerMacroDumps: new Map(),
         frameworkCalls: FrameworkCalls.NONE,
+        frameworkDefinitions: [],
         run: {
           debugMode: options.debugMode ?? false,
           parseOnly: false,

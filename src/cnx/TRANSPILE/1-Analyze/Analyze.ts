@@ -63,6 +63,10 @@ class Analyze {
           })),
           (sourceFile) => typingOf(byPath.get(sourceFile)!).context,
           discovery.frameworkCalls,
+          {
+            database: discovery.anchor.compileDatabase,
+            definitions: discovery.frameworkDefinitions,
+          },
         );
     // A symbol-only file is still parsed, declared and resolved -- that is
     // why it was discovered -- but nothing reads its syntax after 1.4.

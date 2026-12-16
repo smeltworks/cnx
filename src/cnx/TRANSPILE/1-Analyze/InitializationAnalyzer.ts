@@ -16,6 +16,10 @@
  * each need the program's start leaves undefined is E0381.
  */
 
+import { basename } from "node:path";
+import DatabaseEntryError from "../../utils/DatabaseEntryError";
+import type IFrameworkDefinition from "../../PARSE/2-Parse/types/IFrameworkDefinition";
+import CompileDatabaseHelp from "../../utils/CompileDatabaseHelp";
 import LengthProperty from "../../utils/LengthProperty";
 import LengthSubject from "../../utils/LengthSubject";
 import ProgramExpressions from "../../utils/ProgramExpressions";
@@ -675,7 +679,12 @@ class InitializationAnalyzer {
         reported.push(
           ...this.unmetAtStart(
             facts.needs,
-            InitializationAnalyzer.startOf(symbol.name, reason),
+            InitializationAnalyzer.startOf(symbol.name, reason, {
+              database: this.facts.compileDatabase(),
+              definedElsewhere: this.facts.definedElsewhere(
+                symbol.fullyQualifiedCName,
+              ),
+            }),
           ),
         );
       }
@@ -1685,17 +1694,40 @@ class InitializationAnalyzer {
     return this.errors;
   }
 
-  /** Why an entry point starts with only what initializers define, as a help says it */
-  private static startOf(name: string, reason: TEntryReason): string | null {
+  /**
+   * Why an entry point starts with only what initializers define, as a help
+   * says it. ADR-010: a database could have shown what the build's own files
+   * call, so where the run found none the help says so, and where it found
+   * one, that no file it lists calls the function, or which file it lists
+   * defines the function itself, so that the framework's calls of it are
+   * not the program's.
+   */
+  private static startOf(
+    name: string,
+    reason: TEntryReason,
+    build: {
+      readonly database: string | null;
+      readonly definedElsewhere: IFrameworkDefinition | null;
+    },
+  ): string | null {
     if (reason === "main") return null;
+    const database = build.database;
     const why = {
-      notStarted: "nothing else in the program calls it or hands it over",
+      notStarted:
+        database === null
+          ? "nothing else in the program calls it or hands it over"
+          : "nothing else in the program calls it or hands it over, and no file the compile database lists calls it",
       notReached:
         "only functions that nothing else in the program starts call it or hand it over",
       unfollowed:
         "a file the build compiles uses its name in a way cnx does not follow",
     }[reason];
-    return `'${name}' starts with only what initializers define: ${why}`;
+    const start = `'${name}' starts with only what initializers define: ${why}`;
+    if (database === null) return `${start}. ${CompileDatabaseHelp.NONE_FOUND}`;
+    const elsewhere = build.definedElsewhere;
+    if (elsewhere === null) return start;
+    const file = DatabaseEntryError.fileOf(database, elsewhere.file);
+    return `${start}. ${file}, at ${basename(database)}:${elsewhere.line}, defines '${elsewhere.name}' too, so the framework's calls of it are not credited; if it is an old copy of this program's output, remove it or rebuild it`;
   }
 
   /**

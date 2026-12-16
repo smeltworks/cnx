@@ -88,6 +88,8 @@ class Parse {
     }
     const frameworkCalls =
       reading?.kind === "read" ? reading.calls : FrameworkCalls.NONE;
+    const frameworkDefinitions =
+      reading?.kind === "read" ? reading.definitions : [];
     return {
       headers: Parse._headers(headers),
       headerReaders: headers.readers,
@@ -104,6 +106,7 @@ class Parse {
         headerMacroDumps: headers.macroDumps,
         run: graph.run,
         frameworkCalls,
+        frameworkDefinitions,
       },
     };
   }

@@ -31,6 +31,7 @@
  * until its facts stop changing, and a walk that read facts still being
  * decided is not kept.
  */
+import type IFrameworkDefinition from "../../PARSE/2-Parse/types/IFrameworkDefinition";
 import invariant from "../../utils/invariant";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import DeclarationParts from "../../utils/DeclarationParts";
@@ -139,6 +140,8 @@ class DefinitionFacts implements IDefinitionFacts {
     sources: readonly IFactsSource[],
     private readonly contextOf: (sourceFile: string) => IAnalysisContext,
     private readonly framework: IFrameworkCalls,
+    private readonly database: string | null,
+    private readonly definitions: readonly IFrameworkDefinition[],
   ) {
     this.sourcesToIndex = sources;
   }
@@ -152,8 +155,26 @@ class DefinitionFacts implements IDefinitionFacts {
     sources: readonly IFactsSource[],
     contextOf: (sourceFile: string) => IAnalysisContext,
     framework: IFrameworkCalls,
+    build: {
+      readonly database: string | null;
+      readonly definitions: readonly IFrameworkDefinition[];
+    },
   ): DefinitionFacts {
-    return new DefinitionFacts(sources, contextOf, framework);
+    return new DefinitionFacts(
+      sources,
+      contextOf,
+      framework,
+      build.database,
+      build.definitions,
+    );
+  }
+
+  compileDatabase(): string | null {
+    return this.database;
+  }
+
+  definedElsewhere(cName: string): IFrameworkDefinition | null {
+    return this.definitions.find((defined) => defined.name === cName) ?? null;
   }
 
   entryPointReason(callee: IFunctionSymbol): TEntryReason | null {

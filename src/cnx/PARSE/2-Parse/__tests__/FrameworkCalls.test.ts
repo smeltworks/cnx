@@ -181,6 +181,25 @@ describe("FrameworkCalls.read", () => {
     ).toEqual(["Broom__finish"]);
   });
 
+  it("lists each file that defines one of the program's functions itself, at its entry's line (ADR-010)", async () => {
+    const host = services({
+      "main.cpp": preprocessed("main", "int main() { setup(); loop(); }"),
+      "old.cpp": preprocessed("old", "void loop() { }\nvoid helper() { }"),
+    });
+
+    const reading = await FrameworkCalls.read(
+      [source("main"), { ...source("old"), line: 7 }],
+      NAMES,
+      host.services,
+    );
+
+    expect(reading).toMatchObject({
+      kind: "read",
+      calls: { defined: ["loop"] },
+      definitions: [{ name: "loop", file: "/work/old.cpp", line: 7 }],
+    });
+  });
+
   it("merges what every file unfollows, each name once, in order", async () => {
     const host = services({
       "one.cpp": preprocessed("one", "void x(void) { hook(setup, loop); }"),
@@ -212,6 +231,7 @@ describe("FrameworkCalls.read", () => {
     expect(calls).toEqual({
       callers: [],
       unfollowed: ["setup", "Vendor_loop"],
+      defined: [],
     });
   });
 
@@ -301,10 +321,11 @@ describe("FrameworkCalls.read", () => {
 
     expect(
       await FrameworkCalls.read([source("main")], new Set(), host.services),
-    ).toEqual({ kind: "read", calls: FrameworkCalls.NONE });
+    ).toEqual({ kind: "read", calls: FrameworkCalls.NONE, definitions: [] });
     expect(await FrameworkCalls.read([], NAMES, host.services)).toEqual({
       kind: "read",
       calls: FrameworkCalls.NONE,
+      definitions: [],
     });
     expect(host.ran).toEqual([]);
   });

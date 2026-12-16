@@ -1,4 +1,5 @@
 import type ICompileSource from "../1-Discover/types/ICompileSource";
+import type IFrameworkDefinition from "./types/IFrameworkDefinition";
 import CompilationTokens from "./CompilationTokens";
 import CompileLanguage from "./CompileLanguage";
 import FrameworkCallScan from "./FrameworkCallScan";
@@ -33,7 +34,11 @@ const READING = 1;
  * E0975).
  */
 class FrameworkCalls {
-  static readonly NONE: IFrameworkCalls = { callers: [], unfollowed: [] };
+  static readonly NONE: IFrameworkCalls = {
+    callers: [],
+    unfollowed: [],
+    defined: [],
+  };
 
   /**
    * What `sources` call of a function named by one of `names`, the names
@@ -46,7 +51,7 @@ class FrameworkCalls {
     services: IHeaderServices,
   ): Promise<TFrameworkReading> {
     if (names.size === 0 || sources.length === 0) {
-      return { kind: "read", calls: FrameworkCalls.NONE };
+      return { kind: "read", calls: FrameworkCalls.NONE, definitions: [] };
     }
     const reader = new FrameworkCalls(names, services);
     const reads = await FrameworkCalls.inTurn(sources, (source) =>
@@ -54,19 +59,28 @@ class FrameworkCalls {
     );
     const callers: IFrameworkCaller[] = [];
     const unfollowed = new Set<string>();
+    const definitions: IFrameworkDefinition[] = [];
     for (const [index, read] of reads.entries()) {
+      const source = sources[index];
       if (read.kind === "unread") {
-        return { kind: "unread", source: sources[index], why: read.why };
+        return { kind: "unread", source, why: read.why };
       }
       callers.push(...read.calls.callers);
       for (const name of read.calls.unfollowed) unfollowed.add(name);
+      for (const name of read.calls.defined) {
+        definitions.push({ name, file: source.file, line: source.line });
+      }
     }
+    const sorted = (names: Iterable<string>) =>
+      [...names].sort((a, b) => a.localeCompare(b));
     return {
       kind: "read",
       calls: {
         callers,
-        unfollowed: [...unfollowed].sort((a, b) => a.localeCompare(b)),
+        unfollowed: sorted(unfollowed),
+        defined: sorted(new Set(definitions.map((defined) => defined.name))),
       },
+      definitions,
     };
   }
 
@@ -137,7 +151,11 @@ class FrameworkCalls {
   ): IFrameworkCalls | string {
     // An assembler's file is not preprocessed: its text is what the build reads
     if (content === "") {
-      return { callers: [], unfollowed: [...this.namesIn(read.text)] };
+      return {
+        callers: [],
+        unfollowed: [...this.namesIn(read.text)],
+        defined: [],
+      };
     }
     // What a run prints in place of the file is not what the build reads
     if (!CompilationTokens.isPreprocessed(content)) {
