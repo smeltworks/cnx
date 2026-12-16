@@ -330,3 +330,63 @@ describe("IdentifierForm (E0201, E0202)", () => {
     ]);
   });
 });
+
+/** E0976 as 1.2 reports it: the name and the header named in the message */
+function reserved(source: string) {
+  return CnxSourceParser.parse(source)
+    .formErrors.filter((e) => e.message.startsWith("error[E0976]"))
+    .map((e) => ({
+      name: /'([^']+)'/.exec(e.message)![1],
+      header: /<([^>]+)>/.exec(e.message)![1],
+      line: e.line,
+      column: e.column,
+      helpText: e.helpText,
+    }));
+}
+
+describe("IdentifierForm (E0976): C's standard library names at file scope", () => {
+  it.each([
+    ["a function", "void time() {\n}", "time", "time.h", 5],
+    ["a variable", "u32 errno;", "errno", "errno.h", 4],
+    [
+      "a leading-underscore function",
+      "void _Exit() {\n}",
+      "_Exit",
+      "stdlib.h",
+      5,
+    ],
+    ["a constant", "u32 abs <- 1;", "abs", "stdlib.h", 4],
+  ])(
+    "rejects %s named as the library names one",
+    (_, source, name, header, column) => {
+      const errors = reserved(source);
+
+      expect(errors).toEqual([
+        {
+          name,
+          header,
+          line: 1,
+          column,
+          helpText: `C's standard library declares '${name}'; rename it`,
+        },
+      ]);
+    },
+  );
+
+  it.each([
+    [
+      "a scope's member, emitted as Clock__time",
+      "scope Clock {\n    void time() {\n    }\n}",
+    ],
+    ["a local", "void f() {\n    u32 abs <- 1;\n}"],
+    ["a parameter", "void f(u32 abs) {\n}"],
+    [
+      "a for loop's variable",
+      "void f() {\n    for (mut u8 abs <- 0; abs < 2; abs +<- 1) {\n    }\n}",
+    ],
+    ["a POSIX name C11 does not reserve", "void stat() {\n}"],
+    ["a name that only starts like one", "void timer() {\n}"],
+  ])("accepts %s", (_, source) => {
+    expect(reserved(source)).toEqual([]);
+  });
+});
