@@ -1,0 +1,10 @@
+14:11 error[E0358]: A struct initializer cannot be a value of 'Device', an opaque handle
+       help: 'Device' is an opaque handle: no header defines its struct, so it has no field to name. Give it the handle a C function returns (ADR-030).
+19:14 error[E0358]: A struct initializer cannot be a value of 'Device', an opaque handle
+       help: 'Device' is an opaque handle: no header defines its struct, so it has no field to name. Give it the handle a C function returns (ADR-030).
+20:20 error[E0358]: A struct initializer cannot be a value of 'Device', an opaque handle
+       help: 'Device' is an opaque handle: no header defines its struct, so it has no field to name. Give it the handle a C function returns (ADR-030).
+21:26 error[E0358]: A struct initializer cannot be a value of 'Device', an opaque handle
+       help: 'Device' is an opaque handle: no header defines its struct, so it has no field to name. Give it the handle a C function returns (ADR-030).
+21:40 error[E0358]: A struct initializer cannot be a value of 'Device', an opaque handle
+       help: 'Device' is an opaque handle: no header defines its struct, so it has no field to name. Give it the handle a C function returns (ADR-030).

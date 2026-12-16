@@ -13,6 +13,7 @@
  * caller can go straight to `structFields`.
  */
 
+import type INonStructTarget from "../types/INonStructTarget";
 import OperandTyper from "../../../utils/OperandTyper";
 import TypeCheckUtils from "../../../utils/TypeCheckUtils";
 import DeclaredTypeFacts from "../../../utils/DeclaredTypeFacts";
@@ -79,17 +80,19 @@ class StructInitializerType {
    *
    * The positive question, asked of each type's one home (#1760 second
    * review): a bitmap first, since `DeclaredTypeFacts.isStruct` counts it
-   * struct-like (#551); then a cnx struct, and a header's struct, union
-   * or opaque type. Any other type this pass knows is not a struct. Asking
-   * "known NOT to be a struct" let a header's pointer or function-pointer
-   * typedef and an ADR-029 function type through, since none has a category.
+   * struct-like (#551); then an opaque type, a handle (ADR-030) whose
+   * struct no header defines, so no field of it can be named; then a cnx
+   * struct, and a header's struct or union. Any other type this pass knows
+   * is not a struct. Asking "known NOT to be a struct" let a header's pointer
+   * or function-pointer typedef and an ADR-029 function type through, since
+   * none has a category.
    */
   static nonStructTypeOf(
     established: Pick<IValuePosition, "typeText" | "isArray" | "inList">,
     site: IValueSite | null | undefined,
     at: ISourcePosition,
     context: IAnalysisContext,
-  ): { readonly typeName: string; readonly isBitmap: boolean } | null {
+  ): INonStructTarget | null {
     const candidates = StructInitializerType.candidatesAt(
       established,
       site,
@@ -100,7 +103,10 @@ class StructInitializerType {
     const typeName = TypeText.withoutDimensions(established.typeText);
     const symbols = context.symbols;
     if (candidates.some((c) => DeclaredTypeFacts.isBitmap(symbols, c))) {
-      return { typeName, isBitmap: true };
+      return { typeName, isBitmap: true, isOpaqueHandle: false };
+    }
+    if (candidates.some((c) => context.program.isOpaqueType(c))) {
+      return { typeName, isBitmap: false, isOpaqueHandle: true };
     }
     const isStruct =
       candidates.some((c) =>
@@ -113,7 +119,7 @@ class StructInitializerType {
       );
     if (isStruct) return null;
     return StructInitializerType.isKnownType(typeName, candidates, context)
-      ? { typeName, isBitmap: false }
+      ? { typeName, isBitmap: false, isOpaqueHandle: false }
       : null;
   }
 

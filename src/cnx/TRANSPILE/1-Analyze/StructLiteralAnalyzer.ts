@@ -54,6 +54,7 @@
  * context and one was missing a line.
  */
 
+import type INonStructTarget from "./types/INonStructTarget";
 import BindingSite from "../../utils/BindingSite";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import ProgramAccesses from "../../utils/ProgramAccesses";
@@ -126,11 +127,22 @@ class StructLiteralCheck {
       code: "E0358",
       span: init.span,
       declaredAt: BindingSite.ofCName(target.typeName, this.context),
-      message: `A struct initializer cannot be a value of '${target.typeName}', which is not a struct`,
-      helpText: target.isBitmap
-        ? `A bitmap's value is its backing integer, set field by field after: '${target.typeName} v <- 0; v.<field> <- true;' (ADR-034).`
-        : `Give a value of type '${target.typeName}'; only a struct takes '{ field: value }' (ADR-014).`,
+      message: target.isOpaqueHandle
+        ? `A struct initializer cannot be a value of '${target.typeName}', an opaque handle`
+        : `A struct initializer cannot be a value of '${target.typeName}', which is not a struct`,
+      helpText: StructLiteralCheck.helpFor(target),
     });
+  }
+
+  /** What E0358 says to give in place of the initializer */
+  private static helpFor(target: INonStructTarget): string {
+    if (target.isBitmap) {
+      return `A bitmap's value is its backing integer, set field by field after: '${target.typeName} v <- 0; v.<field> <- true;' (ADR-034).`;
+    }
+    if (target.isOpaqueHandle) {
+      return `'${target.typeName}' is an opaque handle: no header defines its struct, so it has no field to name. Give it the handle a C function returns (ADR-030).`;
+    }
+    return `Give a value of type '${target.typeName}'; only a struct takes '{ field: value }' (ADR-014).`;
   }
 
   /**
