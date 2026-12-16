@@ -44,6 +44,16 @@ u32 main() {
     mode.flag <- true;
     u8 low <- mode.low;
 
+    // A field's .type_bit_length does not fold to a constant: the loop's
+    // bound counts the field's bits by naming it
+    mut Mode looped;
+    for (mut u8 bit <- 0; bit < looped.low.type_bit_length; bit +<- 1) {
+        looped.low[bit] <- true;
+    }
+    looped.high <- 0;
+    looped.flag <- false;
+    u8 loopedLow <- looped.low;
+
     mut u8 branched;
     if (copy = 3) {
         branched[0, 4] <- 1;
@@ -101,6 +111,9 @@ u32 main() {
     }
     if (bounded != 7) {
         return 10;
+    }
+    if (loopedLow != 15) {
+        return 11;
     }
     return 0;
 }

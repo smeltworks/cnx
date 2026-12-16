@@ -87,6 +87,13 @@ int main(void) {
     mode = (uint8_t)((mode & ~(0x7U << 4)) | (3U << 4));
     mode = (uint8_t)((mode & ~(1U << 7)) | (1U << 7));
     const uint8_t low = static_cast<uint8_t>(((mode >> 0) & 0xFU));
+    Mode looped = {};
+    for (uint8_t bit = 0U; bit < 4; bit = cnx_clamp_add_u8(bit, 1U)) {
+        looped = (looped & ~(1U << bit)) | (1U << bit);
+    }
+    looped = (uint8_t)((looped & ~(0x7U << 4)) | (0U << 4));
+    looped = (uint8_t)((looped & ~(1U << 7)) | (0U << 7));
+    const uint8_t loopedLow = static_cast<uint8_t>(((looped >> 0) & 0xFU));
     uint8_t branched = 0;
     if (copy == 3) {
         branched = (uint8_t)((branched & ~(0xFU << 0)) | (1U << 0));
@@ -139,6 +146,9 @@ int main(void) {
     }
     if (bounded != 7) {
         return 10U;
+    }
+    if (loopedLow != 15) {
+        return 11U;
     }
     return 0U;
 }
