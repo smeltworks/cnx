@@ -1,0 +1,2 @@
+27:13 error[E0381]: 'on_tick', which 'slot' holds from here, reads 'ticks' before it is defined
+       help: 'on_tick' reads 'ticks' at callback-handover-local-error.test.cnx:13:16, and may run from this line on; define it before this line, or give it an initializer where it is declared

@@ -1693,8 +1693,8 @@ class InitializationAnalyzer {
   /** Why an entry point starts with only what initializers define, as a help says it */
   private static startOf(name: string, reason: TEntryReason): string {
     const why = {
-      unstarted: "nothing else in the program calls it or hands it over",
-      unreached:
+      notStarted: "nothing else in the program calls it or hands it over",
+      notReached:
         "only functions that nothing else in the program starts call it or hand it over",
       unfollowed:
         "a file the build compiles uses its name in a way cnx does not follow",
@@ -2009,7 +2009,7 @@ class InitializationAnalyzer {
           ? `A bounded place is defined by an initializer or by a write: give '${name}' a value where '${declared}' is declared`
           : null,
       ].filter((help) => help !== null);
-      return helps.length === 0 ? undefined : helps.join("; ");
+      return helps.length === 0 ? undefined : helps.join(". ");
     }
     const file = read.sourceFile.slice(
       Math.max(

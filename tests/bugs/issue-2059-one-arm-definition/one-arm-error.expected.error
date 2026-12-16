@@ -1,3 +1,4 @@
 16:11 error[E0381]: use of uninitialized variable 'x'
 42:11 error[E0381]: use of uninitialized variable 'x'
 66:15 error[E0381]: use of uninitialized variable 'this.count'
+       help: 'viaThis' starts with only what initializers define: nothing else in the program calls it or hands it over

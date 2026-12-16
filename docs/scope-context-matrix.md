@@ -491,6 +491,7 @@ Linked fixtures with no derivable context:
 Linked fixtures with no derivable context:
 
 - `adr-015/callback-call-defines.test.cnx`
+- `adr-015/callback-handover-created.test.cnx`
 - `adr-015/callback-handover.test.cnx`
 - `adr-015/cpp-aggregate-written.test.cnx`
 - `adr-015/cpp-union-member-defines.test.cnx`

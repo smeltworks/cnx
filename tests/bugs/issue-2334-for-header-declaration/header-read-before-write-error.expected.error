@@ -2,5 +2,7 @@
 13:27 error[E0381]: use of uninitialized variable 'i'
 21:12 error[E0381]: use of uninitialized variable 'h'
 34:25 error[E0381]: use of uninitialized variable 'unsetWitness'
+       help: 'unsetGlobals' starts with only what initializers define: nothing else in the program calls it or hands it over
 35:8 error[E0381]: use of uninitialized variable 'unsetTotal'
+       help: 'unsetGlobals' starts with only what initializers define: nothing else in the program calls it or hands it over
 42:11 error[E0381]: use of uninitialized variable 'count'

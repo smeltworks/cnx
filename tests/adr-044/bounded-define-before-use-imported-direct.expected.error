@@ -3,15 +3,20 @@
 12:23 error[E0381]: use of bounded 'fixedLevel' before it is written
        help: A bounded place is defined by an initializer or by a write: give 'fixedLevel' a value where 'fixedLevel' is declared
 16:15 error[E0381]: use of bounded 'sharedUnwritten' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'sharedUnwritten' a value where 'sharedUnwritten' is declared
+       help: 'read' starts with only what initializers define: nothing else in the program calls it or hands it over. A bounded place is defined by an initializer or by a write: give 'sharedUnwritten' a value where 'sharedUnwritten' is declared
 26:11 error[E0381]: use of 'sharedDial.level' before 'sharedDial' is defined: 'sharedDial.level' is not written
+       help: 'first' starts with only what initializers define: nothing else in the program calls it or hands it over
 38:14 error[E0381]: use of 'sharedPanel.tag' before 'sharedPanel' is fully defined: 'sharedPanel.width' is not written
+       help: 'panel' starts with only what initializers define: nothing else in the program calls it or hands it over
 39:17 error[E0381]: use of 'sharedPanels[1].tag' before 'sharedPanels[1]' is fully defined: 'sharedPanels[1].width' is not written
+       help: 'panel' starts with only what initializers define: nothing else in the program calls it or hands it over
 40:26 error[E0381]: use of 'sharedPanel.width' before 'sharedPanel' is fully defined: 'sharedPanel.width' is not written
+       help: 'panel' starts with only what initializers define: nothing else in the program calls it or hands it over
 40:46 error[E0381]: use of 'sharedPanels[0].width' before 'sharedPanels[0]' is fully defined: 'sharedPanels[0].width' is not written
+       help: 'panel' starts with only what initializers define: nothing else in the program calls it or hands it over
 44:11 error[E0381]: use of bounded 'global.sharedUnwritten' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'global.sharedUnwritten' a value where 'sharedUnwritten' is declared
+       help: 'tank' starts with only what initializers define: nothing else in the program calls it or hands it over. A bounded place is defined by an initializer or by a write: give 'global.sharedUnwritten' a value where 'sharedUnwritten' is declared
 44:36 error[E0381]: use of bounded 'Tank.fill' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'Tank.fill' a value where 'fill' is declared
+       help: 'tank' starts with only what initializers define: nothing else in the program calls it or hands it over. A bounded place is defined by an initializer or by a write: give 'Tank.fill' a value where 'fill' is declared
 49:21 error[E0381]: use of bounded 'sharedUnwritten' before it is written
-       help: A bounded place is defined by an initializer or by a write: give 'sharedUnwritten' a value where 'sharedUnwritten' is declared
+       help: 'counted' starts with only what initializers define: nothing else in the program calls it or hands it over. A bounded place is defined by an initializer or by a write: give 'sharedUnwritten' a value where 'sharedUnwritten' is declared

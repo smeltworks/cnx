@@ -1,1 +1,2 @@
 17:15 error[E0381]: use of uninitialized variable 'count'
+       help: 'get' starts with only what initializers define: nothing else in the program calls it or hands it over

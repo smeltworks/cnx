@@ -193,7 +193,7 @@ class DefinitionFacts implements IDefinitionFacts {
     }
     const entries = new Map<string, TEntryReason>();
     for (const name of this.functions.keys()) {
-      if (!startedBy.has(name)) entries.set(name, "unstarted");
+      if (!startedBy.has(name)) entries.set(name, "notStarted");
       else if (this.unfollowed.has(name)) entries.set(name, "unfollowed");
     }
     const reached = new Set<string>();
@@ -204,7 +204,7 @@ class DefinitionFacts implements IDefinitionFacts {
       queue.push(...(this.starts.get(next) ?? []));
     }
     for (const name of this.functions.keys()) {
-      if (!reached.has(name)) entries.set(name, "unreached");
+      if (!reached.has(name)) entries.set(name, "notReached");
     }
     return entries;
   }
