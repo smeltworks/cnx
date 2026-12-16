@@ -307,6 +307,16 @@ describe("FrameworkCallScan: what it unfollows", () => {
     },
   );
 
+  it("reads a class whose one declaration names many members in time", () => {
+    const members = "member, ".repeat(100_000);
+    const started = performance.now();
+    expect(
+      read(`struct S { int ${members}setup; }; ${inRun("setup();")}`)
+        .unfollowed,
+    ).toEqual(["setup"]);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
   it("reads a body with a long chain of else if", () => {
     const chain = `${"if (c) {} else ".repeat(150)}{}`;
     expect(read(inRun(`setup(); ${chain} loop();`))).toEqual({
@@ -404,19 +414,57 @@ describe("FrameworkCallScan: what C keeps apart from a function", () => {
     });
   });
 
-  it.each([
-    ["a structure's tag", "struct setup { int mode; };"],
-    ["a structure's members", "struct Board { int setup; };"],
-  ])(
-    "unfollows %s in C++, where a class may share a function's name",
-    (_what, code) => {
-      expect(read(code).unfollowed).toEqual(["setup"]);
-    },
-  );
+  it("unfollows a structure's tag in C++, where a class may share a function's name", () => {
+    expect(read("struct setup { int mode; };").unfollowed).toEqual(["setup"]);
+  });
 
   it("unfollows a function an assembler label renames in C++ too", () => {
     expect(read('void setup(void) __asm__("other");').unfollowed).toEqual([
       "setup",
     ]);
+  });
+});
+
+describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
+  const calling = inRun("setup();");
+
+  it.each([
+    ["a data member a class declares", "struct S { int setup; };"],
+    [
+      "a data member after an access specifier",
+      "class S { public: int setup : 3; };",
+    ],
+    ["one of several data members", "struct S { int other, setup[4]; };"],
+    [
+      "a using-declaration of the function at file scope",
+      "namespace std { using ::setup; }",
+    ],
+    [
+      "a declaration noexcept proves a function's",
+      "void setup(Level *level) noexcept;",
+    ],
+    [
+      "a declaration throw() proves a function's",
+      "void setup(Level *level) throw();",
+    ],
+  ])("neither reads nor unfollows %s", (_what, code) => {
+    expect(read(`${code} ${calling}`)).toEqual({
+      calls: ["run: setup(0)"],
+      unfollowed: [],
+    });
+  });
+
+  it.each([
+    ["a data member's initializer", "struct S { Handler hook = &setup; };"],
+    [
+      "an argument in a class's body",
+      "struct S { static_assert(check(0, setup, 1)); };",
+    ],
+    ["a template's argument", "struct S { Pick<int, setup, 3> pick; };"],
+    ["a member function's body", "struct S { void go() { setup(); } };"],
+    ["a using-declaration of a namespace's function", "using Vendor::setup;"],
+    ["a declaration nothing proves a function's", "void setup(Level *level);"],
+  ])("unfollows a name in %s", (_what, code) => {
+    expect(read(`${code} ${calling}`).unfollowed).toEqual(["setup"]);
   });
 });

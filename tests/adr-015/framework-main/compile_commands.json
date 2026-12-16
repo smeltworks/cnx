@@ -188,5 +188,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/dough.cpp",
     "file": "core/dough.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/clock.cpp",
+    "file": "core/clock.cpp"
   }
 ]

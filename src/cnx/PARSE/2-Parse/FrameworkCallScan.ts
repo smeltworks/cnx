@@ -36,6 +36,29 @@ const NOT_PLAIN = new Set([
   "asm",
 ]);
 
+/** In C++, the words a class's body follows */
+const CLASS_WORDS = new Set(["struct", "union", "class"]);
+
+/** What may end a data member's declarator in a class's body */
+const DATA_MEMBER_ENDS = new Set([";", ",", "[", ":"]);
+
+/**
+ * In a class's body, what makes a name before a member declarator's end a
+ * value rather than a member: an initializer, an argument, a template's
+ * argument
+ */
+const NOT_DATA_MEMBER = new Set(["=", "(", "<"]);
+
+/**
+ * How far back a data member's declaration is looked for. One longer is
+ * taken for no data member's, which keeps a class's body read in time in
+ * proportion to it.
+ */
+const MEMBER_DECLARATION_TOKENS = 64;
+
+/** After a declarator's parentheses, words only a function's declaration may have */
+const FUNCTION_ONLY_AFTER = new Set(["noexcept", "throw"]);
+
 /** In C, the words a tag follows: a tag names no function */
 const TAG_WORDS = new Set(["struct", "union", "enum"]);
 
@@ -161,7 +184,7 @@ class FrameworkCallScan {
   ) {
     this.apart = inC
       ? FrameworkCallScan.tagsAndMembers(tokens)
-      : new Set<number>();
+      : FrameworkCallScan.dataMembers(tokens);
     this.overloadsSequencing = tokens.some(
       (token, index) =>
         token.text === "operator" &&
@@ -346,10 +369,76 @@ class FrameworkCallScan {
     return token.name && this.isCandidate(token.text);
   }
 
-  /** A name no function has: a member's after `.` or `->`, and in C a tag or a member declared */
+  /**
+   * A name no function has: a member's after `.` or `->`, in C a tag or a
+   * member declared, in C++ a data member declared; or no use of one, as in
+   * `using ::name;`, which names the function at file scope itself
+   */
   private namesNoFunction(index: number): boolean {
     const before = this.text(index - 1);
-    return before === "." || before === "->" || this.apart.has(index);
+    if (before === "." || before === "->" || this.apart.has(index)) return true;
+    return (
+      before === "::" &&
+      this.text(index - 2) === "using" &&
+      this.text(index + 1) === ";"
+    );
+  }
+
+  /**
+   * In C++, each data member a class, structure or union declares directly
+   * in its body. A call of the name in a member function's body may mean
+   * the member, and such a body is not read; nowhere else can it.
+   */
+  private static dataMembers(
+    tokens: readonly ICompilationToken[],
+  ): Set<number> {
+    const found = new Set<number>();
+    // For each open brace, whether it holds a class's members
+    const classes: boolean[] = [];
+    for (let index = 0; index < tokens.length; index++) {
+      const text = tokens[index].text;
+      if (text === "{") {
+        classes.push(FrameworkCallScan.opensClass(tokens, index));
+      } else if (text === "}") classes.pop();
+      else if (
+        classes.at(-1) === true &&
+        FrameworkCallScan.isDataMember(tokens, index)
+      ) {
+        found.add(index);
+      }
+    }
+    return found;
+  }
+
+  /**
+   * True for a name in a class's body that declares a data member: a
+   * declarator after a type, before `;`, `,`, `[` or a bit-field's `:`, in a
+   * declaration with no initializer, parentheses or template arguments,
+   * that starts within `MEMBER_DECLARATION_TOKENS`
+   */
+  private static isDataMember(
+    tokens: readonly ICompilationToken[],
+    index: number,
+  ): boolean {
+    if (!tokens[index].name) return false;
+    if (!DATA_MEMBER_ENDS.has(tokens[index + 1]?.text ?? "")) return false;
+    const first = Math.max(0, index - MEMBER_DECLARATION_TOKENS);
+    for (let at = index - 1; at >= first; at--) {
+      const text = tokens[at].text;
+      if (text === ";" || text === "{" || text === "}") return true;
+      if (NOT_DATA_MEMBER.has(text)) return false;
+    }
+    return false;
+  }
+
+  /** True for the brace at `open` after `struct`, `union` or `class`, and the name if there is one */
+  private static opensClass(
+    tokens: readonly ICompilationToken[],
+    open: number,
+  ): boolean {
+    let index = open - 1;
+    if (tokens[index]?.name && !CLASS_WORDS.has(tokens[index].text)) index--;
+    return CLASS_WORDS.has(tokens[index]?.text ?? "");
   }
 
   /** In C, each tag, and each member a structure or union declares */
@@ -427,7 +516,7 @@ class FrameworkCallScan {
     const named = plain ? this.declaratorAt(start, end) : -1;
     // C has no initializer in parentheses: a declarator before them is a function's
     const declarator =
-      named >= 0 && (this.inC || this.declaresParameters(named + 1))
+      named >= 0 && (this.inC || this.listsOnlyParameters(named + 1))
         ? named
         : -1;
     if (this.inC) {
@@ -440,6 +529,16 @@ class FrameworkCallScan {
         this.unitUnfollowed.add(this.text(index));
       }
     }
+  }
+
+  /**
+   * True when the parentheses at `open` can be no initializer: they list
+   * parameters, or `noexcept` or `throw` follows them, which follows no
+   * object's initializer
+   */
+  private listsOnlyParameters(open: number): boolean {
+    const after = this.text(this.closing(open) + 1);
+    return FUNCTION_ONLY_AFTER.has(after) || this.declaresParameters(open);
   }
 
   /**
