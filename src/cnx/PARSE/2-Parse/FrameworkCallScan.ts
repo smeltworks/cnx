@@ -30,7 +30,20 @@ const NOT_PLAIN = new Set([
   "operator",
   "template",
   "=",
+  // An assembler label renames the function the declaration names
+  "__asm__",
+  "__asm",
+  "asm",
 ]);
+
+/** In C, the words a tag follows: a tag names no function */
+const TAG_WORDS = new Set(["struct", "union", "enum"]);
+
+/** In C, the words whose braces hold members, which name no function */
+const RECORD_WORDS = new Set(["struct", "union"]);
+
+/** In C, what may follow a member's name in its declaration */
+const MEMBER_ENDS = new Set([";", ",", ":", "[", ")"]);
 
 /** What keeps a head with a body from being a function's definition that is read */
 const NOT_READ = new Set(["template", "operator", "try", "="]);
@@ -126,15 +139,29 @@ class FrameworkCallScan {
   /** Names the compilation may mean another function by: none of its calls of one is read */
   private readonly unitUnfollowed = new Set<string>();
 
+  /**
+   * In C, names the compilation gives something of its own: a call of one
+   * there is not the program's, and none can reach the program's function
+   * by it, so it is no use of it
+   */
+  private readonly unitOwn = new Set<string>();
+
   private readonly unfollowed = new Set<string>();
 
   /** Whether the compilation overloads `&&`, `||` or `,`, which then order nothing */
   private readonly overloadsSequencing: boolean;
 
+  /** Where a name is a tag or a member, in C's name spaces apart from a function's */
+  private readonly apart: ReadonlySet<number>;
+
   private constructor(
     private readonly tokens: readonly ICompilationToken[],
     private readonly isCandidate: (name: string) => boolean,
+    private readonly inC: boolean,
   ) {
+    this.apart = inC
+      ? FrameworkCallScan.tagsAndMembers(tokens)
+      : new Set<number>();
     this.overloadsSequencing = tokens.some(
       (token, index) =>
         token.text === "operator" &&
@@ -142,19 +169,27 @@ class FrameworkCallScan {
     );
   }
 
-  /** What `tokens` call of each name `isCandidate` accepts */
+  /**
+   * What `tokens` call of each name `isCandidate` accepts. `inC` for a C
+   * compilation, where `T name(...)` declares only a function, and a tag or
+   * a member names nothing a call can reach.
+   */
   static of(
     tokens: readonly ICompilationToken[],
     isCandidate: (name: string) => boolean,
+    inC: boolean,
   ): IFrameworkCalls {
-    const scan = new FrameworkCallScan(tokens, isCandidate);
+    const scan = new FrameworkCallScan(tokens, isCandidate, inC);
     // Text no compiler accepts says nothing about what it calls
     if (FrameworkCallScan.balanced(tokens)) scan.unit();
     else scan.unread(0, tokens.length);
     const callers = scan.callers
       .map((caller) => ({
         ...caller,
-        body: FrameworkFlows.without(caller.body, scan.unitUnfollowed),
+        body: FrameworkFlows.without(
+          caller.body,
+          new Set([...scan.unitUnfollowed, ...scan.unitOwn]),
+        ),
       }))
       .filter((caller) => FrameworkFlows.calls(caller.body).length > 0);
     const unfollowed = new Set([...scan.unfollowed, ...scan.unitUnfollowed]);
@@ -209,9 +244,81 @@ class FrameworkCallScan {
     }
     const close = this.closing(end);
     const name = this.definedName(start, end);
-    if (name === null) this.unread(start, close + 1);
-    else this.definition(start, name, end, close);
+    if (name !== null) this.definition(start, name, end, close);
+    else if (this.inC && this.definesType(start, end)) {
+      this.declaredInC(start, close + 1, -1);
+    } else this.unread(start, close + 1);
     return close + 1;
+  }
+
+  /** True for a head whose brace opens a structure's, a union's or an enumeration's body */
+  private definesType(start: number, open: number): boolean {
+    let index = open - 1;
+    if (this.tokens[index]?.name && !TAG_WORDS.has(this.text(index))) index--;
+    return index >= start && TAG_WORDS.has(this.text(index));
+  }
+
+  /**
+   * A C declaration from `start` to `end`, its function's declarator at
+   * `declarator` aside. A name in an initializer or an array's bound is
+   * used; one in a parameter list belongs to the list; any other the
+   * declaration gives the compilation: an object, a type, an enumerator, a
+   * function the compilation keeps or an assembler label renames.
+   */
+  private declaredInC(start: number, end: number, declarator: number): void {
+    const at = { depth: 0, bounds: 0, initializer: -1 };
+    for (let index = start; index < end; index++) {
+      if (at.initializer < 0 && this.listsParameters(index)) {
+        index = this.closing(index);
+      } else if (
+        !FrameworkCallScan.punctuates(this.text(index), at) &&
+        index !== declarator &&
+        this.isNamed(index) &&
+        !this.namesNoFunction(index)
+      ) {
+        const used = at.initializer >= 0 || at.bounds > 0;
+        (used ? this.unitUnfollowed : this.unitOwn).add(this.text(index));
+      }
+    }
+  }
+
+  /**
+   * Moves `at` past a bracket, an initializer's `=`, or the `,` or `;` that
+   * ends one; false for any other token. `depth` counts open brackets,
+   * `bounds` open `[`, and `initializer` is the depth an initializer opened
+   * at, or -1 outside one.
+   */
+  private static punctuates(
+    text: string,
+    at: { depth: number; bounds: number; initializer: number },
+  ): boolean {
+    if (CLOSER.has(text)) {
+      at.depth++;
+      if (text === "[") at.bounds++;
+      return true;
+    }
+    if (CLOSERS.has(text)) {
+      at.depth--;
+      if (text === "]") at.bounds--;
+      if (at.depth < at.initializer) at.initializer = -1;
+      return true;
+    }
+    if (text === "=" && at.initializer < 0) {
+      at.initializer = at.depth;
+      return true;
+    }
+    if ((text === "," || text === ";") && at.depth === at.initializer) {
+      at.initializer = -1;
+      return true;
+    }
+    return false;
+  }
+
+  /** True for a `(` that lists parameters: after a name or a `)`, and not `(*` grouping a declarator */
+  private listsParameters(index: number): boolean {
+    if (this.text(index) !== "(" || this.text(index + 1) === "*") return false;
+    const before = this.tokens[index - 1];
+    return before !== undefined && (before.name || before.text === ")");
   }
 
   /** Where a head ends: its `;` or `{` outside parentheses and brackets, or a `}` */
@@ -239,10 +346,50 @@ class FrameworkCallScan {
     return token.name && this.isCandidate(token.text);
   }
 
-  /** A name after `.` or `->`, which a member has */
-  private isMember(index: number): boolean {
+  /** A name no function has: a member's after `.` or `->`, and in C a tag or a member declared */
+  private namesNoFunction(index: number): boolean {
     const before = this.text(index - 1);
-    return before === "." || before === "->";
+    return before === "." || before === "->" || this.apart.has(index);
+  }
+
+  /** In C, each tag, and each member a structure or union declares */
+  private static tagsAndMembers(
+    tokens: readonly ICompilationToken[],
+  ): Set<number> {
+    const found = new Set<number>();
+    // For each open brace, whether it holds a structure's or union's members
+    const records: boolean[] = [];
+    for (let index = 0; index < tokens.length; index++) {
+      const text = tokens[index].text;
+      if (text === "{")
+        records.push(FrameworkCallScan.opensRecord(tokens, index));
+      else if (text === "}") records.pop();
+      else if (FrameworkCallScan.isApart(tokens, index, records.at(-1))) {
+        found.add(index);
+      }
+    }
+    return found;
+  }
+
+  /** A tag, or a member's name where `inRecord` says braces hold members */
+  private static isApart(
+    tokens: readonly ICompilationToken[],
+    index: number,
+    inRecord: boolean | undefined,
+  ): boolean {
+    if (!tokens[index].name) return false;
+    if (TAG_WORDS.has(tokens[index - 1]?.text ?? "")) return true;
+    return inRecord === true && MEMBER_ENDS.has(tokens[index + 1]?.text ?? "");
+  }
+
+  /** True for the brace at `open` after `struct` or `union`, and the tag if there is one */
+  private static opensRecord(
+    tokens: readonly ICompilationToken[],
+    open: number,
+  ): boolean {
+    let index = open - 1;
+    if (tokens[index]?.name && !RECORD_WORDS.has(tokens[index].text)) index--;
+    return RECORD_WORDS.has(tokens[index]?.text ?? "");
   }
 
   /**
@@ -278,11 +425,18 @@ class FrameworkCallScan {
   private declared(start: number, end: number): void {
     const plain = !this.anyIn(start, end, NOT_PLAIN);
     const named = plain ? this.declaratorAt(start, end) : -1;
+    // C has no initializer in parentheses: a declarator before them is a function's
     const declarator =
-      named >= 0 && this.declaresParameters(named + 1) ? named : -1;
+      named >= 0 && (this.inC || this.declaresParameters(named + 1))
+        ? named
+        : -1;
+    if (this.inC) {
+      this.declaredInC(start, end, declarator);
+      return;
+    }
     for (let index = start; index < end; index++) {
       if (index === declarator) continue;
-      if (this.isNamed(index) && !this.isMember(index)) {
+      if (this.isNamed(index) && !this.namesNoFunction(index)) {
         this.unitUnfollowed.add(this.text(index));
       }
     }
@@ -366,7 +520,7 @@ class FrameworkCallScan {
   private namesIn(start: number, end: number): string[] {
     const names: string[] = [];
     for (let index = start; index < end; index++) {
-      if (this.isNamed(index) && !this.isMember(index)) {
+      if (this.isNamed(index) && !this.namesNoFunction(index)) {
         names.push(this.text(index));
       }
     }
@@ -381,21 +535,27 @@ class FrameworkCallScan {
     close: number,
   ): void {
     const name = this.text(nameIndex);
-    // The compilation defines a function by the name: no call of it is the program's
-    if (this.isCandidate(name)) this.unitUnfollowed.add(name);
+    // The compilation defines a function by the name: no call of it is the
+    // program's. In C that is its own function, or a second definition the
+    // build cannot link; in C++ it may be an overload, which a call reaches
+    if (this.isCandidate(name)) {
+      (this.inC ? this.unitOwn : this.unitUnfollowed).add(name);
+    }
     const shadowed = new Set<string>();
     for (let index = start; index < open; index++) {
       if (index === nameIndex || !this.isNamed(index)) continue;
-      // A parameter's name is the body's; a name in the return type is no call
+      if (this.namesNoFunction(index)) continue;
+      // A parameter's name is the body's; a name in the return type is no
+      // call, and in C only a type
       if (index > nameIndex) shadowed.add(this.text(index));
-      else this.unitUnfollowed.add(this.text(index));
+      else if (!this.inC) this.unitUnfollowed.add(this.text(index));
     }
     const body = FrameworkBody.read(
       this.tokens,
       open,
       close,
       (at) => this.closing(at),
-      (at) => this.isNamed(at) && !this.isMember(at),
+      (at) => this.isNamed(at) && !this.namesNoFunction(at),
       shadowed,
       this.overloadsSequencing,
     );

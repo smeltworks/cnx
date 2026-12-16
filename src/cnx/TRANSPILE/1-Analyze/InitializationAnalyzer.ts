@@ -1702,11 +1702,14 @@ class InitializationAnalyzer {
    * E0381 for each need of a call a framework's function makes, of a
    * function this file defines, that a way to the call may leave undefined.
    * The walk starts where the program starts, and each call defines what
-   * its callee defines on the ways on from it.
+   * its callee defines on the ways on from it. A body too large to walk
+   * whole has each of its calls checked where the program starts instead,
+   * which no way to the call leaves less defined.
    */
   private unmetAlong(body: IFrameworkBody): IInitializationError[] {
     this.begin("declared");
-    FrameworkFlowWalk.run(body.flow, this.cloneState(), {
+    const start = this.cloneState();
+    const walked = FrameworkFlowWalk.run(body.flow, start, {
       call: (call, state) => this.frameworkCall(body.callees.get(call), state),
       join: (states) => {
         this.joinStates(states);
@@ -1714,6 +1717,15 @@ class InitializationAnalyzer {
       },
       same: (a, b) => this.sameStates(a, b),
     });
+    if (!walked) {
+      // What the cut-off walk reported is unmet from the start too, and is
+      // reported again there, with why it was checked from there
+      this.begin("declared");
+      for (const callee of new Set(body.callees.values())) {
+        this.startReason = `'${callee.name}' is checked as if nothing ran before it: '${body.name}' in ${body.file}, which calls it, has more ways through it than cnx follows`;
+        this.frameworkCall(callee, start);
+      }
+    }
     return this.errors;
   }
 

@@ -13,5 +13,10 @@
     "directory": ".",
     "command": "c++ -c own-output-defines.test.cpp",
     "file": "own-output-defines.test.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -c old/own-output-defines.c",
+    "file": "old/own-output-defines.c"
   }
 ]

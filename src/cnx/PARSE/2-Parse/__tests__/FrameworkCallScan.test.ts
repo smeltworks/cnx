@@ -38,14 +38,18 @@ function written(flow: TFrameworkFlow): string {
   }
 }
 
-/** Each caller as `name: flow` */
-function read(code: string): {
+/** Each caller as `name: flow`, of `code` compiled as C++, or as C when `inC` */
+function read(
+  code: string,
+  inC = false,
+): {
   calls: string[];
   unfollowed: readonly string[];
 } {
   const result = FrameworkCallScan.of(
-    CompilationTokens.of(code, "unit.cpp"),
+    CompilationTokens.of(code, inC ? "unit.c" : "unit.cpp"),
     (name) => NAMES.has(name),
+    inC,
   );
   return {
     calls: result.callers.map(
@@ -287,6 +291,36 @@ describe("FrameworkCallScan: what it unfollows", () => {
     });
   });
 
+  it.each([
+    ["calls", `${"loop(".repeat(1000)}${")".repeat(1000)};`],
+    ["parentheses", `loop(${"(".repeat(1000)}1${")".repeat(1000)});`],
+    ["blocks", `loop(); ${"{".repeat(1000)}${"}".repeat(1000)}`],
+    ["assignments", `${"x = ".repeat(20000)}loop();`],
+    ["conditional operators", `${"c ? 1 : ".repeat(20000)}loop();`],
+  ])(
+    "reads no call in a body whose %s nest past what is read, and unfollows each",
+    (_what, body) => {
+      expect(read(inRun(`setup(); ${body}`))).toEqual({
+        calls: [],
+        unfollowed: ["loop", "setup"],
+      });
+    },
+  );
+
+  it("reads a body with a long chain of else if", () => {
+    const chain = `${"if (c) {} else ".repeat(150)}{}`;
+    expect(read(inRun(`setup(); ${chain} loop();`))).toEqual({
+      calls: ["run: setup(0) loop(0)"],
+      unfollowed: [],
+    });
+  });
+
+  it("reads a body whose calls nest as deep as is read", () => {
+    expect(
+      read(inRun(`${"loop(".repeat(40)}${")".repeat(40)};`)).calls,
+    ).toHaveLength(1);
+  });
+
   it("drops a body's calls of a name a local declares", () => {
     expect(read(inRun("Shadow setup; setup(); loop();"))).toEqual({
       calls: ["run: loop(0)"],
@@ -306,5 +340,83 @@ describe("FrameworkCallScan: what it unfollows", () => {
       calls: [],
       unfollowed: [],
     });
+  });
+});
+
+describe("FrameworkCallScan: what C keeps apart from a function", () => {
+  it.each([
+    ["a declaration whose type a name alone gives", "void setup(Pin *pin);"],
+    ["a tag in a return type", "struct setup *run(void) { return 0; }"],
+    [
+      "a tag in a parameter",
+      "int run(const char *path, struct setup *buffer);",
+    ],
+    ["a structure's tag", "struct setup { int mode; };"],
+    [
+      "a structure's members",
+      "struct Board { int setup; void (*loop)(void); unsigned bits : 3; };",
+    ],
+    ["a union's members", "union Word { int setup[2]; char loop; };"],
+  ])("neither reads nor unfollows %s", (_what, code) => {
+    expect(read(code, true)).toEqual({ calls: [], unfollowed: [] });
+  });
+
+  it.each([
+    ["an enumerator", "enum Mode { other, setup = 1 };"],
+    ["a type", "typedef int setup;"],
+    ["a structure's type", "typedef struct { int mode; } setup;"],
+    ["an object", "int (*setup)(void);"],
+    ["a function it keeps", "static int setup(int x);"],
+    ["a function it defines", "static int setup(int x) { return x; }"],
+    [
+      "a function an assembler label renames",
+      'void setup(void) __asm__("other");',
+    ],
+  ])(
+    "drops the unit's calls of a name it gives %s, and unfollows none",
+    (_what, code) => {
+      expect(read(`${code} ${inRun("setup(); loop();")}`, true)).toEqual({
+        calls: ["run: loop(0)"],
+        unfollowed: [],
+      });
+    },
+  );
+
+  it.each([
+    ["an initializer", "void (*handler)(void) = setup;"],
+    ["a list's initializer", "void (*table[])(void) = { setup };"],
+    ["an array's bound", "char text[sizeof setup];"],
+    ["an enumerator's value", "enum Mode { other = sizeof setup };"],
+  ])("unfollows a name it uses in %s", (_what, code) => {
+    expect(read(code, true)).toEqual({ calls: [], unfollowed: ["setup"] });
+  });
+
+  it("neither keeps nor unfollows a parameter's name in a declaration", () => {
+    expect(
+      read(`void hook(int setup); ${inRun("setup(); loop();")}`, true),
+    ).toEqual({ calls: ["run: setup(0) loop(0)"], unfollowed: [] });
+  });
+
+  it("reads a call of a name a local's tag spells", () => {
+    expect(read(inRun("struct setup s; setup();"), true)).toEqual({
+      calls: ["run: setup(0)"],
+      unfollowed: [],
+    });
+  });
+
+  it.each([
+    ["a structure's tag", "struct setup { int mode; };"],
+    ["a structure's members", "struct Board { int setup; };"],
+  ])(
+    "unfollows %s in C++, where a class may share a function's name",
+    (_what, code) => {
+      expect(read(code).unfollowed).toEqual(["setup"]);
+    },
+  );
+
+  it("unfollows a function an assembler label renames in C++ too", () => {
+    expect(read('void setup(void) __asm__("other");').unfollowed).toEqual([
+      "setup",
+    ]);
   });
 });

@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/value.c, a C file, stores ring as a value, so anything may call ring()
+// at any time: it starts with only what initializers define, though chime()
+// also calls it after defining what it reads.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 rings;
+
+void ring() {
+    rings +<- 1; // ERROR E0381
+}
+
+void chime() {
+    rings <- 0;
+    ring();
+}

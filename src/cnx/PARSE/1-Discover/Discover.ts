@@ -37,6 +37,7 @@ import type IByOutputMode from "./types/IByOutputMode";
 import ReadOnceFileSystem from "./ReadOnceFileSystem";
 import RunAnchor from "./RunAnchor";
 import type ICompileSource from "./types/ICompileSource";
+import CnxMarkerDetector from "./CnxMarkerDetector";
 import type IFileIncludes from "./types/IFileIncludes";
 import type ISourceGraph from "./types/ISourceGraph";
 import CnxSourcePath from "../../utils/CnxSourcePath";
@@ -490,10 +491,14 @@ class Discover {
 
   /**
    * ADR-015: each file the compile database builds, with its text, null for
-   * one it cannot read, but each this run generates, in either language:
-   * the run replaces its text. A file cnx generated for another program is
-   * compiled as it is, so it is one. Each carries the trusted compiler it
-   * is read with, from `configured`, the run's.
+   * one it cannot read, but each that is this program's output, in either
+   * language: one this run generates, whose text the run replaces, and one
+   * whose banner says cnx generated it from a source of this run, wherever
+   * it is -- a copy, a link, an old output directory. Its functions are
+   * this program's, an older text of them, and not another's. A file cnx
+   * generated for another program is compiled as it is, so it is one. Each
+   * carries the trusted compiler it is read with, from `configured`, the
+   * run's.
    */
   private _compileSources(
     outputs: IByOutputMode<ReadonlyMap<string, IOutputPaths>>,
@@ -504,13 +509,25 @@ class Discover {
         resolve(paths.source),
       ),
     );
+    // The banner records the source by its name alone
+    const programSources = new Set(
+      [...outputs.c.keys(), ...outputs.cpp.keys()].map((path) =>
+        basename(path),
+      ),
+    );
+    const isProgramOutput = (text: string | null): boolean => {
+      const marker = text === null ? null : CnxMarkerDetector.findMarker(text);
+      return marker !== null && programSources.has(marker.sourcePath);
+    };
     return this.anchor.compileCommands
       .filter((command) => !generated.has(resolve(command.file)))
-      .map((command) => ({
-        ...command,
-        text: this._textOf(command.file),
+      .map((command) => ({ command, text: this._textOf(command.file) }))
+      .filter((read) => !isProgramOutput(read.text))
+      .map((read) => ({
+        ...read.command,
+        text: read.text,
         driver: BuildDriver.of(
-          command,
+          read.command,
           configured,
           process.env,
           this.fs,

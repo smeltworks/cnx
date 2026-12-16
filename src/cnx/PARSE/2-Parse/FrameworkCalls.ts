@@ -1,6 +1,7 @@
 import type ICompileSource from "../1-Discover/types/ICompileSource";
 import CompilationTokens from "./CompilationTokens";
 import CompileFlags from "./CompileFlags";
+import CompileLanguage from "./CompileLanguage";
 import FrameworkCallScan from "./FrameworkCallScan";
 import type IFrameworkCaller from "./types/IFrameworkCaller";
 import type IFrameworkCalls from "./types/IFrameworkCalls";
@@ -108,6 +109,7 @@ class FrameworkCalls {
     return FrameworkCallScan.of(
       CompilationTokens.of(content, source.file),
       this.isCandidate,
+      CompileLanguage.isC(source, source.driver),
     );
   }
 

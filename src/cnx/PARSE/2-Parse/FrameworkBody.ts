@@ -7,6 +7,13 @@ import type TFrameworkFlow from "./types/TFrameworkFlow";
 const NOTHING = FrameworkFlows.NOTHING;
 
 /**
+ * How deep statements and operands may nest in a body that is read. Each
+ * level is read by a call of its own, so a body nested deeper would run the
+ * reader out of stack; such a body is not read.
+ */
+const DEPTH = 500;
+
+/**
  * Words a body is not read through: a way in or out of them, or code they
  * run at another time, that no flow shows. A function that may return twice
  * resumes the body where it was called from anywhere after it.
@@ -136,6 +143,8 @@ const COMPARISONS = ["==", "!=", "<=", ">="];
 class FrameworkBody {
   private at: number;
   private refused = false;
+  /** How many statements and operands the cursor is inside */
+  private depth = 0;
 
   /** For each switch being read, whether it has a `default` */
   private readonly defaults: boolean[] = [];
@@ -314,6 +323,22 @@ class FrameworkBody {
   }
 
   private statement(): TFrameworkFlow {
+    return this.nested(() => this.statementHere());
+  }
+
+  /** What `read` reads one level deeper, or nothing past `DEPTH`, where the body is not read */
+  private nested(read: () => TFrameworkFlow): TFrameworkFlow {
+    if (this.depth >= DEPTH) {
+      this.refuse();
+      return NOTHING;
+    }
+    this.depth++;
+    const flow = read();
+    this.depth--;
+    return flow;
+  }
+
+  private statementHere(): TFrameworkFlow {
     const reader = this.statements.get(this.text(this.at));
     if (reader !== undefined) return reader();
     if (this.tokens[this.at].name && this.text(this.at + 1) === ":") {
@@ -604,6 +629,10 @@ class FrameworkBody {
   }
 
   private assignment(): TFrameworkFlow {
+    return this.nested(() => this.assignmentHere());
+  }
+
+  private assignmentHere(): TFrameworkFlow {
     if (this.is("throw")) {
       this.at++;
       const thrown = this.stops() ? NOTHING : this.assignment();
@@ -674,6 +703,10 @@ class FrameworkBody {
 
   /** One operand, or one operator's tokens, which run nothing */
   private term(): TFrameworkFlow {
+    return this.nested(() => this.termHere());
+  }
+
+  private termHere(): TFrameworkFlow {
     const text = this.text(this.at);
     const reader = this.terms.get(text);
     if (reader !== undefined) return reader();

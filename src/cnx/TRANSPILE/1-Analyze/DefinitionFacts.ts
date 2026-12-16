@@ -418,7 +418,14 @@ class DefinitionFacts implements IDefinitionFacts {
         this.start(BEFORE_MAIN, call.callee);
         callees.set(call, callee);
       }
-      if (callees.size > 0) this.callers.push({ flow: caller.body, callees });
+      if (callees.size > 0) {
+        this.callers.push({
+          name: caller.name,
+          file: caller.file,
+          flow: caller.body,
+          callees,
+        });
+      }
     }
   }
 

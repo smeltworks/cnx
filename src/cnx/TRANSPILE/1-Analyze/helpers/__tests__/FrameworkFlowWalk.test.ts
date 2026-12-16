@@ -17,9 +17,19 @@ const NOTHING = FrameworkFlows.NOTHING;
 
 /** Each read `flow` makes of a variable a way to it leaves undefined, from `entry` */
 function unmet(flow: TFrameworkFlow, entry: string[] = []): string[] {
+  return walked(flow, entry).reported;
+}
+
+/** What `unmet` reports, whether the walk finished, and how many calls it ran */
+function walked(
+  flow: TFrameworkFlow,
+  entry: string[] = [],
+): { reported: string[]; finished: boolean; calls: number } {
   const reported = new Set<string>();
-  FrameworkFlowWalk.run<TUndefined>(flow, new Set(entry), {
+  let calls = 0;
+  const finished = FrameworkFlowWalk.run<TUndefined>(flow, new Set(entry), {
     call: (made, state) => {
+      calls++;
       const [verb, variable] = made.callee.split("_");
       if (verb === "use" && state.has(variable)) reported.add(variable);
       const after = new Set(state);
@@ -30,7 +40,20 @@ function unmet(flow: TFrameworkFlow, entry: string[] = []): string[] {
     join: (states) => new Set(states.flatMap((state) => [...state])),
     same: (a, b) => a.size === b.size && [...a].every((name) => b.has(name)),
   });
-  return [...reported].sort((a, b) => a.localeCompare(b));
+  return {
+    reported: [...reported].sort((a, b) => a.localeCompare(b)),
+    finished,
+    calls,
+  };
+}
+
+/** A call whose arguments are a call and another such call, `depth` deep */
+function nested(depth: number): TFrameworkFlow {
+  const argument =
+    depth === 0
+      ? call("set_x")
+      : FrameworkFlows.unordered([call("set_x"), nested(depth - 1)]);
+  return sequence(argument, call("use_x"));
 }
 
 function sequence(...parts: TFrameworkFlow[]): TFrameworkFlow {
@@ -51,6 +74,19 @@ function loop(
 }
 
 describe("FrameworkFlowWalk", () => {
+  it("walks a body whose calls nest a few deep whole", () => {
+    expect(walked(nested(4), ["x"])).toMatchObject({
+      reported: [],
+      finished: true,
+    });
+  });
+
+  it("stops a body whose calls nest past the steps a walk may take", () => {
+    const result = walked(nested(40), ["x"]);
+    expect(result.finished).toBe(false);
+    expect(result.calls).toBeLessThan(200_000);
+  });
+
   it("defines along a sequence", () => {
     expect(unmet(sequence(call("set_x"), call("use_x")), ["x"])).toEqual([]);
   });

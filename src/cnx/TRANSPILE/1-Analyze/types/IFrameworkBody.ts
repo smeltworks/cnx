@@ -8,6 +8,9 @@ import type TFrameworkFlow from "../../../PARSE/2-Parse/types/TFrameworkFlow";
  * calls none of the program's functions.
  */
 interface IFrameworkBody {
+  /** The framework's function, and the file the build compiles it in */
+  readonly name: string;
+  readonly file: string;
   readonly flow: TFrameworkFlow;
   readonly callees: ReadonlyMap<IFrameworkCall, IFunctionSymbol>;
 }

@@ -1,0 +1,18 @@
+// test-transpile-only
+// test-adr: 015
+// core/tag.c, a C file, declares struct ember, and calls kindle() and then
+// ember(). A tag names no function in C, so the call is the program's
+// ember(), which runs after kindle() defines what it reads.
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 coal;
+
+void kindle() {
+    coal <- 1;
+}
+
+void ember() {
+    coal +<- 1;
+}

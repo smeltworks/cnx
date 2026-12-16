@@ -148,5 +148,45 @@
     "directory": ".",
     "command": "c++ -I core -c core/condition.cpp",
     "file": "core/condition.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/clock.c",
+    "file": "core/clock.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/counter.c",
+    "file": "core/counter.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/keep.c",
+    "file": "core/keep.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/value.c",
+    "file": "core/value.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/deep.cpp",
+    "file": "core/deep.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/prototype.c",
+    "file": "core/prototype.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/tag.c",
+    "file": "core/tag.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/dough.cpp",
+    "file": "core/dough.cpp"
   }
 ]

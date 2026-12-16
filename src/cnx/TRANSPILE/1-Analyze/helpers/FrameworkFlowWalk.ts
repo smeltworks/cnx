@@ -4,6 +4,13 @@ import type TFrameworkFlow from "../../../PARSE/2-Parse/types/TFrameworkFlow";
 import type IFrameworkFlowHost from "../types/IFrameworkFlowHost";
 
 /**
+ * How many steps one walk may take. An unordered group walks its parts
+ * again for each order, and a loop until it settles, so nesting multiplies
+ * the steps: a body built to nest deep would otherwise hold the run.
+ */
+const STEPS = 200_000;
+
+/**
  * ADR-015: each way through a framework's function, from the state it
  * starts in. Each call runs in the state every way to it may leave: where
  * ways meet their states join, a loop and a `goto` are walked until what
@@ -19,23 +26,31 @@ class FrameworkFlowWalk<S> {
   /** What each `goto` so far brings to its label */
   private readonly labels = new Map<string, S>();
   private grew = false;
+  private steps = 0;
 
   private constructor(private readonly host: IFrameworkFlowHost<S>) {}
 
+  /**
+   * Walk `flow` from `entry`; false when the walk took every step it may
+   * and stopped, with ways it did not walk
+   */
   static run<S>(
     flow: TFrameworkFlow,
     entry: S,
     host: IFrameworkFlowHost<S>,
-  ): void {
+  ): boolean {
     const walk = new FrameworkFlowWalk(host);
     do {
       walk.grew = false;
       walk.current = entry;
       walk.flow(flow);
-    } while (walk.grew);
+    } while (walk.grew && walk.steps <= STEPS);
+    return walk.steps <= STEPS;
   }
 
   private flow(flow: TFrameworkFlow): void {
+    // Past the last step, nothing more is walked
+    if (++this.steps > STEPS) return;
     switch (flow.kind) {
       case "call":
         if (this.current !== null) {
