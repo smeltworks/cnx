@@ -1,8 +1,6 @@
 import CTokenSource from "../../utils/CTokenSource";
+import LineMarker from "./preprocessor/LineMarker";
 import type ICompilationToken from "./types/ICompilationToken";
-
-/** A line marker, which names the file the lines after it come from */
-const LINE_MARKER = /^[ \t]*#[ \t]*(?:line[ \t]+)?\d+[ \t]+"((?:[^"\\]|\\.)*)"/;
 
 /**
  * One token at a time: a directive line, a comment, a raw string (before
@@ -32,7 +30,7 @@ const TOKEN = new RegExp(
 class CompilationTokens {
   /** True when `content` starts as a preprocessing run's output does: with a line marker */
   static isPreprocessed(content: string): boolean {
-    return LINE_MARKER.test(content.trimStart());
+    return LineMarker.of(content.trimStart().split("\n", 1)[0]) !== null;
   }
 
   /** `content`, preprocessed with line markers, as tokens; `file` until a marker names one */
@@ -41,9 +39,9 @@ class CompilationTokens {
     let current = file;
     for (const match of content.matchAll(TOKEN)) {
       const text = match[0];
-      const marker = LINE_MARKER.exec(text);
+      const marker = LineMarker.of(text);
       if (marker !== null) {
-        current = marker[1];
+        current = marker.file;
         continue;
       }
       // `#pragma`, `#ident`, or a comment a run asked to keep

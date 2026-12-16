@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
 import PreprocessCache from "../PreprocessCache";
+import type IPreprocessCacheEntry from "../types/IPreprocessCacheEntry";
 import Write from "../../../../WRITE/1-Write/Write";
 import type ICacheWriter from "../types/ICacheWriter";
 import type IToolchain from "../types/IToolchain";
@@ -42,12 +43,12 @@ describe.skipIf(!available)(
   "an include a header makes that is found nowhere",
   () => {
     let dir: string;
-    let cache: PreprocessCache;
+    let cache: PreprocessCache<IPreprocessCacheEntry>;
     const fs = NodeFileSystem.instance;
 
     beforeEach(() => {
       dir = mkdtempSync(join(tmpdir(), "cnx-ignoring-missing-"));
-      cache = new PreprocessCache(dir, fs);
+      cache = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
     });
 
     afterEach(() => {
@@ -391,7 +392,7 @@ describe.skipIf(!available)(
     /** `path` preprocessed twice, each with its own cache, `between` run between */
     const twice = async (path: string, between: () => void) => {
       const run = async () => {
-        const runCache = new PreprocessCache(dir, fs);
+        const runCache = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
         const result = await testPreprocessor(
           fs,
           undefined,
@@ -490,7 +491,7 @@ describe.skipIf(!available)(
 
       // One cache a run, as the transpiler keeps one, flushed when it ends
       const run = async () => {
-        const runCache = new PreprocessCache(dir, fs);
+        const runCache = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
         const result = await testPreprocessor(
           fs,
           undefined,

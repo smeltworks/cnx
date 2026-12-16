@@ -3,6 +3,7 @@ import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
 import type IFileSystem from "../../../../types/IFileSystem";
 import Preprocessor from "../Preprocessor";
 import type PreprocessCache from "../PreprocessCache";
+import type IPreprocessCacheEntry from "../types/IPreprocessCacheEntry";
 import ToolchainDetector from "../ToolchainDetector";
 import Write from "../../../../WRITE/1-Write/Write";
 import type IToolchain from "../types/IToolchain";
@@ -11,7 +12,7 @@ import type IToolchain from "../types/IToolchain";
 function testPreprocessor(
   fs: IFileSystem = NodeFileSystem.instance,
   toolchain: IToolchain | null = ToolchainDetector.find("gcc", fs).toolchain,
-  cache: PreprocessCache | null = null,
+  cache: PreprocessCache<IPreprocessCacheEntry> | null = null,
 ): Preprocessor {
   return new Preprocessor(fs, toolchain, {
     headerFreeDirectory: Installation.headerFreeDirectory(fs),

@@ -13,6 +13,7 @@ import type IFoundToolchain from "./types/IFoundToolchain";
 import type IToolchainLocation from "./types/IToolchainLocation";
 import type IToolchainSearch from "./types/IToolchainSearch";
 import CompilerCounterpart from "../../../utils/CompilerCounterpart";
+import SearchList from "./SearchList";
 
 /**
  * Detects available C/C++ toolchains
@@ -140,23 +141,7 @@ class ToolchainDetector {
       return [];
     }
 
-    const paths: string[] = [];
-    let inIncludeSection = false;
-
-    for (const line of result.stderr.split("\n")) {
-      if (line.includes("#include <...> search starts here:")) {
-        inIncludeSection = true;
-        continue;
-      }
-      if (line.includes("End of search list.")) {
-        break;
-      }
-      if (inIncludeSection && line.trim()) {
-        paths.push(line.trim());
-      }
-    }
-
-    return paths;
+    return [...SearchList.of(result.stderr).angled];
   }
 }
 

@@ -36,7 +36,7 @@ describe("PreprocessCache keeps only recent configurations (#1844)", () => {
   });
   /** One run: what it looks up, then what it records */
   const run = (lookups: string[], records: string[]): (string | null)[] => {
-    const cache = new PreprocessCache(root, fs);
+    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     const found = lookups.map((key) => (cache.lookup(key) ? key : null));
     for (const key of records) cache.record(key, entry());
     cache.flush(writer);
@@ -118,7 +118,7 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
   });
 
   it("writes no file that holds more than one run's output", () => {
-    const cache = new PreprocessCache(root, fs);
+    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     cache.record("A", entry("int from_a;"));
     cache.record("B", entry("int from_b;"));
     cache.flush(writer);
@@ -134,14 +134,14 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
     expect(b).toContain("from_b");
     expect(b).not.toContain("from_a");
 
-    const warm = new PreprocessCache(root, fs);
+    const warm = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     expect(warm.lookup("A")?.stdout).toBe("int from_a;");
     expect(warm.lookup("B")?.stdout).toBe("int from_b;");
   });
 
   // A long-lived run (an editor's) holds one cache across its runs
   it("misses, in a later run of the same cache, once a file is added ahead", () => {
-    const cache = new PreprocessCache(root, fs);
+    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     cache.record("A", entry("int a;"));
     cache.flush(writer);
     expect(cache.lookup("A")?.stdout).toBe("int a;");
@@ -153,13 +153,13 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
   });
 
   it("misses an entry whose file is gone, and forgets it", () => {
-    const first = new PreprocessCache(root, fs);
+    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     first.record("A", entry("int a;"));
     first.record("B", entry("int b;"));
     first.flush(writer);
     unlinkSync(cachePath("preprocess", "A.json"));
 
-    const second = new PreprocessCache(root, fs);
+    const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     expect(second.lookup("A")).toBeNull();
     expect(second.lookup("B")?.stdout).toBe("int b;");
     second.flush(writer);
@@ -172,12 +172,12 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
   });
 
   it("misses an entry whose file does not parse, and deletes it", () => {
-    const first = new PreprocessCache(root, fs);
+    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     first.record("A", entry("int a;"));
     first.flush(writer);
     writeFileSync(cachePath("preprocess", "A.json"), "{ not json");
 
-    const second = new PreprocessCache(root, fs);
+    const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     expect(second.lookup("A")).toBeNull();
     second.flush(writer);
 
@@ -185,7 +185,7 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
   });
 
   it("misses an entry whose file is not an entry's shape", () => {
-    const first = new PreprocessCache(root, fs);
+    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     first.record("A", entry("int a;"));
     first.flush(writer);
     // Nothing it read has changed, and it holds no output
@@ -194,17 +194,19 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
       JSON.stringify({ deps: [], absent: [] }),
     );
 
-    expect(new PreprocessCache(root, fs).lookup("A")).toBeNull();
+    expect(
+      new PreprocessCache(root, fs, PreprocessCache.RUNS).lookup("A"),
+    ).toBeNull();
   });
 
   it("deletes a file no kept entry names", () => {
-    const first = new PreprocessCache(root, fs);
+    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     first.record("A", entry("int a;"));
     first.flush(writer);
     // Left by a run that wrote entries and stopped before its index
     writeFileSync(cachePath("preprocess", "orphan.json"), "{}");
 
-    const second = new PreprocessCache(root, fs);
+    const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     second.record("B", entry("int b;"));
     second.flush(writer);
 
@@ -216,8 +218,8 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
 
   it("keeps what a run that shares the cache wrote while this one ran", () => {
     // Both start from the same index, as two fixtures of one project do
-    const first = new PreprocessCache(root, fs);
-    const second = new PreprocessCache(root, fs);
+    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+    const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     first.record("A", entry("int a;"));
     first.flush(writer);
     second.record("B", entry("int b;"));
@@ -227,15 +229,15 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
       "A.json",
       "B.json",
     ]);
-    const third = new PreprocessCache(root, fs);
+    const third = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     expect(third.lookup("A")?.stdout).toBe("int a;");
     expect(third.lookup("B")?.stdout).toBe("int b;");
   });
 
   it("writes a later generation than any run that flushed while it ran", () => {
-    const slow = new PreprocessCache(root, fs);
+    const slow = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     for (const key of ["A", "B", "C"]) {
-      const quick = new PreprocessCache(root, fs);
+      const quick = new PreprocessCache(root, fs, PreprocessCache.RUNS);
       quick.record(key, entry(`int ${key};`));
       quick.flush(writer);
     }
@@ -250,29 +252,31 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
   });
 
   it("counts a long run's use in the generation it writes", () => {
-    const slow = new PreprocessCache(root, fs);
+    const slow = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     slow.record("D", entry("int d;"));
     for (const key of ["A", "B", "C", "E"]) {
-      const quick = new PreprocessCache(root, fs);
+      const quick = new PreprocessCache(root, fs, PreprocessCache.RUNS);
       quick.record(key, entry(`int ${key};`));
       quick.flush(writer);
     }
     slow.flush(writer);
     // One more run that does not use D: D was used one generation ago
-    const next = new PreprocessCache(root, fs);
+    const next = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     next.record("F", entry("int f;"));
     next.flush(writer);
 
-    expect(new PreprocessCache(root, fs).lookup("D")?.stdout).toBe("int d;");
+    expect(
+      new PreprocessCache(root, fs, PreprocessCache.RUNS).lookup("D")?.stdout,
+    ).toBe("int d;");
   });
 
   it("keeps the later use of an entry another run used meanwhile", () => {
-    const first = new PreprocessCache(root, fs);
+    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     first.record("K", entry("int k;"));
     first.flush(writer);
-    const slow = new PreprocessCache(root, fs);
+    const slow = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     for (const key of ["A", "B", "C"]) {
-      const quick = new PreprocessCache(root, fs);
+      const quick = new PreprocessCache(root, fs, PreprocessCache.RUNS);
       expect(quick.lookup("K")?.stdout).toBe("int k;");
       quick.record(key, entry(`int ${key};`));
       quick.flush(writer);
@@ -287,13 +291,13 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
   });
 
   it("writes its own use as the latest, whatever others wrote", () => {
-    const first = new PreprocessCache(root, fs);
+    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     first.record("K", entry("int k;"));
     first.flush(writer);
-    const slow = new PreprocessCache(root, fs);
+    const slow = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     expect(slow.lookup("K")?.stdout).toBe("int k;");
     for (const key of ["A", "B", "C"]) {
-      const quick = new PreprocessCache(root, fs);
+      const quick = new PreprocessCache(root, fs, PreprocessCache.RUNS);
       expect(quick.lookup("K")?.stdout).toBe("int k;");
       quick.record(key, entry(`int ${key};`));
       quick.flush(writer);
@@ -308,13 +312,13 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
   });
 
   it("does not bring back an entry this run found changed", () => {
-    const first = new PreprocessCache(root, fs);
+    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     first.record("A", entry("int a;"));
     first.flush(writer);
     writeFileSync(read, "int changed;\n");
     utimesSync(read, new Date(), new Date(Date.now() + 5000));
 
-    const second = new PreprocessCache(root, fs);
+    const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     expect(second.lookup("A")).toBeNull();
     second.flush(writer);
 
@@ -328,11 +332,11 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
   // many fixtures in one project, and each deleted the others' files
   describe("a file another run deleted first", () => {
     const withOrphan = () => {
-      const first = new PreprocessCache(root, fs);
+      const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
       first.record("A", entry("int a;"));
       first.flush(writer);
       writeFileSync(cachePath("preprocess", "orphan.json"), "{}");
-      const second = new PreprocessCache(root, fs);
+      const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
       second.record("B", entry("int b;"));
       return second;
     };
@@ -380,7 +384,7 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
       }),
     );
 
-    const cache = new PreprocessCache(root, fs);
+    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     expect(cache.lookup("A")).toBeNull();
     cache.flush(writer);
 

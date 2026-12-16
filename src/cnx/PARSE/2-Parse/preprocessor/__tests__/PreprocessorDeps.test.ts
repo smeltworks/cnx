@@ -25,7 +25,11 @@ describe.skipIf(!available)("Preprocessor records what a run read", () => {
   it("records a header with a # in its name, which cpp lists as \\#", async () => {
     const header = join(dir, "h#x.h");
     writeFileSync(header, "int x;\n");
-    const cache = new PreprocessCache(dir, NodeFileSystem.instance);
+    const cache = new PreprocessCache(
+      dir,
+      NodeFileSystem.instance,
+      PreprocessCache.RUNS,
+    );
     const record = vi.spyOn(cache, "record");
     const result = await testPreprocessor(
       NodeFileSystem.instance,

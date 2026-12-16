@@ -28,7 +28,9 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import IFileSystem from "../../../types/IFileSystem";
-import IPreprocessCacheEntry from "./types/IPreprocessCacheEntry";
+import type ICachedRun from "./types/ICachedRun";
+import type ICacheKind from "./types/ICacheKind";
+import type IPreprocessCacheEntry from "./types/IPreprocessCacheEntry";
 import ICacheWriter from "./types/ICacheWriter";
 import packageJson from "../../../../../package.json" with { type: "json" };
 
@@ -42,7 +44,19 @@ const VERSION = `${packageJson.version}:${FORMAT}`;
 
 const ENTRY_EXTENSION = ".json";
 
-class PreprocessCache {
+class PreprocessCache<E extends ICachedRun> {
+  /** A header's or a string's run: what the compiler printed */
+  static readonly RUNS: ICacheKind<IPreprocessCacheEntry> = {
+    name: "preprocess",
+    holds: (entry): entry is IPreprocessCacheEntry =>
+      "stdout" in entry &&
+      typeof entry.stdout === "string" &&
+      "stderr" in entry &&
+      typeof entry.stderr === "string" &&
+      "error" in entry &&
+      (entry.error === null || typeof entry.error === "string"),
+  };
+
   /** The index */
   private readonly path: string;
   /** Where each entry's file is */
@@ -53,7 +67,7 @@ class PreprocessCache {
   /** The generation on disk; this run, if it writes, is the next one */
   private readonly written: number;
   /** The entries this run recorded, written at `flush` */
-  private readonly recorded = new Map<string, IPreprocessCacheEntry>();
+  private readonly recorded = new Map<string, E>();
   /** The entries this run found changed, which no merge brings back */
   private readonly forgotten = new Set<string>();
   private dirty: boolean;
@@ -63,10 +77,14 @@ class PreprocessCache {
    */
   private readonly exists = new Map<string, boolean>();
 
-  constructor(projectRoot: string, fs: IFileSystem) {
+  constructor(
+    projectRoot: string,
+    fs: IFileSystem,
+    private readonly kind: ICacheKind<E>,
+  ) {
     this.fs = fs;
-    this.path = join(projectRoot, ".cnx", "cache", "preprocess.json");
-    this.directory = join(projectRoot, ".cnx", "cache", "preprocess");
+    this.path = join(projectRoot, ".cnx", "cache", `${kind.name}.json`);
+    this.directory = join(projectRoot, ".cnx", "cache", kind.name);
     const stored = PreprocessCache.read(this.path, fs);
     this.used = stored.used;
     this.written = stored.generation;
@@ -80,7 +98,7 @@ class PreprocessCache {
   }
 
   /** The run `key` names, if no file it read has changed since */
-  lookup(key: string): IPreprocessCacheEntry | null {
+  lookup(key: string): E | null {
     const used = this.used.get(key);
     if (used === undefined) return null;
     const entry = this.recorded.get(key) ?? this.stored(key);
@@ -99,7 +117,7 @@ class PreprocessCache {
   }
 
   /** `key` must be a `keyOf` digest: it names the entry's file */
-  record(key: string, entry: IPreprocessCacheEntry): void {
+  record(key: string, entry: E): void {
     this.forgotten.delete(key);
     this.recorded.set(key, entry);
     this.used.set(key, this.written + 1);
@@ -194,16 +212,16 @@ class PreprocessCache {
   }
 
   /** The entry `key`'s file holds, or null when it is gone or unreadable */
-  private stored(key: string): IPreprocessCacheEntry | null {
+  private stored(key: string): E | null {
     try {
       const entry: unknown = JSON.parse(this.fs.readFile(this.fileOf(key)));
-      return PreprocessCache.isEntry(entry) ? entry : null;
+      return this.isEntry(entry) ? entry : null;
     } catch {
       return null;
     }
   }
 
-  private unchanged(entry: IPreprocessCacheEntry): boolean {
+  private unchanged(entry: ICachedRun): boolean {
     try {
       return (
         entry.deps.every(
@@ -265,23 +283,26 @@ class PreprocessCache {
     return { used, generation: stored.generation, stale: false };
   }
 
-  private static isEntry(value: unknown): value is IPreprocessCacheEntry {
+  private isEntry(value: unknown): value is E {
+    return PreprocessCache.isRun(value) && this.kind.holds(value);
+  }
+
+  /** True for what any entry holds: the files its run read, and where one added would be found first */
+  private static isRun(value: unknown): value is ICachedRun {
     if (typeof value !== "object" || value === null) return false;
-    const entry = value as Record<string, unknown>;
+    const deps: unknown = "deps" in value ? value.deps : null;
+    const absent: unknown = "absent" in value ? value.absent : null;
     return (
-      typeof entry.stdout === "string" &&
-      typeof entry.stderr === "string" &&
-      (entry.error === null || typeof entry.error === "string") &&
-      Array.isArray(entry.deps) &&
-      entry.deps.every(
+      Array.isArray(deps) &&
+      deps.every(
         (dep: unknown) =>
           Array.isArray(dep) &&
           dep.length === 2 &&
           typeof dep[0] === "string" &&
           typeof dep[1] === "number",
       ) &&
-      Array.isArray(entry.absent) &&
-      entry.absent.every((path: unknown) => typeof path === "string")
+      Array.isArray(absent) &&
+      absent.every((path: unknown) => typeof path === "string")
     );
   }
 }

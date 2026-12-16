@@ -51,6 +51,7 @@ import type IAnalysis from "../cnx/TRANSPILE/1-Analyze/types/IAnalysis";
 import type IDiagnostics from "../cnx/types/IDiagnostics";
 import CacheManager from "./cache/CacheManager";
 import PreprocessCache from "../cnx/PARSE/2-Parse/preprocessor/PreprocessCache";
+import type IPreprocessCacheEntry from "../cnx/PARSE/2-Parse/preprocessor/types/IPreprocessCacheEntry";
 import Preprocessor from "../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
 import ToolchainDetector from "../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import HeaderCompiler from "../cnx/PARSE/2-Parse/HeaderCompiler";
@@ -81,7 +82,7 @@ class Transpiler {
   private readonly config: TRunConfig;
   private readonly warnings: string[];
   private readonly cacheManager: CacheManager | null;
-  private readonly preprocessCache: PreprocessCache | null;
+  private readonly preprocessCache: PreprocessCache<IPreprocessCacheEntry> | null;
 
   /** #1713: each compiler's run, by `_preprocessorFor`'s key */
   private readonly preprocessors = new Map<string, Preprocessor>();
@@ -162,7 +163,11 @@ class Transpiler {
     // #1844: and the preprocessor's runs, so a warm run starts none
     this.preprocessCache =
       !this.config.noCache && this.anchor.projectRoot
-        ? new PreprocessCache(this.anchor.projectRoot, this.fs)
+        ? new PreprocessCache(
+            this.anchor.projectRoot,
+            this.fs,
+            PreprocessCache.RUNS,
+          )
         : null;
   }
 

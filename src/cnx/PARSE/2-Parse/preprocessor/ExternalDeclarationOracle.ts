@@ -37,11 +37,11 @@ import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
 import STDIN_MARKER from "./STDIN_MARKER";
 import RegExpUtils from "../../../utils/RegExpUtils";
 import IPreprocessOptions from "./types/IPreprocessOptions";
+import LineMarker from "./LineMarker";
+import type ILineMarker from "./types/ILineMarker";
 
 // Function-like macro definitions from a `-dM` dump: `#define pdMS_TO_TICKS(`.
 const FUNCTION_MACRO = /^#define\s+([A-Za-z_]\w*)\(/gm;
-// gcc/clang line marker: `# 958 "/path/to/task.h" 2`.
-const LINE_MARKER = /^#\s+(\d+)\s+"([^"]+)"(.*)$/;
 // Synthetic TU filename (appears in preprocessor errors, keyed on to locate a
 // failing include by its line number).
 const TU_NAME = "cnx-external-decl-oracle.c";
@@ -216,9 +216,9 @@ class ExternalDeclarationOracle {
     const redefinedNames = new Set<string>();
     let unit: string | null = null;
     for (const line of content.split("\n")) {
-      const marker = LINE_MARKER.exec(line);
+      const marker = LineMarker.of(line);
       if (marker !== null) {
-        const file = marker[2];
+        const file = marker.file;
         unit ??= file;
         if (file !== unit && !ExternalDeclarationOracle.isSynthetic(file)) {
           headerFiles.add(resolve(file));
@@ -295,7 +295,7 @@ class ExternalDeclarationOracle {
     const directiveOf = new Map<string, string>();
     const walk = { current: "", entered: [] as string[] };
     for (const line of content.split("\n")) {
-      const marker = LINE_MARKER.exec(line);
+      const marker = LineMarker.of(line);
       if (marker) {
         ExternalDeclarationOracle.followMarker(
           marker,
@@ -334,18 +334,18 @@ class ExternalDeclarationOracle {
    * since the include that line closes.
    */
   private static followMarker(
-    marker: RegExpExecArray,
+    marker: ILineMarker,
     directives: readonly string[],
     walk: { current: string; entered: string[] },
     directiveOf: Map<string, string>,
   ): void {
-    walk.current = marker[2];
-    const flags = new Set(marker[3].trim().split(/\s+/));
+    walk.current = marker.file;
+    const flags = new Set(marker.flags);
     if (!ExternalDeclarationOracle.isSynthetic(walk.current)) {
       if (flags.has("1")) walk.entered.push(walk.current);
       return;
     }
-    const directive = directives[Number(marker[1]) - 2];
+    const directive = directives[marker.line - 2];
     if (walk.current === STDIN_MARKER && flags.has("2") && directive) {
       for (const file of walk.entered) {
         if (!directiveOf.has(file)) directiveOf.set(file, directive);

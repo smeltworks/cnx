@@ -30,6 +30,7 @@ import type IIncludeListing from "./types/IIncludeListing";
 import type IStandInWriter from "./types/IStandInWriter";
 import CaughtError from "../../../utils/CaughtError";
 import MissingHeaderStandIns from "./MissingHeaderStandIns";
+import LineMarker from "./LineMarker";
 
 /** What one run of the compiler printed, and why it failed, if it did */
 type IPreprocessOutcome = Omit<IPreprocessCacheEntry, "deps" | "absent">;
@@ -129,7 +130,7 @@ class Preprocessor implements IHeaderPreprocessor {
   private readonly headerFreeDirectory: string;
 
   /** Where each run is kept, so a warm run starts none (#1844) */
-  private readonly cache: PreprocessCache | null;
+  private readonly cache: PreprocessCache<IPreprocessCacheEntry> | null;
   private readonly writer: IStandInWriter;
 
   /** Each compiler a bare name was found as, when none was chosen */
@@ -144,7 +145,7 @@ class Preprocessor implements IHeaderPreprocessor {
     toolchain: IToolchain | null,
     settings: {
       readonly headerFreeDirectory: string;
-      readonly cache: PreprocessCache | null;
+      readonly cache: PreprocessCache<IPreprocessCacheEntry> | null;
       /** How an include a header makes that is found nowhere is read empty */
       readonly writer: IStandInWriter;
       /** Each compiler the bare name was found as, when none was chosen */
@@ -376,7 +377,7 @@ class Preprocessor implements IHeaderPreprocessor {
     filePath: string,
     options: IPreprocessOptions,
     key: string,
-    cache: PreprocessCache,
+    cache: PreprocessCache<IPreprocessCacheEntry>,
     run: IRunInput,
   ): Promise<IPreprocessOutcome> {
     const own = run.text === null ? dirname(filePath) : null;
@@ -920,14 +921,11 @@ class Preprocessor implements IHeaderPreprocessor {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
 
-      // Match # linenum "filename" or #line linenum "filename"
-      const match = /^#\s*(?:line\s+)?(\d+)\s+"([^"]+)"(?:\s+\d+)*\s*$/.exec(
-        line,
-      );
+      const marker = LineMarker.of(line);
 
-      if (match) {
-        currentOriginalLine = Number.parseInt(match[1], 10);
-        currentFile = match[2];
+      if (marker) {
+        currentOriginalLine = marker.line;
+        currentFile = marker.file;
       } else if (currentFile) {
         mappings.push({
           preprocessedLine: i + 1,

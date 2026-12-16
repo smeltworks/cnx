@@ -42,7 +42,11 @@ describe.skipIf(!available)("Preprocessor.missingIncludes", () => {
   });
 
   it("asks again on a warm run: a header added since is found", async () => {
-    const cache = new PreprocessCache(dir, NodeFileSystem.instance);
+    const cache = new PreprocessCache(
+      dir,
+      NodeFileSystem.instance,
+      PreprocessCache.RUNS,
+    );
     const options = { includePaths: [dir] };
     expect(
       await testPreprocessor(undefined, undefined, cache).missingIncludes(
