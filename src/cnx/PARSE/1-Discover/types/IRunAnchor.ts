@@ -37,6 +37,13 @@ interface IRunAnchor extends IAnchorFacts {
   /** ADR-015: each file the compile database builds, and how */
   readonly compileCommands: readonly ICompileCommand[];
 
+  /**
+   * When the compile database these were read from was written ("none" for
+   * no database), so a later run reads it again once it changes; "" with no
+   * project root
+   */
+  readonly databaseStamp: string;
+
   readonly pathResolver: PathResolver;
 }
 

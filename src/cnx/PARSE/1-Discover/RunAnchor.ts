@@ -36,8 +36,10 @@ class RunAnchor {
    * converges on. (Issue #985 external-symbol recovery; unblocks ADR-062.)
    *
    * `previous` is kept for what the move does not change: the same anchor
-   * under the same project root is the same answer, the same project root
-   * reads the same database, and the same database needs no second read. The
+   * under the same project root, with the database it read unchanged, is the
+   * same answer, and the same database needs no second read. A database
+   * written, created or removed since is read again: a long-lived run (an
+   * editor's) reads the build as it is now. The
    * root is walked again on every run, as discovery's tiers are: a marker
    * created or renamed between runs moves it (#2221 review: a reuse keyed on
    * the path alone kept the root from before a config's rename). The compiler it
@@ -52,13 +54,15 @@ class RunAnchor {
   ): IRunAnchor {
     const path = resolve(anchorPath);
     const projectRoot = RunAnchor._projectRootFrom(anchorPath, fs);
-    if (previous?.path === path && previous.projectRoot === projectRoot) {
-      return previous;
-    }
-    const settled =
-      previous !== null && previous.projectRoot === projectRoot
-        ? previous
-        : RunAnchor._compileDatabaseAt(projectRoot, settings, fs);
+    const databaseStamp = RunAnchor._databaseStamp(projectRoot, fs);
+    const unchanged =
+      previous !== null &&
+      previous.projectRoot === projectRoot &&
+      previous.databaseStamp === databaseStamp;
+    if (unchanged && previous.path === path) return previous;
+    const settled = unchanged
+      ? previous
+      : RunAnchor._compileDatabaseAt(projectRoot, settings, fs);
     const directory = dirname(path);
     return {
       path,
@@ -69,6 +73,7 @@ class RunAnchor {
       compiler: settled.compiler,
       charFlag: settled.charFlag,
       compileCommands: settled.compileCommands,
+      databaseStamp,
       // Issue #586: path resolution for output files
       pathResolver: new PathResolver(
         {
@@ -104,10 +109,7 @@ class RunAnchor {
     "includeDirs" | "defines" | "compiler" | "charFlag" | "compileCommands"
   > {
     const db = projectRoot
-      ? CompileCommandsReader.load(
-          join(projectRoot, "compile_commands.json"),
-          fs,
-        )
+      ? CompileCommandsReader.load(RunAnchor._databasePath(projectRoot), fs)
       : null;
     const includeDirs = [...settings.includeDirs];
     const seen = new Set(includeDirs);
@@ -124,6 +126,24 @@ class RunAnchor {
       charFlag: db?.charFlag ?? null,
       compileCommands: db?.commands ?? [],
     };
+  }
+
+  private static _databasePath(projectRoot: string): string {
+    return join(projectRoot, "compile_commands.json");
+  }
+
+  /** When the database a run at `projectRoot` reads was written */
+  private static _databaseStamp(
+    projectRoot: string | undefined,
+    fs: IFileSystem,
+  ): string {
+    if (projectRoot === undefined) return "";
+    const path = RunAnchor._databasePath(projectRoot);
+    try {
+      return String(fs.stat(path).mtimeMs);
+    } catch {
+      return "none";
+    }
   }
 
   /**

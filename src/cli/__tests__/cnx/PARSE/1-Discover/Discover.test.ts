@@ -8,6 +8,7 @@ import MockFileSystem from "../../../MockFileSystem";
 import GeneratedBanner from "../../../../../cnx/utils/GeneratedBanner";
 import type ISourceGraph from "../../../../../cnx/PARSE/1-Discover/types/ISourceGraph";
 import type TTranspileInput from "../../../../../cnx/types/TTranspileInput";
+import type IRunAnchor from "../../../../../cnx/PARSE/1-Discover/types/IRunAnchor";
 
 /**
  * #1444 box 1: 1.1 Discover emits a `SourceGraph` carrying the file set, each
@@ -295,6 +296,89 @@ describe("Discover", () => {
       process.env.CNX_CROSS_COMPILER = "";
 
       expect(run().graph.anchor.configuredCompiler).toBeNull();
+    });
+  });
+
+  // ADR-015: a long-lived run (an editor's) reads the build as it is now
+  describe("the compile database a later run at the same anchor reads", () => {
+    /** One entry, compiling `file` */
+    function database(file: string): string {
+      return JSON.stringify([
+        { directory: "/proj", file, command: `gcc -c ${file}` },
+      ]);
+    }
+
+    function files(anchor: IRunAnchor): string[] {
+      return anchor.compileCommands.map((command) => command.file);
+    }
+
+    function configured(): MockFileSystem {
+      return project().addFile("/proj/cnx.config.json", "{}");
+    }
+
+    it("is the one it read while that is unchanged", () => {
+      fs = configured().addFile(
+        "/proj/compile_commands.json",
+        database("/proj/a.c"),
+        1,
+      );
+      const first = RunAnchor.at(settings.input, null, settings, fs);
+
+      expect(RunAnchor.at(settings.input, first, settings, fs)).toBe(first);
+    });
+
+    it("is read again once it is written", () => {
+      fs = configured().addFile(
+        "/proj/compile_commands.json",
+        database("/proj/a.c"),
+        1,
+      );
+      const first = RunAnchor.at(settings.input, null, settings, fs);
+      fs.addFile("/proj/compile_commands.json", database("/proj/b.c"), 2);
+
+      const next = RunAnchor.at(settings.input, first, settings, fs);
+
+      expect(files(first)).toEqual(["/proj/a.c"]);
+      expect(files(next)).toEqual(["/proj/b.c"]);
+    });
+
+    it("is read again once it is written, from another anchor too", () => {
+      fs = configured().addFile(
+        "/proj/compile_commands.json",
+        database("/proj/a.c"),
+        1,
+      );
+      const first = RunAnchor.at(settings.input, null, settings, fs);
+      fs.addFile("/proj/compile_commands.json", database("/proj/b.c"), 2);
+
+      const next = RunAnchor.at("/proj/src/lib.cnx", first, settings, fs);
+
+      expect(files(next)).toEqual(["/proj/b.c"]);
+    });
+
+    it("is read once it is created", () => {
+      fs = configured();
+      const first = RunAnchor.at(settings.input, null, settings, fs);
+      fs.addFile("/proj/compile_commands.json", database("/proj/a.c"), 1);
+
+      const next = RunAnchor.at(settings.input, first, settings, fs);
+
+      expect(files(first)).toEqual([]);
+      expect(files(next)).toEqual(["/proj/a.c"]);
+    });
+
+    it("is none once it is removed", () => {
+      fs = configured().addFile(
+        "/proj/compile_commands.json",
+        database("/proj/a.c"),
+        1,
+      );
+      const first = RunAnchor.at(settings.input, null, settings, fs);
+      fs.unlink("/proj/compile_commands.json");
+
+      const next = RunAnchor.at(settings.input, first, settings, fs);
+
+      expect(files(next)).toEqual([]);
     });
   });
 
