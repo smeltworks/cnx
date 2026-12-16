@@ -18,6 +18,7 @@
  * gated.
  */
 
+import type IReadCause from "../../types/IReadCause";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IComment from "../../types/IComment";
 import CodedErrorText from "../../utils/CodedErrorText";
@@ -111,6 +112,7 @@ interface IAnalyzerError {
   severity?: "error" | "warning";
   declaredAt?: ISourceSite;
   aboutItsPosition?: true;
+  cause?: IReadCause;
 }
 
 /**
@@ -137,6 +139,7 @@ function collectErrors<E extends IAnalyzerError>(
       helpText: err.helpText,
       ...(err.declaredAt && { declaredAt: err.declaredAt }),
       ...(err.aboutItsPosition && { aboutItsPosition: true }),
+      ...(err.cause && { cause: err.cause }),
     });
   }
   return analyzerErrors.some((err) => err.severity !== "warning");

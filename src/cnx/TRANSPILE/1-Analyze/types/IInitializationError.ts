@@ -1,4 +1,4 @@
-import type IReadCause from "./IReadCause";
+import type IReadCause from "../../../types/IReadCause";
 /**
  * Initialization analysis error types
  * Used for Rust-style "use before initialization" detection

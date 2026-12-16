@@ -694,9 +694,7 @@ class InitializationAnalyzer {
         `a walk checks the handover at ${missed?.span.line}:${missed?.span.column}`,
       );
     }
-    const errors = InitializationAnalyzer.onePerCause(
-      InitializationAnalyzer.once(reported),
-    );
+    const errors = InitializationAnalyzer.once(reported);
     for (const error of errors) {
       if (error.adr !== "044") continue;
       AdrProvenance.record(
@@ -1712,41 +1710,6 @@ class InitializationAnalyzer {
   }
 
   /**
-   * One error for each read, at the first site that reaches it; each other
-   * site that reaches it is named in that error's help
-   */
-  private static onePerCause(
-    errors: readonly IInitializationError[],
-  ): IInitializationError[] {
-    const first = new Map<string, IInitializationError>();
-    const others = new Map<IInitializationError, string[]>();
-    const inOrder = [...errors].sort(
-      (a, b) => a.span.line - b.span.line || a.span.column - b.span.column,
-    );
-    for (const error of inOrder) {
-      const kept = first.get(error.cause.read);
-      if (kept === undefined) {
-        first.set(error.cause.read, error);
-        others.set(error, []);
-      } else {
-        others.get(kept)!.push(error.cause.use);
-      }
-    }
-    return errors
-      .filter((error) => others.has(error))
-      .map((error) => {
-        const also = others.get(error)!;
-        if (also.length === 0) return error;
-        const more = `the same read is also reached by ${also.join(", ")}`;
-        return {
-          ...error,
-          helpText:
-            error.helpText === undefined ? more : `${error.helpText}; ${more}`,
-        };
-      });
-  }
-
-  /**
    * E0381 for each need of a call a framework's function makes, of a
    * function this file defines, that the calls before it leave undefined.
    * The walk starts where the program starts, and a call each way through
@@ -1896,7 +1859,7 @@ class InitializationAnalyzer {
       ),
       cause: {
         read: `${read.sourceFile}|${read.span.line}:${read.span.column}|${variable}`,
-        use: InitializationAnalyzer.useOf(through, at),
+        use: InitializationAnalyzer.useOf(through),
       },
     });
   }
@@ -2046,15 +2009,14 @@ class InitializationAnalyzer {
   }
 
   /** How a site reaches the read it leads to, as a help names it */
-  private static useOf(through: IFunctionUse | null, at: ISourceSpan): string {
-    const where = `${at.line}:${at.column}`;
-    if (through === null) return `the read at ${where}`;
+  private static useOf(through: IFunctionUse | null): string {
+    if (through === null) return "the read";
     if (through.holder !== null) {
-      return `'${through.holder}' holding '${through.name}' from ${where}`;
+      return `'${through.holder}' holding '${through.name}'`;
     }
     return through.handover
-      ? `the handover of '${through.name}' at ${where}`
-      : `the call to '${through.name}' at ${where}`;
+      ? `the handover of '${through.name}'`
+      : `the call to '${through.name}'`;
   }
 
   /** A use, told apart from the read itself and from the other kind of use */

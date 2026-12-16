@@ -17,6 +17,7 @@ import Diagnostics from "./Diagnostics";
 import runAnalyzers from "./runAnalyzers";
 import DefinitionFacts from "./DefinitionFacts";
 import FileTyping from "./helpers/FileTyping";
+import ReadCauses from "./helpers/ReadCauses";
 import type IAnalysis from "./types/IAnalysis";
 import type IAnalyzerOptions from "./types/IAnalyzerOptions";
 import type IAnalysisContext from "./types/IAnalysisContext";
@@ -87,7 +88,7 @@ class Analyze {
     return {
       program,
       discovery,
-      diagnostics: Diagnostics.build(byFile),
+      diagnostics: Diagnostics.build(ReadCauses.onePerCause(byFile)),
       files,
     };
   }

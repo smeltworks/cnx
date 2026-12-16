@@ -2374,8 +2374,12 @@ void pong() {
 void main() {
   ticks <- 0;
 }`,
-        // 7 reaches the same read as 3, so it is named in 3's help
-        [["E0381", "ticks", 3]],
+        // 7 reaches the same read as 3: 2.1 reports it once, run-wide
+        // (`ReadCauses`), not here
+        [
+          ["E0381", "ticks", 3],
+          ["E0381", "ticks", 7],
+        ],
       ],
       [
         // ADR-015: `main` is an entry point by its name, though called
@@ -2724,14 +2728,17 @@ u32 main() {
 }`,
         // 10: naming 'count' as a value hands it over where 'seen' is
         // unwritten; 11, where 'h.run' may hold 'count', reaches the same
-        // read, so it is named in 10's help
-        [["seen", 10]],
+        // read, which 2.1 reports once, run-wide (`ReadCauses`)
+        [
+          ["seen", 10],
+          ["seen", 11],
+        ],
       ],
     ])("%s", (_case, code, expected) => {
       expect(reads(code)).toEqual(expected);
     });
 
-    it("names each other site that reaches the same read in the first one's help", () => {
+    it("gives each report the read it leads to and how its site reaches it", () => {
       const code = `mut u8 seen;
 void count() {
   seen +<- 1;
@@ -2749,10 +2756,15 @@ u32 main() {
         contextFor(code),
         ProgramLowering.program(parse(code), null),
       );
-      expect(errors.map((error) => error.helpText)).toEqual([
-        expect.stringMatching(
-          /; the same read is also reached by the call to 'h\.run' at 11:2$/,
-        ),
+      expect(errors.map((error) => error.cause)).toEqual([
+        {
+          read: expect.stringMatching(/\|3:2\|seen$/),
+          use: "the handover of 'count'",
+        },
+        {
+          read: expect.stringMatching(/\|3:2\|seen$/),
+          use: "the call to 'h.run'",
+        },
       ]);
     });
   });

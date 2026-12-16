@@ -1,0 +1,2 @@
+tests/adr-015/callback-handover-files-arm.cnx:7:23 error[E0381]: 'ping', handed over here, reads 'count' before it is defined
+       help: 'ping' reads 'count' at callback-handover-files-reader.cnx:8:16, and may run from this line on; define it before this line, or give it an initializer where it is declared; the same read is also reached by the handover of 'ping' at callback-handover-files-error.test.cnx:13:23
