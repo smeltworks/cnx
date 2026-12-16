@@ -15,7 +15,7 @@ extern "C" {
 
 /* Function prototypes */
 void recordOnce(const int32_t value);
-void forward(Handler *handler);
+void forward(Handler *const handler);
 
 #ifdef __cplusplus
 }

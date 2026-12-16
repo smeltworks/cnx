@@ -21,7 +21,7 @@ void recordOnce(const int32_t value) {
     record(value);
 }
 
-void forward(Handler *handler) {
+void forward(Handler *const handler) {
     observe(handler);
 }
 
