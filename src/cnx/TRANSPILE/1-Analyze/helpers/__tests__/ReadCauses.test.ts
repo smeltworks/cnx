@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import ReadCauses from "../ReadCauses";
+import AdrProvenance from "../../../../instrumentation/AdrProvenance";
 import type ITranspileError from "../../../../types/ITranspileError";
 
 const e0381 = (
@@ -8,13 +9,14 @@ const e0381 = (
   read: string,
   use: string,
   helpText?: string,
+  adr: "015" | "044" = "015",
 ): ITranspileError => ({
   line,
   column,
   message: "E0381",
   severity: "error",
   helpText,
-  cause: { read, use },
+  cause: { read, use, adr },
 });
 
 describe("ReadCauses.onePerCause (ADR-015: one report per cause)", () => {
@@ -85,5 +87,25 @@ describe("ReadCauses.onePerCause (ADR-015: one report per cause)", () => {
         [4, undefined],
       ],
     );
+  });
+
+  it("records ADR-044's provenance only for a bounded report it keeps", () => {
+    AdrProvenance.reset();
+    ReadCauses.onePerCause(
+      new Map([
+        [
+          "/p/main.cnx",
+          [
+            e0381(3, 2, "lib|6:16|count", "the read", undefined, "044"),
+            e0381(9, 2, "lib|6:16|count", "the call to 'f'", undefined, "044"),
+            e0381(12, 2, "lib|7:16|other", "the read"),
+          ],
+        ],
+      ]),
+    );
+    expect(
+      AdrProvenance.collect().map((site) => [site.adr, site.line, site.column]),
+    ).toEqual([["044", 3, 2]]);
+    AdrProvenance.reset();
   });
 });

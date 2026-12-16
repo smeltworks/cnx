@@ -38,7 +38,6 @@ import SafeDivision from "../../utils/SafeDivision";
 import WrittenFields from "../../utils/WrittenFields";
 import BindingSite from "../../utils/BindingSite";
 import EnumValueResolver from "./EnumValueResolver";
-import AdrProvenance from "../../instrumentation/AdrProvenance";
 import type IWrittenField from "../../types/IWrittenField";
 import type TType from "../../types/TType";
 import invariant from "../../utils/invariant";
@@ -113,9 +112,6 @@ interface ITarget {
   /** The argument as written, or null for a global, which the read names */
   readonly text: string | null;
 }
-
-/** ADR-044's rule table for a bounded place read before it is written */
-const BOUNDED_DEFINE_BEFORE_USE = "bounded-define-before-use";
 
 /** The most parts one E0381 names before it counts the rest */
 const MOST_NAMED = 8;
@@ -694,17 +690,8 @@ class InitializationAnalyzer {
         `a walk checks the handover at ${missed?.span.line}:${missed?.span.column}`,
       );
     }
-    const errors = InitializationAnalyzer.once(reported);
-    for (const error of errors) {
-      if (error.adr !== "044") continue;
-      AdrProvenance.record(
-        "044",
-        error.span,
-        BOUNDED_DEFINE_BEFORE_USE,
-        error.declaredAt ?? "its-position",
-      );
-    }
-    return errors;
+    // ADR-044's provenance is recorded for the reports 2.1 keeps (`ReadCauses`)
+    return InitializationAnalyzer.once(reported);
   }
 
   /** Each error once: two ways to one read report it alike */
@@ -1860,6 +1847,7 @@ class InitializationAnalyzer {
       cause: {
         read: `${read.sourceFile}|${read.span.line}:${read.span.column}|${variable}`,
         use: InitializationAnalyzer.useOf(through),
+        adr: bounded ? "044" : "015",
       },
     });
   }

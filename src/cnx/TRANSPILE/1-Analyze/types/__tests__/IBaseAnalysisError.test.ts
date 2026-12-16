@@ -81,7 +81,7 @@ describe("IBaseAnalysisError", () => {
         mayBeUninitialized: false,
         message: "use of uninitialized variable 'x'",
         adr: "015",
-        cause: { read: "x.cnx|5:8|x", use: "the read at 5:8" },
+        cause: { read: "x.cnx|5:8|x", use: "the read", adr: "015" },
       };
 
       const baseError: IBaseAnalysisError = error;

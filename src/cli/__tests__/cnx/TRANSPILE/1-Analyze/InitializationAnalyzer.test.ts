@@ -2760,10 +2760,12 @@ u32 main() {
         {
           read: expect.stringMatching(/\|3:2\|seen$/),
           use: "the handover of 'count'",
+          adr: "015",
         },
         {
           read: expect.stringMatching(/\|3:2\|seen$/),
           use: "the call to 'h.run'",
+          adr: "015",
         },
       ]);
     });

@@ -8,6 +8,8 @@ interface IReadCause {
   readonly read: string;
   /** How the site reaches it, without where: `the call to 'h.run'` */
   readonly use: string;
+  /** The rule that decided it: ADR-015's, or ADR-044's for a bounded part */
+  readonly adr: "015" | "044";
 }
 
 export default IReadCause;
