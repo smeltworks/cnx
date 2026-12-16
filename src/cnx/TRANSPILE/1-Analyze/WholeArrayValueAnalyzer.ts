@@ -36,6 +36,7 @@ import type IValuePositions from "../../types/IValuePositions";
 import type TExpression from "../../types/syntax/TExpression";
 import type IArrayDeclarationError from "./types/IArrayDeclarationError";
 import type IAnalysisContext from "./types/IAnalysisContext";
+import type TZeroConstant from "./types/TZeroConstant";
 
 /** Where an array is copied, as a diagnostic names it */
 type TCopyNoun = "parameter" | "target" | "declaration" | "return type";
@@ -43,7 +44,10 @@ type TCopyNoun = "parameter" | "target" | "declaration" | "return type";
 class WholeArrayValueAnalyzer {
   private sites: IValuePositions["sites"] = new Map();
 
-  public constructor(private readonly context: IAnalysisContext) {}
+  public constructor(
+    private readonly context: IAnalysisContext,
+    private readonly isZeroConstant: TZeroConstant,
+  ) {}
 
   public analyze(positions: IValuePositions): IArrayDeclarationError[] {
     this.sites = positions.sites;
@@ -88,7 +92,7 @@ class WholeArrayValueAnalyzer {
         }
         continue;
       }
-      found.push(...WholeArrayValueAnalyzer.check(value, at, this.context));
+      found.push(...this.check(value, at));
     }
     found.push(...this.forClauseArrays(positions));
     return found.sort(SourceOrder.bySpan);
@@ -192,12 +196,13 @@ class WholeArrayValueAnalyzer {
         dimensions,
         element,
         this.context,
+        this.isZeroConstant,
       ).map((error) =>
         declaredAt === undefined ? error : { ...error, declaredAt },
       );
     }
     if (ExpressionShape.isStringLiteral(value)) {
-      return WholeArrayValueAnalyzer.check(value, at, this.context);
+      return this.check(value, at);
     }
     return this.arrayCopy(value, at, dimensions, "return type");
   }
@@ -245,15 +250,20 @@ class WholeArrayValueAnalyzer {
     ];
   }
 
-  private static check(
+  private check(
     value: TExpression,
     at: IValuePosition,
-    context: IAnalysisContext,
   ): IArrayDeclarationError[] {
     const element =
       at.typeText === null ? null : TypeText.withoutDimensions(at.typeText);
     if (value.kind === "arrayInitializer") {
-      return ArrayListCount.mismatches(value, at.dimensions, element, context);
+      return ArrayListCount.mismatches(
+        value,
+        at.dimensions,
+        element,
+        this.context,
+        this.isZeroConstant,
+      );
     }
     if (!ExpressionShape.givesWholeArray(value, element)) {
       return [ArrayListCount.notAList(value)];

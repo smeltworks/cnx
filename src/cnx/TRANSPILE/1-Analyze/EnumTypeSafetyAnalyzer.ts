@@ -219,6 +219,11 @@ class EnumTypeSafetyCheck {
 
   /** Every variable declaration: global, scope member, local, `for` header */
   /** `State s <- value;` -- the declared type names the target. */
+  /** Whether `value` reads a bitmap const whose every bit the fold knows is 0 */
+  public isZeroConstant(value: TExpression): boolean {
+    return this.constantOf(value) === 0n;
+  }
+
   public checkDeclaration(declaration: IVariableDeclarationSyntax): void {
     if (declaration.initializer === null) return;
     this.checkFlow(
@@ -909,6 +914,15 @@ class EnumTypeSafetyAnalyzer {
    */
   public zeroDivisors(): ReadonlySet<TExpression> {
     return this.check?.zeroDivisors() ?? new Set();
+  }
+
+  /**
+   * After `analyze`: whether a value reads a bitmap const the fold knows is
+   * 0, for ADR-035's zero fill, which the constant evaluator cannot answer
+   * for a bitmap const
+   */
+  public isZeroConstant(value: TExpression): boolean {
+    return this.check?.isZeroConstant(value) ?? false;
   }
 
   public analyze(

@@ -587,10 +587,9 @@ function runAnalyzers(
       label:
         "array initializer element counts (ADR-035, E0866); a header typedef array in a for header (ADR-036, E0917)",
       run: () =>
-        new ArrayDeclarationAnalyzer(context).analyze(
-          parsed.program,
-          positions(),
-        ),
+        new ArrayDeclarationAnalyzer(context, (value) =>
+          enumTypeSafety.isZeroConstant(value),
+        ).analyze(parsed.program, positions()),
     },
     {
       label: "constant array index bounds (ADR-036, E0854)",
@@ -616,7 +615,10 @@ function runAnalyzers(
     },
     {
       label: "whole-array values (ADR-014/ADR-035, E0866)",
-      run: () => new WholeArrayValueAnalyzer(context).analyze(positions()),
+      run: () =>
+        new WholeArrayValueAnalyzer(context, (value) =>
+          enumTypeSafety.isZeroConstant(value),
+        ).analyze(positions()),
     },
     {
       label: "struct initializers (ADR-014, E0357/E0358/E0964)",

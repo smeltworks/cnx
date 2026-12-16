@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import ArrayDeclarationAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/ArrayDeclarationAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import BitmapZeroFold from "./BitmapZeroFold";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /** The analyzer's findings on `source`, declared and resolved as 1.3/1.4 do */
@@ -9,10 +10,11 @@ const errors = (source: string) => {
   const { syntax, context } = testAnalysisContextFor(source, {
     cppMode: false,
   });
-  return new ArrayDeclarationAnalyzer(context).analyze(
-    syntax,
-    ValuePositions.of(syntax, context),
-  );
+  const positions = ValuePositions.of(syntax, context);
+  return new ArrayDeclarationAnalyzer(
+    context,
+    BitmapZeroFold.of(syntax, positions, context),
+  ).analyze(syntax, positions);
 };
 
 describe("ArrayDeclarationAnalyzer", () => {
