@@ -1,4 +1,6 @@
-12:6 error[E0860]: Slice assignment out of bounds: offset(9) + 1 element(s) = 10 exceeds buffer capacity(9) for 's'
-       help: The offset is an element index and the capacity an element count, so the span is compared in elements, not bytes.
-13:12 error[E0861]: Slice assignment literal value (300) does not fit in the 1-byte slice for 's'
+16:6 error[E0860]: Slice assignment out of bounds: offset(8) + 1 character(s) = 9 exceeds the capacity(8) of 's'
+       help: A string<8> holds 8 characters, at 0 to 7 (ADR-045). The byte after them is its terminator, which no write reaches.
+17:6 error[E0860]: Slice assignment out of bounds: offset(7) + 2 character(s) = 9 exceeds the capacity(8) of 's'
+       help: A string<8> holds 8 characters, at 0 to 7 (ADR-045). The byte after them is its terminator, which no write reaches.
+18:12 error[E0861]: Slice assignment literal value (300) does not fit in the 1-byte slice for 's'
        help: Narrow the value, or widen the slice.
