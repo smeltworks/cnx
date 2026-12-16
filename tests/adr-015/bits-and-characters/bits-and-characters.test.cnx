@@ -1,0 +1,106 @@
+// test-execution
+// test-adr: 015
+// ADR-015: a bit of an integer and a character of a string are defined as an
+// array's elements are. Every write here leaves the place it reads defined:
+// bit ranges that cover it, every character written, the loop over
+// .type_bit_length or .capacity, a bitmap field's bits, both paths of a
+// branch, a header's integer, an element of an array a macro sizes, calls in
+// another file that write the halves, and a bit of a bounded place that is
+// defined first.
+#include "bits-settings.h"
+#include "bits-relay.cnx"
+
+bitmap8 Mode {
+    low[4],
+    high[3],
+    flag
+}
+
+u32 main() {
+    mut u8 flags;
+    flags[0, 4] <- 3;
+    flags[4, 4] <- 0;
+    u8 copy <- flags;
+
+    mut string<8> name;
+    name[0] <- "A";
+    string<1> first <- name[0];
+
+    for (mut u8 index <- 0; index < name.capacity; index +<- 1) {
+        name[index] <- " ";
+    }
+    string<8> blank <- name;
+
+    mut u16 wide;
+    for (mut u8 bit <- 0; bit < wide.type_bit_length; bit +<- 1) {
+        wide[bit] <- true;
+    }
+    u16 allSet <- wide;
+
+    mut Mode mode;
+    mode.low[0, 2] <- 1;
+    mode.low[2, 2] <- 2;
+    mode.high <- 3;
+    mode.flag <- true;
+    u8 low <- mode.low;
+
+    mut u8 branched;
+    if (copy = 3) {
+        branched[0, 4] <- 1;
+        branched[4, 4] <- 2;
+    } else {
+        branched <- 0;
+    }
+    u8 joined <- branched;
+
+    mut Settings settings;
+    settings.mode[0, 4] <- 5;
+    settings.mode[4, 4] <- 0;
+    u8 setting <- settings.mode;
+
+    mut u8[SLOT_COUNT] slots;
+    slots[2][0, 4] <- 6;
+    slots[2][4, 4] <- 0;
+    u8 slot <- slots[2];
+
+    mut u8 called;
+    relayLow(called);
+    highHalf(called);
+    u8 calledValue <- called;
+
+    mut clamp(0, 19) u8 level <- 3;
+    level[2] <- true;
+    u8 bounded <- level;
+
+    if (copy != 3) {
+        return 1;
+    }
+    if (first != "A") {
+        return 2;
+    }
+    if (blank != "        ") {
+        return 3;
+    }
+    if (allSet != 65535) {
+        return 4;
+    }
+    if (low != 9) {
+        return 5;
+    }
+    if (joined != 33) {
+        return 6;
+    }
+    if (setting != 5) {
+        return 7;
+    }
+    if (slot != 6) {
+        return 8;
+    }
+    if (calledValue != 0) {
+        return 9;
+    }
+    if (bounded != 7) {
+        return 10;
+    }
+    return 0;
+}

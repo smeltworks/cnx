@@ -343,9 +343,6 @@ for (mut u8 row <- 0; row < 4; row +<- 1) {
 u8 corner <- grid[3][7]; // OK: every element is defined
 ```
 
-A write of a bit range, `flags[0, 4] <- mode`, or of one character of a string defines nothing:
-the rest of the place stays as undefined as it was.
-
 A declaration's own initializer cannot read it at all, in any context: the
 variable is defined once its declaration closes, so `u32 n <- n + 1` names
 nothing yet and is ADR-030's E0427, not a read of an uninitialized value
@@ -355,6 +352,43 @@ defined above it, or `Tally t(LATER);` above `const u8 LATER <- 3;`, is E0433
 (constructor argument not declared), the constructor form of E0427.
 
 This decision aligns with ADR-008 (Language-Level Bug Prevention), Section 6: Uninitialized Variables.
+
+### Bits of an Integer and Characters of a String
+
+A bit of an integer and a character of a string are defined as an array's elements are:
+
+| Write                                                                   | Defines                       |
+| ----------------------------------------------------------------------- | ----------------------------- |
+| The whole place: `flags <- 0;`, `name <- "AB";`                         | Every bit, or every character |
+| A constant bit or bit range: `flags[3] <- true;`, `flags[0, 4] <- 3;`   | Those bits                    |
+| A constant character or range: `name[0] <- "A";`, `name[2, 2] <- "xy";` | Those characters              |
+| A loop over every bit or character (below)                              | Every bit, or every character |
+| A run-time start or width: `flags[i, 4] <- 3;`, `name[i] <- "A";`       | Nothing                       |
+
+A read of a bit, a bit range or a character needs what it reads defined. One at a run-time start or width needs every bit or character defined. A read of the whole integer needs every bit defined, and a read of the whole string needs every character up to its capacity. No write reaches past a string's capacity, so a string whose every character is written is terminated.
+
+A field of a bitmap is a bit range with a name. It is defined once every one of its bits is, and a read of it needs all of them.
+
+A bit write to a bounded integer reduces the whole result into its bounds, so it reads the whole place: the place must be defined before the write, and stays defined after it.
+
+The `for` loop that defines every element of an array defines every bit of an integer, and every character of a string, in the same form. Its counter runs while it is less than the integer's width, written as a constant equal to it or as `.type_bit_length`, or less than the string's capacity, written as a constant equal to it or as `.capacity`. Its body writes the bit or the character at the counter on every path through it.
+
+```cnx
+mut u8 flags;
+flags[0, 4] <- 3;
+flags[4, 4] <- 0;
+u8 copy <- flags;            // OK: every bit is defined
+
+mut string<8> name;
+name[0] <- "A";
+string<1> first <- name[0];  // OK
+string<8> all <- name;       // ERROR E0381: characters 1 to 7 of 'name' are not defined
+
+for (mut u8 index <- 0; index < name.capacity; index +<- 1) {
+    name[index] <- " ";
+}
+string<8> blank <- name;     // OK: every character is defined
+```
 
 ### Why Defined Before Use?
 

@@ -541,6 +541,7 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
+- `adr-015/bits-and-characters/bits-and-characters.test.cnx`
 - `adr-015/callback-call-defines.test.cnx`
 - `adr-015/callback-handover-created.test.cnx`
 - `adr-015/callback-handover.test.cnx`

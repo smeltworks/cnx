@@ -25,6 +25,7 @@ import LengthSubject from "../../utils/LengthSubject";
 import ProgramExpressions from "../../utils/ProgramExpressions";
 import type ISourceSpan from "../../types/ISourceSpan";
 import type IInitializationError from "./types/IInitializationError";
+import type IUnitPart from "./types/IUnitPart";
 import type IDeclarationInfo from "./types/IDeclarationInfo";
 import ExpressionShape from "../../utils/ExpressionShape";
 import StatementChildren from "../../utils/StatementChildren";
@@ -137,7 +138,8 @@ interface IVariableState {
   /**
    * Every part, by path (`VariableParts`): `""` for the whole variable,
    * `[2].x` in an array of structs; an element split off a `[*]` part joins
-   * it where a write names one
+   * it where a write names one, and a bit or a character a write names
+   * splits its place into all of them, the place left with no state
    */
   readonly parts: string[];
   /** The parts ADR-044 bounds, which E0381 names as bounded */
@@ -181,6 +183,7 @@ class InitializationWalk {
     opsOf: (place) => place.ops,
     idOf: (place, ops) => this.analyzer.idOf(place.key, place.text, ops),
     dimensionAt: (place, op) => this.analyzer.dimensionAt(place, op),
+    holdsUnitsAt: (place, op) => this.analyzer.holdsUnitsAt(place, op),
     matchesNoCase: (statement) => this.analyzer.matchesNoCase(statement),
     counterWrittenIn: (loop) => this.counterWritten.get(loop) ?? true,
     constantOf: (expression) => this.analyzer.constantOf(expression),
@@ -411,6 +414,7 @@ class InitializationWalk {
       this.analyzer.access(place, assignment.span);
       return;
     }
+    this.analyzer.readBoundedHolder(place, assignment.span);
     this.analyzer.recordWrite(place.key, place.ops, assignment.value);
   }
 
@@ -1018,7 +1022,7 @@ class InitializationAnalyzer {
         .map((end) => end.get(key) ?? this.entryState(key))
         .filter((state) => state !== undefined);
       if (states.length === 0) continue;
-      const parts = InitializationAnalyzer.align(states);
+      const parts = InitializationAnalyzer.align(states, this.context);
       const undefinedParts = new Set(
         states.flatMap((state) => [...state.undefinedParts]),
       );
@@ -1154,6 +1158,13 @@ class InitializationAnalyzer {
     const state = this.stateOf(place.key);
     if (state === undefined) return undefined;
     return this.reachOf(state, place.ops).dimensions.get(op);
+  }
+
+  /** Whether subscript `op` of `place` names bits or characters, not elements */
+  public holdsUnitsAt(place: IPlace, op: TPostfixOpSyntax): boolean {
+    const state = this.stateOf(place.key);
+    if (state === undefined) return false;
+    return this.reachOf(state, place.ops).unitOp === op;
   }
 
   /** The parts `ops`, a chain through `state`'s variable, reaches */
@@ -1310,6 +1321,22 @@ class InitializationAnalyzer {
   }
 
   /**
+   * ADR-044: a write of bits of a bounded place reduces the whole result
+   * into its bounds, so it reads the place first, which must be defined
+   * then; nothing it writes is new, since a bounded place is not split
+   */
+  public readBoundedHolder(place: IPlace, at: ISourceSpan): void {
+    const state = this.stateOf(place.key);
+    if (state === undefined) return;
+    const reach = this.reachOf(state, place.ops);
+    const holders = reach.unitHolders;
+    if (holders === null || reach.unitOp === null) return;
+    if (!holders.some((holder) => state.bounded.has(holder))) return;
+    const unit = place.ops.indexOf(reach.unitOp);
+    this.access({ ...place, ops: place.ops.slice(0, unit) }, at);
+  }
+
+  /**
    * Every element of the array `ops` reaches is defined, through
    * `everyElement`'s subscripts; the parts that were not are added to
    * `defined` under `key`
@@ -1385,7 +1412,7 @@ class InitializationAnalyzer {
     paths: readonly string[],
     changed?: Set<string>,
   ): void {
-    InitializationAnalyzer.split(state, paths);
+    InitializationAnalyzer.split(state, paths, this.context);
     for (const part of VariableParts.covered(state.parts, paths)) {
       const wasUndefined = state.undefinedParts.delete(part);
       const wasUnknown = state.unknownParts.delete(part);
@@ -1393,16 +1420,46 @@ class InitializationAnalyzer {
     }
   }
 
-  /** Each element `paths` name split off a `[*]` part, as that part stands */
-  private static split(state: IVariableState, paths: readonly string[]): void {
+  /**
+   * Each element `paths` name split off a `[*]` part, as that part stands;
+   * then each bit or character they name split off the place that holds
+   * it, which keeps no state of its own. A bounded place is not split: a
+   * write of its bits reads it whole (ADR-044).
+   */
+  private static split(
+    state: IVariableState,
+    paths: readonly string[],
+    context: IAnalysisContext,
+  ): void {
     for (const [split, from] of VariableParts.splits(state.parts, paths)) {
-      state.parts.push(split);
-      if (state.undefinedParts.has(from)) state.undefinedParts.add(split);
-      if (state.unknownParts.has(from)) state.unknownParts.add(split);
-      if (state.bounded.has(from)) state.bounded.add(split);
-      const why = state.undefinable.get(from);
-      if (why !== undefined) state.undefinable.set(split, why);
+      InitializationAnalyzer.inherit(state, split, from);
     }
+    const units = VariableParts.unitSplits(state.parts, paths, (holder) =>
+      state.bounded.has(holder)
+        ? null
+        : VariableParts.unitCount(state.type, holder, context),
+    );
+    for (const [unit, holder] of units) {
+      InitializationAnalyzer.inherit(state, unit, holder);
+    }
+    for (const holder of new Set(units.map((pair) => pair[1]))) {
+      state.undefinedParts.delete(holder);
+      state.unknownParts.delete(holder);
+    }
+  }
+
+  /** `split`, a new part, as `from`, the part it is split from, stands */
+  private static inherit(
+    state: IVariableState,
+    split: string,
+    from: string,
+  ): void {
+    state.parts.push(split);
+    if (state.undefinedParts.has(from)) state.undefinedParts.add(split);
+    if (state.unknownParts.has(from)) state.unknownParts.add(split);
+    if (state.bounded.has(from)) state.bounded.add(split);
+    const why = state.undefinable.get(from);
+    if (why !== undefined) state.undefinable.set(split, why);
   }
 
   /**
@@ -1410,13 +1467,17 @@ class InitializationAnalyzer {
    * Membership is a set, which a split adds to: a `u8[65536]` buffer has a
    * part per element, and a scan of them for each is 4 billion comparisons
    */
-  private static align(states: readonly IVariableState[]): string[] {
+  private static align(
+    states: readonly IVariableState[],
+    context: IAnalysisContext,
+  ): string[] {
     const parts = [...new Set(states.flatMap((state) => state.parts))];
     for (const state of states) {
       const has = new Set(state.parts);
       InitializationAnalyzer.split(
         state,
         parts.filter((part) => !has.has(part)),
+        context,
       );
     }
     return parts;
@@ -1588,7 +1649,7 @@ class InitializationAnalyzer {
         if (run.certain) this.define(run.state, run.paths);
         continue;
       }
-      InitializationAnalyzer.split(run.state, run.paths);
+      InitializationAnalyzer.split(run.state, run.paths, this.context);
       for (const part of VariableParts.covered(run.state.parts, run.paths)) {
         InitializationAnalyzer.undefine(run.state, part);
       }
@@ -1663,8 +1724,10 @@ class InitializationAnalyzer {
       );
       const parts = InitializationAnalyzer.align(
         states.filter((state) => state !== undefined),
+        this.context,
       );
-      for (const path of parts) {
+      // A place split into its bits or characters has no state of its own
+      for (const path of VariableParts.leaves(parts)) {
         if (states.some((state) => state?.undefinedParts.has(path))) {
           facts.push({ place, path, defined: false });
         } else if (
@@ -1793,7 +1856,7 @@ class InitializationAnalyzer {
   /** Whether `a` and `b` leave the same parts undefined, and the same unknown */
   private sameStates(a: TState, b: TState): boolean {
     for (const pair of this.statesOf([a, b]).values()) {
-      InitializationAnalyzer.align(pair);
+      InitializationAnalyzer.align(pair, this.context);
       const [left, right] = pair;
       if (
         !InitializationAnalyzer.sameParts(
@@ -1888,14 +1951,16 @@ class InitializationAnalyzer {
     const id = `${variable}|${at.line}:${at.column}`;
     if (this.reportedAt.has(id)) return;
     this.reportedAt.add(id);
-    const reached = VariableParts.reached(state.parts, paths);
+    // A place split into its bits or characters is no part of its own
+    const leaves = VariableParts.leaves(state.parts);
+    const reached = VariableParts.reached(leaves, paths);
     const undefinedParts = reached.filter((part) =>
       state.undefinedParts.has(part),
     );
     const bounded = state.bounded.has(undefinedParts[0]);
     // The value the read uses is one part -- a variable, a field, an element
     // -- or a struct or an array of several, each named where unwritten
-    const whole = VariableParts.reached(state.parts, values);
+    const whole = VariableParts.reached(leaves, values);
     const onePart =
       whole.length === 1 &&
       values.some(
@@ -1915,6 +1980,7 @@ class InitializationAnalyzer {
           whole,
           new Set(undefinedParts),
           through,
+          (part) => VariableParts.unitAt(state.type, part, this.context),
         );
     // A global another file declares is about that file's declaration
     const declaredAt =
@@ -1991,6 +2057,7 @@ class InitializationAnalyzer {
     reached: readonly string[],
     undefinedParts: ReadonlySet<string>,
     through: IFunctionUse | null,
+    unitOf: (part: string) => IUnitPart | null,
   ): { name: string; message: string } {
     const common = VariableParts.commonPath(paths).split(".");
     const anyAt = common.indexOf("[*]");
@@ -2008,16 +2075,10 @@ class InitializationAnalyzer {
         ? `use of '${read.written}'`
         : `${InitializationAnalyzer.leadOf(through)} '${read.written}'`;
     const subject = read.written === name ? "it" : `'${name}'`;
+    const named = InitializationAnalyzer.namesOf(read.text, unwritten, unitOf);
     const detail =
       listsFields || !none
-        ? `: ${ProseList.join(
-            unwritten.map((part) =>
-              VariableParts.namesAnyElement(part)
-                ? `an element of '${VariableParts.display(read.text, part.slice(0, part.indexOf("[*]")).replace(/\.$/, ""))}' no constant names`
-                : `'${VariableParts.display(read.text, part)}'`,
-            ),
-            MOST_NAMED,
-          )} ${unwritten.length === 1 ? "is" : "are"} not written`
+        ? `: ${ProseList.join(named.names, MOST_NAMED)} ${named.plural ? "are" : "is"} not written`
         : "";
     if (through === null && subject === "it" && none) {
       return {
@@ -2029,6 +2090,61 @@ class InitializationAnalyzer {
       name,
       message: `${lead} before ${subject} is ${none ? "" : "fully "}defined${detail}`,
     };
+  }
+
+  /**
+   * Each of `unwritten` as an error names it: a field or an element by how
+   * cnx spells it, and a run of bits or characters of one place as a range,
+   * `bits 4 to 7 of 'flags'`; and whether they are more than one
+   */
+  private static namesOf(
+    text: string,
+    unwritten: readonly string[],
+    unitOf: (part: string) => IUnitPart | null,
+  ): { names: string[]; plural: boolean } {
+    const names: string[] = [];
+    let plural = unwritten.length > 1;
+    let run: { first: IUnitPart; last: IUnitPart } | null = null;
+    const close = (): void => {
+      if (run === null) return;
+      const holder = `'${VariableParts.display(text, run.first.holder)}'`;
+      const many = run.last.index > run.first.index;
+      if (many) plural = true;
+      names.push(
+        many
+          ? `${run.first.noun}s ${run.first.index} to ${run.last.index} of ${holder}`
+          : `${run.first.noun} ${run.first.index} of ${holder}`,
+      );
+      run = null;
+    };
+    for (const part of unwritten) {
+      const unit = unitOf(part);
+      if (
+        unit !== null &&
+        run?.last.holder === unit.holder &&
+        run.last.index + 1 === unit.index
+      ) {
+        run.last = unit;
+        continue;
+      }
+      close();
+      if (unit !== null) {
+        run = { first: unit, last: unit };
+        continue;
+      }
+      names.push(InitializationAnalyzer.nameOfPart(text, part));
+    }
+    close();
+    return { names, plural };
+  }
+
+  /** One unwritten part as an error names it */
+  private static nameOfPart(text: string, part: string): string {
+    if (!VariableParts.namesAnyElement(part)) {
+      return `'${VariableParts.display(text, part)}'`;
+    }
+    const holder = part.slice(0, part.indexOf("[*]")).replace(/\.$/, "");
+    return `an element of '${VariableParts.display(text, holder)}' no constant names`;
   }
 
   private static messageOf(

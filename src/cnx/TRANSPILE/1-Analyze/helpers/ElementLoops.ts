@@ -8,6 +8,13 @@ import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
 type TForStatement = Extract<TStatement, { kind: "for" }>;
 type TSubscript = Extract<TPostfixOpSyntax, { kind: "subscript" }>;
 
+/** Each length property a loop's bound counts a place by, and whether it counts bits or characters rather than elements */
+const COUNTS: ReadonlyMap<string, boolean> = new Map([
+  ["type_element_count", false],
+  ["type_bit_length", true],
+  ["capacity", true],
+]);
+
 /** A `for` loop's counter: it starts at 0 and runs while below `bound` */
 interface ILoopCounter {
   readonly name: string;
@@ -45,6 +52,8 @@ interface IElementLoopHost<TPlace> {
   idOf(place: TPlace, ops: readonly TPostfixOpSyntax[]): string;
   /** The dimension subscript `op` of `place` indexes */
   dimensionAt(place: TPlace, op: TPostfixOpSyntax): number | string | undefined;
+  /** Whether subscript `op` of `place` names bits or characters, not elements */
+  holdsUnitsAt(place: TPlace, op: TPostfixOpSyntax): boolean;
   /** Whether a switch's subject can match no case */
   matchesNoCase(statement: Extract<TStatement, { kind: "switch" }>): boolean;
   /** Whether `loop`'s walk found the counter written in its body */
@@ -95,24 +104,32 @@ class ElementLoops<TPlace> {
 
   /**
    * Whether the body runs at least once: a bound that folds to a number
-   * above 0, or an element count, which no array has below 1
+   * above 0, or a count no place has below 1 (`countOf`)
    */
   runsOnce(counter: ILoopCounter): boolean {
     const value = this.host.constantOf(counter.bound);
     if (value !== null) return value > 0;
-    return ElementLoops.elementCountOf(counter.bound) !== null;
+    return ElementLoops.countOf(counter.bound) !== null;
   }
 
-  /** `arr.type_element_count`'s chain without the count, or null */
-  static elementCountOf(bound: TExpression): TExpression | null {
+  /**
+   * The place a bound counts, with what it counts: an array's elements
+   * (`arr.type_element_count`), an integer's bits (`.type_bit_length`) or a
+   * string's characters (`.capacity`); null for any other bound
+   */
+  static countOf(
+    bound: TExpression,
+  ): { readonly place: TExpression; readonly units: boolean } | null {
     if (bound.kind !== "postfix") return null;
     const last = bound.ops.at(-1);
-    if (last?.kind !== "member" || last.name !== "type_element_count") {
-      return null;
-    }
-    return bound.ops.length === 1
-      ? bound.primary
-      : { ...bound, ops: bound.ops.slice(0, -1) };
+    if (last?.kind !== "member") return null;
+    const units = COUNTS.get(last.name);
+    if (units === undefined) return null;
+    const place =
+      bound.ops.length === 1
+        ? bound.primary
+        : { ...bound, ops: bound.ops.slice(0, -1) };
+    return { place, units };
   }
 
   /** Whether `loop` steps its counter by 1: `i +<- 1` or `i <- i + 1` */
@@ -180,8 +197,9 @@ class ElementLoops<TPlace> {
     const bound = counter.bound;
     const value = this.host.constantOf(bound);
     if (value !== null) return dimension === value;
-    const counted = ElementLoops.elementCountOf(bound);
-    const array = counted === null ? null : this.host.placeOf(counted);
+    const counted = ElementLoops.countOf(bound);
+    if (counted?.units !== this.host.holdsUnitsAt(place, op)) return false;
+    const array = this.host.placeOf(counted.place);
     if (array === null) return false;
     const ops = this.host.opsOf(place);
     const prefix = ops.slice(0, ops.indexOf(op));
