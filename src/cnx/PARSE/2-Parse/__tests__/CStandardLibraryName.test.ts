@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import CStandardLibraryName from "../CStandardLibraryName";
 
+// cspell:ignore thrd wcstoimax inttypes
+
 describe("CStandardLibraryName", () => {
   it.each([
     ["printf", "stdio.h"],
