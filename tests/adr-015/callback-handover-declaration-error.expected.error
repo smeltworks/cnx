@@ -1,2 +1,2 @@
 17:19 error[E0381]: 'onTick', handed over here, reads 'label' before it is defined
-       help: 'onTick' reads 'label' at callback-handover-declaration-error.test.cnx:12:16, and may run from this line on; define it before this line, or give it an initializer where it is declared
+       help: 'onTick' reads 'label' at callback-handover-declaration-error.test.cnx:12:16, and may run before `main` does, where only initializers have written anything; give it an initializer where it is declared

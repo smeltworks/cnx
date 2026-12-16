@@ -677,9 +677,7 @@ class InitializationAnalyzer {
         reported.push(
           ...this.unmetAtStart(
             facts.needs,
-            symbol.fullyQualifiedCName === "main"
-              ? null
-              : InitializationAnalyzer.startOf(symbol.name, reason),
+            InitializationAnalyzer.startOf(symbol.name, reason),
           ),
         );
       }
@@ -771,7 +769,12 @@ class InitializationAnalyzer {
       if (facts === null) continue;
       this.checkCallNeeds(
         facts.callNeeds,
-        { name: fn.name, handover: true, holder },
+        {
+          name: fn.name,
+          handover: true,
+          holder,
+          beforeMain: this.functionName === "",
+        },
         [],
         at,
       );
@@ -1498,7 +1501,12 @@ class InitializationAnalyzer {
     if (facts === null) return;
     this.checkCallNeeds(
       facts.callNeeds,
-      { name: chainCall.calledAs, handover: false, holder: null },
+      {
+        name: chainCall.calledAs,
+        handover: false,
+        holder: null,
+        beforeMain: false,
+      },
       places,
       at,
     );
@@ -1691,7 +1699,8 @@ class InitializationAnalyzer {
   }
 
   /** Why an entry point starts with only what initializers define, as a help says it */
-  private static startOf(name: string, reason: TEntryReason): string {
+  private static startOf(name: string, reason: TEntryReason): string | null {
+    if (reason === "main") return null;
     const why = {
       notStarted: "nothing else in the program calls it or hands it over",
       notReached:
@@ -2018,6 +2027,9 @@ class InitializationAnalyzer {
       ) + 1,
     );
     const where = `'${read.functionName}' reads '${name}' at ${file}:${read.span.line}:${read.span.column}`;
+    if (through.beforeMain) {
+      return `${where}, and may run before \`main\` does, where only initializers have written anything; give it an initializer where it is declared`;
+    }
     return through.handover
       ? `${where}, and may run from this line on; define it before this line, or give it an initializer where it is declared`
       : `${where}; define it before this call, or give it an initializer where it is declared`;

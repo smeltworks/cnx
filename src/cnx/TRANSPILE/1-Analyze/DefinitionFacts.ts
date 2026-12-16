@@ -182,31 +182,42 @@ class DefinitionFacts implements IDefinitionFacts {
    * and no framework reaches, through calls and handovers
    */
   private findEntryPoints(): ReadonlyMap<string, TEntryReason> {
-    const startedBy = new Map<string, Set<string>>();
-    for (const [from, started] of this.starts) {
-      for (const name of started) {
-        if (name === from) continue;
-        const by = startedBy.get(name);
-        if (by === undefined) startedBy.set(name, new Set([from]));
-        else by.add(from);
-      }
-    }
+    const startedByAnother = this.startedByAnother();
     const entries = new Map<string, TEntryReason>();
     for (const name of this.functions.keys()) {
-      if (!startedBy.has(name)) entries.set(name, "notStarted");
+      if (name === "main") entries.set(name, "main");
+      else if (!startedByAnother.has(name)) entries.set(name, "notStarted");
       else if (this.unfollowed.has(name)) entries.set(name, "unfollowed");
     }
+    const reached = this.reachedFrom([
+      ...entries.keys(),
+      ...(this.starts.get(BEFORE_MAIN) ?? []),
+    ]);
+    for (const name of this.functions.keys()) {
+      if (!reached.has(name)) entries.set(name, "notReached");
+    }
+    return entries;
+  }
+
+  /** Each function something other than itself starts */
+  private startedByAnother(): ReadonlySet<string> {
+    const started = new Set<string>();
+    for (const [from, names] of this.starts) {
+      for (const name of names) if (name !== from) started.add(name);
+    }
+    return started;
+  }
+
+  /** `first`, and each function they start, through calls and handovers */
+  private reachedFrom(first: readonly string[]): ReadonlySet<string> {
     const reached = new Set<string>();
-    const queue = [...entries.keys(), ...(this.starts.get(BEFORE_MAIN) ?? [])];
+    const queue = [...first];
     for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
       if (reached.has(next)) continue;
       reached.add(next);
       queue.push(...(this.starts.get(next) ?? []));
     }
-    for (const name of this.functions.keys()) {
-      if (!reached.has(name)) entries.set(name, "notReached");
-    }
-    return entries;
+    return reached;
   }
 
   /** `from` calls or hands over `name` */

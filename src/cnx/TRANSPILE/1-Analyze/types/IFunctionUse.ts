@@ -13,6 +13,8 @@ interface IFunctionUse {
    * its default; null for any other use
    */
   readonly holder: string | null;
+  /** A handover at file scope, before `main` runs, where only initializers have written anything */
+  readonly beforeMain: boolean;
 }
 
 export default IFunctionUse;
