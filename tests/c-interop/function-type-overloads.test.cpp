@@ -19,7 +19,7 @@
 
 #include <stdint.h>
 
-int32_t relay(Handler *callback) {
+int32_t relay(Handler *const callback) {
     return choose(callback);
 }
 

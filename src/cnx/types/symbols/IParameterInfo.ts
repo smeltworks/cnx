@@ -79,9 +79,9 @@ interface IParameterInfo {
 
   /**
    * The parameter's type is a C function type (`typedef uint8_t
-   * Handler(int32_t);`), which C reads as a pointer to the function. No
-   * qualifier is written on it, since one would qualify the function type
-   * itself, which C leaves undefined (C11 6.7.3p9). Decided once, by 1.4
+   * Handler(int32_t);`), which C reads as a pointer to the function, so it
+   * is written as that pointer, and a read-only one as a `const` pointer
+   * (`FunctionTypeParameter`). Decided once, by 1.4
    * Resolve, from the header reading it settles the type with; the prototype,
    * its callback typedef and the `.h` all read this stamp.
    */

@@ -1,7 +1,8 @@
 // A parameter of a C function type: C reads it as a pointer to the
-// function, and a qualifier on the parameter would qualify the function
-// type itself, which C leaves undefined (C11 6.7.3p9). A read-only one is written
-// with no const, in the .c, the .h and its callback type alike.
+// function, so it is written as that pointer. A read-only one is a const
+// pointer, `Handler *const handler`, as every read-only parameter is const
+// (ADR-071), in the .c, the .h and its callback type alike. A const before
+// the type would qualify the function type itself, which C leaves undefined.
 
 #include "function-type-parameter.h"
 
@@ -20,8 +21,8 @@ void notify(Notify callback) {}
 // type, and its read-only parameter keeps its const
 void count(IntLike value) {}
 
-// The callback type of `keep` (ADR-029) takes the same bare parameter,
-// and the one of `hold` keeps its const
+// The callback type of `keep` (ADR-029) takes the same const pointer, and
+// the one of `hold` keeps its const
 struct Holder {
     keep slot;
     hold check;

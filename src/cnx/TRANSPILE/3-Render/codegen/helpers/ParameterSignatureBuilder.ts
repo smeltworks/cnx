@@ -10,6 +10,7 @@
  */
 
 import ConstQualifier from "../../../../utils/ConstQualifier";
+import FunctionTypeParameter from "../../../../utils/FunctionTypeParameter";
 import ParameterConst from "../../../../utils/ParameterConst";
 import IParameterInput from "../types/IParameterInput";
 
@@ -105,20 +106,19 @@ class ParameterSignatureBuilder {
    * Example: float value, ISR handler, Status s
    */
   private static _buildPassByValueParam(param: IParameterInput): string {
-    const constMod = ConstQualifier.prefix(
-      param.mappedType,
-      ParameterConst.isWritten(
-        param.isConst,
-        param.baseType,
-        param.isCFunctionType === true,
-      ),
+    const isConst = ParameterConst.isWritten(
+      param.isConst,
+      param.baseType,
+      false,
     );
-    // A parameter of a C function type is a pointer to the function (C11
-    // 6.7.6.3p8), and is written as one: cppcheck's Rule 8.2 check reads
-    // `Handler handler` as a declarator whose parameters have no names
-    const declarator =
-      param.isCFunctionType === true ? `*${param.name}` : param.name;
-    return `${constMod}${param.mappedType} ${declarator}`;
+    // A parameter of a C function type is a pointer to the function, and is
+    // written as one: cppcheck's Rule 8.2 check reads `Handler handler` as a
+    // declarator whose parameters have no names
+    if (param.isCFunctionType === true) {
+      return FunctionTypeParameter.spell(param.mappedType, isConst, param.name);
+    }
+    const constMod = ConstQualifier.prefix(param.mappedType, isConst);
+    return `${constMod}${param.mappedType} ${param.name}`;
   }
 
   /**

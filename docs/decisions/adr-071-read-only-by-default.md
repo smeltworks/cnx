@@ -239,7 +239,7 @@ what a C file including the header sees, and MISRA C:2012 Rule 8.13 asks for it 
 types. This changes the generated C of every unmarked read-only binding (5694 in the corpus),
 so their snapshots are regenerated with the implementation.
 
-Four read-only bindings are generated without `const`, with the owner's approval:
+Three read-only bindings are generated without `const`, with the owner's approval:
 
 - A string filled at runtime: the generated `strncpy`/`strncat` and null terminator write it.
 - A C++ class object filled after it is declared (`{}`, then one assignment per field).
@@ -247,9 +247,6 @@ Four read-only bindings are generated without `const`, with the owner's approval
   `const ISR cb` is valid C, but cppcheck 2.13's MISRA addon reports Rule 8.2 on a `const`
   function-pointer parameter in a declaration. `ISR const cb` and `void (* const cb)(void)` are
   reported too.
-- A parameter of a C header's function type, `void keep(Handler h);` for
-  `typedef uint8_t Handler(int32_t);`. C reads it as a pointer to the function, and a `const`
-  on it qualifies the function type itself, which C leaves undefined (C11 6.7.3p9).
 
 The cnx rule does not change for any of them: writing one is still E0900.
 

@@ -6,14 +6,15 @@
 #include "function-type-parameter.test.h"
 
 // A parameter of a C function type: C reads it as a pointer to the
-// function, and a qualifier on the parameter would qualify the function
-// type itself, which C leaves undefined (C11 6.7.3p9). A read-only one is written
-// with no const, in the .c, the .h and its callback type alike.
+// function, so it is written as that pointer. A read-only one is a const
+// pointer, `Handler *const handler`, as every read-only parameter is const
+// (ADR-071), in the .c, the .h and its callback type alike. A const before
+// the type would qualify the function type itself, which C leaves undefined.
 #include "function-type-parameter.h"
 
 #include <stdint.h>
 
-void keep(Handler *handler) {
+void keep(Handler *const handler) {
 }
 
 // NEGATIVE CONTROL: a read-only integer parameter keeps its const
@@ -23,7 +24,7 @@ uint32_t hold(const uint32_t value) {
 
 // A function type whose parameter is a pointer, the shape most C callbacks
 // take, is one too
-void notify(Notify *callback) {
+void notify(Notify *const callback) {
 }
 
 // NEGATIVE CONTROL: a typedef whose spelling ends in `)` names no function
@@ -31,8 +32,8 @@ void notify(Notify *callback) {
 void count(const IntLike value) {
 }
 
-// The callback type of `keep` (ADR-029) takes the same bare parameter,
-// and the one of `hold` keeps its const
+// The callback type of `keep` (ADR-029) takes the same const pointer, and
+// the one of `hold` keeps its const
 Holder Holder_init(void) {
     Holder value = { .slot = keep, .check = hold };
     return value;
@@ -46,7 +47,7 @@ void forward(const HandlerPointer handler) {
 
 // A parameter of a C function type is already the pointer C passes, so it
 // is passed on as written, never by its address
-void relay(Handler *handler) {
+void relay(Handler *const handler) {
     register_handler(handler);
 }
 
