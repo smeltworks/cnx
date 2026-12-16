@@ -24,9 +24,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Transpiler from "../Transpiler";
 import Preprocessor from "../../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
-import ToolchainDetector from "../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 import type ITranspilerResult from "../types/ITranspilerResult";
+import MachineToolchain from "../MachineToolchain";
 
 /** C++ that exists only in the raw text: the preprocessor removes it. */
 const CPP_PREPROCESSED_AWAY = `#define FEATURE 0
@@ -76,7 +76,7 @@ const emitted = (result: ITranspilerResult, ext: ".c" | ".cpp"): boolean =>
 describe("a header's language is decided once, in 1.1 (#1844)", () => {
   let dir: string;
   const preprocessorAvailable =
-    ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain !== null;
+    MachineToolchain.find("gcc", NodeFileSystem.instance).toolchain !== null;
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-header-language-"));

@@ -98,6 +98,11 @@ interface ISourceGraph {
      */
     readonly configuredCompiler: string | null;
     /**
+     * ADR-010: the file `configuredCompiler` is, found once in 1.1, which is
+     * the one run; null when none, or more than one build tool's, was found
+     */
+    readonly configuredCompilerPath: string | null;
+    /**
      * #1542 ruling 10: the plain-char signedness flag the compile database's
      * selected driver set in its own commands, which travels with
      * `configuredCompiler`'s flags so the probe measures the build the

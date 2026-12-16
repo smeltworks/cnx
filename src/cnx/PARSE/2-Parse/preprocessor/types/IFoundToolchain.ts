@@ -1,5 +1,5 @@
 import type IToolchain from "./IToolchain";
-import type IFolderCompiler from "./IFolderCompiler";
+import type IFolderCompiler from "../../../../types/IFolderCompiler";
 
 /**
  * What looking for a compiler found: its toolchain, or null; and, when a bare

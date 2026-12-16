@@ -25,8 +25,8 @@ import FileKinds from "../../utils/FileKinds";
 import IncludeDirectiveText from "../../utils/IncludeDirectiveText";
 import invariant from "../../utils/invariant";
 import SourceOrder from "../../utils/SourceOrder";
-import ToolchainFolderLayouts from "./preprocessor/ToolchainFolderLayouts";
-import type ICompilerCandidate from "./preprocessor/types/ICompilerCandidate";
+import ToolchainFolderLayouts from "../../utils/ToolchainFolderLayouts";
+import type ICompilerCandidate from "../../types/ICompilerCandidate";
 import type IHeaderPreprocessor from "./preprocessor/types/IHeaderPreprocessor";
 
 /** What 1.2 reads a run's headers from: 1.1's walk of them */
@@ -86,7 +86,9 @@ class HeaderReading {
       target.kind === "resolved"
         ? HeaderCompiler.of(
             target,
-            graph.anchor.configuredCompiler,
+            // ADR-010: the file 1.1 found and judged, the one run
+            graph.anchor.configuredCompilerPath ??
+              graph.anchor.configuredCompiler,
             graph.anchor.charFlag,
           )
         : null;

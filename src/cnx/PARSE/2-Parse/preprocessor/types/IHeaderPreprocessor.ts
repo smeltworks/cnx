@@ -1,6 +1,6 @@
 import type IPreprocessOptions from "./IPreprocessOptions";
 import type IPreprocessResult from "./IPreprocessResult";
-import type ICompilerCandidate from "./ICompilerCandidate";
+import type ICompilerCandidate from "../../../../types/ICompilerCandidate";
 import type IUnitRun from "./IUnitRun";
 import type IFrameworkCalls from "../../types/IFrameworkCalls";
 

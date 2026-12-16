@@ -30,6 +30,7 @@ import {
   isAbsolute,
   resolve as joinPath,
 } from "node:path";
+import CompilerLocation from "./CompilerLocation";
 import type TEnvironment from "./types/TEnvironment";
 import type IFileSystem from "../../types/IFileSystem";
 
@@ -241,13 +242,7 @@ class CompilerIdentity {
   ): string | null {
     if (name === "") return null;
     if (isAbsolute(name)) return fs.exists(name) ? name : null;
-    const path = environment.PATH ?? environment.Path ?? "";
-    for (const dir of path.split(delimiter)) {
-      if (dir === "") continue;
-      const candidate = joinPath(dir, name);
-      if (fs.exists(candidate)) return candidate;
-    }
-    return null;
+    return CompilerLocation.onPath(name, environment, fs);
   }
 }
 

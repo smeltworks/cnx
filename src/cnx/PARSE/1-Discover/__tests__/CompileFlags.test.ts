@@ -9,6 +9,15 @@ function command(...args: string[]) {
     directory: "/work",
     arguments: ["gcc", ...args, "main.c"],
     line: 1,
+    column: 0,
+  };
+}
+
+/** The refusal of `args`: the first, or `-Xpreprocessor` with what it passes */
+function refusing(args: readonly string[]) {
+  return {
+    kind: "refused",
+    argument: args[0] === "-Xpreprocessor" ? args.join(" ") : args[0],
   };
 }
 
@@ -50,10 +59,10 @@ describe("CompileFlags.preprocessing", () => {
       "-ansi",
     ];
 
-    expect(CompileFlags.preprocessing(command(...kept))).toEqual([
-      ...kept,
-      "main.c",
-    ]);
+    expect(CompileFlags.preprocessing(command(...kept))).toEqual({
+      kind: "kept",
+      args: [...kept, "main.c"],
+    });
   });
 
   it.each([
@@ -88,9 +97,10 @@ describe("CompileFlags.preprocessing", () => {
   ])(
     "drops what sets the run's mode or names a file it writes: %j",
     (dropped) => {
-      expect(CompileFlags.preprocessing(command(...dropped))).toEqual([
-        "main.c",
-      ]);
+      expect(CompileFlags.preprocessing(command(...dropped))).toEqual({
+        kind: "kept",
+        args: ["main.c"],
+      });
     },
   );
 
@@ -113,9 +123,11 @@ describe("CompileFlags.preprocessing", () => {
     [["-Wp,-Xpreprocessor,X"]],
     [["-Xpreprocessor", "-D"]],
   ])(
-    "is null for what may write a file, or hide what the run reads: %j",
+    "refuses, naming it, what may write a file, or hide what the run reads: %j",
     (hiding) => {
-      expect(CompileFlags.preprocessing(command(...hiding))).toBeNull();
+      expect(CompileFlags.preprocessing(command(...hiding))).toEqual(
+        refusing(hiding),
+      );
     },
   );
 
@@ -141,9 +153,11 @@ describe("CompileFlags.preprocessing", () => {
     [["-module-dependency-dir", "deps"]],
     [["-gen-cdb-fragment-path", "fragments"]],
   ])(
-    "is null for what runs or loads a program of the build's choosing: %j",
+    "refuses, naming it, what runs or loads a program of the build's choosing: %j",
     (running) => {
-      expect(CompileFlags.preprocessing(command(...running))).toBeNull();
+      expect(CompileFlags.preprocessing(command(...running))).toEqual(
+        refusing(running),
+      );
     },
   );
 
@@ -164,20 +178,23 @@ describe("CompileFlags.preprocessing", () => {
     [["-"]],
     [[""]],
   ])(
-    "is null for an option it does not know, a long one included, since GCC takes an abbreviation of any: %j",
+    "refuses, naming it, an option it does not know, a long one included, since GCC takes an abbreviation of any: %j",
     (unknown) => {
-      expect(CompileFlags.preprocessing(command(...unknown))).toBeNull();
+      expect(CompileFlags.preprocessing(command(...unknown))).toEqual(
+        refusing(unknown),
+      );
     },
   );
 
-  it("is null for an option whose operand is missing", () => {
+  it("refuses an option whose operand is missing, naming it", () => {
     expect(
       CompileFlags.preprocessing({
         file: "/work/main.c",
         directory: "/work",
         arguments: ["gcc", "main.c", "-include"],
         line: 1,
+        column: 0,
       }),
-    ).toBeNull();
+    ).toEqual({ kind: "refused", argument: "-include" });
   });
 });

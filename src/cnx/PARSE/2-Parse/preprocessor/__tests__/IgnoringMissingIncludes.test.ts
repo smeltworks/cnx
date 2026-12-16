@@ -17,19 +17,14 @@ import Write from "../../../../WRITE/1-Write/Write";
 import type ICacheWriter from "../types/ICacheWriter";
 import type IToolchain from "../types/IToolchain";
 import testPreprocessor from "./testPreprocessor";
-import ToolchainDetector from "../ToolchainDetector";
+import TestToolchain from "./testToolchain";
 
 const available = testPreprocessor().isAvailable();
-const avr = ToolchainDetector.find(
-  "avr-gcc",
-  NodeFileSystem.instance,
-).toolchain;
+const avr = TestToolchain.find("avr-gcc", NodeFileSystem.instance).toolchain;
 /** A compiler that lists each header as it opened it, and has no flag to ask */
 const clang =
   ["clang", "clang-18"]
-    .map(
-      (name) => ToolchainDetector.find(name, NodeFileSystem.instance).toolchain,
-    )
+    .map((name) => TestToolchain.find(name, NodeFileSystem.instance).toolchain)
     .find((toolchain) => toolchain !== null) ?? null;
 
 /**

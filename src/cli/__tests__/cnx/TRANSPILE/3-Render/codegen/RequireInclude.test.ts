@@ -9,11 +9,11 @@ import { describe, it, expect, beforeEach } from "vitest";
 import Transpiler from "../../../../../Transpiler";
 import MockFileSystem from "../../../../MockFileSystem";
 import NodeFileSystem from "../../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
-import ToolchainDetector from "../../../../../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
+import MachineToolchain from "../../../../../MachineToolchain";
 
 /** The build machine's gcc, which a `host` run reads its system headers with */
-const HOST_GCC = ToolchainDetector.find("gcc", NodeFileSystem.instance)
-  .toolchain?.cc;
+const HOST_GCC = MachineToolchain.find("gcc", NodeFileSystem.instance).toolchain
+  ?.cc;
 
 describe("CodeGenerator requireInclude", () => {
   let mockFs: MockFileSystem;

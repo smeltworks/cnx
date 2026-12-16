@@ -7,12 +7,19 @@ import BuildDriver from "../BuildDriver";
 import IFileSystem from "../../../types/IFileSystem";
 import TestFileSystem from "../../../types/__testUtils__/TestFileSystem";
 
+/**
+ * A filesystem whose every file that exists can be run: a compiler is
+ * looked up as `CompilerLocation` finds one, by an executable file
+ */
+const withExecutables = (stubs: Partial<IFileSystem>): IFileSystem =>
+  TestFileSystem.with({ ...stubs, isExecutable: stubs.exists });
+
 /** A filesystem holding `paths`, each `links` entry a link to another */
 const fsWith = (
   paths: string[],
   links: Record<string, string> = {},
 ): IFileSystem =>
-  TestFileSystem.with({
+  withExecutables({
     readFile: () => "",
     exists: (path: string) => paths.includes(path),
     isDirectory: () => false,
@@ -28,6 +35,7 @@ const command = (driver: string) => ({
   directory: "/proj",
   arguments: [driver, "-c", "main.cpp"],
   line: 1,
+  column: 0,
 });
 
 const ON_PATH = { PATH: "/usr/bin" };
@@ -137,7 +145,13 @@ describe("BuildDriver.of", () => {
     expect(BuildDriver.of(command("gcc"), null, ON_PATH, fs, RUN)).toBeNull();
     expect(
       BuildDriver.of(
-        { file: "/proj/main.c", directory: "/proj", arguments: [], line: 1 },
+        {
+          file: "/proj/main.c",
+          directory: "/proj",
+          arguments: [],
+          line: 1,
+          column: 0,
+        },
         "gcc",
         ON_PATH,
         fs,

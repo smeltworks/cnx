@@ -230,15 +230,19 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
+- `adr-015/framework-main-other-driver/other-driver-error.test.cnx`
 - `bugs/issue-1133-guard-collision-diagnostic/guard-collision.test.cnx`
 - `bugs/issue-1833-miscased-cnx-extension/miscased-include-error.test.cnx`
 - `include/cnx-alternative-error-angle.test.cnx`
 - `include/cnx-alternative-error-hpp.test.cnx`
 - `include/cnx-alternative-error-quoted.test.cnx`
+- `include/compile-database-compiler-outside/compiler-outside-error.test.cnx`
 - `include/compile-database-configured-missing/configured-missing-error.test.cnx`
 - `include/compile-database-configured/configured-database.test.cnx`
+- `include/compile-database-counterpart/counterpart.test.cnx`
 - `include/compile-database-no-command/no-command-error.test.cnx`
 - `include/compile-database-trailing-comma/trailing-comma-error.test.cnx`
+- `include/compile-database-unknown-option/unknown-option-error.test.cnx`
 - `include/cpp-syntax-undeclared.test.cnx`
 - `include/cpp-transitive-undeclared.test.cnx`
 - `include/cpp-undeclared.test.cnx`

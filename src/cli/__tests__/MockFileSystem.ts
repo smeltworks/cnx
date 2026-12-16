@@ -194,9 +194,17 @@ class MockFileSystem implements IFileSystem {
     return this.files.has(this.normalizePath(path));
   }
 
-  /** Every virtual file is executable: the double models no permissions. */
+  /**
+   * Every virtual file is executable: the double models no permissions. A
+   * link is executable when the file it leads to is, as `access(X_OK)`
+   * follows links.
+   */
   isExecutable(path: string): boolean {
-    return this.isFile(path);
+    try {
+      return this.isFile(this.realpath(path));
+    } catch {
+      return false;
+    }
   }
 
   mkdir(path: string, options?: { recursive?: boolean }): void {

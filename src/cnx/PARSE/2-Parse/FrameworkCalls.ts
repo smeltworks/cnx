@@ -1,6 +1,5 @@
 import type ICompileSource from "../1-Discover/types/ICompileSource";
 import CompilationTokens from "./CompilationTokens";
-import CompileFlags from "./CompileFlags";
 import CompileLanguage from "./CompileLanguage";
 import FrameworkCallScan from "./FrameworkCallScan";
 import type IFrameworkCaller from "./types/IFrameworkCaller";
@@ -102,9 +101,8 @@ class FrameworkCalls {
   ): Promise<IFrameworkCalls | null> {
     const text = source.text;
     const driver = source.driver;
-    if (text === null || driver === null) return null;
-    const args = CompileFlags.preprocessing(source);
-    if (args === null) return null;
+    if (text === null) return null;
+    const args = source.args;
     const preprocessor = this.services.preprocessorFor({ driver, flags: [] });
     if (!preprocessor.isAvailable()) return null;
     return preprocessor.readUnit(

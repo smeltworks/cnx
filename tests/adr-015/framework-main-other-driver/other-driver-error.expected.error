@@ -1,2 +1,2 @@
-19:4 error[E0381]: use of uninitialized variable 'count'
-       help: 'loop' starts with only what initializers define: nothing else in the program calls it or hands it over
+tests/adr-015/framework-main-other-driver/compile_commands.json:7:2 error[E0974]: cnx will not run entry 2 of this compile database: its compiler 'cpp' is neither the run's compiler 'c++' nor its C or C++ counterpart
+       help: cnx reads each file a compile database lists with the run's compiler or its C or C++ counterpart, and runs no other (ADR-010). Have the build compile every file with one compiler and its counterpart, or name the build's compiler with CNX_CROSS_COMPILER.

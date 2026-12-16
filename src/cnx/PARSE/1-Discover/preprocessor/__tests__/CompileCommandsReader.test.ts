@@ -483,12 +483,14 @@ describe("CompileCommandsReader: each file the build compiles", () => {
         directory: "/project/build",
         arguments: ["c++", "-I", "core", "-c", "../core/main.cpp"],
         line: 1,
+        column: 1,
       },
       {
         file: "/abs/task.c",
         directory: "/abs",
         arguments: ["cc", "-c", "task.c"],
         line: 1,
+        column: 105,
       },
     ]);
   });

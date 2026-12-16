@@ -19,8 +19,10 @@ function source(name: string, text = "", ...flags: string[]): ICompileSource {
     directory: "/work",
     arguments: ["c++", ...flags, "-c", `${name}.cpp`],
     line: 1,
+    column: 0,
     text,
     driver: "c++",
+    args: [...flags, `${name}.cpp`],
   };
 }
 
@@ -32,9 +34,11 @@ function services(
   services: IHeaderServices;
   ran: string[];
   drivers: string[];
+  args: (readonly string[])[];
   keys: (readonly unknown[])[];
 } {
   const ran: string[] = [];
+  const args: (readonly string[])[] = [];
   const drivers: string[] = [];
   const keys: (readonly unknown[])[] = [];
   const preprocessor: IHeaderPreprocessor = {
@@ -47,6 +51,7 @@ function services(
     readUnit: (unit, read) => {
       const file = unit.args.at(-1) ?? "";
       ran.push(file);
+      args.push(unit.args);
       keys.push(unit.key);
       const known = units[file];
       return new Promise((resolve) =>
@@ -70,6 +75,7 @@ function services(
     },
     ran,
     drivers,
+    args,
     keys,
   };
 }
@@ -218,18 +224,6 @@ describe("FrameworkCalls.read", () => {
     expect(host.drivers).toEqual(["/usr/bin/c++"]);
   });
 
-  it("says nothing when the build compiles a file with a compiler it does not trust, and runs nothing for it", async () => {
-    const host = services({
-      "main.cpp": preprocessed("main", "int main() { setup(); }"),
-    });
-    const other = { ...source("other"), driver: null };
-
-    expect(
-      await FrameworkCalls.read([source("main"), other], NAMES, host.services),
-    ).toBe(FrameworkCalls.NONE);
-    expect(host.ran).not.toContain("other.cpp");
-  });
-
   it("says nothing when a run prints something else than the file", async () => {
     const host = services({
       "main.cpp": preprocessed("main", "int main() { setup(); }"),
@@ -245,19 +239,15 @@ describe("FrameworkCalls.read", () => {
     ).toBe(FrameworkCalls.NONE);
   });
 
-  it("says nothing when a file's command hides what it reads", async () => {
+  it("runs each file with the arguments 1.1 judged, and only them (ADR-010)", async () => {
     const host = services({
       "main.cpp": preprocessed("main", "int main() { setup(); }"),
     });
+    const judged = { ...source("main"), args: ["-D", "JUDGED", "main.cpp"] };
 
-    expect(
-      await FrameworkCalls.read(
-        [source("main", "", "@flags.rsp")],
-        NAMES,
-        host.services,
-      ),
-    ).toBe(FrameworkCalls.NONE);
-    expect(host.ran).toEqual([]);
+    await FrameworkCalls.read([judged], NAMES, host.services);
+
+    expect(host.args).toEqual([["-D", "JUDGED", "main.cpp"]]);
   });
 
   it("says nothing when the build's compiler is not installed", async () => {

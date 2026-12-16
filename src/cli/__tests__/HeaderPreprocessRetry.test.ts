@@ -19,7 +19,7 @@ import { join } from "node:path";
 import Transpiler from "../Transpiler";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 import type IFileSystem from "../../cnx/types/IFileSystem";
-import ToolchainDetector from "../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
+import MachineToolchain from "../MachineToolchain";
 
 // No conditional of its own, so it is used as written, and it is usable.
 const A_H = `#define A_GUARD 1
@@ -69,7 +69,7 @@ void run() {
 describe("header preprocessing retry (#1817)", () => {
   let dir: string;
   const available =
-    ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain !== null;
+    MachineToolchain.find("gcc", NodeFileSystem.instance).toolchain !== null;
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-retry-"));

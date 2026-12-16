@@ -1,4 +1,5 @@
-import type ICompileCommand from "../1-Discover/types/ICompileCommand";
+import type TPreprocessingFlags from "./types/TPreprocessingFlags";
+import type ICompileCommand from "./types/ICompileCommand";
 
 /**
  * What a preprocessing run leaves out by name: what sets the run's mode,
@@ -233,30 +234,31 @@ type TFlagUse = "kept" | "left out" | "not read";
 class CompileFlags {
   /**
    * `command`'s arguments, its compiler's aside, for a run that preprocesses
-   * its file to standard output; null when one is not known to be safe to
-   * run or to take out: one that may run another program, a response file,
-   * an option this does not know, or such an option passed on through
-   * `-Wp,` or `-Xpreprocessor`
+   * its file to standard output; or the first that is not known to be safe
+   * to run or to take out: one that may run another program, a response
+   * file, an option this does not know, an option missing its operand, or
+   * such an option passed on through `-Wp,` or `-Xpreprocessor`
    */
-  static preprocessing(command: ICompileCommand): string[] | null {
+  static preprocessing(command: ICompileCommand): TPreprocessingFlags {
     const kept: string[] = [];
     const args = command.arguments;
     for (let index = 1; index < args.length; index++) {
       const arg = args[index];
       const use = CompileFlags.useOf(arg);
-      if (use === "not read") return null;
+      if (use === "not read") return { kind: "refused", argument: arg };
       if (LEFT_OUT_WITH_OPERAND.has(arg)) index++;
       if (use === "left out") continue;
       kept.push(arg);
       if (!KEPT_WITH_OPERAND.has(arg)) continue;
       const operand = args[index + 1];
-      const passed =
-        arg !== "-Xpreprocessor" || CompileFlags.passableAlone(operand);
-      if (operand === undefined || !passed) return null;
+      if (operand === undefined) return { kind: "refused", argument: arg };
+      if (arg === "-Xpreprocessor" && !CompileFlags.passableAlone(operand)) {
+        return { kind: "refused", argument: `${arg} ${operand}` };
+      }
       kept.push(operand);
       index++;
     }
-    return kept;
+    return { kind: "kept", args: kept };
   }
 
   /** What a run does with `arg`, a whole argument of the compiler's */

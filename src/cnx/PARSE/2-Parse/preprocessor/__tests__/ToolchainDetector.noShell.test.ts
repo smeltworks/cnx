@@ -22,6 +22,7 @@ import { join } from "node:path";
 
 import ToolchainDetector from "../ToolchainDetector";
 import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
+import TestToolchain from "./testToolchain";
 
 const MARKER_VAR = "CNX_SHELL_MARKER";
 
@@ -48,7 +49,7 @@ describe("ToolchainDetector starts no shell (#1827)", () => {
 
   describe("a compiler name, resolved on PATH", () => {
     it.each(PAYLOADS)("%s runs nothing and yields no toolchain", (name) => {
-      const toolchain = ToolchainDetector.find(
+      const toolchain = TestToolchain.find(
         name,
         NodeFileSystem.instance,
       ).toolchain;
@@ -65,7 +66,7 @@ describe("ToolchainDetector starts no shell (#1827)", () => {
       writeFileSync(path, "");
       chmodSync(path, 0o755);
 
-      const toolchain = ToolchainDetector.find(
+      const toolchain = TestToolchain.find(
         path,
         NodeFileSystem.instance,
       ).toolchain;
@@ -94,7 +95,7 @@ describe("ToolchainDetector starts no shell (#1827)", () => {
   // these, a detector that runs nothing at all would pass every test above.
   describe("the host gcc", () => {
     it("resolves by name and reports a version", () => {
-      const toolchain = ToolchainDetector.find(
+      const toolchain = TestToolchain.find(
         "gcc",
         NodeFileSystem.instance,
       ).toolchain;
@@ -117,7 +118,7 @@ describe("ToolchainDetector starts no shell (#1827)", () => {
         .filter((line) => line.length > 0);
 
       const paths = ToolchainDetector.getDefaultIncludePaths(
-        ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain!,
+        TestToolchain.find("gcc", NodeFileSystem.instance).toolchain!,
       );
 
       expect(expected.length).toBeGreaterThan(0);

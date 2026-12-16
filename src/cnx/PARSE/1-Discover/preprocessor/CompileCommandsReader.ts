@@ -131,10 +131,9 @@ class CompileCommandsReader {
     const values: unknown = JSON.parse(jsonContent);
     const entries: ICompileCommandsEntry[] = [];
     for (const [index, offset] of positions.elements.entries()) {
-      const line = JsonPositions.lineAndColumn(jsonContent, offset).line;
       const entry = CompileCommandsShape.entryOf(
         Array.isArray(values) ? values[index] : undefined,
-        line,
+        JsonPositions.lineAndColumn(jsonContent, offset),
       );
       if (typeof entry === "string") {
         return CompileCommandsReader.unusable(
@@ -182,6 +181,7 @@ class CompileCommandsReader {
       directory: resolve(databaseDirectory, entry.directory ?? ""),
       file: entry.file,
       line: entry.line,
+      column: entry.column,
     }));
     const listed: ICompileCommand[] = [];
     const spelled = CompileCommandsReader.driverPaths(
@@ -201,6 +201,7 @@ class CompileCommandsReader {
           directory: command.directory,
           arguments: args,
           line: command.line,
+          column: command.column,
         });
       }
       CompileCommandsReader.processArgs(accumulator, args, command.directory);

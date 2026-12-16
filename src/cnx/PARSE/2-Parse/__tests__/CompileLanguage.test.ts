@@ -8,6 +8,7 @@ function entry(file: string, ...args: string[]) {
     directory: "/p",
     arguments: ["cc", ...args, "-c", file],
     line: 1,
+    column: 0,
   };
 }
 
@@ -37,7 +38,13 @@ describe("CompileLanguage", () => {
     ["-x c-header", entry("/p/a.h", "-x", "c-header"), "gcc", true],
     [
       "-x with nothing after it",
-      { file: "/p/a.c", directory: "/p", arguments: ["gcc", "-x"], line: 1 },
+      {
+        file: "/p/a.c",
+        directory: "/p",
+        arguments: ["gcc", "-x"],
+        line: 1,
+        column: 0,
+      },
       "gcc",
       false,
     ],

@@ -14,6 +14,7 @@ vi.mock("node:child_process", () => ({
 
 import { execFileSync, spawnSync } from "node:child_process";
 import TestFileSystem from "../../../../types/__testUtils__/TestFileSystem";
+import TestToolchain from "./testToolchain";
 
 const installed = TestFileSystem.installedExecutables;
 
@@ -49,7 +50,7 @@ describe("ToolchainDetector", () => {
       process.env.PATH = ["/opt/a", "/usr/bin"].join(delimiter);
       whenRun(() => "gcc 13\n");
 
-      const result = ToolchainDetector.find(
+      const result = TestToolchain.find(
         "gcc",
         installed("/opt/a/gcc", "/usr/bin/gcc"),
       ).toolchain;
@@ -62,7 +63,7 @@ describe("ToolchainDetector", () => {
       const fs = installed();
       const asked = vi.spyOn(fs, "isExecutable");
 
-      ToolchainDetector.find("gcc", fs);
+      TestToolchain.find("gcc", fs);
 
       expect(asked).toHaveBeenCalled();
       for (const call of asked.mock.calls) {
@@ -74,7 +75,7 @@ describe("ToolchainDetector", () => {
       delete process.env.PATH;
 
       expect(
-        ToolchainDetector.find("gcc", installed("/usr/bin/gcc")).toolchain,
+        TestToolchain.find("gcc", installed("/usr/bin/gcc")).toolchain,
       ).toBeNull();
     });
   });
@@ -176,7 +177,7 @@ End of search list.
         throw new Error("not found");
       });
 
-      const result = ToolchainDetector.find(
+      const result = TestToolchain.find(
         "gcc",
         installed("/usr/bin/gcc"),
       ).toolchain;
@@ -189,7 +190,7 @@ End of search list.
         throw new Error("version failed");
       });
 
-      const result = ToolchainDetector.find(
+      const result = TestToolchain.find(
         "gcc",
         installed("/usr/bin/gcc"),
       ).toolchain;

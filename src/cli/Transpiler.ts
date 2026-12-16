@@ -22,6 +22,7 @@ import IHeaderEmissionFacts from "../cnx/TRANSPILE/3-Render/headers/types/IHeade
 import type IProgram from "../cnx/types/IProgram";
 
 import IDiscoveredFile from "../cnx/PARSE/1-Discover/types/IDiscoveredFile";
+import MachineToolchain from "./MachineToolchain";
 import Installation from "../cnx/PARSE/1-Discover/Installation";
 import EHeaderLanguage from "../cnx/PARSE/1-Discover/types/EHeaderLanguage";
 
@@ -355,7 +356,7 @@ class Transpiler {
     const key = HeaderCompiler.key(compiler);
     const known = this.preprocessors.get(key);
     if (known !== undefined) return known;
-    const found = ToolchainDetector.find(compiler.driver, this.fs);
+    const found = MachineToolchain.find(compiler.driver, this.fs);
     const toolchain = found.toolchain;
     const preprocessor = new Preprocessor(
       this.fs,

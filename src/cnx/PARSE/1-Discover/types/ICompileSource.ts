@@ -9,11 +9,12 @@ interface ICompileSource extends ICompileCommand {
   /** Null for a file that cannot be read, which may call anything */
   readonly text: string | null;
   /**
-   * The trusted compiler the file is read with, as `BuildDriver` chooses it:
-   * the run's own or its counterpart. Null when the build compiles it with
-   * another, which the reader runs no more than it reads the file.
+   * The compiler file the file is read with, the run's own or its
+   * counterpart, as cnx judged its entry (ADR-010)
    */
-  readonly driver: string | null;
+  readonly driver: string;
+  /** The entry's arguments for preprocessing its file, its compiler's aside */
+  readonly args: readonly string[];
 }
 
 export default ICompileSource;

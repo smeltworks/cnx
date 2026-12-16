@@ -16,13 +16,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import ToolchainDetector from "../ToolchainDetector";
 
 vi.mock("node:child_process", () => ({ execFileSync: vi.fn() }));
 
 import { execFileSync } from "node:child_process";
 import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
 import TestFileSystem from "../../../../types/__testUtils__/TestFileSystem";
+import TestToolchain from "./testToolchain";
 
 const installed = TestFileSystem.installedExecutables;
 
@@ -40,7 +40,7 @@ describe("ToolchainDetector.find", () => {
       "xtensa-esp32s3-elf-gcc (crosstool-NG) 12.2.0\n",
     );
 
-    const tc = ToolchainDetector.find(
+    const tc = TestToolchain.find(
       "xtensa-esp32s3-elf-gcc",
       installed("/opt/xt/bin/xtensa-esp32s3-elf-gcc"),
     ).toolchain;
@@ -54,7 +54,7 @@ describe("ToolchainDetector.find", () => {
   it("accepts an absolute compiler path directly", () => {
     vi.mocked(execFileSync).mockReturnValue("gcc 13\n");
 
-    const tc = ToolchainDetector.find(
+    const tc = TestToolchain.find(
       "/usr/bin/xtensa-esp32s3-elf-gcc",
       installed("/usr/bin/xtensa-esp32s3-elf-gcc"),
     ).toolchain;
@@ -64,7 +64,7 @@ describe("ToolchainDetector.find", () => {
 
   it("returns null when the compiler path does not exist", () => {
     expect(
-      ToolchainDetector.find("/nope/xtensa-gcc", installed()).toolchain,
+      TestToolchain.find("/nope/xtensa-gcc", installed()).toolchain,
     ).toBeNull();
   });
 });
@@ -88,7 +88,7 @@ describe("ToolchainDetector.find on the real filesystem", () => {
       chmodSync(path, 0o644);
 
       expect(
-        ToolchainDetector.find(path, NodeFileSystem.instance).toolchain,
+        TestToolchain.find(path, NodeFileSystem.instance).toolchain,
       ).toBeNull();
     },
   );
@@ -98,7 +98,7 @@ describe("ToolchainDetector.find on the real filesystem", () => {
     mkdirSync(path);
 
     expect(
-      ToolchainDetector.find(`${path}/`, NodeFileSystem.instance).toolchain,
+      TestToolchain.find(`${path}/`, NodeFileSystem.instance).toolchain,
     ).toBeNull();
   });
 
@@ -112,12 +112,12 @@ describe("ToolchainDetector.find on the real filesystem", () => {
     chmodSync(gxx, 0o644);
 
     expect(
-      ToolchainDetector.find(gcc, NodeFileSystem.instance).toolchain!.cxx,
+      TestToolchain.find(gcc, NodeFileSystem.instance).toolchain!.cxx,
     ).toBe(gcc);
 
     chmodSync(gxx, 0o755);
     expect(
-      ToolchainDetector.find(gcc, NodeFileSystem.instance).toolchain!.cxx,
+      TestToolchain.find(gcc, NodeFileSystem.instance).toolchain!.cxx,
     ).toBe(gxx);
   });
 });

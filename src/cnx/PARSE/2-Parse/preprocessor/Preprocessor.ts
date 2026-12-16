@@ -25,7 +25,7 @@ import IFileSystem from "../../../types/IFileSystem";
 import LineMarkers from "./LineMarkers";
 import PreprocessCache from "./PreprocessCache";
 import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
-import type ICompilerCandidate from "./types/ICompilerCandidate";
+import type ICompilerCandidate from "../../../types/ICompilerCandidate";
 import type IIncludeListing from "./types/IIncludeListing";
 import type IStandInWriter from "./types/IStandInWriter";
 import CaughtError from "../../../utils/CaughtError";

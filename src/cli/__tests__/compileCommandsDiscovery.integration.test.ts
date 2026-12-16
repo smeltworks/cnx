@@ -22,8 +22,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Transpiler from "../Transpiler";
-import ToolchainDetector from "../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
+import MachineToolchain from "../MachineToolchain";
 
 const WIDGET_H = `typedef struct { int mode; } widget_cfg_t;
 void widget_do(const widget_cfg_t *cfg);
@@ -42,7 +42,7 @@ scope Demo {
 describe("compile_commands.json auto-discovery (integration)", () => {
   let dir: string;
   const available =
-    ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain !== null;
+    MachineToolchain.find("gcc", NodeFileSystem.instance).toolchain !== null;
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-cc-discovery-"));

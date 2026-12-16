@@ -11,6 +11,8 @@ interface ICompileCommand {
   readonly arguments: readonly string[];
   /** The line of the compile database its entry starts on, 1-based */
   readonly line: number;
+  /** The column on that line its entry starts at, 0-based */
+  readonly column: number;
 }
 
 export default ICompileCommand;

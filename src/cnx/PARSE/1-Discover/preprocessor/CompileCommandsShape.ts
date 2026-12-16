@@ -8,8 +8,11 @@ import type ICompileCommandsEntry from "./types/ICompileCommandsEntry";
  * nothing of a file the build compiles, so the database is not used.
  */
 class CompileCommandsShape {
-  /** `value`, the entry at `line`, as an entry, or what is wrong with it */
-  static entryOf(value: unknown, line: number): ICompileCommandsEntry | string {
+  /** `value`, the entry at `at`, as an entry, or what is wrong with it */
+  static entryOf(
+    value: unknown,
+    at: { readonly line: number; readonly column: number },
+  ): ICompileCommandsEntry | string {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
       return "is not an object";
     }
@@ -21,7 +24,7 @@ class CompileCommandsShape {
     }
     const command = CompileCommandsShape.commandOf(value);
     if (typeof command === "string") return command;
-    return { file, directory, ...command, line };
+    return { file, directory, ...command, line: at.line, column: at.column };
   }
 
   /** The entry's command, as it writes it, or what is wrong with it */

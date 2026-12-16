@@ -1,0 +1,2 @@
+tests/include/compile-database-unknown-option/compile_commands.json:7:2 error[E0974]: cnx will not run entry 2 of this compile database: it passes '-fplugin=./tools/plugin.so', an option cnx does not know to be safe to run
+       help: cnx runs a compile database's command only with options it knows to be safe to run, which set the search for headers, the macros, the language and the target (ADR-010). Take the option out of the build's command and have the build write the database again.

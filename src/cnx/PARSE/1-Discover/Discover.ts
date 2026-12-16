@@ -2,7 +2,7 @@ import { basename, dirname, join, resolve } from "node:path";
 
 import Installation from "./Installation";
 import type ITargetCatalogFile from "./types/ITargetCatalogFile";
-import BuildDriver from "./BuildDriver";
+import DatabaseCompilers from "./DatabaseCompilers";
 import CompilerIdentity from "./CompilerIdentity";
 import CppEntryPointScanner from "./CppEntryPointScanner";
 import DependencyGraph from "./DependencyGraph";
@@ -37,6 +37,8 @@ import type IByOutputMode from "./types/IByOutputMode";
 import ReadOnceFileSystem from "./ReadOnceFileSystem";
 import RunAnchor from "./RunAnchor";
 import type ICompileSource from "./types/ICompileSource";
+import type IJudgedDatabase from "./types/IJudgedDatabase";
+import ToolchainFolderLayouts from "../../utils/ToolchainFolderLayouts";
 import CnxMarkerDetector from "./CnxMarkerDetector";
 import type IFileIncludes from "./types/IFileIncludes";
 import type ISourceGraph from "./types/ISourceGraph";
@@ -117,6 +119,14 @@ class Discover {
    */
   private readonly resolvedIncludes = new Map<string, IResolvedFileIncludes>();
 
+  /** ADR-010: the compilers the run names, judged before any is run */
+  private judged: IJudgedDatabase = {
+    compiler: null,
+    compilerPath: null,
+    entries: [],
+    refusal: null,
+  };
+
   private constructor(
     private readonly anchor: IRunAnchor,
     private readonly settings: TDiscoverySettings,
@@ -195,10 +205,27 @@ class Discover {
       new ReadOnceFileSystem(fs),
       warnings,
     );
-    // ADR-010, E0973: a compile database that cannot be used stops the run
-    if (anchor.databaseError !== null) {
-      discovery.errors.push(anchor.databaseError);
+    // ADR-010: a compile database that cannot be used (E0973), or one with
+    // an entry cnx will not run (E0974), stops the run before any compiler
+    // is run
+    if (anchor.databaseError === null) {
+      discovery.judged = DatabaseCompilers.judge(
+        anchor.compileCommands,
+        {
+          cross: CrossCompilerVariable.compiler(process.env),
+          database: anchor.compiler,
+        },
+        anchor.compileDatabase,
+        {
+          environment: process.env,
+          fs: discovery.fs,
+          search: ToolchainFolderLayouts.current(),
+          runDirectory: process.cwd(),
+        },
+      );
     }
+    const refusal = anchor.databaseError ?? discovery.judged.refusal;
+    if (refusal !== null) discovery.errors.push(refusal);
     const files =
       input.kind === "source" && root !== null
         ? discovery._fromSource(root, input.includeDirs ?? [])
@@ -457,7 +484,8 @@ class Discover {
         platformio: this.anchor.projectRoot
           ? PlatformIOIni.read(this.anchor.projectRoot, this.fs, process.env)
           : null,
-        configuredCompiler: crossCompiler ?? this.anchor.compiler,
+        configuredCompiler: this.judged.compiler,
+        configuredCompilerPath: this.judged.compilerPath,
         charFlag:
           crossCompiler === null ||
           (this.anchor.compiler !== null &&
@@ -473,10 +501,7 @@ class Discover {
       writeOutputToDisk: files.writeOutputToDisk,
       outputs,
       targetCatalog: this._targetCatalog(),
-      compileSources: this._compileSources(
-        outputs,
-        crossCompiler ?? this.anchor.compiler,
-      ),
+      compileSources: this._compileSources(outputs),
       run: {
         debugMode: this.settings.debugMode,
         parseOnly: this.settings.parseOnly ?? false,
@@ -501,12 +526,11 @@ class Discover {
    * it is -- a copy, a link, an old output directory. Its functions are
    * this program's, an older text of them, and not another's. A file cnx
    * generated for another program is compiled as it is, so it is one. Each
-   * carries the trusted compiler it is read with, from `configured`, the
-   * run's.
+   * carries the compiler it is read with and its arguments, as the entry
+   * was judged (ADR-010).
    */
   private _compileSources(
     outputs: IByOutputMode<ReadonlyMap<string, IOutputPaths>>,
-    configured: string | null,
   ): ICompileSource[] {
     const generated = new Set(
       [...outputs.c.values(), ...outputs.cpp.values()].map((paths) =>
@@ -524,19 +548,15 @@ class Discover {
       return marker !== null && programSources.has(marker.sourcePath);
     };
     return this.anchor.compileCommands
-      .filter((command) => !generated.has(resolve(command.file)))
-      .map((command) => ({ command, text: this._textOf(command.file) }))
+      .map((command, index) => ({ command, run: this.judged.entries[index] }))
+      .filter((judged) => !generated.has(resolve(judged.command.file)))
+      .map((judged) => ({ ...judged, text: this._textOf(judged.command.file) }))
       .filter((read) => !isProgramOutput(read.text))
       .map((read) => ({
         ...read.command,
         text: read.text,
-        driver: BuildDriver.of(
-          read.command,
-          configured,
-          process.env,
-          this.fs,
-          process.cwd(),
-        ),
+        driver: read.run.driver,
+        args: read.run.args,
       }));
   }
 

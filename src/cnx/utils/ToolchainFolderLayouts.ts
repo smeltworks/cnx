@@ -11,8 +11,8 @@
 
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type IToolchainSearch from "./types/IToolchainSearch";
-import type IToolchainLayout from "./types/IToolchainLayout";
+import type IToolchainSearch from "../types/IToolchainSearch";
+import type IToolchainLayout from "../types/IToolchainLayout";
 
 /** Any one folder at this level of a layout */
 const ANY = "*";

@@ -17,9 +17,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Transpiler from "../Transpiler";
 import Analyze from "../../cnx/TRANSPILE/1-Analyze/Analyze";
-import ToolchainDetector from "../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import detectCppSyntax from "../../cnx/PARSE/2-Parse/detectCppSyntax";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
+import MachineToolchain from "../MachineToolchain";
 
 const GUARD_H = `#define WIDGET_GUARD 1
 #define WIDGET_FEATURE 1
@@ -83,7 +83,7 @@ scope Demo {
 describe("external-symbol recovery (integration)", () => {
   let dir: string;
   const available =
-    ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain !== null;
+    MachineToolchain.find("gcc", NodeFileSystem.instance).toolchain !== null;
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-recovery-"));
@@ -311,7 +311,7 @@ void main() { }
 describe("diagnostics on a recovery slice (#1319, integration)", () => {
   let dir: string;
   const available =
-    ToolchainDetector.find("gcc", NodeFileSystem.instance).toolchain !== null;
+    MachineToolchain.find("gcc", NodeFileSystem.instance).toolchain !== null;
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-recovery-e0507-"));

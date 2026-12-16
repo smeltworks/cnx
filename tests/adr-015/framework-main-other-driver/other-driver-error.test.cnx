@@ -1,12 +1,10 @@
 // test-error
-// test-adr: 015
+// test-adr: 010
 // This project's compile_commands.json builds core/other.cpp with `cpp`,
 // which is neither the run's compiler (`c++`, the database's first) nor its
-// C counterpart. cnx runs no program a compile database names, so it does
-// not read core/other.cpp, which may then call any of this program's
-// functions. The build says nothing of what calls setup() and loop(): each is
-// an entry point, and loop() reads what nothing has defined, though
-// core/main.cpp calls setup() first and core/other.cpp calls nothing.
+// C counterpart. cnx runs no other compiler a compile database names, so the
+// run stops at that entry, before any compiler runs (E0974). Reading the
+// file without it would leave what calls setup() and loop() unknown.
 // The database describes a host build, so the fixture is pinned to the host.
 #pragma target host
 mut u32 count;
@@ -16,5 +14,5 @@ void setup() {
 }
 
 void loop() {
-    count +<- 1; // ERROR E0381
+    count +<- 1;
 }

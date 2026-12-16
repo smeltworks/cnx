@@ -1,5 +1,6 @@
 import { basename, resolve } from "node:path";
 import CompilerIdentity from "./CompilerIdentity";
+import CompilerLocation from "./CompilerLocation";
 import type ICompileCommand from "./types/ICompileCommand";
 import type TEnvironment from "./types/TEnvironment";
 import type IFileSystem from "../../types/IFileSystem";
@@ -49,7 +50,7 @@ class BuildDriver {
 
   /** `name` as `directory` reaches it: a bare name as it is, a path made absolute */
   private static located(name: string, directory: string): string {
-    return BuildDriver.isBare(name) ? name : resolve(directory, name);
+    return CompilerLocation.isBare(name) ? name : resolve(directory, name);
   }
 
   /**
@@ -69,15 +70,10 @@ class BuildDriver {
       return true;
     }
     return (
-      BuildDriver.isBare(spelled) &&
+      CompilerLocation.isBare(spelled) &&
       basename(driver) === spelled &&
       CompilerIdentity.resolve(spelled, environment, fs) === null
     );
-  }
-
-  /** A name with no directory in it, which a search path resolves */
-  private static isBare(name: string): boolean {
-    return basename(name) === name && !name.includes("\\");
   }
 }
 
