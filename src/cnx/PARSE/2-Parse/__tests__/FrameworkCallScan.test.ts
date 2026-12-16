@@ -462,6 +462,11 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
     ],
     ["a template's argument", "struct S { Pick<int, setup, 3> pick; };"],
     ["a member function's body", "struct S { void go() { setup(); } };"],
+    ["an anonymous union at file scope", "static union { Handler setup; };"],
+    [
+      "an anonymous union in a body",
+      "void go(void) { union { Handler setup; }; setup(); }",
+    ],
     ["a using-declaration of a namespace's function", "using Vendor::setup;"],
     ["a declaration nothing proves a function's", "void setup(Level *level);"],
   ])("unfollows a name in %s", (_what, code) => {

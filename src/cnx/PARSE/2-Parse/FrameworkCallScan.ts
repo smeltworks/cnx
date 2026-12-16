@@ -431,14 +431,19 @@ class FrameworkCallScan {
     return false;
   }
 
-  /** True for the brace at `open` after `struct`, `union` or `class`, and the name if there is one */
+  /**
+   * True for the brace at `open` after `struct`, `union` or `class` and the
+   * class's name. An anonymous union's members are names of the scope it is
+   * in, and so may be a function's.
+   */
   private static opensClass(
     tokens: readonly ICompilationToken[],
     open: number,
   ): boolean {
-    let index = open - 1;
-    if (tokens[index]?.name && !CLASS_WORDS.has(tokens[index].text)) index--;
-    return CLASS_WORDS.has(tokens[index]?.text ?? "");
+    return (
+      tokens[open - 1]?.name === true &&
+      CLASS_WORDS.has(tokens[open - 2]?.text ?? "")
+    );
   }
 
   /** In C, each tag, and each member a structure or union declares */
