@@ -1,3 +1,4 @@
+import type IReadCause from "./IReadCause";
 /**
  * Initialization analysis error types
  * Used for Rust-style "use before initialization" detection
@@ -17,6 +18,8 @@ interface IInitializationError extends IBaseAnalysisError {
   mayBeUninitialized: boolean;
   /** The rule that decided it: ADR-015's, or ADR-044's for a bounded part */
   adr: "015" | "044";
+  /** The read it leads to, and how its site reaches it */
+  cause: IReadCause;
 }
 
 export default IInitializationError;

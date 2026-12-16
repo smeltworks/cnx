@@ -195,16 +195,72 @@ void run() {
 }
 ```
 
-An **entry point** starts with only what initializers define: `main`, a function that no cnx
-call reaches, and a function used as a value, such as a callback or an interrupt handler. No
-function is an entry point, or is exempt from being one, because of its name. An interrupt
-handler can run before `main` writes anything, so what it reads needs an initializer:
+An **entry point** starts with only what initializers define: `main`, and every function that
+nothing else in the program starts. A cnx call starts a function, and so do a handover (below)
+and a framework's `main` that the build compiles. An interrupt handler is an entry point, and so
+is a function that only hands itself over, such as a timer callback that re-arms itself, and so
+are functions that only hand each other over. No function other than `main` is an entry point,
+or is exempt from being one, because of its name. An interrupt handler can run before `main`
+writes anything, so what it reads needs an initializer:
 
 ```cnx
 mut u32 ticks;
 
 void onTimer() {
     ticks +<- 1; // ERROR E0381: the interrupt can run before anything writes 'ticks'
+}
+```
+
+A function handed over starts with what is defined where it is handed over, on every path to
+that line. Naming a function as a value hands it over, as when a callback is passed to C. So
+does creating a variable that holds it: a variable of a callback type, or a struct with a
+callback field, holds the function from where the variable is created (ADR-029). A local is
+created at its declaration, and a global before `main` runs, where only initializers have
+written anything. The function may run from the handover on, and nothing the program defines
+becomes undefined again:
+
+```cnx
+// timer.h: typedef void (*tick_fn)(void); void timer_start(tick_fn fn); void show(uint32_t v);
+#include "timer.h"
+
+scope Gauge {
+    mut u32 label;
+
+    private void onTick() {
+        global.show(this.label);
+    }
+
+    void create() {
+        this.label <- 7;
+        global.timer_start(this.onTick); // OK: 'label' is defined here
+    }
+
+    void restart(bool ready) {
+        if (ready = true) {
+            this.label <- 7;
+        }
+        // ERROR E0381, unless every call of restart() writes 'label' first:
+        // where 'ready' is false, 'label' is unwritten here
+        global.timer_start(this.onTick);
+    }
+}
+```
+
+```cnx
+mut u32 ticks;
+
+void onTimer() {
+    ticks +<- 1;
+}
+
+// ERROR E0381: 'early' holds 'onTimer' before main runs, and 'ticks' has no initializer
+mut onTimer early;
+
+u32 main() {
+    ticks <- 0;
+    onTimer handler <- onTimer; // OK: 'ticks' is defined here
+    handler();
+    return 0;
 }
 ```
 

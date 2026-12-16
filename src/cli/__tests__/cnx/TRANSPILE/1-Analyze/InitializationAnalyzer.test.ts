@@ -2374,10 +2374,8 @@ void pong() {
 void main() {
   ticks <- 0;
 }`,
-        [
-          ["E0381", "ticks", 3],
-          ["E0381", "ticks", 7],
-        ],
+        // 7 reaches the same read as 3, so it is named in 3's help
+        [["E0381", "ticks", 3]],
       ],
       [
         "control: the same pair, started from main",
@@ -2712,14 +2710,37 @@ u32 main() {
   return 0;
 }`,
         // 10: naming 'count' as a value hands it over where 'seen' is
-        // unwritten; 11: 'h.run' may hold 'count'
-        [
-          ["seen", 10],
-          ["seen", 11],
-        ],
+        // unwritten; 11, where 'h.run' may hold 'count', reaches the same
+        // read, so it is named in 10's help
+        [["seen", 10]],
       ],
     ])("%s", (_case, code, expected) => {
       expect(reads(code)).toEqual(expected);
+    });
+
+    it("names each other site that reaches the same read in the first one's help", () => {
+      const code = `mut u8 seen;
+void count() {
+  seen +<- 1;
+}
+void other() {
+}
+struct Hook { count run; }
+u32 main() {
+  Hook h <- { run: other };
+  Hook g <- { run: count };
+  h.run();
+  return 0;
+}`;
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      );
+      expect(errors.map((error) => error.helpText)).toEqual([
+        expect.stringMatching(
+          /; the same read is also reached by the call to 'h\.run' at 11:2$/,
+        ),
+      ]);
     });
   });
 

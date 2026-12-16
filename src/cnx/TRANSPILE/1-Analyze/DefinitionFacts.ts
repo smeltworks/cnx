@@ -50,6 +50,7 @@ import type IAnalysisContext from "./types/IAnalysisContext";
 import type IDefinitionFacts from "./types/IDefinitionFacts";
 import type IFunctionDefinitions from "./types/IFunctionDefinitions";
 import type IFrameworkStep from "./types/IFrameworkStep";
+import type TEntryReason from "./types/TEntryReason";
 import type IFrameworkCalls from "../../PARSE/2-Parse/types/IFrameworkCalls";
 import type ISyntaxNode from "../../types/syntax/ISyntaxNode";
 import type TStatement from "../../types/syntax/TStatement";
@@ -94,7 +95,7 @@ class DefinitionFacts implements IDefinitionFacts {
   private readonly starts = new Map<string, Set<string>>();
 
   /** The functions nothing in the run starts, decided once every file is indexed */
-  private entryPoints: ReadonlySet<string> | null = null;
+  private entryPoints: ReadonlyMap<string, TEntryReason> | null = null;
 
   /** Each expression or declaration that hands functions over, and the functions */
   private readonly handovers = new Map<
@@ -153,10 +154,10 @@ class DefinitionFacts implements IDefinitionFacts {
     return new DefinitionFacts(sources, contextOf, framework);
   }
 
-  isEntryPoint(callee: IFunctionSymbol): boolean {
+  entryPointReason(callee: IFunctionSymbol): TEntryReason | null {
     this.indexAll();
     this.entryPoints ??= this.findEntryPoints();
-    return this.entryPoints.has(callee.fullyQualifiedCName);
+    return this.entryPoints.get(callee.fullyQualifiedCName) ?? null;
   }
 
   handedOverAt(node: ISyntaxNode): readonly IFunctionSymbol[] {
@@ -180,7 +181,7 @@ class DefinitionFacts implements IDefinitionFacts {
    * call from anywhere; then every function none of them, no declaration
    * and no framework reaches, through calls and handovers
    */
-  private findEntryPoints(): ReadonlySet<string> {
+  private findEntryPoints(): ReadonlyMap<string, TEntryReason> {
     const startedBy = new Map<string, Set<string>>();
     for (const [from, started] of this.starts) {
       for (const name of started) {
@@ -190,20 +191,20 @@ class DefinitionFacts implements IDefinitionFacts {
         else by.add(from);
       }
     }
-    const entries = new Set(
-      [...this.functions.keys()].filter(
-        (name) => !startedBy.has(name) || this.unfollowed.has(name),
-      ),
-    );
+    const entries = new Map<string, TEntryReason>();
+    for (const name of this.functions.keys()) {
+      if (!startedBy.has(name)) entries.set(name, "unstarted");
+      else if (this.unfollowed.has(name)) entries.set(name, "unfollowed");
+    }
     const reached = new Set<string>();
-    const queue = [...entries, ...(this.starts.get(BEFORE_MAIN) ?? [])];
+    const queue = [...entries.keys(), ...(this.starts.get(BEFORE_MAIN) ?? [])];
     for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
       if (reached.has(next)) continue;
       reached.add(next);
       queue.push(...(this.starts.get(next) ?? []));
     }
     for (const name of this.functions.keys()) {
-      if (!reached.has(name)) entries.add(name);
+      if (!reached.has(name)) entries.set(name, "unreached");
     }
     return entries;
   }

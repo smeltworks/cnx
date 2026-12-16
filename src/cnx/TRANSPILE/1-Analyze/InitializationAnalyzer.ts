@@ -26,6 +26,7 @@ import ExpressionShape from "../../utils/ExpressionShape";
 import StatementChildren from "../../utils/StatementChildren";
 import FramedDeclaration from "./helpers/FramedDeclaration";
 import type ISyntaxNode from "../../types/syntax/ISyntaxNode";
+import type TEntryReason from "./types/TEntryReason";
 import DeclarationParts from "../../utils/DeclarationParts";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type IFunctionDeclarationSyntax from "../../types/syntax/IFunctionDeclarationSyntax";
@@ -630,6 +631,9 @@ class InitializationAnalyzer {
 
   private entry: TEntry = "caller";
 
+  /** Why the entry point being checked starts with only initializers, for its reads' help; null otherwise */
+  private startReason: string | null = null;
+
   /** The state at each way out of the function being walked */
   private exits: TState[] = [];
 
@@ -668,8 +672,16 @@ class InitializationAnalyzer {
       const facts = this.facts.of(symbol);
       invariant(facts !== null, `the run has the body of '${symbol.name}'`);
       reported.push(...facts.errors);
-      if (this.facts.isEntryPoint(symbol)) {
-        reported.push(...this.unmetAtStart(facts.needs));
+      const reason = this.facts.entryPointReason(symbol);
+      if (reason !== null) {
+        reported.push(
+          ...this.unmetAtStart(
+            facts.needs,
+            symbol.fullyQualifiedCName === "main"
+              ? null
+              : InitializationAnalyzer.startOf(symbol.name, reason),
+          ),
+        );
       }
     }
     for (const steps of this.facts.frameworkCallers()) {
@@ -684,7 +696,10 @@ class InitializationAnalyzer {
         `a walk checks the handover at ${missed?.span.line}:${missed?.span.column}`,
       );
     }
-    for (const error of reported) {
+    const errors = InitializationAnalyzer.onePerCause(
+      InitializationAnalyzer.once(reported),
+    );
+    for (const error of errors) {
       if (error.adr !== "044") continue;
       AdrProvenance.record(
         "044",
@@ -693,7 +708,7 @@ class InitializationAnalyzer {
         error.declaredAt ?? "its-position",
       );
     }
-    return InitializationAnalyzer.once(reported);
+    return errors;
   }
 
   /** Each error once: two ways to one read report it alike */
@@ -774,6 +789,7 @@ class InitializationAnalyzer {
     this.needIds.clear();
     this.writeLog.length = 0;
     this.mutParameters.clear();
+    this.startReason = null;
   }
 
   // ========================================================================
@@ -1666,10 +1682,59 @@ class InitializationAnalyzer {
   /** E0381 for each need of an entry point that the program's start leaves undefined */
   private unmetAtStart(
     needs: readonly IDefinitionNeed[],
+    startReason: string | null,
   ): IInitializationError[] {
     this.begin("declared");
+    this.startReason = startReason;
     this.reportUnmet(needs);
     return this.errors;
+  }
+
+  /** Why an entry point starts with only what initializers define, as a help says it */
+  private static startOf(name: string, reason: TEntryReason): string {
+    const why = {
+      unstarted: "nothing else in the program calls it or hands it over",
+      unreached:
+        "only functions that nothing else in the program starts call it or hand it over",
+      unfollowed:
+        "a file the build compiles uses its name in a way cnx does not follow",
+    }[reason];
+    return `'${name}' starts with only what initializers define: ${why}`;
+  }
+
+  /**
+   * One error for each read, at the first site that reaches it; each other
+   * site that reaches it is named in that error's help
+   */
+  private static onePerCause(
+    errors: readonly IInitializationError[],
+  ): IInitializationError[] {
+    const first = new Map<string, IInitializationError>();
+    const others = new Map<IInitializationError, string[]>();
+    const inOrder = [...errors].sort(
+      (a, b) => a.span.line - b.span.line || a.span.column - b.span.column,
+    );
+    for (const error of inOrder) {
+      const kept = first.get(error.cause.read);
+      if (kept === undefined) {
+        first.set(error.cause.read, error);
+        others.set(error, []);
+      } else {
+        others.get(kept)!.push(error.cause.use);
+      }
+    }
+    return errors
+      .filter((error) => others.has(error))
+      .map((error) => {
+        const also = others.get(error)!;
+        if (also.length === 0) return error;
+        const more = `the same read is also reached by ${also.join(", ")}`;
+        return {
+          ...error,
+          helpText:
+            error.helpText === undefined ? more : `${error.helpText}; ${more}`,
+        };
+      });
   }
 
   /**
@@ -1818,7 +1883,12 @@ class InitializationAnalyzer {
         bounded && onePart,
         through,
         state.declaration.name,
+        this.startReason,
       ),
+      cause: {
+        read: `${read.sourceFile}|${read.span.line}:${read.span.column}|${variable}`,
+        use: InitializationAnalyzer.useOf(through, at),
+      },
     });
   }
 
@@ -1930,11 +2000,16 @@ class InitializationAnalyzer {
     bounded: boolean,
     through: IFunctionUse | null,
     declared: string,
+    startReason: string | null,
   ): string | undefined {
     if (through === null) {
-      return bounded
-        ? `A bounded place is defined by an initializer or by a write: give '${name}' a value where '${declared}' is declared`
-        : undefined;
+      const helps = [
+        startReason,
+        bounded
+          ? `A bounded place is defined by an initializer or by a write: give '${name}' a value where '${declared}' is declared`
+          : null,
+      ].filter((help) => help !== null);
+      return helps.length === 0 ? undefined : helps.join("; ");
     }
     const file = read.sourceFile.slice(
       Math.max(
@@ -1956,6 +2031,18 @@ class InitializationAnalyzer {
     return through.handover
       ? `'${through.name}', handed over here, reads`
       : `call to '${through.name}' reads`;
+  }
+
+  /** How a site reaches the read it leads to, as a help names it */
+  private static useOf(through: IFunctionUse | null, at: ISourceSpan): string {
+    const where = `${at.line}:${at.column}`;
+    if (through === null) return `the read at ${where}`;
+    if (through.holder !== null) {
+      return `'${through.holder}' holding '${through.name}' from ${where}`;
+    }
+    return through.handover
+      ? `the handover of '${through.name}' at ${where}`
+      : `the call to '${through.name}' at ${where}`;
   }
 
   /** A use, told apart from the read itself and from the other kind of use */

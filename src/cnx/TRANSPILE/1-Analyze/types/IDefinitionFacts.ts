@@ -1,6 +1,7 @@
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type IFunctionDefinitions from "./IFunctionDefinitions";
 import type IFrameworkStep from "./IFrameworkStep";
+import type TEntryReason from "./TEntryReason";
 import type ISyntaxNode from "../../../types/syntax/ISyntaxNode";
 import type IProgramMember from "../../../types/syntax/IProgramMember";
 
@@ -21,7 +22,8 @@ interface IDefinitionFacts {
    * the run uses no such function as a value.
    */
   ofCallback(type: IFunctionSymbol): IFunctionDefinitions | null;
-  isEntryPoint(callee: IFunctionSymbol): boolean;
+  /** Why `callee` is an entry point, or null where something in the run starts it */
+  entryPointReason(callee: IFunctionSymbol): TEntryReason | null;
   /**
    * The functions `node` hands over: the one an expression names as a value,
    * or each a variable declaration with no initializer creates its variable
