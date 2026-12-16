@@ -14,6 +14,13 @@ const NAME = /[A-Za-z_$][\w$]*/g;
 const AT_ONCE = 8;
 
 /**
+ * What a file's reading gives, as the cache keys it: change it whenever
+ * what is read of a file changes (`FrameworkCallScan`, `FrameworkBody`, the
+ * flows), so a run does not take an older reading for a new one
+ */
+const READING = 1;
+
+/**
  * ADR-015: what the C and C++ files the build compiles call of the program's
  * functions. Each file is preprocessed as its own command preprocesses it and
  * read by `FrameworkCallScan`. A header it includes, or a macro, can name a
@@ -56,6 +63,9 @@ class FrameworkCalls {
 
   private readonly isCandidate: (name: string) => boolean;
 
+  /** The names, as a file's reading depends on them: part of its key */
+  private readonly key: readonly unknown[];
+
   /** A name in preprocessed text that may be a candidate: one that ends with one of the names */
   private readonly mention: RegExp;
 
@@ -64,6 +74,7 @@ class FrameworkCalls {
     private readonly services: IHeaderServices,
   ) {
     this.isCandidate = FrameworkCalls.endsWithOneOf(names);
+    this.key = [READING, [...names].sort((a, b) => a.localeCompare(b))];
     this.mention = new RegExp(String.raw`(?:${[...names].join("|")})(?![\w$])`);
   }
 
@@ -89,19 +100,36 @@ class FrameworkCalls {
   private async readOne(
     source: ICompileSource,
   ): Promise<IFrameworkCalls | null> {
-    if (source.text === null || source.driver === null) return null;
+    const text = source.text;
+    const driver = source.driver;
+    if (text === null || driver === null) return null;
     const args = CompileFlags.preprocessing(source);
     if (args === null) return null;
-    const preprocessor = this.services.preprocessorFor({
-      driver: source.driver,
-      flags: [],
-    });
+    const preprocessor = this.services.preprocessorFor({ driver, flags: [] });
     if (!preprocessor.isAvailable()) return null;
-    const content = await preprocessor.preprocessUnit(args, source.directory);
-    if (content === null) return null;
+    return preprocessor.readUnit(
+      {
+        args,
+        directory: source.directory,
+        file: source.file,
+        key: [...this.key, driver],
+      },
+      (content) => this.scan(source, { text, driver }, content),
+    );
+  }
+
+  /**
+   * What `source` calls and uses, as `content`, its run's output, says;
+   * `read` is its text and its compiler, both known
+   */
+  private scan(
+    source: ICompileSource,
+    read: { readonly text: string; readonly driver: string },
+    content: string,
+  ): IFrameworkCalls | null {
     // An assembler's file is not preprocessed: its text is what the build reads
     if (content === "") {
-      return { callers: [], unfollowed: [...this.namesIn(source.text)] };
+      return { callers: [], unfollowed: [...this.namesIn(read.text)] };
     }
     // What a run prints in place of the file is not what the build reads
     if (!CompilationTokens.isPreprocessed(content)) return null;
@@ -109,7 +137,7 @@ class FrameworkCalls {
     return FrameworkCallScan.of(
       CompilationTokens.of(content, source.file),
       this.isCandidate,
-      CompileLanguage.isC(source, source.driver),
+      CompileLanguage.isC(source, read.driver),
     );
   }
 

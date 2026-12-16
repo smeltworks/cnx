@@ -30,7 +30,10 @@ import type IIncludeListing from "./types/IIncludeListing";
 import type IStandInWriter from "./types/IStandInWriter";
 import CaughtError from "../../../utils/CaughtError";
 import MissingHeaderStandIns from "./MissingHeaderStandIns";
-import LineMarker from "./LineMarker";
+import SearchList from "./SearchList";
+import type IUnitCacheEntry from "./types/IUnitCacheEntry";
+import type IUnitRun from "./types/IUnitRun";
+import type IFrameworkCalls from "../types/IFrameworkCalls";
 
 /** What one run of the compiler printed, and why it failed, if it did */
 type IPreprocessOutcome = Omit<IPreprocessCacheEntry, "deps" | "absent">;
@@ -88,6 +91,9 @@ const HEADER_BUFFER = 50 * 1024 * 1024;
 /** The most a file the build compiles may preprocess to: a framework's are large */
 const UNIT_BUFFER = 256 * 1024 * 1024;
 
+/** A run whose standard error is read: its banners in English */
+const ENGLISH: NodeJS.ProcessEnv = { ...process.env, LC_ALL: "C" };
+
 interface IRunInput {
   readonly input: string[];
   readonly listed: string[];
@@ -131,6 +137,8 @@ class Preprocessor implements IHeaderPreprocessor {
 
   /** Where each run is kept, so a warm run starts none (#1844) */
   private readonly cache: PreprocessCache<IPreprocessCacheEntry> | null;
+  /** ADR-015: what each file the build compiles calls, so a warm run starts none */
+  private readonly unitCache: PreprocessCache<IUnitCacheEntry> | null;
   private readonly writer: IStandInWriter;
 
   /** Each compiler a bare name was found as, when none was chosen */
@@ -146,6 +154,7 @@ class Preprocessor implements IHeaderPreprocessor {
     settings: {
       readonly headerFreeDirectory: string;
       readonly cache: PreprocessCache<IPreprocessCacheEntry> | null;
+      readonly unitCache?: PreprocessCache<IUnitCacheEntry> | null;
       /** How an include a header makes that is found nowhere is read empty */
       readonly writer: IStandInWriter;
       /** Each compiler the bare name was found as, when none was chosen */
@@ -156,6 +165,7 @@ class Preprocessor implements IHeaderPreprocessor {
     this.toolchain = toolchain;
     this.headerFreeDirectory = settings.headerFreeDirectory;
     this.cache = settings.cache;
+    this.unitCache = settings.unitCache ?? null;
     this.writer = settings.writer;
     this.found = settings.found ?? [];
 
@@ -207,28 +217,79 @@ class Preprocessor implements IHeaderPreprocessor {
   }
 
   /**
-   * ADR-015: a file the build compiles, preprocessed as the build's own
-   * command runs it: `args`, the command's own, from `directory`, its own.
-   * Nothing of the run's is added -- no include directory, no stand-in for a
-   * header found nowhere, no cache -- since what the build compiles is what
-   * is read. Null when that run fails, or when there is no compiler to run.
+   * ADR-015: what `read` makes of a file the build compiles, preprocessed as
+   * the build's own command runs it: `unit.args`, the command's own, from
+   * `unit.directory`, its own. Nothing of the run's is added -- no include
+   * directory, no stand-in for a header found nowhere -- since what the build
+   * compiles is what is read. Null when that run fails, when `read` makes
+   * nothing of it, or when there is no compiler to run.
+   *
+   * What `read` makes of it is kept, valid while each file the run read keeps
+   * its mtime and no file is added ahead of one of them, so a warm run starts
+   * none. The run asks for its search list (`-v`), which changes only what it
+   * prints on standard error, to say where a file added would be found first.
    */
-  async preprocessUnit(
-    args: readonly string[],
-    directory: string,
-  ): Promise<string | null> {
+  async readUnit(
+    unit: IUnitRun,
+    read: (content: string) => IFrameworkCalls | null,
+  ): Promise<IFrameworkCalls | null> {
     if (this.toolchain === null) return null;
+    const key = PreprocessCache.keyOf([
+      ...this.identity(this.toolchain),
+      unit.args,
+      unit.directory,
+      unit.file,
+      unit.key,
+    ]);
+    const kept = this.unitCache?.lookup(key) ?? null;
+    if (kept !== null) return kept.calls;
+    let run: { stdout: string; stderr: string };
     try {
-      const { stdout } = await Preprocessor.spawn(
+      run = await Preprocessor.spawn(
         this.toolchain.cpp,
-        [...args, "-E"],
-        { content: null, cwd: directory },
+        [...unit.args, "-E", "-v"],
+        { content: null, cwd: unit.directory, env: ENGLISH },
         UNIT_BUFFER,
       );
-      return stdout;
     } catch {
       return null;
     }
+    const calls = read(run.stdout);
+    const entry = calls === null ? null : this.unitEntry(unit, run, calls);
+    if (entry !== null) this.unitCache?.record(key, entry);
+    return calls;
+  }
+
+  /** What the cache keeps of `unit`'s `run`; null when a file it read cannot be stat'd */
+  private unitEntry(
+    unit: IUnitRun,
+    run: { readonly stdout: string; readonly stderr: string },
+    calls: IFrameworkCalls,
+  ): IUnitCacheEntry | null {
+    const reads = LineMarkers.readsOf(run.stdout, unit.directory);
+    const deps = this.modifiedTimes([
+      ...new Set([resolve(unit.directory, unit.file), ...reads.files]),
+    ]);
+    if (deps === null) return null;
+    const list = SearchList.of(run.stderr);
+    const search = [...list.quoted, ...list.angled].map((directory) =>
+      resolve(unit.directory, directory),
+    );
+    return {
+      calls,
+      deps,
+      absent: this.shadowing(reads.files, search, reads.includerOf),
+    };
+  }
+
+  /** What tells one compiler's runs from another's, for a cache key */
+  private identity(toolchain: IToolchain): readonly unknown[] {
+    return [
+      toolchain.name,
+      toolchain.cpp,
+      toolchain.version ?? null,
+      toolchain.target ?? null,
+    ];
   }
 
   /**
@@ -345,10 +406,7 @@ class Preprocessor implements IHeaderPreprocessor {
     let outcome: IPreprocessOutcome;
     if (cache) {
       const key = PreprocessCache.keyOf([
-        toolchain.name,
-        toolchain.cpp,
-        toolchain.version ?? null,
-        toolchain.target ?? null,
+        ...this.identity(toolchain),
         [...args, ...input],
         text?.content ?? null,
       ]);
@@ -407,7 +465,12 @@ class Preprocessor implements IHeaderPreprocessor {
         ...outcome,
         deps,
         absent: [
-          ...this.shadowing(listed.read, search),
+          ...this.shadowing(
+            listed.read,
+            search,
+            LineMarkers.readsOf(outcome.stdout, this.cwdFor(run.text) ?? ".")
+              .includerOf,
+          ),
           ...this.wouldBeFound(ignored?.names ?? [], listed.read, search),
         ],
       });
@@ -671,13 +734,20 @@ class Preprocessor implements IHeaderPreprocessor {
   private shadowing(
     read: readonly string[],
     search: readonly string[],
+    includerOf: ReadonlyMap<string, string> = new Map(),
   ): string[] {
     const absent = new Set<string>();
     for (const file of read) {
+      const includer = includerOf.get(file);
       search.forEach((found, k) => {
         if (!file.startsWith(found.endsWith(sep) ? found : found + sep)) return;
         const name = relative(found, file);
-        for (const dir of search.slice(0, k)) {
+        // A quoted include looks in its includer's directory before them all
+        const ahead = [
+          ...(includer === undefined ? [] : [dirname(includer)]),
+          ...search.slice(0, k),
+        ];
+        for (const dir of ahead) {
           const candidate = join(dir, name);
           if (!this.fs.exists(candidate)) absent.add(candidate);
         }
@@ -881,7 +951,11 @@ class Preprocessor implements IHeaderPreprocessor {
   private static spawn(
     file: string,
     args: readonly string[],
-    stdin: { readonly content: string | null; readonly cwd: string } | null,
+    stdin: {
+      readonly content: string | null;
+      readonly cwd: string;
+      readonly env?: NodeJS.ProcessEnv;
+    } | null,
     maxBuffer = HEADER_BUFFER,
   ): Promise<{ stdout: string; stderr: string }> {
     return new Promise((resolvePromise, reject) => {
@@ -891,6 +965,7 @@ class Preprocessor implements IHeaderPreprocessor {
         {
           maxBuffer,
           ...(stdin === null ? {} : { cwd: stdin.cwd }),
+          ...(stdin?.env === undefined ? {} : { env: stdin.env }),
         },
         (error, stdout, stderr) => {
           if (error === null) {
@@ -921,7 +996,7 @@ class Preprocessor implements IHeaderPreprocessor {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
 
-      const marker = LineMarker.of(line);
+      const marker = LineMarkers.of(line);
 
       if (marker) {
         currentOriginalLine = marker.line;

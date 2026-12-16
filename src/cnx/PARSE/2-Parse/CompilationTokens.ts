@@ -1,5 +1,5 @@
 import CTokenSource from "../../utils/CTokenSource";
-import LineMarker from "./preprocessor/LineMarker";
+import LineMarkers from "./preprocessor/LineMarkers";
 import type ICompilationToken from "./types/ICompilationToken";
 
 /**
@@ -30,7 +30,7 @@ const TOKEN = new RegExp(
 class CompilationTokens {
   /** True when `content` starts as a preprocessing run's output does: with a line marker */
   static isPreprocessed(content: string): boolean {
-    return LineMarker.of(content.trimStart().split("\n", 1)[0]) !== null;
+    return LineMarkers.of(content.trimStart().split("\n", 1)[0]) !== null;
   }
 
   /** `content`, preprocessed with line markers, as tokens; `file` until a marker names one */
@@ -39,7 +39,7 @@ class CompilationTokens {
     let current = file;
     for (const match of content.matchAll(TOKEN)) {
       const text = match[0];
-      const marker = LineMarker.of(text);
+      const marker = LineMarkers.of(text);
       if (marker !== null) {
         current = marker.file;
         continue;

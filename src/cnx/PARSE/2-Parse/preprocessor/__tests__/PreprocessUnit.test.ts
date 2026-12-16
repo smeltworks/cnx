@@ -1,15 +1,33 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
 import testPreprocessor from "./testPreprocessor";
+import PreprocessCache from "../PreprocessCache";
+import FrameworkCallsShape from "../../FrameworkCallsShape";
+import Write from "../../../../WRITE/1-Write/Write";
+import type ICacheWriter from "../types/ICacheWriter";
+import type IUnitRun from "../types/IUnitRun";
+import type IFrameworkCalls from "../../types/IFrameworkCalls";
 
 const available = testPreprocessor().isAvailable();
 
+/** What a file's run printed, as `readUnit` hands it on */
+const printed = (content: string): IFrameworkCalls => ({
+  callers: [],
+  unfollowed: [content],
+});
+
 /** ADR-015: a file the build compiles, preprocessed as the build's command does */
-describe.skipIf(!available)("Preprocessor.preprocessUnit", () => {
+describe.skipIf(!available)("Preprocessor.readUnit", () => {
   let dir: string;
 
   beforeEach(() => {
@@ -22,32 +40,181 @@ describe.skipIf(!available)("Preprocessor.preprocessUnit", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  const unit = (...args: string[]): IUnitRun => ({
+    args,
+    directory: dir,
+    file: join(dir, "main.c"),
+    key: [],
+  });
+
   it("runs the command's own arguments from the command's own directory", async () => {
     writeFileSync(join(dir, "main.c"), '#include "where.h"\nint WHERE;\n');
 
-    const content = await testPreprocessor().preprocessUnit(
-      ["-I", "inc", "main.c"],
-      dir,
+    const read = await testPreprocessor().readUnit(
+      unit("-I", "inc", "main.c"),
+      printed,
     );
 
-    expect(content).toContain("int here;");
+    expect(read?.unfollowed[0]).toContain("int here;");
   });
 
   it("stands nothing in for a header found nowhere", async () => {
     writeFileSync(join(dir, "main.c"), '#include "gone.h"\nint x;\n');
 
-    expect(await testPreprocessor().preprocessUnit(["main.c"], dir)).toBeNull();
+    expect(
+      await testPreprocessor().readUnit(unit("main.c"), printed),
+    ).toBeNull();
   });
 
   it("is null with no compiler to run", async () => {
     writeFileSync(join(dir, "main.c"), "int x;\n");
 
     expect(
-      await testPreprocessor(NodeFileSystem.instance, null).preprocessUnit(
-        ["main.c"],
-        dir,
+      await testPreprocessor(NodeFileSystem.instance, null).readUnit(
+        unit("main.c"),
+        printed,
       ),
     ).toBeNull();
+  });
+});
+
+/**
+ * ADR-015: what a file's reading gave is kept, and a later run starts no
+ * compiler while every file the run read is unchanged and none is added
+ * ahead of one. Each run is a new cache over the same directory, as a new
+ * process is; `read` is called once a run starts the compiler.
+ */
+describe.skipIf(!available)("Preprocessor.readUnit keeps what it read", () => {
+  let dir: string;
+  const fs = NodeFileSystem.instance;
+  const writer: ICacheWriter = {
+    file: (path, content) => Write.file(fs, path, content),
+    remove: (path) => Write.remove(fs, path),
+  };
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "cnx-unit-cache-"));
+    for (const folder of ["inc", "early", "deep"]) mkdirSync(join(dir, folder));
+    writeFileSync(join(dir, "inc", "where.h"), '#include "deep.h"\n');
+    writeFileSync(join(dir, "deep", "deep.h"), "int deep;\n");
+    writeFileSync(join(dir, "main.c"), '#include "where.h"\nint x;\n');
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const ARGS = ["-I", "early", "-I", "inc", "-I", "deep", "main.c"];
+
+  /** One run: whether it started the compiler, and what it read */
+  async function run(
+    args: readonly string[] = ARGS,
+    key: readonly unknown[] = [],
+    reading: (content: string) => IFrameworkCalls | null = printed,
+    file = args.at(-1) ?? "",
+  ): Promise<{ started: boolean; read: IFrameworkCalls | null }> {
+    const cache = new PreprocessCache(dir, fs, FrameworkCallsShape.KIND);
+    let started = false;
+    const read = await testPreprocessor(fs, undefined, null, cache).readUnit(
+      { args, directory: dir, file: join(dir, file), key },
+      (content) => {
+        started = true;
+        return reading(content);
+      },
+    );
+    cache.flush(writer);
+    return { started, read };
+  }
+
+  /** `path` rewritten, with an mtime no run could have seen */
+  function rewrite(path: string, content: string): void {
+    writeFileSync(path, content);
+    const later = new Date(Date.now() + 60_000);
+    utimesSync(path, later, later);
+  }
+
+  it("starts no compiler while nothing it read has changed", async () => {
+    const first = await run();
+    const second = await run();
+
+    expect(first.started).toBe(true);
+    expect(second.started).toBe(false);
+    expect(second.read).toEqual(first.read);
+  });
+
+  it("starts one when the file itself changed", async () => {
+    await run();
+    rewrite(join(dir, "main.c"), '#include "where.h"\nint y;\n');
+
+    expect((await run()).started).toBe(true);
+  });
+
+  // An assembler's file prints no line marker naming it
+  it("starts one when an assembler's file changed", async () => {
+    writeFileSync(join(dir, "main.s"), "nop\n");
+    const args = ["main.s"];
+    const first = await run(args);
+    rewrite(join(dir, "main.s"), "nop\n.align 4\n");
+
+    expect(first.read?.unfollowed).toEqual([""]);
+    expect((await run(args, [], printed, "main.s")).started).toBe(true);
+  });
+
+  it("starts one when a header it included changed", async () => {
+    await run();
+    rewrite(join(dir, "deep", "deep.h"), "int deeper;\n");
+
+    expect((await run()).started).toBe(true);
+  });
+
+  it("starts one for other arguments", async () => {
+    await run();
+
+    expect((await run(["-D", "OTHER", ...ARGS])).started).toBe(true);
+  });
+
+  it("starts one for another key", async () => {
+    await run();
+
+    expect((await run(ARGS, ["other"])).started).toBe(true);
+  });
+
+  it("starts one once a header is added ahead on the search path", async () => {
+    await run();
+    writeFileSync(join(dir, "early", "where.h"), "int early;\n");
+
+    expect((await run()).started).toBe(true);
+  });
+
+  it("starts one once a header is added beside the file that included it", async () => {
+    // `side/hdr.h`, found beside main.c and on no search path, includes
+    // "deep.h", found in deep/; a quoted include looks beside its includer
+    // first
+    mkdirSync(join(dir, "side"));
+    writeFileSync(join(dir, "side", "hdr.h"), '#include "deep.h"\n');
+    writeFileSync(join(dir, "main.c"), '#include "side/hdr.h"\nint x;\n');
+    await run();
+    writeFileSync(join(dir, "side", "deep.h"), "int beside;\n");
+
+    expect((await run()).started).toBe(true);
+  });
+
+  it("keeps nothing of a run its reading made nothing of", async () => {
+    await run(ARGS, [], () => null);
+
+    expect((await run()).started).toBe(true);
+  });
+
+  it("keeps nothing of a run that failed", async () => {
+    writeFileSync(join(dir, "main.c"), '#include "gone.h"\n');
+    const failed = await run();
+    writeFileSync(join(dir, "gone.h"), "int found;\n");
+
+    const next = await run();
+
+    expect(failed.read).toBeNull();
+    expect(next.started).toBe(true);
+    expect(next.read?.unfollowed[0]).toContain("int found;");
   });
 });
 

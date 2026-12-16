@@ -52,6 +52,9 @@ import type IDiagnostics from "../cnx/types/IDiagnostics";
 import CacheManager from "./cache/CacheManager";
 import PreprocessCache from "../cnx/PARSE/2-Parse/preprocessor/PreprocessCache";
 import type IPreprocessCacheEntry from "../cnx/PARSE/2-Parse/preprocessor/types/IPreprocessCacheEntry";
+import type IUnitCacheEntry from "../cnx/PARSE/2-Parse/preprocessor/types/IUnitCacheEntry";
+import type ICacheWriter from "../cnx/PARSE/2-Parse/preprocessor/types/ICacheWriter";
+import FrameworkCallsShape from "../cnx/PARSE/2-Parse/FrameworkCallsShape";
 import Preprocessor from "../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
 import ToolchainDetector from "../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import HeaderCompiler from "../cnx/PARSE/2-Parse/HeaderCompiler";
@@ -83,6 +86,8 @@ class Transpiler {
   private readonly warnings: string[];
   private readonly cacheManager: CacheManager | null;
   private readonly preprocessCache: PreprocessCache<IPreprocessCacheEntry> | null;
+  /** ADR-015: what each file the build compiles calls, so a warm run reads none */
+  private readonly unitCache: PreprocessCache<IUnitCacheEntry> | null;
 
   /** #1713: each compiler's run, by `_preprocessorFor`'s key */
   private readonly preprocessors = new Map<string, Preprocessor>();
@@ -156,19 +161,15 @@ class Transpiler {
     // found. Instance-scoped, not anchored per run: a source run reads no
     // cache it did not already have, and writes none into a project it was
     // merely pointed at (#1719).
-    this.cacheManager =
-      !this.config.noCache && this.anchor.projectRoot
-        ? new CacheManager(this.anchor.projectRoot, this.fs)
-        : null;
+    const cacheRoot = this.config.noCache ? undefined : this.anchor.projectRoot;
+    this.cacheManager = cacheRoot ? new CacheManager(cacheRoot, this.fs) : null;
     // #1844: and the preprocessor's runs, so a warm run starts none
-    this.preprocessCache =
-      !this.config.noCache && this.anchor.projectRoot
-        ? new PreprocessCache(
-            this.anchor.projectRoot,
-            this.fs,
-            PreprocessCache.RUNS,
-          )
-        : null;
+    this.preprocessCache = cacheRoot
+      ? new PreprocessCache(cacheRoot, this.fs, PreprocessCache.RUNS)
+      : null;
+    this.unitCache = cacheRoot
+      ? new PreprocessCache(cacheRoot, this.fs, FrameworkCallsShape.KIND)
+      : null;
   }
 
   // ===========================================================================
@@ -361,6 +362,7 @@ class Transpiler {
       {
         headerFreeDirectory: Installation.headerFreeDirectory(this.fs),
         cache: this.preprocessCache,
+        unitCache: this.unitCache,
         writer: Write.standInWriter(this.fs),
         // Each candidate's version, so E0516 can say which is which
         found: found.unchosen.map((candidate) => ({
@@ -971,10 +973,12 @@ class Transpiler {
     if (this.cacheManager) {
       this.cacheManager.flush();
     }
-    this.preprocessCache?.flush({
+    const writer: ICacheWriter = {
       file: (path, content) => Write.file(this.fs, path, content),
       remove: (path) => Write.remove(this.fs, path),
-    });
+    };
+    this.preprocessCache?.flush(writer);
+    this.unitCache?.flush(writer);
     return result;
   }
 

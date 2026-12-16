@@ -27,9 +27,15 @@ function source(name: string, text = "", ...flags: string[]): ICompileSource {
 function services(
   units: Record<string, IUnit>,
   available = true,
-): { services: IHeaderServices; ran: string[]; drivers: string[] } {
+): {
+  services: IHeaderServices;
+  ran: string[];
+  drivers: string[];
+  keys: (readonly unknown[])[];
+} {
   const ran: string[] = [];
   const drivers: string[] = [];
+  const keys: (readonly unknown[])[] = [];
   const preprocessor: IHeaderPreprocessor = {
     isAvailable: () => available,
     compilerPath: () => "/usr/bin/c++",
@@ -37,12 +43,19 @@ function services(
     preprocess: () => Promise.reject(new Error("not used")),
     preprocessString: () => Promise.reject(new Error("not used")),
     missingIncludes: () => Promise.reject(new Error("not used")),
-    preprocessUnit: (args) => {
-      const file = args.at(-1) ?? "";
+    readUnit: (unit, read) => {
+      const file = unit.args.at(-1) ?? "";
       ran.push(file);
-      const unit = units[file];
+      keys.push(unit.key);
+      const known = units[file];
       return new Promise((resolve) =>
-        setTimeout(() => resolve(unit.preprocessed), unit.milliseconds ?? 0),
+        setTimeout(
+          () =>
+            resolve(
+              known.preprocessed === null ? null : read(known.preprocessed),
+            ),
+          known.milliseconds ?? 0,
+        ),
       );
     },
   };
@@ -56,6 +69,7 @@ function services(
     },
     ran,
     drivers,
+    keys,
   };
 }
 
@@ -67,6 +81,33 @@ function preprocessed(name: string, text: string): IUnit {
 const NAMES = new Set(["setup", "loop"]);
 
 describe("FrameworkCalls.read", () => {
+  // A file's reading is kept under this key, so what it depends on is in it
+  it("keys each file's reading on the names, in one order, and its compiler", async () => {
+    const host = services({
+      "first.cpp": preprocessed("first", "void a(void) { setup(); }"),
+    });
+
+    await FrameworkCalls.read(
+      [source("first")],
+      new Set(["setup", "loop"]),
+      host.services,
+    );
+    await FrameworkCalls.read(
+      [source("first")],
+      new Set(["loop", "setup"]),
+      host.services,
+    );
+    await FrameworkCalls.read(
+      [source("first")],
+      new Set(["setup"]),
+      host.services,
+    );
+
+    expect(host.keys[0]).toEqual(host.keys[1]);
+    expect(host.keys[0]).not.toEqual(host.keys[2]);
+    expect(host.keys[0]).toContain("c++");
+  });
+
   it("reads every file, each caller in the build's order whichever run ends first", async () => {
     const host = services({
       "first.cpp": {

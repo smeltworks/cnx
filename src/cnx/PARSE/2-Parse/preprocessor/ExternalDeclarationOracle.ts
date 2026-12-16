@@ -37,7 +37,7 @@ import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
 import STDIN_MARKER from "./STDIN_MARKER";
 import RegExpUtils from "../../../utils/RegExpUtils";
 import IPreprocessOptions from "./types/IPreprocessOptions";
-import LineMarker from "./LineMarker";
+import LineMarkers from "./LineMarkers";
 import type ILineMarker from "./types/ILineMarker";
 
 // Function-like macro definitions from a `-dM` dump: `#define pdMS_TO_TICKS(`.
@@ -216,7 +216,7 @@ class ExternalDeclarationOracle {
     const redefinedNames = new Set<string>();
     let unit: string | null = null;
     for (const line of content.split("\n")) {
-      const marker = LineMarker.of(line);
+      const marker = LineMarkers.of(line);
       if (marker !== null) {
         const file = marker.file;
         unit ??= file;
@@ -295,7 +295,7 @@ class ExternalDeclarationOracle {
     const directiveOf = new Map<string, string>();
     const walk = { current: "", entered: [] as string[] };
     for (const line of content.split("\n")) {
-      const marker = LineMarker.of(line);
+      const marker = LineMarkers.of(line);
       if (marker) {
         ExternalDeclarationOracle.followMarker(
           marker,

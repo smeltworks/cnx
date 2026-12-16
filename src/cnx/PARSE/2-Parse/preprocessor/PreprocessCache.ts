@@ -35,7 +35,7 @@ import ICacheWriter from "./types/ICacheWriter";
 import packageJson from "../../../../../package.json" with { type: "json" };
 
 /** Bump when an entry's shape or meaning changes */
-const FORMAT = 3;
+const FORMAT = 4;
 
 /** How many generations an entry nothing used survives */
 const KEEP = 4;
