@@ -356,6 +356,15 @@ describe("IdentifierForm (E0976): C's standard library names at file scope", () 
       5,
     ],
     ["a constant", "u32 abs <- 1;", "abs", "stdlib.h", 4],
+    ["a struct", "struct div {\n    u8 v;\n}", "div", "stdlib.h", 7],
+    ["an enum", "enum signal {\n    ON\n}", "signal", "signal.h", 5],
+    [
+      "a bitmap",
+      "bitmap8 clock {\n    a, b, c, d, e, f, g, h\n}",
+      "clock",
+      "time.h",
+      8,
+    ],
   ])(
     "rejects %s named as the library names one",
     (_, source, name, header, column) => {
@@ -377,6 +386,10 @@ describe("IdentifierForm (E0976): C's standard library names at file scope", () 
     [
       "a scope's member, emitted as Clock__time",
       "scope Clock {\n    void time() {\n    }\n}",
+    ],
+    [
+      "a scope's struct, emitted as Clock__div",
+      "scope Clock {\n    struct div {\n        u8 v;\n    }\n}",
     ],
     ["a local", "void f() {\n    u32 abs <- 1;\n}"],
     ["a parameter", "void f(u32 abs) {\n}"],

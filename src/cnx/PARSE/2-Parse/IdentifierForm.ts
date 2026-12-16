@@ -11,11 +11,13 @@
  * separator's left boundary, so the `_handler` private-member idiom (ADR-029) is
  * unaffected.
  *
- * A name declared at file scope -- a function or a variable outside any scope
- * -- is emitted as that bare C identifier, so it also may not be one of C's
- * standard library (E0976): C reserves those for the library, and MISRA C:2012
- * Rule 21.2 forbids declaring one. A scope's member is emitted as
- * `Scope__member`, which reserves nothing.
+ * A name declared at file scope -- a function, a variable, or a struct, enum
+ * or bitmap type outside any scope -- is emitted as that bare C identifier, so
+ * it also may not be one of C's standard library (E0976): C reserves those
+ * for the library, and MISRA C:2012 Rule 21.2 forbids declaring one. A
+ * scope's member is emitted as `Scope__member`, an enum's member as
+ * `Enum__MEMBER` and a register's as `instance__MEMBER`, which reserve
+ * nothing.
  *
  * Only DECLARATION contexts are checked. References are deliberately skipped, which
  * is what lets a cnx file call an external C symbol such as `__disable_irq()`
@@ -166,6 +168,7 @@ class IdentifierSyntaxListener extends CnxListener {
     ctx: Parser.StructDeclarationContext,
   ): void => {
     this.check(ctx.IDENTIFIER());
+    this.checkFileScope(ctx, ctx.IDENTIFIER());
   };
 
   override enterStructMember = (ctx: Parser.StructMemberContext): void => {
@@ -176,6 +179,7 @@ class IdentifierSyntaxListener extends CnxListener {
     ctx: Parser.EnumDeclarationContext,
   ): void => {
     this.check(ctx.IDENTIFIER());
+    this.checkFileScope(ctx, ctx.IDENTIFIER());
   };
 
   override enterEnumMember = (ctx: Parser.EnumMemberContext): void => {
@@ -186,6 +190,7 @@ class IdentifierSyntaxListener extends CnxListener {
     ctx: Parser.BitmapDeclarationContext,
   ): void => {
     this.check(ctx.IDENTIFIER());
+    this.checkFileScope(ctx, ctx.IDENTIFIER());
   };
 
   override enterBitmapMember = (ctx: Parser.BitmapMemberContext): void => {
@@ -236,8 +241,9 @@ class IdentifierSyntaxListener extends CnxListener {
   }
 
   /**
-   * E0976: a function or variable declared at file scope, whose bare name is
-   * its C name, named as one of C's standard library's external identifiers
+   * E0976: a function, variable or type declared at file scope, whose bare
+   * name is its C name, named as one of C's standard library's external
+   * identifiers
    */
   private checkFileScope(
     declaration: ParserRuleContext,

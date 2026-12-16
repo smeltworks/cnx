@@ -1,6 +1,8 @@
-16:5 error[E0976]: 'time' cannot be declared at file scope: C's standard library declares it in <time.h>, and C reserves the library's names for the library
+17:5 error[E0976]: 'time' cannot be declared at file scope: C's standard library declares it in <time.h>, and C reserves the library's names for the library
        help: C's standard library declares 'time'; rename it
-20:5 error[E0976]: 'printf' cannot be declared at file scope: C's standard library declares it in <stdio.h>, and C reserves the library's names for the library
+21:5 error[E0976]: 'printf' cannot be declared at file scope: C's standard library declares it in <stdio.h>, and C reserves the library's names for the library
        help: C's standard library declares 'printf'; rename it
-24:8 error[E0976]: 'errno' cannot be declared at file scope: C's standard library declares it in <errno.h>, and C reserves the library's names for the library
+25:8 error[E0976]: 'errno' cannot be declared at file scope: C's standard library declares it in <errno.h>, and C reserves the library's names for the library
        help: C's standard library declares 'errno'; rename it
+27:7 error[E0976]: 'div' cannot be declared at file scope: C's standard library declares it in <stdlib.h>, and C reserves the library's names for the library
+       help: C's standard library declares 'div'; rename it
