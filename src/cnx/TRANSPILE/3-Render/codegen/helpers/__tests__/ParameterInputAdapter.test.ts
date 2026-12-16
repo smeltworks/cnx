@@ -635,13 +635,14 @@ describe("ParameterInputAdapter", () => {
    */
   // A C function type (`typedef uint8_t Handler(int32_t);`) as a
   // parameter's type, which 2.2 passes by value: C reads it as a pointer to
-  // the function, and it is written as that pointer, with no const, as a
-  // callback's is (ADR-071), in both files
+  // the function, and it is written as that pointer. A read-only one is a
+  // const pointer, `Handler *const`, never `const Handler`, a qualified
+  // function type C leaves undefined (ADR-071), in both files
   describe("a parameter of a C function type", () => {
     it.each([
       ["C", "*"],
       ["C++", "&"],
-    ])("writes no const from the AST, in %s", (_, refSuffix) => {
+    ])("writes a const pointer from the AST, in %s", (_, refSuffix) => {
       const input = ParameterInputAdapter.fromAST(
         planned({ name: "handler", typeName: "Handler", isConst: true }),
         {
@@ -650,11 +651,11 @@ describe("ParameterInputAdapter", () => {
         },
       );
       expect(ParameterSignatureBuilder.build(input, refSuffix)).toBe(
-        "Handler *handler",
+        "Handler *const handler",
       );
     });
 
-    it("writes no const from the symbol, as the .c does", () => {
+    it("writes a const pointer from the symbol, as the .c does", () => {
       const input = ParameterInputAdapter.fromSymbol(
         {
           name: "handler",
@@ -666,6 +667,20 @@ describe("ParameterInputAdapter", () => {
           isCFunctionType: true,
         },
         { mapType: (t: string) => t },
+      );
+      expect(ParameterSignatureBuilder.build(input, "*")).toBe(
+        "Handler *const handler",
+      );
+    });
+
+    // NEGATIVE CONTROL: a `mut` one is a plain pointer
+    it("writes a mut parameter of a C function type as a plain pointer", () => {
+      const input = ParameterInputAdapter.fromAST(
+        planned({ name: "handler", typeName: "Handler", isConst: false }),
+        {
+          ...createDefaultASTDeps({ passing: passing(true) }),
+          isCFunctionType: true,
+        },
       );
       expect(ParameterSignatureBuilder.build(input, "*")).toBe(
         "Handler *handler",
