@@ -2078,6 +2078,12 @@ class InitializationAnalyzer {
       ) + 1,
     );
     const where = `'${read.functionName}' reads '${name}' at ${file}:${read.span.line}:${read.span.column}`;
+    const site = InitializationAnalyzer.siteHelpOf(where, through);
+    return startReason === null ? site : `${startReason}. ${site}`;
+  }
+
+  /** What a help says of the read a use leads to, and how to define it first */
+  private static siteHelpOf(where: string, through: IFunctionUse): string {
     if (through.beforeMain) {
       return `${where}, and may run before \`main\` does, where only initializers have written anything; give it an initializer where it is declared`;
     }

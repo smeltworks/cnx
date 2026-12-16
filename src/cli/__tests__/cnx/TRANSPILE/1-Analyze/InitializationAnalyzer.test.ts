@@ -310,6 +310,28 @@ describe("InitializationAnalyzer", () => {
         "'tick' starts with only what initializers define: nothing else in the program calls it or hands it over, and no file the compile database lists calls it",
       ]);
     });
+    it("says it of a read through a call too, before the read's own help", () => {
+      const through = `
+        mut u32 count;
+        void step() {
+          count +<- 1;
+        }
+        void tick() {
+          step();
+        }
+      `;
+      const helps = analyzeAlone(
+        contextFor(through),
+        ProgramLowering.program(parse(through), null),
+        "/proj/compile_commands.json",
+        [{ name: "tick", file: "/proj/src/old.cpp", line: 7 }],
+      ).map((error) => error.helpText);
+
+      expect(helps).toHaveLength(1);
+      expect(helps[0]).toMatch(
+        /^'tick' starts with only what initializers define: .*src\/old\.cpp, at compile_commands\.json:7, defines 'tick' too, .*remove it or rebuild it\. 'step' reads 'count' at [^:]+:4:\d+; define it before this call/,
+      );
+    });
   });
 
   describe("basic initialization", () => {

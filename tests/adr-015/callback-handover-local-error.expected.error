@@ -1,2 +1,2 @@
 27:13 error[E0381]: 'on_tick', which 'slot' holds from here, reads 'ticks' before it is defined
-       help: 'on_tick' reads 'ticks' at callback-handover-local-error.test.cnx:13:16, and may run from this line on; define it before this line, or give it an initializer where it is declared
+       help: 'arm' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). 'on_tick' reads 'ticks' at callback-handover-local-error.test.cnx:13:16, and may run from this line on; define it before this line, or give it an initializer where it is declared
