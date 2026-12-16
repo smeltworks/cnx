@@ -15,6 +15,7 @@ function entry(index: number, ...args: string[]): ICompileCommand {
     file: `/proj/f${index}.c`,
     directory: "/proj",
     arguments: [...args, "-c", `f${index}.c`],
+    entry: index + 1,
     line: index + 2,
     column: 2,
   };

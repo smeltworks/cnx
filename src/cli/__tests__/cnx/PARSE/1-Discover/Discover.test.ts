@@ -226,6 +226,7 @@ describe("Discover", () => {
       platformio: null,
       configuredCompiler: null,
       configuredCompilerPath: null,
+      compileDatabase: null,
       charFlag: null,
     });
   });
@@ -533,9 +534,17 @@ describe("Discover", () => {
   // `HeaderCompiler.of` can put it in the configured compiler's probe argv
   // -- `__CHAR_UNSIGNED__` follows the flag, not the machine's default.
   describe("the compile database's plain-char signedness flag", () => {
+    /** The project, with the files its compile databases list */
+    function built(): MockFileSystem {
+      return project()
+        .addFile("/proj/src/app.c", "void app(void) { }\n")
+        .addFile("/proj/src/other.c", "void other(void) { }\n")
+        .addFile("/proj/src/helper.cpp", "void helper() { }\n");
+    }
+
     it("carries it, last entry winning", () => {
       delete process.env.CNX_CROSS_COMPILER;
-      fs = project().addFile("/usr/bin/gcc", "");
+      fs = built().addFile("/usr/bin/gcc", "");
       fs.addFile("/proj/cnx.config.json", "{}");
       fs.addFile(
         "/proj/compile_commands.json",
@@ -573,7 +582,7 @@ describe("Discover", () => {
     it("names none when the variable replaced the database's driver", () => {
       process.env.CNX_CROSS_COMPILER = "xtensa-esp32-elf-gcc";
       try {
-        fs = project();
+        fs = built();
         fs.addFile("/proj/cnx.config.json", "{}");
         fs.addFile(
           "/proj/compile_commands.json",
@@ -609,7 +618,7 @@ describe("Discover", () => {
     // A same-driver override is the same compiler's build: the option the
     // database wrote for that driver still decides its plain `char`.
     it("keeps it when the variable names the database's own driver", () => {
-      fs = project();
+      fs = built();
       fs.addFile("/proj/cnx.config.json", "{}");
       fs.addFile(
         "/proj/compile_commands.json",
@@ -645,7 +654,7 @@ describe("Discover", () => {
     // travel to the graph as the selected driver's answer.
     it("keeps the flag with the driver whose command set it", () => {
       delete process.env.CNX_CROSS_COMPILER;
-      fs = project().addFile("/usr/bin/gcc", "");
+      fs = built().addFile("/usr/bin/gcc", "");
       fs.addFile("/proj/cnx.config.json", "{}");
       fs.addFile(
         "/proj/compile_commands.json",
@@ -688,7 +697,7 @@ describe("Discover", () => {
       delete process.env.CNX_CROSS_COMPILER;
       process.env.PATH = "/usr/bin";
       try {
-        fs = project();
+        fs = built();
         fs.addFile("/proj/cnx.config.json", "{}");
         fs.addFile(
           "/proj/compile_commands.json",
@@ -731,7 +740,7 @@ describe("Discover", () => {
       process.env.PATH = "/usr/bin";
       process.env.CNX_CROSS_COMPILER = "gcc";
       try {
-        fs = project();
+        fs = built();
         fs.addFile("/proj/cnx.config.json", "{}");
         fs.addFile(
           "/proj/compile_commands.json",
@@ -774,7 +783,7 @@ describe("Discover", () => {
       process.env.PATH = "/usr/lib/ccache";
       process.env.CNX_CROSS_COMPILER = "/usr/lib/ccache/clang";
       try {
-        fs = project();
+        fs = built();
         fs.addFile("/proj/cnx.config.json", "{}");
         fs.addFile(
           "/proj/compile_commands.json",
@@ -822,7 +831,7 @@ describe("Discover", () => {
       process.env.PATH = "/usr/lib/ccache:/usr/bin";
       process.env.CNX_CROSS_COMPILER = "gcc";
       try {
-        fs = project();
+        fs = built();
         fs.addFile("/proj/cnx.config.json", "{}");
         fs.addFile(
           "/proj/compile_commands.json",
@@ -866,7 +875,7 @@ describe("Discover", () => {
       delete process.env.CNX_CROSS_COMPILER;
       process.env.PATH = "/opt/older:/usr/bin";
       try {
-        fs = project();
+        fs = built();
         fs.addFile("/proj/cnx.config.json", "{}");
         fs.addFile(
           "/proj/compile_commands.json",
@@ -913,7 +922,7 @@ describe("Discover", () => {
       delete process.env.CNX_CROSS_COMPILER;
       process.env.PATH = "/usr/bin";
       try {
-        fs = project();
+        fs = built();
         fs.addFile("/proj/cnx.config.json", "{}");
         fs.addFile(
           "/proj/compile_commands.json",
@@ -1000,11 +1009,12 @@ describe("Discover", () => {
       );
     }
 
-    it("carries each one's text, null for one it cannot read, and none this run generates", () => {
+    it("carries each one's text, and none this run generates", () => {
       const generated = `/**\n${GeneratedBanner.line("other.cnx")}\n */\nvoid setup(void) { }\n`;
       const sources = sourcesOf(
         project()
           .addFile("/proj/core/main.cpp", "int main() { setup(); }\n")
+          .addFile("/proj/core/gone.cpp", "void gone() { }\n")
           .addFile("/proj/build/other.c", generated)
           .addFile("/proj/src/app.cpp", "stale\n")
           .addFile("/proj/src/lib.c", "stale\n"),
@@ -1012,7 +1022,7 @@ describe("Discover", () => {
 
       expect(sources.map((source) => [source.file, source.text])).toEqual([
         ["/proj/core/main.cpp", "int main() { setup(); }\n"],
-        ["/proj/core/gone.cpp", null],
+        ["/proj/core/gone.cpp", "void gone() { }\n"],
         ["/proj/build/other.c", generated],
       ]);
       expect(sources[0].arguments).toEqual(["cc", "-c", "core/main.cpp"]);
@@ -1021,6 +1031,42 @@ describe("Discover", () => {
         "/usr/bin/cc",
         "/usr/bin/cc",
         "/usr/bin/cc",
+      ]);
+    });
+
+    it("stops the run at the first file that is not there, naming its entry (ADR-010)", () => {
+      const run = runOf(
+        project().addFile("/proj/core/main.cpp", "int main() { setup(); }\n"),
+        () => "cc",
+      );
+
+      expect(run.errors).toEqual([
+        {
+          sourcePath: "/proj/compile_commands.json",
+          line: 1,
+          column: 78,
+          message:
+            "error[E0975]: cnx cannot read entry 2 of this compile database: its file 'core/gone.cpp' is not there",
+          helpText: expect.stringContaining("(ADR-010)"),
+          severity: "error",
+        },
+      ]);
+      expect(run.graph.compileSources.map((source) => source.file)).toEqual([
+        "/proj/core/main.cpp",
+      ]);
+    });
+
+    it("says a file that is there cannot be read", () => {
+      const run = runOf(
+        project()
+          .addFile("/proj/core/main.cpp", "int main() { setup(); }\n")
+          .addDirectory("/proj/core/gone.cpp")
+          .addFile("/proj/build/other.c", "void other(void) { }\n"),
+        () => "cc",
+      );
+
+      expect(run.errors.map((error) => error.message)).toEqual([
+        "error[E0975]: cnx cannot read entry 2 of this compile database: its file 'core/gone.cpp' cannot be read",
       ]);
     });
 

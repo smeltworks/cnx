@@ -2,6 +2,7 @@
  * 1.2 Parse over the run's cnx files (#1991): each file 1.1 discovered, as
  * plain syntax. The tree is a local of `SourceSyntax.of` and never leaves 1.2.
  */
+import DatabaseEntryError from "../../utils/DatabaseEntryError";
 import type ISourceGraph from "../1-Discover/types/ISourceGraph";
 import type ITranspileError from "../../types/ITranspileError";
 import type IRecoveredDeclarations from "./types/IRecoveredDeclarations";
@@ -65,13 +66,28 @@ class Parse {
     const headers = await HeaderReading.read(graph, target, services);
     const mode = headers.cppMode ? "cpp" : "c";
     // A run that analyzes nothing reads no call
-    const frameworkCalls = graph.run.parseOnly
-      ? FrameworkCalls.NONE
+    const reading = graph.run.parseOnly
+      ? null
       : await FrameworkCalls.read(
           graph.compileSources,
           Parse._functionNames(sources),
           services,
         );
+    // ADR-010: a file the build compiles that cannot be read as the build
+    // reads it stops the run (E0975)
+    if (reading?.kind === "unread") {
+      errors.push(
+        DatabaseEntryError.of(
+          "E0975",
+          graph.anchor.compileDatabase,
+          reading.source,
+          reading.why,
+          DatabaseEntryError.UNREADABLE_HELP,
+        ),
+      );
+    }
+    const frameworkCalls =
+      reading?.kind === "read" ? reading.calls : FrameworkCalls.NONE;
     return {
       headers: Parse._headers(headers),
       headerReaders: headers.readers,

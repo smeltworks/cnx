@@ -6,8 +6,8 @@ import type ICompileCommand from "./ICompileCommand";
  * generates is never one.
  */
 interface ICompileSource extends ICompileCommand {
-  /** Null for a file that cannot be read, which may call anything */
-  readonly text: string | null;
+  /** Its text: a file that cannot be read stops the run (E0975) */
+  readonly text: string;
   /**
    * The compiler file the file is read with, the run's own or its
    * counterpart, as cnx judged its entry (ADR-010)

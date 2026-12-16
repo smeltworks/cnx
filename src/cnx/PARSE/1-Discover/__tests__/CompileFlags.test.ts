@@ -8,6 +8,7 @@ function command(...args: string[]) {
     file: "/work/main.c",
     directory: "/work",
     arguments: ["gcc", ...args, "main.c"],
+    entry: 1,
     line: 1,
     column: 0,
   };
@@ -192,6 +193,7 @@ describe("CompileFlags.preprocessing", () => {
         file: "/work/main.c",
         directory: "/work",
         arguments: ["gcc", "main.c", "-include"],
+        entry: 1,
         line: 1,
         column: 0,
       }),

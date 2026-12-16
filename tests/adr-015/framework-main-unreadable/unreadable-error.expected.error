@@ -1,2 +1,2 @@
-17:4 error[E0381]: use of uninitialized variable 'count'
-       help: 'loop' starts with only what initializers define: nothing else in the program calls it or hands it over
+tests/adr-015/framework-main-unreadable/compile_commands.json:7:2 error[E0975]: cnx cannot read entry 2 of this compile database: its file 'core/gone.cpp' is not there
+       help: cnx reads every file a compile database lists as the build compiles it, so one it cannot read stops the run (ADR-010). Make the entry compile as it is written, or have the build write the database again.

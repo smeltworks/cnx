@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import type IFrameworkCalls from "../types/IFrameworkCalls";
+import type TFrameworkReading from "../types/TFrameworkReading";
+import type TUnitReading from "../types/TUnitReading";
 import type ICompileSource from "../../1-Discover/types/ICompileSource";
 import FrameworkCalls from "../FrameworkCalls";
 import FrameworkFlows from "../FrameworkFlows";
@@ -18,12 +21,37 @@ function source(name: string, text = "", ...flags: string[]): ICompileSource {
     file: `/work/${name}.cpp`,
     directory: "/work",
     arguments: ["c++", ...flags, "-c", `${name}.cpp`],
+    entry: 1,
     line: 1,
     column: 0,
     text,
     driver: "c++",
     args: [...flags, `${name}.cpp`],
   };
+}
+
+class FrameworkCallsTest {
+  /** What the fake compiler's run of `unit` gives `read`: a null output is a run that fails */
+  static reading(
+    unit: IUnit,
+    read: (content: string) => IFrameworkCalls | string,
+  ): TUnitReading {
+    if (unit.preprocessed === null) {
+      return { kind: "unread", why: "its compiler fails on it" };
+    }
+    const calls = read(unit.preprocessed);
+    return typeof calls === "string"
+      ? { kind: "unread", why: calls }
+      : { kind: "read", calls };
+  }
+
+  /** What the files call, failing the test when one could not be read */
+  static callsOf(reading: TFrameworkReading): IFrameworkCalls {
+    if (reading.kind === "unread") {
+      throw new Error(`${reading.source.file}: ${reading.why}`);
+    }
+    return reading.calls;
+  }
 }
 
 /** The host's services, its compiler running each file as `units` says, or no compiler */
@@ -56,10 +84,7 @@ function services(
       const known = units[file];
       return new Promise((resolve) =>
         setTimeout(
-          () =>
-            resolve(
-              known.preprocessed === null ? null : read(known.preprocessed),
-            ),
+          () => resolve(FrameworkCallsTest.reading(known, read)),
           known.milliseconds ?? 0,
         ),
       );
@@ -124,10 +149,12 @@ describe("FrameworkCalls.read", () => {
       "second.cpp": preprocessed("second", "void b(void) { loop(); }"),
     });
 
-    const calls = await FrameworkCalls.read(
-      [source("first"), source("second")],
-      NAMES,
-      host.services,
+    const calls = FrameworkCallsTest.callsOf(
+      await FrameworkCalls.read(
+        [source("first"), source("second")],
+        NAMES,
+        host.services,
+      ),
     );
 
     expect(calls.callers.map((caller) => caller.name)).toEqual(["a", "b"]);
@@ -141,10 +168,12 @@ describe("FrameworkCalls.read", () => {
       ),
     });
 
-    const calls = await FrameworkCalls.read(
-      [source("broom")],
-      new Set(["finish"]),
-      host.services,
+    const calls = FrameworkCallsTest.callsOf(
+      await FrameworkCalls.read(
+        [source("broom")],
+        new Set(["finish"]),
+        host.services,
+      ),
     );
 
     expect(
@@ -158,10 +187,12 @@ describe("FrameworkCalls.read", () => {
       "two.cpp": preprocessed("two", "void y(void) { hook(loop); }"),
     });
 
-    const calls = await FrameworkCalls.read(
-      [source("one"), source("two")],
-      NAMES,
-      host.services,
+    const calls = FrameworkCallsTest.callsOf(
+      await FrameworkCalls.read(
+        [source("one"), source("two")],
+        NAMES,
+        host.services,
+      ),
     );
 
     expect(calls.unfollowed).toEqual(["loop", "setup"]);
@@ -170,10 +201,12 @@ describe("FrameworkCalls.read", () => {
   it("unfollows each name an assembler's file uses, since the compiler prints nothing for it", async () => {
     const host = services({ "start.cpp": { preprocessed: "" } });
 
-    const calls = await FrameworkCalls.read(
-      [source("start", "  bl setup\n  b Vendor_loop\n  b other\n")],
-      NAMES,
-      host.services,
+    const calls = FrameworkCallsTest.callsOf(
+      await FrameworkCalls.read(
+        [source("start", "  bl setup\n  b Vendor_loop\n  b other\n")],
+        NAMES,
+        host.services,
+      ),
     );
 
     expect(calls).toEqual({
@@ -182,31 +215,24 @@ describe("FrameworkCalls.read", () => {
     });
   });
 
-  it("says nothing when any file cannot be preprocessed, since that file may use any function", async () => {
+  it("names the first file that cannot be preprocessed, in the database's order, since it may use any function (ADR-010)", async () => {
     const host = services({
       "main.cpp": preprocessed("main", "int main() { setup(); loop(); }"),
-      "broken.cpp": { preprocessed: null },
+      "broken.cpp": { preprocessed: null, milliseconds: 20 },
+      "later.cpp": { preprocessed: "#define SETUP setup\n" },
     });
 
-    expect(
-      await FrameworkCalls.read(
-        [source("main"), source("broken")],
-        NAMES,
-        host.services,
-      ),
-    ).toBe(FrameworkCalls.NONE);
-  });
+    const reading = await FrameworkCalls.read(
+      [source("main"), source("broken"), source("later")],
+      NAMES,
+      host.services,
+    );
 
-  it("says nothing when a file cannot be read, and runs nothing for it", async () => {
-    const host = services({
-      "main.cpp": preprocessed("main", "int main() { setup(); }"),
+    expect(reading).toMatchObject({
+      kind: "unread",
+      source: { file: "/work/broken.cpp" },
+      why: "its compiler fails on it",
     });
-    const gone = { ...source("gone"), text: null };
-
-    expect(
-      await FrameworkCalls.read([source("main"), gone], NAMES, host.services),
-    ).toBe(FrameworkCalls.NONE);
-    expect(host.ran).not.toContain("gone.cpp");
   });
 
   it("runs the compiler 1.1 trusts for a file, never the one its command names", async () => {
@@ -224,7 +250,7 @@ describe("FrameworkCalls.read", () => {
     expect(host.drivers).toEqual(["/usr/bin/c++"]);
   });
 
-  it("says nothing when a run prints something else than the file", async () => {
+  it("names a file whose run prints something other than the file preprocessed", async () => {
     const host = services({
       "main.cpp": preprocessed("main", "int main() { setup(); }"),
       "macros.cpp": { preprocessed: "#define SETUP setup\n" },
@@ -236,7 +262,11 @@ describe("FrameworkCalls.read", () => {
         NAMES,
         host.services,
       ),
-    ).toBe(FrameworkCalls.NONE);
+    ).toMatchObject({
+      kind: "unread",
+      source: { file: "/work/macros.cpp" },
+      why: "what its compiler prints for it is not the file preprocessed",
+    });
   });
 
   it("runs each file with the arguments 1.1 judged, and only them (ADR-010)", async () => {
@@ -250,7 +280,7 @@ describe("FrameworkCalls.read", () => {
     expect(host.args).toEqual([["-D", "JUDGED", "main.cpp"]]);
   });
 
-  it("says nothing when the build's compiler is not installed", async () => {
+  it("names the file when the build's compiler is not installed", async () => {
     const host = services(
       { "main.cpp": preprocessed("main", "int main() { setup(); }") },
       false,
@@ -258,7 +288,12 @@ describe("FrameworkCalls.read", () => {
 
     expect(
       await FrameworkCalls.read([source("main")], NAMES, host.services),
-    ).toBe(FrameworkCalls.NONE);
+    ).toMatchObject({
+      kind: "unread",
+      source: { file: "/work/main.cpp" },
+      why: "its compiler is not available",
+    });
+    expect(host.ran).toEqual([]);
   });
 
   it("runs nothing for a program with no function, or a build with no file", async () => {
@@ -266,10 +301,11 @@ describe("FrameworkCalls.read", () => {
 
     expect(
       await FrameworkCalls.read([source("main")], new Set(), host.services),
-    ).toBe(FrameworkCalls.NONE);
-    expect(await FrameworkCalls.read([], NAMES, host.services)).toBe(
-      FrameworkCalls.NONE,
-    );
+    ).toEqual({ kind: "read", calls: FrameworkCalls.NONE });
+    expect(await FrameworkCalls.read([], NAMES, host.services)).toEqual({
+      kind: "read",
+      calls: FrameworkCalls.NONE,
+    });
     expect(host.ran).toEqual([]);
   });
 });

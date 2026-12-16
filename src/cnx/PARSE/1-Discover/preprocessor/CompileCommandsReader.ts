@@ -176,7 +176,8 @@ class CompileCommandsReader {
       charFlagByDriver: new Map<string, string>(),
     };
 
-    const commands = entries.map((entry) => ({
+    const commands = entries.map((entry, index) => ({
+      entry: index + 1,
       args: CompileCommandsReader.entryArgs(entry),
       directory: resolve(databaseDirectory, entry.directory ?? ""),
       file: entry.file,
@@ -200,6 +201,7 @@ class CompileCommandsReader {
           file: resolve(command.directory, command.file),
           directory: command.directory,
           arguments: args,
+          entry: command.entry,
           line: command.line,
           column: command.column,
         });

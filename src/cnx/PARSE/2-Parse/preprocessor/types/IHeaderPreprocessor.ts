@@ -3,6 +3,7 @@ import type IPreprocessResult from "./IPreprocessResult";
 import type ICompilerCandidate from "../../../../types/ICompilerCandidate";
 import type IUnitRun from "./IUnitRun";
 import type IFrameworkCalls from "../../types/IFrameworkCalls";
+import type TUnitReading from "../../types/TUnitReading";
 
 /**
  * #1713: the compiler run 1.2 reads headers with. The host constructs it for
@@ -28,13 +29,15 @@ interface IHeaderPreprocessor {
 
   /**
    * ADR-015: what `read` makes of a file the build compiles, preprocessed by
-   * the build's own arguments from its own directory, adding nothing; null
-   * when it cannot be preprocessed, or `read` makes nothing of it
+   * the build's own arguments from its own directory, adding nothing; or
+   * why it cannot be read so (ADR-010, E0975): the compiler is not there,
+   * fails on it, misses a header it includes, or does not finish in time,
+   * or `read` says why it can make nothing of the output
    */
   readUnit(
     unit: IUnitRun,
-    read: (content: string) => IFrameworkCalls | null,
-  ): Promise<IFrameworkCalls | null>;
+    read: (content: string) => IFrameworkCalls | string,
+  ): Promise<TUnitReading>;
   preprocessString(
     content: string,
     filename: string,

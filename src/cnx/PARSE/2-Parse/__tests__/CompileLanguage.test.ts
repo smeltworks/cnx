@@ -7,6 +7,7 @@ function entry(file: string, ...args: string[]) {
     file,
     directory: "/p",
     arguments: ["cc", ...args, "-c", file],
+    entry: 1,
     line: 1,
     column: 0,
   };
@@ -42,6 +43,7 @@ describe("CompileLanguage", () => {
         file: "/p/a.c",
         directory: "/p",
         arguments: ["gcc", "-x"],
+        entry: 1,
         line: 1,
         column: 0,
       },

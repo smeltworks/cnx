@@ -1,8 +1,16 @@
-import { basename, dirname, join, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
 
 import Installation from "./Installation";
 import type ITargetCatalogFile from "./types/ITargetCatalogFile";
 import DatabaseCompilers from "./DatabaseCompilers";
+import DatabaseEntryError from "../../utils/DatabaseEntryError";
 import CompilerIdentity from "./CompilerIdentity";
 import CppEntryPointScanner from "./CppEntryPointScanner";
 import DependencyGraph from "./DependencyGraph";
@@ -36,6 +44,7 @@ import type IOutputPaths from "./types/IOutputPaths";
 import type IByOutputMode from "./types/IByOutputMode";
 import ReadOnceFileSystem from "./ReadOnceFileSystem";
 import RunAnchor from "./RunAnchor";
+import type ICompileCommand from "./types/ICompileCommand";
 import type ICompileSource from "./types/ICompileSource";
 import type IJudgedDatabase from "./types/IJudgedDatabase";
 import ToolchainFolderLayouts from "../../utils/ToolchainFolderLayouts";
@@ -118,6 +127,9 @@ class Discover {
    * header, whose extension follows the mode 1.2 settles.
    */
   private readonly resolvedIncludes = new Map<string, IResolvedFileIncludes>();
+
+  /** ADR-010, E0975: the first entry whose file cannot be read, or null */
+  private unreadable: ITranspileError | null = null;
 
   /** ADR-010: the compilers the run names, judged before any is run */
   private judged: IJudgedDatabase = {
@@ -230,14 +242,15 @@ class Discover {
       input.kind === "source" && root !== null
         ? discovery._fromSource(root, input.includeDirs ?? [])
         : discovery._fromFiles();
-    return {
-      graph: discovery._freeze(
-        files,
-        discovery._translationUnit(files.cnxFiles),
-      ),
-      anchor,
-      errors: discovery.errors,
-    };
+    const graph = discovery._freeze(
+      files,
+      discovery._translationUnit(files.cnxFiles),
+    );
+    // ADR-010: an entry whose file cannot be read stops the run (E0975)
+    if (refusal === null && discovery.unreadable !== null) {
+      discovery.errors.push(discovery.unreadable);
+    }
+    return { graph, anchor, errors: discovery.errors };
   }
 
   /**
@@ -484,6 +497,7 @@ class Discover {
         platformio: this.anchor.projectRoot
           ? PlatformIOIni.read(this.anchor.projectRoot, this.fs, process.env)
           : null,
+        compileDatabase: this.anchor.compileDatabase,
         configuredCompiler: this.judged.compiler,
         configuredCompilerPath: this.judged.compilerPath,
         charFlag:
@@ -519,15 +533,16 @@ class Discover {
   }
 
   /**
-   * ADR-015: each file the compile database builds, with its text, null for
-   * one it cannot read, but each that is this program's output, in either
+   * ADR-015: each file the compile database builds, with its text, but each
+   * that is this program's output, in either
    * language: one this run generates, whose text the run replaces, and one
    * whose banner says cnx generated it from a source of this run, wherever
    * it is -- a copy, a link, an old output directory. Its functions are
    * this program's, an older text of them, and not another's. A file cnx
    * generated for another program is compiled as it is, so it is one. Each
    * carries the compiler it is read with and its arguments, as the entry
-   * was judged (ADR-010).
+   * was judged (ADR-010). A file that cannot be read is none: the first, in
+   * the database's order, is E0975, which stops the run.
    */
   private _compileSources(
     outputs: IByOutputMode<ReadonlyMap<string, IOutputPaths>>,
@@ -543,21 +558,53 @@ class Discover {
         basename(path),
       ),
     );
-    const isProgramOutput = (text: string | null): boolean => {
-      const marker = text === null ? null : CnxMarkerDetector.findMarker(text);
+    const isProgramOutput = (text: string): boolean => {
+      const marker = CnxMarkerDetector.findMarker(text);
       return marker !== null && programSources.has(marker.sourcePath);
     };
-    return this.anchor.compileCommands
+    const reads = this.anchor.compileCommands
       .map((command, index) => ({ command, run: this.judged.entries[index] }))
       .filter((judged) => !generated.has(resolve(judged.command.file)))
-      .map((judged) => ({ ...judged, text: this._textOf(judged.command.file) }))
-      .filter((read) => !isProgramOutput(read.text))
+      .map((judged) => ({
+        ...judged,
+        text: this._textOf(judged.command.file),
+      }));
+    const missing = reads.find((read) => read.text === null);
+    if (missing !== undefined) {
+      this.unreadable = this._unreadableFile(missing.command);
+    }
+    return reads
+      .flatMap((read) =>
+        read.text === null || isProgramOutput(read.text)
+          ? []
+          : [{ ...read, text: read.text }],
+      )
       .map((read) => ({
         ...read.command,
         text: read.text,
         driver: read.run.driver,
         args: read.run.args,
       }));
+  }
+
+  /** E0975 at `command`, whose file cannot be read */
+  private _unreadableFile(command: ICompileCommand): ITranspileError {
+    const database = this.anchor.compileDatabase;
+    const spelled =
+      database === null
+        ? command.file
+        : relative(dirname(database), command.file);
+    const shown =
+      spelled.startsWith("..") || isAbsolute(spelled) ? command.file : spelled;
+    return DatabaseEntryError.of(
+      "E0975",
+      database,
+      command,
+      this.fs.exists(command.file)
+        ? `its file '${shown}' cannot be read`
+        : `its file '${shown}' is not there`,
+      DatabaseEntryError.UNREADABLE_HELP,
+    );
   }
 
   private _textOf(path: string): string | null {

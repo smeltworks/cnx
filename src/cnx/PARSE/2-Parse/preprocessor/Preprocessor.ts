@@ -34,6 +34,8 @@ import SearchList from "./SearchList";
 import type IUnitCacheEntry from "./types/IUnitCacheEntry";
 import type IUnitRun from "./types/IUnitRun";
 import type IFrameworkCalls from "../types/IFrameworkCalls";
+import type TUnitReading from "../types/TUnitReading";
+import UnitFailure from "./UnitFailure";
 
 /** What one run of the compiler printed, and why it failed, if it did */
 type IPreprocessOutcome = Omit<IPreprocessCacheEntry, "deps" | "absent">;
@@ -87,9 +89,6 @@ const NOT_FOUND_MARK = "__INCLUDE_NOT_FOUND_";
  */
 /** The most output a header's run may print */
 const HEADER_BUFFER = 50 * 1024 * 1024;
-
-/** The most a file the build compiles may preprocess to: a framework's are large */
-const UNIT_BUFFER = 256 * 1024 * 1024;
 
 /** A run whose standard error is read: its banners in English */
 const ENGLISH: NodeJS.ProcessEnv = { ...process.env, LC_ALL: "C" };
@@ -231,9 +230,11 @@ class Preprocessor implements IHeaderPreprocessor {
    */
   async readUnit(
     unit: IUnitRun,
-    read: (content: string) => IFrameworkCalls | null,
-  ): Promise<IFrameworkCalls | null> {
-    if (this.toolchain === null) return null;
+    read: (content: string) => IFrameworkCalls | string,
+  ): Promise<TUnitReading> {
+    if (this.toolchain === null) {
+      return { kind: "unread", why: "its compiler is not available" };
+    }
     const key = PreprocessCache.keyOf([
       ...this.identity(this.toolchain),
       unit.args,
@@ -242,22 +243,28 @@ class Preprocessor implements IHeaderPreprocessor {
       unit.key,
     ]);
     const kept = this.unitCache?.lookup(key) ?? null;
-    if (kept !== null) return kept.calls;
+    if (kept !== null) return { kind: "read", calls: kept.calls };
     let run: { stdout: string; stderr: string };
     try {
       run = await Preprocessor.spawn(
         this.toolchain.cpp,
         [...unit.args, "-E", "-v"],
-        { content: null, cwd: unit.directory, env: ENGLISH },
-        UNIT_BUFFER,
+        {
+          content: null,
+          cwd: unit.directory,
+          env: ENGLISH,
+          timeout: UnitFailure.TIMEOUT_MILLISECONDS,
+        },
+        UnitFailure.BUFFER,
       );
-    } catch {
-      return null;
+    } catch (error) {
+      return { kind: "unread", why: UnitFailure.why(error) };
     }
     const calls = read(run.stdout);
-    const entry = calls === null ? null : this.unitEntry(unit, run, calls);
+    if (typeof calls === "string") return { kind: "unread", why: calls };
+    const entry = this.unitEntry(unit, run, calls);
     if (entry !== null) this.unitCache?.record(key, entry);
-    return calls;
+    return { kind: "read", calls };
   }
 
   /** What the cache keeps of `unit`'s `run`; null when a file it read cannot be stat'd */
@@ -955,6 +962,8 @@ class Preprocessor implements IHeaderPreprocessor {
       readonly content: string | null;
       readonly cwd: string;
       readonly env?: NodeJS.ProcessEnv;
+      /** Milliseconds the run may take before it is stopped */
+      readonly timeout?: number;
     } | null,
     maxBuffer = HEADER_BUFFER,
   ): Promise<{ stdout: string; stderr: string }> {
@@ -966,6 +975,9 @@ class Preprocessor implements IHeaderPreprocessor {
           maxBuffer,
           ...(stdin === null ? {} : { cwd: stdin.cwd }),
           ...(stdin?.env === undefined ? {} : { env: stdin.env }),
+          ...(stdin?.timeout === undefined
+            ? {}
+            : { timeout: stdin.timeout, killSignal: "SIGKILL" as const }),
         },
         (error, stdout, stderr) => {
           if (error === null) {

@@ -49,6 +49,8 @@ describe("compile_commands.json auto-discovery (integration)", () => {
     mkdirSync(join(dir, "ext"));
     writeFileSync(join(dir, "ext", "widget.h"), WIDGET_H);
     writeFileSync(join(dir, "main.cnx"), MAIN_CNX);
+    // The file the database builds, which cnx reads as the build does
+    writeFileSync(join(dir, "main.cpp"), "#include <widget.h>\n");
     // Project-root marker so discovery locates the database.
     writeFileSync(join(dir, "cnx.config.json"), "{}\n");
     // The compiler's own view: <widget.h> is reachable ONLY via this -I.

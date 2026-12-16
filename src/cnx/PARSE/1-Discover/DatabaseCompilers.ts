@@ -7,7 +7,7 @@ import type IJudgedEntry from "./types/IJudgedEntry";
 import type TEnvironment from "./types/TEnvironment";
 import type IFileSystem from "../../types/IFileSystem";
 import type IToolchainSearch from "../../types/IToolchainSearch";
-import CodedErrorText from "../../utils/CodedErrorText";
+import DatabaseEntryError from "../../utils/DatabaseEntryError";
 
 /** Why cnx will not run one entry, and what to do about it */
 interface IRefusal {
@@ -142,24 +142,18 @@ class DatabaseCompilers {
   ): IJudgedDatabase["refusal"] {
     const first = [...refusals].sort((a, b) => a.index - b.index).at(0);
     if (first === undefined) return null;
-    const command = commands[first.index];
     const others = new Set(refusals.map((refusal) => refusal.index)).size - 1;
     const more =
       others === 0
         ? ""
         : ` ${others} other ${others === 1 ? "entry is" : "entries are"} refused too.`;
-    return {
-      // An entry is only ever read from a database file
-      sourcePath: databasePath ?? "compile_commands.json",
-      line: command.line,
-      column: command.column,
-      message: CodedErrorText.of(
-        "E0974",
-        `cnx will not run entry ${first.index + 1} of this compile database: ${first.what}`,
-      ),
-      helpText: first.help + more,
-      severity: "error",
-    };
+    return DatabaseEntryError.of(
+      "E0974",
+      databasePath,
+      commands[first.index],
+      first.what,
+      first.help + more,
+    );
   }
 }
 

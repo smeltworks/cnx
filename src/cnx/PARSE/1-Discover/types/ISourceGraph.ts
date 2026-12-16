@@ -98,6 +98,11 @@ interface ISourceGraph {
      */
     readonly configuredCompiler: string | null;
     /**
+     * ADR-010: the compile database the run read, which an error at one of
+     * its entries names; null when there is none
+     */
+    readonly compileDatabase: string | null;
+    /**
      * ADR-010: the file `configuredCompiler` is, found once in 1.1, which is
      * the one run; null when none, or more than one build tool's, was found
      */

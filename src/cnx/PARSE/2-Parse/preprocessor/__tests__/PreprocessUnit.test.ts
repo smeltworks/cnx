@@ -17,6 +17,7 @@ import Write from "../../../../WRITE/1-Write/Write";
 import type ICacheWriter from "../types/ICacheWriter";
 import type IUnitRun from "../types/IUnitRun";
 import type IFrameworkCalls from "../../types/IFrameworkCalls";
+import type TUnitReading from "../../types/TUnitReading";
 
 const available = testPreprocessor().isAvailable();
 
@@ -25,6 +26,10 @@ const printed = (content: string): IFrameworkCalls => ({
   callers: [],
   unfollowed: [content],
 });
+
+/** What a run read, or null when it read nothing */
+const callsOf = (reading: TUnitReading): IFrameworkCalls | null =>
+  reading.kind === "read" ? reading.calls : null;
 
 /** ADR-015: a file the build compiles, preprocessed as the build's command does */
 describe.skipIf(!available)("Preprocessor.readUnit", () => {
@@ -55,18 +60,28 @@ describe.skipIf(!available)("Preprocessor.readUnit", () => {
       printed,
     );
 
-    expect(read?.unfollowed[0]).toContain("int here;");
+    expect(callsOf(read)?.unfollowed[0]).toContain("int here;");
   });
 
-  it("stands nothing in for a header found nowhere", async () => {
+  it("stands nothing in for a header found nowhere, and names it (ADR-010)", async () => {
     writeFileSync(join(dir, "main.c"), '#include "gone.h"\nint x;\n');
 
-    expect(
-      await testPreprocessor().readUnit(unit("main.c"), printed),
-    ).toBeNull();
+    expect(await testPreprocessor().readUnit(unit("main.c"), printed)).toEqual({
+      kind: "unread",
+      why: "a header it includes, 'gone.h', is not found",
+    });
   });
 
-  it("is null with no compiler to run", async () => {
+  it("says its compiler fails on a file that does not compile", async () => {
+    writeFileSync(join(dir, "main.c"), "#error stop\n");
+
+    expect(await testPreprocessor().readUnit(unit("main.c"), printed)).toEqual({
+      kind: "unread",
+      why: "its compiler fails on it: #error stop",
+    });
+  });
+
+  it("says so with no compiler to run", async () => {
     writeFileSync(join(dir, "main.c"), "int x;\n");
 
     expect(
@@ -74,7 +89,15 @@ describe.skipIf(!available)("Preprocessor.readUnit", () => {
         unit("main.c"),
         printed,
       ),
-    ).toBeNull();
+    ).toEqual({ kind: "unread", why: "its compiler is not available" });
+  });
+
+  it("hands on why its reading makes nothing of the output", async () => {
+    writeFileSync(join(dir, "main.c"), "int x;\n");
+
+    expect(
+      await testPreprocessor().readUnit(unit("main.c"), () => "not the file"),
+    ).toEqual({ kind: "unread", why: "not the file" });
   });
 });
 
@@ -110,7 +133,7 @@ describe.skipIf(!available)("Preprocessor.readUnit keeps what it read", () => {
   async function run(
     args: readonly string[] = ARGS,
     key: readonly unknown[] = [],
-    reading: (content: string) => IFrameworkCalls | null = printed,
+    reading: (content: string) => IFrameworkCalls | string = printed,
     file = args.at(-1) ?? "",
   ): Promise<{ started: boolean; read: IFrameworkCalls | null }> {
     const cache = new PreprocessCache(dir, fs, FrameworkCallsShape.KIND);
@@ -123,7 +146,7 @@ describe.skipIf(!available)("Preprocessor.readUnit keeps what it read", () => {
       },
     );
     cache.flush(writer);
-    return { started, read };
+    return { started, read: callsOf(read) };
   }
 
   /** `path` rewritten, with an mtime no run could have seen */
@@ -200,7 +223,7 @@ describe.skipIf(!available)("Preprocessor.readUnit keeps what it read", () => {
   });
 
   it("keeps nothing of a run its reading made nothing of", async () => {
-    await run(ARGS, [], () => null);
+    await run(ARGS, [], () => "nothing");
 
     expect((await run()).started).toBe(true);
   });

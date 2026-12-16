@@ -192,6 +192,7 @@ class ProgramGeneration {
           platformio: null,
           configuredCompiler: null,
           configuredCompilerPath: null,
+          compileDatabase: null,
           charFlag: null,
         },
         includes: new Map([[sourcePath, includes]]),

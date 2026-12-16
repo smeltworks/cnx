@@ -34,6 +34,7 @@ const command = (driver: string) => ({
   file: "/proj/main.cpp",
   directory: "/proj",
   arguments: [driver, "-c", "main.cpp"],
+  entry: 1,
   line: 1,
   column: 0,
 });
@@ -149,6 +150,7 @@ describe("BuildDriver.of", () => {
           file: "/proj/main.c",
           directory: "/proj",
           arguments: [],
+          entry: 1,
           line: 1,
           column: 0,
         },

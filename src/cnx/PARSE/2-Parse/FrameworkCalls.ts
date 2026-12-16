@@ -5,6 +5,8 @@ import FrameworkCallScan from "./FrameworkCallScan";
 import type IFrameworkCaller from "./types/IFrameworkCaller";
 import type IFrameworkCalls from "./types/IFrameworkCalls";
 import type IHeaderServices from "./types/IHeaderServices";
+import type TFrameworkReading from "./types/TFrameworkReading";
+import type TUnitReading from "./types/TUnitReading";
 
 /** A name in a file's text, read whole */
 const NAME = /[A-Za-z_$][\w$]*/g;
@@ -25,9 +27,10 @@ const READING = 1;
  * read by `FrameworkCallScan`. A header it includes, or a macro, can name a
  * function its own text does not, so every file is read.
  *
- * A file that cannot be read, or preprocessed as the build does, says
- * nothing about what it uses, and it may use any of the program's functions, so then the
- * build says nothing at all: `NONE`.
+ * A file that cannot be preprocessed as the build does says nothing about
+ * what it uses, and it may use any of the program's functions, so the first
+ * such file, in the compile database's order, stops the run (ADR-010,
+ * E0975).
  */
 class FrameworkCalls {
   static readonly NONE: IFrameworkCalls = { callers: [], unfollowed: [] };
@@ -41,22 +44,29 @@ class FrameworkCalls {
     sources: readonly ICompileSource[],
     names: ReadonlySet<string>,
     services: IHeaderServices,
-  ): Promise<IFrameworkCalls> {
-    if (names.size === 0 || sources.length === 0) return FrameworkCalls.NONE;
+  ): Promise<TFrameworkReading> {
+    if (names.size === 0 || sources.length === 0) {
+      return { kind: "read", calls: FrameworkCalls.NONE };
+    }
     const reader = new FrameworkCalls(names, services);
     const reads = await FrameworkCalls.inTurn(sources, (source) =>
       reader.readOne(source),
     );
     const callers: IFrameworkCaller[] = [];
     const unfollowed = new Set<string>();
-    for (const read of reads) {
-      if (read === null) return FrameworkCalls.NONE;
-      callers.push(...read.callers);
-      for (const name of read.unfollowed) unfollowed.add(name);
+    for (const [index, read] of reads.entries()) {
+      if (read.kind === "unread") {
+        return { kind: "unread", source: sources[index], why: read.why };
+      }
+      callers.push(...read.calls.callers);
+      for (const name of read.calls.unfollowed) unfollowed.add(name);
     }
     return {
-      callers,
-      unfollowed: [...unfollowed].sort((a, b) => a.localeCompare(b)),
+      kind: "read",
+      calls: {
+        callers,
+        unfollowed: [...unfollowed].sort((a, b) => a.localeCompare(b)),
+      },
     };
   }
 
@@ -95,16 +105,15 @@ class FrameworkCalls {
     return results;
   }
 
-  /** What `source` calls and uses, or null when it cannot be read as the build reads it */
-  private async readOne(
-    source: ICompileSource,
-  ): Promise<IFrameworkCalls | null> {
+  /** What `source` calls and uses, or why it cannot be read as the build reads it */
+  private async readOne(source: ICompileSource): Promise<TUnitReading> {
     const text = source.text;
     const driver = source.driver;
-    if (text === null) return null;
     const args = source.args;
     const preprocessor = this.services.preprocessorFor({ driver, flags: [] });
-    if (!preprocessor.isAvailable()) return null;
+    if (!preprocessor.isAvailable()) {
+      return { kind: "unread", why: "its compiler is not available" };
+    }
     return preprocessor.readUnit(
       {
         args,
@@ -118,19 +127,22 @@ class FrameworkCalls {
 
   /**
    * What `source` calls and uses, as `content`, its run's output, says;
-   * `read` is its text and its compiler, both known
+   * `read` is its text and its compiler, both known. Why it says nothing,
+   * when the run printed something other than the file preprocessed.
    */
   private scan(
     source: ICompileSource,
     read: { readonly text: string; readonly driver: string },
     content: string,
-  ): IFrameworkCalls | null {
+  ): IFrameworkCalls | string {
     // An assembler's file is not preprocessed: its text is what the build reads
     if (content === "") {
       return { callers: [], unfollowed: [...this.namesIn(read.text)] };
     }
     // What a run prints in place of the file is not what the build reads
-    if (!CompilationTokens.isPreprocessed(content)) return null;
+    if (!CompilationTokens.isPreprocessed(content)) {
+      return "what its compiler prints for it is not the file preprocessed";
+    }
     if (!this.mention.test(content)) return FrameworkCalls.NONE;
     return FrameworkCallScan.of(
       CompilationTokens.of(content, source.file),
