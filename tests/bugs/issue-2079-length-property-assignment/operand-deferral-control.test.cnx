@@ -1,0 +1,13 @@
+// test-error
+// CONTROL for the operand deferral (#2079 review round 2): a PLAIN scalar
+// target keeps E0807 for a bool RHS -- the deferral to the written-chain
+// rule covers only chains that pass through a property that rule reports
+// on. Its E0960 counterpart (`mask.memory_bit_length[0] +<- true`) is in
+// length-property-write.test.cnx; one file cannot assert both, since 2.1
+// stops at the file's first failing stage.
+
+u32 main() {
+    mut u8 flag <- 0;
+    flag +<- true;
+    return 0;
+}

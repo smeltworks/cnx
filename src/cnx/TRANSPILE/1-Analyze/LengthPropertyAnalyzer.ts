@@ -320,17 +320,20 @@ class LengthPropertyCheck {
    * <- true` included; a chain passing through a removed or deprecated name
    * keeps its own rejection. Which step is passed through is the typer's
    * decision, as on the read side (#1760: a field spelled like a property
-   * is a field), asked by the one walker PropertyWrite shares with reads.
+   * is a field), asked by the one walker PropertyWrite shares with reads;
+   * when a removed name and a current length both sit on the chain, the
+   * removed name's own rejection wins (ADR-058: it keeps that rejection,
+   * not E0960's), so `x.memory_byte_length.byte_length <- 1` names
+   * `.byte_length` and its replacement.
    */
   public written(chain: TExpression): void {
-    const entry = PropertyWrite.through(chain, this.context);
+    const entry = PropertyWrite.writtenTarget(chain, this.context);
+    // #2752: a chain through ADR-045's storage properties (`capacity`, `size`)
+    // answers null here and still reaches no diagnostic; that issue owns the
+    // rejection.
     if (entry === null) return;
     const declaredAt = this.declaredAtFor(chain, entry);
     if (declaredAt === "handled") return;
-    // #2752: ADR-045's storage properties (`capacity`, `size`) are written
-    // through the same way and still reach no diagnostic; that issue owns the
-    // rejection, and its code lands on the next line.
-    if (LengthProperty.parse(entry.property) === null) return;
     this.report(declaredAt, {
       code: "E0960",
       span: entry.op.span,

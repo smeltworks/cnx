@@ -33,6 +33,19 @@ u32 main() {
     // apply -- the deferral to E0960 is what keeps that from winning.
     mut u8 bits <- 8;
     bits[0].type_bit_length +<- 1;
+    // Round 2 (devin review): the OPERAND check (an earlier stage) must not
+    // mask the write rule either -- `mask[0]` alone would be a bit index and
+    // `+<- true` an E0807 verdict on the RHS, neither of which can make a
+    // read-only fact writable; both defer, and E0960 owns the position.
+    mut u8 mask <- 8;
+    mask.memory_bit_length[0] +<- true;
+    // A removed name FURTHER along the chain keeps its own E0886 and its
+    // replacement guidance (ADR-058: "its own rejection, not E0960's"),
+    // even with a current length earlier on the same chain.
+    mask.memory_byte_length.byte_length <- 1;
+    // The removed name reached through a subscript, compound form with a
+    // bool RHS (which alone is an E0807): still E0886, never E0857 or E0807.
+    mask.byte_length[0] +<- true;
     for (u32 i <- 0; i < 1; p.type_byte_length +<- 1) {
         u32 k <- 0;
     }

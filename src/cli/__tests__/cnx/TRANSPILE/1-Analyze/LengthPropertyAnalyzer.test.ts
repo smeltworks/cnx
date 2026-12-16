@@ -219,6 +219,23 @@ describe("LengthPropertyAnalyzer", () => {
     ).toEqual(["E0886"]);
   });
 
+  it("gives a removed name on the chain its own E0886 over an earlier length (#2079 review round 2)", () => {
+    // `x.memory_byte_length.byte_length <- 1` passes through BOTH a current
+    // length and a removed name; ADR-058 keeps the removed name's rejection
+    // ("not E0960's") so the replacement guidance survives. Preferring the
+    // first length step reddens exactly this pair.
+    const body = (stmt: string) =>
+      `u32 f() {\n    mut u8 x <- 0;\n    ${stmt}\n    return 0;\n}`;
+    expect(
+      errors(body("x.memory_byte_length.byte_length <- 1;")).map((e) => e.code),
+    ).toEqual(["E0886"]);
+    // reached through a subscript, compound form with a bool RHS: the
+    // operand and compound stages defer to this rule, which says E0886
+    expect(
+      errors(body("x.byte_length[0] +<- true;")).map((e) => e.code),
+    ).toEqual(["E0886"]);
+  });
+
   it("judges a chain written THROUGH a property, wherever the chain ends (#2079 review)", () => {
     // `p.type_bit_length[0] <- true` ENDS on a subscript and PASSES THROUGH
     // the length -- one op further along, and the same #2079 defect: exit

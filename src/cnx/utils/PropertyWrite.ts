@@ -33,19 +33,38 @@ class PropertyWrite {
     );
   }
 
-  /** The FIRST step the typer resolves as a property -- a written chain passes through it there (#2079) */
-  public static through(
+  /** Is the name a removed or deprecated length spelling (`byte_length` ..., `.length`)? */
+  public static isRemovedName(property: string): boolean {
+    return (
+      property === "length" || LengthProperty.removedHelp(property) !== null
+    );
+  }
+
+  /**
+   * The step at which a WRITTEN chain is judged (#2079 review round 2): a
+   * removed or deprecated name on the chain wins its OWN rejection over an
+   * earlier current length -- ADR-058 says it keeps that rejection, "not
+   * E0960's", so `x.memory_byte_length.byte_length <- 1` is told about `.byte_length`
+   * and its replacement -- else the first step that resolves as a current
+   * length property. A chain through only ADR-045's storage properties
+   * (#2752's still-silent gap) answers null.
+   */
+  public static writtenTarget(
     chain: TExpression,
     context: ITypingContext,
   ): IPropertyWrite | null {
     if (!PropertyWrite.spells(chain)) return null;
     const typing = OperandTyper.chainOf(chain, context);
+    let firstLength: IPropertyWrite | null = null;
     for (let i = 0; i < typing.steps.length; i++) {
       const step = typing.steps[i];
-      if (step.property !== null)
-        return { op: typing.ops[i], step, property: step.property };
+      if (step.property === null) continue;
+      const entry = { op: typing.ops[i], step, property: step.property };
+      if (PropertyWrite.isRemovedName(step.property)) return entry;
+      if (firstLength === null && LengthProperty.parse(step.property) !== null)
+        firstLength = entry;
     }
-    return null;
+    return firstLength;
   }
 
   /** The LAST step, when the typer resolves it as a property -- the read position's question (#1760) */
@@ -63,17 +82,18 @@ class PropertyWrite {
   }
 
   /**
-   * Does this target write through a LENGTH property? The length-write rule
-   * (#2079's E0960) owns such a chain whole -- the compound shape check defers
-   * to it rather than advice ("split the read from the write") that cannot
-   * make a read-only fact writable (#2079 review).
+   * Does this pass's written-chain rule report about this chain (E0960, or
+   * a removed name's E0886)? Checks that run in EARLIER stages -- the
+   * compound shape check (E0857) and the operand check (E0807) -- defer on
+   * such a target rather than leading with advice that cannot make a
+   * read-only fact writable (#2079 review round 2: `x.memory_bit_length[0]
+   * +<- true` reported E0807 on `true` and never reached the length rule).
    */
-  public static isLengthWrite(
-    target: TExpression,
+  public static reportedOnWrite(
+    chain: TExpression,
     context: ITypingContext,
   ): boolean {
-    const entry = PropertyWrite.through(target, context);
-    return entry !== null && LengthProperty.parse(entry.property) !== null;
+    return PropertyWrite.writtenTarget(chain, context) !== null;
   }
 }
 
