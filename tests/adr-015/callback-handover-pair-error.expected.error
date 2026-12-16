@@ -1,0 +1,5 @@
+14:16 error[E0381]: use of uninitialized variable 'count'
+15:23 error[E0381]: 'pong', handed over here, reads 'count' before it is defined
+       help: 'ping' reads 'count' at callback-handover-pair-error.test.cnx:14:16, and may run from this line on; define it before this line, or give it an initializer where it is declared
+19:23 error[E0381]: 'ping', handed over here, reads 'count' before it is defined
+       help: 'ping' reads 'count' at callback-handover-pair-error.test.cnx:14:16, and may run from this line on; define it before this line, or give it an initializer where it is declared

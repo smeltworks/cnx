@@ -1,0 +1,2 @@
+21:12 error[E0381]: 'on_tick', which 'tick_handler' holds from here, reads 'ticks' before it is defined
+       help: 'on_tick' reads 'ticks' at callback-handover-global-error.test.cnx:14:16, and may run from this line on; define it before this line, or give it an initializer where it is declared

@@ -10,10 +10,10 @@
  * as its caller left them (its needs), and what it leaves defined or
  * undefined on every way out (its exits). A call checks the callee's needs
  * against the caller's state, then applies its exits. A handover -- a
- * function named as a value -- checks the function's needs where it is
- * named, and defines nothing. An entry point -- a function no cnx call
- * reaches and nothing names as a value -- has no caller, so each need the
- * program's start leaves undefined is E0381.
+ * function named as a value, or held by a variable from its creation
+ * (ADR-029) -- checks the function's needs there, and defines nothing. An
+ * entry point -- a function nothing in the run starts -- has no caller, so
+ * each need the program's start leaves undefined is E0381.
  */
 
 import LengthProperty from "../../utils/LengthProperty";
@@ -24,6 +24,8 @@ import type IInitializationError from "./types/IInitializationError";
 import type IDeclarationInfo from "./types/IDeclarationInfo";
 import ExpressionShape from "../../utils/ExpressionShape";
 import StatementChildren from "../../utils/StatementChildren";
+import FramedDeclaration from "./helpers/FramedDeclaration";
+import type ISyntaxNode from "../../types/syntax/ISyntaxNode";
 import DeclarationParts from "../../utils/DeclarationParts";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type IFunctionDeclarationSyntax from "../../types/syntax/IFunctionDeclarationSyntax";
@@ -184,6 +186,14 @@ class InitializationWalk {
   /** A file-level declaration: what its type and initializer read */
   declaration(declaration: TMemberDeclaration): void {
     for (const part of DeclarationParts.of(declaration)) this.part(part);
+    // ADR-029: a global is created before `main` runs, holding its default
+    if (declaration.kind === "variableDeclaration") {
+      this.analyzer.handover(
+        declaration,
+        declaration.nameSpan,
+        declaration.name,
+      );
+    }
   }
 
   /** A function: its signature, its body, and its fall-off end */
@@ -386,6 +396,8 @@ class InitializationWalk {
     if (statement.initializer !== null) {
       this.analyzer.recordWrite(key, [], statement.initializer);
     }
+    // ADR-029: created holding its default, which runs from here on
+    this.analyzer.handover(statement, statement.nameSpan, statement.name);
   }
 
   /** The target's read (`reads`) or its write */
@@ -429,7 +441,7 @@ class InitializationWalk {
   }
 
   private expression(expr: TExpression): void {
-    if (this.analyzer.handover(expr)) return;
+    if (this.analyzer.handover(expr, expr.span, null)) return;
     if (expr.kind === "identifier") {
       this.read(expr.name, expr.span, []);
       return;
@@ -507,7 +519,12 @@ class InitializationWalk {
       if (arg !== output) this.expression(arg);
     }
     // A function where the output goes is E0885's, and still a handover
-    if (output === undefined || this.analyzer.handover(output)) return;
+    if (
+      output === undefined ||
+      this.analyzer.handover(output, output.span, null)
+    ) {
+      return;
+    }
     const place = this.analyzer.placeOf(output);
     if (place === null) return;
     this.ops(place.ops, new Map(), output.span);
@@ -723,24 +740,28 @@ class InitializationAnalyzer {
   }
 
   /**
-   * A handover: the function `expression` names as a value may run from
-   * here on, so each part it needs is checked here, as a call checks it. It
-   * defines nothing here: nothing says when the function runs. False for an
-   * expression that names no function as a value.
+   * A handover at `at`: each function `node` names as a value, or creates
+   * `holder` holding (ADR-029), may run from here on, so each part it needs
+   * is checked here, as a call checks it. It defines nothing here: nothing
+   * says when the function runs. False where `node` hands nothing over.
    */
-  public handover(expression: TExpression): boolean {
-    const handed = this.facts.handedOverAt(expression);
-    if (handed === null) return false;
-    const facts = this.facts.of(handed);
-    if (facts !== null) {
+  public handover(
+    node: ISyntaxNode,
+    at: ISourceSpan,
+    holder: string | null,
+  ): boolean {
+    const handed = this.facts.handedOverAt(node);
+    for (const fn of handed) {
+      const facts = this.facts.of(fn);
+      if (facts === null) continue;
       this.checkCallNeeds(
         facts.callNeeds,
-        { name: handed.name, handover: true },
+        { name: fn.name, handover: true, holder },
         [],
-        expression.span,
+        at,
       );
     }
-    return true;
+    return handed.length > 0;
   }
 
   private begin(entry: TEntry): void {
@@ -764,17 +785,7 @@ class InitializationAnalyzer {
     line: number;
     column: number;
   }): ILocalDeclaration | null {
-    const frame = this.context.program.lexicalFrameAt(
-      this.context.sourceFile,
-      identifier,
-    );
-    return (
-      frame.declarations.find(
-        (d) =>
-          d.span.line === identifier.line &&
-          d.span.column === identifier.column,
-      ) ?? null
-    );
+    return FramedDeclaration.at(identifier, this.context);
   }
 
   /** The place `chain` names, as `placeAt` resolves its head */
@@ -1471,7 +1482,7 @@ class InitializationAnalyzer {
     if (facts === null) return;
     this.checkCallNeeds(
       facts.callNeeds,
-      { name: chainCall.calledAs, handover: false },
+      { name: chainCall.calledAs, handover: false, holder: null },
       places,
       at,
     );
@@ -1939,6 +1950,9 @@ class InitializationAnalyzer {
 
   /** How a message names the use that leads to a read */
   private static leadOf(through: IFunctionUse): string {
+    if (through.holder !== null) {
+      return `'${through.name}', which '${through.holder}' holds from here, reads`;
+    }
     return through.handover
       ? `'${through.name}', handed over here, reads`
       : `call to '${through.name}' reads`;
@@ -1947,7 +1961,7 @@ class InitializationAnalyzer {
   /** A use, told apart from the read itself and from the other kind of use */
   private static useId(through: IFunctionUse | null): string {
     if (through === null) return "";
-    return `${through.handover ? "handover" : "call"}:${through.name}`;
+    return `${through.handover ? "handover" : "call"}:${through.name}:${through.holder ?? ""}`;
   }
 }
 

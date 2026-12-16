@@ -3,12 +3,15 @@
  * -- what it needs defined when it is called, and what it defines -- and which
  * functions are entry points.
  *
- * An entry point is a function no cnx call in the run reaches and no cnx
- * code names as a value: an ISR, `main`, a library's uncalled function. No
- * function is one by its name. A function named as a value -- handed over,
- * as a callback to C -- starts with what is defined where it is named: each
- * place that names it checks its needs, as a call does. One named as a type,
- * whose value ADR-029 makes it, is an entry point.
+ * An entry point is a function nothing in the run starts: no other function
+ * calls it or hands it over, no declaration hands it over, and no framework
+ * calls it -- an ISR, `main`, a library's uncalled function -- and every
+ * function only such functions start, as functions that hand each other
+ * over and nothing else does. No function is one by its name. A function
+ * handed over -- named as a value, as a callback to C, or held by a variable
+ * from its creation, which ADR-029 gives a callback type's function --
+ * starts with what is defined there: each handover checks its needs, as a
+ * call does. A global variable is created before `main` runs.
  *
  * A function a framework the build compiles calls is no entry point either,
  * when every use the build's files make of its name is such a call: the
@@ -41,7 +44,6 @@ import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type IFunctionDeclarationSyntax from "../../types/syntax/IFunctionDeclarationSyntax";
 import type IProgramMember from "../../types/syntax/IProgramMember";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
-import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 import type TExpressionOf from "../../types/syntax/TExpressionOf";
 import type TExpression from "../../types/syntax/TExpression";
 import type IAnalysisContext from "./types/IAnalysisContext";
@@ -49,6 +51,11 @@ import type IDefinitionFacts from "./types/IDefinitionFacts";
 import type IFunctionDefinitions from "./types/IFunctionDefinitions";
 import type IFrameworkStep from "./types/IFrameworkStep";
 import type IFrameworkCalls from "../../PARSE/2-Parse/types/IFrameworkCalls";
+import type ISyntaxNode from "../../types/syntax/ISyntaxNode";
+import type TStatement from "../../types/syntax/TStatement";
+import StatementChildren from "../../utils/StatementChildren";
+import CreatedCallbacks from "./helpers/CreatedCallbacks";
+import FramedDeclaration from "./helpers/FramedDeclaration";
 import Linkage from "../../utils/Linkage";
 
 /** One file of the run, with its syntax */
@@ -64,6 +71,12 @@ interface IDefinedFunction {
   readonly symbol: IFunctionSymbol;
 }
 
+/** Where a declaration or a framework starts a function: before any function runs */
+const BEFORE_MAIN = "";
+
+/** A variable declaration with no initializer, in a function body or at file scope */
+type TCreation = Extract<TStatement, { kind: "variableDeclaration" }>;
+
 const NO_FACTS: IFunctionDefinitions = {
   errors: [],
   needs: [],
@@ -77,22 +90,26 @@ const MOST_WALKS = 64;
 class DefinitionFacts implements IDefinitionFacts {
   private readonly functions = new Map<string, IDefinedFunction>();
 
-  private readonly called = new Set<string>();
+  /** Each function a function, or a declaration or framework (`BEFORE_MAIN`), calls or hands over */
+  private readonly starts = new Map<string, Set<string>>();
 
-  /** Each function named as a type, whose value ADR-029 makes it */
-  private readonly namedAsType = new Set<string>();
+  /** The functions nothing in the run starts, decided once every file is indexed */
+  private entryPoints: ReadonlySet<string> | null = null;
 
-  /** Each expression that names a function as a value, and the function */
-  private readonly handovers = new Map<TExpression, IFunctionSymbol>();
+  /** Each expression or declaration that hands functions over, and the functions */
+  private readonly handovers = new Map<
+    ISyntaxNode,
+    readonly IFunctionSymbol[]
+  >();
 
-  /** Each member's expressions that name a function as a value */
+  /** Each member's expressions and declarations that hand functions over */
   private readonly handoversOf = new Map<
     IProgramMember["declaration"],
-    TExpression[]
+    ISyntaxNode[]
   >();
 
   /** Each handover a walk has checked */
-  private readonly checked = new Set<TExpression>();
+  private readonly checked = new Set<ISyntaxNode>();
 
   /** Each function a framework's file may call from anywhere: a use of its name that was not read */
   private readonly unfollowed = new Set<string>();
@@ -138,28 +155,82 @@ class DefinitionFacts implements IDefinitionFacts {
 
   isEntryPoint(callee: IFunctionSymbol): boolean {
     this.indexAll();
-    const name = callee.fullyQualifiedCName;
-    return (
-      (!this.called.has(name) && !this.values.has(name)) ||
-      this.namedAsType.has(name) ||
-      this.unfollowed.has(name)
-    );
+    this.entryPoints ??= this.findEntryPoints();
+    return this.entryPoints.has(callee.fullyQualifiedCName);
   }
 
-  handedOverAt(expression: TExpression): IFunctionSymbol | null {
+  handedOverAt(node: ISyntaxNode): readonly IFunctionSymbol[] {
     this.indexAll();
-    const handed = this.handovers.get(expression) ?? null;
-    if (handed !== null) this.checked.add(expression);
+    const handed = this.handovers.get(node) ?? [];
+    if (handed.length > 0) this.checked.add(node);
     return handed;
   }
 
   uncheckedHandoversIn(
     declaration: IProgramMember["declaration"],
-  ): readonly TExpression[] {
+  ): readonly ISyntaxNode[] {
     this.indexAll();
     return (this.handoversOf.get(declaration) ?? []).filter(
-      (expression) => !this.checked.has(expression),
+      (node) => !this.checked.has(node),
     );
+  }
+
+  /**
+   * The functions nothing else starts, and those a framework's file may
+   * call from anywhere; then every function none of them, no declaration
+   * and no framework reaches, through calls and handovers
+   */
+  private findEntryPoints(): ReadonlySet<string> {
+    const startedBy = new Map<string, Set<string>>();
+    for (const [from, started] of this.starts) {
+      for (const name of started) {
+        if (name === from) continue;
+        const by = startedBy.get(name);
+        if (by === undefined) startedBy.set(name, new Set([from]));
+        else by.add(from);
+      }
+    }
+    const entries = new Set(
+      [...this.functions.keys()].filter(
+        (name) => !startedBy.has(name) || this.unfollowed.has(name),
+      ),
+    );
+    const reached = new Set<string>();
+    const queue = [...entries, ...(this.starts.get(BEFORE_MAIN) ?? [])];
+    for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
+      if (reached.has(next)) continue;
+      reached.add(next);
+      queue.push(...(this.starts.get(next) ?? []));
+    }
+    for (const name of this.functions.keys()) {
+      if (!reached.has(name)) entries.add(name);
+    }
+    return entries;
+  }
+
+  /** `from` calls or hands over `name` */
+  private start(from: string, name: string): void {
+    const started = this.starts.get(from);
+    if (started === undefined) this.starts.set(from, new Set([name]));
+    else started.add(name);
+  }
+
+  /** `node`, in `declaration`, hands `functions` over */
+  private handOver(
+    node: ISyntaxNode,
+    functions: readonly IFunctionSymbol[],
+    declaration: IProgramMember["declaration"],
+    from: string,
+  ): void {
+    if (functions.length === 0) return;
+    for (const value of functions) {
+      this.values.set(value.fullyQualifiedCName, value);
+      this.start(from, value.fullyQualifiedCName);
+    }
+    this.handovers.set(node, functions);
+    const held = this.handoversOf.get(declaration);
+    if (held === undefined) this.handoversOf.set(declaration, [node]);
+    else held.push(node);
   }
 
   frameworkCallers(): readonly (readonly IFrameworkStep[])[] {
@@ -330,7 +401,7 @@ class DefinitionFacts implements IDefinitionFacts {
           this.unfollowed.add(call.callee);
           continue;
         }
-        this.called.add(call.callee);
+        this.start(BEFORE_MAIN, call.callee);
         steps.push({ callee, unconditional: call.unconditional });
       }
       if (steps.length > 0) this.callers.push(steps);
@@ -342,45 +413,109 @@ class DefinitionFacts implements IDefinitionFacts {
     const context = this.context(source.sourceFile);
     for (const member of source.program.members) {
       const declaration = member.declaration;
+      let from = BEFORE_MAIN;
       if (declaration.kind === "function") {
         const symbol = DefinedFunction.symbolOf(
           member,
           declaration,
           context.program,
         );
-        this.functions.set(symbol.fullyQualifiedCName, {
+        from = symbol.fullyQualifiedCName;
+        this.functions.set(from, {
           syntax: declaration,
           sourceFile: source.sourceFile,
           symbol,
         });
+        this.indexCreations(member.declaration, declaration, from, context);
+      } else if (declaration.kind === "variableDeclaration") {
+        this.indexGlobalCreation(member, declaration, context);
       }
-      this.indexUses(member, context);
+      this.indexUses(member, from, context);
     }
   }
 
-  /**
-   * Each function a member calls by name, and each it uses as a value: named
-   * without a call, or named as a type, whose value ADR-029 makes it
-   */
-  private indexUses(member: IProgramMember, context: IAnalysisContext): void {
-    const parts = DeclarationParts.of(member.declaration);
+  /** Each function a member calls by name, and each it names without a call: a value */
+  private indexUses(
+    member: IProgramMember,
+    from: string,
+    context: IAnalysisContext,
+  ): void {
     const callees = new Set<TExpression>();
-    for (const node of parts.flatMap(ExpressionNodes.of)) {
+    for (const node of DeclarationParts.of(member.declaration).flatMap(
+      ExpressionNodes.of,
+    )) {
       if (callees.has(node)) continue;
       const scopePath = OperandTyper.scopePathAt(node.span, context);
       if (node.kind === "postfix") {
-        this.indexCalls(node, scopePath, callees, context);
+        this.indexCalls(node, from, scopePath, callees, context);
       }
-      this.indexValue(node, member.declaration, scopePath, context);
+      const value = FunctionReference.ofValue(node, scopePath, context);
+      if (value !== null) {
+        this.handOver(node, [value], member.declaration, from);
+      }
     }
+  }
+
+  /** A global or scope variable created holding functions (ADR-029), before `main` runs */
+  private indexGlobalCreation(
+    member: IProgramMember,
+    declaration: TCreation,
+    context: IAnalysisContext,
+  ): void {
+    if (declaration.initializer !== null) return;
     const scopePath =
       member.scope === null ? "" : context.program.scopePathOf(member.scope);
-    this.indexTypeNames(parts, scopePath, context);
+    const symbol = context.program.memberOf(scopePath, declaration.name);
+    invariant(
+      symbol?.kind === "variable",
+      `3-Declare declares every variable declared ('${declaration.name}')`,
+    );
+    this.handOver(
+      declaration,
+      CreatedCallbacks.of(symbol.type, context),
+      member.declaration,
+      BEFORE_MAIN,
+    );
+  }
+
+  /** Each local `fn` declares with no initializer, created holding functions (ADR-029) */
+  private indexCreations(
+    declaration: IProgramMember["declaration"],
+    fn: IFunctionDeclarationSyntax,
+    from: string,
+    context: IAnalysisContext,
+  ): void {
+    const pending: TStatement[] = [...fn.body.statements];
+    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+      pending.push(...StatementChildren.of(next));
+      const declared =
+        next.kind === "for" && next.init?.kind === "variableDeclaration"
+          ? next.init
+          : next;
+      if (
+        declared.kind !== "variableDeclaration" ||
+        declared.initializer !== null
+      ) {
+        continue;
+      }
+      const local = FramedDeclaration.at(declared.nameSpan, context);
+      invariant(
+        local !== null,
+        `1.4 frames every declaration in a function body ('${declared.name}')`,
+      );
+      this.handOver(
+        declared,
+        CreatedCallbacks.of(local.type, context),
+        declaration,
+        from,
+      );
+    }
   }
 
   /** Each function a chain calls by name; its callee is no value use */
   private indexCalls(
     node: TExpressionOf<"postfix">,
+    from: string,
     scopePath: string,
     callees: Set<TExpression>,
     context: IAnalysisContext,
@@ -388,41 +523,8 @@ class DefinitionFacts implements IDefinitionFacts {
     if (node.ops[0]?.kind === "call") callees.add(node.primary);
     for (const call of FunctionReference.callsIn(node, scopePath, context)) {
       if (call.callee !== null && call.named) {
-        this.called.add(call.callee.fullyQualifiedCName);
+        this.start(from, call.callee.fullyQualifiedCName);
       }
-    }
-  }
-
-  /** A function named without a call: a value */
-  private indexValue(
-    node: TExpression,
-    declaration: IProgramMember["declaration"],
-    scopePath: string,
-    context: IAnalysisContext,
-  ): void {
-    const value = FunctionReference.ofValue(node, scopePath, context);
-    if (value === null) return;
-    this.values.set(value.fullyQualifiedCName, value);
-    this.handovers.set(node, value);
-    const held = this.handoversOf.get(declaration);
-    if (held === undefined) this.handoversOf.set(declaration, [node]);
-    else held.push(node);
-  }
-
-  /** A function named as a type, whose value ADR-029 makes it */
-  private indexTypeNames(
-    parts: readonly TSyntaxPart[],
-    scopePath: string,
-    context: IAnalysisContext,
-  ): void {
-    for (const part of ExpressionNodes.typePartsIn(parts)) {
-      if (part.kind !== "type") continue;
-      const named = FunctionReference.ofTypeText(
-        part.type.text,
-        scopePath,
-        context,
-      );
-      if (named !== null) this.namedAsType.add(named.fullyQualifiedCName);
     }
   }
 }

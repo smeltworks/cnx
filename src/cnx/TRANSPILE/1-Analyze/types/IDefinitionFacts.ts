@@ -1,14 +1,15 @@
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type IFunctionDefinitions from "./IFunctionDefinitions";
 import type IFrameworkStep from "./IFrameworkStep";
-import type TExpression from "../../../types/syntax/TExpression";
+import type ISyntaxNode from "../../../types/syntax/ISyntaxNode";
 import type IProgramMember from "../../../types/syntax/IProgramMember";
 
 /**
  * ADR-015: each cnx function's definition facts, over every file in the run,
- * and which functions are entry points: those no cnx call reaches and no cnx
- * code names as a value, and those named as a type. A function named as a
- * value starts with what is defined where it is named.
+ * and which functions are entry points: those nothing in the run starts, by
+ * a call, a handover or a framework's call. A function handed over -- named
+ * as a value, or held by a variable from its creation -- starts with what is
+ * defined there.
  */
 interface IDefinitionFacts {
   /** `callee`'s facts; null for a function whose body the run does not have */
@@ -22,14 +23,15 @@ interface IDefinitionFacts {
   ofCallback(type: IFunctionSymbol): IFunctionDefinitions | null;
   isEntryPoint(callee: IFunctionSymbol): boolean;
   /**
-   * The function `expression` names as a value, handing it over; null for
-   * any other expression. Asking checks the handover.
+   * The functions `node` hands over: the one an expression names as a value,
+   * or each a variable declaration with no initializer creates its variable
+   * holding (ADR-029); empty for any other node. Asking checks the handover.
    */
-  handedOverAt(expression: TExpression): IFunctionSymbol | null;
-  /** Each expression in `declaration` that names a function as a value and that no walk has checked */
+  handedOverAt(node: ISyntaxNode): readonly IFunctionSymbol[];
+  /** Each expression or declaration in `declaration` that hands functions over and that no walk has checked */
   uncheckedHandoversIn(
     declaration: IProgramMember["declaration"],
-  ): readonly TExpression[];
+  ): readonly ISyntaxNode[];
   /**
    * Each function of a framework the build compiles that calls the
    * program's functions, as its calls of them in order

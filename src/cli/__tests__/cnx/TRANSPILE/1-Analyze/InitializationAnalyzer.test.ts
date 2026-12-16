@@ -2318,9 +2318,9 @@ void run() {
         [["E0381", "total", 10]],
       ],
       [
-        // `onTimer handler` names it as a type, whose storage ADR-029 fills
-        // with it, so it is an entry point; the handover alone would not be
-        "a function named as a type is an entry point, though also called",
+        // ADR-029: a local of its type holds it from where the local is
+        // created, after 'ticks' is written
+        "a function a local of its type holds starts where the local is created",
         `mut u32 ticks;
 void onTimer() {
   ticks +<- 1;
@@ -2328,19 +2328,70 @@ void onTimer() {
 void main() {
   ticks <- 0;
   onTimer();
+  mut onTimer handler;
+  handler <- onTimer;
+}`,
+        [],
+      ],
+      [
+        // A global of its type holds it before 'main' runs
+        "a function a global of its type holds starts with initializers only",
+        `mut u32 ticks;
+void onTimer() {
+  ticks +<- 1;
+}
+mut onTimer handler;
+void main() {
+  ticks <- 0;
+  onTimer();
+  handler <- onTimer;
+}`,
+        [["E0381", "ticks", 5]],
+      ],
+      [
+        // Nothing else starts it, so it is an entry point
+        "a function only it hands over is an entry point",
+        `mut u32 ticks;
+void onTimer() {
+  ticks +<- 1;
   onTimer handler <- onTimer;
+}
+void main() {
+  ticks <- 0;
 }`,
         [["E0381", "ticks", 3]],
       ],
       [
-        "control: the same function, called and never named as a type",
+        "functions only each other starts are entry points",
         `mut u32 ticks;
-void onTimer() {
+void ping() {
   ticks +<- 1;
+  pong();
+}
+void pong() {
+  ping();
 }
 void main() {
   ticks <- 0;
-  onTimer();
+}`,
+        [
+          ["E0381", "ticks", 3],
+          ["E0381", "ticks", 7],
+        ],
+      ],
+      [
+        "control: the same pair, started from main",
+        `mut u32 ticks;
+void ping() {
+  ticks +<- 1;
+  pong();
+}
+void pong() {
+  ping();
+}
+void main() {
+  ticks <- 0;
+  pong();
 }`,
         [],
       ],
@@ -2660,9 +2711,9 @@ u32 main() {
   h.run();
   return 0;
 }`,
-        // 10: naming 'count' as a value hands it over where 'seen' is unwritten
+        // 10: naming 'count' as a value hands it over where 'seen' is
+        // unwritten; 11: 'h.run' may hold 'count'
         [
-          ["seen", 3],
           ["seen", 10],
           ["seen", 11],
         ],
