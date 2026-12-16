@@ -292,9 +292,19 @@ u32 main() {
 Where the program names no function of that signature as a value, nothing says what the call
 does: it defines nothing, and a variable passed to one of its `mut` parameters is read at the call.
 
-A framework's `main` that the build compiles is part of the program. The Arduino framework's
-calls `setup()` once and then `loop()` again and again, so neither is an entry point, and what
-`setup()` defines is defined in `loop()`.
+A framework's `main` that the build compiles is part of the program. The Arduino framework's calls
+`setup()` once and then `loop()` again and again, so neither is an entry point, and what `setup()`
+defines is defined in `loop()`. Each call it makes is checked on every way through it that runs the
+call, and defines what its callee defines only on the ways on from it. A call in another call's
+arguments runs before that call. A call in a loop's condition runs before the loop can end. A call
+on one arm of `?:`, of an `if`, or after `&&` or `||` runs on that arm only. A `goto` brings what
+it defines to its label. Where the file leaves two calls unordered, as for the operands of `+` or a
+call's arguments, each is checked as if the other may run first. A body with a construct whose ways
+through it the compiler cannot show is not read, and each of the program's functions it names is an
+entry point: a lambda, a `try` block, a computed `goto`, a statement expression, or a call of a
+function that may return twice such as `setjmp`. A body nested deeper than cnx reads, or with more
+ways through it than cnx follows, is checked as if nothing ran before each call it makes of the
+program's functions.
 
 A variable passed to a parameter that is not `mut` is read at the call. One passed to a `mut`
 parameter is checked against what the callee needs of that parameter, and is defined where the
