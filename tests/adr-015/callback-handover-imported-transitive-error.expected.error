@@ -1,0 +1,2 @@
+15:23 error[E0381]: 'onTick', handed over here, reads 'this.label' before it is defined
+       help: 'onTick' reads 'this.label' at handover-gauge.cnx:12:20, and may run from this line on; define it before this line, or give it an initializer where it is declared

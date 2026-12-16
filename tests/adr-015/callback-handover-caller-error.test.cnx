@@ -1,0 +1,26 @@
+// test-error
+// test-adr: 015
+// A function named as a value starts with what is defined where it is named
+// (ADR-015). `arm` hands `on_count` over with `count` as its caller left it,
+// so `main`'s first call of `arm` reads `count` before it is defined. The
+// second call, after `count` is written, is the control.
+#include "callback-handover-timer.h"
+
+scope Gauge {
+    mut u32 count;
+
+    private void on_count() {
+        global.show(this.count);
+    }
+
+    void arm() {
+        global.timer_start(this.on_count);
+    }
+}
+
+u32 main() {
+    Gauge.arm();
+    Gauge.count <- 1;
+    Gauge.arm();
+    return 0;
+}

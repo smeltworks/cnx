@@ -3,9 +3,12 @@
  * -- what it needs defined when it is called, and what it defines -- and which
  * functions are entry points.
  *
- * An entry point is a function no cnx call in the run reaches, or one used as
- * a value: a callback, an ISR, `main`, a library's uncalled function. No
- * function is one by its name.
+ * An entry point is a function no cnx call in the run reaches and no cnx
+ * code names as a value: an ISR, `main`, a library's uncalled function. No
+ * function is one by its name. A function named as a value -- handed over,
+ * as a callback to C -- starts with what is defined where it is named: each
+ * place that names it checks its needs, as a call does. One named as a type,
+ * whose value ADR-029 makes it, is an entry point.
  *
  * A function a framework the build compiles calls is no entry point either,
  * when every use the build's files make of its name is such a call: the
@@ -76,7 +79,20 @@ class DefinitionFacts implements IDefinitionFacts {
 
   private readonly called = new Set<string>();
 
-  private readonly usedAsValue = new Set<string>();
+  /** Each function named as a type, whose value ADR-029 makes it */
+  private readonly namedAsType = new Set<string>();
+
+  /** Each expression that names a function as a value, and the function */
+  private readonly handovers = new Map<TExpression, IFunctionSymbol>();
+
+  /** Each member's expressions that name a function as a value */
+  private readonly handoversOf = new Map<
+    IProgramMember["declaration"],
+    TExpression[]
+  >();
+
+  /** Each handover a walk has checked */
+  private readonly checked = new Set<TExpression>();
 
   /** Each function a framework's file may call from anywhere: a use of its name that was not read */
   private readonly unfollowed = new Set<string>();
@@ -124,9 +140,25 @@ class DefinitionFacts implements IDefinitionFacts {
     this.indexAll();
     const name = callee.fullyQualifiedCName;
     return (
-      !this.called.has(name) ||
-      this.usedAsValue.has(name) ||
+      (!this.called.has(name) && !this.values.has(name)) ||
+      this.namedAsType.has(name) ||
       this.unfollowed.has(name)
+    );
+  }
+
+  handedOverAt(expression: TExpression): IFunctionSymbol | null {
+    this.indexAll();
+    const handed = this.handovers.get(expression) ?? null;
+    if (handed !== null) this.checked.add(expression);
+    return handed;
+  }
+
+  uncheckedHandoversIn(
+    declaration: IProgramMember["declaration"],
+  ): readonly TExpression[] {
+    this.indexAll();
+    return (this.handoversOf.get(declaration) ?? []).filter(
+      (expression) => !this.checked.has(expression),
     );
   }
 
@@ -339,7 +371,7 @@ class DefinitionFacts implements IDefinitionFacts {
       if (node.kind === "postfix") {
         this.indexCalls(node, scopePath, callees, context);
       }
-      this.indexValue(node, scopePath, context);
+      this.indexValue(node, member.declaration, scopePath, context);
     }
     const scopePath =
       member.scope === null ? "" : context.program.scopePathOf(member.scope);
@@ -364,13 +396,17 @@ class DefinitionFacts implements IDefinitionFacts {
   /** A function named without a call: a value */
   private indexValue(
     node: TExpression,
+    declaration: IProgramMember["declaration"],
     scopePath: string,
     context: IAnalysisContext,
   ): void {
     const value = FunctionReference.ofValue(node, scopePath, context);
     if (value === null) return;
-    this.usedAsValue.add(value.fullyQualifiedCName);
     this.values.set(value.fullyQualifiedCName, value);
+    this.handovers.set(node, value);
+    const held = this.handoversOf.get(declaration);
+    if (held === undefined) this.handoversOf.set(declaration, [node]);
+    else held.push(node);
   }
 
   /** A function named as a type, whose value ADR-029 makes it */
@@ -386,7 +422,7 @@ class DefinitionFacts implements IDefinitionFacts {
         scopePath,
         context,
       );
-      if (named !== null) this.usedAsValue.add(named.fullyQualifiedCName);
+      if (named !== null) this.namedAsType.add(named.fullyQualifiedCName);
     }
   }
 }

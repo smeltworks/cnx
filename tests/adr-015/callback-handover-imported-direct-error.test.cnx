@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 015
+// A function named as a value starts with what is defined where it is named
+// (ADR-015), when it and what it reads are declared in an included file. No
+// cnx call reaches `install`, so it starts as the program starts, and on the
+// path where `ready` is false it hands `Gauge.onTick` over before
+// `Gauge.set` writes `label`. `main` writes it first, and its handover is the
+// control.
+#include "lib/handover-gauge.cnx"
+
+void install(bool ready) {
+    if (ready = true) {
+        Gauge.set(7);
+    }
+    global.timer_start(Gauge.onTick);
+}
+
+u32 main() {
+    Gauge.set(1);
+    global.timer_start(Gauge.onTick);
+    return 0;
+}

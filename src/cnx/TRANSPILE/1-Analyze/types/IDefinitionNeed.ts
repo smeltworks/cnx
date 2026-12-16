@@ -1,6 +1,7 @@
 import type ISourceSpan from "../../../types/ISourceSpan";
 import type IDefinitionRead from "./IDefinitionRead";
 import type TDefinitionPlace from "./TDefinitionPlace";
+import type IFunctionUse from "./IFunctionUse";
 
 /**
  * ADR-015: a part a function reads before it defines it on every path, which
@@ -19,8 +20,8 @@ interface IDefinitionNeed {
   /** In the function itself: the read, or the call that leads to it */
   readonly at: ISourceSpan;
   readonly read: IDefinitionRead;
-  /** The call `at` is, as written, or null when `at` is the read */
-  readonly calledAs: string | null;
+  /** The call or handover `at` is, or null when `at` is the read */
+  readonly through: IFunctionUse | null;
 }
 
 export default IDefinitionNeed;

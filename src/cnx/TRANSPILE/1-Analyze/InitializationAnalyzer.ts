@@ -9,9 +9,11 @@
  * Each function gets two facts from one walk of its body: the parts it reads
  * as its caller left them (its needs), and what it leaves defined or
  * undefined on every way out (its exits). A call checks the callee's needs
- * against the caller's state, then applies its exits. An entry point -- a
- * function no cnx call reaches, or one used as a value -- has no caller, so
- * each need the program's start leaves undefined is E0381.
+ * against the caller's state, then applies its exits. A handover -- a
+ * function named as a value -- checks the function's needs where it is
+ * named, and defines nothing. An entry point -- a function no cnx call
+ * reaches and nothing names as a value -- has no caller, so each need the
+ * program's start leaves undefined is E0381.
  */
 
 import LengthProperty from "../../utils/LengthProperty";
@@ -49,6 +51,7 @@ import type IChainCall from "./types/IChainCall";
 import type ICCallee from "./types/ICCallee";
 import type IDefinitionFacts from "./types/IDefinitionFacts";
 import type IDefinitionNeed from "./types/IDefinitionNeed";
+import type IFunctionUse from "./types/IFunctionUse";
 import type IFrameworkStep from "./types/IFrameworkStep";
 import type IDefinitionExit from "./types/IDefinitionExit";
 import type IDefinitionRead from "./types/IDefinitionRead";
@@ -426,6 +429,7 @@ class InitializationWalk {
   }
 
   private expression(expr: TExpression): void {
+    if (this.analyzer.handover(expr)) return;
     if (expr.kind === "identifier") {
       this.read(expr.name, expr.span, []);
       return;
@@ -502,7 +506,8 @@ class InitializationWalk {
     for (const arg of args) {
       if (arg !== output) this.expression(arg);
     }
-    if (output === undefined) return;
+    // A function where the output goes is E0885's, and still a handover
+    if (output === undefined || this.analyzer.handover(output)) return;
     const place = this.analyzer.placeOf(output);
     if (place === null) return;
     this.ops(place.ops, new Map(), output.span);
@@ -653,6 +658,15 @@ class InitializationAnalyzer {
     for (const steps of this.facts.frameworkCallers()) {
       reported.push(...this.unmetAlong(steps));
     }
+    // Each function and declaration above was walked: a handover no walk
+    // checked would leave its function no entry point and its needs unread
+    for (const member of program.members) {
+      const missed = this.facts.uncheckedHandoversIn(member.declaration)[0];
+      invariant(
+        missed === undefined,
+        `a walk checks the handover at ${missed?.span.line}:${missed?.span.column}`,
+      );
+    }
     for (const error of reported) {
       if (error.adr !== "044") continue;
       AdrProvenance.record(
@@ -706,6 +720,27 @@ class InitializationAnalyzer {
     this.functionName = "";
     new InitializationWalk(this).declaration(declaration);
     return this.errors;
+  }
+
+  /**
+   * A handover: the function `expression` names as a value may run from
+   * here on, so each part it needs is checked here, as a call checks it. It
+   * defines nothing here: nothing says when the function runs. False for an
+   * expression that names no function as a value.
+   */
+  public handover(expression: TExpression): boolean {
+    const handed = this.facts.handedOverAt(expression);
+    if (handed === null) return false;
+    const facts = this.facts.of(handed);
+    if (facts !== null) {
+      this.checkCallNeeds(
+        facts.callNeeds,
+        { name: handed.name, handover: true },
+        [],
+        expression.span,
+      );
+    }
+    return true;
   }
 
   private begin(entry: TEntry): void {
@@ -1048,7 +1083,7 @@ class InitializationAnalyzer {
     paths: readonly string[],
     read: IDefinitionRead,
     at: ISourceSpan,
-    calledAs: string | null,
+    through: IFunctionUse | null,
     values: readonly string[] = paths,
   ): void {
     const reached = VariableParts.reached(state.parts, paths);
@@ -1059,14 +1094,14 @@ class InitializationAnalyzer {
     const narrowed = (part: string): string =>
       paths.length === 1 ? VariableParts.narrow(part, paths[0]) : part;
     if (undefinedPart !== undefined) {
-      this.report(key, state, paths, read, at, calledAs, values);
+      this.report(key, state, paths, read, at, through, values);
       return;
     }
     for (const part of reached) {
       if (state.unknownParts.has(part)) {
         const value =
           values.find((path) => VariableParts.overlaps(path, part)) ?? part;
-        this.need(key, narrowed(part), read, at, calledAs, value);
+        this.need(key, narrowed(part), read, at, through, value);
       }
     }
   }
@@ -1183,7 +1218,7 @@ class InitializationAnalyzer {
     path: string,
     read: IDefinitionRead,
     at: ISourceSpan,
-    calledAs: string | null,
+    through: IFunctionUse | null,
     value: string,
   ): void {
     const place = this.definitionPlaceOf(key);
@@ -1191,7 +1226,7 @@ class InitializationAnalyzer {
     const id = `${InitializationAnalyzer.placeId(place)}|${path}|${at.line}:${at.column}`;
     if (this.needIds.has(id)) return;
     this.needIds.add(id);
-    this.needs.push({ place, path, value, at, read, calledAs });
+    this.needs.push({ place, path, value, at, read, through });
   }
 
   /** The first need of each part as each spelling reads it (`IFunctionDefinitions.callNeeds`) */
@@ -1434,7 +1469,12 @@ class InitializationAnalyzer {
   ): void {
     const facts = this.factsOf(chainCall);
     if (facts === null) return;
-    this.checkCallNeeds(facts.callNeeds, chainCall, places, at);
+    this.checkCallNeeds(
+      facts.callNeeds,
+      { name: chainCall.calledAs, handover: false },
+      places,
+      at,
+    );
     this.applyExits(facts.exits, places);
   }
 
@@ -1444,7 +1484,7 @@ class InitializationAnalyzer {
    */
   private checkCallNeeds(
     needs: IFunctionDefinitions["callNeeds"],
-    chainCall: IChainCall,
+    through: IFunctionUse,
     places: ReadonlyArray<IPlace | null>,
     at: ISourceSpan,
   ): void {
@@ -1469,13 +1509,7 @@ class InitializationAnalyzer {
       held.values.push(...values);
     }
     for (const group of grouped.values()) {
-      this.checkNeed(
-        group.target,
-        group.need,
-        chainCall.calledAs,
-        at,
-        group.values,
-      );
+      this.checkNeed(group.target, group.need, through, at, group.values);
     }
   }
 
@@ -1555,7 +1589,7 @@ class InitializationAnalyzer {
   private checkNeed(
     target: ITarget,
     need: IDefinitionNeed,
-    calledAs: string,
+    through: IFunctionUse,
     at: ISourceSpan,
     values: readonly string[],
   ): void {
@@ -1570,7 +1604,7 @@ class InitializationAnalyzer {
             field: null,
             written: target.text,
           };
-    this.readParts(target.key, state, target.paths, read, at, calledAs, values);
+    this.readParts(target.key, state, target.paths, read, at, through, values);
   }
 
   // ========================================================================
@@ -1660,7 +1694,7 @@ class InitializationAnalyzer {
     >();
     for (const need of needs) {
       if (need.place.kind !== "variable") continue;
-      const id = `${need.place.cName}|${need.at.line}:${need.at.column}|${need.calledAs ?? ""}`;
+      const id = `${need.place.cName}|${need.at.line}:${need.at.column}|${InitializationAnalyzer.useId(need.through)}`;
       const held = reads.get(id);
       if (held === undefined) {
         reads.set(id, {
@@ -1687,7 +1721,7 @@ class InitializationAnalyzer {
         read.paths,
         read.need.read,
         read.need.at,
-        read.need.calledAs,
+        read.need.through,
         read.values,
       );
     }
@@ -1699,7 +1733,7 @@ class InitializationAnalyzer {
 
   /**
    * E0381 for `part` of `key`, reached by `read` at `at` -- the read itself,
-   * or a call (`calledAs`) that leads to it
+   * or a call (`through`) that leads to it
    */
   private report(
     key: TInitKey,
@@ -1707,7 +1741,7 @@ class InitializationAnalyzer {
     paths: readonly string[],
     read: IDefinitionRead,
     at: ISourceSpan,
-    calledAs: string | null,
+    through: IFunctionUse | null,
     values: readonly string[] = paths,
   ): void {
     // One error for a variable at one position, whichever of its parts
@@ -1738,14 +1772,14 @@ class InitializationAnalyzer {
           paths,
           undefinedParts[0],
           bounded,
-          calledAs,
+          through,
         )
       : InitializationAnalyzer.describeValue(
           read,
           values,
           whole,
           new Set(undefinedParts),
-          calledAs,
+          through,
         );
     // A global another file declares is about that file's declaration
     const declaredAt =
@@ -1771,7 +1805,7 @@ class InitializationAnalyzer {
         described.name,
         read,
         bounded && onePart,
-        calledAs,
+        through,
         state.declaration.name,
       ),
     });
@@ -1786,7 +1820,7 @@ class InitializationAnalyzer {
     paths: readonly string[],
     part: string,
     bounded: boolean,
-    calledAs: string | null,
+    through: IFunctionUse | null,
   ): { name: string; message: string } {
     const narrowed =
       paths.length === 1 ? VariableParts.narrow(part, paths[0]) : part;
@@ -1800,7 +1834,7 @@ class InitializationAnalyzer {
         read,
         spelled ? part : "",
         bounded,
-        calledAs,
+        through,
       ),
     };
   }
@@ -1815,7 +1849,7 @@ class InitializationAnalyzer {
     paths: readonly string[],
     reached: readonly string[],
     undefinedParts: ReadonlySet<string>,
-    calledAs: string | null,
+    through: IFunctionUse | null,
   ): { name: string; message: string } {
     const common = VariableParts.commonPath(paths).split(".");
     const anyAt = common.indexOf("[*]");
@@ -1829,9 +1863,9 @@ class InitializationAnalyzer {
     );
     const none = undefinedParts.size === reached.length;
     const lead =
-      calledAs === null
+      through === null
         ? `use of '${read.written}'`
-        : `call to '${calledAs}' reads '${read.written}'`;
+        : `${InitializationAnalyzer.leadOf(through)} '${read.written}'`;
     const subject = read.written === name ? "it" : `'${name}'`;
     const detail =
       listsFields || !none
@@ -1844,7 +1878,7 @@ class InitializationAnalyzer {
             MOST_NAMED,
           )} ${unwritten.length === 1 ? "is" : "are"} not written`
         : "";
-    if (calledAs === null && subject === "it" && none) {
+    if (through === null && subject === "it" && none) {
       return {
         name,
         message: `use of uninitialized variable '${name}'${detail}`,
@@ -1861,12 +1895,13 @@ class InitializationAnalyzer {
     read: IDefinitionRead,
     part: string,
     bounded: boolean,
-    calledAs: string | null,
+    through: IFunctionUse | null,
   ): string {
-    if (calledAs !== null) {
+    if (through !== null) {
+      const lead = InitializationAnalyzer.leadOf(through);
       return bounded
-        ? `call to '${calledAs}' reads bounded '${name}' before it is written`
-        : `call to '${calledAs}' reads '${name}' before it is defined`;
+        ? `${lead} bounded '${name}' before it is written`
+        : `${lead} '${name}' before it is defined`;
     }
     if (!bounded) {
       return part === "" || read.written === name
@@ -1882,10 +1917,10 @@ class InitializationAnalyzer {
     name: string,
     read: IDefinitionRead,
     bounded: boolean,
-    calledAs: string | null,
+    through: IFunctionUse | null,
     declared: string,
   ): string | undefined {
-    if (calledAs === null) {
+    if (through === null) {
       return bounded
         ? `A bounded place is defined by an initializer or by a write: give '${name}' a value where '${declared}' is declared`
         : undefined;
@@ -1896,7 +1931,23 @@ class InitializationAnalyzer {
         read.sourceFile.lastIndexOf("\\"),
       ) + 1,
     );
-    return `'${read.functionName}' reads '${name}' at ${file}:${read.span.line}:${read.span.column}; define it before this call, or give it an initializer where it is declared`;
+    const where = `'${read.functionName}' reads '${name}' at ${file}:${read.span.line}:${read.span.column}`;
+    return through.handover
+      ? `${where}, and may run from this line on; define it before this line, or give it an initializer where it is declared`
+      : `${where}; define it before this call, or give it an initializer where it is declared`;
+  }
+
+  /** How a message names the use that leads to a read */
+  private static leadOf(through: IFunctionUse): string {
+    return through.handover
+      ? `'${through.name}', handed over here, reads`
+      : `call to '${through.name}' reads`;
+  }
+
+  /** A use, told apart from the read itself and from the other kind of use */
+  private static useId(through: IFunctionUse | null): string {
+    if (through === null) return "";
+    return `${through.handover ? "handover" : "call"}:${through.name}`;
   }
 }
 

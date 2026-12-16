@@ -2318,7 +2318,9 @@ void run() {
         [["E0381", "total", 10]],
       ],
       [
-        "a function used as a value is an entry point, though also called",
+        // `onTimer handler` names it as a type, whose storage ADR-029 fills
+        // with it, so it is an entry point; the handover alone would not be
+        "a function named as a type is an entry point, though also called",
         `mut u32 ticks;
 void onTimer() {
   ticks +<- 1;
@@ -2331,7 +2333,7 @@ void main() {
         [["E0381", "ticks", 3]],
       ],
       [
-        "control: the same function, called and never used as a value",
+        "control: the same function, called and never named as a type",
         `mut u32 ticks;
 void onTimer() {
   ticks +<- 1;
@@ -2658,8 +2660,10 @@ u32 main() {
   h.run();
   return 0;
 }`,
+        // 10: naming 'count' as a value hands it over where 'seen' is unwritten
         [
           ["seen", 3],
+          ["seen", 10],
           ["seen", 11],
         ],
       ],

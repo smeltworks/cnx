@@ -1,0 +1,2 @@
+21:27 error[E0381]: 'on_tick', handed over here, reads 'this.label' before it is defined
+       help: 'on_tick' reads 'this.label' at callback-handover-error.test.cnx:14:20, and may run from this line on; define it before this line, or give it an initializer where it is declared
