@@ -194,6 +194,45 @@ describe("ConfigLoader", () => {
       expect(config.output).toBe(join(tempDir, "build"));
       expect(config.headerOut).toBe(join(tempDir, "include"));
     });
+    describe("the compile database the config names (ADR-010)", () => {
+      it("is where it says, and what it says, and in which file", () => {
+        expect(
+          ConfigLoader.configuredDatabase({
+            _path: "/p/cnx.config.json",
+            compileCommands: "build/cc.json",
+            compileCommandsPath: "/p/build/cc.json",
+          }),
+        ).toEqual({
+          path: "/p/build/cc.json",
+          written: '"build/cc.json"',
+          namedIn: "/p/cnx.config.json",
+        });
+      });
+
+      it.each([
+        [7, "7"],
+        ["", '""'],
+        [null, "null"],
+      ])("names none for %j, which is not a path", (written, spelled) => {
+        expect(
+          ConfigLoader.configuredDatabase({
+            _path: "/p/cnx.config.json",
+            compileCommands: written,
+          }),
+        ).toEqual({
+          path: null,
+          written: spelled,
+          namedIn: "/p/cnx.config.json",
+        });
+      });
+
+      it("is none when the config names none", () => {
+        expect(
+          ConfigLoader.configuredDatabase({ _path: "/p/cnx.config.json" }),
+        ).toBeUndefined();
+      });
+    });
+
     describe("path anchoring (issue #1547)", () => {
       it("resolves compileCommands against the project root, keeping what it says (ADR-010)", () => {
         mkdirSync(join(tempDir, "src"), { recursive: true });

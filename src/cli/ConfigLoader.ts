@@ -10,6 +10,7 @@ import TConfigObject from "./types/TConfigObject";
 import PathNormalizer from "./PathNormalizer";
 import NodeFileSystem from "../cnx/PARSE/1-Discover/NodeFileSystem";
 import IFileSystem from "../cnx/types/IFileSystem";
+import type IConfiguredDatabase from "../cnx/types/IConfiguredDatabase";
 import CaughtError from "../cnx/utils/CaughtError";
 import ConfigFileNames from "../cnx/PARSE/1-Discover/ConfigFileNames";
 import IncludeDiscovery from "../cnx/PARSE/1-Discover/IncludeDiscovery";
@@ -169,6 +170,25 @@ class ConfigLoader {
   private static anchor(path: string, configDir: string): string {
     const expanded = PathNormalizer.expandTilde(path);
     return isAbsolute(expanded) ? expanded : resolve(configDir, expanded);
+  }
+
+  /**
+   * ADR-010: the compile database the config file names, made absolute by
+   * `ConfigLoader`, or undefined when it names none
+   */
+  static configuredDatabase(
+    fileConfig: IFileConfig,
+  ): IConfiguredDatabase | undefined {
+    const written = fileConfig.compileCommands;
+    if (written === undefined || fileConfig._path === undefined) {
+      return undefined;
+    }
+    const isPath = typeof written === "string" && written !== "";
+    return {
+      path: isPath ? (fileConfig.compileCommandsPath ?? null) : null,
+      written: JSON.stringify(written),
+      namedIn: fileConfig._path,
+    };
   }
 }
 

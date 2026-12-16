@@ -225,42 +225,17 @@ describe("Cli", () => {
   });
 
   describe("config merging", () => {
-    it("carries the compile database the config names, and where (ADR-010)", () => {
-      vi.mocked(ConfigLoader.load).mockReturnValue({
-        _path: "/p/cnx.config.json",
-        compileCommands: "build/cc.json",
-        compileCommandsPath: "/p/build/cc.json",
-      });
-      vi.mocked(ArgParser.parse).mockReturnValue(mockParsedArgs);
-
-      expect(Cli.run().config?.compileCommands).toEqual({
+    it("carries the compile database the config names (ADR-010)", () => {
+      const named = {
         path: "/p/build/cc.json",
         written: '"build/cc.json"',
         namedIn: "/p/cnx.config.json",
-      });
-    });
-
-    it("carries a compileCommands that is not a path as naming none (ADR-010)", () => {
-      vi.mocked(ConfigLoader.load).mockReturnValue({
-        _path: "/p/cnx.config.json",
-        compileCommands: 7,
-      });
+      };
+      vi.mocked(ConfigLoader.load).mockReturnValue({});
+      vi.mocked(ConfigLoader.configuredDatabase).mockReturnValueOnce(named);
       vi.mocked(ArgParser.parse).mockReturnValue(mockParsedArgs);
 
-      expect(Cli.run().config?.compileCommands).toEqual({
-        path: null,
-        written: "7",
-        namedIn: "/p/cnx.config.json",
-      });
-    });
-
-    it("carries no compile database when the config names none", () => {
-      vi.mocked(ConfigLoader.load).mockReturnValue({
-        _path: "/p/cnx.config.json",
-      });
-      vi.mocked(ArgParser.parse).mockReturnValue(mockParsedArgs);
-
-      expect(Cli.run().config?.compileCommands).toBeUndefined();
+      expect(Cli.run().config?.compileCommands).toEqual(named);
     });
 
     it("merges CLI args with file config", () => {

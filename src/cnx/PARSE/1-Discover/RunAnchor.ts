@@ -186,7 +186,7 @@ class RunAnchor {
           : `'compileCommands' names the compile database ${configured.written}, which is not there`,
       ),
       helpText:
-        "Name the build's compile_commands.json as a path from the project root, such as \"compileCommands\": \"build/compile_commands.json\", or remove the line to read the one at the project root (ADR-010).",
+        'Name the build\'s compile_commands.json as a path from the project root, such as "compileCommands": "build/compile_commands.json", or remove the line to read the one at the project root (ADR-010).',
       severity: "error",
     };
   }
@@ -225,13 +225,16 @@ class RunAnchor {
       : join(projectRoot, "compile_commands.json");
   }
 
-  /** When the database at `path` was written */
+  /**
+   * Which database a run reads, and when it was written: two databases
+   * written in the same instant are still two
+   */
   private static _databaseStamp(path: string | null, fs: IFileSystem): string {
     if (path === null) return "";
     try {
-      return String(fs.stat(path).mtimeMs);
+      return `${path}@${fs.stat(path).mtimeMs}`;
     } catch {
-      return "none";
+      return `${path}@none`;
     }
   }
 

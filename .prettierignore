@@ -38,3 +38,7 @@ tests/ternary/ternary-error-no-parens.test.cnx
 # Issue #1370: dead helper using C-style forward declarations, which cnx does
 # not have (ADR-030). Unreferenced, so it is ignored rather than fixed here.
 tests/include/helper-functions.cnx
+
+# ADR-010, E0973: a compile database whose list ends in a comma, which JSON
+# does not allow. Formatting it would remove the comma the fixture is about.
+tests/include/compile-database-trailing-comma/compile_commands.json

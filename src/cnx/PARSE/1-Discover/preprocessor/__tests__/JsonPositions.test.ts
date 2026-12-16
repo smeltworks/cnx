@@ -37,20 +37,68 @@ describe("JsonPositions", () => {
   });
 
   it.each([
-    ["a trailing comma in an array", "[1,\n2,\n]", 2, 1, "a trailing comma before ']'"],
-    ["a trailing comma in an object", '[{"a": 1, }]', 1, 8, "a trailing comma before '}'"],
-    ["a missing comma", '[1\n 2]', 2, 1, "a missing ',' before '2'"],
-    ["a name not in double quotes", "[{a: 1}]", 1, 2, "a property name that is not in double quotes"],
-    ["a missing colon", '[{"a" 1}]', 1, 6, "a missing ':' after a property name"],
+    [
+      "a trailing comma in an array",
+      "[1,\n2,\n]",
+      2,
+      1,
+      "a trailing comma before ']'",
+    ],
+    [
+      "a trailing comma in an object",
+      '[{"a": 1, }]',
+      1,
+      8,
+      "a trailing comma before '}'",
+    ],
+    ["a missing comma", "[1\n 2]", 2, 1, "a missing ',' before '2'"],
+    [
+      "a name not in double quotes",
+      "[{a: 1}]",
+      1,
+      2,
+      "a property name that is not in double quotes",
+    ],
+    [
+      "a missing colon",
+      '[{"a" 1}]',
+      1,
+      6,
+      "a missing ':' after a property name",
+    ],
     ["a string never closed", '["abc', 1, 1, "a string that is never closed"],
-    ["a line break in a string", '["a\nb"]', 1, 3, "a control character, such as a line break, in a string"],
-    ["an escape JSON lacks", '["\\q"]', 1, 2, "an escape JSON does not have: '\\q'"],
-    ["a short unicode escape", '["\\u12"]', 1, 2, "an escape JSON does not have: '\\u'"],
+    [
+      "a line break in a string",
+      '["a\nb"]',
+      1,
+      3,
+      "a control character, such as a line break, in a string",
+    ],
+    [
+      "an escape JSON lacks",
+      '["\\q"]',
+      1,
+      2,
+      "an escape JSON does not have: '\\q'",
+    ],
+    [
+      "a short unicode escape",
+      '["\\u12"]',
+      1,
+      2,
+      "an escape JSON does not have: '\\u'",
+    ],
     ["a single quote", "['a']", 1, 1, "an unexpected '''"],
     ["a leading zero", "[01]", 1, 2, "a missing ',' before '1'"],
     ["a bare minus", "[-]", 1, 1, "an unexpected '-'"],
     ["an empty text", "", 1, 0, "the file ends where a value should be"],
-    ["an array never closed", "[1, 2", 1, 5, "the file ends before its value is complete"],
+    [
+      "an array never closed",
+      "[1, 2",
+      1,
+      5,
+      "the file ends before its value is complete",
+    ],
     ["text after the value", "[1] x", 1, 4, "text after the end of its value"],
     ["a comment", "[1] // build", 1, 4, "text after the end of its value"],
   ])("names %s and where it is", (_what, text, line, column, what) => {
@@ -75,11 +123,68 @@ describe("JsonPositions", () => {
     expect(JsonPositions.of(text).kind).toBe("read");
   });
 
-  it.each(["[1,]", "{,}", "[01]", "[.5]", "[1.]", "['a']", "[NaN]", "tru"])(
-    "refuses %s as JSON.parse does",
-    (text) => {
-      expect(() => JSON.parse(text)).toThrow();
-      expect(JsonPositions.of(text).kind).toBe("fault");
-    },
-  );
+  // Two readers of one text: wherever JSON.parse refuses a database, the
+  // positions reader must refuse it too, or an entry would be misplaced
+  describe("agreeing with JSON.parse on every damaged database", () => {
+    const database = JSON.stringify(
+      [
+        {
+          directory: "/p",
+          file: "a.c",
+          arguments: ["gcc", '-DX="1"', "-c", "a.c"],
+        },
+        { directory: "/p", file: "b\u00e9.c", command: "gcc -O2 -c b.c" },
+        { directory: "/p", file: "c.c", output: null, depth: [1.5e-3, true] },
+      ],
+      null,
+      2,
+    );
+    const parses = (text: string): boolean => {
+      try {
+        JSON.parse(text);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const damaged = [
+      ...Array.from({ length: database.length }, (_, end) =>
+        database.slice(0, end),
+      ),
+      ...Array.from(
+        { length: database.length },
+        (_, at) => database.slice(0, at) + database.slice(at + 1),
+      ),
+      ...Array.from(
+        { length: database.length },
+        (_, at) => database.slice(0, at + 1) + database.slice(at),
+      ),
+    ];
+
+    it("in each of its prefixes, and each character deleted or doubled", () => {
+      const disagreements = damaged.filter(
+        (text) => parses(text) !== (JsonPositions.of(text).kind === "read"),
+      );
+      expect(damaged.length).toBeGreaterThan(1000);
+      expect(disagreements).toEqual([]);
+    });
+  });
+
+  it.each([
+    "[1e]",
+    "[+1]",
+    '["a\tb"]',
+    "\uFEFF[]",
+    "[1,]",
+    "{,}",
+    "[01]",
+    "[.5]",
+    "[1.]",
+    "['a']",
+    "[NaN]",
+    "tru",
+  ])("refuses %s as JSON.parse does", (text) => {
+    expect(() => JSON.parse(text)).toThrow();
+    expect(JsonPositions.of(text).kind).toBe("fault");
+  });
 });

@@ -205,9 +205,7 @@ describe("CompileCommandsReader.read", () => {
       },
     ]);
 
-    expect(parsed(db, "/db").charFlag).toBe(
-      "-funsigned-char",
-    );
+    expect(parsed(db, "/db").charFlag).toBe("-funsigned-char");
   });
 
   it("keeps a later flag of one entry over an earlier one", () => {
@@ -219,9 +217,7 @@ describe("CompileCommandsReader.read", () => {
       },
     ]);
 
-    expect(parsed(db, "/db").charFlag).toBe(
-      "-fsigned-char",
-    );
+    expect(parsed(db, "/db").charFlag).toBe("-fsigned-char");
   });
 
   // GCC honors the LAST signedness option on a line, negated spellings
@@ -244,9 +240,7 @@ describe("CompileCommandsReader.read", () => {
     ]);
 
     // Last entry wins: -fno-signed-char selects unsigned.
-    expect(parsed(db, "/db").charFlag).toBe(
-      "-funsigned-char",
-    );
+    expect(parsed(db, "/db").charFlag).toBe("-funsigned-char");
     // And the first entry alone selects signed.
     const one = JSON.stringify([
       {
@@ -255,9 +249,7 @@ describe("CompileCommandsReader.read", () => {
         command: "gcc -fno-unsigned-char -c a.c",
       },
     ]);
-    expect(parsed(one, "/db").charFlag).toBe(
-      "-fsigned-char",
-    );
+    expect(parsed(one, "/db").charFlag).toBe("-fsigned-char");
   });
 
   it("a negated spelling overrides the positive one before it", () => {
@@ -269,9 +261,7 @@ describe("CompileCommandsReader.read", () => {
       },
     ]);
 
-    expect(parsed(db, "/db").charFlag).toBe(
-      "-fsigned-char",
-    );
+    expect(parsed(db, "/db").charFlag).toBe("-fsigned-char");
   });
 
   // A build tool that puts its toolchain on the PATH can write one command's
@@ -310,9 +300,7 @@ describe("CompileCommandsReader.read", () => {
       },
     ]);
 
-    expect(parsed(db, "/db").compiler).toBe(
-      "arm-none-eabi-gcc",
-    );
+    expect(parsed(db, "/db").compiler).toBe("arm-none-eabi-gcc");
   });
 
   // A mixed-driver database (one build's C and C++ commands) runs the probe
@@ -572,6 +560,12 @@ describe("CompileCommandsReader: each file the build compiles", () => {
       column: 2,
       what: `entry 2 ${reason}`,
     });
+  });
+
+  it("reads past a leading byte order mark, which RFC 8259 lets a reader ignore", () => {
+    const db = `\uFEFF${JSON.stringify([{ file: "a.c", command: "gcc -DA=1 -c a.c" }])}`;
+
+    expect(parsed(db, "/p").defines.A).toBe("1");
   });
 
   it("uses arguments over a command, as clang does, when both are given", () => {

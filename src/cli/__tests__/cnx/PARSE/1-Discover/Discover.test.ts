@@ -446,6 +446,29 @@ describe("Discover", () => {
       });
     });
 
+    it("is not taken for another database written in the same instant", () => {
+      fs = withConfig()
+        .addFile("/proj/build/cc.json", entry("/proj/a.c"), 1)
+        .addFile("/proj/out/cc.json", entry("/proj/b.c"), 1);
+      const first = RunAnchor.at(
+        settings.input,
+        null,
+        naming("build/cc.json"),
+        fs,
+      );
+
+      const next = RunAnchor.at(
+        settings.input,
+        first,
+        naming("out/cc.json"),
+        fs,
+      );
+
+      expect(next.compileCommands.map((command) => command.file)).toEqual([
+        "/proj/b.c",
+      ]);
+    });
+
     it("stops the run when its value is not a path", () => {
       fs = withConfig();
 

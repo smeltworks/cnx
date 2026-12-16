@@ -60,6 +60,9 @@ interface ICompileCommandsAccumulator {
   charFlagByDriver: Map<string, string>;
 }
 
+/** U+FEFF, which some tools write at the start of a UTF-8 file */
+const BYTE_ORDER_MARK = "\uFEFF";
+
 class CompileCommandsReader {
   /**
    * Include-search flags whose operand is a directory. Each accepts an operand
@@ -85,7 +88,12 @@ class CompileCommandsReader {
     try {
       text = fs.readFile(path);
     } catch {
-      return { kind: "unusable", line: 1, column: 0, what: "it cannot be read" };
+      return {
+        kind: "unusable",
+        line: 1,
+        column: 0,
+        what: "it cannot be read",
+      };
     }
     return CompileCommandsReader.read(text, dirname(path));
   }
@@ -101,7 +109,10 @@ class CompileCommandsReader {
    * left out, is taken as relative to the database rather than to wherever
    * cnx happens to run.
    */
-  static read(jsonContent: string, databaseDirectory: string): TCompileDatabase {
+  static read(text: string, databaseDirectory: string): TCompileDatabase {
+    // RFC 8259 lets a reader ignore a leading byte order mark, which a
+    // Windows tool may write; JSON.parse does not
+    const jsonContent = text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
     const positions = JsonPositions.of(jsonContent);
     if (positions.kind === "fault") {
       return CompileCommandsReader.unusable(
