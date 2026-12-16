@@ -242,15 +242,20 @@ class CompileFlags {
   static preprocessing(command: ICompileCommand): TPreprocessingFlags {
     const kept: string[] = [];
     const args = command.arguments;
-    for (let index = 1; index < args.length; index++) {
+    let index = 1;
+    while (index < args.length) {
       const arg = args[index];
       const use = CompileFlags.useOf(arg);
       if (use === "not read") return { kind: "refused", argument: arg };
-      if (LEFT_OUT_WITH_OPERAND.has(arg)) index++;
-      if (use === "left out") continue;
+      // An option left out with an operand leaves its operand out too
+      if (use === "left out") {
+        index += LEFT_OUT_WITH_OPERAND.has(arg) ? 2 : 1;
+        continue;
+      }
       kept.push(arg);
+      index++;
       if (!KEPT_WITH_OPERAND.has(arg)) continue;
-      const operand = args[index + 1];
+      const operand = args[index];
       if (operand === undefined) return { kind: "refused", argument: arg };
       if (arg === "-Xpreprocessor" && !CompileFlags.passableAlone(operand)) {
         return { kind: "refused", argument: `${arg} ${operand}` };
@@ -322,12 +327,14 @@ class CompileFlags {
    */
   private static passableList(options: string): boolean {
     const passed = options.split(",");
-    for (let index = 0; index < passed.length; index++) {
+    let index = 0;
+    while (index < passed.length) {
       const option = passed[index];
+      index++;
       if (option !== "-Xpreprocessor" && KEPT_WITH_OPERAND.has(option)) {
-        index++;
         const operand = passed[index];
         if (operand === undefined || operand.startsWith("-")) return false;
+        index++;
       } else if (!CompileFlags.passableAlone(option)) {
         return false;
       }

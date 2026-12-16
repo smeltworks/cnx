@@ -307,10 +307,13 @@ class FrameworkCallScan {
    */
   private declaredInC(start: number, end: number, declarator: number): void {
     const at = { depth: 0, bounds: 0, initializer: -1 };
-    for (let index = start; index < end; index++) {
+    let index = start;
+    while (index < end) {
       if (at.initializer < 0 && this.listsParameters(index)) {
-        index = this.closing(index);
-      } else if (
+        index = this.closing(index) + 1;
+        continue;
+      }
+      if (
         !FrameworkCallScan.punctuates(this.text(index), at) &&
         index !== declarator &&
         this.isNamed(index) &&
@@ -319,6 +322,7 @@ class FrameworkCallScan {
         const used = at.initializer >= 0 || at.bounds > 0;
         (used ? this.unitUnfollowed : this.unitOwn).add(this.text(index));
       }
+      index++;
     }
   }
 
