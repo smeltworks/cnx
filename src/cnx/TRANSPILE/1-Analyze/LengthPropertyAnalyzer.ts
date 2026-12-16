@@ -64,6 +64,7 @@ import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import LengthSubject from "../../utils/LengthSubject";
 import PropertyWrite from "../../utils/PropertyWrite";
 import type IChainStep from "../../types/IChainStep";
+import type IPropertyWrite from "../../types/IPropertyWrite";
 import ILengthPropertyError from "./types/ILengthPropertyError";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type TExpression from "../../types/syntax/TExpression";
@@ -125,20 +126,14 @@ class LengthPropertyCheck {
       return;
     }
     // #1760 review: whether the name reads the property or a field named
-    // like it is the typer's, on the step (ADR-058: a field is a field)
+    // like it is the typer's, on the step (ADR-058: a field is a field);
+    // #2079 review: what the walk answers to -- the declaration the position
+    // is about and a removed or deprecated name's own rejection -- is asked
+    // of both paths by one method, not re-derived per path.
     const entry = PropertyWrite.lastOf(chain, this.context);
     if (entry === null) return;
-    // #1402: the declaration the chain is about; #2079 review: a chain whose
-    // subject is a TYPE answers that type's declaration, on both paths now
-    const declaredAt = BindingSite.ofLengthSubject(
-      chain,
-      entry.step,
-      this.context,
-    );
-
-    // ADR-058 (#1975 review 2): the unprefixed lengths are removed, each
-    // named one kind of length without saying which
-    if (this.reportRemovedName(entry.op, entry.property, declaredAt)) return;
+    const declaredAt = this.declaredAtFor(chain, entry);
+    if (declaredAt === "handled") return;
 
     if (LengthPropertyCheck.subjectIsArgs(chain)) {
       if (LengthProperty.parse(entry.property)?.unit !== "element_count") {
@@ -330,14 +325,8 @@ class LengthPropertyCheck {
   public written(chain: TExpression): void {
     const entry = PropertyWrite.through(chain, this.context);
     if (entry === null) return;
-    // #2079 review: the type-headed-chain answer lives in BindingSite now,
-    // asked the same way from both paths
-    const declaredAt = BindingSite.ofLengthSubject(
-      chain,
-      entry.step,
-      this.context,
-    );
-    if (this.reportRemovedName(entry.op, entry.property, declaredAt)) return;
+    const declaredAt = this.declaredAtFor(chain, entry);
+    if (declaredAt === "handled") return;
     // #2752: ADR-045's storage properties (`capacity`, `size`) are written
     // through the same way and still reach no diagnostic; that issue owns the
     // rejection, and its code lands on the next line.
@@ -349,6 +338,27 @@ class LengthPropertyCheck {
       helpText:
         "A length property is a compile-time fact of a type, not storage (ADR-058). Assign to a field or a binding; ask the length of what it is.",
     });
+  }
+
+  /**
+   * #2079 review: the shared head both paths reach once the walk answers:
+   * the declaration the position is about (BindingSite's answer, type-headed
+   * chains included) and the removed or deprecated name's own rejection --
+   * asked once, not re-derived per path. `"handled"` means the rejection
+   * was reported and this path stops.
+   */
+  private declaredAtFor(
+    chain: TExpression,
+    entry: IPropertyWrite,
+  ): ISourceSite | undefined | "handled" {
+    const declaredAt = BindingSite.ofLengthSubject(
+      chain,
+      entry.step,
+      this.context,
+    );
+    if (this.reportRemovedName(entry.op, entry.property, declaredAt))
+      return "handled";
+    return declaredAt;
   }
 
   /**

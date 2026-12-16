@@ -11,8 +11,8 @@
  * it, never re-decides it. Spelling a property name somewhere in the chain is
  * the cheap gate in front: the rest need no typing. Steps and ops come back
  * aligned from the typer (#1668), so the entry names the op at the step's
- * index -- `start.ops`, not the source's, so a `this.` root cannot misalign
- * them.
+ * index -- `start.ops`, not the source's, so a `this.` root cannot offset
+ * the pairing.
  */
 
 import LengthProperty from "./LengthProperty";
