@@ -2,11 +2,43 @@ import { describe, expect, it } from "vitest";
 
 import CompilationTokens from "../CompilationTokens";
 import FrameworkCallScan from "../FrameworkCallScan";
+import type TFrameworkFlow from "../types/TFrameworkFlow";
 
 /** The program's functions in these tests */
 const NAMES = new Set(["setup", "loop"]);
 
-/** Each caller as `name: callee(arguments)`, `?` marking a call some way through skips */
+/**
+ * `flow` written out: a call as `callee(arguments)`, a sequence with spaces
+ * and `-` for none, an unordered group in braces, a choice in parentheses
+ */
+function written(flow: TFrameworkFlow): string {
+  switch (flow.kind) {
+    case "call":
+      return `${flow.callee}(${flow.arguments})`;
+    case "sequence":
+      return flow.parts.length === 0 ? "-" : flow.parts.map(written).join(" ");
+    case "unordered":
+      return `{${flow.parts.map(written).join(", ")}}`;
+    case "choice":
+      return `(${flow.parts.map(written).join(" | ")})`;
+    case "loop": {
+      const test = flow.test === null ? "ever" : written(flow.test);
+      return flow.testFirst
+        ? `while ${test} [${written(flow.body)}; ${written(flow.step)}]`
+        : `do [${written(flow.body)}] while ${test}`;
+    }
+    case "switch":
+      return `switch${flow.matchesNoCase ? "?" : ""} [${written(flow.body)}]`;
+    case "goto":
+      return `goto ${flow.label}`;
+    case "label":
+      return `${flow.label}:`;
+    default:
+      return flow.kind;
+  }
+}
+
+/** Each caller as `name: flow` */
 function read(code: string): {
   calls: string[];
   unfollowed: readonly string[];
@@ -17,13 +49,7 @@ function read(code: string): {
   );
   return {
     calls: result.callers.map(
-      (caller) =>
-        `${caller.name}: ${caller.calls
-          .map(
-            (call) =>
-              `${call.callee}${call.unconditional ? "" : "?"}(${call.arguments})`,
-          )
-          .join(" ")}`,
+      (caller) => `${caller.name}: ${written(caller.body)}`,
     ),
     unfollowed: result.unfollowed,
   };
@@ -68,34 +94,133 @@ describe("FrameworkCallScan: the calls it reads", () => {
   });
 });
 
-describe("FrameworkCallScan: a call some way through its body skips", () => {
+describe("FrameworkCallScan: the ways through a body", () => {
   it.each([
-    ["in a braced if", "if (x) { setup(); } loop();"],
-    ["in an if", "if (x) setup(); loop();"],
-    ["in a conditional expression", "x ? setup() : other(); loop();"],
-    ["after ||", "x || setup(); loop();"],
-    ["in a for statement's header", "if (x) for (; setup();) {} loop();"],
-    ["as one operand of +", "setup() + other(); loop();"],
-    ["as an initializer", "int n = setup(); loop();"],
-    ["after do", "do setup(); while (x); loop();"],
-  ])("is conditional %s", (_where, body) => {
-    expect(read(inRun(body)).calls).toEqual(["run: setup?(0) loop(0)"]);
+    ["a braced if", "if (x) { setup(); } loop();", "(setup(0) | -) loop(0)"],
+    ["an if", "if (x) setup(); loop();", "(setup(0) | -) loop(0)"],
+    [
+      "an if and its else",
+      "if (x) setup(); else loop();",
+      "(setup(0) | loop(0))",
+    ],
+    [
+      "C++'s if with a statement",
+      "if (setup(); x) loop();",
+      "setup(0) (loop(0) | -)",
+    ],
+    [
+      "a conditional expression",
+      "x ? setup() : loop();",
+      "(setup(0) | loop(0))",
+    ],
+    [
+      "GNU's conditional with no middle",
+      "setup() ?: loop();",
+      "setup(0) (loop(0) | -)",
+    ],
+    ["what follows ||", "setup() || loop();", "setup(0) (loop(0) | -)"],
+    ["the operands of +", "setup() + loop();", "{setup(0), loop(0)}"],
+    ["an assignment's sides", "a[setup()] = loop();", "{setup(0), loop(0)}"],
+    [
+      "a call's arguments, then the call",
+      "other(setup(), loop());",
+      "{setup(0), loop(0)}",
+    ],
+    ["the argument of a program's call", "setup(loop());", "loop(0) setup(1)"],
+    ["a comma, in order", "setup(), loop();", "setup(0) loop(0)"],
+    [
+      "a declaration's initializers, in order",
+      "int a = setup(), b = loop();",
+      "setup(0) loop(0)",
+    ],
+    [
+      "a braced initializer's items",
+      "int a[] = {setup(), loop()};",
+      "{setup(0), loop(0)}",
+    ],
+    [
+      "a local initialized once",
+      "static int n = setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    ["a while loop", "while (x) setup();", "while - [setup(0); -]"],
+    [
+      "a loop that never ends",
+      "for (;;) { loop(); }",
+      "while ever [loop(0); -]",
+    ],
+    ["while (1)", "while (1) loop();", "while ever [loop(0); -]"],
+    ["a do loop", "do setup(); while (loop());", "do [setup(0)] while loop(0)"],
+    [
+      "a for loop",
+      "for (setup(); x; loop()) {}",
+      "setup(0) while - [-; loop(0)]",
+    ],
+    [
+      "a range for",
+      "for (auto v : items(setup())) loop();",
+      "setup(0) while - [loop(0); -]",
+    ],
+    [
+      "break and continue",
+      "for (;;) { if (x) break; if (y) continue; loop(); }",
+      "while ever [(break | -) (continue | -) loop(0); -]",
+    ],
+    [
+      "a switch with no default",
+      "switch (setup()) { case 1: loop(); break; }",
+      "setup(0) switch? [case loop(0) break]",
+    ],
+    [
+      "a switch with a default",
+      "switch (x) { case A ? 1 : 2: setup(); default: loop(); }",
+      "switch [case setup(0) case loop(0)]",
+    ],
+    [
+      "a return",
+      "if (x) return setup(); loop();",
+      "(setup(0) end | -) loop(0)",
+    ],
+    ["a throw", "x ? throw setup() : loop();", "(setup(0) end | loop(0))"],
+    [
+      "a goto and its label",
+      "setup(); goto out; out: loop();",
+      "setup(0) goto out out: loop(0)",
+    ],
+    [
+      "sizeof's operand, which may run",
+      "n = sizeof(setup()); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "decltype's operand, which never runs",
+      "decltype(setup()) n; loop();",
+      "loop(0)",
+    ],
+    [
+      "a case value, which is a constant",
+      "switch (x) { case setup(): loop(); }",
+      "switch? [case loop(0)]",
+    ],
+    [
+      "a local type with no program name",
+      "struct P { int a; } p = {setup()};",
+      "setup(0)",
+    ],
+    [
+      "a designated initializer",
+      "struct P p = {.a = setup(), [1] = loop()};",
+      "{setup(0), loop(0)}",
+    ],
+  ])("reads %s", (_what, body, flow) => {
+    expect(read(inRun(body)).calls).toEqual([`run: ${flow}`]);
   });
 
-  it("is conditional with another call in its arguments, which runs first", () => {
-    expect(read(inRun("setup(loop());")).calls).toEqual([
-      "run: setup?(1) loop?(0)",
+  it("orders nothing || and , sequence in a unit that overloads one of them", () => {
+    const unit = `Flag operator||(Flag a, Flag b); ${inRun("setup() || loop(); setup(), loop();")}`;
+    expect(read(unit).calls).toEqual([
+      "run: {setup(0), loop(0)} {setup(0), loop(0)}",
     ]);
-  });
-
-  it("is unconditional after a block that closes", () => {
-    expect(read(inRun("if (x) { other(); } setup();")).calls).toEqual([
-      "run: setup(0)",
-    ]);
-  });
-
-  it("is a call after return", () => {
-    expect(read(inRun("return setup();")).calls).toEqual(["run: setup?(0)"]);
   });
 });
 
@@ -137,8 +262,26 @@ describe("FrameworkCallScan: what it unfollows", () => {
     ).toEqual({ calls: ["run: loop(0)"], unfollowed: ["setup"] });
   });
 
-  it("reads no call in a body a goto runs through, and unfollows each", () => {
-    expect(read(inRun("setup(); goto out; out: loop();"))).toEqual({
+  it.each([
+    ["a computed goto", "setup(); goto *where; loop();"],
+    ["a lambda", "setup(); auto f = [] { loop(); };"],
+    ["a try block", "try { setup(); } catch (...) { loop(); }"],
+    [
+      "a function that may return twice",
+      "if (setjmp(buffer)) setup(); loop();",
+    ],
+    ["a statement expression", "int n = ({ setup(); 1; }); loop();"],
+    [
+      "a local type that names one",
+      "struct P { void m() { setup(); } }; loop();",
+    ],
+    ["assembly that may jump", 'asm goto ("" :::: out); setup(); out: loop();'],
+    [
+      "an attribute that names one",
+      "int n __attribute__((cleanup(setup))); loop();",
+    ],
+  ])("reads no call in a body with %s, and unfollows each", (_what, body) => {
+    expect(read(inRun(body))).toEqual({
       calls: [],
       unfollowed: ["loop", "setup"],
     });

@@ -49,8 +49,10 @@ import type TExpression from "../../types/syntax/TExpression";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IDefinitionFacts from "./types/IDefinitionFacts";
 import type IFunctionDefinitions from "./types/IFunctionDefinitions";
-import type IFrameworkStep from "./types/IFrameworkStep";
+import type IFrameworkBody from "./types/IFrameworkBody";
 import type TEntryReason from "./types/TEntryReason";
+import FrameworkFlows from "../../PARSE/2-Parse/FrameworkFlows";
+import type IFrameworkCall from "../../PARSE/2-Parse/types/IFrameworkCall";
 import type IFrameworkCalls from "../../PARSE/2-Parse/types/IFrameworkCalls";
 import type ISyntaxNode from "../../types/syntax/ISyntaxNode";
 import type TStatement from "../../types/syntax/TStatement";
@@ -115,7 +117,7 @@ class DefinitionFacts implements IDefinitionFacts {
   /** Each function a framework's file may call from anywhere: a use of its name that was not read */
   private readonly unfollowed = new Set<string>();
 
-  private readonly callers: IFrameworkStep[][] = [];
+  private readonly callers: IFrameworkBody[] = [];
 
   /** Each function the run names as a value, which a callback value may hold */
   private readonly values = new Map<string, IFunctionSymbol>();
@@ -245,7 +247,7 @@ class DefinitionFacts implements IDefinitionFacts {
     else held.push(node);
   }
 
-  frameworkCallers(): readonly (readonly IFrameworkStep[])[] {
+  frameworkCallers(): readonly IFrameworkBody[] {
     this.indexAll();
     return this.callers;
   }
@@ -402,8 +404,8 @@ class DefinitionFacts implements IDefinitionFacts {
       if (this.functions.has(name)) this.unfollowed.add(name);
     }
     for (const caller of this.framework.callers) {
-      const steps: IFrameworkStep[] = [];
-      for (const call of caller.calls) {
+      const callees = new Map<IFrameworkCall, IFunctionSymbol>();
+      for (const call of FrameworkFlows.calls(caller.body)) {
         const callee = this.functions.get(call.callee)?.symbol;
         if (callee === undefined) continue;
         if (
@@ -414,9 +416,9 @@ class DefinitionFacts implements IDefinitionFacts {
           continue;
         }
         this.start(BEFORE_MAIN, call.callee);
-        steps.push({ callee, unconditional: call.unconditional });
+        callees.set(call, callee);
       }
-      if (steps.length > 0) this.callers.push(steps);
+      if (callees.size > 0) this.callers.push({ flow: caller.body, callees });
     }
   }
 

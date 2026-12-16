@@ -1,6 +1,6 @@
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type IFunctionDefinitions from "./IFunctionDefinitions";
-import type IFrameworkStep from "./IFrameworkStep";
+import type IFrameworkBody from "./IFrameworkBody";
 import type TEntryReason from "./TEntryReason";
 import type ISyntaxNode from "../../../types/syntax/ISyntaxNode";
 import type IProgramMember from "../../../types/syntax/IProgramMember";
@@ -36,9 +36,9 @@ interface IDefinitionFacts {
   ): readonly ISyntaxNode[];
   /**
    * Each function of a framework the build compiles that calls the
-   * program's functions, as its calls of them in order
+   * program's functions, as the ways through it and the calls on them
    */
-  frameworkCallers(): readonly (readonly IFrameworkStep[])[];
+  frameworkCallers(): readonly IFrameworkBody[];
 }
 
 export default IDefinitionFacts;

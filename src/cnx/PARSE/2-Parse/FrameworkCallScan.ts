@@ -1,5 +1,6 @@
+import FrameworkBody from "./FrameworkBody";
+import FrameworkFlows from "./FrameworkFlows";
 import type ICompilationToken from "./types/ICompilationToken";
-import type IFrameworkCall from "./types/IFrameworkCall";
 import type IFrameworkCaller from "./types/IFrameworkCaller";
 import type IFrameworkCalls from "./types/IFrameworkCalls";
 
@@ -36,27 +37,6 @@ const NOT_READ = new Set(["template", "operator", "try", "="]);
 
 /** Before a declarator, what makes it no name at file scope */
 const QUALIFIED_BEFORE = new Set(["::", "~", ",", "(", ".", "->"]);
-
-/** Words after which a name is in an expression, not a declaration */
-const EXPRESSION_WORDS = new Set([
-  "return",
-  "else",
-  "do",
-  "throw",
-  "case",
-  "co_await",
-  "co_yield",
-  "co_return",
-  "sizeof",
-  "new",
-  "delete",
-]);
-
-/**
- * Before a name, what may make it a declaration or another function's name:
- * a type's `*`, `&`, `&&` or `>`, a qualifier, a destructor
- */
-const NOT_A_CALL_AFTER = new Set(["::", "~", ">", "*", "&", "&&", "]"]);
 
 /** Words a name follows in an expression, so a name and one of them in a row may be no declaration */
 const BEFORE_AN_OPERAND = new Set([
@@ -119,9 +99,6 @@ const GROUP_CLOSER: ReadonlyMap<string, string> = new Map([
   ["<", ">"],
 ]);
 
-/** What a statement of a body starts after */
-const STATEMENT_START_AFTER = new Set(["{", ";", "}"]);
-
 const CLOSER: ReadonlyMap<string, string> = new Map([
   ["(", ")"],
   ["[", "]"],
@@ -151,10 +128,19 @@ class FrameworkCallScan {
 
   private readonly unfollowed = new Set<string>();
 
+  /** Whether the compilation overloads `&&`, `||` or `,`, which then order nothing */
+  private readonly overloadsSequencing: boolean;
+
   private constructor(
     private readonly tokens: readonly ICompilationToken[],
     private readonly isCandidate: (name: string) => boolean,
-  ) {}
+  ) {
+    this.overloadsSequencing = tokens.some(
+      (token, index) =>
+        token.text === "operator" &&
+        ["&&", "|", ","].includes(tokens[index + 1]?.text ?? ""),
+    );
+  }
 
   /** What `tokens` call of each name `isCandidate` accepts */
   static of(
@@ -168,11 +154,9 @@ class FrameworkCallScan {
     const callers = scan.callers
       .map((caller) => ({
         ...caller,
-        calls: caller.calls.filter(
-          (call) => !scan.unitUnfollowed.has(call.callee),
-        ),
+        body: FrameworkFlows.without(caller.body, scan.unitUnfollowed),
       }))
-      .filter((caller) => caller.calls.length > 0);
+      .filter((caller) => FrameworkFlows.calls(caller.body).length > 0);
     const unfollowed = new Set([...scan.unfollowed, ...scan.unitUnfollowed]);
     return {
       callers,
@@ -375,11 +359,18 @@ class FrameworkCallScan {
 
   /** What nothing reads: every name it uses but a member is unfollowed */
   private unread(start: number, end: number): void {
+    for (const name of this.namesIn(start, end)) this.unitUnfollowed.add(name);
+  }
+
+  /** Each name of the program's functions from `start` to `end` that is no member */
+  private namesIn(start: number, end: number): string[] {
+    const names: string[] = [];
     for (let index = start; index < end; index++) {
       if (this.isNamed(index) && !this.isMember(index)) {
-        this.unitUnfollowed.add(this.text(index));
+        names.push(this.text(index));
       }
     }
+    return names;
   }
 
   /** A function defined at file scope, and the calls its body makes */
@@ -399,82 +390,27 @@ class FrameworkCallScan {
       if (index > nameIndex) shadowed.add(this.text(index));
       else this.unitUnfollowed.add(this.text(index));
     }
-    const calls = this.body(open, close, shadowed);
-    if (calls.length > 0) {
-      this.callers.push({ file: this.tokens[nameIndex].file, name, calls });
+    const body = FrameworkBody.read(
+      this.tokens,
+      open,
+      close,
+      (at) => this.closing(at),
+      (at) => this.isNamed(at) && !this.isMember(at),
+      shadowed,
+      this.overloadsSequencing,
+    );
+    // A body that is not read may call any name it uses, anywhere in it
+    const unread = body === null ? this.namesIn(open + 1, close) : [];
+    for (const used of [...shadowed, ...unread]) this.unfollowed.add(used);
+    if (body === null) return;
+    const calls = FrameworkFlows.without(body, shadowed);
+    if (FrameworkFlows.calls(calls).length > 0) {
+      this.callers.push({
+        file: this.tokens[nameIndex].file,
+        name,
+        body: calls,
+      });
     }
-  }
-
-  /**
-   * The calls a body makes, in order. A name the body also uses otherwise
-   * is unfollowed and none of its calls is read, and a body a `goto` runs
-   * through has none read at all.
-   */
-  private body(
-    open: number,
-    close: number,
-    shadowed: Set<string>,
-  ): IFrameworkCall[] {
-    const calls: IFrameworkCall[] = [];
-    let jumps = false;
-    // Braces, and parentheses and brackets, the name is inside of
-    let depth = 0;
-    let grouped = 0;
-    for (let index = open + 1; index < close; index++) {
-      const text = this.text(index);
-      if (text === "{") depth++;
-      else if (text === "}") depth--;
-      else if (text === "(" || text === "[") grouped++;
-      else if (text === ")" || text === "]") grouped--;
-      else if (text === "goto") jumps = true;
-      if (!this.isNamed(index) || this.isMember(index)) continue;
-      const call = this.callAt(index, depth + grouped);
-      if (call === null) shadowed.add(text);
-      else calls.push(call);
-    }
-    const unread = jumps ? calls.map((call) => call.callee) : [];
-    for (const name of [...shadowed, ...unread]) this.unfollowed.add(name);
-    return jumps ? [] : calls.filter((call) => !shadowed.has(call.callee));
-  }
-
-  /** The call the name at `index` makes, or null when it may be no call of a function at file scope */
-  private callAt(index: number, depth: number): IFrameworkCall | null {
-    const before = this.tokens[index - 1];
-    const declaring = before.name
-      ? !EXPRESSION_WORDS.has(before.text)
-      : NOT_A_CALL_AFTER.has(before.text);
-    if (declaring || this.text(index + 1) !== "(") return null;
-    const close = this.closing(index + 1);
-    return {
-      callee: this.text(index),
-      arguments: this.argumentCount(index + 1, close),
-      unconditional:
-        depth === 0 &&
-        STATEMENT_START_AFTER.has(before.text) &&
-        this.text(close + 1) === ";" &&
-        !this.mentionsIn(index + 2, close),
-    };
-  }
-
-  private mentionsIn(start: number, end: number): boolean {
-    for (let index = start; index < end; index++) {
-      if (this.isNamed(index)) return true;
-    }
-    return false;
-  }
-
-  /** How many arguments the parentheses from `open` to `close` pass */
-  private argumentCount(open: number, close: number): number {
-    if (close === open + 1) return 0;
-    let count = 1;
-    let depth = 0;
-    for (let index = open + 1; index < close; index++) {
-      const text = this.text(index);
-      if (CLOSER.has(text)) depth++;
-      else if (CLOSERS.has(text)) depth--;
-      else if (text === "," && depth === 0) count++;
-    }
-    return count;
   }
 }
 

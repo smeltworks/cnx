@@ -54,7 +54,9 @@ import type ICCallee from "./types/ICCallee";
 import type IDefinitionFacts from "./types/IDefinitionFacts";
 import type IDefinitionNeed from "./types/IDefinitionNeed";
 import type IFunctionUse from "./types/IFunctionUse";
-import type IFrameworkStep from "./types/IFrameworkStep";
+import type IFrameworkBody from "./types/IFrameworkBody";
+import FrameworkFlowWalk from "./helpers/FrameworkFlowWalk";
+import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type IDefinitionExit from "./types/IDefinitionExit";
 import type IDefinitionRead from "./types/IDefinitionRead";
 import type IFunctionDefinitions from "./types/IFunctionDefinitions";
@@ -678,8 +680,8 @@ class InitializationAnalyzer {
         );
       }
     }
-    for (const steps of this.facts.frameworkCallers()) {
-      reported.push(...this.unmetAlong(steps));
+    for (const body of this.facts.frameworkCallers()) {
+      reported.push(...this.unmetAlong(body));
     }
     // Each function and declaration above was walked: a handover no walk
     // checked would leave its function no entry point and its needs unread
@@ -1698,21 +1700,75 @@ class InitializationAnalyzer {
 
   /**
    * E0381 for each need of a call a framework's function makes, of a
-   * function this file defines, that the calls before it leave undefined.
-   * The walk starts where the program starts, and a call each way through
-   * the framework's function makes defines what its callee defines.
+   * function this file defines, that a way to the call may leave undefined.
+   * The walk starts where the program starts, and each call defines what
+   * its callee defines on the ways on from it.
    */
-  private unmetAlong(steps: readonly IFrameworkStep[]): IInitializationError[] {
+  private unmetAlong(body: IFrameworkBody): IInitializationError[] {
     this.begin("declared");
-    for (const step of steps) {
-      const facts = this.facts.of(step.callee);
-      if (facts === null) continue;
-      if (step.callee.sourceFile === this.context.sourceFile) {
+    FrameworkFlowWalk.run(body.flow, this.cloneState(), {
+      call: (call, state) => this.frameworkCall(body.callees.get(call), state),
+      join: (states) => {
+        this.joinStates(states);
+        return this.cloneState();
+      },
+      same: (a, b) => this.sameStates(a, b),
+    });
+    return this.errors;
+  }
+
+  /** The state after a framework's call of `callee`, none of the program's when undefined, from `state` */
+  private frameworkCall(
+    callee: IFunctionSymbol | undefined,
+    state: TState,
+  ): TState {
+    this.restoreState(state);
+    const facts = callee === undefined ? null : this.facts.of(callee);
+    if (callee !== undefined && facts !== null) {
+      if (callee.sourceFile === this.context.sourceFile) {
         this.reportUnmet(facts.needs);
       }
-      if (step.unconditional) this.applyExits(facts.exits, []);
+      this.applyExits(facts.exits, []);
     }
-    return this.errors;
+    return this.cloneState();
+  }
+
+  /** Each variable's state, as `state` holds it or the walk starts it */
+  private statesOf(states: readonly TState[]): Map<TInitKey, IVariableState[]> {
+    const keys = new Set(states.flatMap((state) => [...state.keys()]));
+    const held = new Map<TInitKey, IVariableState[]>();
+    for (const key of keys) {
+      const each = states.map(
+        (state) => state.get(key) ?? this.entryState(key),
+      );
+      if (each.every((one) => one !== undefined)) held.set(key, each);
+    }
+    return held;
+  }
+
+  /** Whether `a` and `b` leave the same parts undefined, and the same unknown */
+  private sameStates(a: TState, b: TState): boolean {
+    for (const pair of this.statesOf([a, b]).values()) {
+      InitializationAnalyzer.align(pair);
+      const [left, right] = pair;
+      if (
+        !InitializationAnalyzer.sameParts(
+          left.undefinedParts,
+          right.undefinedParts,
+        ) ||
+        !InitializationAnalyzer.sameParts(left.unknownParts, right.unknownParts)
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static sameParts(
+    a: ReadonlySet<string>,
+    b: ReadonlySet<string>,
+  ): boolean {
+    return a.size === b.size && [...a].every((part) => b.has(part));
   }
 
   /** E0381 for each need of a variable the walk so far leaves undefined */

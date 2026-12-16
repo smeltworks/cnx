@@ -133,5 +133,20 @@
     "directory": ".",
     "command": "c++ -I core -c core/logical-or.cpp",
     "file": "core/logical-or.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/jump-past.cpp",
+    "file": "core/jump-past.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/argument.cpp",
+    "file": "core/argument.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/condition.cpp",
+    "file": "core/condition.cpp"
   }
 ]

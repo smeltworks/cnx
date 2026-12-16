@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type ICompileSource from "../../1-Discover/types/ICompileSource";
 import FrameworkCalls from "../FrameworkCalls";
+import FrameworkFlows from "../FrameworkFlows";
 import type IHeaderPreprocessor from "../preprocessor/types/IHeaderPreprocessor";
 import type IHeaderServices from "../types/IHeaderServices";
 
@@ -98,9 +99,9 @@ describe("FrameworkCalls.read", () => {
       host.services,
     );
 
-    expect(calls.callers[0].calls.map((call) => call.callee)).toEqual([
-      "Broom__finish",
-    ]);
+    expect(
+      FrameworkFlows.calls(calls.callers[0].body).map((call) => call.callee),
+    ).toEqual(["Broom__finish"]);
   });
 
   it("merges what every file unfollows, each name once, in order", async () => {

@@ -6,7 +6,7 @@
 - `tests/adr-015/framework-main/arity-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/conditional-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/header-static-error.test.cnx`: E0381
-- `tests/adr-015/framework-main/jump-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/jump-past-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/local-shadow-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/macro-value-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/member-call-error.test.cnx`: E0381
