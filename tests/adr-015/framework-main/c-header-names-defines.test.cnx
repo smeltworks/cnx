@@ -1,21 +1,21 @@
 // test-transpile-only
 // test-adr: 015
-// core/clock.c, a C file, includes <time.h> and <sys/stat.h>, which declare
-// C's own time() and stat(), and calls wind(), which calls time() and
+// core/clock.c, a C file, includes core/tock.h and <sys/stat.h>, which
+// declare tock() and stat(), and calls wind(), which calls tock() and
 // stat(). In C a declaration with parentheses declares a function, and the
 // tag in `struct stat` names no function, so neither header uses the
-// program's time() or stat(). core/clock.cpp, a C++ file, includes <ctime>,
-// which names time() in `using ::time;`, as a member of struct timex, and in
-// a declaration noexcept proves a function's: none of them uses the
-// program's time() either. Each runs only after wind() defines what it
-// reads.
+// program's tock() or stat(). core/clock.cpp, a C++ file, includes
+// core/tock.hpp, which names tock() as C++'s <ctime> names its time(): in
+// `using ::tock;`, as a data member of struct dial, and in a declaration
+// noexcept proves a function's. None of them uses the program's tock()
+// either. Each runs only after wind() defines what it reads.
 // The database describes a host build, and the harness compiles a fixture
 // without it, so the fixture is pinned to the host and checked by its
 // transpile.
 #pragma target host
 mut u32 ticks;
 
-void time() {
+void tock() {
     ticks +<- 1;
 }
 
@@ -25,6 +25,6 @@ void stat() {
 
 void wind() {
     ticks <- 0;
-    time();
+    tock();
     stat();
 }

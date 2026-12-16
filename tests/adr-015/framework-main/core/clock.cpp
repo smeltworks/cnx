@@ -1,5 +1,5 @@
-// C++ names C's clock functions again in the header it includes
-#include <ctime>
+// C++ names the program's tock() again in the header it includes
+#include "tock.hpp"
 
 void wind(void);
 

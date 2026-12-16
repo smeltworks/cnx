@@ -1,5 +1,5 @@
-// C names its own clock functions in the headers it includes
-#include <time.h>
+// C names the program's clock functions in the headers it includes
+#include "tock.h"
 #include <sys/stat.h>
 
 void wind(void);

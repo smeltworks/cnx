@@ -16,7 +16,7 @@ extern "C" {
 extern uint32_t ticks;
 
 /* Function prototypes */
-void time(void);
+void tock(void);
 void stat(void);
 void wind(void);
 
