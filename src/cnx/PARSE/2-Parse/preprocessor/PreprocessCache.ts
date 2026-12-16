@@ -57,7 +57,10 @@ class PreprocessCache {
   /** The entries this run found changed, which no merge brings back */
   private readonly forgotten = new Set<string>();
   private dirty: boolean;
-  /** Whether each `absent` path exists, asked once a run */
+  /**
+   * Whether each `absent` path exists, asked once a run: `flush` ends the
+   * run, and a long-lived host's next run asks again
+   */
   private readonly exists = new Map<string, boolean>();
 
   constructor(projectRoot: string, fs: IFileSystem) {
@@ -117,6 +120,7 @@ class PreprocessCache {
    * the cache's lifetime, passes 3.1's writer in.
    */
   flush(writer: ICacheWriter): void {
+    this.exists.clear();
     if (!this.dirty) return;
     const generation = this.mergeIndexOnDisk() + 1;
     const kept: Record<string, number> = {};

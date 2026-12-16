@@ -1,6 +1,7 @@
 import {
   utimesSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -136,6 +137,19 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
     const warm = new PreprocessCache(root, fs);
     expect(warm.lookup("A")?.stdout).toBe("int from_a;");
     expect(warm.lookup("B")?.stdout).toBe("int from_b;");
+  });
+
+  // A long-lived run (an editor's) holds one cache across its runs
+  it("misses, in a later run of the same cache, once a file is added ahead", () => {
+    const cache = new PreprocessCache(root, fs);
+    cache.record("A", entry("int a;"));
+    cache.flush(writer);
+    expect(cache.lookup("A")?.stdout).toBe("int a;");
+    cache.flush(writer);
+    mkdirSync(join(root, "earlier"));
+    writeFileSync(join(root, "earlier", "a.h"), "int earlier;\n");
+
+    expect(cache.lookup("A")).toBeNull();
   });
 
   it("misses an entry whose file is gone, and forgets it", () => {
