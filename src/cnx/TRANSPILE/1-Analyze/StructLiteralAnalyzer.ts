@@ -212,19 +212,23 @@ class StructLiteralCheck {
     return true;
   }
 
-  /** E0964: each field once, reported where it is written again */
+  /**
+   * E0964: each field once, reported where it is written again, naming
+   * where it was written first
+   */
   private checkWrittenOnce(fields: readonly IFieldInitializerSyntax[]): void {
-    const written = new Set<string>();
+    const first = new Map<string, IFieldInitializerSyntax>();
     for (const field of fields) {
-      if (!written.has(field.name)) {
-        written.add(field.name);
+      const earlier = first.get(field.name);
+      if (earlier === undefined) {
+        first.set(field.name, field);
         continue;
       }
       this.found.push({
         code: "E0964",
         span: field.span,
         aboutItsPosition: true,
-        message: `Field '${field.name}' is written twice in one initializer`,
+        message: `Field '${field.name}' is written twice in one initializer: first at ${earlier.span.line}:${earlier.span.column}, again here`,
         helpText:
           "Write each field once. C keeps the last value and discards the first, which MISRA C:2012 Rule 9.4 forbids.",
       });

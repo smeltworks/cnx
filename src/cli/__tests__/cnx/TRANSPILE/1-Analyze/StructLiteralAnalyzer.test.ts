@@ -281,16 +281,16 @@ describe("StructLiteralAnalyzer (E0964)", () => {
     expect(found(line)).toEqual([]);
   });
 
-  it("reports the second write of a field, once per repeat", () => {
+  it("reports the second write of a field, once per repeat, naming the first", () => {
     expect(found("Point p <- { x: 1, y: 2, x: 3, x: 4 };")).toEqual([
-      "E0964 4:29 Field 'x' is written twice in one initializer",
-      "E0964 4:35 Field 'x' is written twice in one initializer",
+      "E0964 4:29 Field 'x' is written twice in one initializer: first at 4:17, again here",
+      "E0964 4:35 Field 'x' is written twice in one initializer: first at 4:17, again here",
     ]);
   });
 
   it("reports a nested initializer's repeat", () => {
     expect(found("Box b <- { corner: { y: 1, y: 2 }, x: 3 };")).toEqual([
-      "E0964 4:31 Field 'y' is written twice in one initializer",
+      "E0964 4:31 Field 'y' is written twice in one initializer: first at 4:25, again here",
     ]);
   });
 
@@ -300,7 +300,9 @@ describe("StructLiteralAnalyzer (E0964)", () => {
         "Pair p <- { a: 1, a: 2 };",
         header("typedef struct { int a; int b; } Pair;"),
       ),
-    ).toEqual(["E0964 4:22 Field 'a' is written twice in one initializer"]);
+    ).toEqual([
+      "E0964 4:22 Field 'a' is written twice in one initializer: first at 4:16, again here",
+    ]);
   });
 
   it("asks it where nothing types the initializer", () => {
