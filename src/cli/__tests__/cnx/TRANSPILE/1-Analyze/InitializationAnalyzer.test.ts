@@ -2378,6 +2378,19 @@ void main() {
         [["E0381", "ticks", 3]],
       ],
       [
+        // ADR-015: `main` is an entry point by its name, though called
+        "main is an entry point, though another function calls it",
+        `mut u32 ticks;
+void boot() {
+  ticks <- 0;
+  main();
+}
+void main() {
+  ticks +<- 1;
+}`,
+        [["E0381", "ticks", 7]],
+      ],
+      [
         "control: the same pair, started from main",
         `mut u32 ticks;
 void ping() {
