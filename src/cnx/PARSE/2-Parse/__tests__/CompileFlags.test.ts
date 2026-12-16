@@ -8,6 +8,7 @@ function command(...args: string[]) {
     file: "/work/main.c",
     directory: "/work",
     arguments: ["gcc", ...args, "main.c"],
+    line: 1,
   };
 }
 
@@ -175,6 +176,7 @@ describe("CompileFlags.preprocessing", () => {
         file: "/work/main.c",
         directory: "/work",
         arguments: ["gcc", "main.c", "-include"],
+        line: 1,
       }),
     ).toBeNull();
   });

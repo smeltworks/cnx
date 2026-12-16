@@ -3,7 +3,12 @@ import CompileLanguage from "../CompileLanguage";
 
 /** An entry compiling `file` with `args` after the compiler */
 function entry(file: string, ...args: string[]) {
-  return { file, directory: "/p", arguments: ["cc", ...args, "-c", file] };
+  return {
+    file,
+    directory: "/p",
+    arguments: ["cc", ...args, "-c", file],
+    line: 1,
+  };
 }
 
 describe("CompileLanguage", () => {
@@ -32,7 +37,7 @@ describe("CompileLanguage", () => {
     ["-x c-header", entry("/p/a.h", "-x", "c-header"), "gcc", true],
     [
       "-x with nothing after it",
-      { file: "/p/a.c", directory: "/p", arguments: ["gcc", "-x"] },
+      { file: "/p/a.c", directory: "/p", arguments: ["gcc", "-x"], line: 1 },
       "gcc",
       false,
     ],

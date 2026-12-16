@@ -140,6 +140,14 @@ class ConfigLoader {
     if (config.headerOut) {
       config.headerOut = ConfigLoader.anchor(config.headerOut, configDir);
     }
+    // ADR-010: a value that is not a path is E0973's, reported where the run
+    // reads it, so it is left as written
+    if (typeof config.compileCommands === "string" && config.compileCommands) {
+      config.compileCommandsPath = ConfigLoader.anchor(
+        config.compileCommands,
+        configDir,
+      );
+    }
     if (config.include) {
       // Empty entries are filtered rather than anchored: `resolve(configDir, "")`
       // is `configDir`, so anchoring one would silently put the whole project

@@ -188,6 +188,12 @@ above it is never read, so a `~/.cnxrc` does not reach a project with a `.git` o
 its own. The options are listed by `--help` and described in
 [PlatformIO integration](docs/platformio-integration.md#project-configuration-cnxconfigjson).
 
+cnx reads the build's `compile_commands.json` at the project root. A build that
+writes it elsewhere, as CMake and ESP-IDF do in `build/`, names it in the config
+as a path from the project root: `"compileCommands": "build/compile_commands.json"`.
+A database cnx cannot read whole, or one the config names that is not there,
+stops the run (E0973, ADR-010).
+
 ## Incremental Adoption
 
 cnx supports gradual migration from existing C/C++ codebases. Convert files one at a time, starting with leaf modules:

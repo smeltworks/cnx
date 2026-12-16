@@ -22,17 +22,13 @@
  * driver never lends it its flag.
  */
 import { basename, dirname, resolve, isAbsolute } from "node:path";
+import CompileCommandsShape from "./CompileCommandsShape";
+import JsonPositions from "./JsonPositions";
 import ICompileCommandsResult from "./types/ICompileCommandsResult";
+import type ICompileCommandsEntry from "./types/ICompileCommandsEntry";
+import type TCompileDatabase from "./types/TCompileDatabase";
 import type ICompileCommand from "../types/ICompileCommand";
 import IFileSystem from "../../../types/IFileSystem";
-
-/** One compile_commands.json entry (clang spec: `command` OR `arguments`). */
-interface ICompileCommandsEntry {
-  directory?: string;
-  file?: string;
-  command?: string;
-  arguments?: string[];
-}
 
 /** Mutable state threaded through the POSIX word-splitter. */
 interface ITokenizerState {
@@ -78,21 +74,26 @@ class CompileCommandsReader {
   ];
 
   /**
-   * Read and parse a `compile_commands.json` from disk. Returns null if the file
-   * is missing or malformed, so callers can fall back to configured includes
-   * rather than fail — a missing compile database is a normal, non-fatal state.
+   * Read a `compile_commands.json` from disk. A database that is not there
+   * is a normal state, the run's own search paths alone; one that is there
+   * and cannot be used stops the run (ADR-010, E0973), since a file it
+   * lists may call the program's functions.
    */
-  static load(path: string, fs: IFileSystem): ICompileCommandsResult | null {
+  static load(path: string, fs: IFileSystem): TCompileDatabase {
+    if (!fs.exists(path)) return { kind: "absent" };
+    let text: string;
     try {
-      return CompileCommandsReader.parse(fs.readFile(path), dirname(path));
+      text = fs.readFile(path);
     } catch {
-      return null;
+      return { kind: "unusable", line: 1, column: 0, what: "it cannot be read" };
     }
+    return CompileCommandsReader.read(text, dirname(path));
   }
 
   /**
-   * Parse a `compile_commands.json` string into the compiler's include search
-   * path, defines, and compiler binary (combined across all entries).
+   * A `compile_commands.json` text: where it goes wrong, or the compiler's
+   * include search path, defines, and compiler binary (combined across all
+   * entries) and each entry, with the line it starts on.
    *
    * `databaseDirectory` is where the database is. An entry's `directory` is
    * the compilation's working directory, and its relative paths are relative
@@ -100,8 +101,61 @@ class CompileCommandsReader {
    * left out, is taken as relative to the database rather than to wherever
    * cnx happens to run.
    */
-  static parse(
-    jsonContent: string,
+  static read(jsonContent: string, databaseDirectory: string): TCompileDatabase {
+    const positions = JsonPositions.of(jsonContent);
+    if (positions.kind === "fault") {
+      return CompileCommandsReader.unusable(
+        jsonContent,
+        positions.offset,
+        positions.what,
+      );
+    }
+    if (positions.elements === null) {
+      return CompileCommandsReader.unusable(
+        jsonContent,
+        jsonContent.search(/\S/),
+        "its value is not a list of entries",
+      );
+    }
+    const values: unknown = JSON.parse(jsonContent);
+    const entries: ICompileCommandsEntry[] = [];
+    for (const [index, offset] of positions.elements.entries()) {
+      const line = JsonPositions.lineAndColumn(jsonContent, offset).line;
+      const entry = CompileCommandsShape.entryOf(
+        Array.isArray(values) ? values[index] : undefined,
+        line,
+      );
+      if (typeof entry === "string") {
+        return CompileCommandsReader.unusable(
+          jsonContent,
+          offset,
+          `entry ${index + 1} ${entry}`,
+        );
+      }
+      entries.push(entry);
+    }
+    return {
+      kind: "read",
+      result: CompileCommandsReader.ofEntries(entries, databaseDirectory),
+    };
+  }
+
+  /** E0973's position and reason, at `offset` in `text` */
+  private static unusable(
+    text: string,
+    offset: number,
+    what: string,
+  ): TCompileDatabase {
+    return {
+      kind: "unusable",
+      ...JsonPositions.lineAndColumn(text, Math.max(offset, 0)),
+      what,
+    };
+  }
+
+  /** What `entries`, each of whose shape is checked, say of the build */
+  private static ofEntries(
+    entries: readonly ICompileCommandsEntry[],
     databaseDirectory: string,
   ): ICompileCommandsResult {
     const accumulator: ICompileCommandsAccumulator = {
@@ -112,11 +166,11 @@ class CompileCommandsReader {
       charFlagByDriver: new Map<string, string>(),
     };
 
-    const entries = JSON.parse(jsonContent) as ICompileCommandsEntry[];
     const commands = entries.map((entry) => ({
       args: CompileCommandsReader.entryArgs(entry),
       directory: resolve(databaseDirectory, entry.directory ?? ""),
       file: entry.file,
+      line: entry.line,
     }));
     const listed: ICompileCommand[] = [];
     const spelled = CompileCommandsReader.driverPaths(
@@ -130,11 +184,12 @@ class CompileCommandsReader {
       if (accumulator.compiler === null && args.length > 0) {
         accumulator.compiler = args[0]; // argv[0] is the compiler binary
       }
-      if (command.file !== undefined && args.length > 0) {
+      if (args.length > 0) {
         listed.push({
           file: resolve(command.directory, command.file),
           directory: command.directory,
           arguments: args,
+          line: command.line,
         });
       }
       CompileCommandsReader.processArgs(accumulator, args, command.directory);
@@ -183,12 +238,11 @@ class CompileCommandsReader {
 
   /**
    * Resolve one entry's argv: explicit `arguments` if present, else the
-   * word-split `command` string, else none. `arguments` is used when truthy so a
-   * present-but-empty `[]` is kept (an entry with no compile args) — matching the
-   * clang spec's `command`-OR-`arguments` shape.
+   * word-split `command` string. `CompileCommandsShape` has checked that one
+   * of them names a compiler.
    */
   private static entryArgs(entry: ICompileCommandsEntry): string[] {
-    if (entry.arguments) return entry.arguments;
+    if (entry.arguments) return [...entry.arguments];
     return entry.command ? CompileCommandsReader.tokenize(entry.command) : [];
   }
 

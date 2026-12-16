@@ -1,0 +1,11 @@
+// test-error
+// test-adr: 010
+// This project's cnx.config.json names its compile database in build/,
+// which holds none. A database the config names is the one the run reads,
+// so a missing one stops the run at the line that names it (E0973), rather
+// than leaving the run to read none.
+#pragma target host
+
+i32 main() {
+    return 0;
+}

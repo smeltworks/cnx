@@ -4,6 +4,7 @@
  * and dispatching to appropriate commands
  */
 
+import type IConfiguredDatabase from "../cnx/types/IConfiguredDatabase";
 import { dirname, resolve } from "node:path";
 import NodeFileSystem from "../cnx/PARSE/1-Discover/NodeFileSystem";
 import ArgParser from "./ArgParser";
@@ -109,6 +110,25 @@ class Cli {
   }
 
   /**
+   * ADR-010: the compile database the config file names, made absolute by
+   * `ConfigLoader`, or undefined when it names none
+   */
+  private static configuredDatabase(
+    fileConfig: IFileConfig,
+  ): IConfiguredDatabase | undefined {
+    const written = fileConfig.compileCommands;
+    if (written === undefined || fileConfig._path === undefined) {
+      return undefined;
+    }
+    const isPath = typeof written === "string" && written !== "";
+    return {
+      path: isPath ? (fileConfig.compileCommandsPath ?? null) : null,
+      written: JSON.stringify(written),
+      namedIn: fileConfig._path,
+    };
+  }
+
+  /**
    * Merge CLI arguments with file configuration
    * CLI flags take precedence over config file values
    */
@@ -130,6 +150,7 @@ class Cli {
       parseOnly: args.parseOnly,
       headerOutDir: args.headerOutDir ?? fileConfig.headerOut,
       target: args.target ?? fileConfig.target,
+      compileCommands: Cli.configuredDatabase(fileConfig),
       pioEnv: args.pioEnv,
       debugMode: args.debugMode || fileConfig.debugMode,
     };

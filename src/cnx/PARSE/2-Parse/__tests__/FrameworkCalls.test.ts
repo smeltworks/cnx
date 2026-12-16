@@ -18,6 +18,7 @@ function source(name: string, text = "", ...flags: string[]): ICompileSource {
     file: `/work/${name}.cpp`,
     directory: "/work",
     arguments: ["c++", ...flags, "-c", `${name}.cpp`],
+    line: 1,
     text,
     driver: "c++",
   };

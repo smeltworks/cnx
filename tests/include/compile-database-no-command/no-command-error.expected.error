@@ -1,0 +1,2 @@
+tests/include/compile-database-no-command/compile_commands.json:7:2 error[E0973]: this compile database cannot be used: entry 2 has no 'command' or 'arguments' naming its compiler
+       help: cnx reads every file a compile database lists, so a database it cannot read whole stops the run (ADR-010). Correct it here, or have the build write it again.

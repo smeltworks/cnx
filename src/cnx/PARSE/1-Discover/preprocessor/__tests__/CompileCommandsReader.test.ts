@@ -15,8 +15,26 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import CompileCommandsReader from "../CompileCommandsReader";
 import NodeFileSystem from "../../NodeFileSystem";
+import type ICompileCommandsResult from "../types/ICompileCommandsResult";
+import type TCompileDatabase from "../types/TCompileDatabase";
 
-describe("CompileCommandsReader.parse", () => {
+/** What a usable database `json` says of the build */
+function parsed(json: string, directory: string): ICompileCommandsResult {
+  const read = CompileCommandsReader.read(json, directory);
+  if (read.kind !== "read") {
+    expect.unreachable(`a usable database, not ${JSON.stringify(read)}`);
+  }
+  return read.result;
+}
+
+/** Why `json` is not used, and where */
+function refusal(json: string): Exclude<TCompileDatabase, { kind: "read" }> {
+  const read = CompileCommandsReader.read(json, "/db");
+  if (read.kind === "read") expect.unreachable("an unusable database");
+  return read;
+}
+
+describe("CompileCommandsReader.read", () => {
   it("extracts include paths from -I arguments, resolving relative to the entry directory", () => {
     const db = JSON.stringify([
       {
@@ -32,7 +50,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db, "/db");
+    const result = parsed(db, "/db");
 
     // Absolute -I kept verbatim.
     expect(result.includePaths).toContain("/abs/include");
@@ -58,7 +76,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db, "/db");
+    const result = parsed(db, "/db");
 
     expect(result.includePaths).toContain("/project/sep/include"); // -I <path>
     expect(result.includePaths).toContain("/opt/toolchain/include"); // -isystem <path>
@@ -82,7 +100,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db, "/db");
+    const result = parsed(db, "/db");
 
     expect(result.defines.ARDUINO).toBe("10812"); // -DKEY=VAL
     expect(result.defines.CORE_DEBUG_LEVEL).toBe(true); // bare -DKEY
@@ -106,7 +124,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db, "/db");
+    const result = parsed(db, "/db");
 
     expect(result.compiler).toBe("xtensa-esp32s3-elf-g++"); // argv[0]
     expect(result.includePaths).toContain("/project/include"); // -Iinclude, rel
@@ -127,7 +145,7 @@ describe("CompileCommandsReader.parse", () => {
     const command = String.raw`cc -DA="x\\y" -DB="p\$q" -DD="lit\z" -DE=v\ w -c f.c`;
     const db = JSON.stringify([{ directory: "/p", file: "/p/f.c", command }]);
 
-    const result = CompileCommandsReader.parse(db, "/db");
+    const result = parsed(db, "/db");
 
     expect(result.defines.A).toBe("x\\y"); // "\\" -> one literal backslash
     expect(result.defines.B).toBe("p\\$q"); // "\$" -> backslash kept
@@ -143,8 +161,8 @@ describe("CompileCommandsReader.parse", () => {
       { directory: "/p", file: "a.c", arguments: ["cc", "-D"] },
     ]);
 
-    expect(CompileCommandsReader.parse(dbI, "/db").includePaths).toEqual([]);
-    expect(CompileCommandsReader.parse(dbD, "/db").defines).toEqual({});
+    expect(parsed(dbI, "/db").includePaths).toEqual([]);
+    expect(parsed(dbD, "/db").defines).toEqual({});
   });
 
   it("drops a trailing backslash without crashing", () => {
@@ -152,21 +170,21 @@ describe("CompileCommandsReader.parse", () => {
       { directory: "/p", file: "/p/f.c", command: "cc -DA=1 -c f.c\\" },
     ]);
 
-    const result = CompileCommandsReader.parse(db, "/db");
+    const result = parsed(db, "/db");
 
     expect(result.defines.A).toBe("1");
     expect(result.compiler).toBe("cc");
   });
 
-  it("tolerates an entry with neither command nor arguments", () => {
+  it("refuses an entry with neither command nor arguments", () => {
     const db = JSON.stringify([{ directory: "/p", file: "/p/a.c" }]);
 
-    const result = CompileCommandsReader.parse(db, "/db");
-
-    expect(result.includePaths).toEqual([]);
-    expect(result.defines).toEqual({});
-    expect(result.compiler).toBeNull();
-    expect(result.charFlag).toBeNull();
+    expect(refusal(db)).toEqual({
+      kind: "unusable",
+      line: 1,
+      column: 1,
+      what: "entry 1 has no 'command' or 'arguments' naming its compiler",
+    });
   });
 
   // #1542 ruling 10: the probe of a configured compiler measures
@@ -187,7 +205,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    expect(CompileCommandsReader.parse(db, "/db").charFlag).toBe(
+    expect(parsed(db, "/db").charFlag).toBe(
       "-funsigned-char",
     );
   });
@@ -201,7 +219,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    expect(CompileCommandsReader.parse(db, "/db").charFlag).toBe(
+    expect(parsed(db, "/db").charFlag).toBe(
       "-fsigned-char",
     );
   });
@@ -226,7 +244,7 @@ describe("CompileCommandsReader.parse", () => {
     ]);
 
     // Last entry wins: -fno-signed-char selects unsigned.
-    expect(CompileCommandsReader.parse(db, "/db").charFlag).toBe(
+    expect(parsed(db, "/db").charFlag).toBe(
       "-funsigned-char",
     );
     // And the first entry alone selects signed.
@@ -237,7 +255,7 @@ describe("CompileCommandsReader.parse", () => {
         command: "gcc -fno-unsigned-char -c a.c",
       },
     ]);
-    expect(CompileCommandsReader.parse(one, "/db").charFlag).toBe(
+    expect(parsed(one, "/db").charFlag).toBe(
       "-fsigned-char",
     );
   });
@@ -251,7 +269,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    expect(CompileCommandsReader.parse(db, "/db").charFlag).toBe(
+    expect(parsed(db, "/db").charFlag).toBe(
       "-fsigned-char",
     );
   });
@@ -271,7 +289,7 @@ describe("CompileCommandsReader.parse", () => {
       { directory: "/p", file: "/p/main.cpp", command: `${path} -c main.cpp` },
     ]);
 
-    const result = CompileCommandsReader.parse(db, "/db");
+    const result = parsed(db, "/db");
     expect(result.compiler).toBe(path);
     // The bare-named command's flag is the path's: one driver, two spellings
     expect(result.charFlag).toBe("-funsigned-char");
@@ -292,7 +310,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    expect(CompileCommandsReader.parse(db, "/db").compiler).toBe(
+    expect(parsed(db, "/db").compiler).toBe(
       "arm-none-eabi-gcc",
     );
   });
@@ -316,7 +334,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db, "/db");
+    const result = parsed(db, "/db");
     expect(result.compiler).toBe("gcc"); // the first entry with args wins
     // gcc's own command set unsigned; g++'s opposite flag is no answer for it.
     expect(result.charFlag).toBe("-funsigned-char");
@@ -336,7 +354,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const flipped = CompileCommandsReader.parse(reversed, "/db");
+    const flipped = parsed(reversed, "/db");
     expect(flipped.compiler).toBe("g++");
     expect(flipped.charFlag).toBe("-fsigned-char");
   });
@@ -362,34 +380,42 @@ describe("CompileCommandsReader.load", () => {
         NodeFileSystem.instance,
       );
 
-      expect(result).not.toBeNull();
-      expect(result?.includePaths).toContain("/x/inc");
-      expect(result?.defines.FOO).toBe("1");
-      expect(result?.compiler).toBe("g++");
+      if (result.kind !== "read") expect.unreachable("a read database");
+      expect(result.result.includePaths).toContain("/x/inc");
+      expect(result.result.defines.FOO).toBe("1");
+      expect(result.result.compiler).toBe("g++");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it("returns null for a missing file (caller falls back to config)", () => {
+  it("is absent for a missing file (the run's own search paths alone)", () => {
     expect(
       CompileCommandsReader.load(
         "/no/such/dir/compile_commands.json",
         NodeFileSystem.instance,
       ),
-    ).toBeNull();
+    ).toEqual({ kind: "absent" });
   });
 
-  it("returns null for malformed JSON rather than throwing", () => {
+  it("is unusable, where it goes wrong, for malformed JSON", () => {
     const dir = mkdtempSync(join(tmpdir(), "cnx-cc-"));
     try {
-      writeFileSync(join(dir, "compile_commands.json"), "{ not valid json ");
+      writeFileSync(
+        join(dir, "compile_commands.json"),
+        '[\n  { "file": "a.c", "command": "cc -c a.c" },\n]\n',
+      );
       expect(
         CompileCommandsReader.load(
           join(dir, "compile_commands.json"),
           NodeFileSystem.instance,
         ),
-      ).toBeNull();
+      ).toEqual({
+        kind: "unusable",
+        line: 2,
+        column: 43,
+        what: "a trailing comma before ']'",
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -398,7 +424,7 @@ describe("CompileCommandsReader.load", () => {
 
 describe("CompileCommandsReader: an entry's directory", () => {
   const includesOf = (directory: string | undefined): string[] =>
-    CompileCommandsReader.parse(
+    parsed(
       JSON.stringify([
         {
           ...(directory === undefined ? {} : { directory }),
@@ -437,8 +463,11 @@ describe("CompileCommandsReader: an entry's directory", () => {
         ]),
       );
       expect(
-        CompileCommandsReader.load(path, NodeFileSystem.instance)?.includePaths,
-      ).toEqual([join(dir, "core")]);
+        CompileCommandsReader.load(path, NodeFileSystem.instance),
+      ).toMatchObject({
+        kind: "read",
+        result: { includePaths: [join(dir, "core")] },
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -460,16 +489,18 @@ describe("CompileCommandsReader: each file the build compiles", () => {
       },
     ]);
 
-    expect(CompileCommandsReader.parse(db, "/project").commands).toEqual([
+    expect(parsed(db, "/project").commands).toEqual([
       {
         file: "/project/core/main.cpp",
         directory: "/project/build",
         arguments: ["c++", "-I", "core", "-c", "../core/main.cpp"],
+        line: 1,
       },
       {
         file: "/abs/task.c",
         directory: "/abs",
         arguments: ["cc", "-c", "task.c"],
+        line: 1,
       },
     ]);
   });
@@ -484,7 +515,7 @@ describe("CompileCommandsReader: each file the build compiles", () => {
       { directory: "/p", file: "b.c", arguments: ["gcc", "-c", "b.c"] },
     ]);
 
-    const commands = CompileCommandsReader.parse(db, "/p").commands;
+    const commands = parsed(db, "/p").commands;
 
     expect(commands.map((command) => command.arguments[0])).toEqual([
       "/opt/bin/gcc",
@@ -492,13 +523,67 @@ describe("CompileCommandsReader: each file the build compiles", () => {
     ]);
   });
 
-  it("keeps no entry that names no file, or no command", () => {
-    const db = JSON.stringify([
+  it.each([
+    [
+      "no file",
       { directory: "/p", arguments: ["gcc", "-c", "a.c"] },
+      "has no 'file'",
+    ],
+    ["an empty file", { file: "", command: "gcc -c a.c" }, "has no 'file'"],
+    [
+      "no command",
       { directory: "/p", file: "b.c" },
-      { directory: "/p", file: "c.c", arguments: [] },
+      "has no 'command' or 'arguments' naming its compiler",
+    ],
+    [
+      "empty arguments and no command",
+      { file: "c.c", arguments: [] },
+      "has no 'command' or 'arguments' naming its compiler",
+    ],
+    [
+      "a blank command",
+      { file: "c.c", command: "  " },
+      "has no 'command' or 'arguments' naming its compiler",
+    ],
+    [
+      "arguments that are not strings",
+      { file: "c.c", arguments: ["gcc", 3] },
+      "has 'arguments' that are not a list of strings",
+    ],
+    [
+      "a command that is not a string",
+      { file: "c.c", command: ["gcc"] },
+      "has a 'command' that is not a string",
+    ],
+    [
+      "a directory that is not a string",
+      { file: "c.c", directory: 7, command: "gcc -c c.c" },
+      "has a 'directory' that is not a string",
+    ],
+    ["an entry that is not an object", "gcc -c c.c", "is not an object"],
+  ])("refuses an entry with %s, at its line", (_what, entry, reason) => {
+    const good = { directory: "/p", file: "a.c", command: "gcc -c a.c" };
+    const db = JSON.stringify([good, entry], null, 2);
+
+    expect(refusal(db)).toEqual({
+      kind: "unusable",
+      // `[`, then the first entry's five lines: the second starts on the seventh
+      line: 7,
+      column: 2,
+      what: `entry 2 ${reason}`,
+    });
+  });
+
+  it("uses arguments over a command, as clang does, when both are given", () => {
+    const db = JSON.stringify([
+      { file: "a.c", arguments: ["gcc", "-DA", "-c", "a.c"], command: "x" },
     ]);
 
-    expect(CompileCommandsReader.parse(db, "/p").commands).toEqual([]);
+    expect(parsed(db, "/p").commands[0].arguments).toEqual([
+      "gcc",
+      "-DA",
+      "-c",
+      "a.c",
+    ]);
   });
 });

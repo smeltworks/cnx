@@ -74,9 +74,9 @@ import IncludeGuards from "../cnx/TRANSPILE/3-Render/headers/IncludeGuards";
  * `headerOutDir`: unset is `outDir`, while `""` is the cwd (#2104).
  */
 type TRunConfig = Required<
-  Omit<ITranspilerConfig, "cppRequired" | "headerOutDir">
+  Omit<ITranspilerConfig, "cppRequired" | "headerOutDir" | "compileCommands">
 > &
-  Pick<ITranspilerConfig, "cppRequired" | "headerOutDir">;
+  Pick<ITranspilerConfig, "cppRequired" | "headerOutDir" | "compileCommands">;
 
 /**
  * Unified transpiler
@@ -144,6 +144,7 @@ class Transpiler {
       includeDirs: config.includeDirs ?? [],
       outDir: config.outDir,
       headerOutDir: config.headerOutDir,
+      compileCommands: config.compileCommands,
       defines: config.defines ?? {},
       cppRequired: config.cppRequired,
       parseOnly: config.parseOnly ?? false,

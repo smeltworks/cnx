@@ -195,6 +195,35 @@ describe("ConfigLoader", () => {
       expect(config.headerOut).toBe(join(tempDir, "include"));
     });
     describe("path anchoring (issue #1547)", () => {
+      it("resolves compileCommands against the project root, keeping what it says (ADR-010)", () => {
+        mkdirSync(join(tempDir, "src"), { recursive: true });
+        writeFileSync(
+          join(tempDir, "cnx.config.json"),
+          JSON.stringify({ compileCommands: "build/compile_commands.json" }),
+        );
+
+        const config = ConfigLoader.load(join(tempDir, "src"));
+
+        expect(config.compileCommandsPath).toBe(
+          join(tempDir, "build", "compile_commands.json"),
+        );
+        expect(config.compileCommands).toBe("build/compile_commands.json");
+      });
+
+      it.each([[""], [7], [["build/compile_commands.json"]]])(
+        "anchors no compileCommands that is not a path: %j",
+        (written) => {
+          writeFileSync(
+            join(tempDir, "cnx.config.json"),
+            JSON.stringify({ compileCommands: written }),
+          );
+
+          expect(
+            ConfigLoader.load(tempDir).compileCommandsPath,
+          ).toBeUndefined();
+        },
+      );
+
       it("resolves headerOut against the config file's directory", () => {
         writeFileSync(
           join(tempDir, "cnx.config.json"),

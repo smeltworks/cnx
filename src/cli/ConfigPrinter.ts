@@ -46,6 +46,10 @@ class ConfigPrinter {
       "  headerOut:      " + (config.headerOutDir ?? "(same as output)"),
     );
     console.log(
+      "  compileCommands: " +
+        (config.compileCommands?.path ?? "(compile_commands.json at the root)"),
+    );
+    console.log(
       "  include:        " + (config.includeDirs.length > 0 ? "" : "(none)"),
     );
     for (const dir of config.includeDirs) {

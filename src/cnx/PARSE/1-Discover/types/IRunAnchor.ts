@@ -1,6 +1,7 @@
 import type PathResolver from "../PathResolver";
 import type IAnchorFacts from "./IAnchorFacts";
 import type ICompileCommand from "./ICompileCommand";
+import type ITranspileError from "../../../types/ITranspileError";
 
 /**
  * Where a run is anchored (#1719): every fact that follows from the location of
@@ -36,6 +37,12 @@ interface IRunAnchor extends IAnchorFacts {
 
   /** ADR-015: each file the compile database builds, and how */
   readonly compileCommands: readonly ICompileCommand[];
+
+  /** ADR-010: the compile database read, null when there is none */
+  readonly compileDatabase: string | null;
+
+  /** ADR-010, E0973: the compile database that stops the run, or null */
+  readonly databaseError: ITranspileError | null;
 
   /**
    * When the compile database these were read from was written ("none" for

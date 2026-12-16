@@ -195,6 +195,10 @@ class Discover {
       new ReadOnceFileSystem(fs),
       warnings,
     );
+    // ADR-010, E0973: a compile database that cannot be used stops the run
+    if (anchor.databaseError !== null) {
+      discovery.errors.push(anchor.databaseError);
+    }
     const files =
       input.kind === "source" && root !== null
         ? discovery._fromSource(root, input.includeDirs ?? [])

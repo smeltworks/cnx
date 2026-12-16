@@ -382,6 +382,125 @@ describe("Discover", () => {
     });
   });
 
+  // ADR-010: a build that writes its database elsewhere names it in the config
+  describe("the compile database the config names", () => {
+    const CONFIG = "/proj/cnx.config.json";
+    const naming = (written: unknown) => ({
+      ...settings,
+      compileCommands: {
+        path: typeof written === "string" ? `/proj/${written}` : null,
+        written: JSON.stringify(written),
+        namedIn: CONFIG,
+      },
+    });
+    const entry = (file: string) =>
+      JSON.stringify([{ directory: "/proj", file, command: `gcc -c ${file}` }]);
+
+    function withConfig(): MockFileSystem {
+      return project().addFile(
+        CONFIG,
+        '{\n  "output": "out",\n  "compileCommands": "build/cc.json"\n}\n',
+      );
+    }
+
+    it("is read in place of the root's", () => {
+      fs = withConfig()
+        .addFile("/proj/compile_commands.json", entry("/proj/root.c"))
+        .addFile("/proj/build/cc.json", entry("/proj/built.c"));
+
+      const anchor = RunAnchor.at(
+        settings.input,
+        null,
+        naming("build/cc.json"),
+        fs,
+      );
+
+      expect(anchor.compileCommands.map((command) => command.file)).toEqual([
+        "/proj/built.c",
+      ]);
+      expect(anchor.compileDatabase).toBe("/proj/build/cc.json");
+      expect(anchor.databaseError).toBeNull();
+    });
+
+    it("stops the run at the config's line when it is not there, a root database or none", () => {
+      fs = withConfig().addFile(
+        "/proj/compile_commands.json",
+        entry("/proj/root.c"),
+      );
+
+      const anchor = RunAnchor.at(
+        settings.input,
+        null,
+        naming("build/cc.json"),
+        fs,
+      );
+
+      expect(anchor.compileCommands).toEqual([]);
+      expect(anchor.databaseError).toMatchObject({
+        sourcePath: CONFIG,
+        line: 3,
+        column: 2,
+        message: expect.stringContaining(
+          "E0973]: 'compileCommands' names the compile database \"build/cc.json\", which is not there",
+        ),
+      });
+    });
+
+    it("stops the run when its value is not a path", () => {
+      fs = withConfig();
+
+      expect(
+        RunAnchor.at(settings.input, null, naming(7), fs).databaseError
+          ?.message,
+      ).toContain("'compileCommands' is 7, which is not a path");
+    });
+
+    it("is read again once it is written", () => {
+      fs = withConfig().addFile("/proj/build/cc.json", entry("/proj/a.c"), 1);
+      const first = RunAnchor.at(
+        settings.input,
+        null,
+        naming("build/cc.json"),
+        fs,
+      );
+      fs.addFile("/proj/build/cc.json", entry("/proj/b.c"), 2);
+
+      const next = RunAnchor.at(
+        settings.input,
+        first,
+        naming("build/cc.json"),
+        fs,
+      );
+
+      expect(next.compileCommands.map((command) => command.file)).toEqual([
+        "/proj/b.c",
+      ]);
+    });
+
+    it("names no database read, and no error, with neither a config's nor the root's", () => {
+      fs = project().addFile("/proj/cnx.config.json", "{}");
+
+      const anchor = RunAnchor.at(settings.input, null, settings, fs);
+
+      expect(anchor.compileDatabase).toBeNull();
+      expect(anchor.databaseError).toBeNull();
+    });
+
+    it("reports a root database that cannot be used where it goes wrong", () => {
+      fs = project()
+        .addFile("/proj/cnx.config.json", "{}")
+        .addFile("/proj/compile_commands.json", '[\n  {"file": 1}\n]');
+
+      expect(
+        RunAnchor.at(settings.input, null, settings, fs).databaseError,
+      ).toMatchObject({
+        sourcePath: "/proj/compile_commands.json",
+        line: 2,
+        column: 2,
+      });
+    });
+  });
+
   // #1542 ruling 10: the flag travels from the database to the graph so
   // `HeaderCompiler.of` can put it in the configured compiler's probe argv
   // -- `__CHAR_UNSIGNED__` follows the flag, not the machine's default.

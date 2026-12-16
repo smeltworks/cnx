@@ -1,0 +1,11 @@
+// test-error
+// test-adr: 010
+// This project's compile_commands.json ends its list with a comma, which
+// JSON does not allow. cnx reads every file a compile database lists, so a
+// database it cannot read whole stops the run, at the line and column where
+// it goes wrong, rather than being passed over (E0973).
+#pragma target host
+
+i32 main() {
+    return 0;
+}

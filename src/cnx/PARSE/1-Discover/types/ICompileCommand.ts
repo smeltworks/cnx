@@ -9,6 +9,8 @@ interface ICompileCommand {
   readonly directory: string;
   /** The command, argv[0] the compiler the build ran */
   readonly arguments: readonly string[];
+  /** The line of the compile database its entry starts on, 1-based */
+  readonly line: number;
 }
 
 export default ICompileCommand;

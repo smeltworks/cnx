@@ -27,6 +27,7 @@ const command = (driver: string) => ({
   file: "/proj/main.cpp",
   directory: "/proj",
   arguments: [driver, "-c", "main.cpp"],
+  line: 1,
 });
 
 const ON_PATH = { PATH: "/usr/bin" };
@@ -136,7 +137,7 @@ describe("BuildDriver.of", () => {
     expect(BuildDriver.of(command("gcc"), null, ON_PATH, fs, RUN)).toBeNull();
     expect(
       BuildDriver.of(
-        { file: "/proj/main.c", directory: "/proj", arguments: [] },
+        { file: "/proj/main.c", directory: "/proj", arguments: [], line: 1 },
         "gcc",
         ON_PATH,
         fs,
