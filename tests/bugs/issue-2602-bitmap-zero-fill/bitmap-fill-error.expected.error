@@ -1,0 +1,2 @@
+21:22 error[E0866]: A fill-all [READY*] other than zero needs a size cnx can fold, and 'NDIM' does not
+       help: Write the elements out, fill with zero, or size the array with a cnx constant (ADR-035).

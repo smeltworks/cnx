@@ -282,7 +282,7 @@ class ConstantNames {
     }
     if (
       settled?.kind === "named" &&
-      walk.facts.visibleSymbol(settled.typeName)?.kind === "enum"
+      ConstantNames.isInteger(walk.facts.visibleSymbol(settled.typeName))
     ) {
       return { kind: "value", value: BigInt(settled.digits), typeName: null };
     }
@@ -301,6 +301,15 @@ class ConstantNames {
         ? {}
         : { because: settled }),
     };
+  }
+
+  /**
+   * A named type whose value is an integer: an enum's is its member's value,
+   * and a bitmap's is the integer its fields are packed into (ADR-034), so a
+   * bitmap const set to 0 folds to zero, as ADR-035's zero fill reads it
+   */
+  private static isInteger(symbol: TSymbol | undefined): boolean {
+    return symbol?.kind === "enum" || symbol?.kind === "bitmap";
   }
 
   /**
