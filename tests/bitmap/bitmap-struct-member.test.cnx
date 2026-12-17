@@ -38,6 +38,8 @@ u32 main() {
     // Initialize device
     device.id <- 12345;
     device.value <- 100;
+    device.flags <- 0;
+    device.status <- 0;
 
     // Test bitmap member write - single bits
     device.flags.Active <- true;
@@ -86,6 +88,7 @@ u32 main() {
 
     // Test second struct with bitmap
     ctrl.counter <- 999;
+    ctrl.controlFlags <- 0;
     ctrl.controlFlags.Active <- true;
     ctrl.controlFlags.Mode <- 7;
 

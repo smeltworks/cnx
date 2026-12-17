@@ -23,7 +23,10 @@ u32 main() {
     b.size <- 4;
     b.capacity <- 7;
     b.bit_length <- 8;
+    pair[1].length <- 0;
     pair[1].size <- 9;
+    pair[1].capacity <- 0;
+    pair[1].bit_length <- 0;
     u32 total <- b.length + b.size + b.capacity + b.bit_length;
     if (total != 22) {
         return 1;

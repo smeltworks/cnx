@@ -16,7 +16,7 @@ scope ConstExprChain {
     }
 }
 
-mut ConstExprChain.Sensor[SENSOR_COUNT] sensors;
+mut ConstExprChain.Sensor[SENSOR_COUNT] sensors <- [{ id: 0, data: 0 }*];
 
 register GpioPort {
     0x00 rw u32 DR,

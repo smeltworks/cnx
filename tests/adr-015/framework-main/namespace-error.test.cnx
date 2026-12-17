@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 015
+// core/spaced.cpp declares a sweep() in namespace Tools and uses the namespace,
+// so its sweep() may be that one: it defines nothing for mop().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 swept;
+
+void sweep() {
+    swept <- 0;
+}
+
+void mop() {
+    swept +<- 1; // ERROR E0381
+}

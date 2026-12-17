@@ -1,0 +1,22 @@
+8:18 error[E0381]: use of bounded 'fixedLevel' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'fixedLevel' a value where 'fixedLevel' is declared
+12:23 error[E0381]: use of bounded 'fixedLevel' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'fixedLevel' a value where 'fixedLevel' is declared
+16:15 error[E0381]: use of bounded 'sharedUnwritten' before it is written
+       help: 'read' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). A bounded place is defined by an initializer or by a write: give 'sharedUnwritten' a value where 'sharedUnwritten' is declared
+26:11 error[E0381]: use of 'sharedDial.level' before 'sharedDial' is defined: 'sharedDial.level' is not written
+       help: 'first' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010)
+38:14 error[E0381]: use of 'sharedPanel.tag' before 'sharedPanel' is fully defined: 'sharedPanel.width' is not written
+       help: 'panel' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010)
+39:17 error[E0381]: use of 'sharedPanels[1].tag' before 'sharedPanels[1]' is fully defined: 'sharedPanels[1].width' is not written
+       help: 'panel' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010)
+40:26 error[E0381]: use of 'sharedPanel.width' before 'sharedPanel' is fully defined: 'sharedPanel.width' is not written
+       help: 'panel' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010)
+40:46 error[E0381]: use of 'sharedPanels[0].width' before 'sharedPanels[0]' is fully defined: 'sharedPanels[0].width' is not written
+       help: 'panel' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010)
+44:11 error[E0381]: use of bounded 'global.sharedUnwritten' before it is written
+       help: 'tank' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). A bounded place is defined by an initializer or by a write: give 'global.sharedUnwritten' a value where 'sharedUnwritten' is declared
+44:36 error[E0381]: use of bounded 'Tank.fill' before it is written
+       help: 'tank' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). A bounded place is defined by an initializer or by a write: give 'Tank.fill' a value where 'fill' is declared
+49:21 error[E0381]: use of bounded 'sharedUnwritten' before it is written
+       help: 'counted' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). A bounded place is defined by an initializer or by a write: give 'sharedUnwritten' a value where 'sharedUnwritten' is declared

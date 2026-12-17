@@ -10,7 +10,7 @@ bitmap16 F {
     Rest[12]
 }
 
-atomic F fl;
+atomic F fl <- 0;
 
 void set(u8 m) {
     fl +<- 1;

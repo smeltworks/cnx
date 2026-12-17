@@ -1,0 +1,2 @@
+11:4 error[E0381]: use of uninitialized variable 'rings'
+       help: 'ring' starts with only what initializers define: a file the build compiles uses its name in a way cnx does not follow

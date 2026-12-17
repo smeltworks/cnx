@@ -1,4 +1,5 @@
 import type EFileType from "../PARSE/1-Discover/types/EFileType";
+import ForeignTypeFacts from "../utils/ForeignTypeFacts";
 import type ITargetDescription from "../types/ITargetDescription";
 import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
@@ -949,8 +950,16 @@ class TranspileState {
     return this.program?.callbackCompatibleFunctions().get(functionName)?.type;
   }
 
+  /**
+   * The type a header typedef names, a C header's or a C++ one's, by the
+   * lookup the operand typer's typedef walk makes (#1213): a C++ alias the
+   * typer reads as `uint8_t` gives a literal MISRA 7.2's `U` as a C one does
+   */
   getTypedefType(typedefName: string): string | undefined {
-    const symbol = this.symbolTable.getCSymbol(typedefName);
+    const symbol = ForeignTypeFacts.foreignSymbol(
+      this.symbolTable,
+      typedefName,
+    );
     if (symbol?.kind === "type") {
       return symbol.type;
     }

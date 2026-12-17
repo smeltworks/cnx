@@ -1,0 +1,35 @@
+// test-execution
+// test-adr: 035
+// ADR-035: a const that folds to zero zero-fills an array of any size, and a
+// bitmap const set to 0 is one: a bitmap's value is the integer its fields
+// are packed into (ADR-034). It was E0866 for a size cnx does not fold, a C
+// macro, as a non-zero fill is. Every slot reads back as zero.
+
+#include "dims.h"
+
+bitmap8 Flags {
+    ready,
+    error,
+    mode[2],
+    spare[4]
+}
+
+Flags NONE <- 0;
+
+mut Flags[NDIM] flags <- [NONE*];
+
+u8 main() {
+    flags[0].ready <- true;
+    for (mut u8 i <- 1; i < 4; i +<- 1) {
+        if (flags[i].ready != false) {
+            return 1;
+        }
+        if (flags[i].mode != 0) {
+            return 2;
+        }
+    }
+    if (flags[0].ready != true) {
+        return 3;
+    }
+    return 0;
+}

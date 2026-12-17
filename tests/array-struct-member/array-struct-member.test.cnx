@@ -82,6 +82,7 @@ i32 main() {
     u32 idx <- 2;
     sensors[idx].id <- 300;
     sensors[idx].value <- 3000;
+    sensors[idx].active <- true;
 
     // Verify Test 3
     if (sensors[2].id != 300) {

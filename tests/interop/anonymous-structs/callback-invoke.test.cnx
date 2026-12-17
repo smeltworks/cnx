@@ -13,13 +13,18 @@
 mut i32 g_callback_value <- 0;
 
 void my_config_handler(SimpleConfig cfg) {
-    // flag_a is a 1-bit field, so it can only be 0 or 1
-    g_callback_value <- cfg.value + cfg.flags.flag_a;
+    // flag_a is a 1-bit unsigned field, so it can only be 0 or 1; the sum
+    // takes it as a signed value, as `value` is (MISRA C:2012 Rule 10.4)
+    i32 flag <- (cfg.flags.flag_a = 1) ? 1 : 0;
+    g_callback_value <- cfg.value + flag;
 }
 
 i32 main() {
     // Test: Initialize struct with anonymous member
-    SimpleConfig cfg <- { value: 100, flags: { flag_a: 1 } };
+    SimpleConfig cfg <- {
+        value: 100,
+        flags: { flag_a: 1, flag_b: 0, reserved: 0 }
+    };
 
     // Direct call works (validates struct init + member access)
     my_config_handler(cfg);

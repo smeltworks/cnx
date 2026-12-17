@@ -2,7 +2,7 @@
 #include "fake_lib.h"
 
 scope App {
-    widget_t root;
+    widget_t root <- { value: 0, flags: 0 };
 
     void on_change(mut widget_t w) {
         i32 val <- global.widget_get_value(w);

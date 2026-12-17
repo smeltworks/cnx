@@ -34,7 +34,7 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 void Port__my_flush(widget_t* w, const rect_t* area, uint8_t* buf) {
     const int32_t x2 = cnx_clamp_add_i32(area->x2, 1);
     const int32_t y2 = cnx_clamp_add_i32(area->y2, 1);
-    draw_bitmap(0, area->x1, area->y1, x2, y2, buf);
+    draw_bitmap(display(), area->x1, area->y1, x2, y2, buf);
     flush_ready(w);
 }
 

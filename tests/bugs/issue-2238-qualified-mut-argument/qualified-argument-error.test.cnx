@@ -18,7 +18,7 @@ struct Cfg {
     u32 total;
 }
 
-volatile mut Cfg cfg;
+volatile mut Cfg cfg <- { total: 0 };
 
 scope S {
     public atomic u32 shared <- 0;

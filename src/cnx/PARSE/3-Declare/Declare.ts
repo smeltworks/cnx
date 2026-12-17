@@ -80,7 +80,9 @@ class Declare {
         if (entry.kind === "cached") {
           HeaderDeclarationRecord.restore(entry.record, entry.file.path, table);
         } else {
-          HeaderDeclarations.declare(entry.parsed, entry.file.path, table);
+          table.declaring(entry.file.path, () =>
+            HeaderDeclarations.declare(entry.parsed, entry.file.path, table),
+          );
           declared.push({
             path: entry.file.path,
             language: entry.language,

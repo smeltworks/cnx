@@ -15,6 +15,8 @@ import IGeneratorState from "../IGeneratorState";
 import CppModeHelper from "../../../../2-Plan/CppModeHelper";
 import NarrowingCastHelper from "../../../../2-Plan/NarrowingCastHelper";
 import LiteralUtils from "../../../../../utils/LiteralUtils";
+import EscapeSequence from "../../../../../utils/EscapeSequence";
+import ComplianceAnnotations from "../../../../2-Plan/ComplianceAnnotations";
 import type TranspileState from "../../../../TranspileState";
 
 /**
@@ -116,6 +118,19 @@ function hasUnsignedSuffix(text: string): boolean {
  * @param state - Current generation state (contains expectedType)
  * @returns Generated code and effects (the `bool` type for bool literals)
  */
+/**
+ * A string literal as C reads it, each octal or hex escape ending where the
+ * next escape or the literal does (MISRA C:2012 Rule 4.1), the split annotated
+ */
+const terminatedString = (literal: string): string => {
+  const pieces = EscapeSequence.terminatedPieces(literal);
+  if (pieces === null) return literal;
+  const annotation = ComplianceAnnotations.render(
+    ComplianceAnnotations.ESCAPE_TERMINATED,
+  );
+  return `${pieces[0]} ${annotation} ${pieces.slice(1).join(" ")}`;
+};
+
 const generateLiteral = (
   text: string,
   state: IGeneratorState,
@@ -133,6 +148,10 @@ const generateLiteral = (
   // `NULL` and C++ `nullptr` (#304/#644)
   if (literalText === "C_NULL") {
     return { code: CppModeHelper.nullLiteral(transpileState), effects };
+  }
+
+  if (literalText.startsWith('"')) {
+    return { code: terminatedString(literalText), effects };
   }
 
   // MISRA 10.3: Character literals have type int in C

@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 015
+// core/static.cpp defines its own static warm() and calls it before spin().
+// Its warm() is not this program's, so this warm() defines nothing for spin().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 heat;
+
+void warm() {
+    heat <- 0;
+}
+
+void spin() {
+    heat +<- 1; // ERROR E0381
+}

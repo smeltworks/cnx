@@ -147,13 +147,18 @@ u8 SPI_BIT_ORDER <- 0;
 
 void main() {
     // -----------------------------------------
-    // Zero initialization (ADR-015)
+    // Defining a struct (ADR-015)
     // -----------------------------------------
 
-    // Uninitialized structs are zero-initialized
-    Point origin; // origin.x = 0, origin.y = 0
-    Vector3 direction; // direction.x = 0, direction.y = 0, direction.z = 0
-    UARTConfig uart; // All fields zero
+    // A struct that is not `mut` is given every field where it is declared
+    Point origin <- { x: 0, y: 0 };
+
+    // A `mut` struct may be declared bare: its storage is zero, but it is
+    // defined only once each field is written, before any is read
+    mut Vector3 direction;
+    direction.x <- 0.0;
+    direction.y <- 0.0;
+    direction.z <- 1.0;
 
     // -----------------------------------------
     // Struct initializer syntax (inferred types)
@@ -162,10 +167,8 @@ void main() {
     // Type is inferred from declaration - no need to repeat
     mut Point cursor <- { x: 100, y: 200 };
 
-    // Partial initialization (other fields zero)
-    Color red <- { r: 255 }; // g=0, b=0, a=0
-
-    // All fields specified
+    // Every field is given a value: one left out is E0965
+    Color red <- { r: 255, g: 0, b: 0, a: 255 };
     Color blue <- { r: 0, g: 0, b: 255, a: 255 };
 
     // Configuration struct

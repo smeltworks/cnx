@@ -1,5 +1,6 @@
 import type IResolvedSymbols from "../types/IResolvedSymbols";
 import UnreadBitWidth from "./UnreadBitWidth";
+import AnonymousStructName from "./AnonymousStructName";
 import ESourceLanguage from "./types/ESourceLanguage";
 import type TTypeInfo from "../types/TTypeInfo";
 import TYPE_WIDTH from "../types/TYPE_WIDTH";
@@ -45,6 +46,8 @@ type TKnownSpelling = {
  */
 type TTypedefHop =
   | { readonly element: TForeignElement }
+  /** A type no value has, where the walk ends: `void`, or a function type */
+  | { readonly noValue: "void" | "function" }
   | {
       readonly aliases: string;
       readonly dimensions: ReadonlyArray<number | string>;
@@ -160,10 +163,16 @@ class ForeignTypeFacts {
     return lookup.getCSymbol(name) ?? lookup.getCppSymbol(name);
   }
 
-  /** A header struct, or an opaque (incomplete) one -- the one predicate */
+  /**
+   * A header struct, or an opaque (incomplete) one -- the one predicate. A
+   * struct a header writes with no name is one by its spelling (#2602): a
+   * parameter's has no other record, and no value can be passed to it
+   */
   private static isStruct(lookup: IForeignSymbolLookup, type: string): boolean {
     return (
-      lookup.isOpaqueType(type) || lookup.getStructFields(type) !== undefined
+      lookup.isOpaqueType(type) ||
+      lookup.getStructFields(type) !== undefined ||
+      AnonymousStructName.is(type)
     );
   }
 
@@ -239,6 +248,12 @@ class ForeignTypeFacts {
       walked !== null && walked.dimensions.length > 0 && walked.named !== null
         ? ForeignTypeFacts.readingIn(walked.named, lookup, target, visiting)
         : null;
+    // An array typedef's element is read in `each`, fields and all, which
+    // a reader reaches through `HeaderReading.elementOf`
+    const fields =
+      each === null
+        ? ForeignTypeFacts.fieldsOf(element, lookup, target, visiting)
+        : null;
     return {
       element,
       dimensions: walked?.dimensions ?? [],
@@ -248,12 +263,22 @@ class ForeignTypeFacts {
       bits: ForeignTypeFacts.typeBits(name, lookup, target),
       fieldCount: ForeignTypeFacts.fieldCount(name, lookup),
       namesStruct: ForeignTypeFacts.namesStruct(element, lookup),
-      // An array typedef's element is read in `each`, fields and all, which
-      // a reader reaches through `HeaderReading.elementOf`
-      fields:
-        each === null
-          ? ForeignTypeFacts.fieldsOf(element, lookup, target, visiting)
-          : null,
+      noValue: walked?.noValue ?? null,
+      fields,
+      membersListed:
+        fields !== null &&
+        ForeignTypeFacts.membersListed(element?.typeName ?? null, lookup),
+      isUnion:
+        element?.typeName != null &&
+        lookup.getStructLayout(element.typeName) === "union",
+      declaration:
+        fields === null || element?.typeName == null
+          ? null
+          : lookup.getStructDeclaration(element.typeName),
+      header:
+        fields === null || element?.typeName == null
+          ? null
+          : lookup.getStructHeader(element.typeName),
       each,
     };
   }
@@ -265,6 +290,14 @@ class ForeignTypeFacts {
   ): boolean {
     const typeName = element?.typeName ?? null;
     return typeName !== null && ForeignTypeFacts.isStruct(lookup, typeName);
+  }
+
+  /** Whether the struct a walk names lists every member it declares */
+  private static membersListed(
+    structName: string | null,
+    lookup: IForeignSymbolLookup,
+  ): boolean {
+    return structName !== null && lookup.structMembersListed(structName);
   }
 
   /**
@@ -741,7 +774,11 @@ class ForeignTypeFacts {
     spelling: string | null;
     /** The spelling the element was named by, typedefs followed to it */
     named: string | null;
+    /** Where the walk ended on a type no value has */
+    noValue: "void" | "function" | null;
   } | null {
+    const anonymous = ForeignTypeFacts.anonymousStruct(cType, lookup);
+    if (anonymous !== undefined) return anonymous;
     const dimensions: Array<number | string> = [];
     // Read before `spellingOf` strips it: a `volatile` at any hop -- the
     // declaration's, or a typedef's -- makes each read a side effect
@@ -765,8 +802,19 @@ class ForeignTypeFacts {
               volatile,
               spelling: null,
               named: null,
+              noValue: null,
             }
           : null;
+      }
+      if ("noValue" in step) {
+        return {
+          element: null,
+          dimensions,
+          volatile,
+          spelling: null,
+          named: null,
+          noValue: step.noValue,
+        };
       }
       if ("element" in step) {
         const spelling =
@@ -780,6 +828,7 @@ class ForeignTypeFacts {
           volatile,
           spelling,
           named: type,
+          noValue: null,
         };
       }
       dimensions.push(...step.dimensions);
@@ -791,8 +840,39 @@ class ForeignTypeFacts {
   }
 
   /**
-   * What one spelling names: an element, the typedef to follow, or null where
-   * the walk ends -- a pointer, a reference, or a name that is none of these.
+   * A struct or union a header nests with no name, `struct { uint8_t a; }`:
+   * named by that text, which its members are recorded under (ADR-015), and
+   * qualified only by what stands outside its braces, since a qualifier or a
+   * `*` inside them is a member's. Undefined where the spelling writes no
+   * such struct, so the walk reads it as any other; null where it points to
+   * one, or to one whose members were not recorded.
+   */
+  private static anonymousStruct(
+    cType: string,
+    lookup: IForeignSymbolLookup,
+  ): ReturnType<typeof ForeignTypeFacts.elementOf> | undefined {
+    const spelled = AnonymousStructName.of(cType);
+    if (spelled === null) return undefined;
+    const outside = spelled.outside;
+    if (outside.includes("*") || outside.includes("&")) return null;
+    if (!ForeignTypeFacts.isStruct(lookup, spelled.name)) return null;
+    return {
+      element: { typeName: spelled.name, category: "none", bitWidth: null },
+      dimensions: [],
+      volatile: ForeignTypeFacts.isVolatile(outside),
+      spelling: null,
+      named: spelled.name,
+      noValue: null,
+    };
+  }
+
+  /**
+   * What one spelling names: an element, the typedef to follow, a type no
+   * value has, or null where the walk ends -- a pointer, a reference, or a
+   * name that is none of these. A typedef of a function type says so, as
+   * 1.2 read its declarator; its spelling, `result (params)` (#1213), is
+   * never asked, since `_Atomic(int)` ends in `)` and `void (void *)` holds
+   * a `*`.
    */
   private static typedefHop(
     type: string,
@@ -801,6 +881,7 @@ class ForeignTypeFacts {
     target: ITargetDescription | null,
   ): TTypedefHop | null {
     if (type.includes("*") || type.includes("&")) return null;
+    if (type === "void") return { noValue: "void" };
     const known = ForeignTypeFacts.knownSpelling(type, target);
     if (known !== undefined) return { element: known };
     if (type.startsWith("enum ") || ForeignTypeFacts.isEnum(lookup, type)) {
@@ -814,7 +895,11 @@ class ForeignTypeFacts {
       return { element: { typeName: tag, category: "none", bitWidth: null } };
     }
     const typedef = ForeignTypeFacts.foreignSymbol(lookup, type);
-    if (typedef?.kind !== "type" || !typedef.type) return null;
+    if (typedef?.kind !== "type") return null;
+    if ("isFunctionType" in typedef && typedef.isFunctionType === true) {
+      return { noValue: "function" };
+    }
+    if (!typedef.type) return null;
     const dimensions =
       "arrayDimensions" in typedef ? (typedef.arrayDimensions ?? []) : [];
     return { aliases: typedef.type, dimensions };

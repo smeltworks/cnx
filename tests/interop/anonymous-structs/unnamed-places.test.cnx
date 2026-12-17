@@ -1,0 +1,110 @@
+// test-execution
+// #2602: a value of a member whose struct or union has no name is written
+// through a type the output can name -- in C the nearest enclosing struct
+// that has one, in C++ decltype of the member -- wherever it is written: a
+// member, a nested member, an element at a run-time index, a whole array, a
+// union, a ternary arm, and an array reached through an index whose call
+// must run once. A string for an array member is written in C++ as its
+// characters, each cast to the element's type (GCC before 11 takes no string
+// literal in a C++ designated initializer)
+#include "unnamed_places.h"
+
+mut u32 calls <- 0;
+
+u32 pick() {
+    calls +<- 1;
+    return calls % 2;
+}
+
+void fill(mut Panel panel, u32 i, u8 k) {
+    panel.timing <- { clock: 1000, width: 320 };
+    panel.outer.deep <- { a: 4, b: 5 };
+    panel.outer.c <- 6;
+    panel.pairs <- [{ lo: 7, hi: 8 }, { lo: 9, hi: 10 }, { lo: 11, hi: 12 }];
+    panel.pairs[i] <- { lo: 13, hi: 14 };
+    panel.either <- { wide: 15 };
+    panel.items[pick()].pairs <- [{ lo: 31, hi: 32 }, { lo: 33, hi: 34 }];
+    panel.outer.deep <- (k = 1) ? { a: 41, b: 42 } : { a: 43, b: 44 };
+}
+
+i32 main() {
+    // Written out of the header's order: C++ lists them in that order
+    mut Panel panel <- {
+        raw: "\377b",
+        label: "ab",
+        items: [
+            { n: 29, pairs: [{ lo: 21, hi: 22 }, { lo: 23, hi: 24 }] },
+            { n: 30, pairs: [{ lo: 25, hi: 26 }, { lo: 27, hi: 28 }] }
+        ],
+        either: { wide: 0 },
+        pairs: [{ lo: 0, hi: 0 }, { lo: 0, hi: 0 }, { lo: 0, hi: 0 }],
+        outer: { c: 0, deep: { a: 0, b: 0 } },
+        timing: { clock: 0, width: 0 }
+    };
+    fill(panel, 1, 1);
+    if (panel.timing.clock != 1000) {
+        return 1;
+    }
+    if (panel.timing.width != 320) {
+        return 2;
+    }
+    if (panel.outer.deep.a != 41) {
+        return 3;
+    }
+    if (panel.outer.deep.b != 42) {
+        return 4;
+    }
+    if (panel.outer.c != 6) {
+        return 5;
+    }
+    if (panel.pairs[0].lo != 7) {
+        return 6;
+    }
+    if (panel.pairs[1].lo != 13) {
+        return 7;
+    }
+    if (panel.pairs[1].hi != 14) {
+        return 8;
+    }
+    if (panel.pairs[2].hi != 12) {
+        return 9;
+    }
+    if (panel.either.wide != 15) {
+        return 10;
+    }
+    if (calls != 1) {
+        return 11;
+    }
+    if (panel.items[1].pairs[0].lo != 31) {
+        return 12;
+    }
+    if (panel.items[1].pairs[1].hi != 34) {
+        return 13;
+    }
+    if (panel.items[0].pairs[0].lo != 21) {
+        return 14;
+    }
+    if (panel.items[1].n != 30) {
+        return 15;
+    }
+    if (panel.label[1] != 'b') {
+        return 16;
+    }
+    if (panel.raw[0] != 255) {
+        return 17;
+    }
+    if (panel.raw[2] != 0) {
+        return 18;
+    }
+    fill(panel, 0, 2);
+    if (panel.outer.deep.a != 43) {
+        return 19;
+    }
+    if (panel.pairs[0].hi != 14) {
+        return 20;
+    }
+    if (panel.items[0].pairs[0].lo != 31) {
+        return 21;
+    }
+    return 0;
+}

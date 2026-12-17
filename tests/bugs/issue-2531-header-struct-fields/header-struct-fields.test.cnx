@@ -25,7 +25,12 @@ u32 main() {
         named: 70001,
         inner: { low: 9 },
         flags: 4000,
-        mode: 5
+        mode: 5,
+        kind: 0,
+        bytes: [0*],
+        samples: [0*],
+        reader: readNothing,
+        check: checkNothing
     };
     if (sharedPack.level != 70000) {
         return 1;

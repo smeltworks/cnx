@@ -1,0 +1,40 @@
+// test-error
+// test-adr: 015
+// A C pointer passed by value is read, whatever the callee writes through it
+// (ADR-015): `buffer` must hold a pointer before `fill` writes through it.
+// A typedef of a pointer is a pointer by its type, so a `buffer_t` passed to
+// `char *` is read as one spelled `char *` is, and a handle passed to `Dev *`
+// is read. Its address passed to `char **` or `Dev **` writes it, and the
+// reads after those writes are the controls.
+#include "c-pointer-slots.h"
+
+i32 spelledReadFirst() {
+    mut buffer_t buffer;
+    i32 filled <- global.fill(buffer);
+    i32 reset <- global.reset_buffer(buffer);
+    return filled + reset;
+}
+
+i32 aliasReadFirst() {
+    mut buffer_t buffer;
+    i32 filled <- global.fill_alias(buffer);
+    i32 reset <- global.reset_buffer(buffer);
+    return filled + reset;
+}
+
+i32 handleReadFirst() {
+    mut Dev device;
+    i32 used <- global.dev_use(device);
+    i32 opened <- global.dev_open(device);
+    return used + opened;
+}
+
+i32 writtenFirst() {
+    mut buffer_t buffer;
+    i32 reset <- global.reset_buffer(buffer);
+    i32 filled <- global.fill(buffer);
+    mut Dev device;
+    i32 opened <- global.dev_open(device);
+    i32 used <- global.dev_use(device);
+    return reset + filled + opened + used;
+}

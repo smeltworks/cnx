@@ -1,0 +1,10 @@
+// The structs the ADR-015 struct fixtures build across a .cnx include
+struct Pair {
+    u8 a;
+    u8 b;
+}
+
+struct Outer {
+    Pair inner;
+    u8 n;
+}

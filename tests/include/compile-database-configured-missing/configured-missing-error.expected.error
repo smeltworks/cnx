@@ -1,0 +1,2 @@
+tests/include/compile-database-configured-missing/cnx.config.json:2:2 error[E0973]: 'compileCommands' names the compile database "build/compile_commands.json", which is not there
+       help: Name the build's compile_commands.json as a path from the project root, such as "compileCommands": "build/compile_commands.json", or remove the line to read the one at the project root (ADR-010).

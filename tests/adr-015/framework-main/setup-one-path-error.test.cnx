@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/main.cpp calls setup() once and then loop() again and again. setup()
+// defines count on one path only, so loop() cannot count on it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 mode <- 1;
+mut u32 count;
+
+void setup() {
+    if (mode = 1) {
+        count <- 0;
+    }
+}
+
+void loop() {
+    count +<- 1; // ERROR E0381
+}

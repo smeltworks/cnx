@@ -11,7 +11,7 @@
 // test-execution
 // Tests: Basic scoped struct declaration, read and write operations
 /* Scope: Motor */
-Motor__Config Motor__current = {0};
+Motor__Config Motor__current = { .speed = 0U, .direction = 0U, .enabled = false };
 
 void Motor__setSpeed(const uint8_t s) {
     Motor__current.speed = s;

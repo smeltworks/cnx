@@ -71,7 +71,7 @@ u32 testNamedTypedefConstArrayMember() {
 }
 
 u32 testMultipleArrayMembers() {
-    mut MultiArray_t multi;
+    mut MultiArray_t multi <- { header: [0*], body: [0*], sizes: [0*] };
 
     multi.header[0] <- 1;
     multi.header[1] <- 2;
@@ -90,7 +90,7 @@ u32 testMultipleArrayMembers() {
 }
 
 u32 testNonConstArrayMember() {
-    mut CAN_message_t msg;
+    mut CAN_message_t msg <- { id: 0, buf: [0*], len: 0 };
     msg.id <- 999;
     msg.buf[0] <- 100;
     msg.buf[1] <- 50;

@@ -27,10 +27,21 @@ scope ArrayChain {
 }
 
 // 2D array of structs
-mut ArrayChain.Entity[4][4] grid;
+mut ArrayChain.Entity[4][4] grid <- [[{
+    transform: {
+        position: { x: 0.0, y: 0.0, z: 0.0 },
+        rotation: { x: 0.0, y: 0.0, z: 0.0 },
+        scale: { x: 0.0, y: 0.0, z: 0.0 }
+    },
+    id: 0,
+    flags: 0
+}*]*];
 
 // Array of struct containing arrays
-mut ArrayChain.Mesh[3] meshes;
+mut ArrayChain.Mesh[3] meshes <- [{
+    vertices: [{ x: 0.0, y: 0.0, z: 0.0 }*],
+    indices: [0*]
+}*];
 
 void main() {
     // Chain: 2D_array[i][j].struct_member.field (5 levels)

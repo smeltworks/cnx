@@ -13,7 +13,7 @@
 #include <stdint.h>
 
 int main(void) {
-    const ThemeConfig theme = { .colors = { .foreground = { .r = 255, .g = 128, .b = 64 }, .background = { .r = 0, .g = 32, .b = 16 } } };
+    const ThemeConfig theme = { .colors = { .foreground = { .r = 255U, .g = 128U, .b = 64U }, .background = { .r = 0U, .g = 32U, .b = 16U } } };
     if (theme.colors.foreground.r != 255) {
         return 1;
     }
@@ -32,7 +32,7 @@ int main(void) {
     if (theme.colors.background.b != 16) {
         return 6;
     }
-    const ThemeConfig theme2 = { .colors = { .foreground = { .r = 200, .g = 200, .b = 200 } } };
+    const ThemeConfig theme2 = { .colors = { .foreground = { .r = 200U, .g = 200U, .b = 200U }, .background = { .r = 0U, .g = 0U, .b = 0U } } };
     if (theme2.colors.foreground.r != 200) {
         return 7;
     }

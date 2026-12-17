@@ -1,0 +1,2 @@
+22:4 error[E0381]: call to 'arm' reads 'this.count' before it is defined
+       help: 'on_count' reads 'this.count' at callback-handover-caller-error.test.cnx:13:20; define it before this call, or give it an initializer where it is declared

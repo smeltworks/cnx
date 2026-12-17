@@ -119,9 +119,11 @@ class ScopeJoinSites {
   /**
    * The separator held in a binding -- `const sep = "__"`, `separator: "::"` --
    * so a later `scope + sep + member` cannot spell it out of the scan's sight.
-   * Each such binding is a site, adjudicated like any other.
+   * Each such binding is a site, adjudicated like any other. A comparison,
+   * `token === "::"`, holds nothing, so its `=` is not counted.
    */
-  private static readonly BOUND_SEPARATOR = /(?:=|:)\s*["'](?:__|::)["']/g;
+  private static readonly BOUND_SEPARATOR =
+    /(?:(?<![=!<>])=|:)\s*["'](?:__|::)["']/g;
 
   /**
    * A builder taken as a value -- `getName = ScopeUtils.getTranspiledCName` --

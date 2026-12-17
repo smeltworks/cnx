@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 015
+// core/lamp.cpp declares an object shine at file scope, so its shine() calls
+// that object, not this program's shine(): it defines nothing for glow().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 lit;
+
+void shine() {
+    lit <- 0;
+}
+
+void glow() {
+    lit +<- 1; // ERROR E0381
+}

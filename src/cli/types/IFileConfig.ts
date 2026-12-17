@@ -22,6 +22,14 @@ interface IFileConfig {
   output?: string;
   /** Separate output directory for header files */
   headerOut?: string;
+  /**
+   * ADR-010: the build's compile database, for a build that writes it
+   * elsewhere than the project root, as a path from the config's folder.
+   * Read as written: a value that is not a path is E0973.
+   */
+  compileCommands?: unknown;
+  /** Internal: `compileCommands` made absolute from the config's folder (set by ConfigLoader) */
+  compileCommandsPath?: string;
   /** Internal: path to config file that was loaded (set by ConfigLoader) */
   _path?: string;
 }

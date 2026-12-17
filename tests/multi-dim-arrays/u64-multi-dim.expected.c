@@ -41,7 +41,7 @@ static inline uint64_t cnx_clamp_sub_u64(uint64_t a, uint64_t b) {
 // Typical use case: large data buffers, matrices for embedded systems
 uint64_t matrix2d[4][8] = {0};
 
-uint64_t cube3d[2][3][4] = {0};
+uint64_t cube3d[2][3][4] = {{{0ULL, 0ULL, 0ULL, 0ULL}, {0ULL, 0ULL, 0ULL, 0ULL}, {0ULL, 0ULL, 0ULL, 0ULL}}, {{0ULL, 0ULL, 0ULL, 0ULL}, {0ULL, 0ULL, 0ULL, 0ULL}, {0ULL, 0ULL, 0ULL, 0ULL}}};
 
 int main(void) {
     matrix2d[0][0] = 1000000000000ULL;

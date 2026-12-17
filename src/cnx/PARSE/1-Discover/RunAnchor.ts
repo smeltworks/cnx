@@ -3,7 +3,11 @@ import { dirname, join, resolve } from "node:path";
 import IncludeDiscovery from "./IncludeDiscovery";
 import PathResolver from "./PathResolver";
 import CompileCommandsReader from "./preprocessor/CompileCommandsReader";
+import JsonPositions from "./preprocessor/JsonPositions";
+import type TCompileDatabase from "./preprocessor/types/TCompileDatabase";
+import CodedErrorText from "../../utils/CodedErrorText";
 import type IFileSystem from "../../types/IFileSystem";
+import type ITranspileError from "../../types/ITranspileError";
 import type IRunAnchor from "./types/IRunAnchor";
 import type ITranspilerConfig from "../../types/ITranspilerConfig";
 
@@ -13,7 +17,19 @@ type TAnchorSettings = Pick<
   "includeDirs" | "defines" | "outDir"
 > &
   // #2104: unset is outDir; "" is the cwd.
-  Pick<ITranspilerConfig, "headerOutDir">;
+  Pick<ITranspilerConfig, "headerOutDir" | "compileCommands">;
+
+/** The database a run reads, and what its anchor takes from it */
+type TSettledDatabase = Pick<
+  IRunAnchor,
+  | "includeDirs"
+  | "defines"
+  | "compiler"
+  | "charFlag"
+  | "compileCommands"
+  | "compileDatabase"
+  | "databaseError"
+>;
 
 /**
  * Where a run is anchored (#1719): the one decision of everything that follows
@@ -36,8 +52,10 @@ class RunAnchor {
    * converges on. (Issue #985 external-symbol recovery; unblocks ADR-062.)
    *
    * `previous` is kept for what the move does not change: the same anchor
-   * under the same project root is the same answer, the same project root
-   * reads the same database, and the same database needs no second read. The
+   * under the same project root, with the database it read unchanged, is the
+   * same answer, and the same database needs no second read. A database
+   * written, created or removed since is read again: a long-lived run (an
+   * editor's) reads the build as it is now. The
    * root is walked again on every run, as discovery's tiers are: a marker
    * created or renamed between runs moves it (#2221 review: a reuse keyed on
    * the path alone kept the root from before a config's rename). The compiler it
@@ -52,13 +70,18 @@ class RunAnchor {
   ): IRunAnchor {
     const path = resolve(anchorPath);
     const projectRoot = RunAnchor._projectRootFrom(anchorPath, fs);
-    if (previous?.path === path && previous.projectRoot === projectRoot) {
-      return previous;
-    }
-    const settled =
-      previous !== null && previous.projectRoot === projectRoot
-        ? previous
-        : RunAnchor._compileDatabaseAt(projectRoot, settings, fs);
+    const databaseStamp = RunAnchor._databaseStamp(
+      RunAnchor._databasePath(projectRoot, settings),
+      fs,
+    );
+    const unchanged =
+      previous !== null &&
+      previous.projectRoot === projectRoot &&
+      previous.databaseStamp === databaseStamp;
+    if (unchanged && previous.path === path) return previous;
+    const settled = unchanged
+      ? previous
+      : RunAnchor._compileDatabaseAt(projectRoot, settings, fs);
     const directory = dirname(path);
     return {
       path,
@@ -68,6 +91,10 @@ class RunAnchor {
       defines: settled.defines,
       compiler: settled.compiler,
       charFlag: settled.charFlag,
+      compileCommands: settled.compileCommands,
+      compileDatabase: settled.compileDatabase,
+      databaseError: settled.databaseError,
+      databaseStamp,
       // Issue #586: path resolution for output files
       pathResolver: new PathResolver(
         {
@@ -98,13 +125,11 @@ class RunAnchor {
     projectRoot: string | undefined,
     settings: TAnchorSettings,
     fs: IFileSystem,
-  ): Pick<IRunAnchor, "includeDirs" | "defines" | "compiler" | "charFlag"> {
-    const db = projectRoot
-      ? CompileCommandsReader.load(
-          join(projectRoot, "compile_commands.json"),
-          fs,
-        )
-      : null;
+  ): TSettledDatabase {
+    const path = RunAnchor._databasePath(projectRoot, settings);
+    const read: TCompileDatabase =
+      path === null ? { kind: "absent" } : CompileCommandsReader.load(path, fs);
+    const db = read.kind === "read" ? read.result : null;
     const includeDirs = [...settings.includeDirs];
     const seen = new Set(includeDirs);
     for (const path of db?.includePaths ?? []) {
@@ -118,7 +143,99 @@ class RunAnchor {
       defines: { ...db?.defines, ...settings.defines },
       compiler: db?.compiler ?? null,
       charFlag: db?.charFlag ?? null,
+      compileCommands: db?.commands ?? [],
+      compileDatabase: read.kind === "read" ? path : null,
+      databaseError: RunAnchor._databaseError(path, read, settings, fs),
     };
+  }
+
+  /**
+   * ADR-010, E0973: what stops a run at its compile database: one the
+   * config names that is not there, or whose name is not a path, and one
+   * that cannot be used, at the line and column where it goes wrong
+   */
+  private static _databaseError(
+    path: string | null,
+    read: TCompileDatabase,
+    settings: TAnchorSettings,
+    fs: IFileSystem,
+  ): ITranspileError | null {
+    const configured = settings.compileCommands;
+    if (read.kind === "unusable" && path !== null) {
+      return {
+        sourcePath: path,
+        line: read.line,
+        column: read.column,
+        message: CodedErrorText.of(
+          "E0973",
+          `this compile database cannot be used: ${read.what}`,
+        ),
+        helpText:
+          "cnx reads every file a compile database lists, so a database it cannot read whole stops the run (ADR-010). Correct it here, or have the build write it again.",
+        severity: "error",
+      };
+    }
+    if (configured === undefined || read.kind !== "absent") return null;
+    return {
+      sourcePath: configured.namedIn,
+      ...RunAnchor._keySite(configured.namedIn, fs),
+      message: CodedErrorText.of(
+        "E0973",
+        configured.path === null
+          ? `'compileCommands' is ${configured.written}, which is not a path to a compile database`
+          : `'compileCommands' names the compile database ${configured.written}, which is not there`,
+      ),
+      helpText:
+        'Name the build\'s compile_commands.json as a path from the project root, such as "compileCommands": "build/compile_commands.json", or remove the line to read the one at the project root (ADR-010).',
+      severity: "error",
+    };
+  }
+
+  /** Where `config` writes its `compileCommands` key; its first line when it cannot be read */
+  private static _keySite(
+    config: string,
+    fs: IFileSystem,
+  ): { line: number; column: number } {
+    let text = "";
+    try {
+      text = fs.readFile(config);
+    } catch {
+      return { line: 1, column: 0 };
+    }
+    const offset = text.indexOf('"compileCommands"');
+    return offset < 0
+      ? { line: 1, column: 0 }
+      : JsonPositions.lineAndColumn(text, offset);
+  }
+
+  /**
+   * The compile database a run reads: the one the config names, else the
+   * project root's (ADR-010); null with neither, or a configured name that
+   * is not a path. The read and its stamp both ask this, so a configured
+   * database written since is read again as the root's is.
+   */
+  private static _databasePath(
+    projectRoot: string | undefined,
+    settings: TAnchorSettings,
+  ): string | null {
+    const configured = settings.compileCommands;
+    if (configured !== undefined) return configured.path;
+    return projectRoot === undefined
+      ? null
+      : join(projectRoot, "compile_commands.json");
+  }
+
+  /**
+   * Which database a run reads, and when it was written: two databases
+   * written in the same instant are still two
+   */
+  private static _databaseStamp(path: string | null, fs: IFileSystem): string {
+    if (path === null) return "";
+    try {
+      return `${path}@${fs.stat(path).mtimeMs}`;
+    } catch {
+      return `${path}@none`;
+    }
   }
 
   /**

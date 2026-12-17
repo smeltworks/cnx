@@ -1,3 +1,3 @@
-23:11 error[E0381]: use of uninitialized variable 'h.inner'
-28:11 error[E0381]: use of uninitialized variable 'arr'
-33:11 error[E0381]: use of uninitialized variable 't.count'
+23:11 error[E0381]: use of 'h.inner.count' before 'h' is defined: 'h.inner' and 'h.total' are not written
+28:11 error[E0381]: use of 'arr[0].count' before 'arr[0]' is defined: 'arr[0].handler' and 'arr[0].count' are not written
+33:11 error[E0381]: use of 't.count' before 't' is defined: 't.handler' and 't.count' are not written

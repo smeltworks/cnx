@@ -25,14 +25,15 @@ its own root, and a config in a directory above it is never read.
 
 `--pio-install` writes a working default; the fields you'll touch most:
 
-| Field         | Purpose                                                                                                                                                                                                    |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `include`     | Extra directories searched for C/C++ headers. **Must cover every C/C++ header you `#include`** (e.g. `.pio/libdeps` for PlatformIO libraries, `include/`). Also how cnx sees that a header is C++ (below). |
-| `headerOut`   | Directory for generated headers (e.g. `include`).                                                                                                                                                          |
-| `target`      | The program's target when its source names none (ADR-049), e.g. `teensy41`. A PlatformIO board can name it instead (below).                                                                                |
-| `debugMode`   | Generate panic-on-overflow helpers.                                                                                                                                                                        |
-| `noCache`     | Disable the `.cnx/` symbol cache.                                                                                                                                                                          |
-| `cppRequired` | `true` emits C++ (`.cpp`/`.hpp`) regardless; `false` requires C. Unset, the mode is detected from the headers your sources reach — see below.                                                              |
+| Field             | Purpose                                                                                                                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `include`         | Extra directories searched for C/C++ headers. **Must cover every C/C++ header you `#include`** (e.g. `.pio/libdeps` for PlatformIO libraries, `include/`). Also how cnx sees that a header is C++ (below). |
+| `headerOut`       | Directory for generated headers (e.g. `include`).                                                                                                                                                          |
+| `target`          | The program's target when its source names none (ADR-049), e.g. `teensy41`. A PlatformIO board can name it instead (below).                                                                                |
+| `debugMode`       | Generate panic-on-overflow helpers.                                                                                                                                                                        |
+| `noCache`         | Disable the `.cnx/` symbol cache.                                                                                                                                                                          |
+| `cppRequired`     | `true` emits C++ (`.cpp`/`.hpp`) regardless; `false` requires C. Unset, the mode is detected from the headers your sources reach — see below.                                                              |
+| `compileCommands` | The build's `compile_commands.json` when it is not at the project root, e.g. `build/compile_commands.json` (ADR-010). A named one that is not there is E0973.                                              |
 
 Relative paths in `cnx.config.json` resolve against the directory holding the
 config file. Paths passed as CLI flags (`-o`, `--header-out`, `-I`) resolve

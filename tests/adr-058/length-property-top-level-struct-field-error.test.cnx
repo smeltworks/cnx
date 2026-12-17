@@ -9,7 +9,7 @@ struct Cfg {
 }
 
 scope S {
-    Cfg cfg;
+    Cfg cfg <- { data: [0*] };
 
     public u32 n() {
         return this.cfg.data.length;

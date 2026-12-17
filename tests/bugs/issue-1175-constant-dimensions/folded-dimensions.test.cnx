@@ -34,7 +34,7 @@ u8[(u16)BIG + (u16)BIG] wide;
 
 // File scope, not a local: a local struct's field reads as uninitialized
 // even for `.type_element_count`, which is a constant (#1867).
-Info info;
+Info info <- { parens: [0*], scaled: [0*] };
 
 u32 main() {
     if (info.parens.type_element_count != 8) {

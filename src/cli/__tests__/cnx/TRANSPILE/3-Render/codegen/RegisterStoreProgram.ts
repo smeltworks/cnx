@@ -19,7 +19,7 @@ import { join } from "node:path";
 import Transpiler from "../../../../../Transpiler";
 import MockFileSystem from "../../../../MockFileSystem";
 import NodeFileSystem from "../../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
-import ToolchainDetector from "../../../../../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
+import MachineToolchain from "../../../../../MachineToolchain";
 
 /** `#define B__RAW (*(volatile uint32_t*)(0x40000000U))`, at a global */
 const MEMBER_MACRO =
@@ -27,10 +27,10 @@ const MEMBER_MACRO =
 
 class RegisterStoreProgram {
   /** The build machine's gcc, which builds and runs the stores */
-  private static readonly compiler = ToolchainDetector.fromPath(
+  private static readonly compiler = MachineToolchain.find(
     "gcc",
     NodeFileSystem.instance,
-  )?.cc;
+  ).toolchain?.cc;
 
   /** Skipped only off CI, where a machine may have no gcc */
   static readonly skipped =

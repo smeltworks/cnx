@@ -93,6 +93,7 @@ int main(void) {
     const uint32_t idx = 2U;
     sensors[idx].id = 300U;
     sensors[idx].value = 3000;
+    sensors[idx].active = true;
     if (sensors[2U].id != 300) {
         errors = cnx_clamp_add_i32(errors, 1);
     }

@@ -32,7 +32,7 @@
 // cannot drift apart again without this test failing.
 uint8_t globalBuffer[16] = {0};
 
-uint8_t globalSlice[16] = {0};
+uint8_t globalSlice[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 
 uint8_t globalFlags = 0U;
 
@@ -41,12 +41,12 @@ uint8_t globalFlags = 0U;
 // counting subscripts; the other three spellings need no offset.
 /* Scope: Other */
 uint8_t Other__buffer[16] = {0};
-uint8_t Other__slice[16] = {0};
+uint8_t Other__slice[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 uint8_t Other__flags = 0U;
 
 /* Scope: Reg */
 static uint8_t Reg__buffer[16] = {0};
-static uint8_t Reg__slice[16] = {0};
+static uint8_t Reg__slice[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 static uint8_t Reg__flags = 0U;
 
 uint8_t Reg__elementBit(void) {

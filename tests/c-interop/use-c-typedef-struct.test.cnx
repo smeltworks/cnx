@@ -23,6 +23,7 @@ u32 main() {
     r.id <- 12345;
     r.flags <- 0xFF;
     r.status <- 1;
+    r.reserved <- 0;
     if (r.id != 12345) {
         return 3;
     }

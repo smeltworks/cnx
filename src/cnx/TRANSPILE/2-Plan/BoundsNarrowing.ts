@@ -1,4 +1,5 @@
 import OverflowHelper from "./OverflowHelper";
+import ClampTypes from "./ClampTypes";
 import PrivateConstSpelling from "./PrivateConstSpelling";
 import BindingSite from "../../utils/BindingSite";
 import CompositeType from "../../utils/CompositeType";
@@ -379,52 +380,84 @@ class BoundsNarrowing {
     const cnxType = helper.cnxType;
     const range = OverflowBounds.range(bounds);
     invariant(
-      range.low >= BoundsNarrowing.minimumOf(helper) &&
-        range.high <= BoundsNarrowing.maximumOf(helper),
+      range.low >= BoundsNarrowing.minimumOf(cnxType) &&
+        range.high <= BoundsNarrowing.maximumOf(cnxType),
       `bounds ${range.low} to ${range.high} lie inside ${cnxType}`,
     );
-    const spelled = (value: bigint): IConstSpelling => {
-      if (
-        !helper.types.isUnsigned &&
-        value === BoundsNarrowing.minimumOf(helper)
-      ) {
-        return {
-          text: helper.types.minValue,
-          typeName: cnxType,
-          verbatim: true,
-          casts: [],
-        };
-      }
-      const spelling = PrivateConstSpelling.ofValue(
-        program,
-        { kind: "value", digits: value.toString(), typeName: cnxType },
-        cnxType,
-      );
-      invariant(spelling !== null, "an integer bound has a literal");
-      return spelling;
-    };
     return {
       helper,
-      low: spelled(range.low),
-      high: spelled(range.high),
+      low: BoundsNarrowing.spelled(range.low, cnxType, program),
+      high: BoundsNarrowing.spelled(range.high, cnxType, program),
       declaredAt,
     };
   }
 
-  /** A helper type's minimum */
-  private static minimumOf(helper: IPlannedOverflowHelper): bigint {
-    if (helper.types.isUnsigned) return 0n;
-    return -(2n ** (BoundsNarrowing.bitsOf(helper) - 1n));
+  /**
+   * ADR-044 (#2602): where `place`, a bounded place written without an
+   * initializer, starts, spelled at its integer type; null where its bounds
+   * hold 0, which its zero already is (`OverflowBounds.start`)
+   */
+  static startOf(
+    place: IOperandType,
+    program: IProgram,
+  ): IConstSpelling | null {
+    const bounds = place.overflowBounds;
+    if (bounds === null) return null;
+    const start = OverflowBounds.start(bounds);
+    if (start === null) return null;
+    return BoundsNarrowing.spelled(
+      start,
+      BoundsNarrowing.integerOf(place),
+      program,
+    );
   }
 
-  /** A helper type's maximum */
-  private static maximumOf(helper: IPlannedOverflowHelper): bigint {
-    const bits = BoundsNarrowing.bitsOf(helper);
-    return 2n ** (helper.types.isUnsigned ? bits : bits - 1n) - 1n;
+  /**
+   * A bound, or a bounded place's start, as a value of `cnxType`. A signed
+   * type's minimum is its `<stdint.h>` macro, since `-128` is a negated
+   * `int` and C has no literal for `INT64_MIN` (MISRA C:2012 Rule 10.3).
+   */
+  static spelled(
+    value: bigint,
+    cnxType: string,
+    program: IProgram,
+  ): IConstSpelling {
+    const types = ClampTypes.of(cnxType);
+    if (!types.isUnsigned && value === BoundsNarrowing.minimumOf(cnxType)) {
+      return {
+        text: types.minValue,
+        typeName: cnxType,
+        verbatim: true,
+        casts: [],
+      };
+    }
+    const spelling = PrivateConstSpelling.ofValue(
+      program,
+      { kind: "value", digits: value.toString(), typeName: cnxType },
+      cnxType,
+    );
+    invariant(spelling !== null, "an integer bound has a literal");
+    return spelling;
   }
 
-  private static bitsOf(helper: IPlannedOverflowHelper): bigint {
-    return BigInt(helper.cnxType.slice(1));
+  /** An integer type's minimum */
+  private static minimumOf(cnxType: string): bigint {
+    if (BoundsNarrowing.isUnsigned(cnxType)) return 0n;
+    return -(2n ** (BoundsNarrowing.bitsOf(cnxType) - 1n));
+  }
+
+  /** An integer type's maximum */
+  private static maximumOf(cnxType: string): bigint {
+    const bits = BoundsNarrowing.bitsOf(cnxType);
+    return 2n ** (BoundsNarrowing.isUnsigned(cnxType) ? bits : bits - 1n) - 1n;
+  }
+
+  private static isUnsigned(cnxType: string): boolean {
+    return ClampTypes.of(cnxType).isUnsigned;
+  }
+
+  private static bitsOf(cnxType: string): bigint {
+    return BigInt(cnxType.slice(1));
   }
 
   /**

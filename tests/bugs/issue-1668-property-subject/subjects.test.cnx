@@ -20,7 +20,7 @@ struct Outer {
     u8[3] arr;
 }
 
-Outer[2] sarr;
+mut Outer[2] sarr;
 string<8>[3] names;
 
 u32 main() {

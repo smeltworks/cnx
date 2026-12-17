@@ -22,8 +22,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Transpiler from "../Transpiler";
-import ToolchainDetector from "../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
+import MachineToolchain from "../MachineToolchain";
 
 const WIDGET_H = `typedef struct { int mode; } widget_cfg_t;
 void widget_do(const widget_cfg_t *cfg);
@@ -42,13 +42,15 @@ scope Demo {
 describe("compile_commands.json auto-discovery (integration)", () => {
   let dir: string;
   const available =
-    ToolchainDetector.fromPath("gcc", NodeFileSystem.instance) !== null;
+    MachineToolchain.find("gcc", NodeFileSystem.instance).toolchain !== null;
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-cc-discovery-"));
     mkdirSync(join(dir, "ext"));
     writeFileSync(join(dir, "ext", "widget.h"), WIDGET_H);
     writeFileSync(join(dir, "main.cnx"), MAIN_CNX);
+    // The file the database builds, which cnx reads as the build does
+    writeFileSync(join(dir, "main.cpp"), "#include <widget.h>\n");
     // Project-root marker so discovery locates the database.
     writeFileSync(join(dir, "cnx.config.json"), "{}\n");
     // The compiler's own view: <widget.h> is reachable ONLY via this -I.

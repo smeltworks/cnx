@@ -21,6 +21,10 @@ class TestFileSystem {
       mkdir: TestFileSystem.notStubbed("mkdir"),
       unlink: TestFileSystem.notStubbed("unlink"),
       rename: TestFileSystem.notStubbed("rename"),
+      makeTemporaryDirectory: TestFileSystem.notStubbed(
+        "makeTemporaryDirectory",
+      ),
+      removeDirectory: TestFileSystem.notStubbed("removeDirectory"),
       readdir: TestFileSystem.notStubbed("readdir"),
       stat: TestFileSystem.notStubbed("stat"),
       ...overrides,

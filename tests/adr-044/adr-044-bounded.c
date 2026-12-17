@@ -37,6 +37,42 @@ int8_t sharedSwing = 0;
 
 uint8_t sharedRing[2] = {10U, 10U};
 
+// Declared with no initializer, so an includer that reads one before writing
+// it is E0381 (bounded-define-before-use)
+uint8_t sharedUnwritten = 10U;
+
+Dial sharedDial = {0};
+
+Panel Panel_init(void) {
+    Panel value = { .width = 1U };
+    return value;
+}
+
+// Declared bare, so a read of either is E0381 until every field is written,
+// and tagging each leaves the bounded width unwritten
+Panel sharedPanel = { .width = 1U };
+
+Panel sharedPanels[2] = { { .width = 1U }, { .width = 1U } };
+
+void tagPanels(void) {
+    sharedPanel.tag = 3U;
+    sharedPanels[0].tag = 1U;
+    sharedPanels[1].tag = 2U;
+}
+
+// Read-only and declared bare, so never written (a read-only struct cannot
+// be declared so: E0966); and a control that is given every field
+const uint8_t fixedLevel = 10U;
+
+const Panel fullPanel = { .width = 2U, .tag = 4U };
+
+/* Scope: Tank */
+uint8_t Tank__fill = 10U;
+
+void Tank__refill(void) {
+    Tank__fill = 15U;
+}
+
 uint8_t percentOf(const uint8_t raw) {
     return cnx_clamp_bounds_u8(raw, 0U, 100U);
 }

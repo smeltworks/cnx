@@ -30,6 +30,7 @@ import {
   isAbsolute,
   resolve as joinPath,
 } from "node:path";
+import CompilerLocation from "./CompilerLocation";
 import type TEnvironment from "./types/TEnvironment";
 import type IFileSystem from "../../types/IFileSystem";
 
@@ -232,22 +233,16 @@ class CompilerIdentity {
   /**
    * The file a compiler name denotes through this environment: an absolute
    * path when it exists, else the first `PATH` directory holding it, else
-   * null -- no file, no answer.
+   * null -- no file, no answer. Nothing is run to find it.
    */
-  private static resolve(
+  static resolve(
     name: string,
     environment: TEnvironment,
     fs: IFileSystem,
   ): string | null {
     if (name === "") return null;
     if (isAbsolute(name)) return fs.exists(name) ? name : null;
-    const path = environment.PATH ?? environment.Path ?? "";
-    for (const dir of path.split(delimiter)) {
-      if (dir === "") continue;
-      const candidate = joinPath(dir, name);
-      if (fs.exists(candidate)) return candidate;
-    }
-    return null;
+    return CompilerLocation.onPath(name, environment, fs);
   }
 }
 

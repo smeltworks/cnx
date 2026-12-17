@@ -8,7 +8,7 @@ struct Device {
     u32 config;
 }
 
-mut Device[4] devices;
+mut Device[4] devices <- [{ control: 0, status: 0, config: 0 }*];
 
 mut u8 flags <- 0;
 mut u16 settings <- 0;

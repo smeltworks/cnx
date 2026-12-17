@@ -4,6 +4,7 @@
 
 import type TStructLayout from "../../../../types/TStructLayout";
 import type ICFieldSyntax from "../../../2-Parse/types/ICFieldSyntax";
+import type ICAnonymousStructSyntax from "../../../2-Parse/types/ICAnonymousStructSyntax";
 import type ICStructSyntax from "../../../2-Parse/types/ICStructSyntax";
 import type ICStructSymbol from "../../../../types/symbols/c/ICStructSymbol";
 import type ICFieldInfo from "../../../../types/symbols/c/ICFieldInfo";
@@ -167,19 +168,53 @@ class StructCollector {
     const fields = new Map<string, ICFieldInfo>();
     for (const field of structSpec.fields) {
       StructCollector.processField(field, structName, fields, warnings);
+      if (symbolTable && field.anonymous) {
+        StructCollector.collectAnonymous(
+          field.anonymous,
+          sourceFile,
+          symbolTable,
+          warnings,
+        );
+      }
     }
     const layout = StructCollector.layoutOf(structSpec);
     if (symbolTable && layout !== null) {
       symbolTable.setStructLayout(structName, layout, sourceFile);
     }
+    if (symbolTable && structSpec.hasUnrecordedMember) {
+      symbolTable.markStructMembersUnlisted(structName, sourceFile);
+    }
     return fields;
+  }
+
+  /**
+   * The members of a struct or union a header writes with no name, as a
+   * member's type or a variable's, recorded as a named struct's are, under
+   * the text that type names it by, so a reading of it finds them (ADR-014,
+   * ADR-015). It has no symbol: nothing can name it but the member or the
+   * variable that holds it.
+   */
+  static collectAnonymous(
+    anonymous: ICAnonymousStructSyntax,
+    sourceFile: string,
+    symbolTable: SymbolTable,
+    warnings?: string[],
+  ): void {
+    const fields = StructCollector.collectFields(
+      anonymous.struct,
+      anonymous.name,
+      sourceFile,
+      symbolTable,
+      warnings,
+    );
+    symbolTable.registerCStructFields(anonymous.name, fields, sourceFile);
   }
 
   /** Why a struct's fields do not sum to its length, or null when they do */
   private static layoutOf(structSpec: ICStructSyntax): TStructLayout | null {
     if (structSpec.isUnion) return "union";
     if (structSpec.hasBitField) return "bit-packed";
-    return structSpec.hasUnnamedMember ? "unrecorded-member" : null;
+    return structSpec.hasUnrecordedMember ? "unrecorded-member" : null;
   }
 
   private static processField(

@@ -1,3 +1,5 @@
+import type IConfiguredDatabase from "../../cnx/types/IConfiguredDatabase";
+
 /**
  * Merged CLI + file configuration for the transpiler
  *
@@ -26,6 +28,8 @@ interface ICliConfig {
   parseOnly: boolean;
   /** Separate output directory for headers */
   headerOutDir?: string;
+  /** ADR-010: the compile database the config file names */
+  compileCommands?: IConfiguredDatabase;
   /** The program's target, when its source names none (ADR-049) */
   target?: string;
   /** The PlatformIO environment being built (ADR-049) */

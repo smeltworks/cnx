@@ -7,11 +7,14 @@
 
 #include <stdint.h>
 
-// test-execution
 // test-adr: 017
 // #1971 (owner ruling): an enum field or array element with no initializer
 // holds its zero enumerator -- the member whose value is 0, else the first --
 // at any depth and in any struct, with or without a callback field.
+// ADR-015 makes a read before any write E0381, so no program observes a
+// default: the snapshots assert the initializer each declaration gets.
+// Each struct is `mut`: a read-only struct is given every field where it
+// is declared (E0966), and that declaration would assert nothing here.
 uint32_t tickDefault(void) {
     return 10U;
 }
@@ -31,49 +34,14 @@ Modes Modes_init(void) {
     return value;
 }
 
-extern const Inner standalone = { Mode__IDLE };
+Inner standalone = { Mode__IDLE };
 
 extern const Mode bare = Mode__IDLE;
 
 extern const Mode globalModes[3] = { Mode__IDLE, Mode__IDLE, Mode__IDLE };
 
-// Globals, not locals: a local's default is not readable before it is
-// assigned (ADR-015, #1980); the local forms are asserted by the snapshots
-// of the issue-1980 fixtures.
-extern const Holder h = { tickDefault, Mode__IDLE, { Mode__IDLE } };
+Holder h = { tickDefault, Mode__IDLE, { Mode__IDLE } };
 
-extern const Modes modes = { { Mode__IDLE, Mode__IDLE, Mode__IDLE }, { { Mode__IDLE }, { Mode__IDLE } } };
+Modes modes = { { Mode__IDLE, Mode__IDLE, Mode__IDLE }, { { Mode__IDLE }, { Mode__IDLE } } };
 
 extern const Mode localModes[2] = { Mode__IDLE, Mode__IDLE };
-
-int main(void) {
-    const uint32_t r = h.handler();
-    if (r != 10) {
-        return 1U;
-    }
-    if (bare != Mode__IDLE) {
-        return 2U;
-    }
-    if (standalone.m != Mode__IDLE) {
-        return 3U;
-    }
-    if (h.direct != Mode__IDLE) {
-        return 4U;
-    }
-    if (h.inner.m != Mode__IDLE) {
-        return 5U;
-    }
-    if (modes.ms[2U] != Mode__IDLE) {
-        return 6U;
-    }
-    if (modes.inners[1U].m != Mode__IDLE) {
-        return 7U;
-    }
-    if (globalModes[2U] != Mode__IDLE) {
-        return 8U;
-    }
-    if (localModes[1U] != Mode__IDLE) {
-        return 9U;
-    }
-    return 0U;
-}

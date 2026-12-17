@@ -70,7 +70,13 @@ print in source order.
   and finds `<...>` headers on that compiler's system include path (#1713, #1755). A
   compiler the project names (`CNX_CROSS_COMPILER`, `compile_commands.json`) reads them
   when its data-model macros match the target's; when they differ it is E0517 (#1542
-  ruling 10). Declarations
+  ruling 10). A database that names its compiler by a bare name in one command and by
+  a path in another means that path. A bare name not on the PATH is looked for in the
+  folders build tools install compilers into (`ToolchainFolders`: PlatformIO's
+  packages, the Arduino tools', ESP-IDF's), since a tool puts its folder on the PATH
+  only for its own build; one found there is used, and one found in more than one is
+  E0516, since which one the build ran is not something cnx can read (owner ruling of
+  2026-12-15). Its help is as specific as the run can make it: each candidate with the first line its `--version` prints, the `CNX_CROSS_COMPILER=` line choosing the first, and a database naming it by path, with the command that writes one where the target, not the project, named the compiler and the tool writes it at the project root. Declarations
   that agree are one target; declarations that disagree are E0511 (ADR-049). A header's
   cached declarations are good only for the same compiler, flags, defines and search
   paths (#1250).

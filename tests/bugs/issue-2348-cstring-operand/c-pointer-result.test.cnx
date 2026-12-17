@@ -24,7 +24,7 @@ scope Finder {
 
 void main() {
     cstring c_at <- strstr(s + "de", "cd");
-    cstring c_ch <- strchr(s[0, 2], 'b');
+    cstring c_ch <- strchr(s[0, 2], (i16)'b');
     // A typedef of a pointer returns one too
     cstring c_td <- first_b(s + "y");
     // So does a pointer to a typedef of char

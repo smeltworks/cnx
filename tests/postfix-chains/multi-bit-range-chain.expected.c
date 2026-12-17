@@ -10,7 +10,7 @@
 // Postfix Chain Test: Multi-Bit Field Ranges
 // Tests: Bit range assignment [start, width] through chains
 // HIGH RISK: Lines 3373-3443 in CodeGenerator.ts - overflow protection needed
-Device devices[4] = {0};
+Device devices[4] = {{ .control = 0U, .status = 0U, .config = 0U }, { .control = 0U, .status = 0U, .config = 0U }, { .control = 0U, .status = 0U, .config = 0U }, { .control = 0U, .status = 0U, .config = 0U }};
 
 uint8_t flags = 0U;
 

@@ -27,6 +27,46 @@ class DeclaratorTypes {
     );
   }
 
+  /**
+   * A parameter's type: `baseType` with one `*` for each pointer level, and
+   * the qualifiers written after each `*` but the last: `Dev *const *slot`
+   * is `Dev* const*`, which says the callee stores no handle through it.
+   * The last level's are the parameter's own, which its caller passes a copy
+   * of. `levels` holds the qualifiers after each `*`, outermost first.
+   */
+  static withQualifiedPointers(
+    baseType: string,
+    levels: ReadonlyArray<readonly string[]>,
+  ): string {
+    return levels
+      .map((qualifiers, index) => {
+        const kept =
+          index === levels.length - 1 ? [] : DeclaratorTypes.cv(qualifiers);
+        return kept.length === 0 ? "*" : `* ${kept.join(" ")}`;
+      })
+      .reduce((type, level) => type + level, baseType);
+  }
+
+  /**
+   * `const` and `volatile` among a declarator's qualifiers, GCC's spellings
+   * (`__const`, `__volatile__`) as the standard's; `restrict` and the rest
+   * say nothing about a write
+   */
+  static cv(qualifiers: readonly string[]): string[] {
+    return qualifiers
+      .map((qualifier) => DeclaratorTypes.withoutUnderscores(qualifier))
+      .filter((word) => word === "const" || word === "volatile");
+  }
+
+  /** `word` without the underscores GCC puts before and after it */
+  private static withoutUnderscores(word: string): string {
+    let start = 0;
+    let end = word.length;
+    while (start < end && word[start] === "_") start++;
+    while (end > start && word[end - 1] === "_") end--;
+    return word.slice(start, end);
+  }
+
   /** `baseType` with `depth` `*`s */
   static withPointers(baseType: string, depth: number): string {
     return baseType + "*".repeat(depth);
@@ -45,6 +85,49 @@ class DeclaratorTypes {
       return `${DeclaratorTypes.pointerType(baseType, declarator)} (*)(${declarator.functionPointerParams})`;
     }
     return DeclaratorTypes.pointerType(baseType, declarator);
+  }
+
+  /**
+   * What a typedef declarator names, in a C header and a C++ one alike: its
+   * declared type, and the array dimensions it adds when that type is the
+   * spelled one (`typedef uint8_t Buf[4];`). A function typedef names the
+   * function type, `uint8_t (int)`, never the type its function returns:
+   * read as `uint8_t`, `Fn f <- 300` was a u8 out of range (#1213).
+   * `isFunctionType` is that decision, read from the declarator: a reader
+   * that guessed it from the spelling took `_Atomic(int)` for a function
+   * type and missed `void (void *)`.
+   */
+  static typedefOf(
+    spelled: string,
+    declarator: IHeaderDeclaratorSyntax,
+  ): {
+    type: string;
+    dimensions: ReadonlyArray<number | string>;
+    isFunctionType: boolean;
+  } {
+    const isFunctionType =
+      declarator.isFunction && declarator.functionPointerParams === null;
+    const type = isFunctionType
+      ? DeclaratorTypes.functionType(spelled, declarator)
+      : DeclaratorTypes.declaredType(spelled, declarator);
+    return {
+      type,
+      dimensions: type === spelled ? [...declarator.arrayDimensions] : [],
+      isFunctionType,
+    };
+  }
+
+  /** `base (params)`: the function type a function declarator spells */
+  private static functionType(
+    baseType: string,
+    declarator: IHeaderDeclaratorSyntax,
+  ): string {
+    const parameters = declarator.parameters.map((parameter) => parameter.type);
+    if (declarator.isVariadic) parameters.push("...");
+    // C's `f()` declares no prototype; C++'s is `f(void)`
+    const unprototyped = declarator.isUnprototyped === true ? "" : "void";
+    const list = parameters.length > 0 ? parameters.join(", ") : unprototyped;
+    return `${DeclaratorTypes.pointerType(baseType, declarator)} (${list})`;
   }
 }
 

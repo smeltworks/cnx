@@ -1,0 +1,20 @@
+// test-execution
+// Devin, #2746: this file's compile reads configured-gauge.h after
+// configured.h, so ConfiguredGauge has `extra`; configured-gauge-reader.cnx's
+// reads it alone, without. cnx reads a header once for every file that
+// includes it, so the members it lists are one file's reading: `extra` was
+// E0963 here, where the compiler declares it.
+#include "lib/configured.h"
+#include "lib/configured-gauge.h"
+#include "lib/configured-gauge-reader.cnx"
+
+u32 main() {
+    ConfiguredGauge gauge <- { common: 1, extra: 2 };
+    if (gauge.extra != 2) {
+        return 1;
+    }
+    if (gauge.common != 1) {
+        return 2;
+    }
+    return 0;
+}

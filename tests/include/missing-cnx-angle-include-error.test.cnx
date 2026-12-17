@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 010
+// ADR-010: a cnx source named but absent is an error in either form of
+// include. An angle include is searched along the run's include path, which
+// starts at this file's own directory, and `no-such-file.cnx` is on none of
+// it, so it is E0506.
+//
+// Two negative controls:
+//   - a system header, which is not cnx;
+//   - an angle cnx include that IS found in this file's directory, so a rule
+//     firing on the angle form rather than on absence would flag it.
+
+#include <stdint.h>
+#include <cnx-alt-helper.cnx>
+#include <no-such-file.cnx>
+
+void test() {}

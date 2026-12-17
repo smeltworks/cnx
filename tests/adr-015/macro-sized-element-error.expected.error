@@ -1,0 +1,2 @@
+15:17 error[E0381]: use of uninitialized variable 'slots[1]'
+16:14 error[E0381]: use of 'slots[first]' before 'slots' is fully defined: an element of 'slots' no constant names is not written

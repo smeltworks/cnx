@@ -4,7 +4,7 @@
 // Typical use case: timestamps, large counters, high-precision measurements
 mut i64[4][8] matrix2d;
 
-mut i64[2][3][4] cube3d;
+mut i64[2][3][4] cube3d <- [[[0*]*]*];
 
 u32 main() {
     // 2D array: Write operations with large positive and negative values

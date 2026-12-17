@@ -31,9 +31,6 @@ interface IResolvedIncludes {
   /** cnx files to parse for symbol collection */
   cnxIncludes: IDiscoveredFile[];
 
-  /** Warnings for unresolved local includes */
-  warnings: string[];
-
   /**
    * Whether any include brings in names this transpiler cannot see -- a C/C++
    * header, or an include that resolved to nothing and does not name cnx
@@ -200,7 +197,6 @@ interface IIncludeSpelling {
  * - Extract #include directives from source content
  * - Resolve include paths using search directories
  * - Categorize resolved files into headers vs cnx includes
- * - Track warnings for unresolved local includes
  * - Deduplicate resolved files by path
  *
  * @example
@@ -237,14 +233,12 @@ class IncludeResolver {
    *
    * @param content - A `.cnx` file's content. Its directives are read as the
    *   grammar reads them (#1745), so C header text does not belong here.
-   * @param sourceFilePath - Optional path to source file (for error messages)
-   * @returns Resolved includes categorized by type, plus warnings
+   * @returns Resolved includes categorized by type
    */
-  resolve(content: string, sourceFilePath?: string): IResolvedIncludes {
+  resolve(content: string): IResolvedIncludes {
     const result: IResolvedIncludes = {
       headers: [],
       cnxIncludes: [],
-      warnings: [],
       resolutions: new Map<string, string | null>(),
       cnxAlternatives: new Map<string, string>(),
       kinds: new Map<string, EFileType>(),
@@ -267,29 +261,40 @@ class IncludeResolver {
         if (!result.positions.has(key)) {
           result.positions.set(key, { line, column });
         }
-        this._processInclude(includeInfo, sourceFilePath, result);
+        this._processInclude(includeInfo, result);
       }
     }
 
     // After every directive is resolved, so each `.cnx` include's header is
-    // known. Issue #1467 review: one predicate for "is this a cnx
-    // include?" -- a substring test disagreed with the resolver. #1444:
-    // and that predicate is the kind recorded above.
+    // known
     for (const directive of directives) {
-      if (IncludeRewriter.namesCnx(directive, result.kinds)) {
-        result.cnxDirectives.push(directive);
-      } else {
-        result.cHeaderIncludes.push(directive);
-        const spec = IncludeDirectiveText.spec(directive);
-        if (spec !== null) result.cHeaderSpecs.push(spec);
-        const path = result.resolutions.get(directive);
-        if (path !== null && path !== undefined) {
-          result.cHeaderPaths.add(resolve(path));
-        }
-      }
+      IncludeResolver._sortDirective(directive, result);
     }
 
     return result;
+  }
+
+  /**
+   * File one resolved directive as a cnx include or a C header's. Issue
+   * #1467 review: one predicate for "is this a cnx include?" -- a substring
+   * test disagreed with the resolver. #1444: and that predicate is the kind
+   * `resolve` recorded.
+   */
+  private static _sortDirective(
+    directive: string,
+    result: IResolvedIncludes,
+  ): void {
+    if (IncludeRewriter.namesCnx(directive, result.kinds)) {
+      result.cnxDirectives.push(directive);
+      return;
+    }
+    result.cHeaderIncludes.push(directive);
+    const spec = IncludeDirectiveText.spec(directive);
+    if (spec !== null) result.cHeaderSpecs.push(spec);
+    const path = result.resolutions.get(directive);
+    if (path !== null && path !== undefined) {
+      result.cHeaderPaths.add(resolve(path));
+    }
   }
 
   /**
@@ -408,7 +413,6 @@ class IncludeResolver {
    */
   private _processInclude(
     includeInfo: { path: string; isLocal: boolean },
-    sourceFilePath: string | undefined,
     result: IResolvedIncludes,
   ): void {
     const resolved = this._resolveSpelling(includeInfo);
@@ -424,7 +428,7 @@ class IncludeResolver {
     }
 
     if (!resolved) {
-      this._handleUnresolvedInclude(includeInfo, sourceFilePath, result);
+      IncludeResolver._handleUnresolvedInclude(includeInfo, result);
       return;
     }
 
@@ -531,11 +535,10 @@ class IncludeResolver {
   }
 
   /**
-   * Handle an unresolved include (warn for local includes only)
+   * Handle an unresolved include: it still supplies names at compile time
    */
-  private _handleUnresolvedInclude(
+  private static _handleUnresolvedInclude(
     includeInfo: { path: string; isLocal: boolean },
-    sourceFilePath: string | undefined,
     result: IResolvedIncludes,
   ): void {
     // An include that resolved to nothing still supplies names at compile
@@ -546,17 +549,9 @@ class IncludeResolver {
     if (FileDiscovery.classifyFile(includeInfo.path).type !== EFileType.Cnx) {
       result.hasForeignInclude = true;
     }
-
-    const warnings = result.warnings;
-
-    // System includes (<...>) that aren't found are silently ignored
-    if (!includeInfo.isLocal) return;
-
-    const fromFile = sourceFilePath ? ` (from ${sourceFilePath})` : "";
-    warnings.push(
-      `#include "${includeInfo.path}" not found${fromFile}. ` +
-        `Struct field types from this header will not be detected.`,
-    );
+    // Whether it is missing is not 1.1's to say: a cnx source is searched
+    // where ADR-010 says and is E0506 in 2.1, and a header may be on the
+    // target compiler's own path, which 1.2 asks (E0972).
   }
 
   /**
@@ -689,15 +684,10 @@ class IncludeResolver {
           `  #include "${includeInfo.path}" → ${resolved ?? "NOT FOUND"}`,
         );
 
-        if (!resolved) {
-          if (includeInfo.isLocal) {
-            warnings.push(
-              `#include "${includeInfo.path}" not found (from ${file.path}). ` +
-                `Struct field types from this header will not be detected.`,
-            );
-          }
-          continue;
-        }
+        // Owner decision 1 (2026-12-14): an include a header makes that is
+        // found nowhere is ignored -- the compiler reads it as an empty file
+        // in 1.2 -- so the walk, which ignores #if, has nothing to say of it
+        if (!resolved) continue;
 
         const includedFile = FileDiscovery.discoverFile(resolved, fs);
         if (!IncludeResolver.isProcessableHeader(includedFile)) continue;

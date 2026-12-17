@@ -22,7 +22,7 @@ typedef struct Outer {
 } Outer;
 
 /* External variables */
-extern const Outer sarr[2];
+extern Outer sarr[2];
 extern const char names[3][9];
 
 #ifdef __cplusplus

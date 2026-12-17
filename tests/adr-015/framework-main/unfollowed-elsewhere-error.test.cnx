@@ -1,0 +1,16 @@
+// test-error
+// test-adr: 015
+// core/pump.cpp calls pump() and then flow(), but core/hooked.cpp hands
+// flow() to hook() as a value, so flow() may run before pump(): it is still an
+// entry point, and what pump() defines is not defined for it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 volume;
+
+void pump() {
+    volume <- 0;
+}
+
+void flow() {
+    volume +<- 1; // ERROR E0381
+}

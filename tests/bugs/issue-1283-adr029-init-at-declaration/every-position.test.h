@@ -26,14 +26,14 @@ typedef struct Outer__Nested {
 } Outer__Nested;
 
 /* External variables */
-extern const Ticker globalTicker;
-extern const Ticker globalTickers[2];
-extern const Remote globalRemote;
+extern Ticker globalTicker;
+extern Ticker globalTickers[2];
+extern Remote globalRemote;
+extern Ticker Outer__member;
+extern Outer__Nested Outer__nestedMember;
 
 /* Function prototypes */
 uint32_t tickDefault(void);
-uint32_t Outer__viaMember(void);
-uint32_t Outer__viaNestedMember(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 Ticker Ticker_init(void);
 

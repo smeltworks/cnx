@@ -3,18 +3,24 @@ import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
 import type IFileSystem from "../../../../types/IFileSystem";
 import Preprocessor from "../Preprocessor";
 import type PreprocessCache from "../PreprocessCache";
-import ToolchainDetector from "../ToolchainDetector";
+import type IPreprocessCacheEntry from "../types/IPreprocessCacheEntry";
+import type IUnitCacheEntry from "../types/IUnitCacheEntry";
+import Write from "../../../../WRITE/1-Write/Write";
 import type IToolchain from "../types/IToolchain";
+import TestToolchain from "./testToolchain";
 
 /** The host's gcc run, as the transpiler builds one for a `host` target (#1713) */
 function testPreprocessor(
   fs: IFileSystem = NodeFileSystem.instance,
-  toolchain: IToolchain | null = ToolchainDetector.fromPath("gcc", fs),
-  cache: PreprocessCache | null = null,
+  toolchain: IToolchain | null = TestToolchain.find("gcc", fs).toolchain,
+  cache: PreprocessCache<IPreprocessCacheEntry> | null = null,
+  unitCache: PreprocessCache<IUnitCacheEntry> | null = null,
 ): Preprocessor {
   return new Preprocessor(fs, toolchain, {
     headerFreeDirectory: Installation.headerFreeDirectory(fs),
     cache,
+    unitCache,
+    writer: Write.standInWriter(fs),
   });
 }
 

@@ -25,7 +25,17 @@ scope DeepThreeLevel {
     }
 }
 
-mut DeepThreeLevel.Scene[2] scenes;
+mut DeepThreeLevel.Scene[2] scenes <- [{
+    objects: [{
+        material: {
+            ambient: { r: 0, g: 0, b: 0 },
+            diffuse: { r: 0, g: 0, b: 0 },
+            opacity: 0
+        },
+        id: 0
+    }*],
+    count: 0
+}*];
 
 void main() {
     // 4-level deep write: scenes[i].objects[j].material.ambient.r
@@ -52,5 +62,6 @@ void main() {
 
     // 3-level ID access
     scenes[0].objects[0].id <- 42;
+    scenes[1].objects[2].id <- 0;
     i32 objId <- scenes[1].objects[2].id;
 }

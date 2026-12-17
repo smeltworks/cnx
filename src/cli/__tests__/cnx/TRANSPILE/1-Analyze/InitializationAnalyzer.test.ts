@@ -3,20 +3,30 @@
  * Issue #503: Tests for C++ class initialization handling
  */
 
+import type IFrameworkDefinition from "../../../../../cnx/PARSE/2-Parse/types/IFrameworkDefinition";
+import CompileDatabaseHelp from "../../../../../cnx/utils/CompileDatabaseHelp";
 import TestSymbolTable from "../../../../../cnx/TRANSPILE/__tests__/TestSymbolTable";
 import { CharStream, CommonTokenStream } from "antlr4ng";
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, vi } from "vitest";
 import { CnxLexer } from "../../../../../cnx/PARSE/2-Parse/grammar/CnxLexer";
 import { CnxParser } from "../../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
 import InitializationAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/InitializationAnalyzer";
 import ProgramLowering from "../../../../../cnx/PARSE/2-Parse/ProgramLowering";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
 import TranspileState from "../../../../../cnx/TRANSPILE/TranspileState";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
 import Program from "../../../../../cnx/PARSE/4-Resolve/Program";
 import type IProgram from "../../../../../cnx/types/IProgram";
 import testAnalysisContextFor from "./testAnalysisContextFor";
+import DefinitionFacts from "../../../../../cnx/TRANSPILE/1-Analyze/DefinitionFacts";
+import VariableParts from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/VariableParts";
+import type IFunctionSymbol from "../../../../../cnx/types/symbols/IFunctionSymbol";
+import type IAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/IAnalysisContext";
+import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
+import FrameworkCalls from "../../../../../cnx/PARSE/2-Parse/FrameworkCalls";
 
 /**
  * Parse cnx source code into an AST
@@ -37,6 +47,25 @@ function contextFor(
   symbolTable: SymbolTable = TestSymbolTable.of(state),
 ) {
   return testAnalysisContextFor(code, { cppMode: false, symbolTable }).context;
+}
+
+/**
+ * ADR-015: `syntax` analyzed as the run's one file, so the calls it makes
+ * reach only its own functions
+ */
+function analyzeAlone(
+  context: IAnalysisContext,
+  syntax: IProgramSyntax,
+  database: string | null = null,
+  definitions: readonly IFrameworkDefinition[] = [],
+) {
+  const facts = DefinitionFacts.of(
+    [{ sourceFile: context.sourceFile, program: syntax }],
+    () => context,
+    FrameworkCalls.NONE,
+    { database, definitions },
+  );
+  return new InitializationAnalyzer(context, facts).analyze(syntax);
 }
 
 describe("InitializationAnalyzer", () => {
@@ -66,6 +95,7 @@ describe("InitializationAnalyzer", () => {
         name: "CppMessage",
         unqualifiedName: "CppMessage",
         kind: "class",
+        hasAggregateShape: false,
         sourceLanguage: ESourceLanguage.Cpp,
         sourceFile: "CppMessage.hpp",
         span: TestSourceSpan.at(1),
@@ -87,8 +117,10 @@ describe("InitializationAnalyzer", () => {
         headerStructFields: state.symbolTable.getAllStructFields(),
       });
 
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // Should have NO errors - C++ class is initialized by constructor
       expect(errors).toHaveLength(0);
@@ -109,15 +141,15 @@ describe("InitializationAnalyzer", () => {
       // No C++ symbols in symbol table - MyStruct is a cnx struct
       const symbolTable = new SymbolTable();
 
-      const analyzer = new InitializationAnalyzer(
+      const errors = analyzeAlone(
         contextFor(code, symbolTable),
+        ProgramLowering.program(tree, null),
       );
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
 
       // SHOULD have an error - cnx struct is NOT initialized
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].code).toBe("E0381");
-      expect(errors[0].variable).toContain("value");
+      expect(errors[0].message).toContain("'s.value'");
     });
 
     it("should not flag C++ struct variables as uninitialized", () => {
@@ -154,8 +186,10 @@ describe("InitializationAnalyzer", () => {
         headerStructFields: state.symbolTable.getAllStructFields(),
       });
 
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // Should have NO errors - C++ structs also have default constructors
       expect(errors).toHaveLength(0);
@@ -195,8 +229,10 @@ describe("InitializationAnalyzer", () => {
         headerStructFields: state.symbolTable.getAllStructFields(),
       });
 
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // SHOULD have an error - C structs don't have constructors
       expect(errors.length).toBeGreaterThan(0);
@@ -216,8 +252,10 @@ describe("InitializationAnalyzer", () => {
       const tree = parse(code);
 
       // No symbol table passed - should still work
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // Should have an error for uninitialized local struct
       expect(errors.length).toBeGreaterThan(0);
@@ -229,6 +267,73 @@ describe("InitializationAnalyzer", () => {
   // Basic Initialization Checks
   // ========================================================================
 
+  // ADR-010: a database could have shown what calls an entry point, so its
+  // E0381 help says which was missing: a database, or a file it lists that
+  // calls the function
+  describe("an entry point's help names what the build did not say", () => {
+    const code = `
+      mut u32 count;
+      void tick() {
+        count +<- 1;
+      }
+    `;
+    const helpOf = (
+      database: string | null,
+      definitions: readonly IFrameworkDefinition[] = [],
+    ) =>
+      analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+        database,
+        definitions,
+      ).map((error) => error.helpText);
+
+    it("says no compile database was found, and the line that names one", () => {
+      expect(helpOf(null)).toEqual([
+        `'tick' starts with only what initializers define: nothing else in the program calls it or hands it over. ${CompileDatabaseHelp.NONE_FOUND}`,
+      ]);
+    });
+
+    it("names the file the database lists that defines it too, and that file's entry", () => {
+      expect(
+        helpOf("/proj/compile_commands.json", [
+          { name: "other", file: "/proj/src/other.cpp", line: 2 },
+          { name: "tick", file: "/proj/src/old.cpp", line: 7 },
+        ]),
+      ).toEqual([
+        "'tick' starts with only what initializers define: nothing else in the program calls it or hands it over, and no file the compile database lists calls it. src/old.cpp, at compile_commands.json:7, defines 'tick' too, so the framework's calls of it are not credited; if it is an old copy of this program's output, remove it or rebuild it",
+      ]);
+    });
+
+    it("says no file the database lists calls it, and nothing of finding one", () => {
+      expect(helpOf("/proj/compile_commands.json")).toEqual([
+        "'tick' starts with only what initializers define: nothing else in the program calls it or hands it over, and no file the compile database lists calls it",
+      ]);
+    });
+    it("says it of a read through a call too, before the read's own help", () => {
+      const through = `
+        mut u32 count;
+        void step() {
+          count +<- 1;
+        }
+        void tick() {
+          step();
+        }
+      `;
+      const helps = analyzeAlone(
+        contextFor(through),
+        ProgramLowering.program(parse(through), null),
+        "/proj/compile_commands.json",
+        [{ name: "tick", file: "/proj/src/old.cpp", line: 7 }],
+      ).map((error) => error.helpText);
+
+      expect(helps).toHaveLength(1);
+      expect(helps[0]).toMatch(
+        /^'tick' starts with only what initializers define: .*src\/old\.cpp, at compile_commands\.json:7, defines 'tick' too, .*remove it or rebuild it\. 'step' reads 'count' at [^:]+:4:\d+; define it before this call/,
+      );
+    });
+  });
+
   describe("basic initialization", () => {
     it("should not flag initialized variables", () => {
       const code = `
@@ -238,8 +343,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -252,15 +359,17 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].code).toBe("E0381");
       expect(errors[0].variable).toBe("x");
     });
 
-    it("should not flag global variables (zero-initialized)", () => {
+    it("flags a global read before it is defined: zero storage is not a definition (ADR-015)", () => {
       const code = `
         u32 globalVar;
         void main() {
@@ -268,10 +377,12 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
-      expect(errors).toHaveLength(0);
+      expect(errors.map((error) => error.variable)).toEqual(["globalVar"]);
     });
 
     it("should not flag function parameters", () => {
@@ -281,8 +392,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -307,8 +420,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // Both branches initialize x, so using x after if-else is safe
       expect(errors).toHaveLength(0);
@@ -326,8 +441,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // Without else, x might not be initialized
       expect(errors.length).toBeGreaterThan(0);
@@ -352,8 +469,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // Deterministic for-loop (0 to 4) will definitely run
       // so sum is guaranteed initialized
@@ -377,8 +496,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // p.x initialized before loop, p.y initialized in deterministic loop
       // mergeInitializationState merges p.x from beforeState
@@ -400,8 +521,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // x is assigned (write context) then read - no error
       expect(errors).toHaveLength(0);
@@ -411,9 +534,10 @@ describe("InitializationAnalyzer", () => {
   // #1991: each place the walk of 1.2's syntax reads, in the order it runs
   describe("every position 1.2 records", () => {
     const found = (code: string) =>
-      new InitializationAnalyzer(contextFor(code))
-        .analyze(ProgramLowering.program(parse(code), null))
-        .map((e) => [e.code, e.variable, e.span.line]);
+      analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      ).map((e) => [e.code, e.variable, e.span.line]);
 
     it("reads a do-while's condition after its body", () => {
       expect(
@@ -423,16 +547,18 @@ describe("InitializationAnalyzer", () => {
       ).toEqual([]);
     });
 
-    it("counts a global as initialized", () => {
-      expect(found(`u32 g;\nvoid main() {\n  u32 y <- g;\n}`)).toEqual([]);
+    it("reads a global that nothing has defined", () => {
+      expect(found(`u32 g;\nvoid main() {\n  u32 y <- g;\n}`)).toEqual([
+        ["E0381", "g", 3],
+      ]);
     });
 
-    it("counts a write through a subscript for the whole variable", () => {
+    it("defines no other part through a bit write", () => {
       expect(
         found(
           `struct P {\n  u8 x;\n  u8 y;\n}\nvoid main() {\n  mut P p;\n  p.x[0] <- true;\n  u8 v <- p.y;\n}`,
         ),
-      ).toEqual([]);
+      ).toEqual([["E0381", "p", 8]]);
     });
 
     it("does not read an array for its .length", () => {
@@ -492,7 +618,7 @@ describe("InitializationAnalyzer", () => {
     it("reads a subscript's index", () => {
       expect(
         found(
-          `void main() {\n  u8 arr[4];\n  u8 i;\n  arr[0] <- 1;\n  u8 v <- arr[i];\n}`,
+          `void main() {\n  u8 arr[4];\n  u8 i;\n  arr <- [1*];\n  u8 v <- arr[i];\n}`,
         ),
       ).toEqual([["E0381", "i", 5]]);
     });
@@ -527,9 +653,7 @@ describe("InitializationAnalyzer", () => {
       });
       const context = { ...real, program };
       expect(() =>
-        new InitializationAnalyzer(context).analyze(
-          ProgramLowering.program(parse(code), null),
-        ),
+        analyzeAlone(context, ProgramLowering.program(parse(code), null)),
       ).toThrow("1.4 frames every declaration in a function body ('x')");
     });
   });
@@ -542,8 +666,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
       expect(errors).toHaveLength(0);
     });
   });
@@ -568,8 +694,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -587,12 +715,16 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
-      expect(errors[0].variable).toContain("p.y");
+      expect(errors[0].message).toBe(
+        "use of 'p.y' before 'p' is fully defined: 'p.y' is not written",
+      );
     });
 
     it("should recognize struct parameter fields as initialized", () => {
@@ -607,8 +739,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -628,8 +762,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -649,12 +785,16 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
-      expect(errors[0].variable).toContain("v.z");
+      expect(errors[0].message).toBe(
+        "use of 'v.z' before 'v' is fully defined: 'v.z' is not written",
+      );
     });
   });
 
@@ -673,8 +813,7 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
       expect(errors).toHaveLength(0);
     });
@@ -698,8 +837,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
@@ -723,8 +864,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
@@ -743,8 +886,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // forAssignment path: i already initialized, loop is deterministic (0 < 4)
       expect(errors).toHaveLength(0);
@@ -761,8 +906,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
@@ -780,8 +927,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // bound is 0, so loop never runs — non-deterministic
       expect(errors).toHaveLength(1);
@@ -801,8 +950,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // forAssignment with non-zero init is non-deterministic, sum may not be set
       expect(errors).toHaveLength(1);
@@ -828,13 +979,15 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(0);
     });
 
-    it("should skip struct member init check inside function call arguments", () => {
+    it("reads a struct member passed as a call argument", () => {
       const code = `
         struct Point {
           u32 x;
@@ -846,10 +999,12 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
-      expect(errors).toHaveLength(0);
+      expect(errors.map((error) => error.variable)).toEqual(["p"]);
     });
   });
 
@@ -868,8 +1023,7 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
       expect(errors).toHaveLength(0);
     });
@@ -887,8 +1041,7 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
       expect(errors).toHaveLength(0);
     });
@@ -904,8 +1057,7 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
       expect(errors.map((e) => e.code)).toEqual(["E0381"]);
     });
@@ -916,20 +1068,24 @@ describe("InitializationAnalyzer", () => {
   // ========================================================================
 
   describe("string type properties", () => {
-    it("should flag .length on uninitialized string", () => {
+    it("reads a string through .value_char_count, never through .size", () => {
       const code = `
         void main() {
           string<32> s;
-          u32 len <- s.length;
+          u32 size <- s.size;
+          u32 len <- s.value_char_count;
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
       expect(errors[0].variable).toBe("s");
+      expect(errors[0].span.line).toBe(5);
     });
 
     it("should not flag .length on initialized string", () => {
@@ -940,8 +1096,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -967,8 +1125,7 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
       expect(errors).toHaveLength(0);
     });
@@ -991,13 +1148,12 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
       expect(errors).toHaveLength(0);
     });
 
-    it("should handle global struct-typed variable", () => {
+    it("reads a global struct's field that nothing has defined", () => {
       const code = `
         struct Config {
           u32 timeout;
@@ -1008,10 +1164,12 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
-      expect(errors).toHaveLength(0);
+      expect(errors.map((error) => error.variable)).toEqual(["globalConfig"]);
     });
   });
 
@@ -1028,8 +1186,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
@@ -1044,8 +1204,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -1062,12 +1224,15 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
-      expect(errors[0].variable).toContain("p.x");
+      expect(errors[0].message).toContain("'p.x'");
+      expect(errors[0].variable).toBe("p");
     });
 
     it("should not flag compound assignment on initialized struct field", () => {
@@ -1082,8 +1247,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -1110,8 +1277,10 @@ describe("InitializationAnalyzer", () => {
           }
         `;
         const tree = parse(code);
-        const analyzer = new InitializationAnalyzer(contextFor(code));
-        const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+        const errors = analyzeAlone(
+          contextFor(code),
+          ProgramLowering.program(tree, null),
+        );
 
         expect(errors.length).toBeGreaterThan(0);
         expect(errors[0].code).toBe("E0381");
@@ -1128,8 +1297,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // Simple assignment initializes the variable, so no error
       expect(errors).toHaveLength(0);
@@ -1145,13 +1316,12 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
       // Array is uninitialized, reading arr[0] for compound assignment is an error
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0381");
-      expect(errors[0].variable).toBe("arr");
+      expect(errors[0].variable).toBe("arr[0]");
     });
 
     it("should not flag compound assignment on array element with initialized array", () => {
@@ -1164,8 +1334,7 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
       expect(errors).toHaveLength(0);
     });
@@ -1196,10 +1365,10 @@ describe("InitializationAnalyzer", () => {
         visibility: "public",
       });
 
-      const analyzer = new InitializationAnalyzer(
+      const errors = analyzeAlone(
         contextFor(code, symbolTable),
+        ProgramLowering.program(tree, null),
       );
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
 
       // C++ enums don't have constructors - should flag as uninitialized
       expect(errors).toHaveLength(1);
@@ -1224,8 +1393,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       expect(errors).toHaveLength(0);
     });
@@ -1245,8 +1416,7 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
       // value is assigned in init(), so get() can read it
       expect(errors).toHaveLength(0);
@@ -1263,8 +1433,10 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // value is never assigned - should error
       expect(errors.length).toBeGreaterThan(0);
@@ -1293,14 +1465,13 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
       // count is assigned inside do-while in init()
       expect(errors).toHaveLength(0);
     });
 
-    it("should detect assignment in if statement", () => {
+    it("flags a scope variable an if with no else may leave undefined", () => {
       const code = `
         scope S {
           mut u32 value;
@@ -1319,11 +1490,10 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
-      // value is assigned in if branch
-      expect(errors).toHaveLength(0);
+      // ADR-015: a write that may not run does not define it for the call
+      expect(errors.map((error) => error.span.line)).toEqual([13]);
     });
 
     it("should detect assignment in for loop", () => {
@@ -1345,8 +1515,7 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
       // total is assigned in for loop
       expect(errors).toHaveLength(0);
@@ -1365,14 +1534,16 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       const tree = parse(code);
-      const analyzer = new InitializationAnalyzer(contextFor(code));
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(tree, null),
+      );
 
       // data is assigned via this.data
       expect(errors).toHaveLength(0);
     });
 
-    it("should detect assignment in switch case", () => {
+    it("flags a scope variable a switch with no default may leave undefined", () => {
       const code = `
         scope S {
           mut u32 result;
@@ -1392,14 +1563,13 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
-      // result is assigned in switch cases
-      expect(errors).toHaveLength(0);
+      // ADR-015: a write that may not run does not define it for the call
+      expect(errors.map((error) => error.span.line)).toEqual([14]);
     });
 
-    it("should detect assignment in while loop", () => {
+    it("flags a scope variable a loop that may not run leaves undefined", () => {
       const code = `
         scope S {
           mut u32 counter;
@@ -1420,11 +1590,10 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
-      // counter is assigned in while loop
-      expect(errors).toHaveLength(0);
+      // ADR-015: a write that may not run does not define it for the call
+      expect(errors.map((error) => error.span.line)).toEqual([15]);
     });
 
     it("should detect assignment in switch default case", () => {
@@ -1447,8 +1616,7 @@ describe("InitializationAnalyzer", () => {
       const { tree, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      const analyzer = new InitializationAnalyzer(context);
-      const errors = analyzer.analyze(ProgramLowering.program(tree, null));
+      const errors = analyzeAlone(context, ProgramLowering.program(tree, null));
 
       // result is assigned in default case
       expect(errors).toHaveLength(0);
@@ -1463,7 +1631,7 @@ describe("InitializationAnalyzer", () => {
       const { syntax, context } = testAnalysisContextFor(code, {
         cppMode: false,
       });
-      return new InitializationAnalyzer(context).analyze(syntax);
+      return analyzeAlone(context, syntax);
     };
 
     const STAGE = `
@@ -1492,7 +1660,7 @@ describe("InitializationAnalyzer", () => {
           `${array}\n          u32 r <- stages[1].handler();`,
         );
         expect(errorsOf(code).map((e) => [e.code, e.variable])).toEqual([
-          ["E0381", "stages"],
+          ["E0381", "stages[1]"],
         ]);
       },
     );
@@ -1517,7 +1685,7 @@ describe("InitializationAnalyzer", () => {
     it("flags a callback inside a nested struct field before assignment (E0381)", () => {
       const code = HOLDER.replace("READ", "u32 r <- h.inner.handler();");
       expect(errorsOf(code).map((e) => [e.code, e.variable])).toEqual([
-        ["E0381", "h.inner"],
+        ["E0381", "h"],
       ]);
     });
 
@@ -1525,9 +1693,7 @@ describe("InitializationAnalyzer", () => {
       const errors = errorsOf(
         HOLDER.replace("READ", "u32 c <- h.inner.count;"),
       );
-      expect(errors.map((e) => [e.code, e.variable])).toEqual([
-        ["E0381", "h.inner"],
-      ]);
+      expect(errors.map((e) => [e.code, e.variable])).toEqual([["E0381", "h"]]);
     });
 
     it("flags a nested struct read whole before assignment, though its default covers every field (E0381)", () => {
@@ -1542,8 +1708,1307 @@ describe("InitializationAnalyzer", () => {
         }
       `;
       expect(errorsOf(code).map((e) => [e.code, e.variable])).toEqual([
-        ["E0381", "o.inner"],
+        ["E0381", "o"],
       ]);
+    });
+  });
+
+  // ========================================================================
+  // ADR-044 (#2602): a bounded place is defined before it is read
+  // ========================================================================
+
+  describe("bounded places (ADR-044)", () => {
+    /** Each E0381 as the place it names */
+    function undefinedReads(code: string): string[] {
+      return analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      ).map((error) => `${error.code} ${error.variable}`);
+    }
+
+    const structs = `
+      struct Slot {
+        clamp(1, 8) u8 width;
+        u8 tag;
+      }
+      struct Rack {
+        Slot first;
+        Slot[2] spare;
+        u8 count;
+      }
+    `;
+
+    it("finds a bounded field at any depth, each element apart", () => {
+      const code = `${structs}
+        u8 read() {
+          Rack rack <- { count: 1, first: { tag: 2 }, spare: [{ tag: 3 }, { width: 4, tag: 5 }] };
+          u8 a <- rack.count;
+          u8 b <- rack.first.tag;
+          u8 c <- rack.first.width;
+          u8 d <- rack.spare[1].tag;
+          u8 e <- rack.spare[1].width;
+          u8 f <- rack.spare[0].width;
+          return a + b + c + d + e + f;
+        }
+      `;
+      // Each read uses all of `rack`, whose two left-out bounded fields
+      // are the parts not written
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      );
+      expect(errors.map((error) => error.variable)).toEqual(
+        Array(6).fill("rack"),
+      );
+      expect(new Set(errors.map((error) => error.message))).toEqual(
+        new Set(
+          [
+            "count",
+            "first.tag",
+            "first.width",
+            "spare[1].tag",
+            "spare[1].width",
+            "spare[0].width",
+          ].map(
+            (field) =>
+              `use of 'rack.${field}' before 'rack' is fully defined: 'rack.first.width' and 'rack.spare[0].width' are not written`,
+          ),
+        ),
+      );
+    });
+
+    it("defines an element's field where that element's initializer writes it", () => {
+      const code = `${structs}
+        u8 read() {
+          Slot[2] listed <- [{ width: 1, tag: 1 }, { width: 2, tag: 2 }];
+          Slot[2] filled <- [{ width: 3 }*];
+          Slot[2] partly <- [{ width: 1 }, { tag: 2 }];
+          return listed[0].width + filled[1].width + partly[0].width + partly[1].width;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 partly[1]"]);
+    });
+
+    it("reads a place written with this., global. or its scope's name", () => {
+      const code = `
+        mut wrap(10, 20) u8 circle;
+        scope Meter {
+          public mut wrap(100, 200) u16 level;
+          u16 own() {
+            return this.level;
+          }
+          void set() {
+            this.level <- 150;
+            level <- this.level;
+          }
+        }
+        u16 outside() {
+          return global.circle + Meter.level;
+        }
+        u16 written() {
+          Meter.level <- 120;
+          global.circle <- 15;
+          return Meter.level + global.circle;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual([
+        "E0381 this.level",
+        "E0381 global.circle",
+        "E0381 Meter.level",
+      ]);
+    });
+
+    it("reads a whole read-only struct in an initializer", () => {
+      const code = `${structs}
+        Slot fixed <- { tag: 3 };
+        Slot full <- { width: 2, tag: 3 };
+        Slot copied <- fixed;
+        Slot copiedFull <- full;
+        scope Meter {
+          Slot inner <- fixed;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 fixed", "E0381 fixed"]);
+    });
+
+    it("starts each initializer from the declarations, not a function's writes", () => {
+      const code = `
+        mut wrap(10, 20) u8 circle;
+        void fill() {
+          circle <- 15;
+        }
+        u8 copied <- circle;
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 circle"]);
+    });
+
+    it("finds a way through no case only in a switch on no enum", () => {
+      const code = `
+        enum Mode { FAST, SLOW }
+        u8 onEnum(Mode m) {
+          mut wrap(10, 20) u8 every;
+          switch (m) {
+            case Mode.FAST {
+              every <- 11;
+            }
+            case Mode.SLOW {
+              every <- 12;
+            }
+          }
+          return every;
+        }
+        u8 onInteger(u8 n) {
+          mut wrap(10, 20) u8 some;
+          switch (n) {
+            case 1 {
+              some <- 11;
+            }
+            case 2 {
+              some <- 12;
+            }
+          }
+          return some;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 some"]);
+    });
+
+    it("defines one element's field for no other element", () => {
+      const code = `${structs}
+        u8 read() {
+          mut Slot[3] slots <- [{ tag: 1 }*];
+          mut Slot[2] whole <- [{ tag: 1 }, { tag: 2 }];
+          slots[0].width <- 3;
+          slots[1] <- { width: 1, tag: 1 };
+          whole <- [{ width: 1, tag: 1 }*];
+          return slots[0].width + slots[1].width + slots[2].width + whole[1].width;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 slots[2]"]);
+    });
+
+    it("defines the parts under a member written whole, except those its initializer leaves out", () => {
+      const code = `${structs}
+        u8 write() {
+          mut Rack rack <- { count: 1 };
+          rack.first <- { tag: 2 };
+          u8 a <- rack.first.width;
+          rack.first.width <- 3;
+          u8 b <- rack.first.width;
+          Slot copy <- rack.first;
+          return a + b + copy.tag;
+        }
+      `;
+      // `rack.first.width` is defined by its write; the spare widths the
+      // initializer leaves out are not, so `rack` is used undefined
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      ).map((error) => error.message);
+      expect(errors).toEqual([
+        "use of 'rack.first.width' before 'rack' is fully defined: 'rack.first.width', 'rack.spare[0].width' and 'rack.spare[1].width' are not written",
+        "use of 'rack.first.width' before 'rack' is fully defined: 'rack.spare[0].width' and 'rack.spare[1].width' are not written",
+        "use of 'rack.first' before 'rack' is fully defined: 'rack.spare[0].width' and 'rack.spare[1].width' are not written",
+      ]);
+    });
+
+    it("defines a constant index's element only, and everything through a whole write", () => {
+      const code = `
+        u8 fill() {
+          mut wrap(10, 20) u8[2] ring;
+          ring[0] <- 11;
+          u8 a <- ring[0];
+          u8 z <- ring[1];
+          ring <- [12*];
+          u8 b <- ring[1];
+          return a + z + b;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 ring[1]"]);
+    });
+
+    it("forgets a write a loop body may not run, and keeps one every way through makes", () => {
+      const code = `
+        mut wrap(10, 20) u8 level;
+        u8 loop(u8 n) {
+          while (n > 0) {
+            level <- 11;
+          }
+          u8 a <- level;
+          return a;
+        }
+        u8 nested(u8 pick) {
+          switch (pick) {
+            case 1 {
+              if (pick = 1) {
+                level <- 11;
+              } else {
+                level <- 12;
+              }
+            }
+            default {
+              level <- 13;
+            }
+          }
+          return level;
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 level"]);
+    });
+
+    it("checks a mut argument against what its callee reads before it writes", () => {
+      const code = `
+        void set(mut wrap(10, 20) u8 place) {
+          place <- 15;
+        }
+        void bump(mut wrap(10, 20) u8 place) {
+          place +<- 1;
+        }
+        void raw(mut u8 place) {
+          place <- 1;
+        }
+        void call() {
+          mut wrap(10, 20) u8 bounded;
+          mut wrap(10, 20) u8 unset;
+          mut u8 plain;
+          set(bounded);
+          bump(unset);
+          raw(plain);
+          u8 after <- plain + bounded;
+          bump(bounded);
+        }
+      `;
+      expect(undefinedReads(code)).toEqual(["E0381 unset"]);
+    });
+
+    // Devin review of #2746: each way a bounded part's state reaches a read
+    it.each([
+      [
+        "an element replaced by a struct initializer",
+        `u8 run() {
+          mut Slot[2] slots <- [{ width: 5, tag: 1 }*];
+          slots[0] <- { tag: 3 };
+          return slots[0].width;
+        }`,
+        ["E0381 slots[0]"],
+      ],
+      [
+        "a ternary's arm that leaves the field out",
+        `u8 run(bool flag) {
+          Slot pick <- (flag = true) ? { tag: 1 } : { width: 5, tag: 2 };
+          return pick.width;
+        }`,
+        ["E0381 pick"],
+      ],
+      [
+        "a replacement in an if with no else",
+        `u8 run(bool reset) {
+          mut Slot slot <- { width: 5, tag: 1 };
+          if (reset = true) {
+            slot <- { tag: 3 };
+          }
+          return slot.width;
+        }`,
+        ["E0381 slot"],
+      ],
+      [
+        "a replacement in a for loop that may not run",
+        `u8 run(u8 count) {
+          mut Slot slot <- { width: 5, tag: 1 };
+          for (mut u8 i <- 0; i < count; i +<- 1) {
+            slot <- { tag: 3 };
+          }
+          return slot.width;
+        }`,
+        ["E0381 slot"],
+      ],
+      [
+        "a while loop's condition, read again after its body",
+        `u8 run() {
+          mut Slot slot <- { width: 5, tag: 1 };
+          mut u8 turns <- 0;
+          while (slot.width < 6) {
+            slot <- { tag: 3 };
+            turns +<- 1;
+          }
+          return turns;
+        }`,
+        ["E0381 slot"],
+      ],
+      [
+        "a for header's declaration, read at the condition",
+        `u8 run() {
+          mut u8 total <- 0;
+          for (mut clamp(1, 8) u8 k; k < 5; total +<- 1) {
+            k <- 2;
+          }
+          return total;
+        }`,
+        ["E0381 k"],
+      ],
+      [
+        "a safe_div output in one ternary arm",
+        `u8 run(bool flag, u8 n, u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool failed <- (flag = true) ? safe_div(q, n, d, 0) : false;
+          return (failed = true) ? 0 : q;
+        }`,
+        ["E0381 q"],
+      ],
+      [
+        "a safe_div output after &&",
+        `u8 run(bool flag, u8 n, u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool failed <- (flag = true) && safe_div(q, n, d, 0);
+          return (failed = true) ? 0 : q;
+        }`,
+        ["E0381 q"],
+      ],
+      [
+        "a safe_div output that is also its numerator",
+        `u8 run(u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool failed <- safe_div(q, q, d, 0);
+          return (failed = true) ? 0 : q;
+        }`,
+        ["E0381 q"],
+      ],
+      [
+        "a safe_div output that is also its default",
+        `u8 run(u8 n, u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool failed <- safe_div(q, n, d, q);
+          return (failed = true) ? 0 : q;
+        }`,
+        ["E0381 q"],
+      ],
+      [
+        "a loop condition after a switch one case of which runs on",
+        `u8 run(u8 pick) {
+          mut Slot slot <- { width: 5, tag: 1 };
+          while (slot.width < 6) {
+            slot <- { tag: 3 };
+            switch (pick) {
+              case 1 {
+                return 1;
+              }
+              default {
+                pick <- 2;
+              }
+            }
+          }
+          return 0;
+        }`,
+        ["E0381 slot"],
+      ],
+      // Devin review of #2746: an initializer in a loop that writes every element
+      [
+        "a loop fill whose initializer leaves the field out",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { tag: 1 };
+          }
+          return slots[0].width;
+        }`,
+        ["E0381 slots[0]"],
+      ],
+      [
+        "a loop fill that leaves the field out in an if with no else",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { width: 5, tag: 1 };
+            if (pick = 1) {
+              slots[i] <- { tag: 3 };
+            }
+          }
+          return slots[0].width;
+        }`,
+        ["E0381 slots[0]"],
+      ],
+      [
+        "a loop fill that leaves the field out in a while",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { width: 5, tag: 1 };
+            mut u8 n <- 0;
+            while (n < pick) {
+              slots[i] <- { tag: 3 };
+              n +<- 1;
+            }
+          }
+          return slots[0].width;
+        }`,
+        ["E0381 slots[0]"],
+      ],
+      [
+        "a loop fill that writes the field, then leaves it out",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i].width <- 5;
+            slots[i] <- { tag: 3 };
+          }
+          return slots[0].width;
+        }`,
+        ["E0381 slots[0]"],
+      ],
+      [
+        "loop fill arms that leave the field out last in one",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            if (pick = 1) {
+              slots[i] <- { tag: 1 };
+              slots[i].width <- 3;
+            } else {
+              slots[i].width <- 4;
+              slots[i] <- { tag: 2 };
+            }
+          }
+          return slots[0].width;
+        }`,
+        ["E0381 slots[0]"],
+      ],
+    ])("reports %s", (_label, body, expected) => {
+      expect(undefinedReads(structs + body)).toEqual(expected);
+    });
+
+    it.each([
+      [
+        "an if arm that returns",
+        `u8 run(bool early) {
+          mut clamp(1, 20) u8 level;
+          if (early = true) {
+            return 0;
+          } else {
+            level <- 12;
+          }
+          return level;
+        }`,
+      ],
+      [
+        "an else arm that returns",
+        `u8 run(bool late) {
+          mut clamp(1, 20) u8 level;
+          if (late = true) {
+            level <- 12;
+          } else {
+            return 0;
+          }
+          return level;
+        }`,
+      ],
+      [
+        "a switch case that returns",
+        `u8 run(u8 pick) {
+          mut clamp(1, 20) u8 level;
+          switch (pick) {
+            case 1 {
+              return 0;
+            }
+            default {
+              level <- 3;
+            }
+          }
+          return level;
+        }`,
+      ],
+      [
+        "a loop body that returns before the update",
+        `u8 run(u8 count) {
+          mut Slot slot <- { width: 5, tag: 1 };
+          for (mut u8 i <- 0; i < count; i +<- 1) {
+            slot <- { tag: 3 };
+            return 0;
+          }
+          return slot.width;
+        }`,
+      ],
+      [
+        "a safe_div output",
+        `u8 run(u8 numerator, u8 divisor) {
+          mut clamp(0, 100) u8 quotient;
+          bool failed <- safe_div(quotient, numerator, divisor, 0);
+          return (failed = true) ? 0 : quotient;
+        }`,
+      ],
+      [
+        "a safe_div output in both ternary arms",
+        `u8 run(bool flag, u8 n, u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool failed <- (flag = true) ? safe_div(q, n, d, 0) : safe_div(q, d, n, 0);
+          return (failed = true) ? 0 : q;
+        }`,
+      ],
+      [
+        "a safe_div output read later in its && chain",
+        `u8 run(bool flag, u8 n, u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool ok <- (flag = true) && safe_div(q, n, d, 0) && (q > 3);
+          return (ok = true) ? 1 : 0;
+        }`,
+      ],
+      [
+        "a safe_div output before &&",
+        `u8 run(bool flag, u8 n, u8 d) {
+          mut clamp(0, 100) u8 q;
+          bool failed <- safe_div(q, n, d, 0) && (flag = true);
+          return (failed = true) ? 0 : q;
+        }`,
+      ],
+      [
+        "a loop body that ends in a switch every case of which returns",
+        `u8 run(u8 pick) {
+          mut Slot slot <- { width: 5, tag: 1 };
+          while (slot.width < 6) {
+            slot <- { tag: 3 };
+            switch (pick) {
+              case 1 {
+                return 1;
+              }
+              default {
+                return 2;
+              }
+            }
+          }
+          return 0;
+        }`,
+      ],
+      [
+        "a parenthesized initializer that writes the field",
+        `u8 run() {
+          Slot slot <- ({ width: 5, tag: 1 });
+          return slot.width;
+        }`,
+      ],
+      [
+        "a loop fill whose initializer writes every field",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { width: 5, tag: 1 };
+          }
+          return slots[0].width;
+        }`,
+      ],
+      [
+        "a loop fill that leaves the field out, then writes it",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { tag: 3 };
+            slots[i].width <- 5;
+          }
+          return slots[0].width;
+        }`,
+      ],
+      [
+        "loop fill arms that each write the field after their initializer",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            if (pick = 1) {
+              slots[i] <- { tag: 1 };
+              slots[i].width <- 3;
+            } else {
+              slots[i] <- { tag: 2 };
+              slots[i].width <- 4;
+            }
+          }
+          return slots[0].width;
+        }`,
+      ],
+      [
+        "a loop fill whose later initializer writes every field",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { tag: 3 };
+            slots[i] <- { width: 5, tag: 1 };
+          }
+          return slots[0].width;
+        }`,
+      ],
+      [
+        "a loop path that leaves the field out, then returns",
+        `u8 run(u8 pick) {
+          mut Slot[2] slots;
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { width: 5, tag: 1 };
+            if (pick = 1) {
+              slots[i] <- { tag: 3 };
+              return 0;
+            }
+          }
+          return slots[0].width;
+        }`,
+      ],
+      [
+        "a loop that leaves a constant element's field out, then writes it",
+        `u8 run() {
+          mut Slot[2] slots <- [{ width: 5, tag: 1 }*];
+          for (mut u32 i <- 0; i < 2; i +<- 1) {
+            slots[i] <- { width: 5, tag: 1 };
+            slots[0] <- { tag: 2 };
+            slots[0].width <- 3;
+          }
+          return slots[0].width;
+        }`,
+      ],
+    ])("accepts the read after %s", (_label, body) => {
+      expect(undefinedReads(structs + body)).toEqual([]);
+    });
+  });
+  // ========================================================================
+  // ADR-015: across function calls, and the elements of an array
+  // ========================================================================
+
+  describe("across function calls and array elements (ADR-015)", () => {
+    /** Each E0381 as its code, the place it names, and its line */
+    const reads = (code: string) =>
+      analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      ).map((error) => [error.code, error.variable, error.span.line]);
+
+    it.each([
+      [
+        "a call checks what its callee needs, then defines what it defines",
+        `mut u32 total;
+void reset() {
+  total <- 0;
+}
+u32 next() {
+  total +<- 1;
+  return total;
+}
+void run() {
+  u32 early <- next();
+  reset();
+  u32 later <- next();
+}`,
+        [["E0381", "total", 10]],
+      ],
+      [
+        // ADR-029: a local of its type holds it from where the local is
+        // created, after 'ticks' is written
+        "a function a local of its type holds starts where the local is created",
+        `mut u32 ticks;
+void onTimer() {
+  ticks +<- 1;
+}
+void main() {
+  ticks <- 0;
+  onTimer();
+  mut onTimer handler;
+  handler <- onTimer;
+}`,
+        [],
+      ],
+      [
+        // A global of its type holds it before 'main' runs
+        "a function a global of its type holds starts with initializers only",
+        `mut u32 ticks;
+void onTimer() {
+  ticks +<- 1;
+}
+mut onTimer handler;
+void main() {
+  ticks <- 0;
+  onTimer();
+  handler <- onTimer;
+}`,
+        [["E0381", "ticks", 5]],
+      ],
+      [
+        // Nothing else starts it, so it is an entry point
+        "a function only it hands over is an entry point",
+        `mut u32 ticks;
+void onTimer() {
+  ticks +<- 1;
+  onTimer handler <- onTimer;
+}
+void main() {
+  ticks <- 0;
+}`,
+        [["E0381", "ticks", 3]],
+      ],
+      [
+        "functions only each other starts are entry points",
+        `mut u32 ticks;
+void ping() {
+  ticks +<- 1;
+  pong();
+}
+void pong() {
+  ping();
+}
+void main() {
+  ticks <- 0;
+}`,
+        // 7 reaches the same read as 3: 2.1 reports it once, run-wide
+        // (`ReadCauses`), not here
+        [
+          ["E0381", "ticks", 3],
+          ["E0381", "ticks", 7],
+        ],
+      ],
+      [
+        // ADR-015: `main` is an entry point by its name, though called
+        "main is an entry point, though another function calls it",
+        `mut u32 ticks;
+void boot() {
+  ticks <- 0;
+  main();
+}
+void main() {
+  ticks +<- 1;
+}`,
+        [["E0381", "ticks", 7]],
+      ],
+      [
+        "control: the same pair, started from main",
+        `mut u32 ticks;
+void ping() {
+  ticks +<- 1;
+  pong();
+}
+void pong() {
+  ping();
+}
+void main() {
+  ticks <- 0;
+  pong();
+}`,
+        [],
+      ],
+      [
+        "a recursive function defines what every path through it defines",
+        `mut u32 depth;
+void count(u32 n) {
+  depth <- n;
+  if (n > 0) {
+    count(n - 1);
+  }
+}
+void main() {
+  count(3);
+  u32 d <- depth;
+}`,
+        [],
+      ],
+      [
+        "control: a recursive function that defines on one path only",
+        `mut u32 depth;
+void count(u32 n) {
+  if (n > 0) {
+    depth <- n;
+    count(n - 1);
+  }
+}
+void main() {
+  count(3);
+  u32 d <- depth;
+}`,
+        [["E0381", "depth", 10]],
+      ],
+      [
+        "a string field's length read reads the field",
+        `struct Named {
+  string<8> name;
+}
+void main() {
+  mut Named n;
+  u32 count <- n.name.value_char_count;
+}`,
+        [["E0381", "n", 6]],
+      ],
+      [
+        "a character write to a string field defines nothing; a whole write does",
+        `struct Named {
+  string<8> name;
+  u8 tag;
+}
+void main() {
+  mut Named n;
+  n.tag <- 1;
+  n.name[0] <- 'a';
+  u8 first <- n.name[0];
+  n.name <- "ab";
+  u8 again <- n.name[0];
+}`,
+        [["E0381", "n", 9]],
+      ],
+      [
+        "a parenthesized argument names its place, and its subscript is read",
+        `struct Cell {
+  u32 x;
+}
+void fill(mut u32 v) {
+  v <- 1;
+}
+void main() {
+  mut Cell[2] cells;
+  mut u32 i;
+  fill((cells[i]).x);
+  fill((cells[0]).x);
+  u32 first <- (cells[0]).x;
+  u32 second <- (cells[1]).x;
+}`,
+        [
+          ["E0381", "i", 10],
+          ["E0381", "cells[1]", 13],
+        ],
+      ],
+    ])("%s", (_case, code, expected) => {
+      expect(reads(code)).toEqual(expected);
+    });
+
+    it("a string field is one part, not one per character", () => {
+      const context = contextFor(`struct Named {
+  string<8> name;
+  string<4>[3] names;
+  u8 tag;
+}
+void main() {
+}`);
+      expect(
+        VariableParts.of({ kind: "struct", name: "Named" }, "fields", context)
+          .parts,
+      ).toEqual(["name", "names.[0]", "names.[1]", "names.[2]", "tag"]);
+    });
+
+    it("a call checks each part a callee needs once, however many reads need it", () => {
+      const code = `mut u32 total;
+u32 twice() {
+  u32 a <- total;
+  u32 b <- total;
+  return a + b;
+}
+void main() {
+  u32 c <- twice();
+}`;
+      const context = contextFor(code);
+      const facts = DefinitionFacts.of(
+        [
+          {
+            sourceFile: context.sourceFile,
+            program: ProgramLowering.program(parse(code), null),
+          },
+        ],
+        () => context,
+        FrameworkCalls.NONE,
+        { database: null, definitions: [] },
+      );
+      const twice = context.program.symbolByCName("twice") as IFunctionSymbol;
+      const definitions = facts.of(twice);
+      expect(definitions?.needs.map((need) => need.at.line)).toEqual([3, 4]);
+      expect(definitions?.callNeeds.map((need) => need.at.line)).toEqual([3]);
+    });
+
+    const loop = (bound: string, body: string) => `u8 SIZE <- 4;
+u32 main() {
+  mut u32[SIZE] buf;
+  for (mut u8 k <- 0; k < ${bound}; k +<- 1) {
+    ${body}
+  }
+  return buf[2];
+}`;
+
+    it.each([
+      [
+        "a constant equal to the element count",
+        loop("SIZE", "buf[k] <- 1;"),
+        [],
+      ],
+      ["the element count", loop("buf.type_element_count", "buf[k] <- 1;"), []],
+      [
+        "a bound short of the element count",
+        loop("3", "buf[k] <- 1;"),
+        [["E0381", "buf[2]", 7]],
+      ],
+      [
+        "a body that writes on one path",
+        loop("SIZE", "if (k > 0) { buf[k] <- 1; }"),
+        [["E0381", "buf[2]", 7]],
+      ],
+      [
+        "a body that writes the counter",
+        loop("SIZE", "buf[k] <- 1; k +<- 1;"),
+        [["E0381", "buf[2]", 7]],
+      ],
+    ])(
+      "defines every element through a loop to %s, or not",
+      (_case, code, expected) => {
+        expect(reads(code)).toEqual(expected);
+      },
+    );
+
+    // Devin review of #2746: one counter in two subscripts writes a diagonal
+    const grid = (body: string, read: string) => `u8 SIZE <- 2;
+u32 main() {
+  mut u32[SIZE][SIZE] grid;
+  for (mut u8 i <- 0; i < SIZE; i +<- 1) {
+    ${body}
+  }
+  return grid${read};
+}`;
+
+    it.each([
+      [
+        "a diagonal, which one counter in both subscripts writes",
+        grid("grid[i][i] <- 1;", "[0][1]"),
+        [["E0381", "grid[0][1]", 7]],
+      ],
+      [
+        "every element, which a counter in each subscript writes",
+        grid(
+          "for (mut u8 j <- 0; j < SIZE; j +<- 1) { grid[i][j] <- 1; }",
+          "[0][1]",
+        ),
+        [],
+      ],
+      ["one column, the element read", grid("grid[i][0] <- 1;", "[1][0]"), []],
+      [
+        "one column, another element read",
+        grid("grid[i][0] <- 1;", "[1][1]"),
+        [["E0381", "grid[1][1]", 7]],
+      ],
+    ])("a loop that writes %s", (_case, code, expected) => {
+      expect(reads(code)).toEqual(expected);
+    });
+  });
+
+  // #2746: E0381 names the value a read uses -- an element a constant index
+  // names, or else the array or struct the read reaches into -- and each part
+  // of it not yet written (ADR-015: a struct is used once all of it is)
+  // ADR-015: a C union's members share one storage, so it is one part
+  describe("a C union", () => {
+    it("is written by a write of any member, and read by a read of any", () => {
+      const table = new SymbolTable();
+      table.addCSymbols(
+        CResolver.resolve(
+          HeaderParser.parseC(
+            "typedef union { int i; float f; } Value; typedef struct { Value v; int n; } Box;",
+          ).syntax!,
+          "api.h",
+          table,
+        ).symbols,
+      );
+      const code = `u32 run() {
+  mut Value v;
+  v.i <- 1;
+  f32 value <- v.f;
+  mut Box b;
+  b.v.f <- 2.0;
+  i32 early <- b.n;
+  return 0;
+}`;
+      expect(
+        analyzeAlone(
+          contextFor(code, table),
+          ProgramLowering.program(parse(code), null),
+        ).map((error) => error.message),
+      ).toEqual([
+        "use of 'b.n' before 'b' is fully defined: 'b.n' is not written",
+      ]);
+    });
+  });
+
+  // ADR-015: a call through a callback value is a call of each function the
+  // value may hold -- each the run names as a value with its signature
+  describe("a call through a callback value", () => {
+    const reads = (code: string) =>
+      analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      ).map((error) => [error.variable, error.span.line]);
+    const SLOT = `mut u8 ticks;
+void onTick() {
+  ticks <- 1;
+}
+void idle() {
+}
+struct Slot { onTick handler; u8 tag; }`;
+
+    it.each([
+      [
+        "defines what the function it holds defines",
+        `${SLOT}
+u32 main() {
+  mut Slot slot;
+  slot.handler <- onTick;
+  slot.tag <- 3;
+  slot.handler();
+  return ticks;
+}`,
+        [],
+      ],
+      [
+        "defines only what every function it may hold defines",
+        `${SLOT}
+u32 main() {
+  mut Slot slot;
+  slot.handler <- onTick;
+  slot.tag <- 3;
+  slot.handler <- idle;
+  slot.handler();
+  return ticks;
+}`,
+        [["ticks", 14]],
+      ],
+      [
+        "defines nothing where the run names no function as a value",
+        `mut u8 ticks;
+void onTick() {
+  ticks <- 1;
+}
+struct Slot { onTick handler; u8 tag; }
+u32 run(Slot slot) {
+  slot.handler();
+  return ticks;
+}`,
+        [["ticks", 8]],
+      ],
+      [
+        "hands a mut argument to the function it holds",
+        `void fill(mut u8 out) {
+  out <- 4;
+}
+struct Filler { fill run; }
+u32 main() {
+  Filler f <- { run: fill };
+  mut u8 v;
+  f.run(v);
+  return v;
+}`,
+        [],
+      ],
+      [
+        "checks what any function it may hold needs",
+        `mut u8 seen;
+void count() {
+  seen +<- 1;
+}
+void other() {
+}
+struct Hook { count run; }
+u32 main() {
+  Hook h <- { run: other };
+  Hook g <- { run: count };
+  h.run();
+  return 0;
+}`,
+        // 10: naming 'count' as a value hands it over where 'seen' is
+        // unwritten; 11, where 'h.run' may hold 'count', reaches the same
+        // read, which 2.1 reports once, run-wide (`ReadCauses`)
+        [
+          ["seen", 10],
+          ["seen", 11],
+        ],
+      ],
+    ])("%s", (_case, code, expected) => {
+      expect(reads(code)).toEqual(expected);
+    });
+
+    it("gives each report the read it leads to and how its site reaches it", () => {
+      const code = `mut u8 seen;
+void count() {
+  seen +<- 1;
+}
+void other() {
+}
+struct Hook { count run; }
+u32 main() {
+  Hook h <- { run: other };
+  Hook g <- { run: count };
+  h.run();
+  return 0;
+}`;
+      const errors = analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      );
+      expect(errors.map((error) => error.cause)).toEqual([
+        {
+          read: expect.stringMatching(/\|3:2\|seen$/),
+          use: "the handover of 'count'",
+          adr: "015",
+        },
+        {
+          read: expect.stringMatching(/\|3:2\|seen$/),
+          use: "the call to 'h.run'",
+          adr: "015",
+        },
+      ]);
+    });
+  });
+
+  describe("the part E0381 names", () => {
+    const messages = (body: string) => {
+      const code = `struct Pair { u32 a; u32 b; }
+u32 main(u32 i) {
+${body}
+}`;
+      return analyzeAlone(
+        contextFor(code),
+        ProgramLowering.program(parse(code), null),
+      ).map((error) => [error.variable, error.message]);
+    };
+
+    it.each([
+      [
+        "an element read at a constant index",
+        "  mut u8[4] a;\n  a[0] <- 1;\n  return a[1];",
+        [["a[1]", "use of uninitialized variable 'a[1]'"]],
+      ],
+      [
+        "an element read at a run-time index",
+        "  mut u8[4] a;\n  a[0] <- 1;\n  return a[i];",
+        [
+          [
+            "a",
+            "use of 'a[i]' before 'a' is fully defined: 'a[1]', 'a[2]' and 'a[3]' are not written",
+          ],
+        ],
+      ],
+      [
+        "a field of an element",
+        "  mut Pair[2] ps;\n  ps[0].a <- 1;\n  return ps[0].b;",
+        [
+          [
+            "ps[0]",
+            "use of 'ps[0].b' before 'ps[0]' is fully defined: 'ps[0].b' is not written",
+          ],
+        ],
+      ],
+      [
+        "a struct read whole, one field not defined",
+        "  mut Pair p;\n  p.a <- 1;\n  Pair q <- p;\n  return q.a;",
+        [["p", "use of 'p' before it is fully defined: 'p.b' is not written"]],
+      ],
+      [
+        "a variable nothing defines",
+        "  mut u32 x;\n  return x;",
+        [["x", "use of uninitialized variable 'x'"]],
+      ],
+      [
+        "a field written, read before the struct is",
+        "  mut Pair p;\n  p.a <- 1;\n  return p.a;",
+        [
+          [
+            "p",
+            "use of 'p.a' before 'p' is fully defined: 'p.b' is not written",
+          ],
+        ],
+      ],
+      [
+        "a field read once every field is written",
+        "  mut Pair p;\n  p.a <- 1;\n  p.b <- 2;\n  return p.a;",
+        [],
+      ],
+      [
+        "a field of a struct nothing has written",
+        "  mut Pair p;\n  return p.a;",
+        [
+          [
+            "p",
+            "use of 'p.a' before 'p' is defined: 'p.a' and 'p.b' are not written",
+          ],
+        ],
+      ],
+    ])("%s", (_case, body, expected) => {
+      expect(messages(body)).toEqual(expected);
+    });
+
+    it("reports a global read at a run-time index once, naming the array", () => {
+      const code = `mut u8[4] buffer;
+u32 main(u32 i) {
+  return buffer[i];
+}`;
+      expect(
+        analyzeAlone(
+          contextFor(code),
+          ProgramLowering.program(parse(code), null),
+        ).map((error) => [error.variable, error.message]),
+      ).toEqual([["buffer", "use of 'buffer[i]' before 'buffer' is defined"]]);
+    });
+  });
+
+  // Devin review of #2746: an array has a part per element, and each match
+  // of a write or read against them is looked up, not compared pairwise
+  describe("a large array", () => {
+    const COMPARATORS = ["covers", "overlaps", "relativeTo"] as const;
+
+    it("compares each part of a 2048-element array a bounded number of times", () => {
+      const code = `u32 main() {
+  mut u8[2048] buffer;
+  for (mut u32 i <- 0; i < 2048; i +<- 1) {
+    buffer[i] <- 0;
+  }
+  u64 big <- 9;
+  buffer[0, 2040] <- big;
+  u32 slice <- buffer[0, 2040];
+  mut clamp(1, 9) u8[2048] levels <- [1*];
+  levels[0, 2040] <- [2, 3];
+  return slice + buffer[7] + levels[5];
+}`;
+      const context = contextFor(code);
+      const syntax = ProgramLowering.program(parse(code), null);
+      const spies = COMPARATORS.map((name) => vi.spyOn(VariableParts, name));
+      try {
+        analyzeAlone(context, syntax);
+        const calls = spies.reduce(
+          (sum, spy) => sum + spy.mock.calls.length,
+          0,
+        );
+        // Pairwise, the fill alone is 2048 x 2048 comparisons
+        expect(calls).toBeLessThan(20 * 2048);
+      } finally {
+        for (const spy of spies) spy.mockRestore();
+      }
+    });
+
+    it("writes a slice of a 65536-element array and joins two paths through it, without a scan of its parts per part", () => {
+      const code = `u8 main(u8 pick) {
+  mut u8[65536] buffer;
+  buffer[0, 65536] <- 0;
+  if (pick = 1) {
+    buffer[0] <- 1;
+  } else {
+    buffer[1] <- 2;
+  }
+  return buffer[7];
+}`;
+      const context = contextFor(code);
+      const syntax = ProgramLowering.program(parse(code), null);
+      // The scans this replaced, a split per element and a join's, are
+      // built-ins no spy counts: each took over ten seconds here, where the
+      // set lookups take well under one
+      const started = performance.now();
+      expect(analyzeAlone(context, syntax)).toEqual([]);
+      expect(performance.now() - started).toBeLessThan(3000);
+    });
+
+    it("applies a call that defines each element of a 65536-element array at once, not with a scan of its parts per element", () => {
+      const code = `mut u8[65536] buffer;
+void fill() {
+  buffer[0, 65536] <- 0;
+}
+u8 main() {
+  fill();
+  return buffer[7];
+}`;
+      const context = contextFor(code);
+      const syntax = ProgramLowering.program(parse(code), null);
+      // An exit per element, each split and covered over every part, took
+      // minutes here
+      const started = performance.now();
+      expect(analyzeAlone(context, syntax)).toEqual([]);
+      expect(performance.now() - started).toBeLessThan(3000);
     });
   });
 });

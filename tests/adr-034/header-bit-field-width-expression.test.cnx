@@ -5,7 +5,12 @@
 #include "header-bit-field-width.h"
 
 u32 main() {
+    // Every field is written before one is read (ADR-015)
     mut WReg r;
+    r.mode <- 0;
+    r.rest <- 0;
+    r.lit <- 0;
+    r.paren <- 0;
     r.sum <- 7;
     r.five <- 31;
     r.wide <- 127;

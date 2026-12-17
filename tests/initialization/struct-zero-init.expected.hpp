@@ -25,8 +25,8 @@ typedef struct ZeroInit__Config {
 } ZeroInit__Config;
 
 /* External variables */
-extern const Point origin;
-extern const ZeroInit__Config settings;
+extern Point origin;
+extern ZeroInit__Config settings;
 
 #ifdef __cplusplus
 }

@@ -1,0 +1,86 @@
+// test-execution
+// test-adr: 044
+// ADR-044: a bounded place without an initializer has its storage start at
+// low when its bounds exclude 0, and at 0 otherwise. Each is written here
+// before it is read; the generated declarations are what this asserts.
+mut wrap(10, 20) u8 circle;
+mut clamp(0, 19) u8 channel;
+mut clamp(-128, -1) i8 cold;
+mut clamp(-50, -10) i16 colder;
+mut wrap(10, 20) u8[3] ring;
+mut clamp(1, 9) u8[2][2] grid;
+mut clamp(9007199254740993, 9007199254740999) u64 huge;
+
+struct Slot {
+    clamp(1, 8) u8 width;
+    u8 tag;
+}
+
+struct Rack {
+    Slot first;
+    Slot[2] spare;
+}
+
+mut Slot shared;
+mut Rack rack;
+
+scope Meter {
+    mut wrap(100, 200) u16 level;
+
+    public u16 read() {
+        level <- 150;
+        return level;
+    }
+}
+
+i32 main() {
+    mut wrap(5, 9) u8 local;
+    local <- 7;
+    if (local != 7) {
+        return 1;
+    }
+    circle <- 15;
+    if (circle != 15) {
+        return 2;
+    }
+    channel <- 3;
+    if (channel != 3) {
+        return 3;
+    }
+    cold <- -5;
+    if (cold != -5) {
+        return 4;
+    }
+    colder <- -20;
+    if (colder != -20) {
+        return 5;
+    }
+    ring <- [11, 12, 13];
+    if (ring[2] != 13) {
+        return 6;
+    }
+    grid <- [[1, 2], [3, 4]];
+    if (grid[1][1] != 4) {
+        return 7;
+    }
+    huge <- 9007199254740995;
+    if (huge != 9007199254740995) {
+        return 8;
+    }
+    shared <- { width: 4, tag: 1 };
+    if (shared.width != 4) {
+        return 9;
+    }
+    rack <- {
+        first: { width: 5, tag: 2 },
+        spare: [{ width: 6, tag: 3 }, { width: 7, tag: 4 }]
+    };
+    if (rack.spare[1].width != 7) {
+        return 10;
+    }
+    u16 metered <- Meter.read();
+    if (metered != 150) {
+        return 11;
+    }
+    return 0;
+}

@@ -1,0 +1,38 @@
+// test-cpp-only
+// test-execution
+// #2602: a C++ header's member whose struct has no name takes a value whose
+// type decltype names from the member, an element's as well
+#include "unnamed_gauge.hpp"
+
+void set(mut Gauge gauge, u32 i) {
+    gauge.range <- { low: 10, high: 20 };
+    gauge.colors[i] <- { r: 30, g: 40 };
+}
+
+i32 main() {
+    mut Gauge gauge <- {
+        range: { low: 0, high: 0 },
+        colors: [{ r: 1, g: 2 }, { r: 3, g: 4 }]
+    };
+    set(gauge, 1);
+    if (gauge.range.low != 10) {
+        return 1;
+    }
+    if (gauge.range.high != 20) {
+        return 2;
+    }
+    if (gauge.colors[1].r != 30) {
+        return 3;
+    }
+    if (gauge.colors[1].g != 40) {
+        return 4;
+    }
+    if (gauge.colors[0].g != 2) {
+        return 5;
+    }
+    gauge.colors <- [{ r: 5, g: 6 }, { r: 7, g: 8 }];
+    if (gauge.colors[1].g != 8) {
+        return 6;
+    }
+    return 0;
+}

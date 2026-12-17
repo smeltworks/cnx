@@ -1,0 +1,25 @@
+// test-error
+// test-adr: 015
+// A function named as a value starts with what is defined where it is named
+// (ADR-015). A global's initializer names `onTick` as the program starts,
+// before anything writes `label`. `armed` names `onIdle`, which reads
+// nothing, and is the control.
+#include "callback-handover-timer.h"
+
+mut u32 label;
+
+void onTick() {
+    global.show(label);
+}
+
+void onIdle() {}
+
+tick_fn handler <- onTick;
+tick_fn armed <- onIdle;
+
+u32 main() {
+    label <- 1;
+    global.timer_start(handler);
+    global.timer_start(armed);
+    return 0;
+}

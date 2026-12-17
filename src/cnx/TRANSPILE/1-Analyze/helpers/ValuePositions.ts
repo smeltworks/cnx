@@ -13,6 +13,7 @@ import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
 import TypeResolver from "../../../utils/TypeResolver";
 import FunctionReference from "./FunctionReference";
+import CallParameter from "../../../utils/CallParameter";
 import StructInitializerType from "./StructInitializerType";
 import ConstantExpression from "./ConstantExpression";
 import TypeText from "../../../utils/TypeText";
@@ -131,12 +132,26 @@ class ValuePositionWalk {
     this.stored(declaration.initializer);
     const type = declaration.type;
     // ADR-044 (#2602): a bounded declaration is a bounded place
-    const destination = OperandTyper.withOverflow(
+    const written = OperandTyper.withOverflow(
       OperandTyper.typeOfDeclaration(declaration, this.context),
       declaration.modifiers.overflow,
       declaration.modifiers.overflowBounds,
       this.context,
     );
+    // The place is the variable declared, so a check that asks what C holds
+    // it as reads the one answer its declaration is emitted from: a
+    // `Full held <- full_get();` is a `Full*` (#895)
+    const destination =
+      written === null
+        ? null
+        : {
+            ...written,
+            binding: this.context.program.declarationOf(
+              this.context.sourceFile,
+              declaration.name,
+              declaration.nameSpan,
+            ),
+          };
     this.place(
       declaration.initializer,
       {
@@ -388,7 +403,8 @@ class ValuePositionWalk {
       this.context,
       callAt,
     );
-    const param = callee?.parameters[index];
+    if (callee === null) return this.foreignParameter(chain, callAt, index);
+    const param = callee.parameters[index];
     if (param === undefined) {
       return { position: NO_TYPE, destination: null, callee };
     }
@@ -424,6 +440,56 @@ class ValuePositionWalk {
     };
   }
 
+  /**
+   * A C or C++ function's parameter (#2326): a destination as a header
+   * variable of its type is (ADR-024), when the call reaches one declaration
+   * that takes the argument as a value. A pointer is untyped there, as it is
+   * everywhere a header's type is read.
+   */
+  private foreignParameter(
+    chain: TPostfix,
+    callAt: number,
+    index: number,
+  ): {
+    position: IValuePosition;
+    destination: IOperandType | null;
+    callee: null;
+  } {
+    const call = chain.ops[callAt];
+    const name = CallParameter.stepAt(chain, callAt, this.context)?.callee;
+    const param =
+      name == null || call?.kind !== "call"
+        ? undefined
+        : CallParameter.destination(
+            name,
+            index,
+            this.context.symbolTable,
+            call.arguments.length,
+          );
+    const destination =
+      param === undefined
+        ? null
+        : ForeignTypeFacts.operandType(
+            param.baseType,
+            this.context.symbolTable,
+            OperandTyper.target(this.context),
+          );
+    if (param === undefined || destination === null) {
+      return { position: NO_TYPE, destination: null, callee: null };
+    }
+    return {
+      position: {
+        ...NO_TYPE,
+        ...ValuePositions.projected(param.baseType, destination, () => ({
+          isArray: false,
+          dimensions: [],
+        })),
+      },
+      destination,
+      callee: null,
+    };
+  }
+
   private fields(
     init: TStructInitializer,
     at: IValuePosition,
@@ -431,31 +497,30 @@ class ValuePositionWalk {
   ): void {
     // #1754 review: named from the element its position settled, which a
     // whole array has none of -- E0866 is another check's
-    const element = StructInitializerType.valueTypeAt(at);
-    const structName =
-      element === null
-        ? null
-        : StructInitializerType.structNamed(
-            element,
-            OperandTyper.scopePathAt(init.span, this.context),
-            this.context,
-          );
+    const candidates = StructInitializerType.candidatesAt(
+      at,
+      site,
+      init.span,
+      this.context,
+    );
+    const fields = this.context.symbols.structFields;
+    const structName = candidates?.find((c) => fields.has(c)) ?? null;
     // A struct no cnx file declares is a header's, read once: as the file
     // that declared what the initializer writes reads it (#2531), which
     // `site.destination` carries, and only where that reading names a struct
     const reading =
-      structName === null && element !== null
-        ? HeaderReading.of(
-            site?.destination ?? null,
-            this.context.program.cTypeNameAt(
-              this.context.sourceFile,
-              element,
-              init.span,
-            ),
-            OperandTyper.headerReader(this.context),
-          )
-        : null;
-    const headerStruct = reading?.namesStruct === true ? reading : null;
+      structName === null
+        ? (candidates ?? [])
+            .map((c) =>
+              HeaderReading.of(
+                site?.destination ?? null,
+                c,
+                OperandTyper.headerReader(this.context),
+              ),
+            )
+            .find((r) => r?.namesStruct === true)
+        : undefined;
+    const headerStruct = reading ?? null;
     for (const field of init.fields) {
       const landing =
         structName !== null

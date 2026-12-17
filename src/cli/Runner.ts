@@ -44,6 +44,7 @@ class Runner {
         noCache: config.noCache,
         parseOnly: config.parseOnly,
         target: config.target,
+        compileCommands: config.compileCommands,
         pioEnv: config.pioEnv,
         debugMode: config.debugMode,
       },

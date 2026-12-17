@@ -15,8 +15,26 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import CompileCommandsReader from "../CompileCommandsReader";
 import NodeFileSystem from "../../NodeFileSystem";
+import type ICompileCommandsResult from "../types/ICompileCommandsResult";
+import type TCompileDatabase from "../types/TCompileDatabase";
 
-describe("CompileCommandsReader.parse", () => {
+/** What a usable database `json` says of the build */
+function parsed(json: string, directory: string): ICompileCommandsResult {
+  const read = CompileCommandsReader.read(json, directory);
+  if (read.kind !== "read") {
+    expect.unreachable(`a usable database, not ${JSON.stringify(read)}`);
+  }
+  return read.result;
+}
+
+/** Why `json` is not used, and where */
+function refusal(json: string): Exclude<TCompileDatabase, { kind: "read" }> {
+  const read = CompileCommandsReader.read(json, "/db");
+  if (read.kind === "read") expect.unreachable("an unusable database");
+  return read;
+}
+
+describe("CompileCommandsReader.read", () => {
   it("extracts include paths from -I arguments, resolving relative to the entry directory", () => {
     const db = JSON.stringify([
       {
@@ -32,7 +50,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = parsed(db, "/db");
 
     // Absolute -I kept verbatim.
     expect(result.includePaths).toContain("/abs/include");
@@ -58,7 +76,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = parsed(db, "/db");
 
     expect(result.includePaths).toContain("/project/sep/include"); // -I <path>
     expect(result.includePaths).toContain("/opt/toolchain/include"); // -isystem <path>
@@ -82,7 +100,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = parsed(db, "/db");
 
     expect(result.defines.ARDUINO).toBe("10812"); // -DKEY=VAL
     expect(result.defines.CORE_DEBUG_LEVEL).toBe(true); // bare -DKEY
@@ -106,7 +124,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = parsed(db, "/db");
 
     expect(result.compiler).toBe("xtensa-esp32s3-elf-g++"); // argv[0]
     expect(result.includePaths).toContain("/project/include"); // -Iinclude, rel
@@ -127,7 +145,7 @@ describe("CompileCommandsReader.parse", () => {
     const command = String.raw`cc -DA="x\\y" -DB="p\$q" -DD="lit\z" -DE=v\ w -c f.c`;
     const db = JSON.stringify([{ directory: "/p", file: "/p/f.c", command }]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = parsed(db, "/db");
 
     expect(result.defines.A).toBe("x\\y"); // "\\" -> one literal backslash
     expect(result.defines.B).toBe("p\\$q"); // "\$" -> backslash kept
@@ -143,8 +161,8 @@ describe("CompileCommandsReader.parse", () => {
       { directory: "/p", file: "a.c", arguments: ["cc", "-D"] },
     ]);
 
-    expect(CompileCommandsReader.parse(dbI).includePaths).toEqual([]);
-    expect(CompileCommandsReader.parse(dbD).defines).toEqual({});
+    expect(parsed(dbI, "/db").includePaths).toEqual([]);
+    expect(parsed(dbD, "/db").defines).toEqual({});
   });
 
   it("drops a trailing backslash without crashing", () => {
@@ -152,21 +170,21 @@ describe("CompileCommandsReader.parse", () => {
       { directory: "/p", file: "/p/f.c", command: "cc -DA=1 -c f.c\\" },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = parsed(db, "/db");
 
     expect(result.defines.A).toBe("1");
     expect(result.compiler).toBe("cc");
   });
 
-  it("tolerates an entry with neither command nor arguments", () => {
+  it("refuses an entry with neither command nor arguments", () => {
     const db = JSON.stringify([{ directory: "/p", file: "/p/a.c" }]);
 
-    const result = CompileCommandsReader.parse(db);
-
-    expect(result.includePaths).toEqual([]);
-    expect(result.defines).toEqual({});
-    expect(result.compiler).toBeNull();
-    expect(result.charFlag).toBeNull();
+    expect(refusal(db)).toEqual({
+      kind: "unusable",
+      line: 1,
+      column: 1,
+      what: "entry 1 has no 'command' or 'arguments' naming its compiler",
+    });
   });
 
   // #1542 ruling 10: the probe of a configured compiler measures
@@ -187,7 +205,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    expect(CompileCommandsReader.parse(db).charFlag).toBe("-funsigned-char");
+    expect(parsed(db, "/db").charFlag).toBe("-funsigned-char");
   });
 
   it("keeps a later flag of one entry over an earlier one", () => {
@@ -199,7 +217,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    expect(CompileCommandsReader.parse(db).charFlag).toBe("-fsigned-char");
+    expect(parsed(db, "/db").charFlag).toBe("-fsigned-char");
   });
 
   // GCC honors the LAST signedness option on a line, negated spellings
@@ -222,7 +240,7 @@ describe("CompileCommandsReader.parse", () => {
     ]);
 
     // Last entry wins: -fno-signed-char selects unsigned.
-    expect(CompileCommandsReader.parse(db).charFlag).toBe("-funsigned-char");
+    expect(parsed(db, "/db").charFlag).toBe("-funsigned-char");
     // And the first entry alone selects signed.
     const one = JSON.stringify([
       {
@@ -231,7 +249,7 @@ describe("CompileCommandsReader.parse", () => {
         command: "gcc -fno-unsigned-char -c a.c",
       },
     ]);
-    expect(CompileCommandsReader.parse(one).charFlag).toBe("-fsigned-char");
+    expect(parsed(one, "/db").charFlag).toBe("-fsigned-char");
   });
 
   it("a negated spelling overrides the positive one before it", () => {
@@ -243,7 +261,46 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    expect(CompileCommandsReader.parse(db).charFlag).toBe("-fsigned-char");
+    expect(parsed(db, "/db").charFlag).toBe("-fsigned-char");
+  });
+
+  // A build tool that puts its toolchain on the PATH can write one command's
+  // compiler by its bare name and another's by the full path to it, as
+  // PlatformIO's ESP32 databases do. The path is the compiler the build ran.
+  it("reads a bare driver as the one path the database also spells it as", () => {
+    const path =
+      "/home/u/.platformio/packages/toolchain-xtensa-esp32s3/bin/xtensa-esp32s3-elf-g++";
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "/p/Esp.cpp",
+        command: "xtensa-esp32s3-elf-g++ -funsigned-char -c Esp.cpp",
+      },
+      { directory: "/p", file: "/p/main.cpp", command: `${path} -c main.cpp` },
+    ]);
+
+    const result = parsed(db, "/db");
+    expect(result.compiler).toBe(path);
+    // The bare-named command's flag is the path's: one driver, two spellings
+    expect(result.charFlag).toBe("-funsigned-char");
+  });
+
+  it("leaves a bare driver as written when the database spells it as two paths", () => {
+    const db = JSON.stringify([
+      { directory: "/p", file: "/p/a.c", command: "arm-none-eabi-gcc -c a.c" },
+      {
+        directory: "/p",
+        file: "/p/b.c",
+        command: "/opt/a/bin/arm-none-eabi-gcc -c b.c",
+      },
+      {
+        directory: "/p",
+        file: "/p/c.c",
+        command: "/opt/b/bin/arm-none-eabi-gcc -c c.c",
+      },
+    ]);
+
+    expect(parsed(db, "/db").compiler).toBe("arm-none-eabi-gcc");
   });
 
   // A mixed-driver database (one build's C and C++ commands) runs the probe
@@ -265,7 +322,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const result = CompileCommandsReader.parse(db);
+    const result = parsed(db, "/db");
     expect(result.compiler).toBe("gcc"); // the first entry with args wins
     // gcc's own command set unsigned; g++'s opposite flag is no answer for it.
     expect(result.charFlag).toBe("-funsigned-char");
@@ -285,7 +342,7 @@ describe("CompileCommandsReader.parse", () => {
       },
     ]);
 
-    const flipped = CompileCommandsReader.parse(reversed);
+    const flipped = parsed(reversed, "/db");
     expect(flipped.compiler).toBe("g++");
     expect(flipped.charFlag).toBe("-fsigned-char");
   });
@@ -311,36 +368,220 @@ describe("CompileCommandsReader.load", () => {
         NodeFileSystem.instance,
       );
 
-      expect(result).not.toBeNull();
-      expect(result?.includePaths).toContain("/x/inc");
-      expect(result?.defines.FOO).toBe("1");
-      expect(result?.compiler).toBe("g++");
+      if (result.kind !== "read") expect.unreachable("a read database");
+      expect(result.result.includePaths).toContain("/x/inc");
+      expect(result.result.defines.FOO).toBe("1");
+      expect(result.result.compiler).toBe("g++");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it("returns null for a missing file (caller falls back to config)", () => {
+  it("is absent for a missing file (the run's own search paths alone)", () => {
     expect(
       CompileCommandsReader.load(
         "/no/such/dir/compile_commands.json",
         NodeFileSystem.instance,
       ),
-    ).toBeNull();
+    ).toEqual({ kind: "absent" });
   });
 
-  it("returns null for malformed JSON rather than throwing", () => {
+  it("is unusable, where it goes wrong, for malformed JSON", () => {
     const dir = mkdtempSync(join(tmpdir(), "cnx-cc-"));
     try {
-      writeFileSync(join(dir, "compile_commands.json"), "{ not valid json ");
+      writeFileSync(
+        join(dir, "compile_commands.json"),
+        '[\n  { "file": "a.c", "command": "cc -c a.c" },\n]\n',
+      );
       expect(
         CompileCommandsReader.load(
           join(dir, "compile_commands.json"),
           NodeFileSystem.instance,
         ),
-      ).toBeNull();
+      ).toEqual({
+        kind: "unusable",
+        line: 2,
+        column: 43,
+        what: "a trailing comma before ']'",
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("CompileCommandsReader: an entry's directory", () => {
+  const includesOf = (directory: string | undefined): string[] =>
+    parsed(
+      JSON.stringify([
+        {
+          ...(directory === undefined ? {} : { directory }),
+          file: "core/main.cpp",
+          arguments: ["g++", "-I", "core", "-c", "core/main.cpp"],
+        },
+      ]),
+      "/db",
+    ).includePaths;
+
+  it("keeps an absolute directory", () => {
+    expect(includesOf("/build")).toEqual(["/build/core"]);
+  });
+
+  it("reads a relative directory as relative to the database", () => {
+    expect(includesOf(".")).toEqual(["/db/core"]);
+    expect(includesOf("out")).toEqual(["/db/out/core"]);
+  });
+
+  it("reads a missing directory as the database's", () => {
+    expect(includesOf(undefined)).toEqual(["/db/core"]);
+  });
+
+  it("loads a database relative to its own folder, not the process's", () => {
+    const dir = mkdtempSync(join(tmpdir(), "cnx-compile-database-dir-"));
+    try {
+      const path = join(dir, "compile_commands.json");
+      writeFileSync(
+        path,
+        JSON.stringify([
+          {
+            directory: ".",
+            file: "core/main.cpp",
+            command: "g++ -I core -c x",
+          },
+        ]),
+      );
+      expect(
+        CompileCommandsReader.load(path, NodeFileSystem.instance),
+      ).toMatchObject({
+        kind: "read",
+        result: { includePaths: [join(dir, "core")] },
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("CompileCommandsReader: each file the build compiles", () => {
+  it("keeps each entry's file, directory and command, the file read from its directory", () => {
+    const db = JSON.stringify([
+      {
+        directory: "build",
+        file: "../core/main.cpp",
+        arguments: ["c++", "-I", "core", "-c", "../core/main.cpp"],
+      },
+      {
+        directory: "/abs",
+        file: "/abs/task.c",
+        command: "cc -c task.c",
+      },
+    ]);
+
+    expect(parsed(db, "/project").commands).toEqual([
+      {
+        file: "/project/core/main.cpp",
+        directory: "/project/build",
+        arguments: ["c++", "-I", "core", "-c", "../core/main.cpp"],
+        entry: 1,
+        line: 1,
+        column: 1,
+      },
+      {
+        file: "/abs/task.c",
+        directory: "/abs",
+        arguments: ["cc", "-c", "task.c"],
+        entry: 2,
+        line: 1,
+        column: 105,
+      },
+    ]);
+  });
+
+  it("names the driver as the one path the database spells it as", () => {
+    const db = JSON.stringify([
+      {
+        directory: "/p",
+        file: "a.c",
+        arguments: ["/opt/bin/gcc", "-c", "a.c"],
+      },
+      { directory: "/p", file: "b.c", arguments: ["gcc", "-c", "b.c"] },
+    ]);
+
+    const commands = parsed(db, "/p").commands;
+
+    expect(commands.map((command) => command.arguments[0])).toEqual([
+      "/opt/bin/gcc",
+      "/opt/bin/gcc",
+    ]);
+  });
+
+  it.each([
+    [
+      "no file",
+      { directory: "/p", arguments: ["gcc", "-c", "a.c"] },
+      "has no 'file'",
+    ],
+    ["an empty file", { file: "", command: "gcc -c a.c" }, "has no 'file'"],
+    [
+      "no command",
+      { directory: "/p", file: "b.c" },
+      "has no 'command' or 'arguments' naming its compiler",
+    ],
+    [
+      "empty arguments and no command",
+      { file: "c.c", arguments: [] },
+      "has no 'command' or 'arguments' naming its compiler",
+    ],
+    [
+      "a blank command",
+      { file: "c.c", command: "  " },
+      "has no 'command' or 'arguments' naming its compiler",
+    ],
+    [
+      "arguments that are not strings",
+      { file: "c.c", arguments: ["gcc", 3] },
+      "has 'arguments' that are not a list of strings",
+    ],
+    [
+      "a command that is not a string",
+      { file: "c.c", command: ["gcc"] },
+      "has a 'command' that is not a string",
+    ],
+    [
+      "a directory that is not a string",
+      { file: "c.c", directory: 7, command: "gcc -c c.c" },
+      "has a 'directory' that is not a string",
+    ],
+    ["an entry that is not an object", "gcc -c c.c", "is not an object"],
+  ])("refuses an entry with %s, at its line", (_what, entry, reason) => {
+    const good = { directory: "/p", file: "a.c", command: "gcc -c a.c" };
+    const db = JSON.stringify([good, entry], null, 2);
+
+    expect(refusal(db)).toEqual({
+      kind: "unusable",
+      // `[`, then the first entry's five lines: the second starts on the seventh
+      line: 7,
+      column: 2,
+      what: `entry 2 ${reason}`,
+    });
+  });
+
+  it("reads past a leading byte order mark, which RFC 8259 lets a reader ignore", () => {
+    const db = `\uFEFF${JSON.stringify([{ file: "a.c", command: "gcc -DA=1 -c a.c" }])}`;
+
+    expect(parsed(db, "/p").defines.A).toBe("1");
+  });
+
+  it("uses arguments over a command, as clang does, when both are given", () => {
+    const db = JSON.stringify([
+      { file: "a.c", arguments: ["gcc", "-DA", "-c", "a.c"], command: "x" },
+    ]);
+
+    expect(parsed(db, "/p").commands[0].arguments).toEqual([
+      "gcc",
+      "-DA",
+      "-c",
+      "a.c",
+    ]);
   });
 });

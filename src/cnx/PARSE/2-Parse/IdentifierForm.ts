@@ -11,13 +11,22 @@
  * separator's left boundary, so the `_handler` private-member idiom (ADR-029) is
  * unaffected.
  *
+ * A name declared at file scope -- a function, a variable, or a struct, enum
+ * or bitmap type outside any scope -- is emitted as that bare C identifier, so
+ * it also may not be one of C's standard library (E0976): C reserves those
+ * for the library, and MISRA C:2012 Rule 21.2 forbids declaring one. A
+ * scope's member is emitted as `Scope__member`, an enum's member as
+ * `Enum__MEMBER` and a register's as `instance__MEMBER`, which reserve
+ * nothing.
+ *
  * Only DECLARATION contexts are checked. References are deliberately skipped, which
  * is what lets a cnx file call an external C symbol such as `__disable_irq()`
  * without tripping the rule (ADR-010, ADR-063).
  */
 
 import MemberName from "./MemberName";
-import { ParseTreeWalker, TerminalNode } from "antlr4ng";
+import { ParserRuleContext, ParseTreeWalker, TerminalNode } from "antlr4ng";
+import CStandardLibraryName from "./CStandardLibraryName";
 import FormError from "./FormError";
 import { CnxListener } from "./grammar/CnxListener";
 import * as Parser from "./grammar/CnxParser";
@@ -159,6 +168,7 @@ class IdentifierSyntaxListener extends CnxListener {
     ctx: Parser.StructDeclarationContext,
   ): void => {
     this.check(ctx.IDENTIFIER());
+    this.checkFileScope(ctx, ctx.IDENTIFIER());
   };
 
   override enterStructMember = (ctx: Parser.StructMemberContext): void => {
@@ -169,6 +179,7 @@ class IdentifierSyntaxListener extends CnxListener {
     ctx: Parser.EnumDeclarationContext,
   ): void => {
     this.check(ctx.IDENTIFIER());
+    this.checkFileScope(ctx, ctx.IDENTIFIER());
   };
 
   override enterEnumMember = (ctx: Parser.EnumMemberContext): void => {
@@ -179,6 +190,7 @@ class IdentifierSyntaxListener extends CnxListener {
     ctx: Parser.BitmapDeclarationContext,
   ): void => {
     this.check(ctx.IDENTIFIER());
+    this.checkFileScope(ctx, ctx.IDENTIFIER());
   };
 
   override enterBitmapMember = (ctx: Parser.BitmapMemberContext): void => {
@@ -189,6 +201,7 @@ class IdentifierSyntaxListener extends CnxListener {
     ctx: Parser.FunctionDeclarationContext,
   ): void => {
     this.check(ctx.IDENTIFIER());
+    this.checkFileScope(ctx, ctx.IDENTIFIER());
   };
 
   override enterParameter = (ctx: Parser.ParameterContext): void => {
@@ -199,6 +212,7 @@ class IdentifierSyntaxListener extends CnxListener {
     ctx: Parser.VariableDeclarationContext,
   ): void => {
     this.check(ctx.IDENTIFIER());
+    this.checkFileScope(ctx, ctx.IDENTIFIER());
   };
 
   override enterForVarDecl = (ctx: Parser.ForVarDeclContext): void => {
@@ -222,6 +236,36 @@ class IdentifierSyntaxListener extends CnxListener {
         VIOLATION_CODES[violation],
         formatIdentifierSyntaxError(identifierName, violation),
         formatIdentifierSyntaxHelp(identifierName, violation),
+      ),
+    );
+  }
+
+  /**
+   * E0976: a function, variable or type declared at file scope, whose bare
+   * name is its C name, named as one of C's standard library's external
+   * identifiers
+   */
+  private checkFileScope(
+    declaration: ParserRuleContext,
+    identifier: TerminalNode | null,
+  ): void {
+    if (
+      identifier === null ||
+      !(declaration.parent instanceof Parser.DeclarationContext)
+    ) {
+      return;
+    }
+    const name = identifier.getText();
+    const header = CStandardLibraryName.headerOf(name);
+    if (header === null) {
+      return;
+    }
+    this.found.push(
+      FormError.at(
+        identifier.symbol,
+        "E0976",
+        `'${name}' cannot be declared at file scope: C's standard library declares it in <${header}>, and C reserves the library's names for the library`,
+        `C's standard library declares '${name}'; rename it`,
       ),
     );
   }

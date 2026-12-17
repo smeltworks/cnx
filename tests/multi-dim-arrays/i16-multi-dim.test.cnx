@@ -4,7 +4,7 @@
 // Typical use case: sensor readings, coordinate systems, signed offsets
 mut i16[4][8] matrix2d;
 
-mut i16[2][3][4] cube3d;
+mut i16[2][3][4] cube3d <- [[[0*]*]*];
 
 u32 main() {
     // 2D array: Write operations with positive and negative values

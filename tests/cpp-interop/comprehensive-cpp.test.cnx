@@ -184,6 +184,14 @@ void testTypeConversions() {
 void testArrayMembers() {
     mut DeviceConfig device;
 
+    // Every sensor is defined before any is read (ADR-015)
+    for (mut u32 i <- 0; i < 4; i +<- 1) {
+        device.sensors[i].enabled <- false;
+        device.sensors[i].mode <- global.EMode.OFF;
+        device.sensors[i].flags <- 0;
+        device.sensors[i].permissions <- FLAG_NONE;
+    }
+
     // Initialize array elements (cnx requires explicit init)
     device.sensors[0].enabled <- true;
     device.sensors[0].mode <- global.EMode.ON;
@@ -215,6 +223,7 @@ void testComplexStructs() {
     msg.id <- 0x100;
     msg.length <- 8;
     msg.flags <- FLAG_READ;
+    msg.data <- [0*];
 
     // Initialize nested struct members before access
     msg.result.code <- 0;

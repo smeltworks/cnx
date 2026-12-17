@@ -1,0 +1,6 @@
+9:0 error[E0962]: 'reference' cannot be 'Ref', which is a function type: no value has one
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
+10:0 error[E0962]: 'callback' cannot be 'Callback', which is a function type: no value has one
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
+11:0 error[E0962]: 'trailing' cannot be 'Trailing', which is a function type: no value has one
+       help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).

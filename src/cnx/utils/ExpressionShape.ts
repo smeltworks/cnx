@@ -30,6 +30,26 @@ class ExpressionShape {
   }
 
   /**
+   * The chain `expr` is, parentheses seen through: `(cfg).value` and
+   * `(cfg.value)` are the chain `cfg.value`, since parentheses change no
+   * place. A parenthesized operator's result stays the primary.
+   */
+  private static chainView(expr: TExpression): {
+    readonly primary: TExpression;
+    readonly ops: readonly TPostfixOpSyntax[];
+  } {
+    const view = ExpressionShape.postfixView(expr) ?? {
+      primary: expr,
+      ops: [],
+    };
+    if (view.primary.kind !== "parenthesized") return view;
+    const inner = ExpressionShape.unparenthesized(view.primary);
+    if (ExpressionShape.postfixView(inner) === null) return view;
+    const chain = ExpressionShape.chainView(inner);
+    return { primary: chain.primary, ops: [...chain.ops, ...view.ops] };
+  }
+
+  /**
    * #1209: an operator's result -- a ternary's, say -- which C binds a
    * subscript into unless it is parenthesized first
    */
@@ -149,9 +169,26 @@ class ExpressionShape {
    * expressions and assignment targets alike (#1932).
    */
   static headOf(chain: TExpression): IChainHead {
-    const view = ExpressionShape.postfixView(chain);
-    const primary = view?.primary ?? chain;
-    const ops = view?.ops ?? [];
+    return ExpressionShape.headOfView(
+      ExpressionShape.postfixView(chain) ?? { primary: chain, ops: [] },
+    );
+  }
+
+  /**
+   * `headOf` for the place a chain names, parentheses seen through:
+   * `(cfg).value` writes and reads `cfg.value`. Render asks `headOf`, which
+   * keeps the chain as written.
+   */
+  static placeHeadOf(chain: TExpression): IChainHead {
+    return ExpressionShape.headOfView(ExpressionShape.chainView(chain));
+  }
+
+  private static headOfView(view: {
+    readonly primary: TExpression;
+    readonly ops: readonly TPostfixOpSyntax[];
+  }): IChainHead {
+    const primary = view.primary;
+    const ops = view.ops;
     if (primary.kind === "root") {
       const first = ops[0];
       const identifier =

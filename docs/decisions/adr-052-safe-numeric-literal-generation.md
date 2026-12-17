@@ -20,6 +20,7 @@ When cnx generates C code containing numeric literals, certain edge cases produc
 ```cnx
 switch (val) {
     case -0x80000000 { result <- 1; }  // Intended: -2147483648 (INT32_MIN)
+    default { result <- 0; }
 }
 ```
 

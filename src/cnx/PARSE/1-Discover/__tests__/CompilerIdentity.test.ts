@@ -9,8 +9,15 @@ import CompilerIdentity from "../CompilerIdentity";
 import IFileSystem from "../../../types/IFileSystem";
 import TestFileSystem from "../../../types/__testUtils__/TestFileSystem";
 
+/**
+ * A filesystem whose every file that exists can be run: a compiler is
+ * looked up as `CompilerLocation` finds one, by an executable file
+ */
+const withExecutables = (stubs: Partial<IFileSystem>): IFileSystem =>
+  TestFileSystem.with({ ...stubs, isExecutable: stubs.exists });
+
 const fsWith = (paths: string[]): IFileSystem =>
-  TestFileSystem.with({
+  withExecutables({
     readFile: (path: string) => {
       if (!paths.includes(path)) throw new Error(`File not found: ${path}`);
       return "";
@@ -112,7 +119,7 @@ describe("CompilerIdentity.sameBinary", () => {
   // drop its flag from its own probe.
   it("two links to one real file are one compiler", () => {
     const real = "/usr/bin/gcc-13";
-    const fs = TestFileSystem.with({
+    const fs = withExecutables({
       exists: (path: string) =>
         ["/usr/bin/cc", "/usr/bin/gcc", real].includes(path),
       realpath: (path: string) => {
@@ -135,7 +142,7 @@ describe("CompilerIdentity.sameBinary", () => {
   });
 
   it("links to different real files are two compilers", () => {
-    const fs = TestFileSystem.with({
+    const fs = withExecutables({
       exists: (path: string) => ["/usr/bin/cc", "/usr/bin/gcc"].includes(path),
       realpath: (path: string) =>
         path === "/usr/bin/cc" ? "/usr/bin/gcc-13" : "/usr/bin/gcc-12",
@@ -154,7 +161,7 @@ describe("CompilerIdentity.sameBinary", () => {
   // comparison falls back to the link paths themselves -- no invented
   // equality, and two names for the same link still match.
   it("a dangling link falls back to the link path", () => {
-    const fs = TestFileSystem.with({
+    const fs = withExecutables({
       exists: (path: string) => ["/usr/bin/cc", "/opt/x/cc"].includes(path),
       realpath: (path: string) => {
         throw new Error(
@@ -180,7 +187,7 @@ describe("CompilerIdentity.sameBinary", () => {
   // not identity there (negative control, beside the cc/gcc alias test
   // above, which must keep passing).
   it("compiler-named links to one dispatcher are two compilers", () => {
-    const fs = TestFileSystem.with({
+    const fs = withExecutables({
       exists: (path: string) => path.startsWith("/usr/lib/ccache/"),
       realpath: (path: string) =>
         path.startsWith("/usr/lib/ccache/") ? "/usr/local/bin/ccache" : path,
@@ -208,7 +215,7 @@ describe("CompilerIdentity.sameBinary", () => {
   // so two invoked names can reach one real compiler after all: Debian's
   // cc alternative is a link to the gcc the gcc name reaches.
   it("ccache's cc and gcc names are one compiler when PATH names one GCC", () => {
-    const fs = TestFileSystem.with({
+    const fs = withExecutables({
       exists: (path: string) =>
         path.startsWith("/usr/lib/ccache/") ||
         path === "/usr/bin/cc" ||
@@ -239,7 +246,7 @@ describe("CompilerIdentity.sameBinary", () => {
   // A lookup that lands on another dispatcher says nothing about which
   // compiler would finally run, and nothing is never "the same one".
   it("names whose lookup reaches another dispatcher decide nothing", () => {
-    const fs = TestFileSystem.with({
+    const fs = withExecutables({
       exists: (path: string) =>
         path.startsWith("/usr/lib/ccache/") || path.startsWith("/opt/ccache/"),
       realpath: (path: string) =>
@@ -262,7 +269,7 @@ describe("CompilerIdentity.sameBinary", () => {
   // spelling. Versioned and plain aliases are one compiler; a target
   // triple or a C++ driver spelling selects something else.
   it("clang aliases are one compiler when the names select the same target and mode", () => {
-    const fs = TestFileSystem.with({
+    const fs = withExecutables({
       exists: (path: string) =>
         [
           "/usr/bin/clang-18",
@@ -345,7 +352,7 @@ describe("CompilerIdentity.sameBinary", () => {
   // CCACHE_PATH, INSTEAD of PATH: what those directories name decides
   // what runs -- not what ordinary PATH aliases would suggest.
   it("the driver search honors CCACHE_PATH over PATH", () => {
-    const fs = TestFileSystem.with({
+    const fs = withExecutables({
       exists: (path: string) =>
         path.startsWith("/usr/lib/ccache/") ||
         path === "/opt/drivers/cc" ||

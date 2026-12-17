@@ -1,0 +1,28 @@
+// test-error
+// test-adr: 015
+// A header's struct member a macro names is the member it expands to
+// (Devin, #2746): `int32_t NAMED_VALUE;` under `#define NAMED_VALUE value`
+// declares `value`, and a program defines `value` field by field, as any
+// struct's (ADR-015). The struct was one part, so writing `value` alone
+// defined `level` too, and a read of either passed. A struct written field
+// by field is the control.
+#include "lib/struct-field-header.h"
+
+i32 sum(HeaderNamed n) {
+    return n.value + n.level;
+}
+
+i32 main() {
+    mut HeaderNamed half;
+    half.value <- 1;
+    i32 fromHalf <- sum(half);
+    mut HeaderNamed other;
+    other.value <- 1;
+    i32 fromOther <- other.level;
+    // NEGATIVE CONTROL -- both members written, field by field
+    mut HeaderNamed whole;
+    whole.value <- 1;
+    whole.level <- 2;
+    i32 fromWhole <- sum(whole);
+    return fromHalf + fromOther + fromWhole;
+}

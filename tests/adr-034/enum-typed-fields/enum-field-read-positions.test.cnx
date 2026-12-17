@@ -73,6 +73,9 @@ u32 main() {
 
     mut Device device;
     device.pins.MODE <- GpioMode.Output;
+    device.pins.SPEED <- Speed.Slow;
+    device.pins.REST <- 0;
+    device.id <- 0;
     if (device.pins.MODE != GpioMode.Output) {
         return 4;
     }

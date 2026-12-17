@@ -94,8 +94,8 @@ void main() {
     Point origin <- { x: 0, y: 0 };
     Console.printInt(origin.x); // Prints 0
 
-    // Point with zero initialization (ADR-015)
-    mut Point cursor; // Zero-initialized: cursor.x = 0, cursor.y = 0
+    // A point moved from where it starts (ADR-015: defined before it is read)
+    mut Point cursor <- { x: 0, y: 0 };
     movePoint(cursor, MOVE_DX, MOVE_DY);
     Console.printInt(cursor.x); // Prints 5
     Console.printInt(cursor.y); // Prints 10

@@ -1,19 +1,16 @@
 // test-error
 // test-adr: 016
-// A scope member is initialized when a function in its own scope block
-// assigns it (#1019); a reopened block's functions are not looked at (#2353
-// tracks the flow-sensitive rule). `counter` is assigned in no block, so its
-// read is E0381. `limit` is assigned in its own block, by a function written
-// after the read, so only that pre-scan keeps its read from being E0381.
+// A scope member is defined by a write that runs before its read, and a
+// reopened block's functions write it like any other (ADR-015). `limit` is
+// written by `setLimit`, which the reopened block declares and `main` calls
+// before `readLimit`, so that read is silent. Nothing writes `counter`, so
+// the call to `read` is E0381.
 
 scope Lib {
     mut u32 counter;
     mut u32 limit;
     public u32 readLimit() {
         return limit;
-    }
-    public void setLimit() {
-        limit <- 10;
     }
     public u32 read() {
         return counter;
@@ -22,6 +19,9 @@ scope Lib {
 
 scope Lib {
     public void reset() {}
+    public void setLimit() {
+        limit <- 10;
+    }
 }
 
 u32 main() {

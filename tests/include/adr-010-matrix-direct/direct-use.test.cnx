@@ -21,7 +21,7 @@
 mut Reading gReading;
 
 scope Consumer {
-    private Reading cached;
+    private Reading cached <- { value: 0 };
 
     public u32 read() {
         return readSensor();

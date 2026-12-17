@@ -156,7 +156,7 @@ void handleBareReadOnly(const ConstEdge__Config* config) {
 }
 
 int main(void) {
-    ConstEdge__Config cfg = {0};
+    ConstEdge__Config cfg = { .value = 0U, .enabled = false };
     cfg.value = 0U;
     handleNestedIf(&cfg);
     if (cfg.value != 10) {

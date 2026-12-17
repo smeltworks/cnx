@@ -1,0 +1,18 @@
+// test-error
+// test-cpp-only
+// test-adr: 071
+// `Handler *const &` writes nothing, so a `mut` pointer only it reaches is
+// E0899.
+#include "cpp-callback-references.hpp"
+
+void recordOnce(i32 value) {
+    global.record(value);
+}
+
+void run() {
+    mut HandlerPointer onlyObserved <- recordOnce;
+    global.observe(onlyObserved);
+    // NEGATIVE CONTROL: `Handler *&` reseats it
+    mut HandlerPointer replaced <- recordOnce;
+    global.replace(replaced);
+}

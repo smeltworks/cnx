@@ -34,7 +34,7 @@ u32 main() {
     }
 
     // Test 2: Const array param - read from const array
-    mut u8[8] data;
+    mut u8[8] data <- [0*];
     data[0] <- 42;
     u8 val <- readFirst(data);
     if (val != 42) {
@@ -42,7 +42,7 @@ u32 main() {
     }
 
     // Test 3: Different array size const param
-    mut u8[4] small;
+    mut u8[4] small <- [0*];
     small[1] <- 99;
     u8 val2 <- readSecond(small);
     if (val2 != 99) {
@@ -50,7 +50,7 @@ u32 main() {
     }
 
     // Test 4: Mixed const and non-const array params
-    mut u8[4] ref;
+    mut u8[4] ref <- [0*];
     ref[0] <- 10;
     ref[1] <- 20;
     mut u8[8] dest;

@@ -1,0 +1,2 @@
+15:23 error[E0381]: 'onTick', handed over here, reads 'this.label' before it is defined
+       help: 'install' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). 'onTick' reads 'this.label' at handover-gauge.cnx:12:20, and may run from this line on; define it before this line, or give it an initializer where it is declared

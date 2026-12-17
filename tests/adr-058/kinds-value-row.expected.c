@@ -133,7 +133,7 @@ int main(void) {
     if (4 != 4) {
         return 20U;
     }
-    const Cfg c = {0};
+    const Cfg c = { .a = 0U, .b = 0U };
     if (5 != 5) {
         return 21U;
     }

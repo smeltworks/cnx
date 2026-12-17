@@ -3,8 +3,8 @@
 // operand typer says and 2.1 already accepts. The assignment classifier asked
 // the ROOT's type instead, saw an array with a two-index subscript, and
 // called it a slice, so a valid program failed with an internal error at 1:0.
-mut u8[4] row;
-mut u8[3][3] matrix;
+mut u8[4] row <- [0*];
+mut u8[3][3] matrix <- [[0*]*];
 
 u32 main() {
     // ASSERTION: the low nibble of a 1-D array's element

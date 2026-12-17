@@ -9,7 +9,11 @@ scope StructArr2D {
     }
 }
 
-mut StructArr2D.TReading[4][4] readings;
+mut StructArr2D.TReading[4][4] readings <- [[{
+    value: 0,
+    timestamp: 0,
+    valid: false
+}*]*];
 
 scope Test {
     public u32 run() {

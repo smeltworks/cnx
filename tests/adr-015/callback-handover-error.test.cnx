@@ -1,0 +1,33 @@
+// test-error
+// test-adr: 015
+// A function named as a value starts with what is defined where it is named
+// (ADR-015), on each path to that line. No cnx call reaches `create`, so it
+// starts as the program starts, and it hands `on_tick` over on a path where
+// `label` is unwritten. `reset` defines `label` first, and its handover is
+// the control.
+#include "callback-handover-timer.h"
+
+scope Gauge {
+    mut u32 label;
+
+    private void on_tick() {
+        global.show(this.label);
+    }
+
+    void create(bool ready) {
+        if (ready = true) {
+            this.label <- 7;
+        }
+        global.timer_start(this.on_tick);
+    }
+
+    void reset() {
+        this.label <- 0;
+        global.timer_start(this.on_tick);
+    }
+}
+
+u32 main() {
+    Gauge.reset();
+    return 0;
+}

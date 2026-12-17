@@ -15,6 +15,7 @@
  * - E0946: a read or write of a bit-field whose width cnx cannot read
  */
 import BindingSite from "../../utils/BindingSite";
+import BitFieldRange from "../../utils/BitFieldRange";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import StructInitializerType from "./helpers/StructInitializerType";
@@ -51,7 +52,7 @@ class BitFieldRangeAnalyzer {
     if (chain.kind !== "postfix") return [];
     const steps = OperandTyper.chainOf(chain, this.context).steps;
     const index = steps.findIndex((step) =>
-      BitFieldRangeAnalyzer.hasNoRange(step.after),
+      BitFieldRange.isUnknown(step.after),
     );
     if (index < 0) return [];
     return [
@@ -73,6 +74,7 @@ class BitFieldRangeAnalyzer {
     if (StructInitializerType.valueTypeAt(position) === null) return [];
     const declaredAt = StructInitializerType.declarationOf(
       position,
+      this.valuePositions.sites.get(expr),
       expr.span,
       this.context,
     );
@@ -83,7 +85,7 @@ class BitFieldRangeAnalyzer {
         this.valuePositions.sites,
         field.value,
       );
-      return BitFieldRangeAnalyzer.hasNoRange(operand)
+      return BitFieldRange.isUnknown(operand)
         ? [
             BitFieldRangeAnalyzer.error(
               operand,
@@ -94,12 +96,6 @@ class BitFieldRangeAnalyzer {
           ]
         : [];
     });
-  }
-
-  private static hasNoRange(operand: IOperandType | null | undefined): boolean {
-    return (
-      operand?.signChosenByCompiler === true || operand?.bitWidthUnread === true
-    );
   }
 
   private static error(

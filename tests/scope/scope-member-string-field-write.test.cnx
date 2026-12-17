@@ -26,6 +26,9 @@ scope S {
 }
 
 u32 main() {
+    S.cfg.word <- 0;
+    S.cfgs[0].word <- 0;
+    S.cfgs[1].word <- 0;
     S.setInside();
     u32 n1 <- S.insideLength();
     if (n1 != 3) {
@@ -63,6 +66,7 @@ u32 main() {
 
     // NEGATIVE CONTROL: the same field of a local struct, already a bounded copy
     mut Cfg c;
+    c.word <- 0;
     c.name <- "loc";
     if (c.name != "loc") {
         return 9;

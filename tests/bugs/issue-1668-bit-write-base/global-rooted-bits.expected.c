@@ -14,10 +14,10 @@
 // `global.gp.bits[3] <- true` emitted `gp.bits[3] = true;` and
 // `global.gp.bits[4, 2] <- 3` emitted `gp.bits[4, 2] = 3U;`, both rejected by
 // the C compiler, at exit 0.
-P gp = {0};
+P gp = { .bits = 0U };
 
 /* Scope: S */
-P S__gp = {0};
+P S__gp = { .bits = 0U };
 
 void S__f(void) {
     gp.bits = (uint8_t)((gp.bits & ~(1U << 3)) | (1U << 3));

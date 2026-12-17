@@ -1,0 +1,25 @@
+// test-execution
+// test-adr: 015
+// A variable of a callback type holds its function from where the variable
+// is created (ADR-029), so the function is handed over there (ADR-015). Each
+// local below is created after `ticks` is written, so `onTimer` starts with
+// `ticks` defined, though nothing calls it before then.
+mut u32 ticks;
+
+void onTimer() {
+    ticks +<- 1;
+}
+
+u32 main() {
+    ticks <- 0;
+    onTimer();
+    onTimer handler <- onTimer;
+    handler();
+    mut onTimer later;
+    later <- onTimer;
+    later();
+    if (ticks != 3) {
+        return 1;
+    }
+    return 0;
+}

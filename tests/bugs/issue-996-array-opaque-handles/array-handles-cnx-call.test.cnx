@@ -20,11 +20,11 @@ scope UI {
     }
 
     void run() {
-        mut u8 i <- 0;
-        while (i < 3) {
+        for (mut u8 i <- 0; i < 3; i +<- 1) {
             this.widgets[i] <- global.widget_create();
+        }
+        for (mut u8 i <- 0; i < 3; i +<- 1) {
             this.style(this.widgets[i]);
-            i +<- 1;
         }
     }
 }

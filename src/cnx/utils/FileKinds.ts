@@ -16,6 +16,12 @@ const EXTENSION_MAP: Record<string, EFileType> = {
   ".c++": EFileType.CppSource,
 };
 
+/** The kinds that define what they declare: E0503's, and no header's */
+const IMPLEMENTATION_KINDS: ReadonlySet<EFileType> = new Set([
+  EFileType.CSource,
+  EFileType.CppSource,
+]);
+
 /**
  * A file's kind from its path alone. 1.1 classifies every file it finds by
  * it, and 1.2 the files a header's compile opened that 1.1 never found (#1713).
@@ -25,6 +31,11 @@ class FileKinds {
     if (CnxSourcePath.isSource(filePath)) return EFileType.Cnx;
     if (CnxSourcePath.isRejected(filePath)) return EFileType.RejectedCnx;
     return EXTENSION_MAP[extname(filePath).toLowerCase()] ?? EFileType.Unknown;
+  }
+
+  /** Whether a file of `kind` is an implementation file, not a header */
+  static isImplementation(kind: EFileType): boolean {
+    return IMPLEMENTATION_KINDS.has(kind);
   }
 }
 

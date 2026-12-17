@@ -74,6 +74,14 @@ class ReadOnceFileSystem implements IFileSystem {
     ReadOnceFileSystem.refuse("rename", from);
   }
 
+  makeTemporaryDirectory(prefix: string): string {
+    return ReadOnceFileSystem.refuse("create a temporary directory", prefix);
+  }
+
+  removeDirectory(path: string): void {
+    ReadOnceFileSystem.refuse("delete the directory", path);
+  }
+
   private static refuse(what: string, path: string): never {
     invariant(
       false,

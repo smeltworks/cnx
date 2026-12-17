@@ -32,20 +32,26 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 }
 
 int main(void) {
-    const TopByte b = 250;
+    const TopByte b = 250U;
     const uint32_t top = cnx_clamp_add_u8(b, 10U);
     if (top != 255) {
         return 1U;
     }
-    const Sensor::Count c = 3;
+    const Sensor::Count c = 3U;
     const uint32_t doubled = cnx_clamp_add_u16(c, c);
     if (doubled != 6) {
         return 2U;
     }
-    const Sensor::Raw::Level level = 250;
+    const Sensor::Raw::Level level = 250U;
     const uint32_t saturated = cnx_clamp_add_u8(level, 10U);
     if (saturated != 255) {
         return 3U;
+    }
+    Buffer buffer = {};
+    buffer[0] = 250U;
+    const uint32_t element = cnx_clamp_add_u8(buffer[0U], 10U);
+    if (element != 255) {
+        return 4U;
     }
     return 0U;
 }

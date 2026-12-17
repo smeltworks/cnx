@@ -1,0 +1,8 @@
+12:14 error[E0868]: Value 300 exceeds u8 range (0 to 255)
+       help: Widen the target type, or narrow the value.
+13:14 error[E0869]: Cannot assign u32 to u8 (narrowing)
+       help: Use bit indexing to say which bits you mean: value[0, 8]
+14:14 error[E0891]: Implicit conversion from floating f32 to integer u8
+       help: Write the conversion as a cast, which saturates: (u8)value (ADR-024)
+15:14 error[E0945]: Cannot assign a character value to u8 (MISRA C:2012 Rule 10.3): ''a''
+       help: Cast the character to say it is a number: (u8)value (ADR-024)

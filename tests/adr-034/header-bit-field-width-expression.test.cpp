@@ -13,6 +13,10 @@
 
 int main(void) {
     WReg r = {};
+    r.mode = 0U;
+    r.rest = 0U;
+    r.lit = 0U;
+    r.paren = 0U;
     r.sum = 7U;
     r.five = 31U;
     r.wide = 127U;

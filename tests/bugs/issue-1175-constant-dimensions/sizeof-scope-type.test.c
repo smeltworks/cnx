@@ -21,7 +21,7 @@
 typedef struct S__P {
     uint32_t a;
 } S__P;
-static const uint8_t S__buf[MACRO_N + 4] = {0};
+static const uint8_t S__buf[MACRO_N + 4] = {0} /* MISRA C:2012 Rule 9.3: zero fill written {0} (the array's size is a macro cnx does not fold, so the fill cannot list every element, and {0} is the only partial list the rule allows). */;
 
 uint8_t S__first(void) {
     return S__buf[0U];

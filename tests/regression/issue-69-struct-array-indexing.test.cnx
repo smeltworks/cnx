@@ -43,7 +43,7 @@ void initializeAll(mut Configuration conf, u16 spnValue, f32 coeffValue) {
 }
 
 u32 main() {
-    mut Configuration cfg;
+    mut Configuration cfg <- { tempInputs: [{ assignedSpn: 0, coeffA: 0.0 }*] };
 
     // Initialize test data
     cfg.tempInputs[0].assignedSpn <- 100;

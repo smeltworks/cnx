@@ -51,6 +51,11 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // - Into `clamp(65, 90)` letters, "aZ" is 90 ('a' is 97), 90, 65 and 65.
 // - Into `wrap(0, 9)` digits, "12" is 9 ('1' is 49), 0 ('2' is 50) and 0.
 // NEGATIVE CONTROL: `plain`, a `u8[4]` with no bounds, keeps 97 and its zero.
+Label Label_init(void) {
+    Label value = { .letters = { 65U, 65U, 65U, 65U } };
+    return value;
+}
+
 uint8_t upper[4] = {65U, 65U, 65U, 65U};
 
 uint8_t digits[3] = {0U, 0U, 0U};

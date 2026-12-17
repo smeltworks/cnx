@@ -101,7 +101,8 @@ bool UART_available(UART self) {
 
 // Read a byte from RX buffer
 u8 UART_read(mut UART self) {
-    mut u8 data;
+    // ADR-015: pop writes data only when the buffer holds a byte
+    mut u8 data <- 0;
     (void)RingBuffer_pop(self.rxBuffer, data);
     return data;
 }
@@ -129,7 +130,7 @@ u32 SLOW_BAUD <- 9600;
 // ============================================================================
 // Global UART instances (static allocation, ADR-003)
 // ============================================================================
-mut UART Serial1; // Zero-initialized by default (ADR-015)
+mut UART Serial1; // Defined by setup(), before loop() reads it (ADR-015)
 
 mut UART Serial2;
 

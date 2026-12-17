@@ -442,7 +442,8 @@ module.exports = {
         "host, outside this box by the owner's 2026-10-11 ruling, and is not " +
         "under src/cnx/." +
         " #1713: and the compiler run (`Preprocessor`, `ToolchainDetector`, " +
-        "`PreprocessCache`), which the host constructs and 1.2 reaches only " +
+        "`PreprocessCache`), which the host constructs " +
+        "and 1.2 reaches only " +
         "through `IHeaderPreprocessor`: a compile reads the files it opens, " +
         "and its cache is kept on what they were (owner ruling 2026-10-16).",
       from: {
@@ -627,12 +628,18 @@ module.exports = {
         // a type holds template arguments and dimension expressions, and a
         // cast's `clamp(low, high)` holds its bounds' expressions (#2602).
         // A header type's reading (#2531) recurses as a struct does: a field
-        // has a type, which may be a struct with fields of its own.
+        // has a type, which may be a struct with fields of its own. A
+        // header's struct syntax recurses the same way: a member's type may
+        // be a struct or class with no name, lowered whole (ADR-015). The
+        // ways through a framework's function recurse as its statements do:
+        // a group, a loop or a switch holds flows (ADR-015).
         // Type-only cycles are erased at compile time.
         pathNot: [
           "^src/cnx/types/symbols/I(Scope|Function|Base)Symbol\\.ts$",
           "^src/cnx/types/IHeader(Type|Field)Reading\\.ts$",
+          "^src/cnx/PARSE/2-Parse/types/(ICFieldSyntax|ICStructSyntax|ICAnonymousStructSyntax|TCppMemberSyntax|ICppClassSyntax|ICppAnonymousClassSyntax)\\.ts$",
           "^src/cnx/types/syntax/(TExpression|TTypeSyntax|TPostfixOpSyntax|TTemplateArgumentSyntax|IFieldInitializerSyntax|IOverflowBoundsSyntax)\\.ts$",
+          "^src/cnx/PARSE/2-Parse/types/(TFrameworkFlow|IFrameworkGroup|IFrameworkLoop|IFrameworkSwitch)\\.ts$",
         ],
       },
       to: { circular: true },

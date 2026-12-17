@@ -127,6 +127,12 @@ class HeaderCompiler {
    * search paths select another's may not (#1250). So it names the compiler
    * where it was found, its flags, the defines and every search path.
    * `null`: the text was read as written.
+   *
+   * A digest of those, never the text: every header's cache record carries
+   * it, and the text grows with the search paths. An ESP32 Arduino database
+   * gives each header its own list of several hundred, which made the text
+   * 4.8 MB, so 113 headers' records made a cache of 556 MB -- past the
+   * longest string JavaScript can write, and the run failed writing it.
    */
   static identity(
     compiler: IHeaderCompiler | null,
@@ -138,7 +144,7 @@ class HeaderCompiler {
     },
   ): string {
     if (compiler === null) return "unpreprocessed";
-    return JSON.stringify({
+    const named = JSON.stringify({
       compiler: HeaderCompiler.key(compiler),
       path: reading.compilerPath,
       defines: Object.entries(reading.defines).sort(([a], [b]) =>
@@ -149,6 +155,7 @@ class HeaderCompiler {
         a.localeCompare(b),
       ),
     });
+    return createHash("sha256").update(named).digest("hex");
   }
 
   /**

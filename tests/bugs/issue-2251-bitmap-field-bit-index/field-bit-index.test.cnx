@@ -13,7 +13,7 @@ bitmap8 Pins {
     R7
 }
 
-mut Pins p;
+mut Pins p <- 0;
 
 void setBit(u8 i) {
     p.Mode[i] <- true;

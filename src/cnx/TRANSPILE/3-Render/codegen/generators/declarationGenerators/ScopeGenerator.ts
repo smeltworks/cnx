@@ -194,8 +194,15 @@ function renderRegularVariable(
   const volatilePrefix = plan.atomic || plan.volatile;
   const constPrefix = ConstQualifier.prefix(type, plan.isConst);
 
+  // ADR-015's zero, or the null pointer for a scalar declared as one (#948,
+  // #958, #996, #1610): 2.2 decided which, so the initializer is the plan's.
+  // Rendered first, so a note it queues is written above the declaration.
+  const initializer = plan.renderInitializer();
+  const queued = orchestrator.flushPendingTempDeclarations();
+  const notes = plan.note + (queued === "" ? "" : queued + "\n");
+
   // Build declaration with all dimensions
-  let decl = `${plan.note}${staticPrefix}${volatilePrefix}${constPrefix}${type} ${plan.fullName}`;
+  let decl = `${notes}${staticPrefix}${volatilePrefix}${constPrefix}${type} ${plan.fullName}`;
   decl += plan.renderArrayTypeDimensions();
 
   if (plan.renderCStyleDimensions) {
@@ -206,9 +213,7 @@ function renderRegularVariable(
   // ADR-045: Add string capacity dimension for string arrays
   decl += plan.renderStringCapacityDimension();
 
-  // ADR-015's zero, or the null pointer for a scalar declared as one (#948,
-  // #958, #996, #1610): 2.2 decided which, so the initializer is the plan's
-  decl += plan.renderInitializer();
+  decl += initializer;
 
   return decl + ";";
 }

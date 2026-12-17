@@ -1,0 +1,72 @@
+// test-execution
+// test-adr: 044
+// ADR-044 "Bounded `clamp` and `wrap`" (#2602): a struct initializer whose
+// bounded `u8` array field is given a string is built before its statement,
+// so in the right operand of `&&` it is built only when that operand runs:
+// its other fields, `bump()` here, run then and not before.
+// NEGATIVE CONTROL: the same operand with a `string<4>` field copied in,
+// which #2236 already built only when its operand runs.
+struct Label {
+    clamp(65, 90) u8[4] letters;
+    u8 count;
+}
+
+struct Named {
+    string<4> letters;
+    u8 count;
+}
+
+mut u32 calls <- 0;
+
+u8 bump() {
+    calls +<- 1;
+    return 1;
+}
+
+u8 firstOf(Label label) {
+    return label.letters[0];
+}
+
+u8 countOf(Named named) {
+    return named.count;
+}
+
+u8 main() {
+    bool skip <- false;
+    bool run <- true;
+    string<4> text <- "aZ";
+
+    bool skipped <- (skip = true) && (firstOf({
+        letters: "aZ",
+        count: bump()
+    }) = 90);
+    if (skipped != false) {
+        return 1;
+    }
+    if (calls != 0) {
+        return 2;
+    }
+
+    bool ran <- (run = true) && (firstOf({
+        letters: "aZ",
+        count: bump()
+    }) = 90);
+    if (ran != true) {
+        return 3;
+    }
+    if (calls != 1) {
+        return 4;
+    }
+
+    bool copiedSkipped <- (skip = true) && (countOf({
+        letters: text,
+        count: bump()
+    }) = 1);
+    if (copiedSkipped != false) {
+        return 5;
+    }
+    if (calls != 1) {
+        return 6;
+    }
+    return 0;
+}

@@ -10,9 +10,10 @@
 //   - TargetDescription's members are exactly the schema's fields.
 //   - Every value is a literal: an unsigned decimal integer, true or false, or
 //     a string. No expression and no reference to another constant.
-//   - Every field is given, except toolchain_triple and toolchain_cpu, which
-//     only select a compiler to check generated code against, and
-//     host_platform, which only says which build machine a row describes.
+//   - Every field is given, as in every struct initializer (ADR-015).
+//     toolchain_triple and toolchain_cpu only select a compiler to check
+//     generated code against, and host_platform only says which build machine
+//     a row describes; one a target does not name is "".
 //   - Names are unique, and an alias names a description, never another alias.
 //   - Names match exactly, with no case folding.
 //   - "host" is reserved: it names the row whose host_platform is the build
@@ -75,7 +76,8 @@ TargetDescription CORTEX_M7 <- {
     external_identifier_chars: 31,
     internal_identifier_chars: 63,
     toolchain_triple: "thumbv7em-none-eabi",
-    toolchain_cpu: "cortex-m7"
+    toolchain_cpu: "cortex-m7",
+    host_platform: ""
 };
 
 TargetAlias TEENSY41 <- { name: "teensy41", target: "cortex-m7" };
@@ -104,7 +106,8 @@ TargetDescription CORTEX_M4 <- {
     external_identifier_chars: 31,
     internal_identifier_chars: 63,
     toolchain_triple: "thumbv7em-none-eabi",
-    toolchain_cpu: "cortex-m4"
+    toolchain_cpu: "cortex-m4",
+    host_platform: ""
 };
 
 TargetAlias STM32F4 <- { name: "stm32f4", target: "cortex-m4" };
@@ -132,7 +135,8 @@ TargetDescription CORTEX_M3 <- {
     external_identifier_chars: 31,
     internal_identifier_chars: 63,
     toolchain_triple: "thumbv7m-none-eabi",
-    toolchain_cpu: "cortex-m3"
+    toolchain_cpu: "cortex-m3",
+    host_platform: ""
 };
 
 // ARMv6-M: no exclusive monitor, so no LDREX/STREX, and no BASEPRI
@@ -158,7 +162,8 @@ TargetDescription CORTEX_M0_PLUS <- {
     external_identifier_chars: 31,
     internal_identifier_chars: 63,
     toolchain_triple: "thumbv6m-none-eabi",
-    toolchain_cpu: "cortex-m0plus"
+    toolchain_cpu: "cortex-m0plus",
+    host_platform: ""
 };
 
 // ARMv6-M
@@ -184,7 +189,8 @@ TargetDescription CORTEX_M0 <- {
     external_identifier_chars: 31,
     internal_identifier_chars: 63,
     toolchain_triple: "thumbv6m-none-eabi",
-    toolchain_cpu: "cortex-m0"
+    toolchain_cpu: "cortex-m0",
+    host_platform: ""
 };
 
 // 8-bit AVR: 16-bit int, 32-bit double
@@ -210,7 +216,8 @@ TargetDescription ATMEGA328P <- {
     external_identifier_chars: 31,
     internal_identifier_chars: 63,
     toolchain_triple: "avr",
-    toolchain_cpu: "atmega328p"
+    toolchain_cpu: "atmega328p",
+    host_platform: ""
 };
 
 TargetAlias AVR <- { name: "avr", target: "atmega328p" };
@@ -238,7 +245,10 @@ TargetDescription ESP32 <- {
     big_endian: false,
     short_enums: false,
     external_identifier_chars: 31,
-    internal_identifier_chars: 63
+    internal_identifier_chars: 63,
+    toolchain_triple: "",
+    toolchain_cpu: "",
+    host_platform: ""
 };
 
 // ESP32-C5: one RV32IMAC core, ILP32. From riscv32-esp-elf-gcc 14.2.0's
@@ -267,7 +277,10 @@ TargetDescription ESP32C5 <- {
     big_endian: false,
     short_enums: false,
     external_identifier_chars: 31,
-    internal_identifier_chars: 63
+    internal_identifier_chars: 63,
+    toolchain_triple: "",
+    toolchain_cpu: "",
+    host_platform: ""
 };
 
 // Build machines. The name "host" denotes the row below whose host_platform is
@@ -298,6 +311,7 @@ TargetDescription LINUX_X86_64 <- {
     external_identifier_chars: 31,
     internal_identifier_chars: 63,
     toolchain_triple: "x86_64-pc-linux-gnu",
+    toolchain_cpu: "",
     host_platform: "linux-x64"
 };
 
@@ -325,5 +339,6 @@ TargetDescription LINUX_AARCH64 <- {
     external_identifier_chars: 31,
     internal_identifier_chars: 63,
     toolchain_triple: "aarch64-unknown-linux-gnu",
+    toolchain_cpu: "",
     host_platform: "linux-arm64"
 };

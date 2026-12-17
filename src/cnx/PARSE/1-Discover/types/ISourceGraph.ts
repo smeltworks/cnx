@@ -9,6 +9,7 @@ import type IRunSettings from "./IRunSettings";
 import type IByOutputMode from "./IByOutputMode";
 import type IHeaderInclude from "./IHeaderInclude";
 import type IHeaderUnit from "./IHeaderUnit";
+import type ICompileSource from "./ICompileSource";
 
 /**
  * `SourceGraph` — the artifact 1.1 Discover emits (#1444).
@@ -97,6 +98,16 @@ interface ISourceGraph {
      */
     readonly configuredCompiler: string | null;
     /**
+     * ADR-010: the compile database the run read, which an error at one of
+     * its entries names; null when there is none
+     */
+    readonly compileDatabase: string | null;
+    /**
+     * ADR-010: the file `configuredCompiler` is, found once in 1.1, which is
+     * the one run; null when none, or more than one build tool's, was found
+     */
+    readonly configuredCompilerPath: string | null;
+    /**
      * #1542 ruling 10: the plain-char signedness flag the compile database's
      * selected driver set in its own commands, which travels with
      * `configuredCompiler`'s flags so the probe measures the build the
@@ -127,6 +138,13 @@ interface ISourceGraph {
 
   /** #1991: the run's settings, which a later pass reads instead of the host's config */
   readonly run: IRunSettings;
+
+  /**
+   * ADR-015: each C or C++ file the project's compile database builds, with
+   * its text, which a framework's calls into the program are read from. A
+   * file the run cannot read, and one cnx generated, is not one.
+   */
+  readonly compileSources: readonly ICompileSource[];
 }
 
 export default ISourceGraph;

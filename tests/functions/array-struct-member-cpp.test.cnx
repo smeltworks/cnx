@@ -43,6 +43,16 @@ u32 testMultipleIndices() {
     sensors[2].status <- STATUS_ERROR;
     sensors[3].value <- 100;
 
+    // Every field of each element read is defined before it is (ADR-015)
+    sensors[1].status <- STATUS_OFF;
+    sensors[1].value <- 0;
+    sensors[2].active <- false;
+    sensors[2].sensorType <- SENSOR_TEMP;
+    sensors[2].value <- 0;
+    sensors[3].active <- false;
+    sensors[3].sensorType <- SENSOR_TEMP;
+    sensors[3].status <- STATUS_OFF;
+
     crc <- process(crc, (sensors[1].active = true) ? 1 : 0); // index 1
     crc <- process(crc, (u8)sensors[1].sensorType); // index 1
     crc <- process(crc, (u8)sensors[2].status); // index 2

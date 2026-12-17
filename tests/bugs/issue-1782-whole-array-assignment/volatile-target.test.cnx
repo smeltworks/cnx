@@ -3,7 +3,7 @@
 // through a pointer so the call runs once. The pointer kept only the element
 // type and dropped `volatile`, which C rejects under -Werror and which would
 // turn each register write into a plain store.
-volatile mut u8[2][2] regs;
+volatile mut u8[2][2] regs <- [[0*], [0*]];
 atomic u8[2] flags;
 mut u32 rowCalls <- 0;
 

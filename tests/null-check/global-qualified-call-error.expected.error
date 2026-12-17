@@ -1,0 +1,6 @@
+10:4 error[E0901]: C library function 'fopen' can return NULL - must check result
+       help: Use: if (fopen(...) != C_NULL) { ... }
+15:20 error[E0908]: Nullable variable 'c_s' used without NULL check
+       help: Check for NULL before use: if (c_s != C_NULL) { ... }
+17:20 error[E0901]: C library function 'fopen' can return NULL - must check result
+       help: Use: if (fopen(...) != C_NULL) { ... }

@@ -1,7 +1,10 @@
 // test-cpp-only
 // test-execution
-// test-target-xfail: atmega328p #1710 "narrowing conversion of"
 // Test: ESP-IDF style config with bitfields (issue #882 real-world case)
+// The header's `unsigned int` fields hold 16000000, which needs a 32-bit
+// `int`: where `int` is 16 bits cnx rejects the value (E0868), so the output
+// is pinned to one target
+#pragma target host
 #include "anon_types.h"
 
 i32 main() {
@@ -39,11 +42,16 @@ i32 main() {
         return 7;
     }
 
-    // Test 2: Minimal init
+    // Test 2: Every flag given, all clear
     PanelConfig panel2 <- {
         clk_src: 0,
         timings: { pclk_hz: 8000000, h_res: 320, v_res: 240 },
-        flags: { fb_in_psram: 0 }
+        flags: {
+            fb_in_psram: 0,
+            double_fb: 0,
+            no_fb: 0,
+            bb_invalidate_cache: 0
+        }
     };
 
     if (panel2.clk_src != 0) {

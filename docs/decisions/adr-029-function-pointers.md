@@ -64,16 +64,25 @@ This prevents accidentally swapping handlers that happen to have the same signat
 
 ### 3. Never Null
 
-Callback fields are always initialized to their default function. There is no null state:
+A callback field's storage always holds a function: its default until the program writes it, so
+the generated C never holds a null function pointer. The default is storage, not a value the
+program chose, so it does not define the field ([ADR-015](adr-015-null-state.md#structs)): a
+struct is used, and its callback called, only once every field is written, and a struct
+initializer names the callback like any other field.
 
 ```cnx
 struct Controller {
-    onReceive _handler;  // Initialized to onReceive (the default)
+    onReceive _handler; // storage holds onReceive, the default
 }
 
-// Always safe to call - worst case is no-op
-controller._handler(msg);
+mut Controller controller;
+controller._handler(msg); // ERROR E0381: 'controller._handler' is not written
+controller._handler <- handleFrame;
+controller._handler(msg); // OK: calls handleFrame
 ```
+
+A call through a callback value is a call of each function it may hold: what it reads and
+writes are those functions' ([ADR-015](adr-015-null-state.md#across-function-calls)).
 
 ### 4. Explicit "Is Set" Tracking
 

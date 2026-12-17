@@ -58,7 +58,7 @@ i32 main() {
     }
 
     // Test parameter
-    mut u32[16] testArr;
+    mut u32[16] testArr <- [0*];
     testArr[0] <- 100000;
     result <- checkArrayByteLength(testArr);
     if (result != 64) {

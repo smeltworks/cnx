@@ -27,7 +27,7 @@ static inline int16_t cnx_clamp_add_i16(int16_t a, int32_t b) {
 // Tests: 2D struct array member assignment through global prefix (Issue #387)
 /* Scope: StructArr2D */
 
-StructArr2D__TReading readings[4][4] = {0};
+StructArr2D__TReading readings[4][4] = {{{ .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }}, {{ .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }}, {{ .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }}, {{ .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }}};
 
 /* Scope: Test */
 

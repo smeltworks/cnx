@@ -1,0 +1,98 @@
+// test-error
+// test-adr: 015
+// ADR-015: a read of a whole integer needs every bit defined, a read of a
+// whole string every character up to its capacity, and a bitmap field every
+// one of its bits. Each error reads a place some write left part undefined:
+// one character, half the bits, part of a field, one path of a branch, a loop
+// short of the width or the capacity, a run-time bit, half a header's
+// integer, an element of a macro-sized array never written, a call in a
+// file two includes away, and a bit of a bounded place never written.
+// NEGATIVE CONTROLS: a read of the character or the bits a write named, a
+// branch that writes every bit on both paths, the element whose bits were
+// all written, and the low bits written after a branch that wrote every bit
+// on one path only: the join splits the other path's place too.
+#include "bits-settings.h"
+#include "bits-relay.cnx"
+
+bitmap8 Mode {
+    low[4],
+    high[3],
+    flag
+}
+
+u32 main(u8 pick) {
+    mut string<8> name;
+    name[0] <- "A";
+    string<1> first <- name[0];
+    string<8> all <- name;
+
+    mut u8 flags;
+    flags[0, 4] <- 3;
+    u8 lowBits <- flags[0, 4];
+    u8 half <- flags;
+
+    mut Mode mode;
+    mode.low[0, 2] <- 1;
+    mode.high <- 3;
+    mode.flag <- true;
+    u8 low <- mode.low;
+
+    mut u8 oneSide;
+    if (pick = 1) {
+        oneSide[0, 4] <- 1;
+        oneSide[4, 4] <- 1;
+    }
+    u8 side <- oneSide;
+
+    mut u8 bothSides;
+    if (pick = 1) {
+        bothSides[0, 4] <- 1;
+        bothSides[4, 4] <- 1;
+    } else {
+        bothSides <- 0;
+    }
+    u8 both <- bothSides;
+
+    mut u8 later;
+    if (pick = 1) {
+        later[0, 4] <- 1;
+        later[4, 4] <- 1;
+    }
+    later[0, 4] <- 2;
+    u8 lowAfter <- later[0, 4];
+
+    mut u8 shortBits;
+    for (mut u8 bit <- 0; bit < 4; bit +<- 1) {
+        shortBits[bit] <- true;
+    }
+    u8 bits <- shortBits;
+
+    mut string<8> shortName;
+    for (mut u8 index <- 0; index < 4; index +<- 1) {
+        shortName[index] <- " ";
+    }
+    string<8> shortened <- shortName;
+
+    mut u8 runtime;
+    runtime[pick] <- true;
+    u8 picked <- runtime;
+
+    mut Settings settings;
+    settings.mode[0, 4] <- 5;
+    u8 setting <- settings.mode;
+
+    mut u8[SLOT_COUNT] slots;
+    slots[2][0, 4] <- 6;
+    slots[2][4, 4] <- 0;
+    u8 written <- slots[2];
+    u8 unwritten <- slots[1];
+
+    mut u8 called;
+    lowHalf(called);
+    u8 calledValue <- called;
+
+    mut clamp(0, 19) u8 level;
+    level[2] <- true;
+
+    return 0;
+}

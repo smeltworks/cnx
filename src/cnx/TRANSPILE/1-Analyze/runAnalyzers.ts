@@ -18,6 +18,7 @@
  * gated.
  */
 
+import type IReadCause from "../../types/IReadCause";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IComment from "../../types/IComment";
 import CodedErrorText from "../../utils/CodedErrorText";
@@ -29,6 +30,8 @@ import TypeDeclarationAnalyzer from "./TypeDeclarationAnalyzer";
 import InitializationAnalyzer from "./InitializationAnalyzer";
 import FunctionCallAnalyzer from "./FunctionCallAnalyzer";
 import UndeclaredTypeAnalyzer from "./UndeclaredTypeAnalyzer";
+import ValueTypeAnalyzer from "./ValueTypeAnalyzer";
+import DeclaredFieldsAnalyzer from "./DeclaredFieldsAnalyzer";
 import UndeclaredValueAnalyzer from "./UndeclaredValueAnalyzer";
 import NullCheckAnalyzer from "./NullCheckAnalyzer";
 import DivisionByZeroAnalyzer from "./DivisionByZeroAnalyzer";
@@ -74,7 +77,6 @@ import LoopAnalyzer from "./LoopAnalyzer";
 import SliceAssignmentAnalyzer from "./SliceAssignmentAnalyzer";
 import ControllingExpressionAnalyzer from "./ControllingExpressionAnalyzer";
 import IntegerConversionAnalyzer from "./IntegerConversionAnalyzer";
-import FileTyping from "./helpers/FileTyping";
 import WholeBitmapOperations from "./helpers/WholeBitmapOperations";
 import type IFileAnalysis from "./types/IFileAnalysis";
 import type IValuePositions from "../../types/IValuePositions";
@@ -110,6 +112,7 @@ interface IAnalyzerError {
   severity?: "error" | "warning";
   declaredAt?: ISourceSite;
   aboutItsPosition?: true;
+  cause?: IReadCause;
 }
 
 /**
@@ -136,6 +139,7 @@ function collectErrors<E extends IAnalyzerError>(
       helpText: err.helpText,
       ...(err.declaredAt && { declaredAt: err.declaredAt }),
       ...(err.aboutItsPosition && { aboutItsPosition: true }),
+      ...(err.cause && { cause: err.cause }),
     });
   }
   return analyzerErrors.some((err) => err.severity !== "warning");
@@ -202,7 +206,7 @@ function runAnalyzers(
   // #1991, #1754: one walk, shared by every step that types a value by its
   // position, and the evaluations decided after it, each the first time a
   // step asks, and both handed on to 2.2
-  const typing = new FileTyping(parsed.program, options.context);
+  const typing = options.typing;
   const positions = (): IValuePositions => typing.positions();
   // Every step types with them
   const context: IAnalysisContext = typing.context;
@@ -296,15 +300,47 @@ function runAnalyzers(
       run: () => new TypeDeclarationAnalyzer(context).analyze(),
     },
     {
-      label: "initialization (Rust-style use-before-init)",
-      run: () => new InitializationAnalyzer(context).analyze(parsed.program),
-    },
-    {
-      // Before the call and essential-type analyses: a type that denotes
-      // nothing feeds an unknown type into every later question, so the
-      // diagnostics after it would name a consequence rather than the cause.
+      // Before the declared-field, initialization, call and essential-type
+      // analyses: a type that denotes nothing feeds an unknown type into
+      // every later question, so the diagnostics after it would name a
+      // consequence rather than the cause.
       label: "undefined type references (#1312)",
       run: () => new UndeclaredTypeAnalyzer(context).analyze(parsed.program),
+    },
+    {
+      // ADR-072 ruling 20, #2494: before every rule that judges a value by
+      // its range, since such a bit-field has no range to judge it by; and
+      // before a struct's declared fields and initialization, so a read or
+      // write of one is reported as itself, not as the struct it leaves
+      // undefinable (ADR-015)
+      label:
+        "header bit-fields with no range cnx knows (ADR-034, E0944, E0946)",
+      run: () =>
+        new BitFieldRangeAnalyzer(context, positions()).analyze(parsed.program),
+    },
+    {
+      // Before any rule reads a field's type, so a name the struct does not
+      // declare is reported as itself rather than as an unknown type; and
+      // before initialization, so a struct given part of a value is
+      // reported where it is given, not where a field it left out is read
+      label:
+        "a struct's declared fields: one it does not declare (ADR-014, E0963), one a definition leaves out (ADR-015, E0965, E0966)",
+      run: () =>
+        new DeclaredFieldsAnalyzer(context, positions()).analyze(
+          parsed.program,
+        ),
+    },
+    {
+      label: "initialization (Rust-style use-before-init)",
+      run: () =>
+        new InitializationAnalyzer(context, options.definitions).analyze(
+          parsed.program,
+        ),
+    },
+    {
+      // After the undefined-type check, so every type it reads denotes one
+      label: "types no value has (E0962)",
+      run: () => new ValueTypeAnalyzer(context).analyze(parsed.program),
     },
     {
       // After the undefined-type check, so every written type reaching here
@@ -324,14 +360,6 @@ function runAnalyzers(
       // type rather than every use of it.
       label: "undefined value references (#1353)",
       run: () => new UndeclaredValueAnalyzer(context).analyze(parsed.program),
-    },
-    {
-      // ADR-072 ruling 20, #2494: before every rule that judges a value by
-      // its range, since such a bit-field has no range to judge it by
-      label:
-        "header bit-fields with no range cnx knows (ADR-034, E0944, E0946)",
-      run: () =>
-        new BitFieldRangeAnalyzer(context, positions()).analyze(parsed.program),
     },
     {
       label: "call analysis (ADR-030: define-before-use)",
@@ -559,10 +587,9 @@ function runAnalyzers(
       label:
         "array initializer element counts (ADR-035, E0866); a header typedef array in a for header (ADR-036, E0917)",
       run: () =>
-        new ArrayDeclarationAnalyzer(context).analyze(
-          parsed.program,
-          positions(),
-        ),
+        new ArrayDeclarationAnalyzer(context, (value) =>
+          enumTypeSafety.isZeroConstant(value),
+        ).analyze(parsed.program, positions()),
     },
     {
       label: "constant array index bounds (ADR-036, E0854)",
@@ -588,15 +615,15 @@ function runAnalyzers(
     },
     {
       label: "whole-array values (ADR-014/ADR-035, E0866)",
-      run: () => new WholeArrayValueAnalyzer(context).analyze(positions()),
+      run: () =>
+        new WholeArrayValueAnalyzer(context, (value) =>
+          enumTypeSafety.isZeroConstant(value),
+        ).analyze(positions()),
     },
     {
-      label: "struct initializers (ADR-014, E0357/E0358)",
+      label: "struct initializers (ADR-014, E0357/E0358/E0964)",
       run: () =>
-        new StructLiteralAnalyzer(context).analyze(
-          parsed.program,
-          positions().positions,
-        ),
+        new StructLiteralAnalyzer(context).analyze(parsed.program, positions()),
     },
     {
       label: "bitmap access (ADR-034, E0881-E0883)",

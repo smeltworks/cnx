@@ -36,7 +36,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Typical use case: small data buffers, pixel data, byte arrays
 uint8_t matrix2d[4][8] = {0};
 
-uint8_t cube3d[2][3][4] = {0};
+uint8_t cube3d[2][3][4] = {{{0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}}, {{0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}}};
 
 int main(void) {
     matrix2d[0][0] = 10U;

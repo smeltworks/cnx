@@ -74,6 +74,9 @@ interface IParameterInput {
 
   /** ADR-072: a register parameter, written `Layout* name` in C and C++ */
   isRegister?: boolean;
+
+  /** A parameter of a C function type, a function pointer in C (1.4's stamp) */
+  isCFunctionType?: boolean;
 }
 
 export default IParameterInput;

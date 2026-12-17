@@ -11,7 +11,7 @@
 #include <stdint.h>
 
 /* Scope: App */
-static const widget_t App__root = {0};
+static const widget_t App__root = { .value = 0, .flags = 0 };
 
 void App__on_change(widget_t* w) {
     const int32_t val = widget_get_value(w);

@@ -122,6 +122,7 @@ int main(void) {
     if (s[4U] != 'o') {
         return 8U;
     }
+    gp.bits = 0U;
     cnx_string_copy(gp.name, "hello", 8U);
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: char* vs uint16_t*). */
     const uint16_t cnx_tmp5 = (uint16_t)(0x4241);

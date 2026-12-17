@@ -1,0 +1,12 @@
+// test-error
+// test-adr: 010
+// board_config.h is found nowhere and read as an empty file, so
+// board_pin_count, which only it would declare, is undefined like any other
+// name. The control: board_led_count, which board.h declares itself, is found.
+#include "board.h"
+
+u8 pins() {
+    u8 count <- board_led_count();
+    u8 pins <- board_pin_count();
+    return count + pins;
+}

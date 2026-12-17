@@ -13,6 +13,7 @@
  */
 
 import type ICallbackTypedefParameter from "../types/ICallbackTypedefParameter";
+import FunctionTypeParameter from "./FunctionTypeParameter";
 import ReturnBuffer from "./ReturnBuffer";
 
 class CallbackTypedefFormatter {
@@ -85,6 +86,14 @@ class CallbackTypedefFormatter {
       // ADR-006: struct parameters become pointers in C, references in C++.
       const pointerOrReference = isCppMode ? "&" : "*";
       return `${constModifier}${parameter.type}${pointerOrReference}`;
+    }
+
+    if (parameter.isFunctionType) {
+      return FunctionTypeParameter.spell(
+        parameter.type,
+        parameter.isConst === true,
+        "",
+      );
     }
 
     if (parameter.isPointer) {

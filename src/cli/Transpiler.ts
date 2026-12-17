@@ -22,6 +22,7 @@ import IHeaderEmissionFacts from "../cnx/TRANSPILE/3-Render/headers/types/IHeade
 import type IProgram from "../cnx/types/IProgram";
 
 import IDiscoveredFile from "../cnx/PARSE/1-Discover/types/IDiscoveredFile";
+import MachineToolchain from "./MachineToolchain";
 import Installation from "../cnx/PARSE/1-Discover/Installation";
 import EHeaderLanguage from "../cnx/PARSE/1-Discover/types/EHeaderLanguage";
 
@@ -51,6 +52,10 @@ import type IAnalysis from "../cnx/TRANSPILE/1-Analyze/types/IAnalysis";
 import type IDiagnostics from "../cnx/types/IDiagnostics";
 import CacheManager from "./cache/CacheManager";
 import PreprocessCache from "../cnx/PARSE/2-Parse/preprocessor/PreprocessCache";
+import type IPreprocessCacheEntry from "../cnx/PARSE/2-Parse/preprocessor/types/IPreprocessCacheEntry";
+import type IUnitCacheEntry from "../cnx/PARSE/2-Parse/preprocessor/types/IUnitCacheEntry";
+import type ICacheWriter from "../cnx/PARSE/2-Parse/preprocessor/types/ICacheWriter";
+import FrameworkCallsShape from "../cnx/PARSE/2-Parse/FrameworkCallsShape";
 import Preprocessor from "../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
 import ToolchainDetector from "../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import HeaderCompiler from "../cnx/PARSE/2-Parse/HeaderCompiler";
@@ -70,9 +75,9 @@ import IncludeGuards from "../cnx/TRANSPILE/3-Render/headers/IncludeGuards";
  * `headerOutDir`: unset is `outDir`, while `""` is the cwd (#2104).
  */
 type TRunConfig = Required<
-  Omit<ITranspilerConfig, "cppRequired" | "headerOutDir">
+  Omit<ITranspilerConfig, "cppRequired" | "headerOutDir" | "compileCommands">
 > &
-  Pick<ITranspilerConfig, "cppRequired" | "headerOutDir">;
+  Pick<ITranspilerConfig, "cppRequired" | "headerOutDir" | "compileCommands">;
 
 /**
  * Unified transpiler
@@ -81,7 +86,9 @@ class Transpiler {
   private readonly config: TRunConfig;
   private readonly warnings: string[];
   private readonly cacheManager: CacheManager | null;
-  private readonly preprocessCache: PreprocessCache | null;
+  private readonly preprocessCache: PreprocessCache<IPreprocessCacheEntry> | null;
+  /** ADR-015: what each file the build compiles calls, so a warm run reads none */
+  private readonly unitCache: PreprocessCache<IUnitCacheEntry> | null;
 
   /** #1713: each compiler's run, by `_preprocessorFor`'s key */
   private readonly preprocessors = new Map<string, Preprocessor>();
@@ -138,6 +145,7 @@ class Transpiler {
       includeDirs: config.includeDirs ?? [],
       outDir: config.outDir,
       headerOutDir: config.headerOutDir,
+      compileCommands: config.compileCommands,
       defines: config.defines ?? {},
       cppRequired: config.cppRequired,
       parseOnly: config.parseOnly ?? false,
@@ -155,15 +163,15 @@ class Transpiler {
     // found. Instance-scoped, not anchored per run: a source run reads no
     // cache it did not already have, and writes none into a project it was
     // merely pointed at (#1719).
-    this.cacheManager =
-      !this.config.noCache && this.anchor.projectRoot
-        ? new CacheManager(this.anchor.projectRoot, this.fs)
-        : null;
+    const cacheRoot = this.config.noCache ? undefined : this.anchor.projectRoot;
+    this.cacheManager = cacheRoot ? new CacheManager(cacheRoot, this.fs) : null;
     // #1844: and the preprocessor's runs, so a warm run starts none
-    this.preprocessCache =
-      !this.config.noCache && this.anchor.projectRoot
-        ? new PreprocessCache(this.anchor.projectRoot, this.fs)
-        : null;
+    this.preprocessCache = cacheRoot
+      ? new PreprocessCache(cacheRoot, this.fs, PreprocessCache.RUNS)
+      : null;
+    this.unitCache = cacheRoot
+      ? new PreprocessCache(cacheRoot, this.fs, FrameworkCallsShape.KIND)
+      : null;
   }
 
   // ===========================================================================
@@ -348,13 +356,21 @@ class Transpiler {
     const key = HeaderCompiler.key(compiler);
     const known = this.preprocessors.get(key);
     if (known !== undefined) return known;
-    const toolchain = ToolchainDetector.fromPath(compiler.driver, this.fs);
+    const found = MachineToolchain.find(compiler.driver, this.fs);
+    const toolchain = found.toolchain;
     const preprocessor = new Preprocessor(
       this.fs,
       toolchain === null ? null : { ...toolchain, flags: [...compiler.flags] },
       {
         headerFreeDirectory: Installation.headerFreeDirectory(this.fs),
         cache: this.preprocessCache,
+        unitCache: this.unitCache,
+        writer: Write.standInWriter(this.fs),
+        // Each candidate's version, so E0516 can say which is which
+        found: found.unchosen.map((candidate) => ({
+          ...candidate,
+          version: ToolchainDetector.versionOf(candidate.path) ?? null,
+        })),
       },
     );
     this.preprocessors.set(key, preprocessor);
@@ -959,9 +975,12 @@ class Transpiler {
     if (this.cacheManager) {
       this.cacheManager.flush();
     }
-    this.preprocessCache?.flush((path, content) =>
-      Write.file(this.fs, path, content),
-    );
+    const writer: ICacheWriter = {
+      file: (path, content) => Write.file(this.fs, path, content),
+      remove: (path) => Write.remove(this.fs, path),
+    };
+    this.preprocessCache?.flush(writer);
+    this.unitCache?.flush(writer);
     return result;
   }
 

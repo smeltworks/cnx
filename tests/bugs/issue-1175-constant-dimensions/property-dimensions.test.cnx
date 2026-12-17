@@ -16,7 +16,7 @@ struct Config {
 
 u8[3] src;
 u8[N] sized;
-Config cfg;
+Config cfg <- { data: [0*] };
 
 u8[src.type_element_count] byCount;
 u16[sized.type_byte_length] byBytes;

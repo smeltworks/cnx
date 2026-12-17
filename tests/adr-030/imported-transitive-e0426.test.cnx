@@ -6,12 +6,12 @@
 
 NopeGlobal g;
 // NEGATIVE CONTROL: LibKnown is defined, so its uses below never fire E0426.
-LibKnown knownGlobal;
+LibKnown knownGlobal <- { x: 0 };
 
 void top() {
     u32 seen <- libValue() + RELAY_LIMIT;
     NopeLocal a;
-    LibKnown knownLocal;
+    LibKnown knownLocal <- { x: 0 };
     for (NopeFor i <- 0; i < 3; i +<- 1) {
         u32 c <- 1;
     }
@@ -19,11 +19,11 @@ void top() {
 
 scope S {
     NopeMember m;
-    LibKnown knownMember;
+    LibKnown knownMember <- { x: 0 };
 
     public void go() {
         u32 seen <- libValue() + RELAY_LIMIT;
         NopeMethodLocal b;
-        LibKnown knownMethodLocal;
+        LibKnown knownMethodLocal <- { x: 0 };
     }
 }

@@ -3,16 +3,61 @@
 // includes other-packs.h, which declares each of its names differently.
 #include "packs-interface.h"
 
+// A reader and a check for Pack's function pointers, so that each Pack
+// initializer below gives every field a value
+u32 readNothing() {
+    return 0;
+}
+
+u8 checkNothing() {
+    return 0;
+}
+
 struct PackRecord {
     Pack pack;
 }
 
 scope PackBox {
-    public mut Pack pack;
+    public mut Pack pack <- {
+        level: 0,
+        named: 0,
+        inner: { low: 0 },
+        flags: 0,
+        mode: 0,
+        kind: 0,
+        bytes: [0, 0, 0, 0],
+        samples: [0, 0, 0],
+        reader: readNothing,
+        check: checkNothing
+    };
 }
 
-mut Pack sharedPack;
-mut PackRecord packRecord;
+mut Pack sharedPack <- {
+    level: 0,
+    named: 0,
+    inner: { low: 0 },
+    flags: 0,
+    mode: 0,
+    kind: 0,
+    bytes: [0, 0, 0, 0],
+    samples: [0, 0, 0],
+    reader: readNothing,
+    check: checkNothing
+};
+mut PackRecord packRecord <- {
+    pack: {
+        level: 0,
+        named: 0,
+        inner: { low: 0 },
+        flags: 0,
+        mode: 0,
+        kind: 0,
+        bytes: [0, 0, 0, 0],
+        samples: [0, 0, 0],
+        reader: readNothing,
+        check: checkNothing
+    }
+};
 mut Gauge sharedGauge;
 mut Tally sharedTally;
 mut Signal sharedSignal;
@@ -22,7 +67,13 @@ Pack givePack() {
         level: 70004,
         named: 70005,
         inner: { low: 11 },
-        flags: 4001
+        flags: 4001,
+        mode: 0,
+        kind: 0,
+        bytes: [0, 0, 0, 0],
+        samples: [0, 0, 0],
+        reader: readNothing,
+        check: checkNothing
     };
     return pack;
 }

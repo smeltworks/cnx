@@ -1,0 +1,2 @@
+tests/include/compile-database-trailing-comma/compile_commands.json:6:3 error[E0973]: this compile database cannot be used: a trailing comma before ']'
+       help: cnx reads every file a compile database lists, so a database it cannot read whole stops the run (ADR-010). Correct it here, or have the build write it again.

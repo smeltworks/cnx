@@ -185,7 +185,7 @@ function locateSite(
   const relationship = consumerRelationship(run, site);
   return tree === null || relationship === null
     ? null
-    : { tree, line: site.line, relationship };
+    : { tree, line: site.line, column: site.column, relationship };
 }
 
 /**

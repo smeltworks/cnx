@@ -15,7 +15,7 @@
 #include <stdint.h>
 
 /* Scope: SampleBox */
-Sample SampleBox__value = {};
+Sample SampleBox__value = 0U;
 
 /* Scope: HandleBox */
 Handle HandleBox__data = nullptr;

@@ -52,7 +52,7 @@ int main(void) {
     if (64 != 64) {
         return 5;
     }
-    uint32_t testArr[16] = {};
+    uint32_t testArr[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
     testArr[0] = 100000U;
     result = checkArrayByteLength(testArr);
     if (result != 64) {

@@ -34,6 +34,7 @@ uint8_t globalSlots[3] = {0};
 int main(void) {
     Palette p = {0};
     p.slots[0] = 10U;
+    p.slots[1] = 0U;
     p.slots[2] = 40U;
     globalSlots[2] = 40U;
     if (p.slots[0U] != 10) {

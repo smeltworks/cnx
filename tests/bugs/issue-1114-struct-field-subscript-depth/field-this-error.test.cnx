@@ -6,7 +6,7 @@ struct Config {
 }
 
 scope Dev {
-    Config cfg;
+    Config cfg <- { header: 0 };
 
     public u8 read() {
         u8 a <- this.cfg.header[4][3];

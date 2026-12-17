@@ -285,6 +285,20 @@ Nothing breaks and nothing miscompiles: no real toolchain collides with these na
 
 C is cnx's primary target and the injectivity argument is language-independent, so the separator is not re-litigated over this. The clean long-term fix for C++ mode is to emit real `namespace Scope { }` blocks so the flat name never reaches a C++ translation unit — see Open Questions.
 
+### Names C's Standard Library Declares
+
+A function, variable or type declared at file scope is emitted under its own name, so it may not be named as one of C's standard library's external identifiers: a function the C standard's library summary declares, or `errno` or `setjmp`. C reserves those names for its library: a program's function or variable would take the library's place for every caller in the build, and a type would collide with the library's name wherever its header is included. The error is E0976. A scope's member is emitted with its scope's name, an enum's member with its enum's, and a local, a parameter and a loop's variable have no file-scope name, so none of them is affected. A name only POSIX declares, such as `stat`, is not reserved by C and stays allowed.
+
+```cnx
+void time() { }          // ERROR E0976: <time.h> declares 'time'
+u32 errno;               // ERROR E0976: <errno.h> declares 'errno'
+struct abs { u8 v; }     // ERROR E0976: <stdlib.h> declares 'abs'
+scope Clock {
+    void time() { }      // OK: emitted as Clock__time
+}
+void stat() { }          // OK: POSIX, not C, declares stat()
+```
+
 ## Diagnostics
 
 **E0201** — identifier violates the underscore rule.

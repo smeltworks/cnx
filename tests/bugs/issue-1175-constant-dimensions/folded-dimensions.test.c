@@ -37,7 +37,7 @@ const uint8_t wide[400] = {0};
 
 // File scope, not a local: a local struct's field reads as uninitialized
 // even for `.type_element_count`, which is a constant (#1867).
-const Info info = {0};
+const Info info = { .parens = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .scaled = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U} };
 
 int main(void) {
     if (8 != 8) {

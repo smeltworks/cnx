@@ -8,7 +8,7 @@ struct Pixel {
     u8 b;
 }
 
-mut Pixel[4][4] image;
+mut Pixel[4][4] image <- [[{ r: 0, g: 0, b: 0 }*]*];
 
 u32 main() {
     // Fill with gradient using variable indices

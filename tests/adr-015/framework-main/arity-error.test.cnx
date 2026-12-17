@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 015
+// core/arity.cpp calls charge(5), but this program's charge() takes no
+// argument: that call is another charge()'s, and it defines nothing for drain().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 volts;
+
+void charge() {
+    volts <- 0;
+}
+
+void drain() {
+    volts +<- 1; // ERROR E0381
+}

@@ -16,15 +16,30 @@ extern "C" {
 typedef struct Dial {
     uint8_t level;
 } Dial;
+typedef struct Panel {
+    uint8_t width;
+    uint8_t tag;
+} Panel;
 
 /* External variables */
 extern uint8_t sharedLevel;
 extern int8_t sharedSwing;
 extern uint8_t sharedRing[2];
+extern uint8_t sharedUnwritten;
+extern Dial sharedDial;
+extern Panel sharedPanel;
+extern Panel sharedPanels[2];
+extern const uint8_t fixedLevel;
+extern const Panel fullPanel;
+extern uint8_t Tank__fill;
 
 /* Function prototypes */
+void tagPanels(void);
+void Tank__refill(void);
 uint8_t percentOf(const uint8_t raw);
 void setShared(const uint8_t percent);
+/* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
+Panel Panel_init(void);
 
 #ifdef __cplusplus
 }

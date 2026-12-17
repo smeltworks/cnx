@@ -7,7 +7,7 @@ struct Pair {
     u32 b;
 }
 
-Pair cfg;
+Pair cfg <- { a: 0, b: 0 };
 u8 i <- 9;
 
 u32 main() {

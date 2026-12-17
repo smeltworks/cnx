@@ -72,7 +72,7 @@ int main(void) {
     if (viaElement != 1) {
         return 3;
     }
-    Full fulls[2] = {0};
+    Full fulls[2] = {{ .pokes = 0U }, { .pokes = 0U }};
     bumpFirst(fulls);
     if (fulls[0U].pokes != 1) {
         return 4;

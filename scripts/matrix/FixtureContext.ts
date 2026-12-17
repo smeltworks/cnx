@@ -44,7 +44,8 @@ function isPositionedNode(node: unknown): node is IPositionedNode {
  */
 /**
  * Whether `line`:`column` falls inside `node`'s token span, the stop token's
- * text included. Only a diagnostic has a column; a position without one is
+ * text included. A diagnostic has a column, as does a provenance site that
+ * records one (`AdrProvenance.record`); a position without one is
  * never inside a span, since the line alone cannot tell a `for` header's
  * declaration from the condition, update or body sharing its line.
  */

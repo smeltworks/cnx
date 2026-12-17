@@ -171,7 +171,9 @@ Config options:
   output         Output directory for generated files (string)
   headerOut      Separate directory for header files (string)
   target         The program's target, when its source names none (string)
-  debugMode      Generate panic-on-overflow helpers (boolean)`,
+  debugMode      Generate panic-on-overflow helpers (boolean)
+  compileCommands  The build's compile_commands.json, from the project root,
+                 when it is not at the root (string)`,
       )
 
       // Version from package.json

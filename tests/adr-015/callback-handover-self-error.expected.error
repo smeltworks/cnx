@@ -1,0 +1,2 @@
+14:16 error[E0381]: use of uninitialized variable 'count'
+       help: 'on_tick' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010); the same read is also reached by the handover of 'on_tick' at 15:23

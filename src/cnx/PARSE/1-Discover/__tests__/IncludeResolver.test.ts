@@ -28,8 +28,8 @@ function spellingResolver(
 ) {
   const resolver = new IncludeResolver(searchPaths, fs, quotedIncludeDirectory);
   return {
-    resolve(content: string, sourceFilePath?: string) {
-      const resolved = resolver.resolve(content, sourceFilePath);
+    resolve(content: string) {
+      const resolved = resolver.resolve(content);
       return {
         ...resolved,
         ...IncludeResolver.spell(resolved, ext, headerIncludePathFor),
@@ -100,7 +100,6 @@ describe("IncludeResolver", () => {
 
       expect(result.headers).toHaveLength(1);
       expect(result.headers[0].path).toBe(join(includeDir, "types.h"));
-      expect(result.warnings).toHaveLength(0);
     });
 
     it("should resolve system includes with angle brackets", () => {
@@ -117,7 +116,6 @@ describe("IncludeResolver", () => {
 
       expect(result.headers).toHaveLength(1);
       expect(result.headers[0].path).toBe(join(includeDir, "utils.h"));
-      expect(result.warnings).toHaveLength(0);
     });
 
     it("should resolve nested paths", () => {
@@ -198,55 +196,26 @@ describe("IncludeResolver", () => {
   // Warnings
   // ========================================================================
 
-  describe("warnings", () => {
-    it("should warn for unresolved local includes", () => {
-      const resolver = spellingResolver(
-        [includeDir],
-        ".h",
-        NodeFileSystem.instance,
-        null,
-        srcDir,
-      );
-      const content = '#include "nonexistent.h"';
+  describe("an include found nowhere", () => {
+    // Whether it is missing is not 1.1's to say: a cnx source is E0506 in
+    // 2.1, and a header may be on the target compiler's own path (E0972).
+    it.each(['#include "nonexistent.h"', "#include <stdio.h>"])(
+      "is recorded as unresolved, and nothing more: %s",
+      (content) => {
+        const resolver = spellingResolver(
+          [includeDir],
+          ".h",
+          NodeFileSystem.instance,
+          null,
+          srcDir,
+        );
 
-      const result = resolver.resolve(content, "test.cnx");
+        const result = resolver.resolve(content);
 
-      expect(result.headers).toHaveLength(0);
-      expect(result.warnings).toHaveLength(1);
-      expect(result.warnings[0]).toContain("nonexistent.h");
-      expect(result.warnings[0]).toContain("not found");
-    });
-
-    it("should NOT warn for unresolved system includes", () => {
-      const resolver = spellingResolver(
-        [includeDir],
-        ".h",
-        NodeFileSystem.instance,
-        null,
-        srcDir,
-      );
-      const content = "#include <stdio.h>"; // System header, won't be found
-
-      const result = resolver.resolve(content);
-
-      expect(result.headers).toHaveLength(0);
-      expect(result.warnings).toHaveLength(0); // No warning for system includes
-    });
-
-    it("should include source file path in warning when provided", () => {
-      const resolver = spellingResolver(
-        [includeDir],
-        ".h",
-        NodeFileSystem.instance,
-        null,
-        srcDir,
-      );
-      const content = '#include "missing.h"';
-
-      const result = resolver.resolve(content, "/path/to/source.cnx");
-
-      expect(result.warnings[0]).toContain("/path/to/source.cnx");
-    });
+        expect(result.headers).toHaveLength(0);
+        expect(result.resolutions.get(content)).toBeNull();
+      },
+    );
   });
 
   // ========================================================================
@@ -677,7 +646,6 @@ describe("IncludeResolver", () => {
 
       expect(result.headers).toHaveLength(0);
       expect(result.cnxIncludes).toHaveLength(0);
-      expect(result.warnings).toHaveLength(0);
     });
 
     it("should handle content with no includes", () => {
@@ -693,7 +661,6 @@ describe("IncludeResolver", () => {
 
       expect(result.headers).toHaveLength(0);
       expect(result.cnxIncludes).toHaveLength(0);
-      expect(result.warnings).toHaveLength(0);
     });
 
     it("should handle empty search paths", () => {
@@ -708,7 +675,7 @@ describe("IncludeResolver", () => {
       const result = resolver.resolve('#include "types.h"');
 
       expect(result.headers).toHaveLength(0);
-      expect(result.warnings).toHaveLength(1); // Should warn about not found
+      expect(result.resolutions.get('#include "types.h"')).toBeNull();
     });
   });
 
@@ -825,7 +792,9 @@ describe("IncludeResolver", () => {
       expect(result.headers[0].path).toContain("user.h");
     });
 
-    it("should warn about unresolved local includes", () => {
+    it("says nothing of an include a header makes that is found nowhere", () => {
+      // Owner decision 1 (2026-12-14): it is ignored, and 1.2's compiler reads
+      // it as an empty file. The walk ignores #if, so it is no judge of it.
       const warningDir = join(testDir, "warning_test");
       mkdirSync(warningDir, { recursive: true });
       writeFileSync(
@@ -846,10 +815,10 @@ describe("IncludeResolver", () => {
       );
 
       expect(result.headers).toHaveLength(1);
-      expect(result.warnings.some((w) => w.includes("missing.h"))).toBe(true);
+      expect(result.warnings).toEqual([]);
     });
 
-    it("searches a root's own includes along that root's path, and says so (#1723)", () => {
+    it("searches a root's own includes along that root's path (#1723)", () => {
       const libA = join(testDir, "libA");
       const libB = join(testDir, "libB");
       mkdirSync(libA, { recursive: true });
@@ -866,7 +835,7 @@ describe("IncludeResolver", () => {
         { fs: NodeFileSystem.instance },
       );
       // Control: the same root on a path without libB, as every header was
-      // searched before -- b.h is not found and is warned about.
+      // searched before -- b.h is not found.
       const without = IncludeResolver.resolveHeadersTransitively(
         [{ file: aHeader, searchPaths: [libA] }],
         { fs: NodeFileSystem.instance },
@@ -879,7 +848,6 @@ describe("IncludeResolver", () => {
       expect(along.warnings).toEqual([]);
       expect(along.searchPaths.get(join(libB, "b.h"))).toEqual([libA, libB]);
       expect(without.headers.map((h) => h.path)).toEqual([join(libA, "a.h")]);
-      expect(without.warnings.some((w) => w.includes("b.h"))).toBe(true);
     });
   });
 
@@ -890,7 +858,6 @@ describe("IncludeResolver", () => {
 
   describe("header directive extension (#1319)", () => {
     const source = '#include "shared.cnx"';
-    const sourcePath = join(srcDir, "main.cnx");
 
     it("records one when the caller supplies an extension", () => {
       for (const [ext, expected] of [
@@ -903,7 +870,7 @@ describe("IncludeResolver", () => {
           NodeFileSystem.instance,
           null,
           includeDir,
-        ).resolve(source, sourcePath);
+        ).resolve(source);
 
         expect(result.cnxIncludes).toHaveLength(1);
         expect([...result.headerIncludeDirectives.values()]).toEqual([

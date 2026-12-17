@@ -31,9 +31,12 @@ i32 main() {
         return 6;
     }
 
-    // Test 2: Partial nested init
+    // Test 2: Nested init, the background given as clear
     ThemeConfig theme2 <- {
-        colors: { foreground: { r: 200, g: 200, b: 200 } }
+        colors: {
+            foreground: { r: 200, g: 200, b: 200 },
+            background: { r: 0, g: 0, b: 0 }
+        }
     };
 
     if (theme2.colors.foreground.r != 200) {

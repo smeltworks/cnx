@@ -14,6 +14,11 @@ int main(void) {
     if (COUNT != 4) {
         return 1U;
     }
+    /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
+    const CrossFileEnum__TItem cnx_tmp0[4] = {{ .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }};
+    for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
+        config.items[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+    }
     config.items[0].padding = 42U;
     if (config.items[0U].padding != 42) {
         return 2U;

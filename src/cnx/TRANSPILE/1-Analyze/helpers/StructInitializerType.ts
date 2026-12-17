@@ -13,6 +13,7 @@
  * caller can go straight to `structFields`.
  */
 
+import type INonStructTarget from "../types/INonStructTarget";
 import OperandTyper from "../../../utils/OperandTyper";
 import TypeCheckUtils from "../../../utils/TypeCheckUtils";
 import DeclaredTypeFacts from "../../../utils/DeclaredTypeFacts";
@@ -21,6 +22,7 @@ import FunctionReference from "./FunctionReference";
 import TypeText from "../../../utils/TypeText";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type IValuePosition from "../../../types/IValuePosition";
+import type IValueSite from "../../../types/IValueSite";
 import type ISourcePosition from "../../../utils/types/ISourcePosition";
 import type ISourceSite from "../../../types/ISourceSite";
 import BindingSite from "../../../utils/BindingSite";
@@ -29,21 +31,31 @@ import HeaderReading from "../../../utils/HeaderReading";
 /** What an establishing position gives the value under it */
 
 class StructInitializerType {
-  /** The struct a type spelling names, as keyed in `structFields`, or null. */
-  static structNamed(
-    typeText: string,
-    scopePath: string,
+  /**
+   * The C names the type an initializer's position gives may be, in the
+   * order a reader tries them. Where the walk settled that type on the
+   * initializer's site, its name alone: an assignment's target or a
+   * parameter is a C name already, which resolving its spelling again where
+   * the initializer stands took for a scope's own type of that name (Devin,
+   * #2746). Where it settled none -- an ADR-029 function type, a type 2.1
+   * cannot see -- each name the spelling may mean from where it stands.
+   * Null where no position types the initializer, and for a whole array.
+   */
+  static candidatesAt(
+    position: Pick<IValuePosition, "typeText" | "isArray" | "inList">,
+    site: IValueSite | null | undefined,
+    at: ISourcePosition,
     context: IAnalysisContext,
-  ): string | null {
-    const fields = context.symbols.structFields;
-    if (!fields) return null;
-    return (
-      FunctionReference.candidatesForTypeText(
-        typeText,
-        scopePath,
-        context.sourceFile,
-        context.program,
-      ).find((c) => fields.has(c)) ?? null
+  ): readonly string[] | null {
+    const typeText = StructInitializerType.valueTypeAt(position);
+    if (typeText === null) return null;
+    const settled = site?.destination?.typeName ?? null;
+    if (settled !== null) return [settled];
+    return FunctionReference.candidatesForTypeText(
+      typeText,
+      OperandTyper.scopePathAt(at, context),
+      context.sourceFile,
+      context.program,
     );
   }
 
@@ -68,39 +80,46 @@ class StructInitializerType {
    *
    * The positive question, asked of each type's one home (#1760 second
    * review): a bitmap first, since `DeclaredTypeFacts.isStruct` counts it
-   * struct-like (#551); then a cnx struct, and a header's struct, union
-   * or opaque type. Any other type this pass knows is not a struct. Asking
-   * "known NOT to be a struct" let a header's pointer or function-pointer
-   * typedef and an ADR-029 function type through, since none has a category.
+   * struct-like (#551); then an opaque type, a handle (ADR-030) whose
+   * struct no header defines, so no field of it can be named; then a cnx
+   * struct, and a header's struct or union. Any other type this pass knows
+   * is not a struct. Asking "known NOT to be a struct" let a header's pointer
+   * or function-pointer typedef and an ADR-029 function type through, since
+   * none has a category.
    */
   static nonStructTypeOf(
     established: Pick<IValuePosition, "typeText" | "isArray" | "inList">,
+    site: IValueSite | null | undefined,
     at: ISourcePosition,
     context: IAnalysisContext,
-  ): { readonly typeName: string; readonly isBitmap: boolean } | null {
-    const typeText = established.typeText;
-    if (typeText === null) return null;
-    if (established.isArray && !established.inList) return null;
-    const typeName = TypeText.withoutDimensions(typeText);
-    const symbols = context.symbols;
-    const candidates = FunctionReference.candidatesForTypeText(
-      typeName,
-      OperandTyper.scopePathAt(at, context),
-      context.sourceFile,
-      context.program,
+  ): INonStructTarget | null {
+    const candidates = StructInitializerType.candidatesAt(
+      established,
+      site,
+      at,
+      context,
     );
+    if (candidates === null || established.typeText === null) return null;
+    const typeName = TypeText.withoutDimensions(established.typeText);
+    const symbols = context.symbols;
     if (candidates.some((c) => DeclaredTypeFacts.isBitmap(symbols, c))) {
-      return { typeName, isBitmap: true };
+      return { typeName, isBitmap: true, isOpaqueHandle: false };
+    }
+    if (candidates.some((c) => context.program.isOpaqueType(c))) {
+      return { typeName, isBitmap: false, isOpaqueHandle: true };
     }
     const isStruct =
       candidates.some((c) =>
         DeclaredTypeFacts.isStruct(symbols, context.symbolTable, c),
       ) ||
-      HeaderReading.of(null, typeName, OperandTyper.headerReader(context))
-        ?.namesStruct === true;
+      candidates.some(
+        (c) =>
+          HeaderReading.of(null, c, OperandTyper.headerReader(context))
+            ?.namesStruct === true,
+      );
     if (isStruct) return null;
     return StructInitializerType.isKnownType(typeName, candidates, context)
-      ? { typeName, isBitmap: false }
+      ? { typeName, isBitmap: false, isOpaqueHandle: false }
       : null;
   }
 
@@ -150,16 +169,21 @@ class StructInitializerType {
    */
   static declarationOf(
     position: Pick<IValuePosition, "typeText" | "isArray" | "inList">,
+    site: IValueSite | null | undefined,
     at: ISourcePosition,
     context: IAnalysisContext,
   ): ISourceSite | undefined {
-    const typeText = StructInitializerType.valueTypeAt(position);
-    return typeText === null
-      ? undefined
-      : BindingSite.ofCName(
-          context.program.cTypeNameAt(context.sourceFile, typeText, at),
-          context,
-        );
+    const candidates = StructInitializerType.candidatesAt(
+      position,
+      site,
+      at,
+      context,
+    );
+    for (const candidate of candidates ?? []) {
+      const declared = BindingSite.ofCName(candidate, context);
+      if (declared !== undefined) return declared;
+    }
+    return undefined;
   }
 
   static valueTypeAt(

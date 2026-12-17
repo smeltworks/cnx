@@ -65,6 +65,7 @@ i32 main() {
     }
 
     mut Config cfg;
+    cfg.items[1] <- "";
     cfg.items[0] <- "eight ch";
     if (cfg.items[0] != "eight ch") {
         return 9;
@@ -143,7 +144,7 @@ i32 main() {
     if (localNames[1] != "eight ch") {
         return 26;
     }
-    mut string<8> ranged;
+    mut string<8> ranged <- "";
     ranged[0, 8] <- full + "";
     if (ranged != "eight ch") {
         return 27;

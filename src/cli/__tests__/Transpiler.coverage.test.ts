@@ -2075,29 +2075,13 @@ describe("Transpiler coverage integration tests", () => {
     expect(result.success).toBe(true);
   });
 
-  it("rejects a header the preprocessor cannot read, at its include (#1844, E0517)", async () => {
+  /** A run of `main.cnx` in `src/`, which includes `broken.h` from `include/` */
+  async function transpileBroken(header: string) {
     const srcDir = join(testDir, "src");
     const includeDir = join(testDir, "include");
     mkdirSync(srcDir, { recursive: true });
     mkdirSync(includeDir, { recursive: true });
-
-    // Create a header that includes a non-existent file (will cause preprocessing to fail)
-    writeFileSync(
-      join(includeDir, "broken.h"),
-      `
-      #ifndef BROKEN_H
-      #define BROKEN_H
-      #include "nonexistent_config.h"
-
-      #if SOME_MACRO != 0
-      void some_func(void);
-      #endif
-
-      void available_func(void);
-      #endif
-    `,
-    );
-
+    writeFileSync(join(includeDir, "broken.h"), header);
     writeFileSync(
       join(srcDir, "main.cnx"),
       `
@@ -2105,7 +2089,6 @@ describe("Transpiler coverage integration tests", () => {
       void test() { available_func(); }
     `,
     );
-
     const transpiler = new Transpiler(
       {
         input: join(srcDir, "main.cnx"),
@@ -2118,11 +2101,40 @@ describe("Transpiler coverage integration tests", () => {
       },
       NodeFileSystem.instance,
     );
+    return { result: await transpiler.transpile({ kind: "files" }), srcDir };
+  }
+
+  it("reads a header's include found nowhere as an empty file (owner decision 1)", async () => {
+    // A missing include in the program is an error (E0972); one inside a
+    // header is ignored, keeping the header's own #if branches
+    const { result } = await transpileBroken(`
+      #ifndef BROKEN_H
+      #define BROKEN_H
+      #include "nonexistent_config.h"
+
+      #if SOME_MACRO != 0
+      void some_func(void);
+      #endif
+
+      void available_func(void);
+      #endif
+    `);
+
+    expect(result.errors).toEqual([]);
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a header the preprocessor cannot read, at its include (#1844, E0517)", async () => {
+    const { result, srcDir } = await transpileBroken(`
+      #ifndef BROKEN_H
+      #define BROKEN_H
+      #error "broken.h needs a board configuration"
+      void available_func(void);
+      #endif
+    `);
 
     // #1844: no header is read as written, so the run stops at the include
     // that reached it, with the preprocessor's own message as help.
-    const result = await transpiler.transpile({ kind: "files" });
-
     expect(result.success).toBe(false);
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0].message).toMatch(
@@ -2130,7 +2142,9 @@ describe("Transpiler coverage integration tests", () => {
     );
     expect(result.errors[0].sourcePath).toBe(join(srcDir, "main.cnx"));
     expect(result.errors[0].line).toBe(2);
-    expect(result.errors[0].helpText).toContain("nonexistent_config.h");
+    expect(result.errors[0].helpText).toContain(
+      "broken.h needs a board configuration",
+    );
   });
 
   /**

@@ -17,9 +17,13 @@ string<8> t <- "QRS";
 
 u32 main() {
     // NEGATIVE CONTROL -- whole-string writes, by field and by element
+    gp.bits <- 0;
     gp.name <- "abc";
     names[1] <- "abc";
-    // The array subscript belongs on parr, not on .name
+    // The array subscript belongs on parr, not on .name: parr[0] stays empty
+    parr[0].bits <- 0;
+    parr[0].name <- "";
+    parr[1].bits <- 0;
     parr[1].name <- "abc";
     s <- "hello";
 

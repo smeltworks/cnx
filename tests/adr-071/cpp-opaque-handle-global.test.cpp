@@ -5,22 +5,13 @@
 
 #include "cpp-opaque-handle-global.test.hpp"
 
-// test-execution
 // test-cpp-only
 // test-adr: 071
 // A read-only opaque handle is `const Dev*`: its `const` is the pointee's,
 // so the object already has external linkage and takes no `extern`, which
 // g++ rejects beside an initializer ("initialized and declared 'extern'").
+// ADR-015 makes a read before any write E0381, so the snapshot asserts the
+// declaration and the C++ compile asserts g++ accepts it.
 #include "opaque-dev.h"
 
-#include <stdint.h>
-
 const Dev* G = nullptr;
-
-int main(void) {
-    const uint8_t v = dev_read(G);
-    if (v != 1) {
-        return 1U;
-    }
-    return 0U;
-}

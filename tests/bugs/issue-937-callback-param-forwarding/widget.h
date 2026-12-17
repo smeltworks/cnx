@@ -27,6 +27,13 @@ static inline void flush_ready(widget_t *w) {
     last_widget = w;
 }
 
+// The display draw_bitmap draws on: cnx takes a handle from the C function
+// that returns one, and creates no null pointer (ADR-046)
+static inline void *display(void) {
+    static int32_t screen = 0;
+    return &screen;
+}
+
 static inline void draw_bitmap(void *handle, int32_t x1, int32_t y1, int32_t x2, int32_t y2, const void *data) {
     (void)handle;
     last_x1 = x1;

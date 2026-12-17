@@ -36,7 +36,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Typical use case: sensor data, medium-range counters, port numbers
 uint16_t matrix2d[4][8] = {};
 
-uint16_t cube3d[2][3][4] = {};
+uint16_t cube3d[2][3][4] = {{{0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}}, {{0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}}};
 
 int main(void) {
     matrix2d[0][0] = 1000U;

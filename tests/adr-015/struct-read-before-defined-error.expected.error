@@ -1,0 +1,6 @@
+40:17 error[E0381]: use of 'r.a' before 'r' is fully defined: 'r.b' is not written
+58:16 error[E0381]: use of 'one.a' before 'one' is fully defined: 'one.b' is not written
+66:12 error[E0381]: use of 'o.n' before 'o' is fully defined: 'o.inner.b' is not written
+72:17 error[E0381]: use of 'list[1].a' before 'list[1]' is fully defined: 'list[1].b' is not written
+85:56 error[E0381]: call to 'acrossCalls' reads 'shared.a' before 'shared' is fully defined: 'shared.b' is not written
+       help: 'acrossCalls' reads 'shared' at struct-read-before-defined-error.test.cnx:78:12; define it before this call, or give it an initializer where it is declared

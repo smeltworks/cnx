@@ -34,6 +34,8 @@ int main(void) {
     path.points[1].y = 20;
     path.points[2].x = 30;
     path.points[2].y = 40;
+    path.points[3].x = 0;
+    path.points[3].y = 0;
     if (path.count != 3) {
         return 1U;
     }
@@ -62,11 +64,19 @@ int main(void) {
     route.segments[0].points[0].y = 100;
     route.segments[0].points[1].x = 150;
     route.segments[0].points[1].y = 150;
+    route.segments[0].points[2].x = 0;
+    route.segments[0].points[2].y = 0;
+    route.segments[0].points[3].x = 0;
+    route.segments[0].points[3].y = 0;
     route.segments[1].count = 2U;
     route.segments[1].points[0].x = 200;
     route.segments[1].points[0].y = 200;
     route.segments[1].points[1].x = 250;
     route.segments[1].points[1].y = 250;
+    route.segments[1].points[2].x = 0;
+    route.segments[1].points[2].y = 0;
+    route.segments[1].points[3].x = 0;
+    route.segments[1].points[3].y = 0;
     if (route.totalSegments != 2) {
         return 8U;
     }

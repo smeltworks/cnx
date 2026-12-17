@@ -8,12 +8,12 @@ struct Known {
 
 NopeGlobal g;
 // NEGATIVE CONTROL: Known is defined, so its uses below never fire E0426.
-Known knownGlobal;
+Known knownGlobal <- { x: 0 };
 
 void top() {
     u32 seen <- 1;
     NopeLocal a;
-    Known knownLocal;
+    Known knownLocal <- { x: 0 };
     for (NopeFor i <- 0; i < 3; i +<- 1) {
         u32 c <- 1;
     }
@@ -21,11 +21,11 @@ void top() {
 
 scope S {
     NopeMember m;
-    Known knownMember;
+    Known knownMember <- { x: 0 };
 
     public void go() {
         u32 seen <- 1;
         NopeMethodLocal b;
-        Known knownMethodLocal;
+        Known knownMethodLocal <- { x: 0 };
     }
 }

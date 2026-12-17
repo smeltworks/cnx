@@ -1,6 +1,6 @@
 // test-error
 // test-adr: 025
-// E0711, E0712, E0713, E0714 and E0717 across TWO include hops, in a top-level
+// E0711, E0712, E0713, E0714, E0717, E0960 and E0961 across TWO include hops, in a top-level
 // function and in a scope method -- matrix cells: imported transitive.
 //
 // Each rule reads something declared two files away: the switched bool's
@@ -94,6 +94,36 @@ scope Panel {
             case global.levelSetting {}
             case 2 {}
             default {}
+        }
+    }
+}
+
+void fnNoDefault() {
+    switch (levelSetting) {
+        case 1 {}
+        case 2 {}
+    }
+}
+
+void fnCountedDefault() {
+    switch (levelSetting) {
+        case 1 {}
+        default(1) {}
+    }
+}
+
+scope Board {
+    public void mNoDefault() {
+        switch (global.levelSetting) {
+            case 1 {}
+            case 2 {}
+        }
+    }
+
+    public void mCountedDefault() {
+        switch (global.levelSetting) {
+            case 1 {}
+            default(1) {}
         }
     }
 }

@@ -17,4 +17,6 @@ static inline uint32_t const_len(const_text_ptr t) { return (uint32_t) strlen(t)
 static inline uint32_t const_call_len(const char* (*make)(void)) { return (uint32_t) strlen(make()); }
 static inline uint32_t const_getter_len(const ConstGetter* g) { return (uint32_t) strlen(g->get()); }
 static inline uint32_t label_len(void) { return g_label ? (uint32_t) strlen(g_label) : 0U; }
+static const char g_longer[] = "hello";
+static inline uint32_t const_retarget(const char** slot) { *slot = g_longer; return 5U; }
 #endif

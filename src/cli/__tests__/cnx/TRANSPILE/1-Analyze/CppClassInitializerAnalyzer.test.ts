@@ -27,6 +27,7 @@ const withCppClass = (className: string) => {
     unqualifiedName: leaf,
     parent: rest.length > 0 ? head : undefined,
     kind: "class",
+    hasAggregateShape: false,
     visibility: "public",
     sourceFile: "Class.hpp",
     span: TestSourceSpan.at(1),

@@ -1,5 +1,7 @@
 import ExpressionShape from "./ExpressionShape";
 import invariant from "./invariant";
+import OperandTyper from "./OperandTyper";
+import type ITypingContext from "../types/ITypingContext";
 import type ISourcePosition from "./types/ISourcePosition";
 import type TExpression from "../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../types/syntax/TPostfixOpSyntax";
@@ -22,6 +24,21 @@ interface IAssignmentTargetParts {
 }
 
 class AssignmentTarget {
+  /**
+   * Whether an index in the written target calls a function or reads a
+   * volatile (#1887): 2.2 reaches such a target once, through a temporary,
+   * when the write reads it as well, and ADR-068 keeps a compound write to
+   * one out of a `for` header (E0715)
+   */
+  static indexHasSideEffect(target: TExpression, ctx: ITypingContext): boolean {
+    return AssignmentTarget.parts(target).ops.some(
+      (op) =>
+        op.kind === "subscript" &&
+        (OperandTyper.hasSideEffect(op.start, ctx) ||
+          OperandTyper.hasSideEffect(op.length, ctx)),
+    );
+  }
+
   static parts(target: TExpression): IAssignmentTargetParts {
     const position = { line: target.span.line, column: target.span.column };
     invariant(

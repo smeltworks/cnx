@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// An array sized by a C macro has a dimension cnx does not know, and a
+// constant index still names one element of it (ADR-015). A write of
+// slots[0] defines slots[0] alone: its read stays silent, and the read of
+// slots[1], which nothing wrote, is E0381, naming slots[1]. A read at a
+// run-time index reads the elements no write named too, which no constant
+// names, so its E0381 names the array.
+#include "lib/slot-count.h"
+
+u32 main() {
+    mut u8[SLOT_COUNT] slots;
+    slots[0] <- 1;
+    u8 first <- slots[0];
+    u8 second <- slots[1];
+    u8 any <- slots[first];
+    return first + second + any;
+}

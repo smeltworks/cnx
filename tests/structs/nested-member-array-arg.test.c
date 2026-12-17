@@ -12,7 +12,7 @@
 // #1737: a nested struct's array member passed to an array parameter decays
 // to a pointer -- fill(o.inner.data), never &o.inner.data. The member's type
 // is Inner.data, not Outer's own same-named u8 field.
-Outer o = {0};
+Outer o = { .inner = { .data = {0U, 0U, 0U, 0U, 0U, 0U} }, .data = 0U };
 
 void fill(uint8_t buf[6]) {
     buf[0] = 1U;

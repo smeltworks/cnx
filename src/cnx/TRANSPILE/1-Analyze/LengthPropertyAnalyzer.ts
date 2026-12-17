@@ -225,12 +225,13 @@ class LengthPropertyCheck {
       this.report(declaredAt, {
         code: "E0867",
         span: at.span,
-        message: facts.readDifferently
-          ? `.${property} is not known for '${subject}': the .cnx files that include its header read it differently, so cnx cannot tell which size the compiler reads (#2514)`
-          : `.${property} is not known for '${subject}', which is declared without a size`,
-        helpText: facts.readDifferently
-          ? "Include the same configuration before the header in every .cnx file that includes it, so each reads the size the compiler reads (ADR-058)."
-          : "Declare the array with its size, so its length is the one the compiler reads (ADR-058).",
+        ...(facts.readDifferently
+          ? LengthPropertyCheck.readDifferently(property, subject)
+          : {
+              message: `.${property} is not known for '${subject}', which is declared without a size`,
+              helpText:
+                "Declare the array with its size, so its length is the one the compiler reads (ADR-058).",
+            }),
       });
       return;
     }
@@ -261,6 +262,34 @@ class LengthPropertyCheck {
     }
   }
 
+  /**
+   * #2514: the E0867 for a length cnx cannot tell because the .cnx files
+   * that include the subject's header read it differently, an array's bound
+   * or a struct's members (Devin, #2746)
+   */
+  private static readDifferently(
+    property: string,
+    subject: string,
+  ): { message: string; helpText: string } {
+    return {
+      message: `.${property} is not known for '${subject}': the .cnx files that include its header read it differently, so cnx cannot tell which size the compiler reads (#2514)`,
+      helpText:
+        "Include the same configuration before the header in every .cnx file that includes it, so each reads the size the compiler reads (ADR-058).",
+    };
+  }
+
+  /** The E0867 for a struct whose members do not sum to its length */
+  private static undeterminedStructLength(
+    property: string,
+    subject: string,
+  ): { message: string; helpText: string } {
+    return {
+      message: `Cannot determine .${property} for type '${subject}'`,
+      helpText:
+        "A struct's length is its fields' sizes together; a pointer field, a field of a type cnx does not read, a union's shared fields, a bit-field, an unnamed member or one a macro writes, and a C++ base or vtable have no size cnx fixes.",
+    };
+  }
+
   private checkWidth(
     at: TPostfixOpSyntax,
     property: string,
@@ -282,12 +311,16 @@ class LengthPropertyCheck {
         : LengthProperty.structBits(struct, lookup, read);
     if (bits !== undefined) {
       if (bits === null) {
+        // Devin, #2746: a struct in a header its including files read
+        // differently has a length cnx cannot tell, as an array's (#2514)
+        const disputed =
+          this.context.symbolTable.getStructLayout(element) === "disputed";
         this.report(declaredAt, {
           code: "E0867",
           span: at.span,
-          message: `Cannot determine .${property} for type '${subject}'`,
-          helpText:
-            "A struct's length is its fields' sizes together; a pointer field, a field of a type cnx does not read, a union's shared fields, a bit-field, an unnamed member, and a C++ base or vtable have no size cnx fixes.",
+          ...(disputed
+            ? LengthPropertyCheck.readDifferently(property, subject)
+            : LengthPropertyCheck.undeterminedStructLength(property, subject)),
         });
       }
       return;

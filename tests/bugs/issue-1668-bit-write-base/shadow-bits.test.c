@@ -13,7 +13,7 @@
 // local. The write rebuilt its target from the source spelling, `gs`, while
 // the local is emitted as `f__gs`: the bits went to the global, and the
 // program compiled clean.
-S gs = {0};
+S gs = { .flags = 0U, .arr = {0U, 0U, 0U, 0U} };
 
 uint32_t f(void) {
     /* C11 6.2.1p4, C++ [basic.scope.hiding]: `gs` emitted as `f__gs` (a plain `gs` would hide the file-scope `gs` for the rest of its scope, so `global.gs` would reach the local). */

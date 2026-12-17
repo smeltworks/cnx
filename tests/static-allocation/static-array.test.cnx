@@ -1,7 +1,7 @@
 // test-execution
 // ADR-003: Static array allocation
 // Tests: compile-time sized arrays are valid (no heap allocation)
-mut u8[256] rxBuffer;
+mut u8[256] rxBuffer <- [0*];
 
 u8[128] txBuffer;
 

@@ -1,0 +1,2 @@
+13:45 error[E0963]: 'ConfiguredPair' has no field 'middle'
+       help: 'ConfiguredPair' declares: left, right.

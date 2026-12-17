@@ -106,6 +106,9 @@ int main(void) {
     }
     Device device = {0};
     device.pins = (uint8_t)((device.pins & ~(0x3U << 0)) | (1U << 0));
+    device.pins = (uint8_t)((device.pins & ~(0x3U << 2)) | (0U << 2));
+    device.pins = (uint8_t)((device.pins & ~(0xFU << 4)) | (0U << 4));
+    device.id = 0U;
     if ((GpioMode)cnx_clamp_enum((((uint32_t)device.pins >> 0) & 0x3U), cnx_enum_runs_GpioMode, 2U) != GpioMode__Output) {
         return 4U;
     }

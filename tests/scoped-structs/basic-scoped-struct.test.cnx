@@ -8,7 +8,11 @@ scope Motor {
         bool enabled;
     }
 
-    public mut this.Config current;
+    public mut this.Config current <- {
+        speed: 0,
+        direction: 0,
+        enabled: false
+    };
 
     public void setSpeed(u8 s) {
         this.current.speed <- s;

@@ -33,7 +33,7 @@ static inline uint8_t cnx_clamp_mul_u8(uint8_t a, uint32_t b) {
 // test-execution
 // Tests: Scoped structs in loops - reading and writing in for/while loops
 /* Scope: Sensor */
-Sensor__Reading Sensor__buffer[4] = {0};
+Sensor__Reading Sensor__buffer[4] = {{ .value = 0U, .channel = 0U }, { .value = 0U, .channel = 0U }, { .value = 0U, .channel = 0U }, { .value = 0U, .channel = 0U }};
 uint8_t Sensor__count = 0U;
 
 void Sensor__addReading(const uint16_t val, const uint8_t ch) {

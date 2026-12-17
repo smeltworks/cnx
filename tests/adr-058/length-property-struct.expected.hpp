@@ -32,14 +32,14 @@ typedef struct SensorReading {
 } SensorReading;
 
 /* External variables */
-extern const SensorReading reading;
+extern SensorReading reading;
 extern const uint32_t bits;
 extern const uint32_t bytes;
 extern const uint32_t fields;
-extern const SensorReading readings[100];
-extern const P p;
-extern const P ps[3];
-extern const Nested n;
+extern SensorReading readings[100];
+extern P p;
+extern P ps[3];
+extern Nested n;
 extern const uint8_t sized[5];
 extern const uint8_t sizedByString[7];
 

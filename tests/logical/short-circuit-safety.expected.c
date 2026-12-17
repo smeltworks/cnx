@@ -58,7 +58,7 @@ void testOrSafetyPattern(void) {
     const bool shouldUseDefault = (invalidIndex >= 5) || (performDangerousOperation(invalidIndex) == 0);
 }
 
-TStatusRegister status = {0};
+TStatusRegister status = { .enabled = 0U, .value = 0U };
 
 void testNullLikeCheck(void) {
     status.enabled = 0U;

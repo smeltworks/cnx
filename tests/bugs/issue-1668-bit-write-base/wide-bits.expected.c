@@ -16,7 +16,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-Wide w = {0};
+Wide w = { .big = 0ULL, .bigs = {0ULL, 0ULL} };
 
 int main(void) {
     gbig = 0ULL;

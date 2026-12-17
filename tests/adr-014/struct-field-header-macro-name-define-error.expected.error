@@ -1,0 +1,2 @@
+18:24 error[E0381]: use of 'half' before it is fully defined: 'half.level' is not written
+21:21 error[E0381]: use of 'other.level' before 'other' is fully defined: 'other.level' is not written

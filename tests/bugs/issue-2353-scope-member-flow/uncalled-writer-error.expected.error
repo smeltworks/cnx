@@ -1,0 +1,2 @@
+31:19 error[E0381]: call to 'read' reads 'counter' before it is defined
+       help: 'read' reads 'counter' at uncalled-writer-error.test.cnx:12:15; define it before this call, or give it an initializer where it is declared

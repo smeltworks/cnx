@@ -18,6 +18,7 @@ void main() {
     r.ui <- 7;
     r.u32 <- 7;
     r.whole <- -1;
+    r.ucomputed <- 0;
     i8 level <- r.si;
     global.r.si <- 1;
 
@@ -32,6 +33,27 @@ void main() {
     u8 bits <- r.fixed[0, 2];
     global.r.pi <- 1;
     r.computed <- 1;
-    SReg init <- { si: 1, pi: 1 };
-    SOuter outer <- { inner: { pi: 1 }, tag: 2 };
+    SReg init <- {
+        si: 1,
+        pi: 1,
+        sb: 0,
+        salias: 0,
+        ui: 0,
+        u32: 0,
+        ucomputed: 0,
+        whole: 0
+    };
+    SOuter outer <- {
+        inner: {
+            pi: 1,
+            si: 0,
+            sb: 0,
+            salias: 0,
+            ui: 0,
+            u32: 0,
+            ucomputed: 0,
+            whole: 0
+        },
+        tag: 2
+    };
 }

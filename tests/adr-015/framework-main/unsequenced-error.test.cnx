@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/stew.cpp calls stir() and taste() as the operands of one +, which C++
+// may evaluate in either order, so taste() cannot count on what stir() defines.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 pot;
+
+u32 stir() {
+    pot <- 0;
+    return 1;
+}
+
+u32 taste() {
+    pot +<- 1; // ERROR E0381
+    return pot;
+}

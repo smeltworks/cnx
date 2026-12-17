@@ -24,15 +24,15 @@ struct SensorReading {
     u8 status;
 }
 
-SensorReading reading;
+mut SensorReading reading;
 u32 bits <- reading.type_bit_length;
 u32 bytes <- reading.type_byte_length;
 u32 fields <- reading.type_element_count;
-SensorReading[100] readings;
+mut SensorReading[100] readings;
 
-P p;
-P[3] ps;
-Nested n;
+mut P p;
+mut P[3] ps;
+mut Nested n;
 // #1175: a dimension sized by a property is the number the property reads as
 u8[p.type_byte_length] sized;
 // A string field's symbol carries its C buffer as a last dimension; read

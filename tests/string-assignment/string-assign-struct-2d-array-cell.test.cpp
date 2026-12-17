@@ -30,6 +30,10 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // a bounded copy into that cell, leaving the cells beside it alone.
 int main(void) {
     Grid g = {};
+    cnx_string_copy(g.cells[0][0], "", 4U);
+    cnx_string_copy(g.cells[0][1], "", 4U);
+    cnx_string_copy(g.cells[0][2], "", 4U);
+    cnx_string_copy(g.cells[1][0], "", 4U);
     cnx_string_copy(g.cells[1][1], "zz", 4U);
     cnx_string_copy(g.cells[1][2], "ab", 4U);
     if (strcmp(g.cells[1U][2U], "ab") != 0) {

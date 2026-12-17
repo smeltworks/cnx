@@ -1,0 +1,2 @@
+17:17 error[E0381]: use of 'agg.a' before 'agg' is fully defined: 'agg.b' is not written
+24:18 error[E0381]: use of 'agg.size' before 'agg' is fully defined: 'agg.a' is not written

@@ -43,6 +43,9 @@ type TParameterInfo = {
 
   /** ADR-072: a register parameter, a pointer to its layout in C and C++ */
   isRegister?: boolean;
+
+  /** A parameter of a C function type, written with no qualifier (1.4's stamp) */
+  isCFunctionType?: boolean;
 };
 
 export default TParameterInfo;

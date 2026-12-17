@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stands in for a compiler a compile database names outside every PATH
+# directory and toolchain folder. cnx must not run it: if it ever does, it
+# leaves this file behind.
+touch "$(dirname "$0")/ran"
+exit 1

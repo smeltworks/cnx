@@ -1,0 +1,16 @@
+// test-error
+// test-adr: 015
+// core/hushed.cpp includes core/quiet.h, whose static hush() is the one its
+// hush() calls. That hush() is not this program's, so it defines nothing for
+// listen().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 heard;
+
+void hush() {
+    heard <- 0;
+}
+
+void listen() {
+    heard +<- 1; // ERROR E0381
+}

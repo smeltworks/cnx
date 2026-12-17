@@ -21,17 +21,14 @@
  * selected driver's own commands set — a mixed-driver database's other
  * driver never lends it its flag.
  */
-import { resolve, isAbsolute } from "node:path";
+import { basename, dirname, resolve, isAbsolute } from "node:path";
+import CompileCommandsShape from "./CompileCommandsShape";
+import JsonPositions from "./JsonPositions";
 import ICompileCommandsResult from "./types/ICompileCommandsResult";
+import type ICompileCommandsEntry from "./types/ICompileCommandsEntry";
+import type TCompileDatabase from "./types/TCompileDatabase";
+import type ICompileCommand from "../types/ICompileCommand";
 import IFileSystem from "../../../types/IFileSystem";
-
-/** One compile_commands.json entry (clang spec: `command` OR `arguments`). */
-interface ICompileCommandsEntry {
-  directory?: string;
-  file?: string;
-  command?: string;
-  arguments?: string[];
-}
 
 /** Mutable state threaded through the POSIX word-splitter. */
 interface ITokenizerState {
@@ -63,6 +60,9 @@ interface ICompileCommandsAccumulator {
   charFlagByDriver: Map<string, string>;
 }
 
+/** U+FEFF, which some tools write at the start of a UTF-8 file */
+const BYTE_ORDER_MARK = "\uFEFF";
+
 class CompileCommandsReader {
   /**
    * Include-search flags whose operand is a directory. Each accepts an operand
@@ -77,23 +77,97 @@ class CompileCommandsReader {
   ];
 
   /**
-   * Read and parse a `compile_commands.json` from disk. Returns null if the file
-   * is missing or malformed, so callers can fall back to configured includes
-   * rather than fail — a missing compile database is a normal, non-fatal state.
+   * Read a `compile_commands.json` from disk. A database that is not there
+   * is a normal state, the run's own search paths alone; one that is there
+   * and cannot be used stops the run (ADR-010, E0973), since a file it
+   * lists may call the program's functions.
    */
-  static load(path: string, fs: IFileSystem): ICompileCommandsResult | null {
+  static load(path: string, fs: IFileSystem): TCompileDatabase {
+    if (!fs.exists(path)) return { kind: "absent" };
+    let text: string;
     try {
-      return CompileCommandsReader.parse(fs.readFile(path));
+      text = fs.readFile(path);
     } catch {
-      return null;
+      return {
+        kind: "unusable",
+        line: 1,
+        column: 0,
+        what: "it cannot be read",
+      };
     }
+    return CompileCommandsReader.read(text, dirname(path));
   }
 
   /**
-   * Parse a `compile_commands.json` string into the compiler's include search
-   * path, defines, and compiler binary (combined across all entries).
+   * A `compile_commands.json` text: where it goes wrong, or the compiler's
+   * include search path, defines, and compiler binary (combined across all
+   * entries) and each entry, with the line it starts on.
+   *
+   * `databaseDirectory` is where the database is. An entry's `directory` is
+   * the compilation's working directory, and its relative paths are relative
+   * to it; the specification makes it absolute, so one that is relative, or
+   * left out, is taken as relative to the database rather than to wherever
+   * cnx happens to run.
    */
-  static parse(jsonContent: string): ICompileCommandsResult {
+  static read(text: string, databaseDirectory: string): TCompileDatabase {
+    // RFC 8259 lets a reader ignore a leading byte order mark, which a
+    // Windows tool may write; JSON.parse does not
+    const jsonContent = text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
+    const positions = JsonPositions.of(jsonContent);
+    if (positions.kind === "fault") {
+      return CompileCommandsReader.unusable(
+        jsonContent,
+        positions.offset,
+        positions.what,
+      );
+    }
+    if (positions.elements === null) {
+      return CompileCommandsReader.unusable(
+        jsonContent,
+        jsonContent.search(/\S/),
+        "its value is not a list of entries",
+      );
+    }
+    const values: unknown = JSON.parse(jsonContent);
+    const entries: ICompileCommandsEntry[] = [];
+    for (const [index, offset] of positions.elements.entries()) {
+      const entry = CompileCommandsShape.entryOf(
+        Array.isArray(values) ? values[index] : undefined,
+        JsonPositions.lineAndColumn(jsonContent, offset),
+      );
+      if (typeof entry === "string") {
+        return CompileCommandsReader.unusable(
+          jsonContent,
+          offset,
+          `entry ${index + 1} ${entry}`,
+        );
+      }
+      entries.push(entry);
+    }
+    return {
+      kind: "read",
+      result: CompileCommandsReader.ofEntries(entries, databaseDirectory),
+    };
+  }
+
+  /** E0973's position and reason, at `offset` in `text` */
+  private static unusable(
+    text: string,
+    offset: number,
+    what: string,
+  ): TCompileDatabase {
+    return {
+      kind: "unusable",
+      ...JsonPositions.lineAndColumn(text, Math.max(offset, 0)),
+      what,
+    };
+  }
+
+  /** What `entries`, each of whose shape is checked, say of the build */
+  private static ofEntries(
+    entries: readonly ICompileCommandsEntry[],
+    databaseDirectory: string,
+  ): ICompileCommandsResult {
     const accumulator: ICompileCommandsAccumulator = {
       includePaths: [],
       seen: new Set<string>(),
@@ -102,17 +176,37 @@ class CompileCommandsReader {
       charFlagByDriver: new Map<string, string>(),
     };
 
-    const entries = JSON.parse(jsonContent) as ICompileCommandsEntry[];
-    for (const entry of entries) {
-      const args = CompileCommandsReader.entryArgs(entry);
+    const commands = entries.map((entry, index) => ({
+      entry: index + 1,
+      args: CompileCommandsReader.entryArgs(entry),
+      directory: resolve(databaseDirectory, entry.directory ?? ""),
+      file: entry.file,
+      line: entry.line,
+      column: entry.column,
+    }));
+    const listed: ICompileCommand[] = [];
+    const spelled = CompileCommandsReader.driverPaths(
+      commands.map((command) => command.args),
+    );
+    for (const command of commands) {
+      const driver = command.args[0];
+      const path = driver === undefined ? undefined : spelled.get(driver);
+      const args =
+        path === undefined ? command.args : [path, ...command.args.slice(1)];
       if (accumulator.compiler === null && args.length > 0) {
         accumulator.compiler = args[0]; // argv[0] is the compiler binary
       }
-      CompileCommandsReader.processArgs(
-        accumulator,
-        args,
-        entry.directory ?? "",
-      );
+      if (args.length > 0) {
+        listed.push({
+          file: resolve(command.directory, command.file),
+          directory: command.directory,
+          arguments: args,
+          entry: command.entry,
+          line: command.line,
+          column: command.column,
+        });
+      }
+      CompileCommandsReader.processArgs(accumulator, args, command.directory);
     }
 
     return {
@@ -127,17 +221,42 @@ class CompileCommandsReader {
         accumulator.compiler === null
           ? null
           : (accumulator.charFlagByDriver.get(accumulator.compiler) ?? null),
+      commands: listed,
     };
   }
 
   /**
+   * The path each bare driver name stands for, where the database says so: a
+   * build tool that puts its toolchain on the PATH can write one entry's
+   * compiler as `xtensa-esp32s3-elf-g++` and another's as the full path to
+   * it, and the path is the compiler the build ran. A bare name spelled as
+   * more than one path is left as written, since the database does not say
+   * which of them it means.
+   */
+  private static driverPaths(
+    commandLines: readonly (readonly string[])[],
+  ): Map<string, string> {
+    const pathsByName = new Map<string, Set<string>>();
+    for (const driver of commandLines.map((args) => args[0])) {
+      if (driver === undefined || !driver.includes("/")) continue;
+      const paths = pathsByName.get(basename(driver)) ?? new Set<string>();
+      paths.add(driver);
+      pathsByName.set(basename(driver), paths);
+    }
+    const spelled = new Map<string, string>();
+    for (const [name, paths] of pathsByName) {
+      if (paths.size === 1) spelled.set(name, [...paths][0]);
+    }
+    return spelled;
+  }
+
+  /**
    * Resolve one entry's argv: explicit `arguments` if present, else the
-   * word-split `command` string, else none. `arguments` is used when truthy so a
-   * present-but-empty `[]` is kept (an entry with no compile args) — matching the
-   * clang spec's `command`-OR-`arguments` shape.
+   * word-split `command` string. `CompileCommandsShape` has checked that one
+   * of them names a compiler.
    */
   private static entryArgs(entry: ICompileCommandsEntry): string[] {
-    if (entry.arguments) return entry.arguments;
+    if (entry.arguments) return [...entry.arguments];
     return entry.command ? CompileCommandsReader.tokenize(entry.command) : [];
   }
 

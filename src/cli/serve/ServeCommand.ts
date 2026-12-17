@@ -275,6 +275,7 @@ class ServeCommand {
         target: config.target ?? "",
         debugMode: config.debugMode ?? false,
         noCache: config.noCache ?? false,
+        compileCommands: ConfigLoader.configuredDatabase(config),
       },
       NodeFileSystem.instance,
     );

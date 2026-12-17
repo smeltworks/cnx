@@ -1,15 +1,14 @@
 // test-cpp-only
 // test-execution
-// test-target-xfail: atmega328p #1767 "non-trivial designated initializers not supported"
 // Test: Array of structs with anonymous members
 #include "anon_types.h"
 
 i32 main() {
     // Test 1: Array of structs with anonymous struct fields
     SimpleConfig[3] configs <- [
-        { value: 1, flags: { flag_a: 1 } },
-        { value: 2, flags: { flag_b: 1 } },
-        { value: 3, flags: { flag_a: 1, flag_b: 1 } }
+        { value: 1, flags: { flag_a: 1, flag_b: 0, reserved: 0 } },
+        { value: 2, flags: { flag_a: 0, flag_b: 1, reserved: 0 } },
+        { value: 3, flags: { flag_a: 1, flag_b: 1, reserved: 0 } }
     ];
 
     if (configs[0].value != 1) {
@@ -38,11 +37,11 @@ i32 main() {
     DisplayConfig[2] displays <- [
         {
             resolution: { width: 800, height: 600 },
-            settings: { brightness: 50 }
+            settings: { brightness: 50, contrast: 0 }
         },
         {
             resolution: { width: 1920, height: 1080 },
-            settings: { brightness: 100 }
+            settings: { brightness: 100, contrast: 0 }
         }
     ];
 

@@ -1,0 +1,32 @@
+// test-execution
+// test-cpp-only
+// #2602: a C++ header variable whose struct type has no name has its members
+// read and written as any struct's: a member, a nested member, an element's
+// member, and one element copied to another, which is the same type
+#include "unnamed_variables.hpp"
+
+i32 main() {
+    loose.a <- 1;
+    loose.b <- loose.a + 1;
+    rows[1].a <- 3;
+    rows[1].b <- 4;
+    rows[0] <- rows[1];
+    nested.inner.x <- 5;
+    nested.b <- 6;
+    if (loose.b != 2) {
+        return 1;
+    }
+    if (rows[0].a != 3) {
+        return 2;
+    }
+    if (rows[0].b != 4) {
+        return 3;
+    }
+    if (nested.inner.x != 5) {
+        return 4;
+    }
+    if (nested.b != 6) {
+        return 5;
+    }
+    return 0;
+}
