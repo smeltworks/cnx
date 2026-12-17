@@ -11,11 +11,11 @@ import { tmpdir } from "node:os";
 
 import Transpiler from "../Transpiler";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
-import ToolchainDetector from "../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import invariant from "../../cnx/utils/invariant";
+import MachineToolchain from "../MachineToolchain";
 
 /** The host's gcc, by its full path, so no call looks it up on PATH */
-const GCC = ToolchainDetector.fromPath("gcc", NodeFileSystem.instance);
+const GCC = MachineToolchain.find("gcc", NodeFileSystem.instance).toolchain;
 
 class DebugBuild {
   /**

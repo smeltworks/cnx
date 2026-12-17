@@ -12,13 +12,13 @@
 
 #include <stdint.h>
 
-uint8_t small = 0;
+uint8_t small = 0U;
 
-uint16_t val = 0;
+uint16_t val = 0U;
 
-uint32_t big = 0;
+uint32_t big = 0U;
 
-uint8_t buf[8] = {};
+uint8_t buf[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 
 extern const uint8_t mbuf[BUF_COUNT] = {};
 

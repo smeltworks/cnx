@@ -1,0 +1,16 @@
+// test-error
+// test-adr: 015
+// core/jump-past.cpp jumps past its call of hop() to the label before land(),
+// so no way to land() runs hop() first: land() cannot count on what hop()
+// defines.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 hops;
+
+void hop() {
+    hops <- 0;
+}
+
+void land() {
+    hops +<- 1; // ERROR E0381
+}

@@ -26,7 +26,7 @@ void main() {
     string<16> s <- "hi";
     u8[4] arr <- [1, 2, 3, 4];
     u32 x <- 5;
-    Holder h;
+    mut Holder h;
     h.name <- "ok";
 
     // NEGATIVE CONTROLS -- both properties on a string, declared and as a

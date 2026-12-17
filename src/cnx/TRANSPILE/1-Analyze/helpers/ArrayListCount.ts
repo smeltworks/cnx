@@ -4,6 +4,7 @@ import TypeCheckUtils from "../../../utils/TypeCheckUtils";
 import type TExpression from "../../../types/syntax/TExpression";
 import type IArrayDeclarationError from "../types/IArrayDeclarationError";
 import type IAnalysisContext from "../types/IAnalysisContext";
+import type TZeroConstant from "../types/TZeroConstant";
 
 type TArrayInitializer = Extract<TExpression, { kind: "arrayInitializer" }>;
 type TSize = number | string | null;
@@ -13,6 +14,7 @@ interface IListPosition {
   readonly sizes: readonly TSize[];
   readonly elementType: string | null;
   readonly context: IAnalysisContext;
+  readonly isZeroConstant: TZeroConstant;
 }
 
 /**
@@ -27,7 +29,9 @@ interface IListPosition {
  * for none. C has no initializer that repeats a value an unknown number of
  * times, only one that zero-fills what it leaves out, so a fill-all for a size
  * that does not fold must be zero: `0` (`false`, a zero const) or, for a
- * string array, `""` (#2196).
+ * string array, `""` (#2196). A bitmap const's value is the known-bits
+ * fold's, which `isZeroConstant` asks; any other value's is the constant
+ * evaluator's, so one value is never decided twice.
  */
 class ArrayListCount {
   static mismatches(
@@ -35,11 +39,12 @@ class ArrayListCount {
     sizes: readonly TSize[],
     elementType: string | null,
     context: IAnalysisContext,
+    isZeroConstant: TZeroConstant,
   ): IArrayDeclarationError[] {
     const found: IArrayDeclarationError[] = [];
     ArrayListCount.checkLevel(
       initializer,
-      { sizes, elementType, context },
+      { sizes, elementType, context, isZeroConstant },
       0,
       found,
     );
@@ -153,10 +158,17 @@ class ArrayListCount {
     }
   }
 
-  /** What C's `{v}` gives every slot it leaves out: zero, or a string's `""` */
+  /**
+   * What C's `{v}` gives every slot it leaves out: zero, or a string's `""`;
+   * a row of them, `[[0*]*]`, as well
+   */
   private static fillsWithZero(fill: TExpression, at: IListPosition): boolean {
+    if (fill.kind === "arrayInitializer") {
+      const values = fill.fill === null ? fill.elements : [fill.fill];
+      return values.every((value) => ArrayListCount.fillsWithZero(value, at));
+    }
     if (ExpressionShape.isStringLiteral(fill)) return fill.written === '""';
-    return ZeroValue.of(fill, at.context);
+    return ZeroValue.of(fill, at.context) || at.isZeroConstant(fill);
   }
 }
 

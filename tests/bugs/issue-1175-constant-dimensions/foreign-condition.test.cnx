@@ -6,7 +6,7 @@
 // NEGATIVE CONTROL: `ok`, whose arms both have values: C evaluates it.
 #include "mac.h"
 
-u8[4] q;
+u8[4] q <- [0*];
 u8[(MACRO_N > 2) ? 4 : q[0]] fromElement;
 u8[(MACRO_N > 2) ? 4 : 1] ok;
 

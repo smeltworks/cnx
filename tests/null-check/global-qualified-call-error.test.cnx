@@ -1,0 +1,22 @@
+// test-error
+// A call through `global.` is checked as the same call named bare (ADR-046):
+// `global.fopen(...)` whose result nothing checks is E0901, and an unchecked
+// `c_` pointer passed to `global.use_text(...)` is E0908, in a statement and
+// in a declaration. Inside the check, the same call is the control.
+#include <stdio.h>
+#include "header-pointer-slots.h"
+
+void unstoredOpen() {
+    global.fopen("a.txt", "r");
+}
+
+void uncheckedArgument() {
+    mut cstring c_s <- global.find_text();
+    global.use_text(c_s);
+    cstring c_t <- global.find_text();
+    global.file_use(global.fopen("b.txt", "r"));
+    if (c_t != C_NULL) {
+        global.use_text(c_t);
+    }
+    c_s <- c_t;
+}

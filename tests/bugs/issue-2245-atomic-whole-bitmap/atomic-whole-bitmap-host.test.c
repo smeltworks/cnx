@@ -30,9 +30,9 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
 // of its backing integer, as a write to one of its fields is. On host both
 // are compare-exchange loops on `uint16_t`; `main` crashed here with
 // "reading 'split'". The non-atomic bitmap is the control: plain C.
-volatile F fl = {0};
+volatile F fl = 0;
 
-F pl = {0};
+F pl = 0;
 
 void set(const uint8_t m) {
     {

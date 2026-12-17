@@ -1,7 +1,7 @@
 // test-error
 // test-adr: 058
 // ADR-058: writing through a length property of a struct declared in an
-// included file is E0960 too -- matrix cells: imported direct (1 hop to the
+// included file is E0977 too -- matrix cells: imported direct (1 hop to the
 // struct's declaration), from a top-level function and a scope method; the
 // `for` update covers the compound form. CONTROL: reading the same properties
 // stays silent.

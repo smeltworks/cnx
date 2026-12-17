@@ -1,0 +1,2 @@
+11:25 error[E0900]: 'readOnly' is read-only, and parameter 1 of 'device_reopen' is a pointer 'device_reopen' may write through
+       help: Declare 'readOnly' `mut`, or declare the C parameter const.

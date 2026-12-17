@@ -10,7 +10,7 @@ scope BoundaryTest {
     }
 }
 
-mut BoundaryTest.Data[16] items; // Max reasonable array size for testing
+mut BoundaryTest.Data[16] items <- [{ byte: 0, word: 0, dword: 0, qword: 0 }*]; // Max reasonable array size for testing
 
 void main() {
 

@@ -1,0 +1,57 @@
+// test-cpp-only
+// test-error
+// test-adr: 015
+// ADR-015: a C++ aggregate written field by field is defined once each of
+// its fields is, so a read before then is E0381, naming the struct and each
+// field not yet written; a call of a `const` method reads it. CONTROLS, all
+// silent: an aggregate written whole before it is read; a field a default
+// member initializer gives; one a method that is not `const` was called on,
+// which may write it (ADR-071); and a class a constructor, a base or a field
+// that is not public makes, which its construction defines, read with no
+// write.
+#include "lib/aggregates.hpp"
+
+i32 halfWritten() {
+    mut Agg agg;
+    agg.a <- 1;
+    i32 first <- agg.a;
+    return first;
+}
+
+i32 constMethod() {
+    mut Agg agg;
+    agg.b <- 1;
+    i32 fields <- agg.size();
+    return fields;
+}
+
+i32 methodWrites() {
+    mut Agg agg;
+    agg.reset();
+    i32 first <- agg.a;
+    return first;
+}
+
+i32 defaulted() {
+    mut Defaults d;
+    d.a <- 1;
+    i32 sum <- d.b + d.c;
+    return sum;
+}
+
+i32 bothWritten() {
+    mut Agg agg;
+    agg.a <- 1;
+    agg.b <- 2;
+    i32 second <- agg.b;
+    return second;
+}
+
+i32 constructed() {
+    Built built;
+    Derived derived;
+    Labelled labelled;
+    Hidden hidden;
+    i32 sum <- built.a + derived.b + labelled.a + hidden.b;
+    return sum;
+}

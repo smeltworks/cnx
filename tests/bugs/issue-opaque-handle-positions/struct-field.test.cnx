@@ -26,6 +26,8 @@ i32 main() {
     mut Motor m;
     m.d <- dev_create();
     m.speed <- 7;
+    m.spares[0] <- dev_create();
+    m.spares[1] <- dev_create();
 
     dev_poke(m.d);
     spin(m.d);

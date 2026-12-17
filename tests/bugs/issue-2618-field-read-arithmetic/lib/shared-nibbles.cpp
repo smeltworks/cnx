@@ -8,4 +8,4 @@
 #include <stdint.h>
 
 // #2618: a bitmap declared in an included file
-SharedNibbles shared = {};
+SharedNibbles shared = 0;

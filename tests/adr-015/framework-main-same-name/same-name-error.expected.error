@@ -1,0 +1,4 @@
+26:4 error[E0381]: use of uninitialized variable 'count'
+       help: 'loop' starts with only what initializers define: a file the build compiles uses its name in a way cnx does not follow. src/old.cpp, at compile_commands.json:7, defines 'loop' too, so the framework's calls of it are not credited; if it is an old copy of this program's output, remove it or rebuild it
+27:4 error[E0381]: call to 'tick' reads 'ticks' before it is defined
+       help: 'loop' starts with only what initializers define: a file the build compiles uses its name in a way cnx does not follow. src/old.cpp, at compile_commands.json:7, defines 'loop' too, so the framework's calls of it are not credited; if it is an old copy of this program's output, remove it or rebuild it. 'tick' reads 'ticks' at same-name-error.test.cnx:22:4; define it before this call, or give it an initializer where it is declared

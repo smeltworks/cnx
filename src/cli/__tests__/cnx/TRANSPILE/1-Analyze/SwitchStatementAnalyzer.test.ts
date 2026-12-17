@@ -370,6 +370,47 @@ describe("SwitchStatementAnalyzer", () => {
     });
   });
 
+  describe("a switch not on an enum (E0960, E0961)", () => {
+    const switchOn = (subject: string, last: string): string =>
+      [
+        "bitmap8 Flags { mode[4], rest[4] }",
+        "u8 read() {",
+        "    return 1;",
+        "}",
+        "u32 main() {",
+        "    u32 n <- 1;",
+        "    Flags f <- 0;",
+        `    switch (${subject}) {`,
+        "        case 1 { }",
+        "        case 2 { }",
+        last,
+        "    }",
+        "    return 0;",
+        "}",
+      ].join("\n");
+
+    it.each(["n", "n + 1", "read()", "f.mode"])(
+      "rejects `switch (%s)` with no `default`, at the value",
+      (subject) => {
+        const found = errors(switchOn(subject, ""));
+        expect(found.map((e) => e.code)).toEqual(["E0960"]);
+        expect(found[0].span.line).toBe(8);
+        expect(found[0].span.column).toBe(12);
+      },
+    );
+
+    it("rejects a counted `default(n)`, at the default", () => {
+      const found = errors(switchOn("n", "        default(1) { }"));
+      expect(found.map((e) => e.code)).toEqual(["E0961"]);
+      expect(found[0].span.line).toBe(11);
+      expect(found[0].message).toContain("default(1)");
+    });
+
+    it("accepts a plain `default`", () => {
+      expect(errors(switchOn("n", "        default { }"))).toEqual([]);
+    });
+  });
+
   describe("case values as 1.2 returned them (#1991)", () => {
     const sw = (labels: string) =>
       `void f(i32 v) {\n    switch (v) {\n${labels}\n        default {\n        }\n    }\n}`;

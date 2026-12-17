@@ -11,7 +11,7 @@
 // ADR-003: Static struct buffer allocation
 // Tests: array of structs with member access
 // Fixed-size array of readings - no heap allocation
-SensorReading readings[10] = {0};
+SensorReading readings[10] = {{ .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }};
 
 void addReading(const uint8_t index, const uint32_t ts, const int16_t val, const uint8_t id) {
     readings[index].timestamp = ts;

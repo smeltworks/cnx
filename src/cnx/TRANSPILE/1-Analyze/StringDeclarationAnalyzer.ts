@@ -468,6 +468,7 @@ class StringDeclarationAnalyzer {
           site?.kind === "field"
             ? StructInitializerType.declarationOf(
                 ValuePositions.at(positions.positions, site.initializer),
+                positions.sites.get(site.initializer),
                 site.initializer.span,
                 this.context,
               )

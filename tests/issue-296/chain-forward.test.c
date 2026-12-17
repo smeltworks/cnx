@@ -14,7 +14,7 @@
 #include <stdint.h>
 
 /* Scope: Navigator */
-static Waypoint Navigator__current = {0};
+static Waypoint Navigator__current = { .position = { .x = 0, .y = 0, .z = 0 }, .id = 0U };
 static Waypoint Navigator__destination = {0};
 
 void Navigator__setDestination(const Waypoint* wp) {

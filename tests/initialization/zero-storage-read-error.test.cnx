@@ -1,0 +1,43 @@
+// test-error
+// ADR-015: zero storage is not a value. Each read below comes before any write
+// of what it reads, which is E0381; the control beside each is written first
+// and stays silent.
+struct Point {
+    i32 x;
+    i32 y;
+}
+
+mut u32 counter;
+mut u32 started;
+mut u8[4] buffer;
+mut u8[4] filled;
+mut Point origin;
+mut Point placed;
+mut u32 eventCount;
+mut u32 resets;
+
+void recordEvent() {
+    eventCount +<- 1;
+}
+
+void recordReset() {
+    resets +<- 1;
+}
+
+u32 main() {
+    started <- 1;
+    filled <- [0*];
+    placed <- { x: 0, y: 0 };
+    resets <- 0;
+    u32 unwritten <- counter;
+    u32 written <- started;
+    u8 element <- buffer[2];
+    u8 writtenElement <- filled[2];
+    u8 anyElement <- buffer[started];
+    u8 writtenAnyElement <- filled[started];
+    i32 field <- origin.x;
+    i32 writtenField <- placed.x;
+    recordEvent();
+    recordReset();
+    return written;
+}

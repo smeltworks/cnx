@@ -1,0 +1,11 @@
+// The values this directory's imported fixtures read. Nothing defines them
+// before those reads, so each read is E0381 (ADR-015): `sharedTotal` can
+// never be written, and `sharedCount` and `sharedLevel` only by their reset.
+u32 sharedTotal;
+mut u32 sharedCount;
+mut u32 sharedLevel;
+
+void sharedReset() {
+    sharedCount <- 0;
+    sharedLevel <- 0;
+}

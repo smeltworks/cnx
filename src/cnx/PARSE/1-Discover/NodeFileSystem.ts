@@ -13,11 +13,15 @@ import {
   existsSync,
   statSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   realpathSync,
   renameSync,
+  rmSync,
   unlinkSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import IFileSystem from "../../types/IFileSystem";
 
 /**
@@ -68,6 +72,15 @@ class NodeFileSystem implements IFileSystem {
 
   unlink(path: string): void {
     unlinkSync(path);
+  }
+
+  makeTemporaryDirectory(prefix: string): string {
+    // mkdtemp creates the directory with mode 0700
+    return mkdtempSync(join(tmpdir(), prefix));
+  }
+
+  removeDirectory(path: string): void {
+    rmSync(path, { recursive: true, force: true });
   }
 
   rename(from: string, to: string): void {

@@ -58,6 +58,16 @@ interface IFileSystem {
   unlink(path: string): void;
 
   /**
+   * Create a new directory, under the system's directory for temporary files,
+   * that only this user can read or write, its name `prefix` and a unique part.
+   * @returns Its absolute path
+   */
+  makeTemporaryDirectory(prefix: string): string;
+
+  /** Delete a directory and everything in it; nothing when it is already gone */
+  removeDirectory(path: string): void;
+
+  /**
    * Move a file to a new path.
    * @throws Error if the source doesn't exist or the move fails
    */

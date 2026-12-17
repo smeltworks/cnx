@@ -17,6 +17,13 @@ interface ICppClassSymbol extends ICppBaseSymbol {
 
   /** #2510 review: its bases as written, whose constants its fields also read */
   readonly bases?: readonly string[];
+
+  /**
+   * ADR-015: an aggregate's shape -- no base, no virtual member, no data
+   * member a designated initializer cannot name, no unnamed member -- so its
+   * fields are its value unless it declares a constructor
+   */
+  readonly hasAggregateShape: boolean;
 }
 
 export default ICppClassSymbol;

@@ -41,7 +41,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // test-no-warnings
 // Tests: #2332 - a lowered ternary with a u32 arm and an unsuffixed literal arm, standing where nothing gives it a type (a comparison's operand), takes the typed arm's type
-uint32_t calls = 0;
+uint32_t calls = 0U;
 
 uint32_t w(const Named* x) {
     return x->n;

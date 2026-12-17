@@ -17,5 +17,9 @@ u32 main() {
     // NEGATIVE CONTROL -- the widest value a Sensor.Raw.Level holds
     Sensor.Raw.Level widestLevel <- 255;
     Sensor.Raw.Level tooWideLevel <- 300;
+    // NEGATIVE CONTROL -- the widest value a Buffer element holds
+    mut Buffer buffer;
+    buffer[0] <- 255;
+    buffer[1] <- 300;
     return 0;
 }

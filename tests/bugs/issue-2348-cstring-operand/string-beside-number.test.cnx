@@ -15,7 +15,7 @@ bitmap8 TFlags {
 }
 
 string<32> haystack <- "hello hello";
-TFlags flags;
+TFlags flags <- 0;
 
 void main() {
     u32 address <- (u32)(haystack + 1);

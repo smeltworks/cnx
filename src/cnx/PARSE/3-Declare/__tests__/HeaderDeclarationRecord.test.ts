@@ -53,6 +53,36 @@ describe("HeaderDeclarationRecord struct fields (#2474)", () => {
   });
 });
 
+describe("HeaderDeclarationRecord unnamed members (#2602)", () => {
+  const source =
+    "typedef struct { struct { unsigned int flag_a: 1; unsigned int flag_b: 1; } flags; } Config;";
+
+  it("records the members of a struct no symbol names", () => {
+    const table = new SymbolTable();
+    declare(table, "/lib/config.h", source);
+    const unnamed = [
+      ...HeaderDeclarationRecord.of("/lib/config.h", table).structFields.keys(),
+    ].filter((name) => name !== "Config");
+
+    expect(unnamed).toHaveLength(1);
+  });
+
+  it("restores them, so a cached header types the members alike", () => {
+    const table = new SymbolTable();
+    declare(table, "/lib/config.h", source);
+    const flags = table.getStructFieldInfo("Config", "flags")!.type;
+    const restored = new SymbolTable();
+
+    HeaderDeclarationRecord.restore(
+      HeaderDeclarationRecord.of("/lib/config.h", table),
+      "/lib/config.h",
+      restored,
+    );
+
+    expect(restored.getStructFieldInfo(flags, "flag_b")?.bitWidth).toBe(1);
+  });
+});
+
 describe("HeaderDeclarationRecord undefined macros (#2494 review)", () => {
   const table = new SymbolTable();
   table.markUndefinedMacros("a.h", ["LATE_BITS"]);

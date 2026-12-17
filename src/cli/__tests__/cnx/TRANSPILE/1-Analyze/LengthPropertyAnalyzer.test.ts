@@ -182,18 +182,18 @@ describe("LengthPropertyAnalyzer", () => {
     // never their subject (no E0867 for `args[0].type_element_count <- 3`).
     // #2079 revised what "not a subject" means: a written chain passing
     // through a property is judged by its own rule -- a current length name
-    // is E0960, a removed or deprecated name keeps its E0886 -- and only a
+    // is E0977, a removed or deprecated name keeps its E0886 -- and only a
     // chain the typer resolves as a field, in any of these three positions,
     // stays silent.
     // #2079 review: this pins the claim. The earlier cases cannot reach a
     // subject rule at all; here the READ of `x.type_element_count` WOULD be
-    // E0867 (a u8 answers no element count), and the write is E0960 alone.
+    // E0867 (a u8 answers no element count), and the write is E0977 alone.
     // Making `written()` also run `check()` reddens exactly this assertion.
     expect(
       errors(
         "u32 f() {\n    mut u8 x <- 0;\n    x.type_element_count <- 1;\n    return x;\n}",
       ).map((e) => e.code),
-    ).toEqual(["E0960"]);
+    ).toEqual(["E0977"]);
     const writes = [
       "void f() {\n    mut u8 x <- 0;\n    x.length <- 1;\n}",
       "scope S {\n    public void f() {\n        mut u8 x <- 0;\n        x.length <- 1;\n    }\n}",
@@ -210,7 +210,7 @@ describe("LengthPropertyAnalyzer", () => {
       errors(
         "struct Point {\n    u32 x;\n}\nu32 f() {\n    mut Point p <- {x: 1};\n    p.type_byte_length <- 3;\n    return p.x;\n}",
       ).map((e) => e.code),
-    ).toEqual(["E0960"]);
+    ).toEqual(["E0977"]);
     // The control: the same chain read is judged
     expect(
       errors("void f() {\n    u8 x <- 0;\n    u8 y <- x.length;\n}").map(
@@ -222,7 +222,7 @@ describe("LengthPropertyAnalyzer", () => {
   it("gives a removed name on the chain its own E0886 over an earlier length (#2079 review round 2)", () => {
     // `x.memory_byte_length.byte_length <- 1` passes through BOTH a current
     // length and a removed name; ADR-058 keeps the removed name's rejection
-    // ("not E0960's") so the replacement guidance survives. Preferring the
+    // ("not E0977's") so the replacement guidance survives. Preferring the
     // first length step reddens exactly this pair.
     const body = (stmt: string) =>
       `u32 f() {\n    mut u8 x <- 0;\n    ${stmt}\n    return 0;\n}`;
@@ -247,7 +247,7 @@ describe("LengthPropertyAnalyzer", () => {
       errors(
         `${struct}    p.type_bit_length[0] <- true;\n    return p.x;\n}`,
       ).map((e) => e.code),
-    ).toEqual(["E0960"]);
+    ).toEqual(["E0977"]);
     expect(
       errors(`${struct}    p.byte_length[0] <- 1;\n    return p.x;\n}`).map(
         (e) => e.code,

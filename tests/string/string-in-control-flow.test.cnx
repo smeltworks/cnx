@@ -65,7 +65,7 @@ i32 main() {
     }
 
     // Test 12-14: Conditional based on empty string
-    mut string<32> maybeEmpty;
+    mut string<32> maybeEmpty <- "";
     if (maybeEmpty.value_char_count = 0) {
         result <- 6;
     }

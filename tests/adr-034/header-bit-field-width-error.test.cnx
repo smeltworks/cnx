@@ -18,12 +18,12 @@ void main() {
     r.sum <- 7;
     r.mode <- v[0, 3];
     r.wide <- 127;
-    u8 m <- r.mode;
     r.rest <- 1;
     r.five <- 31;
     r.lit <- 255;
-    u8 low <- r.lit;
     r.paren <- 255;
+    u8 m <- r.mode;
+    u8 low <- r.lit;
 
     // ASSERTIONS
     r.sum <- 13;

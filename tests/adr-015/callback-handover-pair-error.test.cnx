@@ -1,0 +1,35 @@
+// test-error
+// test-adr: 015
+// Functions that only hand each other over, and that nothing else starts,
+// are entry points (ADR-015): either may be the one the build starts.
+// `ping` reads `count` unwritten, and `pong` hands `ping` over with `count`
+// unwritten. `main` starts `tock` after writing `beats`, and the pair it
+// joins is the control.
+#include "callback-handover-timer.h"
+
+mut u32 count;
+mut u32 beats;
+
+void ping() {
+    global.show(count);
+    global.timer_start(pong);
+}
+
+void pong() {
+    global.timer_start(ping);
+}
+
+void tick() {
+    global.show(beats);
+    global.timer_start(tock);
+}
+
+void tock() {
+    global.timer_start(tick);
+}
+
+u32 main() {
+    beats <- 0;
+    global.timer_start(tock);
+    return 0;
+}

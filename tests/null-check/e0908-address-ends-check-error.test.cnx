@@ -1,0 +1,38 @@
+// test-error
+// A C_NULL check ends where a C function may store a new pointer through
+// the checked one's address: `reset_text(&c_text)` for a header's pointer,
+// `file_reopen(&c_f)` for a `c_` local, `reset_text(&c_s)` for a `c_`
+// cstring, which C spells `const char*`. Passed as written (`use_text`), or to
+// a parameter that cannot store (`const char *const *`), the check holds.
+#include <stdio.h>
+#include "header-pointer-slots.h"
+
+void headerPointer() {
+    if (c_text != C_NULL) {
+        use_text(c_text);
+        peek_text(c_text);
+        use_text(c_text);
+        reset_text(c_text);
+        use_text(c_text);
+    }
+}
+
+void localPointer() {
+    mut FILE c_f <- global.fopen("a.txt", "r");
+    if (c_f != C_NULL) {
+        file_use(c_f);
+        file_peek(c_f);
+        file_use(c_f);
+        file_reopen(c_f);
+        file_use(c_f);
+    }
+}
+
+void stringPointer() {
+    mut cstring c_s <- global.find_text();
+    if (c_s != C_NULL) {
+        use_text(c_s);
+        reset_text(c_s);
+        use_text(c_s);
+    }
+}

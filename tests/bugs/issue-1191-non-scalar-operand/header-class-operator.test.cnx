@@ -10,7 +10,9 @@ mut Vec2 b;
 
 u32 main() {
     a.x <- 1.0;
+    a.y <- 0.0;
     b.x <- 2.0;
+    b.y <- 0.0;
     Vec2 c <- a + b;
     bool less <- a < b;
     if (less != true) {

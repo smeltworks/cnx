@@ -6,4 +6,4 @@ struct Frame {
     u8[4] bytes;
 }
 
-mut Frame shared;
+mut Frame shared <- { header: 0, bytes: [0*] };

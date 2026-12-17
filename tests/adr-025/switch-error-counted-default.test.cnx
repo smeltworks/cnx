@@ -1,0 +1,36 @@
+// test-error
+// test-adr: 025
+// E0961: `default(n)` counts the enum variants a default stands for, so a
+// switch on a value that is not a cnx enum writes a plain `default`
+// (ADR-025). Matrix cell: top-level function / same file.
+
+#include "switch-subjects.h"
+
+enum EState {
+    IDLE,
+    RUNNING,
+    STOPPED
+}
+
+// NEGATIVE CONTROL -- a counted default on a cnx enum switch, whose count adds
+// up.
+void okEnum(EState s) {
+    switch (s) {
+        case EState.IDLE {}
+        default(2) {}
+    }
+}
+
+void onInteger(u32 v) {
+    switch (v) {
+        case 1 {}
+        default(1) {}
+    }
+}
+
+void onHeaderEnum(HeaderLevel level) {
+    switch (level) {
+        case HEADER_LOW {}
+        default(1) {}
+    }
+}

@@ -4,7 +4,7 @@
 // Typical use case: temperature sensors, small signed offsets, delta values
 mut i8[4][8] matrix2d;
 
-mut i8[2][3][4] cube3d;
+mut i8[2][3][4] cube3d <- [[[0*]*]*];
 
 u32 main() {
     // 2D array: Write operations with positive and negative values

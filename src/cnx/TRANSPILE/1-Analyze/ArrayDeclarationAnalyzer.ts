@@ -28,11 +28,15 @@ import type IVariableDeclarationSite from "../../types/syntax/IVariableDeclarati
 import type IVariableDeclarationSyntax from "../../types/syntax/IVariableDeclarationSyntax";
 import IArrayDeclarationError from "./types/IArrayDeclarationError";
 import type IAnalysisContext from "./types/IAnalysisContext";
+import type TZeroConstant from "./types/TZeroConstant";
 
 class ArrayDeclarationCheck {
   private readonly found: IArrayDeclarationError[] = [];
 
-  constructor(private readonly context: IAnalysisContext) {}
+  constructor(
+    private readonly context: IAnalysisContext,
+    private readonly isZeroConstant: TZeroConstant,
+  ) {}
 
   public errors(): IArrayDeclarationError[] {
     return this.found;
@@ -87,6 +91,7 @@ class ArrayDeclarationCheck {
         at.dimensions.map((size) => (size === "" ? null : size)),
         element,
         this.context,
+        this.isZeroConstant,
       );
       this.found.push(
         ...counted.map((error) =>
@@ -114,14 +119,17 @@ class ArrayDeclarationCheck {
 
 class ArrayDeclarationAnalyzer {
   /** #1456: handed in rather than read off shared state. */
-  constructor(private readonly context: IAnalysisContext) {}
+  constructor(
+    private readonly context: IAnalysisContext,
+    private readonly isZeroConstant: TZeroConstant,
+  ) {}
 
   /** The declarations 1.2 judged, in source order (#1991, #2073) */
   public analyze(
     program: IProgramSyntax,
     positions: IValuePositions,
   ): IArrayDeclarationError[] {
-    const check = new ArrayDeclarationCheck(this.context);
+    const check = new ArrayDeclarationCheck(this.context, this.isZeroConstant);
     for (const entry of VariableDeclarations.ruled(program)) {
       check.variable(entry, positions);
     }

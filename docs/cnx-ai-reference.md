@@ -199,9 +199,12 @@ struct Point {
     i32 y;
 }
 
-Point origin;                        // zero-initialized
-Point p <- { x: 10, y: 20 };        // named field init (MUST use names)
-p.x <- 100;                         // member access
+Point p <- { x: 10, y: 20 };        // read-only: give EVERY field (E0965), or E0966
+mut Point origin;                    // `mut` may be declared bare...
+origin.x <- 0;                       // ...and written field by field
+origin.y <- 0;                       // reading any field before all are written is E0381
+mut Point q <- { x: 1, y: 2 };
+q.x <- 100;                         // member access
 
 // Nested
 struct Rect {
@@ -219,7 +222,7 @@ Rect r <- {
 
 - Named field initialization only: `{ x: 10, y: 20 }` — NOT positional `{ 10, 20 }`
 - All fields public (structs are data containers)
-- Zero-initialized by default
+- A struct is defined whole (ADR-015): an initializer gives every field (E0965), a read-only struct has one (E0966), and a `mut` struct declared bare is read only after every field is written on every path (E0381). The same holds for a C or C++ header struct whose members cnx can see.
 
 Don't repeat the struct type in an initializer — `Point p <- {x: 1, y: 2};`, not `Point p <- Point {x: 1, y: 2};` (ADR-014: redundant type is an error).
 
@@ -869,6 +872,7 @@ twai_general_config_t cfg <- {
     mode: TWAI_MODE_NORMAL,        // twai_mode_t enum value
     tx_io: TX_PIN,                 // gpio_num_t enum value
     rx_io: RX_PIN
+    // ...and every other field the header declares: one left out is E0965
 };
 ```
 
@@ -1091,7 +1095,7 @@ PanelConfig panel <- {
 };
 ```
 
-Partial init of the nested part is fine. (Setting fields after construction — `panel.flags.fb_in_psram <- true;` — also works.)
+The initializer names every field of the struct (E0965), the nested ones included. (Setting fields after construction — `panel.flags.fb_in_psram <- true;` — also works, on a `mut` struct.)
 
 ---
 
@@ -1255,7 +1259,7 @@ bitmap8 Good {
 // WRONG — C++ rejects int-to-enum conversion
 twai_general_config_t cfg <- { tx_io: 19, rx_io: 20 };
 
-// RIGHT — use enum constants
+// RIGHT — use enum constants (and give every other field too: E0965)
 twai_general_config_t cfg <- { tx_io: GPIO_NUM_19, rx_io: GPIO_NUM_20 };
 ```
 

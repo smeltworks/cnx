@@ -80,8 +80,9 @@ class TargetDescriptions {
    * with it -- never both.
    */
   static check(
-    fields: ReadonlyMap<string, TTargetFieldValue>,
+    written: ReadonlyMap<string, TTargetFieldValue>,
   ): { description: ITargetDescription } | { errors: string[] } {
+    const fields = TargetDescriptions.named(written);
     const errors = [
       ...[...fields.keys()]
         .filter((field) => !Object.hasOwn(TARGET_DESCRIPTION_FIELDS, field))
@@ -102,6 +103,28 @@ class TargetDescriptions {
     );
     const disordered = TargetDescriptions.orderProblems(description);
     return disordered.length > 0 ? { errors: disordered } : { description };
+  }
+
+  /**
+   * The fields a description names: a catalog row gives every field, as
+   * every struct initializer does (ADR-015), so an optional field it does not
+   * name is written `""`, and names nothing
+   */
+  private static named(
+    written: ReadonlyMap<string, TTargetFieldValue>,
+  ): ReadonlyMap<string, TTargetFieldValue> {
+    return new Map(
+      [...written].filter(
+        ([field, value]) =>
+          !(
+            value === "" &&
+            Object.hasOwn(TARGET_DESCRIPTION_FIELDS, field) &&
+            TARGET_DESCRIPTION_FIELDS[
+              field as keyof typeof TARGET_DESCRIPTION_FIELDS
+            ].optional
+          ),
+      ),
+    );
   }
 
   /**

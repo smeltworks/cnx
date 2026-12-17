@@ -53,9 +53,6 @@ import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IOperandType from "../../types/IOperandType";
 
-/** `string<N>` holds N characters plus the terminator. */
-const STRING_TERMINATOR_BYTES = 1;
-
 /** What a slice destination writes, one element at a time. */
 interface IDestination {
   readonly elementBytes: number;
@@ -243,11 +240,9 @@ class SliceAssignmentListener {
     declaredAt: ISourceSite | undefined,
   ): IDestination | null {
     if (declared.stringCapacity !== null) {
-      // A string buffer is `char[N + 1]`; the terminator is part of it.
-      return {
-        elementBytes: 1,
-        capacity: declared.stringCapacity + STRING_TERMINATOR_BYTES,
-      };
+      // ADR-045: a string<N> holds N characters. Its buffer is `char[N + 1]`,
+      // and the byte past them is the terminator, which no write reaches
+      return { elementBytes: 1, capacity: declared.stringCapacity };
     }
 
     if (declared.dimensions.length > 1) {
@@ -329,16 +324,16 @@ class SliceAssignmentListener {
       });
       return;
     }
-    // A string buffer is `char[N + 1]`; the terminator is part of it
-    const capacity = span.capacity + STRING_TERMINATOR_BYTES;
+    // ADR-045: the characters of a string<N> are its first N; the byte
+    // past them is the terminator, which no write reaches
+    const capacity = span.capacity;
     if (offset !== undefined && offset + span.count > capacity) {
       this.found.push({
         code: "E0860",
         span: span.start.span,
         declaredAt,
-        message: `Slice assignment out of bounds: offset(${offset}) + ${span.count} element(s) = ${offset + span.count} exceeds buffer capacity(${capacity}) for '${name}'`,
-        helpText:
-          "The offset is an element index and the capacity an element count, so the span is compared in elements, not bytes.",
+        message: `Slice assignment out of bounds: offset(${offset}) + ${span.count} character(s) = ${offset + span.count} exceeds the capacity(${capacity}) of '${name}'`,
+        helpText: `A string<${capacity}> holds ${capacity} characters, at 0 to ${capacity - 1} (ADR-045). The byte after them is its terminator, which no write reaches.`,
       });
       return;
     }

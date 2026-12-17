@@ -1,0 +1,71 @@
+// test-error
+// test-adr: 015
+// ADR-015: a struct initializer gives every field a value. One that leaves a
+// field out is E0965 wherever it stands -- a global's, a scope variable's, a
+// local's in a function and in a scope method, a for header's, a return, an
+// argument, a ternary arm, an assignment, an array element and a nested
+// field -- and the error names each field it leaves out. Each complete
+// initializer beside one is a control that stays silent.
+struct Pair {
+    u8 a;
+    u8 b;
+}
+
+struct Outer {
+    Pair inner;
+    u8 n;
+}
+
+Pair globalPair <- { a: 1 };
+Pair globalFull <- { a: 1, b: 2 };
+
+u8 take(Pair p) {
+    return p.a;
+}
+
+Pair made() {
+    return { b: 2 };
+}
+
+Pair madeFull() {
+    return { a: 1, b: 2 };
+}
+
+scope Holder {
+    Pair member <- { b: 3 };
+    Pair memberFull <- { a: 3, b: 4 };
+
+    public u8 method() {
+        Pair local <- { a: 4 };
+        Pair full <- { a: 4, b: 5 };
+        return local.a + full.b + member.a + memberFull.b;
+    }
+}
+
+u8 positions(bool flag) {
+    mut Pair q <- { a: 1, b: 2 };
+    q <- { b: 5 };
+    q <- { b: 7, a: 6 };
+    Pair chosen <- (flag = true) ? { a: 1 } : { a: 2, b: 3 };
+    Pair[2] list <- [{ a: 6, b: 1 }, { b: 7 }];
+    Outer nested <- { inner: { a: 8 }, n: 1 };
+    Outer none <- { n: 1 };
+    Outer whole <- { inner: { a: 8, b: 9 }, n: 1 };
+    u8 given <- take({ a: 9 });
+    u8 taken <- take({ a: 9, b: 10 });
+    mut u8 total <- 0;
+    for (Pair step <- { a: 1 }; total < 3; total +<- step.a) {
+        total +<- 1;
+    }
+    for (Pair fullStep <- { a: 1, b: 2 }; total < 6; total +<- fullStep.b) {
+        total +<- 1;
+    }
+    return q.a + chosen.a + list[0].a + nested.n + none.n + whole.n + given + taken + total;
+}
+
+u32 main() {
+    Pair m <- made();
+    Pair f <- madeFull();
+    u8 sum <- globalPair.a + globalFull.b + m.a + f.b + Holder.method() + positions(true);
+    return sum;
+}

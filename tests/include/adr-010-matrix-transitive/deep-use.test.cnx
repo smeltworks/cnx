@@ -13,7 +13,7 @@
 mut DeepReading gDeep;
 
 scope DeepConsumer {
-    private DeepReading cached;
+    private DeepReading cached <- { value: 0 };
 
     public u32 read() {
         return deepValue();

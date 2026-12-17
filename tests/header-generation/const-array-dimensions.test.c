@@ -18,7 +18,7 @@ const uint8_t CHANNEL_COUNT = 2U;
 bool enabled[4] = {false, false, false, false};
 
 // Multi-dimensional with constants - should generate: extern TReading readings[4][4];
-const TReading readings[4][4] = {0};
+const TReading readings[4][4] = {{{ .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }}, {{ .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }}, {{ .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }}, {{ .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }}};
 
 // Mixed: constant first, literal second - should generate: extern i32 mixed[4][8];
 const int32_t mixed[4][8] = {0};

@@ -27,6 +27,7 @@ import type IAnalysis from "../../../../cnx/TRANSPILE/1-Analyze/types/IAnalysis"
 import type ICodeGenSymbols from "../../../../cnx/types/ICodeGenSymbols";
 import type EFileType from "../../../../cnx/PARSE/1-Discover/types/EFileType";
 import type IProgram from "../../../../cnx/types/IProgram";
+import FrameworkCalls from "../../../../cnx/PARSE/2-Parse/FrameworkCalls";
 
 /**
  * Generate with the whole-program artifact in place.
@@ -190,6 +191,8 @@ class ProgramGeneration {
           defines: {},
           platformio: null,
           configuredCompiler: null,
+          configuredCompilerPath: null,
+          compileDatabase: null,
           charFlag: null,
         },
         includes: new Map([[sourcePath, includes]]),
@@ -209,6 +212,8 @@ class ProgramGeneration {
           ],
         ]),
         headerMacroDumps: new Map(),
+        frameworkCalls: FrameworkCalls.NONE,
+        frameworkDefinitions: [],
         run: {
           debugMode: options.debugMode ?? false,
           parseOnly: false,

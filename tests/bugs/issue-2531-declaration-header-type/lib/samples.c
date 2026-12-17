@@ -14,7 +14,7 @@
 #include <stddef.h>
 
 /* Scope: SampleBox */
-Sample SampleBox__value = {0};
+Sample SampleBox__value = 0U;
 
 /* Scope: HandleBox */
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */

@@ -10,7 +10,7 @@ struct Cfg {
 }
 
 scope S {
-    mut Cfg local;
+    mut Cfg local <- { data: [0*], flags: 0 };
 
     public void run() {
         this.local.flags[4] <- true;

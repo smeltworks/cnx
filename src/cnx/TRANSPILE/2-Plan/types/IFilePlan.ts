@@ -1,3 +1,4 @@
+import type IPlannedUnnamedPlace from "./IPlannedUnnamedPlace";
 import type IPlannedBitmapOperation from "./IPlannedBitmapOperation";
 import type IPlannedCharacterWrite from "./IPlannedCharacterWrite";
 import type IPlannedOverflowHelper from "../../../types/IPlannedOverflowHelper";
@@ -71,6 +72,15 @@ interface IFilePlan {
   readonly unreadLocals: ReadonlySet<IVariableDeclarationSyntax>;
   /** ADR-015 / #1610: each uninitialized scalar whose C type is a pointer, at any site: its zero is the null pointer */
   readonly nullInitialized: ReadonlySet<IVariableDeclarationSyntax>;
+  /**
+   * ADR-044 (#2602): each bounded variable declared without an initializer
+   * whose bounds exclude 0, at any site, as its start (`low`) is written:
+   * the value its declaration writes where ADR-015 writes a zero
+   */
+  readonly boundedStarts: ReadonlyMap<
+    IVariableDeclarationSyntax,
+    IConstSpelling
+  >;
   /** #1735: each static-storage value written as its folded value, as it is spelled */
   readonly staticValues: ReadonlyMap<TExpression, IPlannedStaticValue>;
   /** #1735: the declarations a name was folded in, annotated where they are written */
@@ -122,6 +132,12 @@ interface IFilePlan {
    * time, each narrowed (`FilePlanner.planNarrowedStrings`)
    */
   readonly narrowedStrings: ReadonlyMap<TExpression, IPlannedWholeArrayWrite>;
+  /**
+   * C++: each string literal a struct initializer gives an array field,
+   * written as its characters, by the C type each is cast to, null for a
+   * `char` element (`FilePlanner.planCharacterListStrings`)
+   */
+  readonly characterListStrings: ReadonlyMap<TExpression, string | null>;
   /** ADR-044 (#2602): each bounded parameter passed by value, narrowed on entry */
   readonly entryNarrowings: ReadonlyMap<
     IParameterSyntax,
@@ -235,10 +251,41 @@ interface IFilePlan {
    * whole array's list. A fill whose size does not fold is absent.
    */
   readonly fillSizes: ReadonlyMap<TExpressionOf<"arrayInitializer">, number>;
+  /**
+   * Each struct initializer built before its statement, into a temporary
+   * that is then its value: a C++ class with a constructor (#1534), or a
+   * struct with a `string<N>` field copied in (#2236) or a string a bounded
+   * array field is given (ADR-044). Render builds these, and a short-circuit
+   * operand holding one is lowered to an `if`, from this one set.
+   */
+  readonly builtStructInitializers: ReadonlySet<
+    TExpressionOf<"structInitializer">
+  >;
+  /**
+   * C only: each array initializer holding a struct value that is not a
+   * brace (a variable, a call, a built initializer). Each of its elements
+   * names its index, `{[0] = a, [1] = b}`: cppcheck's MISRA addon counts a
+   * struct value as the struct's first field, so `{a, b}` reads as a
+   * partially initialized array (Rule 9.3) though C initializes every element.
+   */
+  readonly indexedLists: ReadonlySet<TExpressionOf<"arrayInitializer">>;
   /** #1782: each assignment that writes a whole array, and its copy's shape */
   readonly wholeArrayWrites: ReadonlyMap<
     IAssignmentSyntax,
     IPlannedWholeArrayWrite
+  >;
+  /**
+   * #2602: each assignment whose target's type C cannot spell, and the holder
+   * C writes it through
+   */
+  readonly unnamedPlaces: ReadonlyMap<IAssignmentSyntax, IPlannedUnnamedPlace>;
+  /**
+   * #2602: each assignment's value of a type C cannot spell, and the place it
+   * is spelled from: its holder in C, the target's `decltype` in C++
+   */
+  readonly heldStructInitializers: ReadonlyMap<
+    TExpressionOf<"structInitializer">,
+    IPlannedUnnamedPlace
   >;
   /**
    * #1209, #2491: each declaration's initializer that is another array, and

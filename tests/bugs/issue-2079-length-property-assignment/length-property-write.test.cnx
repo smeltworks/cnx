@@ -3,7 +3,7 @@
 // ADR-058: a length property is a compile-time fact of a type, not storage,
 // so it is not assignable -- at a write position the transpiler used to say
 // nothing at all (exit 0) and emit `p.type_byte_length = 3;`, which gcc rejects
-// (#2079). A current length name written to is E0960; a removed spelling keeps
+// (#2079). A current length name written to is E0977; a removed spelling keeps
 // its own E0886 rejection. Matrix cells: same file, from a top-level function
 // and a scope method; the `for` update covers the compound form (`+<-`). CONTROL: reading a length property --
 // through the value and through the type -- stays silent, and a scope with a
@@ -21,7 +21,7 @@ u32 main() {
     Point.byte_length <- 3;
     // The through forms (#2079 review): the chain need not END on the
     // property -- a subscript past it still writes it -- and a compound
-    // `+<-` through one is E0960 too, not E0857: "split the read from the
+    // `+<-` through one is E0977 too, not E0857: "split the read from the
     // write" cannot make a read-only fact writable. The deferral's control
     // (a bit-index compound on real storage keeps E0857) lives in
     // compound-control.test.cnx, this directory: 2.1 stops at a file's
@@ -30,17 +30,17 @@ u32 main() {
     p.type_bit_length[0] +<- 1;
     // The deferral's own case (devin review): a bit index UNDER the length
     // gives CompoundAssignmentCheck a reason (E0857) whose advice cannot
-    // apply -- the deferral to E0960 is what keeps that from winning.
+    // apply -- the deferral to E0977 is what keeps that from winning.
     mut u8 bits <- 8;
     bits[0].type_bit_length +<- 1;
     // Round 2 (devin review): the OPERAND check (an earlier stage) must not
     // mask the write rule either -- `mask[0]` alone would be a bit index and
     // `+<- true` an E0807 verdict on the RHS, neither of which can make a
-    // read-only fact writable; both defer, and E0960 owns the position.
+    // read-only fact writable; both defer, and E0977 owns the position.
     mut u8 mask <- 8;
     mask.memory_bit_length[0] +<- true;
     // A removed name FURTHER along the chain keeps its own E0886 and its
-    // replacement guidance (ADR-058: "its own rejection, not E0960's"),
+    // replacement guidance (ADR-058: "its own rejection, not E0977's"),
     // even with a current length earlier on the same chain.
     mask.memory_byte_length.byte_length <- 1;
     // The removed name reached through a subscript, compound form with a

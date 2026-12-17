@@ -1,3 +1,4 @@
+import type IWrittenField from "../IWrittenField";
 import type IBaseSymbol from "./IBaseSymbol";
 import type TType from "../TType";
 import type TOverflowBehavior from "../TOverflowBehavior";
@@ -71,6 +72,13 @@ interface IVariableSymbol extends IBaseSymbol {
    * from it.
    */
   readonly initialValueExpr?: TConstExpr;
+
+  /**
+   * ADR-044 (#2602): the fields a struct initializer lists, which an
+   * includer reads to know the bounded fields it leaves undefined; absent
+   * for any other initializer
+   */
+  readonly initializerFields?: readonly IWrittenField[];
 
   /** #895: what the initializer calls (`VariableCollector.calleeOf`) */
   readonly initializerCallee?: string | null;

@@ -5,11 +5,14 @@
 
 #include "every-position.test.hpp"
 
-// test-execution
 // test-adr: 029
 // #1283: ADR-029 "Callback fields are always initialized to their default
 // function. There is no null state." Every declaration below has no
 // initializer, so each callback must already hold its default function.
+// ADR-015 makes a read before any write E0381, so no program observes a
+// default: the snapshots assert the initializer each declaration gets.
+// Each is `mut`: a read-only struct is given every field where it is
+// declared (E0966), and that declaration would assert nothing here.
 // Before the fix every one of them was zero-filled ({0}): the C compiled
 // cleanly and each call jumped through a NULL function pointer.
 #include "lib/remote-callback.hpp"
@@ -26,46 +29,13 @@ Ticker Ticker_init(void) {
 }
 
 // File-scope variable and array.
-extern const Ticker globalTicker = { tickDefault, {} };
+Ticker globalTicker = { tickDefault, {} };
 
-extern const Ticker globalTickers[2] = { { tickDefault, {} }, { tickDefault, {} } };
+Ticker globalTickers[2] = { { tickDefault, {} }, { tickDefault, {} } };
 
 // Cross-file struct.
-extern const Remote globalRemote = { remoteDefault };
+Remote globalRemote = { remoteDefault };
 
 /* Scope: Outer */
-static const Ticker Outer__member = { tickDefault, {} };
-static const Outer__Nested Outer__nestedMember = { tickDefault };
-
-uint32_t Outer__viaMember(void) {
-    return Outer__member.handler();
-}
-
-uint32_t Outer__viaNestedMember(void) {
-    return Outer__nestedMember.handler();
-}
-
-int main(void) {
-    uint32_t r = 0U;
-    r = globalTicker.handler();
-    if (r != 10) {
-        return 1U;
-    }
-    r = globalTickers[1U].handler();
-    if (r != 10) {
-        return 2U;
-    }
-    r = globalRemote.handler();
-    if (r != 50) {
-        return 3U;
-    }
-    r = Outer__viaMember();
-    if (r != 10) {
-        return 4U;
-    }
-    r = Outer__viaNestedMember();
-    if (r != 10) {
-        return 5U;
-    }
-    return 0U;
-}
+Ticker Outer__member = { tickDefault, {} };
+Outer__Nested Outer__nestedMember = { tickDefault };

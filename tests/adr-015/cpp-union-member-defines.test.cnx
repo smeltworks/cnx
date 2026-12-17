@@ -1,0 +1,26 @@
+// test-cpp-only
+// test-execution
+// test-adr: 015
+// ADR-015: a C++ union's members share one storage, as a C union's do, so
+// the union is one part: an initializer that names one member gives it its
+// value (no E0965), and a write of any member defines it, so the struct
+// holding it is defined once its other field is written (no E0381).
+#include "lib/aggregates.hpp"
+
+u32 main() {
+    Holder given <- { either: { wide: 7 }, n: 1 };
+    mut Holder written;
+    written.either.narrow <- 3;
+    written.n <- 2;
+    Holder copy <- written;
+    if (given.either.wide != 7) {
+        return 1;
+    }
+    if (copy.either.narrow != 3) {
+        return 2;
+    }
+    if (copy.n != 2) {
+        return 3;
+    }
+    return 0;
+}

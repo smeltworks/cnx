@@ -1,0 +1,11 @@
+// test-error
+// test-adr: 010
+// The second entry of this project's compile_commands.json names a file
+// and no command, so it says nothing of how the build compiles task.c. The
+// database is not used, and the error names that entry's line, not the
+// first entry's, which is whole (E0973).
+#pragma target host
+
+i32 main() {
+    return 0;
+}

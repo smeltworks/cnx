@@ -1,0 +1,20 @@
+// test-transpile-only
+// test-adr: 015
+// core/condition.cpp calls sprout() in a for statement's condition and then
+// bloom(). The loop ends only where its condition is tested, so every way to
+// bloom() runs sprout() first, and what sprout() defines is defined in
+// bloom().
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 petals;
+
+bool sprout() {
+    petals <- 1;
+    return true;
+}
+
+void bloom() {
+    petals +<- 1;
+}

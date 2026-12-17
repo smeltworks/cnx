@@ -1,0 +1,30 @@
+// test-execution
+// test-adr: 015
+// A call through a callback value is a call of each function the value may
+// hold (ADR-015): `slot.handler()` defines `ticks`, as `onTick()` does, so
+// the read after it is defined. `ticks` has no initializer; before this,
+// the call defined nothing and the read was E0381.
+mut u8 ticks;
+
+void onTick() {
+    ticks <- 1;
+}
+
+struct Slot {
+    onTick handler;
+    u8 tag;
+}
+
+u32 main() {
+    mut Slot slot;
+    slot.handler <- onTick;
+    slot.tag <- 3;
+    slot.handler();
+    if (ticks != 1) {
+        return 1;
+    }
+    if (slot.tag != 3) {
+        return 2;
+    }
+    return 0;
+}

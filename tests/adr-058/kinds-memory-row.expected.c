@@ -65,7 +65,7 @@ int main(void) {
     if (3 != 3) {
         return 11U;
     }
-    const Cfg two[2] = {0};
+    const Cfg two[2] = {{ .a = 0U, .b = 0U }, { .a = 0U, .b = 0U }};
     if (((uint32_t)sizeof(Cfg) * 2U) != cnx_clamp_mul_u32(((uint32_t)sizeof(Cfg)), 2)) {
         return 12U;
     }

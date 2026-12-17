@@ -100,3 +100,40 @@ describe("LineMarkers.ownLinesInPlace (#2096)", () => {
     ).toBeNull();
   });
 });
+
+describe("LineMarkers.readsOf", () => {
+  const output = [
+    '# 0 "main.c"',
+    '# 0 "<built-in>"',
+    '# 0 "<command-line>"',
+    '# 1 "/usr/include/stdc-predef.h" 1 3 4',
+    '# 0 "<command-line>" 2',
+    '# 1 "main.c"',
+    '# 1 "inc/a.h" 1',
+    '# 1 "inc/b\\"q.h" 1',
+    "int b;",
+    '# 2 "inc/a.h" 2',
+    '# 2 "main.c" 2',
+    '#line 9 "elsewhere.c"',
+    "int x;",
+  ].join("\n");
+
+  const reads = LineMarkers.readsOf(output, "/work");
+
+  it("names each file read once, resolved where the run ran, unescaped", () => {
+    expect(reads.files).toEqual([
+      "/work/main.c",
+      "/usr/include/stdc-predef.h",
+      "/work/inc/a.h",
+      '/work/inc/b"q.h',
+      "/work/elsewhere.c",
+    ]);
+  });
+
+  it("names the file each was entered from, and none for a file no marker entered", () => {
+    expect([...reads.includerOf]).toEqual([
+      ["/work/inc/a.h", "/work/main.c"],
+      ['/work/inc/b"q.h', "/work/inc/a.h"],
+    ]);
+  });
+});

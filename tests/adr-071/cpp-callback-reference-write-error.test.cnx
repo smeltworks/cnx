@@ -1,0 +1,17 @@
+// test-error
+// test-cpp-only
+// test-adr: 071
+// `Handler *&` reseats the caller's pointer, so a read-only one is E0900.
+#include "cpp-callback-references.hpp"
+
+void recordOnce(i32 value) {
+    global.record(value);
+}
+
+void run() {
+    HandlerPointer readOnly <- recordOnce;
+    global.replace(readOnly);
+    // NEGATIVE CONTROL: `Handler *const &` cannot reseat it
+    HandlerPointer kept <- recordOnce;
+    global.observe(kept);
+}

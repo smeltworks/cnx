@@ -129,20 +129,22 @@ uint32_t main(void) {
 **Key features:**
 
 - Supports both `<file.cnx>` and `"file.cnx"` syntax
-- Validates that quoted (local) `.cnx` files exist at transpile time
-- Angle bracket includes (system/library) are transformed without validation
+- Validates that every included `.cnx` file exists at transpile time: a quoted one beside the including file, an angle one along the run's include path
+- Validates that every included header exists: one not found on the run's own include path is looked for along the target compiler's include search path, which alone holds its system headers, and one found nowhere is an error
+- Ignores an include that a C or C++ header makes and the compiler finds nowhere. cnx does not fix C: the missing file is read as an empty file, so a name the program needs that nothing then declares is an undefined error like any other. A header that cannot be read for any other reason, such as its own `#error`, is still an error at the include that reached it
 
 This enables modular cnx code while ensuring the generated C code includes the correct header files.
 
 ### Diagnostics
 
-| Code  | Rejects                                                                    |
-| ----- | -------------------------------------------------------------------------- |
-| E0503 | `#include` of an implementation file (`.c`, `.cpp`, `.cc`, `.cxx`, `.c++`) |
-| E0504 | a header is included where its cnx source exists                           |
-| E0506 | a quoted cnx include names a file that is not there                        |
-| E0509 | a generated header records a cnx source that is not there                  |
-| E0518 | `.cnx` spelled in any case but lowercase                                   |
+| Code  | Rejects                                                                      |
+| ----- | ---------------------------------------------------------------------------- |
+| E0503 | `#include` of an implementation file (`.c`, `.cpp`, `.cc`, `.cxx`, `.c++`)   |
+| E0504 | a header is included where its cnx source exists                             |
+| E0506 | a cnx include names a file that is not there                                 |
+| E0509 | a generated header records a cnx source that is not there                    |
+| E0518 | `.cnx` spelled in any case but lowercase                                     |
+| E0972 | a header a cnx file includes is on no directory the target compiler searches |
 
 The first three are reported at the directive's own line and column.
 
@@ -165,7 +167,8 @@ successfully having produced nothing.
 choice.** A quoted include is resolved relative to the file it appears in, so
 E0504 and E0506 look there and nowhere else. An angle include is searched along
 the run's include path — the including file's directory, the directories the
-invocation adds, and the project's own — so E0504 must consult the whole of it.
+invocation adds, and the project's own — so E0504 and E0506 must consult the
+whole of it.
 A narrower search silently accepts the very case the rule exists to reject; that
 was live until #1322, where a header and its cnx twin sitting together in an
 added include directory transpiled with no diagnostic while the same two files
@@ -184,11 +187,11 @@ case while the name of each generated file was derived from the lowercase
 spelling only, so an in-place build of `Colors.CNX` wrote its generated header
 over the source and finished successfully.
 
-**None of these five occupies a cell of the scope-context matrix, and that is a
+**None of these six occupies a cell of the scope-context matrix, and that is a
 property of the construct rather than a coverage gap.** An `#include` is only
 grammatical before the first declaration, so it is enclosed by no scope, no
 function and no variable, and the matrix's context axis asks exactly that. This
-statement is scoped to these five codes — E0509 the most plainly, since the
+statement is scoped to these six codes — E0509 the most plainly, since the
 reference it rejects is not in cnx source at all; ADR-010's other decisions
 are about
 declarations and are not covered by it.
@@ -244,6 +247,33 @@ compiles with no `-I` wherever `-o` and `--header-out` put it. A spelling
 found along the search path, and an angle include, are unchanged.
 
 ---
+
+### The build's compile database
+
+A project's build is described by its `compile_commands.json`. cnx reads it at the project root. A
+build that writes it elsewhere names it in `cnx.config.json`, as a path from the project root:
+`"compileCommands": "build/compile_commands.json"`. CMake and ESP-IDF write it in `build/`. Where
+no database is found, the help of each error a database could have prevented says so, and names
+that line.
+
+cnx runs the compilers a database names and reads every file it lists, so a database it reads must
+be one it can trust and can read whole. An entry cnx cannot use stops the run, and is never
+skipped: a file left unread may call the program's functions, as an interrupt handler that calls
+`loop()` before `setup()` has run does, and a define-before-use error (ADR-015) would be lost with
+nothing reported. Each error names the database, the entry at its line, and what is wrong.
+
+A database that cannot be used is E0973: one that does not parse, reported at its line and column
+with what is wrong, such as a trailing comma; one with an entry that has no `file`, or neither
+`command` nor `arguments`; and one `cnx.config.json` names that is not there.
+
+An entry cnx will not run is E0974: its compiler is neither the run's compiler nor that compiler's
+C or C++ counterpart, or it is not found in a directory on `PATH` or in a known toolchain folder,
+or the entry passes an option cnx does not know to be safe to run. A compiler named by
+`CNX_CROSS_COMPILER` is the user's own choice, and is not held to the folder rule.
+
+An entry cnx cannot read is E0975: its file is not there, a header it includes is not found, its
+compiler fails on it, or its compiler does not finish in time. The header is one a file the
+database lists includes; a header the cnx program includes is E0972's.
 
 ## Scope-context matrix
 
@@ -469,6 +499,134 @@ off: E0509 is reported at the marker of a generated C header, which is not cnx s
 | for header         | exercised through chain | off      |
 
 off: E0518 is reported at the `#include` directive or at `1:0` of a run input, and neither is enclosed by a context; a directive inside a `for` header is a parse error, and an included file's directive is reported at that file's head.
+
+<!-- MATRIX-SEVERITY code: E0972 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | off      |
+| scope member       | same file               | off      |
+| scope method       | same file               | off      |
+| for header         | same file               | off      |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | off      |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | off      |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | off      |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | off      |
+| for header         | exercised through chain | off      |
+
+off: E0972 is reported at the `#include` directive, which is grammatical only before the first declaration and so is enclosed by no context; a directive inside a `for` header is a parse error, and an included file's directive is reported at that file's head.
+
+<!-- MATRIX-SEVERITY code: E0973 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | off      |
+| scope member       | same file               | off      |
+| scope method       | same file               | off      |
+| for header         | same file               | off      |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | off      |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | off      |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | off      |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | off      |
+| for header         | exercised through chain | off      |
+
+off: E0973 is reported in the build's `compile_commands.json`, which is not cnx source, so no cnx context encloses it.
+
+<!-- MATRIX-SEVERITY code: E0974 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | off      |
+| scope member       | same file               | off      |
+| scope method       | same file               | off      |
+| for header         | same file               | off      |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | off      |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | off      |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | off      |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | off      |
+| for header         | exercised through chain | off      |
+
+off: E0974 is reported at an entry of the build's `compile_commands.json`, which is not cnx source, so no cnx context encloses it.
+
+<!-- MATRIX-SEVERITY code: E0975 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | off      |
+| scope member       | same file               | off      |
+| scope method       | same file               | off      |
+| for header         | same file               | off      |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | off      |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | off      |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | off      |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | off      |
+| for header         | exercised through chain | off      |
+
+off: E0975 is reported at an entry of the build's `compile_commands.json`, which is not cnx source, so no cnx context encloses it.
 
 ---
 

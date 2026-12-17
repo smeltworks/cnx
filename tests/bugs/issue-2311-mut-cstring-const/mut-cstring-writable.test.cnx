@@ -1,7 +1,8 @@
 // test-error
 // #2348 review: a cstring is const char*, `mut` or not (ADR-046), so it
 // cannot land where C may write its characters: a char* or void* parameter
-// that is not const, or a char* field of a C struct. Each is E0900.
+// that is not const, a char** whose characters are not const, or a char*
+// field of a C struct. Each is E0900.
 #include "lib/texts.h"
 #include "lib/labels.h"
 
@@ -17,5 +18,12 @@ u32 main() {
     // Controls: a const char* parameter and field take a cstring
     u32 length <- texts_length(c_text);
     customer.tag <- c_text;
+    // A `char **` reaches the characters; a `const char **` writes the
+    // pointer alone, which `mut` allows: the control
+    texts_retarget(c_text);
+    mut cstring c_reset <- texts_get();
+    if (c_reset != C_NULL) {
+        texts_reset(c_reset);
+    }
     return length;
 }

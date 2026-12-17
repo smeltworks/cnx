@@ -16,7 +16,7 @@ struct Gauge {
 }
 
 mut f32[2] fa <- [1.5, 2.0];
-mut Gauge gs;
+mut Gauge gs <- { level: 0.0, flags: 0 };
 mut f32 lone <- 4.0;
 
 u32 main() {

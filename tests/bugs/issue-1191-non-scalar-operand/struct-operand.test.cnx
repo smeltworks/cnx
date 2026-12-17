@@ -5,7 +5,7 @@ struct Point {
     u8 x;
 }
 
-Point p;
+Point p <- { x: 0 };
 
 void main() {
     u8 a <- p + 1;

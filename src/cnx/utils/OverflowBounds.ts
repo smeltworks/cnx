@@ -105,6 +105,18 @@ class OverflowBounds {
     return { low, high };
   }
 
+  /**
+   * Where a bounded place written without an initializer starts: `low`
+   * when its bounds exclude 0, and null when they hold 0, which the place's
+   * zero already is. Null too for a bound with no value, which is E0955's
+   */
+  static start(bounds: IOverflowBounds): bigint | null {
+    const low = OverflowBounds.valueOf(bounds.low);
+    const high = OverflowBounds.valueOf(bounds.high);
+    if (low === null || high === null) return null;
+    return low <= 0n && high >= 0n ? null : low;
+  }
+
   /** A settled bound's value; null when it has none */
   static valueOf(bound: TSettledBound | null): bigint | null {
     return bound?.kind === "value" ? BigInt(bound.digits) : null;

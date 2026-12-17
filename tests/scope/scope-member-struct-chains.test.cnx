@@ -26,7 +26,7 @@ scope S {
         // whole: writing them through `this.cfg` is #1731 part (2) and
         // #1801. The array and the word are then written through
         // `this.cfg`, where a subscripted field was #1731 part (1).
-        mut Cfg c;
+        mut Cfg c <- { arr: [0*], word: 0, name: "", f: 0 };
         c.arr[0] <- 0;
         c.word <- 0;
         c.name <- "abc";

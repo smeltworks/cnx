@@ -1,0 +1,12 @@
+27:21 error[E0381]: use of 'name' before it is fully defined: characters 1 to 7 of 'name' are not written
+32:15 error[E0381]: use of 'flags' before it is fully defined: bits 4 to 7 of 'flags' are not written
+38:14 error[E0381]: use of 'mode.low' before it is fully defined: bits 2 to 3 of 'mode.low' are not written
+45:15 error[E0381]: use of uninitialized variable 'oneSide'
+68:15 error[E0381]: use of uninitialized variable 'shortBits'
+74:27 error[E0381]: use of uninitialized variable 'shortName'
+78:17 error[E0381]: use of uninitialized variable 'runtime'
+82:18 error[E0381]: use of 'settings.mode' before 'settings' is fully defined: bits 4 to 7 of 'settings.mode' are not written
+88:20 error[E0381]: use of uninitialized variable 'slots[1]'
+92:22 error[E0381]: use of 'called' before it is fully defined: bits 4 to 7 of 'called' are not written
+95:4 error[E0381]: use of bounded 'level' before it is written
+       help: A bounded place is defined by an initializer or by a write: give 'level' a value where 'level' is declared

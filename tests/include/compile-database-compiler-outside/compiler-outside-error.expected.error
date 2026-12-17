@@ -1,0 +1,2 @@
+tests/include/compile-database-compiler-outside/compile_commands.json:2:2 error[E0974]: cnx will not run entry 1 of this compile database: its compiler './tools/gcc' is in no directory on PATH and no known toolchain folder
+       help: cnx runs a compiler a compile database names only from a directory on PATH or a build tool's toolchain folder (ADR-010). Put its folder on PATH, or name it with CNX_CROSS_COMPILER, which is your own choice.

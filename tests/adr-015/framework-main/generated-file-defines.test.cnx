@@ -1,0 +1,19 @@
+// test-transpile-only
+// test-adr: 015
+// build/other.c is a file cnx generated for another program, which the
+// database lists, so the build compiles it as it is and it is read like any
+// other file: its otherEntry() calls boot() and then drive(), so what boot()
+// defines is defined in drive().
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 miles;
+
+void boot() {
+    miles <- 0;
+}
+
+void drive() {
+    miles +<- 1;
+}

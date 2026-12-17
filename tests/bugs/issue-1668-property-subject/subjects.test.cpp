@@ -21,7 +21,7 @@
 #include <stdint.h>
 #include <string.h>
 
-extern const Outer sarr[2] = {};
+Outer sarr[2] = {};
 
 extern const char names[3][9] = {0};
 

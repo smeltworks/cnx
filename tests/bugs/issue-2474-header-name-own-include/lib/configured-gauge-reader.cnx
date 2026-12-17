@@ -1,0 +1,8 @@
+// Devin, #2746 helper: includes configured-gauge.h without configured.h, so
+// its compile reads ConfiguredGauge with one member where
+// configured-disputed-struct's reads two.
+#include "configured-gauge.h"
+
+u8 gaugeCommon(ConfiguredGauge gauge) {
+    return gauge.common;
+}

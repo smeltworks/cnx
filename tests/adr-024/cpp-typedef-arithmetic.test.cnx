@@ -24,5 +24,13 @@ u32 main() {
     if (saturated != 255) {
         return 3;
     }
+    // An array typedef is the array it names, as a C header's is: an element
+    // of a Buffer is a u8, so its addition saturates too
+    mut Buffer buffer;
+    buffer[0] <- 250;
+    u32 element <- buffer[0] + 10;
+    if (element != 255) {
+        return 4;
+    }
     return 0;
 }

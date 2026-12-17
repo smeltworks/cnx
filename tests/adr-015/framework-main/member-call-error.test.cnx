@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 015
+// core/member.cpp calls board.start(), a member of a C++ object, and then
+// run(). Only run() is this program's, so start() defines nothing for it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 level;
+
+void start() {
+    level <- 0;
+}
+
+void run() {
+    level +<- 1; // ERROR E0381
+}

@@ -12,6 +12,15 @@ interface IStructDefaultRenderContext extends IStructDefaultFacts {
     structName: string,
     fieldName: string,
   ) => readonly (number | null)[];
+  /**
+   * ADR-044 (#2602): a bounded field's start (`digits`) written as a value
+   * of the field's integer type
+   */
+  readonly renderFieldStart: (
+    structName: string,
+    fieldName: string,
+    digits: string,
+  ) => string;
 }
 
 export default IStructDefaultRenderContext;

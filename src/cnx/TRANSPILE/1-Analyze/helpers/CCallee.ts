@@ -161,16 +161,22 @@ class CCallee {
     name: string,
     context: IAnalysisContext,
   ): ICCalleeSignature[] {
-    for (const symbol of context.symbolTable.getCOverloads(name)) {
-      if (symbol.kind === "function" && symbol.parameters) {
-        return [
-          {
-            parameters: symbol.parameters,
-            isVariadic: symbol.isVariadic === true,
-            returnType: symbol.type ?? null,
-          },
-        ];
-      }
+    // A C function that takes none records no parameters, `f(void)` and
+    // `f()` alike; it is a callee still, of no arguments. A declaration that
+    // records some is the prototype, so it is preferred.
+    const declared = context.symbolTable
+      .getCOverloads(name)
+      .filter((symbol) => symbol.kind === "function");
+    const c =
+      declared.find((symbol) => symbol.parameters !== undefined) ?? declared[0];
+    if (c !== undefined) {
+      return [
+        {
+          parameters: c.parameters ?? [],
+          isVariadic: c.isVariadic === true,
+          returnType: c.type ?? null,
+        },
+      ];
     }
     // A C++ method declared `()` takes no arguments, and records none
     return context.symbolTable.getCppOverloads(name).flatMap((symbol) =>

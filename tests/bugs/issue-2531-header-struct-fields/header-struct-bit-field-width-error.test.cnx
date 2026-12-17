@@ -21,9 +21,31 @@ void writeEach() {
     // packs.cnx's flags hold 12 bits and its kind 3
     sharedPack.flags <- 5000;
     sharedPack.kind <- 100;
-    sharedPack <- { kind: 100 };
+    sharedPack <- {
+        kind: 100,
+        level: 0,
+        named: 0,
+        inner: { low: 0 },
+        flags: 0,
+        mode: 0,
+        bytes: [0*],
+        samples: [0*],
+        reader: readNothing,
+        check: checkNothing
+    };
     // NEGATIVE CONTROL -- what packs.cnx's fields hold fits
     sharedPack.flags <- 4000;
     sharedPack.kind <- 7;
-    sharedPack <- { flags: 4000, kind: 7 };
+    sharedPack <- {
+        flags: 4000,
+        kind: 7,
+        level: 0,
+        named: 0,
+        inner: { low: 0 },
+        mode: 0,
+        bytes: [0*],
+        samples: [0*],
+        reader: readNothing,
+        check: checkNothing
+    };
 }

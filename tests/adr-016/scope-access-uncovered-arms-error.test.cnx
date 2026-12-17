@@ -22,7 +22,7 @@ scope Vault {
     // NEGATIVE CONTROLS -- the scope's own type through `this.`, and the
     // register through `global.` where a local shadows it.
     public void okThisType() {
-        this.Shape s;
+        mut this.Shape s;
         s.w <- 1;
     }
     public void okGlobalRegister() {
@@ -32,7 +32,7 @@ scope Vault {
 
     // ASSERTION -- E0435 in a TYPE position.
     public void ownType() {
-        Vault.Shape s;
+        mut Vault.Shape s;
         s.w <- 2;
     }
 

@@ -13,13 +13,13 @@
 #include "crates-interface.h"
 
 /* Scope: CrateBox */
-Crate CrateBox__crate = {};
+Crate CrateBox__crate = { .level = 0U, .bytes = {0U, 0U} };
 
-Crate sharedCrate = {};
+Crate sharedCrate = { .level = 0U, .bytes = {0U, 0U} };
 
-CrateRecord crateRecord = {};
+CrateRecord crateRecord = { .crate = { .level = 0U, .bytes = {0U, 0U} } };
 
 Crate giveCrate(void) {
-    const Crate crate = { .level = 203U };
+    const Crate crate = { .level = 203U, .bytes = {0U, 0U} };
     return crate;
 }

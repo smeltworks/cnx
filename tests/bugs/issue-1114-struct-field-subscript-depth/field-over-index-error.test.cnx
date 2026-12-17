@@ -16,8 +16,8 @@ struct Packet {
     Inner inner;
 }
 
-mut Packet p;
-mut Packet[2] packets;
+mut Packet p <- { header: 0, bytes: [0*], inner: { header: 0 } };
+mut Packet[2] packets <- [{ header: 0, bytes: [0*], inner: { header: 0 } }*];
 
 void writes() {
     p.header[4][3] <- 5;

@@ -42,7 +42,7 @@
 const uint8_t SIZE = 6U;
 
 int main(void) {
-    Buffer b = {0};
+    Buffer b = { .plain = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .hex = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .binary = {0U, 0U, 0U, 0U}, .constRef = {0U, 0U, 0U, 0U, 0U, 0U}, .addLiteral = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .addConst = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .byteLengthDim = {0U, 0U, 0U, 0U} };
     b.plain[7] = 1U;
     b.hex[15] = 2U;
     b.binary[3] = 3U;

@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 015
+// core/shadow.cpp declares a local object named press, so its press() calls
+// that object, not this program's press(): it defines nothing for hold().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 pressed;
+
+void press() {
+    pressed <- 0;
+}
+
+void hold() {
+    pressed +<- 1; // ERROR E0381
+}

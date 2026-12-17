@@ -1,0 +1,2 @@
+21:27 error[E0381]: 'on_tick', handed over here, reads 'this.label' before it is defined
+       help: 'create' starts with only what initializers define: nothing else in the program calls it or hands it over. No compile database was found: cnx reads compile_commands.json at the project root, or the one cnx.config.json names, as in "compileCommands": "build/compile_commands.json" (ADR-010). 'on_tick' reads 'this.label' at callback-handover-error.test.cnx:14:20, and may run from this line on; define it before this line, or give it an initializer where it is declared

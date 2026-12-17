@@ -1,0 +1,54 @@
+// test-cpp-only
+// test-execution
+// A value already a pointer goes by its address only to a parameter one
+// pointer deeper of its own type. Forwarded to an overload set whose first
+// overload takes `int**`, a callback took `&`, and C++ called the `void*`
+// overload; a C++ header's `typedef struct Device Device;` read `Device` as
+// `int`, so a handle reached neither its overload nor `struct Device **`.
+// A C++ typedef is followed as a C one is: `HandlerAlias **` and
+// `struct sensor_tag **` take the address of a `Handler` and a `Sensor`, and
+// `typedef struct gauge_tag { ... } Gauge;` names `gauge_tag`, not `int`.
+#include "function-type-overloads.hpp"
+
+i32 relay(Handler callback) {
+    return global.choose(callback);
+}
+
+// A callback out-parameter takes the parameter's address. No value of a
+// function type can be its argument, so it is compiled and not called
+i32 keep(mut Handler callback) {
+    return global.store(callback);
+}
+
+i32 keepAlias(mut Handler callback) {
+    return global.store_alias(callback);
+}
+
+void noop(i32 value) {}
+
+u32 main() {
+    i32 chosen <- relay(noop);
+    if (chosen != 2) {
+        return 1;
+    }
+    mut Device device <- global.device_open();
+    i32 picked <- global.pick(device);
+    if (picked != 2) {
+        return 3;
+    }
+    i32 reopened <- global.reopen(device);
+    if (reopened != 4) {
+        return 4;
+    }
+    mut Sensor sensor <- global.sensor_open();
+    i32 sensorReopened <- global.sensor_reopen(sensor);
+    if (sensorReopened != 6) {
+        return 5;
+    }
+    mut Gauge gauge <- global.gauge_open();
+    i32 gaugeReopened <- global.gauge_reopen(gauge);
+    if (gaugeReopened != 7) {
+        return 6;
+    }
+    return 0;
+}

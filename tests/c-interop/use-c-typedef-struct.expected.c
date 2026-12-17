@@ -25,6 +25,7 @@ int main(void) {
     r.id = 12345U;
     r.flags = 0xFFU;
     r.status = 1U;
+    r.reserved = 0U;
     if (r.id != 12345) {
         return 3U;
     }

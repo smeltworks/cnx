@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 071
+// A pointer to a handle is written through its last level: `Device **` stores
+// a handle where the caller's is, so a read-only one is E0900, and
+// `Device *const *` stores none, so a read-only one reaches it. The `const`
+// between the stars was lost, and `device_peek` read as writing.
+#include "c-handle-const-slot.h"
+
+void run() {
+    Device readOnly <- global.device_open();
+    global.device_reopen(readOnly);
+    // NEGATIVE CONTROL: the `const` handle is not written
+    Device kept <- global.device_open();
+    global.device_peek(kept);
+}

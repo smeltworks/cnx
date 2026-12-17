@@ -1,0 +1,14 @@
+17:0 error[E0966]: read-only 'globalPair' has no initializer, so its fields 'a' and 'b' of 'Pair' are never written
+       help: Give every field a value where 'globalPair' is declared, or declare it `mut` and write each field before it is used (ADR-015).
+19:0 error[E0966]: read-only 'globalPoint' has no initializer, so its fields 'x' and 'y' of 'HeaderPoint' are never written
+       help: Give every field a value where 'globalPoint' is declared, or declare it `mut` and write each field before it is used (ADR-015).
+20:0 error[E0966]: read-only 'globalValue' has no initializer, so 'HeaderValue', a union, is never given a value
+       help: Give one member a value where 'globalValue' is declared, or declare it `mut` and write a member before it is used (ADR-015).
+24:4 error[E0966]: read-only 'member' has no initializer, so its fields 'a' and 'b' of 'Pair' are never written
+       help: Give every field a value where 'member' is declared, or declare it `mut` and write each field before it is used (ADR-015).
+28:13 error[E0966]: read-only 'local' has no initializer, so its fields 'a' and 'b' of 'Pair' are never written
+       help: Give every field a value where 'local' is declared, or declare it `mut` and write each field before it is used (ADR-015).
+37:9 error[E0966]: read-only 'local' has no initializer, so its fields 'a' and 'b' of 'Pair' are never written
+       help: Give every field a value where 'local' is declared, or declare it `mut` and write each field before it is used (ADR-015).
+39:14 error[E0966]: read-only 'step' has no initializer, so its fields 'a' and 'b' of 'Pair' are never written
+       help: Give every field a value where 'step' is declared, or declare it `mut` and write each field before it is used (ADR-015).

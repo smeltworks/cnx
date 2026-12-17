@@ -8,13 +8,13 @@ struct CrateRecord {
 }
 
 scope CrateBox {
-    public mut Crate crate;
+    public mut Crate crate <- { level: 0, bytes: [0, 0] };
 }
 
-mut Crate sharedCrate;
-mut CrateRecord crateRecord;
+mut Crate sharedCrate <- { level: 0, bytes: [0, 0] };
+mut CrateRecord crateRecord <- { crate: { level: 0, bytes: [0, 0] } };
 
 Crate giveCrate() {
-    Crate crate <- { level: 203 };
+    Crate crate <- { level: 203, bytes: [0, 0] };
     return crate;
 }

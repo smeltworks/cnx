@@ -63,6 +63,7 @@ u32 main() {
         return 8;
     }
 
+    gp.bits <- 0;
     gp.name <- "hello";
     gp.name[0, 2] <- 0x4241;
     gp.name[2] <- 67;

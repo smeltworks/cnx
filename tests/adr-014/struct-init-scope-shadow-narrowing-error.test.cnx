@@ -1,0 +1,25 @@
+// test-error
+// test-adr: 014
+// A struct initializer's field takes the type the struct it builds declares:
+// `global.shared <- { x: 300 }` writes the global `Point`'s `u8 x`, not the
+// `u32 x` of the scope's own `Point`, and was emitted `.x = 300U` at exit 0.
+// The scope's own struct and a value that fits are the controls.
+
+struct Point {
+    u8 x;
+}
+
+mut Point shared;
+
+scope S {
+    struct Point {
+        u32 x;
+    }
+
+    public void store() {
+        global.shared <- { x: 300 };
+        global.shared <- { x: 200 };
+        Point own <- { x: 70000 };
+        global.shared.x <- own.x[0, 8];
+    }
+}

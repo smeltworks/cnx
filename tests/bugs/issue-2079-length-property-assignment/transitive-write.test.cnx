@@ -1,7 +1,7 @@
 // test-error
 // test-adr: 058
 // ADR-058: writing through a length property of a struct declared two include
-// hops away is E0960 -- matrix cells: imported transitive (2+ hops), from a
+// hops away is E0977 -- matrix cells: imported transitive (2+ hops), from a
 // top-level function and a scope method; the `for` update covers the
 // compound form. CONTROL: reads stay silent.
 

@@ -11,15 +11,15 @@ struct Pick {
     u8 idx;
 }
 
-mut u8[16] ring;
+mut u8[16] ring <- [0*];
 mut u8 head <- 0;
 mut Pick first;
-Pick second;
+Pick second <- { idx: 0 };
 mut bool flag <- true;
 mut u8 i <- 1;
 mut u8 j <- 2;
-mut u8[4] table;
-mut u8[4] lookup;
+mut u8[4] table <- [0*];
+mut u8[4] lookup <- [0*];
 
 u32 main() {
     // A masked ring-buffer index: a bit range of a sum

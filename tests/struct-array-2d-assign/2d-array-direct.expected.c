@@ -28,7 +28,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: 2D struct array direct access (no scope/global prefix)
 // Coverage: Basic 2D array indexing, row/column patterns
-Cell grid[3][4] = {0};
+Cell grid[3][4] = {{{ .row = 0U, .col = 0U, .data = 0U }, { .row = 0U, .col = 0U, .data = 0U }, { .row = 0U, .col = 0U, .data = 0U }, { .row = 0U, .col = 0U, .data = 0U }}, {{ .row = 0U, .col = 0U, .data = 0U }, { .row = 0U, .col = 0U, .data = 0U }, { .row = 0U, .col = 0U, .data = 0U }, { .row = 0U, .col = 0U, .data = 0U }}, {{ .row = 0U, .col = 0U, .data = 0U }, { .row = 0U, .col = 0U, .data = 0U }, { .row = 0U, .col = 0U, .data = 0U }, { .row = 0U, .col = 0U, .data = 0U }}};
 
 int main(void) {
     uint32_t r = 0U;

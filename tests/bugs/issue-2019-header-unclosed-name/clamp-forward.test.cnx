@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 
-u8 before;
+u8 before <- 0;
 
 void tick() {
     before +<- 200; // control

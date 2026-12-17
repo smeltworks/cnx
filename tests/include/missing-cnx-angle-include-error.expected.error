@@ -1,0 +1,2 @@
+15:0 error[E0506]: Included cnx file not found: no-such-file.cnx
+       help: An angle include is searched along the run's include path: this file's directory, the directories the invocation adds with --include, and the project's own (ADR-010); check the spelling, or add the directory that holds it.

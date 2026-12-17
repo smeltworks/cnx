@@ -797,7 +797,8 @@ void main(i16 kelvin, u8 reading) {
 
 **A bounded place is defined by an initializer or by a write.** A place with an initializer starts
 at it and can be read at once. A place without one has its storage start at `low` when its bounds
-exclude 0, and at 0 otherwise. It must be written before it is read, whatever its bounds, in a
+exclude 0, and at 0 otherwise; an array of such places starts each element at `low`, so it is sized
+by a value cnx can read (E0359). It must be written before it is read, whatever its bounds, in a
 local, a global and a scope variable alike: the zero [ADR-015](adr-015-null-state.md) gives a global
 or scope variable does not define a bounded one. A read before a write is E0381, and its help
 suggests an initializer. The check is conservative: a read is accepted only where cnx can show that
@@ -825,11 +826,13 @@ uint8_t channel = 0U;
 uint8_t ring = 12U;
 ```
 
-**A struct initializer that leaves out a bounded field** leaves that field undefined. Its storage
-holds `low` when its bounds exclude 0, and 0 otherwise, which the C initializer writes. A field
-without bounds that is left out reads 0. Reading a whole aggregate reads every part, so copying a
-struct or a bitmap, passing it by value, or arithmetic on a whole bitmap, while a bounded part is
-undefined is E0381 too:
+**A struct is given every field's value, or none**
+([ADR-015](adr-015-null-state.md#structs)): a struct initializer that leaves out a field, a
+bounded one included, is E0965, so C's zero never stands in for a bounded field's value. A `mut`
+struct declared with no initializer holds `low` in each bounded field whose bounds exclude 0, and
+0 in every other, which the C initializer writes, until each field is written. Any use of it
+before then is E0381. Reading a whole aggregate reads every part, so copying a bitmap, passing it
+by value, or arithmetic on it while a bounded part is undefined is E0381 too:
 
 ```cnx
 struct Slot {
@@ -838,15 +841,18 @@ struct Slot {
 }
 void keep(Slot s) {}
 void use() {
-    Slot slot <- { tag: 3 };
-    u8 t <- slot.tag; // OK: 3
-    u8 w <- slot.width; // ERROR E0381: width is not written first
+    Slot short <- { tag: 3 }; // ERROR E0965: struct initializer for 'Slot' leaves out 'width'
+    mut Slot slot;
+    slot.tag <- 3;
+    u8 w <- slot.width; // ERROR E0381: use of 'slot.width' before 'slot' is fully defined
     keep(slot); // ERROR E0381: passing slot reads width
+    slot.width <- 2;
+    keep(slot); // OK: every field is written
 }
 ```
 
 ```c
-const Slot slot = {.width = 1U, .tag = 3U}; /* width holds low, not C's 0 */
+Slot slot = {.width = 1U}; /* width holds low, not C's 0 */
 ```
 
 **A run-time value is narrowed when it is stored.** `clamp(low, high)` gives the bound nearest to
@@ -1368,21 +1374,21 @@ E0912 is about how a literal is spelled, so it fires wherever a literal can be w
 
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |
-| global variable    | same file               | warn     |
-| top-level function | same file               | warn     |
-| scope member       | same file               | warn     |
-| scope method       | same file               | warn     |
-| for header         | same file               | warn     |
-| global variable    | imported direct         | warn     |
-| top-level function | imported direct         | warn     |
-| scope member       | imported direct         | warn     |
-| scope method       | imported direct         | warn     |
-| for header         | imported direct         | warn     |
-| global variable    | imported transitive     | warn     |
-| top-level function | imported transitive     | warn     |
-| scope member       | imported transitive     | warn     |
-| scope method       | imported transitive     | warn     |
-| for header         | imported transitive     | warn     |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
 | global variable    | exercised from one away | warn     |
 | top-level function | exercised from one away | warn     |
 | scope member       | exercised from one away | warn     |
@@ -1394,7 +1400,7 @@ E0912 is about how a literal is spelled, so it fires wherever a literal can be w
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: a bounded place can be read in every context, and from a declaration in an included file. `cnx@0.4.1` does not implement the rule, so no fixture occupies a cell.
+warn: the rule can fire inside an included file that another file includes, on a bounded place that file reads before writing; no fixture occupies those cells.
 
 `bounded-constant` is E0868 for a literal or folded value stored into a bounded place outside its bounds.
 

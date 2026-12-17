@@ -32,6 +32,7 @@ describe("CppNamespaceUtils", () => {
   function makeCppClass(name: string, sourceFile: string): TCppSymbol {
     return {
       kind: "class",
+      hasAggregateShape: false,
       name,
       unqualifiedName: name,
       sourceFile,

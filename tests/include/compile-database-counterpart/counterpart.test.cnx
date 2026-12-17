@@ -1,0 +1,10 @@
+// test-transpile-only
+// test-adr: 010
+// This project's compile_commands.json builds main.c with cc and task.cpp
+// with c++, its C++ counterpart, passing only options cnx knows to be safe
+// to run. cnx may run every entry, so the run goes on (no E0974).
+#pragma target host
+
+i32 main() {
+    return 0;
+}

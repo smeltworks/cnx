@@ -8,6 +8,7 @@
  * - TCppSymbol: C++ header symbols (string types)
  */
 
+import AnonymousStructName from "../../utils/AnonymousStructName";
 import type IUnreadBitWidth from "../../types/IUnreadBitWidth";
 import DeclarationSite from "../../utils/DeclarationSite";
 import OpaqueTypeResolution from "../../utils/OpaqueTypeResolution";
@@ -28,11 +29,22 @@ import IStructSymbol from "../../types/symbols/IStructSymbol";
 import TypeResolver from "../../utils/TypeResolver";
 import type ITargetDescription from "../../types/ITargetDescription";
 import invariant from "../../utils/invariant";
+import Linkage from "../../utils/Linkage";
 import CppNamespaceUtils from "../../utils/CppNamespaceUtils";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
+import type TMemberMacro from "../../types/TMemberMacro";
+import type IMemberMacros from "../../types/IMemberMacros";
 
 // Enable immer support for Map and Set (must be called once at module scope)
 enableMapSet();
+
+/** The run-wide table's macros: it reads no file, so none */
+const NO_MEMBER_MACROS: IMemberMacros = {
+  effects: new Map(),
+  expandedIn: new Map(),
+};
+const RESHAPES: TMemberMacro = { effect: "reshapes" };
+const HIDES: TMemberMacro = { effect: "hides" };
 
 const STRUCT_LAYOUTS: ReadonlySet<string> = new Set<TStructLayout>([
   "union",
@@ -50,6 +62,7 @@ function createInitialStructState(): IStructSymbolState {
     structTagsWithBodies: new Set(),
     pointerTypedefs: new Set(),
     structLayoutsByFile: new Map(),
+    structsWithUnlistedMembersByFile: new Map(),
   };
 }
 
@@ -156,6 +169,18 @@ class SymbolTable implements IResolvedSymbols {
   private structState: IStructSymbolState = createInitialStructState();
 
   /**
+   * Devin, #2746: each header's own struct facts, as `declaring` recorded
+   * them while it was declared, which its cache record holds. `structState`
+   * merges every header's; a record that held all of it replayed other
+   * headers' facts into a warm build, the stale ones of a header edited
+   * since included.
+   */
+  private readonly structStateByHeader = new Map<string, IStructSymbolState>();
+
+  /** The header `declaring` is declaring, or null outside one */
+  private declaringHeader: string | null = null;
+
+  /**
    * Issue #208: Track enum backing type bit widths
    * C++14 typed enums: enum Name : uint8_t { ... } have explicit bit widths
    */
@@ -167,6 +192,12 @@ class SymbolTable implements IResolvedSymbols {
    * first; null on the run-wide table, which prefers none.
    */
   private visibleHeaders: ReadonlySet<string> | null = null;
+  /**
+   * Devin, #2746: the macros the reading file's compile ends with, as they
+   * bear on a struct's members; none for the run-wide table, which reads no
+   * file
+   */
+  private memberMacros: IMemberMacros = NO_MEMBER_MACROS;
 
   /** #2514: the headers two `.cnx` files' compiles read differently */
   private disputedHeaders: ReadonlySet<string> = new Set();
@@ -459,8 +490,10 @@ class SymbolTable implements IResolvedSymbols {
   /**
    * Register C struct fields in structFields map for cross-file type resolution.
    * Issue #981: Required for macro-sized array field detection on local struct variables.
+   * A struct a header nests with no name is registered here too, under the
+   * text its member's type names it by, which no symbol carries (ADR-015).
    */
-  private registerCStructFields(
+  registerCStructFields(
     structName: string,
     fields: ReadonlyMap<
       string,
@@ -516,10 +549,14 @@ class SymbolTable implements IResolvedSymbols {
    * one header declares resolves to the declaration a header in `headers`
    * makes. The view shares this table's indexes and never writes them.
    */
-  seenFrom(headers: ReadonlySet<string>): IResolvedSymbols {
+  seenFrom(
+    headers: ReadonlySet<string>,
+    memberMacros: IMemberMacros = NO_MEMBER_MACROS,
+  ): IResolvedSymbols {
     // A live view: it reads this table's fields through the prototype chain
     const view: SymbolTable = Object.create(this);
     view.visibleHeaders = headers;
+    view.memberMacros = memberMacros;
     return view;
   }
 
@@ -965,7 +1002,7 @@ class SymbolTable implements IResolvedSymbols {
     const seen = new Set<string>();
 
     for (const symbol of symbols) {
-      if (!SymbolTable.hasExternalLinkage(symbol)) {
+      if (!Linkage.isExternal(symbol)) {
         continue;
       }
 
@@ -986,22 +1023,6 @@ class SymbolTable implements IResolvedSymbols {
     }
 
     return byPrefix;
-  }
-
-  /**
-   * True when the symbol is a cnx declaration emitted with external linkage.
-   *
-   * Only variables and functions have linkage in C; a typedef or an enumeration
-   * constant names nothing the linker resolves.
-   */
-  private static hasExternalLinkage(symbol: TAnySymbol): boolean {
-    if (symbol.sourceLanguage !== ESourceLanguage.Cnx) {
-      return false;
-    }
-    if (symbol.kind !== "variable" && symbol.kind !== "function") {
-      return false;
-    }
-    return symbol.visibility === "public";
   }
 
   /**
@@ -1058,6 +1079,7 @@ class SymbolTable implements IResolvedSymbols {
    * @param arrayDimensions Optional array dimensions - numbers for resolved, strings for macros
    * @param bitWidth A bit-field's declared width (#1975 review)
    * @param sourceFile The file that declares the struct (#2474)
+   * @param hasDefaultValue A C++ default member initializer (ADR-015)
    */
   addStructField(
     structName: string,
@@ -1066,6 +1088,7 @@ class SymbolTable implements IResolvedSymbols {
     arrayDimensions: readonly (number | string)[] | undefined,
     bitWidth: number | string | undefined,
     sourceFile: string,
+    hasDefaultValue = false,
   ): void {
     let fields = this.structFields.get(structName);
     if (!fields) {
@@ -1078,6 +1101,7 @@ class SymbolTable implements IResolvedSymbols {
       type: fieldType,
       arrayDimensions: arrayDimensions ? [...arrayDimensions] : undefined,
       ...(bitWidth !== undefined && { bitWidth }),
+      ...(hasDefaultValue && { hasDefaultValue }),
     };
     fields.set(fieldName, info);
     this.fieldsDeclaredIn(structName, sourceFile).set(fieldName, info);
@@ -1269,11 +1293,59 @@ class SymbolTable implements IResolvedSymbols {
   getStructFields(
     structName: string,
   ): Map<string, IStructFieldInfo> | undefined {
+    const fields = this.headerStructFields(structName);
+    if (fields === undefined) return undefined;
+    const header = this.getStructHeader(structName);
+    const renamed = (name: string): string | null => {
+      const macro = this.memberMacro(header, name);
+      return macro?.effect === "renames" ? macro.name : null;
+    };
+    // Devin, #2746: a member a macro in force at it renames, `int32_t
+    // NAMED_VALUE;` under `#define NAMED_VALUE value`, is the member `value`,
+    // which a program writes, reads and lists
+    if (![...fields.keys()].some((name) => renamed(name) !== null)) {
+      return fields;
+    }
+    return new Map(
+      [...fields].map(([name, info]) => [renamed(name) ?? name, info]),
+    );
+  }
+
+  /** `structName`'s fields as the header a table reads writes their names */
+  private headerStructFields(
+    structName: string,
+  ): Map<string, IStructFieldInfo> | undefined {
     const header = this.viewedStructHeader(structName);
     if (header === null) return undefined;
     return header === undefined
       ? this.structFields.get(structName)
       : this.structFieldsByFile.get(structName)?.get(header);
+  }
+
+  /**
+   * What a macro the reading file's compile ends with did to `member` of a
+   * struct `header` declares (Devin, #2746). Expanded at every use the header
+   * writes of the name, it was in force at the member and does what its body
+   * does. Expanded at none, it came after the member, which is declared as
+   * written and hidden by it. Expanded at some, or in a header the compile
+   * did not read, cnx cannot say what the compiler declared: it reshapes.
+   * One whose expansion can hold its own name is not told by the count:
+   * its effect stays unknown.
+   */
+  private memberMacro(
+    header: string | null,
+    member: string,
+  ): TMemberMacro | null {
+    const effect = this.memberMacros.effects.get(member);
+    if (effect === undefined || effect.effect === "unknown") {
+      return effect ?? null;
+    }
+    const expanded =
+      header === null ? undefined : this.memberMacros.expandedIn.get(header);
+    if (expanded === undefined) return RESHAPES;
+    const use = expanded.get(member);
+    if (use === undefined) return HIDES;
+    return use === "everywhere" ? effect : RESHAPES;
   }
 
   /**
@@ -1349,14 +1421,19 @@ class SymbolTable implements IResolvedSymbols {
   }
 
   /**
-   * Get struct names defined in a specific source file
+   * The structs a source file defines: each symbol it declares that has
+   * fields, and (#2602) each struct or union with no name whose members it
+   * declares, which is no symbol and is named by the text spelling it
    * @param file Source file path
-   * @returns Array of struct names defined in that file
    */
   getStructNamesByFile(file: string): string[] {
-    const fileSymbols = this.getSymbolsByFile(file);
-    const symbolNames = fileSymbols.map((s) => s.name);
-    return symbolNames.filter((name) => this.structFields.has(name));
+    const named = this.getSymbolsByFile(file)
+      .map((symbol) => symbol.name)
+      .filter((name) => this.structFields.has(name));
+    const unnamed = [...this.structFieldsByFile].flatMap(([name, byFile]) =>
+      byFile.has(file) && AnonymousStructName.is(name) ? [name] : [],
+    );
+    return [...named, ...unnamed];
   }
 
   // ========================================================================
@@ -1403,7 +1480,9 @@ class SymbolTable implements IResolvedSymbols {
   // ========================================================================
 
   /**
-   * Issue #1225: capture the whole struct state for the cache.
+   * Issue #1225: capture `header`'s struct state for its cache record: the
+   * facts it recorded while it was declared (`declaring`), and no other
+   * header's (Devin, #2746).
    *
    * The return type is derived from `IStructSymbolState`, so a field added
    * there makes this method fail to compile until it is written here. That
@@ -1411,17 +1490,35 @@ class SymbolTable implements IResolvedSymbols {
    * `pointerTypedefs` when #1164 added it — a warm-cache build then emitted a
    * header that contradicted the real typedef.
    */
-  serializeStructState(): TJsonSafe<Required<IStructSymbolState>> {
+  serializeStructState(
+    header: string,
+  ): TJsonSafe<Required<IStructSymbolState>> {
+    return SymbolTable.serialize(
+      this.structStateByHeader.get(header) ?? createInitialStructState(),
+    );
+  }
+
+  /** `state` as JSON can hold it */
+  private static serialize(
+    state: IStructSymbolState,
+  ): TJsonSafe<Required<IStructSymbolState>> {
     return {
-      opaqueTypes: Array.from(this.structState.opaqueTypes),
-      typedefToTag: Array.from(this.structState.typedefToTag),
-      structTagsWithBodies: Array.from(this.structState.structTagsWithBodies),
-      pointerTypedefs: Array.from(this.structState.pointerTypedefs),
+      opaqueTypes: Array.from(state.opaqueTypes),
+      typedefToTag: Array.from(state.typedefToTag),
+      structTagsWithBodies: Array.from(state.structTagsWithBodies),
+      pointerTypedefs: Array.from(state.pointerTypedefs),
       structLayoutsByFile: Array.from(
-        this.structState.structLayoutsByFile,
+        state.structLayoutsByFile,
         ([structName, byFile]): [string, Array<[string, TStructLayout]>] => [
           structName,
           Array.from(byFile),
+        ],
+      ),
+      structsWithUnlistedMembersByFile: Array.from(
+        state.structsWithUnlistedMembersByFile,
+        ([structName, headers]): [string, string[]] => [
+          structName,
+          Array.from(headers),
         ],
       ),
     };
@@ -1436,7 +1533,7 @@ class SymbolTable implements IResolvedSymbols {
    * that invalidates entries written under an older shape.
    */
   static structStateKeys(): string[] {
-    return Object.keys(new SymbolTable().serializeStructState());
+    return Object.keys(SymbolTable.serialize(createInitialStructState()));
   }
 
   /**
@@ -1463,6 +1560,14 @@ class SymbolTable implements IResolvedSymbols {
           ],
         ),
       ),
+      structsWithUnlistedMembersByFile: new Map(
+        state.structsWithUnlistedMembersByFile.map(
+          ([structName, headers]): [string, Set<string>] => [
+            structName,
+            new Set(headers),
+          ],
+        ),
+      ),
     };
 
     this.structState = produce(this.structState, (draft) => {
@@ -1475,6 +1580,34 @@ class SymbolTable implements IResolvedSymbols {
     entry: readonly [string, string],
   ): entry is [string, TStructLayout] {
     return STRUCT_LAYOUTS.has(entry[1]);
+  }
+
+  /**
+   * Run `declare` as the declaration of `header`: each struct fact recorded
+   * meanwhile is that header's own, which `serializeStructState` gives its
+   * cache record (Devin, #2746)
+   */
+  declaring<T>(header: string, declare: () => T): T {
+    const outer = this.declaringHeader;
+    this.declaringHeader = header;
+    try {
+      return declare();
+    } finally {
+      this.declaringHeader = outer;
+    }
+  }
+
+  /**
+   * The one way a struct fact is recorded: into the table's state, and the
+   * state of the header `declaring` is declaring, when there is one
+   */
+  private recordStructFact(record: (draft: IStructSymbolState) => void): void {
+    this.structState = produce(this.structState, record);
+    const header = this.declaringHeader;
+    if (header === null) return;
+    const own =
+      this.structStateByHeader.get(header) ?? createInitialStructState();
+    this.structStateByHeader.set(header, produce(own, record));
   }
 
   /**
@@ -1527,6 +1660,8 @@ class SymbolTable implements IResolvedSymbols {
       const held = into.get(entryKey);
       if (held instanceof Map && entryValue instanceof Map) {
         SymbolTable.mergeMap(held, entryValue);
+      } else if (held instanceof Set && entryValue instanceof Set) {
+        for (const member of entryValue) held.add(member);
       } else {
         into.set(entryKey, entryValue);
       }
@@ -1538,7 +1673,7 @@ class SymbolTable implements IResolvedSymbols {
    * @param typeName Typedef name (e.g., "widget_t")
    */
   markOpaqueType(typeName: string): void {
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       draft.opaqueTypes.add(typeName);
     });
   }
@@ -1572,7 +1707,7 @@ class SymbolTable implements IResolvedSymbols {
    * Issue #957/#1164: record a typedef of a pointer to a struct.
    */
   markPointerTypedef(typeName: string): void {
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       draft.pointerTypedefs.add(typeName);
     });
   }
@@ -1638,7 +1773,7 @@ class SymbolTable implements IResolvedSymbols {
    * @param typedefName The typedef alias name (e.g., "foo_t")
    */
   registerStructTagAlias(structTag: string, typedefName: string): void {
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       draft.typedefToTag.set(typedefName, structTag);
     });
   }
@@ -1649,7 +1784,7 @@ class SymbolTable implements IResolvedSymbols {
    * @param structTag The struct tag name (e.g., "_widget_t")
    */
   markStructTagHasBody(structTag: string): void {
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       draft.structTagsWithBodies.add(structTag);
     });
   }
@@ -1664,7 +1799,7 @@ class SymbolTable implements IResolvedSymbols {
    */
   clearStructTagHasBody(structTag: string): void {
     if (!this.structState.structTagsWithBodies.has(structTag)) return;
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       draft.structTagsWithBodies.delete(structTag);
     });
   }
@@ -1675,7 +1810,7 @@ class SymbolTable implements IResolvedSymbols {
     layout: TStructLayout,
     sourceFile: string,
   ): void {
-    this.structState = produce(this.structState, (draft) => {
+    this.recordStructFact((draft) => {
       const byFile = draft.structLayoutsByFile.get(structName);
       if (byFile === undefined) {
         draft.structLayoutsByFile.set(
@@ -1699,12 +1834,123 @@ class SymbolTable implements IResolvedSymbols {
    * struct's "sums" would make two fields long where it declares one.
    */
   getStructLayout(structName: string): TStructLayout | null {
+    const recorded = this.recordedStructLayout(structName);
+    if (recorded !== null) return recorded;
+    const doubt = this.membersInDoubt(structName);
+    if (doubt === "disputed") return doubt;
+    return doubt === "reshapes" ? "unrecorded-member" : null;
+  }
+
+  /** The layout the header whose fields a table reads recorded, or null */
+  private recordedStructLayout(structName: string): TStructLayout | null {
     const header = this.viewedStructHeader(structName);
     if (header === null) return null;
     const byFile = this.structState.structLayoutsByFile.get(structName);
     if (byFile === undefined) return null;
     if (header !== undefined) return byFile.get(header) ?? null;
     return [...byFile.values()][0] ?? null;
+  }
+
+  /**
+   * Why the fields a table reads of `structName` may not be the members the
+   * compiler declares, where the header that declares them does not say so
+   * itself: the header is one the .cnx files that include it read
+   * differently (#2514), so its fields are one file's reading of it; or a
+   * field is named by a macro the reading file's compiler ends with
+   * (`memberMacro`, Devin, #2746) that reshapes it, or whose effect on it is
+   * unknown. A macro that renames a member leaves no doubt: the member is
+   * read under the name it expands to (`getStructFields`); nor does one
+   * that hides it, which is declared as written, and which a program cannot
+   * name, since the generated C names what the macro expands to (E0963).
+   * Null where none holds. Decided here, as each file reads the table,
+   * because none is a fact of the header alone.
+   */
+  private membersInDoubt(structName: string): "disputed" | "reshapes" | null {
+    const viewed = this.viewedStructHeader(structName);
+    const read =
+      typeof viewed === "string"
+        ? [viewed]
+        : [...(this.structFieldsByFile.get(structName)?.keys() ?? [])];
+    if (read.some((header) => this.disputedHeaders.has(header))) {
+      return "disputed";
+    }
+    const header = this.getStructHeader(structName);
+    const fields = this.headerStructFields(structName)?.keys() ?? [];
+    for (const field of fields) {
+      const macro = this.memberMacro(header, field)?.effect;
+      if (macro === "reshapes" || macro === "unknown") return "reshapes";
+    }
+    return null;
+  }
+
+  /** Record that `sourceFile` declares `structName` with a member its fields do not list */
+  markStructMembersUnlisted(structName: string, sourceFile: string): void {
+    this.recordStructFact((draft) => {
+      const headers = draft.structsWithUnlistedMembersByFile.get(structName);
+      if (headers === undefined) {
+        draft.structsWithUnlistedMembersByFile.set(
+          structName,
+          new Set([sourceFile]),
+        );
+      } else {
+        headers.add(sourceFile);
+      }
+    });
+  }
+
+  /**
+   * Whether `structName`'s fields are every member it declares, read from
+   * the header whose fields a view reads, as `getStructLayout` is (#2736).
+   * The run-wide table, and a view that reads no header naming it, merge
+   * every header's fields, so they list every member only when every
+   * header's declaration does.
+   */
+  structMembersListed(structName: string): boolean {
+    if (this.membersInDoubt(structName) !== null) return false;
+    const headers =
+      this.structState.structsWithUnlistedMembersByFile.get(structName);
+    if (headers === undefined) return true;
+    const header = this.viewedStructHeader(structName);
+    return typeof header === "string" ? !headers.has(header) : false;
+  }
+
+  /**
+   * The header whose fields a view reads for `structName` (`viewedStructHeader`).
+   * The run-wide table, and a view that reads no header naming it, take the
+   * first header that declares its fields. A struct a header nests with no
+   * name has fields and so a header, but no declaration. Null where no
+   * header declares its fields.
+   */
+  getStructHeader(structName: string): string | null {
+    const viewed = this.viewedStructHeader(structName);
+    const header =
+      viewed === undefined
+        ? this.structFieldsByFile.get(structName)?.keys().next().value
+        : viewed;
+    return header ?? null;
+  }
+
+  /**
+   * #2061: `structName`'s declaration in the header whose fields a view
+   * reads (`viewedStructHeader`), so a diagnostic about its fields names the
+   * declaration they came from. The run-wide table, and a view that reads no
+   * header naming it, take the first header that declares its fields, as
+   * they take its fields. Null where no header declares them.
+   */
+  getStructDeclaration(structName: string): TCSymbol | TCppSymbol | null {
+    const header = this.getStructHeader(structName);
+    if (header === null) return null;
+    const declared = [
+      ...(this.cSymbols.get(structName) ?? []),
+      ...(this.cppSymbols.get(structName) ?? []),
+    ];
+    return (
+      declared.find(
+        (symbol) =>
+          symbol.sourceFile === header &&
+          (symbol.kind === "struct" || symbol.kind === "class"),
+      ) ?? null
+    );
   }
 
   /** Issue #985: The struct tag a typedef aliases, if any (e.g. lv_obj_t -> _lv_obj_t). */

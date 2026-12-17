@@ -16,8 +16,8 @@
 // spelling -- this., the scope's name and global. -- as the same write to an
 // atomic global is (ADR-049 Q7). this.counter +<- 1 was a plain counter += 1U.
 /* Scope: S */
-static volatile uint32_t S__counter = 0;
-volatile uint32_t S__shared = 0;
+static volatile uint32_t S__counter = 0U;
+volatile uint32_t S__shared = 0U;
 
 void S__go(void) {
     {
@@ -44,7 +44,7 @@ void S__go(void) {
     }
 }
 
-volatile uint32_t counter = 0;
+volatile uint32_t counter = 0U;
 
 int main(void) {
     S__go();

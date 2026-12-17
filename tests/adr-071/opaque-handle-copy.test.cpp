@@ -8,7 +8,8 @@
 // test-execution
 // test-adr: 071
 // The control: `mut` sources copied through a ternary and an array literal
-// compile, with no E0899, since the copy may write their object.
+// compile, with no E0899, since the copy may write their object. The handle
+// comes from the C API, which defines it (ADR-015).
 #include "opaque-dev-write.h"
 
 #include <stdint.h>
@@ -25,7 +26,7 @@ uint8_t viaArray(Dev* d) {
 }
 
 int main(void) {
-    Dev* none = nullptr;
+    Dev* none = dev_open();
     const uint8_t one = pickOne(none, none, true);
     const uint8_t two = viaArray(none);
     if (one != 1) {

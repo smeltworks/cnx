@@ -34,6 +34,35 @@ describe("CallbackTypedefFormatter", () => {
       );
     });
 
+    it("writes a C function type as a const pointer to it, in C and C++ (ADR-071)", () => {
+      const readOnly = [
+        {
+          type: "Handler",
+          isStruct: false,
+          isFunctionType: true,
+          isConst: true,
+        },
+      ];
+      expect(
+        CallbackTypedefFormatter.formatParameterList(readOnly, false),
+      ).toBe("Handler *const");
+      expect(CallbackTypedefFormatter.formatParameterList(readOnly, true)).toBe(
+        "Handler *const",
+      );
+      // NEGATIVE CONTROL: a writable one is the pointer alone, never `const Handler`
+      const writable = [
+        {
+          type: "Handler",
+          isStruct: false,
+          isFunctionType: true,
+          isConst: false,
+        },
+      ];
+      expect(
+        CallbackTypedefFormatter.formatParameterList(writable, false),
+      ).toBe("Handler *");
+    });
+
     it("gives a struct pointer semantics in C (ADR-006)", () => {
       const params = [{ type: "Message", isStruct: true }];
       expect(CallbackTypedefFormatter.formatParameterList(params, false)).toBe(

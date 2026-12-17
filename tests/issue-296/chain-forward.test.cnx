@@ -5,7 +5,7 @@
 #include <chain-types-mid.cnx>
 
 scope Navigator {
-    mut Waypoint current;
+    mut Waypoint current <- { position: { x: 0, y: 0, z: 0 }, id: 0 };
     mut Waypoint destination;
 
     public void setDestination(Waypoint wp) {

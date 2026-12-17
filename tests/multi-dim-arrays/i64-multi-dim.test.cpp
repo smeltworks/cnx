@@ -43,7 +43,7 @@ static inline int64_t cnx_clamp_sub_i64(int64_t a, int64_t b) {
 // Typical use case: timestamps, large counters, high-precision measurements
 int64_t matrix2d[4][8] = {};
 
-int64_t cube3d[2][3][4] = {};
+int64_t cube3d[2][3][4] = {{{0}, {0}, {0}}, {{0}, {0}, {0}}};
 
 int main(void) {
     matrix2d[0][0] = -9000000000000000000;

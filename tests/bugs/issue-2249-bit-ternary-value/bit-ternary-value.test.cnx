@@ -14,8 +14,8 @@ bitmap8 F {
     E
 }
 
-mut F f;
-mut u8 w;
+mut F f <- 0;
+mut u8 w <- 0;
 
 void go(u8 a, u8 b) {
     f.A <- (a > b) ? (a != 0) : (b != 0);

@@ -90,10 +90,109 @@ describe("CHeaderLowering", () => {
       );
     });
 
+    // The grammar reads the name in only the first declarator: an unnamed
+    // bit-field after it is padding, and gave `a` its width
+    it("names only the first declarator by the misread name", () => {
+      const fields = struct(
+        `typedef struct { uint8_t a : 3, : 4; uint8_t c; } P;`,
+      ).fields;
+      expect(
+        fields.map((f) => [f.declarator.name, f.declarator.bitWidth]),
+      ).toEqual([
+        ["a", 3],
+        ["c", undefined],
+      ]);
+    });
+
+    // A named first declarator means no name was misread: `uint32_t` is a
+    // second type specifier, not the field's name
+    it("keeps both type names of a field with a named declarator", () => {
+      const field = struct(`typedef struct { __IO uint32_t CR; } R;`).fields[0];
+      expect([field.declarator.name, field.type]).toEqual([
+        "CR",
+        "__IO uint32_t",
+      ]);
+    });
+
     // NEGATIVE CONTROL: a lone typedef name is the field's type, not its name
     it("keeps a field's typedef name as its type", () => {
       const field = struct(`struct S { uint32_t a; };`).fields[0];
       expect([field.declarator.name, field.type]).toEqual(["a", "uint32_t"]);
+    });
+  });
+
+  describe("members its fields do not list", () => {
+    // A member the header's text shows without its name: the struct's
+    // fields are then not all of its members (E0963), and do not sum to its
+    // length
+    it.each([
+      ["a member with no name", "int kind; union { int i; float f; };"],
+      ["a macro written as a declaration", "HEADER_FIELDS; int value;"],
+      ["a macro beside a builtin type", "TRACE_FIELD int count;"],
+      ["a macro beside a typedef name", "TRACE_FIELD uint32_t count;"],
+    ])("marks %s", (_, body) => {
+      expect(struct(`typedef struct { ${body} } R;`).hasUnrecordedMember).toBe(
+        true,
+      );
+    });
+
+    it.each([
+      ["plain fields", "int a; unsigned int b; volatile long long c;"],
+      ["a bit-field the grammar reads as a second type", "uint32_t a : 3;"],
+      ["bit-fields in one declaration", "uint32_t a : 3, b : 4;"],
+      ["a bit-field before padding", "uint8_t a : 3, : 4;"],
+      ["an unnamed bit-field", "int a; int : 3;"],
+      ["a static assertion", 'int a; _Static_assert(1, "x");'],
+      [
+        "a named struct and enum member",
+        "struct { int x; } r; enum { ONE } k;",
+      ],
+      ["a qualified typedef name", "const uint32_t a;"],
+    ])("leaves %s recorded", (_, body) => {
+      expect(struct(`typedef struct { ${body} } R;`).hasUnrecordedMember).toBe(
+        false,
+      );
+    });
+  });
+
+  describe("a declaration's struct with no name (#2602)", () => {
+    function anonymous(source: string) {
+      const decl = declarations(source)[0];
+      if (decl.kind !== "declaration") {
+        throw new Error("expected a declaration");
+      }
+      return decl.anonymous;
+    }
+
+    it.each([
+      ["a variable", "extern struct { uint8_t a; } loose;"],
+      ["an array", "struct { uint8_t a; } rows[2];"],
+      ["a union", "union { uint8_t a; uint16_t w; } either;"],
+      [
+        "a typedef, which 1.3 leaves to its own path",
+        "typedef struct { int a; } N;",
+      ],
+    ])("names %s's type by its text, with its fields", (_, source) => {
+      const found = anonymous(source);
+      expect(found).not.toBeNull();
+      expect(found!.name).toMatch(/^(?:struct|union) \{ .* \}$/);
+      expect(found!.struct.fields[0].declarator.name).toBe("a");
+    });
+
+    it("spells the text a member's type of the same struct spells", () => {
+      const variable = anonymous("struct { uint8_t a; uint8_t b; } loose;");
+      const member = struct(
+        "typedef struct { struct { uint8_t a; uint8_t b; } m; } H;",
+      ).fields[0].type;
+      expect(variable!.name).toBe(member);
+    });
+
+    it.each([
+      ["a tagged struct with a body", "struct Tag { int a; } t;"],
+      ["a tagged struct with no body", "struct Tag t;"],
+      ["a scalar", "int x;"],
+    ])("leaves %s null", (_, source) => {
+      expect(anonymous(source)).toBeNull();
     });
   });
 
@@ -122,6 +221,25 @@ describe("CHeaderLowering", () => {
       });
     });
 
+    it.each([
+      ["one group", "typedef void ((*cb_t))(void *);", "void*"],
+      ["two groups", "typedef void (((*cb_t)))(void *);", "void*"],
+      ["a function type in a group", "typedef void (cb_t)(void *);", null],
+    ])(
+      "reads a pointer through parentheses that only group it: %s",
+      (_, source, parameters) => {
+        // Devin (#2746): `((*cb_t))` read as a function type was E0962
+        const decl = declarations(source)[0];
+        expect(
+          decl.kind === "declaration" && decl.declarators?.[0],
+        ).toMatchObject({
+          name: "cb_t",
+          isFunction: true,
+          functionPointerParams: parameters,
+        });
+      },
+    );
+
     it("keeps a function pointer's parameter words apart", () => {
       // #2348 review: `charconst` would read as a type of that name
       const decl = declarations(`void (*g)(char const *text);`)[0];
@@ -129,6 +247,23 @@ describe("CHeaderLowering", () => {
         decl.kind === "declaration" && decl.declarators?.[0],
       ).toMatchObject({ functionPointerParams: "char const*text" });
     });
+
+    it.each([
+      ["Dev *const *slot", "Dev* const*"],
+      ["Dev *__const *slot", "Dev* const*"],
+      ["Dev *volatile *restrict *slot", "Dev* volatile**"],
+      ["Dev **slot", "Dev**"],
+      ["Dev *const slot", "Dev*"],
+      ["Dev *const *", "Dev* const*"],
+    ])(
+      "spells the qualifiers between the stars of %s (Devin, #2746)",
+      (parameter, type) => {
+        const decl = declarations(`void f(${parameter});`)[0];
+        expect(
+          decl.kind === "declaration" && decl.declarators?.[0]?.parameters,
+        ).toEqual([expect.objectContaining({ type })]);
+      },
+    );
 
     it("lowers a prototype's parameters", () => {
       const decl = declarations(`int add(const int a, int b[]);`)[0];
@@ -190,6 +325,52 @@ describe("CHeaderLowering", () => {
         { name: "", type: "int", isConst: false, isArray: false },
       ]);
     });
+
+    it.each([
+      ["uint8_t scale(uint8_t);", "scale", false, ["uint8_t"]],
+      ["void reset(level_t);", "reset", false, ["void"]],
+      ["typedef uint8_t Fn(uint8_t);", "Fn", true, ["uint8_t"]],
+    ])(
+      "names the function in `%s`, which the grammar reads as a second type",
+      (source, name, isTypedef, types) => {
+        const decl = declarations(
+          `typedef unsigned char uint8_t;\ntypedef int level_t;\n${source}`,
+        )[2];
+        expect(decl.kind).toBe("declaration");
+        if (decl.kind !== "declaration") return;
+        expect(decl.isTypedef).toBe(isTypedef);
+        expect(decl.typeSpecifiers.map((spec) => spec.text)).toEqual(types);
+        expect(decl.declarators).toHaveLength(1);
+        expect(decl.declarators?.[0]).toMatchObject({
+          name,
+          isFunction: true,
+          parameters: [
+            {
+              name: "",
+              type: source.includes("level_t") ? "level_t" : "uint8_t",
+              isConst: false,
+              isArray: false,
+            },
+          ],
+        });
+      },
+    );
+
+    it.each([
+      ["a parenthesized variable", "int (x);", "x", false],
+      ["a named parameter", "uint8_t scale(uint8_t v);", "scale", true],
+      ["two parameters", "uint8_t add(uint8_t, uint8_t);", "add", true],
+    ])(
+      "leaves %s as the grammar reads it",
+      (_shape, source, name, isFunction) => {
+        const decl = declarations(
+          `typedef unsigned char uint8_t;\n${source}`,
+        )[1];
+        expect(
+          decl.kind === "declaration" && decl.declarators?.[0],
+        ).toMatchObject({ name, isFunction });
+      },
+    );
 
     it("lowers `(void)` as no parameters", () => {
       const decl = declarations(`int tick(void);`)[0];

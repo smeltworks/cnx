@@ -1,7 +1,9 @@
-// #2003: `this.count` written inside `forever` initializes the member (#1019),
-// so a read in a function declared before the writer is not E0381
+// #2003: a write to `this.count` inside `forever` is a write the analysis
+// sees. `get` reads `count`, and `run` calls it after that write, so the read
+// is defined (ADR-015).
 scope S {
     mut u32 count;
+    mut u32 seen;
 
     public u32 get() {
         return count;
@@ -10,6 +12,7 @@ scope S {
     public void run() {
         forever {
             this.count <- 5;
+            seen <- get();
         }
     }
 }

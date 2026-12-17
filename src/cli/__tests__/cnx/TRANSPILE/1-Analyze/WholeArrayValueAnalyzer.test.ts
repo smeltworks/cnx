@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import WholeArrayValueAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/WholeArrayValueAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import BitmapZeroFold from "./BitmapZeroFold";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
@@ -23,9 +24,11 @@ const errors = (body: string) => {
   const built = testAnalysisContextFor(`${types}\nvoid f() {\n${body}\n}`, {
     cppMode: false,
   });
-  return new WholeArrayValueAnalyzer(built.context).analyze(
-    ValuePositions.of(built.syntax, built.context),
-  );
+  const positions = ValuePositions.of(built.syntax, built.context);
+  return new WholeArrayValueAnalyzer(
+    built.context,
+    BitmapZeroFold.of(built.syntax, positions, built.context),
+  ).analyze(positions);
 };
 const messages = (body: string) => errors(body).map((e) => e.message);
 

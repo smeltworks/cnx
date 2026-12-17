@@ -1,0 +1,10 @@
+14:15 error[E0971]: '0' is an integer, written where a struct Spot goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+18:19 error[E0971]: '5' is an integer, written where a struct Spot goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+22:17 error[E0971]: 'home' is a struct Spot, written where a u32 goes; a struct converts to no other type
+       help: A struct converts to no other type (ADR-024): read the field you mean, as `point.x`.
+29:19 error[E0971]: 'home' is a struct Spot, written where a struct Place goes; a struct holds only a struct of its own type
+       help: A struct holds only a struct of its own type (ADR-024): write its fields, as `{ x: 1, y: 2 }`, or copy a struct of the same type.
+31:22 error[E0971]: 'home' is a struct Spot, written where a u32 goes; a struct converts to no other type
+       help: A struct converts to no other type (ADR-024): read the field you mean, as `point.x`.

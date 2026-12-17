@@ -9,8 +9,8 @@ struct Bank {
     u32[N_HANDLERS] counts;
 }
 
-u32[N_HANDLERS] arr;
-Bank bank;
+u32[N_HANDLERS] arr <- [0*];
+Bank bank <- { counts: [0*] };
 
 u32 main() {
     u32 a <- arr[5];

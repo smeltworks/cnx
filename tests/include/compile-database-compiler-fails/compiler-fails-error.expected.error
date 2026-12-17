@@ -1,0 +1,2 @@
+tests/include/compile-database-compiler-fails/compile_commands.json:7:2 error[E0975]: cnx cannot read entry 2 of this compile database: its compiler fails on it: #error this file does not compile
+       help: cnx reads every file a compile database lists as the build compiles it, so one it cannot read stops the run (ADR-010). Make the entry compile as it is written, or have the build write the database again.

@@ -22,6 +22,13 @@ interface ICTypedefSymbol extends ICBaseSymbol {
    * CByte`, `typedef const char *cstr_t`); a declarator's `* const` is not it
    */
   readonly isConst?: boolean;
+
+  /**
+   * The typedef names a function type, `typedef uint8_t Handler(int32_t);`,
+   * which no value has and which C reads as a pointer to the function in a
+   * parameter. Read from the declarator, never guessed from `type`.
+   */
+  readonly isFunctionType?: true;
 }
 
 export default ICTypedefSymbol;

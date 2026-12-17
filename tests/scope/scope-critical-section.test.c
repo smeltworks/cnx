@@ -81,7 +81,7 @@ uint32_t globalReadIndex = 0U;
 bool globalBufferLock = false;
 
 /* Scope: CriticalTest */
-static uint8_t CriticalTest__buffer[32] = {0};
+static uint8_t CriticalTest__buffer[32] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 static uint32_t CriticalTest__writeIndex = 0U;
 static uint32_t CriticalTest__readIndex = 0U;
 static uint8_t CriticalTest__count = 0U;

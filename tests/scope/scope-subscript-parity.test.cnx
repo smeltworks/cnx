@@ -22,7 +22,7 @@
 // cannot drift apart again without this test failing.
 
 mut u8[16] globalBuffer;
-mut u8[16] globalSlice;
+mut u8[16] globalSlice <- [0*];
 mut u8 globalFlags <- 0;
 
 // Reached as `global.Other.member[...]`, where the member op precedes the
@@ -30,13 +30,13 @@ mut u8 globalFlags <- 0;
 // counting subscripts; the other three spellings need no offset.
 scope Other {
     public mut u8[16] buffer;
-    public mut u8[16] slice;
+    public mut u8[16] slice <- [0*];
     public mut u8 flags <- 0;
 }
 
 scope Reg {
     mut u8[16] buffer;
-    mut u8[16] slice;
+    mut u8[16] slice <- [0*];
     mut u8 flags <- 0;
 
     // Bit access on an array element (#1113)

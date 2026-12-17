@@ -713,6 +713,49 @@ GpioPort GPIO(0x40000000);
 GPIO.DR <- 0xFF;  // Safe, typed register access
 ```
 
+A number and a C pointer do not convert into each other anywhere, with or
+without a cast (E0969). cnx holds a C pointer only as a handle a C function
+returned (ADR-030), and passes an object to a C function's pointer parameter
+by its address. A number written where a handle goes, passed for a pointer
+parameter or compared with a C pointer, is an error, and so is a handle or a
+header's pointer variable written where a number goes. A number is a literal, a
+value of an integer, floating, Boolean, character or enum type, a bitmap, or a
+constant, a header's integer macro included. `0` is C's null pointer, which cnx
+does not create (ADR-046): take the handle from the C function that returns
+one, inside a function, and where a C function takes a null pointer, call it
+from a C wrapper. A handle cnx holds is never null; one a C library function
+may return null is held in a `c_` variable and compared with `C_NULL`.
+
+```cnx
+Dev none <- 0;              // ERROR E0969: C's null pointer
+dev_close(5);               // ERROR E0969: a number for a pointer parameter
+show(0);                    // ERROR E0969: C's null pointer for a char*
+Dev opened <- dev_open();   // OK: a handle from C
+u32 address <- (u32)opened; // ERROR E0969: no number from a pointer
+bool none <- opened = 0;    // ERROR E0969: a pointer compared with a number
+```
+
+### No Struct Conversions
+
+A struct and a value of any other type do not convert into each other, with
+or without a cast (E0971). A struct holds only a struct of its own type, and
+converts to no number, bool, enum, bitmap or handle. No cast makes a struct.
+Two structs are not compared with `=` or `!=` until what that comparison
+means is decided (_Open Questions_); compare the fields. A header's
+typedef of a struct and its tag are one struct. An array of structs takes an
+array of the same struct (E0866). A C++ class is not judged, since its own
+constructors and conversion operators may convert it.
+
+```cnx
+Point p <- 5;               // ERROR E0971: a number where a struct goes
+u32 n <- p;                 // ERROR E0971: a struct where a number goes
+Other o <- p;               // ERROR E0971: a struct of another type
+Point q <- (Point)5;        // ERROR E0971: no cast makes a struct
+bool same <- p = q;         // ERROR E0971: compare the fields
+Point[2] ps <- others;      // ERROR E0866: an array of another struct
+bool x <- p.x = q.x;        // OK: fields compared
+```
+
 ### Float to Integer Casts (Truncation)
 
 Casting a float to an integer **truncates** the value (discards the fractional part):
@@ -788,6 +831,7 @@ CNX does not support:
 | u8 + u8 → u16           | Operands widened, added at u16           | Destination's type first      |
 | f32 → u32 (reinterpret) | Use float bit indexing `floatVal[0, 32]` | Raw IEEE-754 access (ADR-007) |
 | int → pointer           | **Not supported**                        | Use `register` (ADR-004)      |
+| struct ↔ any other type | **Error** (E0971)                        | C converts no struct          |
 
 ### Where a conversion is checked
 
@@ -897,6 +941,16 @@ Casts are primarily removed from the language. Bit indexing (ADR-007) handles na
 5. No pointer/address casts supported (use ADR-004 registers)
 
 ---
+
+## Open Questions
+
+### Comparing two structs of one type
+
+Two structs of the same type compared with `=` or `!=` are meant to compare
+field by field. What that means for a nested struct, an array or string field,
+a floating field and a union is not decided yet, so `cnx@0.4.2` rejects every
+struct comparison (E0971, _No Struct Conversions_) and a program compares the
+fields it means.
 
 ## Scope-context matrix
 
@@ -1184,6 +1238,80 @@ warn: the fixture assigns across categories in a same-file top-level function; e
 | for header         | exercised through chain | warn     |
 
 warn: an `f64` value can reach an `f32` place in every context, a `for` header's initializer included, and no fixture asserts E0959 yet.
+
+<!-- MATRIX-SEVERITY code: E0969 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | off      |
+| scope member       | same file               | off      |
+| scope method       | same file               | off      |
+| for header         | same file               | off      |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+E0969 is about a C pointer, and only a header declares one: a handle's type, a
+pointer variable, or a function with a pointer parameter. A cnx file declares neither, so no `same
+file` cell can exist. A handle or a number meets the other wherever a value
+lands -- a global's or a scope member's initializer, a function or a method,
+and a `for` header's initializer -- and each of those cells is `error`,
+occupied one include and two includes away, beside a handle from C that stays
+silent.
+
+<!-- MATRIX-SEVERITY code: E0971 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+E0971 is about the declaration of the struct: the one a value lands in, or
+the one a value is. A cnx file declares a struct as readily as a header does,
+so each context is `error` in the same file and one and two includes away. A
+value meets a struct wherever it lands -- a global's or a scope member's
+initializer, a function or a method, and a `for` header's initializer.
 
 A conversion happens wherever a value meets a typed target, so it reaches an
 initializer as well as a function body -- all four same-file contexts. The two

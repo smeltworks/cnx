@@ -24,9 +24,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Transpiler from "../Transpiler";
 import Preprocessor from "../../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
-import ToolchainDetector from "../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 import type ITranspilerResult from "../types/ITranspilerResult";
+import MachineToolchain from "../MachineToolchain";
 
 /** C++ that exists only in the raw text: the preprocessor removes it. */
 const CPP_PREPROCESSED_AWAY = `#define FEATURE 0
@@ -76,7 +76,7 @@ const emitted = (result: ITranspilerResult, ext: ".c" | ".cpp"): boolean =>
 describe("a header's language is decided once, in 1.1 (#1844)", () => {
   let dir: string;
   const preprocessorAvailable =
-    ToolchainDetector.fromPath("gcc", NodeFileSystem.instance) !== null;
+    MachineToolchain.find("gcc", NodeFileSystem.instance).toolchain !== null;
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-header-language-"));
@@ -460,7 +460,7 @@ describe("a header's language is decided once, in 1.1 (#1844)", () => {
 
     const INACTIVE = (enabled: 0 | 1): Record<string, string> => ({
       "lib.h": `#define USE_IMPL ${enabled}\n#if USE_IMPL\n#include "impl.h"\n#endif\nint lib(void);\n`,
-      "impl.h": "#include <cnx_no_such_header_zzz.h>\n",
+      "impl.h": '#error "this header cannot be preprocessed"\n',
     });
 
     it("settles no header behind a false #if, so one that cannot preprocess is no error", async (ctx) => {
@@ -509,7 +509,7 @@ describe("a header's language is decided once, in 1.1 (#1844)", () => {
       const runs = await coldThenWarmMain(
         {
           "c.h": '#if 0\n#include "bad.h"\n#endif\nint c(void);\n',
-          "bad.h": "#include <cnx_no_such_header_zzz.h>\n",
+          "bad.h": '#error "this header cannot be preprocessed"\n',
         },
         '#include "c.h"\n#include "bad.h"\n\nvoid main() { }\n',
       );

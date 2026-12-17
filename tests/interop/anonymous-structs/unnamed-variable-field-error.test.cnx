@@ -1,0 +1,13 @@
+// test-error
+// #2602: a header variable whose struct type has no name has its members
+// recorded, so a name it does not declare is E0963, named by the variable
+// or the element that holds the struct. Its own members stay silent.
+#include "unnamed_variables.h"
+
+void set() {
+    loose.c <- 1;
+    rows[0].zz <- 2;
+    nested.inner.y <- 3;
+    loose.a <- 4;
+    nested.inner.x <- 5;
+}

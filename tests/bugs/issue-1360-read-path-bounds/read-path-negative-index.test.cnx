@@ -5,7 +5,7 @@
 // literal also takes a `U` suffix, so the index is UINT32_MAX, not -1.
 //
 // The in-bounds read above must stay SILENT.
-u8[5] arr;
+u8[5] arr <- [0*];
 
 i32 main() {
     u8 inBounds <- arr[0];

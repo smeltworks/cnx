@@ -1,0 +1,20 @@
+// test-execution
+// test-adr: 015
+// ADR-015: a C union's members share one storage, so the union is one part:
+// a write of any member defines it, and an initializer that names one member
+// gives it its value (no E0965).
+#include "lib/pair-header.h"
+
+i32 main() {
+    HeaderValue given <- { whole: 7 };
+    mut HeaderValue written;
+    written.bits <- 3;
+    u32 bits <- written.bits;
+    if (given.whole != 7) {
+        return 1;
+    }
+    if (bits != 3) {
+        return 2;
+    }
+    return 0;
+}

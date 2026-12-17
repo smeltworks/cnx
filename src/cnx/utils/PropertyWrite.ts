@@ -44,7 +44,7 @@ class PropertyWrite {
    * The step at which a WRITTEN chain is judged (#2079 review round 2): a
    * removed or deprecated name on the chain wins its OWN rejection over an
    * earlier current length -- ADR-058 says it keeps that rejection, "not
-   * E0960's", so `x.memory_byte_length.byte_length <- 1` is told about `.byte_length`
+   * E0977's", so `x.memory_byte_length.byte_length <- 1` is told about `.byte_length`
    * and its replacement -- else the first step that resolves as a current
    * length property. A chain through only ADR-045's storage properties
    * (#2752's still-silent gap) answers null.
@@ -82,7 +82,7 @@ class PropertyWrite {
   }
 
   /**
-   * Does this pass's written-chain rule report about this chain (E0960, or
+   * Does this pass's written-chain rule report about this chain (E0977, or
    * a removed name's E0886)? Checks that run in EARLIER stages -- the
    * compound shape check (E0857) and the operand check (E0807) -- defer on
    * such a target rather than leading with advice that cannot make a

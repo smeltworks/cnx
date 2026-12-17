@@ -14,7 +14,7 @@ struct Bank {
     onSample[N_WIDE_HANDLERS] handlers;
 }
 
-Bank bank;
+mut Bank bank;
 
 u32 main() {
     return 0;

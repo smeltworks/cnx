@@ -668,8 +668,8 @@ jobs:
         with:
           name: build-output
 
-      # "Verify transpiler CLI" transpiles examples/teensy4/blink.cnx, a
-      # Cortex-M7 program whose <Arduino.h> only arm-none-eabi-gcc's
+      # "Verify transpiler CLI" transpiles examples/nucleo-f446re/blink.cnx,
+      # a Cortex-M4 program whose headers only arm-none-eabi-gcc's
       # preprocessor reads; without it the run stops at E0516. The
       # self-hosted runner has the toolchains already.
       - name: Install the target matrix's cross toolchains
@@ -685,13 +685,16 @@ jobs:
           # committed file proves it exists, not that this run wrote it -- a
           # break in the Stage 6 header write passed this step with the stale
           # file on disk. Kept in step with scripts/gate.sh's "cli smoke".
-          rm -f examples/teensy4/blink.c examples/teensy4/blink.h
-          node dist/index.js examples/teensy4/blink.cnx
-          test -f examples/teensy4/blink.c || exit 1
-          test -f examples/teensy4/blink.h || exit 1
+          # examples/teensy4 includes <Arduino.h>, which only its build's
+          # database finds: the owner moved this step to a program that
+          # needs none (#2746), and #2750 tests teensy4 against a real core.
+          rm -f examples/nucleo-f446re/blink.c examples/nucleo-f446re/blink.h
+          node dist/index.js examples/nucleo-f446re/blink.cnx
+          test -f examples/nucleo-f446re/blink.c || exit 1
+          test -f examples/nucleo-f446re/blink.h || exit 1
           # Verify Clean is its own job and runs no generator, so a stale
           # committed example is caught here, where it is regenerated.
-          git diff --exit-code examples/teensy4/
+          git diff --exit-code examples/nucleo-f446re/
 
       # #2563: every job downloads dist/, so none ran the harness from a
       # checkout with no bundle, which is where that issue lived. This step

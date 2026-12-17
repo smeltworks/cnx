@@ -1,0 +1,4 @@
+13:15 error[E0965]: struct initializer for 'Agg' leaves out 'b'
+       help: Give every field of 'Agg' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+14:0 error[E0966]: read-only 'bare' has no initializer, so its fields 'a' and 'b' of 'Agg' are never written
+       help: Give every field a value where 'bare' is declared, or declare it `mut` and write each field before it is used (ADR-015).

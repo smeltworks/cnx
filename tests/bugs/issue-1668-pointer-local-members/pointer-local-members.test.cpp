@@ -35,6 +35,7 @@ int main(void) {
     const uint32_t got = w->v;
     widget_t plain = {};
     plain.v = 3U;
+    plain.flags = 0U;
     if (got != 16) {
         return 1U;
     }

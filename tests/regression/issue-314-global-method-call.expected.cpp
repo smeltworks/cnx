@@ -6,7 +6,6 @@
 #include "issue-314-global-method-call.test.hpp"
 
 // test-cpp-only
-// test-target-xfail: atmega328p #1710 "overflow in implicit constant conversion"
 // Issue #314: global.X.method() generates wrong C++ syntax for undeclared classes
 // Tests: C++ scope resolution for both declared and undeclared external classes
 // Bug: global.UndeclaredClass.method() generates "UndeclaredClass.method()" (dot)
@@ -32,7 +31,7 @@ void testDeclaredClasses(void) {
 // (like Arduino's Serial, Wire, SPI classes)
 // In C++ mode, global.X.method() should ALWAYS use :: syntax
 void testUndeclaredExternalClasses(void) {
-    Serial::begin(9600);
+    Serial::begin(9600U);
     Serial::println("Hello");
     Wire::begin();
     Wire::beginTransmission(0x50);
@@ -47,7 +46,7 @@ void testUndeclaredExternalClasses(void) {
 // ============================================================================
 void testMixedUsage(void) {
     DeclaredClass::init();
-    Serial::begin(115200);
+    Serial::begin(115200U);
     DeclaredNS::setup();
     ExternalSensor::calibrate();
 }

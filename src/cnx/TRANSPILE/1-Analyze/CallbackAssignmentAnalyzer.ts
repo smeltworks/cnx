@@ -55,6 +55,7 @@ import BindingSite from "../../utils/BindingSite";
 import IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import TypeResolver from "../../utils/TypeResolver";
 import CCallbackSignature from "./helpers/CCallbackSignature";
+import CallbackSignature from "./helpers/CallbackSignature";
 import FunctionReference from "./helpers/FunctionReference";
 import RegisterArguments from "./helpers/RegisterArguments";
 import type IRegisterArgument from "./types/IRegisterArgument";
@@ -216,7 +217,7 @@ class CallbackAssignmentCheck {
 
     const valueText = value.written;
     if (
-      !CallbackAssignmentCheck.signaturesMatch(expected, actual) ||
+      !CallbackSignature.matches(expected, actual) ||
       CCallbackSignature.compareCnx(expected, actual, this.context) ===
         "mismatch"
     ) {
@@ -314,28 +315,6 @@ class CallbackAssignmentCheck {
       }
     }
     return types;
-  }
-
-  private static signaturesMatch(
-    a: IFunctionSymbol,
-    b: IFunctionSymbol,
-  ): boolean {
-    if (
-      TypeResolver.getTypeName(a.returnType) !==
-      TypeResolver.getTypeName(b.returnType)
-    ) {
-      return false;
-    }
-    if (a.parameters.length !== b.parameters.length) return false;
-    return a.parameters.every((pa, i) => {
-      const pb = b.parameters[i];
-      return (
-        TypeResolver.getTypeName(pa.type) ===
-          TypeResolver.getTypeName(pb.type) &&
-        pa.isConst === pb.isConst &&
-        pa.isArray === pb.isArray
-      );
-    });
   }
 
   /**

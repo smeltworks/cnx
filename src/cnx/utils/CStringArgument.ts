@@ -25,7 +25,7 @@ class CStringArgument {
     if (parameter.isArray === true) {
       return (
         CStringArgument.baseOf(
-          CStringArgument.unqualified(parameter.type),
+          CPointerParameter.unqualified(parameter.type),
           false,
           symbols,
         ).name === "char"
@@ -84,23 +84,17 @@ class CStringArgument {
     isConst: boolean,
     symbols: IResolvedSymbols | null,
   ): { readonly name: string; readonly isConst: boolean } {
-    const seen = new Set<string>();
-    let base = name;
-    let baseConst = isConst;
-    for (;;) {
-      const symbol = seen.has(base) ? undefined : symbols?.getCSymbol(base);
-      seen.add(base);
-      if (
-        symbol?.kind !== "type" ||
-        typeof symbol.type !== "string" ||
-        symbol.type.includes("*") ||
-        symbol.type.includes("(")
-      ) {
-        return { name: base, isConst: baseConst };
-      }
-      baseConst ||= symbol.isConst === true;
-      base = CStringArgument.unqualified(symbol.type);
-    }
+    const spellings = CPointerParameter.spellings(name, symbols);
+    const pointerAt = spellings.findIndex(
+      (spelling, index) =>
+        index > 0 &&
+        (spelling.text.includes("*") || spelling.text.includes("(")),
+    );
+    const base = spellings[(pointerAt < 0 ? spellings.length : pointerAt) - 1];
+    return {
+      name: CPointerParameter.unqualified(base.text),
+      isConst: isConst || base.typedefConst,
+    };
   }
 
   /**
@@ -112,34 +106,15 @@ class CStringArgument {
     type: string,
     symbols: IResolvedSymbols | null,
   ): { readonly text: string; readonly pointeeConst: boolean } | null {
-    const seen = new Set<string>();
-    let text = type;
-    let pointeeConst = false;
-    for (;;) {
-      if (CPointerParameter.pointee(text) !== null) {
-        const head = text.slice(0, text.indexOf("*")).split(/\s+/);
-        return {
-          text: text.trim(),
-          pointeeConst: pointeeConst || head.includes("const"),
-        };
-      }
-      const name = CStringArgument.unqualified(text);
-      if (symbols === null || seen.has(name)) return null;
-      seen.add(name);
-      const symbol = symbols.getCSymbol(name);
-      if (symbol?.kind !== "type" || typeof symbol.type !== "string") {
-        return null;
-      }
-      pointeeConst ||= symbol.isConst === true;
-      text = symbol.type;
-    }
-  }
-
-  private static unqualified(type: string): string {
-    return type
-      .replaceAll(/\b(?:const|volatile)\b/g, "")
-      .replaceAll(/\s+/g, " ")
-      .trim();
+    const pointer = CPointerParameter.spellings(type, symbols).find(
+      (spelling) => CPointerParameter.pointee(spelling.text) !== null,
+    );
+    if (pointer === undefined) return null;
+    const head = pointer.text.slice(0, pointer.text.indexOf("*")).split(/\s+/);
+    return {
+      text: pointer.text.trim(),
+      pointeeConst: pointer.typedefConst || head.includes("const"),
+    };
   }
 }
 

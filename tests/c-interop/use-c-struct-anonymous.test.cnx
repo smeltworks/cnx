@@ -19,7 +19,7 @@ u32 main() {
     }
 
     // Test 2: Use DataBuffer with array field
-    mut DataBuffer buf;
+    mut DataBuffer buf <- { data: [0*], len: 0 };
     buf.len <- 5;
     buf.data[0] <- 0x11;
     buf.data[1] <- 0x22;

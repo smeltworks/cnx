@@ -41,7 +41,7 @@
  * were collected away from them (#1991) and left with no rule at all: `p.type_byte_length
  * <- 3;` exited 0 and emitted the source spelling, which gcc rejects. A length
  * property is a compile-time fact of a type, not storage (ADR-058's Decision),
- * so a written chain passing THROUGH one is E0960 -- wherever the chain ends,
+ * so a written chain passing THROUGH one is E0977 -- wherever the chain ends,
  * since a subscript past a length still writes it (`p.type_bit_length[0]
  * <- true;` was the same failure mode one op further along) -- and a chain
  * passing through a removed or deprecated name keeps that name's own
@@ -227,12 +227,13 @@ class LengthPropertyCheck {
       this.report(declaredAt, {
         code: "E0867",
         span: at.span,
-        message: facts.readDifferently
-          ? `.${property} is not known for '${subject}': the .cnx files that include its header read it differently, so cnx cannot tell which size the compiler reads (#2514)`
-          : `.${property} is not known for '${subject}', which is declared without a size`,
-        helpText: facts.readDifferently
-          ? "Include the same configuration before the header in every .cnx file that includes it, so each reads the size the compiler reads (ADR-058)."
-          : "Declare the array with its size, so its length is the one the compiler reads (ADR-058).",
+        ...(facts.readDifferently
+          ? LengthPropertyCheck.readDifferently(property, subject)
+          : {
+              message: `.${property} is not known for '${subject}', which is declared without a size`,
+              helpText:
+                "Declare the array with its size, so its length is the one the compiler reads (ADR-058).",
+            }),
       });
       return;
     }
@@ -263,6 +264,34 @@ class LengthPropertyCheck {
     }
   }
 
+  /**
+   * #2514: the E0867 for a length cnx cannot tell because the .cnx files
+   * that include the subject's header read it differently, an array's bound
+   * or a struct's members (Devin, #2746)
+   */
+  private static readDifferently(
+    property: string,
+    subject: string,
+  ): { message: string; helpText: string } {
+    return {
+      message: `.${property} is not known for '${subject}': the .cnx files that include its header read it differently, so cnx cannot tell which size the compiler reads (#2514)`,
+      helpText:
+        "Include the same configuration before the header in every .cnx file that includes it, so each reads the size the compiler reads (ADR-058).",
+    };
+  }
+
+  /** The E0867 for a struct whose members do not sum to its length */
+  private static undeterminedStructLength(
+    property: string,
+    subject: string,
+  ): { message: string; helpText: string } {
+    return {
+      message: `Cannot determine .${property} for type '${subject}'`,
+      helpText:
+        "A struct's length is its fields' sizes together; a pointer field, a field of a type cnx does not read, a union's shared fields, a bit-field, an unnamed member or one a macro writes, and a C++ base or vtable have no size cnx fixes.",
+    };
+  }
+
   private checkWidth(
     at: TPostfixOpSyntax,
     property: string,
@@ -284,12 +313,16 @@ class LengthPropertyCheck {
         : LengthProperty.structBits(struct, lookup, read);
     if (bits !== undefined) {
       if (bits === null) {
+        // Devin, #2746: a struct in a header its including files read
+        // differently has a length cnx cannot tell, as an array's (#2514)
+        const disputed =
+          this.context.symbolTable.getStructLayout(element) === "disputed";
         this.report(declaredAt, {
           code: "E0867",
           span: at.span,
-          message: `Cannot determine .${property} for type '${subject}'`,
-          helpText:
-            "A struct's length is its fields' sizes together; a pointer field, a field of a type cnx does not read, a union's shared fields, a bit-field, an unnamed member, and a C++ base or vtable have no size cnx fixes.",
+          ...(disputed
+            ? LengthPropertyCheck.readDifferently(property, subject)
+            : LengthPropertyCheck.undeterminedStructLength(property, subject)),
         });
       }
       return;
@@ -316,14 +349,14 @@ class LengthPropertyCheck {
   /**
    * #2079: the rule for a chain a value is written to. A length property is a
    * compile-time fact of a type, not storage (ADR-058), so a written chain
-   * passing THROUGH one is E0960 -- wherever the chain ends, `p.type_bit_length[0]
+   * passing THROUGH one is E0977 -- wherever the chain ends, `p.type_bit_length[0]
    * <- true` included; a chain passing through a removed or deprecated name
    * keeps its own rejection. Which step is passed through is the typer's
    * decision, as on the read side (#1760: a field spelled like a property
    * is a field), asked by the one walker PropertyWrite shares with reads;
    * when a removed name and a current length both sit on the chain, the
    * removed name's own rejection wins (ADR-058: it keeps that rejection,
-   * not E0960's), so `x.memory_byte_length.byte_length <- 1` names
+   * not E0977's), so `x.memory_byte_length.byte_length <- 1` names
    * `.byte_length` and its replacement.
    */
   public written(chain: TExpression): void {
@@ -335,7 +368,7 @@ class LengthPropertyCheck {
     const declaredAt = this.declaredAtFor(chain, entry);
     if (declaredAt === "handled") return;
     this.report(declaredAt, {
-      code: "E0960",
+      code: "E0977",
       span: entry.op.span,
       message: `Cannot assign to '.${entry.property}': a length property is read-only`,
       helpText:

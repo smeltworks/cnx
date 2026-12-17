@@ -2,7 +2,6 @@ import type IRegisterSymbol from "../../types/symbols/IRegisterSymbol";
 import RegisterInstance from "../../utils/RegisterInstance";
 import RegisterAddress from "../../utils/RegisterAddress";
 import BindingSite from "../../utils/BindingSite";
-import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
 import SubscriptDepthValidator from "./SubscriptDepthValidator";
 import UnwrittenIncludes from "./UnwrittenIncludes";
 import type TTypeInfo from "../../types/TTypeInfo";
@@ -87,14 +86,22 @@ import type TBlockSyntax from "../../types/syntax/TBlockSyntax";
 import AssignmentTarget from "../../utils/AssignmentTarget";
 import SubscriptWidth from "../../utils/SubscriptWidth";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
+import cTypeName from "../../utils/cTypeName";
 import TypeText from "../../utils/TypeText";
+import AnonymousStructName from "../../utils/AnonymousStructName";
+import userCType from "../../utils/userCType";
+import UnnamedPlaces from "./UnnamedPlaces";
+import type IPlannedUnnamedPlace from "./types/IPlannedUnnamedPlace";
 import CArrayDimensions from "../../utils/CArrayDimensions";
 import ValuePositions from "../1-Analyze/helpers/ValuePositions";
+import HeaderVariable from "../1-Analyze/helpers/HeaderVariable";
 import ExpressionShape from "../../utils/ExpressionShape";
+import CallParameter from "../../utils/CallParameter";
 import ReturnBuffer from "../../utils/ReturnBuffer";
 import StringOperand from "../../utils/StringOperand";
 import VariableDeclarations from "../../utils/VariableDeclarations";
 import MutArgument from "../1-Analyze/helpers/MutArgument";
+import CPointerParameter from "../../utils/CPointerParameter";
 import BoundDeclaration from "../1-Analyze/helpers/BoundDeclaration";
 import StringWriteSites from "../1-Analyze/helpers/StringWriteSites";
 import SafeDivision from "../../utils/SafeDivision";
@@ -732,10 +739,7 @@ class FilePlanner {
   private planLazyOperands(
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
-    structInitializers: ReadonlyMap<
-      TExpressionOf<"structInitializer">,
-      TStructInitializerForm
-    >,
+    builtStructInitializers: ReadonlySet<TExpressionOf<"structInitializer">>,
     stringCopies: {
       readonly fields: ReadonlyMap<TExpression, number>;
       readonly forms: Map<TExpression, TStringValueForm>;
@@ -756,14 +760,12 @@ class FilePlanner {
     /** An array ternary's arm other than a call is copied in, element by element */
     readonly copiesArray: boolean;
   } {
-    const stringFields = stringCopies.fields;
     const typing = this.state.typingContext();
     const buildsApart = (expr: TExpression): boolean =>
       ExpressionNodes.direct(expr).some(
         (node) =>
           (node.kind === "structInitializer" &&
-            (structInitializers.get(node) === "cppClass" ||
-              node.fields.some((field) => stringFields.has(field.value)))) ||
+            builtStructInitializers.has(node)) ||
           stringCopies.arguments.has(node) ||
           ExpressionShape.headOf(node).ops.some((op) => bufferCalls.has(op)) ||
           (node.kind === "ternary" &&
@@ -1120,22 +1122,41 @@ class FilePlanner {
     );
   }
 
+  /**
+   * How each written struct initializer is written, and (#2602) the place
+   * each assignment's value of a type C cannot spell is spelled from
+   */
   private planStructInitializers(
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
     expectedTypes: ReadonlyMap<TExpression, IPlannedExpectedType>,
     wholeArrayValues: ReadonlySet<TExpression>,
-  ): ReadonlyMap<TExpressionOf<"structInitializer">, TStructInitializerForm> {
-    const { declarationInits, inFunctions } =
-      FilePlanner.initializerPositions(program);
-    const planned = new Map<
+    placeAssignedBy: (initializer: TExpression) => IPlannedUnnamedPlace,
+  ): {
+    readonly forms: ReadonlyMap<
       TExpressionOf<"structInitializer">,
       TStructInitializerForm
+    >;
+    readonly held: ReadonlyMap<
+      TExpressionOf<"structInitializer">,
+      IPlannedUnnamedPlace
+    >;
+  } {
+    const { declarationInits, inFunctions } =
+      FilePlanner.initializerPositions(program);
+    const forms = new Map<
+      TExpressionOf<"structInitializer">,
+      TStructInitializerForm
+    >();
+    const held = new Map<
+      TExpressionOf<"structInitializer">,
+      IPlannedUnnamedPlace
     >();
     const visit = (
       expr: TExpression,
       plain: boolean,
       inFunction: boolean,
+      braced: boolean,
     ): void => {
       if (expr.kind === "structInitializer") {
         const typeName = expectedTypes.get(expr)?.type ?? null;
@@ -1144,16 +1165,36 @@ class FilePlanner {
           "a struct initializer takes its type from its position -- E0357 " +
             "rejects this in pass 2.1, before this runs",
         );
-        planned.set(
-          expr,
-          this.structInitializerForm(typeName, plain, inFunction),
+        const form = this.structInitializerForm(
+          typeName,
+          plain,
+          inFunction,
+          braced,
         );
+        forms.set(expr, form);
+        // #2602: an assignment's value of a type with no name is spelled
+        // from the place it is assigned to
+        if (
+          AnonymousStructName.is(typeName) &&
+          inFunction &&
+          !plain &&
+          !braced
+        ) {
+          held.set(expr, placeAssignedBy(expr));
+        }
       }
+      const opens =
+        expr.kind === "structInitializer" || expr.kind === "arrayInitializer";
       for (const [child, childPlain] of FilePlanner.initializerChildren(
         expr,
         plain,
       )) {
-        visit(child, childPlain || wholeArrayValues.has(child), inFunction);
+        visit(
+          child,
+          childPlain || wholeArrayValues.has(child),
+          inFunction,
+          opens,
+        );
       }
     };
     for (const { part } of WrittenParts.of(program, unwritten)) {
@@ -1163,9 +1204,10 @@ class FilePlanner {
         declarationInits.has(part.expression) ||
           wholeArrayValues.has(part.expression),
         inFunctions.has(part.expression),
+        false,
       );
     }
-    return planned;
+    return { forms, held };
   }
 
   /**
@@ -1230,18 +1272,20 @@ class FilePlanner {
 
   /**
    * How a struct initializer of `typeName` is written: through a C++ class's
-   * constructor, designated, or as a compound literal
+   * constructor, designated, or as a compound literal. A type with no name
+   * (#2602) is never cast to: C++ needs no cast for a designated list, and
+   * inside another initializer's braces C takes the type from them.
    */
   private structInitializerForm(
     typeName: string,
     plain: boolean,
     inFunction: boolean,
+    braced: boolean,
   ): TStructInitializerForm {
     const cppMode = this.state.cppMode;
     if (cppMode && this._isCppClassWithConstructor(typeName)) return "cppClass";
-    const anonymous =
-      typeName.startsWith("struct {") || typeName.startsWith("union {");
-    return plain || !inFunction || (cppMode && anonymous)
+    const unnamed = AnonymousStructName.is(typeName);
+    return plain || !inFunction || (unnamed && (cppMode || braced))
       ? "designated"
       : "compound";
   }
@@ -1863,6 +1907,7 @@ class FilePlanner {
     };
     const types = this.planTypeSites(program, unwritten);
     const nullInitialized = this.planNullInitialized(program, unwritten);
+    const boundedStarts = this.planBoundedStarts(program, unwritten);
     // #1610: the NULL a C file writes is declared by <stddef.h>
     if (this.writesNull(program, unwritten, nullInitialized)) {
       requirements.require("stddef");
@@ -1951,7 +1996,16 @@ class FilePlanner {
       decidedCTypes,
     );
     const fillSizes = this.planFillSizes(valuePositions);
-    const structInitializers = this.planStructInitializers(
+    const unnamedPlaces = UnnamedPlaces.plan(
+      valuePositions,
+      this.state.typingContext(),
+      (typeName) =>
+        userCType(
+          typeName,
+          this.state.symbolTable.checkNeedsStructKeyword(typeName),
+        ),
+    );
+    const initializerForms = this.planStructInitializers(
       program,
       unwritten,
       expectedTypes,
@@ -1959,7 +2013,10 @@ class FilePlanner {
         ...[...wholeArrayWrites.keys()].map((site) => site.value),
         ...wholeArrayArguments.keys(),
       ]),
+      (initializer) =>
+        UnnamedPlaces.assignedBy(initializer, valuePositions, unnamedPlaces),
     );
+    const structInitializers = initializerForms.forms;
     const arrayReturns = this.planArrayReturns(valuePositions);
     const bufferCalls = this.planBufferCalls(program, unwritten);
     const boundedStores = BoundsNarrowing.ofStores(
@@ -1977,10 +2034,27 @@ class FilePlanner {
       valuePositions,
       inPlaceCalls,
     );
+    const narrowedStrings = FilePlanner.planNarrowedStrings(
+      boundedStores.arrays,
+      valuePositions,
+      this.state.typingContext(),
+    );
+    const builtStructInitializers = FilePlanner.planBuiltStructInitializers(
+      structInitializers,
+      stringCopies.fields,
+      narrowedStrings,
+    );
+    const characterListStrings = this.state.cppMode
+      ? this.planCharacterListStrings(
+          valuePositions,
+          stringCopies.fields,
+          narrowedStrings,
+        )
+      : new Map<TExpression, string | null>();
     const lazy = this.planLazyOperands(
       program,
       unwritten,
-      structInitializers,
+      builtStructInitializers,
       stringCopies,
       FilePlanner.stringWriteCapacities(program, valuePositions, stringCopies),
       bufferCalls,
@@ -2083,6 +2157,7 @@ class FilePlanner {
       localLabels,
       unreadLocals,
       nullInitialized,
+      boundedStarts,
       staticValues: statics.values,
       staticValueNotes: statics.notes,
       types,
@@ -2093,11 +2168,8 @@ class FilePlanner {
       bitmapClamps,
       boundedStores: boundedStores.values,
       boundedArrayStores: boundedStores.arrays,
-      narrowedStrings: FilePlanner.planNarrowedStrings(
-        boundedStores.arrays,
-        valuePositions,
-        this.state.typingContext(),
-      ),
+      narrowedStrings,
+      characterListStrings,
       entryNarrowings,
       boundedPartialWrites,
       compoundBitmapClamps,
@@ -2131,8 +2203,17 @@ class FilePlanner {
       stringFields: stringCopies.fields,
       stringCopyHelper: stringCopies.helper || lazy.copiesString,
       wholeArrayWrites,
+      unnamedPlaces,
+      heldStructInitializers: initializerForms.held,
       declarationCopies,
       fillSizes,
+      builtStructInitializers,
+      indexedLists: this.planIndexedLists(
+        program,
+        unwritten,
+        structInitializers,
+        builtStructInitializers,
+      ),
       expectedTypes,
       narrowings,
       structInitializers,
@@ -2188,12 +2269,7 @@ class FilePlanner {
   private callStepAt(
     site: Extract<TValueSite, { kind: "argument" }>,
   ): IChainStep | null {
-    const head = ExpressionShape.headOf(site.call);
-    return (
-      OperandTyper.chainOf(site.call, this.state.typingContext()).steps[
-        site.op - head.opsConsumed
-      ] ?? null
-    );
+    return CallParameter.stepAt(site.call, site.op, this.state.typingContext());
   }
 
   /** #2117: the argument at `site` is one a scanf-family call's literal format fills */
@@ -2243,6 +2319,7 @@ class FilePlanner {
     const object = ExpressionShape.unparenthesized(expression);
     const id = ExpressionShape.simpleIdentifier(object);
     const declared = this.nameTypeOf(object);
+    const typed = OperandTyper.typeOf(object, this.state.typingContext());
     const parameter =
       id === null
         ? undefined
@@ -2255,28 +2332,21 @@ class FilePlanner {
         argType:
           this.directTypeOf(object) ??
           declared?.baseType ??
-          this.foreignVariableType(id),
+          HeaderVariable.named(object, this.state.typingContext())?.type ??
+          null,
+        argCType:
+          typed?.typeName == null
+            ? null
+            : CPointerParameter.valueType(typed, typed.typeName),
         declared,
-        isArray: OperandTyper.decaysToPointer(
-          OperandTyper.typeOf(object, this.state.typingContext()),
-        ),
+        isArray: OperandTyper.decaysToPointer(typed),
         isHandleArrayElement: this.isHandleArrayElement(object),
         isHandleField: this.isHandleField(object),
+        isFunctionTypeParameter: parameter?.isCFunctionType === true,
       },
       this.queries,
+      this.state.symbolTable,
     );
-  }
-
-  /**
-   * The type of an extern C or C++ global a bare name refers to, which only
-   * header symbol collection knows (e.g. an lvgl font `lv_font_montserrat_32`
-   * of type `lv_font_t`, Issue #985; #2058 for C++)
-   */
-  private foreignVariableType(id: string | null): string | null {
-    const symbolTable = this.state.symbolTable;
-    if (id === null || symbolTable === null) return null;
-    const symbol = ForeignTypeFacts.foreignSymbol(symbolTable, id);
-    return symbol?.kind === "variable" && !symbol.isArray ? symbol.type : null;
   }
 
   /**
@@ -2379,10 +2449,15 @@ class FilePlanner {
               base,
               this.queries,
             );
-      const cForm =
-        passing.mode === "c"
-          ? this.cArgumentForm(expression, passing.param, site)
-          : null;
+      // A string built into a buffer before the call (#2239) is the buffer,
+      // which decays: never an object passed by its address (#1978)
+      let cForm: TCArgumentForm | null = null;
+      if (passing.mode === "c") {
+        cForm =
+          built === undefined
+            ? this.cArgumentForm(expression, passing.param, site)
+            : "as-written";
+      }
       planned.set(expression, { passing, form, cForm, enumCast });
       const cType = form === null ? enumCast : ArgumentForm.cTypeOf(form);
       if (cType !== null) cTypes.add(cType);
@@ -2720,34 +2795,51 @@ class FilePlanner {
   }
 
   /**
+   * ADR-044 (#2602): where each bounded variable the file declares without
+   * an initializer starts, at any site, when its bounds exclude 0 -- its
+   * `low`, which its declaration writes where ADR-015 writes a zero. One
+   * whose bounds hold 0 starts at that zero, and is not listed. An array's
+   * start is each element's.
+   */
+  private planBoundedStarts(
+    program: IProgramSyntax,
+    unwritten: IUnwrittenSyntax,
+  ): ReadonlyMap<IVariableDeclarationSyntax, IConstSpelling> {
+    const unwrittenNodes: ReadonlySet<ISyntaxNode> = unwritten.declarations;
+    const typing = this.state.typingContext();
+    const starts = new Map<IVariableDeclarationSyntax, IConstSpelling>();
+    for (const decl of FilePlanner.variableDeclarations(program)) {
+      if (decl.initializer || unwrittenNodes.has(decl)) continue;
+      if (decl.modifiers.overflowBounds === null) continue;
+      const place = OperandTyper.withOverflow(
+        OperandTyper.typeOfDeclaration(decl, typing),
+        decl.modifiers.overflow,
+        decl.modifiers.overflowBounds,
+        typing,
+      );
+      const start =
+        place === null ? null : BoundsNarrowing.startOf(place, typing.program);
+      if (start !== null) starts.set(decl, start);
+    }
+    return starts;
+  }
+
+  /**
    * Every variable the file declares with ADR-015's zero: at file scope, in a
-   * scope, in a body. A `for` header's declaration is not one: the header is
-   * written without ADR-015's zero today (#2334 decides whether it gets one),
-   * so planning it a null would raise `<stddef.h>` for a `NULL` nothing writes.
+   * scope, in a body, and in a `for` header (#2334), which `zeroOf` writes
+   * through the same decision
    */
   private static variableDeclarations(
     program: IProgramSyntax,
   ): IVariableDeclarationSyntax[] {
-    return program.members.flatMap((entry) => {
-      const statements = StatementNodes.in(entry.declaration);
-      const forHeaders = new Set<TStatement>(
-        statements.flatMap((statement) =>
-          statement.kind === "for" && statement.init !== null
-            ? [statement.init]
-            : [],
-        ),
-      );
-      return [
-        ...(entry.declaration.kind === "variableDeclaration"
-          ? [entry.declaration]
-          : []),
-        ...statements.flatMap((statement) =>
-          statement.kind === "variableDeclaration" && !forHeaders.has(statement)
-            ? [statement]
-            : [],
-        ),
-      ];
-    });
+    return program.members.flatMap((entry) => [
+      ...(entry.declaration.kind === "variableDeclaration"
+        ? [entry.declaration]
+        : []),
+      ...StatementNodes.in(entry.declaration).flatMap((statement) =>
+        statement.kind === "variableDeclaration" ? [statement] : [],
+      ),
+    ]);
   }
 
   /**
@@ -3445,6 +3537,62 @@ class FilePlanner {
     return counts;
   }
 
+  /**
+   * Each string literal a C++ struct initializer gives an array field, which
+   * 2.3 writes as the literal's characters, its terminator included, by the
+   * C type each character is cast to: null for a `char` element, which takes
+   * a character as it is. GCC before 11 takes no string literal for an array
+   * member in a C++ designated initializer ("C99 designator ... outside
+   * aggregate initializer"), and the characters initialize the array alike.
+   * A `string<N>` a function writes is copied in instead (#2236), since its
+   * value need not be a literal; a literal stays in the initializer, so only
+   * its spelling changes. One narrowed (ADR-044) is not written there at all.
+   */
+  private planCharacterListStrings(
+    valuePositions: IValuePositions,
+    copied: ReadonlyMap<TExpression, number>,
+    narrowed: ReadonlyMap<TExpression, unknown>,
+  ): ReadonlyMap<TExpression, string | null> {
+    const strings = new Map<TExpression, string | null>();
+    for (const [value, at] of valuePositions.sites) {
+      if (!FilePlanner.isFieldValue(value, at.site)) continue;
+      if (!ExpressionShape.isStringLiteral(value)) continue;
+      if (copied.has(value) || narrowed.has(value)) continue;
+      const position = ValuePositions.at(valuePositions.positions, value);
+      if (position.typeText === null || position.inList) continue;
+      const isString =
+        TypeCheckUtils.sizedStringCapacity(position.typeText) !== null;
+      if (!isString && !position.isArray) continue;
+      const element = TypeText.withoutDimensions(position.typeText)
+        .replace(/\b(?:const|volatile)\b/g, "")
+        .trim();
+      strings.set(
+        value,
+        isString || element === "char"
+          ? null
+          : cTypeName(element, this.state.symbolTable),
+      );
+    }
+    return strings;
+  }
+
+  /** Whether `value` is a struct initializer's field value itself */
+  private static isFieldValue(
+    value: TExpression,
+    site: IValuePositions["sites"] extends ReadonlyMap<TExpression, infer S>
+      ? S extends { readonly site: infer T }
+        ? T
+        : never
+      : never,
+  ): boolean {
+    return (
+      site.kind === "field" &&
+      site.initializer.fields.some(
+        (field) => field.name === site.field && field.value === value,
+      )
+    );
+  }
+
   private static planStringFields(
     program: IProgramSyntax,
     valuePositions: IValuePositions,
@@ -3714,6 +3862,69 @@ class FilePlanner {
    * or a parameter's. A size that does not fold is absent: 2.1 rejects any
    * fill there but zero (#2196), which C's `{v}` already gives every slot.
    */
+  /**
+   * Each struct initializer built before its statement: a C++ class with a
+   * constructor, or one whose field is a string copied in or narrowed.
+   * Decided here, once, for render and for the lazy operands alike.
+   */
+  private static planBuiltStructInitializers(
+    forms: ReadonlyMap<
+      TExpressionOf<"structInitializer">,
+      TStructInitializerForm
+    >,
+    stringFields: ReadonlyMap<TExpression, number>,
+    narrowedStrings: ReadonlyMap<TExpression, IPlannedWholeArrayWrite>,
+  ): ReadonlySet<TExpressionOf<"structInitializer">> {
+    return new Set(
+      [...forms].flatMap(([initializer, form]) =>
+        form === "cppClass" ||
+        initializer.fields.some(
+          (field) =>
+            stringFields.has(field.value) || narrowedStrings.has(field.value),
+        )
+          ? [initializer]
+          : [],
+      ),
+    );
+  }
+
+  /**
+   * C only: each array initializer holding a struct value that is not a
+   * brace, whose elements then name their indexes (`IFilePlan.indexedLists`)
+   */
+  private planIndexedLists(
+    program: IProgramSyntax,
+    unwritten: IUnwrittenSyntax,
+    forms: ReadonlyMap<
+      TExpressionOf<"structInitializer">,
+      TStructInitializerForm
+    >,
+    built: ReadonlySet<TExpressionOf<"structInitializer">>,
+  ): ReadonlySet<TExpressionOf<"arrayInitializer">> {
+    const found = new Set<TExpressionOf<"arrayInitializer">>();
+    if (this.state.cppMode) return found;
+    const typing = this.state.typingContext();
+    const isStructValue = (element: TExpression): boolean => {
+      if (element.kind === "arrayInitializer") return false;
+      if (element.kind === "structInitializer") {
+        return forms.get(element) !== "designated" || built.has(element);
+      }
+      // A bitmap is an integer in C, though it is known among the structs
+      const operand = OperandTyper.typeOf(element, typing);
+      if (operand === null || operand.bitmapTypeName !== null) return false;
+      return (
+        operand.typeName !== null &&
+        this.queries.isKnownStruct(operand.typeName)
+      );
+    };
+    for (const expr of FilePlanner.writtenExpressions(program, unwritten)) {
+      if (expr.kind !== "arrayInitializer") continue;
+      const elements = expr.fill === null ? expr.elements : [expr.fill];
+      if (elements.some(isStructValue)) found.add(expr);
+    }
+    return found;
+  }
+
   private planFillSizes(
     valuePositions: IValuePositions,
   ): ReadonlyMap<TExpressionOf<"arrayInitializer">, number> {

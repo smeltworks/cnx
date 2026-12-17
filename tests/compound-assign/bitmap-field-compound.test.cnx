@@ -34,7 +34,7 @@ register MotorController {
 MotorController MOTOR(0x40000000);
 
 mut Flags flat;
-mut Holder[2] gss;
+mut Holder[2] gss <- [{ fl: 0, count: 0 }*];
 
 scope Sc {
     mut Flags fl;
@@ -52,8 +52,8 @@ u32 main() {
     // compound operator on the struct's own scalar beside the bitmap
     flat.Mode <- 1;
     gss[1].fl.Mode <- 1;
+    shared.Level <- 1;
     gss[1].count +<- 1;
-
     flat.Mode +<- 1;
     gss[1].fl.Mode +<- 1;
     MOTOR.CTRL.Mode +<- 1;

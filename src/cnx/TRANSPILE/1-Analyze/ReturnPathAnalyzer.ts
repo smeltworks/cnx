@@ -17,79 +17,20 @@ import type ISourceSpan from "../../types/ISourceSpan";
 import type IFunctionDeclarationSyntax from "../../types/syntax/IFunctionDeclarationSyntax";
 import type TStatement from "../../types/syntax/TStatement";
 import IReturnPathError from "./types/IReturnPathError";
+import Termination from "./helpers/Termination";
 
 /**
- * Does executing this statement guarantee that the enclosing function returns a
- * value before control passes beyond it? Each child is read by its role in the
- * lowered statement (#2003).
- */
-function statementDefinitelyReturns(statement: TStatement): boolean {
-  switch (statement.kind) {
-    case "return":
-      // A bare `return;` (no expression) returns no value, so it does not
-      // satisfy a non-void function.
-      return statement.value !== null;
-    case "if":
-      // Only with an `else`, and both branches returning. `else if` chains
-      // recurse through the else branch.
-      return (
-        statement.whenFalse !== null &&
-        statementDefinitelyReturns(statement.whenTrue) &&
-        statementDefinitelyReturns(statement.whenFalse)
-      );
-    case "switch":
-      // Only with a `default`, and every case and the default returning.
-      return (
-        statement.defaultCase !== null &&
-        statement.cases.every((switchCase) =>
-          statementsDefinitelyReturn(switchCase.body.statements),
-        ) &&
-        statementsDefinitelyReturn(statement.defaultCase.body.statements)
-      );
-    case "doWhile":
-      // The body always executes at least once.
-      return statementsDefinitelyReturn(statement.body.statements);
-    case "forever":
-      // ADR-068: a `forever` loop is divergent — cnx has no break/continue
-      // (ADR-026), so control never passes beyond it. It is therefore a
-      // terminal path, like an unconditional return, and the function never
-      // falls through here. This is the shared "divergence" primitive ADR-069
-      // (#849) reuses.
-      //
-      // `forever` is void-only (E0705, enforced in codegen). Marking it
-      // terminal here keeps a non-void function containing a `forever` loop
-      // from emitting a misleading E0704 ("must return a value") instead of
-      // the precise E0705.
-      return true;
-    case "block":
-      return statementsDefinitelyReturn(statement.statements);
-    case "critical":
-      return statementsDefinitelyReturn(statement.body.statements);
-    // The body of a `while` or `for` may not execute; the rest hold no
-    // statement and are not a return.
-    case "while":
-    case "for":
-    case "variableDeclaration":
-    case "constructorDeclaration":
-    case "assignment":
-    case "expression":
-    case "missing":
-      return false;
-    default: {
-      const unplaced: never = statement;
-      return unplaced;
-    }
-  }
-}
-
-/**
- * A block guarantees a return if and only if any of its statements does:
- * statements after an unconditional return are unreachable.
+ * Whether `statements` return a value before control passes beyond them: the
+ * structure is Termination's, and a bare `return;` returns no value, so it
+ * does not satisfy a non-void function
  */
 function statementsDefinitelyReturn(
   statements: readonly TStatement[],
 ): boolean {
-  return statements.some(statementDefinitelyReturns);
+  return Termination.anyTerminal(
+    statements,
+    (statement) => statement.value !== null,
+  );
 }
 
 /** Every function the file declares, top-level and scope members alike */

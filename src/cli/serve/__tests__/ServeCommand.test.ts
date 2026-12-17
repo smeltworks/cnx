@@ -218,6 +218,40 @@ describe("ServeCommand", () => {
       }
     });
 
+    it("reads the compile database the workspace's config names (ADR-010)", async () => {
+      const project = mkdtempSync(join(tmpdir(), "cnx-serve-database-"));
+      const cwd = process.cwd();
+      try {
+        writeFileSync(
+          join(project, "cnx.config.json"),
+          '{\n  "compileCommands": "build/compile_commands.json"\n}\n',
+        );
+        process.chdir(project);
+        await sendRequest({
+          id: 111,
+          method: "initialize",
+          params: { workspacePath: project },
+        });
+        stdoutWriteSpy.mockClear();
+
+        const response = await sendRequest({
+          id: 112,
+          method: "transpile",
+          params: {
+            source: "#pragma target host\n\nvoid main() {\n}\n",
+            filePath: "main.cnx",
+          },
+        });
+
+        expect(JSON.stringify(response)).toContain(
+          `'compileCommands' names the compile database \\"build/compile_commands.json\\", which is not there`,
+        );
+      } finally {
+        process.chdir(cwd);
+        rmSync(project, { recursive: true, force: true });
+      }
+    });
+
     it("returns errors for invalid source", async () => {
       // Initialize first
       await sendRequest({

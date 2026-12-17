@@ -81,6 +81,7 @@ class HeaderSymbolAdapter {
         // `.c`'s only because both called one predicate.
         isOpaqueHandle: p.isOpaqueHandle || undefined,
         isRegister: p.isRegister || undefined,
+        isCFunctionType: p.isCFunctionType || undefined,
       };
     });
 

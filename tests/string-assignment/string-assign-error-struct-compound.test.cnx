@@ -6,7 +6,7 @@ scope StrCompoundErr {
     }
 }
 
-StrCompoundErr.Config config;
+StrCompoundErr.Config config <- { name: "" };
 
 void bad() {
     config.name +<- " suffix";

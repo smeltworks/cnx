@@ -102,6 +102,7 @@ import type TSettledConst from "../../types/TSettledConst";
 import type THeaderMacro from "../../types/THeaderMacro";
 import OverflowBounds from "../../utils/OverflowBounds";
 import type IOverflowBounds from "../../types/IOverflowBounds";
+import type IMemberMacros from "../../types/IMemberMacros";
 
 /** Shared empty result, so a miss does not allocate. */
 const EMPTY_NAMES: ReadonlySet<string> = new Set<string>();
@@ -144,6 +145,7 @@ const NO_FOREIGN: IForeignSymbols = {
   macros: new Map(),
   macrosUnread: EMPTY_NAMES,
   visibleMacros: new Map(),
+  memberMacros: new Map(),
   macroNames: EMPTY_NAMES,
   integerTypes: new Map<string, string>(),
   disputedHeaders: EMPTY_NAMES,
@@ -209,6 +211,7 @@ class Program {
     const symbolTableFor = Program.fileViews(
       symbolTable,
       inputs.headerPathsByFile,
+      (inputs.foreign ?? NO_FOREIGN).memberMacros,
     );
     const functionParamLists = new Map(
       files.flatMap((file) => [...file.parameterLists]),
@@ -522,6 +525,7 @@ class Program {
     symbolTableFor = Program.fileViews(
       inputs.symbolTable ?? new SymbolTable(),
       inputs.headerPathsByFile,
+      (inputs.foreign ?? NO_FOREIGN).memberMacros,
     ),
   ): ISettledFiles {
     const foreign = inputs.foreign ?? NO_FOREIGN;
@@ -2133,14 +2137,19 @@ class Program {
 
   /**
    * #2474: `table` as each file reads it -- the one place a file's headers
-   * choose among same-named declarations -- one view per file
+   * choose among same-named declarations, and the macros its compiler
+   * expands in a struct's members name (Devin, #2746) -- one view per file
    */
   private static fileViews(
     table: SymbolTable,
     headerPathsByFile: ReadonlyMap<string, ReadonlySet<string>> | undefined,
+    memberMacros: ReadonlyMap<string, IMemberMacros>,
   ): (sourceFile: string) => IResolvedSymbols {
     return Program.perFile((sourceFile) =>
-      table.seenFrom(headerPathsByFile?.get(sourceFile) ?? EMPTY_NAMES),
+      table.seenFrom(
+        headerPathsByFile?.get(sourceFile) ?? EMPTY_NAMES,
+        memberMacros.get(sourceFile),
+      ),
     );
   }
 

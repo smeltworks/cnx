@@ -73,6 +73,11 @@ import EmissionPlan from "../../2-Plan/EmissionPlan";
 import TranspileState from "../../TranspileState";
 import StructDefaultInitializer from "./helpers/StructDefaultInitializer";
 import StructDefault from "../../../utils/StructDefault";
+import CompositeType from "../../../utils/CompositeType";
+import OperandTyper from "../../../utils/OperandTyper";
+import BoundsNarrowing from "../../2-Plan/BoundsNarrowing";
+import PrivateConstValue from "./PrivateConstValue";
+import type IStructDefaultRenderContext from "./types/IStructDefaultRenderContext";
 import ElementCount from "../../../utils/ElementCount";
 import type IProgram from "../../../types/IProgram";
 import type TClampResult from "../../types/TClampResult";
@@ -274,18 +279,71 @@ export default class CodeGenerator implements IOrchestrator {
     isCallback: boolean,
     counts: readonly (number | null)[],
   ): string | null {
+    return StructDefaultInitializer.render(
+      structName,
+      isCallback,
+      counts,
+      this.structDefaultContext(),
+    );
+  }
+
+  /**
+   * ADR-029 / ADR-017 / ADR-044: each field of `structName` whose default
+   * is not zero, in declaration order (`StructDefault.fieldsOf`)
+   */
+  structFieldsWithDefaults(structName: string): readonly string[] {
+    return StructDefault.fieldsOf(structName, this.structDefaultContext()).map(
+      (field) => field.fieldName,
+    );
+  }
+
+  /** What a struct's default is decided and written from (#1283) */
+  private structDefaultContext(): IStructDefaultRenderContext {
     const symbols = this.state.symbols;
     const program = this.state.program;
     invariant(
       symbols && program,
       "an ADR-029 default is rendered from the resolved program and its symbols, which generate() sets before any declaration (#1283)",
     );
-    return StructDefaultInitializer.render(structName, isCallback, counts, {
+    return {
       ...StructDefault.factsOf(symbols, program),
       fieldElementCounts: (owner, fieldName) =>
         CodeGenerator.fieldElementCounts(program, owner, fieldName),
+      renderFieldStart: (owner, fieldName, digits) =>
+        this.renderFieldStart(owner, fieldName, digits),
       cppMode: this.state.cppMode,
-    });
+    };
+  }
+
+  /**
+   * ADR-044 (#2602): a bounded field's start as a value of the field's
+   * integer type, spelled as its bounds are
+   */
+  private renderFieldStart(
+    structName: string,
+    fieldName: string,
+    digits: string,
+  ): string {
+    const typing = this.state.typingContext();
+    const struct = typing.program.symbolByCName(structName);
+    const field =
+      struct?.kind === "struct" ? struct.fields.get(fieldName) : undefined;
+    invariant(
+      field !== undefined,
+      `'${fieldName}' is a field of '${structName}'`,
+    );
+    const cnxType = CompositeType.integerNameOf(
+      OperandTyper.fromType(field.type, [], typing),
+    );
+    invariant(cnxType !== null, "a bounded field holds an integer (E0955)");
+    const written = PrivateConstValue.written(
+      this.getState(),
+      this.state,
+      BoundsNarrowing.spelled(BigInt(digits), cnxType, typing.program),
+      null,
+    );
+    this.applyEffects(written.effects);
+    return written.code;
   }
 
   /** #1283 review: a struct field's element counts, from its symbol */

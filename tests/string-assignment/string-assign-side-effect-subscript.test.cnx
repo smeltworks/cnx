@@ -17,8 +17,8 @@ u32 pick() {
 }
 
 u32 main() {
-    mut string<8>[3] names;
-    mut Item[3] items;
+    mut string<8>[3] names <- [""*];
+    mut Item[3] items <- [{ name: "" }*];
 
     names[pick()] <- "abc";
     if (calls != 1) {

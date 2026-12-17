@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// One read is reported once, though entry points in two files reach it
+// (ADR-015). `arm` and `main` each hand `ping` over while `count` is
+// unwritten, and `ping` reads it: one E0381, at the first site in the run,
+// whose help names the other site with its file. `pong` reads `beats`, which
+// has an initializer, and is the control.
+#include "callback-handover-timer.h"
+#include "callback-handover-files-reader.cnx"
+#include "callback-handover-files-arm.cnx"
+
+u32 main() {
+    global.timer_start(ping);
+    global.timer_start(pong);
+    count <- 0;
+    return 0;
+}

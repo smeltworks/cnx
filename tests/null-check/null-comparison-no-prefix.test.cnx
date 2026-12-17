@@ -2,7 +2,7 @@
 // ADR-046: C_NULL comparison on non-c_ variable
 #include <stdio.h>
 
-string<64> buffer;
+string<64> buffer <- "";
 
 void test() {
     if (buffer != C_NULL) { // ERROR: C_NULL comparison on non-c_ variable

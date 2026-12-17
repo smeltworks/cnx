@@ -1,0 +1,7 @@
+[
+  {
+    "directory": ".",
+    "command": "cc -I vendor -c main.c",
+    "file": "main.c"
+  }
+]

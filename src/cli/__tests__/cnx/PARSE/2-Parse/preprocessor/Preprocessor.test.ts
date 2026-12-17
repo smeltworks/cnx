@@ -6,6 +6,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type IFileSystem from "../../../../../../cnx/types/IFileSystem";
 import Installation from "../../../../../../cnx/PARSE/1-Discover/Installation";
 import IToolchain from "../../../../../../cnx/PARSE/2-Parse/preprocessor/types/IToolchain";
+import type IStandInWriter from "../../../../../../cnx/PARSE/2-Parse/preprocessor/types/IStandInWriter";
+import Write from "../../../../../../cnx/WRITE/1-Write/Write";
 
 // We need to define our mock functions before vi.mock calls
 const mockExec = vi.fn();
@@ -14,7 +16,7 @@ const mockGetDefaultIncludePaths = vi.fn().mockReturnValue([]);
 
 // #1991: execFile is called as (file, args, options, callback) with the
 // callback's (error, stdout, stderr), and returns the child, whose stdin
-// receives a string's content.
+// receives a string's content, and takes a handler for a failed write.
 const mockStdin = vi.fn();
 vi.mock("node:child_process", () => ({
   execFile: (
@@ -30,7 +32,12 @@ vi.mock("node:child_process", () => ({
         else cb(null, r?.stdout ?? "", r?.stderr ?? "");
       })
       .catch((e: Error) => cb(e, "", ""));
-    return { stdin: { end: (content: string) => mockStdin(content) } };
+    return {
+      stdin: {
+        on: () => undefined,
+        end: (content: string) => mockStdin(content),
+      },
+    };
   },
 }));
 
@@ -54,10 +61,12 @@ import MockFileSystem from "../../../../MockFileSystem";
 function settingsFor(fs: IFileSystem): {
   readonly headerFreeDirectory: string;
   readonly cache: null;
+  readonly writer: IStandInWriter;
 } {
   return {
     headerFreeDirectory: Installation.headerFreeDirectory(fs),
     cache: null,
+    writer: Write.standInWriter(fs),
   };
 }
 

@@ -1,0 +1,36 @@
+// test-error
+// test-adr: 015
+#include "lib/forward-state.cnx"
+
+// Each context reads a value before anything defines it, which is E0381:
+// a file-scope initializer, a scope member's initializer, a function body,
+// a scope method and a `for` header. The control beside each reads after
+// the reset that defines it and stays silent.
+u32 copied <- sharedTotal;
+
+scope Reader {
+    u32 seen <- sharedTotal;
+
+    public u32 level() {
+        return sharedLevel;
+    }
+
+    public u32 levelAfterReset() {
+        sharedReset();
+        return sharedLevel;
+    }
+}
+
+u32 main() {
+    u32 early <- sharedCount;
+    mut u32 sum <- 0;
+    for (mut u32 i <- sharedCount; i < 2; i +<- 1) {
+        sum +<- i;
+    }
+    sharedReset();
+    u32 late <- sharedCount;
+    for (mut u32 j <- sharedCount; j < 2; j +<- 1) {
+        sum +<- j;
+    }
+    return early + late + sum;
+}

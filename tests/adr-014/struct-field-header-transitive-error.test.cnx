@@ -1,0 +1,28 @@
+// test-error
+// test-adr: 014
+// #2061: E0963 for a name a C header's struct does not declare, the header
+// two includes away, through a cnx file whose struct has a field of the
+// header's type, in each context. A declared field and bit-field are the
+// controls, and stay silent.
+#include "lib/struct-field-holder.cnx"
+
+Holder shared <- { g: { a: 1, zz: 2, flag: 0, spare: 0 } };
+Holder control <- { g: { a: 1, flag: 1, spare: 0 } };
+
+i32 f() {
+    mut Holder local <- { g: { a: 1, flag: 0, spare: 0 } };
+    local.g.zz <- 2;
+    u32 bit <- local.g.flag;
+    for (mut Holder c <- {
+        g: { a: 0, nope: 0, flag: 0, spare: 0 }
+    }; c.g.a < 4; c.g.a +<- 1) {}
+    return shared.g.missing + local.g.a;
+}
+
+scope S {
+    Holder member <- { g: { a: 1, other: 2, flag: 0, spare: 0 } };
+
+    public i32 method() {
+        return member.g.gone + member.g.a;
+    }
+}

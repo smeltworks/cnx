@@ -33,7 +33,7 @@ void takesArray(u8[8] data) {
 }
 
 u32 main() {
-    u8[8] buffer;
+    u8[8] buffer <- [0*];
     takesArray(buffer);
     return 0;
 }

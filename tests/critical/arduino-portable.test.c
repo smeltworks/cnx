@@ -14,6 +14,8 @@
 // Test: Critical blocks should generate platform-portable IRQ wrappers
 // When Arduino.h is included, the generated code must work on Arduino platforms
 // See GitHub issue #778
+// The Arduino.h beside this file stands in for an Arduino core's (ADR-010:
+// an included header must exist).
 
 #include <stdint.h>
 #include <stdbool.h>

@@ -1,0 +1,9 @@
+// A function another file calls: it writes the low four bits of its
+// parameter, which is all its caller's place has defined after the call
+void lowHalf(mut u8 value) {
+    value[0, 4] <- 0;
+}
+
+void highHalf(mut u8 value) {
+    value[4, 4] <- 0;
+}

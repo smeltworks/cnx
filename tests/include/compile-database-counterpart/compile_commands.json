@@ -1,0 +1,12 @@
+[
+  {
+    "directory": ".",
+    "command": "cc -D BOARD=1 -c main.c",
+    "file": "main.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=gnu++17 -c task.cpp",
+    "file": "task.cpp"
+  }
+]

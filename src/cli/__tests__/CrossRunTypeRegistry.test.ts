@@ -49,8 +49,7 @@ const DECLARES_IDX_AS_I32 = `i32 idx <- 1;
 const SUBSCRIPTS_INCLUDED_IDX = `#include "signed.cnx"
 
 u32 main() {
-    u8[4] arr;
-    arr[0] <- 7;
+    u8[4] arr <- [7*];
     return arr[idx];
 }
 `;

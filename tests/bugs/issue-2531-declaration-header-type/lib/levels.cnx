@@ -12,7 +12,7 @@ struct WindowRecord {
 }
 
 scope LevelBox {
-    public mut Level value;
+    public mut Level value <- 0;
 }
 
 scope WindowBox {

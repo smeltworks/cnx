@@ -11,7 +11,13 @@ mut WReg r;
 
 void main() {
     u8 v <- 9;
-
+    // Every field is written before one is read (ADR-015)
+    r.sum <- 0;
+    r.five <- 0;
+    r.rest <- 0;
+    r.lit <- 0;
+    r.paren <- 0;
+    r.wide <- v[0, 7];
     // NEGATIVE CONTROLS -- each stays silent.
     r.mode <- v[0, 3];
     u8 m <- r.wide;

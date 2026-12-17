@@ -31,7 +31,7 @@ void main() {
     s.ISR <- true;
     mut Vector v;
     v.ISR <- 3;
-    Vector w <- { ISR: 4 };
+    Vector w <- { ISR: 4, scope: 0, u8: 0, wrap: 0 };
     v.ISR <- w.ISR;
     GPIO1.ISR <- 0x01;
     GPIO1.scope <- GPIO1.atomic;

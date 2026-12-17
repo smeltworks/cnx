@@ -1,0 +1,48 @@
+// test-error
+// test-adr: 015
+// ADR-015: a read-only struct is written only where it is declared, so one
+// declared with no initializer is E0966, naming the fields it never gets: a
+// global, a scope variable, a local in a function and in a scope method, a
+// for header's, and a C header's struct. A C union is one storage, which one
+// member gives a value, so a bare one is E0966 too, naming no field. A
+// read-only struct given every field, a union given one member, and a `mut`
+// struct written field by field are controls that stay silent.
+#include "lib/pair-header.h"
+
+struct Pair {
+    u8 a;
+    u8 b;
+}
+
+Pair globalPair;
+Pair globalFull <- { a: 1, b: 2 };
+HeaderPoint globalPoint;
+HeaderValue globalValue;
+HeaderValue globalValueGiven <- { whole: 5 };
+
+scope Holder {
+    Pair member;
+    Pair memberFull <- { a: 3, b: 4 };
+
+    public u8 method() {
+        Pair local;
+        mut Pair written;
+        written.a <- 1;
+        written.b <- 2;
+        return written.a + memberFull.b;
+    }
+}
+
+u8 counted() {
+    Pair local;
+    mut u8 total <- 0;
+    for (Pair step; total < 3; total +<- 1) {
+        total +<- 1;
+    }
+    return total + globalFull.a;
+}
+
+u32 main() {
+    u8 sum <- Holder.method() + counted();
+    return sum;
+}

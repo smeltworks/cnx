@@ -15,10 +15,12 @@ mut Outer g;
 
 u32 main() {
     mut Outer o;
+    o.id <- 0;
     o.inner.name <- "hi";
     if (o.inner.name != "hi") {
         return 1;
     }
+    g.id <- 0;
     g.inner.name <- "glob";
     if (g.inner.name != "glob") {
         return 2;

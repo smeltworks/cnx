@@ -225,6 +225,19 @@ describe("Cli", () => {
   });
 
   describe("config merging", () => {
+    it("carries the compile database the config names (ADR-010)", () => {
+      const named = {
+        path: "/p/build/cc.json",
+        written: '"build/cc.json"',
+        namedIn: "/p/cnx.config.json",
+      };
+      vi.mocked(ConfigLoader.load).mockReturnValue({});
+      vi.mocked(ConfigLoader.configuredDatabase).mockReturnValueOnce(named);
+      vi.mocked(ArgParser.parse).mockReturnValue(mockParsedArgs);
+
+      expect(Cli.run().config?.compileCommands).toEqual(named);
+    });
+
     it("merges CLI args with file config", () => {
       const fileConfig: IFileConfig = {
         cppRequired: true,

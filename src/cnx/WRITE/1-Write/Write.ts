@@ -1,6 +1,7 @@
 import { dirname } from "node:path";
 
 import IFileSystem from "../../types/IFileSystem";
+import type IStandInWriter from "../../PARSE/2-Parse/preprocessor/types/IStandInWriter";
 import type IRenderedOutput from "../../TRANSPILE/3-Render/types/IRenderedOutput";
 
 /**
@@ -8,7 +9,8 @@ import type IRenderedOutput from "../../TRANSPILE/3-Render/types/IRenderedOutput
  * #1451 box 1).
  *
  * Every file written, directory created, file deleted and file moved goes
- * through here, and through the port the host injected. Reads go through the
+ * through here -- the compiler run's empty files for a header's missing
+ * includes too (`standInWriter`) -- and through the port the host injected. Reads go through the
  * port directly, since reading changes nothing. A path is decided before it
  * arrives: naming an output never creates its directory, and writing it does.
  * `write-confined-to-3-1.test.ts` holds that no other module calls the port's
@@ -39,6 +41,29 @@ class Write {
   /** Delete the file at `path`. */
   static remove(fs: IFileSystem, path: string): void {
     fs.unlink(path);
+  }
+
+  /**
+   * A new directory under the system's temporary one, named from `prefix`,
+   * that only this user can read or write.
+   */
+  static temporaryDirectory(fs: IFileSystem, prefix: string): string {
+    return fs.makeTemporaryDirectory(prefix);
+  }
+
+  /** Delete the directory at `path` and everything in it. */
+  static removeDirectory(fs: IFileSystem, path: string): void {
+    fs.removeDirectory(path);
+  }
+
+  /** How the compiler run in 1.2 writes the empty files it reads (#2602) */
+  static standInWriter(fs: IFileSystem): IStandInWriter {
+    return {
+      temporaryDirectory: (prefix) => Write.temporaryDirectory(fs, prefix),
+      directory: (path) => Write.directory(fs, path),
+      file: (path, content) => Write.file(fs, path, content),
+      deleteDirectory: (path) => Write.removeDirectory(fs, path),
+    };
   }
 
   /** Move the file at `from` to `to`, creating `to`'s directory first. */

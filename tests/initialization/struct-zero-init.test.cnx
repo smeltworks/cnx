@@ -1,6 +1,7 @@
 // test-execution
-// ADR-015: Struct zero initialization
-// Tests: struct members are automatically zero-initialized
+// ADR-015: Struct zero storage
+// Tests: a struct with no initializer is stored as zero; a whole write or a
+// write of each field defines it before any read
 struct Point {
     i32 x;
     i32 y;
@@ -14,14 +15,17 @@ scope ZeroInit {
     }
 }
 
-Point origin;
+mut Point origin;
 
-ZeroInit.Config settings;
+mut ZeroInit.Config settings;
 
 u32 main() {
-    // All struct fields should be zero
+    origin <- { x: 0, y: 0 };
+    settings.baudRate <- 9600;
+    settings.dataBits <- 8;
+    settings.enabled <- true;
     if (origin.x = 0 && origin.y = 0) {
-        if (settings.baudRate = 0 && settings.dataBits = 0 && settings.enabled = false) {
+        if (settings.baudRate = 9600 && settings.dataBits = 8 && settings.enabled = true) {
             return 0;
         }
     }

@@ -40,10 +40,10 @@ void UI__style(widget_t* w) {
 }
 
 void UI__run(void) {
-    uint8_t i = 0U;
-    while (i < 3) {
+    for (uint8_t i = 0U; i < 3; i = cnx_clamp_add_u8(i, 1U)) {
         UI__widgets[i] = widget_create();
+    }
+    for (uint8_t i = 0U; i < 3; i = cnx_clamp_add_u8(i, 1U)) {
         UI__style(UI__widgets[i]);
-        i = cnx_clamp_add_u8(i, 1U);
     }
 }

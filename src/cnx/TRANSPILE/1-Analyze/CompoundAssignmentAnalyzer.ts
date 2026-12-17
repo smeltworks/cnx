@@ -105,7 +105,7 @@ class CompoundAssignmentCheck {
     context: IAnalysisContext,
   ): TRejection | null {
     // #2079 review (round 2): a chain this pass's written-chain rule reports
-    // on -- through a current length (E0960) or a removed or deprecated name
+    // on -- through a current length (E0977) or a removed or deprecated name
     // (E0886) -- is that rule's whole position: "write the read and the
     // write out separately" cannot make a read-only fact writable, and
     // reporting here first would also mask E0886's replacement advice. One
@@ -165,7 +165,7 @@ class CompoundAssignmentAnalyzer {
    * Whether a more useful rejection of this target's compound assignment
    * exists elsewhere in this pass, so the operand analyzer (Rule 10.1, an
    * earlier stage) does not report the same site: E0857 for its shape (#1191)
-   * and -- #2079 review round 2 -- the written-chain rule's E0960/E0886. An
+   * and -- #2079 review round 2 -- the written-chain rule's E0977/E0886. An
    * operand complaint (`x.memory_bit_length[0] +<- true` gave E0807 on
    * `true`) cannot make a read-only fact writable, so it must not be the
    * file's only diagnostic.

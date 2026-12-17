@@ -30,7 +30,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 }
 
 int main(void) {
-    DataBuffer buf = {0};
+    DataBuffer buf = { .data = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .len = 0U };
     buf.len = 4U;
     for (uint32_t i = 0U; i < buf.len; i = cnx_clamp_add_u32(i, 1U)) {
         const uint32_t value = cnx_clamp_mul_u32(i, 10U);
@@ -48,7 +48,7 @@ int main(void) {
     if (buf.data[3U] != 30) {
         return 4U;
     }
-    ValueArray va = {0};
+    ValueArray va = { .values = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .count = 0U };
     va.count = 8U;
     for (uint32_t i = 0U; i < va.count; i = cnx_clamp_add_u32(i, 1U)) {
         va.values[i] = cnx_clamp_mul_u32(i, 100U);

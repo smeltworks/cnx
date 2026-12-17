@@ -9,8 +9,9 @@
 #include <stdbool.h>
 
 // test-execution
-// ADR-015: Global zero initialization
-// Tests: globals are automatically zero-initialized
+// ADR-015: Global zero storage
+// Tests: a global with no initializer is stored as zero, never garbage, and
+// the program defines it before any read (zero-storage-read-error reads first)
 uint32_t counter = 0;
 
 int32_t offset = 0;
@@ -20,7 +21,11 @@ bool flag = false;
 uint8_t byte = 0;
 
 int main(void) {
-    if (counter == 0 && offset == 0 && flag == false && byte == 0) {
+    counter = 7U;
+    offset = -7;
+    flag = true;
+    byte = 9U;
+    if (counter == 7 && offset == -7 && flag == true && byte == 9) {
         return 0U;
     }
     return 1U;

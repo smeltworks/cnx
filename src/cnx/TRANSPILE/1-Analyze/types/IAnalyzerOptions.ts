@@ -1,4 +1,5 @@
-import type IAnalysisContext from "./IAnalysisContext";
+import type FileTyping from "../helpers/FileTyping";
+import type IDefinitionFacts from "./IDefinitionFacts";
 import type IIncludeContext from "./IIncludeContext";
 
 /**
@@ -6,7 +7,10 @@ import type IIncludeContext from "./IIncludeContext";
  */
 interface IAnalyzerOptions {
   /**
-   * What 2.1 is allowed to know about the program -- see `IAnalysisContext`.
+   * #1754: the file's typing, whose context is what 2.1 is allowed to know
+   * about the program -- see `IAnalysisContext`. The run builds one per file,
+   * so the facts ADR-015 reads of a function in another file type it with
+   * the same walk and evaluations that file's own analysis decides.
    *
    * REQUIRED, for the reason `includes` below gives at greater length: an
    * optional-with-a-fallback field is a guard that cannot fire. These facts
@@ -14,7 +18,7 @@ interface IAnalyzerOptions {
    * the caller is holding twenty lines above the call, and #1430 and #1432 are
    * what that costs once the shared answer is stale rather than redundant.
    */
-  readonly context: IAnalysisContext;
+  readonly typing: FileTyping;
 
   /**
    * #1672: 1.1 Discover's answers for this file's `#include` directives.
@@ -32,6 +36,13 @@ interface IAnalyzerOptions {
    * with nothing failing.
    */
   readonly includes: IIncludeContext;
+
+  /**
+   * ADR-015: every function's definition facts, over the whole run, and its
+   * entry points. REQUIRED for the reason `includes` gives: a file analyzed
+   * alone would read every function another file calls as an entry point.
+   */
+  readonly definitions: IDefinitionFacts;
 }
 
 export default IAnalyzerOptions;

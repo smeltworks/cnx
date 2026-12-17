@@ -1,0 +1,2 @@
+11:13 error[E0868]: Value 115200 exceeds i16 range (-32768 to 32767)
+       help: Widen the target type, or narrow the value.

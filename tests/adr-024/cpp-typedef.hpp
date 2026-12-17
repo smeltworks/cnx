@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 typedef uint8_t TopByte;
+typedef uint8_t Buffer[4];
 
 namespace Sensor {
 typedef uint16_t Count;

@@ -97,10 +97,11 @@ describe("SliceAssignmentAnalyzer", () => {
       expect(found.message).toContain("= 5 exceeds buffer capacity(4)");
     });
 
-    it("counts a string's terminator as part of its buffer", () => {
-      // `string<8>` is `char[9]`, so offset 8 length 1 is the last slot.
-      expect(codes('    string<8> s <- "";\n    s[8, 1] <- 1;')).toEqual([]);
-      expect(codes('    string<8> s <- "";\n    s[9, 1] <- 1;')).toEqual([
+    it("bounds a string's characters by its capacity, not its buffer", () => {
+      // ADR-045: a `string<8>` holds 8 characters, at 0 to 7. Its buffer is
+      // `char[9]`, and slot 8 is the terminator, which no write reaches.
+      expect(codes('    string<8> s <- "";\n    s[7, 1] <- 1;')).toEqual([]);
+      expect(codes('    string<8> s <- "";\n    s[8, 1] <- 1;')).toEqual([
         "E0860",
       ]);
     });

@@ -8,7 +8,7 @@
 u32 main() {
 
     // Test 1: DataBuffer with uint8_t array
-    mut DataBuffer buf;
+    mut DataBuffer buf <- { data: [0*], len: 0 };
     buf.len <- 4;
 
     // Write to array elements
@@ -34,7 +34,7 @@ u32 main() {
     }
 
     // Test 2: ValueArray with uint32_t array
-    mut ValueArray va;
+    mut ValueArray va <- { values: [0*], count: 0 };
     va.count <- 8;
 
     // Initialize all values

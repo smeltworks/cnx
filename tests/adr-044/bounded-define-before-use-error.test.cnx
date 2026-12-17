@@ -1,0 +1,245 @@
+// test-error
+// test-adr: 044
+// ADR-044: a bounded place is defined by an initializer or by a write. A read
+// before a write is E0381, in a global as in a local, and a write in another
+// function does not count: nothing shows it ran first. Every read context is
+// here: a global's and a scope variable's initializer (a read-only place, the
+// read E0909 allows there), a function, a scope method and a for header. A
+// struct is read whole, so a read of any field is E0381 until its bounded
+// field is written too (ADR-015).
+mut wrap(10, 20) u8 circle;
+mut clamp(0, 19) u8 channel;
+mut wrap(10, 20) u8 ring <- 12;
+mut wrap(10, 20) u8 written;
+
+struct Slot {
+    clamp(1, 8) u8 width;
+    u8 tag;
+}
+
+// Read-only and declared bare, so never written. A read-only struct cannot
+// be declared so (E0966): it is given every field where it is declared.
+wrap(10, 20) u8 fixedLevel;
+Slot fullSlot <- { width: 2, tag: 3 };
+u8 copiedLevel <- fixedLevel;
+Slot copiedFull <- fullSlot;
+
+enum Mode {
+    FAST,
+    SLOW
+}
+
+struct Rack {
+    Slot[2] spare;
+    u8 count;
+}
+
+u8 keep(Slot s) {
+    return s.tag;
+}
+
+void fill(mut wrap(10, 20) u8 place) {
+    place <- 15;
+}
+
+void init() {
+    circle <- 15;
+}
+
+u8 tick() {
+    u8 now <- circle;
+    u8 c <- channel;
+    u8 next <- ring;
+    written <- 11;
+    u8 after <- written;
+    return now + c + next + after;
+}
+
+u8 use() {
+    mut Slot slot;
+    slot.tag <- 3;
+    u8 t <- slot.tag;
+    u8 w <- slot.width;
+    u8 kept <- keep(slot);
+    Slot full <- { width: 2, tag: 4 };
+    u8 fine <- keep(full);
+    return t + w + kept + fine;
+}
+
+u8 branches(u8 pick) {
+    mut u8 total <- 0;
+    mut wrap(10, 20) u8 both;
+    if (pick = 1) {
+        both <- 11;
+    } else {
+        both <- 12;
+    }
+    mut wrap(10, 20) u8 either;
+    if (pick = 1) {
+        either <- 11;
+    } else {
+        total +<- 1;
+    }
+    mut wrap(10, 20) u8 every;
+    switch (pick) {
+        case 1 {
+            every <- 11;
+        }
+        default {
+            every <- 12;
+        }
+    }
+    mut wrap(10, 20) u8 some;
+    switch (pick) {
+        case 1 {
+            some <- 11;
+        }
+        default {
+            total +<- 1;
+        }
+    }
+    return total + both + either + every + some;
+}
+
+u8 onEnum(Mode mode) {
+    mut wrap(10, 20) u8 named;
+    switch (mode) {
+        case Mode.FAST {
+            named <- 11;
+        }
+        case Mode.SLOW {
+            named <- 12;
+        }
+    }
+    return named;
+}
+
+void passed() {
+    fill(circle);
+}
+
+scope Gauge {
+    public mut wrap(100, 200) u16 level;
+    public wrap(100, 200) u16 primed <- 150;
+    public u8 inner <- fixedLevel;
+    public Slot innerFull <- fullSlot;
+
+    u8 read() {
+        return channel;
+    }
+
+    u16 viaThis() {
+        return this.level + this.primed;
+    }
+
+    void reset() {
+        level <- 120;
+    }
+}
+
+u16 spellings() {
+    u16 scoped <- Gauge.level + Gauge.primed;
+    return global.circle + global.ring + scoped;
+}
+
+u8 elements() {
+    mut Slot[2] slots;
+    slots[0].tag <- 1;
+    slots[1].tag <- 2;
+    Slot[2] filled <- [{ width: 1, tag: 1 }, { width: 2, tag: 2 }];
+    mut Rack rack;
+    rack.spare[0].tag <- 1;
+    rack.spare[1].tag <- 2;
+    rack.count <- 1;
+    u8 tags <- slots[1].tag + rack.spare[1].tag + filled[0].width;
+    return tags + slots[0].width + rack.spare[0].width;
+}
+
+u8 elementWrites() {
+    mut Slot[2] slots;
+    slots[0].tag <- 1;
+    slots[1].tag <- 2;
+    mut Slot[2] whole;
+    slots[0].width <- 3;
+    slots[1] <- { width: 1, tag: 1 };
+    whole <- [{ width: 1, tag: 1 }*];
+    return slots[1].width + whole[1].width;
+}
+
+u8 counted() {
+    mut u8 total <- 0;
+    for (mut u8 i <- circle; i < 30; i +<- 1) {
+        total +<- 1;
+    }
+    return total;
+}
+
+void late() {
+    circle <- 16;
+}
+
+// A bounded for-header variable with no initializer is read at its condition
+u8 headerCounter() {
+    mut u8 total <- 0;
+    for (mut clamp(1, 8) u8 k; k < 5; total +<- 1) {
+        k <- 2;
+    }
+    return total;
+}
+
+// NEGATIVE CONTROL -- an arm that returns does not reach the read
+u8 returnsEarly(bool early) {
+    mut clamp(1, 20) u8 level;
+    if (early = true) {
+        return 0;
+    } else {
+        level <- 12;
+    }
+    return level;
+}
+
+// NEGATIVE CONTROL -- a switch case that returns does not reach the read
+u8 switchReturns(u8 pick) {
+    mut clamp(1, 20) u8 level;
+    switch (pick) {
+        case 1 {
+            return 0;
+        }
+        default {
+            level <- 3;
+        }
+    }
+    return level;
+}
+
+// NEGATIVE CONTROL -- safe_div writes its output, its quotient or its default
+u8 divided(u8 numerator, u8 divisor) {
+    mut clamp(0, 100) u8 quotient;
+    bool failed <- safe_div(quotient, numerator, divisor, 0);
+    return (failed = true) ? 0 : quotient;
+}
+
+// A safe_div in one arm of a ternary writes its output on that arm only
+u8 oneArmDivides(bool flag, u8 numerator, u8 divisor) {
+    mut clamp(0, 100) u8 quotient;
+    bool failed <- (flag = true) ? safe_div(quotient, numerator, divisor, 0) : false;
+    return (failed = true) ? 0 : quotient;
+}
+
+// NEGATIVE CONTROL -- a switch every case of which returns ends the loop's
+// body, so its condition is not read again
+u8 switchEndsLoop(u8 pick) {
+    mut Slot slot <- { width: 5, tag: 1 };
+    while (slot.width < 6) {
+        slot <- { width: 7, tag: 3 };
+        switch (pick) {
+            case 1 {
+                return 1;
+            }
+            default {
+                return 2;
+            }
+        }
+    }
+    return 0;
+}

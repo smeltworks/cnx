@@ -1,0 +1,13 @@
+// test-error
+// test-adr: 024
+// A C int parameter has the width the program's target gives it (ADR-024,
+// ADR-049): 16 bits on the ATmega328P, where 115200 does not fit (#1710).
+// CONTROL, silent: a value that fits 16 bits.
+
+#pragma target atmega328p
+#include "c-parameter.h"
+
+void f() {
+    take_int(115200);
+    take_int(30000);
+}

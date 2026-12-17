@@ -45,7 +45,7 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 }
 
 int main(void) {
-    sharedPack = (Pack){ .level = 70000U, .named = 70001U, .inner = (Inner){ .low = 9U }, .flags = 4000U, .mode = 5U };
+    sharedPack = (Pack){ .level = 70000U, .named = 70001U, .inner = (Inner){ .low = 9U }, .flags = 4000U, .mode = 5U, .kind = 0U, .bytes = {0U, 0U, 0U, 0U}, .samples = {0U, 0U, 0U}, .reader = readNothing, .check = checkNothing };
     if (sharedPack.level != 70000) {
         return 1U;
     }

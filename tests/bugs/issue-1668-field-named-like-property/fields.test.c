@@ -40,7 +40,10 @@ int main(void) {
     b.size = 4U;
     b.capacity = 7U;
     b.bit_length = 8U;
+    pair[1].length = 0U;
     pair[1].size = 9U;
+    pair[1].capacity = 0U;
+    pair[1].bit_length = 0U;
     const uint32_t total = cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_add_u32(b.length, b.size), b.capacity), b.bit_length);
     if (total != 22) {
         return 1U;

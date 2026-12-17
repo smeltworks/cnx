@@ -1,0 +1,22 @@
+[
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/main.cpp",
+    "file": "core/main.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -c own-output-defines.test.c",
+    "file": "own-output-defines.test.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -c own-output-defines.test.cpp",
+    "file": "own-output-defines.test.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -c old/own-output-defines.c",
+    "file": "old/own-output-defines.c"
+  }
+]

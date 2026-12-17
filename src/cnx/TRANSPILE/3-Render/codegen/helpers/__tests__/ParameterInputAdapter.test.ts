@@ -17,6 +17,7 @@
 
 import { describe, it, expect } from "vitest";
 import ParameterInputAdapter from "../ParameterInputAdapter";
+import ParameterSignatureBuilder from "../ParameterSignatureBuilder";
 import IParameterSymbol from "../../../../../utils/types/IParameterSymbol";
 import ICallbackTypeInfo from "../../../../../types/ICallbackTypeInfo";
 import type IPlannedParameter from "../../types/IPlannedParameter";
@@ -94,6 +95,7 @@ function createDefaultASTDeps(overrides?: {
     passing: overrides?.passing ?? passing(),
     isOpaqueHandle: overrides?.isOpaqueHandle ?? false,
     isRegister: false,
+    isCFunctionType: false,
   };
 }
 
@@ -631,6 +633,72 @@ describe("ParameterInputAdapter", () => {
    * spells `T*` elements from. Each dropped it, and `Dev[2] arr` became
    * `Dev arr[2]`, an array of an incomplete type, in both files.
    */
+  // A C function type (`typedef uint8_t Handler(int32_t);`) as a
+  // parameter's type, which 2.2 passes by value: C reads it as a pointer to
+  // the function, and it is written as that pointer. A read-only one is a
+  // const pointer, `Handler *const`, never `const Handler`, a qualified
+  // function type C leaves undefined (ADR-071), in both files
+  describe("a parameter of a C function type", () => {
+    it.each([
+      ["C", "*"],
+      ["C++", "&"],
+    ])("writes a const pointer from the AST, in %s", (_, refSuffix) => {
+      const input = ParameterInputAdapter.fromAST(
+        planned({ name: "handler", typeName: "Handler", isConst: true }),
+        {
+          ...createDefaultASTDeps({ passing: passing(true) }),
+          isCFunctionType: true,
+        },
+      );
+      expect(ParameterSignatureBuilder.build(input, refSuffix)).toBe(
+        "Handler *const handler",
+      );
+    });
+
+    it("writes a const pointer from the symbol, as the .c does", () => {
+      const input = ParameterInputAdapter.fromSymbol(
+        {
+          name: "handler",
+          emittedName: "handler",
+          type: "Handler",
+          isConst: true,
+          isArray: false,
+          passing: passing(true),
+          isCFunctionType: true,
+        },
+        { mapType: (t: string) => t },
+      );
+      expect(ParameterSignatureBuilder.build(input, "*")).toBe(
+        "Handler *const handler",
+      );
+    });
+
+    // NEGATIVE CONTROL: a `mut` one is a plain pointer
+    it("writes a mut parameter of a C function type as a plain pointer", () => {
+      const input = ParameterInputAdapter.fromAST(
+        planned({ name: "handler", typeName: "Handler", isConst: false }),
+        {
+          ...createDefaultASTDeps({ passing: passing(true) }),
+          isCFunctionType: true,
+        },
+      );
+      expect(ParameterSignatureBuilder.build(input, "*")).toBe(
+        "Handler *handler",
+      );
+    });
+
+    // NEGATIVE CONTROL: the same read-only parameter of another type keeps it
+    it("leaves a read-only parameter of any other type const", () => {
+      const input = ParameterInputAdapter.fromAST(
+        planned({ name: "value", typeName: "u32", isConst: true }),
+        { ...createDefaultASTDeps(), passing: passing(true) },
+      );
+      expect(ParameterSignatureBuilder.build(input, "*")).toBe(
+        "const uint32_t value",
+      );
+    });
+  });
+
   describe("array of opaque handles (#996)", () => {
     it.each<[string, boolean, boolean | undefined]>([
       ["the parse-tree adapter", true, true],

@@ -410,6 +410,8 @@ void setPinOnPort(u8 portNum, u8 pin) {
             setPin(GPIO2, pin);
         }
         // ...
+        default {
+        }
     }
 }
 ```

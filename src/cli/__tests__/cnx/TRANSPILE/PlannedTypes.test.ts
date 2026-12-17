@@ -35,7 +35,7 @@ describe("2.3 spells each type from 2.2's plan", () => {
 
   it("spells a scope's own type in that scope", async () => {
     const code = await generate(
-      `scope Motor {\n  struct Cfg { u8 a; }\n  Cfg cfg;\n  public u8 get() { return this.cfg.a; }\n}\n`,
+      `scope Motor {\n  struct Cfg { u8 a; }\n  Cfg cfg <- { a: 1 };\n  public u8 get() { return this.cfg.a; }\n}\n`,
     );
     expect(code).toMatch(/\bstatic const Motor__Cfg Motor__cfg\b/);
   });

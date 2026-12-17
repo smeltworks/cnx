@@ -22,7 +22,7 @@ int32_t order = 0;
 
 int main(void) {
     const char* c_first = strstr(haystack, "o");
-    const char* c_last = strrchr(haystack, 'o');
+    const char* c_last = strrchr(haystack, static_cast<int16_t>('o'));
     if (c_first != nullptr) {
         if (c_last != nullptr) {
             same = strcmp(c_first, c_last) == 0;

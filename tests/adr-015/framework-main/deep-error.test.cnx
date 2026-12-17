@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/deep.cpp nests whisk() calls thirteen deep, each with a dollop() call
+// among its arguments, so each whisk() runs after a dollop(). The ways through
+// so many unordered arguments are more than cnx follows, so it checks each of
+// the program's functions the body calls as if nothing ran before it: whisk()
+// cannot count on what dollop() defines.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 batter;
+
+u32 dollop() {
+    batter <- 1;
+    return 1;
+}
+
+void whisk(u32 first, u32 second) {
+    batter +<- first; // ERROR E0381
+}

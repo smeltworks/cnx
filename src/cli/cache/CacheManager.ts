@@ -94,7 +94,53 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // alias where it was a variable (#1213). An entry written before holds the
 // bare `Word`, or `byte_t` as a variable, under an unchanged shape, and a
 // written `Vendor.Word` or `byte_t` finds no type to read.
-const CACHE_VERSION = 33;
+// 34: #1213 -- a C++ array or function `typedef` is collected as a type alias,
+// with an array typedef's dimensions, as a C header's is, and a function
+// typedef in either names its function type (`void (int)`), where a C one
+// named its return type. An entry written before holds `Buf` as a variable,
+// `Fn` as a function or as `void`, under an unchanged shape.
+// 35: #2602 -- a C prototype whose one parameter is an unnamed typedef name,
+// `uint8_t scale(uint8_t);`, declares the function `scale`, and
+// `typedef uint8_t Fn(uint8_t);` the function type `Fn`; and `int (x);` is a
+// variable, not a function. An entry written before holds a variable named
+// `uint8_t`, or `x` as a function, under an unchanged shape.
+// 36: a header struct records whether its fields are every member it
+// declares, which a member a macro writes (`HEADER_FIELDS;`) is not: such a
+// struct now has no length, where an entry written before folds its listed
+// fields' length, and E0963 reads the fact, which an entry written before
+// does not hold.
+// 37: a header's typedef records whether it names a function type, read
+// from its declarator: `typedef void Notify(void *context);` is one and
+// `typedef __typeof__(1) IntLike;` is not, where both were guessed from the
+// spelling. An entry written before holds neither under an unchanged shape.
+// 38: a C++ class records whether it has an aggregate's shape, which decides
+// whether its fields define it, and a field its default member initializer
+// (ADR-015); an entry written before holds neither.
+// 39: a header struct's member whose struct or union has no name records
+// that struct's members, layout and listing under the text naming it, which
+// now spells each member's whole declarator; an entry written before holds
+// none of them, and names two such structs alike where only a length differs.
+// Each of those structs' members is recorded as the header's, though no
+// symbol names the struct.
+// 40: a variable whose struct type has no name, `extern struct { ... } v;`,
+// records that struct's members under the text its type spells; an entry
+// written before holds none, and in C++ reads the variable as a class.
+// 41: a header's struct state is its own facts (Devin, #2746); an entry
+// written before holds every header's declared ahead of it, and replays
+// their stale facts into a warm build.
+// 42: a C typedef of a pointer to a function in parentheses that only group
+// it, `((*Handler))(void *)`, is a pointer, where an entry written before
+// records a function type (Devin, #2746)
+// 43: a parameter's type spells the qualifiers between its stars, `Dev*
+// const*`, and a C++ reference records that what it binds to is const; an
+// entry written before holds `Dev**` and neither (Devin, #2746)
+// 44: a C++ header's `struct Dev` names `Dev`, where an entry written before
+// records `int`, and `typedef struct Dev Dev;` made a handle of it an int
+// (Devin, #2746)
+// 45: a C++ header's `struct gauge_tag { ... }` names `gauge_tag` as the type
+// of the declaration it begins, where it read as C's implicit `int`, so a
+// `typedef struct gauge_tag {...} Gauge;` written before made `Gauge` an `int`.
+const CACHE_VERSION = 45;
 
 const TRANSPILER_VERSION = packageJson.version;
 

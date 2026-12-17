@@ -1,0 +1,14 @@
+6:16 error[E0969]: '0' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+9:18 error[E0969]: '0' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+12:20 error[E0969]: '0' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+17:16 error[E0969]: '0' is C's null pointer, written where a Dev handle goes; cnx does not create a null pointer
+       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+21:22 error[E0969]: 'opened' is a Dev handle, written where a u32 goes; cnx makes no number from a pointer
+       help: A pointer converts to no number (ADR-024). Where C needs a pointer as a number, do it in a C wrapper.
+22:26 error[E0969]: '0' is C's null pointer, compared with a Dev handle; cnx does not create a null pointer
+       help: A handle cnx holds is never null (ADR-046): cnx makes none. Where a C function may give a null pointer, call it from a C wrapper that checks.
+23:22 error[E0969]: 'shared_dev' is a C pointer (Dev*), written where a u32 goes; cnx makes no number from a pointer
+       help: A pointer converts to no number (ADR-024). Where C needs a pointer as a number, do it in a C wrapper.

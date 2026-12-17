@@ -1,0 +1,27 @@
+// test-error
+// test-adr: 015
+// A function nothing else in the program starts is an entry point (ADR-015),
+// though it hands itself over. `on_tick` re-arms itself and nothing else
+// starts it, so it starts with initializers only: it reads `count` unwritten,
+// and hands itself over with `count` still unwritten. `main` starts `on_beat`
+// after writing `beats`, and is the control.
+#include "callback-handover-timer.h"
+
+mut u32 count;
+mut u32 beats;
+
+void on_tick() {
+    global.show(count);
+    global.timer_start(on_tick);
+}
+
+void on_beat() {
+    global.show(beats);
+    global.timer_start(on_beat);
+}
+
+u32 main() {
+    beats <- 0;
+    global.timer_start(on_beat);
+    return 0;
+}

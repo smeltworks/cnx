@@ -1,0 +1,13 @@
+// test-error
+// test-adr: 024
+// A struct initializer passed to a C function's struct parameter takes the
+// parameter's type: a field the struct does not declare is E0963, and a field
+// left out is E0965. CONTROL, silent: every field given.
+
+#include "c-parameter.h"
+
+void f() {
+    take_named({ a: 1, zz: 2 });
+    take_named({ a: 1 });
+    take_named({ a: 1, b: 2 });
+}

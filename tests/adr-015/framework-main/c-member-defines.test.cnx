@@ -1,0 +1,19 @@
+// test-transpile-only
+// test-adr: 015
+// core/counter.c, a C file, declares a structure with a member named tally,
+// and calls count() and then tally(). A member names no function in C, so the
+// call is the program's tally(), which runs after count() defines what it
+// reads.
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 counted;
+
+void count() {
+    counted <- 0;
+}
+
+void tally() {
+    counted +<- 1;
+}

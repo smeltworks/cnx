@@ -47,6 +47,7 @@ function orchestrator(): IOrchestrator {
   return {
     setCurrentScope: vi.fn(),
     applyEffects: vi.fn(),
+    flushPendingTempDeclarations: vi.fn(() => ""),
   } as unknown as IOrchestrator;
 }
 

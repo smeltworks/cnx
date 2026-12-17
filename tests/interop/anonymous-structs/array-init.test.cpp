@@ -7,14 +7,13 @@
 
 // test-cpp-only
 // test-execution
-// test-target-xfail: atmega328p #1767 "non-trivial designated initializers not supported"
 // Test: Array of structs with anonymous members
 #include "anon_types.h"
 
 #include <stdint.h>
 
 int main(void) {
-    const SimpleConfig configs[3] = {{ .value = 1, .flags = { .flag_a = 1 } }, { .value = 2, .flags = { .flag_b = 1 } }, { .value = 3, .flags = { .flag_a = 1, .flag_b = 1 } }};
+    const SimpleConfig configs[3] = {{ .value = 1, .flags = { .flag_a = 1U, .flag_b = 0U, .reserved = 0U } }, { .value = 2, .flags = { .flag_a = 0U, .flag_b = 1U, .reserved = 0U } }, { .value = 3, .flags = { .flag_a = 1U, .flag_b = 1U, .reserved = 0U } }};
     if (configs[0U].value != 1) {
         return 1;
     }
@@ -36,7 +35,7 @@ int main(void) {
     if (configs[2U].flags.flag_b != 1) {
         return 7;
     }
-    const DisplayConfig displays[2] = {{ .resolution = { .width = 800, .height = 600 }, .settings = { .brightness = 50 } }, { .resolution = { .width = 1920, .height = 1080 }, .settings = { .brightness = 100 } }};
+    const DisplayConfig displays[2] = {{ .resolution = { .width = 800U, .height = 600U }, .settings = { .brightness = 50U, .contrast = 0U } }, { .resolution = { .width = 1920U, .height = 1080U }, .settings = { .brightness = 100U, .contrast = 0U } }};
     if (displays[0U].resolution.width != 800) {
         return 8;
     }

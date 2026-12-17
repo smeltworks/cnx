@@ -1,14 +1,19 @@
 // test-error
 // Issue #2385: s[i] is s[i, 1] (owner ruling, 2026-11-05), so one character
 // is bounds-checked as a range is (E0860), and an integer split into it must
-// fit its byte (E0861). A string<8> is char[9]: index 8 is its terminator.
-// NEGATIVE CONTROL -- the last index and a byte that fits are accepted.
+// fit its byte (E0861). ADR-045: a string<8> holds 8 characters, at 0 to 7.
+// Its buffer is char[9], and index 8 is the terminator, which no write
+// reaches: a character there or a range across it is E0860.
+// NEGATIVE CONTROL -- the last character, a range ending at it, and a byte
+// that fits are accepted.
 
 mut string<8> s;
 
 void main() {
-    s[8] <- 'x';
+    s[7] <- 'x';
+    s[6, 2] <- "xy";
     s[0] <- 255;
-    s[9] <- 'x';
+    s[8] <- 'x';
+    s[7, 2] <- "xy";
     s[0] <- 300;
 }

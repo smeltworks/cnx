@@ -12,8 +12,8 @@ struct Bank {
     onA handler;
 }
 
-Bank first;
-Bank second;
+Bank first <- { handler: onA };
+Bank second <- { handler: onA };
 mut bool flag <- true;
 
 u32 main() {

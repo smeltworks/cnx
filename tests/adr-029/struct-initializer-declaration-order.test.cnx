@@ -1,0 +1,59 @@
+// test-execution
+// test-adr: 029
+// A struct initializer gives every field a value (ADR-015, E0965), in any
+// order it likes: one written out of declaration order is placed in
+// declaration order, which C++'s designated initializers require, nested
+// too, and the callback it is given is the one called.
+enum Mode {
+    FAST <- 1,
+    SLOW <- 2
+}
+
+mut u8 ticks <- 0;
+
+void onTick() {
+    ticks +<- 1;
+}
+
+struct Slot {
+    Mode mode;
+    onTick handler;
+    u8 tag;
+}
+
+struct Holder {
+    Slot inner;
+    u8 count;
+}
+
+i32 main() {
+    Slot slot <- { tag: 3, handler: onTick, mode: Mode.SLOW };
+    slot.handler();
+    if (ticks != 1) {
+        return 1;
+    }
+    if (slot.mode != Mode.SLOW) {
+        return 2;
+    }
+    if (slot.tag != 3) {
+        return 3;
+    }
+    Holder holder <- {
+        count: 2,
+        inner: { handler: onTick, tag: 4, mode: Mode.FAST }
+    };
+    holder.inner.handler();
+    if (ticks != 2) {
+        return 4;
+    }
+    if (holder.inner.mode != Mode.FAST) {
+        return 5;
+    }
+    if (holder.count != 2) {
+        return 6;
+    }
+    if (holder.inner.tag != 4) {
+        return 7;
+    }
+    return 0;
+}

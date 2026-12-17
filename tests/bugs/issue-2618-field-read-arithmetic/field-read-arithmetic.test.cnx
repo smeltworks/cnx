@@ -33,8 +33,8 @@ bitmap16 Twelve {
     HIGH[12]
 }
 
-mut Nibbles narrow;
-mut WideNibbles wide;
+mut Nibbles narrow <- 0;
+mut WideNibbles wide <- 0;
 mut Twelve twelve;
 
 u8 addNarrow(Nibbles p) {

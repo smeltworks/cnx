@@ -27,7 +27,7 @@ static inline int32_t cnx_clamp_mul_i32(int32_t a, int64_t b) {
     return (int32_t)result;
 }
 
-extern const uint32_t data[4] = {};
+extern const uint32_t data[4] = {0U, 0U, 0U, 0U};
 
 uint32_t sum(void) {
     uint32_t total = 0U;

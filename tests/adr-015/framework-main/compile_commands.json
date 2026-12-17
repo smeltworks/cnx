@@ -1,0 +1,197 @@
+[
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/main.cpp",
+    "file": "core/main.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/task.cpp",
+    "file": "core/task.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/member.cpp",
+    "file": "core/member.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/qualified.cpp",
+    "file": "core/qualified.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/static.cpp",
+    "file": "core/static.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/conditional.cpp",
+    "file": "core/conditional.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/jump.cpp",
+    "file": "core/jump.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/unparsed.cpp",
+    "file": "core/unparsed.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -c build/other.c",
+    "file": "build/other.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/pump.cpp",
+    "file": "core/pump.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/hooked.cpp",
+    "file": "core/hooked.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/hushed.cpp",
+    "file": "core/hushed.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/arity.cpp",
+    "file": "core/arity.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/ternary.cpp",
+    "file": "core/ternary.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/logical-and.cpp",
+    "file": "core/logical-and.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/trying.cpp",
+    "file": "core/trying.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/shadow.cpp",
+    "file": "core/shadow.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/spaced.cpp",
+    "file": "core/spaced.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/for-header.cpp",
+    "file": "core/for-header.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/lamp.cpp",
+    "file": "core/lamp.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/rinsing.cpp",
+    "file": "core/rinsing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/washing.cpp",
+    "file": "core/washing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/broom.cpp",
+    "file": "core/broom.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/stew.cpp",
+    "file": "core/stew.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/cups.cpp",
+    "file": "core/cups.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/level.cpp",
+    "file": "core/level.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/logical-or.cpp",
+    "file": "core/logical-or.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/jump-past.cpp",
+    "file": "core/jump-past.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/argument.cpp",
+    "file": "core/argument.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/condition.cpp",
+    "file": "core/condition.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/clock.c",
+    "file": "core/clock.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/counter.c",
+    "file": "core/counter.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/keep.c",
+    "file": "core/keep.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/value.c",
+    "file": "core/value.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/deep.cpp",
+    "file": "core/deep.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/prototype.c",
+    "file": "core/prototype.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/tag.c",
+    "file": "core/tag.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/dough.cpp",
+    "file": "core/dough.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/clock.cpp",
+    "file": "core/clock.cpp"
+  }
+]

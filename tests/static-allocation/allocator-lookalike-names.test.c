@@ -59,7 +59,7 @@ uint32_t mallocation(const uint32_t n) {
     return cnx_clamp_add_u32(n, 4U);
 }
 
-uint8_t pool[8] = {0};
+uint8_t pool[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 
 // Matches `_free` and is a cnx definition, not an import.
 uint32_t pool_free(const uint32_t slot) {

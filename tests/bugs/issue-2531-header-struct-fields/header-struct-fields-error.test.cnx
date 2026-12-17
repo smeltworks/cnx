@@ -42,7 +42,7 @@ void writeEach() {
     sharedCrate.level <- 300;
     CrateBox.crate.level <- 300;
     crateRecord.crate.level <- 300;
-    sharedCrate <- { level: 300 };
+    sharedCrate <- { level: 300, bytes: [0*] };
 }
 
 void controls() {
@@ -56,6 +56,46 @@ void controls() {
     u8 crateCall <- giveCrate().level;
     u8 crateByte <- sharedCrate.bytes[1];
     sharedPack.level <- 70000;
-    sharedPack <- { level: 70000, named: 70001, inner: { low: 9 } };
+    sharedPack <- {
+        level: 70000,
+        named: 70001,
+        inner: { low: 9 },
+        flags: 0,
+        mode: 0,
+        kind: 0,
+        bytes: [0*],
+        samples: [0*],
+        reader: readNothing,
+        check: checkNothing
+    };
     sharedPack.mode +<- 1;
+}
+
+// Each function reads what this defines first (ADR-015)
+u32 readLevel() {
+    return 0;
+}
+
+u8 checkLevel() {
+    return 0;
+}
+
+void main() {
+    sharedPack.level <- 0;
+    sharedPack.named <- 0;
+    sharedPack.inner.low <- 0;
+    sharedPack.mode <- 0;
+    sharedPack.bytes <- [0*];
+    sharedPack.reader <- readLevel;
+    sharedPack.check <- checkLevel;
+    PackBox.pack.level <- 0;
+    packRecord.pack.level <- 0;
+    sharedCrate.level <- 0;
+    sharedCrate.bytes <- [0*];
+    CrateBox.crate.level <- 0;
+    crateRecord.crate.level <- 0;
+    readEach();
+    callEach();
+    writeEach();
+    controls();
 }

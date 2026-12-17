@@ -1,0 +1,7 @@
+#include "bits-writer.cnx"
+
+// Includes the writer, so an includer of this file reaches lowHalf() one
+// include further
+void relayLow(mut u8 value) {
+    lowHalf(value);
+}

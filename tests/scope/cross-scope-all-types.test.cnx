@@ -28,7 +28,7 @@ scope Provider {
     public mut bool valBool <- true;
 
     // Arrays
-    public mut u32 arrayU32[3];
+    public mut u32 arrayU32[3] <- [0*];
     public i16 arrayI16[3];
 
     // Modifiers

@@ -55,6 +55,20 @@ describe("AdrProvenance", () => {
     expect(AdrProvenance.collect()).toHaveLength(2);
   });
 
+  it("keeps a column it is given, and two columns on one line apart (#2602)", () => {
+    // A `for` header shares its line with the condition and update, so only
+    // the column tells a read in its declaration from one in its condition.
+    AdrProvenance.beginFile("a.cnx");
+    AdrProvenance.record("044", { line: 9, column: 17 });
+    AdrProvenance.record("044", { line: 9, column: 30 });
+    AdrProvenance.record("044", { line: 9, column: 30 });
+
+    expect(AdrProvenance.collect()).toEqual([
+      { adr: "044", sourcePath: "a.cnx", line: 9, column: 17 },
+      { adr: "044", sourcePath: "a.cnx", line: 9, column: 30 },
+    ]);
+  });
+
   it("keeps the same line for different ADRs apart", () => {
     AdrProvenance.beginFile("a.cnx");
     AdrProvenance.record("016", 9);

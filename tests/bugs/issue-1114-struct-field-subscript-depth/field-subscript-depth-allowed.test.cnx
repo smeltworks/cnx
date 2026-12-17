@@ -9,7 +9,7 @@ struct Grid {
 }
 
 u32 main() {
-    mut Grid g;
+    mut Grid g <- { header: 0, bytes: [0*], cells: [[0*], [0*]] };
 
     g.header <- 0;
     g.header[4] <- true;

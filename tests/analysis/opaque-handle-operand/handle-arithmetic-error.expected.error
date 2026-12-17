@@ -1,0 +1,10 @@
+11:11 error[E0925]: Operator '+' is not valid on an opaque handle
+       help: ADR-030: an opaque handle is a C pointer, and cnx has no pointer arithmetic (ADR-006). Pass it whole to the C functions that take it.
+19:15 error[E0925]: Operator '+' is not valid on an opaque handle
+       help: ADR-030: an opaque handle is a C pointer, and cnx has no pointer arithmetic (ADR-006). Pass it whole to the C functions that take it.
+20:18 error[E0925]: Operator '&' is not valid on an opaque handle
+       help: ADR-030: an opaque handle is a C pointer, and cnx has no pointer arithmetic (ADR-006). Pass it whole to the C functions that take it.
+21:19 error[E0925]: Operator '<<' is not valid on an opaque handle
+       help: ADR-030: an opaque handle is a C pointer, and cnx has no pointer arithmetic (ADR-006). Pass it whole to the C functions that take it.
+22:4 error[E0925]: Operator '-<-' is not valid on an opaque handle
+       help: ADR-030: an opaque handle is a C pointer, and cnx has no pointer arithmetic (ADR-006). Pass it whole to the C functions that take it.

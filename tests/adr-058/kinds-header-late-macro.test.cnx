@@ -1,0 +1,28 @@
+// test-execution
+// test-adr: 058
+// A macro defined after a header's struct does not change the members C
+// declared for it (Devin, #2746): `uint8_t PACKET_SLOT;` stays one byte when
+// a later header defines `PACKET_SLOT` as `payload[4]`, and so when a later
+// one renames a member, or the same header defines the macro below the
+// struct. Each was E0867, as if the macro were in force at the member.
+// kinds-header-early-macro includes the macros first.
+
+#include "late-member-layouts.h"
+#include "late-member-macros.h"
+#include "late-member-one.h"
+
+u32 main() {
+    if (LatePacket.type_byte_length != 1) {
+        return 1;
+    }
+    if (LateTagged.type_byte_length != 2) {
+        return 2;
+    }
+    if (LateInOne.type_byte_length != 1) {
+        return 3;
+    }
+    if (LatePacket.memory_byte_length != 1) {
+        return 4;
+    }
+    return 0;
+}

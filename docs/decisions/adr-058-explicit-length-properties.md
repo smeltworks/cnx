@@ -22,9 +22,9 @@ A length property is not assignable. A write whose chain passes through one
 -- ending on it (`p.type_byte_length <- 3`) or not: through the value or the
 type (`Point.type_byte_length <- 3`), plain or compound (`+<-`), or on the
 way to a subscript past it (`p.type_bit_length[0] <- true`) -- is a compile
-error (E0960): a length is a compile-time fact of a type, not storage, and
+error (E0977): a length is a compile-time fact of a type, not storage, and
 a subscript written into that fact writes it too. A removed or deprecated
-name written to keeps its own rejection, not E0960's.
+name written to keeps its own rejection, not E0977's.
 
 ## Related
 
@@ -375,7 +375,7 @@ struct SensorReading {
     u8 status;
 }
 
-SensorReading reading;
+mut SensorReading reading;
 u32 bits <- reading.bit_length;        // 88 (32 + 32 + 16 + 8)
 u32 bytes <- reading.byte_length;      // 11 (sum of field sizes, no padding)
 u32 fields <- reading.element_count;   // 4 (number of fields)
@@ -394,8 +394,9 @@ follows the same rule -- its fields' sizes summed, no padding -- so
 cnx has no pointers, so a header's pointer field, and a struct that holds
 one, has no length: E0867. Nor has a header struct whose members do not each
 hold their own bytes, since cnx could only sum them wrongly: a union, a
-struct with a bit-field or an unnamed member, a C++ class with a base or a
-virtual member, and a header enum, whose width the C compiler picks. A C++
+struct with a bit-field, an unnamed member or a member written through a
+macro, a C++ class with a base or a virtual member, and a header enum, whose
+width the C compiler picks. A C++
 class's static members and methods are values, not storage, and are not
 counted. A header bit-field is its declared width, as a cnx bitmap field
 is (#1975 review, owner ruling): in
@@ -632,7 +633,7 @@ error: `.length` is not a built-in property. Use explicit properties instead.
   signed integer: cast to unsigned first, as C++'s `std::bit_width` requires.
 - Where a value's length cannot differ from its type's (a struct, an array, a
   float, a `bool`), `.value_*` gives the same as `.type_*`, so every name works
-  on every subject: `Cfg c; c.value_byte_length` is 5.
+  on every subject: `mut Cfg c; c.value_byte_length` is 5.
 - An integer's `.value_char_count` is the characters it prints as in decimal,
   at runtime: `5` is 1, `255` is 3, and `-5` is 2.
 - `.value_*` on a type name is a compile error whose help names `.type_*`: a
@@ -705,7 +706,7 @@ Rejected: cnx has no `sizeof` operator.
 | E0909 | A memory size is where cnx needs the number itself, as an enum member's value (the C compiler decides it for the target)                                 | `tests/adr-058/kinds-memory-dimension-error.test.cnx`                                                                                      |
 | E0897 | A chain that names a type does not end in a length property                                                                                              | `tests/bugs/issue-1975-header-struct-byte-length/type-named-as-value-error.test.cnx`, `tests/adr-058/type-named-as-value-*-error.test.cnx` |
 | E0927 | A member other than a length property is asked of a value whose type declares no members -- a primitive, a string, an enum, a function-as-type (ADR-029) | `tests/bugs/issue-1805-member-on-primitive/`, `tests/bugs/issue-1287-member-on-function-type/`                                             |
-| E0960 | A length property is written through -- plain or compound, through the value or the type, or past a subscript (#2079)                                    | `tests/bugs/issue-2079-length-property-assignment/`                                                                                        |
+| E0977 | A length property is written through -- plain or compound, through the value or the type, or past a subscript (#2079)                                    | `tests/bugs/issue-2079-length-property-assignment/`                                                                                        |
 
 `.length` is rejected by NAME and needs no subject: naming a different thing on
 a string, an array and a scalar is what these four properties replaced.
@@ -899,7 +900,7 @@ declared in this file or across an include, so every cell is `error`.
 `.element_count` as resolved question 7 rules (#1535):
 `tests/adr-058/length-property-struct.test.cnx`.
 
-<!-- MATRIX-SEVERITY code: E0960 -->
+<!-- MATRIX-SEVERITY code: E0977 -->
 
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |

@@ -11,6 +11,15 @@ class CaughtError {
   }
 
   /**
+   * The system's code for a failed call into it, such as `ENAMETOOLONG`, or
+   * null for anything else thrown
+   */
+  static systemCodeOf(error: unknown): string | null {
+    if (!(error instanceof Error) || !("code" in error)) return null;
+    return typeof error.code === "string" ? error.code : null;
+  }
+
+  /**
    * True for a deliberate cnx diagnostic rather than an incidental failure.
    *
    * Keyed on the `E<NNNN>: ` prefix -- the SHAPE, not any one code -- because

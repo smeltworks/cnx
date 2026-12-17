@@ -1,0 +1,34 @@
+// test-error
+// ADR-030: an opaque handle is a C pointer, and cnx has no pointer
+// arithmetic (ADR-006), so the arithmetic, bitwise and shift operators, a
+// prefix '-' and a compound assignment reject one, as they reject a C string
+// (ADR-046). C took `handle + 1` as pointer arithmetic before.
+// NEGATIVE CONTROLS: '=' and '!=' compare two handles, and stay legal.
+#include "handle-port.h"
+#include "handle-holder.cnx"
+
+u32 offsetOf(Port port) {
+    return port + 4;
+}
+
+u32 main() {
+    mut Port local <- port_open();
+    Holder holder <- { port: port_open() };
+    sharedPort <- port_open();
+
+    u32 sum <- local + 1;
+    u32 masked <- holder.port & 1;
+    u32 shifted <- sharedPort << 2;
+    local -<- 1;
+
+    bool same <- local = holder.port;
+    bool other <- local != sharedPort;
+    port_close(local);
+    if (same = true) {
+        return 1;
+    }
+    if (other = true) {
+        return 2;
+    }
+    return sum + masked + shifted;
+}

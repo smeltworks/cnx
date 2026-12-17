@@ -1,0 +1,10 @@
+41:12 error[E0960]: Switch on a value that is not an enum has no `default`
+       help: MISRA C:2012 Rule 16.4: add a `default { }` clause. Only a switch on an enum may leave it out, when its cases cover every variant (ADR-025).
+48:12 error[E0960]: Switch on a value that is not an enum has no `default`
+       help: MISRA C:2012 Rule 16.4: add a `default { }` clause. Only a switch on an enum may leave it out, when its cases cover every variant (ADR-025).
+55:12 error[E0960]: Switch on a value that is not an enum has no `default`
+       help: MISRA C:2012 Rule 16.4: add a `default { }` clause. Only a switch on an enum may leave it out, when its cases cover every variant (ADR-025).
+62:12 error[E0960]: Switch on a value that is not an enum has no `default`
+       help: MISRA C:2012 Rule 16.4: add a `default { }` clause. Only a switch on an enum may leave it out, when its cases cover every variant (ADR-025).
+69:12 error[E0960]: Switch on a value that is not an enum has no `default`
+       help: MISRA C:2012 Rule 16.4: add a `default { }` clause. Only a switch on an enum may leave it out, when its cases cover every variant (ADR-025).

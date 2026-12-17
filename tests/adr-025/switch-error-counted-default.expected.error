@@ -1,0 +1,4 @@
+27:8 error[E0961]: `default(1)` on a switch that is not on an enum
+       help: The count says how many enum variants the default stands for; on any other switch, write a plain `default` (ADR-025).
+34:8 error[E0961]: `default(1)` on a switch that is not on an enum
+       help: The count says how many enum variants the default stands for; on any other switch, write a plain `default` (ADR-025).

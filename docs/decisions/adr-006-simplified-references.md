@@ -289,21 +289,21 @@ u8[256] myBuffer;
 processBuffer(myBuffer);  // Pass array, modifies in place
 ```
 
-### Structs and Classes
+### Structs
 
 Same rules apply — structs pass by reference:
 
-```
-class Point {
+```cnx
+struct Point {
     i32 x;
     i32 y;
 }
 
-void moveRight(Point p) {
+void moveRight(mut Point p) {
     p.x <- p.x + 1;  // Modifies original Point
 }
 
-Point cursor;
+mut Point cursor;
 cursor.x <- 0;
 cursor.y <- 0;
 moveRight(cursor);  // cursor.x is now 1

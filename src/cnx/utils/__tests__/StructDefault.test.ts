@@ -22,10 +22,27 @@ function facts(
       callbacks.includes(structs[structName]?.[fieldName] ?? ""),
     enumZeroOf: (typeName) => (typeName === "Mode" ? "Mode__IDLE" : null),
     bitmapDefaultOf: (typeName) => (typeName === "Ranked" ? "0x1U" : null),
+    // ADR-044 (#2602): `Slot.width` is `clamp(1, 8)`
+    boundedStartOf: (structName, fieldName) =>
+      structName === "Slot" && fieldName === "width" ? "1" : null,
   };
 }
 
 describe("StructDefault", () => {
+  // ADR-044 (#2602): a bounded field whose bounds exclude 0 starts at low
+  it("gives a bounded field its start, and a struct holding one its default", () => {
+    const f = facts({
+      Slot: { width: "u8", tag: "u8" },
+      Rack: { first: "Slot", count: "u8" },
+    });
+    expect(StructDefault.fieldsOf("Slot", f)).toEqual([
+      { fieldName: "width", value: { kind: "bounded", digits: "1" } },
+    ]);
+    expect(StructDefault.fieldsOf("Rack", f)).toEqual([
+      { fieldName: "first", value: { kind: "struct", structName: "Slot" } },
+    ]);
+  });
+
   it("gives a callback field its function", () => {
     const f = facts({ Ticker: { handler: "onTick", count: "u32" } });
 

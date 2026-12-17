@@ -1,0 +1,73 @@
+// test-error
+// test-adr: 025
+// E0960: a switch on a value that is not a cnx enum writes a `default`
+// (ADR-025, MISRA C:2012 Rule 16.4) -- on an integer, a C header's enum, whose
+// variants cnx does not count, an integer header macro, a bitmap field and a
+// call's result. Matrix cell: top-level function / same file.
+
+#include "switch-subjects.h"
+
+bitmap8 Flags {
+    mode[4],
+    rest[4]
+}
+
+enum EState {
+    IDLE,
+    RUNNING
+}
+
+u8 readMode() {
+    return 1;
+}
+
+// NEGATIVE CONTROLS -- an integer switch with a plain default, and a cnx enum
+// switch whose cases cover every variant, which ADR-025 lets leave it out.
+void okInteger(u8 v) {
+    switch (v) {
+        case 1 {}
+        default {}
+    }
+}
+
+void okEnum(EState s) {
+    switch (s) {
+        case EState.IDLE {}
+        case EState.RUNNING {}
+    }
+}
+
+void onInteger(u8 v) {
+    switch (v) {
+        case 1 {}
+        case 2 {}
+    }
+}
+
+void onHeaderEnum(HeaderLevel level) {
+    switch (level) {
+        case HEADER_LOW {}
+        case HEADER_HIGH {}
+    }
+}
+
+void onHeaderMacro() {
+    switch (HEADER_MODE) {
+        case 1 {}
+        case 2 {}
+    }
+}
+
+void onBitmapField(Flags flags) {
+    switch (flags.mode) {
+        case 1 {}
+        case 2 {}
+    }
+}
+
+void onCall() {
+    switch (readMode()) {
+        case 1 {}
+        case 2 {}
+    }
+}

@@ -29,7 +29,7 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
 // write to its field take the same form, an `__LDREXH` loop on the backing
 // `uint16_t`. Before #2155 the compound write took PRIMASK while the field
 // write took LDREX/STREX.
-volatile F fl = {0};
+volatile F fl = 0;
 
 void set(const uint8_t m) {
     {

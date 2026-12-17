@@ -228,6 +228,31 @@ describe("LoopAnalyzer", () => {
       ]);
     });
 
+    it("rejects a compound write through an index with a side effect", () => {
+      // #2731: a clamp target is reached once through a temporary, which
+      // crashed codegen; the form is the rule, so a wrap target is rejected
+      // too. A pure index, and a plain store through a called index, are one
+      // expression.
+      const source = [
+        "mut clamp u8[4] levels <- [0*];",
+        "mut wrap u8[4] rings <- [0*];",
+        "u8 next() { return 1; }",
+        "void run() {",
+        "    u8 k <- 2;",
+        "    for (mut u8 n <- 0; n < 2; levels[next()] +<- 1) { n +<- 1; }",
+        "    for (rings[next()] +<- 1; k < 2; levels[k] +<- 1) { }",
+        "    for (mut u8 m <- 0; m < 2; levels[next()] <- 1) { m +<- 1; }",
+        "}",
+      ].join("\n");
+      const message = expect.stringContaining(
+        "a compound write through an index with a side effect",
+      );
+      expect(codes(source)).toEqual([
+        ["E0715", 6, 31, message],
+        ["E0715", 7, 9, message],
+      ]);
+    });
+
     it("rejects a string build, a slice and any write to an atomic", () => {
       const source = [
         "atomic u32 counter <- 0;",

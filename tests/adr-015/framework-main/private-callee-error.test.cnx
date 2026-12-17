@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 015
+// core/broom.cpp calls Broom__ready() and then Broom__finish(). This program's
+// Broom.ready() is private, so no other file can call it: that call is
+// another function's, and it defines nothing for finish().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 dust;
+
+scope Broom {
+    private void ready() {
+        dust <- 0;
+    }
+
+    public void finish() {
+        dust +<- 1; // ERROR E0381
+    }
+
+    public void sweep() {
+        ready();
+    }
+}

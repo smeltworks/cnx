@@ -1,0 +1,30 @@
+// test-cpp-only
+// test-execution
+// test-adr: 015
+// ADR-015: a C++ aggregate is defined by a complete initializer, or by a
+// write of each field before it is read.
+#include "lib/aggregates.hpp"
+
+u32 main() {
+    Agg given <- { a: 3, b: 4 };
+    mut Agg written;
+    written.b <- 6;
+    written.a <- 5;
+    if (given.a != 3) {
+        return 1;
+    }
+    if (given.b != 4) {
+        return 2;
+    }
+    if (written.a != 5) {
+        return 3;
+    }
+    if (written.b != 6) {
+        return 4;
+    }
+    i32 fields <- given.size();
+    if (fields != 2) {
+        return 5;
+    }
+    return 0;
+}

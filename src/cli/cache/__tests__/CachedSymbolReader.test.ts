@@ -27,11 +27,14 @@ const C_FUNCTION = {
 /** Struct state as the serializer really produces it. */
 function realStructState(): TJsonValue {
   const table = new SymbolTable();
-  table.markPointerTypedef("handle_t");
-  table.markOpaqueType("widget_t");
-  table.registerStructTagAlias("_widget", "widget_t");
-  table.setStructLayout("Gauge", "union", "/gauge.h");
-  return JsonCodec.encode(table.serializeStructState());
+  table.declaring("/gauge.h", () => {
+    table.markPointerTypedef("handle_t");
+    table.markOpaqueType("widget_t");
+    table.registerStructTagAlias("_widget", "widget_t");
+    table.setStructLayout("Gauge", "union", "/gauge.h");
+    table.markStructMembersUnlisted("Meter", "/meter.hpp");
+  });
+  return JsonCodec.encode(table.serializeStructState("/gauge.h"));
 }
 
 describe("CachedSymbolReader", () => {
@@ -114,6 +117,8 @@ describe("CachedSymbolReader", () => {
       expect(restored.isOpaqueType("widget_t")).toBe(true);
       // A struct's layouts by header are a Map of Maps (#2736)
       expect(restored.getStructLayout("Gauge")).toBe("union");
+      // And the headers a struct's members are unlisted in, a Map of Sets
+      expect(restored.structMembersListed("Meter")).toBe(false);
     });
 
     it("rejects a field of the wrong type instead of throwing (#1225 review)", () => {
@@ -173,10 +178,27 @@ describe("CachedSymbolReader", () => {
       },
     );
 
+    it.each([
+      ["a header that is not a string", [["Meter", ["/meter.hpp", 3]]]],
+      ["headers mixed with an entry", [["Meter", ["/meter.hpp", ["a", "b"]]]]],
+    ])(
+      "rejects the headers a struct's members are unlisted in holding %s",
+      (_label, unlisted) => {
+        const state = {
+          ...(realStructState() as Record<string, TJsonValue>),
+          structsWithUnlistedMembersByFile: unlisted,
+        };
+
+        expect(CachedSymbolReader.readStructState(state)).toBeNull();
+      },
+    );
+
     it("validates against keys derived from the serializer, not a list", () => {
       // If this ever diverges, the reader is validating a shape the writer no
       // longer produces — the exact drift #1225 was.
-      const produced = Object.keys(new SymbolTable().serializeStructState());
+      const produced = Object.keys(
+        new SymbolTable().serializeStructState("/empty.h"),
+      );
 
       expect(SymbolTable.structStateKeys()).toStrictEqual(produced);
     });

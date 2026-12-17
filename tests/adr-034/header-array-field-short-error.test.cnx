@@ -6,7 +6,18 @@
 #include "header-bit-field.h"
 
 u32 main() {
-    CBank partial <- { data: [1, 2] };
+    CBank partial <- {
+        data: [1, 2],
+        regs: [{
+            mode: 0,
+            wide: 0,
+            level: 0,
+            flag: 0,
+            rest: 0,
+            count: 0,
+            fast: 0
+        }*]
+    };
     if (partial.data[1] != 2) {
         return 1;
     }

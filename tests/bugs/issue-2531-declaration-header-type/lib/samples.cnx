@@ -12,7 +12,7 @@ struct HandleRecord {
 }
 
 scope SampleBox {
-    public mut Sample value;
+    public mut Sample value <- 0;
 }
 
 scope HandleBox {

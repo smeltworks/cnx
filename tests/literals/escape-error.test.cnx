@@ -1,0 +1,34 @@
+// test-error
+// An escape in a string or character literal is carried into the output as
+// written, so it must be one C reads (E0967): not a code past the 255 a
+// character holds, not \x with no digit, not a malformed or forbidden
+// universal character name, and not an escape C does not define. Checked
+// wherever a literal stands: a file-scope initializer, a function body, a
+// scope member, an argument and a character literal.
+//
+// NEGATIVE CONTROLS stay silent: every escape C defines, the largest code a
+// character holds in octal and hex, and a code point a name may name.
+
+string<16> FileFine <- "\x41\x62\101\n\t\\\"\?";
+string<16> FileBad <- "\x41b";
+
+void take(string<16> text) {
+    u8 n <- text.value_char_count;
+}
+
+void main() {
+    string<16> fine <- "\0\377\xFF\a\b\f\r\v\'\u00E9\u0024";
+    char fineChar <- '\'';
+    string<16> octal <- "\777";
+    string<16> noDigit <- "x\x";
+    string<16> shortName <- "\u12";
+    string<16> surrogate <- "\ud800";
+    string<16> basic <- "\u0041";
+    char unknown <- '\q';
+    take("\%d");
+}
+
+scope Holder {
+    string<16> member <- "\400";
+    string<16> memberFine <- "\1\12\123";
+}
