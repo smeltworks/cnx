@@ -1,0 +1,14 @@
+// test-error
+// test-cpp-only
+// E0962 for a C++ header's function type: a typedef with a reference in its
+// parameters, and an alias, `using Callback = void(int32_t);`, whose type a
+// reader sees only through its declarator.
+
+#include "no-value-types.hpp"
+
+Ref reference;
+Callback callback;
+Trailing trailing;
+
+// NEGATIVE CONTROL: a pointer to a function type is a value
+CallbackPointer pointer;

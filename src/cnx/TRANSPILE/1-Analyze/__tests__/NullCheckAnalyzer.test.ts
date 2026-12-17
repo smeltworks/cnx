@@ -554,53 +554,6 @@ describe("NullCheckAnalyzer", () => {
   });
 
   // ========================================================================
-  // Static Methods
-  // ========================================================================
-
-  describe("static methods", () => {
-    describe("hasNullablePrefix", () => {
-      it("should return true for c_ prefixed names", () => {
-        expect(NullCheckAnalyzer.hasNullablePrefix("c_result")).toBe(true);
-        expect(NullCheckAnalyzer.hasNullablePrefix("c_file")).toBe(true);
-        expect(NullCheckAnalyzer.hasNullablePrefix("c_ptr")).toBe(true);
-      });
-
-      it("should return false for non-prefixed names", () => {
-        expect(NullCheckAnalyzer.hasNullablePrefix("result")).toBe(false);
-        expect(NullCheckAnalyzer.hasNullablePrefix("file")).toBe(false);
-        expect(NullCheckAnalyzer.hasNullablePrefix("ptr")).toBe(false);
-      });
-
-      it("should return false for partial prefix", () => {
-        expect(NullCheckAnalyzer.hasNullablePrefix("c")).toBe(false);
-        expect(NullCheckAnalyzer.hasNullablePrefix("cresult")).toBe(false);
-      });
-    });
-
-    describe("isNullableCType", () => {
-      it("should return true for FILE type", () => {
-        expect(NullCheckAnalyzer.isNullableCType("FILE")).toBe(true);
-      });
-
-      it("should return true for cstring type", () => {
-        expect(NullCheckAnalyzer.isNullableCType("cstring")).toBe(true);
-      });
-
-      it("should return true for pointer types", () => {
-        expect(NullCheckAnalyzer.isNullableCType("char*")).toBe(true);
-        expect(NullCheckAnalyzer.isNullableCType("void*")).toBe(true);
-      });
-
-      it("should return false for primitive types", () => {
-        expect(NullCheckAnalyzer.isNullableCType("u32")).toBe(false);
-        expect(NullCheckAnalyzer.isNullableCType("i32")).toBe(false);
-        expect(NullCheckAnalyzer.isNullableCType("f32")).toBe(false);
-        expect(NullCheckAnalyzer.isNullableCType("bool")).toBe(false);
-      });
-    });
-  });
-
-  // ========================================================================
   // All Nullable C Functions Coverage
   // ========================================================================
 

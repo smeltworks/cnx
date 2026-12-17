@@ -1,0 +1,12 @@
+13:19 error[E0965]: struct initializer for 'Pair' leaves out 'b'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+15:27 error[E0965]: struct initializer for 'HeaderPoint' leaves out 'y'
+       help: Give every field of 'HeaderPoint' a value: x, y. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+20:19 error[E0965]: struct initializer for 'Pair' leaves out 'a'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+24:23 error[E0965]: struct initializer for 'Outer' leaves out 'n'
+       help: Give every field of 'Outer' a value: inner, n. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+31:25 error[E0965]: struct initializer for 'HeaderPoint' leaves out 'x'
+       help: Give every field of 'HeaderPoint' a value: x, y. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+34:22 error[E0965]: struct initializer for 'Pair' leaves out 'a'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).

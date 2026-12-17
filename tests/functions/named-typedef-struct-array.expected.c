@@ -85,7 +85,7 @@ uint32_t testNamedTypedefConstArrayMember(void) {
 }
 
 uint32_t testMultipleArrayMembers(void) {
-    MultiArray_t multi = {0};
+    MultiArray_t multi = { .header = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .body = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .sizes = {0U, 0U, 0U} };
     multi.header[0] = 1U;
     multi.header[1] = 2U;
     multi.header[2] = 3U;
@@ -100,7 +100,7 @@ uint32_t testMultipleArrayMembers(void) {
 }
 
 uint32_t testNonConstArrayMember(void) {
-    CAN_message_t msg = {0};
+    CAN_message_t msg = { .id = 0U, .buf = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .len = 0U };
     msg.id = 999U;
     msg.buf[0] = 100U;
     msg.buf[1] = 50U;

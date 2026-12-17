@@ -9,7 +9,7 @@ u32 localTick() {
     return 9;
 }
 
-mut libTick sink;
+mut libTick sink <- libTick;
 
 u32 main() {
     u32 got1 <- sink();

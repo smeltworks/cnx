@@ -7,12 +7,12 @@
 
 void main() {
     // NEGATIVE CONTROLS -- each stays silent.
-    CNamed fits <- { tag: "cf" };
-    CNamed escaped <- { tag: "\n" };
-    CNamed octal <- { tag: "\012\x41" };
-    CNamed empty <- { name: "" };
+    CNamed fits <- { tag: "cf", octal: [0*], name: "" };
+    CNamed escaped <- { tag: "\n", octal: [0*], name: "" };
+    CNamed octal <- { tag: "\012\x41", octal: [0*], name: "" };
+    CNamed empty <- { name: "", octal: [0*], tag: "" };
 
     // ASSERTIONS
-    CNamed exact <- { tag: "cfg" };
-    CNamed over <- { name: "too long!" };
+    CNamed exact <- { tag: "cfg", octal: [0*], name: "" };
+    CNamed over <- { name: "too long!", octal: [0*], tag: "" };
 }

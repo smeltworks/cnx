@@ -37,6 +37,7 @@ u32 processPayload(u8[16] payload, u8 len) {
 
 u32 testBasicArrayMemberPassing() {
     mut CanMessage msg;
+    msg.id <- 0;
 
     // Initialize the array member
     msg.buf[0] <- 10;
@@ -59,6 +60,9 @@ u32 testBasicArrayMemberPassing() {
 
 u32 testMultipleArrayMembers() {
     mut PacketData packet;
+    // Every field is defined before any is read (ADR-015)
+    packet.payload <- [0*];
+    packet.checksum <- [0*];
 
     // Initialize header
     packet.header[0] <- 1;
@@ -88,6 +92,10 @@ u32 testArrayMemberInCondition() {
     msg.buf[1] <- 10;
     msg.buf[2] <- 15;
     msg.buf[3] <- 20;
+    msg.buf[4] <- 0;
+    msg.buf[5] <- 0;
+    msg.buf[6] <- 0;
+    msg.buf[7] <- 0;
     msg.len <- 4;
 
     mut u32 result <- 0;

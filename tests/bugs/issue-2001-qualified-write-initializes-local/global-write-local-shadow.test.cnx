@@ -10,7 +10,7 @@ struct Point {
 Point pt <- { x: 1, y: 2 };
 
 u32 shadowUninit() {
-    Point pt;
+    mut Point pt;
     global.pt.x <- 5;
     u32 r <- pt.x;
     return r;

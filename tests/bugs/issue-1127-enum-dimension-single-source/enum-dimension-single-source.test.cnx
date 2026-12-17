@@ -36,6 +36,7 @@ mut u8[EColor.COUNT] globalSlots;
 i32 main() {
     mut Palette p;
     p.slots[0] <- 10;
+    p.slots[1] <- 0;
     p.slots[2] <- 40;
     globalSlots[2] <- 40;
 

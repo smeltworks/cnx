@@ -1,0 +1,42 @@
+// test-adr: 015
+// A function named as a value starts with what is defined where it is named
+// (ADR-015). `create` defines `label` before it hands `on_tick` to C, and
+// `arm` hands `on_count` over with `count` as its caller left it, so each
+// call of `arm` must define `count` first, as `start` does. `on_count`
+// hands itself over again.
+#include "callback-handover-timer.h"
+
+scope Gauge {
+    mut u32 label;
+    mut u32 count;
+
+    private void on_tick() {
+        global.show(this.label);
+    }
+
+    private void on_count() {
+        global.show(this.count);
+        // A handover of itself: what it needs is what it needs
+        global.timer_start(this.on_count);
+    }
+
+    void create() {
+        this.label <- 7;
+        global.timer_start(this.on_tick);
+    }
+
+    private void arm() {
+        global.timer_start(this.on_count);
+    }
+
+    void start() {
+        this.count <- 0;
+        this.arm();
+    }
+}
+
+u32 main() {
+    Gauge.create();
+    Gauge.start();
+    return 0;
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "directory": ".",
+    "command": "cc -c main.c",
+    "file": "main.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -fplugin=./tools/plugin.so -c task.c",
+    "file": "task.c"
+  }
+]

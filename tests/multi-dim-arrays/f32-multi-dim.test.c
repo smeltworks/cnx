@@ -26,7 +26,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Typical use case: sensor readings, graphics coordinates, physics simulations
 float matrix2d[4][8] = {0};
 
-float cube3d[2][3][4] = {0};
+float cube3d[2][3][4] = {{{0}, {0}, {0}}, {{0}, {0}, {0}}};
 
 int main(void) {
     matrix2d[0][0] = 3.125;

@@ -1,0 +1,39 @@
+// test-error
+// test-adr: 014
+// E0358 for a struct initializer whose position holds a type that is not a
+// struct, where a scope declares a struct of that name: `global.mode` is the
+// enum `Mode`, emitted `mode = (Mode){ .a = 1 }` at exit 0, and `global.flags`
+// the bitmap `Flags`, reported as fields the scope's `Flags` does not
+// declare. The scope's own structs are the controls.
+
+enum Mode {
+    IDLE,
+    RUN
+}
+
+bitmap8 Flags {
+    ready,
+    busy,
+    level[6]
+}
+
+mut Mode mode;
+mut Flags flags;
+
+scope S {
+    struct Mode {
+        u8 a;
+    }
+
+    struct Flags {
+        u8 a;
+    }
+
+    public u8 store() {
+        global.mode <- { a: 1 };
+        global.flags <- { ready: true, level: 7 };
+        Mode ownMode <- { a: 1 };
+        Flags ownFlags <- { a: 2 };
+        return ownMode.a + ownFlags.a;
+    }
+}

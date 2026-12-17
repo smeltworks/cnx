@@ -135,6 +135,7 @@ function testAnalysisContextFor(
         visibleMacros: new Map([
           [TEST_SOURCE, new Set(Object.keys(options.macros ?? {}))],
         ]),
+        memberMacros: new Map(),
         macroNames: new Set(Object.keys(options.macros ?? {})),
         integerTypes: new Map(Object.entries(options.integerTypes ?? {})),
         disputedHeaders: new Set<string>(),

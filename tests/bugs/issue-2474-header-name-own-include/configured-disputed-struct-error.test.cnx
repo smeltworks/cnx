@@ -1,0 +1,12 @@
+// test-error
+// Devin, #2746: ConfiguredGauge is two bytes in this file's compile and one
+// in configured-gauge-reader.cnx's, and cnx cannot tell which this file's
+// compiler reads, so its length is E0867, not the one byte it folded to. A
+// struct the files read alike keeps its length, and its E0963.
+#include "lib/configured.h"
+#include "lib/configured-gauge.h"
+#include "lib/configured-gauge-reader.cnx"
+#include "lib/configured-pair.h"
+
+u32 gaugeBytes <- ConfiguredGauge.type_byte_length;
+u32 pairBytes <- ConfiguredPair.type_byte_length;

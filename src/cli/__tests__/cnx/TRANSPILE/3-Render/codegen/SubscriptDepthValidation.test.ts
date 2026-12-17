@@ -17,11 +17,11 @@ import MockFileSystem from "../../../../MockFileSystem";
 
 /** Wrap a body in a scope that owns a writable scalar and array member. */
 const scoped = (body: string): string =>
-  `scope Reg {\n  mut u8 flags <- 0;\n  mut u8[16] buffer;\n  public void reset() { flags <- 0; buffer[0] <- 0; }\n  ${body}\n}`;
+  `scope Reg {\n  mut u8 flags <- 0;\n  mut u8[16] buffer <- [0*];\n  public void reset() { flags <- 0; buffer[0] <- 0; }\n  ${body}\n}`;
 
 /** A writable global scalar/array plus a scope to reference them from. */
 const withGlobals = (body: string): string =>
-  `mut u8 globalFlags <- 0;\nmut u8[16] globalBuffer;\nvoid reset() { globalFlags <- 0; globalBuffer[0] <- 0; }\nscope Reg {\n  ${body}\n}`;
+  `mut u8 globalFlags <- 0;\nmut u8[16] globalBuffer <- [0*];\nvoid reset() { globalFlags <- 0; globalBuffer[0] <- 0; }\nscope Reg {\n  ${body}\n}`;
 
 const REJECTED = [
   {
@@ -54,7 +54,7 @@ const ACCEPTED = [
   {
     name: "a bit index on an array element: buffer[i][bit]",
     source:
-      "mut u8[16] buffer;\nvoid t() { buffer[2][3] <- true; bool b <- buffer[2][3]; }",
+      "mut u8[16] buffer <- [0*];\nvoid t() { buffer[2][3] <- true; bool b <- buffer[2][3]; }",
   },
   {
     name: "a bit range on a scalar: flags[start, width]",

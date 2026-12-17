@@ -1,0 +1,13 @@
+// test-error
+// test-adr: 010
+// The second entry of this project's compile_commands.json builds task.c,
+// which includes absent.h, found on none of the entry's include paths. A
+// file that cannot be read as the build compiles it may call any of this
+// program's functions, so the run stops at that entry (E0975). present.h,
+// found along the entry's own -I, and the first entry, which reads, say
+// nothing.
+#pragma target host
+
+i32 main() {
+    return 0;
+}

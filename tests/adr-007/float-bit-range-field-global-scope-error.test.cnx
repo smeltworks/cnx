@@ -9,7 +9,7 @@ struct Reading {
     f32 value;
 }
 
-Reading r;
+Reading r <- { value: 0.0 };
 
 // NEGATIVE CONTROL -- the same field read inside a function is silent
 u32 inFunction() {

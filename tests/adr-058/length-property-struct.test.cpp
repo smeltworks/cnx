@@ -15,7 +15,7 @@
 // .type_byte_length are its fields' sizes together, without C padding (ADR-058
 // resolved question 7). C stores P in 8 bytes on x86-64; its .type_byte_length is 5.
 // ADR-058's ### Struct Examples block, as written there
-extern const SensorReading reading = {};
+SensorReading reading = {};
 
 extern const uint32_t bits = 88U;
 
@@ -23,13 +23,13 @@ extern const uint32_t bytes = 11U;
 
 extern const uint32_t fields = 4U;
 
-extern const SensorReading readings[100] = {};
+SensorReading readings[100] = {};
 
-extern const P p = {};
+P p = {};
 
-extern const P ps[3] = {};
+P ps[3] = {};
 
-extern const Nested n = {};
+Nested n = {};
 
 // #1175: a dimension sized by a property is the number the property reads as
 extern const uint8_t sized[5] = {};

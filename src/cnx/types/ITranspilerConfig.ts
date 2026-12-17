@@ -1,3 +1,5 @@
+import type IConfiguredDatabase from "./IConfiguredDatabase";
+
 /**
  * Configuration for the unified transpiler
  *
@@ -55,6 +57,12 @@ interface ITranspilerConfig {
 
   /** Issue #183: Disable symbol caching (default: false = cache enabled) */
   noCache?: boolean;
+
+  /**
+   * ADR-010: the compile database the config file names, read in place of
+   * the project root's `compile_commands.json`
+   */
+  compileCommands?: IConfiguredDatabase;
 }
 
 export default ITranspilerConfig;

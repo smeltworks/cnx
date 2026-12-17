@@ -76,6 +76,16 @@ interface IParameterInfo {
    * and the `.h` prototype all read this stamp.
    */
   readonly isRegister?: boolean;
+
+  /**
+   * The parameter's type is a C function type (`typedef uint8_t
+   * Handler(int32_t);`), which C reads as a pointer to the function, so it
+   * is written as that pointer, and a read-only one as a `const` pointer
+   * (`FunctionTypeParameter`). Decided once, by 1.4
+   * Resolve, from the header reading it settles the type with; the prototype,
+   * its callback typedef and the `.h` all read this stamp.
+   */
+  readonly isCFunctionType?: boolean;
 }
 
 export default IParameterInfo;

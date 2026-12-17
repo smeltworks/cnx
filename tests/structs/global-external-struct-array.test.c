@@ -12,7 +12,7 @@
 
 #include <stdint.h>
 
-const ExternalStruct globalExt = {0};
+const ExternalStruct globalExt = { .data = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .count = 0U };
 
 /* Scope: Test */
 

@@ -180,7 +180,7 @@ describe("CppHeaderLowering parameter types (#2095, #2745)", () => {
       },
     ]);
     expect(parametersOf(`${TYPES}void e(enum Mode m);`, "e")).toEqual([
-      { name: "m", type: "enum Mode", isConst: false, isArray: false },
+      { name: "m", type: "Mode", isConst: false, isArray: false },
     ]);
     expect(parametersOf(`${TYPES}void n(struct outer::foo* c);`, "n")).toEqual([
       { name: "c", type: "outer::foo*", isConst: false, isArray: false },
@@ -206,7 +206,7 @@ describe("CppHeaderLowering parameter types (#2095, #2745)", () => {
       ["int* const*", false],
       ["char**", false],
       ["char*", false],
-      ["int* const*", false],
+      ["int* volatile const*", false],
     ]);
   });
 
@@ -236,7 +236,8 @@ describe("CppHeaderLowering parameter types (#2095, #2745)", () => {
 
 describe("CppHeaderLowering parameters as C lowers them (#2745)", () => {
   // One reading of a parameter's declarator for both languages: each of these
-  // is C and C++ alike, and lowers alike
+  // is C and C++ alike, and lowers alike. A named enum is not: C++ names it
+  // without its key (Devin, #2746)
   it.each([
     "void f(int (*make)(void));",
     "void f(int (*rows)[4]);",
@@ -247,7 +248,6 @@ describe("CppHeaderLowering parameters as C lowers them (#2745)", () => {
     "void f(int** pp);",
     "void f(struct foo* c);",
     "void f(const struct foo c);",
-    "void f(enum Mode m);",
   ])("lowers %s as C does", (declaration) => {
     const source = `struct foo { int a; }; enum Mode { A };\n${declaration}`;
     expect(parametersOf(source, "f")).toEqual(
@@ -287,7 +287,7 @@ describe("CppHeaderLowering declaration types (#2095)", () => {
     expect(baseTypeOf("struct Point { int x; } origin;", "origin")).toBe(
       "Point",
     );
-    expect(baseTypeOf("enum Mode { A } mode;", "mode")).toBe("enum Mode");
+    expect(baseTypeOf("enum Mode { A } mode;", "mode")).toBe("Mode");
     expect(baseTypeOf("enum { B, C } flag;", "flag")).toBe("enum {B,C}");
   });
 
@@ -360,5 +360,114 @@ describe("CppHeaderLowering pointer typedefs (#2541)", () => {
     );
     expect([fixed.baseType, fixed.isConst]).toEqual(["bytes_t", true]);
     expect([plain.baseType, plain.isConst]).toEqual(["bytes_t", false]);
+  });
+});
+
+describe("CppHeaderLowering a declaration's class with no name (#2602)", () => {
+  function anonymous(source: string) {
+    const syntax = HeaderParser.parseCpp(source).syntax;
+    expect(syntax).not.toBeNull();
+    const decl = syntax!.declarations[0];
+    if (decl.kind !== "simple")
+      throw new Error("expected a simple declaration");
+    return decl.anonymous;
+  }
+
+  it.each([
+    ["a variable", "struct { uint8_t a; uint8_t b; } loose;"],
+    ["an array", "struct { uint8_t a; } rows[2];"],
+    ["a typedef", "typedef struct { uint8_t a; } N;"],
+  ])("names %s's type by the text a C header spells it with", (_, source) => {
+    const found = anonymous(source);
+    expect(found).not.toBeNull();
+    expect(found!.name).toMatch(/^struct \{ uint8_t a; .*\}$/);
+  });
+
+  it("spells it as the C lowering does, so both read one name", () => {
+    const cpp = anonymous("struct { uint8_t a; uint8_t b; } loose;");
+    const c = HeaderParser.parseC("struct { uint8_t a; uint8_t b; } loose;")
+      .syntax!.declarations[0];
+    if (c.kind !== "declaration") throw new Error("expected a declaration");
+    expect(cpp!.name).toBe(c.anonymous!.name);
+  });
+
+  it.each([
+    ["a named class", "struct Tag { int a; } t;"],
+    ["a scalar", "int x;"],
+  ])("leaves %s null", (_, source) => {
+    expect(anonymous(source)).toBeNull();
+  });
+});
+
+describe("CppHeaderLowering a parameter's pointer qualifiers (Devin, #2746)", () => {
+  function parametersOf(source: string): unknown[] {
+    const syntax = HeaderParser.parseCpp(source).syntax;
+    const found: unknown[][] = [];
+    const walk = (node: unknown): void => {
+      if (node === null || typeof node !== "object") return;
+      if ("parameters" in node && "isVariadic" in node) {
+        found.push((node as { parameters: unknown[] }).parameters);
+      }
+      for (const value of Object.values(node)) walk(value);
+    };
+    walk(syntax);
+    expect(found).toHaveLength(1);
+    return found[0];
+  }
+
+  it.each([
+    ["Handler *const &slot", "Handler*", true],
+    ["Handler *&slot", "Handler*", false],
+    ["const Sensor &sensor", "Sensor", true],
+    ["Sensor &sensor", "Sensor", false],
+    // The pointer is not const, though what it points to is
+    ["const uint8_t *&cursor", "uint8_t*", false],
+  ])("records what %s binds to", (parameter, type, referencesConst) => {
+    expect(parametersOf(`void f(${parameter});`)).toEqual([
+      expect.objectContaining({
+        type,
+        isReference: true,
+        ...(referencesConst && { referencesConst: true }),
+      }),
+    ]);
+    if (!referencesConst) {
+      expect(parametersOf(`void f(${parameter});`)[0]).not.toHaveProperty(
+        "referencesConst",
+      );
+    }
+  });
+
+  it.each([
+    ["Dev *const *slot", "Dev* const*"],
+    ["Dev *volatile const *slot", "Dev* volatile const*"],
+    ["Dev **slot", "Dev**"],
+    // The last level's qualifier is the parameter's own copy's
+    ["Dev *const slot", "Dev*"],
+  ])("spells the qualifiers between the stars of %s", (parameter, type) => {
+    expect(parametersOf(`void f(${parameter});`)).toEqual([
+      expect.objectContaining({ type }),
+    ]);
+  });
+});
+
+describe("CppHeaderLowering a type specifier that names a class or enum (Devin, #2746)", () => {
+  it.each([
+    ["typedef struct Dev Dev;", "Dev"],
+    ["typedef struct Tag Alias;", "Tag"],
+    ["typedef class ns::Cls Cls;", "ns::Cls"],
+    ["typedef enum Mode ModeAlias;", "Mode"],
+    ["typedef struct gauge_tag { int level; } Gauge;", "gauge_tag"],
+    ["typedef enum Level { LOW } LevelAlias;", "Level"],
+    ["typedef struct ns::Box { int x; } BoxAlias;", "ns::Box"],
+    // NEGATIVE CONTROL: no type specifier is C's implicit int
+    ["typedef unsigned Count;", "unsigned"],
+    // NEGATIVE CONTROL: an unnamed struct names nothing here
+    ["typedef struct { int x; } Anon;", "int"],
+  ])("reads %s as naming %s, not int", (source, baseType) => {
+    const syntax = HeaderParser.parseCpp(source).syntax;
+    expect(syntax?.declarations[0]).toMatchObject({
+      isTypedef: true,
+      baseType,
+    });
   });
 });

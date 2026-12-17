@@ -43,7 +43,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-adr: 035, 045
 // Tests: #1209 - a call filling a buffer runs only when the `?:` arm or the
 // `&&`/`||` operand holding it runs (#2332), for an array and a string return
-uint32_t calls = 0;
+uint32_t calls = 0U;
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
 void make(uint8_t cnx_return[4]) {

@@ -80,20 +80,10 @@ class StructDefaultInitializer {
     structName: string,
     ctx: IStructDefaultRenderContext,
   ): string {
-    const defaults = new Map<string, IStructFieldDefault>(
-      StructDefault.fieldsOf(structName, ctx).map((field) => [
-        field.fieldName,
-        field,
-      ]),
-    );
+    const defaults = StructDefaultInitializer.fieldDefaults(structName, ctx);
     const parts: string[] = [];
-    for (const [fieldName, typeName] of ctx.structFields.get(structName)!) {
-      const value = StructDefaultInitializer.fieldValue(
-        defaults.get(fieldName),
-        typeName,
-        ctx.fieldElementCounts(structName, fieldName),
-        ctx,
-      );
+    for (const fieldName of ctx.structFields.get(structName)!.keys()) {
+      const value = defaults.get(fieldName) ?? null;
       if (ctx.cppMode) {
         parts.push(value ?? "{}");
       } else if (value !== null) {
@@ -103,17 +93,39 @@ class StructDefaultInitializer {
     return `{ ${parts.join(", ")} }`;
   }
 
-  /** A field's non-zero value, or null when zero is its default. */
-  private static fieldValue(
-    fieldDefault: IStructFieldDefault | undefined,
-    typeName: string,
-    counts: readonly (number | null)[],
+  /**
+   * Each field of `structName` whose default is not zero, as its value is
+   * written, in declaration order: what a declaration's default lists
+   * (ADR-029, ADR-017, ADR-044).
+   */
+  static fieldDefaults(
+    structName: string,
     ctx: IStructDefaultRenderContext,
-  ): string | null {
-    if (fieldDefault === undefined) {
-      return null;
+  ): ReadonlyMap<string, string> {
+    const types = ctx.structFields.get(structName);
+    const rendered = new Map<string, string>();
+    for (const field of StructDefault.fieldsOf(structName, ctx)) {
+      const typeName = types?.get(field.fieldName);
+      invariant(
+        typeName !== undefined,
+        `'${field.fieldName}' is a field of '${structName}'`,
+      );
+      rendered.set(
+        field.fieldName,
+        StructDefaultInitializer.fieldValue(structName, field, typeName, ctx),
+      );
     }
-    const { value } = fieldDefault;
+    return rendered;
+  }
+
+  /** A field's default, which is not zero */
+  private static fieldValue(
+    structName: string,
+    fieldDefault: IStructFieldDefault,
+    typeName: string,
+    ctx: IStructDefaultRenderContext,
+  ): string {
+    const { fieldName, value } = fieldDefault;
     let element: string;
     if (value.kind === "callback") {
       element = value.functionName;
@@ -121,13 +133,24 @@ class StructDefaultInitializer {
       element = value.enumerator;
     } else if (value.kind === "bitmap") {
       element = value.literal;
+    } else if (value.kind === "bounded") {
+      element = ctx.renderFieldStart(structName, fieldName, value.digits);
     } else {
       element = StructDefaultInitializer.renderStruct(value.structName, ctx);
     }
-    return StructDefaultInitializer.repeat(element, counts, typeName);
+    return StructDefaultInitializer.repeat(
+      element,
+      ctx.fieldElementCounts(structName, fieldName),
+      typeName,
+    );
   }
 
-  private static repeat(
+  /**
+   * `element` listed in every element of an array of `counts`, nested per
+   * dimension; `element` itself for a scalar (MISRA C:2012 Rule 9.3: no
+   * array is partly initialized)
+   */
+  static repeat(
     element: string,
     counts: readonly (number | null)[],
     typeName: string,

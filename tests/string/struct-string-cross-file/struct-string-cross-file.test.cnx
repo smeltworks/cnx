@@ -12,7 +12,9 @@ u32 lengthOf(string<8> s) {
 i32 main() {
     mut Config cfg;
     cfg.name <- "remote";
+    cfg.tags[0] <- "";
     cfg.tags[1] <- "ab";
+    cfg.tags[2] <- "";
 
     if (cfg.name != "remote") {
         return 1;

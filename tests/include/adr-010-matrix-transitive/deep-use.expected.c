@@ -22,7 +22,7 @@
 DeepReading gDeep = {0};
 
 /* Scope: DeepConsumer */
-static const DeepReading DeepConsumer__cached = {0};
+static const DeepReading DeepConsumer__cached = { .value = 0U };
 
 uint32_t DeepConsumer__read(void) {
     return deepValue();

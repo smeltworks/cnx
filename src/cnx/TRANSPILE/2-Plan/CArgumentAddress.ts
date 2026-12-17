@@ -2,10 +2,9 @@ import type IArgumentPassing from "./types/IArgumentPassing";
 import type ICArgumentFacts from "./types/ICArgumentFacts";
 import type IPlanQueries from "./types/IPlanQueries";
 import type TCArgumentForm from "./types/TCArgumentForm";
-import C_TYPE_WIDTH from "./types/C_TYPE_WIDTH";
 import CPointerParameter from "../../utils/CPointerParameter";
-import CNX_TO_C_TYPE_MAP from "../../utils/constants/TypeMappings";
 import ParameterByValue from "../../utils/ParameterByValue";
+import type IResolvedSymbols from "../../types/IResolvedSymbols";
 
 type TTypeQueries = Pick<
   IPlanQueries,
@@ -19,7 +18,11 @@ type TTypeQueries = Pick<
  * it once per argument and 2.3 writes the answer.
  */
 class CArgumentAddress {
-  static formOf(facts: ICArgumentFacts, queries: TTypeQueries): TCArgumentForm {
+  static formOf(
+    facts: ICArgumentFacts,
+    queries: TTypeQueries,
+    symbols: IResolvedSymbols | null,
+  ): TCArgumentForm {
     const param = facts.param;
     if (param === undefined) {
       // A whole array or a string is already where the conversion writes
@@ -31,7 +34,7 @@ class CArgumentAddress {
     // Issue #937: a callback-promoted parameter is already the pointer the
     // callback's typedef takes, so it is passed as its own name
     if (facts.promotedHandle) return "promoted-handle";
-    return CArgumentAddress.needsAddressOf(param, facts, queries)
+    return CArgumentAddress.needsAddressOf(param, facts, queries, symbols)
       ? "address-of"
       : "as-written";
   }
@@ -53,19 +56,31 @@ class CArgumentAddress {
     param: NonNullable<IArgumentPassing["param"]>,
     facts: ICArgumentFacts,
     queries: TTypeQueries,
+    symbols: IResolvedSymbols | null,
   ): boolean {
     const argType = facts.argType;
-    if (argType === null || param.isArray || facts.isArray) return false;
-    const valueDepth = CArgumentAddress.valueDepth(
-      facts.argPointer?.type ?? argType,
-      facts.declared?.isPointer ?? false,
-      facts.isHandleArrayElement || facts.isHandleField,
+    // Only an object has an address: 2.1's E0970 rejects any other value a
+    // parameter would take the address of (#1978)
+    if (argType === null) return false;
+    if (param.isArray || facts.isArray) return false;
+    // As C spells it, which 2.1 compares too: a `cstring` is `const char*`
+    const cType = facts.argCType ?? argType;
+    const valueDepth = CPointerParameter.valueDepth(
+      cType,
+      CArgumentAddress.heldDepth(
+        facts.declared?.isPointer ?? false,
+        facts.isHandleArrayElement ||
+          facts.isHandleField ||
+          facts.isFunctionTypeParameter,
+      ),
+      symbols,
     );
     if (valueDepth > 0) {
       return CPointerParameter.takesAddressOf(
         param.baseType,
-        argType,
+        cType,
         valueDepth,
+        symbols,
       );
     }
     return (
@@ -73,8 +88,9 @@ class CArgumentAddress {
       CArgumentAddress.parameterTakesAddress(
         param.baseType,
         argType,
-        facts.declared !== undefined && !facts.declared.isArray,
+        facts.argCType,
         queries,
+        symbols,
       )
     );
   }
@@ -83,47 +99,44 @@ class CArgumentAddress {
    * Whether a pointer parameter takes the address of a value of `argType`.
    *
    * An array of primitives decays to a pointer by itself (uint8_t[] to
-   * uint8_t*); a declared scalar of the pointee's type is passed by its
-   * address (#1978: `const u8 b` to `const uint8_t*` was `b`, a pointer made
-   * from an integer). A typedef'd pointer type matches: `handle_t` takes `&`
-   * for a `handle_t*`.
+   * uint8_t*); a scalar object of the pointee's type -- a variable, a field,
+   * an element, a header's variable -- is passed by its address (#1978:
+   * `const u8 b` to `const uint8_t*` was `b`, a pointer made from an
+   * integer), compared as C spells its type, so a header's `size_t` takes
+   * `&` for a `size_t*` and a `u64` does not. A typedef'd pointer type
+   * matches: `handle_t` takes `&` for a `handle_t*`.
    */
   private static parameterTakesAddress(
     paramType: string,
     argType: string,
-    declaredScalar: boolean,
+    argCType: string | null,
     queries: TTypeQueries,
+    symbols: IResolvedSymbols | null,
   ): boolean {
     if (
       queries.isIntegerType(argType) ||
       queries.isFloatType(argType) ||
       ParameterByValue.isKnownPrimitiveType(argType)
     ) {
-      return (
-        declaredScalar &&
-        CNX_TO_C_TYPE_MAP[argType] === CPointerParameter.pointee(paramType)
-      );
+      return argCType === CPointerParameter.pointee(paramType);
     }
-    if (argType in C_TYPE_WIDTH) return false;
-    return CPointerParameter.takesAddressOf(paramType, argType, 0);
+    return CPointerParameter.takesAddressOf(paramType, argType, 0, symbols);
   }
 
   /**
-   * How many pointers deep an argument's VALUE already is.
-   *
-   * A C variable says so in its declared type: `Dev**` is 2, and so does a
-   * typedef of a pointer, as deep as the pointer it names (#2541). Issue #895 Bug B:
-   * a variable inferred as a pointer is one; so is an opaque handle (ADR-030),
-   * held in a scope variable (#948), as an element of an array of handles
-   * (#996) or in a struct field (#1744). Anything else is a value, 0.
+   * How many pointers deep an argument's holder makes its VALUE where its C
+   * type does not say so (`CPointerParameter.valueDepth` adds what the type
+   * says). Issue #895 Bug B: a variable inferred as a pointer is one; so is
+   * an opaque handle (ADR-030), held in a scope variable (#948), as an
+   * element of an array of handles (#996) or in a struct field (#1744), and
+   * a parameter of a C function type, which C holds as a pointer to the
+   * function. Anything else is 0.
    */
-  private static valueDepth(
-    argType: string,
+  private static heldDepth(
     declaredPointer: boolean,
-    isHeldHandle: boolean,
+    isHeldPointer: boolean,
   ): number {
-    if (argType.endsWith("*")) return argType.split("*").length - 1;
-    return declaredPointer || isHeldHandle ? 1 : 0;
+    return declaredPointer || isHeldPointer ? 1 : 0;
   }
 }
 

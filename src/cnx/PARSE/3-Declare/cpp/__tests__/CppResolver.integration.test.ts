@@ -7,6 +7,10 @@ import { describe, it, expect, beforeEach } from "vitest";
 import CppResolver from "../index";
 import SymbolTable from "../../SymbolTable";
 import TestHelpers from "./testHelpers";
+import CResolver from "../../c/index";
+import CTestHelpers from "../../c/__tests__/testHelpers";
+import type TCSymbol from "../../../../types/symbols/c/TCSymbol";
+import type TCppSymbol from "../../../../types/symbols/cpp/TCppSymbol";
 
 describe("CppResolver", () => {
   let symbolTable: SymbolTable;
@@ -409,24 +413,35 @@ namespace Vendor { typedef unsigned short Word; }`;
       ]);
     });
 
-    it("reads no array or function typedef as its element or result type (#1213)", () => {
+    it("records an array or function typedef as a C header's typedef does (#1213)", () => {
       const source = `typedef unsigned char buffer_t[4];
 typedef void handler_t(int);`;
-      const tree = TestHelpers.parseCpp(source);
-      expect(tree).not.toBeNull();
-      const result = CppResolver.resolve(tree!, "test.hpp", symbolTable);
+      const cppTree = TestHelpers.parseCpp(source);
+      const cTree = CTestHelpers.parseC(source);
+      expect(cppTree).not.toBeNull();
+      expect(cTree).not.toBeNull();
+      const typesOf = (symbols: ReadonlyArray<TCSymbol | TCppSymbol>) =>
+        symbols.flatMap((symbol) =>
+          symbol.kind === "type"
+            ? [[symbol.name, symbol.type, symbol.arrayDimensions ?? []]]
+            : [],
+        );
 
-      // A type alias records one type as a string, with no dimensions and no
-      // parameter list, so `buffer_t` would read as one `unsigned char`
-      expect(
-        result.symbols.filter((symbol) => symbol.kind === "type"),
-      ).toHaveLength(0);
+      const cpp = typesOf(
+        CppResolver.resolve(cppTree!, "test.hpp", symbolTable).symbols,
+      );
+      // One rule for both headers: `buffer_t b` is four bytes from either
+      expect(cpp).toEqual([
+        ["buffer_t", "unsigned char", [4]],
+        ["handler_t", "void (int)", []],
+      ]);
+      expect(typesOf(CResolver.resolve(cTree!, "test.h").symbols)).toEqual(cpp);
     });
   });
 
   describe("anonymous struct typedef", () => {
     it("collects anonymous struct with typedef name", () => {
-      const source = `struct { int x; int y; } Point;`;
+      const source = `typedef struct { int x; int y; } Point;`;
       const tree = TestHelpers.parseCpp(source);
       expect(tree).not.toBeNull();
       const result = CppResolver.resolve(tree!, "test.hpp", symbolTable);
@@ -434,6 +449,26 @@ typedef void handler_t(int);`;
       const classSymbol = result.symbols.find((s) => s.kind === "class");
       expect(classSymbol).toBeDefined();
       expect(classSymbol!.name).toBe("Point");
+    });
+
+    // #2602: with no typedef, the name is a variable's, of a struct type
+    // that has none, and its members are recorded under the type's text
+    it("collects a variable of a struct with no name, not a class", () => {
+      const source = `struct { int x; int y; } point;`;
+      const tree = TestHelpers.parseCpp(source);
+      expect(tree).not.toBeNull();
+      const result = CppResolver.resolve(tree!, "test.hpp", symbolTable);
+
+      expect(result.symbols.filter((s) => s.kind === "class")).toEqual([]);
+      const variable = result.symbols.find((s) => s.kind === "variable");
+      expect(variable).toMatchObject({
+        name: "point",
+        type: "struct { int x; int y; }",
+      });
+      expect([
+        ...(symbolTable.getStructFields("struct { int x; int y; }")?.keys() ??
+          []),
+      ]).toEqual(["x", "y"]);
     });
   });
 

@@ -116,7 +116,7 @@ describe("2.2 plans the atomic form for the bits of an atomic", () => {
 
   it("accesses a signed atomic through its unsigned type", async () => {
     const code = await generate(
-      "#pragma target teensy41\natomic i32 s;\nvoid f() {\n    s[3] <- true;\n    s +<- 1;\n}\n",
+      "#pragma target teensy41\natomic i32 s <- 0;\nvoid f() {\n    s[3] <- true;\n    s +<- 1;\n}\n",
     );
     expect(code).toContain(
       "int32_t __old = (int32_t)__LDREXW((volatile uint32_t *)&s);",
@@ -128,7 +128,7 @@ describe("2.2 plans the atomic form for the bits of an atomic", () => {
 
   it("writes a scope member's compound write atomically in every spelling", async () => {
     const code = await generate(
-      "#pragma target teensy41\nscope Sc {\n    public atomic wrap u32 cnt;\n    public void go() {\n        this.cnt +<- 1;\n    }\n}\nvoid f() {\n    Sc.cnt +<- 1;\n}\n",
+      "#pragma target teensy41\nscope Sc {\n    public atomic wrap u32 cnt <- 0;\n    public void go() {\n        this.cnt +<- 1;\n    }\n}\nvoid f() {\n    Sc.cnt +<- 1;\n}\n",
     );
     expect(code.match(/__LDREXW\(&Sc__cnt\)/g)).toHaveLength(2);
     expect(code).not.toContain("Sc__cnt += 1U");

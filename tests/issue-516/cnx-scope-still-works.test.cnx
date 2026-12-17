@@ -2,7 +2,7 @@
 // Ensures we didn't break existing cnx scope functionality
 
 scope Motor {
-    public mut u8 speed;
+    public mut u8 speed <- 0;
 
     public void start() {
         this.speed <- 100;

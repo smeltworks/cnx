@@ -18,9 +18,9 @@ import VariableCollector from "./collectors/VariableCollector";
 import type ICppHeaderSyntax from "../../2-Parse/types/ICppHeaderSyntax";
 import type ICppClassSyntax from "../../2-Parse/types/ICppClassSyntax";
 import type IHeaderDeclaratorSyntax from "../../2-Parse/types/IHeaderDeclaratorSyntax";
+import DeclaratorTypes from "../../2-Parse/shared/DeclaratorTypes";
 import type TCppDeclarationSyntax from "../../2-Parse/types/TCppDeclarationSyntax";
 import type ISourceSpan from "../../../types/ISourceSpan";
-import DeclaratorTypes from "../../2-Parse/shared/DeclaratorTypes";
 
 type TCppSimpleDeclarationSyntax = Extract<
   TCppDeclarationSyntax,
@@ -117,6 +117,8 @@ class CppResolver {
             decl.span,
             decl.type,
             ctx.currentNamespace,
+            [],
+            decl.isFunctionType,
             decl.isConst,
           ),
         );
@@ -138,7 +140,7 @@ class CppResolver {
   ): void {
     if (
       declarator.name === null ||
-      declarator.pointerQualifiers.length === 0 ||
+      declarator.pointerLevels.length === 0 ||
       declarator.isFunction ||
       declarator.arrayDimensions.length > 0
     ) {
@@ -151,6 +153,8 @@ class CppResolver {
         decl.span,
         DeclaratorTypes.typedefType(decl.baseType, declarator),
         ctx.currentNamespace,
+        [],
+        false,
         decl.isConst,
         DeclaratorTypes.isConstPointer(declarator),
       ),
@@ -161,8 +165,22 @@ class CppResolver {
     decl: TCppSimpleDeclarationSyntax,
     ctx: ICppDeclarationContext,
   ): void {
-    const anonymousClass = CppResolver._processTypeSpecifiers(decl, ctx);
+    const unnamedClass = CppResolver._processTypeSpecifiers(decl, ctx);
+    // #2602: a typedef names a class it defines with no name. A variable of
+    // one names it by the text its type spells, and its members are
+    // recorded under that text.
+    const anonymousClass = decl.isTypedef ? unnamedClass : null;
+    const variableOfUnnamed = decl.isTypedef ? null : decl.anonymous;
+    if (variableOfUnnamed) {
+      ClassCollector.collectUnnamedVariableType(
+        variableOfUnnamed,
+        ctx.sourceFile,
+        ctx.symbolTable ?? null,
+        ctx.warnings,
+      );
+    }
     if (!decl.declarators) return;
+    const baseType = variableOfUnnamed?.name ?? decl.baseType;
 
     for (const declarator of decl.declarators) {
       // Issue #1164: `typedef struct opaque_t* handle_t;` is a type, not a
@@ -178,24 +196,22 @@ class CppResolver {
       }
 
       // #1213: `typedef Y X;` names a type, as `using X = Y;` does, so one
-      // in a namespace is read by its path too, and `typedef const Y X;`
-      // holds its `const` as `using X = const Y;` does. An array or function
-      // typedef and an anonymous struct's keep the paths below, which read
-      // them.
-      if (
-        decl.isTypedef &&
-        anonymousClass === null &&
-        declarator.name &&
-        !declarator.isFunction &&
-        declarator.arrayDimensions.length === 0
-      ) {
+      // in a namespace is read by its path too. It records what a C header's
+      // typedef does (`DeclaratorTypes.typedefOf`): an array typedef's
+      // dimensions, and a function typedef's function type, and
+      // `typedef const Y X;` holds its `const` as `using X = const Y;` does.
+      // An anonymous struct's keeps the path below, which reads it.
+      if (decl.isTypedef && anonymousClass === null && declarator.name) {
+        const typedef = DeclaratorTypes.typedefOf(decl.baseType, declarator);
         ctx.symbols.push(
           TypeAliasCollector.collect(
             declarator.name,
             ctx.sourceFile,
             decl.span,
-            decl.baseType,
+            typedef.type,
             ctx.currentNamespace,
+            typedef.dimensions,
+            typedef.isFunctionType,
             decl.isConst,
           ),
         );
@@ -203,7 +219,7 @@ class CppResolver {
       }
       CppResolver._collectDeclarator(
         declarator,
-        decl.baseType,
+        baseType,
         decl.span,
         ctx,
         anonymousClass,

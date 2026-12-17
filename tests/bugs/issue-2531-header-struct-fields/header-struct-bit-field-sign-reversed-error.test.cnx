@@ -22,7 +22,7 @@ void writeEach() {
     // packs.cnx's Signal.level is a plain int bit-field, whose sign the C
     // compiler chooses
     sharedSignal.level <- 1;
-    sharedSignal <- { level: 1 };
+    sharedSignal <- { level: 1, mode: 0 };
     // NEGATIVE CONTROL -- packs.cnx's Signal.mode is unsigned, which
     // other-packs.h declares as a plain int
     sharedSignal.mode <- 1;

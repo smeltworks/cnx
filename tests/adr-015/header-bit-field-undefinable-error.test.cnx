@@ -1,0 +1,23 @@
+// test-error
+// test-adr: 015
+// ADR-015: a bit-field cnx cannot write -- one whose sign the compiler
+// chooses (E0944) or whose width cnx cannot read (E0946) -- is still a field,
+// so no value of its struct is fully defined until the header is fixed, and
+// the error says what to change there. An unnamed bit-field is padding, not a
+// field. CONTROLS, all silent: the fixed struct given every named field,
+// padding left out; and a `mut` one declared with no initializer.
+#include "lib/undefinable_bit_fields.h"
+
+// ASSERTION: E0966, which no initializer could avoid
+SReg bare;
+
+void main() {
+    // NEGATIVE CONTROLS
+    Fixed fixed <- { level: 1, mode: 2 };
+    mut SReg later;
+
+    // ASSERTIONS
+    SReg sign <- { mode: 1 };
+    WReg width <- { a: 1 };
+    Nest nested <- { part: { hi: 1 }, n: 2 };
+}

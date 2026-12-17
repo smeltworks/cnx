@@ -5,11 +5,15 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import testPreprocessor from "./testPreprocessor";
 import LineMarkers from "../LineMarkers";
-import ToolchainDetector from "../ToolchainDetector";
+import TestToolchain from "./testToolchain";
 import WrittenHeaderPreprocessor from "../WrittenHeaderPreprocessor";
 import type IHeaderPreprocessor from "../types/IHeaderPreprocessor";
 import type IPreprocessOptions from "../types/IPreprocessOptions";
 import type IPreprocessResult from "../types/IPreprocessResult";
+import type IUnitRun from "../types/IUnitRun";
+import type ICompilerCandidate from "../../../../types/ICompilerCandidate";
+import type IFrameworkCalls from "../../types/IFrameworkCalls";
+import type TUnitReading from "../../types/TUnitReading";
 import DirectiveLines from "../../../../utils/DirectiveLines";
 import IncludeDirectiveText from "../../../../utils/IncludeDirectiveText";
 import type IHeaderDirectives from "../../../1-Discover/types/IHeaderDirectives";
@@ -80,6 +84,32 @@ class Recorder implements IHeaderPreprocessor {
 
   compilerPath(): string | null {
     return "/usr/bin/recorder";
+  }
+
+  readonly found: readonly ICompilerCandidate[] = [];
+
+  compilersFound(): readonly ICompilerCandidate[] {
+    return this.found;
+  }
+
+  readonly units: IUnitRun[] = [];
+
+  async readUnit(
+    unit: IUnitRun,
+    read: (content: string) => IFrameworkCalls | string,
+  ): Promise<TUnitReading> {
+    this.units.push(unit);
+    const calls = read(this.output);
+    return typeof calls === "string"
+      ? { kind: "unread", why: calls }
+      : { kind: "read", calls };
+  }
+
+  readonly asked: string[][] = [];
+
+  async missingIncludes(specs: readonly string[]): Promise<readonly string[]> {
+    this.asked.push([...specs]);
+    return specs.filter((spec) => spec.includes("gone"));
   }
 
   async preprocess(
@@ -283,6 +313,29 @@ describe("WrittenHeaderPreprocessor", () => {
     });
   });
 
+  describe("what it leaves to the compiler", () => {
+    // A file the build compiles and a `.cnx` file's header includes never
+    // name a header the run writes, so the compiler answers them itself
+    it("hands on the compilers found, a unit read and a missing-include check", async () => {
+      const inner = new Recorder("int f(void);\n");
+      const reader = WrittenHeaderPreprocessor.around(
+        inner,
+        graphOf({ "/p/hand.h": HAND }, ["/p/lib.h"]),
+      );
+      expect(reader).not.toBe(inner);
+      const unit = { args: ["-c"], directory: "/p", file: "/p/a.c", key: [] };
+
+      const reading = await reader.readUnit(unit, (content) => content);
+      const missing = await reader.missingIncludes(["<gone.h>", "<stdio.h>"]);
+
+      expect(reader.compilersFound()).toBe(inner.found);
+      expect(inner.units).toEqual([unit]);
+      expect(reading).toEqual({ kind: "unread", why: "int f(void);\n" });
+      expect(inner.asked).toEqual([["<gone.h>", "<stdio.h>"]]);
+      expect(missing).toEqual(["<gone.h>"]);
+    });
+  });
+
   describe("what the caller is given", () => {
     it("blanks the guard a #pragma once header's text defines", async () => {
       const inner = new Recorder(
@@ -405,7 +458,7 @@ describe("WrittenHeaderPreprocessor", () => {
           reader: WrittenHeaderPreprocessor.around(
             testPreprocessor(
               NodeFileSystem.instance,
-              ToolchainDetector.fromPath(compiler, NodeFileSystem.instance),
+              TestToolchain.find(compiler, NodeFileSystem.instance).toolchain,
             ),
             graphOf(headers, [path("lib.h")]),
           ),

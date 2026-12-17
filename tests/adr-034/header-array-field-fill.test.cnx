@@ -5,21 +5,43 @@
 #include "header-bit-field.h"
 
 u32 main() {
-    CBank bank <- { data: [7*] };
+    CBank bank <- {
+        data: [7*],
+        regs: [{
+            mode: 0,
+            wide: 0,
+            level: 0,
+            flag: 0,
+            rest: 0,
+            count: 0,
+            fast: 0
+        }*]
+    };
     if (bank.data[0] != 7) {
         return 1;
     }
     if (bank.data[3] != 7) {
         return 2;
     }
-    CBank listed <- { data: [1, 2, 3, 4] };
+    CBank listed <- {
+        data: [1, 2, 3, 4],
+        regs: [{
+            mode: 0,
+            wide: 0,
+            level: 0,
+            flag: 0,
+            rest: 0,
+            count: 0,
+            fast: 0
+        }*]
+    };
     if (listed.data[1] != 2) {
         return 3;
     }
     if (listed.data[3] != 4) {
         return 4;
     }
-    CNamed named <- { octal: [5*] };
+    CNamed named <- { octal: [5*], name: [0*], tag: [0*] };
     if (named.octal[7] != 5) {
         return 5;
     }

@@ -15,7 +15,7 @@
 // local.
 /* Scope: S */
 static const uint8_t S__buf[16] = {0};
-static const Pair S__cfg = {0};
+static const Pair S__cfg = { .a = 0U, .b = 0U };
 
 uint32_t S__measureBuf(void) {
     return 16;

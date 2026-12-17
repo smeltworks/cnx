@@ -1,0 +1,12 @@
+[
+  {
+    "directory": ".",
+    "command": "cc -c main.c",
+    "file": "main.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I include -c task.c",
+    "file": "task.c"
+  }
+]

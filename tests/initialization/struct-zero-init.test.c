@@ -9,17 +9,22 @@
 #include <stdbool.h>
 
 // test-execution
-// ADR-015: Struct zero initialization
-// Tests: struct members are automatically zero-initialized
+// ADR-015: Struct zero storage
+// Tests: a struct with no initializer is stored as zero; a whole write or a
+// write of each field defines it before any read
 /* Scope: ZeroInit */
 
-const Point origin = {0};
+Point origin = {0};
 
-const ZeroInit__Config settings = {0};
+ZeroInit__Config settings = {0};
 
 int main(void) {
+    origin = (Point){ .x = 0, .y = 0 };
+    settings.baudRate = 9600U;
+    settings.dataBits = 8U;
+    settings.enabled = true;
     if (origin.x == 0 && origin.y == 0) {
-        if (settings.baudRate == 0 && settings.dataBits == 0 && settings.enabled == false) {
+        if (settings.baudRate == 9600 && settings.dataBits == 8 && settings.enabled == true) {
             return 0U;
         }
     }

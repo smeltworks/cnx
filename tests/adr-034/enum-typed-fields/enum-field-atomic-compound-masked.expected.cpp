@@ -124,7 +124,7 @@ volatile Control shared = 0x02;
 
 volatile Plain counts = 0;
 
-volatile Control flags[2] = {};
+volatile Control flags[2] = {0};
 
 uint32_t calls = 0U;
 

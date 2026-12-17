@@ -30,6 +30,10 @@ u32 main() {
     bytes.data[1] <- 0x20;
     bytes.data[2] <- 0x30;
     bytes.data[3] <- 0x40;
+    bytes.data[4] <- 0;
+    bytes.data[5] <- 0;
+    bytes.data[6] <- 0;
+    bytes.data[7] <- 0;
 
     if (bytes.len != 4) {
         return 1;
@@ -53,6 +57,7 @@ u32 main() {
     words.values[0] <- 1000;
     words.values[1] <- 2000;
     words.values[2] <- 3000;
+    words.values[3] <- 0;
 
     if (words.count != 3) {
         return 6;
@@ -72,6 +77,8 @@ u32 main() {
     longs.cap <- 2;
     longs.items[0] <- 100000;
     longs.items[1] <- 200000;
+    longs.items[2] <- 0;
+    longs.items[3] <- 0;
 
     if (longs.cap != 2) {
         return 10;

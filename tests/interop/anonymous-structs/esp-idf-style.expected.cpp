@@ -5,16 +5,19 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "anon_types.h"
+
 // test-cpp-only
 // test-execution
-// test-target-xfail: atmega328p #1710 "narrowing conversion of"
 // Test: ESP-IDF style config with bitfields (issue #882 real-world case)
-#include "anon_types.h"
+// The header's `unsigned int` fields hold 16000000, which needs a 32-bit
+// `int`: where `int` is 16 bits cnx rejects the value (E0868), so the output
+// is pinned to one target
 
 #include <stdint.h>
 
 int main(void) {
-    const PanelConfig panel = { .clk_src = 1, .timings = { .pclk_hz = 16000000, .h_res = 800, .v_res = 480 }, .flags = { .fb_in_psram = 1, .double_fb = 0, .no_fb = 0, .bb_invalidate_cache = 1 } };
+    const PanelConfig panel = { .clk_src = 1, .timings = { .pclk_hz = 16000000U, .h_res = 800U, .v_res = 480U }, .flags = { .fb_in_psram = 1U, .double_fb = 0U, .no_fb = 0U, .bb_invalidate_cache = 1U } };
     if (panel.clk_src != 1) {
         return 1;
     }
@@ -36,7 +39,7 @@ int main(void) {
     if (panel.flags.bb_invalidate_cache != 1) {
         return 7;
     }
-    const PanelConfig panel2 = { .clk_src = 0, .timings = { .pclk_hz = 8000000, .h_res = 320, .v_res = 240 }, .flags = { .fb_in_psram = 0 } };
+    const PanelConfig panel2 = { .clk_src = 0, .timings = { .pclk_hz = 8000000U, .h_res = 320U, .v_res = 240U }, .flags = { .fb_in_psram = 0U, .double_fb = 0U, .no_fb = 0U, .bb_invalidate_cache = 0U } };
     if (panel2.clk_src != 0) {
         return 8;
     }

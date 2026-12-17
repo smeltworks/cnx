@@ -10,7 +10,7 @@ scope S {
     struct Cfg {
         u8[4] data;
     }
-    Cfg cfg;
+    Cfg cfg <- { data: [0*] };
 
     // NEGATIVE CONTROLS -- the right property on the same field stays silent.
     u32 okMember <- this.cfg.data.type_element_count;

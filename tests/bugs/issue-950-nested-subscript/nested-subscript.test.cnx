@@ -5,7 +5,7 @@ struct TInput {
     u8 assignedValue;
 }
 
-mut TInput[8] inputs;
+mut TInput[8] inputs <- [{ assignedValue: 0 }*];
 
 scope Test {
     public void setInput(u8[8] data) {

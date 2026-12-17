@@ -1,8 +1,9 @@
 /**
- * How a header names a type it spells with a keyword (#2095): a struct, union
- * or class by its tag, and an enum with its keyword, as `struct point` reads
- * `point` and `enum mode` reads `enum mode`. One rule for the C and the C++
- * lowering, so a parameter spelled alike in a `.h` and a `.hpp` reads alike.
+ * How a C header names a type it spells with a keyword (#2095): a struct or
+ * union by its tag, and an enum with its keyword, as `struct point` reads
+ * `point` and `enum mode` reads `enum mode`, which C needs. A C++ header names
+ * a named enum as C++ spells it, `mode` (Devin, #2746). An enum with no name
+ * reads alike in both.
  */
 class ElaboratedTypeName {
   static of(isEnum: boolean, name: string): string {

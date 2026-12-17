@@ -79,7 +79,7 @@ i32 main() {
     }
 
     // Test 11-12: Empty string as parameter
-    string<64> empty;
+    string<64> empty <- "";
     u32 emptyLen <- getLen(empty);
     if (emptyLen != 0) {
         return 11;

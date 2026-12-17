@@ -14,7 +14,7 @@
 // bits of the bitmap at the field's offset. `p.Mode[1]`, with Mode at bits
 // 4-6, is bit 5 of `p`, for reads and writes, with a constant or a runtime
 // index. The other fields are the control: they keep their values.
-Pins p = {};
+Pins p = 0;
 
 void setBit(const uint8_t i) {
     p = (p & ~(1U << (4U + i))) | (1U << (4U + i));

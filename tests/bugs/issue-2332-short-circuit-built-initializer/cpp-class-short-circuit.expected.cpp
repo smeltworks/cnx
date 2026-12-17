@@ -27,7 +27,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-uint32_t calls = 0;
+uint32_t calls = 0U;
 
 int32_t w(const CppTestClass& x) {
     return x.value;

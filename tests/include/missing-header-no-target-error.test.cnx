@@ -1,0 +1,10 @@
+// test-error
+// test-no-target
+// test-adr: 010
+// ADR-010: whether an included header exists is the target compiler's to
+// say. This program names no target, so there is no compiler to ask: the
+// header is not reported missing, and E0515 is the one error.
+
+#include <no-such-system-header.h>
+
+void test() {}

@@ -129,8 +129,9 @@ class CachedSymbolReader {
   }
 
   /**
-   * A serialized Map entry: a string key, and a string value or a Map's
-   * entries -- a Map of Maps, as a struct's layouts by header are (#2736)
+   * A serialized Map entry: a string key, and a string value, a Map's
+   * entries -- a Map of Maps, as a struct's layouts by header are (#2736) --
+   * or a Set's members, as the headers a struct's members are unlisted in are
    */
   private static isMapEntry(entry: TJsonValue): boolean {
     if (!Array.isArray(entry) || entry.length !== 2) {
@@ -140,7 +141,9 @@ class CachedSymbolReader {
     return (
       typeof entry[0] === "string" &&
       (typeof value === "string" ||
-        (Array.isArray(value) && value.every(CachedSymbolReader.isMapEntry)))
+        (Array.isArray(value) &&
+          (value.every((member) => typeof member === "string") ||
+            value.every(CachedSymbolReader.isMapEntry))))
     );
   }
 

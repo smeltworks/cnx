@@ -187,7 +187,7 @@ const installsIn = (job?: IJob): IStep[] =>
  * - integration: the target matrix compiles every fixture for a Cortex-M and
  *   an AVR
  * - unit-tests: the example tests transpile and compile the Cortex-M examples
- * - cli-tests: the CLI smoke transpiles examples/teensy4/blink.cnx
+ * - cli-tests: the CLI smoke transpiles examples/nucleo-f446re/blink.cnx
  * - arm64.yml's job: the first two of those suites on the AArch64 machine,
  *   which nothing has provisioned, so it cannot be assumed to match the fleet
  *   the suite describes

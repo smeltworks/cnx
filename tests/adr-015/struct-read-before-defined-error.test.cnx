@@ -1,0 +1,87 @@
+// test-error
+// test-adr: 015
+// ADR-015: a struct is read whole. A use of one before every field is
+// written, on every path, is E0381 -- a read of a field already written
+// included -- and the error names the struct and each field not yet written:
+// the owner's `r`, a field written on one path only, a nested struct, an
+// array element, and a global a called function writes in part. Each struct
+// written whole beside one is a control that stays silent: the owner's `p`,
+// both arms of an if, an element written field by field, and a call that
+// writes every field.
+struct Pair {
+    u8 a;
+    u8 b;
+}
+
+struct Outer {
+    Pair inner;
+    u8 n;
+}
+
+mut Pair shared;
+
+void setA() {
+    shared.a <- 1;
+}
+
+void setBoth() {
+    shared.a <- 1;
+    shared.b <- 2;
+}
+
+u8 ownerExample() {
+    mut Pair p;
+    p.a <- 1;
+    p.b <- 2;
+    u8 pCopyA <- p.a;
+    u8 pCopyB <- p.b;
+    mut Pair r;
+    r.a <- 1;
+    u8 rCopyA <- r.a;
+    return pCopyA + pCopyB + rCopyA;
+}
+
+u8 paths(bool flag) {
+    mut Pair both;
+    if (flag = true) {
+        both.a <- 1;
+        both.b <- 2;
+    } else {
+        both <- { a: 3, b: 4 };
+    }
+    u8 fine <- both.a;
+    mut Pair one;
+    one.a <- 1;
+    if (flag = true) {
+        one.b <- 2;
+    }
+    u8 maybe <- one.a;
+    return fine + maybe;
+}
+
+u8 nested() {
+    mut Outer o;
+    o.n <- 1;
+    o.inner.a <- 2;
+    u8 n <- o.n;
+    mut Pair[2] list;
+    list[0].a <- 1;
+    list[0].b <- 2;
+    list[1].a <- 3;
+    u8 first <- list[0].a;
+    u8 second <- list[1].a;
+    return n + first + second;
+}
+
+u8 acrossCalls() {
+    setA();
+    u8 a <- shared.a;
+    setBoth();
+    u8 b <- shared.b;
+    return a + b;
+}
+
+u32 main() {
+    u8 sum <- ownerExample() + paths(true) + nested() + acrossCalls();
+    return sum;
+}

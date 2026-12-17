@@ -26,8 +26,8 @@ typedef struct Outer {
 } Outer;
 
 /* External variables */
-extern const Outer globalOuter;
-extern const Outer o;
+extern Outer globalOuter;
+extern Outer o;
 
 /* Function prototypes */
 uint32_t onSample(const uint32_t input);

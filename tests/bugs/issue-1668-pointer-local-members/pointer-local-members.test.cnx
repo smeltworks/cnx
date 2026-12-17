@@ -14,6 +14,7 @@ u32 main() {
     u32 got <- w.v;
     mut widget_t plain;
     plain.v <- 3;
+    plain.flags <- 0;
     if (got != 16) {
         return 1;
     }

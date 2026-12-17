@@ -78,7 +78,7 @@ describe("2.2 builds a string passed to a C char pointer (#2348)", () => {
     const found = await transpile([
       "void f() {",
       '    cstring c_at <- strstr(s + "de", "cd");',
-      "    cstring c_ch <- strchr(s[0, 2], 'b');",
+      "    cstring c_ch <- strchr(s[0, 2], (i16)'b');",
       '    cstring c_whole <- strstr(s, "b");',
       "}",
     ]);

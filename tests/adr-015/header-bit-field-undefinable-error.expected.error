@@ -1,0 +1,8 @@
+12:0 error[E0966]: read-only 'bare' has no initializer, and 'SReg' cannot be fully defined: 'level' is a bit-field cnx cannot write (E0944); declare it signed int or unsigned int in undefinable_bit_fields.h
+       help: Fix the header: until then no initializer can give 'SReg' every field, and no write can (ADR-015).
+20:17 error[E0965]: 'SReg' cannot be fully defined: 'level' is a bit-field cnx cannot write (E0944); declare it signed int or unsigned int in undefinable_bit_fields.h
+       help: Fix the header: until then no initializer can give 'SReg' every field, and no write can (ADR-015). The initializer leaves out 'level'.
+21:18 error[E0965]: 'WReg' cannot be fully defined: 'sized' is a bit-field whose width cnx cannot read (E0946); write its width in undefinable_bit_fields.h as an integer constant cnx reads
+       help: Fix the header: until then no initializer can give 'WReg' every field, and no write can (ADR-015). The initializer leaves out 'sized'.
+22:27 error[E0965]: the struct in field 'part' cannot be fully defined: 'lo' is a bit-field cnx cannot write (E0944); declare it signed int or unsigned int in undefinable_bit_fields.h
+       help: Fix the header: until then no initializer can give the struct in field 'part' every field, and no write can (ADR-015). The initializer leaves out 'lo'.

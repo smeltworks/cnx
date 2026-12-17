@@ -13,3 +13,8 @@ u32 e1 <- KOdd.type_byte_length;
 u32 e2 <- KUn.type_bit_length;
 u32 e3 <- KBF.type_byte_length;
 u32 e4 <- KBF.a.memory_byte_length;
+u32 e5 <- KMac.type_byte_length;
+u32 ok3 <- KMac.memory_byte_length;
+// A member a macro names and reshapes (Devin, #2746): `slots[4]` folded to 1
+u32 e6 <- KShape.type_byte_length;
+u32 ok4 <- KShape.memory_byte_length + KRen.type_byte_length;

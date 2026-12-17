@@ -1,0 +1,12 @@
+// test-error
+// test-adr: 010
+// The second entry of this project's compile_commands.json passes
+// -fplugin, which loads a program of the build's choosing into the
+// compiler. cnx runs a command only with options it knows to be safe to
+// run, so the run stops at that entry, and not at the first, whose options
+// are safe (E0974).
+#pragma target host
+
+i32 main() {
+    return 0;
+}

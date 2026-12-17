@@ -43,11 +43,11 @@ not restated here.
 ### Declaration and Initialization
 
 ```cnx
-// Declaration (zero-initialized per ADR-015)
-Point origin;
-UARTConfig config;
+// Declaration: the storage is zero, and nothing may read it yet (ADR-015)
+mut Point origin;
+mut UARTConfig config;
 
-// Initialization in init()
+// Each is defined here, before any read
 void init() {
     origin <- { x: 0, y: 0 };
     config <- {
@@ -100,22 +100,26 @@ struct Point {
     i32 y;
 }
 
-Point p;
-p <- { x: 10, y: 20 };
+mut Point p;
+
+void place() {
+    p <- { x: 10, y: 20 };
+}
 ```
 
 Generates:
 
 ```c
-typedef struct {
+typedef struct Point {
     int32_t x;
     int32_t y;
 } Point;
 
 Point p = {0};
 
-// In function:
-p = (Point){ .x = 10, .y = 20 };
+void place(void) {
+    p = (Point){ .x = 10, .y = 20 };
+}
 ```
 
 ## What Structs Do NOT Have
@@ -188,6 +192,20 @@ it (E0356) is retired rather than reassigned.
 
 **Literals are allowed** in struct initializers because initialization is not a function call — no pass-by-reference occurs. This is the same as `u8 flags <- 44;`.
 
+Each name an initializer writes is a field the struct declares (E0963), and
+each field is written at most once (E0964). Two values for one field state no
+single value, so neither is chosen:
+
+```cnx
+Point p <- { x: 10, z: 20 };  // E0963: Point declares no field z
+Point q <- { x: 10, x: 20 };  // E0964: x is written twice
+```
+
+A struct a C header declares is held to the members its header declares, at
+an initializer and at a `.name` alike. Where cnx cannot know every member a
+header struct holds -- an unnamed member, a member written through a macro,
+a C++ class's functions and what it inherits -- no name is rejected.
+
 Not positional (error-prone with many fields):
 
 ```cnx
@@ -195,18 +213,23 @@ Not positional (error-prone with many fields):
 Point p <- Point(10, 20);
 ```
 
-### Zero Initialization by Default
+### Zero Storage Is Not a Value
 
-Per ADR-015, uninitialized structs are zero-initialized:
-
-```cnx
-Point p;  // p.x = 0, p.y = 0
-```
-
-This is explicit in generated C:
+A struct declared without an initializer has zero storage, never garbage, and the generated C
+says so:
 
 ```c
 Point p = {0};
+```
+
+Zero storage is not a definition. ADR-015 rejects a read of any field before the program writes
+it:
+
+```cnx
+mut Point p;
+// i32 x <- p.x;  // ERROR E0381: p.x is read before it is written
+p <- { x: 0, y: 0 };
+i32 y <- p.y;     // OK: every field is written
 ```
 
 ## Relationship to Namespaces and Classes
@@ -306,6 +329,8 @@ Rectangle r <- {
 | E0357     | A struct initializer writes no type and stands where no position declares one                                                                                                                                       | `tests/adr-014/struct-no-type-error.test.cnx`                                 |
 | E0358     | A struct initializer stands where the position gives a type that is not a struct: a primitive, a string, a bitmap, an enum, a function type, or a C header's scalar, pointer or function pointer                    | `tests/bugs/issue-1802-struct-initializer-target/non-struct-targets.test.cnx` |
 | E0508     | A C++ class with a constructor is initialized where no statement can follow it                                                                                                                                      | `tests/external-types/cpp-class-scope-member-error.test.cnx`                  |
+| E0963     | A name the struct does not declare is written as one of its fields: in an initializer, or read or written through a `.name`                                                                                         | `tests/adr-014/struct-field-undeclared-same-file-error.test.cnx`              |
+| E0964     | One field is written twice in one struct initializer: `{ x: 1, x: 2 }`                                                                                                                                              | `tests/adr-014/struct-field-twice-error.test.cnx`                             |
 
 A struct literal has no type of its own, and the position it stands in gives it
 one. The positions that do are a variable's declaration (including a `for`
@@ -464,6 +489,70 @@ Severity follows the eslint model: `off` records that a cell **cannot exist**,
 | scope member       | exercised through chain | warn     |
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
+
+<!-- MATRIX-SEVERITY code: E0963 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | error    |
+| global variable    | same file               | error    |
+| scope member       | same file               | error    |
+| top-level function | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| global variable    | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| top-level function | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| global variable    | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| for header         | same file               | error    |
+| for header         | imported direct         | error    |
+| for header         | imported transitive     | error    |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+E0963 is decided against the struct's declaration, so its imported columns count the include hops to the struct.
+
+<!-- MATRIX-SEVERITY code: E0964 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | error    |
+| global variable    | same file               | error    |
+| scope member       | same file               | error    |
+| top-level function | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| global variable    | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| top-level function | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| global variable    | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| for header         | same file               | error    |
+| for header         | imported direct         | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+E0964 asks whether one initializer names a field twice, a question about the initializer's own text that no declaration answers, so it cannot occupy an imported column; its cross-file case is the provider side.
 
 <!-- MATRIX-SEVERITY code: E0508 -->
 

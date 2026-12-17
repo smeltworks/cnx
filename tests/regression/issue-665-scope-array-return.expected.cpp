@@ -31,7 +31,7 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // instead of array access when array is sized by enum
 // Test 1: Basic enum-sized array with enum index (original bug)
 /* Scope: Test */
-static float Test__values[3] = {};
+static float Test__values[3] = {0.0, 0.0, 0.0};
 
 void Test__set(const EIndex idx, const float value) {
     Test__values[idx] = value;
@@ -43,7 +43,7 @@ float Test__get(const EIndex idx) {
 
 // Test 2: Enum-sized array with integer index
 /* Scope: TestIntIndex */
-static int32_t TestIntIndex__data[3] = {};
+static int32_t TestIntIndex__data[3] = {0};
 
 void TestIntIndex__set(const uint8_t idx, const int32_t value) {
     TestIntIndex__data[idx] = value;
@@ -55,7 +55,7 @@ int32_t TestIntIndex__get(const uint8_t idx) {
 
 // Test 3: Literal-sized array (regression check - should still work)
 /* Scope: TestLiteral */
-static uint16_t TestLiteral__items[4] = {};
+static uint16_t TestLiteral__items[4] = {0U, 0U, 0U, 0U};
 
 void TestLiteral__set(const uint8_t idx, const uint16_t value) {
     TestLiteral__items[idx] = value;
@@ -67,8 +67,8 @@ uint16_t TestLiteral__get(const uint8_t idx) {
 
 // Test 4: Multiple arrays in same scope
 /* Scope: TestMultiple */
-static uint8_t TestMultiple__first[3] = {};
-static uint8_t TestMultiple__second[3] = {};
+static uint8_t TestMultiple__first[3] = {0U, 0U, 0U};
+static uint8_t TestMultiple__second[3] = {0U, 0U, 0U};
 
 void TestMultiple__setFirst(const EIndex idx, const uint8_t value) {
     TestMultiple__first[idx] = value;
@@ -88,7 +88,7 @@ uint8_t TestMultiple__getSecond(const EIndex idx) {
 
 // Test 5: Return with index arithmetic
 /* Scope: TestArithmetic */
-static int32_t TestArithmetic__arr[3] = {};
+static int32_t TestArithmetic__arr[3] = {0};
 
 void TestArithmetic__set(const uint8_t idx, const int32_t value) {
     TestArithmetic__arr[idx] = value;

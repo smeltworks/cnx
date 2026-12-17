@@ -112,7 +112,12 @@ describe("LengthProperty (ADR-058, #1175, #1975 review 2)", () => {
         bits,
         fieldCount: 3,
         namesStruct: true,
+        noValue: null,
         fields: null,
+        membersListed: false,
+        header: null,
+        isUnion: false,
+        declaration: null,
         each: null,
       });
       // The reading file's own headers declare Crate at 88 bits

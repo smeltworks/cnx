@@ -14,7 +14,8 @@
  * emitted C that gcc rejects (#1798).
  *
  * A C string (`cstring`) is a C pointer, and cnx has no pointer arithmetic
- * (ADR-006), so only the comparisons take one (ADR-046, #2348). `+` joins
+ * (ADR-006), so only the comparisons take one (ADR-046, #2348). An opaque
+ * handle is one too (ADR-030), and takes the same operators. `+` joins
  * strings, so a string beside a number is no concatenation either (ADR-045).
  *
  * Which code reports a rejection depends only on what the operand is: a bool
@@ -106,6 +107,7 @@ type TRejection =
   | "enum"
   | "string"
   | "cstring"
+  | "handle"
   | "struct"
   | "other";
 
@@ -118,6 +120,7 @@ const NOUNS: Readonly<
   enum: "an enum",
   string: "a string",
   cstring: "a C string",
+  handle: "an opaque handle",
   struct: "a struct",
   other: "this value",
 };
@@ -134,6 +137,8 @@ const HELP: Readonly<
     "a string is not a number. Join strings with '+' and compare them with '=', '!=', '<', '>', '<=' or '>='.",
   cstring:
     "a C string is a C pointer, and cnx has no pointer arithmetic (ADR-006). Pass it whole, or copy it into a string<N> and take a substring of that.",
+  handle:
+    "an opaque handle is a C pointer, and cnx has no pointer arithmetic (ADR-006). Pass it whole to the C functions that take it.",
   struct: "a struct is not a number. Use one of its fields.",
   other: "this operator takes numbers only.",
 };
@@ -399,6 +404,7 @@ class OperatorOperandAnalyzer {
   private static citation(rejection: TRejection): string {
     if (rejection === "string") return "ADR-045";
     if (rejection === "cstring") return "ADR-046";
+    if (rejection === "handle") return "ADR-030";
     return "MISRA C:2012 Rule 10.1";
   }
 
@@ -450,7 +456,7 @@ class OperatorOperandAnalyzer {
       return null;
     }
     if (category === "none") {
-      return OperatorOperandAnalyzer.uncategorized(operand, context);
+      return OperatorOperandAnalyzer.uncategorized(operand, admits, context);
     }
     if (admits.has(category)) return null;
     // A C header's enum is not ADR-017's: which operators take one is open
@@ -493,10 +499,12 @@ class OperatorOperandAnalyzer {
    * An operand with no essential category: an unsuffixed literal takes the
    * category of what it is combined with (ADR-052). Anything else with no
    * category is not a number, except what the compiler judges: a C++ header
-   * class, which may declare the operator, and an opaque handle, a pointer.
+   * class, which may declare the operator. An opaque handle is a C pointer,
+   * which only the comparisons take, as a C string (ADR-006).
    */
   private static uncategorized(
     operand: IOperandType,
+    admits: TCategories,
     context: IAnalysisContext,
   ): TRejection | null {
     if (operand.form.kind === "literal") return null;
@@ -505,11 +513,12 @@ class OperatorOperandAnalyzer {
     const typeName = operand.typeName;
     if (typeName === null) return null;
     if (context.symbols.knownStructs.has(typeName)) return "struct";
-    // Neither is Rule 10.1's, so the compiler judges them, as on main
-    // (#2347 review)
+    // Not Rule 10.1's, so the compiler judges it, as on main (#2347 review)
     const cpp = context.symbolTable.getCppSymbol(typeName);
     if (cpp?.kind === "class" || cpp?.kind === "struct") return null;
-    if (context.program.isOpaqueType(typeName)) return null;
+    if (context.program.isOpaqueType(typeName)) {
+      return admits === RELATIONAL ? null : "handle";
+    }
     // #2531: as the file that declared the operand reads its type
     const header = HeaderReading.of(
       operand,
@@ -615,9 +624,10 @@ class OperatorOperandAnalyzer {
       declaredAt: BindingSite.ofOperands([at], this.context),
       message: `Operator '${operator}' is not valid on ${NOUNS[rejection]}`,
       // A target cannot be cast, so its help is the written-out form; a C
-      // string's is the same whichever side it is on
+      // pointer's -- a C string's or a handle's -- is the same whichever side
+      // it is on, since no cast makes it a number
       helpText:
-        isTarget && rejection !== "cstring"
+        isTarget && rejection !== "cstring" && rejection !== "handle"
           ? "MISRA C:2012 Rule 10.1: a compound target cannot be cast. Write the read and the write out separately, casting the read, e.g. x <- (u8)x * 2."
           : `${OperatorOperandAnalyzer.citation(rejection)}: ${HELP[rejection]}`,
     });

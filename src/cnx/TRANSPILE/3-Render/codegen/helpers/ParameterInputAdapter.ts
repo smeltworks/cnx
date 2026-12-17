@@ -53,6 +53,9 @@ interface IFromASTDeps {
   /** ADR-072: whether the parameter is a register, decided once in 2.2 */
   isRegister: boolean;
 
+  /** Whether the parameter's type is a C function type, 1.4's stamp */
+  isCFunctionType: boolean;
+
   /** #1402: where a parameter's type is declared, for ADR-029/030 provenance */
   declarationOf: (typeName: string) => ISourceSite | undefined;
 }
@@ -163,6 +166,7 @@ class ParameterInputAdapter {
       isConst,
       deps.passing,
       isOpaque,
+      deps.isCFunctionType,
     );
   }
 
@@ -266,6 +270,7 @@ class ParameterInputAdapter {
       param.isConst,
       ParameterInputAdapter._passingOf(param),
       param.isOpaqueHandle ?? false,
+      param.isCFunctionType ?? false,
     );
   }
 
@@ -281,6 +286,7 @@ class ParameterInputAdapter {
     isConst: boolean,
     passing: IParameterPassing,
     isOpaqueHandle: boolean,
+    isCFunctionType: boolean,
   ): IParameterInput {
     return {
       name,
@@ -296,6 +302,7 @@ class ParameterInputAdapter {
       forcePointerSyntax: passing.typedefPointer || isOpaqueHandle || undefined,
       forceConst: passing.typedefConst || undefined,
       isOpaqueHandle: isOpaqueHandle || undefined,
+      isCFunctionType: isCFunctionType || undefined,
     };
   }
 

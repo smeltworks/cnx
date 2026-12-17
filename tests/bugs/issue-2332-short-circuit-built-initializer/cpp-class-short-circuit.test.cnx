@@ -4,7 +4,7 @@
 // Tests: #2332 - a C++ class initializer (the class has a constructor) is built before its statement, yet its field values run only when the operand holding it runs: the right of && and of ||, a middle operand of a chain, and each arm of a ternary
 #include "CppTestClass.hpp"
 
-mut u32 calls;
+mut u32 calls <- 0;
 
 i32 w(CppTestClass x) {
     return x.value;

@@ -12,5 +12,5 @@ struct FlagHolder {
     Flags[2] fls;
 }
 
-mut FlagHolder sharedHolder;
-mut FlagHolder[2] sharedHolders;
+mut FlagHolder sharedHolder <- { fl: 0, fls: [0*] };
+mut FlagHolder[2] sharedHolders <- [{ fl: 0, fls: [0*] }*];

@@ -96,7 +96,7 @@ nesting depth and in any struct, with or without a callback field:
 enum Mode { IDLE <- 5, RUNNING }
 struct Inner { Mode m; }
 struct Holder { Inner inner; Mode[2] modes; }
-Holder h;   // h.inner.m, h.modes[0] and h.modes[1] are Mode.IDLE
+mut Holder h;   // h.inner.m, h.modes[0] and h.modes[1] are Mode.IDLE
 ```
 
 So a struct with an enum field has a non-zero default (and a

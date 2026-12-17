@@ -6,6 +6,10 @@ import WrittenHeaderText from "./WrittenHeaderText";
 import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
 import type IPreprocessOptions from "./types/IPreprocessOptions";
 import type IPreprocessResult from "./types/IPreprocessResult";
+import type IUnitRun from "./types/IUnitRun";
+import type ICompilerCandidate from "../../../types/ICompilerCandidate";
+import type IFrameworkCalls from "../types/IFrameworkCalls";
+import type TUnitReading from "../types/TUnitReading";
 import type IByOutputMode from "../../1-Discover/types/IByOutputMode";
 import type IFileIncludes from "../../1-Discover/types/IFileIncludes";
 import type ISourceGraph from "../../1-Discover/types/ISourceGraph";
@@ -88,6 +92,29 @@ class WrittenHeaderPreprocessor implements IHeaderPreprocessor {
 
   compilerPath(): string | null {
     return this.inner.compilerPath();
+  }
+
+  compilersFound(): readonly ICompilerCandidate[] {
+    return this.inner.compilersFound();
+  }
+
+  /** A file the build compiles is read as the build reads it, adding nothing */
+  readUnit(
+    unit: IUnitRun,
+    read: (content: string) => IFrameworkCalls | string,
+  ): Promise<TUnitReading> {
+    return this.inner.readUnit(unit, read);
+  }
+
+  /**
+   * Whether the compiler finds a header a `.cnx` file includes: a header the
+   * run writes is never one, since a `.cnx` include names the `.cnx` file
+   */
+  missingIncludes(
+    specs: readonly string[],
+    options?: IPreprocessOptions,
+  ): Promise<readonly string[] | null> {
+    return this.inner.missingIncludes(specs, options);
   }
 
   async preprocess(

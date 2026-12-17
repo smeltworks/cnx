@@ -69,6 +69,12 @@ interface IResolvedSymbols {
   isOpaqueType(typeName: string): boolean;
   /** #1975: why a header struct has no length, or null when its fields sum */
   getStructLayout(structName: string): TStructLayout | null;
+  /** Whether a header struct's fields are every member it declares */
+  structMembersListed(structName: string): boolean;
+  /** The header a header struct's fields are read from */
+  getStructHeader(structName: string): string | null;
+  /** A header struct's declaration in the header whose fields are read */
+  getStructDeclaration(structName: string): TCSymbol | TCppSymbol | null;
   getAllOpaqueTypes(): string[];
   getAllTypedefToTag(): Array<[string, string]>;
   getStructTagForTypedef(typedefName: string): string | undefined;

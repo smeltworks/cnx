@@ -162,6 +162,9 @@ function avrGcc73(): IHeaderPreprocessor {
   return {
     isAvailable: () => true,
     compilerPath: () => "/usr/bin/avr-gcc",
+    compilersFound: () => [],
+    missingIncludes: () => Promise.reject(new Error("not used")),
+    readUnit: () => Promise.reject(new Error("not used")),
     preprocess: () => Promise.reject(new Error("only a unit is preprocessed")),
     preprocessString: (content: string) => {
       const lines = content.split("\n").slice(0, -1);

@@ -1,0 +1,38 @@
+36:31 warning[E0896]: cnx cannot see how 'read_count' uses parameter 1, so passing 'left' to it is not memory safe
+       help: Consider converting 'read_count' to cnx.
+38:30 warning[E0896]: cnx cannot see how 'point_sum' uses parameter 1, so passing 'made' to it is not memory safe
+       help: Consider converting 'point_sum' to cnx.
+39:32 warning[E0896]: cnx cannot see how 'any_size' uses parameter 1, so passing 'made' to it is not memory safe
+       help: Consider converting 'any_size' to cnx.
+40:33 warning[E0896]: cnx cannot see how 'read_count' uses parameter 1, so passing 'shared_count' to it is not memory safe
+       help: Consider converting 'read_count' to cnx.
+41:30 warning[E0896]: cnx cannot see how 'read_byte' uses parameter 1, so passing '(small)' to it is not memory safe
+       help: Consider converting 'read_byte' to cnx.
+19:29 error[E0970]: 'next_byte()' has no address, and parameter 1 of 'read_byte' (const uint8_t*) takes one
+       help: C takes its address, and it has none: a list, a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result, a ternary's among them, are values. Copy it into a variable and pass that.
+20:35 error[E0970]: 'left + right' has no address, and parameter 1 of 'read_count' (const uint32_t*) takes one
+       help: C takes its address, and it has none: a list, a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result, a ternary's among them, are values. Copy it into a variable and pass that.
+22:35 error[E0970]: 'bits.flag' has no address, and parameter 1 of 'read_count' (const uint32_t*) takes one
+       help: C takes its address, and it has none: a list, a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result, a ternary's among them, are values. Copy it into a variable and pass that.
+25:33 error[E0970]: 'flags.ready' has no address, and parameter 1 of 'read_flag' (const bool*) takes one
+       help: C takes its address, and it has none: a list, a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result, a ternary's among them, are values. Copy it into a variable and pass that.
+26:32 error[E0970]: 'make_point()' has no address, and parameter 1 of 'point_sum' (const CPoint*) takes one
+       help: C takes its address, and it has none: a list, a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result, a ternary's among them, are values. Copy it into a variable and pass that.
+27:33 error[E0970]: '{ x: 1, y: 2 }' has no address, and parameter 1 of 'point_sum' (const CPoint*) takes one
+       help: C takes its address, and it has none: a list, a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result, a ternary's among them, are values. Copy it into a variable and pass that.
+28:28 error[E0970]: 'make_point()' has no address, and parameter 1 of 'any_size' (const void*) takes one
+       help: C takes its address, and it has none: a list, a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result, a ternary's among them, are values. Copy it into a variable and pass that.
+29:32 error[E0970]: '(left = right) ? small : other' has no address, and parameter 1 of 'read_byte' (const uint8_t*) takes one
+       help: C takes its address, and it has none: a list, a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result, a ternary's among them, are values. Copy it into a variable and pass that.
+30:29 error[E0970]: '[1, 2, 3]' has no address, and parameter 1 of 'any_size' (const void*) takes one
+       help: C takes its address, and it has none: a list, a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result, a ternary's among them, are values. Copy it into a variable and pass that.
+31:34 error[E0970]: '[1, 2, 3]' has no address, and parameter 1 of 'read_byte' (const uint8_t*) takes one
+       help: C takes its address, and it has none: a list, a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result, a ternary's among them, are values. Copy it into a variable and pass that.
+32:54 error[E0969]: 'small' is an integer, passed for parameter 1 of 'read_count' (const uint32_t*); cnx makes no pointer from a number
+       help: A number converts to no pointer (ADR-024). Pass an object of the type the pointer points to, or a handle a C function returned.
+32:62 error[E0969]: 'other' is an integer, passed for parameter 1 of 'read_count' (const uint32_t*); cnx makes no pointer from a number
+       help: A number converts to no pointer (ADR-024). Pass an object of the type the pointer points to, or a handle a C function returned.
+33:31 error[E0895]: 'make_other()' is COther, and parameter 1 of 'point_sum' points to CPoint
+       help: A C pointer parameter takes an object of the type it points to; pass a CPoint, or an array of them.
+34:31 error[E0969]: ''a'' is a character, passed for parameter 1 of 'read_char' (const char*); cnx makes no pointer from a number
+       help: A number converts to no pointer (ADR-024). Pass an object of the type the pointer points to, or a handle a C function returned.

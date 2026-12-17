@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
 import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
+import CppResolver from "../../../../../cnx/PARSE/3-Declare/cpp/index";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import StructLiteralAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/StructLiteralAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
@@ -20,22 +21,35 @@ import testAnalysisContextFor from "./testAnalysisContextFor";
  * type is a question about where the initializer stands (#1991). E0358 (#1802)
  * asks WHICH type, so the cases run on a real program.
  */
-const errors = (source: string, symbolTable?: SymbolTable) => {
-  const built = testAnalysisContextFor(source, {
-    symbolTable,
-    cppMode: false,
-  });
+/** The errors of `source`, transpiled as C++ when `cppMode` says so */
+const errorsIn = (
+  source: string,
+  symbolTable: SymbolTable | undefined,
+  cppMode: boolean,
+) => {
+  const built = testAnalysisContextFor(source, { symbolTable, cppMode });
   return new StructLiteralAnalyzer(built.context).analyze(
     built.syntax,
-    ValuePositions.of(built.syntax, built.context).positions,
+    ValuePositions.of(built.syntax, built.context),
   );
 };
+
+const errors = (source: string, symbolTable?: SymbolTable) =>
+  errorsIn(source, symbolTable, false);
 
 /** A C header's symbols, as Stage 2 declares them */
 function header(source: string): SymbolTable {
   const table = new SymbolTable();
   const tree = HeaderParser.parseC(source).syntax;
   table.addCSymbols(CResolver.resolve(tree!, "api.h", table).symbols);
+  return table;
+}
+
+/** A C++ header's symbols, as Stage 2 declares them */
+function cppHeader(source: string): SymbolTable {
+  const table = new SymbolTable();
+  const tree = HeaderParser.parseCpp(source).syntax;
+  table.addCppSymbols(CppResolver.resolve(tree!, "api.hpp", table).symbols);
   return table;
 }
 
@@ -241,5 +255,120 @@ describe("StructLiteralAnalyzer -- positions on 1.2's syntax", () => {
         "    Point p;\n    for (p <- { x: 1, y: 2 }; c; p <- { x: 3, y: 4 }) { }",
       ),
     ).toEqual(["E0357", "E0357"]);
+  });
+});
+
+// #2061: C keeps the last of two values for one field and discards the first,
+// which MISRA C:2012 Rule 9.4 forbids, so the value the program means is a
+// guess. The question is the initializer's own text, so it is asked whatever
+// the initializer builds, and even where nothing types it.
+describe("StructLiteralAnalyzer (E0964)", () => {
+  const types =
+    "struct Point { u32 x; u32 y; }\nstruct Box { Point corner; u32 x; }\n";
+  const found = (line: string, symbolTable?: SymbolTable) =>
+    errors(`${types}void f() {\n    ${line}\n}`, symbolTable).map(
+      (error) =>
+        `${error.code} ${error.span.line}:${error.span.column} ${error.message}`,
+    );
+
+  it.each([
+    ["each field once", "Point p <- { x: 1, y: 2 };"],
+    [
+      "a nested initializer writing a name its enclosing one writes",
+      "Box b <- { x: 1, corner: { x: 2, y: 3 } };",
+    ],
+  ])("accepts %s", (_label, line) => {
+    expect(found(line)).toEqual([]);
+  });
+
+  it("reports the second write of a field, once per repeat, naming the first", () => {
+    expect(found("Point p <- { x: 1, y: 2, x: 3, x: 4 };")).toEqual([
+      "E0964 4:29 Field 'x' is written twice in one initializer: first at 4:17, again here",
+      "E0964 4:35 Field 'x' is written twice in one initializer: first at 4:17, again here",
+    ]);
+  });
+
+  it("reports a nested initializer's repeat", () => {
+    expect(found("Box b <- { corner: { y: 1, y: 2 }, x: 3 };")).toEqual([
+      "E0964 4:31 Field 'y' is written twice in one initializer: first at 4:25, again here",
+    ]);
+  });
+
+  it("asks it of a header's struct", () => {
+    expect(
+      found(
+        "Pair p <- { a: 1, a: 2 };",
+        header("typedef struct { int a; int b; } Pair;"),
+      ),
+    ).toEqual([
+      "E0964 4:22 Field 'a' is written twice in one initializer: first at 4:16, again here",
+    ]);
+  });
+
+  it("asks it where nothing types the initializer", () => {
+    expect(
+      errors(`${types}void f() {\n    { x: 1, x: 2 };\n}`).map((e) => e.code),
+    ).toEqual(["E0357", "E0964"]);
+  });
+});
+
+describe("StructLiteralAnalyzer (E0968)", () => {
+  // #2602: variables whose struct type has no name, and a struct holding one
+  // under a type with a name
+  const UNNAMED = `struct { int a; int b; } loose;
+struct { int a; int b; } rows[2];
+struct { struct { int x; } inner; int b; } nested;
+typedef struct { struct { int x; } inner; } Holder;`;
+  // A parameter of such a type, which only C can declare: C++ defines no
+  // type in a parameter
+  const PARAMETER = "void take(struct { int a; } p);";
+  const foundIn = (line: string, symbolTable: SymbolTable, cppMode: boolean) =>
+    errorsIn(
+      `void f(mut Holder holder) {\n    ${line}\n}`,
+      symbolTable,
+      cppMode,
+    ).map((error) => `${error.code} ${error.span.column} ${error.message}`);
+
+  it.each([
+    ["C", () => header(UNNAMED), false],
+    ["C++ from a C header", () => header(UNNAMED), true],
+    ["C++ from a C++ header", () => cppHeader(UNNAMED), true],
+  ])(
+    "rejects in %s a value no place with a named type encloses",
+    (_, table, cppMode) => {
+      const symbolTable = table();
+      const found = (line: string) => foundIn(line, symbolTable, cppMode);
+      expect(found("loose <- { a: 1, b: 2 };")).toEqual([
+        "E0968 13 Cannot write a struct value to 'loose': its struct type has no name, and no place enclosing it has one",
+      ]);
+      expect(found("rows[0] <- { a: 1, b: 2 };")).toEqual([
+        "E0968 15 Cannot write a struct value to 'rows[0]': its struct type has no name, and no place enclosing it has one",
+      ]);
+      expect(found("nested.inner <- { x: 1 };")).toEqual([
+        "E0968 20 Cannot write a struct value to 'nested.inner': its struct type has no name, and no place enclosing it has one",
+      ]);
+      expect(found("rows <- [{ a: 1, b: 2 }, { a: 3, b: 4 }];")).toEqual([
+        "E0968 12 Cannot write a list to 'rows': its struct type has no name, and no place enclosing it has one",
+      ]);
+    },
+  );
+
+  it.each([false, true])(
+    "rejects a value for a C parameter of such a type (cppMode %s)",
+    (cppMode) => {
+      expect(
+        foundIn("take({ a: 1 });", header(UNNAMED + PARAMETER), cppMode),
+      ).toEqual([
+        "E0968 9 Cannot write a struct value here: its struct type has no name, so nothing can spell it",
+      ]);
+    },
+  );
+
+  it.each([
+    ["a member of a place whose type has a name", "holder.inner <- { x: 1 };"],
+    ["an element copied to another", "rows[0] <- rows[1];"],
+    ["a field", "loose.a <- 1;"],
+  ])("accepts %s", (_, line) => {
+    expect(foundIn(line, header(UNNAMED), false)).toEqual([]);
   });
 });

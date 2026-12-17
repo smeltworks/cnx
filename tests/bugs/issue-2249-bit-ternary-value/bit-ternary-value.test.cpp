@@ -15,9 +15,9 @@
 // was spliced in unparenthesized, so C read `(a > b) ? a : (b ? 1U : 0U)` and
 // ORed `a` into the value. A one-bit field takes only a bool (ADR-024), so
 // its case writes Boolean arms.
-F f = {};
+F f = 0;
 
-uint8_t w = 0;
+uint8_t w = 0U;
 
 void go(const uint8_t a, const uint8_t b) {
     f = (uint8_t)((f & ~(1U << 0)) | ((((a > b) ? (a != 0) : (b != 0)) ? 1U : 0U) << 0));

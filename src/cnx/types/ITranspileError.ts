@@ -1,3 +1,4 @@
+import type IReadCause from "./IReadCause";
 import type ISourceSite from "./ISourceSite";
 
 /**
@@ -39,6 +40,11 @@ interface ITranspileError {
    * is a declaration not recorded, and is never guessed.
    */
   aboutItsPosition?: true;
+  /**
+   * ADR-015: the read an E0381 leads to, so 2.1 reports one read once across
+   * the run. Not printed.
+   */
+  cause?: IReadCause;
 }
 
 export default ITranspileError;

@@ -34,10 +34,10 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 static widget_t* UI__widgets[3] = {0};
 
 void UI__run(void) {
-    uint8_t i = 0U;
-    while (i < 3) {
+    for (uint8_t i = 0U; i < 3; i = cnx_clamp_add_u8(i, 1U)) {
         UI__widgets[i] = widget_create();
-        widget_move(UI__widgets[i], 5);
-        i = cnx_clamp_add_u8(i, 1U);
+    }
+    for (uint8_t j = 0U; j < 3; j = cnx_clamp_add_u8(j, 1U)) {
+        widget_move(UI__widgets[j], 5);
     }
 }

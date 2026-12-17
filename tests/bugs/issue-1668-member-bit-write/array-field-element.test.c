@@ -14,7 +14,7 @@
 // the chain counting its own dimensions, so bit 3 of an array field's
 // element, `s.arr[1][3] <- true`, was emitted `s.arr[1][3] = true;`, which
 // C rejects. The read of the same spelling was right.
-S s = {0};
+S s = { .arr = {0U, 0U, 0U, 0U}, .flags = 0U };
 
 int main(void) {
     s.flags = (uint8_t)((s.flags & ~(1U << 3)) | (1U << 3));

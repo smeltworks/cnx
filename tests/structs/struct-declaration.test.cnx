@@ -1,5 +1,6 @@
 // ADR-014: Basic struct declaration
-// Tests: struct definition and declaration
+// Tests: struct definition and declaration. A struct declared with no
+// initializer is `mut` and written field by field (ADR-015).
 struct Point {
     i32 x;
     i32 y;
@@ -15,6 +16,12 @@ scope StructDecl {
 }
 
 void main() {
-    Point p;
-    StructDecl.Color c;
+    mut Point p;
+    p.x <- 0;
+    p.y <- 0;
+    mut StructDecl.Color c;
+    c.r <- 0;
+    c.g <- 0;
+    c.b <- 0;
+    c.a <- 0;
 }

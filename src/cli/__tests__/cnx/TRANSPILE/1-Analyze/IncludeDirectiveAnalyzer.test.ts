@@ -120,9 +120,21 @@ describe("IncludeDirectiveAnalyzer (E0506)", () => {
     ).toEqual([]);
   });
 
-  it("stays silent on an angle cnx include, whose search is discovery's", () => {
+  it("rejects an angle cnx include found nowhere on the run's paths", () => {
+    const [found] = analyze(
+      "#include <missing.cnx>\n\nu8 main() {\n    return 0;\n}",
+    );
+    expect([found.code, found.span.line]).toEqual(["E0506", 1]);
+    expect(found.helpText).toContain("An angle include is searched along");
+  });
+
+  it("accepts an angle cnx include found along the run's paths", () => {
     expect(
-      analyze("#include <missing.cnx>\n\nu8 main() {\n    return 0;\n}"),
+      analyze(
+        "#include <utils.cnx>\n\nu8 main() {\n    return 0;\n}",
+        ["/project/lib/utils.cnx"],
+        ["/project/lib"],
+      ),
     ).toEqual([]);
   });
 });

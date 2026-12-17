@@ -1,0 +1,22 @@
+// test-execution
+// test-adr: 058
+// NEGATIVE CONTROL for kinds-header-late-macro: the same macros included
+// before the structs are in force at their members (Devin, #2746), so C
+// declares `uint8_t payload[4];`, four bytes, and the renamed member keeps
+// its length.
+
+#include "late-member-macros.h"
+#include "late-member-layouts.h"
+
+u32 main() {
+    if (LatePacket.type_byte_length != 4) {
+        return 1;
+    }
+    if (LateTagged.type_byte_length != 2) {
+        return 2;
+    }
+    if (LatePacket.memory_byte_length != 4) {
+        return 3;
+    }
+    return 0;
+}

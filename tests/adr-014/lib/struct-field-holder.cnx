@@ -1,0 +1,6 @@
+// Helper (not a test): a cnx struct with a field of a C header's struct
+#include "struct-field-header.h"
+
+struct Holder {
+    HeaderPoint g;
+}

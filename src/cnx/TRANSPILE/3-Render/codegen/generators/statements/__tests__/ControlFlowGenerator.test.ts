@@ -107,7 +107,7 @@ function varDecl(
     typeName: "int32_t",
     emittedName: "i",
     nameMoveComments: "",
-    renderInitializer: null,
+    renderInitializer: () => "0",
     ...overrides,
   };
 }
@@ -391,20 +391,10 @@ describe("ControlFlowGenerator", () => {
   });
 
   describe("generateForVarDecl", () => {
-    it("generates a simple variable declaration", () => {
+    // #2334: one written without an initializer is planned its zero
+    it("generates a declaration with its initializer", () => {
       const result = generateForVarDecl(
         varDecl(),
-        INPUT,
-        STATE,
-        createMockOrchestrator(),
-      );
-
-      expect(result.code).toBe("int32_t i");
-    });
-
-    it("generates a declaration with an initializer", () => {
-      const result = generateForVarDecl(
-        varDecl({ renderInitializer: () => "0" }),
         INPUT,
         STATE,
         createMockOrchestrator(),
@@ -430,8 +420,8 @@ describe("ControlFlowGenerator", () => {
     });
 
     it.each([
-      ["atomic", { atomic: "volatile " }, "volatile int32_t i"],
-      ["volatile", { volatile: "volatile " }, "volatile int32_t i"],
+      ["atomic", { atomic: "volatile " }, "volatile int32_t i = 0"],
+      ["volatile", { volatile: "volatile " }, "volatile int32_t i = 0"],
     ])("carries the %s modifier", (_label, mods, expected) => {
       expect(
         generateForVarDecl(

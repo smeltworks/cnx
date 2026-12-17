@@ -1,0 +1,5 @@
+27:18 error[E0381]: use of 'partial.data[0]' before 'partial' is fully defined: 'partial.data[1]', 'partial.data[2]', 'partial.data[3]', 'partial.data[4]', 'partial.data[5]', 'partial.data[6]', 'partial.data[7]', 'partial.data[8]' and 23 more are not written
+28:20 error[E0381]: use of 'partial.data[5]' before 'partial' is fully defined: 'partial.data[1]', 'partial.data[2]', 'partial.data[3]', 'partial.data[4]', 'partial.data[5]', 'partial.data[6]', 'partial.data[7]', 'partial.data[8]' and 23 more are not written
+29:26 error[E0381]: use of 'partial' before it is fully defined: 'partial.data[1]', 'partial.data[2]', 'partial.data[3]', 'partial.data[4]', 'partial.data[5]', 'partial.data[6]', 'partial.data[7]', 'partial.data[8]' and 23 more are not written
+48:31 error[E0381]: use of 'short' before it is fully defined: 'short.values' is not written
+61:34 error[E0381]: use of 'unplaced' before it is fully defined: 'unplaced.origin.y' is not written

@@ -1164,6 +1164,27 @@ class OperandTyper {
     );
   }
 
+  /**
+   * What a written type names that no value has, by the name the ladder
+   * `typeOfWritten` reads resolves it to: a header's `void` or function type,
+   * as 1.4 reads it. A cnx type the file sees -- a scope's own, which a bare
+   * name finds before a header's -- is never one, and `global.T` names the
+   * header's.
+   */
+  static noValueOfWritten(
+    type: TTypeSyntax,
+    ctx: ITypingContext,
+    at: { line: number; column: number },
+  ): { readonly cName: string; readonly noValue: "void" | "function" } | null {
+    const cName = OperandTyper.writtenTypeName(type, ctx, at)?.name ?? null;
+    if (cName === null || OperandTyper.declaresNamedType(cName, ctx)) {
+      return null;
+    }
+    const noValue =
+      OperandTyper.headerReader(ctx)(cName, true)?.noValue ?? null;
+    return noValue === null ? null : { cName, noValue };
+  }
+
   static typeOfWritten(
     type: TTypeSyntax,
     ctx: ITypingContext,
@@ -1908,7 +1929,11 @@ class OperandTyper {
     );
   }
 
-  /** Whether a value's type declares the field: a struct's, bitmap's or header's */
+  /**
+   * Whether a value's type declares the member: a struct's, bitmap's or
+   * header's field, or a C++ class's member function, so `box.size()` calls
+   * the class's `size` rather than reading ADR-045's property
+   */
   private static declaresField(
     t: IOperandType,
     member: string,
@@ -1924,6 +1949,9 @@ class OperandTyper {
     const struct = ctx.program.symbolByCName(t.typeName);
     if (struct?.kind === "struct") return struct.fields.has(member);
     if (RegisterInstance.isType(struct)) return struct.members.has(member);
+    if (ctx.symbolTable.getCppMembers(t.typeName, member).length > 0) {
+      return true;
+    }
     return (
       HeaderReading.fieldIn(
         HeaderReading.of(t, t.typeName, OperandTyper.headerReader(ctx)),

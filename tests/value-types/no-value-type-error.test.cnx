@@ -1,0 +1,83 @@
+// test-error
+// E0962: a variable, a parameter, a struct field or an array element typed by
+// a type no value has -- `void`, or a C header's function type, which names
+// the function, not a pointer to one -- and a function whose result is a
+// function type. Each was emitted as written at exit 0, and the compiler
+// rejected it, or a `void` parameter became a `void*`.
+
+#include "no-value-types.h"
+
+// NEGATIVE CONTROLS -- a pointer to a function and a pointer to void are
+// values, a function type is a parameter's (C reads it as a pointer), and a
+// function's result may be void.
+HandlerPointer pointer;
+Opaque handle;
+
+void accepts(Handler parameter) {}
+
+void nothing() {}
+
+void fileLevel;
+Handler handler;
+
+struct Holder {
+    Nothing nothingField;
+    HandlerAlias[2] handlers;
+}
+
+scope Panel {
+    Handler member;
+}
+
+void run() {
+    void local;
+    HandlerAlias alias;
+}
+
+// A parameter: any of them but a function type that is not an array
+void voidParameter(void value) {}
+
+void nothingParameter(Nothing value) {}
+
+void handlerArray(Handler[2] handlers) {}
+
+scope Relay {
+    public void nothingArray(Nothing[2] values) {}
+}
+
+// A result of a function type
+Handler makeHandler() {}
+
+// NEGATIVE CONTROL: a result that is `void` through a typedef
+Nothing finish() {}
+
+// A function type with a pointer in its result or its parameters
+PointerResult pointerResult;
+PointerParameter pointerParameter;
+
+// `global.` names the header's type
+global.Nothing qualified;
+
+// NEGATIVE CONTROLS -- a typedef whose spelling ends in `)` that names no
+// function type, and a scope's own type of a header type's name
+IntLike count;
+AtomicInt shared;
+
+scope Shadow {
+    struct Nothing {
+        u8 value;
+    }
+
+    public u8 use() {
+        Nothing own <- { value: 1 };
+        return own.value;
+    }
+}
+
+// NEGATIVE CONTROLS -- a pointer to a function in parentheses that only
+// group its name is a pointer still
+GroupedPointer grouped;
+DeeperPointer deeper;
+
+// A function type in parentheses that only group its name
+GroupedHandler groupedHandler;

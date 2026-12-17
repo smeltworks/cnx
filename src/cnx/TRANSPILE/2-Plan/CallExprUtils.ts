@@ -9,10 +9,7 @@ import type TOverflowBehavior from "../../types/TOverflowBehavior";
 import ReservedCnxName from "../../utils/ReservedCnxName";
 import IFunctionSignature from "../../types/IFunctionSignature";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
-import TypeResolver from "../../utils/TypeResolver";
-import CallReach from "../../utils/CallReach";
-import CPointerParameter from "../../utils/CPointerParameter";
-import ESourceLanguage from "../../utils/types/ESourceLanguage";
+import CallParameter from "../../utils/CallParameter";
 
 class CallExprUtils {
   /**
@@ -73,58 +70,17 @@ class CallExprUtils {
       return { param: localParam };
     }
 
-    if (symbolTable) {
-      const reached = symbolTable
-        .getOverloadsByCName(funcName)
-        .flatMap((sym) => {
-          if (sym.kind !== "function") return [];
-          const parameters = sym.parameters ?? [];
-          return sym.sourceLanguage === ESourceLanguage.Cnx ||
-            CallReach.takes(
-              parameters,
-              "isVariadic" in sym && sym.isVariadic === true,
+    return {
+      param:
+        symbolTable === null
+          ? undefined
+          : CallParameter.declared(
+              funcName,
+              paramIndex,
+              symbolTable,
               argumentCount,
-            )
-            ? [parameters]
-            : [];
-        });
-      const p = CallReach.shapedFor<(typeof reached)[number][number]>(
-        reached,
-        paramIndex,
-      );
-      if (p !== undefined) {
-        const paramType = p.type;
-        if (typeof paramType !== "string") {
-          return {
-            param: {
-              name: p.name,
-              baseType: TypeResolver.getTypeName(paramType),
-              isConst: p.isConst,
-              isArray: p.isArray,
-            },
-          };
-        }
-        // #2541: a C or C++ parameter as 2.1 judges it, a typedef of a
-        // pointer the pointer it names
-        const read = CPointerParameter.asRead({
-          type: paramType,
-          isConst: p.isConst,
-          ...("spelledPointer" in p && p.spelledPointer !== undefined
-            ? { spelledPointer: p.spelledPointer }
-            : {}),
-        });
-        return {
-          param: {
-            name: p.name,
-            baseType: read.type,
-            isConst: read.isConst,
-            isArray: p.isArray,
-          },
-        };
-      }
-    }
-
-    return { param: undefined };
+            ),
+    };
   }
 }
 

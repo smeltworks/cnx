@@ -12,5 +12,8 @@
 - `tests/include/empty-cnx-include-angle-error.test.cnx`: E0520
 - `tests/include/empty-cnx-include-error.test.cnx`: E0520
 - `tests/include/empty-cnx-include-relayed-error.test.cnx`: E0520
+- `tests/include/missing-cnx-angle-include-error.test.cnx`: E0506
 - `tests/include/missing-cnx-include-error.test.cnx`: E0506
+- `tests/include/missing-header-error.test.cnx`: E0972
+- `tests/include/missing-header-no-target-error.test.cnx`: E0515
 - `tests/include/stdlib-through-cnx-include-error.test.cnx`: E0422

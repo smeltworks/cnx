@@ -6,7 +6,7 @@ struct Cfg {
     string<8> name;
 }
 
-Cfg c;
+Cfg c <- { name: "" };
 string<8>[2] names <- ["n0", "n1"];
 
 // NEGATIVE CONTROL -- sources that fit the destination.

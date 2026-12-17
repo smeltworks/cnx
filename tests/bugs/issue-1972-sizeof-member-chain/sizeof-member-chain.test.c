@@ -18,9 +18,9 @@
 #include <stdint.h>
 
 /* Scope: S */
-const Pair S__cfg = {0};
+const Pair S__cfg = { .a = 0U, .b = 0U };
 
-const Outer shared = {0};
+const Outer shared = { .tag = 0U, .inner = { .x = 0U, .y = 0U } };
 
 int main(void) {
     const uint32_t nested = 1;

@@ -1,0 +1,31 @@
+// test-error
+// test-adr: 015
+// A variable of a callback type holds its function from where the variable
+// is created (ADR-029), so the function is handed over there (ADR-015). A
+// global is created before `main` runs, where only initializers are written:
+// `on_tick` reads `ticks`, which has none. `beats` has an initializer, so
+// `on_beat`'s global is the control.
+#include "callback-handover-timer.h"
+
+mut u32 ticks;
+mut u32 beats <- 0;
+
+void on_tick() {
+    global.show(ticks);
+}
+
+void on_beat() {
+    global.show(beats);
+}
+
+mut on_tick tick_handler;
+mut on_beat beat_handler;
+
+u32 main() {
+    ticks <- 0;
+    tick_handler <- on_tick;
+    beat_handler <- on_beat;
+    global.timer_start(tick_handler);
+    global.timer_start(beat_handler);
+    return 0;
+}

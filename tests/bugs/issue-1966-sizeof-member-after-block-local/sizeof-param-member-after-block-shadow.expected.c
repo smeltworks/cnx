@@ -31,7 +31,7 @@ uint32_t measureDirect(const Pair* cfg) {
 uint32_t measureLocalMember(const Pair* cfg) {
     const uint32_t flag = 1U;
     if (flag == 1) {
-        const Pair cfg = {0};
+        const Pair cfg = { .a = 0U, .b = 0U };
         if (1 != 1) {
             return 5U;
         }
@@ -40,7 +40,7 @@ uint32_t measureLocalMember(const Pair* cfg) {
 }
 
 int main(void) {
-    const Pair p = {0};
+    const Pair p = { .a = 0U, .b = 0U };
     const uint32_t afterBlock = measure(&p);
     if (afterBlock == 3) {
         return 3U;

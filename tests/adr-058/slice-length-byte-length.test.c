@@ -11,7 +11,7 @@
 // test-adr: 058
 // #1093: ADR-058's slice example -- `.type_byte_length` as the slice length. It
 // writes magic's 4 bytes, little-endian, and no more.
-uint8_t bufArray[8] = {0};
+uint8_t bufArray[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 
 const uint32_t magic = 0x12345678U;
 

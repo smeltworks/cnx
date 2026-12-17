@@ -15,7 +15,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-cf_t cs = {0};
+cf_t cs = { .flags = 0U, .bytes = {0U, 0U} };
 
 int main(void) {
     cs.flags = (uint8_t)((cs.flags & ~(1U << 3)) | (1U << 3));

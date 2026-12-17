@@ -1,4 +1,4 @@
-u32[4] data;
+u32[4] data <- [0*];
 
 u32 pick(i32 i) {
     return data[i];
@@ -16,5 +16,6 @@ u32 sum() {
 // #1694 program 2. `pick`'s i32 subscript on line 4 is E0850. At f8651d55d it
 // was accepted (exit 0): the u32 `i` of the later loop replaced the entry for
 // `i`. NEGATIVE CONTROL: the loop's own `data[i]` on line 10 is unsigned and
-// must not be reported. The program is kept byte-for-byte on lines 1-13, and
-// the marker is last, so the positions are the card's.
+// must not be reported. The program is kept byte-for-byte on lines 2-13,
+// line 1 only gains an initializer at its end, and the marker is last, so
+// the positions are the card's.

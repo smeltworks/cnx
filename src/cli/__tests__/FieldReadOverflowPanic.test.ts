@@ -18,7 +18,7 @@ function program(addend: number): string {
     "bitmap8 Nibbles {\n    LO[4],\n    HI[4]\n}\n\n" +
     "mut Nibbles nibbles;\n\n" +
     `u8 add(Nibbles p) {\n    u8 r <- p.HI + ${addend};\n    return r;\n}\n\n` +
-    "i32 main() {\n    nibbles.HI <- 15;\n" +
+    "i32 main() {\n    nibbles.HI <- 15;\n    nibbles.LO <- 0;\n" +
     "    u8 sum <- add(nibbles);\n" +
     "    if (sum != 255) {\n        return 1;\n    }\n    return 0;\n}\n"
   );

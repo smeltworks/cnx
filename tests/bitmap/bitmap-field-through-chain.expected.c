@@ -14,17 +14,17 @@
 // element, a scope member or this. is a bit write on the bitmap value it reaches.
 // The same holds through a `mut` parameter (a pointer in C), an array
 // parameter, and a scope member that shadows a global of the same name.
-Holder gs = {0};
+Holder gs = { .fl = 0, .fls = {0} };
 
-Holder gss[2] = {0};
+Holder gss[2] = {{ .fl = 0, .fls = {0} }, { .fl = 0, .fls = {0} }};
 
-Flags shadowed = {0};
+Flags shadowed = 0;
 
 /* Scope: Sc */
-Flags Sc__pfl = {0};
-Holder Sc__ps = {0};
+Flags Sc__pfl = 0;
+Holder Sc__ps = { .fl = 0, .fls = {0} };
 static Flags Sc__fl = {0};
-static Holder Sc__gs = {0};
+static Holder Sc__gs = { .fl = 0, .fls = {0} };
 
 void Sc__setC(void) {
     Sc__gs.fls[0] = (uint8_t)((Sc__gs.fls[0] & ~(1U << 5)) | (1U << 5));

@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 
 import Transpiler from "../Transpiler";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
-import ToolchainDetector from "../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
+import MachineToolchain from "../MachineToolchain";
 
 const DEVICE_H = `#ifndef DEVICE_H
 #define DEVICE_H
@@ -195,7 +195,7 @@ describe("a quoted include spelled from the generated file (#2272)", () => {
 // generated file is written, so output compiles with no `-I` wherever
 // `-o`/`--header-out` put it
 describe("a C header beside the .cnx, wherever the output goes (#1746)", () => {
-  const gcc = ToolchainDetector.fromPath("gcc", NodeFileSystem.instance);
+  const gcc = MachineToolchain.find("gcc", NodeFileSystem.instance).toolchain;
   let project: string;
 
   beforeEach(() => {

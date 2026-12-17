@@ -1,0 +1,12 @@
+[
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/main.cpp",
+    "file": "core/main.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c src/old.cpp",
+    "file": "src/old.cpp"
+  }
+]

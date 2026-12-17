@@ -26,6 +26,12 @@ interface IRecordedAdrSite {
   readonly line: number;
 
   /**
+   * Where on the line, when the recording site knows: a position inside a
+   * `for` header is told from its function only by its column
+   */
+  readonly column?: number;
+
+  /**
    * #1731 review: the rule of the ADR that fired, when the ADR declares a
    * separate matrix for it (`<!-- MATRIX-SEVERITY rule: <name> -->`). Absent
    * for the ADR's own table, so one rule's fixtures cannot fill the cells

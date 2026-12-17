@@ -22,7 +22,7 @@ mut u8 plain;
 
 scope Sc {
     public atomic Flags paf;
-    public atomic wrap u8 cnt;
+    public atomic wrap u8 cnt <- 0;
 
     public void viaThis() {
         this.paf.Mode <- 2;

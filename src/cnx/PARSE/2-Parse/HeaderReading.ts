@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import CompileDatabaseHelp from "../../utils/CompileDatabaseHelp";
 import HeaderCompiler from "./HeaderCompiler";
 import HeaderMacroDumps from "./HeaderMacroDumps";
 import HeaderSources from "./HeaderSources";
@@ -23,8 +24,12 @@ import type TResolvedTarget from "../../types/TResolvedTarget";
 import CodedErrorText from "../../utils/CodedErrorText";
 import DeclarationSite from "../../utils/DeclarationSite";
 import FileKinds from "../../utils/FileKinds";
+import IncludeDirectiveText from "../../utils/IncludeDirectiveText";
 import invariant from "../../utils/invariant";
 import SourceOrder from "../../utils/SourceOrder";
+import ToolchainFolderLayouts from "../../utils/ToolchainFolderLayouts";
+import type ICompilerCandidate from "../../types/ICompilerCandidate";
+import type IHeaderPreprocessor from "./preprocessor/types/IHeaderPreprocessor";
 
 /** What 1.2 reads a run's headers from: 1.1's walk of them */
 type THeaderGraph = Pick<
@@ -84,7 +89,9 @@ class HeaderReading {
       target.kind === "resolved"
         ? HeaderCompiler.of(
             target,
-            graph.anchor.configuredCompiler,
+            // ADR-010: the file 1.1 found and judged, the one run
+            graph.anchor.configuredCompilerPath ??
+              graph.anchor.configuredCompiler,
             graph.anchor.charFlag,
           )
         : null;
@@ -102,7 +109,13 @@ class HeaderReading {
       compiler !== null &&
       preprocessor === null
     ) {
-      reading._noPreprocessor(graph, target, compiler);
+      reading._noPreprocessor(
+        graph,
+        target,
+        compiler,
+        offered?.compilersFound() ?? [],
+        graph.anchor.configuredCompiler !== null,
+      );
       // E0516 ends the run before any macro is read
       return reading._result(
         [],
@@ -135,6 +148,9 @@ class HeaderReading {
         );
       }
     }
+    if (preprocessor !== null) {
+      await reading._missingIncludes(graph, preprocessor);
+    }
     const macros = await HeaderMacroDumps.read(
       graph.cnxFiles,
       graph.includes.c,
@@ -143,6 +159,7 @@ class HeaderReading {
         includeSearchPaths: graph.includeSearchPaths,
         defines: graph.anchor.defines,
       },
+      { files: graph.headerFiles, texts: graph.headerTexts },
     );
     const settled =
       needed && preprocessor !== null
@@ -268,6 +285,111 @@ class HeaderReading {
   }
 
   /**
+   * E0972, the owner's ruling of 2026-12-14: a missing include in the cnx
+   * program is an error, while one inside a C or C++ header is ignored. A
+   * header a `.cnx` file names that discovery did not find on the run's own
+   * paths may still be on the target compiler's, which alone knows its
+   * system directories, so the compiler is asked, with the same search path
+   * the file's headers are read along. One it finds nowhere is reported at
+   * the include. With no compiler to ask, nothing is reported: the answer is
+   * not known.
+   */
+  private async _missingIncludes(
+    graph: THeaderGraph,
+    preprocessor: IHeaderPreprocessor,
+  ): Promise<void> {
+    // Files in one directory search the same path, so each directory's
+    // compiler is asked once, about every header its files left unresolved
+    const byDirectory = new Map<string, Map<string, readonly string[]>>();
+    for (const file of graph.cnxFiles) {
+      const own = graph.includes.c.get(file.path);
+      if (own === undefined) continue;
+      const unresolved = HeaderReading._unresolvedHeaders(own);
+      if (unresolved.length === 0) continue;
+      const files = byDirectory.get(own.quotedIncludeDirectory) ?? new Map();
+      files.set(file.path, unresolved);
+      byDirectory.set(own.quotedIncludeDirectory, files);
+    }
+    for (const [directory, files] of byDirectory) {
+      const missing = await preprocessor.missingIncludes(
+        [...new Set([...files.values()].flat())],
+        {
+          includePaths: [directory, ...graph.includeSearchPaths],
+          defines: { ...graph.anchor.defines },
+        },
+      );
+      for (const [path, specs] of files) {
+        for (const spec of specs.filter((one) => missing?.includes(one))) {
+          this.errors.push(HeaderReading._notFound(graph, spec, path));
+        }
+      }
+    }
+  }
+
+  /**
+   * The headers a `.cnx` file includes that 1.1 found nowhere on the run's
+   * own paths. An implementation file is E0503's whether it exists or not,
+   * and a header whose cnx source the include would find is the one that
+   * source generates: E0504 says to include the source instead.
+   */
+  private static _unresolvedHeaders(own: IFileIncludes): readonly string[] {
+    return own.cHeaderSpecs.filter((spec) => {
+      const directive = IncludeDirectiveText.ofSpec(spec);
+      const kind = own.kinds.get(directive);
+      return (
+        own.resolutions.get(directive) === null &&
+        !own.cnxAlternatives.has(directive) &&
+        (kind === undefined || !FileKinds.isImplementation(kind))
+      );
+    });
+  }
+
+  /** E0972 at the include of `spec` in `path` */
+  private static _notFound(
+    graph: THeaderGraph,
+    spec: string,
+    path: string,
+  ): ITranspileError {
+    return {
+      ...HeaderReading._siteIn(graph, spec, path),
+      message: CodedErrorText.of("E0972", `Included header not found: ${spec}`),
+      helpText: HeaderReading._notFoundHelp(
+        spec,
+        graph.anchor.compileDatabase !== null,
+      ),
+      severity: "error",
+    };
+  }
+
+  /**
+   * E0972's help. ADR-010: a header from a build tool's framework or
+   * libraries is found along the include paths of the build's compile
+   * database, so where the run found none the help says so.
+   */
+  private static _notFoundHelp(spec: string, hasDatabase: boolean): string {
+    const where = spec.startsWith('"')
+      ? "A quoted include is searched beside the file it appears in, then along the target compiler's include search path, and no directory there holds it (ADR-010). Check the spelling, or add the directory that holds it with --include."
+      : "No directory on the target compiler's include search path, the compile database's included, holds it (ADR-010). Add the directory that holds it with --include.";
+    return hasDatabase ? where : `${where} ${CompileDatabaseHelp.NONE_FOUND}.`;
+  }
+
+  /** Where `path` wrote the include of `spec` */
+  private static _siteIn(
+    graph: THeaderGraph,
+    spec: string,
+    path: string,
+  ): ISourceSite {
+    const site = graph.headerUnit.sites
+      .get(spec)
+      ?.find((candidate) => candidate.sourcePath === path);
+    invariant(
+      site !== undefined,
+      `1.1 records where each file includes each header (missing ${spec} in ${path})`,
+    );
+    return site;
+  }
+
+  /**
    * #1844, owner ruling 5 of 2026-10-03 (#1542): a run that includes headers
    * needs a preprocessor, since each header's language is judged on its
    * preprocessed text: since #1713, its target's compiler. Reported at the
@@ -277,6 +399,8 @@ class HeaderReading {
     graph: THeaderGraph,
     target: TResolvedTarget,
     compiler: Exclude<ReturnType<typeof HeaderCompiler.of>, string> | string,
+    found: readonly ICompilerCandidate[],
+    projectNamed: boolean,
   ): void {
     this.errors.push({
       ...HeaderReading._firstSite(graph),
@@ -284,14 +408,82 @@ class HeaderReading {
         "E0516",
         "this run includes C headers, and no C preprocessor was found to read them",
       ),
-      helpText:
-        typeof compiler === "string"
-          ? `${compiler}. Set ${CROSS_COMPILER_VARIABLE} to the compiler for the ` +
-            "target's headers."
-          : `Target '${target.name}' reads its headers with ` +
-            `'${compiler.driver}', which is not installed. Install it.`,
+      helpText: HeaderReading._noPreprocessorHelp(
+        target,
+        compiler,
+        found,
+        projectNamed,
+      ),
       severity: "error",
     });
+  }
+
+  /**
+   * The owner's "as helpful as possible" (2026-12-15) for a compiler more
+   * than one toolchain folder holds: each one with the version it reports,
+   * the line that chooses the first, and the database that settles it. The
+   * command that writes a database is named only where the target, not the
+   * project, named the compiler: a project's own database naming it bare is
+   * what the command writes, so naming it again would send the reader round.
+   */
+  private static _ambiguousHelp(
+    found: readonly ICompilerCandidate[],
+    projectNamed: boolean,
+  ): string {
+    const listed = found
+      .map((candidate) =>
+        candidate.version === null
+          ? `'${candidate.path}'`
+          : `'${candidate.path}' (${candidate.version})`,
+      )
+      .join(", ");
+    const choose =
+      `which is not on the PATH and is in more than one toolchain folder: ` +
+      `${listed}. Set the one your build uses, as ` +
+      `${CROSS_COMPILER_VARIABLE}=${found[0].path}, or `;
+    if (projectNamed) {
+      return `${choose}have the project's compile_commands.json name it by its full path.`;
+    }
+    const commands = [
+      ...new Set(
+        found.flatMap((candidate) => {
+          const command = ToolchainFolderLayouts.databaseCommand(
+            candidate.tool,
+          );
+          return command === null ? [] : [`\`${command}\``];
+        }),
+      ),
+    ];
+    const writes =
+      commands.length === 0 ? "" : ` (${commands.join(" or ")} writes one)`;
+    return `${choose}give the project a compile_commands.json that names it by its full path${writes}.`;
+  }
+
+  /**
+   * Why no compiler was found: the target names none; the compiler is in
+   * more than one build tool's toolchain folder, so none was chosen; or it is
+   * on neither the PATH nor in one of those folders
+   */
+  private static _noPreprocessorHelp(
+    target: TResolvedTarget,
+    compiler: Exclude<ReturnType<typeof HeaderCompiler.of>, string> | string,
+    found: readonly ICompilerCandidate[],
+    projectNamed: boolean,
+  ): string {
+    if (typeof compiler === "string") {
+      return (
+        `${compiler}. Set ${CROSS_COMPILER_VARIABLE} to the compiler for the ` +
+        "target's headers."
+      );
+    }
+    const reads = `Target '${target.name}' reads its headers with '${compiler.driver}'`;
+    if (found.length > 0) {
+      return `${reads}, ${HeaderReading._ambiguousHelp(found, projectNamed)}`;
+    }
+    return (
+      `${reads}, which is not installed: it is not on the PATH or in ` +
+      `${ToolchainFolderLayouts.described()}. Install it.`
+    );
   }
 
   /**

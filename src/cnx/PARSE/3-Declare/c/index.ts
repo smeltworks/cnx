@@ -110,6 +110,18 @@ class CResolver {
         warnings,
       );
     }
+    // #2602: a variable of a struct type with no name, `extern struct {
+    // uint8_t a; } loose;`, names it by the text its type spells; a typedef
+    // gives the struct its name instead. The grammar reads a lone declarator
+    // after the body as a typedef name, so the declaration has none to test.
+    if (decl.anonymous && !decl.isTypedef && symbolTable) {
+      StructCollector.collectAnonymous(
+        decl.anonymous,
+        sourceFile,
+        symbolTable,
+        warnings,
+      );
+    }
     if (decl.enum) {
       CResolver.collectEnumSymbols(decl.enum, ctx);
     }
@@ -188,16 +200,19 @@ class CResolver {
       const name = declarator.name;
       if (!name) continue;
       if (ctx.isTypedef) {
-        const spelled = CResolver.qualified(baseType, ctx);
-        const typedefType = DeclaratorTypes.typedefType(spelled, declarator);
+        const typedef = DeclaratorTypes.typedefOf(
+          CResolver.qualified(baseType, ctx),
+          declarator,
+        );
         ctx.symbols.push(
           TypedefCollector.collect(
             name,
-            typedefType,
+            typedef.type,
             ctx.sourceFile,
             ctx.span,
-            typedefType === spelled ? [...declarator.arrayDimensions] : [],
+            typedef.dimensions,
             ctx.isConst === true,
+            typedef.isFunctionType,
             DeclaratorTypes.isConstPointer(declarator),
           ),
         );
@@ -222,7 +237,7 @@ class CResolver {
             CResolver.qualified(
               // A pointer's `const` is its pointee's, which its type spells:
               // `const char* g` is not `char*` (#2348 review)
-              ctx.isConst === true && declarator.pointerQualifiers.length > 0
+              ctx.isConst === true && declarator.pointerLevels.length > 0
                 ? `const ${baseType}`
                 : baseType,
               ctx,

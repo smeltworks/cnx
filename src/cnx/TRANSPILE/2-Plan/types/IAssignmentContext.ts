@@ -19,6 +19,7 @@ import type IPlannedSliceSource from "./IPlannedSliceSource";
 import type IPlannedAtomic from "../../types/IPlannedAtomic";
 import type IBitmapFieldTarget from "../../../types/IBitmapFieldTarget";
 import type IPlannedWholeArrayWrite from "./IPlannedWholeArrayWrite";
+import type IPlannedUnnamedPlace from "./IPlannedUnnamedPlace";
 import type IBitAccessAnalysis from "../../../types/IBitAccessAnalysis";
 import type TPlannedTargetOp from "../../../types/TPlannedTargetOp";
 import type IChainBase from "../../../types/IChainBase";
@@ -65,6 +66,13 @@ interface IAssignmentContext {
    * emitted as written, not as C names.
    */
   readonly renderBitTarget: () => string;
+
+  /**
+   * The target's first `opCount` operations, by the same renderer: the place
+   * an unnamed place's holder is (#2602), or the last member C++'s
+   * `decltype` reads
+   */
+  readonly renderTargetPrefix: (opCount: number) => string;
 
   /** ADR-034 bit-access analysis of the target's member chain. */
   readonly analyzeTargetForBitAccess: () => IBitAccessAnalysis;
@@ -118,6 +126,11 @@ interface IAssignmentContext {
   readonly plannedStringParts: (() => readonly TRenderedStringPart[]) | null;
   /** 2.2's decision: the shape a whole array is copied in (#1782), or null */
   readonly plannedWholeArray: IPlannedWholeArrayWrite | null;
+  /**
+   * 2.2's decision for a target whose type C cannot spell (#2602): its
+   * holder, or null for a target C names
+   */
+  readonly plannedUnnamedPlace: IPlannedUnnamedPlace | null;
   /** 2.2's decision: the C type a narrow compound write is cast to, or null */
   readonly plannedCompoundCast: string | null;
   /** ADR-034: 2.2's decision: the width a compound on a whole bitmap is computed at, or null */

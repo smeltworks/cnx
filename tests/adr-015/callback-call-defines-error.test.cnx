@@ -1,0 +1,32 @@
+// test-error
+// test-adr: 015
+// A call through a callback value defines only what every function it may
+// hold defines (ADR-015). `idle` has `onTick`'s signature and is named as a
+// value, so `slot.handler()` may call it, and `ticks` may still be undefined
+// after the call. `count` is defined by both, and its read is the control.
+mut u8 ticks;
+mut u8 count;
+
+void onTick() {
+    ticks <- 1;
+    count <- 1;
+}
+
+void idle() {
+    count <- 0;
+}
+
+struct Slot {
+    onTick handler;
+    u8 tag;
+}
+
+u32 main() {
+    mut Slot slot;
+    slot.handler <- onTick;
+    slot.tag <- 3;
+    slot.handler();
+    slot.handler <- idle;
+    u8 counted <- count;
+    return ticks + counted;
+}

@@ -6,6 +6,8 @@
 import UnreadBitWidth from "../../../../../cnx/utils/UnreadBitWidth";
 import { describe, it, expect, beforeEach } from "vitest";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TSymbol from "../../../../../cnx/types/symbols/TSymbol";
 import IVariableSymbol from "../../../../../cnx/types/symbols/IVariableSymbol";
@@ -19,6 +21,22 @@ import TestSymbolUtils from "../../../../../cnx/PARSE/3-Declare/cnx/__tests__/te
 import TVisibility from "../../../../../cnx/types/TVisibility";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
 import NodeFileSystem from "../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
+import AnonymousStructName from "../../../../../cnx/utils/AnonymousStructName";
+import type TMemberMacro from "../../../../../cnx/types/TMemberMacro";
+import type TMacroExpansion from "../../../../../cnx/types/TMacroExpansion";
+
+/**
+ * The struct facts `declare` records into a fresh table as the declaration
+ * of `header`, as that header's cache record holds them
+ */
+function cachedRecord(
+  header: string,
+  declare: (table: SymbolTable) => void,
+): ReturnType<SymbolTable["serializeStructState"]> {
+  const table = new SymbolTable();
+  table.declaring(header, () => declare(table));
+  return table.serializeStructState(header);
+}
 
 describe("SymbolTable", () => {
   let symbolTable: SymbolTable;
@@ -200,6 +218,7 @@ describe("SymbolTable", () => {
     });
     const classIn = (sourceFile: string): TCppSymbol => ({
       kind: "class",
+      hasAggregateShape: false,
       name: "Widget",
       unqualifiedName: "Widget",
       sourceFile,
@@ -317,10 +336,11 @@ describe("SymbolTable", () => {
     });
 
     it("merges a cached header's layout beside the one the table holds", () => {
-      const cached = new SymbolTable();
-      cached.setStructLayout("Gauge", "union", "/union.h");
-
-      symbolTable.restoreStructState(cached.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/union.h", (cached) =>
+          cached.setStructLayout("Gauge", "union", "/union.h"),
+        ),
+      );
 
       const fromUnion = symbolTable.seenFrom(new Set(["/union.h"]));
       const fromPacked = symbolTable.seenFrom(new Set(["/packed.h"]));
@@ -338,12 +358,263 @@ describe("SymbolTable", () => {
 
     it("carries each header's layout across the cache round trip", () => {
       const warm = new SymbolTable();
-      warm.restoreStructState(symbolTable.serializeStructState());
+      warm.restoreStructState(
+        cachedRecord("/packed.h", (cached) =>
+          cached.setStructLayout("Gauge", "bit-packed", "/packed.h"),
+        ),
+      );
       declareGauge(warm);
       const fromPlain = warm.seenFrom(new Set(["/plain.h"]));
       const fromPacked = warm.seenFrom(new Set(["/packed.h"]));
       expect(fromPlain.getStructLayout("Gauge")).toBeNull();
       expect(fromPacked.getStructLayout("Gauge")).toBe("bit-packed");
+    });
+  });
+
+  describe("structMembersListed by header", () => {
+    // Two headers declare Gauge: /plain.h whose fields are every member,
+    // /macro.h with a member a macro writes, which its fields do not list
+    beforeEach(() => {
+      for (const header of ["/plain.h", "/macro.h"]) {
+        symbolTable.addStructField(
+          "Gauge",
+          "low",
+          "uint8_t",
+          undefined,
+          undefined,
+          header,
+        );
+      }
+      symbolTable.markStructMembersUnlisted("Gauge", "/macro.h");
+    });
+
+    it("reads the fact of the header whose fields a view reads", () => {
+      expect(
+        symbolTable
+          .seenFrom(new Set(["/plain.h"]))
+          .structMembersListed("Gauge"),
+      ).toBe(true);
+      expect(
+        symbolTable
+          .seenFrom(new Set(["/macro.h"]))
+          .structMembersListed("Gauge"),
+      ).toBe(false);
+    });
+
+    it("lists every member run-wide only when every header's declaration does", () => {
+      expect(symbolTable.structMembersListed("Gauge")).toBe(false);
+      expect(
+        symbolTable
+          .seenFrom(new Set(["/other.h"]))
+          .structMembersListed("Gauge"),
+      ).toBe(false);
+      expect(symbolTable.structMembersListed("Unmarked")).toBe(true);
+    });
+
+    it("merges a cached header's fact beside the one the table holds", () => {
+      symbolTable.restoreStructState(
+        cachedRecord("/cached.h", (cached) =>
+          cached.markStructMembersUnlisted("Gauge", "/cached.h"),
+        ),
+      );
+      symbolTable.addStructField(
+        "Gauge",
+        "low",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/cached.h",
+      );
+      const fromCached = symbolTable.seenFrom(new Set(["/cached.h"]));
+      const fromMacro = symbolTable.seenFrom(new Set(["/macro.h"]));
+      expect(fromCached.structMembersListed("Gauge")).toBe(false);
+      expect(fromMacro.structMembersListed("Gauge")).toBe(false);
+    });
+  });
+
+  describe("members a header's reading cannot vouch for (Devin, #2746)", () => {
+    // /gauge.h declares Gauge, /pair.h declares Pair; neither header marks
+    // its own member list or layout
+    beforeEach(() => {
+      symbolTable.addStructField(
+        "Gauge",
+        "SLOT_NAME",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/gauge.h",
+      );
+      symbolTable.addStructField(
+        "Pair",
+        "left",
+        "uint8_t",
+        undefined,
+        undefined,
+        "/pair.h",
+      );
+    });
+
+    // The reading file's compile expanded SLOT_NAME at every use /gauge.h
+    // writes, unless a test says otherwise, so the macro was in force there
+    const view = (
+      effects: ReadonlyMap<string, TMemberMacro>,
+      gauge: ReadonlyMap<string, TMacroExpansion> | null = new Map([
+        ["SLOT_NAME", "everywhere"],
+      ]),
+    ) =>
+      symbolTable.seenFrom(new Set(["/gauge.h", "/pair.h"]), {
+        effects,
+        expandedIn: new Map([
+          ...(gauge === null ? [] : [["/gauge.h", gauge] as const]),
+          ["/pair.h", new Map()],
+        ]),
+      });
+    const reshapes: TMemberMacro = { effect: "reshapes" };
+    const renames: TMemberMacro = { effect: "renames", name: "slot" };
+
+    it("a member a macro renames is read under the name it expands to: the list and the length stand", () => {
+      const renamed = view(new Map([["SLOT_NAME", renames]]));
+      expect([...(renamed.getStructFields("Gauge")?.keys() ?? [])]).toEqual([
+        "slot",
+      ]);
+      expect(renamed.getStructFieldInfo("Gauge", "slot")?.type).toBe("uint8_t");
+      expect(renamed.structMembersListed("Gauge")).toBe(true);
+      expect(renamed.getStructLayout("Gauge")).toBeNull();
+      // The run-wide table, which no file's compiler reads, keeps the header's name
+      expect([...(symbolTable.getStructFields("Gauge")?.keys() ?? [])]).toEqual(
+        ["SLOT_NAME"],
+      );
+      // NEGATIVE CONTROL: a struct no macro names keeps both
+      expect(renamed.structMembersListed("Pair")).toBe(true);
+      expect(renamed.getStructLayout("Pair")).toBeNull();
+    });
+
+    it("a member a macro reshapes: neither the list nor the length stands", () => {
+      const reshaped = view(new Map([["SLOT_NAME", reshapes]]));
+      expect(reshaped.structMembersListed("Gauge")).toBe(false);
+      expect(reshaped.getStructLayout("Gauge")).toBe("unrecorded-member");
+    });
+
+    it("a macro the compile expanded nowhere in the header came after the member: it hides it, and the list and the length stand", () => {
+      for (const effect of [renames, reshapes]) {
+        const late = view(new Map([["SLOT_NAME", effect]]), new Map());
+        expect([...(late.getStructFields("Gauge")?.keys() ?? [])]).toEqual([
+          "SLOT_NAME",
+        ]);
+        expect(late.structMembersListed("Gauge")).toBe(true);
+        expect(late.getStructLayout("Gauge")).toBeNull();
+      }
+    });
+
+    it("a macro whose expansion can hold its own name: whether it was in force is unknown, wherever the compile expanded it", () => {
+      const unknown: TMemberMacro = { effect: "unknown" };
+      for (const gauge of [
+        new Map(),
+        new Map<string, TMacroExpansion>([["SLOT_NAME", "everywhere"]]),
+      ]) {
+        const doubted = view(new Map([["SLOT_NAME", unknown]]), gauge);
+        expect([...(doubted.getStructFields("Gauge")?.keys() ?? [])]).toEqual([
+          "SLOT_NAME",
+        ]);
+        expect(doubted.structMembersListed("Gauge")).toBe(false);
+        expect(doubted.getStructLayout("Gauge")).toBe("unrecorded-member");
+      }
+    });
+
+    it("a macro expanded at some of the header's uses, or in a header the compile did not read, reshapes", () => {
+      const partly = view(
+        new Map([["SLOT_NAME", renames]]),
+        new Map([["SLOT_NAME", "in-part"]]),
+      );
+      const unread = view(new Map([["SLOT_NAME", renames]]), null);
+      for (const doubted of [partly, unread]) {
+        expect([...(doubted.getStructFields("Gauge")?.keys() ?? [])]).toEqual([
+          "SLOT_NAME",
+        ]);
+        expect(doubted.structMembersListed("Gauge")).toBe(false);
+        expect(doubted.getStructLayout("Gauge")).toBe("unrecorded-member");
+      }
+    });
+
+    it("a macro the reading file does not see changes nothing", () => {
+      const unseen = view(new Map([["OTHER_NAME", reshapes]]));
+      expect(unseen.structMembersListed("Gauge")).toBe(true);
+      expect(unseen.getStructLayout("Gauge")).toBeNull();
+      expect(symbolTable.structMembersListed("Gauge")).toBe(true);
+    });
+
+    it("a struct in a header the files read differently: neither stands, in a view or run-wide", () => {
+      symbolTable.markDisputedHeaders(new Set(["/gauge.h"]));
+      const plain = view(new Map());
+      expect(plain.structMembersListed("Gauge")).toBe(false);
+      expect(plain.getStructLayout("Gauge")).toBe("disputed");
+      expect(symbolTable.getStructLayout("Gauge")).toBe("disputed");
+      // NEGATIVE CONTROL: a header the files read alike
+      expect(plain.structMembersListed("Pair")).toBe(true);
+      expect(plain.getStructLayout("Pair")).toBeNull();
+    });
+
+    it("a layout the header recorded comes first", () => {
+      symbolTable.setStructLayout("Gauge", "union", "/gauge.h");
+      symbolTable.markDisputedHeaders(new Set(["/gauge.h"]));
+      expect(view(new Map()).getStructLayout("Gauge")).toBe("union");
+    });
+  });
+
+  describe("getStructDeclaration by header (#2061)", () => {
+    // Two headers declare Gauge with different fields; a diagnostic about
+    // them names the declaration the fields a view reads came from
+    beforeEach(() => {
+      for (const [path, body] of [
+        ["/plain.h", "uint8_t low;"],
+        ["/wide.h", "uint8_t low; uint8_t high;"],
+      ]) {
+        const tree = HeaderParser.parseC(
+          `typedef struct { ${body} } Gauge;`,
+        ).syntax;
+        symbolTable.addCSymbols(
+          CResolver.resolve(tree!, path, symbolTable).symbols,
+        );
+      }
+    });
+
+    it("names the declaration in the header whose fields a view reads", () => {
+      for (const path of ["/plain.h", "/wide.h"]) {
+        const view = symbolTable.seenFrom(new Set([path]));
+        expect(view.getStructDeclaration("Gauge")?.sourceFile).toBe(path);
+      }
+    });
+
+    it("names the first header's run-wide, and none for an unread name", () => {
+      expect(symbolTable.getStructDeclaration("Gauge")?.sourceFile).toBe(
+        "/plain.h",
+      );
+      expect(symbolTable.getStructDeclaration("Missing")).toBeNull();
+    });
+
+    it("gives the header whose fields a view reads, run-wide the first", () => {
+      for (const path of ["/plain.h", "/wide.h"]) {
+        expect(
+          symbolTable.seenFrom(new Set([path])).getStructHeader("Gauge"),
+        ).toBe(path);
+      }
+      expect(symbolTable.getStructHeader("Gauge")).toBe("/plain.h");
+      expect(symbolTable.getStructHeader("Missing")).toBeNull();
+    });
+
+    it("gives the header of a struct with no name, which has no declaration", () => {
+      const tree = HeaderParser.parseC(
+        "typedef struct { struct { uint8_t lo; } part; } Nest;",
+      ).syntax;
+      symbolTable.addCSymbols(
+        CResolver.resolve(tree!, "/nest.h", symbolTable).symbols,
+      );
+      const unnamed = symbolTable
+        .getStructNamesByFile("/nest.h")
+        .filter((name) => AnonymousStructName.is(name));
+      expect(unnamed).toHaveLength(1);
+      expect(symbolTable.getStructHeader(unnamed[0])).toBe("/nest.h");
+      expect(symbolTable.getStructDeclaration(unnamed[0])).toBeNull();
     });
   });
 
@@ -451,6 +722,7 @@ describe("SymbolTable", () => {
     it("should add and retrieve a C++ symbol", () => {
       const symbol: TCppSymbol = {
         kind: "class",
+        hasAggregateShape: false,
         name: "MyClass",
         unqualifiedName: "MyClass",
         sourceFile: "test.hpp",
@@ -484,6 +756,7 @@ describe("SymbolTable", () => {
       symbolTable.addCppSymbol({
         ...at,
         kind: "class",
+        hasAggregateShape: false,
         name: "Outer::Widget",
         unqualifiedName: "Widget",
         parent: "Outer",
@@ -851,11 +1124,12 @@ describe("SymbolTable", () => {
       // Issue #1225: round-trip through the real serializer rather than a
       // hand-built payload -- a payload the production path never writes can
       // pass while the production path is broken.
-      const source = new SymbolTable();
-      source.markOpaqueType("widget_t");
-      source.markOpaqueType("handle_t");
-
-      symbolTable.restoreStructState(source.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/cached.h", (source) => {
+          source.markOpaqueType("widget_t");
+          source.markOpaqueType("handle_t");
+        }),
+      );
 
       expect(symbolTable.isOpaqueType("widget_t")).toBe(true);
       expect(symbolTable.isOpaqueType("handle_t")).toBe(true);
@@ -935,41 +1209,46 @@ describe("SymbolTable", () => {
     });
 
     it("should restore struct tag aliases from cache", () => {
-      const source = new SymbolTable();
-      source.registerStructTagAlias("_foo", "foo_t");
-      source.registerStructTagAlias("_bar", "bar_t");
-
-      symbolTable.restoreStructState(source.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/cached.h", (source) => {
+          source.registerStructTagAlias("_foo", "foo_t");
+          source.registerStructTagAlias("_bar", "bar_t");
+        }),
+      );
 
       expect(symbolTable.getStructTagForTypedef("foo_t")).toBe("_foo");
       expect(symbolTable.getStructTagForTypedef("bar_t")).toBe("_bar");
     });
 
     it("should restore reverse map (typedefToTag) so isOpaqueType resolves after cache restore", () => {
-      const opaque = new SymbolTable();
-      opaque.registerStructTagAlias("_widget", "widget_t");
-      opaque.markOpaqueType("widget_t");
-
-      symbolTable.restoreStructState(opaque.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/opaque.h", (opaque) => {
+          opaque.registerStructTagAlias("_widget", "widget_t");
+          opaque.markOpaqueType("widget_t");
+        }),
+      );
 
       // widget_t is opaque (no body for _widget)
       expect(symbolTable.isOpaqueType("widget_t")).toBe(true);
 
       // Now restore a body — isOpaqueType resolves via typedefToTag, which
       // only works because serializeStructState captures that map too.
-      const withBody = new SymbolTable();
-      withBody.markStructTagHasBody("_widget");
-      symbolTable.restoreStructState(withBody.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/body.h", (withBody) =>
+          withBody.markStructTagHasBody("_widget"),
+        ),
+      );
 
       expect(symbolTable.isOpaqueType("widget_t")).toBe(false);
     });
 
     it("should restore struct tags with bodies from cache", () => {
-      const source = new SymbolTable();
-      source.markStructTagHasBody("_foo");
-      source.markStructTagHasBody("_bar");
-
-      symbolTable.restoreStructState(source.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/cached.h", (source) => {
+          source.markStructTagHasBody("_foo");
+          source.markStructTagHasBody("_bar");
+        }),
+      );
 
       const bodies = symbolTable.getAllStructTagsWithBodies();
       expect(bodies).toContain("_foo");
@@ -981,27 +1260,77 @@ describe("SymbolTable", () => {
       // nothing captured it, so a warm-cache build forgot that handle_t is a
       // pointer and forward-declared it as an incomplete struct -- a different
       // type, in a header that cannot compile.
-      const source = new SymbolTable();
-      source.markPointerTypedef("handle_t");
-
-      symbolTable.restoreStructState(source.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/cached.h", (source) =>
+          source.markPointerTypedef("handle_t"),
+        ),
+      );
 
       expect(symbolTable.isPointerTypedef("handle_t")).toBe(true);
     });
 
     it("carries a struct's layout across the cache round trip (#1975 review)", () => {
       // A warm-cache build that forgot `Un` is a union would sum its fields
-      const source = new SymbolTable();
-      source.setStructLayout("Un", "union", "/un.h");
-
-      symbolTable.restoreStructState(source.serializeStructState());
+      symbolTable.restoreStructState(
+        cachedRecord("/un.h", (source) =>
+          source.setStructLayout("Un", "union", "/un.h"),
+        ),
+      );
 
       expect(symbolTable.getStructLayout("Un")).toBe("union");
       expect(symbolTable.getStructLayout("Cfg")).toBeNull();
     });
 
+    it("gives a header's record its own facts, not a header's declared before it (Devin, #2746)", () => {
+      const table = new SymbolTable();
+      table.declaring("/gauge.h", () => {
+        table.setStructLayout("Gauge", "union", "/gauge.h");
+        table.markStructMembersUnlisted("Gauge", "/gauge.h");
+        table.registerStructTagAlias("Widget", "Widget");
+        table.markStructTagHasBody("Widget");
+      });
+      table.declaring("/other.h", () => {
+        table.markPointerTypedef("other_ref");
+      });
+      // A fact recorded once every header is declared belongs to no record
+      table.markOpaqueType("late_t");
+
+      const other = table.serializeStructState("/other.h");
+      expect(other).toEqual({
+        ...new SymbolTable().serializeStructState("/other.h"),
+        pointerTypedefs: ["other_ref"],
+      });
+      const gauge = table.serializeStructState("/gauge.h");
+      expect(gauge.structTagsWithBodies).toEqual(["Widget"]);
+      expect(gauge.structLayoutsByFile).toEqual([
+        ["Gauge", [["/gauge.h", "union"]]],
+      ]);
+      expect(gauge.opaqueTypes).toEqual([]);
+      // The table itself holds every one of them
+      expect(table.getStructLayout("Gauge")).toBe("union");
+      expect(table.isPointerTypedef("other_ref")).toBe(true);
+      expect(table.getAllOpaqueTypes()).toEqual(["late_t"]);
+    });
+
+    it("gives each header that declares a fact its own copy of it, though another declared it first", () => {
+      // NEGATIVE CONTROL for a record that keeps only what a header added:
+      // `/b.h` repeats `/a.h`'s forward declaration, so a warm build that
+      // reads `/b.h` from the cache after `/a.h` changed still knows it
+      const table = new SymbolTable();
+      for (const header of ["/a.h", "/b.h"]) {
+        table.declaring(header, () => {
+          table.registerStructTagAlias("_widget", "widget_t");
+          table.markOpaqueType("widget_t");
+        });
+      }
+      const warm = new SymbolTable();
+      warm.restoreStructState(table.serializeStructState("/b.h"));
+      expect(warm.isOpaqueType("widget_t")).toBe(true);
+      expect(warm.getStructTagForTypedef("widget_t")).toBe("_widget");
+    });
+
     it("drops a cached layout it does not know", () => {
-      const state = new SymbolTable().serializeStructState();
+      const state = new SymbolTable().serializeStructState("/un.h");
 
       symbolTable.restoreStructState({
         ...state,
@@ -1442,6 +1771,7 @@ describe("SymbolTable", () => {
         parent?: string,
       ): TCppSymbol => ({
         kind: "class",
+        hasAggregateShape: false,
         name: parent === undefined ? name : `${parent}::${name}`,
         unqualifiedName: name,
         sourceFile: "based.hpp",

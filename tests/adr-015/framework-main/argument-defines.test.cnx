@@ -1,0 +1,18 @@
+// test-transpile-only
+// test-adr: 015
+// core/argument.cpp calls dish(ladle()): ladle() runs first, as an
+// argument does, so what ladle() defines is defined in dish().
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 dished;
+
+u32 ladle() {
+    dished <- 0;
+    return 1;
+}
+
+void dish(u32 amount) {
+    dished +<- amount;
+}

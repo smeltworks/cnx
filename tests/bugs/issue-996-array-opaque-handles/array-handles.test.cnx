@@ -11,14 +11,15 @@
 
 scope UI {
     // A fixed-size array of opaque handles, stored and then used by index.
+    // The first loop writes every element, which defines the array (ADR-015).
     mut widget_t[3] widgets;
 
     void run() {
-        mut u8 i <- 0;
-        while (i < 3) {
+        for (mut u8 i <- 0; i < 3; i +<- 1) {
             this.widgets[i] <- global.widget_create();
-            global.widget_move(this.widgets[i], 5);
-            i +<- 1;
+        }
+        for (mut u8 j <- 0; j < 3; j +<- 1) {
+            global.widget_move(this.widgets[j], 5);
         }
     }
 }

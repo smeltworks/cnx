@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 015
+// The same program as framework-main/setup-defines.test.cnx, in a project
+// with no compile_commands.json: nothing says what calls setup() and loop(),
+// so each is an entry point, and loop() reads what nothing has defined.
+#pragma target host
+mut u32 count;
+
+void setup() {
+    count <- 0;
+}
+
+void loop() {
+    count +<- 1; // ERROR E0381
+}

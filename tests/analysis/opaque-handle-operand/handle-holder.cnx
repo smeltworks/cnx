@@ -1,0 +1,7 @@
+#include "handle-port.h"
+
+struct Holder {
+    Port port;
+}
+
+mut Port sharedPort;

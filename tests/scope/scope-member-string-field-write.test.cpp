@@ -46,6 +46,9 @@ uint32_t S__insideLength(void) {
 }
 
 int main(void) {
+    S__cfg.word = 0U;
+    S__cfgs[0].word = 0U;
+    S__cfgs[1].word = 0U;
     S__setInside();
     const uint32_t n1 = S__insideLength();
     if (n1 != 3) {
@@ -77,6 +80,7 @@ int main(void) {
         return 8U;
     }
     Cfg c = {};
+    c.word = 0U;
     cnx_string_copy(c.name, "loc", 16U);
     if (strcmp(c.name, "loc") != 0) {
         return 9U;

@@ -1,4 +1,6 @@
 import SourceOrder from "../../utils/SourceOrder";
+import OverflowBounds from "../../utils/OverflowBounds";
+import type IOverflowBounds from "../../types/IOverflowBounds";
 import BindingSite from "../../utils/BindingSite";
 import type ISourceSpan from "../../types/ISourceSpan";
 /**
@@ -179,8 +181,11 @@ class ConstantDimensionAnalyzer {
       type: TType,
       dimensions: ReadonlyArray<TConstExpr | null> | undefined,
       declaredAt: ISourceSpan,
+      bounds: IOverflowBounds | null,
     ): void => {
-      const element = StructDefault.spelledElement(type, facts);
+      const element =
+        StructDefault.spelledElement(type, facts) ??
+        ConstantDimensionAnalyzer.boundedElement(type, bounds);
       if (element === null) return;
       for (const dimension of dimensions ?? []) {
         const error =
@@ -194,17 +199,32 @@ class ConstantDimensionAnalyzer {
     for (const symbol of program.symbolsInFile(sourceFile)) {
       if (symbol.kind === "struct") {
         for (const field of symbol.fields.values()) {
-          checkArray(field.type, field.dimensionExprs, field.span);
+          checkArray(
+            field.type,
+            field.dimensionExprs,
+            field.span,
+            field.overflowBounds,
+          );
         }
       } else if (symbol.kind === "variable") {
-        checkArray(symbol.type, symbol.arrayDimensionExprs, symbol.span);
+        checkArray(
+          symbol.type,
+          symbol.arrayDimensionExprs,
+          symbol.span,
+          symbol.overflowBounds,
+        );
       }
     }
 
     const walk = (frame: ILexicalFrame): void => {
       for (const local of frame.declarations) {
         if (local.kind === "local") {
-          checkArray(local.type, local.arrayDimensionExprs, local.span);
+          checkArray(
+            local.type,
+            local.arrayDimensionExprs,
+            local.span,
+            local.overflowBounds,
+          );
         }
       }
       frame.children.forEach(walk);
@@ -212,6 +232,20 @@ class ConstantDimensionAnalyzer {
     walk(program.lexicalFrameAt(sourceFile, { line: 0, column: 0 }));
 
     return found;
+  }
+
+  /**
+   * ADR-044 (#2602): an integer element whose bounds exclude 0 starts at its
+   * low, which is not zero, so every element is spelled, as a struct
+   * element with a default is
+   */
+  private static boundedElement(
+    type: TType,
+    bounds: IOverflowBounds | null,
+  ): string | null {
+    if (bounds === null || OverflowBounds.start(bounds) === null) return null;
+    const element = type.kind === "array" ? type.elementType : type;
+    return element.kind === "primitive" ? element.primitive : null;
   }
 
   /** E0359 for a dimension naming a value cnx cannot read, else null */
@@ -241,7 +275,7 @@ class ConstantDimensionAnalyzer {
     return {
       code: "E0359",
       span: at,
-      message: `Array of '${element}' must have a size cnx can read: every element has a default (ADR-029, ADR-017), so cnx spells each one, and it cannot read the value of '${culprit ? culprit.path.join(".") : "its size"}'`,
+      message: `Array of '${element}' must have a size cnx can read: every element has a default that is not zero (ADR-029, ADR-017, ADR-044), so cnx spells each one, and it cannot read the value of '${culprit ? culprit.path.join(".") : "its size"}'`,
       helpText:
         "Size it with a read-only cnx binding, e.g. `u32 N_HANDLERS <- 3;`",
     };

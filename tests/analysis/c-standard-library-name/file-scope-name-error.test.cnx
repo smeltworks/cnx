@@ -1,0 +1,66 @@
+// test-error
+// test-adr: 063
+// A function, variable or type declared at file scope is emitted under its
+// own name, so it may not be one C's standard library declares (E0976, ADR-063):
+// C reserves those names for the library, and the program's `void time(void)`
+// would take the place of the library's for every caller in the build.
+// Errors: the functions time() and printf(), the variable errno, and the
+// struct div.
+// NEGATIVE CONTROLS: a scope's member named time, emitted as Clock__time, and
+// its struct named signal, emitted as Clock__signal; a parameter named abs, a
+// local named div and a loop's variable named rand; stat(), which POSIX
+// declares and C11 does not; and timer(), which only starts like time().
+#include <stdlib.h>
+
+mut u32 ticks;
+
+void time() {
+    ticks +<- 1;
+}
+
+void printf() {
+    ticks +<- 1;
+}
+
+mut u32 errno;
+
+struct div {
+    u8 quotient;
+}
+
+scope Clock {
+    public void time() {
+        ticks +<- 1;
+    }
+
+    public struct signal {
+        u8 number;
+    }
+}
+
+void stat() {
+    ticks +<- 1;
+}
+
+void timer() {
+    ticks +<- 1;
+}
+
+u32 measure(i32 abs) {
+    mut u32 total <- 0;
+    for (mut u8 rand <- 0; rand < 2; rand +<- 1) {
+        total +<- 1;
+    }
+    i32 div <- abs;
+    total +<- 1;
+    return total;
+}
+
+u32 main() {
+    ticks <- 0;
+    Clock.time();
+    stat();
+    timer();
+    u32 counted <- measure(-1);
+    return counted;
+}

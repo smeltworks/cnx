@@ -27,6 +27,12 @@ interface ICallbackTypedefParameter {
    */
   readonly isOpaqueHandle?: boolean;
   readonly isConst?: boolean;
+  /**
+   * The parameter's type is a C function type, which C reads as a pointer to
+   * the function, so it is written as that pointer (`FunctionTypeParameter`),
+   * as the prototype writes it.
+   */
+  readonly isFunctionType?: boolean;
   readonly isArray?: boolean;
   readonly arrayDims?: string;
   readonly name?: string;

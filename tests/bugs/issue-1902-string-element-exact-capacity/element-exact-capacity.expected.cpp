@@ -110,6 +110,7 @@ int main(void) {
         return 8;
     }
     Config cfg = {};
+    cnx_string_copy(cfg.items[1], "", 8U);
     cnx_string_copy(cfg.items[0], "eight ch", 8U);
     if (strcmp(cfg.items[0U], "eight ch") != 0) {
         return 9;

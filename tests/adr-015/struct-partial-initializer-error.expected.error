@@ -1,0 +1,22 @@
+19:19 error[E0965]: struct initializer for 'Pair' leaves out 'b'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+27:11 error[E0965]: struct initializer for 'Pair' leaves out 'a'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+35:19 error[E0965]: struct initializer for 'Pair' leaves out 'a'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+39:22 error[E0965]: struct initializer for 'Pair' leaves out 'b'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+47:9 error[E0965]: struct initializer for 'Pair' leaves out 'a'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+49:35 error[E0965]: struct initializer for 'Pair' leaves out 'b'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+50:37 error[E0965]: struct initializer for 'Pair' leaves out 'a'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+51:29 error[E0965]: struct initializer for 'Pair' leaves out 'b'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+52:18 error[E0965]: struct initializer for 'Outer' leaves out 'inner'
+       help: Give every field of 'Outer' a value: inner, n. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+54:21 error[E0965]: struct initializer for 'Pair' leaves out 'b'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+57:22 error[E0965]: struct initializer for 'Pair' leaves out 'b'
+       help: Give every field of 'Pair' a value: a, b. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).

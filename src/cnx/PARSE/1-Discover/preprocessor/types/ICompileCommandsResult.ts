@@ -1,3 +1,5 @@
+import type ICompileCommand from "../../types/ICompileCommand";
+
 /**
  * The compiler's own view, derived from a `compile_commands.json` compilation
  * database: the include search path, preprocessor defines, compiler binary,
@@ -19,6 +21,8 @@ interface ICompileCommandsResult {
    * driver's flag separately; only `compiler`'s is returned.
    */
   charFlag: string | null;
+  /** Each entry that names a file and a command, in the database's order */
+  commands: ICompileCommand[];
 }
 
 export default ICompileCommandsResult;

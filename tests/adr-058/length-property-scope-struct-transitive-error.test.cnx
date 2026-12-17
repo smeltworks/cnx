@@ -8,7 +8,7 @@
 
 #include "length-scope-struct-relay.cnx"
 
-L.Cfg shared;
+L.Cfg shared <- { data: [0*] };
 
 // NEGATIVE CONTROL -- the right property on the imported field stays silent.
 u32 okGlobal <- shared.data.type_element_count;
@@ -27,7 +27,7 @@ u32 badFunction() {
 }
 
 scope S {
-    L.Cfg cfg;
+    L.Cfg cfg <- { data: [0*] };
 
     // NEGATIVE CONTROLS.
     u32 okMember <- this.cfg.data.type_element_count;

@@ -16,15 +16,15 @@
 /* Scope: GlobalStruct */
 
 // Global variables
-const ExternalStruct globalExternal = {0};
+const ExternalStruct globalExternal = { .data = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .count = 0U };
 
-const CnxStruct globalCnx = {0};
+const CnxStruct globalCnx = { .buffer = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .values = {0U, 0U, 0U, 0U} };
 
-const GlobalStruct__Outer globalOuter = {0};
+const GlobalStruct__Outer globalOuter = { .inner = { .data = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .count = 0U }, .direct = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U} };
 
 /* Scope: ArrayTests */
-static const ExternalStruct ArrayTests__scopeExternal = {0};
-static const CnxStruct ArrayTests__scopeCnx = {0};
+static const ExternalStruct ArrayTests__scopeExternal = { .data = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .count = 0U };
+static const CnxStruct ArrayTests__scopeCnx = { .buffer = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .values = {0U, 0U, 0U, 0U} };
 
 uint8_t ArrayTests__testGlobalExternal(void) {
     return globalExternal.data[2U];

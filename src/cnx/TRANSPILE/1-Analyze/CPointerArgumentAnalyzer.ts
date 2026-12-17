@@ -1,3 +1,6 @@
+const NO_ADDRESS_HELP =
+  "C takes its address, and it has none: a list, a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result, a ternary's among them, are values. Copy it into a variable and pass that.";
+
 /**
  * A C function's pointer parameter takes an object of the type it points to:
  * E0895.
@@ -27,6 +30,7 @@
 
 import OperandTyper from "../../utils/OperandTyper";
 import CCallee from "./helpers/CCallee";
+import CFunctionPointerParameter from "./helpers/CFunctionPointerParameter";
 import FunctionReference from "./helpers/FunctionReference";
 import CArgumentWrite from "./helpers/CArgumentWrite";
 import WrittenBinding from "./helpers/WrittenBinding";
@@ -35,17 +39,18 @@ import BindingSite from "../../utils/BindingSite";
 import MutArgument from "./helpers/MutArgument";
 import ArgumentQualifier from "./helpers/ArgumentQualifier";
 import CPointerParameter from "../../utils/CPointerParameter";
+import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import StringValueForm from "../../utils/StringValueForm";
 import CStringArgument from "../../utils/CStringArgument";
 import CallReach from "../../utils/CallReach";
 import BuiltStringArgument from "./helpers/BuiltStringArgument";
 import CLandingType from "./helpers/CLandingType";
+import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import type TValueSite from "../../types/TValueSite";
 import SourceOrder from "../../utils/SourceOrder";
 import type IValuePositions from "../../types/IValuePositions";
 import ScanfFormat from "../../utils/ScanfFormat";
 import ExpressionNodes from "../../utils/ExpressionNodes";
-import CNX_TO_C_TYPE_MAP from "../../utils/constants/TypeMappings";
 import type IOperandType from "../../types/IOperandType";
 import type TStringPart from "../../types/TStringPart";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
@@ -93,8 +98,23 @@ class CPointerArgumentCheck {
         return;
       }
       const parameter = only?.parameters[index];
+      // An object is passed by its address (#1978), E0895 where its type is
+      // not the pointee's. A ternary is not one, though its arms may be: C
+      // gives it no address
+      if (
+        parameter !== undefined &&
+        !MutArgument.isWritable(arg, this.context) &&
+        (this.rejectsNoAddress(arg, parameter, index, callee.name) ||
+          this.rejectsNumber(arg, parameter, index, callee.name))
+      ) {
+        return;
+      }
+      // A pointer to a function type takes a function, not an object
       const pointee =
-        parameter === undefined ? null : CPointerParameter.pointeeOf(parameter);
+        parameter === undefined ||
+        CFunctionPointerParameter.pointsToFunction(parameter, this.context)
+          ? null
+          : CPointerParameter.pointeeOf(parameter);
       if (
         parameter !== undefined &&
         pointee !== null &&
@@ -109,6 +129,132 @@ class CPointerArgumentCheck {
       if (pointee === null) return;
       this.warnsNotMemorySafe(arg, callee, index);
     });
+  }
+
+  /**
+   * E0969 (ADR-024, ADR-046): a number for a pointer parameter -- one C
+   * spells with a `*`, through its typedefs too, an array or a function
+   * pointer. Only an object is passed by its address; any other number
+   * reaches C as the pointer itself, and `0` as its null pointer. The caller
+   * passes only an argument that is no object.
+   */
+  private rejectsNumber(
+    arg: TExpression,
+    parameter: ICCalleeSignature["parameters"][number],
+    index: number,
+    name: string,
+  ): boolean {
+    const pointer = CPointerArgumentCheck.pointerText(parameter, this.context);
+    if (pointer === null) return false;
+    const where = `passed for parameter ${index + 1} of '${name}' (${pointer})`;
+    const declaredAt = BindingSite.ofCName(name, this.context, "function");
+    const found = NumberPointerConversion.landing(arg).flatMap((leaf) => {
+      const number = NumberPointerConversion.numberName(
+        leaf,
+        OperandTyper.typeOf(leaf, this.context),
+        this.context,
+      );
+      return number === null
+        ? []
+        : [
+            NumberPointerConversion.numberAtPointer(
+              leaf,
+              number,
+              where,
+              declaredAt,
+              this.context,
+            ),
+          ];
+    });
+    this.found.push(...found);
+    return found.length > 0;
+  }
+
+  /**
+   * E0970 (#1978): a value for a pointer parameter that takes its address --
+   * one of the type the pointer points to, a struct literal, or a struct for
+   * a `void*` -- that has no address: a call's or an operator's result, a
+   * ternary's among them, a bit, a bitmap's field, a C bit-field, a list.
+   * A handle is already the pointer. The caller passes only an argument that
+   * is no object, so one error names the whole of it.
+   */
+  private rejectsNoAddress(
+    arg: TExpression,
+    parameter: ICCalleeSignature["parameters"][number],
+    index: number,
+    name: string,
+  ): boolean {
+    const pointee = CPointerParameter.pointeeOf(parameter);
+    if (pointee === null) return false;
+    const pointer = `${parameter.isConst ? "const " : ""}${parameter.type.trim()}`;
+    const declaredAt = BindingSite.ofCName(name, this.context, "function");
+    const taken = NumberPointerConversion.landing(arg).some((leaf) =>
+      this.hasNoAddress(leaf, pointee),
+    );
+    if (!taken) return false;
+    this.found.push({
+      code: "E0970",
+      span: arg.span,
+      message: `'${arg.written}' has no address, and parameter ${index + 1} of '${name}' (${pointer}) takes one`,
+      helpText: NO_ADDRESS_HELP,
+      declaredAt,
+    });
+    return true;
+  }
+
+  /**
+   * Whether the pointer parameter takes the address of `leaf`, which is no
+   * object: a list or a struct literal, or a value of the pointee's type
+   */
+  private hasNoAddress(leaf: TExpression, pointee: string): boolean {
+    if (leaf.kind === "structInitializer" || leaf.kind === "arrayInitializer") {
+      return true;
+    }
+    const typed = OperandTyper.typeOf(leaf, this.context);
+    const typeName = typed?.typeName ?? null;
+    // A literal is E0969's, `0` C's null pointer; an array or a string
+    // decays to a pointer, and a handle is one
+    if (
+      typed === null ||
+      typeName === null ||
+      typed.form.kind === "literal" ||
+      typed.dimensions.length > 0 ||
+      NumberPointerConversion.handleOf(typed, this.context) !== null
+    ) {
+      return false;
+    }
+    const cType = CPointerParameter.valueType(typed, typeName);
+    if (this.structIdentity(cType) === this.structIdentity(pointee)) {
+      return true;
+    }
+    return pointee === "void" && this.isStruct(typeName);
+  }
+
+  private isStruct(typeName: string): boolean {
+    return DeclaredTypeFacts.isStruct(
+      this.context.symbols,
+      this.context.symbolTable,
+      typeName,
+    );
+  }
+
+  /**
+   * How a message names a pointer parameter's type as C declares it --
+   * `const char*`, `TaskHandle`, `uint8_t[]`, `function pointer` -- or null
+   * for one that is no pointer. 1.3 keeps a leading `const` apart.
+   */
+  private static pointerText(
+    parameter: ICCalleeSignature["parameters"][number],
+    context: IAnalysisContext,
+  ): string | null {
+    if ("isFunctionPointer" in parameter && parameter.isFunctionPointer) {
+      return "function pointer";
+    }
+    const spelled = `${parameter.isConst ? "const " : ""}${parameter.type.trim()}`;
+    if (parameter.isArray) return `${spelled}[]`;
+    return CPointerParameter.isPointer(parameter.type, context.symbolTable)
+      ? spelled
+      : null;
   }
 
   /** E0896: cnx cannot see how far C reads or writes through the pointer */
@@ -161,7 +307,7 @@ class CPointerArgumentCheck {
       index,
     );
     if (
-      !CArgumentWrite.mayWriteThrough(callee, index, this.context) &&
+      !CArgumentWrite.mayWrite(callee, index, this.context) &&
       !(
         shaped !== undefined &&
         shaped.isArray !== true &&
@@ -314,30 +460,49 @@ class CPointerArgumentCheck {
       };
     }
     return {
-      message: `'${arg.written}' is read-only, and parameter ${index + 1} of '${name}' is ${parameter.isArray ? "an array" : "a reference"} '${name}' may write through`,
+      message: `'${arg.written}' is read-only, and parameter ${index + 1} of '${name}' is ${CPointerArgumentCheck.kindOf(parameter)} '${name}' may write through`,
       helpText: `Declare '${arg.written}' \`mut\`, or declare the C parameter const.`,
     };
   }
 
-  /** ADR-046: a C string, whose characters are C's and cnx never writes */
-  private isCString(value: TExpression): boolean {
-    return OperandTyper.typeOf(value, this.context)?.typeName === "cstring";
+  /** What E0900 calls a parameter with no one pointee: C++ has references */
+  private static kindOf(
+    parameter: ICCalleeSignature["parameters"][number],
+  ): string {
+    if (parameter.isArray) return "an array";
+    return "isReference" in parameter && parameter.isReference === true
+      ? "a reference"
+      : "a pointer";
+  }
+
+  /**
+   * ADR-046: a C string, whose characters are C's and cnx never writes, by
+   * its C type (`CPointerParameter.valueType`, `const char*`); null for any
+   * other value
+   */
+  private cStringType(value: TExpression): string | null {
+    const typed = OperandTyper.typeOf(value, this.context);
+    return typed?.typeName === "cstring"
+      ? CPointerParameter.valueType(typed, typed.typeName)
+      : null;
   }
 
   /**
    * E0900 (#2348 review), the one decision: a C string landing where C may
    * write its characters -- a place whose C type is a `char*` that is not
-   * const (`CLandingType`), or an argument a C callee may write through
-   * (`CArgumentWrite`: `void*`, `...`, every overload). `mut` reassigns a
-   * `cstring`, and never writes its characters (ADR-046).
+   * const (`CLandingType`), or an argument a C callee may write the
+   * characters of (`CArgumentWrite.mayWritePointee`: `void*`, `...`, every
+   * overload, `char **`). `mut` reassigns a `cstring`, and never writes its
+   * characters (ADR-046), so its address to a `const char **` is no landing.
    */
   public checkCStringLandings(positions: IValuePositions): void {
     for (const [value, site] of positions.sites) {
       // A ternary's arms are sites of their own: judging it too reports one write three times
+      const cType = this.cStringType(value);
       if (
         !CLandingType.isLanding(site.site) ||
         value.kind === "ternary" ||
-        !this.isCString(value)
+        cType === null
       ) {
         continue;
       }
@@ -349,9 +514,10 @@ class CPointerArgumentCheck {
       if (
         !writable &&
         (argument === null ||
-          !CArgumentWrite.mayWriteThrough(
+          !CArgumentWrite.mayWritePointee(
             argument.callee,
             argument.index,
+            cType,
             this.context,
           ))
       ) {
@@ -393,7 +559,12 @@ class CPointerArgumentCheck {
     }
   }
 
-  /** The C type of what an argument hands over */
+  /**
+   * The C type of what an argument hands over: a cnx value's, a header
+   * object's (#1978), or a struct a header's call returns. Null for a value
+   * cnx gives no C type, such as the pointer a header's call returns: C
+   * passes it as it is.
+   */
   private objectTypeOf(arg: TExpression): string | null {
     return CPointerArgumentAnalyzer.cTypeOf(
       OperandTyper.typeOf(arg, this.context),
@@ -470,9 +641,7 @@ class CPointerArgumentCheck {
     index: number,
     pointee: string,
   ): boolean {
-    const argType = CPointerArgumentAnalyzer.cTypeOf(
-      OperandTyper.typeOf(arg, this.context),
-    );
+    const argType = this.objectTypeOf(arg);
     if (
       argType === null ||
       this.structIdentity(argType) === this.structIdentity(pointee) ||
@@ -528,7 +697,8 @@ class CPointerArgumentAnalyzer {
 
   /** A declared value's C type -- an array's is its element's -- or null */
   static cTypeOf(typed: IOperandType | null): string | null {
-    if (typed?.form.kind !== "declared" || typed.typeName === null) {
+    const form = typed?.form.kind;
+    if ((form !== "declared" && form !== "foreign") || !typed?.typeName) {
       return null;
     }
     // A sized string, or main's unsized `string args[]` element, is char's
@@ -537,7 +707,7 @@ class CPointerArgumentAnalyzer {
     }
     // ADR-046: a C string is the pointer to char itself (#2348)
     if (typed.typeName === "cstring") return "char";
-    return CNX_TO_C_TYPE_MAP[typed.typeName] ?? typed.typeName;
+    return CPointerParameter.valueType(typed, typed.typeName);
   }
 }
 

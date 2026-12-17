@@ -4,8 +4,8 @@ import CPointerParameter from "../../../utils/CPointerParameter";
 import ScanfFormat from "../../../utils/ScanfFormat";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import CCallee from "./CCallee";
+import CFunctionPointerParameter from "./CFunctionPointerParameter";
 import type ICCallee from "../types/ICCallee";
-import type ICCalleeSignature from "../types/ICCalleeSignature";
 
 /**
  * Whether a C callee may write what one argument hands it (ADR-071 Decision
@@ -19,58 +19,78 @@ import type ICCalleeSignature from "../types/ICCalleeSignature";
  */
 class CArgumentWrite {
   /**
-   * Whether the callee may write the argument itself: a new pointer stored
-   * through a pointer to it counts (`CPointerParameter.writesArgument`).
-   * E0899's write tracking and E0900's read-only check read this one answer.
+   * Whether the callee may write the argument: what it points to, or, for a
+   * pointer to a pointer, the pointer itself (`CPointerParameter.writesThrough`).
+   * E0899's write tracking and E0900's check read this one answer.
    */
   static mayWrite(
     callee: ICCallee,
     index: number,
     context: IAnalysisContext,
   ): boolean {
-    return CArgumentWrite.everyReachedWrites(
-      callee,
-      index,
-      context,
-      CPointerParameter.writesArgument,
+    const reached = CArgumentWrite.reachedAsWritten(callee, index);
+    return (
+      reached.length > 0 &&
+      reached.every((signature) =>
+        CArgumentWrite.signatureWrites(signature, callee, index, context),
+      )
     );
   }
 
   /**
-   * Whether the callee may write what the argument points to: a C string's
-   * characters (ADR-046), which a `const char**` it stores a new string
-   * through does not write (`CPointerParameter.writesThrough`)
+   * Whether a C callee may write what a pointer argument of C type `cType`
+   * points to: a C string's characters (ADR-046). A parameter that takes the
+   * pointer by its address (`CPointerParameter.takesAddressOf`), `const char
+   * **` for a `const char*`, writes the pointer, which is what `mut` allows,
+   * and what it points to only where its first level is not const: `char **`.
+   * Any other parameter writes it as `mayWrite` says.
    */
-  static mayWriteThrough(
+  static mayWritePointee(
     callee: ICCallee,
     index: number,
+    cType: string,
     context: IAnalysisContext,
   ): boolean {
-    return CArgumentWrite.everyReachedWrites(
-      callee,
-      index,
-      context,
-      CPointerParameter.writesThrough,
-    );
-  }
-
-  private static everyReachedWrites(
-    callee: ICCallee,
-    index: number,
-    context: IAnalysisContext,
-    writes: (parameter: ICCalleeSignature["parameters"][number]) => boolean,
-  ): boolean {
+    const symbols = context.symbolTable;
     const reached = CArgumentWrite.reachedAsWritten(callee, index);
     return (
       reached.length > 0 &&
       reached.every((signature) => {
         const parameter = signature.parameters[index];
-        if (parameter !== undefined) return writes(parameter);
-        return (
-          signature.isVariadic &&
-          CArgumentWrite.variadicWrites(callee, index, context)
-        );
+        const byAddress =
+          parameter !== undefined &&
+          CPointerParameter.takesAddressOf(
+            parameter.type,
+            cType,
+            CPointerParameter.valueDepth(cType, 1, symbols),
+            symbols,
+          );
+        return byAddress
+          ? !CPointerParameter.pointsToConst(parameter)
+          : CArgumentWrite.signatureWrites(signature, callee, index, context);
       })
+    );
+  }
+
+  /** Whether one reached signature may write argument `index` */
+  private static signatureWrites(
+    signature: ReturnType<typeof CCallee.reachable>[number],
+    callee: ICCallee,
+    index: number,
+    context: IAnalysisContext,
+  ): boolean {
+    const parameter = signature.parameters[index];
+    if (parameter !== undefined) {
+      // C stores nothing through a pointer to a function it was handed
+      return (
+        CPointerParameter.writesThrough(parameter) &&
+        (("isReference" in parameter && parameter.isReference === true) ||
+          !CFunctionPointerParameter.pointsToFunction(parameter, context))
+      );
+    }
+    return (
+      signature.isVariadic &&
+      CArgumentWrite.variadicWrites(callee, index, context)
     );
   }
 

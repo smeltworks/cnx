@@ -56,7 +56,7 @@ describe("CacheManager", () => {
 
   /** An empty struct state, derived rather than hand-written. */
   function emptyStructState(): ReturnType<SymbolTable["serializeStructState"]> {
-    return new SymbolTable().serializeStructState();
+    return new SymbolTable().serializeStructState("/empty.h");
   }
 
   /**
@@ -1028,6 +1028,7 @@ describe("CacheManager", () => {
         {
           ...base,
           kind: "class",
+          hasAggregateShape: false,
           name: "MyClass",
           unqualifiedName: "MyClass",
           parent: "Outer",

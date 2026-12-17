@@ -367,7 +367,7 @@ struct SensorReading {
     u8 status;
 }
 
-SensorReading reading;
+mut SensorReading reading;
 u32 bits <- reading.bit_length;        // 88 (32 + 32 + 16 + 8)
 u32 bytes <- reading.byte_length;      // 11 (sum of field sizes, no padding)
 u32 fields <- reading.element_count;   // 4 (number of fields)
@@ -386,8 +386,9 @@ follows the same rule -- its fields' sizes summed, no padding -- so
 cnx has no pointers, so a header's pointer field, and a struct that holds
 one, has no length: E0867. Nor has a header struct whose members do not each
 hold their own bytes, since cnx could only sum them wrongly: a union, a
-struct with a bit-field or an unnamed member, a C++ class with a base or a
-virtual member, and a header enum, whose width the C compiler picks. A C++
+struct with a bit-field, an unnamed member or a member written through a
+macro, a C++ class with a base or a virtual member, and a header enum, whose
+width the C compiler picks. A C++
 class's static members and methods are values, not storage, and are not
 counted. A header bit-field is its declared width, as a cnx bitmap field
 is (#1975 review, owner ruling): in
@@ -624,7 +625,7 @@ error: `.length` is not a built-in property. Use explicit properties instead.
   signed integer: cast to unsigned first, as C++'s `std::bit_width` requires.
 - Where a value's length cannot differ from its type's (a struct, an array, a
   float, a `bool`), `.value_*` gives the same as `.type_*`, so every name works
-  on every subject: `Cfg c; c.value_byte_length` is 5.
+  on every subject: `mut Cfg c; c.value_byte_length` is 5.
 - An integer's `.value_char_count` is the characters it prints as in decimal,
   at runtime: `5` is 1, `255` is 3, and `-5` is 2.
 - `.value_*` on a type name is a compile error whose help names `.type_*`: a

@@ -1,4 +1,4 @@
-u32[4] data;
+u32[4] data <- [0*];
 
 u32 sum() {
     mut u32 total <- 0;
@@ -16,4 +16,5 @@ i32 twice(i32 i) {
 // name in the file, so the u32 loop index `i` above was rejected as the i32
 // parameter of `twice`: `6:23 error[E0850] ... got 'i32'` at f8651d55d. A
 // name's type is the declaration it binds where it is used (#1668). The
-// program is kept byte-for-byte on lines 1-13 so the position is the card's.
+// program is kept byte-for-byte on lines 2-13, and line 1 only gains an
+// initializer at its end, so the position is the card's.

@@ -4,4 +4,4 @@ bitmap8 SharedNibbles {
     HI[4]
 }
 
-mut SharedNibbles shared;
+mut SharedNibbles shared <- 0;

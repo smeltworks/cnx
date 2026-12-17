@@ -279,7 +279,7 @@ describe("trackVariableTypeWithName helpers", () => {
         enum EIndex { FIRST, SECOND, COUNT }
 
         scope Test {
-          i32 values[global.EIndex.COUNT];
+          i32 values[global.EIndex.COUNT] <- [0*];
 
           public i32 get(u8 idx) {
             return this.values[idx];

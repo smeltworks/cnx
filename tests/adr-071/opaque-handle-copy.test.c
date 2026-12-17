@@ -8,12 +8,12 @@
 // test-execution
 // test-adr: 071
 // The control: `mut` sources copied through a ternary and an array literal
-// compile, with no E0899, since the copy may write their object.
+// compile, with no E0899, since the copy may write their object. The handle
+// comes from the C API, which defines it (ADR-015).
 #include "opaque-dev-write.h"
 
 #include <stdint.h>
 #include <stdbool.h>
-#include <stddef.h>
 
 uint8_t pickOne(Dev* a, Dev* b, const bool first) {
     Dev* x = (first == true) ? a : b;
@@ -26,8 +26,7 @@ uint8_t viaArray(Dev* d) {
 }
 
 int main(void) {
-    /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-    Dev* none = NULL;
+    Dev* none = dev_open();
     const uint8_t one = pickOne(none, none, true);
     const uint8_t two = viaArray(none);
     if (one != 1) {

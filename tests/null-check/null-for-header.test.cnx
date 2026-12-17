@@ -1,10 +1,10 @@
 // test-no-warnings
-// Tests: a `for` header's pointer declaration plans no null (#1610 review 7)
-// The header is written without ADR-015's zero (#2334 decides whether it gets
-// one), so this file writes no NULL and must not include <stddef.h> for one.
+// Tests: a `for` header's pointer declaration is planned the NULL it writes
+// (#1610 review 7): ADR-015's zero, as every declaration has (#2334), so the
+// file includes <stddef.h> for a NULL that is written.
 #include "user-pointer-typedefs.h"
 
-mut u8 witness;
+mut u8 witness <- 0;
 mut bool matched;
 
 u32 main() {

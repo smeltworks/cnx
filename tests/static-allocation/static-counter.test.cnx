@@ -1,11 +1,11 @@
 // test-execution
 // ADR-003: Static counter allocation
 // Tests: global counters with known sizes are valid
-mut u32 eventCount;
+mut u32 eventCount <- 0;
 
-mut u16 errorCount;
+mut u16 errorCount <- 0;
 
-mut u8 retryCount;
+mut u8 retryCount <- 0;
 
 void recordEvent() {
     eventCount +<- 1;

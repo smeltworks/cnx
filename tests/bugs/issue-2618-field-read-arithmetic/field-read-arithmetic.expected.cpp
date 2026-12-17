@@ -55,9 +55,9 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a - (uint8_t)b);
 }
 
-Nibbles narrow = {};
+Nibbles narrow = 0;
 
-WideNibbles wide = {};
+WideNibbles wide = 0;
 
 Twelve twelve = {};
 

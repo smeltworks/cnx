@@ -2,6 +2,8 @@ import { basename, dirname, join, resolve } from "node:path";
 
 import Installation from "./Installation";
 import type ITargetCatalogFile from "./types/ITargetCatalogFile";
+import DatabaseCompilers from "./DatabaseCompilers";
+import DatabaseEntryError from "../../utils/DatabaseEntryError";
 import CompilerIdentity from "./CompilerIdentity";
 import CppEntryPointScanner from "./CppEntryPointScanner";
 import DependencyGraph from "./DependencyGraph";
@@ -36,8 +38,14 @@ import invariant from "../../utils/invariant";
 import IncludeDirectiveText from "../../utils/IncludeDirectiveText";
 import OutputExtensions from "../../utils/OutputExtensions";
 import type IOutputPaths from "./types/IOutputPaths";
+import type IByOutputMode from "./types/IByOutputMode";
 import ReadOnceFileSystem from "./ReadOnceFileSystem";
 import RunAnchor from "./RunAnchor";
+import type ICompileCommand from "./types/ICompileCommand";
+import type ICompileSource from "./types/ICompileSource";
+import type IJudgedDatabase from "./types/IJudgedDatabase";
+import ToolchainFolderLayouts from "../../utils/ToolchainFolderLayouts";
+import CnxMarkerDetector from "./CnxMarkerDetector";
 import type IFileIncludes from "./types/IFileIncludes";
 import type ISourceGraph from "./types/ISourceGraph";
 import CnxSourcePath from "../../utils/CnxSourcePath";
@@ -61,7 +69,12 @@ type TDiscoverySettings = Pick<
 /** The graph before it is frozen, without the facts gathered beside it. */
 type TDiscoveredFiles = Omit<
   ISourceGraph,
-  "includes" | "anchor" | "run" | "targetCatalog" | "headerUnit"
+  | "includes"
+  | "anchor"
+  | "run"
+  | "targetCatalog"
+  | "headerUnit"
+  | "compileSources"
 > & {
   /** #1844: per header, the headers the walk found it includes */
   readonly headerEdges: ReadonlyMap<string, readonly string[]>;
@@ -122,6 +135,17 @@ class Discover {
    * header, whose extension follows the mode 1.2 settles.
    */
   private readonly resolvedIncludes = new Map<string, IResolvedFileIncludes>();
+
+  /** ADR-010, E0975: the first entry whose file cannot be read, or null */
+  private unreadable: ITranspileError | null = null;
+
+  /** ADR-010: the compilers the run names, judged before any is run */
+  private judged: IJudgedDatabase = {
+    compiler: null,
+    compilerPath: null,
+    entries: [],
+    refusal: null,
+  };
 
   private constructor(
     private readonly anchor: IRunAnchor,
@@ -201,15 +225,37 @@ class Discover {
       new ReadOnceFileSystem(fs),
       warnings,
     );
+    // ADR-010: a compile database that cannot be used (E0973), or one with
+    // an entry cnx will not run (E0974), stops the run before any compiler
+    // is run
+    if (anchor.databaseError === null) {
+      discovery.judged = DatabaseCompilers.judge(
+        anchor.compileCommands,
+        {
+          cross: CrossCompilerVariable.compiler(process.env),
+          database: anchor.compiler,
+        },
+        anchor.compileDatabase,
+        {
+          environment: process.env,
+          fs: discovery.fs,
+          search: ToolchainFolderLayouts.current(),
+          runDirectory: process.cwd(),
+        },
+      );
+    }
+    const refusal = anchor.databaseError ?? discovery.judged.refusal;
+    if (refusal !== null) discovery.errors.push(refusal);
     const files =
       input.kind === "source" && root !== null
         ? discovery._fromSource(root, input.includeDirs ?? [])
         : discovery._fromFiles();
-    return {
-      graph: discovery._freeze(files, discovery._translationUnit(files)),
-      anchor,
-      errors: discovery.errors,
-    };
+    const graph = discovery._freeze(files, discovery._translationUnit(files));
+    // ADR-010: an entry whose file cannot be read stops the run (E0975)
+    if (refusal === null && discovery.unreadable !== null) {
+      discovery.errors.push(discovery.unreadable);
+    }
+    return { graph, anchor, errors: discovery.errors };
   }
 
   /**
@@ -483,7 +529,9 @@ class Discover {
         platformio: this.anchor.projectRoot
           ? PlatformIOIni.read(this.anchor.projectRoot, this.fs, process.env)
           : null,
-        configuredCompiler: crossCompiler ?? this.anchor.compiler,
+        compileDatabase: this.anchor.compileDatabase,
+        configuredCompiler: this.judged.compiler,
+        configuredCompilerPath: this.judged.compilerPath,
         charFlag:
           crossCompiler === null ||
           (this.anchor.compiler !== null &&
@@ -500,6 +548,7 @@ class Discover {
       outputs,
       writtenHeaders: files.writtenHeaders,
       targetCatalog: this._targetCatalog(),
+      compileSources: this._compileSources(outputs),
       run: {
         debugMode: this.settings.debugMode,
         parseOnly: this.settings.parseOnly ?? false,
@@ -514,6 +563,84 @@ class Discover {
         },
       },
     });
+  }
+
+  /**
+   * ADR-015: each file the compile database builds, with its text, but each
+   * that is this program's output, in either
+   * language: one this run generates, whose text the run replaces, and one
+   * whose banner says cnx generated it from a source of this run, wherever
+   * it is -- a copy, a link, an old output directory. Its functions are
+   * this program's, an older text of them, and not another's. A file cnx
+   * generated for another program is compiled as it is, so it is one. Each
+   * carries the compiler it is read with and its arguments, as the entry
+   * was judged (ADR-010). A file that cannot be read is none: the first, in
+   * the database's order, is E0975, which stops the run.
+   */
+  private _compileSources(
+    outputs: IByOutputMode<ReadonlyMap<string, IOutputPaths>>,
+  ): ICompileSource[] {
+    const generated = new Set(
+      [...outputs.c.values(), ...outputs.cpp.values()].map((paths) =>
+        resolve(paths.source),
+      ),
+    );
+    // The banner records the source by its name alone
+    const programSources = new Set(
+      [...outputs.c.keys(), ...outputs.cpp.keys()].map((path) =>
+        basename(path),
+      ),
+    );
+    const isProgramOutput = (text: string): boolean => {
+      const marker = CnxMarkerDetector.findMarker(text);
+      return marker !== null && programSources.has(marker.sourcePath);
+    };
+    const reads = this.anchor.compileCommands
+      .map((command, index) => ({ command, run: this.judged.entries[index] }))
+      .filter((judged) => !generated.has(resolve(judged.command.file)))
+      .map((judged) => ({
+        ...judged,
+        text: this._textOf(judged.command.file),
+      }));
+    const missing = reads.find((read) => read.text === null);
+    if (missing !== undefined) {
+      this.unreadable = this._unreadableFile(missing.command);
+    }
+    return reads
+      .flatMap((read) =>
+        read.text === null || isProgramOutput(read.text)
+          ? []
+          : [{ ...read, text: read.text }],
+      )
+      .map((read) => ({
+        ...read.command,
+        text: read.text,
+        driver: read.run.driver,
+        args: read.run.args,
+      }));
+  }
+
+  /** E0975 at `command`, whose file cannot be read */
+  private _unreadableFile(command: ICompileCommand): ITranspileError {
+    const database = this.anchor.compileDatabase;
+    const shown = DatabaseEntryError.fileOf(database, command.file);
+    return DatabaseEntryError.of(
+      "E0975",
+      database,
+      command,
+      this.fs.exists(command.file)
+        ? `its file '${shown}' cannot be read`
+        : `its file '${shown}' is not there`,
+      DatabaseEntryError.UNREADABLE_HELP,
+    );
+  }
+
+  private _textOf(path: string): string | null {
+    try {
+      return this.fs.readFile(path);
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -811,7 +938,7 @@ class Discover {
       includesByPath.set(
         cnxPath,
         Discover._processCnxIncludes(
-          resolver.resolveCnx(read.content, cnxFile.path),
+          resolver.resolveCnx(read.content),
           cnxPath,
           depGraph,
           cnxFiles,
@@ -855,12 +982,11 @@ class Discover {
         discovered.quotedIncludeDirectory,
         written,
         discovered.cnxDecisions,
-      ).resolve(discovered.content, cnxFile.path);
+      ).resolve(discovered.content);
       this.resolvedIncludes.set(cnxFile.path, {
         resolved,
         quotedIncludeDirectory: discovered.quotedIncludeDirectory,
       });
-      this.warnings.push(...resolved.warnings);
       sourcesByPath.set(cnxPath, discovered.content);
       for (const searchPath of discovered.searchPaths) {
         includeSearchPaths.add(searchPath);

@@ -1,0 +1,26 @@
+// test-error
+// test-adr: 014
+// ADR-030: a variable of a type whose struct no header defines is a handle,
+// a pointer to it, so a struct initializer has no field of it to name. Each
+// position that types a value as one is E0358: a declaration, an assignment,
+// an element of an array and a return. C rejected each of these as an
+// incomplete type before. An argument to a C function's pointer parameter is
+// E0970's: an initializer has no address.
+// NEGATIVE CONTROLS: a struct the header defines, and one declared ahead and
+// defined after, each take an initializer.
+#include "opaque-device.h"
+
+Device makeDevice() {
+    return { value: 1 };
+}
+
+u32 main() {
+    mut Device device <- device_open();
+    device <- { value: 1 };
+    Device other <- { value: 2 };
+    Device[2] devices <- [{ value: 3 }, { value: 4 }];
+
+    Point point <- { x: 1, y: 2 };
+    Reading reading <- { value: 3 };
+    return 0;
+}

@@ -1,0 +1,2 @@
+19:4 error[E0381]: use of uninitialized variable 'dough'
+       help: 'knead' is checked as if nothing ran before it: 'kneadEntry' in core/dough.cpp, which calls it, has more ways through it than cnx follows

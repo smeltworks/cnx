@@ -8,19 +8,16 @@
 // the build for this mistake: discovery warns about the same file and returns,
 // so the run would exit 0 without it.
 //
-// Three negative controls, each closing a different way to get this wrong:
+// Two negative controls, each closing a different way to get this wrong:
 //   - a system header, which is not quoted and not cnx;
 //   - a cnx file that DOES exist beside this one, so a rule firing on
-//     `.cnx` rather than on absence would flag it;
-//   - a quoted HEADER that is missing, which is not this rule's business --
-//     discovery warns about it and the build continues. Without this line the
-//     extension test below is unobservable: mutating it away reddened nothing,
-//     because every other quoted include in the corpus names a file that is
-//     actually there.
+//     `.cnx` rather than on absence would flag it.
+// A missing quoted HEADER is not this rule's business either; it is E0972,
+// which the target's compiler decides before this rule runs, so the
+// analyzer's own unit test holds that case.
 
 #include <stdint.h>
 #include "cnx-alt-helper.cnx"
-#include "no-such-header.h"
 #include "no-such-file.cnx"
 
 void test() {}

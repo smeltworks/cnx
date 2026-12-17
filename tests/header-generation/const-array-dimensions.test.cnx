@@ -13,7 +13,7 @@ struct TReading {
 mut bool[DEVICE_COUNT] enabled <- [false, false, false, false];
 
 // Multi-dimensional with constants - should generate: extern TReading readings[4][4];
-TReading[DEVICE_COUNT][4] readings;
+TReading[DEVICE_COUNT][4] readings <- [[{ value: 0, valid: false }*]*];
 
 // Mixed: constant first, literal second - should generate: extern i32 mixed[4][8];
 i32[DEVICE_COUNT][8] mixed;

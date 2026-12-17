@@ -12,9 +12,9 @@
 // operand typer says and 2.1 already accepts. The assignment classifier asked
 // the ROOT's type instead, saw an array with a two-index subscript, and
 // called it a slice, so a valid program failed with an internal error at 1:0.
-uint8_t row[4] = {0};
+uint8_t row[4] = {0U, 0U, 0U, 0U};
 
-uint8_t matrix[3][3] = {0};
+uint8_t matrix[3][3] = {{0U, 0U, 0U}, {0U, 0U, 0U}, {0U, 0U, 0U}};
 
 int main(void) {
     row[2] = 0xF0U;

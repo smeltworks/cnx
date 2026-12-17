@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/dough.cpp calls knead() first with nothing before it, then nests
+// knead() calls thirteen deep with a fold() call among each one's arguments.
+// The ways through so many unordered arguments are more than cnx follows, so
+// it checks each of the program's functions the body calls as if nothing ran
+// before it, and says so, though the first call already runs with nothing
+// before it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 dough;
+
+u32 fold() {
+    dough <- 1;
+    return 1;
+}
+
+void knead(u32 first, u32 second) {
+    dough +<- first; // ERROR E0381
+}

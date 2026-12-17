@@ -5,6 +5,8 @@ import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import type THeaderTypeReader from "../types/THeaderTypeReader";
 import type TType from "../types/TType";
 import TTypeUtils from "./TTypeUtils";
+import CppConstructorHelper from "./CppConstructorHelper";
+import type IResolvedSymbols from "../types/IResolvedSymbols";
 
 /**
  * #2531: the one place a value's header type is read. A value a cnx
@@ -98,6 +100,39 @@ class HeaderReading {
     member: string,
   ): IHeaderFieldReading | undefined {
     return reading?.fields?.find((field) => field.name === member);
+  }
+
+  /**
+   * Whether the reading names a union, C's or C++'s, whose members share one
+   * storage: a value gives one of them, and a write of one is a write of all
+   * of it
+   */
+  static isUnion(reading: IHeaderTypeReading | null | undefined): boolean {
+    return reading?.isUnion === true;
+  }
+
+  /**
+   * ADR-015: whether a header struct is defined by its fields, so cnx can
+   * tell which of them a program has written: a C struct whose fields are
+   * every member it holds, or a C++ aggregate. Not a union, which is one
+   * part; not a struct with a member cnx cannot name, whose fields cnx
+   * cannot tell are all of it; and not a C++ class its construction defines.
+   */
+  static isDefinedByFields(
+    reading: IHeaderTypeReading | null | undefined,
+    typeName: string,
+    symbolTable: Pick<
+      IResolvedSymbols,
+      "getOverloads" | "getCppSymbol" | "getCppMembers"
+    >,
+  ): boolean {
+    const fields = reading?.fields ?? null;
+    if (fields === null || fields.length === 0) return false;
+    if (HeaderReading.isUnion(reading)) return false;
+    return (
+      reading?.membersListed === true ||
+      CppConstructorHelper.isAggregate(typeName, symbolTable)
+    );
   }
 
   /**

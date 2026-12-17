@@ -1,0 +1,7 @@
+// One hop on the way to shared-state.cnx, for the transitive fixture
+#include "shared-state.cnx"
+
+u32 forwardedLevel() {
+    sharedReset();
+    return sharedLevel;
+}

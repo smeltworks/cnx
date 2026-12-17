@@ -12,7 +12,7 @@
 // Tests: Edge cases at type boundaries, max indices, etc.
 /* Scope: BoundaryTest */
 
-BoundaryTest__Data items[16] = {0};
+BoundaryTest__Data items[16] = {{ .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }};
 
 // Max reasonable array size for testing
 int main(void) {

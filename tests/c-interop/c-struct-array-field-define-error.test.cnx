@@ -1,0 +1,63 @@
+// test-error
+// test-adr: 015
+// A C struct's array field is a part of its own, element by element, like a
+// cnx struct's (ADR-015), and so is each field of a C struct nested in one.
+// A struct is read whole, so any read of one with an element or a nested
+// field left unwritten is E0381, a read of an element it did write included.
+// Each struct written whole -- by a fill, by a loop over every element, field
+// by field -- is a control beside it that stays silent.
+#include "c-interop/structs.h"
+
+u8 lengthOf(DataBuffer buffer) {
+    return buffer.data[0];
+}
+
+u32 countOf(ValueArray values) {
+    return values.values[7];
+}
+
+u32 widthOf(Rectangle shape) {
+    return shape.width;
+}
+
+u32 main() {
+    mut DataBuffer partial;
+    partial.len <- 1;
+    partial.data[0] <- 9;
+    u8 written <- partial.data[0];
+    u8 unwritten <- partial.data[5];
+    u8 copied <- lengthOf(partial);
+
+    mut DataBuffer whole;
+    whole.len <- 1;
+    whole.data <- [0*];
+    u8 wholeCopied <- lengthOf(whole);
+
+    mut ValueArray looped;
+    looped.count <- 8;
+    for (mut u32 i <- 0; i < 8; i +<- 1) {
+        looped.values[i] <- i;
+    }
+    u32 loopCopied <- countOf(looped);
+
+    mut ValueArray short;
+    short.count <- 7;
+    for (mut u32 j <- 0; j < 7; j +<- 1) {
+        short.values[j] <- j;
+    }
+    u32 shortCopied <- countOf(short);
+
+    mut Rectangle placed;
+    placed.origin.x <- 1;
+    placed.origin.y <- 2;
+    placed.width <- 3;
+    placed.height <- 4;
+    u32 placedCopied <- widthOf(placed);
+
+    mut Rectangle unplaced;
+    unplaced.origin.x <- 1;
+    unplaced.width <- 3;
+    unplaced.height <- 4;
+    u32 unplacedCopied <- widthOf(unplaced);
+    return written + unwritten + copied + wholeCopied + loopCopied + shortCopied + placedCopied + unplacedCopied;
+}

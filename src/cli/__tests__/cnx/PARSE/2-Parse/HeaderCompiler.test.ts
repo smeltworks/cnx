@@ -101,7 +101,10 @@ function compilerDefining(macros: Record<string, string>): IHeaderPreprocessor {
   return {
     isAvailable: () => true,
     compilerPath: () => "/usr/bin/gcc",
+    compilersFound: () => [],
     preprocess: () => Promise.reject(new Error("not used")),
+    missingIncludes: () => Promise.reject(new Error("not used")),
+    readUnit: () => Promise.reject(new Error("not used")),
     preprocessString: () =>
       Promise.resolve({
         content: dump,
@@ -285,5 +288,16 @@ describe("HeaderCompiler.identity (#1250)", () => {
       HeaderCompiler.identity({ driver: "gcc", flags: ["-m32"] }, reading),
     ).not.toBe(HeaderCompiler.identity(gcc, reading));
     expect(HeaderCompiler.identity(null, reading)).toBe("unpreprocessed");
+  });
+
+  it("stays one digest long however many search paths the reading names", () => {
+    const paths = Array.from({ length: 400 }, (_, i) => `/sdk/include/${i}`);
+    const wide = {
+      ...reading,
+      includeSearchPaths: paths,
+      headerSearchPaths: new Map(paths.map((path) => [`${path}/h.h`, paths])),
+    };
+    expect(HeaderCompiler.identity(gcc, wide)).toMatch(/^[0-9a-f]{64}$/);
+    expect(HeaderCompiler.identity(gcc, reading)).toMatch(/^[0-9a-f]{64}$/);
   });
 });

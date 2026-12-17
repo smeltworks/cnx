@@ -150,23 +150,23 @@ npm link
 
 ```bash
 # Transpile to C (output alongside input file)
-cnx examples/teensy4/blink.cnx
+cnx examples/nucleo-f446re/blink.cnx
 
 # Explicit output path
-cnx examples/teensy4/blink.cnx -o blink.c
+cnx examples/nucleo-f446re/blink.cnx -o blink.c
 
 # Parse only (syntax check)
-cnx examples/teensy4/blink.cnx --parse
+cnx examples/nucleo-f446re/blink.cnx --parse
 
 # Output as C++ (.cpp)
-cnx examples/teensy4/blink.cnx --cpp
+cnx examples/nucleo-f446re/blink.cnx --cpp
 
 # Target platform (ADR-049). Every program names exactly one target: a
 # `#pragma target` in the source, this option, "target" in cnx.config.json,
 # or a PlatformIO environment's board. `cnx --help` lists the known targets.
 # Upgrading: a program that names none is now error E0515, so an existing
 # project adds one of these -- "target" in cnx.config.json covers every file.
-cnx examples/teensy4/blink.cnx --target teensy41
+cnx examples/nucleo-f446re/blink.cnx --target stm32f4
 
 # Separate output directories for code and headers
 cnx src/main.cnx -o build/src --header-out build/include
@@ -187,6 +187,12 @@ the entry file up, that holds a config, `platformio.ini`, `.git` or
 above it is never read, so a `~/.cnxrc` does not reach a project with a `.git` of
 its own. The options are listed by `--help` and described in
 [PlatformIO integration](docs/platformio-integration.md#project-configuration-cnxconfigjson).
+
+cnx reads the build's `compile_commands.json` at the project root. A build that
+writes it elsewhere, as CMake and ESP-IDF do in `build/`, names it in the config
+as a path from the project root: `"compileCommands": "build/compile_commands.json"`.
+A database cnx cannot read whole, or one the config names that is not there,
+stops the run (E0973, ADR-010).
 
 ## Incremental Adoption
 

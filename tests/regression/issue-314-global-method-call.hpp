@@ -34,7 +34,7 @@ namespace DeclaredNS {
 
 class Serial {
 public:
-    static void begin(int baud);
+    static void begin(unsigned long baud);
     static void println(const char* msg);
 };
 

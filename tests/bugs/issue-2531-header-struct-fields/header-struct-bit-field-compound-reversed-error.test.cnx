@@ -24,3 +24,10 @@ void writeEach() {
     // NEGATIVE CONTROL -- packs.cnx's mode is no bit-field
     sharedPack.mode +<- 1;
 }
+
+// writeEach reads both fields, so they are defined first (ADR-015)
+void main() {
+    sharedPack.kind <- 1;
+    sharedPack.mode <- 1;
+    writeEach();
+}

@@ -3,6 +3,7 @@ import CArgumentAddress from "../../../../../2-Plan/CArgumentAddress";
 import type ICArgumentFacts from "../../../../../2-Plan/types/ICArgumentFacts";
 import type ICallArgumentFacts from "../../../../../2-Plan/types/ICallArgumentFacts";
 import ForeignTypeFacts from "../../../../../../utils/ForeignTypeFacts";
+import CNX_TO_C_TYPE_MAP from "../../../../../../utils/constants/TypeMappings";
 import type TParameterInfo from "../../../../../../types/TParameterInfo";
 import TestSymbolTable from "../../../../../__tests__/TestSymbolTable";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -78,6 +79,7 @@ function planArguments(
             ? CArgumentAddress.formOf(
                 cArgumentFacts(orchestrator, expression, passing.param),
                 orchestrator,
+                null,
               )
             : null,
         enumCast:
@@ -120,15 +122,17 @@ function cArgumentFacts(
     promotedHandle:
       orchestrator.getParameter(expression)?.forcePointerSemantics ?? false,
     argType,
-    argPointer:
-      argType === null
-        ? null
-        : (symbolTable?.pointerTypedefOf(argType) ?? null),
+    // `CPointerParameter.valueType`: no stub here spells a header's `size_t`
+    argCType: argType === null ? null : (CNX_TO_C_TYPE_MAP[argType] ?? argType),
     declared,
-    isArray: orchestrator.isArrayExpression(expression),
+    // `OperandTyper.decaysToPointer`: a declared array decays by itself
+    isArray:
+      orchestrator.isArrayExpression(expression) || declared?.isArray === true,
     isHandleArrayElement:
       (array?.isArray ?? false) && (array?.isPointer ?? false),
     isHandleField: false,
+    isFunctionTypeParameter:
+      orchestrator.getParameter(expression)?.isCFunctionType === true,
   };
 }
 
@@ -652,6 +656,70 @@ describe("CallExprGenerator", () => {
       // Clean up
       sharedState.currentParameters.clear();
     });
+
+    /**
+     * A parameter of a C function type, `Handler handler` for
+     * `typedef uint8_t Handler(int32_t);`, is a pointer to the function in C,
+     * so a `Handler *` parameter takes it as written. The control is a value
+     * of an object type, which takes its address.
+     */
+    it.each([
+      [true, "register_handler(handler)"],
+      [false, "register_handler(&handler)"],
+    ])(
+      "passes a parameter of a C function type to a pointer to it as written (function type: %s)",
+      (isCFunctionType, expected) => {
+        const argExpressions = [createMockExpressionContext("handler")];
+        const sigs = new Map([
+          [
+            "register_handler",
+            {
+              name: "register_handler",
+              parameters: [
+                {
+                  name: "h",
+                  baseType: "Handler*",
+                  isConst: false,
+                  isArray: false,
+                },
+              ],
+            },
+          ],
+        ]);
+        const input = createMockInput({ functionSignatures: sigs });
+        sharedState.currentParameters.set("handler", {
+          name: "handler",
+          baseType: "Handler",
+          isArray: false,
+          isStruct: false,
+          isConst: true,
+          isCallback: false,
+          isString: false,
+          ...(isCFunctionType ? { isCFunctionType } : {}),
+        });
+        const orchestrator = createMockOrchestrator({
+          isCnxFunction: vi.fn(() => false),
+          getSimpleIdentifier: vi.fn(() => "handler"),
+          generateExpression: vi.fn(() => "handler"),
+          getExpressionType: vi.fn(() => "Handler"),
+          isKnownStruct: vi.fn(() => false),
+        });
+
+        const result = generateFunctionCall(
+          "register_handler",
+          planArguments(
+            orchestrator,
+            argExpressions,
+            "register_handler",
+            input,
+          ),
+          createMockState(),
+        );
+
+        expect(result.code).toBe(expected);
+        sharedState.currentParameters.clear();
+      },
+    );
   });
 
   describe("C++ enum class static_cast", () => {

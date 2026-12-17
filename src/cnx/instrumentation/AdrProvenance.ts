@@ -65,8 +65,9 @@ class AdrProvenance {
   }
 
   /**
-   * Note that `adr`'s rule fired at `line` of the current file -- the rule
-   * named `rule` when the ADR declares a separate matrix for it.
+   * Note that `adr`'s rule fired at `at` of the current file -- a line, or a
+   * line and column -- the rule named `rule` when the ADR declares a separate
+   * matrix for it. Only a position with a column can land in a `for` header.
    *
    * Silently ignores a call with no current file or a non-positive line: a
    * position that cannot be resolved must not become occupancy for whatever
@@ -75,10 +76,11 @@ class AdrProvenance {
    */
   static record(
     adr: string,
-    line: number | null | undefined,
+    at: number | Pick<ISourceSite, "line" | "column"> | null | undefined,
     rule?: string,
     declaredAt?: ISourceSite | "its-position",
   ): void {
+    const line = typeof at === "number" ? at : at?.line;
     if (!this.currentSourcePath || line == null || line <= 0) {
       return;
     }
@@ -86,6 +88,7 @@ class AdrProvenance {
       adr,
       sourcePath: this.currentSourcePath,
       line,
+      ...(typeof at === "object" && at !== null && { column: at.column }),
       rule,
       ...(declaredAt === "its-position"
         ? { aboutItsPosition: true as const }
@@ -99,7 +102,7 @@ class AdrProvenance {
     const unique: IRecordedAdrSite[] = [];
     for (const site of this.sites) {
       const declared = site.declaredAt;
-      const key = `${site.adr} ${site.rule ?? ""} ${site.sourcePath} ${site.line} ${declared?.sourcePath ?? ""}:${declared?.line ?? ""}:${declared?.column ?? ""} ${site.aboutItsPosition ?? ""}`;
+      const key = `${site.adr} ${site.rule ?? ""} ${site.sourcePath} ${site.line}:${site.column ?? ""} ${declared?.sourcePath ?? ""}:${declared?.line ?? ""}:${declared?.column ?? ""} ${site.aboutItsPosition ?? ""}`;
       if (seen.has(key)) {
         continue;
       }

@@ -82,6 +82,8 @@ i32 main() {
     // Test 7: Assign same value, compare
     mut Person charlie;
     charlie.name <- "Alice"; // Same as alice
+    charlie.bio <- "";
+    charlie.age <- 0;
     if (alice.name != charlie.name) {
         return 12; // Should be equal
     }
@@ -127,6 +129,8 @@ i32 main() {
     // Test 11: Empty string member
     mut Person emptyPerson;
     emptyPerson.name <- "";
+    emptyPerson.bio <- "";
+    emptyPerson.age <- 0;
     if (emptyPerson.name.value_char_count != 0) {
         return 21;
     }

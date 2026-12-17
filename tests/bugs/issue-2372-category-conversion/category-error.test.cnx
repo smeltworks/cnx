@@ -19,8 +19,8 @@ struct Pair {
 }
 
 mut u8 a;
-mut bool b;
-mut Color c;
+mut bool b <- false;
+mut Color c <- RED;
 mut Flags f <- 0;
 bool ON <- true;
 u8 n <- 3;

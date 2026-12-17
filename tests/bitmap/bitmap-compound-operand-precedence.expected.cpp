@@ -96,7 +96,7 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // CAST_TWO : CAST_THREE`, whose condition is false here, multiplies by 3. A
 // conditional of floats, which is not converted, is one operand too.
 // NEGATIVE CONTROL: an operand that is one operand is stored the same.
-Plain elements[2] = {};
+Plain elements[2] = {0};
 
 uint32_t calls = 0U;
 

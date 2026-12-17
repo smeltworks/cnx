@@ -1,0 +1,7 @@
+[
+  {
+    "directory": ".",
+    "command": "./tools/gcc -c main.c",
+    "file": "main.c"
+  }
+]

@@ -9,7 +9,7 @@ struct S {
     u8 flags;
 }
 
-mut S s;
+mut S s <- { arr: [0*], flags: 0 };
 
 u32 main() {
     // CONTROL: a scalar field's bit write was right before

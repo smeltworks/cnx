@@ -37,7 +37,7 @@ scope S {
     }
 
     public u32 cfgValueSize() {
-        Cfg c;
+        Cfg c <- { a: 0, b: 0 };
         return c.type_byte_length;
     }
 

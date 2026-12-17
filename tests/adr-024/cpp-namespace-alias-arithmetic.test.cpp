@@ -32,12 +32,12 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 }
 
 int main(void) {
-    const Vendor::Word w = 3;
+    const Vendor::Word w = 3U;
     const uint32_t doubled = cnx_clamp_add_u16(w, w);
     if (doubled != 6) {
         return 1U;
     }
-    const Vendor::Inner::Byte b = 250;
+    const Vendor::Inner::Byte b = 250U;
     const uint32_t saturated = cnx_clamp_add_u8(b, 10U);
     if (saturated != 255) {
         return 2U;

@@ -79,7 +79,7 @@ int main(void) {
     if (buffer[2U] != 53) {
         return 7U;
     }
-    uint32_t source[4] = {};
+    uint32_t source[4] = {0U, 0U, 0U, 0U};
     uint32_t dest[4] = {};
     source[0] = 12345U;
     source[1] = 67890U;

@@ -1,0 +1,33 @@
+// test-error
+// test-adr: 024
+// E0971 across TWO include hops -- matrix cells: imported transitive, in every
+// context. The rule is about the struct's declaration, which is two includes
+// away, so a check that read only this file's structs would go quiet here.
+
+#include "struct-conversion-relay.cnx"
+
+// NEGATIVE CONTROL -- a struct of its own type.
+Spot home <- { x: 0, y: 0 };
+Spot copy <- home;
+
+// ASSERTION -- global variable context.
+Spot origin <- 0;
+
+scope Board {
+    // ASSERTION -- scope member context.
+    Spot corner <- 5;
+
+    public u32 width() {
+        // ASSERTION -- scope method context.
+        u32 w <- home;
+        return w;
+    }
+}
+
+u32 main() {
+    // ASSERTION -- top-level function context.
+    Place other <- home;
+    // ASSERTION -- for header context.
+    for (u32 index <- home; index < 3; index +<- 1) {}
+    return 0;
+}

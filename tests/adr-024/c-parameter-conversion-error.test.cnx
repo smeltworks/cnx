@@ -1,0 +1,21 @@
+// test-error
+// test-adr: 024
+// A C function's parameter is a call argument's destination (ADR-024), as a
+// cnx function's is: E0868, E0869, E0891 and E0945 at the parameter's type.
+// CONTROL, all silent: a literal that fits, a cast character, a widening, a
+// variadic argument, which has no parameter type to take, and an array passed
+// to an array parameter, which C takes as a pointer to its first element.
+
+#include "c-parameter.h"
+
+void f(u32 wide, f32 ratio, u8 narrow, u8[4] bytes) {
+    take_byte(300);
+    take_byte(wide);
+    take_byte(ratio);
+    take_byte('a');
+    take_byte(200);
+    take_byte((u8)'a');
+    take_word(narrow);
+    log_values("%u", wide);
+    take_array(bytes);
+}

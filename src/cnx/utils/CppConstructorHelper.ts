@@ -14,6 +14,7 @@
  */
 
 import type IResolvedSymbols from "../types/IResolvedSymbols";
+import ESourceLanguage from "./types/ESourceLanguage";
 
 class CppConstructorHelper {
   /**
@@ -39,6 +40,48 @@ class CppConstructorHelper {
     return symbolTable
       .getCppMembers(cls.name, cls.unqualifiedName)
       .some((member) => member.kind === "function");
+  }
+
+  /**
+   * #503, ADR-015: whether `typeName` is a C++ class its construction
+   * defines, rather than its fields: one that is no aggregate, since it has
+   * a constructor or no aggregate's shape. A C++ aggregate is defined by its
+   * fields, as a C struct is.
+   */
+  static isConstructed(
+    typeName: string,
+    symbolTable: Pick<
+      IResolvedSymbols,
+      "getOverloads" | "getCppSymbol" | "getCppMembers"
+    >,
+  ): boolean {
+    const declared = symbolTable
+      .getOverloads(typeName)
+      .filter(
+        (symbol) =>
+          symbol.sourceLanguage === ESourceLanguage.Cpp &&
+          (symbol.kind === "struct" || symbol.kind === "class"),
+      );
+    if (declared.length === 0) return false;
+    return (
+      declared.some(
+        (symbol) => symbol.kind !== "class" || !symbol.hasAggregateShape,
+      ) || CppConstructorHelper.hasConstructor(typeName, symbolTable)
+    );
+  }
+
+  /** ADR-015: whether `typeName` is a C++ aggregate, which its fields define */
+  static isAggregate(
+    typeName: string,
+    symbolTable: Pick<
+      IResolvedSymbols,
+      "getOverloads" | "getCppSymbol" | "getCppMembers"
+    >,
+  ): boolean {
+    return (
+      symbolTable.getCppSymbol(typeName)?.kind === "class" &&
+      !CppConstructorHelper.isConstructed(typeName, symbolTable)
+    );
   }
 }
 

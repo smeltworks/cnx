@@ -1,1 +1,2 @@
-8:15 error[E0381]: use of uninitialized variable 'buf'
+13:12 error[E0381]: call to 'first' reads 'buf' before it is defined
+       help: 'first' reads 'buf' at read-before-init.test.cnx:8:15; define it before this call, or give it an initializer where it is declared

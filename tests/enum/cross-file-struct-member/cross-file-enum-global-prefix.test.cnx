@@ -6,6 +6,7 @@
 
 u32 main() {
     // Initialize using global prefix
+    global.config.items <- [{ assigned: MyEnum.A, padding: 0 }*];
     global.config.items[0].assigned <- MyEnum.A;
 
     // Does using global. prefix work for assignment to local?

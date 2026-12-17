@@ -10,12 +10,14 @@
  * headers and the compiler's builtins: one definition per name, the one C
  * sees.
  */
+import CTokenSource from "../../utils/CTokenSource";
 import UnreadBitWidth from "../../utils/UnreadBitWidth";
 import type IUnreadBitWidth from "../../types/IUnreadBitWidth";
 import type IMacroReader from "./types/IMacroReader";
 import LiteralUtils from "../../utils/LiteralUtils";
 import TARGET_DESCRIPTION_FIELDS from "../2-Parse/TARGET_DESCRIPTION_FIELDS";
 import type THeaderMacro from "../../types/THeaderMacro";
+import type TMemberMacro from "../../types/TMemberMacro";
 
 type TFloatingTypeName = "f32" | "f64" | null;
 
@@ -34,6 +36,21 @@ const ANY_DEFINE = /^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)/gm;
 /** `#define NAME body`; a function-like macro's `(` follows its name directly */
 const OBJECT_LIKE_DEFINE =
   /^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(?:[ \t](.*))?$/gm;
+
+/**
+ * A token of a macro body, its identifiers in group 1: a string or a
+ * character literal and a number are read whole, so no name is read inside
+ * one
+ */
+const BODY_TOKEN = CTokenSource.anyOf(
+  [
+    CTokenSource.STRING_LITERAL,
+    CTokenSource.CHARACTER_CONSTANT,
+    CTokenSource.PP_NUMBER,
+    CTokenSource.NAME,
+  ],
+  "g",
+);
 
 const FLOATING_LITERAL = String.raw`0[xX][0-9a-fA-F]*\.?[0-9a-fA-F]*[pP][+-]?\d+[fFlL]?|(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?[fFlL]?|\d+[eE][+-]?\d+[fFlL]?`;
 const INTEGER_LITERAL = String.raw`0[xX][0-9a-fA-F]+[uUlL]*|0[bB][01]+[uUlL]*|\d+[uUlL]*`;
@@ -288,6 +305,71 @@ class HeaderMacros {
       bodies.set(match[1], (match[2] ?? "").trim());
     }
     return bodies;
+  }
+
+  /**
+   * What each object-like macro of `bodies` does to a struct member it
+   * names (`TMemberMacro`): an expansion to one name no macro of `bodies`
+   * defines renames it to that name, and any other reshapes it, unless it
+   * can hold the macro's own name again, which leaves the effect unknown.
+   * `defined` is every macro the dump defines, function-like ones too.
+   */
+  static memberMacros(
+    bodies: ReadonlyMap<string, string>,
+    defined: readonly string[],
+  ): ReadonlyMap<string, TMemberMacro> {
+    const functionLike = new Set(defined.filter((name) => !bodies.has(name)));
+    const effects = new Map<string, TMemberMacro>();
+    for (const [name, body] of bodies) {
+      effects.set(
+        name,
+        HeaderMacros.memberMacro(name, body, bodies, functionLike),
+      );
+    }
+    return effects;
+  }
+
+  /** `memberMacros`' answer for the macro `name` */
+  private static memberMacro(
+    name: string,
+    body: string,
+    bodies: ReadonlyMap<string, string>,
+    functionLike: ReadonlySet<string>,
+  ): TMemberMacro {
+    if (HeaderMacros.mayExpandTo(name, body, bodies, functionLike)) {
+      return { effect: "unknown" };
+    }
+    return /^[A-Za-z_]\w*$/.test(body) && !bodies.has(body)
+      ? { effect: "renames", name: body }
+      : { effect: "reshapes" };
+  }
+
+  /**
+   * Whether `body`, expanded again through the object-like macros of
+   * `bodies`, can hold `name`: it names it, or a macro whose expansion does,
+   * or a function-like macro, whose expansion is not read
+   */
+  private static mayExpandTo(
+    name: string,
+    body: string,
+    bodies: ReadonlyMap<string, string>,
+    functionLike: ReadonlySet<string>,
+  ): boolean {
+    const seen = new Set<string>();
+    const pending = [body];
+    for (let text = pending.pop(); text !== undefined; text = pending.pop()) {
+      for (const match of text.matchAll(BODY_TOKEN)) {
+        const word = match[1];
+        if (word === undefined) continue;
+        if (word === name || functionLike.has(word)) return true;
+        const next = bodies.get(word);
+        if (next !== undefined && !seen.has(word)) {
+          seen.add(word);
+          pending.push(next);
+        }
+      }
+    }
+    return false;
   }
 
   /** Every object-like macro a `-dM` dump defines, by name */

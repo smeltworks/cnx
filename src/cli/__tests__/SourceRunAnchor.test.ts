@@ -194,6 +194,8 @@ void main() {
       mkdirSync(vendor, { recursive: true });
       writeFileSync(join(vendor, "colors.cnx"), "enum EColor { RED, GREEN }\n");
       writeFileSync(join(project, "cnx.config.json"), "{}\n");
+      // The file the database builds, which cnx reads as the build does
+      writeFileSync(join(project, "src", "main.c"), "int board;\n");
       writeFileSync(
         join(project, "compile_commands.json"),
         JSON.stringify([

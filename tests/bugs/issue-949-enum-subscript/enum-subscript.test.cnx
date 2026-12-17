@@ -12,7 +12,7 @@ struct TValue {
     u32 data;
 }
 
-mut TValue[4] values;
+mut TValue[4] values <- [{ data: 0 }*];
 
 scope Test {
     public u32 getValue(EColor color) {

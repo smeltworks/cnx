@@ -7,7 +7,7 @@
 // The in-bounds read on the line above the flagged one must stay SILENT --
 // without it this fixture would also pass a check that rejected every
 // subscript.
-u8[5] arr;
+u8[5] arr <- [0*];
 
 i32 main() {
     u8 inBounds <- arr[4];

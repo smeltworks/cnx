@@ -40,7 +40,7 @@ uint32_t S__cfgSize(void) {
 }
 
 uint32_t S__cfgValueSize(void) {
-    const S__Cfg c = {0};
+    const S__Cfg c = { .a = 0U, .b = 0U };
     return 5;
 }
 

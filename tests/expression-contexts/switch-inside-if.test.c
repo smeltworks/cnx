@@ -12,7 +12,7 @@
 // test-execution
 // Tests: switch statements nested inside if/else branches
 // Coverage: Section 33.2 - Statement Nesting
-uint32_t result = 0;
+uint32_t result = 0U;
 
 int main(void) {
     bool cond = true;

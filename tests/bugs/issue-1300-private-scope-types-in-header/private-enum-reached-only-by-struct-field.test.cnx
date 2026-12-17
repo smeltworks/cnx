@@ -1,4 +1,3 @@
-// test-target-xfail: atmega328p cpp #1767 "non-trivial designated initializers not supported"
 // Issue #1300 review: a public struct field's array dimension is the ONLY path
 // from the header to this private enum.
 //
@@ -37,7 +36,7 @@ scope Internal {
 }
 
 i32 main() {
-    Internal.Buffer b <- { len: 3 };
+    Internal.Buffer b <- { data: [0*], len: 3 };
     u32 got <- Internal.measure(b);
     if (got != 3) {
         return 1;

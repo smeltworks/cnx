@@ -13,7 +13,7 @@ bitmap8 Pins {
 }
 
 mut Pins p;
-mut u8 small;
+mut u8 small <- 0;
 
 void main() {
     small[7] <- true;

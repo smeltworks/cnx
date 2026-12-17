@@ -8,7 +8,7 @@
 // help writes the assignment out. CONTROL: a character beside a character,
 // MISRA's `+` exception, and a character cast to the integer's type stay
 // silent.
-u8[4] buf;
+u8[4] buf <- [0*];
 string<8> s <- "ab";
 
 bool isColon(u8 c) {

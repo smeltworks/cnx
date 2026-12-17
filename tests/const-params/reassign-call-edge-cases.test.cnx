@@ -144,7 +144,7 @@ void handleBareReadOnly(ConstEdge.Config config) {
 }
 
 u32 main() {
-    mut ConstEdge.Config cfg;
+    mut ConstEdge.Config cfg <- { value: 0, enabled: false };
 
     // Test 1: Nested if
     cfg.value <- 0;

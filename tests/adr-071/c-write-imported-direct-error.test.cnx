@@ -1,8 +1,10 @@
 // test-error
 // test-adr: 071
-// E0900 across ONE include hop(s): an imported read-only string, array and
-// opaque handle passed to a C pointer that is not const, from a top-level
-// function and from a scope method. CONTROL, all silent: each `mut` twin
+// E0900 across ONE include hop(s): an imported read-only string and array
+// passed to a C pointer that is not const, from a top-level function and from
+// a scope method. A handle cannot be imported read-only: nothing gives a
+// global one a value, since cnx creates no null pointer. So the handle's case
+// is a read-only local from dev_open(). CONTROL, all silent: each `mut` twin
 // passed the same way, and each read-only binding passed to a const pointer.
 
 #include "imported-lib.cnx"
@@ -16,14 +18,15 @@ void f() {
     c_fill_bytes(LIBA);
     c_fill_bytes(LIBA_M);
     c_show_bytes(LIBA);
-    dev_close(LIBH);
-    dev_close(LIBH_M);
+    Dev handle <- dev_open();
+    dev_close(handle);
+    mut Dev handleM <- dev_open();
+    dev_close(handleM);
 }
 
 scope User {
     public void g() {
         c_fill(global.LIBS);
         c_fill_bytes(global.LIBA);
-        dev_close(global.LIBH);
     }
 }

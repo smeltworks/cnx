@@ -1,0 +1,42 @@
+// test-error
+// #1978 (E0970): C takes the address of a value of the type its pointer
+// parameter points to, or of a struct for a `void*`. A value with no address
+// -- a call's or an operator's result, a C bit-field, a bitmap's field, a
+// struct literal, a list, a ternary -- was `&make_point()`, a pointer made
+// from an integer, or `{1, 2, 3}`. A ternary's arms are judged as numbers
+// where its type is not the pointee's (E0969), and a struct a header's call
+// returns of another type is E0895.
+
+#include "object-header.h"
+
+bitmap8 Flags {
+    ready,
+    mode[3],
+    spare[4]
+}
+
+void check(u32 left, u32 right, u8 small, u8 other) {
+    u8 fromCall <- read_byte(next_byte());
+    u32 fromOperator <- read_count(left + right);
+    CBits bits <- { flag: 1, rest: 2 };
+    u32 fromBitField <- read_count(bits.flag);
+    mut Flags flags;
+    flags.ready <- true;
+    bool fromBitmap <- read_flag(flags.ready);
+    i32 fromResult <- point_sum(make_point());
+    i32 fromLiteral <- point_sum({ x: 1, y: 2 });
+    u32 fromAny <- any_size(make_point(), 8);
+    u8 fromTernary <- read_byte((left = right) ? small : other);
+    u32 fromList <- any_size([1, 2, 3], 3);
+    u8 fromListBytes <- read_byte([1, 2, 3]);
+    u32 fromNarrowArms <- read_count((left = right) ? small : other);
+    i32 fromOther <- point_sum(make_other());
+    char fromChar <- read_char('a');
+    // Controls: objects are passed by their address
+    u32 fromLeft <- read_count(left);
+    CPoint made <- make_point();
+    i32 fromMade <- point_sum(made);
+    u32 fromMadeAny <- any_size(made, 8);
+    u32 fromShared <- read_count(shared_count);
+    u8 fromSmall <- read_byte((small));
+}

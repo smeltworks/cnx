@@ -43,6 +43,7 @@ void clearConfigName(void) {
 }
 
 int main(void) {
+    config.value = 0U;
     setConfigName();
     if ((uint32_t) strlen(config.name) != 10) {
         return 1U;

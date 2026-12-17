@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/washing.cpp calls soak() and then rinse(), but core/rinsing.cpp hands
+// rinse() to hook() through a macro of core/hooks.h, so rinse() may run before
+// soak(): it is still an entry point. rinsing.cpp's own text names no function
+// of this program.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 water;
+
+void soak() {
+    water <- 0;
+}
+
+void rinse() {
+    water +<- 1; // ERROR E0381
+}

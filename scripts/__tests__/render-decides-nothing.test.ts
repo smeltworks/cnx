@@ -323,9 +323,13 @@ const PLAN_DECISIONS: Readonly<Record<string, readonly string[]>> = {
     // #2630: the C11 6.3.1.1p2 and MISRA 10.8 comments above a w0c store
     "codegen/assignment/handlers/RegisterUtils.ts",
     "codegen/assignment/handlers/StringHandlers.ts",
+    // #2602: the MISRA 4.1 comment where a literal is split after an escape
+    "codegen/generators/expressions/LiteralGenerator.ts",
     "codegen/generators/statements/ControlFlowGenerator.ts",
     // #2207: the MISRA 19.1 comment above the emitted `cnx_string_copy`
     "codegen/generators/support/HelperGenerator.ts",
+    // #2602: the MISRA 9.3 comment on a zero fill whose size does not fold
+    "codegen/helpers/ArrayInitHelper.ts",
     // #1760 review: the float bits union, which carried no citation
     "codegen/helpers/FloatBitHelper.ts",
     // #1643 review: a moved parameter's C11 6.2.1 comment, at the definition

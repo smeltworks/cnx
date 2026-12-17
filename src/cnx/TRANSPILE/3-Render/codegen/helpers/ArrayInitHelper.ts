@@ -12,6 +12,8 @@
  */
 
 import invariant from "../../../../utils/invariant";
+import ComplianceAnnotations from "../../../2-Plan/ComplianceAnnotations";
+import UnnamedPlaceSpelling from "./UnnamedPlaceSpelling";
 import type TranspileState from "../../../TranspileState";
 import type IPlannedWholeArrayWrite from "../../../2-Plan/types/IPlannedWholeArrayWrite";
 
@@ -178,7 +180,7 @@ class ArrayInitHelper {
     const name = state.getNextTempVarName();
     return {
       name,
-      declaration: `const ${array.elementCType} ${name}${ArrayInitHelper.shapeOf(array)} = ${renderedValue};`,
+      declaration: `const ${UnnamedPlaceSpelling.named(array.elementCType)} ${name}${ArrayInitHelper.shapeOf(array)} = ${renderedValue};`,
     };
   }
 
@@ -202,6 +204,7 @@ class ArrayInitHelper {
     // in braces initializes a `uint8_t` array (C11 6.7.9p14, C++ [dcl.init.string])
     const init = array.fromList ? renderedValue : `{${renderedValue}}`;
     const shape = ArrayInitHelper.shapeOf(array);
+    UnnamedPlaceSpelling.named(array.elementCType);
     if (!state.cppMode) return `(const ${array.elementCType}${shape})${init}`;
     const type = `${state.getNextTempVarName()}_t`;
     state.pendingTempDeclarations.push(
@@ -252,11 +255,42 @@ class ArrayInitHelper {
   /**
    * A fill-all's list (ADR-035): its value once per slot of its level, the
    * count 2.2 planned (#2110). C fills every slot `{v}` leaves out with zero,
-   * so a zero or empty-string fill, or a size that does not fold, stays `{v}`.
+   * so a zero or empty-string fill stays `{v}`. A size that does not fold is
+   * a zero fill (E0866), which C writes `{0}`: the one partial list MISRA
+   * C:2012 Rule 9.3 allows, where `{0U}` leaves the rest out. C++ keeps
+   * `{v}`, since it converts no `0` to an enum.
    */
-  static fillAll(value: string, size: number | null): string {
-    if (size === null || value === "0" || value === '""') return `{${value}}`;
-    return `{${new Array<string>(size).fill(value).join(", ")}}`;
+  static fillAll(
+    value: string,
+    size: number | null,
+    indexed: boolean,
+    cppMode: boolean,
+  ): string {
+    if (indexed) {
+      invariant(
+        size !== null,
+        "E0866 rejects a fill other than zero whose size does not fold, in pass 2.1",
+      );
+    } else if (size === null) {
+      return cppMode
+        ? `{${value}}`
+        : `{0} ${ComplianceAnnotations.render(ComplianceAnnotations.ZERO_FILL)}`;
+    } else if (value === "0" || value === '""') {
+      return `{${value}}`;
+    }
+    return ArrayInitHelper.list(new Array<string>(size).fill(value), indexed);
+  }
+
+  /**
+   * A list's elements; `indexed` (`IFilePlan.indexedLists`) names each
+   * element's index, so a checker that counts a struct value as one field
+   * still sees every element initialized (MISRA C:2012 Rule 9.3)
+   */
+  static list(elements: readonly string[], indexed: boolean): string {
+    const written = indexed
+      ? elements.map((element, index) => `[${index}] = ${element}`)
+      : elements;
+    return `{${written.join(", ")}}`;
   }
 }
 

@@ -11,10 +11,10 @@ interface IHeaderDeclaratorSyntax {
   /** It spells a pointer operator (in C++ a reference `&` counts too) */
   readonly hasPointer: boolean;
   /**
-   * What follows each `*` it spells, in order: `* const *` is
-   * `["const", ""]`. How many `*`s it spells is its length.
+   * The qualifiers written after each `*` it spells, outermost first:
+   * `* const *` is `[["const"], []]`. How many `*`s it spells is its length.
    */
-  readonly pointerQualifiers: readonly string[];
+  readonly pointerLevels: ReadonlyArray<readonly string[]>;
   /** A function pointer's parameter list as written, else null */
   readonly functionPointerParams: string | null;
   readonly parameters: readonly IExtractedParameter[];
@@ -33,6 +33,11 @@ interface IHeaderDeclaratorSyntax {
    * expression as written when it is no integer literal (#1975 review)
    */
   readonly bitWidth?: number | string;
+  /**
+   * A C++ data member's default member initializer, `int t = 1000;` or
+   * `int t{1000};`: the class's construction gives it that value
+   */
+  readonly hasDefaultValue?: boolean;
 }
 
 export default IHeaderDeclaratorSyntax;

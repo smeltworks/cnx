@@ -15,8 +15,9 @@
 // NEGATIVE CONTROL: `o.i`, the struct's other field, still has a length.
 #include "shapes.h"
 
+mut Odd o;
+
 u32 main() {
-    Odd o;
     u32 ok <- o.i.type_byte_length;
     u32 field <- o.p.type_byte_length;
     u32 whole <- Odd.type_byte_length;

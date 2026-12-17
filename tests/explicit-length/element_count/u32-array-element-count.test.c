@@ -51,7 +51,7 @@ int main(void) {
     if (16 != 16) {
         return 5;
     }
-    uint32_t testArr[16] = {0};
+    uint32_t testArr[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
     testArr[0] = 100000U;
     result = checkArrayElementCount(testArr);
     if (result != 16) {

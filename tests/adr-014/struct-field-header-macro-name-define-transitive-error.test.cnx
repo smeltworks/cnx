@@ -1,0 +1,23 @@
+// test-error
+// test-adr: 015
+// struct-field-header-macro-name-define-error with the header's struct one
+// include away, held in a cnx struct another file declares (Devin, #2746):
+// `value` and `level` are parts of their own, so writing `value` alone
+// defines neither the holder nor `level`. A holder written field by field is
+// the control.
+#include "lib/struct-field-named-holder.cnx"
+
+i32 main() {
+    mut NamedHolder half;
+    half.n.value <- 1;
+    i32 fromHalf <- Named.sum(half);
+    mut NamedHolder other;
+    other.n.value <- 1;
+    i32 fromOther <- other.n.level;
+    // NEGATIVE CONTROL -- both members written, field by field
+    mut NamedHolder whole;
+    whole.n.value <- 1;
+    whole.n.level <- 2;
+    i32 fromWhole <- Named.sum(whole);
+    return fromHalf + fromOther + fromWhole;
+}

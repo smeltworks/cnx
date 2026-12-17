@@ -1,0 +1,74 @@
+// test-execution
+// A list whose elements are struct values, rather than braces, names each
+// element's index in C: `{[0] = first, [1] = second}`. C initializes every
+// element either way; the index lets cppcheck's MISRA addon, which counts a
+// struct value as the struct's first field, see each element initialized
+// (MISRA C:2012 Rule 9.3). C++ has no array designators and keeps `{a, b}`.
+// - `pair`: two struct variables
+// - `made`: two calls returning a struct
+// - `named`: a fill of an initializer built before its statement (#2236)
+// NEGATIVE CONTROLS: `braced`, a list of struct initializers, `scalars`, a
+// list of `u8` variables, and `flags`, a list of bitmap variables (a bitmap is
+// an integer in C), keep their positional elements.
+struct Point {
+    u8 x;
+    u8 y;
+}
+
+bitmap8 Flags {
+    ready,
+    busy,
+    level[6]
+}
+
+struct Named {
+    string<8> name;
+    u8 tag;
+}
+
+Point make(u8 base) {
+    return { x: base, y: base + 1 };
+}
+
+u8 main() {
+    Point first <- { x: 1, y: 2 };
+    Point second <- { x: 3, y: 4 };
+    Point[2] pair <- [first, second];
+    if (pair[1].y != 4) {
+        return 1;
+    }
+
+    Point[2] made <- [make(5), make(7)];
+    if (made[1].y != 8) {
+        return 2;
+    }
+
+    string<8> other <- "ab";
+    Named[3] named <- [{ name: other, tag: 3 }*];
+    if (named[2].tag != 3) {
+        return 3;
+    }
+    if (named[2].name != "ab") {
+        return 4;
+    }
+
+    Point[2] braced <- [{ x: 9, y: 10 }, { x: 11, y: 12 }];
+    if (braced[1].x != 11) {
+        return 5;
+    }
+
+    u8 low <- 13;
+    u8 high <- 14;
+    u8[2] scalars <- [low, high];
+    if (scalars[1] != 14) {
+        return 6;
+    }
+
+    Flags lowFlags <- 1;
+    Flags highFlags <- 2;
+    Flags[2] flags <- [lowFlags, highFlags];
+    if (flags[1].busy != true) {
+        return 7;
+    }
+    return 0;
+}

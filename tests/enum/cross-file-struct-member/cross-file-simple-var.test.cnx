@@ -11,6 +11,7 @@ u32 main() {
     }
 
     // Simple cross-file struct variable assignment (no enum)
+    config.items <- [{ assigned: MyEnum.A, padding: 0 }*];
     config.items[0].padding <- 42;
     if (config.items[0].padding != 42) {
         return 2;

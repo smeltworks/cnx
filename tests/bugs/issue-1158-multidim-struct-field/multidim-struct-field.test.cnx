@@ -21,7 +21,7 @@ struct Grid {
 mut u8[2][3] topLevel;
 
 i32 main() {
-    mut Grid g;
+    mut Grid g <- { cells: [[0*], [0*]] };
     g.cells[1][2] <- 42;
     g.cells[0][0] <- 7;
     topLevel[1][2] <- 42;

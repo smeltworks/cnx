@@ -27,7 +27,7 @@ const uint8_t bits[32] = {0};
 const uint8_t point[5] = {0};
 
 int main(void) {
-    const Cfg c = {0};
+    const Cfg c = { .a = 0U, .b = 0U };
     const uint8_t local[5] = {0};
     if (5 != 5) {
         return 1U;

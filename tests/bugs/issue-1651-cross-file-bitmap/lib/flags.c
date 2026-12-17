@@ -9,6 +9,6 @@
 
 Flags shared = 0;
 
-FlagHolder sharedHolder = {0};
+FlagHolder sharedHolder = { .fl = 0, .fls = {0} };
 
-FlagHolder sharedHolders[2] = {0};
+FlagHolder sharedHolders[2] = {{ .fl = 0, .fls = {0} }, { .fl = 0, .fls = {0} }};

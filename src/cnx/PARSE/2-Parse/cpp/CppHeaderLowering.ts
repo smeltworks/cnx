@@ -16,6 +16,7 @@ import type {
   EnumSpecifierContext,
   FunctionDefinitionContext,
   MemberdeclarationContext,
+  MemberDeclaratorContext,
   NamespaceDefinitionContext,
   NoPointerDeclaratorContext,
   ParameterDeclarationContext,
@@ -31,6 +32,7 @@ import type {
 } from "./grammar/CPP14Parser";
 import type ICppHeaderSyntax from "../types/ICppHeaderSyntax";
 import type ICppClassSyntax from "../types/ICppClassSyntax";
+import type ICppAnonymousClassSyntax from "../types/ICppAnonymousClassSyntax";
 import type ICppMemberTemplate from "../../../types/symbols/cpp/ICppMemberTemplate";
 import type ICppEnumSyntax from "../types/ICppEnumSyntax";
 import type ICppFunctionDefinitionSyntax from "../types/ICppFunctionDefinitionSyntax";
@@ -46,6 +48,8 @@ import ParameterDeclarator from "../shared/ParameterDeclarator";
 import SpacedText from "../shared/SpacedText";
 import ParameterExtractorUtils from "../shared/ParameterExtractorUtils";
 import ArrayDimensionText from "../../../utils/ArrayDimensionText";
+import AnonymousStructName from "../../../utils/AnonymousStructName";
+import type IAnonymousMemberSpelling from "../../../utils/types/IAnonymousMemberSpelling";
 import LiteralUtils from "../../../utils/LiteralUtils";
 import ParserUtils from "../../../utils/ParserUtils";
 
@@ -99,11 +103,15 @@ class CppHeaderLowering {
     const block = decl.blockDeclaration();
     const alias = block?.aliasDeclaration();
     if (alias) {
+      const typeId = alias.theTypeId();
+      const abstract = typeId.abstractDeclarator();
       return {
         kind: "alias",
         span,
         name: alias.Identifier().getText(),
-        ...CppHeaderLowering.aliasedType(alias.theTypeId()),
+        ...CppHeaderLowering.aliasedType(typeId),
+        isFunctionType:
+          abstract !== null && CppHeaderLowering.namesFunctionType(abstract),
       };
     }
     const simple = block?.simpleDeclaration();
@@ -148,6 +156,29 @@ class CppHeaderLowering {
     };
   }
 
+  /**
+   * Whether an alias's abstract declarator names a function type:
+   * `void(int)`, or `auto(int) -> void`. Not `void(*)(int)`, a pointer to
+   * one, nor `void(&)(int)`, a reference to one.
+   */
+  private static namesFunctionType(
+    declarator: AbstractDeclaratorContext,
+  ): boolean {
+    if (declarator.trailingReturnType() !== null) {
+      return declarator.noPointerAbstractDeclarator() === null;
+    }
+    const pointer = declarator.pointerAbstractDeclarator();
+    const direct = pointer?.noPointerAbstractDeclarator() ?? null;
+    return (
+      pointer !== null &&
+      pointer.pointerOperator().length === 0 &&
+      direct !== null &&
+      direct.parametersAndQualifiers().length === 1 &&
+      direct.pointerAbstractDeclarator() === null &&
+      direct.LeftBracket().length === 0
+    );
+  }
+
   private static functionDefinition(
     funcDef: FunctionDefinitionContext,
     span: ISourceSpan,
@@ -186,6 +217,10 @@ class CppHeaderLowering {
   ): TCppDeclarationSyntax | null {
     const declSpecSeq = simple.declSpecifierSeq();
     if (!declSpecSeq) return null;
+    const typeSpecifiers = CppHeaderLowering.typeSpecifiers(declSpecSeq);
+    const unnamedClass = typeSpecifiers.find(
+      (spec) => spec.kind === "class" && !spec.class.name,
+    );
     return {
       kind: "simple",
       span,
@@ -195,7 +230,11 @@ class CppHeaderLowering {
         .some((spec) => spec.getText() === "typedef"),
       isConst: CppHeaderLowering.hasQualifier(declSpecSeq, "const"),
       isVolatile: CppHeaderLowering.hasQualifier(declSpecSeq, "volatile"),
-      typeSpecifiers: CppHeaderLowering.typeSpecifiers(declSpecSeq),
+      typeSpecifiers,
+      anonymous:
+        unnamedClass?.kind === "class"
+          ? CppHeaderLowering.named(unnamedClass.class)
+          : null,
       declarators:
         simple
           .initDeclaratorList()
@@ -262,6 +301,7 @@ class CppHeaderLowering {
             (spec) => spec.typeSpecifier()?.classSpecifier() != null,
           ),
       ),
+      hasNonPublicData: CppHeaderLowering.hasNonPublicData(classSpec),
       templateMembers: decls.flatMap(CppHeaderLowering.memberTemplates),
       enums: decls.flatMap((decl) =>
         (decl.declSpecifierSeq()?.declSpecifier() ?? []).flatMap((spec) => {
@@ -328,12 +368,49 @@ class CppHeaderLowering {
       isVariadic: false,
       isConstMember: false,
       hasPointer: false,
-      pointerQualifiers: [],
+      pointerLevels: [],
       functionPointerParams: null,
       parameters: [],
       arrayDimensions: [],
       bitWidth: LiteralUtils.cIntegerLiteral(width) ?? width,
     };
+  }
+
+  /**
+   * Whether a data member of the class is one a designated initializer
+   * cannot name. `memberSpecification` holds its labels and its members in
+   * order, so a member's access is the last label before it, or the class
+   * key's where no label precedes it: private for `class`, public for
+   * `struct` and `union`.
+   */
+  private static hasNonPublicData(classSpec: ClassSpecifierContext): boolean {
+    const memberSpec = classSpec.memberSpecification();
+    if (!memberSpec) return false;
+    const labels = memberSpec.accessSpecifier();
+    const startsPrivate = classSpec.classHead().classKey()?.Class() != null;
+    return memberSpec.memberdeclaration().some((decl) => {
+      if (!CppHeaderLowering.declaresData(decl)) return false;
+      const at = decl.start?.tokenIndex ?? 0;
+      const before = labels.filter(
+        (label) => (label.start?.tokenIndex ?? 0) < at,
+      );
+      const label = before.at(-1);
+      return label === undefined ? startsPrivate : label.Public() == null;
+    });
+  }
+
+  /** A member declaration that declares a field of each instance */
+  private static declaresData(decl: MemberdeclarationContext): boolean {
+    const declSpecSeq = decl.declSpecifierSeq();
+    const list = decl.memberDeclaratorList();
+    if (!declSpecSeq || !list || CppHeaderLowering.isStatic(declSpecSeq)) {
+      return false;
+    }
+    return list.memberDeclarator().some((member) => {
+      const declarator = member.declarator();
+      if (declarator === null) return member.Colon() !== null;
+      return !CppHeaderLowering.declarator(declarator).isFunction;
+    });
   }
 
   private static isVirtual(
@@ -369,30 +446,86 @@ class CppHeaderLowering {
       const declSpecSeq = memberDecl.declSpecifierSeq();
       const list = memberDecl.memberDeclaratorList();
       if (!declSpecSeq || !list) continue;
-      const declarators: IHeaderDeclaratorSyntax[] = [];
-      for (const member of list.memberDeclarator()) {
-        const declarator = member.declarator();
-        const bitFieldName = member.Identifier()?.getText() ?? null;
-        if (declarator) {
-          declarators.push(CppHeaderLowering.declarator(declarator));
-        } else if (bitFieldName !== null) {
-          declarators.push(
-            CppHeaderLowering.bitFieldDeclarator(
-              bitFieldName,
-              member.constantExpression()?.getText() ?? "",
-            ),
-          );
-        }
-      }
+      const anonymous = CppHeaderLowering.anonymousClass(declSpecSeq);
+      const declarators = list
+        .memberDeclarator()
+        .flatMap((member) => CppHeaderLowering.memberDeclarator(member));
       members.push({
         kind: "declaration",
         span,
-        fieldType: CppHeaderLowering.baseType(declSpecSeq),
+        fieldType: anonymous?.name ?? CppHeaderLowering.baseType(declSpecSeq),
         isStatic: CppHeaderLowering.isStatic(declSpecSeq),
         declarators,
+        ...(anonymous !== null && { anonymous }),
       });
     }
     return members;
+  }
+
+  /** One declarator of a data member, a bit-field's included; none if neither */
+  private static memberDeclarator(
+    member: MemberDeclaratorContext,
+  ): IHeaderDeclaratorSyntax[] {
+    const declarator = member.declarator();
+    if (declarator) {
+      const lowered = CppHeaderLowering.declarator(declarator);
+      // `int t = 1000;` parses as the `= <integer>` of a pure virtual
+      // function, which on a data member is its default value
+      const hasDefaultValue =
+        member.braceOrEqualInitializer() !== null ||
+        (member.pureSpecifier() !== null && !lowered.isFunction);
+      return [hasDefaultValue ? { ...lowered, hasDefaultValue } : lowered];
+    }
+    const bitFieldName = member.Identifier()?.getText() ?? null;
+    if (bitFieldName === null) return [];
+    return [
+      CppHeaderLowering.bitFieldDeclarator(
+        bitFieldName,
+        member.constantExpression()?.getText() ?? "",
+      ),
+    ];
+  }
+
+  /**
+   * The class a member's type writes with no name, `struct { ... } inner;`,
+   * named as a C header's is, by its keyword and its members' declarations
+   */
+  private static anonymousClass(
+    declSpecSeq: DeclSpecifierSeqContext,
+  ): ICppAnonymousClassSyntax | null {
+    for (const spec of declSpecSeq.declSpecifier()) {
+      const classSpec = spec.typeSpecifier()?.classSpecifier();
+      if (classSpec && classSpec.classHead().classHeadName() === null) {
+        return CppHeaderLowering.named(
+          CppHeaderLowering.classSpecifier(classSpec),
+        );
+      }
+    }
+    return null;
+  }
+
+  /** A class with no name, named by its keyword and its members' declarations */
+  private static named(lowered: ICppClassSyntax): ICppAnonymousClassSyntax {
+    return {
+      name: AnonymousStructName.spell(
+        lowered.isUnion ? "union" : "struct",
+        (lowered.members ?? []).flatMap(CppHeaderLowering.anonymousMembers),
+      ),
+      class: lowered,
+    };
+  }
+
+  /** Each data member a member of a class with no name declares */
+  private static anonymousMembers(
+    member: TCppMemberSyntax,
+  ): IAnonymousMemberSpelling[] {
+    if (member.kind !== "declaration") return [];
+    return member.declarators.length === 0
+      ? [{ type: member.fieldType, declarator: null }]
+      : member.declarators.map((declarator) => ({
+          type: member.fieldType,
+          declarator,
+        }));
   }
 
   private static enumSpecifier(enumSpec: EnumSpecifierContext): ICppEnumSyntax {
@@ -418,8 +551,8 @@ class CppHeaderLowering {
       name: noPointer ? CppHeaderLowering.noPointerName(noPointer) : null,
       isFunction: paramsAndQuals !== null,
       hasPointer: CppHeaderLowering.hasPointer(pointer),
-      pointerQualifiers: pointer
-        ? CppHeaderLowering.pointerQualifiers(pointer.pointerOperator())
+      pointerLevels: pointer
+        ? CppHeaderLowering.pointerLevels(pointer.pointerOperator())
         : [],
       functionPointerParams:
         paramsAndQuals && CppHeaderLowering.isFunctionPointer(declarator)
@@ -496,22 +629,26 @@ class CppHeaderLowering {
 
   /** How many of a declarator's pointer operators are `*`, not `&` */
   private static starCount(operators: PointerOperatorContext[]): number {
-    return CppHeaderLowering.pointerQualifiers(operators).length;
+    return CppHeaderLowering.pointerLevels(operators).length;
   }
 
   /**
-   * What follows each of a declarator's `*` operators, in order (an `&` is
-   * none): `* const *` is `["const", ""]`
+   * The cv-qualifiers written after each of a declarator's `*` operators,
+   * outermost first (an `&` is no level): `* const *` is `[["const"], []]`,
+   * as the C lowering reads a pointer's levels
    */
-  private static pointerQualifiers(
+  private static pointerLevels(
     operators: readonly PointerOperatorContext[],
-  ): string[] {
+  ): string[][] {
     return operators
-      .filter((operator) => operator.getText().startsWith("*"))
-      .map((operator) => {
-        const qualifiers = operator.cvqualifierseq();
-        return qualifiers === null ? "" : SpacedText.of(qualifiers);
-      });
+      .filter((operator) => operator.Star() !== null)
+      .map(
+        (operator) =>
+          operator
+            .cvqualifierseq()
+            ?.cvQualifier()
+            .map((qualifier) => qualifier.getText()) ?? [],
+      );
   }
 
   private static parameters(
@@ -558,17 +695,22 @@ class CppHeaderLowering {
       declarator,
       abstractDeclarator,
     );
+    const levels = CppHeaderLowering.pointerLevels(operators);
+    const isConst = CppHeaderLowering.hasQualifier(specifiers, "const");
     const parameter = ParameterExtractorUtils.buildParameterInfo(
       declarator,
-      DeclaratorTypes.withQualifiedPointers(
-        baseType,
-        CppHeaderLowering.pointerQualifiers(operators),
-      ),
-      CppHeaderLowering.hasQualifier(specifiers, "const"),
+      DeclaratorTypes.withQualifiedPointers(baseType, levels),
+      isConst,
       ParameterDeclarator.isArray(directText),
       (candidate: DeclaratorContext) =>
         CppHeaderLowering.declaratorName(candidate),
     );
+    // What a reference binds to is const as its last pointer is, and with
+    // none, as its type is: `Handler *const &` and `const Sensor &`
+    const bindsConst =
+      levels.length === 0
+        ? isConst
+        : DeclaratorTypes.cv(levels.at(-1)!).includes("const");
     return {
       ...parameter,
       ...ParameterDeclarator.extras(
@@ -576,6 +718,7 @@ class CppHeaderLowering {
         directText,
       ),
       ...(isReference && { isReference }),
+      ...(isReference && bindsConst && { referencesConst: true }),
       ...(parameterDeclaration.initializerClause() !== null && {
         hasDefault: true,
       }),
@@ -656,12 +799,8 @@ class CppHeaderLowering {
     const simple = trailing?.simpleTypeSpecifier();
     if (simple) return simple.getText();
     const elaborated = trailing?.elaboratedTypeSpecifier();
-    if (elaborated) {
-      return ElaboratedTypeName.of(
-        elaborated.Enum() !== null,
-        CppHeaderLowering.qualifiedName(elaborated),
-      );
-    }
+    // As C++ spells it, without the key: `enum Mode` is `Mode` (Devin, #2746)
+    if (elaborated) return CppHeaderLowering.qualifiedName(elaborated);
     const typeName = trailing?.typeNameSpecifier();
     if (typeName) return CppHeaderLowering.qualifiedName(typeName);
     const className = typeSpec?.classSpecifier()?.classHead().classHeadName();
@@ -672,10 +811,7 @@ class CppHeaderLowering {
       const name = head.Identifier();
       return name === null
         ? ElaboratedTypeName.ofAnonymousEnum(enumSpec.getText())
-        : ElaboratedTypeName.of(
-            true,
-            (head.nestedNameSpecifier()?.getText() ?? "") + name.getText(),
-          );
+        : (head.nestedNameSpecifier()?.getText() ?? "") + name.getText();
     }
     return null;
   }

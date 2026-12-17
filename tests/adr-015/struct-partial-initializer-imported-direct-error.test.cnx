@@ -1,0 +1,41 @@
+// test-error
+// test-adr: 015
+// ADR-015: a struct another file declares is given every field too, a C
+// header's included (direct include). A partial initializer is E0965 in each
+// context that can hold one, against the struct's own declaration. A C union
+// is one storage, so one member defines it, and its initializer stays silent,
+// as each complete initializer does.
+#include "lib/pair.cnx"
+#include "lib/pair-header.h"
+
+Pair globalPair <- { a: 1 };
+Pair globalFull <- { a: 1, b: 2 };
+HeaderPoint globalPoint <- { x: 1 };
+HeaderPoint globalPointFull <- { x: 1, y: 2 };
+HeaderValue globalValue <- { whole: 1 };
+
+scope Holder {
+    Pair member <- { b: 3 };
+    Pair memberFull <- { a: 3, b: 4 };
+
+    public u8 method() {
+        Outer local <- { inner: { a: 4, b: 5 } };
+        Outer full <- { inner: { a: 4, b: 5 }, n: 6 };
+        return local.n + full.n + member.a + memberFull.b;
+    }
+}
+
+i32 positions() {
+    HeaderPoint point <- { y: 2 };
+    HeaderValue value <- { bits: 3 };
+    mut i32 total <- 0;
+    for (Pair step <- { b: 1 }; total < 3; total +<- 1) {
+        total +<- step.b;
+    }
+    return point.x + value.whole + total;
+}
+
+i32 main() {
+    i32 sum <- globalPair.a + globalFull.b + globalPoint.x + globalPointFull.y + globalValue.whole + Holder.method() + positions();
+    return sum;
+}

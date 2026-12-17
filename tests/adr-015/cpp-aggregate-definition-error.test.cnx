@@ -1,0 +1,25 @@
+// test-cpp-only
+// test-error
+// test-adr: 015
+// ADR-015: a C++ aggregate is defined by its fields, as a C struct is, so an
+// initializer that leaves one out is E0965 and a read-only one declared with
+// no initializer is E0966. A member function and a static member are no
+// fields. CONTROLS, all silent: a complete initializer; one that leaves out
+// only fields a default member initializer gives; and each class a
+// constructor, a base or a field that is not public makes, which its
+// construction defines.
+#include "lib/aggregates.hpp"
+
+Agg partial <- { a: 1 };
+Agg bare;
+Agg full <- { a: 1, b: 2 };
+Defaults defaults <- { a: 1 };
+Built built;
+Derived derived;
+Labelled labelled;
+Hidden hidden;
+
+i32 sizeOf() {
+    i32 n <- full.size();
+    return n;
+}

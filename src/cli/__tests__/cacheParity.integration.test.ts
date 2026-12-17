@@ -294,3 +294,60 @@ describe("cache parity after an earlier header changes a header's branch", () =>
     }
   });
 });
+
+describe("cache parity after an earlier header is edited (Devin, #2746)", () => {
+  let dir: string;
+
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "cnx-cache-own-facts-"));
+    writeFileSync(join(dir, "cnx.config.json"), "{}\n");
+    // other.h declares no struct fact of its own, and is not edited, so a
+    // warm build restores its entry
+    writeFileSync(
+      join(dir, "other.h"),
+      "#include <stdint.h>\ntypedef struct { uint8_t x; } Other;\n",
+    );
+  });
+
+  afterAll(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  async function emitted(gauge: string, main: string): Promise<string | null> {
+    writeFileSync(join(dir, "gauge.h"), gauge);
+    writeFileSync(
+      join(dir, "main.cnx"),
+      `#include "gauge.h"\n#include "other.h"\n\n${main}`,
+    );
+    const result = await new Transpiler(
+      {
+        input: join(dir, "main.cnx"),
+        includeDirs: [dir],
+        outDir: join(dir, "out"),
+        target: "host",
+      },
+      NodeFileSystem.instance,
+    ).transpile({ kind: "files" });
+    return result.success
+      ? readFileSync(join(dir, "out", "main.c"), "utf8")
+      : null;
+  }
+
+  it("forgets the facts the edited header no longer declares", async () => {
+    const before =
+      "#include <stdint.h>\ntypedef union { uint8_t a; uint16_t b; } Gauge;\ntypedef struct Widget { uint8_t w; } Widget;\n";
+    const after =
+      "#include <stdint.h>\ntypedef struct { uint8_t a; uint16_t b; } Gauge;\ntypedef struct Widget Widget;\n";
+    const main =
+      "u32 g <- Gauge.type_byte_length;\n\nvoid take(Widget w) {\n}\n";
+    // The cold build records Gauge as a union and Widget as having a body
+    expect(
+      await emitted(before, "u32 o <- Other.type_byte_length;\n"),
+    ).not.toBeNull();
+    // Gauge is a struct now, so it has a length, and Widget has no body, so
+    // it is passed by pointer: what a cold build of the edited header says
+    const warm = await emitted(after, main);
+    expect(warm).toContain("const Widget* w");
+    expect(warm).toContain("uint32_t g = 3U");
+  });
+});

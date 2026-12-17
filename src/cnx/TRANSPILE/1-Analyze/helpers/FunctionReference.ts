@@ -158,6 +158,7 @@ class FunctionReference {
           callAt,
           call: op,
           callee: resolved?.callee ?? null,
+          named: resolved?.named === true,
           calledAs:
             resolved?.named === true
               ? resolved.callee.name

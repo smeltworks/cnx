@@ -1,0 +1,45 @@
+// test-error
+// test-adr: 014
+// #2061: E0963 is a name a struct does not declare -- in an initializer, a
+// write and a read -- in each context: a file's variable, a function, a
+// scope's member and method, and a `for` header. Each was emitted as written
+// at exit 0 and gcc rejected the C. A declared field, a length property and
+// a bitmap's field beside them are the controls, and stay silent, as does a
+// header struct's declared bit-field. A name a header struct does not declare
+// is struct-field-header-direct-error's.
+
+#include "lib/struct-field-header.h"
+
+bitmap8 Flags {
+    A,
+    B,
+    C[6]
+}
+
+struct Cfg {
+    u32 word;
+    Flags f;
+}
+
+Cfg atFileScope <- { word: 1, zz: 2, f: 0 };
+Cfg control <- { word: 1, f: 3 };
+
+HeaderPoint point <- { a: 1, flag: 1, spare: 0 };
+
+u32 f() {
+    u32 bit <- point.flag;
+    mut Cfg local <- { word: 1, f: 0 };
+    local.zz <- 2;
+    local.f.A <- true;
+    u32 size <- local.memory_byte_length;
+    for (mut Cfg c <- { word: 0, nope: 0, f: 0 }; c.word < 4; c.word +<- 1) {}
+    return local.missing + size + bit;
+}
+
+scope S {
+    Cfg member <- { word: 1, other: 2, f: 0 };
+
+    public u32 method() {
+        return member.absent + member.word;
+    }
+}

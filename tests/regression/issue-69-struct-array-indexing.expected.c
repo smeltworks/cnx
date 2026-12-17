@@ -61,7 +61,7 @@ void initializeAll(Configuration* conf, const uint16_t spnValue, const float coe
 }
 
 int main(void) {
-    Configuration cfg = {0};
+    Configuration cfg = { .tempInputs = {{ .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }} };
     cfg.tempInputs[0].assignedSpn = 100U;
     cfg.tempInputs[0].coeffA = 1.5;
     cfg.tempInputs[1].assignedSpn = 200U;

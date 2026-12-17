@@ -1,8 +1,9 @@
 // test-execution
 // test-adr: 034
-// #2583: a field typed by an enum whose values start at 1. A field holding
-// 0, as a register's hardware value can, reads back clamped to the lowest
-// member.
+// #2583: a field typed by an enum whose values start at 1. A field can hold
+// 0 when a register's hardware writes it, so its read is clamped to the
+// lowest member (the snapshot's cnx_clamp_enum). cnx cannot store that 0
+// itself (E0428), so here the field holds Low.
 // NEGATIVE CONTROL: a member written to the field reads back as itself.
 // enum-field-gap.test.cnx reads an enum that starts at 1 and has a gap
 // after it.
@@ -19,7 +20,7 @@ bitmap8 Task {
 }
 
 u32 main() {
-    mut Task task;
+    mut Task task <- 0x01;
     task.COUNT <- 5;
     Priority unset <- task.PRIORITY;
     if (unset != Priority.Low) {

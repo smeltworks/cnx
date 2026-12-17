@@ -18,15 +18,15 @@ struct Holder {
     Flags[2] fls;
 }
 
-mut Holder gs;
-mut Holder[2] gss;
-mut Flags shadowed;
+mut Holder gs <- { fl: 0, fls: [0*] };
+mut Holder[2] gss <- [{ fl: 0, fls: [0*] }*];
+mut Flags shadowed <- 0;
 
 scope Sc {
-    public mut Flags pfl;
-    public mut Holder ps;
+    public mut Flags pfl <- 0;
+    public mut Holder ps <- { fl: 0, fls: [0*] };
     mut Flags fl;
-    mut Holder gs;
+    mut Holder gs <- { fl: 0, fls: [0*] };
 
     public void setC() {
         gs.fls[0].C <- true;

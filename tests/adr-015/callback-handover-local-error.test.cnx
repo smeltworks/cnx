@@ -1,0 +1,40 @@
+// test-error
+// test-adr: 015
+// A struct with a callback field holds the field's function from where the
+// struct is created (ADR-029), so a local of it hands the function over at
+// its declaration (ADR-015). No cnx call reaches `arm`, so it starts as the
+// program starts, and creates `slot` on a path where `ticks` is unwritten.
+// `main` creates `kept` after writing `ticks`, and is the control.
+#include "callback-handover-timer.h"
+
+mut u32 ticks;
+
+void on_tick() {
+    global.show(ticks);
+}
+
+void on_idle() {}
+
+struct Slot {
+    on_tick handler;
+    u32 tag;
+}
+
+void arm(bool ready) {
+    if (ready = true) {
+        ticks <- 0;
+    }
+    mut Slot slot;
+    slot.handler <- on_idle;
+    slot.tag <- 1;
+    global.timer_start(slot.handler);
+}
+
+u32 main() {
+    ticks <- 0;
+    mut Slot kept;
+    kept.handler <- on_idle;
+    kept.tag <- 2;
+    global.timer_start(kept.handler);
+    return 0;
+}

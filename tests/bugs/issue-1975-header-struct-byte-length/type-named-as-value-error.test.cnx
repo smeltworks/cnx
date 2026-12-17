@@ -20,7 +20,7 @@ struct A {
     u8[3] d;
 }
 
-Point p;
+Point p <- { x: 0, y: 0 };
 
 u32 main() {
     u32 ok <- p.x + Point.y.type_byte_length;

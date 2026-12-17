@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 015
+// core/unparsed.cpp is text the C++ parser rejects. It says nothing about the
+// calls in it, and is no error of the program's.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 turns;
+
+void prime() {
+    turns <- 0;
+}
+
+void crank() {
+    turns +<- 1; // ERROR E0381
+}

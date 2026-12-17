@@ -1,0 +1,2 @@
+10:31 error[E0908]: Nullable variable 'c_1st' used without NULL check
+       help: Check for NULL before use: if (c_1st != C_NULL) { ... }

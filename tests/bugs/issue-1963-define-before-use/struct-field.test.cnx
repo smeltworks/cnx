@@ -11,7 +11,7 @@ struct Inner {
 }
 
 u32 main() {
-    Outer o;
+    mut Outer o;
     o.inner.v <- 3;
     return o.inner.v;
 }

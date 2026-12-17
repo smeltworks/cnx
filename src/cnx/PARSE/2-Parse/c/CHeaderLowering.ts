@@ -13,15 +13,18 @@ import type {
   FunctionDefinitionContext,
   ImplicitIntSpecifiersContext,
   NonTypeSpecifierContext,
+  InitDeclaratorListContext,
   ParameterDeclarationContext,
+  PointerContext,
   SpecifierQualifierListContext,
   StructDeclarationContext,
-  StructDeclaratorContext,
+  StructDeclarationListContext,
   StructOrUnionSpecifierContext,
 } from "./grammar/CParser";
 import {
   DirectDeclaratorContext,
   TypeQualifierContext,
+  TypeQualifierListContext,
   TypeSpecifierContext,
 } from "./grammar/CParser";
 import type ICHeaderSyntax from "../types/ICHeaderSyntax";
@@ -29,16 +32,18 @@ import type IHeaderDeclaratorSyntax from "../types/IHeaderDeclaratorSyntax";
 import type ICEnumSyntax from "../types/ICEnumSyntax";
 import type ICFieldSyntax from "../types/ICFieldSyntax";
 import type ICStructSyntax from "../types/ICStructSyntax";
+import type ICAnonymousStructSyntax from "../types/ICAnonymousStructSyntax";
 import type ICTypeSpecifierSyntax from "../types/ICTypeSpecifierSyntax";
 import type TCExternalDeclarationSyntax from "../types/TCExternalDeclarationSyntax";
 import type IExtractedParameter from "../shared/IExtractedParameter";
 import ParameterExtractorUtils from "../shared/ParameterExtractorUtils";
 import DeclaratorTypes from "../shared/DeclaratorTypes";
 import ArrayDimensionText from "../../../utils/ArrayDimensionText";
+import AnonymousStructName from "../../../utils/AnonymousStructName";
+import type IAnonymousMemberSpelling from "../../../utils/types/IAnonymousMemberSpelling";
 import LiteralUtils from "../../../utils/LiteralUtils";
 import ParserUtils from "../../../utils/ParserUtils";
 import SpacedText from "../shared/SpacedText";
-import type { ParseTree } from "antlr4ng";
 import ElaboratedTypeName from "../shared/ElaboratedTypeName";
 import ParameterDeclarator from "../shared/ParameterDeclarator";
 
@@ -111,6 +116,10 @@ class CHeaderLowering {
     const enumSpec = typeSpecs.find((t) => t.enumSpecifier())?.enumSpecifier();
     const span = ParserUtils.getSpan(decl);
     const initDeclaratorList = decl.initDeclaratorList();
+    const typeSpecifiers = CHeaderLowering.typeSpecifiers(
+      declarationSpecifiers,
+    );
+    const struct = structSpec ? CHeaderLowering.struct(structSpec) : null;
     return {
       kind: "declaration",
       span,
@@ -127,19 +136,29 @@ class CHeaderLowering {
         "volatile",
       ),
       isConst: CHeaderLowering.hasQualifier(declarationSpecifiers, "const"),
-      typeSpecifiers: CHeaderLowering.typeSpecifiers(declarationSpecifiers),
-      struct: structSpec ? CHeaderLowering.struct(structSpec) : null,
+      typeSpecifiers,
+      struct,
+      anonymous:
+        structSpec && struct && CHeaderLowering.isUnnamed(structSpec)
+          ? { name: CHeaderLowering.anonymousStructText(structSpec), struct }
+          : null,
       enum: enumSpec ? CHeaderLowering.enum(enumSpec) : null,
-      declarators: initDeclaratorList
-        ? initDeclaratorList.initDeclarator().flatMap((initDeclarator) => {
-            const declarator = initDeclarator.declarator();
-            const lowered = declarator
-              ? CHeaderLowering.declarator(declarator)
-              : null;
-            return lowered ? [lowered] : [];
-          })
-        : null,
+      declarators: CHeaderLowering.declarators(initDeclaratorList),
     };
+  }
+
+  /** A declaration's declarators that lower; null when it declares none */
+  private static declarators(
+    initDeclaratorList: InitDeclaratorListContext | null,
+  ): IHeaderDeclaratorSyntax[] | null {
+    if (!initDeclaratorList) return null;
+    return initDeclaratorList.initDeclarator().flatMap((initDeclarator) => {
+      const declarator = initDeclarator.declarator();
+      const lowered = declarator
+        ? CHeaderLowering.declarator(declarator)
+        : null;
+      return lowered ? [lowered] : [];
+    });
   }
 
   /**
@@ -206,20 +225,20 @@ class CHeaderLowering {
   ): IHeaderDeclaratorSyntax | null {
     const directDeclarator = CHeaderLowering.directDeclaratorOf(declarator);
     if (directDeclarator === null) return null;
+    const held = CHeaderLowering.parenthesized(directDeclarator);
+    if (held !== null) return CHeaderLowering.unwrapped(declarator, held);
+    // `f(int)` and `f()`; `(x)` is a parenthesized declarator, not a list
     const hasParams =
       directDeclarator.parameterTypeList() !== null ||
-      directDeclarator.LeftParen() !== null;
+      (directDeclarator.LeftParen() !== null &&
+        directDeclarator.declarator() === null);
     const isFunctionPointer =
-      hasParams &&
-      (directDeclarator.directDeclarator()?.declarator()?.pointer() ?? null) !==
-        null;
+      hasParams && CHeaderLowering.listAppliesToPointer(directDeclarator);
     return {
       name: CHeaderLowering.declaratorName(declarator),
       isFunction: hasParams,
       hasPointer: declarator.pointer() !== null,
-      pointerQualifiers: CHeaderLowering.pointerQualifiers(
-        declarator.pointer(),
-      ),
+      pointerLevels: CHeaderLowering.pointerLevels(declarator.pointer()),
       functionPointerParams: isFunctionPointer
         ? CHeaderLowering.parameterListText(
             directDeclarator.parameterTypeList(),
@@ -246,19 +265,55 @@ class CHeaderLowering {
     return list === null ? "" : SpacedText.of(list);
   }
 
+  /**
+   * `( D )` with no list or size of its own declares what `D` does:
+   * `int (read_value(void));` is a function and `int (x);` a variable. Null
+   * for any other direct declarator, `(*f)(void)` included.
+   */
+  private static parenthesized(
+    directDeclarator: DirectDeclaratorContext,
+  ): DeclaratorContext | null {
+    if (directDeclarator.directDeclarator() !== null) return null;
+    return directDeclarator.declarator();
+  }
+
+  /**
+   * Whether the declarator a parameter list applies to is a pointer, through
+   * any parentheses that only group it: `(*f)(void)` and `((*f))(void)` both
+   * declare a pointer to a function, and `(f)(void)` a function (Devin, #2746)
+   */
+  private static listAppliesToPointer(
+    directDeclarator: DirectDeclaratorContext,
+  ): boolean {
+    let held = directDeclarator.directDeclarator()?.declarator() ?? null;
+    while (held !== null) {
+      if (held.pointer() !== null) return true;
+      const inner = CHeaderLowering.directDeclaratorOf(held);
+      held = inner === null ? null : CHeaderLowering.parenthesized(inner);
+    }
+    return false;
+  }
+
+  /** `held`'s declarator, under the pointers written outside its parentheses */
+  private static unwrapped(
+    declarator: DeclaratorContext,
+    held: DeclaratorContext,
+  ): IHeaderDeclaratorSyntax | null {
+    const inner = CHeaderLowering.declarator(held);
+    if (inner === null) return null;
+    // `int *(*p)`: the pointers outside the parentheses come first
+    const outer = CHeaderLowering.pointerLevels(declarator.pointer());
+    return {
+      ...inner,
+      hasPointer: inner.hasPointer || outer.length > 0,
+      pointerLevels: [...outer, ...inner.pointerLevels],
+    };
+  }
+
   private static directDeclaratorOf(
     declarator: DeclaratorContext | null,
   ): DirectDeclaratorContext | null {
     return declarator?.getRuleContext(0, DirectDeclaratorContext) ?? null;
-  }
-
-  /**
-   * What follows each `*` a pointer spells, in order: `* const *` is
-   * `["const", ""]`, read from the spaced text, since the plain text runs
-   * `const volatile` together into one word
-   */
-  private static pointerQualifiers(pointer: ParseTree | null): string[] {
-    return pointer === null ? [] : SpacedText.of(pointer).split("*").slice(1);
   }
 
   private static declaratorName(
@@ -361,19 +416,36 @@ class CHeaderLowering {
   private static parameterShape(
     specifiers: TSpecifiers,
     typeSpecifiers: readonly ICTypeSpecifierSyntax[],
-    pointer: ParseTree | null,
+    pointer: PointerContext | null,
     directText: string,
   ): [type: string, isConst: boolean, isArray: boolean] {
     return [
       DeclaratorTypes.withQualifiedPointers(
         DeclaratorTypes.baseType(typeSpecifiers),
-        CHeaderLowering.pointerQualifiers(pointer),
+        CHeaderLowering.pointerLevels(pointer),
       ),
       CHeaderLowering.hasQualifier(specifiers, "const"),
       ParameterDeclarator.isArray(directText),
     ];
   }
 
+  /**
+   * The qualifiers written after each `*` of a pointer, outermost first:
+   * `*const *` is `[["const"], []]`. A `^` (Clang's blocks) is no level.
+   */
+  private static pointerLevels(pointer: PointerContext | null): string[][] {
+    const levels: string[][] = [];
+    let current: string[] | null = null;
+    for (const child of pointer?.children ?? []) {
+      if (child instanceof TypeQualifierListContext) {
+        current?.push(...child.typeQualifier().map((word) => word.getText()));
+      } else {
+        current = child.getText() === "*" ? [] : null;
+        if (current !== null) levels.push(current);
+      }
+    }
+    return levels;
+  }
   private static struct(
     structSpec: StructOrUnionSpecifierContext,
   ): ICStructSyntax {
@@ -388,7 +460,8 @@ class CHeaderLowering {
           (structDecl) => structDecl.Colon() !== null,
         ),
       ),
-      hasUnnamedMember: decls.some(CHeaderLowering.isUnnamedMember),
+      hasUnrecordedMember:
+        declList !== null && CHeaderLowering.hasUnrecordedMember(declList),
       fields: decls.flatMap((decl) => CHeaderLowering.fields(decl)),
       enums: CHeaderLowering.memberEnums(decls),
     };
@@ -424,6 +497,7 @@ class CHeaderLowering {
     const declaratorList = decl.structDeclaratorList();
     if (!specifierQualifierList || !declaratorList) return [];
     const type = CHeaderLowering.specifierQualifierText(specifierQualifierList);
+    const anonymous = CHeaderLowering.anonymousStruct(specifierQualifierList);
     return declaratorList.structDeclarator().flatMap((structDecl) => {
       const declarator = structDecl.declarator();
       let lowered = declarator ? CHeaderLowering.declarator(declarator) : null;
@@ -434,15 +508,80 @@ class CHeaderLowering {
           bitWidth: LiteralUtils.cIntegerLiteral(width) ?? width,
         };
       }
-      return lowered ? [{ type, declarator: lowered }] : [];
+      if (!lowered) return [];
+      return [
+        anonymous === null
+          ? { type, declarator: lowered }
+          : { type, declarator: lowered, anonymous },
+      ];
     });
   }
 
-  /** #1975 review: `union { ... };`, a member with no declarator */
-  private static isUnnamedMember(decl: StructDeclarationContext): boolean {
-    if (decl.structDeclaratorList() !== null) return false;
-    return (decl.specifierQualifierList()?.typeSpecifier() ?? []).some(
-      (typeSpec) => typeSpec.structOrUnionSpecifier() !== null,
+  /**
+   * The struct or union a member's type writes with no tag and a body,
+   * named by the text the member's type spells it as
+   */
+  private static anonymousStruct(
+    list: SpecifierQualifierListContext,
+  ): ICAnonymousStructSyntax | null {
+    for (const typeSpec of list.typeSpecifier()) {
+      const structSpec = typeSpec.structOrUnionSpecifier();
+      if (structSpec && CHeaderLowering.isUnnamed(structSpec)) {
+        return {
+          name: CHeaderLowering.anonymousStructText(structSpec),
+          struct: CHeaderLowering.struct(structSpec),
+        };
+      }
+    }
+    return null;
+  }
+
+  /** A struct or union with no tag and a body, which a type names by its text */
+  private static isUnnamed(structSpec: StructOrUnionSpecifierContext): boolean {
+    return (
+      structSpec.Identifier() === null &&
+      structSpec.structDeclarationList() !== null
+    );
+  }
+
+  /**
+   * Whether a struct's body holds a member `fields` does not list. The body
+   * is read as the header wrote it, macros unexpanded, so a member can be
+   * there and not be read:
+   *
+   * - one with no name, `union { ... };` (#1975 review);
+   * - a macro that writes members, `HEADER_FIELDS;`, read as a declaration
+   *   with no declarator;
+   * - a macro beside a member's type, `TRACE_FIELD uint32_t count;`: a
+   *   typedef name is the only type specifier a declaration may have (C11
+   *   6.7.2), so a name beside another type is something the header did not
+   *   expand, which may write members of its own.
+   *
+   * An unnamed bit-field (`uint32_t : 3;`) is padding, and a static
+   * assertion declares nothing: both are read whole. A body the parser
+   * cannot read is not here: the struct is lost with it and has no fields
+   * at all, which every syntax error tried inside a body showed (a missing
+   * `;`, a stray token, a declarator with no name, a bad array bound, a
+   * macro call).
+   */
+  private static hasUnrecordedMember(
+    declList: StructDeclarationListContext,
+  ): boolean {
+    return declList
+      .structDeclaration()
+      .some((decl) => !CHeaderLowering.isRecorded(decl));
+  }
+
+  /** Whether `fields` lists everything one struct declaration declares */
+  private static isRecorded(decl: StructDeclarationContext): boolean {
+    const list = decl.specifierQualifierList();
+    if (list === null) return true; // a static assertion
+    if (decl.structDeclaratorList() === null) return false;
+    // C11 6.7.2p2: a typedef name is a member's only type specifier, so one
+    // beside another is a macro the header did not expand
+    const types = list.typeSpecifier();
+    return !(
+      types.length > 1 && types.some((type) => type.typedefName() !== null)
     );
   }
 
@@ -500,42 +639,31 @@ class CHeaderLowering {
     structSpec: StructOrUnionSpecifierContext,
   ): string {
     const keyword = structSpec.structOrUnion().Struct() ? "struct" : "union";
-    const declList = structSpec.structDeclarationList();
-    if (!declList) return `${keyword} { }`;
-    const fields = declList
-      .structDeclaration()
-      .flatMap((decl) => CHeaderLowering.anonymousFieldText(decl) ?? [])
-      .join(" ");
-    return `${keyword} { ${fields} }`;
+    const members = (
+      structSpec.structDeclarationList()?.structDeclaration() ?? []
+    ).flatMap(CHeaderLowering.anonymousMembers);
+    return AnonymousStructName.spell(keyword, members);
   }
 
-  private static anonymousFieldText(
+  /**
+   * Each member a member declaration of a struct with no tag declares, as
+   * its name spells it; one with no declarator, an unnamed struct, by its
+   * type alone
+   */
+  private static anonymousMembers(
     decl: StructDeclarationContext,
-  ): string | null {
-    const specifierQualifierList = decl.specifierQualifierList();
-    if (!specifierQualifierList) return null;
-    const baseType = CHeaderLowering.specifierQualifierText(
-      specifierQualifierList,
-    );
-    const declarators = (
-      decl.structDeclaratorList()?.structDeclarator() ?? []
-    ).flatMap(
-      (structDecl) => CHeaderLowering.anonymousDeclaratorText(structDecl) ?? [],
-    );
-    return declarators.length === 0
-      ? `${baseType};`
-      : `${baseType} ${declarators.join(", ")};`;
-  }
-
-  private static anonymousDeclaratorText(
-    structDecl: StructDeclaratorContext,
-  ): string | null {
-    const name = CHeaderLowering.declaratorName(structDecl.declarator()) ?? "";
-    const width = structDecl.constantExpression();
-    if (structDecl.Colon() !== null && width) {
-      return `${name}: ${width.getText()}`;
-    }
-    return name || null;
+  ): IAnonymousMemberSpelling[] {
+    const lowered = CHeaderLowering.fields(decl);
+    if (lowered.length > 0) return lowered;
+    const list = decl.specifierQualifierList();
+    return list
+      ? [
+          {
+            type: CHeaderLowering.specifierQualifierText(list),
+            declarator: null,
+          },
+        ]
+      : [];
   }
 }
 

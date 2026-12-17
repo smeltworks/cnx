@@ -6,6 +6,7 @@
 
 u32 main() {
     // Initialize config
+    config.items <- [{ assigned: MyEnum.A, padding: 0 }*];
     config.items[0].assigned <- MyEnum.A;
     config.items[1].assigned <- MyEnum.B;
     config.items[2].assigned <- MyEnum.NONE;

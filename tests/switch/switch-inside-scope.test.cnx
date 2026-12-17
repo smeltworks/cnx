@@ -18,7 +18,7 @@ scope CommandProcessor {
             case 3 {
                 this.result <- 300;
             }
-            default(1) {
+            default {
                 this.result <- 0;
             }
         }
@@ -53,7 +53,7 @@ scope Calculator {
                 // Multiply
                 this.output <- this.a * this.b;
             }
-            default(1) {
+            default {
                 this.output <- 0;
             }
         }

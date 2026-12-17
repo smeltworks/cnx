@@ -1,6 +1,34 @@
 import { describe, expect, it } from "vitest";
 
 import CPointerParameter from "../CPointerParameter";
+import SymbolTable from "../../PARSE/3-Declare/SymbolTable";
+import ESourceLanguage from "../types/ESourceLanguage";
+import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
+
+/** Typedefs: a pointer, one naming it, a const one, a value, and a cycle */
+const typedefs = (): SymbolTable => {
+  const table = new SymbolTable();
+  for (const [name, type, isConst] of [
+    ["TaskHandle", "struct Task *", false],
+    ["Alias", "TaskHandle", false],
+    ["text_t", "char*", true],
+    ["count_t", "uint32_t", false],
+    ["loop_a", "loop_b", false],
+    ["loop_b", "loop_a", false],
+  ] as const) {
+    table.addCSymbol({
+      name,
+      kind: "type",
+      sourceLanguage: ESourceLanguage.C,
+      sourceFile: "c.h",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      type,
+      ...(isConst ? { isConst: true } : {}),
+    });
+  }
+  return table;
+};
 
 const param = (type: string, isConst = false) => ({
   name: "p",
@@ -70,27 +98,26 @@ describe("CPointerParameter (#1977)", () => {
     });
   });
 
-  it("writes the argument a pointer to a pointer is handed (#2745)", () => {
-    // `Device**`: the callee may store a new `Device*` in the handle
-    expect(CPointerParameter.writesArgument(param("Device**"))).toBe(true);
-    // `const char**`: a new string, though not the characters
-    expect(CPointerParameter.writesArgument(param("char**", true))).toBe(true);
-    expect(CPointerParameter.writesThrough(param("char**", true))).toBe(false);
-    // `Point* const*`: not the pointer, but the Point it points to
-    expect(CPointerParameter.writesArgument(param("Point* const*"))).toBe(true);
-    expect(CPointerParameter.writesThrough(param("Point* const*"))).toBe(true);
-    // `const Point* const*`: neither
-    expect(CPointerParameter.writesArgument(param("Point* const*", true))).toBe(
+  it("writes through a pointer to a pointer as C reads it (#2541)", () => {
+    // `const Point* const*`: neither the pointer nor the Point
+    expect(CPointerParameter.writesThrough(param("Point* const*", true))).toBe(
       false,
     );
-    // A pointer to an object: what it points to, as before
-    expect(CPointerParameter.writesArgument(param("uint8_t*"))).toBe(true);
-    expect(CPointerParameter.writesArgument(param("uint8_t*", true))).toBe(
-      false,
-    );
+    // `PointRef*`, a pointer to a typedef of `Point*`: a new `Point*`
+    const out = {
+      ...param("PointRef*"),
+      spelledPointer: { type: "Point**", isConst: false },
+    };
+    expect(CPointerParameter.writesThrough(out)).toBe(true);
     // `char** (*list)(void)`: no object
     const list = { ...param("char**"), isFunctionPointer: true };
-    expect(CPointerParameter.writesArgument(list)).toBe(false);
+    expect(CPointerParameter.writesThrough(list)).toBe(false);
+  });
+
+  it("spells no pointer for a C++ reference, which binds what it names", () => {
+    // `Handler *&`: the reference, not a pointer to a pointer (Devin, #2746)
+    const reseats = { ...param("Handler*"), isReference: true };
+    expect(CPointerParameter.constSpelled(reseats)).toBeNull();
   });
 
   it("spells a pointer to a pointer nothing is written through (#2745)", () => {
@@ -132,12 +159,90 @@ describe("CPointerParameter (#1977)", () => {
   });
 
   it("writes through a C++ reference that is not const (#2062)", () => {
-    const ref = (isConst: boolean) => ({
-      ...param("int32_t", isConst),
+    const ref = (type: string, referencesConst: boolean) => ({
+      ...param(type),
       isReference: true,
+      ...(referencesConst && { referencesConst: true as const }),
     });
-    expect(CPointerParameter.writesThrough(ref(false))).toBe(true);
-    expect(CPointerParameter.writesThrough(ref(true))).toBe(false);
+    expect(CPointerParameter.writesThrough(ref("int32_t", false))).toBe(true);
+    expect(CPointerParameter.writesThrough(ref("int32_t", true))).toBe(false);
     expect(CPointerParameter.writesThrough(param("int32_t"))).toBe(false);
+    // Devin (#2746): a reference to a pointer writes the pointer, whatever it
+    // points to, unless the pointer is const
+    expect(CPointerParameter.writesThrough(ref("Handler*", false))).toBe(true);
+    expect(CPointerParameter.writesThrough(ref("Handler*", true))).toBe(false);
+    expect(
+      CPointerParameter.writesThrough({
+        ...ref("uint8_t*", false),
+        isConst: true,
+      }),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["Dev**", false, true],
+    ["const char**", true, true],
+    ["Dev* const*", false, false],
+    ["Dev***", false, true],
+  ])(
+    "writes through the last level of a pointer to a pointer: %s",
+    (type, isConst, writes) => {
+      expect(CPointerParameter.writesThrough(param(type, isConst))).toBe(
+        writes,
+      );
+    },
+  );
+});
+
+describe("CPointerParameter typedef chain (#2602)", () => {
+  it("follows each typedef, and says which one was const", () => {
+    expect(CPointerParameter.spellings("Alias", typedefs())).toEqual([
+      { text: "Alias", typedefConst: false, namingTypedefConst: false },
+      { text: "TaskHandle", typedefConst: false, namingTypedefConst: false },
+      { text: "struct Task *", typedefConst: false, namingTypedefConst: false },
+    ]);
+    expect(CPointerParameter.spellings("text_t", typedefs())).toEqual([
+      { text: "text_t", typedefConst: false, namingTypedefConst: false },
+      { text: "char*", typedefConst: true, namingTypedefConst: true },
+    ]);
+  });
+
+  it("follows a C++ header's typedef as a C one (Devin, #2746)", () => {
+    const table = typedefs();
+    table.addCppSymbol({
+      name: "HandleAlias",
+      unqualifiedName: "HandleAlias",
+      kind: "type",
+      sourceLanguage: ESourceLanguage.Cpp,
+      sourceFile: "cpp.hpp",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      type: "Alias",
+    });
+    expect(
+      CPointerParameter.spellings("HandleAlias", table).map((s) => s.text),
+    ).toEqual(["HandleAlias", "Alias", "TaskHandle", "struct Task *"]);
+    expect(CPointerParameter.isPointer("HandleAlias", table)).toBe(true);
+  });
+
+  it("ends at a typedef it has seen, and at no symbol table", () => {
+    expect(
+      CPointerParameter.spellings("loop_a", typedefs()).map((s) => s.text),
+    ).toEqual(["loop_a", "loop_b", "loop_a"]);
+    expect(CPointerParameter.spellings("Alias", null)).toEqual([
+      { text: "Alias", typedefConst: false, namingTypedefConst: false },
+    ]);
+  });
+
+  it.each([
+    ["char*", true],
+    ["char **", true],
+    ["Alias", true],
+    ["const text_t", true],
+    ["count_t", false],
+    ["uint8_t", false],
+    ["loop_a", false],
+  ])("reads %s as a pointer: %s", (type, pointer) => {
+    expect(CPointerParameter.isPointer(type, typedefs())).toBe(pointer);
   });
 });

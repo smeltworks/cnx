@@ -1,4 +1,5 @@
 import CPointerParameter from "./CPointerParameter";
+import TypedefChain from "./TypedefChain";
 import type ICTypeNames from "./types/ICTypeNames";
 
 /** What 2.1's checks and 2.2's plan read of one C parameter (#2348 review) */
@@ -25,7 +26,7 @@ class CStringArgument {
     if (parameter.isArray === true) {
       return (
         CStringArgument.baseOf(
-          CStringArgument.unqualified(parameter.type),
+          TypedefChain.unqualified(parameter.type),
           false,
           names,
         ).name === "char"
@@ -84,27 +85,22 @@ class CStringArgument {
     isConst: boolean,
     names: ICTypeNames,
   ): { readonly name: string; readonly isConst: boolean } {
-    const seen = new Set<string>();
-    let base = name;
-    let baseConst = isConst;
-    for (;;) {
+    const spellings = CPointerParameter.spellings(name, names.symbolTable);
+    for (const [index, spelling] of spellings.entries()) {
+      const base = TypedefChain.unqualified(spelling.text);
+      const baseConst = isConst || spelling.typedefConst;
       const integer = names.program.headerIntegerType(base);
       if (integer !== null) return { name: integer, isConst: baseConst };
-      const symbol = seen.has(base)
-        ? undefined
-        : names.symbolTable.getCSymbol(base);
-      seen.add(base);
+      const next = spellings[index + 1];
       if (
-        symbol?.kind !== "type" ||
-        typeof symbol.type !== "string" ||
-        symbol.type.includes("*") ||
-        symbol.type.includes("(")
+        next === undefined ||
+        next.text.includes("*") ||
+        next.text.includes("(")
       ) {
         return { name: base, isConst: baseConst };
       }
-      baseConst ||= symbol.isConst === true;
-      base = CStringArgument.unqualified(symbol.type);
     }
+    return { name, isConst };
   }
 
   /**
@@ -118,26 +114,19 @@ class CStringArgument {
     type: string,
     names: ICTypeNames,
   ): { readonly text: string; readonly pointeeConst: boolean } | null {
-    const pointer =
-      CPointerParameter.pointee(type) === null
-        ? names.symbolTable.pointerTypedefOf(CStringArgument.unqualified(type))
-        : { type: type.trim(), isConst: false };
-    if (pointer === null || CPointerParameter.pointee(pointer.type) === null) {
-      return null;
-    }
-    // What it points to is const as 1.3 keeps it apart, or as it is spelled
-    const head = pointer.type.slice(0, pointer.type.indexOf("*")).split(/\s+/);
+    const pointer = CPointerParameter.spellings(type, names.symbolTable).find(
+      (spelling) => CPointerParameter.pointee(spelling.text) !== null,
+    );
+    if (pointer === undefined) return null;
+    // What it points to is const as the typedef spelling the `*` keeps it
+    // apart (`typedef const char* text_t`), or as it is spelled. A `const`
+    // on a typedef of that typedef is the pointer's own (#2541: `typedef
+    // const text_t fixed_t`), which says nothing of what it points to.
+    const head = pointer.text.slice(0, pointer.text.indexOf("*")).split(/\s+/);
     return {
-      text: pointer.type,
-      pointeeConst: pointer.isConst || head.includes("const"),
+      text: pointer.text.trim(),
+      pointeeConst: pointer.namingTypedefConst || head.includes("const"),
     };
-  }
-
-  private static unqualified(type: string): string {
-    return type
-      .replaceAll(/\b(?:const|volatile)\b/g, "")
-      .replaceAll(/\s+/g, " ")
-      .trim();
   }
 }
 

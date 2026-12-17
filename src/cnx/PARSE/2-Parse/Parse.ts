@@ -2,6 +2,7 @@
  * 1.2 Parse over the run's cnx files (#1991): each file 1.1 discovered, as
  * plain syntax. The tree is a local of `SourceSyntax.of` and never leaves 1.2.
  */
+import DatabaseEntryError from "../../utils/DatabaseEntryError";
 import type ISourceGraph from "../1-Discover/types/ISourceGraph";
 import type ITranspileError from "../../types/ITranspileError";
 import type IRecoveredDeclarations from "./types/IRecoveredDeclarations";
@@ -16,6 +17,7 @@ import HeaderReading from "./HeaderReading";
 import type IHeaderServices from "./types/IHeaderServices";
 import type IReadHeaders from "./types/IReadHeaders";
 import RunTarget from "./RunTarget";
+import FrameworkCalls from "./FrameworkCalls";
 import TargetDescriptions from "./TargetDescriptions";
 import type TRunTarget from "../../types/TRunTarget";
 import type IParsedSource from "./types/IParsedSource";
@@ -43,6 +45,7 @@ class Parse {
       | "anchor"
       | "run"
       | "writtenHeaders"
+      | "compileSources"
     >,
     services: IHeaderServices,
   ): Promise<IParsedSources> {
@@ -64,6 +67,31 @@ class Parse {
     const target = Parse._target(graph, sources);
     const headers = await HeaderReading.read(graph, target, services);
     const mode = headers.cppMode ? "cpp" : "c";
+    // A run that analyzes nothing reads no call
+    const reading = graph.run.parseOnly
+      ? null
+      : await FrameworkCalls.read(
+          graph.compileSources,
+          Parse._functionNames(sources),
+          services,
+        );
+    // ADR-010: a file the build compiles that cannot be read as the build
+    // reads it stops the run (E0975)
+    if (reading?.kind === "unread") {
+      errors.push(
+        DatabaseEntryError.of(
+          "E0975",
+          graph.anchor.compileDatabase,
+          reading.source,
+          reading.why,
+          DatabaseEntryError.UNREADABLE_HELP,
+        ),
+      );
+    }
+    const frameworkCalls =
+      reading?.kind === "read" ? reading.calls : FrameworkCalls.NONE;
+    const frameworkDefinitions =
+      reading?.kind === "read" ? reading.definitions : [];
     return {
       headers: Parse._headers(headers),
       headerReaders: headers.readers,
@@ -79,6 +107,8 @@ class Parse {
         outputs: graph.outputs[mode],
         headerMacroDumps: headers.macroDumps,
         run: graph.run,
+        frameworkCalls,
+        frameworkDefinitions,
       },
     };
   }
@@ -108,6 +138,21 @@ class Parse {
         directives: syntax.targetDirectives,
       })),
     });
+  }
+
+  /** ADR-015: the name each of the program's functions is declared by */
+  private static _functionNames(
+    sources: readonly IParsedSource[],
+  ): Set<string> {
+    const names = new Set<string>();
+    for (const source of sources) {
+      for (const member of source.syntax.program.members) {
+        if (member.declaration.kind === "function") {
+          names.add(member.declaration.name);
+        }
+      }
+    }
+    return names;
   }
 
   /** #1991: each header read, in its order: its cache record, or its syntax */

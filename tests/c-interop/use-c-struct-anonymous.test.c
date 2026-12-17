@@ -22,7 +22,7 @@ int main(void) {
     if (sr.flags != 0x1234) {
         return 2U;
     }
-    DataBuffer buf = {0};
+    DataBuffer buf = { .data = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .len = 0U };
     buf.len = 5U;
     buf.data[0] = 0x11U;
     buf.data[1] = 0x22U;

@@ -343,10 +343,15 @@ scope Json {
     // The one entry point the fixture calls: true iff the whole string is
     // one JSON document. Trailing characters after the first value reject.
     bool isValidJson(string<1024> document) {
-        mut ParseState parseState;
-        parseState.document <- document;
-        parseState.documentLength <- document.value_char_count;
-        parseState.stillValid <- true;
+        mut ParseState parseState <- {
+            document: document,
+            documentLength: document.value_char_count,
+            characterIndex: 0,
+            containerDepth: 0,
+            stillValid: true,
+            parseStep: ParseStep.Value,
+            openContainers: [0*]
+        };
         parseDocument(parseState);
         if (parseState.stillValid = true && parseState.characterIndex != parseState.documentLength) {
             parseState.stillValid <- false; // trailing characters after one value

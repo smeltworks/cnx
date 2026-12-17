@@ -40,6 +40,7 @@ describe("Resolve.program", () => {
             headerFiles: new Set<string>(),
             redefinedNames: new Set<string>(),
             complete: false,
+            expandedNames: new Map(),
           },
         ],
       ]),
@@ -67,6 +68,7 @@ describe("Resolve.program", () => {
       headerFiles: new Set<string>(),
       redefinedNames: new Set<string>(),
       complete: true,
+      expandedNames: new Map(),
     });
     const headerMacroDumps = new Map([
       ["/p/a.cnx", own("#define OWN 1\n#define NESTED 2")],
@@ -102,6 +104,7 @@ describe("Resolve.program", () => {
           headerFiles: new Set(["/p/cfg.h"]),
           redefinedNames: new Set<string>(),
           complete: true,
+          expandedNames: new Map(),
         },
       ],
     ]);
@@ -177,6 +180,7 @@ describe("Resolve.program", () => {
           headerFiles: new Set(["/p/cfg.h"]),
           redefinedNames: new Set<string>(),
           complete: true,
+          expandedNames: new Map(),
         },
       ],
       [
@@ -186,6 +190,7 @@ describe("Resolve.program", () => {
           headerFiles: new Set(["/p/other.h"]),
           redefinedNames: new Set<string>(),
           complete: true,
+          expandedNames: new Map(),
         },
       ],
     ]);

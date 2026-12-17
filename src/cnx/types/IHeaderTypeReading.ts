@@ -1,5 +1,7 @@
 import type IHeaderFieldReading from "./IHeaderFieldReading";
 import type TEssentialCategory from "./TEssentialCategory";
+import type TCSymbol from "./symbols/c/TCSymbol";
+import type TCppSymbol from "./symbols/cpp/TCppSymbol";
 
 /**
  * A header's type named in a cnx declaration, as the file that wrote the
@@ -39,6 +41,11 @@ interface IHeaderTypeReading {
    */
   readonly namesStruct: boolean;
   /**
+   * Where the typedefs name a type no value has, which: `void`, or a function
+   * type (`typedef uint8_t Fn(int)`, not a pointer to one); null otherwise
+   */
+  readonly noValue: "void" | "function" | null;
+  /**
    * The fields of the struct the typedefs name, each read in the same
    * headers, so a field of the value is the field the declaring file reads.
    * Null for a type that is no struct, and for one those headers declare no
@@ -46,6 +53,31 @@ interface IHeaderTypeReading {
    * its element's are in `each`, which `HeaderReading.elementOf` reaches.
    */
   readonly fields: ReadonlyArray<IHeaderFieldReading> | null;
+  /**
+   * Whether `fields` is every member the struct declares, so a name it does
+   * not list is no member of it. False where `fields` is null, for a C
+   * struct with a member its header's text did not show (one with no name,
+   * one a macro writes), and for a C++ class.
+   */
+  readonly membersListed: boolean;
+  /**
+   * Whether the struct the typedefs name is a union, C's or C++'s, whose
+   * members share one storage: a value gives one of them, and a write of one
+   * is a write of all of it. False for any other type.
+   */
+  readonly isUnion: boolean;
+  /**
+   * The struct's declaration in the header `fields` are read from, so a
+   * diagnostic about them names where they are declared, however the
+   * reading file reaches that header. Null where `fields` is null.
+   */
+  readonly declaration: TCSymbol | TCppSymbol | null;
+  /**
+   * The header `fields` are read from, which an error about them names: a
+   * struct a header nests with no name has one but no `declaration`. Null
+   * where `fields` is null.
+   */
+  readonly header: string | null;
   /**
    * One element of a typedef array, read in the same headers: `uint16_t` of
    * `typedef uint16_t buf_t[4]`, which a field of the type is measured by,

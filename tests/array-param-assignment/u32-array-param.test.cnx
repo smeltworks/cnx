@@ -70,7 +70,7 @@ u32 main() {
     }
 
     // Test copy between arrays
-    mut u32[4] source;
+    mut u32[4] source <- [0*];
     mut u32[4] dest;
     source[0] <- 12345;
     source[1] <- 67890;

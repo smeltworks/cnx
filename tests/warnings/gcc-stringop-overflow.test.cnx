@@ -9,7 +9,7 @@
 //           compiler must reason about cnx_clamp_add_u32's value range instead
 //           of constant-folding the indices away.
 
-mut u8[513] buffer;
+mut u8[513] buffer <- [0*];
 
 // Issue #231 shape. Every index below derives from the clamp helper, so GCC's
 // value-range propagation has to prove the writes are in bounds.
@@ -17,8 +17,8 @@ mut u8[513] buffer;
 // The guard is written as `offset <= 509` rather than `offset + length <= 513`.
 // The latter is what #231's reporter used, and it is genuinely unsafe: the
 // clamp saturates offset to UINT32_MAX, the sum wraps to a small number, the
-// guard passes, and buffer[UINT32_MAX] is written. GCC diagnoses that
-// correctly -- it is a true positive, not the false positive this test guards.
+// guard passes, and buffer[UINT32_MAX] is written. GCC 13 at -O3 does not
+// diagnose that form, so nothing but the guard's shape keeps it out.
 void writeChunk(u32 start, u32 step, u8 value) {
     mut clamp u32 offset <- start;
     offset +<- step;

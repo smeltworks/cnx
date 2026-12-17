@@ -1,0 +1,10 @@
+16:8 error[E0963]: 'LATE_SLOT' is a macro this file's headers define, so it names no field of 'LatePacket': the generated C names what it expands to
+       help: 'LatePacket' declares: LATE_SLOT, marker. A member its header names as a macro cannot be named here; rename the member or the macro in the header, or do not include the header that defines the macro.
+19:9 error[E0963]: 'EARLY_SLOT' is a macro this file's headers define, so it names no field of 'EarlyPacket': the generated C names what it expands to
+       help: 'EarlyPacket' declares: EARLY_SLOT, marker. A member its header names as a macro cannot be named here; rename the member or the macro in the header, or do not include the header that defines the macro.
+24:26 error[E0963]: 'LATE_SLOT' is a macro this file's headers define, so it names no field of 'LatePacket': the generated C names what it expands to
+       help: 'LatePacket' declares: LATE_SLOT, marker. A member its header names as a macro cannot be named here; rename the member or the macro in the header, or do not include the header that defines the macro.
+25:27 error[E0965]: struct initializer for 'LatePacket' leaves out 'LATE_SLOT'
+       help: Give every field of 'LatePacket' a value: LATE_SLOT, marker. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+25:29 error[E0963]: 'LatePacket' has no field 'payload'
+       help: 'LatePacket' declares: LATE_SLOT, marker.

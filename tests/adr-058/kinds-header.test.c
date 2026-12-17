@@ -3,11 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "kinds-header.test.h"
+
 // test-execution
 // test-adr: 058
 // A C header's layouts (#1975 review 2): the memory row is the C compiler's,
 // so it answers where cnx cannot sum -- a pointer, a union, bit-fields --
-// and a bit-field member's type length is its declared width.
+// and a bit-field member's type length is its declared width, padding
+// declared after it in the same declaration not included.
 #include "kinds-layouts.h"
 
 #include <stdint.h>
@@ -24,6 +27,9 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     if (b != 0 && a > UINT32_MAX / b) return UINT32_MAX;
     return (uint32_t)(a * (uint32_t)b);
 }
+
+// Its value is never read, only its memory row
+KOdd o = {0};
 
 int main(void) {
     if (5 != 5) {
@@ -50,7 +56,12 @@ int main(void) {
     if (2 != 2) {
         return 8U;
     }
-    const KOdd o = {0};
+    if (3 != 3) {
+        return 10U;
+    }
+    if (1 != 1) {
+        return 11U;
+    }
     if (((uint32_t)sizeof(KOdd) * 8U) != cnx_clamp_mul_u32(((uint32_t)sizeof(KOdd)), 8)) {
         return 9U;
     }

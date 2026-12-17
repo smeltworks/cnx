@@ -1,0 +1,20 @@
+// test-transpile-only
+// test-adr: 015
+// core/keep.c, a C file, defines a static tock() of its own and calls it, and
+// calls pace(), which calls the program's tock(). In C the file's calls of
+// tock() are its own function's and reach none of the program's, so the
+// program's tock() runs only after pace() defines what it reads.
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 beats;
+
+void tock() {
+    beats +<- 1;
+}
+
+void pace() {
+    beats <- 0;
+    tock();
+}

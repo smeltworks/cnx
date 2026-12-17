@@ -40,7 +40,7 @@ u8 narrowGlobal <- wide;
 
 u32 main() {
     u8[4] cells;
-    Cell c;
+    mut Cell c;
 
     // NEGATIVE CONTROL -- the explicit reinterpret ADR-024 sanctions. It must
     // stay silent, or the rule would reject the remedy it recommends. Note

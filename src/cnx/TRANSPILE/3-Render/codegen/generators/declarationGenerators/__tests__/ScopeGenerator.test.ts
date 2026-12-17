@@ -68,9 +68,11 @@ function createMockInput(withSymbols = false): IGeneratorInput {
 
 function createMockOrchestrator(options?: {
   callbackTypedef?: string | null;
+  queued?: string;
 }): IOrchestrator {
   return strictStub<IOrchestrator>({
     state,
+    flushPendingTempDeclarations: vi.fn(() => options?.queued ?? ""),
     setCurrentScope: vi.fn(),
     getCallbackTypedefName: vi.fn(() => options?.callbackTypedef ?? null),
     enterFunctionContext: vi.fn(),
@@ -320,6 +322,19 @@ describe("ScopeGenerator", () => {
 
       expect(declarationsOf(result.code)).toContain(
         "uint32_t Driver__counter[4][2][33] = {0};",
+      );
+    });
+
+    it("writes a note its initializer queued above the declaration", () => {
+      const result = generateScope(
+        scope({ members: [member({ variable: regular() })] }),
+        createMockInput(),
+        STATE,
+        createMockOrchestrator({ queued: "/* note */" }),
+      );
+
+      expect(result.code).toContain(
+        "/* note */\nuint32_t Driver__counter = 0;",
       );
     });
 

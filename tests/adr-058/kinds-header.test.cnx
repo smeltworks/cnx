@@ -2,9 +2,13 @@
 // test-adr: 058
 // A C header's layouts (#1975 review 2): the memory row is the C compiler's,
 // so it answers where cnx cannot sum -- a pointer, a union, bit-fields --
-// and a bit-field member's type length is its declared width.
+// and a bit-field member's type length is its declared width, padding
+// declared after it in the same declaration not included.
 
 #include "kinds-layouts.h"
+
+// Its value is never read, only its memory row
+mut KOdd o;
 
 u32 main() {
     if (KCfg.type_byte_length != 5) {
@@ -31,7 +35,13 @@ u32 main() {
     if (KCfg.type_element_count != 2) {
         return 8;
     }
-    KOdd o;
+    if (KPad.a.type_bit_length != 3) {
+        return 10;
+    }
+    // A member a macro only renames keeps its length (Devin, #2746)
+    if (KRen.type_byte_length != 1) {
+        return 11;
+    }
     if (o.memory_bit_length != KOdd.memory_byte_length * 8) {
         return 9;
     }

@@ -1,0 +1,9 @@
+// An entry point in another file that hands 'ping' over
+// (callback-handover-files-error)
+#include "callback-handover-timer.h"
+#include "callback-handover-files-reader.cnx"
+
+void arm() {
+    global.timer_start(ping);
+    global.timer_start(pong);
+}

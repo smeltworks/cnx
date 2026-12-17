@@ -1,8 +1,8 @@
 // test-error
 // E0925: an array is not a number -- partially indexed, whole, every operator level
 
-u8[2][3] grid;
-u8[3] row;
+u8[2][3] grid <- [[0*]*];
+u8[3] row <- [0*];
 
 void main() {
     u8 a <- grid[0] + grid[1];

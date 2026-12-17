@@ -12,7 +12,7 @@ struct Pair {
 
 scope S {
     u8[16] buf;
-    Pair cfg;
+    Pair cfg <- { a: 0, b: 0 };
 
     public u32 measureBuf() {
         return buf.type_byte_length;

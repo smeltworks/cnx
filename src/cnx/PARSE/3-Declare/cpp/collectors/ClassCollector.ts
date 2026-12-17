@@ -12,6 +12,7 @@ import ICppFunctionSymbol from "../../../../types/symbols/cpp/ICppFunctionSymbol
 import ICppVariableSymbol from "../../../../types/symbols/cpp/ICppVariableSymbol";
 import ICppEnumMemberSymbol from "../../../../types/symbols/cpp/ICppEnumMemberSymbol";
 import type TStructLayout from "../../../../types/TStructLayout";
+import type ICppAnonymousClassSyntax from "../../../2-Parse/types/ICppAnonymousClassSyntax";
 import ICppFieldInfo from "../../../../types/symbols/cpp/ICppFieldInfo";
 import SymbolTable from "../../SymbolTable";
 import SymbolUtils from "../../SymbolUtils";
@@ -94,7 +95,7 @@ class ClassCollector {
       };
       ClassCollector._collectClassMembers(ctx, members);
     }
-    ClassCollector._recordLayout(
+    ClassCollector._recordShape(
       fullName,
       classSyntax,
       sourceFile,
@@ -151,7 +152,21 @@ class ClassCollector {
         templateMethods: classSyntax.templateMembers,
       }),
       ...(classSyntax.bases.length > 0 && { bases: classSyntax.bases }),
+      hasAggregateShape: ClassCollector._hasAggregateShape(classSyntax),
     };
+  }
+
+  /**
+   * Whether a class has an aggregate's shape: no base, no virtual member, no
+   * data member that is not public and none with no name (ADR-015)
+   */
+  private static _hasAggregateShape(classSyntax: ICppClassSyntax): boolean {
+    return (
+      !classSyntax.hasBase &&
+      !classSyntax.hasVirtual &&
+      !classSyntax.hasNonPublicData &&
+      !classSyntax.hasUnnamedMember
+    );
   }
 
   /**
@@ -191,7 +206,7 @@ class ClassCollector {
       warnings,
     };
     ClassCollector._collectClassMembers(ctx, members);
-    ClassCollector._recordLayout(
+    ClassCollector._recordShape(
       typedefName,
       classSyntax,
       sourceFile,
@@ -242,8 +257,13 @@ class ClassCollector {
     );
   }
 
-  /** #1975 review: why a class's fields do not sum to its length, if so */
-  private static _recordLayout(
+  /**
+   * What a class's fields do not say: why they do not sum to its length, if
+   * so (#1975 review), and that they are not all its members -- a class's
+   * members include its functions, its static members, its nested types and
+   * what it inherits, none of which are fields
+   */
+  private static _recordShape(
     className: string,
     classSyntax: ICppClassSyntax,
     sourceFile: string,
@@ -253,6 +273,7 @@ class ClassCollector {
     if (symbolTable && layout !== null) {
       symbolTable.setStructLayout(className, layout, sourceFile);
     }
+    symbolTable?.markStructMembersUnlisted(className, sourceFile);
   }
 
   private static _layoutOf(classSyntax: ICppClassSyntax): TStructLayout | null {
@@ -276,9 +297,74 @@ class ClassCollector {
         ClassCollector._collectInlineFunctionDef(member, ctx);
         continue;
       }
+      if (member.anonymous) {
+        ClassCollector._collectAnonymous(member.anonymous, ctx);
+      }
       for (const declarator of member.declarators) {
         ClassCollector._collectMemberDeclarator(declarator, member, ctx);
       }
+    }
+  }
+
+  /**
+   * The members of the class a variable's type writes with no name,
+   * `struct { int32_t a; } loose;`, recorded as a member's are (#2602)
+   */
+  static collectUnnamedVariableType(
+    anonymous: ICppAnonymousClassSyntax,
+    sourceFile: string,
+    symbolTable: SymbolTable | null,
+    warnings: string[],
+  ): void {
+    ClassCollector._collectAnonymous(anonymous, {
+      className: anonymous.name,
+      sourceFile,
+      symbolTable,
+      fields: undefined,
+      memberFunctions: [],
+      staticMembers: [],
+      warnings,
+    });
+  }
+
+  /**
+   * The members of a class a member's type writes with no name, recorded as
+   * a named class's are, under the text the member's type names it by
+   * (ADR-015). It has no symbol, so what its fields do not say is recorded
+   * here: its layout, and whether they are every member it has, which they
+   * are where each member is public data of an aggregate's shape, as a C
+   * struct's are. That decides whether its fields define it.
+   */
+  private static _collectAnonymous(
+    anonymous: ICppAnonymousClassSyntax,
+    ctx: IMemberCollectionContext,
+  ): void {
+    const classSyntax = anonymous.class;
+    const inner: IMemberCollectionContext = {
+      className: anonymous.name,
+      sourceFile: ctx.sourceFile,
+      symbolTable: ctx.symbolTable,
+      fields: undefined,
+      memberFunctions: [],
+      staticMembers: [],
+      warnings: ctx.warnings,
+    };
+    ClassCollector._collectClassMembers(inner, classSyntax.members ?? []);
+    const layout = ClassCollector._layoutOf(classSyntax);
+    if (ctx.symbolTable && layout !== null) {
+      ctx.symbolTable.setStructLayout(anonymous.name, layout, ctx.sourceFile);
+    }
+    const onlyFields =
+      inner.memberFunctions.length === 0 &&
+      inner.staticMembers.length === 0 &&
+      classSyntax.enums.length === 0 &&
+      classSyntax.templateMembers.length === 0 &&
+      ClassCollector._hasAggregateShape(classSyntax);
+    if (!onlyFields) {
+      ctx.symbolTable?.markStructMembersUnlisted(
+        anonymous.name,
+        ctx.sourceFile,
+      );
     }
   }
 
@@ -399,6 +485,7 @@ class ClassCollector {
         arrayDimensions.length > 0 ? arrayDimensions : undefined,
         declarator.bitWidth,
         ctx.sourceFile,
+        declarator.hasDefaultValue === true,
       );
     }
 

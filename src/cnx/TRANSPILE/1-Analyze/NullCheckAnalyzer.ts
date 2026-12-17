@@ -17,6 +17,8 @@ import ProgramExpressions from "../../utils/ProgramExpressions";
 import type ISourceSpan from "../../types/ISourceSpan";
 import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
+import NullableCPointer from "../../utils/NullableCPointer";
+import invariant from "../../utils/invariant";
 import ExpressionShape from "../../utils/ExpressionShape";
 import ExpressionChildren from "../../utils/ExpressionChildren";
 import StatementChildren from "../../utils/StatementChildren";
@@ -29,10 +31,11 @@ import type TStatement from "../../types/syntax/TStatement";
 import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import CCallee from "./helpers/CCallee";
+import CHandleArgument from "./helpers/CHandleArgument";
 import ArgumentWrite from "./helpers/ArgumentWrite";
-import CPointerParameter from "../../utils/CPointerParameter";
 import type IChainCall from "./types/IChainCall";
 import FunctionReference from "./helpers/FunctionReference";
+import Termination from "./helpers/Termination";
 import OperandTyper from "../../utils/OperandTyper";
 
 /**
@@ -212,9 +215,6 @@ interface INullCheckScope {
   isNullEqualityCheck: boolean;
 }
 
-/** A bare `c_` name, the only thing a NULL check or E0908 tracks */
-const NULLABLE_NAME = /^c_[a-zA-Z_]\w*$/;
-
 /** What an `if` or `while` condition says about one `c_` variable */
 interface INullCheckCondition {
   varName: string;
@@ -359,7 +359,7 @@ class NullCheckWalk {
       return this.trackedPlace(expr.expression);
     if (
       expr.kind === "identifier" &&
-      NULLABLE_NAME.test(expr.name) &&
+      NullableCPointer.hasPrefix(expr.name) &&
       this.lookupVariable(expr.name) !== null
     ) {
       return expr.name;
@@ -387,7 +387,7 @@ class NullCheckWalk {
       this.trackGlobal(expr.name, expr.span.line);
       return expr.name;
     }
-    return expr.kind === "identifier" && NULLABLE_NAME.test(expr.name)
+    return expr.kind === "identifier" && NullableCPointer.hasPrefix(expr.name)
       ? expr.name
       : null;
   }
@@ -410,7 +410,7 @@ class NullCheckWalk {
    * C header, only a pointer one: `c_u` declared `uint32_t` cannot be NULL
    */
   private isGlobalVariable(name: string): boolean {
-    if (!NULLABLE_NAME.test(name)) return false;
+    if (!NullableCPointer.hasPrefix(name)) return false;
     if (this.context.program.symbolByCName(name)?.kind === "variable") {
       return true;
     }
@@ -418,7 +418,7 @@ class NullCheckWalk {
     return (
       symbol?.kind === "variable" &&
       (symbol.arrayDimensions?.length ?? 0) === 0 &&
-      (NullCheckAnalyzer.isNullableCType(symbol.type) ||
+      (NullableCPointer.isNullableType(symbol.type) ||
         this.context.symbolTable.isCPointerType(symbol.type))
     );
   }
@@ -714,7 +714,7 @@ class NullCheckWalk {
         this.popScope();
       });
       const returns = body.statements.some((child) =>
-        NullCheckWalk.alwaysReturns(child),
+        Termination.isTerminal(child),
       );
       if (!returns) ends.push(end);
     }
@@ -884,30 +884,6 @@ class NullCheckWalk {
     }
   }
 
-  /**
-   * A statement no path runs past: a return, a block holding one, or an `if`
-   * whose two branches each are one. A return inside a loop or a switch may
-   * never run, so it is not one (#2348 review).
-   */
-  private static alwaysReturns(statement: TStatement): boolean {
-    switch (statement.kind) {
-      case "return":
-        return true;
-      case "block":
-        return statement.statements.some((child) =>
-          NullCheckWalk.alwaysReturns(child),
-        );
-      case "if":
-        return (
-          statement.whenFalse !== null &&
-          NullCheckWalk.alwaysReturns(statement.whenTrue) &&
-          NullCheckWalk.alwaysReturns(statement.whenFalse)
-        );
-      default:
-        return false;
-    }
-  }
-
   private ifStatement(statement: Extract<TStatement, { kind: "if" }>): void {
     const condition = statement.condition;
     this.expression(condition);
@@ -928,8 +904,8 @@ class NullCheckWalk {
     // Past the `if`, a place is checked when each branch that runs past it
     // left it checked: one branch's assignment does not reach the other
     this.join([
-      ...(NullCheckWalk.alwaysReturns(statement.whenTrue) ? [] : [endTrue]),
-      ...(whenFalse !== null && NullCheckWalk.alwaysReturns(whenFalse)
+      ...(Termination.isTerminal(statement.whenTrue) ? [] : [endTrue]),
+      ...(whenFalse !== null && Termination.isTerminal(whenFalse)
         ? []
         : [endFalse]),
     ]);
@@ -1075,8 +1051,11 @@ class NullCheckWalk {
 
   private postfix(expr: Extract<TExpression, { kind: "postfix" }>): void {
     this.callsThroughPointers(expr);
-    if (expr.primary.kind !== "identifier") return;
-    const funcName = expr.primary.name;
+    // A C function is named bare or through `global.`: `global.use_text(c_x)`
+    // passes `c_x` as `use_text(c_x)` does. `this.fgets()` is the scope's own
+    const head = ExpressionShape.headOf(expr);
+    const funcName = head.identifier?.name;
+    if (funcName === undefined || head.root === "this") return;
     if (!expr.ops.some((op) => op.kind === "call")) return;
     const span = expr.span;
 
@@ -1121,7 +1100,7 @@ class NullCheckWalk {
           chainCall.cCallee === null && chainCall.callee !== null;
         const place = cnxCallee ? null : this.trackedPlace(arg);
         if (place !== null) {
-          if (!this.passesAddress(chainCall, index, arg, place)) return;
+          if (!this.passesAddress(chainCall, index, arg)) return;
           this.endCheckOn(place);
         } else if (!ArgumentWrite.writes(chainCall, index, this.context)) {
           return;
@@ -1136,32 +1115,35 @@ class NullCheckWalk {
    * address, as 2.2 writes the call (`CPointerParameter.takesAddressOf`), and
    * may store through it: `unset(&fp)` for a `getter_t*`, `close(&c_f)` for a
    * `FILE**`. A `c_` pointer is already one pointer deep, or as deep as its
-   * type spells it; a C function pointer is a value of its typedef.
+   * type spells it, read as 2.1 reads every argument's C type
+   * (`CHandleArgument.cTypeOf`); a C function pointer is a value of its
+   * typedef. Every tracked place has a C type: a `c_` variable's declared
+   * one, or a header pointer's.
    */
   private passesAddress(
     chainCall: IChainCall,
     index: number,
     arg: TExpression,
-    place: string,
   ): boolean {
     const callee = chainCall.cCallee;
     if (callee === null) return false;
+    const symbols = this.context.symbolTable;
     const pointerName = CCallee.functionPointerTypeName(arg, this.context);
-    const typeName = pointerName ?? this.lookupVariable(place)?.typeName ?? "";
-    const depth =
-      pointerName === null ? Math.max(typeName.split("*").length - 1, 1) : 0;
-    return CCallee.reachable(callee).some((signature) => {
-      const parameter = signature.parameters[index];
-      return (
-        parameter !== undefined &&
-        CPointerParameter.takesAddressOf(
-          CPointerParameter.asRead(parameter).type,
-          typeName,
-          depth,
-        ) &&
-        CPointerParameter.storesThroughLast(parameter)
+    if (pointerName !== null) {
+      return CHandleArgument.storedThrough(
+        callee,
+        index,
+        pointerName,
+        0,
+        symbols,
       );
-    });
+    }
+    const cType = CHandleArgument.cTypeOf(arg, this.context);
+    invariant(
+      cType !== null,
+      "a place the NULL check tracks has a C type for its address to be passed as",
+    );
+    return CHandleArgument.storesThroughAddress(callee, index, cType, symbols);
   }
 
   /** `place` may hold something else now, so no check on it holds */
@@ -1234,21 +1216,26 @@ class NullCheckWalk {
     for (const op of ops) {
       if (op.kind !== "call") continue;
       for (const arg of op.arguments) {
-        const named =
-          arg.kind === "identifier" && NULLABLE_NAME.test(arg.name)
-            ? arg.name
-            : this.globalName(arg);
-        const key = named === null ? null : this.trackedPlace(arg);
-        if (
-          key !== null &&
-          this.lookupVariable(key)?.state === NullCheckState.Unchecked
-        ) {
-          this.analyzer.reportMissingNullCheckBeforeUse(
-            this.shown(key, arg),
-            arg.span,
-          );
-        }
+        this.checkArgumentChecked(arg);
       }
+    }
+  }
+
+  /** E0908 for one argument: a `c_` variable not yet checked against NULL */
+  private checkArgumentChecked(arg: TExpression): void {
+    const named =
+      arg.kind === "identifier" && NullableCPointer.hasPrefix(arg.name)
+        ? arg.name
+        : this.globalName(arg);
+    const key = named === null ? null : this.trackedPlace(arg);
+    if (
+      key !== null &&
+      this.lookupVariable(key)?.state === NullCheckState.Unchecked
+    ) {
+      this.analyzer.reportMissingNullCheckBeforeUse(
+        this.shown(key, arg),
+        arg.span,
+      );
     }
   }
 
@@ -1261,7 +1248,7 @@ class NullCheckWalk {
     // NULL in a comparison is for c_ prefixed variables or nullable functions
     for (const operand of this.equalityComparisonOperands) {
       if (
-        !NullCheckAnalyzer.hasNullablePrefix(operand.name) &&
+        !NullableCPointer.hasPrefix(operand.name) &&
         !NULLABLE_C_FUNCTIONS.has(operand.name) &&
         this.trackedPlace(operand) === null
       ) {
@@ -1314,25 +1301,27 @@ class NullCheckWalk {
     };
 
     // E0908: Register c_ prefixed variables for flow tracking
-    if (NullCheckAnalyzer.hasNullablePrefix(varName)) {
+    if (NullableCPointer.hasPrefix(varName)) {
       this.registerNullableVariable(varName, typeName, span.line);
     }
     this.functionPointerDeclaration(statement, binding);
-    if (!statement.initializer) return;
-
-    const funcName = NullCheckWalk.nullableCallIn(statement.initializer);
+    const funcName =
+      statement.initializer === null
+        ? null
+        : NullCheckWalk.nullableCallIn(statement.initializer);
     if (funcName !== null) {
       this.inVariableDeclarationWithNullable = true;
-      if (!NullCheckAnalyzer.hasNullablePrefix(varName)) {
+      if (!NullableCPointer.hasPrefix(varName)) {
         this.analyzer.reportMissingCPrefix(varName, typeName, funcName, span);
       }
       return;
     }
 
-    // E0906: a c_ prefix needs a nullable type when no nullable call is stored
+    // E0906: a c_ prefix needs a nullable type when no nullable call is
+    // stored, a declaration with no value included
     if (
-      NullCheckAnalyzer.hasNullablePrefix(varName) &&
-      !NullCheckAnalyzer.isNullableCType(typeName)
+      NullableCPointer.hasPrefix(varName) &&
+      !NullableCPointer.isNullableType(typeName)
     ) {
       this.analyzer.reportInvalidCPrefix(varName, typeName, span);
     }
@@ -1386,7 +1375,7 @@ class NullCheckWalk {
     if (funcName === null) return;
     const varName = statement.target.written;
     // ADR-046: Allow reassignment to c_ prefixed variables (e.g., in while loops)
-    if (NullCheckAnalyzer.hasNullablePrefix(varName)) {
+    if (NullableCPointer.hasPrefix(varName)) {
       this.inVariableDeclarationWithNullable = true;
       // E0908: Reset state to Unchecked on reassignment from nullable function
       this.updateVariableState(varName, NullCheckState.Unchecked);
@@ -1565,31 +1554,6 @@ class NullCheckAnalyzer {
       message: `Nullable variable '${varName}' used without NULL check`,
       helpText: `Check for NULL before use: if (${varName} != C_NULL) { ... }`,
     });
-  }
-
-  // ========================================================================
-  // c_ Prefix Validation Helpers (ADR-046)
-  // ========================================================================
-
-  /**
-   * Check if variable name has required c_ prefix for nullable C types
-   */
-  public static hasNullablePrefix(varName: string): boolean {
-    return varName.startsWith("c_");
-  }
-
-  /**
-   * Check if a type is a nullable C pointer type
-   * Currently checks for FILE and pointer returns from NULLABLE_C_FUNCTIONS
-   */
-  public static isNullableCType(typeName: string): boolean {
-    // FILE is always nullable
-    if (typeName === "FILE") return true;
-    // cstring (char*) from C functions is nullable
-    if (typeName === "cstring") return true;
-    // Pointer types from C headers
-    if (typeName.endsWith("*")) return true;
-    return false;
   }
 }
 

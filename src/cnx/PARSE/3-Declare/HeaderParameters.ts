@@ -22,6 +22,7 @@ class HeaderParameters {
       ...(p.isFunctionPointer && { isFunctionPointer: true }),
       ...(p.isVolatile && { isVolatile: true }),
       ...(p.isReference === true && { isReference: true }),
+      ...(p.referencesConst === true && { referencesConst: true }),
       ...(p.hasDefault === true && { hasDefault: true }),
     }));
   }

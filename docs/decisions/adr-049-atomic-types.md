@@ -494,7 +494,7 @@ Atomic lowering (this ADR), selective interrupt masking (ADR-050), the width of 
 
 #### The target description (schema version 3)
 
-A target description gives every one of these facts. None of the facts is optional; the two toolchain fields and `host_platform` may be left out because they name a compiler or a build machine, not a platform.
+A target description gives every one of these facts. None of the facts is optional; the two toolchain fields and `host_platform` may name nothing, written `""`, because they name a compiler or a build machine, not a platform.
 
 | Field                       | Kind              | Allowed         | Meaning                                                                                                                                                                     |
 | --------------------------- | ----------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -534,7 +534,7 @@ A description must also satisfy C's relations: `short` ≤ `int` ≤ `long` ≤ 
 Named targets are published with the compiler as **one cnx source file**, the target catalog, which any conforming compiler reads as a cnx program:
 
 - The file declares its schema version, and a compiler rejects a version it does not know.
-- Each target is a `const TargetDescription` whose initializer gives every required field as a **literal**: an integer, `true` or `false`, or a string. No expression and no reference to another constant is allowed, so no compiler has to evaluate code to learn a target.
+- Each target is a `const TargetDescription` whose initializer gives every field as a **literal**, as every struct initializer gives each field (ADR-015); a toolchain field or `host_platform` the target does not name is the empty string, `""`: an integer, `true` or `false`, or a string. No expression and no reference to another constant is allowed, so no compiler has to evaluate code to learn a target.
 - A name that denotes the same platform as another is a `const TargetAlias`, which maps the name to that target's name. No fact is written twice.
 - Names are strings, because a name such as `cortex-m0+` is not an identifier. They match **exactly**, with no case folding.
 - The build machine is described by ordinary rows, one per platform, each giving its `host_platform`. The name `host` is reserved: it names the row whose `host_platform` is the machine running the compiler, and no row or alias may claim it. Two rows may not give the same `host_platform`.

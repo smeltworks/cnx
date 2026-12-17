@@ -30,21 +30,21 @@ scope Pump {
     }
 
     public u32 viaScopeArrays() {
-        this.Stage[2] qualified;
-        Stage[2] bare;
+        mut this.Stage[2] qualified;
+        mut Stage[2] bare;
         return qualified[1].handler() + bare[1].handler();
     }
 }
 
 u32 viaLocalArray() {
-    Ticker[3] tickers;
+    mut Ticker[3] tickers;
     return tickers[2].handler();
 }
 
 u32 main() {
-    Ticker t;
+    mut Ticker t;
     u32 r <- t.handler();
-    Holder h;
+    mut Holder h;
     r +<- h.inner.handler();
     r +<- viaLocalArray();
     r +<- Pump.viaScopeArrays();

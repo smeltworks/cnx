@@ -19,7 +19,7 @@ struct S {
     Flags fl;
 }
 
-mut S[2] gss;
+mut S[2] gss <- [{ fl: 0 }*];
 mut S gs;
 
 scope Sc {

@@ -21,8 +21,8 @@ typedef struct Bank {
 } Bank;
 
 /* External variables */
-extern const Bank globalBank;
-extern const Bank b;
+extern Bank globalBank;
+extern Bank b;
 
 /* Function prototypes */
 uint32_t onSample(const uint32_t input);

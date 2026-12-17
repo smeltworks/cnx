@@ -99,6 +99,16 @@ describe("ScopeJoinSites", () => {
       ).toEqual(['= "__"', ': "::"']);
     });
 
+    it("does not count a comparison with a separator, which holds nothing", () => {
+      // Negative control beside the binding test above: a token compared with
+      // `::` binds no separator a later join could spell (#2602)
+      expect(
+        ScopeJoinSites.elements(
+          'if (before === "::") {} if (before !== "__") {} if (a == "::") {}',
+        ),
+      ).toEqual([]);
+    });
+
     it("counts a builder taken as a value (#2360 review)", () => {
       expect(
         ScopeJoinSites.elements(

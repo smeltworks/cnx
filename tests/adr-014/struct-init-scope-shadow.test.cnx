@@ -1,0 +1,37 @@
+// test-adr: 014
+// A struct initializer builds the struct its position holds: an assignment's
+// target and a parameter name a struct already, which a scope's own struct
+// of the same name does not replace. `global.shared <- { x: 1, z: 2 }` and
+// `keep({ x: 1, z: 2 })` were E0963 against the scope's `Point`, which
+// declares only `a`.
+
+struct Point {
+    u8 x;
+    u8 z;
+}
+
+mut Point shared;
+
+scope S {
+    struct Point {
+        u8 a;
+    }
+
+    public void store() {
+        global.shared <- { x: 1, z: 2 };
+        Point own <- { a: 3 };
+        global.shared.z <- own.a;
+    }
+}
+
+void keep(Point p) {}
+
+scope R {
+    struct Point {
+        u8 a;
+    }
+
+    public void call() {
+        keep({ x: 1, z: 2 });
+    }
+}

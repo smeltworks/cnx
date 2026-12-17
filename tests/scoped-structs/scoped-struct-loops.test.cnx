@@ -7,7 +7,7 @@ scope Sensor {
         u8 channel;
     }
 
-    public mut this.Reading buffer[4];
+    public mut this.Reading buffer[4] <- [{ value: 0, channel: 0 }*];
     public mut u8 count <- 0;
 
     public void addReading(u16 val, u8 ch) {

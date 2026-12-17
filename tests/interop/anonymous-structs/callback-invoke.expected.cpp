@@ -39,11 +39,12 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 int32_t g_callback_value = 0;
 
 void my_config_handler(const SimpleConfig& cfg) {
-    g_callback_value = cnx_clamp_add_i32(cfg.value, cfg.flags.flag_a);
+    const int32_t flag = (cfg.flags.flag_a == 1) ? 1 : 0;
+    g_callback_value = cnx_clamp_add_i32(cfg.value, flag);
 }
 
 int main(void) {
-    const SimpleConfig cfg = { .value = 100, .flags = { .flag_a = 1 } };
+    const SimpleConfig cfg = { .value = 100, .flags = { .flag_a = 1U, .flag_b = 0U, .reserved = 0U } };
     my_config_handler(cfg);
     if (g_callback_value != 101) {
         return 1;

@@ -298,6 +298,8 @@ switch (level) {
     case 1 {
         initLevel1();
     }
+    default {
+    }
 }
 ```
 
@@ -388,8 +390,9 @@ defaultCase
 
 **Non-Enum Switches:**
 
-- `default` required (no count parameter)
-- `default(n)` syntax is an error for non-enum types
+- `default` required (no count parameter): E0960 when it is missing. A C
+  header's enum is not a cnx enum: cnx does not count its variants
+- `default(n)` syntax is an error for non-enum types (E0961)
 
 ### Generated C
 
@@ -456,6 +459,8 @@ cnx's `default(n)` syntax goes beyond MISRA by providing **compile-time validati
 | E0713 | Duplicate case value, keyed on the value a label claims in C                                                                                                                                    | `tests/bugs/issue-1629-case-label-undeclared/case-label-duplicate-spelling`, `tests/bugs/issue-2046-duplicate-case-value/duplicate-by-value` |
 | E0714 | The clauses do not account for the enum's variants exactly                                                                                                                                      | `tests/switch/`                                                                                                                              |
 | E0717 | A case label is a variable, a function, a scope, a type, a struct, bitmap or register field (through a scope's type too, #2108), or a const with no C constant value (a string), not a constant | `tests/bugs/issue-2051-case-label-not-constant/case-label-not-constant`                                                                      |
+| E0960 | A switch whose value is not a cnx enum has no `default` (MISRA C:2012 Rule 16.4)                                                                                                                | `tests/adr-025/switch-error-no-default`                                                                                                      |
+| E0961 | A counted `default(n)` on a switch whose value is not a cnx enum                                                                                                                                | `tests/adr-025/switch-error-counted-default`                                                                                                 |
 
 ## Scope-context matrix
 
@@ -649,6 +654,70 @@ off: E0714 reports an enum switch that miscounts its variants, and a switch is a
 | for header         | exercised through chain | off      |
 
 off: E0717 reports a case label that is not a constant, and a switch is a statement, which the grammar admits only in a function body; a `for` header's declaration takes an expression, and `switch` there is a parse error.
+
+<!-- MATRIX-SEVERITY code: E0960 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | error    |
+| global variable    | same file               | off      |
+| scope member       | same file               | off      |
+| top-level function | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| global variable    | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| top-level function | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| global variable    | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| for header         | same file               | off      |
+| for header         | imported direct         | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | off      |
+
+off: E0960 reports a switch that is not on a cnx enum with no `default`, and a switch is a statement, which the grammar admits only in a function body.
+
+<!-- MATRIX-SEVERITY code: E0961 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | error    |
+| global variable    | same file               | off      |
+| scope member       | same file               | off      |
+| top-level function | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| global variable    | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| top-level function | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| global variable    | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| for header         | same file               | off      |
+| for header         | imported direct         | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | off      |
+
+off: E0961 reports a counted `default(n)` on a switch that is not on a cnx enum, and a switch is a statement, which the grammar admits only in a function body.
 
 A switch is a **statement**. It appears in a function body and nowhere else, so
 the two declaration contexts cannot hold one and are `off`.

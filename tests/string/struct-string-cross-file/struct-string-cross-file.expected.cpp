@@ -38,7 +38,9 @@ uint32_t lengthOf(const char* s) {
 int main(void) {
     Config cfg = {};
     cnx_string_copy(cfg.name, "remote", 8U);
+    cnx_string_copy(cfg.tags[0], "", 4U);
     cnx_string_copy(cfg.tags[1], "ab", 4U);
+    cnx_string_copy(cfg.tags[2], "", 4U);
     if (strcmp(cfg.name, "remote") != 0) {
         return 1;
     }

@@ -4,7 +4,7 @@
 // Typical use case: large data buffers, matrices for embedded systems
 mut u64[4][8] matrix2d;
 
-mut u64[2][3][4] cube3d;
+mut u64[2][3][4] cube3d <- [[[0*]*]*];
 
 u32 main() {
     // 2D array: Write operations

@@ -5,4 +5,4 @@
 // 2's bound into dimension 1.
 #include "grid-sizes.h"
 
-u8[GRID_ROWS][3] sharedGrid;
+u8[GRID_ROWS][3] sharedGrid <- [[0*]*];

@@ -51,8 +51,13 @@ uint32_t pick(void) {
 }
 
 int main(void) {
-    char names[3][9] = {0};
-    Item items[3] = {0};
+    // cppcheck-suppress misra-c2012-9.3
+    // cppcheck-suppress misra-c2012-9.4
+    char names[3][9] = {""};
+    /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
+    Item cnx_tmp0 = { .name = { 0 } };
+    cnx_string_copy(cnx_tmp0.name, "", 8U);
+    Item items[3] = {[0] = cnx_tmp0, [1] = cnx_tmp0, [2] = cnx_tmp0};
     cnx_string_copy(names[pick()], "abc", 8U);
     if (calls != 1) {
         return 1U;

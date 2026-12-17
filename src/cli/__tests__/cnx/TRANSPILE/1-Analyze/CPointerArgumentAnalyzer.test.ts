@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import CPointerArgumentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/CPointerArgumentAnalyzer";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
@@ -274,5 +276,53 @@ describe("CPointerArgumentAnalyzer on a variadic C callee (#2117)", () => {
         'global.printf("%s", b, v);',
       ]),
     ).toEqual(["E0900@4:24"]);
+  });
+});
+
+describe("CPointerArgumentAnalyzer on a pointer to a C function type", () => {
+  /** The diagnostics for `body`, run in a function given `HandlerPtr h` */
+  const through = (body: string[]): string[] => {
+    const symbolTable = new SymbolTable();
+    const tree = HeaderParser.parseC(
+      [
+        "typedef unsigned char uint8_t;",
+        "typedef unsigned char Handler(int);",
+        "typedef unsigned char (*HandlerPtr)(int);",
+        "unsigned char twice(int value);",
+        "void register_handler(Handler *handler);",
+        "void take(uint8_t *bytes);",
+      ].join("\n"),
+    ).syntax;
+    symbolTable.addCSymbols(
+      CResolver.resolve(tree!, "api.h", symbolTable).symbols,
+    );
+    const source = [
+      "void t(HandlerPtr h) {",
+      ...body.map((line) => `    ${line}`),
+      "}",
+    ].join("\n");
+    const { syntax, context } = testAnalysisContextFor(source, {
+      symbolTable,
+      cppMode: false,
+    });
+    return new CPointerArgumentAnalyzer(context)
+      .analyze(syntax, ValuePositions.of(syntax, context))
+      .map((e) => `${e.code}@${e.span.line}:${e.span.column}`);
+  };
+
+  it("takes a read-only function pointer of the same type", () => {
+    expect(through(["register_handler(h);"])).toEqual([]);
+  });
+
+  it("takes a function, with nothing to warn about", () => {
+    expect(through(["register_handler(twice);"])).toEqual([]);
+  });
+
+  // NEGATIVE CONTROL: a pointer to an object is still checked
+  it("still checks a pointer to an object", () => {
+    expect(through(["take(h);", "mut u8 b <- 1;", "take(b);"])).toEqual([
+      "E0895@2:9",
+      "E0896@4:9",
+    ]);
   });
 });

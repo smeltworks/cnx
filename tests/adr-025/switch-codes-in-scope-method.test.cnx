@@ -1,6 +1,6 @@
 // test-error
 // test-adr: 025
-// E0711 and E0712 inside a scope method -- matrix cell: scope method / same
+// E0711, E0712, E0960 and E0961 inside a scope method -- matrix cell: scope method / same
 // file. A switch is a statement, so a scope METHOD is the second and last
 // context it can appear in.
 
@@ -24,6 +24,20 @@ scope Valve {
     public void oneClause(u8 v) {
         switch (v) {
             case 0 {}
+        }
+    }
+
+    public void noDefault(u8 v) {
+        switch (v) {
+            case 0 {}
+            case 1 {}
+        }
+    }
+
+    public void countedDefault(u8 v) {
+        switch (v) {
+            case 0 {}
+            default(1) {}
         }
     }
 }

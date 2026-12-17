@@ -6,6 +6,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import ComplianceAnnotations from "../../../../2-Plan/ComplianceAnnotations";
 import ArrayInitHelper from "../ArrayInitHelper";
 import TranspileState from "../../../../TranspileState";
 
@@ -187,18 +188,52 @@ describe("ArrayInitHelper", () => {
     });
   });
   describe("fillAll", () => {
-    it("repeats the value once per planned slot (#2110)", () => {
-      expect(ArrayInitHelper.fillAll("7U", 3)).toBe("{7U, 7U, 7U}");
-      expect(ArrayInitHelper.fillAll('"ab"', 2)).toBe('{"ab", "ab"}');
+    it.each([
+      ["C", false],
+      ["C++", true],
+    ])("repeats the value once per planned slot (#2110), in %s", (_, cpp) => {
+      expect(ArrayInitHelper.fillAll("7U", 3, false, cpp)).toBe("{7U, 7U, 7U}");
+      expect(ArrayInitHelper.fillAll('"ab"', 2, false, cpp)).toBe(
+        '{"ab", "ab"}',
+      );
     });
 
-    it("leaves a fill whose size did not fold as C's {v}", () => {
-      expect(ArrayInitHelper.fillAll("7U", null)).toBe("{7U}");
+    it("writes a fill whose size did not fold, a zero (E0866), as an annotated {0} in C", () => {
+      const annotated = `{0} ${ComplianceAnnotations.render(ComplianceAnnotations.ZERO_FILL)}`;
+      expect(ArrayInitHelper.fillAll("0U", null, false, false)).toBe(annotated);
+      expect(ArrayInitHelper.fillAll("Color__RED", null, false, false)).toBe(
+        annotated,
+      );
+    });
+
+    it("keeps a fill whose size did not fold as {v} in C++, which converts no 0 to an enum", () => {
+      expect(ArrayInitHelper.fillAll("Color__RED", null, false, true)).toBe(
+        "{Color__RED}",
+      );
     });
 
     it("leaves a zero or empty-string fill as {v}, which C zero-fills", () => {
-      expect(ArrayInitHelper.fillAll("0", 4)).toBe("{0}");
-      expect(ArrayInitHelper.fillAll('""', 4)).toBe('{""}');
+      expect(ArrayInitHelper.fillAll("0", 4, false, false)).toBe("{0}");
+      expect(ArrayInitHelper.fillAll('""', 4, false, false)).toBe('{""}');
+    });
+
+    it("names each slot's index when the list is indexed", () => {
+      expect(ArrayInitHelper.fillAll("point", 3, true, false)).toBe(
+        "{[0] = point, [1] = point, [2] = point}",
+      );
+    });
+
+    it("refuses an indexed fill whose size did not fold", () => {
+      expect(() => ArrayInitHelper.fillAll("point", null, true, false)).toThrow(
+        "E0866 rejects a fill other than zero",
+      );
+    });
+  });
+
+  describe("list", () => {
+    it("keeps elements positional unless the list is indexed", () => {
+      expect(ArrayInitHelper.list(["a", "b"], false)).toBe("{a, b}");
+      expect(ArrayInitHelper.list(["a", "b"], true)).toBe("{[0] = a, [1] = b}");
     });
   });
 });

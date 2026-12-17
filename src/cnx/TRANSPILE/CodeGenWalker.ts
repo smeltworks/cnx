@@ -1,5 +1,8 @@
 import type IPlannedBoundsNarrowing from "./2-Plan/types/IPlannedBoundsNarrowing";
 import type IConstSpelling from "./2-Plan/types/IConstSpelling";
+import UnnamedPlaceSpelling from "./3-Render/codegen/helpers/UnnamedPlaceSpelling";
+import type IPlannedUnnamedPlace from "./2-Plan/types/IPlannedUnnamedPlace";
+import StructDefaultInitializer from "./3-Render/codegen/helpers/StructDefaultInitializer";
 import EnumFieldClamp from "./3-Render/codegen/helpers/EnumFieldClamp";
 import BitmapWidthMask from "./2-Plan/BitmapWidthMask";
 import type IPlannedBitmapWidth from "./2-Plan/types/IPlannedBitmapWidth";
@@ -205,6 +208,10 @@ import WrittenCTypes from "./3-Render/codegen/helpers/WrittenCTypes";
 import Evaluated from "../utils/Evaluated";
 import invariant from "../utils/invariant";
 import StringUtils from "../utils/StringUtils";
+
+/** Why a C++ array member's string literal is written as its characters */
+const CHARACTER_LIST_NOTE =
+  "/* ADR-045 / Issue #2602: a string literal for an array member is written as its characters (GCC before 11 takes no string literal in a C++ designated initializer). */";
 import StringValueForm from "../utils/StringValueForm";
 import AdrProvenance from "../instrumentation/AdrProvenance";
 import ExpressionNodes from "../utils/ExpressionNodes";
@@ -459,17 +466,22 @@ class CodeGenWalker {
 
   /** A narrowing's bounds, low then high, each at its helper's type */
   private renderBounds(narrowing: IPlannedBoundsNarrowing): string[] {
-    const bound = (spelling: IConstSpelling): string => {
-      const written = PrivateConstValue.written(
-        this.host.getState(),
-        this.planner.transpileState,
-        spelling,
-        null,
-      );
-      this.host.applyEffects(written.effects);
-      return written.code;
-    };
-    return [bound(narrowing.low), bound(narrowing.high)];
+    return [
+      this.renderSpelled(narrowing.low),
+      this.renderSpelled(narrowing.high),
+    ];
+  }
+
+  /** A value fixed at compile time, as 2.2 spelled it */
+  private renderSpelled(spelling: IConstSpelling): string {
+    const written = PrivateConstValue.written(
+      this.host.getState(),
+      this.planner.transpileState,
+      spelling,
+      null,
+    );
+    this.host.applyEffects(written.effects);
+    return written.code;
   }
 
   /**
@@ -562,6 +574,16 @@ class CodeGenWalker {
         this.host.state,
       );
     }
+  }
+
+  /**
+   * The lines a file-scope declaration's initializer queued, which a
+   * statement's renderer would put before the statement: only notes, since
+   * no temporary is declared outside a function
+   */
+  private pendingNotes(): string {
+    const pending = this.host.flushPendingTempDeclarations();
+    return pending === "" ? "" : pending + "\n";
   }
 
   /**
@@ -1603,25 +1625,37 @@ class CodeGenWalker {
     if (!resolved) {
       return null;
     }
+    return this.host.renderStructDefault(
+      resolved.name,
+      // #1984: 1.4's answer, carried by the planned type
+      this.plannedType(type).isCallback,
+      this.elementCountsOf(type, nameDimensions),
+    );
+  }
+
+  /**
+   * A declaration's element count per dimension, the type's first, then any
+   * written after the name; null where cnx cannot read one, which 2.1
+   * rejects (E0359) wherever every element is spelled
+   */
+  private elementCountsOf(
+    type: TTypeSyntax,
+    nameDimensions: ReadonlyArray<TExpression | null>,
+  ): (number | null)[] {
     const written = [
       ...(type.kind === "array" ? type.dimensions : []),
       ...nameDimensions,
     ];
     const typing = this.planner.transpileState.typingContext();
-    return this.host.renderStructDefault(
-      resolved.name,
-      // #1984: 1.4's answer, carried by the planned type
-      this.plannedType(type).isCallback,
-      written.map((size) =>
-        size
-          ? (this.planner.constantOf(size) ??
-            ElementCount.of(
-              ConstExprLowering.lower(size),
-              typing.program,
-              typing.sourceFile,
-            ))
-          : null,
-      ),
+    return written.map((size) =>
+      size
+        ? (this.planner.constantOf(size) ??
+          ElementCount.of(
+            ConstExprLowering.lower(size),
+            typing.program,
+            typing.sourceFile,
+          ))
+        : null,
     );
   }
 
@@ -2443,16 +2477,19 @@ class CodeGenWalker {
         if (instance !== null) return this.generateRegister(instance);
       }
       // falls through
-      case "variableDeclaration":
+      case "variableDeclaration": {
+        const rendered = VariableDeclHelper.renderVariableDecl(
+          this.planVariableDecl(declaration),
+          this.host.state,
+        );
         return (
           this.staticValueNote(declaration) +
           this.nullPointerNote(declaration) +
-          VariableDeclHelper.renderVariableDecl(
-            this.planVariableDecl(declaration),
-            this.host.state,
-          ) +
+          this.pendingNotes() +
+          rendered +
           "\n"
         );
+      }
       case "missing":
         return "";
     }
@@ -2754,6 +2791,19 @@ class CodeGenWalker {
     if (this.filePlan.nullInitialized.has(decl)) {
       return CppModeHelper.nullLiteral(this.host.state);
     }
+    // ADR-044 (#2602): a bounded place whose bounds exclude 0 starts at its
+    // low, each element of an array listed (MISRA C:2012 Rule 9.3)
+    const start = this.filePlan.boundedStarts.get(decl);
+    if (start !== undefined) {
+      const element = this.renderSpelled(start);
+      return isArray
+        ? StructDefaultInitializer.repeat(
+            element,
+            this.elementCountsOf(decl.type, decl.dimensions),
+            decl.name,
+          )
+        : element;
+    }
     return this.zeroInitializerOf(decl.type, isArray, decl.dimensions);
   }
 
@@ -2980,8 +3030,13 @@ class CodeGenWalker {
       !this.host.state.cppMode &&
       this.host.state.symbolTable.checkNeedsStructKeyword(typeName);
     const castType = userCType(typeName, needsStructKeyword);
+    // #2602: a type with no name is spelled from the place it is written to
+    const place = this.filePlan.heldStructInitializers.get(expr);
     if (form === "cppClass") {
-      return this.builtCppClassObject(expr, castType);
+      return this.builtCppClassObject(
+        expr,
+        UnnamedPlaceSpelling.named(castType),
+      );
     }
 
     // #1322: an empty-initializer branch stood here, reachable only through the
@@ -3000,16 +3055,22 @@ class CodeGenWalker {
     );
     // #2236: a string field copied in starts zeroed, where it is written, so
     // the list stays whole and in order for C++'s designated initializers
-    const fields = expr.fields.map((field) => {
+    const written = expr.fields.map((field) => {
       const fieldName = field.name;
       const value =
         copied.includes(field) || narrowed.includes(field)
           ? "{ 0 }"
-          : this.renderExpression(field.value);
+          : this.fieldValue(field.value);
       return { fieldName, value };
     });
-    if (copied.length > 0 || narrowed.length > 0) {
-      return this.builtStructInitializer(castType, fields, copied, narrowed);
+    const fields = this.inDeclarationOrder(typeName, written);
+    if (this.filePlan.builtStructInitializers.has(expr)) {
+      return this.builtStructInitializer(
+        UnnamedPlaceSpelling.named(castType),
+        fields,
+        copied,
+        narrowed,
+      );
     }
 
     // For cnx/C structs, generate designated initializer.
@@ -3020,7 +3081,81 @@ class CodeGenWalker {
     const fieldInits = fields.map((f) => `.${f.fieldName} = ${f.value}`);
 
     const initializer = `{ ${fieldInits.join(", ")} }`;
-    return form === "compound" ? `(${castType})${initializer}` : initializer;
+    if (place !== undefined) return this.heldStructValue(place, initializer);
+    return form === "compound"
+      ? `(${UnnamedPlaceSpelling.named(castType)})${initializer}`
+      : initializer;
+  }
+
+  /** #2602: a struct value of a type with no name, spelled from its place */
+  private heldStructValue(
+    place: IPlannedUnnamedPlace,
+    initializer: string,
+  ): string {
+    const state = this.host.state;
+    const comment = UnnamedPlaceSpelling.commentFor(state.cppMode);
+    if (!state.pendingTempDeclarations.includes(comment)) {
+      state.pendingTempDeclarations.push(comment);
+    }
+    return UnnamedPlaceSpelling.value(
+      place,
+      initializer,
+      this.generateAssignmentTarget(place.target, place.declaredOps),
+      state,
+    );
+  }
+
+  /** A struct initializer field's value, a C++ array's string as its characters */
+  private fieldValue(value: TExpression): string {
+    const castType = this.filePlan.characterListStrings.get(value);
+    if (castType === undefined) return this.renderExpression(value);
+    invariant(
+      value.kind === "literal",
+      "2.2 writes only a string literal as its characters",
+    );
+    const state = this.host.state;
+    if (!state.pendingTempDeclarations.includes(CHARACTER_LIST_NOTE)) {
+      state.pendingTempDeclarations.push(CHARACTER_LIST_NOTE);
+    }
+    return StringUtils.characterList(value.text, castType);
+  }
+
+  /**
+   * The fields a struct initializer writes, in declaration order, which
+   * C++'s designated initializers require. A written name the struct does
+   * not declare is kept, after them, so the compiler still rejects it. A
+   * header struct's order is its header's (#1767): GCC before 8 rejects a
+   * C++ designated initializer whose designators are out of that order.
+   *
+   * ADR-015: an initializer gives every field a value. 2.1 rejects one that
+   * leaves a field out of a struct whose fields it can see (E0965), so no
+   * field reaches here unwritten whose default is not zero: a callback's
+   * function (ADR-029), an enum's zero enumerator (ADR-017) or a bounded
+   * field's low (ADR-044). C would zero-fill it, which is none of those.
+   */
+  private inDeclarationOrder(
+    structName: string,
+    written: readonly { readonly fieldName: string; readonly value: string }[],
+  ): { readonly fieldName: string; readonly value: string }[] {
+    const declared =
+      this.host.state.symbols!.structFields.get(structName) ??
+      this.host.state.symbolTable.getStructFields(structName);
+    if (declared === undefined) return [...written];
+    const byName = new Map(written.map((field) => [field.fieldName, field]));
+    const omitted = this.host
+      .structFieldsWithDefaults(structName)
+      .filter((fieldName) => !byName.has(fieldName));
+    invariant(
+      omitted.length === 0,
+      `E0965 rejects an initializer for '${structName}' that leaves out ${omitted.join(", ")} in pass 2.1, before this runs`,
+    );
+    return [
+      ...[...declared.keys()].flatMap((fieldName) => {
+        const field = byName.get(fieldName);
+        return field === undefined ? [] : [field];
+      }),
+      ...written.filter((field) => !declared.has(field.fieldName)),
+    ];
   }
 
   /** 2.2's form for a struct initializer, recorded as written */
@@ -3176,6 +3311,8 @@ class CodeGenWalker {
       return ArrayInitHelper.fillAll(
         fillValue,
         this.filePlan.fillSizes.get(expr) ?? null,
+        this.filePlan.indexedLists.has(expr),
+        this.host.state.cppMode,
       );
     }
 
@@ -3193,7 +3330,10 @@ class CodeGenWalker {
     this.host.state.lastArrayInitCount = generatedElements.length;
     this.host.state.lastArrayFillValue = undefined;
 
-    return `{${generatedElements.join(", ")}}`;
+    return ArrayInitHelper.list(
+      generatedElements,
+      this.filePlan.indexedLists.has(expr),
+    );
   }
 
   /**
@@ -3294,6 +3434,7 @@ class CodeGenWalker {
         passing,
         isOpaqueHandle: registered.isOpaqueHandle ?? false,
         isRegister: registered.isRegister ?? false,
+        isCFunctionType: registered.isCFunctionType ?? false,
         declarationOf: (typeName) => this.host.state.declarationOf(typeName),
       },
     );
@@ -4283,6 +4424,7 @@ class CodeGenWalker {
           ? () => this.renderStringParts(stringForm)
           : null,
       plannedWholeArray: this.filePlan.wholeArrayWrites.get(site) ?? null,
+      plannedUnnamedPlace: this.filePlan.unnamedPlaces.get(site) ?? null,
       plannedCompoundCast: this.filePlan.compoundCasts.get(site) ?? null,
       plannedBitmapWidth: CodeGenWalker.decidedAt(
         this.filePlan.wholeBitmapCompounds,
@@ -4605,9 +4747,11 @@ class CodeGenWalker {
       typeName,
       emittedName: this.host.state.ownEmittedName(decl),
       nameMoveComments: this.nameMoveComments(decl),
+      // ADR-015 (#2334): a header declared without an initializer holds its
+      // zero, as every other declaration does
       renderInitializer: initializer
         ? () => this.renderExpression(initializer)
-        : null,
+        : () => this.zeroOf(decl, false),
     };
   }
 

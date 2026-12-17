@@ -45,7 +45,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Typical use case: large counters, financial data, coordinate systems
 int32_t matrix2d[4][8] = {};
 
-int32_t cube3d[2][3][4] = {};
+int32_t cube3d[2][3][4] = {{{0}, {0}, {0}}, {{0}, {0}, {0}}};
 
 int main(void) {
     matrix2d[0][0] = (int32_t)INT32_MIN;

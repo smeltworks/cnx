@@ -1,0 +1,21 @@
+// test-error
+// test-adr: 035
+// ADR-035: a fill-all other than zero needs a size cnx can fold, and a bitmap
+// const set to anything but 0 is not zero, so it is E0866 for a C macro size.
+// NEGATIVE CONTROL -- the same bitmap type's const set to 0 zero-fills any
+// size, and stays silent.
+
+#include "dims.h"
+
+bitmap8 Flags {
+    ready,
+    error,
+    mode[2],
+    spare[4]
+}
+
+Flags NONE <- 0;
+Flags READY <- 1;
+
+Flags[NDIM] cleared <- [NONE*];
+Flags[NDIM] ready <- [READY*];
