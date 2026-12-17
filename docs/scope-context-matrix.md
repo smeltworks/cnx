@@ -2611,7 +2611,6 @@ Linked fixtures with no derivable context:
 
 - `adr-058/kinds-contexts.test.cnx`
 - `adr-058/kinds-header-early-macro.test.cnx`
-- `adr-058/kinds-header-late-macro-error.test.cnx`
 - `adr-058/kinds-header-late-macro.test.cnx`
 - `adr-058/kinds-header.test.cnx`
 - `adr-058/kinds-memory-dimension-error.test.cnx`
@@ -2685,6 +2684,16 @@ Linked fixtures with no derivable context:
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | ok        | ok     | ok         | warn        | warn       |
+
+## ADR-058 E0977
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | ok     | ok         | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | ok        | ok     | ok         | warn        | warn       |
+| for header         | -         | -      | -          | -           | -          |
 
 ## ADR-063 E0976
 

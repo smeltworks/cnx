@@ -745,6 +745,12 @@ base: bare, `this.` and `global.`.
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------- | -------------------------------------------------------------------------- |
 | E0976 | A function, variable, struct, enum or bitmap declared at file scope is named as an external identifier of C's standard library (C11's library summary), which the message names with its header. Such a declaration is emitted under its own name, which C reserves for the library. A scope's member, a local, a parameter and a name POSIX alone declares are not | Rename it | ADR-063 | `PARSE/2-Parse/IdentifierForm.ts`, `PARSE/2-Parse/CStandardLibraryName.ts` |
 
+## E0977 — A Write Through a Length Property (#2079)
+
+| Code  | Message                                                                                                                                                                                                                                                                 | Help                                                                   | ADR     | Source                                          |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------- | ----------------------------------------------- |
+| E0977 | A length property is written through: an assignment or compound assignment whose chain ends in one, through the value (`p.type_byte_length <- 3`) or through the type (`Point.type_byte_length <- 3`); a length is a compile-time fact of a type, not storage (ADR-058) | Assign to a field or a binding; ask the length of what it is (ADR-058) | ADR-058 | `TRANSPILE/1-Analyze/LengthPropertyAnalyzer.ts` |
+
 ## Adding New Error Codes
 
 1. Choose the next available code in the appropriate range

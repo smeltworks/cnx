@@ -1,0 +1,7 @@
+// Helper (not a test): puts point.cnx two hops from a consumer, covering the
+// `imported transitive` column (#1203's relay pattern). Declares its own value
+// so the relay's header is written (#1234).
+
+#include "point.cnx"
+
+u32 RELAY_MARKER <- 2;

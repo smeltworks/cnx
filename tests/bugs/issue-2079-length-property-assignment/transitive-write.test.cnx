@@ -1,0 +1,26 @@
+// test-error
+// test-adr: 058
+// ADR-058: writing through a length property of a struct declared two include
+// hops away is E0977 -- matrix cells: imported transitive (2+ hops), from a
+// top-level function and a scope method; the `for` update covers the
+// compound form. CONTROL: reads stay silent.
+
+#include "relay2079.cnx"
+
+u32 main() {
+    Point.type_byte_length <- 3;
+    // The through form (#2079 review): ends on a subscript, passes through
+    // the length of the type two include hops away.
+    Point.type_bit_length[0] <- true;
+    for (u32 i <- 0; i < 1; Point.type_bit_length +<- 1) {
+        u32 k <- 0;
+    }
+    return Point.type_bit_length;
+}
+
+scope Area {
+    public u32 span() {
+        Point.type_byte_length <- 4;
+        return Point.type_byte_length;
+    }
+}

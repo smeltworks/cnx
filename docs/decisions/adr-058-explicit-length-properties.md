@@ -18,6 +18,14 @@ removed, each a compile error whose help names its replacement. ADR-023 stays
 Rejected: cnx has no `sizeof` operator; `.memory_byte_length` emits one for
 the C compiler to answer.
 
+A length property is not assignable. A write whose chain passes through one
+-- ending on it (`p.type_byte_length <- 3`) or not: through the value or the
+type (`Point.type_byte_length <- 3`), plain or compound (`+<-`), or on the
+way to a subscript past it (`p.type_bit_length[0] <- true`) -- is a compile
+error (E0977): a length is a compile-time fact of a type, not storage, and
+a subscript written into that fact writes it too. A removed or deprecated
+name written to keeps its own rejection, not E0977's.
+
 ## Related
 
 - [ADR-007: Type-Aware Bit Indexing](adr-007-type-aware-bit-indexing.md) (introduces `.length`)
@@ -698,6 +706,7 @@ Rejected: cnx has no `sizeof` operator.
 | E0909 | A memory size is where cnx needs the number itself, as an enum member's value (the C compiler decides it for the target)                                 | `tests/adr-058/kinds-memory-dimension-error.test.cnx`                                                                                      |
 | E0897 | A chain that names a type does not end in a length property                                                                                              | `tests/bugs/issue-1975-header-struct-byte-length/type-named-as-value-error.test.cnx`, `tests/adr-058/type-named-as-value-*-error.test.cnx` |
 | E0927 | A member other than a length property is asked of a value whose type declares no members -- a primitive, a string, an enum, a function-as-type (ADR-029) | `tests/bugs/issue-1805-member-on-primitive/`, `tests/bugs/issue-1287-member-on-function-type/`                                             |
+| E0977 | A length property is written through -- plain or compound, through the value or the type, or past a subscript (#2079)                                    | `tests/bugs/issue-2079-length-property-assignment/`                                                                                        |
 
 `.length` is rejected by NAME and needs no subject: naming a different thing on
 a string, an array and a scalar is what these four properties replaced.
@@ -890,6 +899,49 @@ declared in this file or across an include, so every cell is `error`.
 **Structs.** A struct answers `.bit_length`, `.byte_length` and
 `.element_count` as resolved question 7 rules (#1535):
 `tests/adr-058/length-property-struct.test.cnx`.
+
+<!-- MATRIX-SEVERITY code: E0977 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | error    |
+| global variable    | same file               | off      |
+| scope member       | same file               | off      |
+| top-level function | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| global variable    | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| top-level function | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| global variable    | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| for header         | same file               | off      |
+| for header         | imported direct         | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | off      |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | off      |
+
+A write whose chain ends in a length property is rejected wherever a length
+property can be read, and the chain is measured to the type it answers -- the
+type's declaration, when the chain names the type itself, as E0897's rule
+measures. off: a write is a statement and a file-scope or scope member's
+initializer is an expression -- `u32 G <- (Point.type_byte_length <- 3);`
+fails with `no viable alternative at input '(Point.type_byte_length<-'`
+(probed); the for-header cells are off because that context derives from the
+header's declaration clause only, and a header declaration initializes with
+an expression -- cnx's header assignment and update clauses (`for (K <- 0;
+…; K +<- 1)`, E0900's) resolve to the enclosing function's context, not
+for-header. The provider-side cells are staged `warn` where the same-file
+cell is `error` and `off` where it is `off`, as every table is until #2427.
 
 ## References
 
