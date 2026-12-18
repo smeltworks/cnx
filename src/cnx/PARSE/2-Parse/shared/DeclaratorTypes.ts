@@ -76,7 +76,9 @@ class DeclaratorTypes {
    * Whether a declarator's last `*` is `* const`: the pointer it declares is
    * itself const (`typedef const char* const fixed_name_t`)
    */
-  static isConstPointer(declarator: IHeaderDeclaratorSyntax): boolean {
+  static isConstPointer(
+    declarator: Pick<IHeaderDeclaratorSyntax, "pointerLevels">,
+  ): boolean {
     return DeclaratorTypes.cv(declarator.pointerLevels.at(-1) ?? []).includes(
       "const",
     );

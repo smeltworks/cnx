@@ -120,6 +120,7 @@ class CppResolver {
             [],
             decl.isFunctionType,
             decl.isConst,
+            decl.isConstPointer,
           ),
         );
         return;

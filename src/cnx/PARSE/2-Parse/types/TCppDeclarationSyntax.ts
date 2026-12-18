@@ -26,6 +26,8 @@ type TCppDeclarationSyntax =
       readonly type: string | null;
       /** #2541: an aliased pointer points to const, `using p = const T*;` */
       readonly isConst: boolean;
+      /** The aliased pointer is itself const, `using p = T* const;` */
+      readonly isConstPointer: boolean;
       /** The declarator names a function type: `using Fn = void(int);` */
       readonly isFunctionType: boolean;
     }

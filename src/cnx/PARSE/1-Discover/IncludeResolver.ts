@@ -332,12 +332,14 @@ class IncludeResolver {
       return;
     }
     result.cHeaderIncludes.push(directive);
-    const spec = IncludeDirectiveText.spec(directive);
-    if (spec !== null) result.cHeaderSpecs.push(spec);
-    const path = result.resolutions.get(directive);
-    if (path !== null && path !== undefined) {
-      result.cHeaderPaths.add(resolve(path));
-    }
+    const include = IncludeDirectiveText.split(directive);
+    if (include === null) return;
+    result.cHeaderSpecs.push(IncludeDirectiveText.specOf(include));
+    // Keyed as `_processInclude` keys it, so `#include<x.h>` and
+    // `#  include <x.h>` name the header `#include <x.h>` does (review of
+    // #2745). It is already absolute.
+    const path = result.resolutions.get(IncludeDirectiveText.join(include));
+    if (path !== null && path !== undefined) result.cHeaderPaths.add(path);
   }
 
   /**

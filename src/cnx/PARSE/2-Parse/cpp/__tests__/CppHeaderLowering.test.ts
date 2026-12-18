@@ -339,6 +339,34 @@ describe("CppHeaderLowering pointer typedefs (#2541)", () => {
     ]);
   });
 
+  // Review of #2745: an alias is read as the typedef that spells it is
+  // (`DeclaratorTypes.typedefType`), a const between stars kept in the type
+  // and the last star's own const on `isConstPointer`
+  it("reads an alias's pointer levels as a typedef of them reads them", () => {
+    const aliases = declarationsOf(
+      `using names_t = char* const*;
+       using fixed_t = char* const;
+       using point_t = struct Point;
+       using item_t = typename Holder::item;
+       using fixed_byte_t = const uint8_t;`,
+      "alias",
+    );
+    expect(
+      aliases.map((alias) => [
+        alias.name,
+        alias.type,
+        alias.isConst,
+        alias.isConstPointer,
+      ]),
+    ).toEqual([
+      ["names_t", "char* const*", false, false],
+      ["fixed_t", "char*", false, true],
+      ["point_t", "Point", false, false],
+      ["item_t", "Holder::item", false, false],
+      ["fixed_byte_t", "uint8_t", true, false],
+    ]);
+  });
+
   // NEGATIVE CONTROL: a declarator other than pointers names no type here
   it("names no type behind a pointer to a function or an array", () => {
     const aliases = declarationsOf(

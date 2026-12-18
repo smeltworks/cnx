@@ -487,6 +487,25 @@ describe("IncludeResolver", () => {
   // IncludeExtractor's, which read them from 1.2's tree in Stage 5)
   // ========================================================================
 
+  describe("a C header's path, however its directive is spaced", () => {
+    // `'#' SP* 'include' SP*` in the grammar: each spacing names the header
+    // `#include <types.h>` does (review of #2745)
+    it.each([
+      "#include <types.h>",
+      "#  include <types.h>",
+      "#include<types.h>",
+    ])("records %s's header among the paths the file sees", (directive) => {
+      const result = new IncludeResolver(
+        [includeDir],
+        NodeFileSystem.instance,
+        srcDir,
+      ).resolve(`${directive}\nvoid main() { }`);
+
+      expect([...result.cHeaderPaths]).toEqual([join(includeDir, "types.h")]);
+      expect(result.cHeaderIncludes).toEqual([directive]);
+    });
+  });
+
   describe("userIncludes and cHeaderIncludes", () => {
     const resolverFor = (ext: ".h" | ".hpp") =>
       spellingResolver(
