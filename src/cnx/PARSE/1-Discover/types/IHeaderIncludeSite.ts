@@ -10,7 +10,7 @@ interface IHeaderIncludeSite {
   readonly path: string;
   /** Whether it names it in quotes, rather than in angle brackets */
   readonly isLocal: boolean;
-  /** The file it resolved to, or null when discovery found none */
+  /** The file it resolved to, by absolute path, or null when discovery found none */
   readonly target: string | null;
 }
 

@@ -755,6 +755,32 @@ describe("IncludeResolver", () => {
       expect(result.warnings).toHaveLength(0);
     });
 
+    // Review of #2745: the file an include reaches is named by its absolute
+    // path, as every later pass names it, so a header found along a relative
+    // `--include` directory is the header the run writes or blanks
+    it("records an include's target absolute along a relative search path", () => {
+      const along = join(testDir, "relative_along");
+      mkdirSync(along, { recursive: true });
+      writeFileSync(join(along, "lib.h"), "typedef int LibType;");
+      writeFileSync(join(along, "user.h"), "#include <lib.h>\nLibType u;");
+
+      const result = IncludeResolver.resolveHeadersTransitively(
+        [
+          {
+            file: { path: join(along, "user.h"), type: EFileType.CHeader },
+            searchPaths: [relative(process.cwd(), along)],
+          },
+        ],
+        { fs: NodeFileSystem.instance },
+      );
+
+      expect(
+        result.directives
+          .get(join(along, "user.h"))
+          ?.includes.map((site) => site.target),
+      ).toEqual([join(along, "lib.h")]);
+    });
+
     it("should resolve headers with nested includes in dependency order", () => {
       // Create a header that includes another header
       const nestedDir = join(testDir, "nested_test");

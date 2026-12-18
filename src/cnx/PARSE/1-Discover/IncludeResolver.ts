@@ -845,7 +845,10 @@ class IncludeResolver {
             directive: named[index].directive,
             path: includeInfo.path,
             isLocal: includeInfo.isLocal,
-            target: resolved,
+            // Absolute, which is how every later pass names the file: one
+            // found along a relative search path resolves to a relative one
+            // (review of #2745)
+            target: resolved === null ? null : resolve(resolved),
           });
         }
         followInclude(includer, root, includeInfo, resolved);

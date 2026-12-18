@@ -1,3 +1,4 @@
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import WrittenHeaderMacroUse from "../WrittenHeaderMacroUse";
@@ -44,6 +45,28 @@ describe("WrittenHeaderMacroUse", () => {
       "/p/hand.h:2: #ifdef reads GPIO__DR, which /p/lib.h defines. That header is written by this run, so cnx reads /p/hand.h without it, as if GPIO__DR were not defined",
       "/p/hand.h:5: #if reads LIB_H, which /p/lib.h defines. That header is written by this run, so cnx reads /p/hand.h without it, as if LIB_H were not defined",
     ]);
+  });
+
+  // Review of #2745: a header is one file however its path is spelled, as
+  // WrittenHeaderText, which blanks the include, reads it: the run's output
+  // path may be relative while 1.1 names the file an include reaches by its
+  // absolute path
+  it("names a written header the include reaches however the run spells its path", () => {
+    const lib = resolve("p/lib.h");
+    const warnings = WrittenHeaderMacroUse.warnings(
+      new Map([
+        [
+          resolve("p/hand.h"),
+          header('#include "lib.h"\n#ifdef GPIO__DR\n#endif\n', {
+            "lib.h": lib,
+          }),
+        ],
+      ]),
+      new Map([[relative(process.cwd(), lib), LIB_H]]),
+    );
+
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain(`which ${lib} defines`);
   });
 
   it("reaches a header the run writes through other headers", () => {

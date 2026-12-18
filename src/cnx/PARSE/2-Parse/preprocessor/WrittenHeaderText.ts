@@ -47,6 +47,16 @@ class WrittenHeaderText {
     private readonly includers: ReadonlyMap<string, IIncluder>,
   ) {}
 
+  /**
+   * The one name a header has in these facts, however a path spells it: its
+   * absolute path, as 1.1 records the file an include reaches. The blanking
+   * here and `WrittenHeaderMacroUse`'s warning about it compare by it alone
+   * (review of #2745).
+   */
+  static fileOf(path: string): string {
+    return resolve(path);
+  }
+
   /** The run's headers, from 1.1's facts and texts */
   static of(
     written: IWrittenHeaders,
@@ -59,7 +69,7 @@ class WrittenHeaderText {
         text !== undefined,
         `1.1 reads the text of every header it resolves (missing ${path})`,
       );
-      includers.set(resolve(path), {
+      includers.set(WrittenHeaderText.fileOf(path), {
         text,
         directives,
         // ADR-063 forbids `__` in a cnx name, so no cnx name is one
@@ -67,19 +77,19 @@ class WrittenHeaderText {
       });
     }
     return new WrittenHeaderText(
-      new Set(written.paths.map((path) => resolve(path))),
+      new Set(written.paths.map((path) => WrittenHeaderText.fileOf(path))),
       includers,
     );
   }
 
   /** Whether the run hands the compiler `path` as text */
   isIncluder(path: string): boolean {
-    return this.includers.has(resolve(path));
+    return this.includers.has(WrittenHeaderText.fileOf(path));
   }
 
   /** Whether the run writes `path` */
   isWritten(path: string): boolean {
-    return this.written.has(resolve(path));
+    return this.written.has(WrittenHeaderText.fileOf(path));
   }
 
   /**
@@ -185,7 +195,8 @@ class WrittenHeaderText {
   ): { text: string; inlines: boolean } | null {
     const kept = WrittenHeaderText._blank(text, site.directive);
     if (site.target === null) return null;
-    const target = resolve(site.target);
+    // 1.1 names it absolute (`fileOf`)
+    const target = site.target;
     if (this.written.has(target) || inside.includes(target)) {
       // A cycle stops where the header's guard would stop it
       return { text: kept, inlines: false };

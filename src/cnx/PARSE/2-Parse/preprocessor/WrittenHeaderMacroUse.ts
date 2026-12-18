@@ -1,4 +1,5 @@
 import DirectiveLines from "../../../utils/DirectiveLines";
+import WrittenHeaderText from "./WrittenHeaderText";
 import type IDirectiveLine from "../../../types/IDirectiveLine";
 import type IHeaderDirectives from "../../1-Discover/types/IHeaderDirectives";
 
@@ -31,9 +32,12 @@ class WrittenHeaderMacroUse {
    * reaches defines, the run writing that header with `written`'s text
    */
   static warnings(
-    includers: ReadonlyMap<string, IHeaderDirectives>,
-    written: ReadonlyMap<string, string>,
+    spelledIncluders: ReadonlyMap<string, IHeaderDirectives>,
+    spelledWritten: ReadonlyMap<string, string>,
   ): string[] {
+    // Each header by the one name the blanking uses (review of #2745)
+    const includers = WrittenHeaderMacroUse._byFile(spelledIncluders);
+    const written = WrittenHeaderMacroUse._byFile(spelledWritten);
     const warnings: string[] = [];
     for (const [path, header] of includers) {
       const definers = WrittenHeaderMacroUse._definers(
@@ -52,6 +56,15 @@ class WrittenHeaderMacroUse {
       }
     }
     return warnings;
+  }
+
+  /** `facts` keyed by `WrittenHeaderText.fileOf` */
+  private static _byFile<T>(
+    facts: ReadonlyMap<string, T>,
+  ): ReadonlyMap<string, T> {
+    return new Map(
+      [...facts].map(([path, fact]) => [WrittenHeaderText.fileOf(path), fact]),
+    );
   }
 
   /** The headers the run writes that `path`'s includes reach, at any depth */
