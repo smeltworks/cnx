@@ -45,7 +45,7 @@ static inline void name_of(const char** out) {
     *out = "hello";
 }
 
-/* Writes the Point its argument points to, not the pointer */
+/* Stores no pointer through its argument: written through its last level, the `* const` */
 static inline void nudge(Point* const* in) {
     (*in)->x = 0;
 }
