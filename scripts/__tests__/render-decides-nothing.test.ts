@@ -344,11 +344,9 @@ const PLAN_DECISIONS: Readonly<Record<string, readonly string[]>> = {
     // roster exists to make visible in a diff.
   ],
   DeclarationPlan: [
-    // #1445 box 3: `codegen/CodeGenerator.ts` stood here and is gone. The
-    // consultation did not disappear -- it moved to `TRANSPILE/CodeGenWalker.ts`
-    // with the walk, which is outside the render pass, so it is no longer a
-    // RENDER site consulting a plan. That is precisely the transition this
-    // roster exists to make visible in a diff.
+    // #1445 box 3: `codegen/CodeGenerator.ts` stood here and is gone: no
+    // render module imports the decider. Render still READS its answers
+    // through the state, which `PLAN_READS` pins (review of #2745).
   ],
   // A header's includes, decided by 2.2 with what the header declares (#424,
   // #1517). `HeaderEmissionCapture` asked both while it captured the header,
@@ -398,6 +396,37 @@ const PLAN_DECISIONS: Readonly<Record<string, readonly string[]>> = {
     // roster exists to make visible in a diff.
   ],
 };
+
+/**
+ * Every plan the state hands render, and the exact render-pass modules that
+ * read it through the state -- pinned, as `PLAN_DECISIONS` pins imports.
+ *
+ * Review of #2745: `PLAN_DECISIONS` is import-shaped, so a render module that
+ * reads 2.2's answer as `state.declarationPlan().headerDeclares` imported no
+ * Plan module and was invisible to it. Reading a stored answer is the
+ * direction this file pushes, so the roster does not forbid it; it makes a
+ * render module starting or stopping a read visible in a diff. The keys are
+ * derived from `TranspileState` (`PLAN_ACCESSOR`), so a new plan the state
+ * hands render needs a row here.
+ */
+const PLAN_READS: Readonly<Record<string, readonly string[]>> = {
+  declarationPlan: [
+    "codegen/CodeGenerator.ts",
+    "codegen/generators/declarationGenerators/RegisterBlockPlacement.ts",
+  ],
+  emissionPlan: ["codegen/CodeGenerator.ts"],
+};
+
+/** A `TranspileState` method that returns one of 2.2's plans */
+const PLAN_ACCESSOR = /^ {2}([a-z]\w*Plan)\(\): I\w*Plan\b/gm;
+
+const TRANSPILE_STATE = join(
+  rootDir,
+  "src",
+  "cnx",
+  "TRANSPILE",
+  "TranspileState.ts",
+);
 
 /** The distinct files a pattern matches in, sorted. */
 const filesMatching = (pattern: RegExp): string[] =>
@@ -582,6 +611,28 @@ describe("2.3 Render decides nothing (#1449)", () => {
     );
 
     expect(consulted).toEqual(PLAN_DECISIONS);
+  });
+
+  it("names every plan the state hands render", () => {
+    const accessors = [
+      ...readFileSync(TRANSPILE_STATE, "utf8").matchAll(PLAN_ACCESSOR),
+    ].map((match) => match[1]);
+
+    // NEGATIVE CONTROL: the accessor pattern finds the plans it pins
+    expect(accessors).toContain("declarationPlan");
+    expect(accessors).toContain("emissionPlan");
+    expect(accessors.sort()).toEqual(Object.keys(PLAN_READS).sort());
+  });
+
+  it("pins the render modules that read a plan through the state", () => {
+    const read = Object.fromEntries(
+      Object.keys(PLAN_READS).map((accessor) => [
+        accessor,
+        inRenderPass(new RegExp(String.raw`\.${accessor}\(\)`, "g")),
+      ]),
+    );
+
+    expect(read).toEqual(PLAN_READS);
   });
 
   it("reasons about declaration kinds only in the decider and the classifier", () => {
