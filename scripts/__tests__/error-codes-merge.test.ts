@@ -157,5 +157,5 @@ describe("registering an error code merges (#2521)", () => {
     expect(await GeneratedMarkdown.format(registered, REGISTRY_PATH)).toBe(
       registered,
     );
-  }, 30_000);
+  });
 });

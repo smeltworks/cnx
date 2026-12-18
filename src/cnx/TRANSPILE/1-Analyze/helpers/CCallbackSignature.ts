@@ -361,6 +361,12 @@ class CCallbackSignature {
    * `Sample*`, and `CByte *` (`typedef const uint8_t CByte`) is
    * `const uint8_t*`. Null for a typedef of a function pointer or an array,
    * and for a base the run cannot name, whose shape it does not know.
+   *
+   * It stops at a `<stdint.h>`-family name the compiler's macros define:
+   * `identity` takes that name's type from them, and a header's own typedef
+   * of it can spell another. avr-libc declares
+   * `typedef unsigned int uint64_t __attribute__((__mode__(__DI__)))`, an
+   * `unsigned int` only in the words a reader without the attribute sees.
    */
   private static resolve(
     type: ICType,
@@ -372,6 +378,7 @@ class CCallbackSignature {
       const name = CCallbackSignature.untagged(current.base);
       if (seen.has(name)) return current;
       seen.add(name);
+      if (context.program.headerIntegerType(name) !== null) return current;
       const typedef = context.symbolTable.getCSymbol(name);
       if (typedef?.kind !== "type") {
         return CCallbackSignature.isKnownBase(name, context) ? current : null;

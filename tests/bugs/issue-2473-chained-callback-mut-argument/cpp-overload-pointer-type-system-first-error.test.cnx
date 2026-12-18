@@ -1,0 +1,21 @@
+// test-error
+// test-cpp-only
+// Tests: cpp-overload-pointer-type-error with <stdint.h> named first, so the
+// run reads its includes as one unit (#985). That reading declared
+// lib/buf.hpp again, beside its own reading, and both diagnostics below went
+// silent.
+#include <stdint.h>
+#include "lib/buf.hpp"
+
+mut Buf b;
+
+void main() {
+    // NEGATIVE CONTROLS -- each stays silent.
+    mut u8 v <- 3;
+    b.fill(v);
+    b.fill();
+
+    // ASSERTIONS
+    mut u16 w <- 300;
+    b.fill(w);
+}

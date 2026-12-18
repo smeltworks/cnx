@@ -108,7 +108,6 @@ function compilerDefining(macros: Record<string, string>): IHeaderPreprocessor {
     preprocessString: () =>
       Promise.resolve({
         content: dump,
-        sourceMappings: [],
         success: true,
         originalFile: "data-model.c",
       }),
@@ -236,7 +235,6 @@ describe("HeaderCompiler.disagreement (#1542 ruling 10)", () => {
       preprocessString: () =>
         Promise.resolve({
           content: "",
-          sourceMappings: [],
           success: false,
           error: "avr-gcc: error: unrecognized option '-mthumb'",
           originalFile: "data-model.c",

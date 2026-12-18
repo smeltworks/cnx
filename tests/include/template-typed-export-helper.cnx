@@ -1,0 +1,5 @@
+// Its only public declaration is a variable of a C++ template type, which its
+// header cannot declare (ADR-030). It still declares something public.
+#include "template-stubs.h"
+
+Buffer<256, 16> exportedBuffer;

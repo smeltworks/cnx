@@ -149,8 +149,10 @@ class CResolver {
       ctx.span,
       symbolTable,
       {
+        // The name a typedef declares is its first declarator: C11 6.7.2p2
+        // keeps it out of the specifiers
         typedefName: ctx.isTypedef
-          ? CResolver.extractTypedefName(decl)
+          ? (decl.declarators?.[0]?.name ?? undefined)
           : undefined,
         isTypedef: ctx.isTypedef,
         warnings,
@@ -174,18 +176,6 @@ class CResolver {
         })),
       );
     }
-  }
-
-  /** The first declarator's name, else the first typedef name in the specifiers */
-  private static extractTypedefName(
-    decl: TCDeclarationSyntax,
-  ): string | undefined {
-    const first = decl.declarators?.[0]?.name;
-    if (first) return first;
-    return (
-      decl.typeSpecifiers.find((spec) => spec.typedefName !== null)
-        ?.typedefName ?? undefined
-    );
   }
 
   private static collectEnumSymbols(
@@ -223,6 +213,7 @@ class CResolver {
             typedef.dimensions,
             ctx.isConst === true,
             typedef.isFunctionType,
+            DeclaratorTypes.isConstPointer(declarator),
           ),
         );
       } else if (
@@ -246,7 +237,7 @@ class CResolver {
             CResolver.qualified(
               // A pointer's `const` is its pointee's, which its type spells:
               // `const char* g` is not `char*` (#2348 review)
-              ctx.isConst === true && declarator.pointerDepth > 0
+              ctx.isConst === true && declarator.pointerLevels.length > 0
                 ? `const ${baseType}`
                 : baseType,
               ctx,
@@ -263,7 +254,10 @@ class CResolver {
 
   /**
    * A declaration with no declarator list whose last type specifier is a
-   * typedef name (`typedef unsigned int my_uint;` read as specifiers alone).
+   * typedef name: a lone `X;`, which C90's implicit int reads as `int X`. C11
+   * 6.7.2p2 lets a typedef name stand only alone, so a name after another type
+   * specifier, as in `typedef unsigned int my_uint;` or `struct P { int x; }
+   * P;`, is a declarator and never comes here.
    */
   private static collectFromDeclSpecsTypedefName(
     decl: TCDeclarationSyntax,
@@ -276,16 +270,6 @@ class CResolver {
     if (lastIndex < 0) return;
     const name = decl.typeSpecifiers[lastIndex].typedefName;
     if (!name) return;
-    // A declaration that defines the tag repeats it (`struct P { ... } P;`);
-    // `extern struct tm tm;` is a variable named as its tag is, which C keeps
-    // apart (#1975 review)
-    if (
-      !ctx.isTypedef &&
-      ((decl.struct?.tag === name && decl.struct.hasBody) ||
-        decl.enum?.name === name)
-    ) {
-      return;
-    }
     const baseType = CResolver.qualified(
       DeclaratorTypes.baseType(decl.typeSpecifiers, lastIndex),
       ctx,

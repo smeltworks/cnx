@@ -39,8 +39,8 @@ class HeaderRenderer {
    * generation (`Transpiler.buildCatchResult`).
    *
    * @param factsBySourcePath - captured facts per file that has a public
-   *   header; a file with none (`PublicInterface.forFile` was empty) has no
-   *   entry and gets no `headersBySourcePath` entry either.
+   *   header; a file 2.2 decided writes none (`IPublicInterfacePlan.exists`)
+   *   has no entry and gets no `headersBySourcePath` entry either.
    */
   static render(
     factsBySourcePath: ReadonlyMap<string, IHeaderEmissionFacts>,

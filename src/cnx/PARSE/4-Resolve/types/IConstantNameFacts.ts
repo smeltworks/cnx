@@ -55,8 +55,8 @@ interface IConstantNameFacts {
   qualifiedTypeName(written: string): string;
   /** #1975 review: `IFileConstantFacts.headerTypeHead` */
   headerTypeHead: IFileConstantFacts["headerTypeHead"];
-  /** `IFileConstantFacts.headerNeedsStructKeyword` */
-  headerNeedsStructKeyword: IFileConstantFacts["headerNeedsStructKeyword"];
+  /** `IFileConstantFacts.headerNeedsStructKeyword`, for this file */
+  headerNeedsStructKeyword(structName: string): boolean;
   /** A member of the enum with C name `enumCName` */
   enumMember(
     enumCName: string,

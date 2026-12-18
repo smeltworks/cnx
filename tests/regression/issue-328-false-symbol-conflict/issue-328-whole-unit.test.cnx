@@ -1,0 +1,30 @@
+// test-cpp-only
+// test-execution
+// Issue #328, with the header unit read whole (#985). SomeModule.hpp includes
+// Display/AppData.hpp, the header this run generates from Display/AppData.cnx.
+// A header read alone skips a generated header for its banner. This file also
+// names <stdio.h>, which only the compiler's own search path holds, so the run
+// reads every include as one unit, and that unit opens AppData.hpp as well.
+// The AppData it declares is this run's own struct, not a C++ declaration of
+// the same name, so there is no conflict to report.
+
+#include <stdio.h>
+#include "SomeModule.hpp"
+#include <Display/AppData.cnx>
+
+mut AppData sensorData;
+
+u32 main() {
+    sensorData.humidity <- 65.5;
+    sensorData.temperature <- 22.3;
+
+    i32 valid <- global.SomeModule.validateHumidity(sensorData.humidity);
+    if (valid != 1) {
+        return 1;
+    }
+    if (sensorData.temperature < 22.0) {
+        return 2;
+    }
+
+    return 0;
+}

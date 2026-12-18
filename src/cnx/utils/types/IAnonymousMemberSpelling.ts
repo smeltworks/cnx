@@ -8,7 +8,7 @@ interface IAnonymousMemberSpelling {
   /** Null for a member with no declarator: an unnamed struct or union */
   readonly declarator: {
     readonly name: string | null;
-    readonly pointerDepth: number;
+    readonly pointerLevels: ReadonlyArray<readonly string[]>;
     readonly arrayDimensions: readonly (number | string)[];
     readonly functionPointerParams: string | null;
     readonly bitWidth?: number | string;

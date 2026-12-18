@@ -42,7 +42,7 @@ const EXTNAME_NOT_A_STEM: ReadonlyArray<readonly [string, string]> = [
   // A C/C++ entry point's extension (#2050), and the rejection's text.
   ["src/cnx/PARSE/1-Discover/InputExpansion.ts", "const ext = extname(path);"],
   // An included header's string keeps the header's extension (#1991)...
-  ["src/cnx/PARSE/2-Parse/preprocessor/Preprocessor.ts", "cnx-include"],
+  ["src/cnx/PARSE/2-Parse/preprocessor/AsIncludedUnit.ts", "cnx-include"],
   // ...because standard input has no name, so cpp is told its language with
   // `-x` from that extension (#1991 replaced the temporary file).
   [

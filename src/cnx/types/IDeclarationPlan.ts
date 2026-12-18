@@ -42,6 +42,16 @@ interface IDeclarationPlan {
   readonly headerOwnsTypeDefinitions: boolean;
 
   /**
+   * The transpiled C names of what this file's header declares (#1300). A
+   * scope type or a register block the header defines is not emitted in the
+   * `.c` again.
+   *
+   * The set 2.2 decided the public interface with, not a copy of the rule:
+   * 2.3 used to ask `PublicInterface` again for each type and register.
+   */
+  readonly headerDeclares: ReadonlySet<string>;
+
+  /**
    * Index of the declaration the ADR-029 callback typedef block precedes, or
    * null to place it last.
    *

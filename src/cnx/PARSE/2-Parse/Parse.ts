@@ -8,6 +8,7 @@ import type ITranspileError from "../../types/ITranspileError";
 import type IRecoveredDeclarations from "./types/IRecoveredDeclarations";
 import invariant from "../../utils/invariant";
 import HeaderParser from "./HeaderParser";
+import EHeaderLanguage from "../1-Discover/types/EHeaderLanguage";
 import SourceSyntax from "./SourceSyntax";
 import type IParsedRecovery from "./types/IParsedRecovery";
 import type TParsedHeaderEntry from "./types/TParsedHeaderEntry";
@@ -43,6 +44,7 @@ class Parse {
       | "outputs"
       | "anchor"
       | "run"
+      | "writtenHeaders"
       | "compileSources"
     >,
     services: IHeaderServices,
@@ -94,7 +96,7 @@ class Parse {
       headers: Parse._headers(headers),
       headerReaders: headers.readers,
       disputedHeaders: headers.disputed,
-      recovered: Parse._recovered(headers.recovered),
+      recovered: Parse.recovered(headers.recovered),
       sources,
       errors: [...errors, ...headers.errors],
       target,
@@ -177,17 +179,28 @@ class Parse {
     });
   }
 
-  /** Issue #985's slices, each parsed as its own language and as C */
-  private static _recovered(
+  /**
+   * Issue #985's slices, each parsed as its own language and as C. A slice of
+   * a file 1.2 also read on its own is parsed as C alone: 1.3 declares the
+   * file from its own reading, and reads the C parse for struct bodies only.
+   */
+  static recovered(
     recovered: IRecoveredDeclarations | null,
   ): IParsedRecovery | null {
     if (recovered === null) return null;
     return {
-      slices: [...recovered.slices].map(([path, slice]) => ({
-        path,
-        parsed: HeaderParser.parse(slice),
-        asC: HeaderParser.parseC(slice.text).syntax,
-      })),
+      slices: [...recovered.slices].map(([path, slice]) => {
+        const parsed = slice.ownReading ? null : HeaderParser.parse(slice);
+        return {
+          path,
+          parsed,
+          // A C slice's own parse is its parse as C, so it is parsed once
+          asC:
+            parsed !== null && parsed.language === EHeaderLanguage.C
+              ? parsed.syntax
+              : HeaderParser.parseC(slice.text).syntax,
+        };
+      }),
       macroNames: recovered.macroNames,
     };
   }

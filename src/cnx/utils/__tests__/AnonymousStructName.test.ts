@@ -16,7 +16,7 @@ function member(
     type,
     declarator: {
       name,
-      pointerDepth: 0,
+      pointerLevels: [],
       arrayDimensions: [],
       functionPointerParams: null,
       ...shape,
@@ -48,7 +48,7 @@ describe("AnonymousStructName.spell", () => {
       member("uint8_t", "buf", { arrayDimensions: [8] }),
     ]);
     const pointer = AnonymousStructName.spell("struct", [
-      member("uint8_t", "buf", { pointerDepth: 1 }),
+      member("uint8_t", "buf", { pointerLevels: [[]] }),
     ]);
     expect(four).toBe("struct { uint8_t buf[4]; }");
     expect(eight).toBe("struct { uint8_t buf[8]; }");
@@ -60,7 +60,7 @@ describe("AnonymousStructName.spell", () => {
       AnonymousStructName.spell("struct", [
         member("uint32_t", "flag", { bitWidth: 1 }),
         member("void", "notify", {
-          pointerDepth: 1,
+          pointerLevels: [[]],
           functionPointerParams: "int",
         }),
         { type: "union { uint8_t a; }", declarator: null },

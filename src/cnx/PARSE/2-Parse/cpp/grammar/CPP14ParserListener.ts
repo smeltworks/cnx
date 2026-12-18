@@ -135,6 +135,8 @@ import { NoPointerAbstractPackDeclaratorContext } from "./CPP14Parser.js";
 import { ParameterDeclarationClauseContext } from "./CPP14Parser.js";
 import { ParameterDeclarationListContext } from "./CPP14Parser.js";
 import { ParameterDeclarationContext } from "./CPP14Parser.js";
+import { ParameterDeclSpecifierSeqContext } from "./CPP14Parser.js";
+import { ParameterLeadingSpecifierContext } from "./CPP14Parser.js";
 import { FunctionDefinitionContext } from "./CPP14Parser.js";
 import { FunctionBodyContext } from "./CPP14Parser.js";
 import { InitializerContext } from "./CPP14Parser.js";
@@ -1521,6 +1523,26 @@ export class CPP14ParserListener implements ParseTreeListener {
      * @param ctx the parse tree
      */
     exitParameterDeclaration?: (ctx: ParameterDeclarationContext) => void;
+    /**
+     * Enter a parse tree produced by `CPP14Parser.parameterDeclSpecifierSeq`.
+     * @param ctx the parse tree
+     */
+    enterParameterDeclSpecifierSeq?: (ctx: ParameterDeclSpecifierSeqContext) => void;
+    /**
+     * Exit a parse tree produced by `CPP14Parser.parameterDeclSpecifierSeq`.
+     * @param ctx the parse tree
+     */
+    exitParameterDeclSpecifierSeq?: (ctx: ParameterDeclSpecifierSeqContext) => void;
+    /**
+     * Enter a parse tree produced by `CPP14Parser.parameterLeadingSpecifier`.
+     * @param ctx the parse tree
+     */
+    enterParameterLeadingSpecifier?: (ctx: ParameterLeadingSpecifierContext) => void;
+    /**
+     * Exit a parse tree produced by `CPP14Parser.parameterLeadingSpecifier`.
+     * @param ctx the parse tree
+     */
+    exitParameterLeadingSpecifier?: (ctx: ParameterLeadingSpecifierContext) => void;
     /**
      * Enter a parse tree produced by `CPP14Parser.functionDefinition`.
      * @param ctx the parse tree

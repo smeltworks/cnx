@@ -21,8 +21,8 @@
  * only after 5.5, and that is where it is assembled.
  *
  * `header` is null for a file with no public interface. That is not an error
- * and not a missing value: `PublicInterface.forFile` was empty, so there is no
- * header to emit and none was rendered.
+ * and not a missing value: 2.2 decided the file writes no header
+ * (`IPublicInterfacePlan.exists`), so none was rendered.
  */
 interface IRenderedFile {
   /** The `.cnx` this text was rendered from. */

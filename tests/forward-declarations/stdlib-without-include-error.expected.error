@@ -1,1 +1,1 @@
-5:4 error[E0422]: function 'printf' called before definition; hint: 'printf' is available from stdio.h — try global.printf()
+5:4 error[E0422]: function 'printf' called before definition; hint: 'printf' is available from stdio.h — add #include <stdio.h>

@@ -69,7 +69,6 @@ describe("CacheManager", () => {
     symbols: Array<TCSymbol | TCppSymbol>,
     structFields: Map<string, Map<string, IStructFieldInfo>> = new Map(),
     options: {
-      needsStructKeyword?: string[];
       enumBitWidth?: Map<string, number>;
     } = {},
   ): void {
@@ -79,10 +78,19 @@ describe("CacheManager", () => {
       structFields,
       {
         structState: emptyStructState(),
-        needsStructKeyword: options.needsStructKeyword,
         enumBitWidth: options.enumBitWidth,
       },
     );
+  }
+
+  /** The cached structs C names with the `struct` keyword (#2745). */
+  function taggedStructNames(encoded: TJsonValue[]): string[] {
+    return readSymbols(encoded)
+      .filter(
+        (symbol) =>
+          "needsStructKeyword" in symbol && symbol.needsStructKeyword === true,
+      )
+      .map((symbol) => symbol.name);
   }
 
   /** Decode cached symbols the way the transpiler does. */
@@ -586,26 +594,35 @@ describe("CacheManager", () => {
       cacheManager.initialize();
     });
 
-    it("should store and retrieve needsStructKeyword list", () => {
+    it("keeps on each struct symbol whether C names it with the keyword (#2745)", () => {
       const testFile = join(testDir, "test.h");
       writeFileSync(testFile, "// test");
-
-      storeSymbols(testFile, [], new Map(), {
-        needsStructKeyword: ["Point", "Rectangle"],
+      const struct = (name: string, needsStructKeyword: boolean): TCSymbol => ({
+        name,
+        kind: "struct",
+        sourceFile: testFile,
+        span: TestSourceSpan.at(1),
+        sourceLanguage: ESourceLanguage.C,
+        visibility: "public",
+        isUnion: false,
+        needsStructKeyword,
       });
 
-      const cached = cacheManager.getSymbols(testFile);
-      expect(cached!.needsStructKeyword).toEqual(["Point", "Rectangle"]);
-    });
+      storeSymbols(testFile, [
+        struct("Point", true),
+        struct("Rectangle", false),
+      ]);
 
-    it("should default to empty array when not provided", () => {
-      const testFile = join(testDir, "test.h");
-      writeFileSync(testFile, "// test");
-
-      storeSymbols(testFile, [], new Map());
-
-      const cached = cacheManager.getSymbols(testFile);
-      expect(cached!.needsStructKeyword).toEqual([]);
+      const symbols = readSymbols(cacheManager.getSymbols(testFile)!.symbols);
+      expect(
+        symbols.map((symbol) => [
+          symbol.name,
+          "needsStructKeyword" in symbol && symbol.needsStructKeyword,
+        ]),
+      ).toEqual([
+        ["Point", true],
+        ["Rectangle", false],
+      ]);
     });
   });
 
@@ -1351,6 +1368,7 @@ describe("CacheManager", () => {
         sourceLanguage: ESourceLanguage.C,
         visibility: "public",
         isUnion: false,
+        needsStructKeyword: true,
       });
 
       // Add struct fields (required for getStructNamesByFile)
@@ -1371,9 +1389,6 @@ describe("CacheManager", () => {
         testFile,
       );
 
-      // Mark one struct as needing 'struct' keyword
-      symbolTable.markNeedsStructKeyword("NamedStruct");
-
       // Cache via setHeaderDeclarations
       cacheManager.setHeaderDeclarations(
         testFile,
@@ -1384,7 +1399,7 @@ describe("CacheManager", () => {
       // Verify cached data
       const cached = cacheManager.getSymbols(testFile);
       expect(cached).not.toBeNull();
-      expect(cached!.needsStructKeyword).toEqual(["NamedStruct"]);
+      expect(taggedStructNames(cached!.symbols)).toEqual(["NamedStruct"]);
     });
 
     it("should only extract needsStructKeyword for structs in the specified file", () => {
@@ -1402,6 +1417,7 @@ describe("CacheManager", () => {
         sourceLanguage: ESourceLanguage.C,
         visibility: "public",
         isUnion: false,
+        needsStructKeyword: true,
       });
       symbolTable.addCSymbol({
         name: "StructB",
@@ -1411,6 +1427,7 @@ describe("CacheManager", () => {
         sourceLanguage: ESourceLanguage.C,
         visibility: "public",
         isUnion: false,
+        needsStructKeyword: true,
       });
 
       // Add struct fields
@@ -1431,10 +1448,6 @@ describe("CacheManager", () => {
         file2,
       );
 
-      // Mark both as needing struct keyword
-      symbolTable.markNeedsStructKeyword("StructA");
-      symbolTable.markNeedsStructKeyword("StructB");
-
       // Cache file1 only
       cacheManager.setHeaderDeclarations(
         file1,
@@ -1442,11 +1455,10 @@ describe("CacheManager", () => {
         "gcc",
       );
 
-      // Verify only file1's needsStructKeyword is cached
+      // Verify only file1's struct, keyword and all, is cached
       const cached = cacheManager.getSymbols(file1);
       expect(cached).not.toBeNull();
-      expect(cached!.needsStructKeyword).toEqual(["StructA"]);
-      expect(cached!.needsStructKeyword).not.toContain("StructB");
+      expect(taggedStructNames(cached!.symbols)).toEqual(["StructA"]);
     });
 
     it("should extract enum bit widths for enums in the file", () => {
@@ -1559,6 +1571,7 @@ describe("CacheManager", () => {
         sourceLanguage: ESourceLanguage.C,
         visibility: "public",
         isUnion: false,
+        needsStructKeyword: true,
       });
       symbolTable.addStructField(
         "DataPacket",
@@ -1576,7 +1589,6 @@ describe("CacheManager", () => {
         undefined,
         testFile,
       );
-      symbolTable.markNeedsStructKeyword("DataPacket");
 
       // Add enum symbol and bit width
       symbolTable.addCSymbol({
@@ -1619,7 +1631,7 @@ describe("CacheManager", () => {
       });
 
       // Verify needsStructKeyword
-      expect(cached!.needsStructKeyword).toEqual(["DataPacket"]);
+      expect(taggedStructNames(cached!.symbols)).toEqual(["DataPacket"]);
 
       // Verify enumBitWidth
       expect(cached!.enumBitWidth.get("DataType")).toBe(8);
@@ -1638,6 +1650,7 @@ describe("CacheManager", () => {
         sourceLanguage: ESourceLanguage.C,
         visibility: "public",
         isUnion: false,
+        needsStructKeyword: true,
       });
       symbolTable.addStructField(
         "MyStruct",
@@ -1647,7 +1660,6 @@ describe("CacheManager", () => {
         undefined,
         testFile,
       );
-      symbolTable.markNeedsStructKeyword("MyStruct");
 
       symbolTable.addCSymbol({
         name: "MyEnum",
@@ -1679,7 +1691,7 @@ describe("CacheManager", () => {
       expect(cached!.structFields.get("MyStruct")!.get("value")).toEqual({
         type: "int32_t",
       });
-      expect(cached!.needsStructKeyword).toEqual(["MyStruct"]);
+      expect(taggedStructNames(cached!.symbols)).toEqual(["MyStruct"]);
       expect(cached!.enumBitWidth.get("MyEnum")).toBe(16);
     });
 
@@ -1723,7 +1735,6 @@ describe("CacheManager", () => {
       expect(cached).not.toBeNull();
       expect(readSymbols(cached!.symbols)).toHaveLength(0);
       expect(cached!.structFields.size).toBe(0);
-      expect(cached!.needsStructKeyword).toEqual([]);
       expect(cached!.enumBitWidth.size).toBe(0);
     });
 

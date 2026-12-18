@@ -215,7 +215,7 @@ describe("UnnamedPlaceSpelling.named", () => {
         type: "uint8_t",
         declarator: {
           name: "a",
-          pointerDepth: 0,
+          pointerLevels: [],
           arrayDimensions: [],
           functionPointerParams: null,
         },

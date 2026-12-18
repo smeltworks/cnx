@@ -1,0 +1,18 @@
+// test-execution
+// test-no-warnings
+// test-link: lib/hand.c
+// A header function whose parameter list is written by a macro the header
+// defines: `int32_t hand_value(HAND_ARGS);`. The name before the parameter
+// list was read as a second type, so the function was never declared and the
+// call was E0422. Read without expanding the macro, its parameter is a type
+// named `HAND_ARGS`, so `pt` would be passed by value where C takes a pointer.
+#include "lib/hand.h"
+
+u32 main() {
+    Point pt <- { x: 2, y: 3 };
+    i32 sum <- hand_value(pt);
+    if (sum != 5) {
+        return 1;
+    }
+    return 0;
+}

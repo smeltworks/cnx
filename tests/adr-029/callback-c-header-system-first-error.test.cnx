@@ -1,0 +1,35 @@
+// test-error
+// test-adr: 029
+// callback-c-header-error with <stdint.h> named first, so the run reads its
+// includes as one unit (#985) and declares <stdint.h> from it. avr-libc's
+// declares `typedef unsigned int uint64_t __attribute__((__mode__(__DI__)))`
+// and `uint32_t` with `__SI__`: followed through those typedefs, both were
+// `unsigned int`, so on atmega328p wideClock matched the slot and its error
+// went silent. The compiler's own macros say what each name is.
+// NEGATIVE CONTROL -- matchingClock has the slot's exact signature: silent.
+#include <stdint.h>
+#include "callback-c-header.h"
+
+u32 tickSource() {
+    return 0;
+}
+
+struct Timer {
+    tickSource tick;
+}
+
+Timer ok <- { tick: matchingClock };
+
+// ASSERTION 1 -- wrong return type.
+Timer wide <- { tick: wideClock };
+
+// ASSERTION 2 -- void return.
+Timer none <- { tick: voidClock };
+
+// ASSERTION 3 -- wrong arity.
+Timer arity <- { tick: argClock };
+
+void main() {
+    mut Timer t;
+    t.tick <- argClock;
+}

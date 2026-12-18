@@ -15,7 +15,6 @@ import {
 } from "node:path";
 import IToolchain from "./types/IToolchain";
 import IPreprocessResult from "./types/IPreprocessResult";
-import ISourceMapping from "./types/ISourceMapping";
 import IPreprocessOptions from "./types/IPreprocessOptions";
 import ToolchainDetector from "./ToolchainDetector";
 import ExecFailure from "../../../utils/ExecFailure";
@@ -24,6 +23,7 @@ import type IStandIn from "./types/IStandIn";
 import IFileSystem from "../../../types/IFileSystem";
 import LineMarkers from "./LineMarkers";
 import PreprocessCache from "./PreprocessCache";
+import AsIncludedUnit from "./AsIncludedUnit";
 import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
 import type ICompilerCandidate from "../../../types/ICompilerCandidate";
 import type IIncludeListing from "./types/IIncludeListing";
@@ -197,22 +197,8 @@ class Preprocessor implements IHeaderPreprocessor {
     filePath: string,
     options: IPreprocessOptions = {},
   ): Promise<IPreprocessResult> {
-    const { asIncluded, ...rest } = options;
-    // A `"` cannot be spelled in a quoted include
-    if (!asIncluded || filePath.includes('"')) {
-      return this.run(filePath, rest, null);
-    }
-    const result = await this.preprocessString(
-      `#include "${resolve(filePath)}"\n`,
-      `cnx-include${extname(filePath)}`,
-      // The file's own directory stays on the path, as for a main file
-      {
-        ...rest,
-        includePaths: [...(rest.includePaths ?? []), dirname(filePath)],
-      },
-    );
-    result.originalFile = filePath;
-    return result;
+    const asIncluded = await AsIncludedUnit.read(this, filePath, options);
+    return asIncluded ?? this.run(filePath, options, null);
   }
 
   /**
@@ -378,7 +364,6 @@ class Preprocessor implements IHeaderPreprocessor {
     if (!toolchain) {
       return {
         content: "",
-        sourceMappings: [],
         success: false,
         error:
           "No C/C++ toolchain available. Install gcc, clang, or arm-none-eabi-gcc.",
@@ -391,7 +376,6 @@ class Preprocessor implements IHeaderPreprocessor {
     if (language === undefined) {
       return {
         content: "",
-        sourceMappings: [],
         success: false,
         error: `Preprocessor failed for ${filePath}: no C or C++ language has the extension ${extension}`,
         originalFile: filePath,
@@ -793,7 +777,6 @@ class Preprocessor implements IHeaderPreprocessor {
     if (outcome.error !== null) {
       return {
         content: "",
-        sourceMappings: [],
         success: false,
         error: outcome.error,
         diagnostics: outcome.stderr,
@@ -812,10 +795,6 @@ class Preprocessor implements IHeaderPreprocessor {
         options.keepLineDirectives === false
           ? LineMarkers.strip(content)
           : content,
-      sourceMappings:
-        options.keepLineDirectives === false
-          ? []
-          : this.parseLineDirectives(content),
       success: true,
       originalFile: filePath,
       toolchain: toolchain.name,
@@ -992,38 +971,6 @@ class Preprocessor implements IHeaderPreprocessor {
       if (content === null) child.stdin?.end();
       else child.stdin?.end(content);
     });
-  }
-
-  /**
-   * Parse #line directives to build source mappings
-   * Format: # linenum "filename" [flags]
-   */
-  private parseLineDirectives(content: string): ISourceMapping[] {
-    const mappings: ISourceMapping[] = [];
-    const lines = content.split("\n");
-
-    let currentFile = "";
-    let currentOriginalLine = 1;
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-
-      const marker = LineMarkers.of(line);
-
-      if (marker) {
-        currentOriginalLine = marker.line;
-        currentFile = marker.file;
-      } else if (currentFile) {
-        mappings.push({
-          preprocessedLine: i + 1,
-          originalFile: currentFile,
-          originalLine: currentOriginalLine,
-        });
-        currentOriginalLine++;
-      }
-    }
-
-    return mappings;
   }
 }
 

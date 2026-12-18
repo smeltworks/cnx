@@ -62,7 +62,6 @@ import type TStringValueForm from "../../types/TStringValueForm";
 import type IPlannedCharacterWrite from "./types/IPlannedCharacterWrite";
 import headerCType from "../../utils/headerCType";
 import HeaderTypeNames from "./HeaderTypeNames";
-import PublicInterface from "./PublicInterface";
 import PlanTyping from "./PlanTyping";
 import CompositeType from "../../utils/CompositeType";
 import Evaluated from "../../utils/Evaluated";
@@ -1861,6 +1860,7 @@ class FilePlanner {
     const decidedWholeBitmap = typing.wholeBitmapOperations;
     // Third review of #2604: each subscript length as 2.1 folded it once
     const foldedWidths = typing.subscriptWidths;
+    const headerDeclares = options.header.publicInterface.declaredCNames;
     const selfInclude = this.planSelfInclude(options);
     const selfIncludeAdded = selfInclude !== null;
     const requirements = new PlannedRequirements(options.sourcePath);
@@ -1872,6 +1872,7 @@ class FilePlanner {
         FilePlanner.declarationKindOf(entry.declaration),
       ),
       selfIncludeAdded,
+      headerDeclares,
     );
     const decidedCTypes = new Set<string>();
     const characterWrites = this.planCharacterWrites(program, decidedCTypes);
@@ -2179,11 +2180,18 @@ class FilePlanner {
       floatBitWrites: floatBits.writes,
       bitmapFieldWrites,
       atomicForms,
-      cTypes: this.planCTypes(program, unwritten, types, bitmapFieldWrites, [
-        ...decidedCTypes,
-        ...negativeMinimums.values(),
-        ...complementCasts.values(),
-      ]),
+      cTypes: this.planCTypes(
+        program,
+        unwritten,
+        types,
+        bitmapFieldWrites,
+        [
+          ...decidedCTypes,
+          ...negativeMinimums.values(),
+          ...complementCasts.values(),
+        ],
+        headerDeclares,
+      ),
       safeDivisions,
       overflowChains: clamps.chains,
       overflowNegations: clamps.negations,
@@ -3645,7 +3653,7 @@ class FilePlanner {
           passing.param === undefined
             ? undefined
             : { type: passing.param.baseType, isArray: passing.param.isArray },
-          this.state.symbolTable,
+          this.state.typingContext(),
         )
       ) {
         continue;
@@ -4370,6 +4378,7 @@ class FilePlanner {
       IBitmapFieldTarget | null
     >,
     decided: Iterable<string>,
+    headerDeclares: ReadonlySet<string>,
   ): ReadonlySet<string> {
     const cTypes = new Set<string>(decided);
     for (const plan of types.values()) cTypes.add(this.cTypeOf(plan));
@@ -4393,7 +4402,7 @@ class FilePlanner {
       if (backing !== undefined) cTypes.add(backing);
     }
     this.planBitmapWriteCTypes(bitmapFieldWrites, cTypes);
-    this.planHeaderTextCTypes(cTypes);
+    this.planHeaderTextCTypes(cTypes, headerDeclares);
     return cTypes;
   }
 
@@ -4402,17 +4411,15 @@ class FilePlanner {
    * header's text (a scope's private struct, enum or bitmap), so the `.c`
    * spells every type that text names
    */
-  private planHeaderTextCTypes(cTypes: Set<string>): void {
+  private planHeaderTextCTypes(
+    cTypes: Set<string>,
+    headerDeclares: ReadonlySet<string>,
+  ): void {
     const { symbolTable, sourcePath } = this.state;
     if (sourcePath === null) return;
-    const inHeader = new Set(
-      PublicInterface.forFile(symbolTable, sourcePath).map(
-        (symbol) => symbol.fullyQualifiedCName,
-      ),
-    );
     const inSource = symbolTable
       .getTSymbolsByFile(sourcePath)
-      .filter((symbol) => !inHeader.has(symbol.fullyQualifiedCName));
+      .filter((symbol) => !headerDeclares.has(symbol.fullyQualifiedCName));
     for (const named of HeaderTypeNames.collect(
       inSource.filter(
         (symbol) => symbol.kind === "struct" || symbol.kind === "bitmap",
@@ -4823,11 +4830,11 @@ class FilePlanner {
    *
    * Issue #1164: this used to ask a second predicate that saw only scope
    * members, so a file exporting types, consts or top-level functions got a
-   * header nothing included. Same question, same answer source as the header
-   * itself. #1515: `PlanOptions.of` asked `PublicInterface`.
+   * header nothing included. The header capture reads the same answer, the
+   * public interface `PlanOptions.of` decided (#1515).
    */
   private planSelfInclude(options: ICodeGeneratorOptions): string | null {
-    if (!options.hasPublicInterface) {
+    if (!options.header.publicInterface.exists) {
       return null;
     }
     return options.selfInclude;

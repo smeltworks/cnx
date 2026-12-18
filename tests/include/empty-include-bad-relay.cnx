@@ -1,0 +1,3 @@
+// A relay, so including it gives what it includes. What it includes gives
+// nothing, which is reported here, at its own include.
+#include "empty-include-main.cnx"

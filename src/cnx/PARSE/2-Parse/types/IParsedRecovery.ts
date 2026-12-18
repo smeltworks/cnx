@@ -8,7 +8,8 @@ import type TParsedHeader from "./TParsedHeader";
 interface IParsedRecovery {
   readonly slices: ReadonlyArray<{
     readonly path: string;
-    readonly parsed: TParsedHeader;
+    /** Null for a file 1.2 also read on its own, which 1.3 declares from that reading */
+    readonly parsed: TParsedHeader | null;
     readonly asC: ICHeaderSyntax | null;
   }>;
   readonly macroNames: ReadonlySet<string>;

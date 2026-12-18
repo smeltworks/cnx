@@ -3,6 +3,7 @@ import CompileDatabaseHelp from "../../utils/CompileDatabaseHelp";
 import HeaderCompiler from "./HeaderCompiler";
 import HeaderMacroDumps from "./HeaderMacroDumps";
 import HeaderSources from "./HeaderSources";
+import WrittenHeaderPreprocessor from "./preprocessor/WrittenHeaderPreprocessor";
 import type IHeaderServices from "./types/IHeaderServices";
 import type IReadHeaders from "./types/IReadHeaders";
 import type IRecoveredDeclarations from "./types/IRecoveredDeclarations";
@@ -43,6 +44,7 @@ type THeaderGraph = Pick<
   | "includes"
   | "anchor"
   | "run"
+  | "writtenHeaders"
 >;
 
 /** What settling the headers found: none, when the run reads none */
@@ -97,7 +99,10 @@ class HeaderReading {
       compiler === null || typeof compiler === "string"
         ? null
         : services.preprocessorFor(compiler);
-    const preprocessor = offered?.isAvailable() ? offered : null;
+    // #2745: no compile opens a header the run writes
+    const preprocessor = offered?.isAvailable()
+      ? WrittenHeaderPreprocessor.around(offered, graph)
+      : null;
     if (
       needed &&
       target.kind === "resolved" &&
@@ -168,11 +173,13 @@ class HeaderReading {
             },
             {
               directives: unit.directives,
+              resolutions: unit.resolutions,
               includePaths: graph.includeSearchPaths,
               headers: new Set(
                 graph.headerIncludes.map((include) => include.header),
               ),
-              searchesSystemPath: unit.unresolvedSystem.length > 0,
+              searchesSystemPath: unit.searchesSystemPath,
+              generatedHeaders: unit.generatedHeaders,
               files: HeaderReading._fileUnits(
                 graph,
                 graph.includes.c,
@@ -233,6 +240,7 @@ class HeaderReading {
     expanded?: ReadonlyMap<string, ReadonlyMap<string, string> | null>,
   ): {
     directives: readonly string[];
+    resolutions: ReadonlyMap<string, string | null>;
     includePaths: readonly string[];
     expanded?: ReadonlyMap<string, string> | null;
   }[] {
@@ -243,6 +251,7 @@ class HeaderReading {
         : [
             {
               directives: own.cHeaderSpecs,
+              resolutions: own.resolutions,
               includePaths: [
                 own.quotedIncludeDirectory,
                 ...graph.includeSearchPaths,

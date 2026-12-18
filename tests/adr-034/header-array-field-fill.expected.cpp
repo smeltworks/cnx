@@ -14,14 +14,14 @@
 #include <stdint.h>
 
 int main(void) {
-    const CBank bank = { .data = {7U, 7U, 7U, 7U}, .regs = {{ .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0 }, { .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0 }} };
+    const CBank bank = { .data = {7U, 7U, 7U, 7U}, .regs = {{ .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0U }, { .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0U }} };
     if (bank.data[0U] != 7) {
         return 1U;
     }
     if (bank.data[3U] != 7) {
         return 2U;
     }
-    const CBank listed = { .data = {1U, 2U, 3U, 4U}, .regs = {{ .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0 }, { .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0 }} };
+    const CBank listed = { .data = {1U, 2U, 3U, 4U}, .regs = {{ .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0U }, { .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0U }} };
     if (listed.data[1U] != 2) {
         return 3U;
     }

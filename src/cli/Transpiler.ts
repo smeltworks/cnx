@@ -57,6 +57,7 @@ import type IUnitCacheEntry from "../cnx/PARSE/2-Parse/preprocessor/types/IUnitC
 import type ICacheWriter from "../cnx/PARSE/2-Parse/preprocessor/types/ICacheWriter";
 import FrameworkCallsShape from "../cnx/PARSE/2-Parse/FrameworkCallsShape";
 import Preprocessor from "../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
+import WrittenHeaderMacroUse from "../cnx/PARSE/2-Parse/preprocessor/WrittenHeaderMacroUse";
 import ToolchainDetector from "../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import HeaderCompiler from "../cnx/PARSE/2-Parse/HeaderCompiler";
 import type IHeaderCompiler from "../cnx/PARSE/2-Parse/preprocessor/types/IHeaderCompiler";
@@ -340,6 +341,13 @@ class Transpiler {
         analysis.discovery,
         input.cnxFiles,
         renderedFiles,
+      );
+      // #2745: 1.2 read each header that includes one of these without it
+      this.warnings.push(
+        ...WrittenHeaderMacroUse.warnings(
+          input.writtenHeaders.includers,
+          new Map(headers.map((header) => [header.path, header.content])),
+        ),
       );
       // 3.1 Write takes what 2.3 rendered, and nothing else (#1991)
       Write.outputs(this.fs, [...pendingWrites, ...headers]);

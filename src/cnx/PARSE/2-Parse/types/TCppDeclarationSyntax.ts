@@ -17,8 +17,17 @@ type TCppDeclarationSyntax =
       readonly kind: "alias";
       readonly span: ISourceSpan;
       readonly name: string;
-      /** #2473 review: the aliased type, `using R = void;`; null behind a declarator */
+      /**
+       * #2473 review: the aliased type, `using R = void;`. #2541: behind
+       * pointers alone it is the pointer, `using bytes_t = uint8_t*;`, its
+       * `const` kept apart on `isConst` as a typedef's is. Null behind any
+       * other declarator.
+       */
       readonly type: string | null;
+      /** #2541: an aliased pointer points to const, `using p = const T*;` */
+      readonly isConst: boolean;
+      /** The aliased pointer is itself const, `using p = T* const;` */
+      readonly isConstPointer: boolean;
       /** The declarator names a function type: `using Fn = void(int);` */
       readonly isFunctionType: boolean;
     }
@@ -27,6 +36,8 @@ type TCppDeclarationSyntax =
       readonly span: ISourceSpan;
       readonly baseType: string;
       readonly isTypedef: boolean;
+      /** #2541: `const` among the specifiers, which `baseType` leaves out */
+      readonly isConst: boolean;
       readonly isVolatile: boolean;
       readonly typeSpecifiers: readonly TCppTypeSpecifierSyntax[];
       /**

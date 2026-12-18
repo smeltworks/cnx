@@ -1,9 +1,10 @@
 import type ICParameterInfo from "../types/symbols/c/ICParameterInfo";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
+import type ITypeAsRead from "../types/symbols/ITypeAsRead";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
 import type IOperandType from "../types/IOperandType";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
-import ForeignTypeFacts from "./ForeignTypeFacts";
+import TypedefChain from "./TypedefChain";
 
 /** More pointer levels than a typedef chain of any valid header holds */
 const MAX_TYPEDEF_HOPS = 8;
@@ -19,13 +20,55 @@ interface ITypeSpelling {
    * const char* text_t`, whose `const` 1.3 keeps apart from the type)
    */
   readonly typedefConst: boolean;
+  /**
+   * Whether the one typedef that names it was declared const: for a pointer
+   * spelling (`typedef const char* text_t`), what it points to is const; a
+   * `const` on a typedef of that typedef is the pointer's own (#2541)
+   */
+  readonly namingTypedefConst: boolean;
 }
+
+type TParameter = ICParameterInfo | ICppParameterInfo;
 
 /**
  * What a C function's pointer parameter takes (#1977): 2.1's E0895 and the
  * render's address-of read the one answer.
  */
 class CPointerParameter {
+  /**
+   * #2541: the type C reads a parameter as, and whether its innermost pointee
+   * is const: the pointer its typedef names, as 1.4 settled it (`bytes_t` is
+   * `uint8_t*`), or the type it spells. 2.1's checks and 2.2's `&` read this
+   * one answer.
+   */
+  static asRead(
+    parameter: Pick<TParameter, "type" | "isConst" | "spelledPointer">,
+  ): ITypeAsRead {
+    return (
+      parameter.spelledPointer ?? {
+        type: parameter.type,
+        isConst: parameter.isConst,
+      }
+    );
+  }
+
+  /** `asRead`, spelled with its `const`: `const char*` */
+  static spelledAsRead(parameter: TParameter): string {
+    const read = CPointerParameter.asRead(parameter);
+    return `${read.isConst ? "const " : ""}${read.type}`;
+  }
+
+  /**
+   * What a parameter of exactly one pointer points to (`pointee`), as C reads
+   * it. Null for a pointer to a function, whose `type` is what that function
+   * returns (#2348 review): no object is reached through it.
+   */
+  static pointeeOf(parameter: TParameter): string | null {
+    return parameter.isFunctionPointer === true
+      ? null
+      : CPointerParameter.pointee(CPointerParameter.asRead(parameter).type);
+  }
+
   /**
    * The C type of a value an argument hands over, as the pointee is compared
    * with it: a header's spelling of a type whose width cnx does not fix
@@ -61,22 +104,19 @@ class CPointerParameter {
     type: string,
     symbols: TTypedefLookup | null,
   ): ITypeSpelling[] {
-    const found: ITypeSpelling[] = [];
-    const seen = new Set<string>();
-    let text = type;
+    const found: ITypeSpelling[] = [
+      { text: type, typedefConst: false, namingTypedefConst: false },
+    ];
     let typedefConst = false;
-    for (;;) {
-      found.push({ text, typedefConst });
-      const name = CPointerParameter.unqualified(text);
-      if (symbols === null || seen.has(name)) return found;
-      seen.add(name);
-      const symbol = ForeignTypeFacts.foreignSymbol(symbols, name);
-      if (symbol?.kind !== "type" || typeof symbol.type !== "string") {
-        return found;
-      }
-      typedefConst ||= "isConst" in symbol && symbol.isConst === true;
-      text = symbol.type;
+    for (const typedef of TypedefChain.of(type, symbols)) {
+      typedefConst ||= typedef.isConst;
+      found.push({
+        text: typedef.type,
+        typedefConst,
+        namingTypedefConst: typedef.isConst,
+      });
     }
+    return found;
   }
 
   /**
@@ -88,14 +128,6 @@ class CPointerParameter {
     return CPointerParameter.spellings(type, symbols).some((spelling) =>
       spelling.text.trim().endsWith("*"),
     );
-  }
-
-  /** A type's spelling without `const` or `volatile` */
-  static unqualified(type: string): string {
-    return type
-      .replaceAll(/\b(?:const|volatile)\b/g, "")
-      .replaceAll(/\s+/g, " ")
-      .trim();
   }
 
   /**
@@ -163,7 +195,7 @@ class CPointerParameter {
 
   /** A type without its pointers and qualifiers, its `struct` kept */
   private static withoutPointers(type: string): string {
-    return CPointerParameter.unqualified(type.replaceAll("*", " ")).trim();
+    return TypedefChain.unqualified(type.replaceAll("*", " ")).trim();
   }
 
   /**
@@ -200,8 +232,9 @@ class CPointerParameter {
    * on `isConst`, nor `FILE * const *`. `isConst` is the innermost pointee's,
    * so for `const char **` the callee may still store a `char *`.
    */
-  static storesThroughLast(parameter: ICParameterInfo): boolean {
-    const type = parameter.type;
+  static storesThroughLast(parameter: TParameter): boolean {
+    if (parameter.isFunctionPointer === true) return false;
+    const type = CPointerParameter.asRead(parameter).type;
     const last = type.lastIndexOf("*");
     const previous = last > 0 ? type.lastIndexOf("*", last - 1) : -1;
     if (previous < 0) return !CPointerParameter.pointsToConst(parameter);
@@ -212,15 +245,18 @@ class CPointerParameter {
   }
 
   /** Whether the parameter points to const: the C function will not write through it */
-  static pointsToConst(parameter: ICParameterInfo): boolean {
-    const star = parameter.type.indexOf("*");
+  static pointsToConst(parameter: TParameter): boolean {
+    if (parameter.isFunctionPointer === true) return true;
+    const read = CPointerParameter.asRead(parameter);
+    const star = read.type.indexOf("*");
     return (
-      parameter.isConst ||
-      parameter.type.slice(0, Math.max(star, 0)).split(/\s+/).includes("const")
+      read.isConst ||
+      read.type.slice(0, Math.max(star, 0)).split(/\s+/).includes("const")
     );
   }
 
   /**
+   * Whether the callee may write what the argument it is handed points to.
    * #986: `uint8_t data[8]` is a `uint8_t *` the callee may write through too,
    * and #2062: so is a C++ `Sensor&` that is not `const`. A pointer of any
    * depth is written through its last level: a `Dev**` out-parameter stores
@@ -234,10 +270,12 @@ class CPointerParameter {
     if ("isReference" in parameter && parameter.isReference === true) {
       return parameter.referencesConst !== true;
     }
-    if (CPointerParameter.pointee(parameter.type) !== null) {
+    // #2541: a typedef of a pointer is the pointer it names
+    const type = CPointerParameter.asRead(parameter).type;
+    if (CPointerParameter.pointee(type) !== null) {
       return !CPointerParameter.pointsToConst(parameter);
     }
-    if (parameter.type.trim().endsWith("*")) {
+    if (type.trim().endsWith("*")) {
       return CPointerParameter.storesThroughLast(parameter);
     }
     return (
@@ -245,6 +283,40 @@ class CPointerParameter {
       !parameter.isConst &&
       !parameter.type.split(/\s+/).includes("const")
     );
+  }
+
+  /**
+   * The parameter spelled so the callee writes nothing through it, which
+   * E0900 offers: `const` on what it points to and on each pointer it
+   * reaches, `const Device* const*`, with a `volatile` on what it points to
+   * kept (`const volatile uint8_t*`). Null for a pointer to a function, for
+   * a C++ reference, which binds the object it names (`Handler*&`), and for a
+   * parameter that is no pointer.
+   */
+  static constSpelled(parameter: TParameter): string | null {
+    if (
+      parameter.isFunctionPointer === true ||
+      ("isReference" in parameter && parameter.isReference === true)
+    ) {
+      return null;
+    }
+    const type = CPointerParameter.asRead(parameter).type;
+    const stars = type.split("*").length - 1;
+    if (stars === 0) return null;
+    const words = type
+      .slice(0, type.indexOf("*"))
+      .split(/\s+/)
+      .filter((word) => word !== "" && word !== "const");
+    // A spelled parameter's `volatile` qualifies what it points to, and 1.2
+    // keeps it apart from `type`
+    if (
+      parameter.isVolatile === true &&
+      parameter.spelledPointer === undefined &&
+      !words.includes("volatile")
+    ) {
+      words.unshift("volatile");
+    }
+    return `const ${words.join(" ")}${"* const".repeat(stars - 1)}*`;
   }
 }
 

@@ -135,6 +135,8 @@ import { NoPointerAbstractPackDeclaratorContext } from "./CPP14Parser.js";
 import { ParameterDeclarationClauseContext } from "./CPP14Parser.js";
 import { ParameterDeclarationListContext } from "./CPP14Parser.js";
 import { ParameterDeclarationContext } from "./CPP14Parser.js";
+import { ParameterDeclSpecifierSeqContext } from "./CPP14Parser.js";
+import { ParameterLeadingSpecifierContext } from "./CPP14Parser.js";
 import { FunctionDefinitionContext } from "./CPP14Parser.js";
 import { FunctionBodyContext } from "./CPP14Parser.js";
 import { InitializerContext } from "./CPP14Parser.js";
@@ -996,6 +998,18 @@ export class CPP14ParserVisitor<Result> extends AbstractParseTreeVisitor<Result>
      * @return the visitor result
      */
     visitParameterDeclaration?: (ctx: ParameterDeclarationContext) => Result;
+    /**
+     * Visit a parse tree produced by `CPP14Parser.parameterDeclSpecifierSeq`.
+     * @param ctx the parse tree
+     * @return the visitor result
+     */
+    visitParameterDeclSpecifierSeq?: (ctx: ParameterDeclSpecifierSeqContext) => Result;
+    /**
+     * Visit a parse tree produced by `CPP14Parser.parameterLeadingSpecifier`.
+     * @param ctx the parse tree
+     * @return the visitor result
+     */
+    visitParameterLeadingSpecifier?: (ctx: ParameterLeadingSpecifierContext) => Result;
     /**
      * Visit a parse tree produced by `CPP14Parser.functionDefinition`.
      * @param ctx the parse tree

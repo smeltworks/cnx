@@ -161,6 +161,35 @@ class LineMarkers {
     return files;
   }
 
+  /**
+   * #2745: `content` without the region a marker entering `name` begins, up to
+   * and with the marker that returns from it: the lines read there, and
+   * those of every file entered from there.
+   */
+  static withoutRegion(content: string, name: string): string {
+    const kept: string[] = [];
+    let depth = 0;
+    for (const line of content.split("\n")) {
+      const marker = LineMarkers.of(line);
+      const flags = marker?.flags ?? [];
+      if (depth === 0) {
+        if (
+          marker &&
+          flags.includes("1") &&
+          LineMarkers._nameOf(marker) === name
+        ) {
+          depth = 1;
+        } else {
+          kept.push(line);
+        }
+        continue;
+      }
+      if (flags.includes("1")) depth++;
+      if (flags.includes("2")) depth--;
+    }
+    return kept.join("\n");
+  }
+
   /** The compiler escapes a backslash or quote in the name it prints */
   private static _nameOf(marker: ILineMarker): string {
     return marker.file.replaceAll(/\\(.)/g, "$1");

@@ -428,7 +428,7 @@ class FunctionCallAnalyzer {
     // It also has to sit above `isStdlibFunction`, or `#include <stdlib.h>`
     // would resolve `malloc` and legalize the heap, and above the E0422 hint
     // below, which otherwise answers an unresolved `malloc` with "available
-    // from stdlib.h -- try global.malloc()": the transpiler directing the
+    // from stdlib.h -- add #include <stdlib.h>": the transpiler directing the
     // author to write the include it then rejects them for (#1306 review).
     if (DynamicAllocation.matches(name)) {
       this.errors.push({
@@ -470,7 +470,11 @@ class FunctionCallAnalyzer {
     // If the function is local (defined later in this file), it's a
     // define-before-use error regardless of global. prefix
     const isLocalFunction = name !== null && this.allLocalFunctions.has(name);
-    const header = name === null ? null : this.findStdlibHeader(name);
+    // A function this file defines below the call is its own, whatever C
+    // library function shares the name: including that library's header
+    // would declare the name twice.
+    const header =
+      name === null || isLocalFunction ? null : this.findStdlibHeader(name);
     const message = this.buildUndefinedFunctionMessage(
       name ?? writtenName,
       writtenName,
@@ -510,7 +514,9 @@ class FunctionCallAnalyzer {
     }
     let message = `function '${writtenName}' called before definition`;
     if (header) {
-      message += `; hint: '${name}' is available from ${header} — try global.${name}()`;
+      // ADR-010: a C library function is declared by its header's include,
+      // and `global.` (ADR-057) settles a name conflict, never an include
+      message += `; hint: '${name}' is available from ${header} — add #include <${header}>`;
     }
     return message;
   }

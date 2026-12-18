@@ -12,13 +12,14 @@ import EFileType from "../../1-Discover/types/EFileType";
 import EHeaderLanguage from "../../1-Discover/types/EHeaderLanguage";
 import type IHeaderSource from "../../1-Discover/types/IHeaderSource";
 import type TCachedHeaderRead from "../../2-Parse/types/TCachedHeaderRead";
+import type IRecoveredSlice from "../../2-Parse/types/IRecoveredSlice";
 
 /** 1.2 then 1.3 over one cnx file and `headers`, as 1.2 reads them */
 async function declareWithHeaders(
   headers: ReadonlyArray<readonly [string, IHeaderSource]>,
   extra: {
     cachedHeaders?: ReadonlyMap<string, TCachedHeaderRead>;
-    slices?: ReadonlyMap<string, IHeaderSource & { directive: null }>;
+    slices?: ReadonlyMap<string, IRecoveredSlice>;
   } = {},
 ) {
   const parsed = await Parse.sources(
@@ -48,16 +49,11 @@ async function declareWithHeaders(
         return { file, kind: "failed", error };
       }
     }),
-    recovered: extra.slices
-      ? {
-          slices: [...extra.slices].map(([path, slice]) => ({
-            path,
-            parsed: HeaderParser.parse(slice),
-            asC: HeaderParser.parseC(slice.text).syntax,
-          })),
-          macroNames: new Set(["SYS_MACRO"]),
-        }
-      : null,
+    recovered: Parse.recovered(
+      extra.slices
+        ? { slices: extra.slices, macroNames: new Set(["SYS_MACRO"]) }
+        : null,
+    ),
   });
 }
 
@@ -198,7 +194,10 @@ describe("Declare.sources headers (#1991: 1.3 builds the run's table)", () => {
   it("recovers #985's slices into the table and names their macros", async () => {
     const { symbolTable } = await declareWithHeaders([], {
       slices: new Map([
-        ["/p/sys.h", { ...C("int sys_tick(void);"), directive: null }],
+        [
+          "/p/sys.h",
+          { ...C("int sys_tick(void);"), directive: null, ownReading: false },
+        ],
       ]),
     });
 
@@ -206,5 +205,27 @@ describe("Declare.sources headers (#1991: 1.3 builds the run's table)", () => {
       symbolTable.getCSymbolsByFile("/p/sys.h").map((s) => s.name),
     ).toContain("sys_tick");
     expect(symbolTable.hasExternalDeclaration("SYS_MACRO")).toBe(true);
+  });
+
+  it("declares a header 1.2 read on its own from that reading alone, not again from its #985 slice", async () => {
+    const header = "namespace hw { void fill(unsigned char *p); }";
+    const { symbolTable } = await declareWithHeaders(
+      [["/p/buf.hpp", { text: header, language: EHeaderLanguage.Cpp }]],
+      {
+        slices: new Map([
+          [
+            "/p/buf.hpp",
+            {
+              text: header,
+              language: EHeaderLanguage.Cpp,
+              directive: null,
+              ownReading: true,
+            },
+          ],
+        ]),
+      },
+    );
+
+    expect(symbolTable.getCppMembers("hw", "fill")).toHaveLength(1);
   });
 });

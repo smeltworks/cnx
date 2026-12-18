@@ -1,0 +1,5 @@
+// Its only function is a top-level `main`, which no other file can call
+// (ADR-030), so it declares nothing public.
+u32 main() {
+    return 0;
+}

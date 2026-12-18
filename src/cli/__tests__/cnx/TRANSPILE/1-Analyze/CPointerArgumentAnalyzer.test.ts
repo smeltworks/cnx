@@ -121,6 +121,87 @@ describe("CPointerArgumentAnalyzer through `global.` (#2103)", () => {
   });
 });
 
+describe("CPointerArgumentAnalyzer on a pointer to a pointer (#2745)", () => {
+  // `name_of(const char** out)` stores a new string in its argument;
+  // `first_length(const char* const* names)` reads one; `edit_name(char**)`
+  // may also write the characters
+  const pointers = (body: string[]): string[] => {
+    const symbolTable = new SymbolTable();
+    for (const [name, type, isConst] of [
+      ["name_of", "char**", true],
+      ["first_length", "char* const*", true],
+      ["edit_name", "char**", false],
+      ["fill", "uint8_t*", false],
+    ] as const) {
+      symbolTable.addCSymbol({
+        name,
+        kind: "function",
+        sourceLanguage: ESourceLanguage.C,
+        sourceFile: "names.h",
+        span: TestSourceSpan.at(1),
+        visibility: "public",
+        type: "uint32_t",
+        parameters: [
+          {
+            name: "p",
+            type,
+            isConst,
+            isArray: false,
+            ...(name === "fill" && { isVolatile: true }),
+          },
+        ],
+      });
+    }
+    const source = [
+      "void t() {",
+      ...body.map((line) => `    ${line}`),
+      "}",
+    ].join("\n");
+    const { syntax, context } = testAnalysisContextFor(source, {
+      symbolTable,
+      cppMode: false,
+    });
+    return new CPointerArgumentAnalyzer(context)
+      .analyze(syntax, ValuePositions.of(syntax, context))
+      .filter((e) => e.code !== "E0896")
+      .map(
+        (e) =>
+          `${e.code}@${e.span.line}:${e.span.column} ${e.message} | ${e.helpText}`,
+      );
+  };
+
+  it("rejects a read-only binding the callee may store a new pointer in", () => {
+    expect(pointers(['cstring name <- "abc";', "name_of(name);"])).toEqual([
+      "E0900@3:12 'name' is read-only, and parameter 1 of 'name_of' is a pointer to a pointer 'name_of' may write through | Declare 'name' `mut`, or declare the C parameter const char* const*.",
+    ]);
+  });
+
+  it("offers a const parameter that keeps what it points to volatile", () => {
+    expect(pointers(["u8 level <- 0;", "fill(level);"])).toEqual([
+      "E0900@3:9 'level' is read-only uint8_t, and parameter 1 of 'fill' is a pointer 'fill' may write through | Declare 'level' `mut`, or declare the C parameter const volatile uint8_t*.",
+    ]);
+  });
+
+  it("accepts a mut binding, and one the callee writes nothing through", () => {
+    expect(
+      pointers([
+        'mut cstring text <- "abc";',
+        "name_of(text);",
+        'cstring name <- "abc";',
+        "first_length(name);",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("asks a C string's characters what the callee writes through", () => {
+    expect(
+      pointers(['mut cstring text <- "abc";', "edit_name(text);"]).map((line) =>
+        line.slice(0, line.indexOf(" ")),
+      ),
+    ).toEqual(["E0900@3:14"]);
+  });
+});
+
 describe("CPointerArgumentAnalyzer on a variadic C callee (#2117)", () => {
   // E0896 on the format, which cnx cannot see `stdio.h` read, is #1991's
   const variadic = (body: string[]): string[] => {

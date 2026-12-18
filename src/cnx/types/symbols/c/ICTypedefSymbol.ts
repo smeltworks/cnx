@@ -24,6 +24,14 @@ interface ICTypedefSymbol extends ICBaseSymbol {
   readonly isConst?: boolean;
 
   /**
+   * The pointer the typedef names is itself const: its declarator's last `*`
+   * is `* const` (`typedef const char* const fixed_name_t`). A parameter of
+   * the typedef does not see it; a pointer to one does, as `fixed_name_t*`
+   * is `char* const*`.
+   */
+  readonly isConstPointer?: boolean;
+
+  /**
    * The typedef names a function type, `typedef uint8_t Handler(int32_t);`,
    * which no value has and which C reads as a pointer to the function in a
    * parameter. Read from the declarator, never guessed from `type`.

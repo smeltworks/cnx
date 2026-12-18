@@ -1,4 +1,5 @@
 import CallReach from "../../../utils/CallReach";
+import CPointerParameter from "../../../utils/CPointerParameter";
 import CStringArgument from "../../../utils/CStringArgument";
 import StringValueForm from "../../../utils/StringValueForm";
 import StringWriteSites from "./StringWriteSites";
@@ -21,14 +22,20 @@ class BuiltStringArgument {
     index: number,
     context: IAnalysisContext,
   ): boolean {
+    const shaped = CallReach.shapedFor(
+      reached.map((signature) => signature.parameters),
+      index,
+    );
     return (
       BuiltStringArgument.isBuiltForm(arg, context) &&
       CStringArgument.isBuiltFor(
-        CallReach.shapedFor(
-          reached.map((signature) => signature.parameters),
-          index,
-        ),
-        context.symbolTable,
+        shaped === undefined
+          ? undefined
+          : {
+              type: CPointerParameter.asRead(shaped).type,
+              isArray: shaped.isArray,
+            },
+        context,
       )
     );
   }

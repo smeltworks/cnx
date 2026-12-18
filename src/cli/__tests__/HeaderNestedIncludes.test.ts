@@ -129,7 +129,6 @@ describe("a C header's own includes (#1723)", () => {
         const opened = `# 1 "${join(libB, "B.h")}" 1\n${readFileSync(join(libB, "B.h"), "utf-8")}# 4 "${file}" 2`;
         return {
           content: own.replace('#include "B.h"', opened),
-          sourceMappings: [],
           success: true,
           originalFile: file,
         };

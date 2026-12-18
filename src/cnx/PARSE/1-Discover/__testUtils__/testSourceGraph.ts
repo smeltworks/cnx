@@ -17,6 +17,7 @@ function testSourceGraph(
   | "anchor"
   | "includes"
   | "outputs"
+  | "writtenHeaders"
   | "targetCatalog"
   | "headerFiles"
   | "headerTexts"
@@ -44,11 +45,19 @@ function testSourceGraph(
     },
     includes: { c: includes, cpp: includes },
     outputs: { c: new Map(), cpp: new Map() },
+    writtenHeaders: { paths: [], includers: new Map() },
     headerFiles: [],
     headerTexts: new Map(),
     headerIncludes: [],
     headerEdges: new Map(),
-    headerUnit: { directives: [], sites: new Map(), unresolvedSystem: [] },
+    headerUnit: {
+      directives: [],
+      sites: new Map(),
+      unresolvedSystem: [],
+      generatedHeaders: [],
+      searchesSystemPath: false,
+      resolutions: new Map(),
+    },
     headerSearchPaths: new Map(),
     includeSearchPaths: [],
     run: { debugMode: false, parseOnly: false, target: {} },

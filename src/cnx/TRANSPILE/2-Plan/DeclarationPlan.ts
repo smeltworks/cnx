@@ -38,14 +38,18 @@ class DeclarationPlan {
    *
    * @param kinds every declaration in the file, in source order
    * @param selfIncludeAdded whether this file emitted `#include "own.h"`
+   * @param headerDeclares the C names the file's header declares, as 2.2
+   *   decided its public interface (`IPublicInterfacePlan.declaredCNames`)
    */
   static build(
     kinds: readonly TDeclarationKind[],
     selfIncludeAdded: boolean,
+    headerDeclares: ReadonlySet<string>,
   ): IDeclarationPlan {
     return Object.freeze({
       headerOwnsTypeDefinitions:
         HeaderOwnership.ownsDeclarations(selfIncludeAdded),
+      headerDeclares,
       callbackTypedefsPrecede: DeclarationPlan.callbackTypedefsPrecede(kinds),
     });
   }

@@ -3,6 +3,7 @@ import type IProgram from "../../types/IProgram";
 import type TSymbol from "../../types/symbols/TSymbol";
 import HeaderTypeNames from "./HeaderTypeNames";
 import KnownTypeNames from "../../utils/KnownTypeNames";
+import type THeaderNamedType from "../../types/THeaderNamedType";
 
 /**
  * Whether a generated header carries its source's own C/C++ includes -- a 2.2
@@ -24,6 +25,12 @@ class HeaderUserIncludes {
    * header would not compile (#1520). The enumeration is now
    * `HeaderTypeNames.collect`, shared with the other derivation that had the
    * same hole, and this asks only the question it owns.
+   *
+   * A type the language knows by name (`KnownTypeNames`) is asked neither
+   * question: the header includes the system header that declares it. A header
+   * the run read declaring the same name, as <stdint.h> declares `uint8_t`
+   * once the run reads it, made the first question answer yes, and the header
+   * carried every C include of its source's for a type it already had.
    */
   static needed(
     symbols: readonly TSymbol[],
@@ -33,28 +40,47 @@ class HeaderUserIncludes {
     if (symbols.some(HeaderUserIncludes.namesMacroDimension)) {
       return true;
     }
-    for (const typeName of HeaderTypeNames.collect(symbols)) {
+    const asked = HeaderUserIncludes.askedAbout(symbols);
+    for (const typeName of asked.names) {
       if (
         HeaderUserIncludes.needsDefiningHeader(typeName, symbolTable, program)
       ) {
         return true;
       }
     }
-    return HeaderTypeNames.headerNamed(symbols).some((type) =>
+    return asked.headerNamed.some((type) =>
       HeaderUserIncludes.declaredByNothingRead(type.name, symbolTable),
     );
   }
 
   /**
+   * The names both questions are asked about: every one the header names but
+   * a type the language knows by name, which neither is asked about. One
+   * home, so a third question over these names cannot forget the rule (review
+   * of #2745).
+   */
+  private static askedAbout(symbols: readonly TSymbol[]): {
+    readonly names: readonly string[];
+    readonly headerNamed: readonly THeaderNamedType[];
+  } {
+    return {
+      names: [...HeaderTypeNames.collect(symbols)].filter(
+        (name) => !KnownTypeNames.isKnown(name),
+      ),
+      headerNamed: HeaderTypeNames.headerNamed(symbols).filter(
+        (type) => !KnownTypeNames.isKnown(type.name),
+      ),
+    };
+  }
+
+  /**
    * A type the header names that nothing cnx read declares -- no cnx file and
-   * no C or C++ header -- and that the language does not know without one
-   * (`KnownTypeNames`), such as `time_t` with `<time.h>` reached through
-   * another header. A parameter's unsized `string` is the language's own. ADR-030 lets
-   * a file that includes a C header name it, because one of that file's own C
-   * includes may declare it, and only those includes can. The forward
-   * declaration the header would otherwise emit guesses a struct for what may
-   * be any type: `typedef struct time_t time_t;` conflicts with `<time.h>`'s
-   * integer.
+   * no C or C++ header -- such as `time_t` with `<time.h>` reached through
+   * another header. ADR-030 lets a file that includes a C header name it,
+   * because one of that file's own C includes may declare it, and only those
+   * includes can. The forward declaration the header would otherwise emit
+   * guesses a struct for what may be any type: `typedef struct time_t time_t;`
+   * conflicts with `<time.h>`'s integer.
    */
   private static declaredByNothingRead(
     name: string,
@@ -63,8 +89,7 @@ class HeaderUserIncludes {
     return (
       symbolTable.getOverloadsByCName(name).length === 0 &&
       symbolTable.getCSymbol(name) === undefined &&
-      symbolTable.getCppSymbol(name) === undefined &&
-      !KnownTypeNames.isKnown(name)
+      symbolTable.getCppSymbol(name) === undefined
     );
   }
 

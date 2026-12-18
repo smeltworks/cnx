@@ -122,6 +122,7 @@ class Analyze {
         resolutions: includes.resolutions,
         cnxAlternatives: includes.cnxAlternatives,
         kinds: includes.kinds,
+        exportsOf: typing.context.program.exportsOf,
       },
     };
   }

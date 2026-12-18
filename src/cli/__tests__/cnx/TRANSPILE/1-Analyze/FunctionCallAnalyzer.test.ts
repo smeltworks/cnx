@@ -574,8 +574,10 @@ describe("FunctionCallAnalyzer", () => {
   // ========================================================================
 
   describe("global prefix hints", () => {
-    it("should suggest global. for stdlib function without direct include", () => {
-      // isnan is in math.h but header not included - suggest global.isnan()
+    // ADR-010: what declares a C library function is its header's include.
+    // `global.` (ADR-057) settles a name conflict, so `global.isnan()` with
+    // no include is the same E0422, which names the include in turn.
+    it("names the include for a C library function no include declares", () => {
       const code = `
         void main() {
           f32 x <- 1.0;
@@ -587,7 +589,45 @@ describe("FunctionCallAnalyzer", () => {
 
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0422");
-      expect(errors[0].message).toContain("global.isnan()");
+      expect(errors[0].message).toContain(
+        "'isnan' is available from math.h — add #include <math.h>",
+      );
+      expect(errors[0].message).not.toContain("global.");
+    });
+
+    it("names the same include for the call written with global.", () => {
+      const code = `
+        void main() {
+          f32 x <- 1.0;
+          bool result <- global.isnan(x);
+        }
+      `;
+      const { syntax, analyzer } = analyzerFor(code);
+      const errors = analyzer.analyze(syntax);
+
+      expect(errors).toHaveLength(1);
+      expect(errors[0].code).toBe("E0422");
+      expect(errors[0].message).toBe(
+        "'isnan' is not declared in any included header; add #include <math.h>",
+      );
+    });
+
+    it("gives no C library hint for this file's own function defined below", () => {
+      const code = `
+        void main() {
+          i32 magnitude <- abs(-3);
+        }
+
+        i32 abs(i32 value) {
+          return value;
+        }
+      `;
+      const { syntax, analyzer } = analyzerFor(code);
+      const errors = analyzer.analyze(syntax);
+
+      expect(errors).toHaveLength(1);
+      expect(errors[0].code).toBe("E0422");
+      expect(errors[0].message).toBe("function 'abs' called before definition");
     });
 
     it("should suggest global. for external func in symbol table", () => {
@@ -644,7 +684,7 @@ describe("FunctionCallAnalyzer", () => {
       expect(errors).toHaveLength(1);
       expect(errors[0].code).toBe("E0422");
       expect(errors[0].message).toContain("math.h");
-      expect(errors[0].message).toContain("global.sqrt()");
+      expect(errors[0].message).toContain("add #include <math.h>");
     });
   });
 

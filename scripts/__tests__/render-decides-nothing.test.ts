@@ -154,6 +154,38 @@ const STD_HEADER_DECIDER = join(
 );
 
 /**
+ * A file's public interface -- whether it writes a header (#1161, #1164) and
+ * what that header declares, so the `.c` does not define it again (#1300) --
+ * is decided once, by 2.2, and every later reader takes the stored answer.
+ * `PublicInterface` keeps the rule's parts private, so the compiler holds every
+ * other caller to `planFor`; this holds `planFor` to the one file that decides.
+ */
+const PUBLIC_INTERFACE_DECISION = /PublicInterface\.planFor\(/g;
+const PUBLIC_INTERFACE_DECIDER = join(
+  "src",
+  "cnx",
+  "TRANSPILE",
+  "2-Plan",
+  "PlanOptions.ts",
+);
+
+/**
+ * Which declarations a file makes public -- the rule 2.2 applied while it
+ * decided the header -- is decided once per file by 1.4 Resolve, which holds
+ * everything the rule reads. `FileExports` keeps the rule private, so the
+ * compiler holds every other caller to `of`; this holds `of` to the program,
+ * which stores the answer for every later pass.
+ */
+const FILE_EXPORTS_DECISION = /FileExports\.of\(/g;
+const FILE_EXPORTS_DECIDER = join(
+  "src",
+  "cnx",
+  "PARSE",
+  "4-Resolve",
+  "Program.ts",
+);
+
+/**
  * The house form of a compliance annotation, keyed on its SHAPE: a C comment
  * opener and a citation (a rule, a C11 clause, or the owner's `.citation`). Deliberately not keyed on the standard's name --
  * see the header. `[^*\n]` stops the match at the comment's own `*\/`, so this
@@ -312,12 +344,15 @@ const PLAN_DECISIONS: Readonly<Record<string, readonly string[]>> = {
     // roster exists to make visible in a diff.
   ],
   DeclarationPlan: [
-    // #1445 box 3: `codegen/CodeGenerator.ts` stood here and is gone. The
-    // consultation did not disappear -- it moved to `TRANSPILE/CodeGenWalker.ts`
-    // with the walk, which is outside the render pass, so it is no longer a
-    // RENDER site consulting a plan. That is precisely the transition this
-    // roster exists to make visible in a diff.
+    // #1445 box 3: `codegen/CodeGenerator.ts` stood here and is gone: no
+    // render module imports the decider. Render still READS its answers
+    // through the state, which `PLAN_READS` pins (review of #2745).
   ],
+  // A header's includes, decided by 2.2 with what the header declares (#424,
+  // #1517). `HeaderEmissionCapture` asked both while it captured the header,
+  // so 2.3 made the decision these modules hold.
+  HeaderIncludes: [],
+  HeaderUserIncludes: [],
   MisraSuppressions: ["MisraSuppressionUtils.ts"],
   // #1639: decided once in 2.2. `HeaderEmissionCapture` stamps the answer
   // on each prototype's parameters for the header renderer to read; no
@@ -340,11 +375,11 @@ const PLAN_DECISIONS: Readonly<Record<string, readonly string[]>> = {
     // with the walk, which is outside the render pass, so it is no longer a
     // RENDER site consulting a plan. That is precisely the transition this
     // roster exists to make visible in a diff.
-    "codegen/generators/declarationGenerators/RegisterBlockPlacement.ts",
-    // #1443: the header capture moved here from the orchestrator, which was
-    // outside every pass. It reads "does this file have a public interface?"
-    // to decide nothing of its own -- it records the answer in the facts.
-    "headers/HeaderEmissionCapture.ts",
+    // `RegisterBlockPlacement` asked "does the header define this register?"
+    // and `HeaderEmissionCapture` asked whether the file writes a header and
+    // what it declares. Each answer was computed again on every call, so 2.2
+    // and 2.3 decided the public interface separately and agreed only while
+    // their two predicates did. Both read 2.2's stored answer now.
   ],
   SubscriptClassifier: [
     // #1668 (S25): `PostfixExpressionGenerator` classified a subscript here
@@ -361,6 +396,37 @@ const PLAN_DECISIONS: Readonly<Record<string, readonly string[]>> = {
     // roster exists to make visible in a diff.
   ],
 };
+
+/**
+ * Every plan the state hands render, and the exact render-pass modules that
+ * read it through the state -- pinned, as `PLAN_DECISIONS` pins imports.
+ *
+ * Review of #2745: `PLAN_DECISIONS` is import-shaped, so a render module that
+ * reads 2.2's answer as `state.declarationPlan().headerDeclares` imported no
+ * Plan module and was invisible to it. Reading a stored answer is the
+ * direction this file pushes, so the roster does not forbid it; it makes a
+ * render module starting or stopping a read visible in a diff. The keys are
+ * derived from `TranspileState` (`PLAN_ACCESSOR`), so a new plan the state
+ * hands render needs a row here.
+ */
+const PLAN_READS: Readonly<Record<string, readonly string[]>> = {
+  declarationPlan: [
+    "codegen/CodeGenerator.ts",
+    "codegen/generators/declarationGenerators/RegisterBlockPlacement.ts",
+  ],
+  emissionPlan: ["codegen/CodeGenerator.ts"],
+};
+
+/** A `TranspileState` method that returns one of 2.2's plans */
+const PLAN_ACCESSOR = /^ {2}([a-z]\w*Plan)\(\): I\w*Plan\b/gm;
+
+const TRANSPILE_STATE = join(
+  rootDir,
+  "src",
+  "cnx",
+  "TRANSPILE",
+  "TranspileState.ts",
+);
 
 /** The distinct files a pattern matches in, sorted. */
 const filesMatching = (pattern: RegExp): string[] =>
@@ -472,6 +538,31 @@ describe("2.3 Render decides nothing (#1449)", () => {
     expect(new RegExp(STD_HEADER_TARGET.source).test(line)).toBe(true);
   });
 
+  it("decides a file's public interface once, in 2.2", () => {
+    expect(filesMatching(PUBLIC_INTERFACE_DECISION)).toEqual([
+      PUBLIC_INTERFACE_DECIDER,
+    ]);
+  });
+
+  it("selects a call that decides a file's public interface", () => {
+    // Population control: the check above passes over an empty list if the
+    // selector stops matching the spelling the decider uses.
+    const line = "    const publicInterface = PublicInterface.planFor(";
+    expect(new RegExp(PUBLIC_INTERFACE_DECISION.source).test(line)).toBe(true);
+  });
+
+  it("decides what a file makes public once, in 1.4", () => {
+    expect(filesMatching(FILE_EXPORTS_DECISION)).toEqual([
+      FILE_EXPORTS_DECIDER,
+    ]);
+  });
+
+  it("selects a call that decides what a file makes public", () => {
+    // Population control, in the decider's own spelling
+    const line = "          exports = FileExports.of(";
+    expect(new RegExp(FILE_EXPORTS_DECISION.source).test(line)).toBe(true);
+  });
+
   it("has one author for the compliance-annotation TYPE", () => {
     // Rename-proof: a second author building on the shape has to obtain an
     // `IComplianceAnnotation`, whatever it or the standard gets renamed to.
@@ -520,6 +611,28 @@ describe("2.3 Render decides nothing (#1449)", () => {
     );
 
     expect(consulted).toEqual(PLAN_DECISIONS);
+  });
+
+  it("names every plan the state hands render", () => {
+    const accessors = [
+      ...readFileSync(TRANSPILE_STATE, "utf8").matchAll(PLAN_ACCESSOR),
+    ].map((match) => match[1]);
+
+    // NEGATIVE CONTROL: the accessor pattern finds the plans it pins
+    expect(accessors).toContain("declarationPlan");
+    expect(accessors).toContain("emissionPlan");
+    expect(accessors.sort()).toEqual(Object.keys(PLAN_READS).sort());
+  });
+
+  it("pins the render modules that read a plan through the state", () => {
+    const read = Object.fromEntries(
+      Object.keys(PLAN_READS).map((accessor) => [
+        accessor,
+        inRenderPass(new RegExp(String.raw`\.${accessor}\(\)`, "g")),
+      ]),
+    );
+
+    expect(read).toEqual(PLAN_READS);
   });
 
   it("reasons about declaration kinds only in the decider and the classifier", () => {

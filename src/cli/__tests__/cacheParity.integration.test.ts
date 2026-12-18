@@ -208,7 +208,6 @@ describe("cache parity (integration, #1225)", () => {
     const cache = rewriteEntry((c, path, entry) =>
       c.setSymbols(path, [{ kind: "not-a-symbol" }], entry.structFields, {
         structState: entry.structState,
-        needsStructKeyword: entry.needsStructKeyword,
         enumBitWidth: entry.enumBitWidth,
       }),
     );

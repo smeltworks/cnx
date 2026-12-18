@@ -1,5 +1,6 @@
 import CPointerParameter from "./CPointerParameter";
-import type IResolvedSymbols from "../types/IResolvedSymbols";
+import TypedefChain from "./TypedefChain";
+import type ICTypeNames from "./types/ICTypeNames";
 
 /** What 2.1's checks and 2.2's plan read of one C parameter (#2348 review) */
 interface ICStringParameter {
@@ -19,27 +20,24 @@ interface ICStringParameter {
 class CStringArgument {
   static isBuiltFor(
     parameter: ICStringParameter | undefined,
-    symbols: IResolvedSymbols | null,
+    names: ICTypeNames,
   ): boolean {
     if (parameter === undefined) return false;
     if (parameter.isArray === true) {
       return (
         CStringArgument.baseOf(
-          CPointerParameter.unqualified(parameter.type),
+          TypedefChain.unqualified(parameter.type),
           false,
-          symbols,
+          names,
         ).name === "char"
       );
     }
-    return CStringArgument.pointee(parameter.type, symbols)?.name === "char";
+    return CStringArgument.pointee(parameter.type, names)?.name === "char";
   }
 
-  static mayPointInto(
-    returnType: string | null,
-    symbols: IResolvedSymbols | null,
-  ): boolean {
+  static mayPointInto(returnType: string | null, names: ICTypeNames): boolean {
     if (returnType === null) return false;
-    const pointee = CStringArgument.pointee(returnType, symbols)?.name;
+    const pointee = CStringArgument.pointee(returnType, names)?.name;
     return (
       pointee === "char" ||
       pointee === "signed char" ||
@@ -53,11 +51,8 @@ class CStringArgument {
    * to `char` that is not const, or a typedef of one. A `cstring` is
    * `const char*` (ADR-046), so it cannot land there.
    */
-  static isWritableCharPointer(
-    type: string,
-    symbols: IResolvedSymbols | null,
-  ): boolean {
-    const pointee = CStringArgument.pointee(type, symbols);
+  static isWritableCharPointer(type: string, names: ICTypeNames): boolean {
+    const pointee = CStringArgument.pointee(type, names);
     return pointee?.name === "char" && !pointee.isConst;
   }
 
@@ -68,52 +63,69 @@ class CStringArgument {
    */
   private static pointee(
     type: string,
-    symbols: IResolvedSymbols | null,
+    names: ICTypeNames,
   ): { readonly name: string; readonly isConst: boolean } | null {
-    const pointer = CStringArgument.pointerOf(type, symbols);
+    const pointer = CStringArgument.pointerOf(type, names);
     const pointee =
       pointer === null ? null : CPointerParameter.pointee(pointer.text);
     return pointer === null || pointee === null
       ? null
-      : CStringArgument.baseOf(pointee, pointer.pointeeConst, symbols);
-  }
-
-  /** A type name with its typedefs of a type that is no pointer followed */
-  private static baseOf(
-    name: string,
-    isConst: boolean,
-    symbols: IResolvedSymbols | null,
-  ): { readonly name: string; readonly isConst: boolean } {
-    const spellings = CPointerParameter.spellings(name, symbols);
-    const pointerAt = spellings.findIndex(
-      (spelling, index) =>
-        index > 0 &&
-        (spelling.text.includes("*") || spelling.text.includes("(")),
-    );
-    const base = spellings[(pointerAt < 0 ? spellings.length : pointerAt) - 1];
-    return {
-      name: CPointerParameter.unqualified(base.text),
-      isConst: isConst || base.typedefConst,
-    };
+      : CStringArgument.baseOf(pointee, pointer.pointeeConst, names);
   }
 
   /**
-   * The spelling of one pointer a type is, typedefs followed, and whether it
-   * points to const: spelled so, or by a typedef's specifiers (`typedef
-   * const char* text_t`, whose `const` 1.3 keeps apart). Null for any other.
+   * A type name with its typedefs of a type that is no pointer followed. A
+   * `<stdint.h>`-family name is the type the compiler's macros give it:
+   * `uint8_t` is `unsigned char` whether or not the run declared a typedef
+   * of it, and avr-libc's, `typedef unsigned int uint8_t
+   * __attribute__((__mode__(__QI__)))`, is not followed.
+   */
+  private static baseOf(
+    name: string,
+    isConst: boolean,
+    names: ICTypeNames,
+  ): { readonly name: string; readonly isConst: boolean } {
+    const spellings = CPointerParameter.spellings(name, names.symbolTable);
+    for (const [index, spelling] of spellings.entries()) {
+      const base = TypedefChain.unqualified(spelling.text);
+      const baseConst = isConst || spelling.typedefConst;
+      const integer = names.program.headerIntegerType(base);
+      if (integer !== null) return { name: integer, isConst: baseConst };
+      const next = spellings[index + 1];
+      if (
+        next === undefined ||
+        next.text.includes("*") ||
+        next.text.includes("(")
+      ) {
+        return { name: base, isConst: baseConst };
+      }
+    }
+    return { name, isConst };
+  }
+
+  /**
+   * The spelling of one pointer a type is, and whether it points to const:
+   * spelled so, or the pointer a typedef names, as the table reads it
+   * (`typedef const char* text_t`, whose `const` 1.3 keeps apart; #2541:
+   * `typedef const text_t fixed_t` makes the pointer const, not what it
+   * points to). Null for any other.
    */
   private static pointerOf(
     type: string,
-    symbols: IResolvedSymbols | null,
+    names: ICTypeNames,
   ): { readonly text: string; readonly pointeeConst: boolean } | null {
-    const pointer = CPointerParameter.spellings(type, symbols).find(
+    const pointer = CPointerParameter.spellings(type, names.symbolTable).find(
       (spelling) => CPointerParameter.pointee(spelling.text) !== null,
     );
     if (pointer === undefined) return null;
+    // What it points to is const as the typedef spelling the `*` keeps it
+    // apart (`typedef const char* text_t`), or as it is spelled. A `const`
+    // on a typedef of that typedef is the pointer's own (#2541: `typedef
+    // const text_t fixed_t`), which says nothing of what it points to.
     const head = pointer.text.slice(0, pointer.text.indexOf("*")).split(/\s+/);
     return {
       text: pointer.text.trim(),
-      pointeeConst: pointer.typedefConst || head.includes("const"),
+      pointeeConst: pointer.namingTypedefConst || head.includes("const"),
     };
   }
 }

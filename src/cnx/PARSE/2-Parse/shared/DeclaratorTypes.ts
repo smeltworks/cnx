@@ -23,7 +23,7 @@ class DeclaratorTypes {
   ): string {
     return DeclaratorTypes.withPointers(
       baseType,
-      declarator?.pointerDepth ?? 0,
+      declarator?.pointerLevels.length ?? 0,
     );
   }
 
@@ -73,6 +73,37 @@ class DeclaratorTypes {
   }
 
   /**
+   * Whether a declarator's last `*` is `* const`: the pointer it declares is
+   * itself const (`typedef const char* const fixed_name_t`)
+   */
+  static isConstPointer(
+    declarator: Pick<IHeaderDeclaratorSyntax, "pointerLevels">,
+  ): boolean {
+    return DeclaratorTypes.cv(declarator.pointerLevels.at(-1) ?? []).includes(
+      "const",
+    );
+  }
+
+  /**
+   * A typedef's type: `declaredType`, but a `const` between two `*`s stays,
+   * as in a parameter's type (`withQualifiedPointers`): `typedef const char
+   * *const *names_t` is `char* const*`, and a parameter it types is read
+   * through it. The last `*`'s own `const` is the declarator's
+   * (`isConstPointer`).
+   */
+  static typedefType(
+    baseType: string,
+    declarator: IHeaderDeclaratorSyntax,
+  ): string {
+    return declarator.functionPointerParams === null
+      ? DeclaratorTypes.withQualifiedPointers(
+          baseType,
+          declarator.pointerLevels,
+        )
+      : DeclaratorTypes.declaredType(baseType, declarator);
+  }
+
+  /**
    * The declared type: `base (*)(params)` for a function-pointer declarator,
    * otherwise `pointerType`. A function pointer's own `*`s before its
    * parentheses are its return's: `char* (*)(void)` (#2348 review).
@@ -109,7 +140,7 @@ class DeclaratorTypes {
       declarator.isFunction && declarator.functionPointerParams === null;
     const type = isFunctionType
       ? DeclaratorTypes.functionType(spelled, declarator)
-      : DeclaratorTypes.declaredType(spelled, declarator);
+      : DeclaratorTypes.typedefType(spelled, declarator);
     return {
       type,
       dimensions: type === spelled ? [...declarator.arrayDimensions] : [],

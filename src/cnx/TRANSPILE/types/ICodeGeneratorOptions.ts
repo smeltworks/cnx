@@ -47,17 +47,6 @@ interface ICodeGeneratorOptions {
    * and classifies nothing itself.
    */
   includeKinds: ReadonlyMap<string, EFileType>;
-  /**
-   * Issue #1515: whether this file has a public C interface, so the generated
-   * `.c` must include its own header.
-   *
-   * 2.2 decides it: `PlanOptions.of` asks `PublicInterface`, which owns the
-   * rule, about the file's symbols in 1.4's table, read off the artifact 2.2
-   * is handed. It used to ride on `ICodeGenSymbols`, computed by
-   * `TSymbolInfoAdapter` in 1.3 Declare -- making the earliest pass in the
-   * pipeline the author of an emission decision.
-   */
-  hasPublicInterface: boolean;
 }
 
 export default ICodeGeneratorOptions;

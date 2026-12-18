@@ -28,8 +28,10 @@ import { AssignmentOperatorContext } from "./CParser.js";
 import { ExpressionContext } from "./CParser.js";
 import { ConstantExpressionContext } from "./CParser.js";
 import { DeclarationContext } from "./CParser.js";
+import { ImplicitIntSpecifiersContext } from "./CParser.js";
 import { DeclarationSpecifiersContext } from "./CParser.js";
 import { DeclarationSpecifiers2Context } from "./CParser.js";
+import { NonTypeSpecifierContext } from "./CParser.js";
 import { DeclarationSpecifierContext } from "./CParser.js";
 import { InitDeclaratorListContext } from "./CParser.js";
 import { InitDeclaratorContext } from "./CParser.js";
@@ -251,6 +253,12 @@ export class CVisitor<Result> extends AbstractParseTreeVisitor<Result> {
      */
     visitDeclaration?: (ctx: DeclarationContext) => Result;
     /**
+     * Visit a parse tree produced by `CParser.implicitIntSpecifiers`.
+     * @param ctx the parse tree
+     * @return the visitor result
+     */
+    visitImplicitIntSpecifiers?: (ctx: ImplicitIntSpecifiersContext) => Result;
+    /**
      * Visit a parse tree produced by `CParser.declarationSpecifiers`.
      * @param ctx the parse tree
      * @return the visitor result
@@ -262,6 +270,12 @@ export class CVisitor<Result> extends AbstractParseTreeVisitor<Result> {
      * @return the visitor result
      */
     visitDeclarationSpecifiers2?: (ctx: DeclarationSpecifiers2Context) => Result;
+    /**
+     * Visit a parse tree produced by `CParser.nonTypeSpecifier`.
+     * @param ctx the parse tree
+     * @return the visitor result
+     */
+    visitNonTypeSpecifier?: (ctx: NonTypeSpecifierContext) => Result;
     /**
      * Visit a parse tree produced by `CParser.declarationSpecifier`.
      * @param ctx the parse tree

@@ -24,5 +24,7 @@
        help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
 21:12 error[E0969]: '0' is C's null pointer, passed for parameter 1 of 'on_done' (function pointer); cnx does not create a null pointer
        help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
+26:16 error[E0900]: 'task' is read-only TaskHandle, and parameter 1 of 'task_delete' is a pointer 'task_delete' may write through
+       help: Declare 'task' `mut`, or declare the C parameter const Task*.
 32:18 error[E0969]: '0' is C's null pointer, passed for parameter 1 of 'dev_close' (Dev*); cnx does not create a null pointer
        help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.

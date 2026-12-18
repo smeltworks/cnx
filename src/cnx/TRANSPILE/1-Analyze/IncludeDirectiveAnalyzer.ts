@@ -69,11 +69,9 @@ class IncludeDirectiveChecks {
     const kind = this.kindOf(directive);
     if (this.checkRejectedCnxFile(ctx, spec, kind)) return;
     if (this.checkImplementationFile(ctx, spec, kind)) return;
-    if (
-      this.checkMissingCnxFile(ctx, spec, kind, this.resolutionOf(directive))
-    ) {
-      return;
-    }
+    const resolved = this.resolutionOf(directive);
+    if (this.checkMissingCnxFile(ctx, spec, kind, resolved)) return;
+    if (this.checkEmptyCnxFile(ctx, spec, kind, resolved)) return;
     this.checkCnxAlternative(
       ctx,
       spec,
@@ -178,6 +176,35 @@ class IncludeDirectiveChecks {
       helpText: spec.isLocal
         ? "A quoted include is resolved relative to the file it appears in (ADR-010); check the spelling and the path from this file's own directory."
         : "An angle include is searched along the run's include path: this file's directory, the directories the invocation adds with --include, and the project's own (ADR-010); check the spelling, or add the directory that holds it.",
+    });
+    return true;
+  }
+
+  /**
+   * E0520: `#include "helper.cnx"` naming a file that gives this one
+   * nothing (ADR-010): it declares nothing public and is not a relay.
+   *
+   * Both forms of include, since either names a file this one would use.
+   * What the file gives is 1.4's answer, read here: deciding it again from
+   * the file's symbols is the second answer that let a file write no
+   * header while the files that include it included one.
+   */
+  private checkEmptyCnxFile(
+    ctx: ISyntaxNode,
+    spec: { path: string; isLocal: boolean },
+    kind: EFileType,
+    resolved: string | null,
+  ): boolean {
+    if (kind !== EFileType.Cnx || resolved === null) return false;
+    if (this.context.exportsOf(resolved).gives !== "nothing") return false;
+    // Named as the directive spells it, like E0506: the resolved path is
+    // this machine's.
+    this.found.push({
+      code: "E0520",
+      span: ctx.span,
+      message: `Included cnx file declares nothing public: ${spec.path}`,
+      helpText:
+        "A file that includes it can use nothing from it: make a declaration in it public, or include the file that declares what is used. A file that declares nothing public may still gather other .cnx files for the files that include it, if it includes them and has no top-level main (ADR-010).",
     });
     return true;
   }

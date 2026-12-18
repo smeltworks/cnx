@@ -119,12 +119,47 @@ class CppResolver {
             ctx.currentNamespace,
             [],
             decl.isFunctionType,
+            decl.isConst,
+            decl.isConstPointer,
           ),
         );
         return;
       case "simple":
         CppResolver._collectSimpleDeclaration(decl, ctx);
     }
+  }
+
+  /**
+   * #2541: `typedef uint8_t* bytes_t;` is the type a C header's typedef of
+   * the same spelling is, the pointer with what it points to kept apart on
+   * `isConst`. A typedef of a reference, a function or an array is none.
+   */
+  private static _collectPointerTypedef(
+    decl: TCppSimpleDeclarationSyntax,
+    declarator: IHeaderDeclaratorSyntax,
+    ctx: ICppDeclarationContext,
+  ): void {
+    if (
+      declarator.name === null ||
+      declarator.pointerLevels.length === 0 ||
+      declarator.isFunction ||
+      declarator.arrayDimensions.length > 0
+    ) {
+      return;
+    }
+    ctx.symbols.push(
+      TypeAliasCollector.collect(
+        declarator.name,
+        ctx.sourceFile,
+        decl.span,
+        DeclaratorTypes.typedefType(decl.baseType, declarator),
+        ctx.currentNamespace,
+        [],
+        false,
+        decl.isConst,
+        DeclaratorTypes.isConstPointer(declarator),
+      ),
+    );
   }
 
   private static _collectSimpleDeclaration(
@@ -156,6 +191,7 @@ class CppResolver {
       if (decl.isTypedef && declarator.hasPointer) {
         if (declarator.name) {
           ctx.symbolTable?.markPointerTypedef(declarator.name);
+          CppResolver._collectPointerTypedef(decl, declarator, ctx);
         }
         continue;
       }
@@ -163,8 +199,9 @@ class CppResolver {
       // #1213: `typedef Y X;` names a type, as `using X = Y;` does, so one
       // in a namespace is read by its path too. It records what a C header's
       // typedef does (`DeclaratorTypes.typedefOf`): an array typedef's
-      // dimensions, and a function typedef's function type. An anonymous
-      // struct's keeps the path below, which reads it.
+      // dimensions, and a function typedef's function type, and
+      // `typedef const Y X;` holds its `const` as `using X = const Y;` does.
+      // An anonymous struct's keeps the path below, which reads it.
       if (decl.isTypedef && anonymousClass === null && declarator.name) {
         const typedef = DeclaratorTypes.typedefOf(decl.baseType, declarator);
         ctx.symbols.push(
@@ -176,6 +213,7 @@ class CppResolver {
             ctx.currentNamespace,
             typedef.dimensions,
             typedef.isFunctionType,
+            decl.isConst,
           ),
         );
         continue;

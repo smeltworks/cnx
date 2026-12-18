@@ -20,6 +20,8 @@ class TypeAliasCollector {
     currentNamespace?: string,
     arrayDimensions: ReadonlyArray<number | string> = [],
     isFunctionType = false,
+    isConst = false,
+    isConstPointer = false,
   ): ICppTypeAliasSymbol {
     return {
       kind: "type",
@@ -33,6 +35,8 @@ class TypeAliasCollector {
       ...(type !== null && { type }),
       ...(arrayDimensions.length > 0 && { arrayDimensions }),
       ...(isFunctionType && { isFunctionType: true as const }),
+      ...(isConst && { isConst: true }),
+      ...(isConstPointer && { isConstPointer: true }),
     };
   }
 }

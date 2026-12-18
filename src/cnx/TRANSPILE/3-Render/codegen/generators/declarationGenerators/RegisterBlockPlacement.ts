@@ -5,12 +5,11 @@
  * `.c` otherwise. A `#define` cannot be exported from a `.c`, so this is what
  * makes `HW.CTRL` resolve in a file that includes the one declaring `HW`.
  *
- * Asked of `PublicInterface`, which owns the rule, rather than re-derived from
- * the `public` keyword: the header and the `.c` are complements of ONE
- * decision (#1300 made the same argument for scope types), and a block
- * emitted in both files would redefine every macro.
+ * Read off the public interface 2.2 decided, rather than re-derived from the
+ * `public` keyword: the header and the `.c` are complements of ONE decision
+ * (#1300 made the same argument for scope types), and a block emitted in both
+ * files would redefine every macro.
  */
-import PublicInterface from "../../../../2-Plan/PublicInterface";
 import type TranspileState from "../../../../TranspileState";
 
 class RegisterBlockPlacement {
@@ -22,14 +21,7 @@ class RegisterBlockPlacement {
    * @param block - The rendered comment-and-`#define` block
    */
   static place(cName: string, block: string, state: TranspileState): string {
-    const definedInHeader =
-      state.sourcePath !== null &&
-      PublicInterface.definesTypeInHeader(
-        state.symbolTable,
-        state.sourcePath,
-        cName,
-      );
-    if (!definedInHeader) return block;
+    if (!state.declarationPlan().headerDeclares.has(cName)) return block;
     state.exportedRegisterBlocks.push(block);
     return "";
   }

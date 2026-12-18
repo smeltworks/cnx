@@ -88,7 +88,6 @@ describe("CNX_CROSS_COMPILER (#2166)", () => {
     vi.spyOn(Preprocessor.prototype, "isAvailable").mockReturnValue(true);
     vi.spyOn(Preprocessor.prototype, "preprocessString").mockResolvedValue({
       content: LP64_DUMP,
-      sourceMappings: [],
       success: true,
       originalFile: "data-model.c",
     });

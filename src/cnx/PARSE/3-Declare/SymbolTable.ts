@@ -30,8 +30,12 @@ import TypeResolver from "../../utils/TypeResolver";
 import type ITargetDescription from "../../types/ITargetDescription";
 import invariant from "../../utils/invariant";
 import Linkage from "../../utils/Linkage";
+import TypedefChain from "../../utils/TypedefChain";
 import CppNamespaceUtils from "../../utils/CppNamespaceUtils";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
+import type ITypeAsRead from "../../types/symbols/ITypeAsRead";
+import type ICParameterInfo from "../../types/symbols/c/ICParameterInfo";
+import type ICppParameterInfo from "../../types/symbols/cpp/ICppParameterInfo";
 import type TMemberMacro from "../../types/TMemberMacro";
 import type IMemberMacros from "../../types/IMemberMacros";
 
@@ -144,13 +148,6 @@ class SymbolTable implements IResolvedSymbols {
     string,
     Map<string, Map<string, IStructFieldInfo>>
   > = new Map();
-
-  /**
-   * Issue #196 Bug 3: Track C struct names that need the 'struct' keyword
-   * These are structs defined as 'struct Name { ... }' without typedef
-   * In C, they must be referred to as 'struct Name', not just 'Name'
-   */
-  private readonly needsStructKeyword: Set<string> = new Set();
 
   /**
    * Issue #985 recovery: names of external function-like MACROS recovered by
@@ -553,6 +550,14 @@ class SymbolTable implements IResolvedSymbols {
     headers: ReadonlySet<string>,
     memberMacros: IMemberMacros = NO_MEMBER_MACROS,
   ): IResolvedSymbols {
+    return this.viewFrom(headers, memberMacros);
+  }
+
+  /** `seenFrom`'s view, as the table it is */
+  private viewFrom(
+    headers: ReadonlySet<string>,
+    memberMacros: IMemberMacros = NO_MEMBER_MACROS,
+  ): SymbolTable {
     // A live view: it reads this table's fields through the prototype chain
     const view: SymbolTable = Object.create(this);
     view.visibleHeaders = headers;
@@ -695,7 +700,18 @@ class SymbolTable implements IResolvedSymbols {
    * followed, qualifiers stripped, until a declared type spells the pointer.
    */
   isCPointerTypedef(typeName: string): boolean {
-    return this.namesCPointer(typeName, new Set<string>());
+    return this.pointerTypedefOf(typeName) !== null;
+  }
+
+  /**
+   * #2541: the pointer a typedef names, followed through typedefs of it
+   * (`pointerTypedef`); null for a name that is no typedef of a pointer
+   */
+  pointerTypedefOf(typeName: string): ITypeAsRead | null {
+    const pointer = this.pointerTypedef(typeName);
+    return pointer === null
+      ? null
+      : { type: pointer.type, isConst: pointer.isConst };
   }
 
   /**
@@ -704,27 +720,83 @@ class SymbolTable implements IResolvedSymbols {
    * pointer decision for a variable's type and a typedef's.
    */
   isCPointerType(typeText: string): boolean {
-    return this.spellsCPointer(typeText, new Set<string>());
-  }
-
-  private spellsCPointer(typeText: string, seen: Set<string>): boolean {
     const type = typeText.trimEnd();
-    if (type.endsWith("*") || type.includes("(*)")) return true;
-    return this.namesCPointer(
-      type.replaceAll(/\b(?:const|volatile)\b/g, "").trim(),
-      seen,
+    return (
+      SymbolTable.spellsPointer(type) ||
+      this.isCPointerTypedef(TypedefChain.unqualified(type))
     );
   }
 
-  private namesCPointer(name: string, seen: Set<string>): boolean {
-    if (seen.has(name)) return false;
-    seen.add(name);
-    const sym = this.getCSymbol(name);
-    if (sym?.kind !== "type") return false;
-    if (!("type" in sym) || typeof sym.type !== "string") return false;
-    // `typedef char *names_t[4]` is an array of pointers, not a pointer
-    if ((sym.arrayDimensions?.length ?? 0) > 0) return false;
-    return this.spellsCPointer(sym.type, seen);
+  /**
+   * #2541: the pointer a typedef names, followed through typedefs of it, with
+   * no typedef left in it: `bytes_t` is `uint8_t*`, and a function pointer
+   * typedef its `R (*)(...)`. A typedef's `const` is what the pointer points
+   * to when the typedef spells the `*` (`typedef const uint8_t*
+   * const_bytes_t`), and the pointer's own when it names another typedef
+   * (`typedef const bytes_t fixed_t`), as a declarator's last `* const` is
+   * (`isConstPointer`): a parameter of it does not see that one, and a
+   * pointer to it does. A C++ header's typedef or alias is one as a C
+   * header's is. Null for a name that is no typedef of a pointer.
+   */
+  private pointerTypedef(
+    name: string,
+  ): (ITypeAsRead & { readonly isConstPointer: boolean }) | null {
+    let outerConst = false;
+    for (const typedef of TypedefChain.of(name, this)) {
+      // `typedef char *names_t[4]` is an array of pointers, not a pointer
+      if (typedef.arrayDimensions.length > 0) return null;
+      const type = typedef.type.trimEnd();
+      if (SymbolTable.spellsPointer(type)) {
+        return {
+          type,
+          isConst: typedef.isConst,
+          isConstPointer: typedef.isConstPointer || outerConst,
+        };
+      }
+      outerConst ||= typedef.isConst;
+    }
+    return null;
+  }
+
+  /** Whether a type spells a pointer itself: `T *` or `R (*)(...)` */
+  private static spellsPointer(type: string): boolean {
+    return type.endsWith("*") || type.includes("(*)");
+  }
+
+  /**
+   * #2541: the data pointer a parameter's type names through a typedef, as
+   * this table reads the typedef: `bytes_t` is `uint8_t*`, `bytes_t*` is
+   * `uint8_t**`, and in `const bytes_t* p` the pointer `p` points to is
+   * const. Null where the declarator says what the parameter is (an array,
+   * a reference, a pointer to a function), where the type spells its own
+   * pointers or names none, and for a callback typedef (ADR-029).
+   */
+  private spelledPointerOf(
+    parameter: ICParameterInfo | ICppParameterInfo,
+  ): ITypeAsRead | null {
+    if (
+      parameter.isArray ||
+      parameter.isNestedDeclarator === true ||
+      ("isReference" in parameter && parameter.isReference === true)
+    ) {
+      return null;
+    }
+    // `bytes_t* const*`: the typedef's name, then the pointers it is under
+    const type = parameter.type.trimEnd();
+    const star = type.indexOf("*");
+    const pointers = star < 0 ? "" : type.slice(star);
+    const pointer = this.pointerTypedef(star < 0 ? type : type.slice(0, star));
+    if (pointer === null || pointer.type.includes("(")) return null;
+    if (pointers === "")
+      return { type: pointer.type, isConst: pointer.isConst };
+    // `const bytes_t* p` and `fixed_name_t* p`: what `p` points to is a
+    // const pointer
+    const pointerConst =
+      parameter.isConst || pointer.isConstPointer ? " const" : "";
+    return {
+      type: `${pointer.type}${pointerConst}${pointers}`,
+      isConst: pointer.isConst,
+    };
   }
 
   /**
@@ -1144,6 +1216,67 @@ class SymbolTable implements IResolvedSymbols {
    * read it, and then the text stays for C to fold and the why is kept for
    * the error a use of the count earns.
    */
+  /**
+   * #2541: each header function's parameter whose type names a data pointer
+   * through a typedef records that pointer (`spelledPointer`), so every pass
+   * that asks what the parameter points to reads one answer. The typedef is
+   * read as the function's own header reads it: that header's declarations
+   * first (#2474).
+   */
+  settleParameterPointers(): void {
+    const readers = new Map<string, SymbolTable>();
+    this.resettle((symbol) => {
+      if (symbol.kind !== "function" || symbol.parameters === undefined) {
+        return symbol;
+      }
+      let reader = readers.get(symbol.sourceFile);
+      if (reader === undefined) {
+        reader = this.viewFrom(new Set([symbol.sourceFile]));
+        readers.set(symbol.sourceFile, reader);
+      }
+      let changed = false;
+      const parameters = symbol.parameters.map((parameter) => {
+        const spelledPointer = reader.spelledPointerOf(parameter);
+        if (spelledPointer === null) return parameter;
+        changed = true;
+        return { ...parameter, spelledPointer };
+      });
+      return changed ? { ...symbol, parameters } : symbol;
+    });
+  }
+
+  /**
+   * Replaces each C and C++ symbol in every index with what `settle` makes
+   * of it, the same object in each index that holds it
+   */
+  private resettle(
+    settle: (symbol: TCSymbol | TCppSymbol) => TCSymbol | TCppSymbol,
+  ): void {
+    const replaced = new Map<TCSymbol | TCppSymbol, TCSymbol | TCppSymbol>();
+    const settled = <T extends TCSymbol | TCppSymbol>(symbol: T): T => {
+      let next = replaced.get(symbol);
+      if (next === undefined) {
+        next = settle(symbol);
+        replaced.set(symbol, next);
+      }
+      return next as T;
+    };
+    for (const index of [this.cSymbols, this.cSymbolsByFile]) {
+      for (const list of index.values()) {
+        list.forEach((symbol, i) => (list[i] = settled(symbol)));
+      }
+    }
+    for (const index of [
+      this.cppSymbols,
+      this.cppSymbolsByFile,
+      ...this.cppMembers.values(),
+    ]) {
+      for (const list of index.values()) {
+        list.forEach((symbol, i) => (list[i] = settled(symbol)));
+      }
+    }
+  }
+
   settleArrayDimensions(
     countOf: (
       text: string,
@@ -1167,11 +1300,7 @@ class SymbolTable implements IResolvedSymbols {
         return d;
       });
     };
-    const replaced = new Map<TCSymbol | TCppSymbol, TCSymbol | TCppSymbol>();
-    const settled = <T extends TCSymbol | TCppSymbol>(symbol: T): T => {
-      const known = replaced.get(symbol);
-      if (known !== undefined) return known as T;
-      let next: T = symbol;
+    this.resettle((symbol) => {
       if (
         (symbol.kind === "variable" || symbol.kind === "type") &&
         "arrayDimensions" in symbol &&
@@ -1179,26 +1308,11 @@ class SymbolTable implements IResolvedSymbols {
       ) {
         const dimensions = settle(symbol.arrayDimensions, symbol.sourceFile);
         if (dimensions !== symbol.arrayDimensions) {
-          next = { ...symbol, arrayDimensions: dimensions };
+          return { ...symbol, arrayDimensions: dimensions };
         }
       }
-      replaced.set(symbol, next);
-      return next;
-    };
-    for (const index of [this.cSymbols, this.cSymbolsByFile]) {
-      for (const list of index.values()) {
-        list.forEach((symbol, i) => (list[i] = settled(symbol)));
-      }
-    }
-    for (const index of [
-      this.cppSymbols,
-      this.cppSymbolsByFile,
-      ...this.cppMembers.values(),
-    ]) {
-      for (const list of index.values()) {
-        list.forEach((symbol, i) => (list[i] = settled(symbol)));
-      }
-    }
+      return symbol;
+    });
     const settleFields = (
       fields: Map<string, IStructFieldInfo>,
       header: string,
@@ -1437,42 +1551,22 @@ class SymbolTable implements IResolvedSymbols {
   }
 
   // ========================================================================
-  // Struct Keyword Tracking
+  // Struct Keyword
   // ========================================================================
 
   /**
-   * Issue #196 Bug 3: Mark a struct as requiring 'struct' keyword in C
-   * @param structName Name of the struct (e.g., "NamedPoint")
-   */
-  markNeedsStructKeyword(structName: string): void {
-    this.needsStructKeyword.add(structName);
-  }
-
-  /**
-   * Issue #196 Bug 3: Check if a struct requires 'struct' keyword in C
-   * @param structName Name of the struct
-   * @returns true if the struct was defined as 'struct Name { ... }' without typedef
+   * Whether C names `structName` with the `struct` keyword (#196): a
+   * declaration of it this table's reader reads is a tag with no typedef,
+   * `struct Name { ... }`. Each C struct symbol records that of its own
+   * declaration, so a file reads it in its own headers (#2745): with the tag
+   * `struct cfg` in one header and `typedef struct { ... } cfg;` in another,
+   * a file that includes only the second spells `cfg`.
    */
   checkNeedsStructKeyword(structName: string): boolean {
-    return this.needsStructKeyword.has(structName);
-  }
-
-  /**
-   * Issue #196 Bug 3: Get all struct names requiring 'struct' keyword
-   * @returns Array of struct names
-   */
-  getAllNeedsStructKeyword(): string[] {
-    return Array.from(this.needsStructKeyword);
-  }
-
-  /**
-   * Issue #196 Bug 3: Restore needsStructKeyword from cache
-   * @param structNames Array of struct names requiring 'struct' keyword
-   */
-  restoreNeedsStructKeyword(structNames: string[]): void {
-    for (const name of structNames) {
-      this.needsStructKeyword.add(name);
-    }
+    return this.poolOf(this.cSymbols.get(structName) ?? []).some(
+      (symbol) =>
+        symbol.kind === "struct" && symbol.needsStructKeyword === true,
+    );
   }
 
   // ========================================================================

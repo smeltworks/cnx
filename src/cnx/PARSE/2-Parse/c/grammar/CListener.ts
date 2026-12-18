@@ -28,8 +28,10 @@ import { AssignmentOperatorContext } from "./CParser.js";
 import { ExpressionContext } from "./CParser.js";
 import { ConstantExpressionContext } from "./CParser.js";
 import { DeclarationContext } from "./CParser.js";
+import { ImplicitIntSpecifiersContext } from "./CParser.js";
 import { DeclarationSpecifiersContext } from "./CParser.js";
 import { DeclarationSpecifiers2Context } from "./CParser.js";
+import { NonTypeSpecifierContext } from "./CParser.js";
 import { DeclarationSpecifierContext } from "./CParser.js";
 import { InitDeclaratorListContext } from "./CParser.js";
 import { InitDeclaratorContext } from "./CParser.js";
@@ -348,6 +350,16 @@ export class CListener implements ParseTreeListener {
      */
     exitDeclaration?: (ctx: DeclarationContext) => void;
     /**
+     * Enter a parse tree produced by `CParser.implicitIntSpecifiers`.
+     * @param ctx the parse tree
+     */
+    enterImplicitIntSpecifiers?: (ctx: ImplicitIntSpecifiersContext) => void;
+    /**
+     * Exit a parse tree produced by `CParser.implicitIntSpecifiers`.
+     * @param ctx the parse tree
+     */
+    exitImplicitIntSpecifiers?: (ctx: ImplicitIntSpecifiersContext) => void;
+    /**
      * Enter a parse tree produced by `CParser.declarationSpecifiers`.
      * @param ctx the parse tree
      */
@@ -367,6 +379,16 @@ export class CListener implements ParseTreeListener {
      * @param ctx the parse tree
      */
     exitDeclarationSpecifiers2?: (ctx: DeclarationSpecifiers2Context) => void;
+    /**
+     * Enter a parse tree produced by `CParser.nonTypeSpecifier`.
+     * @param ctx the parse tree
+     */
+    enterNonTypeSpecifier?: (ctx: NonTypeSpecifierContext) => void;
+    /**
+     * Exit a parse tree produced by `CParser.nonTypeSpecifier`.
+     * @param ctx the parse tree
+     */
+    exitNonTypeSpecifier?: (ctx: NonTypeSpecifierContext) => void;
     /**
      * Enter a parse tree produced by `CParser.declarationSpecifier`.
      * @param ctx the parse tree

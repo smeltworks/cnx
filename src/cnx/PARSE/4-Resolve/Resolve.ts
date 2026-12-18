@@ -160,6 +160,8 @@ class Resolve {
         ? UnreadBitWidth.notPositiveCount(count)
         : count;
     });
+    // #2541: a header parameter typed by a pointer typedef is that pointer
+    table.settleParameterPointers();
     const program = Program.build(
       declared.map((entry) => entry.fileSymbols),
       {

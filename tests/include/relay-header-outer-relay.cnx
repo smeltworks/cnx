@@ -1,0 +1,2 @@
+// A relay whose only include is another relay.
+#include "relay-header-relay.cnx"

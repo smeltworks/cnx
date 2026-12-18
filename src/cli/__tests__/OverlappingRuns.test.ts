@@ -89,7 +89,6 @@ describe("overlapping runs on one Transpiler (#1721)", () => {
         await held;
         return {
           content: readFileSync(file, "utf-8"),
-          sourceMappings: [],
           success: true,
           originalFile: file,
         };

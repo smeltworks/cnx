@@ -21,7 +21,11 @@ import type ISourceSite from "../../types/ISourceSite";
 import CodedErrorText from "../../utils/CodedErrorText";
 import type IHeaderInclude from "./types/IHeaderInclude";
 import type IHeaderUnit from "./types/IHeaderUnit";
+import type IHeaderDirectives from "./types/IHeaderDirectives";
+import type IWrittenHeaders from "./types/IWrittenHeaders";
+import type IHeaderWalk from "./types/IHeaderWalk";
 import type IHeaderRoot from "./types/IHeaderRoot";
+import type ICnxIncludeDecision from "./types/ICnxIncludeDecision";
 import type IFileSystem from "../../types/IFileSystem";
 import type ITranspileError from "../../types/ITranspileError";
 import type IInMemorySource from "./types/IInMemorySource";
@@ -68,19 +72,30 @@ type TDiscoveredFiles = Omit<
   | "includes"
   | "anchor"
   | "run"
-  | "outputs"
   | "targetCatalog"
-  | "headerTexts"
   | "headerUnit"
   | "compileSources"
 > & {
   /** #1844: per header, the headers the walk found it includes */
   readonly headerEdges: ReadonlyMap<string, readonly string[]>;
+  /** #985: each header the walk reached that cnx generated */
+  readonly generatedHeaders: readonly string[];
+  /** #985: whether a header includes one the walk found nowhere */
+  readonly headerIncludesUnresolved: boolean;
 };
 
 /** A `.cnx` file's includes, resolved but not yet spelled (#1844). */
 interface IResolvedFileIncludes {
   readonly resolved: ReturnType<IncludeResolver["resolve"]>;
+  readonly quotedIncludeDirectory: string;
+}
+
+/** #2745: a `.cnx` file as discovery read it, once */
+interface ICnxFileRead {
+  readonly content: string;
+  /** The search path its includes resolve along */
+  readonly searchPaths: readonly string[];
+  /** Where a quoted include from it resolves beside */
   readonly quotedIncludeDirectory: string;
 }
 
@@ -235,10 +250,7 @@ class Discover {
       input.kind === "source" && root !== null
         ? discovery._fromSource(root, input.includeDirs ?? [])
         : discovery._fromFiles();
-    const graph = discovery._freeze(
-      files,
-      discovery._translationUnit(files.cnxFiles),
-    );
+    const graph = discovery._freeze(files, discovery._translationUnit(files));
     // ADR-010: an entry whose file cannot be read stops the run (E0975)
     if (refusal === null && discovery.unreadable !== null) {
       discovery.errors.push(discovery.unreadable);
@@ -251,11 +263,18 @@ class Discover {
    * unit includes it, deduped in first-seen source order.
    */
   private _translationUnit(
-    cnxFiles: readonly { readonly path: string }[],
+    files: Pick<
+      TDiscoveredFiles,
+      | "cnxFiles"
+      | "generatedHeaders"
+      | "headerIncludesUnresolved"
+      | "includeSearchPaths"
+      | "writtenHeaders"
+    >,
   ): IHeaderUnit {
     const sites = new Map<string, ISourceSite[]>();
     const unresolvedSystem: string[] = [];
-    for (const file of cnxFiles) {
+    for (const file of files.cnxFiles) {
       const includes = this.resolvedIncludes.get(file.path);
       invariant(
         includes !== undefined,
@@ -285,7 +304,35 @@ class Discover {
         }
       }
     }
-    return { directives: [...sites.keys()], sites, unresolvedSystem };
+    const isFile = IncludeDiscovery.includable(
+      this.fs,
+      new Set(files.writtenHeaders.paths),
+    );
+    return {
+      directives: [...sites.keys()],
+      resolutions: new Map(
+        [...sites.keys()].map((spec) => {
+          const include = IncludeDirectiveText.split(spec);
+          invariant(
+            include !== null,
+            `a unit's directive names a file (${spec})`,
+          );
+          return [
+            IncludeDirectiveText.ofSpec(spec),
+            IncludeDiscovery.resolveInclude(
+              include.path,
+              [...files.includeSearchPaths],
+              isFile,
+            ),
+          ];
+        }),
+      ),
+      sites,
+      unresolvedSystem,
+      generatedHeaders: files.generatedHeaders,
+      searchesSystemPath:
+        unresolvedSystem.length > 0 || files.headerIncludesUnresolved,
+    };
   }
 
   /**
@@ -434,10 +481,7 @@ class Discover {
    * entry is the included file's own `discoveredFile`.
    */
   private _freeze(files: TDiscoveredFiles, unit: IHeaderUnit): ISourceGraph {
-    const outputs = {
-      c: this._outputs(files, false),
-      cpp: this._outputs(files, true),
-    };
+    const outputs = files.outputs;
     // #2272: a source run writes nothing, so its headers are spelled from the
     // directory each `.cnx` is in, where they would be generated beside it
     const written = (paths: ReadonlyMap<string, IOutputPaths>) =>
@@ -457,12 +501,7 @@ class Discover {
       cnxFiles: files.cnxFiles,
       headerFiles: files.headerFiles,
       // #1713: the text the walk read, which 1.2 hands the target's compiler
-      headerTexts: new Map(
-        files.headerFiles.map((file) => [
-          file.path,
-          this.fs.readFile(file.path),
-        ]),
-      ),
+      headerTexts: files.headerTexts,
       headerIncludes: files.headerIncludes,
       headerEdges: files.headerEdges,
       headerUnit: unit,
@@ -507,6 +546,7 @@ class Discover {
       },
       writeOutputToDisk: files.writeOutputToDisk,
       outputs,
+      writtenHeaders: files.writtenHeaders,
       targetCatalog: this._targetCatalog(),
       compileSources: this._compileSources(outputs),
       run: {
@@ -622,27 +662,22 @@ class Discover {
    * outside every input directory.
    */
   private _outputs(
-    files: TDiscoveredFiles,
+    files: readonly IDiscoveredFile[],
     cppMode: boolean,
+    writeOutputToDisk: boolean,
   ): ReadonlyMap<string, IOutputPaths> {
     const extensions = OutputExtensions.forCppMode(cppMode);
     const paths = this.anchor.pathResolver;
     return new Map(
-      files.cnxFiles.map((file): [string, IOutputPaths] => {
-        const source = paths.getOutputPath(
-          file.discoveredFile,
-          extensions.source,
-        );
-        const header = paths.getHeaderOutputPath(
-          file.discoveredFile,
-          extensions.header,
-        );
+      files.map((file): [string, IOutputPaths] => {
+        const source = paths.getOutputPath(file, extensions.source);
+        const header = paths.getHeaderOutputPath(file, extensions.header);
         return [
           file.path,
           {
             // #2272/#1473: relative to the .c, so it does not depend on which
             // entry pulled the file in
-            selfInclude: files.writeOutputToDisk
+            selfInclude: writeOutputToDisk
               ? IncludePath.relative(dirname(source), header)
               : CnxSourcePath.withExtension(
                   basename(file.path),
@@ -791,8 +826,13 @@ class Discover {
       headerSearchPaths: new Map(),
       headerIncludes: [],
       headerEdges: new Map(),
+      generatedHeaders: [],
+      headerIncludesUnresolved: false,
+      headerTexts: new Map(),
       includeSearchPaths: [],
       writeOutputToDisk: true,
+      outputs: { c: new Map(), cpp: new Map() },
+      writtenHeaders: { paths: [], includers: new Map() },
     };
   }
 
@@ -840,7 +880,6 @@ class Discover {
           ? { ...file, source: entry.source }
           : { ...file, symbolOnly: true },
       ),
-      writeOutputToDisk: false,
     };
   }
 
@@ -872,16 +911,82 @@ class Discover {
     const sourcesByPath = new Map<string, string>();
     // #1723: every file's search path, merged in discovery order.
     const includeSearchPaths = new Set<string>();
-    // `cnxFiles` grows as includes are found, so this visits the closure.
+    const inMemoryOf = (file: IDiscoveredFile) =>
+      inMemory?.path === file.path ? inMemory : undefined;
+    // #2745: each file as read once, with its `.cnx` includes as decided once
+    const readByPath = new Map<
+      string,
+      ICnxFileRead & {
+        readonly cnxDecisions: ReadonlyMap<string, ICnxIncludeDecision>;
+      }
+    >();
+    // The run's `.cnx` files, by their `.cnx` includes. `cnxFiles` grows as
+    // includes are found, so this visits the closure.
     for (const cnxFile of cnxFiles) {
       const cnxPath = resolve(cnxFile.path);
       depGraph.addFile(cnxPath);
-      const discovered = this._resolveCnxIncludes(
+      const read = this._readCnxFile(
         cnxFile,
         callerIncludeDirs,
-        inMemory?.path === cnxFile.path ? inMemory : undefined,
+        inMemoryOf(cnxFile),
       );
-      const resolved = discovered.resolved;
+      const resolver = new IncludeResolver(
+        [...read.searchPaths],
+        this.fs,
+        read.quotedIncludeDirectory,
+      );
+      includesByPath.set(
+        cnxPath,
+        Discover._processCnxIncludes(
+          resolver.resolveCnx(read.content),
+          cnxPath,
+          depGraph,
+          cnxFiles,
+          fileByPath,
+        ),
+      );
+      readByPath.set(cnxPath, { ...read, cnxDecisions: resolver.cnxDecisions });
+    }
+
+    // Issue #580: Sort files topologically for correct cross-file const inference
+    const sortedCnxFiles = this._sortFilesByDependency(depGraph, fileByPath);
+
+    // #1991: where each file's output goes, in each mode (#1713). #2272: a
+    // source run writes nothing.
+    const writeOutputToDisk = inMemory === undefined;
+    const outputs = {
+      c: this._outputs(sortedCnxFiles, false, writeOutputToDisk),
+      cpp: this._outputs(sortedCnxFiles, true, writeOutputToDisk),
+    };
+    // #2745: a header the run writes is decided by the run, in either mode
+    const written = new Set(
+      [...outputs.c.values(), ...outputs.cpp.values()].map((paths) =>
+        resolve(paths.header),
+      ),
+    );
+
+    // #2745: each file's includes, knowing every header the run writes, which
+    // only the whole closure says: an include of one resolves to it before a
+    // run has written it, as after. Its `.cnx` includes are read as the first
+    // pass decided them, so this pass resolves the closure that pass found.
+    for (const cnxFile of cnxFiles) {
+      const cnxPath = resolve(cnxFile.path);
+      const discovered = readByPath.get(cnxPath);
+      invariant(
+        discovered !== undefined,
+        `discovery reads every file of the closure it found (missing ${cnxFile.path})`,
+      );
+      const resolved = new IncludeResolver(
+        [...discovered.searchPaths],
+        this.fs,
+        discovered.quotedIncludeDirectory,
+        written,
+        discovered.cnxDecisions,
+      ).resolve(discovered.content);
+      this.resolvedIncludes.set(cnxFile.path, {
+        resolved,
+        quotedIncludeDirectory: discovered.quotedIncludeDirectory,
+      });
       sourcesByPath.set(cnxPath, discovered.content);
       for (const searchPath of discovered.searchPaths) {
         includeSearchPaths.add(searchPath);
@@ -896,25 +1001,13 @@ class Discover {
         headerRoots,
         headerIncludes,
       );
-      includesByPath.set(
-        cnxPath,
-        Discover._processCnxIncludes(
-          resolved,
-          cnxPath,
-          depGraph,
-          cnxFiles,
-          fileByPath,
-        ),
-      );
     }
 
-    // Issue #580: Sort files topologically for correct cross-file const inference
-    const sortedCnxFiles = this._sortFilesByDependency(depGraph, fileByPath);
-
-    // Resolve headers transitively, each along its includer's search path
-    const allHeaders = this._resolveHeadersTransitively([
-      ...headerRoots.values(),
-    ]);
+    // Resolve headers transitively, each along its includer's search path.
+    const allHeaders = this._resolveHeadersTransitively(
+      [...headerRoots.values()],
+      written,
+    );
 
     // Convert IDiscoveredFile[] to IPipelineFile[] (disk-based, all get code gen)
     const pipelineFiles: IPipelineFile[] = sortedCnxFiles.map((f) => {
@@ -943,19 +1036,25 @@ class Discover {
       headerSearchPaths: allHeaders.searchPaths,
       headerIncludes,
       headerEdges: allHeaders.edges,
+      generatedHeaders: allHeaders.generated,
+      headerIncludesUnresolved: allHeaders.includesUnresolved,
+      headerTexts: allHeaders.texts,
       includeSearchPaths: [...includeSearchPaths],
-      writeOutputToDisk: true,
+      writeOutputToDisk,
+      outputs,
+      writtenHeaders: allHeaders.writtenHeaders,
     };
   }
 
   /**
-   * Resolve one `.cnx` file's includes -- the one place discovery decides such
-   * a file's text, its directory and its search path. What each directive
-   * resolved to is recorded, so 2.1's ADR-010 rules read that answer rather
-   * than resolve the include again (#1672), and the text read here is the
-   * text 1.2 parses, so the two cannot see different directives (#1835
-   * review). The search path is `_searchPathsFor`'s, which a C/C++ entry
-   * point's marker scan uses too (#1706).
+   * Read one `.cnx` file -- the one place discovery decides such a file's
+   * text, its directory and its search path, which its includes resolve
+   * along. What each directive resolves to is recorded, so 2.1's ADR-010
+   * rules read that answer rather than resolve the include again (#1672),
+   * and the text read here is the text 1.2 parses, so the two cannot see
+   * different directives (#1835 review). The search path is
+   * `_searchPathsFor`'s, which a C/C++ entry point's marker scan uses too
+   * (#1706).
    *
    * #1435: every file in a run comes through here, including the root of a
    * source run, whose text is `inMemory.source` and whose directory is
@@ -967,33 +1066,24 @@ class Discover {
    * in-memory root used to get a path without the PlatformIO and Arduino
    * tiers, so the editor preview could not see a library the CLI compiled.
    *
-   * @returns the resolution, the search path it was made along -- which
+   * @returns the text, the search path its includes resolve along -- which
    *   the C headers this file reaches are searched along too (#1723) -- and
-   *   the text it was read from
+   *   the directory a quoted include resolves beside
    */
-  private _resolveCnxIncludes(
+  private _readCnxFile(
     cnxFile: IDiscoveredFile,
     callerIncludeDirs: readonly string[],
-    inMemory?: IInMemorySource,
-  ): {
-    readonly resolved: ReturnType<IncludeResolver["resolve"]>;
-    readonly searchPaths: readonly string[];
-    readonly content: string;
-  } {
-    const content = inMemory?.source ?? this.fs.readFile(cnxFile.path);
+    inMemory: IInMemorySource | undefined,
+  ): ICnxFileRead {
     const sourceDir = inMemory?.directory ?? dirname(cnxFile.path);
-    const searchPaths = this._searchPathsFor(
-      join(sourceDir, basename(cnxFile.path)),
-      callerIncludeDirs,
-    );
-
-    const resolver = new IncludeResolver(searchPaths, this.fs, sourceDir);
-    const resolved = resolver.resolve(content);
-    this.resolvedIncludes.set(cnxFile.path, {
-      resolved,
+    return {
+      content: inMemory?.source ?? this.fs.readFile(cnxFile.path),
+      searchPaths: this._searchPathsFor(
+        join(sourceDir, basename(cnxFile.path)),
+        callerIncludeDirs,
+      ),
       quotedIncludeDirectory: sourceDir,
-    });
-    return { resolved, searchPaths, content };
+    };
   }
 
   /**
@@ -1153,27 +1243,28 @@ class Discover {
    * that reaches a header along another path does not forget its macros, so
    * the spellings only grow and the walks end.
    */
-  private _resolveHeadersTransitively(roots: ReadonlyArray<IHeaderRoot>): {
-    headers: IDiscoveredFile[];
-    searchPaths: ReadonlyMap<string, readonly string[]>;
-    edges: ReadonlyMap<string, readonly string[]>;
-  } {
+  private _resolveHeadersTransitively(
+    roots: ReadonlyArray<IHeaderRoot>,
+    written: ReadonlySet<string>,
+  ): IHeaderWalk & { writtenHeaders: IWrittenHeaders } {
     const walk = (
       macroIncludes: ReturnType<typeof MacroIncludes.spellings>,
-    ): ReturnType<typeof IncludeResolver.resolveHeadersTransitively> =>
+    ): IHeaderWalk =>
       IncludeResolver.resolveHeadersTransitively(roots, {
         onDebug: this.settings.debugMode
           ? (msg) => console.log(`[DEBUG] ${msg}`)
           : undefined,
         fs: this.fs,
         macroIncludes,
+        written,
       });
     const texts = new Map<string, string>();
     let spellings = MacroIncludes.spellings([], this.anchor.defines);
     let resolved = walk(spellings);
     for (;;) {
-      for (const header of resolved.headers) {
-        texts.set(resolve(header.path), this.fs.readFile(header.path));
+      // The text each walk read, so a header is read once per walk
+      for (const [path, text] of resolved.texts) {
+        texts.set(resolve(path), text);
       }
       const learned = MacroIncludes.spellings(
         texts.values(),
@@ -1194,7 +1285,51 @@ class Discover {
           realPath: Discover._realPathOf(header.path, realpath),
         }),
       ),
+      writtenHeaders: {
+        paths: [...written],
+        includers: Discover._includersOfWritten(resolved),
+      },
     };
+  }
+
+  /**
+   * #2745: each header whose includes reach one the run writes, at any depth,
+   * in the walk's order, with its directives: the ones 1.2 hands the
+   * compiler as text
+   */
+  private static _includersOfWritten(walked: {
+    readonly headers: readonly IDiscoveredFile[];
+    readonly edges: ReadonlyMap<string, readonly string[]>;
+    readonly directives: ReadonlyMap<string, IHeaderDirectives>;
+    readonly includingWritten: ReadonlySet<string>;
+  }): ReadonlyMap<string, IHeaderDirectives> {
+    const includedBy = new Map<string, string[]>();
+    for (const [header, nested] of walked.edges) {
+      for (const included of nested) {
+        includedBy.set(included, [...(includedBy.get(included) ?? []), header]);
+      }
+    }
+    const reached = new Set(walked.includingWritten);
+    const pending = [...walked.includingWritten];
+    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+      for (const includer of includedBy.get(next) ?? []) {
+        if (reached.has(includer)) continue;
+        reached.add(includer);
+        pending.push(includer);
+      }
+    }
+    return new Map(
+      walked.headers
+        .filter((header) => reached.has(header.path))
+        .map((header) => {
+          const directives = walked.directives.get(header.path);
+          invariant(
+            directives !== undefined,
+            `the walk reads the directives of every header it reaches (missing ${header.path})`,
+          );
+          return [header.path, directives];
+        }),
+    );
   }
 
   /** The path itself when the file system cannot follow it */

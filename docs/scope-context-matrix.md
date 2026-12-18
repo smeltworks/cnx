@@ -248,12 +248,18 @@ Linked fixtures with no derivable context:
 - `include/compile-database-unknown-option/unknown-option-error.test.cnx`
 - `include/cpp-syntax-undeclared.test.cnx`
 - `include/cpp-transitive-undeclared.test.cnx`
+- `include/cpp-undeclared-system-first.test.cnx`
 - `include/cpp-undeclared.test.cnx`
+- `include/empty-cnx-include-angle-error.test.cnx`
+- `include/empty-cnx-include-error.test.cnx`
+- `include/empty-cnx-include-relayed-error.test.cnx`
 - `include/missing-cnx-angle-include-error.test.cnx`
 - `include/missing-cnx-include-error.test.cnx`
 - `include/missing-header-error.test.cnx`
 - `include/missing-header-no-target-error.test.cnx`
 - `include/self-include-public-scope.test.cnx`
+- `include/stdlib-through-header.test.cnx`
+- `include/template-typed-export.test.cnx`
 - `preprocessor/include-impl-file-error.test.cnx`
 
 ## ADR-010 E0381
@@ -317,6 +323,16 @@ Linked fixtures with no derivable context:
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-010 E0518
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-010 E0520
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
@@ -1000,6 +1016,16 @@ Linked fixtures with no derivable context:
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | -         | -      | -          | -           | -          |
 | top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-024 E0900
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |

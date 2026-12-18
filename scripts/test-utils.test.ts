@@ -17,11 +17,6 @@ import ITestResult from "./types/ITestResult";
 import IValidationResult from "./types/IValidationResult";
 import TestMarkers from "./TestMarkers";
 
-// A test here that runs the transpiler takes 1.5 to 3.6s at a load of 80 on
-// 24 cores, and one took 5.6s and timed out under vitest's 5s default (#1564).
-// Every test and hook in this file gets this budget.
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
-
 describe("test-utils exports", () => {
   it("should export ITools interface", () => {
     // TypeScript compile-time check - just verify we can use the type
@@ -850,17 +845,49 @@ describe("a dependency's header the run did not write", () => {
   });
 });
 
-describe("runTest on a fixture whose dependency writes no header", () => {
-  // dep.cnx's one member is private, so the run writes dep.c and no dep.h.
+describe("runTest on a run that writes no header for a dependency", () => {
+  // ADR-010: every included file gives the file that includes it something,
+  // so it writes a header; including one that gives nothing is E0520. A run
+  // that writes a dependency's implementation and no header is therefore the
+  // regression this check is for, and only a transpiler that has it can make
+  // one. This stand-in is the real transpiler, except that afterwards it puts
+  // back whatever dep.h held before the run, and does not report dep.h.
   let tempDir: string;
   let cnxFile: string;
   const tools: ITools = { gcc: false };
 
   beforeEach(async () => {
     tempDir = mkdtempSync(join(tmpdir(), "cnx-no-dependency-header-"));
+    const standIn = join(tempDir, "transpiler-without-dep-header.cjs");
+    writeFileSync(
+      standIn,
+      [
+        'const { spawnSync } = require("node:child_process");',
+        'const { existsSync, readFileSync, rmSync, writeFileSync } = require("node:fs");',
+        'const { dirname, join } = require("node:path");',
+        `const real = ${JSON.stringify(TestUtils.ensureTranspilerBundle())};`,
+        "const args = process.argv.slice(2);",
+        'const header = join(dirname(args[0]), "dep.h");',
+        'const before = existsSync(header) ? readFileSync(header, "utf-8") : null;',
+        'const run = spawnSync(process.execPath, [real, ...args], { encoding: "utf-8" });',
+        "if (before === null) rmSync(header, { force: true });",
+        "else writeFileSync(header, before);",
+        'const lines = (run.stdout ?? "").split("\\n");',
+        "const kept = lines.filter((line) => line.trim() !== header);",
+        "const dropped = lines.length - kept.length;",
+        'const out = kept.join("\\n").replace(',
+        "  /Generated (\\d+) output files:/,",
+        "  (_, count) => `Generated ${Number(count) - dropped} output files:`,",
+        ");",
+        "process.stdout.write(out);",
+        'process.stderr.write(run.stderr ?? "");',
+        "process.exit(run.status ?? 1);",
+      ].join("\n"),
+    );
+    vi.spyOn(TestUtils, "ensureTranspilerBundle").mockReturnValue(standIn);
     writeFileSync(
       join(tempDir, "dep.cnx"),
-      "scope Dep {\n    private u32 limit <- 3;\n}\n",
+      "scope Dep {\n    public u32 limit <- 3;\n}\n",
     );
     cnxFile = join(tempDir, "uses.test.cnx");
     writeFileSync(
@@ -869,9 +896,12 @@ describe("runTest on a fixture whose dependency writes no header", () => {
     );
     const snapshot = await TestUtils.runTest(cnxFile, true, tools, tempDir);
     expect(snapshot.passed).toBe(true);
+    expect(existsSync(join(tempDir, "dep.c"))).toBe(true);
+    expect(existsSync(join(tempDir, "dep.h"))).toBe(false);
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     rmSync(tempDir, { recursive: true, force: true });
   });
 

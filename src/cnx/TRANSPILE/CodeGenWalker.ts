@@ -139,7 +139,6 @@ import TPlannedVariableInitializer from "./3-Render/codegen/types/TPlannedVariab
 import IPlannedScope from "./3-Render/codegen/types/IPlannedScope";
 import TPlannedScopeMember from "./3-Render/codegen/types/TPlannedScopeMember";
 import TPlannedScopeVariable from "./3-Render/codegen/types/TPlannedScopeVariable";
-import PublicInterface from "./2-Plan/PublicInterface";
 import functionGenerator from "./3-Render/codegen/generators/declarationGenerators/FunctionGenerator";
 import scopeGenerator from "./3-Render/codegen/generators/declarationGenerators/ScopeGenerator";
 import FormatUtils from "../utils/FormatUtils";
@@ -2574,14 +2573,9 @@ class CodeGenWalker {
     declaringScopePath: string,
   ): string | null {
     const fullName = this.declaredCName(declaringScopePath, name);
-    const definedInHeader =
-      this.host.state.sourcePath !== null &&
-      PublicInterface.definesTypeInHeader(
-        this.host.state.symbolTable,
-        this.host.state.sourcePath,
-        fullName,
-      );
-    return definedInHeader ? null : fullName;
+    return this.host.state.declarationPlan().headerDeclares.has(fullName)
+      ? null
+      : fullName;
   }
 
   /** Which of the four kinds this member is, and what rendering it needs. */

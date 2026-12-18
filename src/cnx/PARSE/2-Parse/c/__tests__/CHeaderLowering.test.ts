@@ -59,7 +59,7 @@ describe("CHeaderLowering", () => {
   });
 
   describe("bit-fields (#1975 review)", () => {
-    it("names a bit-field the grammar reads as a second type", () => {
+    it("names each bit-field of a typedef-named type", () => {
       const fields = struct(
         `typedef struct { uint32_t a : 3, b : 5; } BF;`,
       ).fields;
@@ -118,6 +118,98 @@ describe("CHeaderLowering", () => {
     it("keeps a field's typedef name as its type", () => {
       const field = struct(`struct S { uint32_t a; };`).fields[0];
       expect([field.declarator.name, field.type]).toEqual(["a", "uint32_t"]);
+    });
+  });
+
+  // C11 6.7.2p2: a typedef name is a declaration's only type specifier, so
+  // the name after one is its declarator (#2745)
+  describe("typedef names", () => {
+    const declarator = (source: string) => {
+      const decl = declarations(source)[0];
+      if (decl.kind !== "declaration") throw new Error("not a declaration");
+      return {
+        types: decl.typeSpecifiers.map((spec) => spec.text),
+        name: decl.declarators?.[0]?.name ?? null,
+        parameters: decl.declarators?.[0]?.parameters?.map((p) => p.type),
+      };
+    };
+
+    it("declares a function whose one parameter is a typedef name", () => {
+      expect(declarator(`void note(uint8_t);`)).toEqual({
+        types: ["void"],
+        name: "note",
+        parameters: ["uint8_t"],
+      });
+      expect(declarator(`reading_t scaled(reading_t);`)).toEqual({
+        types: ["reading_t"],
+        name: "scaled",
+        parameters: ["reading_t"],
+      });
+    });
+
+    it("declares a function whose one parameter is a macro", () => {
+      expect(declarator(`int hand_value(HAND_ARGS);`)).toEqual({
+        types: ["int"],
+        name: "hand_value",
+        parameters: ["HAND_ARGS"],
+      });
+    });
+
+    it("declares the name after a typedef's type", () => {
+      expect(declarator(`typedef unsigned int my_uint;`)).toMatchObject({
+        types: ["unsigned", "int"],
+        name: "my_uint",
+      });
+    });
+
+    // NEGATIVE CONTROL: a name before the type is still a specifier
+    it("keeps a macro before the type among the specifiers", () => {
+      expect(declarator(`EXPORT int foo(void);`)).toEqual({
+        types: ["EXPORT", "int"],
+        name: "foo",
+        parameters: [],
+      });
+    });
+
+    // C89's implicit int: the specifiers have no type at all
+    it("reads a declaration with no type as C89 reads it", () => {
+      expect(declarator(`extern baz(void);`)).toEqual({
+        types: [],
+        name: "baz",
+        parameters: [],
+      });
+      expect(declarator(`static counter;`)).toMatchObject({
+        types: [],
+        name: "counter",
+      });
+      const definition = declarations(`static legacy(void) { return 1; }`)[0];
+      expect(definition.kind).toBe("functionDefinition");
+    });
+
+    // With no type, the other specifiers are all it has: `typedef handle;` is
+    // C89's `typedef int handle;`, not a variable named `handle`
+    it("keeps the storage class and qualifiers of a declaration with no type", () => {
+      expect(declarations(`typedef handle;`)[0]).toMatchObject({
+        kind: "declaration",
+        isTypedef: true,
+        isExtern: false,
+      });
+      expect(declarations(`extern const volatile limit;`)[0]).toMatchObject({
+        kind: "declaration",
+        isTypedef: false,
+        isExtern: true,
+        isConst: true,
+        isVolatile: true,
+      });
+    });
+
+    // NEGATIVE CONTROL: a declaration that cannot have a declarator keeps none
+    it("leaves a lone name or a tag without a declarator", () => {
+      expect(declarator(`SOME_MACRO;`)).toMatchObject({
+        types: ["SOME_MACRO"],
+        name: null,
+      });
+      expect(declarator(`struct S;`)).toMatchObject({ name: null });
     });
   });
 
@@ -204,10 +296,18 @@ describe("CHeaderLowering", () => {
       ).toMatchObject({
         name: "pp",
         hasPointer: true,
-        pointerDepth: 2,
+        pointerLevels: [[], []],
         isFunction: false,
         functionPointerParams: null,
       });
+    });
+
+    it("records what follows each of a declarator's `*`s", () => {
+      const decl = declarations(`int *const *volatile pp, *p;`)[0];
+      expect(
+        decl.kind === "declaration" &&
+          decl.declarators?.map((d) => d.pointerLevels),
+      ).toEqual([[["const"], ["volatile"]], [[]]]);
     });
 
     it("records a function pointer's parameter list as written", () => {
@@ -279,6 +379,30 @@ describe("CHeaderLowering", () => {
           arrayDimensions: [""],
         },
       ]);
+    });
+
+    it("keeps a const between a parameter's pointers", () => {
+      // `const char *const *names`: the callee may not store a `char*` through
+      // `names`. The leading `const` is the parameter's `isConst`, and the last
+      // pointer's own says nothing to a caller, which passes a copy of it
+      const named = declarations(
+        `int first(const char *const *names, int *const *rows, char **out, char *const value, int *volatile const *spun);`,
+      )[0];
+      expect(
+        named.kind === "declaration" &&
+          named.declarators?.[0]?.parameters?.map((p) => [p.type, p.isConst]),
+      ).toEqual([
+        ["char* const*", true],
+        ["int* const*", false],
+        ["char**", false],
+        ["char*", false],
+        ["int* volatile const*", false],
+      ]);
+      const unnamed = declarations(`int count(const char *const *);`)[0];
+      expect(
+        unnamed.kind === "declaration" &&
+          unnamed.declarators?.[0]?.parameters?.map((p) => p.type),
+      ).toEqual(["char* const*"]);
     });
 
     it("keeps each array dimension and marks a nested declarator (#1619)", () => {

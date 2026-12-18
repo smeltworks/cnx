@@ -15,10 +15,14 @@ import type ICCallee from "../types/ICCallee";
  * writes `x`. Past any other variadic callee's parameters, an array or a
  * string, which C passes as a pointer to its first element. A C++ overload set
  * writes it when every overload the call can reach, with the argument as 2.2
- * writes it, does: a `const` one is the one a read-only argument calls. E0899's write tracking and E0900's
- * check read this one answer.
+ * writes it, does: a `const` one is the one a read-only argument calls.
  */
 class CArgumentWrite {
+  /**
+   * Whether the callee may write the argument: what it points to, or, for a
+   * pointer to a pointer, the pointer itself (`CPointerParameter.writesThrough`).
+   * E0899's write tracking and E0900's check read this one answer.
+   */
   static mayWrite(
     callee: ICCallee,
     index: number,
@@ -104,12 +108,15 @@ class CArgumentWrite {
       index,
     );
     if (shaped === undefined) return reached;
-    const asPointer = CallReach.passesPointer(shaped.type);
+    const asPointer = CallReach.passesPointer(
+      CPointerParameter.asRead(shaped).type,
+    );
     return reached.filter((signature) => {
       const parameter = signature.parameters[index];
       return (
         parameter === undefined ||
-        CallReach.passesPointer(parameter.type) === asPointer
+        CallReach.passesPointer(CPointerParameter.asRead(parameter).type) ===
+          asPointer
       );
     });
   }

@@ -1,4 +1,5 @@
 import CallReach from "./CallReach";
+import CPointerParameter from "./CPointerParameter";
 import ExpressionShape from "./ExpressionShape";
 import OperandTyper from "./OperandTyper";
 import TypeResolver from "./TypeResolver";
@@ -104,13 +105,25 @@ class CallParameter {
   ): IFunctionSignature["parameters"][0] {
     // A cnx symbol's type is a TType; a C or C++ one's is its spelling
     const paramType = p.type;
+    if (typeof paramType !== "string") {
+      return {
+        name: p.name,
+        baseType: TypeResolver.getTypeName(paramType),
+        isConst: p.isConst,
+        isArray: p.isArray,
+      };
+    }
+    // #2541: a C or C++ parameter as 2.1 judges it, a typedef of a pointer
+    // the pointer it names
+    const read = CPointerParameter.asRead({
+      type: paramType,
+      isConst: p.isConst,
+      ...("spelledPointer" in p && { spelledPointer: p.spelledPointer }),
+    });
     return {
       name: p.name,
-      baseType:
-        typeof paramType === "string"
-          ? paramType
-          : TypeResolver.getTypeName(paramType),
-      isConst: p.isConst,
+      baseType: read.type,
+      isConst: read.isConst,
       isArray: p.isArray,
     };
   }

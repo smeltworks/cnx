@@ -56,6 +56,108 @@ describe("CPointerParameter (#1977)", () => {
     expect(CPointerParameter.pointsToConst(param("uint8_t*"))).toBe(false);
   });
 
+  it("reads a parameter as the pointer its typedef names (#2541)", () => {
+    // `const bytes_t`: a const pointer to bytes that are not const
+    const throughTypedef = {
+      ...param("bytes_t", true),
+      spelledPointer: { type: "uint8_t*", isConst: false },
+    };
+    expect(CPointerParameter.asRead(throughTypedef)).toEqual({
+      type: "uint8_t*",
+      isConst: false,
+    });
+    expect(CPointerParameter.spelledAsRead(throughTypedef)).toBe("uint8_t*");
+    expect(CPointerParameter.pointeeOf(throughTypedef)).toBe("uint8_t");
+    expect(CPointerParameter.pointsToConst(throughTypedef)).toBe(false);
+    expect(CPointerParameter.writesThrough(throughTypedef)).toBe(true);
+    // A parameter that spells its type is read as it is written
+    expect(CPointerParameter.asRead(param("uint8_t*", true))).toEqual({
+      type: "uint8_t*",
+      isConst: true,
+    });
+    expect(CPointerParameter.spelledAsRead(param("uint8_t*", true))).toBe(
+      "const uint8_t*",
+    );
+  });
+
+  it("reaches no object through a pointer to a function (#2541)", () => {
+    // `char* (*make)(void)`: `type` is what `make` returns
+    const make = { ...param("char*"), isFunctionPointer: true };
+    expect(CPointerParameter.pointeeOf(make)).toBeNull();
+    expect(CPointerParameter.writesThrough(make)).toBe(false);
+    expect(CPointerParameter.storesThroughLast(make)).toBe(false);
+    expect(CPointerParameter.pointsToConst(make)).toBe(true);
+    // `char** (*list)(void)`: both `*`s are the return's, so no pointer is
+    // stored through `list`
+    const list = { ...param("char**"), isFunctionPointer: true };
+    expect(CPointerParameter.storesThroughLast(list)).toBe(false);
+    // Its return is still the type 2.2 and a C landing read
+    expect(CPointerParameter.asRead(make)).toEqual({
+      type: "char*",
+      isConst: false,
+    });
+  });
+
+  it("writes through a pointer to a pointer as C reads it (#2541)", () => {
+    // `const Point* const*`: neither the pointer nor the Point
+    expect(CPointerParameter.writesThrough(param("Point* const*", true))).toBe(
+      false,
+    );
+    // `PointRef*`, a pointer to a typedef of `Point*`: a new `Point*`
+    const out = {
+      ...param("PointRef*"),
+      spelledPointer: { type: "Point**", isConst: false },
+    };
+    expect(CPointerParameter.writesThrough(out)).toBe(true);
+    // `char** (*list)(void)`: no object
+    const list = { ...param("char**"), isFunctionPointer: true };
+    expect(CPointerParameter.writesThrough(list)).toBe(false);
+  });
+
+  it("spells no pointer for a C++ reference, which binds what it names", () => {
+    // `Handler *&`: the reference, not a pointer to a pointer (Devin, #2746)
+    const reseats = { ...param("Handler*"), isReference: true };
+    expect(CPointerParameter.constSpelled(reseats)).toBeNull();
+  });
+
+  it("spells a pointer to a pointer nothing is written through (#2745)", () => {
+    expect(CPointerParameter.constSpelled(param("Device**"))).toBe(
+      "const Device* const*",
+    );
+    expect(CPointerParameter.constSpelled(param("char**", true))).toBe(
+      "const char* const*",
+    );
+    expect(CPointerParameter.constSpelled(param("uint8_t***"))).toBe(
+      "const uint8_t* const* const*",
+    );
+    expect(CPointerParameter.constSpelled(param("uint8_t*"))).toBe(
+      "const uint8_t*",
+    );
+    expect(CPointerParameter.constSpelled(param("struct Point*"))).toBe(
+      "const struct Point*",
+    );
+    // `volatile uint8_t** buffers`: what it points to stays volatile
+    const buffers = { ...param("uint8_t**"), isVolatile: true };
+    expect(CPointerParameter.constSpelled(buffers)).toBe(
+      "const volatile uint8_t* const*",
+    );
+    const buffer = { ...param("uint8_t*"), isVolatile: true };
+    expect(CPointerParameter.constSpelled(buffer)).toBe(
+      "const volatile uint8_t*",
+    );
+    // A typedef that spells it: `typedef volatile uint8_t* volatile_bytes_t`
+    const throughTypedef = {
+      ...param("volatile_bytes_t"),
+      spelledPointer: { type: "volatile uint8_t*", isConst: false },
+    };
+    expect(CPointerParameter.constSpelled(throughTypedef)).toBe(
+      "const volatile uint8_t*",
+    );
+    expect(CPointerParameter.constSpelled(param("uint8_t"))).toBeNull();
+    const list = { ...param("char**"), isFunctionPointer: true };
+    expect(CPointerParameter.constSpelled(list)).toBeNull();
+  });
+
   it("writes through a C++ reference that is not const (#2062)", () => {
     const ref = (type: string, referencesConst: boolean) => ({
       ...param(type),
@@ -95,13 +197,13 @@ describe("CPointerParameter (#1977)", () => {
 describe("CPointerParameter typedef chain (#2602)", () => {
   it("follows each typedef, and says which one was const", () => {
     expect(CPointerParameter.spellings("Alias", typedefs())).toEqual([
-      { text: "Alias", typedefConst: false },
-      { text: "TaskHandle", typedefConst: false },
-      { text: "struct Task *", typedefConst: false },
+      { text: "Alias", typedefConst: false, namingTypedefConst: false },
+      { text: "TaskHandle", typedefConst: false, namingTypedefConst: false },
+      { text: "struct Task *", typedefConst: false, namingTypedefConst: false },
     ]);
     expect(CPointerParameter.spellings("text_t", typedefs())).toEqual([
-      { text: "text_t", typedefConst: false },
-      { text: "char*", typedefConst: true },
+      { text: "text_t", typedefConst: false, namingTypedefConst: false },
+      { text: "char*", typedefConst: true, namingTypedefConst: true },
     ]);
   });
 
@@ -128,7 +230,7 @@ describe("CPointerParameter typedef chain (#2602)", () => {
       CPointerParameter.spellings("loop_a", typedefs()).map((s) => s.text),
     ).toEqual(["loop_a", "loop_b", "loop_a"]);
     expect(CPointerParameter.spellings("Alias", null)).toEqual([
-      { text: "Alias", typedefConst: false },
+      { text: "Alias", typedefConst: false, namingTypedefConst: false },
     ]);
   });
 
@@ -142,11 +244,5 @@ describe("CPointerParameter typedef chain (#2602)", () => {
     ["loop_a", false],
   ])("reads %s as a pointer: %s", (type, pointer) => {
     expect(CPointerParameter.isPointer(type, typedefs())).toBe(pointer);
-  });
-
-  it("drops const and volatile, and spaces them out", () => {
-    expect(CPointerParameter.unqualified("const  volatile uint8_t")).toBe(
-      "uint8_t",
-    );
   });
 });

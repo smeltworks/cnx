@@ -31,6 +31,25 @@ class HeaderFileKeys {
   }
 
   /**
+   * `content`, a unit's text by header, less each of `files`: a header and a
+   * file are one when their keys are, however each is spelled
+   */
+  static without(
+    content: ReadonlyMap<string, string>,
+    files: readonly string[],
+    real: ReadonlyMap<string, string>,
+  ): Map<string, string> {
+    const dropped = new Set(
+      files.map((file) => HeaderFileKeys.keyOf(file, real)),
+    );
+    return new Map(
+      [...content].filter(
+        ([path]) => !dropped.has(HeaderFileKeys.keyOf(path, real)),
+      ),
+    );
+  }
+
+  /**
    * The preprocessor names a header by the path it found it along; the walk,
    * by the one it resolved. Both name the same file, and two spellings of it
    * (`"dev.h"`, `"../lib/dev.h"`) are one file's lines.

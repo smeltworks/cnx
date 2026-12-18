@@ -23,7 +23,6 @@ class HeaderDeclarationRecord {
       const fields = table.getStructFieldsDeclaredIn(name, path);
       if (fields) structFields.set(name, fields);
     }
-    const needsKeyword = table.getAllNeedsStructKeyword();
     const allWidths = table.getAllEnumBitWidths();
     const enumBitWidth = new Map<string, number>();
     for (const symbol of fileSymbols) {
@@ -34,9 +33,6 @@ class HeaderDeclarationRecord {
     return {
       symbols: fileSymbols.filter(HeaderDeclarationRecord._isForeign),
       structFields,
-      needsStructKeyword: structNames.filter((name) =>
-        needsKeyword.includes(name),
-      ),
       enumBitWidth,
       undefinedMacros: table.undefinedMacrosOf(path),
       structState: table.serializeStructState(path),
@@ -73,7 +69,6 @@ class HeaderDeclarationRecord {
       new Map([...record.structFields].filter(([name]) => !cStructs.has(name))),
       path,
     );
-    table.restoreNeedsStructKeyword(record.needsStructKeyword);
     table.restoreEnumBitWidths(record.enumBitWidth);
     table.markUndefinedMacros(path, record.undefinedMacros);
     // Issue #1225: the whole struct state at once. It used to be four separate

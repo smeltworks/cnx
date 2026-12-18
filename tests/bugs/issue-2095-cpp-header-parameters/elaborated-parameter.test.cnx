@@ -1,0 +1,41 @@
+// test-cpp-only
+// test-execution
+// #2095: a C++ header's parameter written with its keyword (`struct Box*`,
+// `const struct Box`, `enum Mode`) is the type it names, as one written
+// without (`Box*`) is. Lowered as `int`, `widen(b)` was E0895.
+#include "lib/shape.hpp"
+
+i32 twice(i32 value) {
+    return value * 2;
+}
+
+i32 main() {
+    mut Box b <- { width: 2 };
+    mut u8[4] buffer <- [1, 2, 3, 4];
+    i32 grown <- widen(b);
+    i32 again <- grow(b);
+    i32 size <- measure(b);
+    i32 chosen <- pick(Mode.MODE_B);
+    fill(buffer);
+    i32 sum <- total(buffer);
+    i32 doubled <- apply(twice, 3);
+    if (grown != 3) {
+        return 1;
+    }
+    if (again != 5) {
+        return 2;
+    }
+    if (size != 5) {
+        return 3;
+    }
+    if (chosen != 2) {
+        return 4;
+    }
+    if (sum != 13) {
+        return 5;
+    }
+    if (doubled != 6) {
+        return 6;
+    }
+    return 0;
+}

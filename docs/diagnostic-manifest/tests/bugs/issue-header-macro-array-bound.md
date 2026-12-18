@@ -19,3 +19,4 @@
 - `tests/bugs/issue-header-macro-array-bound/macro-width-declared-error.test.cnx`: E0946
 - `tests/bugs/issue-header-macro-array-bound/macro-width-linkage-error.test.cnx`: E0946
 - `tests/bugs/issue-header-macro-array-bound/macro-width-redefined-error.test.cnx`: E0946
+- `tests/bugs/issue-header-macro-array-bound/macro-width-redefined-system-first-error.test.cnx`: E0946

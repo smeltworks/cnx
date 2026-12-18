@@ -1015,11 +1015,54 @@ describe("SymbolTable", () => {
   // ========================================================================
 
   describe("needsStructKeyword", () => {
-    it("should track structs requiring struct keyword", () => {
-      symbolTable.markNeedsStructKeyword("RawStruct");
+    /** `cfg` as `header` declares it: a tag with no typedef, or not */
+    const cfgIn = (header: string, needsStructKeyword: boolean): TCSymbol => ({
+      kind: "struct",
+      name: "cfg",
+      sourceFile: header,
+      span: TestSourceSpan.at(1),
+      sourceLanguage: ESourceLanguage.C,
+      visibility: "public",
+      isUnion: false,
+      needsStructKeyword,
+    });
+
+    it("answers by a struct's own declaration", () => {
+      symbolTable.addCSymbol({ ...cfgIn("/raw.h", true), name: "RawStruct" });
+      symbolTable.addCSymbol({
+        ...cfgIn("/aliased.h", false),
+        name: "AliasedStruct",
+      });
 
       expect(symbolTable.checkNeedsStructKeyword("RawStruct")).toBe(true);
+      expect(symbolTable.checkNeedsStructKeyword("AliasedStruct")).toBe(false);
       expect(symbolTable.checkNeedsStructKeyword("OtherStruct")).toBe(false);
+    });
+
+    it("answers a file by the declaration its own headers make (#2745)", () => {
+      symbolTable.addCSymbol(cfgIn("/tagged.h", true));
+      symbolTable.addCSymbol(cfgIn("/aliased.h", false));
+
+      expect(
+        symbolTable
+          .seenFrom(new Set(["/aliased.h"]))
+          .checkNeedsStructKeyword("cfg"),
+      ).toBe(false);
+      expect(
+        symbolTable
+          .seenFrom(new Set(["/tagged.h"]))
+          .checkNeedsStructKeyword("cfg"),
+      ).toBe(true);
+    });
+
+    it("control: a reader that sees neither header reads every declaration", () => {
+      symbolTable.addCSymbol(cfgIn("/aliased.h", false));
+      symbolTable.addCSymbol(cfgIn("/tagged.h", true));
+
+      expect(symbolTable.checkNeedsStructKeyword("cfg")).toBe(true);
+      expect(
+        symbolTable.seenFrom(new Set()).checkNeedsStructKeyword("cfg"),
+      ).toBe(true);
     });
   });
 

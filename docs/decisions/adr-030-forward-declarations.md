@@ -146,6 +146,8 @@ This provides C compatibility without exposing forward declaration complexity to
 
 **The generated `.c` includes its own header.** One decision governs both whether a header is written and whether the implementation includes it, so a declaration is always visible at its definition. Before #1164 those were two predicates that disagreed, and a file could get a header nothing included. Because the header is included, it — not the `.c` — owns each type definition; emitting both is a redefinition error.
 
+**A relay writes a header too.** A relay (ADR-010) declares nothing public, but a file that includes it uses what the relay includes. So its header declares nothing and includes the headers of the `.cnx` files the relay includes, and the generated include graph has the same shape as the cnx include graph. A file that gives its includer nothing writes no header, and ADR-010 makes including one an error, so a generated `#include` never names a header that is not written.
+
 Include guards follow ADR-063 (`CNX_`-prefixed and derived from the path relative to the project root), so same-basename files in different directories stay distinguishable.
 
 ### Parameters Are Always Named
@@ -237,6 +239,7 @@ Generate `.h` file with prototypes for every public scope member:
 - Named parameters (matching definition)
 - C++ compatibility (`extern "C"`)
 - Top-level functions (#1161) as well as public scope members; `main` is excluded (#1164) — see "Generated Headers Handle C Compatibility" above
+- A relay's header, which declares nothing and includes the headers of the relay's `.cnx` includes — see the same section
 
 ### 4. Parameter Name Enforcement
 

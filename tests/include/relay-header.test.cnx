@@ -1,0 +1,26 @@
+// test-execution
+// test-adr: 010
+// ADR-010, ADR-030: a relay -- a cnx file that declares nothing public, has no
+// top-level `main`, and includes another cnx file -- gives the file that
+// includes it what it includes. Its header includes the headers of its
+// includes, so this file's C, which includes the relay's header, compiles, and
+// the call below links against the file the relay includes.
+//
+// The control is a file that includes the same file and declares something of
+// its own: its header is the one it wrote before relays wrote one.
+#include "relay-header-relay.cnx"
+#include "relay-header-declaring-relay.cnx"
+
+u32 main() {
+    u32 fromRelay <- relayBase();
+    if (fromRelay != 7) {
+        return 1;
+    }
+    if (RELAY_BASE != 7) {
+        return 2;
+    }
+    if (DECLARING_RELAY_OWN != 3) {
+        return 3;
+    }
+    return 0;
+}

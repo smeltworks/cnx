@@ -167,3 +167,54 @@ describe("CArgumentAddress.formOf a value already a pointer (Devin, #2746)", () 
     ).toBe(form);
   });
 });
+
+describe("CArgumentAddress.formOf for a typedef of a pointer (#2541)", () => {
+  // `typedef CPoint* PointRef;`: a `PointRef` is as deep as the `CPoint*` it
+  // names, and a parameter of either reads as that pointer
+  const symbols = {
+    getCSymbol: (name: string) =>
+      name === "PointRef" ? { kind: "type", type: "CPoint*" } : undefined,
+    getCppSymbol: () => undefined,
+  } as unknown as Parameters<typeof CArgumentAddress.formOf>[2];
+
+  it("passes such a value as itself where its pointer is the parameter", () => {
+    expect(
+      CArgumentAddress.formOf(
+        facts("PointRef", "PointRef", "CPoint*"),
+        queries,
+        symbols,
+      ),
+    ).toBe("as-written");
+  });
+
+  it("passes its address to an out-parameter of it", () => {
+    // `void point_away(PointRef* out)`, which 1.4 reads as `CPoint**`
+    expect(
+      CArgumentAddress.formOf(
+        facts("PointRef", "PointRef", "CPoint**"),
+        queries,
+        symbols,
+      ),
+    ).toBe("address-of");
+    // NEGATIVE CONTROL: with no typedef to follow it is no pointer, and no
+    // `CPoint**` takes its address
+    expect(
+      CArgumentAddress.formOf(
+        facts("PointRef", "PointRef", "CPoint**"),
+        queries,
+        null,
+      ),
+    ).toBe("as-written");
+  });
+
+  it("passes a struct by its address to a parameter read as its pointer", () => {
+    // `void move_right(PointRef corner)`, which 1.4 reads as `CPoint*`
+    expect(
+      CArgumentAddress.formOf(
+        facts("CPoint", "CPoint", "CPoint*"),
+        queries,
+        symbols,
+      ),
+    ).toBe("address-of");
+  });
+});

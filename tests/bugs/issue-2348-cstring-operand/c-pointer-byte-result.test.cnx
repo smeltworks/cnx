@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 045
+// E0948 for a C function that returns a pointer to uint8_t, which the
+// compiler makes `unsigned char` on every target, so the pointer can point
+// at characters (ADR-045). The helper's own <stdint.h> has the run read its
+// includes as one unit (#985), and cnx asked that unit's typedef of uint8_t,
+// which avr-libc's makes `unsigned int`: on atmega328p the error went silent.
+#include "lib/byte-search.h"
+
+string<8> s <- "abc";
+
+void main() {
+    // ASSERTION -- a pointer to uint8_t
+    (void)first_byte(s + "x");
+    // NEGATIVE CONTROL -- a pointer to uint16_t cannot point at characters
+    (void)first_word(s + "y");
+}

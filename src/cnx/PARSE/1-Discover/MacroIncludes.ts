@@ -1,7 +1,10 @@
-/** `#include NAME`: an include whose file a macro names */
-const NAMED_INCLUDE = /^#\s*include\s+([A-Za-z_]\w*)\s*$/;
-/** `#define NAME "file.h"` or `#define NAME <file.h>` */
-const PATH_DEFINE = /^#\s*define\s+([A-Za-z_]\w*)\s+(["<])([^">]+)[">]\s*$/;
+import DirectiveLines from "../../utils/DirectiveLines";
+import type IDirectiveLine from "../../types/IDirectiveLine";
+
+/** What follows `#include` in `#include NAME`: an include whose file a macro names */
+const NAMED_INCLUDE = /^\s+([A-Za-z_]\w*)\s*$/;
+/** What follows `#define` in `#define NAME "file.h"` or `#define NAME <file.h>` */
+const PATH_DEFINE = /^\s+([A-Za-z_]\w*)\s+(["<])([^">]+)[">]\s*$/;
 /** A `-D` value that names a file: `"file.h"` or `<file.h>` */
 const PATH_VALUE = /^(["<])([^">]+)[">]$/;
 
@@ -36,8 +39,9 @@ class MacroIncludes {
       if (match) learn(name, match[1], match[2]);
     }
     for (const text of texts) {
-      for (const line of text.split("\n")) {
-        const match = PATH_DEFINE.exec(line.trim());
+      for (const directive of DirectiveLines.of(text)) {
+        const match =
+          directive.name === "define" ? PATH_DEFINE.exec(directive.rest) : null;
         if (match) learn(match[1], match[2], match[3]);
       }
     }
@@ -49,13 +53,16 @@ class MacroIncludes {
     return [...spellings.values()].reduce((n, known) => n + known.length, 0);
   }
 
-  /** Each file `text`'s macro-named includes can open */
+  /** Each file a header's macro-named includes, among `directives`, can open */
   static directivesOf(
-    text: string,
+    directives: readonly IDirectiveLine[],
     spellings: ReadonlyMap<string, readonly TSpelling[]>,
   ): TSpelling[] {
-    return text.split("\n").flatMap((line) => {
-      const match = NAMED_INCLUDE.exec(line.trim());
+    return directives.flatMap((directive) => {
+      const match =
+        directive.name === "include"
+          ? NAMED_INCLUDE.exec(directive.rest)
+          : null;
       return match ? [...(spellings.get(match[1]) ?? [])] : [];
     });
   }

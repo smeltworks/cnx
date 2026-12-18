@@ -2,31 +2,16 @@
  * FunctionCollector - C++ function symbols from 1.2's lowered header (#1991).
  */
 
+import HeaderParameters from "../../HeaderParameters";
 import ESourceLanguage from "../../../../utils/types/ESourceLanguage";
 import CppNamespaceUtils from "../../../../utils/CppNamespaceUtils";
 import ICppFunctionSymbol from "../../../../types/symbols/cpp/ICppFunctionSymbol";
-import ICppParameterInfo from "../../../../types/symbols/cpp/ICppParameterInfo";
-import type IExtractedParameter from "../../../2-Parse/shared/IExtractedParameter";
 import type ICppFunctionDefinitionSyntax from "../../../2-Parse/types/ICppFunctionDefinitionSyntax";
 import DeclaratorTypes from "../../../2-Parse/shared/DeclaratorTypes";
 import type IHeaderDeclaratorSyntax from "../../../2-Parse/types/IHeaderDeclaratorSyntax";
 import type ISourceSpan from "../../../../types/ISourceSpan";
 
 class FunctionCollector {
-  private static _mapParameters(
-    extracted: readonly IExtractedParameter[],
-  ): ICppParameterInfo[] {
-    return extracted.map((p) => ({
-      name: p.name,
-      type: p.type,
-      isConst: p.isConst,
-      isArray: p.isArray,
-      ...(p.isReference === true && { isReference: true }),
-      ...(p.referencesConst === true && { referencesConst: true }),
-      ...(p.hasDefault === true && { hasDefault: true }),
-    }));
-  }
-
   /** A function definition at namespace scope; null when it has no name */
   static collectDefinition(
     funcDef: ICppFunctionDefinitionSyntax,
@@ -35,9 +20,7 @@ class FunctionCollector {
   ): ICppFunctionSymbol | null {
     const name = funcDef.declarator.name;
     if (!name) return null;
-    const params = FunctionCollector._mapParameters(
-      funcDef.declarator.parameters,
-    );
+    const params = HeaderParameters.fromLowered(funcDef.declarator.parameters);
     return {
       kind: "function",
       name: CppNamespaceUtils.qualify(currentNamespace, name),
@@ -64,7 +47,7 @@ class FunctionCollector {
   ): ICppFunctionSymbol | null {
     const name = declarator.name;
     if (!name) return null;
-    const params = FunctionCollector._mapParameters(declarator.parameters);
+    const params = HeaderParameters.fromLowered(declarator.parameters);
     return {
       kind: "function",
       name: CppNamespaceUtils.qualify(currentNamespace, name),
@@ -92,7 +75,7 @@ class FunctionCollector {
     span: ISourceSpan,
     isDeclaration: boolean,
   ): ICppFunctionSymbol {
-    const params = FunctionCollector._mapParameters(declarator.parameters);
+    const params = HeaderParameters.fromLowered(declarator.parameters);
     return {
       kind: "function",
       name: CppNamespaceUtils.qualify(className, funcName),

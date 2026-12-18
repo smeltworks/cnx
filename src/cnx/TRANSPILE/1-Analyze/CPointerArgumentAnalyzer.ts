@@ -39,6 +39,7 @@ import BindingSite from "../../utils/BindingSite";
 import MutArgument from "./helpers/MutArgument";
 import ArgumentQualifier from "./helpers/ArgumentQualifier";
 import CPointerParameter from "../../utils/CPointerParameter";
+import CHandleArgument from "./helpers/CHandleArgument";
 import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import StringValueForm from "../../utils/StringValueForm";
 import CStringArgument from "../../utils/CStringArgument";
@@ -114,12 +115,20 @@ class CPointerArgumentCheck {
         parameter === undefined ||
         CFunctionPointerParameter.pointsToFunction(parameter, this.context)
           ? null
-          : CPointerParameter.pointee(parameter.type);
+          : CPointerParameter.pointeeOf(parameter);
       if (
         parameter !== undefined &&
         pointee !== null &&
         pointee !== "void" &&
         this.rejectsType(arg, callee.name, index, pointee)
+      ) {
+        return;
+      }
+      if (
+        parameter !== undefined &&
+        pointee === null &&
+        parameter.isFunctionPointer !== true &&
+        this.rejectsNoPointer(arg, parameter.type, index, callee.name)
       ) {
         return;
       }
@@ -184,10 +193,7 @@ class CPointerArgumentCheck {
     index: number,
     name: string,
   ): boolean {
-    const pointee =
-      "isFunctionPointer" in parameter && parameter.isFunctionPointer
-        ? null
-        : CPointerParameter.pointee(parameter.type);
+    const pointee = CPointerParameter.pointeeOf(parameter);
     if (pointee === null) return false;
     const pointer = `${parameter.isConst ? "const " : ""}${parameter.type.trim()}`;
     const declaredAt = BindingSite.ofCName(name, this.context, "function");
@@ -303,7 +309,8 @@ class CPointerArgumentCheck {
     reached: readonly ICCalleeSignature[],
     index: number,
   ): boolean {
-    // A typedef of `char*` is one too, which `CArgumentWrite` does not follow
+    // The parameter the string is built for (`CallReach.shapedFor`): one C
+    // may write through loses the write, whatever another overload takes
     const shaped = CallReach.shapedFor(
       reached.map((signature) => signature.parameters),
       index,
@@ -315,8 +322,8 @@ class CPointerArgumentCheck {
         shaped.isArray !== true &&
         !CPointerParameter.pointsToConst(shaped) &&
         CStringArgument.isWritableCharPointer(
-          shaped.type,
-          this.context.symbolTable,
+          CPointerParameter.spelledAsRead(shaped),
+          this.context,
         )
       )
     ) {
@@ -445,12 +452,20 @@ class CPointerArgumentCheck {
         helpText: `Declare '${arg.written}' \`mut\`.`,
       };
     }
-    if (pointee !== null) {
+    const constSpelled = CPointerParameter.constSpelled(parameter);
+    if (constSpelled !== null) {
+      const helpText = `Declare '${arg.written}' \`mut\`, or declare the C parameter ${constSpelled}.`;
+      if (pointee === null) {
+        return {
+          message: `'${arg.written}' is read-only, and parameter ${index + 1} of '${name}' is a pointer to a pointer '${name}' may write through`,
+          helpText,
+        };
+      }
       const objectType = this.objectTypeOf(arg);
       const typeSuffix = objectType === null ? "" : ` ${objectType}`;
       return {
         message: `'${arg.written}' is read-only${typeSuffix}, and parameter ${index + 1} of '${name}' is a pointer '${name}' may write through`,
-        helpText: `Declare '${arg.written}' \`mut\`, or declare the C parameter const ${pointee}*.`,
+        helpText,
       };
     }
     return {
@@ -500,11 +515,11 @@ class CPointerArgumentCheck {
       ) {
         continue;
       }
-      const type = CLandingType.of(value, positions, this.context);
+      const landing = CLandingType.of(value, positions, this.context);
       const argument = CLandingType.cArgumentOf(value, positions, this.context);
       const writable =
-        type !== null &&
-        CStringArgument.isWritableCharPointer(type, this.context.symbolTable);
+        landing !== null &&
+        CStringArgument.isWritableCharPointer(landing.read, this.context);
       if (
         !writable &&
         (argument === null ||
@@ -525,9 +540,10 @@ class CPointerArgumentCheck {
       this.found.push({
         code: "E0900",
         span: value.span,
-        message: writable
-          ? `'${value.written}' is a C string, whose characters cnx does not write, and ${place} is a '${type}' C may write through`
-          : `'${value.written}' is a C string, whose characters cnx does not write, and ${place} is one C may write through`,
+        message:
+          writable && landing !== null
+            ? `'${value.written}' is a C string, whose characters cnx does not write, and ${place} is a '${landing.type}' C may write through`
+            : `'${value.written}' is a C string, whose characters cnx does not write, and ${place} is one C may write through`,
         helpText: `A cstring is const char* (ADR-046), \`mut\` or not: declare the C type const char*, or copy '${value.written}' into a \`mut\` string<N> and use that.`,
         severity: "error",
       });
@@ -579,10 +595,7 @@ class CPointerArgumentCheck {
   ): boolean {
     if (
       !reached.some((signature) =>
-        CStringArgument.mayPointInto(
-          signature.returnType,
-          this.context.symbolTable,
-        ),
+        CStringArgument.mayPointInto(signature.returnType, this.context),
       )
     ) {
       return false;
@@ -640,7 +653,8 @@ class CPointerArgumentCheck {
     const argType = this.objectTypeOf(arg);
     if (
       argType === null ||
-      this.structIdentity(argType) === this.structIdentity(pointee)
+      this.structIdentity(argType) === this.structIdentity(pointee) ||
+      this.isPointerTo(argType, pointee)
     ) {
       return false;
     }
@@ -652,6 +666,69 @@ class CPointerArgumentCheck {
       severity: "error",
     });
     return true;
+  }
+
+  /**
+   * E0895 (review of #2745): a struct or a number, which is no pointer, for
+   * a parameter two or more pointers deep. Its address is one pointer deep,
+   * so neither it nor its address is what the callee takes: a `Point` for a
+   * `PointRef*` or a `Point**`. Any value C holds as a pointer -- a C string
+   * (`const char*`), an array, a handle, a typedef of a pointer, a function,
+   * a variable a C function returning `T*` initializes -- is left to
+   * `CArgumentAddress`, which passes it or its address.
+   */
+  private rejectsNoPointer(
+    arg: TExpression,
+    paramType: string,
+    index: number,
+    name: string,
+  ): boolean {
+    const symbols = this.context.symbolTable;
+    if (CPointerParameter.depthOf(paramType, symbols) < 2) return false;
+    const typed = OperandTyper.typeOf(arg, this.context);
+    const typeName = typed?.typeName ?? null;
+    const cType = CHandleArgument.cTypeOf(arg, this.context);
+    if (
+      typed === null ||
+      typeName === null ||
+      cType === null ||
+      typed.form.kind === "literal" ||
+      typed.dimensions.length > 0 ||
+      CPointerParameter.depthOf(cType, symbols) > 0 ||
+      NumberPointerConversion.handleOf(typed, this.context) !== null ||
+      NumberPointerConversion.declaredPointer(typed, this.context) !== null ||
+      !(
+        this.isStruct(typeName) ||
+        NumberPointerConversion.numberName(arg, typed, this.context) !== null
+      )
+    ) {
+      return false;
+    }
+    // As the header spells it: `PointRef*` points to `PointRef`
+    const pointsTo = paramType.trim().slice(0, -1).trim();
+    this.found.push({
+      code: "E0895",
+      span: arg.span,
+      message: `'${arg.written}' is ${cType}, and parameter ${index + 1} of '${name}' points to ${pointsTo}`,
+      helpText: `A C pointer parameter takes an object of the type it points to; pass a ${pointsTo}.`,
+      severity: "error",
+    });
+    return true;
+  }
+
+  /**
+   * #2541: an argument whose type is a typedef of a pointer is that pointer,
+   * which a parameter of the same pointer takes as it is: a `PointRef` for a
+   * `Point*`, as 2.2 writes it (`CArgumentAddress`)
+   */
+  private isPointerTo(argType: string, pointee: string): boolean {
+    const pointer = this.context.symbolTable.pointerTypedefOf(argType);
+    const argPointee =
+      pointer === null ? null : CPointerParameter.pointee(pointer.type);
+    return (
+      argPointee !== null &&
+      this.structIdentity(argPointee) === this.structIdentity(pointee)
+    );
   }
 
   /** `widget_t` and the `_widget_t` it aliases are one type (#958) */

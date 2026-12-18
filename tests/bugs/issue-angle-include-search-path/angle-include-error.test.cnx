@@ -1,0 +1,17 @@
+// test-error
+// The controls: `lib/sensor.h`'s `#include <calibration.h>` does not reach
+// `lib/calibration.h` beside it, and its `#include "units.h"` does not reach
+// the `units.h` here, so what those two declare is not declared (E0422).
+#include "lib/sensor.h"
+
+i32 main() {
+    u8 offset <- lib_calibration_offset();
+    u8 scale <- root_units_scale();
+    if (offset != 1) {
+        return 1;
+    }
+    if (scale != 4) {
+        return 2;
+    }
+    return 0;
+}

@@ -1523,6 +1523,7 @@ scope Gauge {
         "cppMode",
         "declarationOf",
         "enumMemberValues",
+        "exportsOf",
         "externalStructFields",
         "functionParamLists",
         "headerIntegerType",

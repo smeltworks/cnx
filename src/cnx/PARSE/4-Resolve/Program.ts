@@ -86,6 +86,8 @@ import VisibleSymbols from "./VisibleSymbols";
 import ConstantNames from "./ConstantNames";
 import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import RegisterInstances from "./RegisterInstances";
+import FileExports from "./FileExports";
+import type IFileExports from "../../types/IFileExports";
 import RegisterLayout from "../../utils/RegisterLayout";
 import EnumMemberValues from "../../utils/EnumMemberValues";
 import type IConstantEnvironment from "../../utils/types/IConstantEnvironment";
@@ -292,6 +294,9 @@ class Program {
       symbolTable.addTSymbols(resolved);
     }
 
+    // What each file makes public, decided on its first use and read by every
+    // later pass that asks
+    const exportsByFile = new Map<string, IFileExports>();
     // One scope-type lookup per file, built on its first use (#2360 review)
     const scopeTypesByFile = new Map<
       string,
@@ -332,6 +337,24 @@ class Program {
       },
       symbolsInFile: (sourceFile: string): ReadonlyArray<TSymbol> =>
         symbolsByFile.get(sourceFile) ?? [],
+      exportsOf: (sourceFile: string): IFileExports => {
+        let exports = exportsByFile.get(sourceFile);
+        if (exports === undefined) {
+          // A file 1.4 never settled is not one that exports nothing: read
+          // that way, ADR-010 would report its include as E0520.
+          const symbols = symbolsByFile.get(sourceFile);
+          invariant(
+            symbols !== undefined,
+            `1.4 Resolve settled every file a later pass asks what it exports (missing ${sourceFile})`,
+          );
+          exports = FileExports.of(
+            symbols,
+            visibility.cnxIncludesByFile.get(sourceFile) ?? [],
+          );
+          exportsByFile.set(sourceFile, exports);
+        }
+        return exports;
+      },
       sourceFiles: (): ReadonlyArray<string> => sourceFiles,
       knownEnums: (): ReadonlySet<string> => knownEnums,
       externalStructFields: (): ReadonlyMap<string, ReadonlySet<string>> =>
@@ -615,8 +638,9 @@ class Program {
       hidesHeaderName,
       headerReading: (sourceFile, name, knownForeign) =>
         readHeaderTypeIn(sourceFile)(name, knownForeign),
-      headerNeedsStructKeyword: (structName) =>
-        headers?.checkNeedsStructKeyword(structName) ?? false,
+      headerNeedsStructKeyword: (sourceFile, structName) =>
+        headers !== null &&
+        symbolTableFor(sourceFile).checkNeedsStructKeyword(structName),
       headerTypeHead: (name) =>
         headers === null
           ? null
@@ -1345,7 +1369,7 @@ class Program {
         options.files.qualifiedTypeName(file(), written),
       headerTypeHead: (name) => options.files.headerTypeHead(name),
       headerNeedsStructKeyword: (structName) =>
-        options.files.headerNeedsStructKeyword(structName),
+        options.files.headerNeedsStructKeyword(file(), structName),
       constValue: (symbol) => {
         const value = constants.consts.get(symbol.fullyQualifiedCName);
         if (value === undefined)

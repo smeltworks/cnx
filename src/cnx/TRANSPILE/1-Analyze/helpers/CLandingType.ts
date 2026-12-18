@@ -13,6 +13,7 @@ import type TValueSite from "../../../types/TValueSite";
 import OperandTyper from "../../../utils/OperandTyper";
 import TypeText from "../../../utils/TypeText";
 import CStringArgument from "../../../utils/CStringArgument";
+import CPointerParameter from "../../../utils/CPointerParameter";
 import TypedefParamParser from "../../../utils/TypedefParamParser";
 import CCallee from "./CCallee";
 import FunctionReference from "./FunctionReference";
@@ -26,7 +27,13 @@ import type IOperandType from "../../../types/IOperandType";
 
 /** The place, as C declares it */
 interface IPlace {
+  /** The type as written, which a message names */
   readonly type: string;
+  /**
+   * #2541: the type as C reads it, which a check judges: a parameter's
+   * typedef of a pointer is the pointer it names (`CPointerParameter.asRead`)
+   */
+  readonly read: string;
   /** A function-pointer parameter whose nested declarator `type` does not spell: `type` is its return */
   readonly returnsType: boolean;
 }
@@ -43,16 +50,20 @@ class CLandingType {
     );
   }
 
-  /** The C type of the place `value` lands in, one element of it; null where none is known */
+  /**
+   * The C type of the place `value` lands in, one element of it, as written
+   * and as C reads it; null where none is known
+   */
   static of(
     value: TExpression,
     positions: IValuePositions,
     context: IAnalysisContext,
-  ): string | null {
+  ): Pick<IPlace, "type" | "read"> | null {
     return CLandingType.preferred(
-      CLandingType.placesOf(value, positions, context)
-        .filter((place) => !place.returnsType)
-        .map((place) => place.type),
+      CLandingType.placesOf(value, positions, context).filter(
+        (place) => !place.returnsType,
+      ),
+      (place) => place.read,
       context,
     );
   }
@@ -71,6 +82,7 @@ class CLandingType {
       CLandingType.placesOf(value, positions, context)
         .map((place) => CLandingType.returnOfPlace(place, context))
         .filter((returned) => returned !== null),
+      (returned) => returned,
       context,
     );
   }
@@ -80,14 +92,14 @@ class CLandingType {
    * reach -- the one C++ calls with a `cstring` or a function returning one:
    * a type that is not a writable `char*`, where there is one (#2348 review)
    */
-  private static preferred(
-    types: readonly string[],
+  private static preferred<TType>(
+    types: readonly TType[],
+    readOf: (type: TType) => string,
     context: IAnalysisContext,
-  ): string | null {
+  ): TType | null {
     return (
       types.find(
-        (type) =>
-          !CStringArgument.isWritableCharPointer(type, context.symbolTable),
+        (type) => !CStringArgument.isWritableCharPointer(readOf(type), context),
       ) ??
       types[0] ??
       null
@@ -99,7 +111,7 @@ class CLandingType {
     place: IPlace,
     context: IAnalysisContext,
   ): string | null {
-    if (place.returnsType) return place.type;
+    if (place.returnsType) return place.read;
     const symbols = context.symbolTable;
     const typedef = symbols.getCSymbol(place.type);
     const functionType =
@@ -130,10 +142,11 @@ class CLandingType {
     const at = positions.sites.get(value);
     if (at === undefined) return [];
     const site = at.site;
-    const type = (text: string | null | undefined): IPlace[] =>
-      text === null || text === undefined
-        ? []
-        : [{ type: TypeText.withoutDimensions(text), returnsType: false }];
+    const type = (text: string | null | undefined): IPlace[] => {
+      if (text === null || text === undefined) return [];
+      const written = TypeText.withoutDimensions(text);
+      return [{ type: written, read: written, returnsType: false }];
+    };
     switch (site.kind) {
       case "declaration":
         return type(site.declaration.type.text);
@@ -231,14 +244,19 @@ class CLandingType {
   private static parameterPlace(
     parameter: ICParameterInfo | ICppParameterInfo,
   ): IPlace {
-    // `const char*` lowers to `char*` with `isConst`, which the type then spells
-    const constness = parameter.isConst ? "const " : "";
-    if ("isFunctionPointer" in parameter && parameter.isFunctionPointer) {
-      return { type: `${constness}${parameter.type}`, returnsType: true };
+    // `const char*` lowers to `char*` with `isConst`, which the type then
+    // spells; read, a typedef of a pointer is the pointer it names (#2541)
+    const written = `${parameter.isConst ? "const " : ""}${parameter.type}`;
+    const read = CPointerParameter.spelledAsRead(parameter);
+    if (parameter.isFunctionPointer === true) {
+      return { type: written, read, returnsType: true };
     }
-    const type =
-      parameter.isArray === true ? `${parameter.type}*` : parameter.type;
-    return { type: `${constness}${type}`, returnsType: false };
+    const element = parameter.isArray === true ? "*" : "";
+    return {
+      type: `${written}${element}`,
+      read: `${read}${element}`,
+      returnsType: false,
+    };
   }
 
   private static cCalleeOf(

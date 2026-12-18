@@ -1,0 +1,24 @@
+// test-error
+// test-adr: 034
+// header-bit-field-width-unread-error with <stdint.h> named first, so the run
+// reads its includes as one unit (#985). That reading declared
+// header-bit-field-width-unread.h again, beside its own reading, and the error
+// at `late` went silent.
+
+#include <stdint.h>
+#include "header-bit-field-width-unread.h"
+
+mut UReg r;
+void main() {
+    // NEGATIVE CONTROLS -- each stays silent: a field whose width cnx reads
+    // is read and written as any other
+    r.mode <- 1;
+    r.rest <- 0;
+    u8 m <- r.mode;
+
+    // ASSERTIONS
+    r.sized <- 1;
+    u8 s <- r.sized;
+    UReg init <- { sized: 1, mode: 0, late: 0, rest: 0 };
+    r.late <- 1;
+}

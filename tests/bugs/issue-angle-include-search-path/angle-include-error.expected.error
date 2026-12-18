@@ -1,0 +1,2 @@
+8:17 error[E0422]: function 'lib_calibration_offset' called before definition
+9:16 error[E0422]: function 'root_units_scale' called before definition

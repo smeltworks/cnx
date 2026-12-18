@@ -238,18 +238,21 @@ describe("IncludeDiscovery", () => {
   // ==========================================================================
 
   describe("extractIncludesWithInfo", () => {
-    // The corpus the scan was checked against when it replaced
-    // /^\s*#\s*include\s*([<"])([^>"]+)[>"]/gm. Two behaviors are
-    // deliberate rather than accidental: the closing delimiter need not match
-    // the opening one, and whitespace runs may span newlines.
+    // #2745: read by C's rules. The scan this replaced accepted a closing
+    // delimiter unlike the opening one and a `#` alone on the line before
+    // `include`, neither of which C reads as an include.
     it.each([
       ["a plain angle include", "#include <stdio.h>\n", [["stdio.h", false]]],
       ["a plain quoted include", '#include "local.h"\n', [["local.h", true]]],
       ["an indented include", "   #include <a.h>\n", [["a.h", false]]],
       ["space after the hash", "#   include <a.h>\n", [["a.h", false]]],
       ["no space before the delimiter", "#include<a.h>\n", [["a.h", false]]],
-      ["mismatched delimiters", '#include <a.h"\n', [["a.h", false]]],
-      ["the hash on its own line", "#\ninclude <a.h>\n", [["a.h", false]]],
+      [
+        "an include a backslash-newline splits",
+        // cspell:ignore nlude
+        '#inc\\\nlude "a.h"\n',
+        [["a.h", true]],
+      ],
       // Only the first is read: the second does not start its line, and the
       // original regex anchored with ^\\s* too. A directive must begin its line.
       [
@@ -266,6 +269,8 @@ describe("IncludeDiscovery", () => {
       ["an include not at line start", "int x; #include <a.h>\n"],
       ["an empty path", "#include <>\n"],
       ["a commented-out include", "// #include <a.h>\n"],
+      ["mismatched delimiters", '#include <a.h"\n'],
+      ["the hash on its own line", "#\ninclude <a.h>\n"],
       ["an unterminated delimiter", "#include <unterminated"],
       ["a bare hash", "#"],
       ["the word include with no delimiter", "#include"],
@@ -385,12 +390,9 @@ describe("IncludeDiscovery", () => {
       expect(IncludeDiscovery.directivesOf("lib.cnx", COMMENTED)).toEqual([]);
     });
 
-    // Today's answer for a header, which #1829 changes: the text scan does not
-    // know C's comments yet. Pinned so the branch is watched, not to bless it.
-    it("reads a C header with the text scan (#1829)", () => {
-      expect(IncludeDiscovery.directivesOf("lib.h", COMMENTED)).toEqual([
-        { path: "ghost.h", isLocal: true },
-      ]);
+    // #1829: a C compile replaces the comment before it reads a directive
+    it("reads a C header by C's rules", () => {
+      expect(IncludeDiscovery.directivesOf("lib.h", COMMENTED)).toEqual([]);
     });
   });
 
@@ -399,6 +401,27 @@ describe("IncludeDiscovery", () => {
   // ==========================================================================
 
   describe("resolveInclude", () => {
+    const onDisk = (path: string): boolean =>
+      NodeFileSystem.instance.exists(path) &&
+      NodeFileSystem.instance.isFile(path);
+
+    // #2745: a header the run writes is there for the walk with or without a
+    // file, in every form of include, absolute ones too
+    it("asks the one predicate of an absolute include and a searched one", () => {
+      const written = new Set(["/out/lib.h", "/proj/inc/lib.h"]);
+      const isFile = (path: string): boolean => written.has(path);
+
+      expect(IncludeDiscovery.resolveInclude("/out/lib.h", [], isFile)).toBe(
+        "/out/lib.h",
+      );
+      expect(
+        IncludeDiscovery.resolveInclude(
+          "lib.h",
+          ["/proj/src", "/proj/inc"],
+          isFile,
+        ),
+      ).toBe("/proj/inc/lib.h");
+    });
     beforeEach(() => {
       mkdirSync(join(testDir, "include"), { recursive: true });
       writeFileSync(join(testDir, "include", "types.h"), "typedef int MyInt;");
@@ -409,7 +432,7 @@ describe("IncludeDiscovery", () => {
       const result = IncludeDiscovery.resolveInclude(
         "types.h",
         [join(testDir, "include")],
-        NodeFileSystem.instance,
+        onDisk,
       );
 
       expect(result).toBe(join(testDir, "include", "types.h"));
@@ -422,20 +445,16 @@ describe("IncludeDiscovery", () => {
       // reads as unresolved.
       const directory = join(testDir, "include", "subdir.h");
       mkdirSync(directory);
-      expect(
-        IncludeDiscovery.resolveInclude(directory, [], NodeFileSystem.instance),
-      ).toBeNull();
+      expect(IncludeDiscovery.resolveInclude(directory, [], onDisk)).toBeNull();
       const file = join(testDir, "include", "types.h");
-      expect(
-        IncludeDiscovery.resolveInclude(file, [], NodeFileSystem.instance),
-      ).toBe(file);
+      expect(IncludeDiscovery.resolveInclude(file, [], onDisk)).toBe(file);
     });
 
     it("returns null when include not found", () => {
       const result = IncludeDiscovery.resolveInclude(
         "nonexistent.h",
         [join(testDir, "include")],
-        NodeFileSystem.instance,
+        onDisk,
       );
 
       expect(result).toBeNull();
@@ -449,7 +468,7 @@ describe("IncludeDiscovery", () => {
       const result = IncludeDiscovery.resolveInclude(
         "types.h",
         [join(testDir, "include"), secondDir],
-        NodeFileSystem.instance,
+        onDisk,
       );
 
       // Should find in first search path
@@ -463,7 +482,7 @@ describe("IncludeDiscovery", () => {
       const result = IncludeDiscovery.resolveInclude(
         "nested/deep.h",
         [join(testDir, "include")],
-        NodeFileSystem.instance,
+        onDisk,
       );
 
       expect(result).toBe(join(testDir, "include", "nested", "deep.h"));
@@ -472,11 +491,7 @@ describe("IncludeDiscovery", () => {
     it("handles absolute paths directly", () => {
       const absolutePath = join(testDir, "include", "types.h");
 
-      const result = IncludeDiscovery.resolveInclude(
-        absolutePath,
-        [],
-        NodeFileSystem.instance,
-      );
+      const result = IncludeDiscovery.resolveInclude(absolutePath, [], onDisk);
 
       expect(result).toBe(absolutePath);
     });
@@ -484,11 +499,7 @@ describe("IncludeDiscovery", () => {
     it("returns null for non-existent absolute path", () => {
       const absolutePath = join(testDir, "include", "nonexistent.h");
 
-      const result = IncludeDiscovery.resolveInclude(
-        absolutePath,
-        [],
-        NodeFileSystem.instance,
-      );
+      const result = IncludeDiscovery.resolveInclude(absolutePath, [], onDisk);
 
       expect(result).toBeNull();
     });
@@ -499,7 +510,7 @@ describe("IncludeDiscovery", () => {
       const result = IncludeDiscovery.resolveInclude(
         "subdir",
         [join(testDir, "include")],
-        NodeFileSystem.instance,
+        onDisk,
       );
 
       expect(result).toBeNull();

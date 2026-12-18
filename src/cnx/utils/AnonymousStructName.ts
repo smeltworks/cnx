@@ -29,7 +29,7 @@ class AnonymousStructName {
   private static memberText(member: IAnonymousMemberSpelling): string {
     const declarator = member.declarator;
     if (declarator === null) return `${member.type};`;
-    const pointed = `${"*".repeat(declarator.pointerDepth)}${declarator.name ?? ""}`;
+    const pointed = `${"*".repeat(declarator.pointerLevels.length)}${declarator.name ?? ""}`;
     const named =
       declarator.functionPointerParams === null
         ? pointed

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import detectAssemblySyntax from "./detectAssemblySyntax";
 import detectCppSyntax from "./detectCppSyntax";
+import OwnMacroUse from "./OwnMacroUse";
 import ExternalDeclarationOracle from "./preprocessor/ExternalDeclarationOracle";
 import LineMarkers from "./preprocessor/LineMarkers";
 import type IPreprocessOptions from "./preprocessor/types/IPreprocessOptions";
@@ -47,16 +48,24 @@ type TAlone =
  * Issue #985: the translation unit a run's C includes make -- each `.cnx`
  * file's, deduped in first-seen order -- and the path it is searched along.
  */
+/** What the unit read whole declares (#985), when it was read */
+type TRecovery = Awaited<ReturnType<typeof ExternalDeclarationOracle.recover>>;
+
 interface ITranslationUnit {
   readonly directives: readonly string[];
+  /** #2745: the file each directive resolved to in 1.1, by its text */
+  readonly resolutions: ReadonlyMap<string, string | null>;
   readonly includePaths: readonly string[];
   /** The headers a `.cnx` file includes itself, by the path the walk resolved */
   readonly headers: ReadonlySet<string>;
   /**
-   * #1755: a `<...>` include the walk found no file for, which only the
-   * compiler's own search path finds, so the unit is read whole
+   * #1755, #985: whether the unit reaches a header only the compiler's own
+   * search path finds, named by a `.cnx` file or by a header it includes, so
+   * the unit is read whole
    */
   readonly searchesSystemPath: boolean;
+  /** #985: each header cnx generated, by absolute path: none is foreign */
+  readonly generatedHeaders: readonly string[];
   /** Each `.cnx` file's own C includes, as its own compile reads them */
   readonly files: readonly IFileUnit[];
   /** The same, spelled for a C++ build */
@@ -80,12 +89,11 @@ type TReadings = ReadonlyMap<string, IReading | null>;
 
 const NO_READINGS: TReadings = new Map();
 
-/** `#define NAME`: each macro a header defines */
-const DEFINED_NAME = /^[ \t]*#[ \t]*define[ \t]+(\w+)/gm;
-
 /** One `.cnx` file's C includes and the path its compile searches */
 interface IFileUnit {
   readonly directives: readonly string[];
+  /** #2745: the file each directive resolved to in 1.1, by its text */
+  readonly resolutions: ReadonlyMap<string, string | null>;
   readonly includePaths: readonly string[];
   /**
    * #1916: its headers' expanded slices, when the #1688 macro dump's run
@@ -202,6 +210,7 @@ class HeaderSources {
     // along every file's search path, not --include alone.
     const unitOptions = {
       includePaths: [...unit.includePaths],
+      includeResolutions: unit.resolutions,
       defines: { ...settings.defines },
     };
     const counts = (cpp: boolean): boolean =>
@@ -210,10 +219,14 @@ class HeaderSources {
       );
     // #985: the whole unit only recovers what no header alone settles
     const recovery = recovers
-      ? await ExternalDeclarationOracle.recover(
-          unit.directives,
-          settings.preprocessor,
-          unitOptions,
+      ? HeaderSources._foreign(
+          await ExternalDeclarationOracle.recover(
+            unit.directives,
+            settings.preprocessor,
+            unitOptions,
+          ),
+          unit.generatedHeaders,
+          real,
         )
       : null;
     const slices = HeaderFileKeys.resolvedKeys(
@@ -428,6 +441,27 @@ class HeaderSources {
   }
 
   /**
+   * #985: what the unit read whole declares, less each header cnx generated.
+   * The walk does not read one (#1435), and the unit opens it all the same:
+   * what it declares is the `.cnx` files' own, never a foreign header's (#328).
+   */
+  private static _foreign(
+    recovery: TRecovery,
+    generated: readonly string[],
+    real: ReadonlyMap<string, string>,
+  ): TRecovery {
+    if (recovery === null || generated.length === 0) return recovery;
+    return {
+      ...recovery,
+      perFileContent: HeaderFileKeys.without(
+        recovery.perFileContent,
+        generated,
+        real,
+      ),
+    };
+  }
+
+  /**
    * Each header's reading by the compile of every `.cnx` file that opens it,
    * by real path; null when two files' compiles read it differently, because
    * one includes a configuration the other does not. Every header a file's
@@ -463,6 +497,7 @@ class HeaderSources {
             read.settings.preprocessor,
             {
               includePaths: [...file.includePaths],
+              includeResolutions: file.resolutions,
               defines: { ...read.settings.defines },
               directivesOnly,
             },
@@ -622,15 +657,16 @@ class HeaderSources {
     );
     const slices = new Map<string, IRecoveredSlice>();
     for (const [path, text] of recovery.perFileContent) {
+      const own = reached.get(HeaderFileKeys.keyOf(path, real));
       const language =
-        reached.get(HeaderFileKeys.keyOf(path, real))?.language ??
-        HeaderSources._languageOf(FileKinds.of(path), text);
+        own?.language ?? HeaderSources._languageOf(FileKinds.of(path), text);
       slices.set(
         path,
         Object.freeze({
           text,
           language,
           directive: recovery.directiveOf.get(path) ?? null,
+          ownReading: own !== undefined,
         }),
       );
     }
@@ -757,11 +793,12 @@ class HeaderSources {
    * #1852: the language is judged on the header's own lines as a C compile
    * meets them, so C++ under `#ifdef __cplusplus` is gone and C++ a macro
    * writes is there. Issue #945: the text parsed is the preprocessed one only
-   * when the header's `#if`s need an expression evaluated, to avoid the side
-   * effects of full expansion. Otherwise it is the header with its
-   * conditionals evaluated and nothing expanded (#2096: the parser does not
-   * skip an `#if 0` or `#ifdef` branch itself), or the preprocessed text when
-   * that compile failed.
+   * when the header's `#if`s need an expression evaluated, or when it writes
+   * a declaration with a macro of its own that the parser cannot read
+   * unexpanded, to avoid the side effects of full expansion. Otherwise it is
+   * the header with its conditionals evaluated and nothing expanded (#2096:
+   * the parser does not skip an `#if 0` or `#ifdef` branch itself), or the
+   * preprocessed text when that compile failed.
    */
   private static _sourceOf(
     file: IDiscoveredFile,
@@ -772,28 +809,16 @@ class HeaderSources {
       readonly own: string;
     },
   ): IHeaderSource {
+    const language = HeaderSources._languageOf(file.type, text.own);
     return Object.freeze({
       text:
+        text.unexpanded === null ||
         HeaderSources._needsConditionalPreprocessing(text.raw) ||
-        HeaderSources._callsOwnMacro(text.raw)
+        OwnMacroUse.needsExpansion(text.unexpanded, language)
           ? text.preprocessed
-          : (text.unexpanded ?? text.preprocessed),
-      language: HeaderSources._languageOf(file.type, text.own),
+          : text.unexpanded,
+      language,
     });
-  }
-
-  /**
-   * Whether a header calls a macro it defines outside a directive: the parser
-   * reads `DECLARE_BUFFER(generated)` as a call, not the declaration it
-   * writes, and so `DECL(generated)` through `#define DECL DECLARE_BUFFER`.
-   * One that is only defined (`#define SENSOR_SCALE(x) ((x) * 2)`) writes
-   * nothing the header declares.
-   */
-  private static _callsOwnMacro(content: string): boolean {
-    const names = [...content.matchAll(DEFINED_NAME)].map((match) => match[1]);
-    if (names.length === 0) return false;
-    const code = content.replace(/^[ \t]*#(?:.*\\\r?\n)*.*$/gm, "");
-    return names.some((name) => new RegExp(`\\b${name}[ \\t]*\\(`).test(code));
   }
 
   /**

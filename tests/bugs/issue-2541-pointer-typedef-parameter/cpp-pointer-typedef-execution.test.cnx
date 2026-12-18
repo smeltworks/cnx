@@ -1,0 +1,80 @@
+// test-cpp-only
+// test-execution
+// #2541, in a C++ header: a parameter whose type is a typedef of a pointer takes its argument
+// as the pointer it names does. A struct is passed by its address
+// (`move_right(&corner)`), a value that is already such a pointer as itself
+// (`move_right(held)`, as for `move_up`'s spelled `Point*`), and the address
+// of one to an out-parameter of it (`point_away(&held)`). A call that writes
+// through one counts as a write of a `mut` argument, so no `mut` is E0899.
+// The typedefs are one include away, in `lib/types.hpp`; C++ spells one
+// with `using` too (`fill_using`, and `first_using`'s pointer to const).
+#include "lib/bytes.hpp"
+
+cstring label() {
+    return "abc";
+}
+
+i32 main() {
+    mut u8[4] data <- [0, 0, 0, 0];
+    mut Point corner <- { x: 2, y: 3 };
+    fill(data);
+    fill_again(data);
+    fill_through_const(data);
+    u8 head <- first(data);
+    i32 moved <- move_right(corner);
+    i32 total <- sum_of(corner);
+    u32 length <- length_of_made(label);
+    mut PointRef held <- home_ref();
+    i32 right <- move_right(held);
+    i32 up <- move_up(held);
+    point_away(held);
+    i32 away <- sum_of(held);
+    cstring name <- "abcd";
+    u32 text <- length_of_text(name);
+    fill_using(data);
+    u8 last <- first_using(data);
+    i32 down <- move_down(corner);
+    if (data[0] != 1) {
+        return 1;
+    }
+    if (data[1] != 2) {
+        return 2;
+    }
+    if (data[2] != 3) {
+        return 3;
+    }
+    if (head != 1) {
+        return 4;
+    }
+    if (moved != 3) {
+        return 5;
+    }
+    if (total != 6) {
+        return 6;
+    }
+    if (length != 3) {
+        return 7;
+    }
+    if (right != 6) {
+        return 8;
+    }
+    if (up != 6) {
+        return 9;
+    }
+    if (away != 14) {
+        return 10;
+    }
+    if (text != 4) {
+        return 11;
+    }
+    if (data[3] != 4) {
+        return 12;
+    }
+    if (down != 0) {
+        return 13;
+    }
+    if (last != 4) {
+        return 14;
+    }
+    return 0;
+}

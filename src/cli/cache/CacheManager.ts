@@ -140,7 +140,15 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 45: a C++ header's `struct gauge_tag { ... }` names `gauge_tag` as the type
 // of the declaration it begins, where it read as C's implicit `int`, so a
 // `typedef struct gauge_tag {...} Gauge;` written before made `Gauge` an `int`.
-const CACHE_VERSION = 45;
+// 46: #2745 -- a C declaration's specifiers hold one type specifier, and a
+// typedef name only alone (C11 6.7.2p2), and a header whose own macro writes
+// a parameter's type is read expanded; a C++ header's parameters lower as a C
+// header's do (`union u*`, `const T`, an array with no name); a C++ header's
+// `typedef T* X;` and `using X = T*;` record the pointer they name, its
+// pointee's `const` apart (#2541); and a typedef records its own `* const`
+// (`isConstPointer`) and keeps a `const` between two of its `*`s. An entry
+// written before holds none of these under an unchanged shape.
+const CACHE_VERSION = 46;
 
 const TRANSPILER_VERSION = packageJson.version;
 
@@ -253,7 +261,6 @@ class CacheManager {
   getSymbols(filePath: string): {
     symbols: TJsonValue[];
     structFields: Map<string, Map<string, IStructFieldInfo>>;
-    needsStructKeyword: string[];
     enumBitWidth: Map<string, number>;
     undefinedMacros: string[] | undefined;
     structState: TJsonSafe<Required<IStructSymbolState>>;
@@ -305,7 +312,6 @@ class CacheManager {
     return {
       symbols,
       structFields,
-      needsStructKeyword: cachedEntry.needsStructKeyword ?? [],
       enumBitWidth,
       undefinedMacros: cachedEntry.undefinedMacros,
       structState,
@@ -325,7 +331,6 @@ class CacheManager {
     structFields: Map<string, Map<string, IStructFieldInfo>>,
     options: {
       structState: TJsonSafe<Required<IStructSymbolState>>;
-      needsStructKeyword?: string[];
       enumBitWidth?: Map<string, number>;
       undefinedMacros?: readonly string[];
       reader?: string;
@@ -368,7 +373,6 @@ class CacheManager {
       cacheKey,
       symbols,
       structFields: serializedFields,
-      needsStructKeyword: options.needsStructKeyword,
       enumBitWidth: serializedEnumBitWidth,
       undefinedMacros: options.undefinedMacros && [...options.undefinedMacros],
       structState: options.structState,
@@ -391,7 +395,6 @@ class CacheManager {
       record.structFields,
       {
         structState: record.structState,
-        needsStructKeyword: record.needsStructKeyword,
         enumBitWidth: record.enumBitWidth,
         undefinedMacros: record.undefinedMacros,
         reader,

@@ -848,8 +848,8 @@ describe("CodeGenWalker Coverage Tests", () => {
       const { tree, program } = CnxSourceParser.parse(source);
 
       const symbolTable = new SymbolTable();
-      // Mark NamedPoint as requiring 'struct' keyword (simulates C header import)
-      symbolTable.markNeedsStructKeyword("NamedPoint");
+      // NamedPoint as a C header's tag with no typedef, named `struct NamedPoint`
+      TestSymbolTable.declareTaggedStruct(symbolTable, "NamedPoint");
 
       const tSymbols = [
         ...Program.build(
@@ -954,7 +954,7 @@ describe("CodeGenWalker Coverage Tests", () => {
       const { tree, program } = CnxSourceParser.parse(source);
 
       const symbolTable = new SymbolTable();
-      symbolTable.markNeedsStructKeyword("CppPoint");
+      TestSymbolTable.declareTaggedStruct(symbolTable, "CppPoint");
 
       const tSymbols = [
         ...Program.build(

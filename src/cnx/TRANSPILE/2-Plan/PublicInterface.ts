@@ -1,8 +1,8 @@
 import RegisterInstance from "../../utils/RegisterInstance";
-import type IResolvedSymbols from "../../types/IResolvedSymbols";
+import type IFileExports from "../../types/IFileExports";
+import type IPublicInterfacePlan from "../../types/IPublicInterfacePlan";
 import type TSymbol from "../../types/symbols/TSymbol";
 import type TType from "../../types/TType";
-import ScopeUtils from "../../utils/ScopeUtils";
 import TypeResolver from "../../utils/TypeResolver";
 import invariant from "../../utils/invariant";
 
@@ -19,99 +19,82 @@ import invariant from "../../utils/invariant";
  * (MISRA C:2012 Rule 8.4) and the `.c` redefined inline the very types the
  * header already declared.
  *
- * Both decisions now resolve here. Callers must ask this class rather than
- * re-derive the answer — two callers that merely agree today are a latent
+ * Both decisions now resolve here, and 2.2 makes them once per file through
+ * `planFor`. Every later site reads the stored answer: asking this class again
+ * is deciding again, and two callers that merely agree today are a latent
  * divergence, which is what the two issues above were.
+ *
+ * Which declarations the file makes public is 1.4 Resolve's answer
+ * (`FileExports`), read here rather than decided: this class decides only what
+ * C makes of it -- the declarations C can name, and the private types a public
+ * signature needs complete.
  */
 class PublicInterface {
+  /**
+   * This file's public interface: whether it writes a header, what the header
+   * declares, and those declarations' C names.
+   *
+   * #1300: the `.c` emits a scope type or a register block exactly when the
+   * header does not declare it. The two placements are complements of ONE
+   * decision, so the `.c` reads `declaredCNames` rather than re-deriving "is it
+   * private" -- those two answers agree only until a public signature drags a
+   * private type into the header, and then the type is defined in BOTH files
+   * and the C compiler rejects the redefinition.
+   *
+   * A file writes a header when it gives a file that includes it anything
+   * (ADR-030): its declarations, or, as a relay, what it includes, which
+   * its header includes and declares nothing. One that gives nothing
+   * writes none, and including it is an error (ADR-010), so no includer
+   * names a header this decides not to write.
+   *
+   * @param fileSymbols the file's settled symbols, in collection order
+   * @param exports what 1.4 Resolve found the file makes public
+   *   (`IProgram.exportsOf`); its declarations are a subset of `fileSymbols`
+   */
+  static planFor(
+    fileSymbols: readonly TSymbol[],
+    exports: IFileExports,
+  ): IPublicInterfacePlan {
+    const declares = Object.freeze(
+      PublicInterface.forFile(fileSymbols, exports.declarations),
+    );
+    return Object.freeze({
+      exists: exports.gives !== "nothing",
+      declares,
+      declaredCNames: new Set(
+        declares.map((symbol) => symbol.fullyQualifiedCName),
+      ),
+    });
+  }
+
   /**
    * The symbols that make up this file's generated header, in collection
    * order: what it declares, and what what it includes is asked of.
    *
    * A public variable whose type C cannot name is not among them, though it
-   * makes the file write a header (`existsIn`): see `isDeclarable`.
+   * makes the file write a header: it is one of the file's exports. See
+   * `isDeclarable`.
    */
-  static forFile(symbolTable: IResolvedSymbols, sourcePath: string): TSymbol[] {
-    const fileSymbols = symbolTable.getTSymbolsByFile(sourcePath);
-    const reachable = PublicInterface.typeClosure(fileSymbols);
+  private static forFile(
+    fileSymbols: readonly TSymbol[],
+    exported: readonly TSymbol[],
+  ): TSymbol[] {
+    const isExported = new Set(exported);
+    const reachable = PublicInterface.typeClosure(fileSymbols, exported);
 
     return fileSymbols.filter(
       (symbol) =>
-        (PublicInterface.isHeaderVisible(symbol) &&
-          PublicInterface.isDeclarable(symbol)) ||
+        (isExported.has(symbol) && PublicInterface.isDeclarable(symbol)) ||
         reachable.has(symbol.fullyQualifiedCName),
     );
   }
 
   /**
-   * Whether this file's generated header DEFINES the given type, named by its
-   * transpiled C name.
-   *
-   * #1300: codegen emits a scope type into the `.c` exactly when this is false.
-   * The two placements are complements of ONE decision, so codegen asks here
-   * rather than re-deriving "is it private" -- those two answers agree only
-   * until a public signature drags a private type into the header, and then the
-   * type is defined in BOTH files and the C compiler rejects the redefinition.
-   */
-  static definesTypeInHeader(
-    symbolTable: IResolvedSymbols,
-    sourcePath: string,
-    transpiledCName: string,
-  ): boolean {
-    return PublicInterface.forFile(symbolTable, sourcePath).some(
-      (symbol) => symbol.fullyQualifiedCName === transpiledCName,
-    );
-  }
-
-  /**
-   * Whether these symbols form a public C interface: a header will be
-   * generated, and the generated `.c` must include it.
-   *
-   * Takes the file's symbols rather than reading global state, so the `.c` and
-   * its header cannot be decided from two different snapshots.
-   */
-  static existsIn(symbols: readonly TSymbol[]): boolean {
-    return symbols.some((symbol) => PublicInterface.isHeaderVisible(symbol));
-  }
-
-  /**
-   * Whether this symbol contributes a declaration to the generated header on
-   * its own account, before the types it makes reachable are added.
-   */
-  private static isHeaderVisible(symbol: TSymbol): boolean {
-    // #1300: `visibility` is the declared fact, on every kind. Four kinds used
-    // to carry none, so their collectors hardcoded an exported flag and every
-    // `private` struct, enum and bitmap reached the public header.
-    if (symbol.visibility !== "public") {
-      return false;
-    }
-
-    // Kinds no header path emits a declaration for. Counting one produces a
-    // header holding only include guards — and, once the `.c` includes whatever
-    // header exists, a self-include of that empty file.
-    //
-    // "scope" because a scope is a container, not a declaration: its members
-    // are collected as symbols in their own right.
-    //
-    // A register IS part of the interface (#1453): its accessor `#define`s are
-    // rendered into the header, which is the only file a `#define` can be
-    // exported from. Before #1453 this line excluded registers because no
-    // header path emitted one, so a board file declaring the hardware wrote an
-    // empty header and every consumer's `HW.CTRL` reached the C compiler as an
-    // undeclared name -- while E0427 reported "'HW' is not defined" for the
-    // file that had declared it one include away.
-    if (symbol.kind === "scope") {
-      return false;
-    }
-
-    return !PublicInterface.isTopLevelMain(symbol);
-  }
-
-  /**
    * Whether the header can declare this symbol. A variable whose type C
-   * cannot name cannot be. It still counts toward `existsIn`: a file that
-   * includes this one reaches the files this one includes through its header,
-   * so the header is written even when it declares nothing. What the header
+   * cannot name cannot be. It is still one of the file's exports, so the file
+   * writes a header: a file that includes this one reaches the files this one
+   * includes through its header, so the header is written even when it
+   * declares nothing. What the header
    * includes is not asked of the variable's type, which no declaration names
    * and which an includer cannot name either (E0426).
    */
@@ -134,25 +117,8 @@ class PublicInterface {
   }
 
   /**
-   * ADR-030: `main` has external linkage but is called by the C runtime, never
-   * by another translation unit, so a prototype serves no consumer. MISRA
-   * C:2012 Rule 8.4 exempts it for that reason while requiring a visible
-   * declaration for every other external-linkage definition.
-   *
-   * Scoped members are not exempt: a `main` inside `scope Sample` transpiles to
-   * `Sample__main`, which is an ordinary cross-file callee.
-   */
-  private static isTopLevelMain(symbol: TSymbol): boolean {
-    return (
-      symbol.kind === "function" &&
-      symbol.name === "main" &&
-      ScopeUtils.isGlobalScopePath(symbol.scopePath)
-    );
-  }
-
-  /**
-   * #1300: the private types a header-visible declaration forces into the
-   * header, transitively.
+   * #1300: the private types an exported declaration forces into the header,
+   * transitively.
    *
    * Not a privacy exception. C requires a COMPLETE type wherever a value of it
    * is declared, returned or passed, so a private type named by a public
@@ -171,7 +137,10 @@ class PublicInterface {
    * incomplete `typedef struct Internal__Secret Internal__Secret;`, which any
    * caller that touches the value fails to compile -- cnx green, cc red.
    */
-  private static typeClosure(symbols: readonly TSymbol[]): Set<string> {
+  private static typeClosure(
+    symbols: readonly TSymbol[],
+    exported: readonly TSymbol[],
+  ): Set<string> {
     // What a name can resolve to. Only type-forming kinds can be pulled in --
     // a header defines types, and a private function or variable is `static`
     // in the `.c` by design (ADR-016).
@@ -195,9 +164,7 @@ class PublicInterface {
     }
 
     const reached = new Set<string>();
-    const queue = symbols.filter((symbol) =>
-      PublicInterface.isHeaderVisible(symbol),
-    );
+    const queue = [...exported];
 
     while (queue.length > 0) {
       const current = queue.pop()!;

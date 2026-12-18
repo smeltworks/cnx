@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import SymbolTable from "../../../PARSE/3-Declare/SymbolTable";
+import FileExports from "../../../PARSE/4-Resolve/FileExports";
 import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import PublicInterface from "../PublicInterface";
 import TestSourceSpan from "../../../types/__testUtils__/testSourceSpan";
@@ -92,13 +92,12 @@ const bitmap = (
   ),
 });
 
-const interfaceOf = (symbols: TSymbol[]): string[] => {
-  const table = new SymbolTable();
-  table.addTSymbols(symbols);
-  return PublicInterface.forFile(table, FILE).map(
-    (symbol) => symbol.fullyQualifiedCName,
-  );
-};
+/** The plan 2.2 makes from a file's symbols and what 1.4 found they export */
+const planOf = (symbols: TSymbol[]) =>
+  PublicInterface.planFor(symbols, FileExports.of(symbols, []));
+
+const interfaceOf = (symbols: TSymbol[]): string[] =>
+  planOf(symbols).declares.map((symbol) => symbol.fullyQualifiedCName);
 
 describe("PublicInterface -- registers (#1453)", () => {
   it("counts a file-scope register toward the public interface", () => {
@@ -135,6 +134,25 @@ describe("PublicInterface -- registers (#1453)", () => {
       ]),
     ).toEqual([]);
   });
+
+  // #1300: the .c leaves out what the header defines, by C name
+  it("names what the header declares by C name", () => {
+    const pins = bitmap("Pins", "Chip", "private");
+    const plan = planOf([
+      pins,
+      register("R", "Chip", "public", pins.fullyQualifiedCName),
+      register("Hidden", "Chip", "private"),
+    ]);
+    expect(plan.declaredCNames).toEqual(new Set(["Chip__R", "Chip__Pins"]));
+  });
+
+  // #1161, #1164: no header, so the .c includes none
+  it("writes no header for a file whose symbols are all private", () => {
+    const plan = planOf([register("Hidden", "Chip", "private")]);
+    expect(plan.exists).toBe(false);
+    expect(plan.declares).toEqual([]);
+    expect(plan.declaredCNames).toEqual(new Set());
+  });
 });
 
 /**
@@ -145,17 +163,12 @@ describe("PublicInterface -- registers (#1453)", () => {
 describe("PublicInterface -- a variable C cannot name", () => {
   const external = (name: string): TType => ({ kind: "external", name });
 
-  const declared = (types: Record<string, TType>): string[] => {
-    const table = new SymbolTable();
-    table.addTSymbols(
+  const declared = (types: Record<string, TType>): string[] =>
+    planOf(
       Object.entries(types).map(([name, type]) =>
         HeaderTestSymbols.variable(name, type),
       ),
-    );
-    return PublicInterface.forFile(table, "test.cnx").map(
-      (symbol) => symbol.name,
-    );
-  };
+    ).declares.map((symbol) => symbol.name);
 
   // One name per arm, so a dropped arm leaves its name in the interface
   it.each(["std::vector<int>", "Vec<", "Vec>", "Lib::Data", "lib.Data"])(
@@ -184,10 +197,32 @@ describe("PublicInterface -- a variable C cannot name", () => {
   // A file that includes this one reaches the files this one includes
   // through its header, so the header is written though it declares nothing
   it("still makes the file write a header", () => {
-    expect(
-      PublicInterface.existsIn([
-        HeaderTestSymbols.variable("sizedBuffer", external("Buffer<256, 16>")),
-      ]),
-    ).toBe(true);
+    const plan = planOf([
+      HeaderTestSymbols.variable("sizedBuffer", external("Buffer<256, 16>")),
+    ]);
+    expect(plan.exists).toBe(true);
+    expect(plan.declares).toEqual([]);
+  });
+});
+
+describe("PublicInterface: whether a file writes a header (ADR-030)", () => {
+  const INCLUDES_BASE = [{ path: "/project/base.cnx" }];
+  const main = HeaderTestSymbols.function("main", {
+    kind: "primitive",
+    primitive: "u32",
+  });
+
+  it("writes a header for a relay, which declares nothing and gives what it includes", () => {
+    const plan = PublicInterface.planFor([], FileExports.of([], INCLUDES_BASE));
+    expect([plan.exists, plan.declares]).toEqual([true, []]);
+  });
+
+  it("writes no header for a file that gives nothing, though it includes a cnx file", () => {
+    // Its top-level main makes it a program, which is not a relay (ADR-010)
+    const plan = PublicInterface.planFor(
+      [main],
+      FileExports.of([main], INCLUDES_BASE),
+    );
+    expect([plan.exists, plan.declares]).toEqual([false, []]);
   });
 });

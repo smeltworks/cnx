@@ -150,7 +150,6 @@ describe("Preprocessor", () => {
       expect(result.success).toBe(false);
       expect(result.error).toContain("No C/C++ toolchain available");
       expect(result.content).toBe("");
-      expect(result.sourceMappings).toEqual([]);
       expect(result.originalFile).toBe("/path/to/file.h");
     });
 
@@ -263,7 +262,7 @@ describe("Preprocessor", () => {
       expect(result.toolchain).toBe("gcc");
     });
 
-    it("parses line directives for source mappings", async () => {
+    it("keeps the line markers when asked for none to be stripped", async () => {
       const preprocessedContent = `# 1 "test.h"
 # 1 "<built-in>"
 # 1 "<command-line>"
@@ -285,13 +284,7 @@ int y = 10;
       const result = await preprocessor.preprocess("/path/to/test.h");
 
       expect(result.success).toBe(true);
-      expect(result.sourceMappings.length).toBeGreaterThan(0);
-
-      // Find mapping for test.h
-      const testMapping = result.sourceMappings.find(
-        (m) => m.originalFile === "test.h" && m.originalLine === 1,
-      );
-      expect(testMapping).toBeDefined();
+      expect(result.content).toBe(preprocessedContent);
     });
 
     it("strips line directives when keepLineDirectives is false", async () => {
@@ -318,7 +311,6 @@ int y = 10;
       expect(result.content).not.toContain("# 10");
       expect(result.content).toContain("int x = 5;");
       expect(result.content).toContain("int y = 10;");
-      expect(result.sourceMappings).toEqual([]);
     });
 
     it("uses -P flag when keepLineDirectives is false", async () => {
@@ -440,110 +432,6 @@ int y = 10;
 
       expect(result.success).toBe(false);
       expect(mockExec).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("line directive parsing", () => {
-    it("parses standard # linenum format", async () => {
-      const content = `# 1 "test.h"
-int x;
-# 5 "other.h"
-int y;
-`;
-      mockExec.mockReturnValue({
-        stdout: content,
-        stderr: "",
-      });
-
-      const preprocessor = new Preprocessor(
-        NodeFileSystem.instance,
-        mockToolchain,
-        settingsFor(NodeFileSystem.instance),
-      );
-      const result = await preprocessor.preprocess("/test.h");
-
-      expect(result.sourceMappings).toContainEqual({
-        preprocessedLine: 2,
-        originalFile: "test.h",
-        originalLine: 1,
-      });
-    });
-
-    it("parses #line linenum format", async () => {
-      const content = `#line 10 "test.h"
-int x;
-`;
-      mockExec.mockReturnValue({
-        stdout: content,
-        stderr: "",
-      });
-
-      const preprocessor = new Preprocessor(
-        NodeFileSystem.instance,
-        mockToolchain,
-        settingsFor(NodeFileSystem.instance),
-      );
-      const result = await preprocessor.preprocess("/test.h");
-
-      expect(result.sourceMappings).toContainEqual({
-        preprocessedLine: 2,
-        originalFile: "test.h",
-        originalLine: 10,
-      });
-    });
-
-    it("handles flags after filename", async () => {
-      const content = `# 1 "test.h" 1 2
-int x;
-`;
-      mockExec.mockReturnValue({
-        stdout: content,
-        stderr: "",
-      });
-
-      const preprocessor = new Preprocessor(
-        NodeFileSystem.instance,
-        mockToolchain,
-        settingsFor(NodeFileSystem.instance),
-      );
-      const result = await preprocessor.preprocess("/test.h");
-
-      expect(result.sourceMappings).toContainEqual({
-        preprocessedLine: 2,
-        originalFile: "test.h",
-        originalLine: 1,
-      });
-    });
-
-    it("tracks line numbers across multiple directives", async () => {
-      const content = `# 1 "test.h"
-line1
-line2
-# 10 "other.h"
-line10
-`;
-      mockExec.mockReturnValue({
-        stdout: content,
-        stderr: "",
-      });
-
-      const preprocessor = new Preprocessor(
-        NodeFileSystem.instance,
-        mockToolchain,
-        settingsFor(NodeFileSystem.instance),
-      );
-      const result = await preprocessor.preprocess("/test.h");
-
-      // Line numbers increment after each content line
-      const line1Mapping = result.sourceMappings.find(
-        (m) => m.preprocessedLine === 2,
-      );
-      const line2Mapping = result.sourceMappings.find(
-        (m) => m.preprocessedLine === 3,
-      );
-
-      expect(line1Mapping?.originalLine).toBe(1);
-      expect(line2Mapping?.originalLine).toBe(2);
     });
   });
 });
