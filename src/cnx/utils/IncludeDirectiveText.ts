@@ -40,15 +40,6 @@ class IncludeDirectiveText {
     return `#include ${spec}`;
   }
 
-  /**
-   * The spec a translation unit includes `text` by: `"x.h"` or `<x.h>`, or
-   * null when `text` names nothing.
-   */
-  static spec(text: string): string | null {
-    const include = IncludeDirectiveText.split(text);
-    return include === null ? null : IncludeDirectiveText.specOf(include);
-  }
-
   /** `"path"` or `<path>`: the one place a form is spelled */
   static specOf(include: { path: string; isLocal: boolean }): string {
     return include.isLocal ? `"${include.path}"` : `<${include.path}>`;
