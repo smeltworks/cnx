@@ -50,6 +50,11 @@ static inline void point_away(PointRef* out) {
     *out = away_ref();
 }
 
+/* The same out-parameter, spelled without the typedef */
+static inline void point_far(Point** out) {
+    *out = away_ref();
+}
+
 static inline DeviceRef open_device(void) {
     return (DeviceRef)0;
 }

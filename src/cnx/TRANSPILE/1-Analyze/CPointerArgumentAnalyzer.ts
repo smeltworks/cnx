@@ -39,6 +39,7 @@ import BindingSite from "../../utils/BindingSite";
 import MutArgument from "./helpers/MutArgument";
 import ArgumentQualifier from "./helpers/ArgumentQualifier";
 import CPointerParameter from "../../utils/CPointerParameter";
+import CHandleArgument from "./helpers/CHandleArgument";
 import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import StringValueForm from "../../utils/StringValueForm";
 import CStringArgument from "../../utils/CStringArgument";
@@ -120,6 +121,14 @@ class CPointerArgumentCheck {
         pointee !== null &&
         pointee !== "void" &&
         this.rejectsType(arg, callee.name, index, pointee)
+      ) {
+        return;
+      }
+      if (
+        parameter !== undefined &&
+        pointee === null &&
+        parameter.isFunctionPointer !== true &&
+        this.rejectsNoPointer(arg, parameter.type, index, callee.name)
       ) {
         return;
       }
@@ -654,6 +663,54 @@ class CPointerArgumentCheck {
       span: arg.span,
       message: `'${arg.written}' is ${argType}, and parameter ${index + 1} of '${name}' points to ${pointee}`,
       helpText: `A C pointer parameter takes an object of the type it points to; pass a ${pointee}, or an array of them.`,
+      severity: "error",
+    });
+    return true;
+  }
+
+  /**
+   * E0895 (review of #2745): a struct or a number, which is no pointer, for
+   * a parameter two or more pointers deep. Its address is one pointer deep,
+   * so neither it nor its address is what the callee takes: a `Point` for a
+   * `PointRef*` or a `Point**`. Any value C holds as a pointer -- a C string
+   * (`const char*`), an array, a handle, a typedef of a pointer, a function,
+   * a variable a C function returning `T*` initializes -- is left to
+   * `CArgumentAddress`, which passes it or its address.
+   */
+  private rejectsNoPointer(
+    arg: TExpression,
+    paramType: string,
+    index: number,
+    name: string,
+  ): boolean {
+    const symbols = this.context.symbolTable;
+    if (CPointerParameter.depthOf(paramType, symbols) < 2) return false;
+    const typed = OperandTyper.typeOf(arg, this.context);
+    const typeName = typed?.typeName ?? null;
+    const cType = CHandleArgument.cTypeOf(arg, this.context);
+    if (
+      typed === null ||
+      typeName === null ||
+      cType === null ||
+      typed.form.kind === "literal" ||
+      typed.dimensions.length > 0 ||
+      CPointerParameter.depthOf(cType, symbols) > 0 ||
+      NumberPointerConversion.handleOf(typed, this.context) !== null ||
+      NumberPointerConversion.declaredPointer(typed, this.context) !== null ||
+      !(
+        this.isStruct(typeName) ||
+        NumberPointerConversion.numberName(arg, typed, this.context) !== null
+      )
+    ) {
+      return false;
+    }
+    // As the header spells it: `PointRef*` points to `PointRef`
+    const pointsTo = paramType.trim().slice(0, -1).trim();
+    this.found.push({
+      code: "E0895",
+      span: arg.span,
+      message: `'${arg.written}' is ${cType}, and parameter ${index + 1} of '${name}' points to ${pointsTo}`,
+      helpText: `A C pointer parameter takes an object of the type it points to; pass a ${pointsTo}.`,
       severity: "error",
     });
     return true;

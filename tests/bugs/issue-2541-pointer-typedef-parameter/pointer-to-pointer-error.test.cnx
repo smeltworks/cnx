@@ -1,0 +1,20 @@
+// test-error
+// A value that is no pointer, passed to a parameter two or more pointers
+// deep, is E0895: its address is one pointer deep, and the callee takes two.
+// So a Point for `point_away`'s `PointRef*` and for `point_far`'s spelled
+// `Point**`, and a u8 for the first. The controls stay silent of E0895: a
+// `PointRef`, already one pointer, goes to each by its address. The
+// typedefs are one include away, in `lib/types.h`.
+#include "lib/bytes.h"
+
+i32 main() {
+    mut Point corner <- { x: 2, y: 3 };
+    mut u8 count <- 2;
+    mut PointRef held <- home_ref();
+    point_away(corner);
+    point_far(corner);
+    point_away(count);
+    point_away(held);
+    point_far(held);
+    return 0;
+}

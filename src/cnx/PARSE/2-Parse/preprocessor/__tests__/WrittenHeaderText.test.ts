@@ -172,7 +172,8 @@ describe("WrittenHeaderText", () => {
         new Map([['#include "once.h"', "/p/once.h"]]),
       );
 
-      const defines = text
+      expect(text).not.toBeNull();
+      const defines = (text ?? "")
         .split("\n")
         .filter((line) => line.startsWith("#define"));
       expect(
