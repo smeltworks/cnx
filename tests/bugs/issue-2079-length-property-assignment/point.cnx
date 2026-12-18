@@ -1,0 +1,9 @@
+// Helper (not a test): declares a struct one include hop from a consumer, so
+// a type-headed length write measures `imported direct` (#1203's pattern).
+// It declares a value of its own so the helper's header is written (#1234).
+
+struct Point {
+    u32 x;
+}
+
+u32 POINT_MARKER <- 1;

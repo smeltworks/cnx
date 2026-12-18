@@ -1,4 +1,5 @@
 import type IChainStep from "./IChainStep";
+import type TPostfixOpSyntax from "./syntax/TPostfixOpSyntax";
 import type TValueBinding from "./TValueBinding";
 
 /**
@@ -8,6 +9,13 @@ import type TValueBinding from "./TValueBinding";
 interface IChainTyping {
   readonly root: TValueBinding | null;
   readonly steps: ReadonlyArray<IChainStep>;
+  /**
+   * The operations the steps resolved, one per step in order (#2079 review:
+   * a rule that asks WHICH step a chain passes a property through needs the
+   * op -- its span and name -- at the same index; a caller re-deriving the
+   * pairing from `chain.ops` would be off by one on a `this.` root)
+   */
+  readonly ops: ReadonlyArray<TPostfixOpSyntax>;
   /** ADR-058: the chain ends on a bitmap field or a header bit-field, which has no address */
   readonly endsOnBitField: boolean;
 }

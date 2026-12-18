@@ -35,6 +35,7 @@ import type TExpression from "../../types/syntax/TExpression";
 import StatementNodes from "../../utils/StatementNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import BitmapFieldStep from "../../utils/BitmapFieldStep";
+import PropertyWrite from "../../utils/PropertyWrite";
 import ICompoundAssignmentError from "./types/ICompoundAssignmentError";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import ValuePositions from "./helpers/ValuePositions";
@@ -103,6 +104,13 @@ class CompoundAssignmentCheck {
     written: IOperandType | null,
     context: IAnalysisContext,
   ): TRejection | null {
+    // #2079 review (round 2): a chain this pass's written-chain rule reports
+    // on -- through a current length (E0977) or a removed or deprecated name
+    // (E0886) -- is that rule's whole position: "write the read and the
+    // write out separately" cannot make a read-only fact writable, and
+    // reporting here first would also mask E0886's replacement advice. One
+    // decision, one owner: this check defers on PropertyWrite.reportedOnWrite.
+    if (PropertyWrite.reportedOnWrite(target, context)) return null;
     // A range or a slice is never one storage location, whatever it
     // indexes, so this needs no resolved shape.
     const typing = OperandTyper.chainOf(target, context);
@@ -154,8 +162,13 @@ class CompoundAssignmentAnalyzer {
   constructor(private readonly context: IAnalysisContext) {}
 
   /**
-   * Whether E0857 rejects this target's shape, so Rule 10.1 does not report
-   * the same compound assignment again (#1191)
+   * Whether a more useful rejection of this target's compound assignment
+   * exists elsewhere in this pass, so the operand analyzer (Rule 10.1, an
+   * earlier stage) does not report the same site: E0857 for its shape (#1191)
+   * and -- #2079 review round 2 -- the written-chain rule's E0977/E0886. An
+   * operand complaint (`x.memory_bit_length[0] +<- true` gave E0807 on
+   * `true`) cannot make a read-only fact writable, so it must not be the
+   * file's only diagnostic.
    */
   static rejectsTarget(
     target: TExpression,
@@ -163,7 +176,8 @@ class CompoundAssignmentAnalyzer {
     context: IAnalysisContext,
   ): boolean {
     return (
-      CompoundAssignmentCheck.rejectionFor(target, written, context) !== null
+      CompoundAssignmentCheck.rejectionFor(target, written, context) !== null ||
+      PropertyWrite.reportedOnWrite(target, context)
     );
   }
 

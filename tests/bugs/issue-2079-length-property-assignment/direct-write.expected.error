@@ -1,0 +1,8 @@
+12:9 error[E0977]: Cannot assign to '.type_byte_length': a length property is read-only
+       help: A length property is a compile-time fact of a type, not storage (ADR-058). Assign to a field or a binding; ask the length of what it is.
+16:9 error[E0977]: Cannot assign to '.type_bit_length': a length property is read-only
+       help: A length property is a compile-time fact of a type, not storage (ADR-058). Assign to a field or a binding; ask the length of what it is.
+17:33 error[E0977]: Cannot assign to '.type_bit_length': a length property is read-only
+       help: A length property is a compile-time fact of a type, not storage (ADR-058). Assign to a field or a binding; ask the length of what it is.
+25:13 error[E0977]: Cannot assign to '.type_byte_length': a length property is read-only
+       help: A length property is a compile-time fact of a type, not storage (ADR-058). Assign to a field or a binding; ask the length of what it is.

@@ -14,6 +14,7 @@ import type TTypeSyntax from "../types/syntax/TTypeSyntax";
 import type IFunctionSymbol from "../types/symbols/IFunctionSymbol";
 import type TSymbol from "../types/symbols/TSymbol";
 import type TAnySymbol from "../types/symbols/TAnySymbol";
+import type IChainStep from "../types/IChainStep";
 import OperandTyper from "./OperandTyper";
 
 class BindingSite {
@@ -157,6 +158,26 @@ class BindingSite {
       ? (BindingSite.ofCName(owner, context) ??
           BindingSite.ofChain(chain, context))
       : BindingSite.ofChain(chain, context);
+  }
+
+  /**
+   * #2079: the declaration a PROPERTY chain is about. Its subject's, as
+   * `ofSubject` answers -- or, when the typer resolved a step whose prefix
+   * NAMES a TYPE (`Point.type_byte_length`), that type's own declaration,
+   * one or two includes away. One rule for both of the analyzer's paths
+   * (#2079 review: it was decided inline for writes and not at all for reads)
+   */
+  static ofLengthSubject(
+    chain: TExpression,
+    step: IChainStep,
+    context: ITypingContext,
+  ): ISourceSite | undefined {
+    return (
+      BindingSite.ofSubject(chain, context) ??
+      (step.beforeNamesType
+        ? BindingSite.ofCName(step.before?.typeName ?? "", context)
+        : undefined)
+    );
   }
 
   /**
