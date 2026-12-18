@@ -3,6 +3,7 @@ import type IProgram from "../../types/IProgram";
 import type TSymbol from "../../types/symbols/TSymbol";
 import HeaderTypeNames from "./HeaderTypeNames";
 import KnownTypeNames from "../../utils/KnownTypeNames";
+import type THeaderNamedType from "../../types/THeaderNamedType";
 
 /**
  * Whether a generated header carries its source's own C/C++ includes -- a 2.2
@@ -39,19 +40,37 @@ class HeaderUserIncludes {
     if (symbols.some(HeaderUserIncludes.namesMacroDimension)) {
       return true;
     }
-    for (const typeName of HeaderTypeNames.collect(symbols)) {
+    const asked = HeaderUserIncludes.askedAbout(symbols);
+    for (const typeName of asked.names) {
       if (
-        !KnownTypeNames.isKnown(typeName) &&
         HeaderUserIncludes.needsDefiningHeader(typeName, symbolTable, program)
       ) {
         return true;
       }
     }
-    return HeaderTypeNames.headerNamed(symbols).some(
-      (type) =>
-        !KnownTypeNames.isKnown(type.name) &&
-        HeaderUserIncludes.declaredByNothingRead(type.name, symbolTable),
+    return asked.headerNamed.some((type) =>
+      HeaderUserIncludes.declaredByNothingRead(type.name, symbolTable),
     );
+  }
+
+  /**
+   * The names both questions are asked about: every one the header names but
+   * a type the language knows by name, which neither is asked about. One
+   * home, so a third question over these names cannot forget the rule (review
+   * of #2745).
+   */
+  private static askedAbout(symbols: readonly TSymbol[]): {
+    readonly names: readonly string[];
+    readonly headerNamed: readonly THeaderNamedType[];
+  } {
+    return {
+      names: [...HeaderTypeNames.collect(symbols)].filter(
+        (name) => !KnownTypeNames.isKnown(name),
+      ),
+      headerNamed: HeaderTypeNames.headerNamed(symbols).filter(
+        (type) => !KnownTypeNames.isKnown(type.name),
+      ),
+    };
   }
 
   /**

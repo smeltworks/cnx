@@ -31,17 +31,18 @@ interface IOwnMacros {
  */
 class OwnMacroUse {
   /**
-   * Whether `raw` needs expanding to be read: it calls a macro it defines,
-   * or writes a parameter's type with an object-like one. `unexpanded` is
-   * the text 1.2 parses otherwise, and `language` the grammar it is parsed by.
+   * Whether a header needs expanding to be read: it calls a macro it
+   * defines, or writes a parameter's type with an object-like one. Both are
+   * judged on `unexpanded`, the text a compile meets, whose skipped branches
+   * are gone, and which 1.2 parses otherwise; `language` is the grammar it is
+   * parsed by.
    */
   static needsExpansion(
-    raw: string,
     unexpanded: string,
     language: EHeaderLanguage,
   ): boolean {
     return (
-      OwnMacroUse._callsOne(OwnMacroUse._read(raw)) ||
+      OwnMacroUse._callsOne(OwnMacroUse._read(unexpanded)) ||
       OwnMacroUse._writesParameterWithOne(unexpanded, language)
     );
   }

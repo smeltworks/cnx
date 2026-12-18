@@ -226,6 +226,7 @@ class HeaderSources {
             unitOptions,
           ),
           unit.generatedHeaders,
+          real,
         )
       : null;
     const slices = HeaderFileKeys.resolvedKeys(
@@ -447,15 +448,15 @@ class HeaderSources {
   private static _foreign(
     recovery: TRecovery,
     generated: readonly string[],
+    real: ReadonlyMap<string, string>,
   ): TRecovery {
     if (recovery === null || generated.length === 0) return recovery;
-    const own = new Set(generated);
     return {
       ...recovery,
-      perFileContent: new Map(
-        [...recovery.perFileContent].filter(
-          ([path]) => !own.has(resolve(path)),
-        ),
+      perFileContent: HeaderFileKeys.without(
+        recovery.perFileContent,
+        generated,
+        real,
       ),
     };
   }
@@ -813,7 +814,7 @@ class HeaderSources {
       text:
         text.unexpanded === null ||
         HeaderSources._needsConditionalPreprocessing(text.raw) ||
-        OwnMacroUse.needsExpansion(text.raw, text.unexpanded, language)
+        OwnMacroUse.needsExpansion(text.unexpanded, language)
           ? text.preprocessed
           : text.unexpanded,
       language,

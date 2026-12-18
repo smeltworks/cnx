@@ -11,7 +11,7 @@ function needsExpansion(
   text: string,
   language: EHeaderLanguage = EHeaderLanguage.C,
 ): boolean {
-  return OwnMacroUse.needsExpansion(text, text, language);
+  return OwnMacroUse.needsExpansion(text, language);
 }
 
 describe("OwnMacroUse", () => {
@@ -98,15 +98,11 @@ describe("OwnMacroUse", () => {
       expect(parse).not.toHaveBeenCalled();
     });
 
-    it("reads the parameters a compile meets, not a skipped branch's", () => {
-      const define = `#define HAND_ARGS const Point *p\n`;
-      expect(
-        OwnMacroUse.needsExpansion(
-          `${define}#ifdef OLD_API\nint hand_value(HAND_ARGS);\n#endif\n`,
-          define,
-          EHeaderLanguage.C,
-        ),
-      ).toBe(false);
+    // Review of #2745: both questions are asked of the text a compile meets,
+    // the only text the caller hands over, so a skipped branch's parameter
+    // (`#ifdef OLD_API` / `int hand_value(HAND_ARGS);`) is not in it
+    it("leaves an object-like macro the text a compile meets does not use", () => {
+      expect(needsExpansion(`#define HAND_ARGS const Point *p\n`)).toBe(false);
     });
 
     it("leaves a typedef a macro builds, which ADR-044's E0955 names", () => {
