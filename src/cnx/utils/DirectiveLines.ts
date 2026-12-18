@@ -9,6 +9,9 @@ const BYTE_ORDER_MARK = "\uFEFF";
  */
 const INCLUDED_NAME = /^\s*(?:"([^"]+)"|<([^>]+)>)/;
 
+/** The macro `#define` names, and a `(` against it when it is function-like */
+const DEFINED_NAME = /^\s*([A-Za-z_]\w*)(\()?/;
+
 /**
  * #2745, #1829: a C or C++ file's preprocessing directives, read by C's
  * translation phases 2 and 3 (C11 5.1.1.2): a backslash-newline joins two
@@ -43,6 +46,20 @@ class DirectiveLines {
           ]
         : [];
     });
+  }
+
+  /**
+   * The macro a `#define` names, and whether it is function-like: a `(`
+   * against its name. Null for any other directive.
+   */
+  static defined(
+    directive: IDirectiveLine,
+  ): { name: string; isFunctionLike: boolean } | null {
+    if (directive.name !== "define") return null;
+    const defined = DEFINED_NAME.exec(directive.rest);
+    return defined === null
+      ? null
+      : { name: defined[1], isFunctionLike: defined[2] !== undefined };
   }
 
   /** Every directive of `text`, in order */

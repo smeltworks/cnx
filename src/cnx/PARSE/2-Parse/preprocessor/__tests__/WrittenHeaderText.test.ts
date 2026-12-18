@@ -159,6 +159,34 @@ describe("WrittenHeaderText", () => {
       expect(text).toBe(`${block(1)}\n${block(2)}\n`);
     });
 
+    // Review of #2745: the guard `unit` writes is the line `isOnceGuard`
+    // recognizes, so 1.2 strips exactly the line it added
+    it("recognizes the guard's #define it writes, and no other #define", () => {
+      const text = run({
+        "/p/once.h": {
+          text: '#pragma once\n#include "lib.h"\n#define LIMIT 4\n',
+          targets: { '"lib.h"': LIB },
+        },
+      }).unit(
+        '#include "once.h"\n',
+        new Map([['#include "once.h"', "/p/once.h"]]),
+      );
+
+      const defines = text
+        .split("\n")
+        .filter((line) => line.startsWith("#define"));
+      expect(
+        defines.map((line) => [line, WrittenHeaderText.isOnceGuard(line)]),
+      ).toEqual([
+        ["#define __CNX_ONCE_0", true],
+        ["#define LIMIT 4", false],
+      ]);
+      // NEGATIVE CONTROL: a guard name given a value is the header's own macro
+      expect(WrittenHeaderText.isOnceGuard("#define __CNX_ONCE_0 1")).toBe(
+        false,
+      );
+    });
+
     it("numbers each header's guard by its place in the run", () => {
       const once = {
         text: '#pragma once\n#include "lib.h"\n',

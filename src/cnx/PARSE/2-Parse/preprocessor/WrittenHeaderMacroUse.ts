@@ -96,10 +96,7 @@ class WrittenHeaderMacroUse {
     const definers = new Map<string, string>();
     for (const header of headers) {
       for (const directive of DirectiveLines.of(written.get(header) ?? "")) {
-        const macro =
-          directive.name === "define"
-            ? new RegExp(IDENTIFIER.source).exec(directive.rest)?.[0]
-            : undefined;
+        const macro = DirectiveLines.defined(directive)?.name;
         if (macro !== undefined) definers.set(macro, header);
       }
     }

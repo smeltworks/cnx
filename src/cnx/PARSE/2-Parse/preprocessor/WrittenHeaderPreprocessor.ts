@@ -184,7 +184,7 @@ class WrittenHeaderPreprocessor implements IHeaderPreprocessor {
     }
     result.content = result.content
       .split("\n")
-      .map((line) => (WrittenHeaderText.ONCE_GUARD.test(line) ? "" : line))
+      .map((line) => (WrittenHeaderText.isOnceGuard(line) ? "" : line))
       .join("\n");
     return result;
   }

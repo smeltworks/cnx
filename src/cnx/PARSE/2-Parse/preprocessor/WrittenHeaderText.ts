@@ -26,6 +26,9 @@ interface IIncluder {
   readonly onceGuard: string;
 }
 
+/** ADR-063 forbids `__` in a cnx name, so no cnx name is a guard's */
+const ONCE_GUARD_PREFIX = "__CNX_ONCE_";
+
 /**
  * #2745: the text a compiler reads in place of each header that includes one
  * the run writes. Such a header holds whatever an earlier run left at its
@@ -72,8 +75,7 @@ class WrittenHeaderText {
       includers.set(WrittenHeaderText.fileOf(path), {
         text,
         directives,
-        // ADR-063 forbids `__` in a cnx name, so no cnx name is one
-        onceGuard: `__CNX_ONCE_${includers.size}`,
+        onceGuard: `${ONCE_GUARD_PREFIX}${includers.size}`,
       });
     }
     return new WrittenHeaderText(
@@ -142,8 +144,22 @@ class WrittenHeaderText {
   /** The name of the region `macroRegion` writes */
   static readonly MACRO_REGION = MACRO_REGION;
 
-  /** The macro each guard `unit` writes is named with */
-  static readonly ONCE_GUARD = /^\s*#\s*define\s+__CNX_ONCE_\d+\s*$/;
+  /**
+   * Whether `line` is a guard's `#define`, which `unit` writes: read from
+   * the prefix it names the guard with, so the two cannot drift apart
+   * (review of #2745)
+   */
+  static isOnceGuard(line: string): boolean {
+    const [directive] = DirectiveLines.of(line);
+    if (directive === undefined) return false;
+    const name = DirectiveLines.defined(directive)?.name;
+    return (
+      name !== undefined &&
+      directive.rest.trim() === name &&
+      name.startsWith(ONCE_GUARD_PREFIX) &&
+      /^\d+$/.test(name.slice(ONCE_GUARD_PREFIX.length))
+    );
+  }
 
   /**
    * Each edit `text` needs, by position, or null when it needs none.

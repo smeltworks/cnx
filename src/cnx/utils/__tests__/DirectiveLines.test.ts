@@ -120,4 +120,28 @@ describe("DirectiveLines", () => {
       expect(DirectiveLines.includes(lines)).toEqual([]);
     });
   });
+
+  // Review of #2745: what a `#define` names is read once, for every reader
+  describe("defined", () => {
+    it.each([
+      ["#define LIMIT 4", { name: "LIMIT", isFunctionLike: false }],
+      [
+        "#define AREA(w, h) ((w) * (h))",
+        { name: "AREA", isFunctionLike: true },
+      ],
+      ["#  define  SPACED (4)", { name: "SPACED", isFunctionLike: false }],
+      ["#define EMPTY", { name: "EMPTY", isFunctionLike: false }],
+    ])("reads %s", (line, expected) => {
+      expect(DirectiveLines.defined(DirectiveLines.of(line)[0])).toEqual(
+        expected,
+      );
+    });
+
+    // NEGATIVE CONTROL: no other directive defines anything
+    it("reads nothing from a directive that is not a #define", () => {
+      expect(
+        DirectiveLines.defined(DirectiveLines.of("#undef LIMIT")[0]),
+      ).toBeNull();
+    });
+  });
 });

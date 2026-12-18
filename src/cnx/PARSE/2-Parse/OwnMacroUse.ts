@@ -55,12 +55,10 @@ class OwnMacroUse {
     for (const directive of DirectiveLines.of(raw)) {
       code += raw.slice(from, directive.start);
       from = directive.end;
-      if (directive.name !== "define") continue;
-      // The name, and a `(` against it when the macro is function-like
-      const defined = /^\s*([A-Za-z_]\w*)(\()?/.exec(directive.rest);
+      const defined = DirectiveLines.defined(directive);
       if (defined === null) continue;
-      names.push(defined[1]);
-      if (defined[2] === undefined) objectLike.add(defined[1]);
+      names.push(defined.name);
+      if (!defined.isFunctionLike) objectLike.add(defined.name);
     }
     return { names, objectLike, code: code + raw.slice(from) };
   }
