@@ -1,0 +1,238 @@
+# One Type-Fit Check (#1498) Implementation Plan
+
+## Where this stands
+
+Each line here is a dated fact with its evidence. #1498 is the live record.
+
+- **2026-12-19: owner rulings on #1498.** Every assignment, in every scope, asks whether
+  the value's type fits the place's type through **one pure function with 100% test
+  coverage**. The function asks two questions, in this order: _is the value's type the
+  same as the place's?_ and only if not, _is this conversion allowed?_ Keeping them apart
+  separates the two concerns and keeps the common case cheap. An unknown type is a case
+  the function decides, never a silent pass.
+- **2026-12-19: owner ruling on the split with #1754.** #1498 owns every value-type →
+  place-type pair, including integer → float (E0945) and `f64` → `f32` (E0959) for a value
+  landing in a place. #1754 keeps evaluating an expression at its destination's type
+  (`Evaluations`), and calls this check rather than copying it. Recorded on #1754:
+  https://github.com/smeltworks/cnx/issues/1754#issuecomment-7873293042
+- **2026-12-19: measured on `main` at `701842831` (v0.5.0).** The first round was posted
+  on #1498 (https://github.com/smeltworks/cnx/issues/1498#issuecomment-7873254008).
+  This plan carries the second round, which adds positions, spellings and C++ mode.
+
+## Measured
+
+`2026-12-19-one-type-fit-check-measure.py` writes one program for each case. A case is a
+value kind (31) × a place type (16) × a position (14), in C and in C++. The script
+transpiles each program with the built bundle (`--target host`). Each program cnx accepts
+is compiled with gcc or g++. In C mode, `-Werror=int-conversion`,
+`-Werror=incompatible-pointer-types`, `-Werror=int-to-pointer-cast` and
+`-Werror=pointer-to-int-cast` make gcc 13 reject what gcc 14 rejects by default.
+
+**Positions:**
+
+- initializers: local, file-scope, scope member, `for` header (with its update);
+- writes: assignment, compound assignment, field write, element write;
+- flows: return, argument, struct-literal field, array-literal element, ternary arms;
+- cast.
+
+**Value spellings:** a function as `fn`, `global.fn` and `Scope.fn`, from an included
+`.cnx` file, and from a C header.
+
+| mode | cases | cnx rejects | cnx accepts, compiler accepts | **cnx accepts at exit 0, compiler rejects** |
+| ---- | ----- | ----------- | ----------------------------- | ------------------------------------------- |
+| C    | 6293  | 3446        | 1413                          | **1434**                                    |
+| C++  | 6293  | 3446        | 1375                          | **1472**                                    |
+
+**Controls:** the same-type case of every position, in both modes, transpiles at exit 0
+and compiles (`u32` → `u32`, function → its own callback type). The only exceptions are
+the defects listed under "Codegen" below.
+
+**The grid at a local initializer, C mode.** Key:
+
+- `ok`: same type, accepted.
+- `ok*`: a different type, accepted, and the C compiles with no warning.
+- `ok~`: a different type, accepted, but `-Wconversion` warns.
+- `HOLE`: cnx exits 0 and gcc rejects the C.
+- A code: cnx's first diagnostic.
+
+Column abbreviations: `s8`/`s16` = `string<8>`/`string<16>`, `cb` = the ADR-029 callback
+type `helperFn`.
+
+| value \ place          | u8    | u32   | i8    | i32   | u64   | f32   | f64   | bool  | E     | Bm    | S     | T     | s8    | s16   | cb   | u8[4] |
+| ---------------------- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ---- | ----- |
+| u8 var                 | ok    | ok\*  | E0869 | E0869 | ok\*  | ok\*  | ok\*  | E0945 | E0428 | ok\*  | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| u32 var                | E0869 | ok    | E0869 | E0869 | ok\*  | ok\*  | ok\*  | E0945 | E0428 | ok~   | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| i8 var                 | E0869 | E0869 | ok    | ok\*  | E0869 | ok\*  | ok\*  | E0945 | E0428 | ok~   | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| i32 var                | E0869 | E0869 | E0869 | ok    | E0869 | ok\*  | ok\*  | E0945 | E0428 | ok~   | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| u64 var                | E0869 | E0869 | E0869 | E0869 | ok    | ok\*  | ok\*  | E0945 | E0428 | ok~   | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| f32 var                | E0891 | E0891 | E0891 | E0891 | E0891 | ok    | ok\*  | E0945 | E0428 | ok~   | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| f64 var                | E0891 | E0891 | E0891 | E0891 | E0891 | ok~   | ok    | E0945 | E0428 | ok~   | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| bool var               | E0945 | E0945 | E0945 | E0945 | E0945 | ok\*  | ok\*  | ok    | E0428 | ok\*  | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| enum E var             | E0945 | E0945 | E0945 | E0945 | E0945 | ok\*  | ok\*  | E0945 | ok    | ok\*  | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| enum F var             | E0945 | E0945 | E0945 | E0945 | E0945 | ok\*  | ok\*  | E0945 | E0428 | ok\*  | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| bitmap var             | ok\*  | ok\*  | ok~   | ok\*  | ok\*  | ok\*  | ok\*  | ok\*  | E0428 | ok    | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| struct S var           | E0971 | E0971 | E0971 | E0971 | E0971 | E0971 | E0971 | E0971 | E0428 | E0971 | ok    | E0971 | E0923 | E0923 | HOLE | E0866 |
+| struct T var           | E0971 | E0971 | E0971 | E0971 | E0971 | E0971 | E0971 | E0971 | E0428 | E0971 | E0971 | ok    | E0923 | E0923 | HOLE | E0866 |
+| string<8> var          | E0914 | E0914 | E0914 | E0914 | E0914 | E0914 | E0914 | E0914 | E0428 | E0914 | E0971 | E0971 | ok    | ok\*  | HOLE | E0866 |
+| string<16> var         | E0914 | E0914 | E0914 | E0914 | E0914 | E0914 | E0914 | E0914 | E0428 | E0914 | E0971 | E0971 | E0864 | ok    | HOLE | E0866 |
+| function name          | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | ok\*  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | ok   | E0866 |
+| global.function        | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | ok\*  | E0428 | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | ok   | E0866 |
+| Scope.function         | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | ok\*  | E0428 | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | ok\* | E0866 |
+| included .cnx function | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | ok\*  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | ok\* | E0866 |
+| C header function      | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | ok\*  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | ok\* | E0866 |
+| callback var           | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | ok\*  | E0428 | HOLE  | HOLE  | HOLE  | E0923 | E0923 | ok   | E0866 |
+| call result u32        | E0869 | ok    | E0869 | E0869 | ok\*  | ok\*  | ok\*  | E0945 | E0428 | ok~   | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| u8[4] var              | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | E0945 | E0428 | HOLE  | HOLE  | HOLE  | E0923 | E0923 | HOLE | ok    |
+| u32[4] var             | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | HOLE  | E0945 | E0428 | HOLE  | HOLE  | HOLE  | E0923 | E0923 | HOLE | E0866 |
+| int literal 5          | ok\*  | ok\*  | ok\*  | ok\*  | ok\*  | ok\*  | ok\*  | E0945 | E0428 | ok\*  | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| int literal 300        | E0868 | ok\*  | E0868 | ok\*  | ok\*  | ok\*  | ok\*  | E0945 | E0428 | ok~   | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| int literal -5         | E0868 | E0868 | ok\*  | ok\*  | E0868 | ok\*  | ok\*  | E0945 | E0428 | ok~   | HOLE  | HOLE  | E0923 | E0923 | HOLE | E0866 |
+| float literal 1.5      | E0891 | E0891 | E0891 | E0891 | E0891 | ok\*  | ok\*  | E0945 | E0428 | ok~   | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| bool literal           | E0945 | E0945 | E0945 | E0945 | E0945 | ok\*  | ok\*  | ok\*  | E0428 | ok\*  | E0971 | E0971 | E0923 | E0923 | HOLE | E0866 |
+| string literal         | E0914 | E0914 | E0914 | E0914 | E0914 | E0914 | E0914 | E0914 | E0914 | E0914 | E0971 | E0971 | ok\*  | ok\*  | HOLE | ok\*  |
+| enum member E.A        | E0945 | E0945 | E0945 | E0945 | E0945 | ok\*  | ok\*  | E0945 | ok\*  | ok\*  | E0971 | E0971 | E0923 | E0923 | ok\* | E0866 |
+
+**Where the verdict depends on the position:**
+
+| Position                                    | What differs                                                                                    |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Argument → bitmap parameter                 | The parameter is passed by pointer, so every value is a HOLE.                                   |
+| File-scope and scope-member initializers    | E0909 or E0863 stops 2.1 before the type question is asked.                                     |
+| Struct-literal field, array-literal element | `-5` → struct compiles by C's brace elision. It is a HOLE everywhere else.                      |
+| Cast                                        | 167 HOLEs in C. A function, a whole array or a string cast to a number or a string is accepted. |
+
+**Mode:** C++ differs from C in 15 cells that are holes only in C and 53 that are holes
+only in C++. Most C++-only holes are casts and enum-to-callback flows.
+
+## What the ADRs decide about each finding
+
+Every finding is one of: **defect** (the ADR says X and the code does Y), **by design**,
+or **owner question** (the ADR is silent). No owner question remains. Each row was
+checked against the ADR text cited in it.
+
+### Defects
+
+| #   | Value → place                                                             | Today                                                                                        | ADR text that decides it                                                                                                                                                            | Spec                |
+| --- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| D1  | A function, by any spelling → any place that is not a callback type       | HOLE. Into `bool` it is accepted and always true (`const bool d = helperFn;`).               | ADR-029: "a function definition creates … a type"; ADR-024 §_A conversion keeps the value's essential type category_                                                                | rejected            |
+| D2  | Any value that is not a function → a callback place                       | HOLE. `E.A` compiles as a null function pointer (`const helperFn_fp d = E__A;`, `E__A = 0`). | ADR-029 §3 _Never Null_; "type identity is the function name"                                                                                                                       | rejected            |
+| D3  | A whole array → a scalar place                                            | HOLE                                                                                         | ADR-024 §_No Pointer/Address Casts_: "A number is a literal, a value of an integer, floating, Boolean, character or enum type, a bitmap, or a constant". An array is none of these. | rejected            |
+| D4  | `bool` or an enum → `f32`/`f64`                                           | accepted                                                                                     | ADR-024: "A conversion keeps the value's essential type category"                                                                                                                   | E0945               |
+| D5  | An integer → `f32`/`f64`; `f64` → `f32`                                   | accepted                                                                                     | ADR-024 §_Floating Narrowing_; the table row `u32 → f32 … E0945`                                                                                                                    | E0945, E0959        |
+| D6  | A bitmap → `i8`, `bool`, `f32`/`f64`                                      | accepted                                                                                     | ADR-034: a bitmap "is converted to `u32`, as a `u8` is", so it converts as a `u8` would                                                                                             | E0869, E0945, E0945 |
+| D7  | `bool`, a float or an enum → a whole bitmap                               | accepted                                                                                     | ADR-034: "An integer beside a whole bitmap … supplies each field's bits". Only an integer does.                                                                                     | E0945, E0891, E0945 |
+| D8  | A negated literal (`-5`) → a struct                                       | HOLE at 12 positions. Accepted and compiled at the field and element positions.              | ADR-024 §_No Struct Conversions_                                                                                                                                                    | E0971               |
+| D9  | A function, a whole array or a string, cast to a number or to `string<N>` | HOLE                                                                                         | ADR-024 §_Nesting_: "An operand the cast's type cannot take is an error inside a cast as anywhere else"                                                                             | rejected            |
+
+### By design (no change)
+
+- **An integer → a whole bitmap, at any width or sign.** It keeps its low bits (ADR-034
+  §Usage).
+- **A bitmap → a wider unsigned integer.** It converts as a `u8` would (ADR-034).
+- **A string literal → `u8[N]`.** ADR-024: "a `u8` array is not a string and takes
+  `"ABCD"` into `u8[4]`".
+- **An integer literal → a float.** ADR-024: "a floating target takes no integer but an
+  unsuffixed literal".
+- **A plain function with a matching signature → a callback slot**
+  (`controller._handler <- handleFrame;`). Nominal identity, E0880, applies between two
+  functions that are each used as a callback type (ADR-029 §2 and its diagnostics table).
+- **`clamp`/`wrap`/bounded overflow is not part of a type's identity.** It is what a
+  place does with a value stored in it. `wrap u8` → `clamp u8` and `u8` →
+  `clamp(0, 100) u8` are accepted, and the bounded store clamps (ADR-044). A constant is
+  judged against the bounds by E0868, as today.
+
+### Codegen defects found while measuring (fixed in this card's PR)
+
+- **A callback type as a return type or a cast type** emits `helperFn` instead of
+  `helperFn_fp`, even for a same-type value. gcc: `unknown type name`; g++: `does not
+name a type`.
+- **A value passed whole to a bitmap parameter** goes to a pointer parameter as an
+  integer. gcc: `makes pointer from integer`.
+
+## Architecture
+
+### The two inputs must be total before a pure check can exist
+
+1. **The value's type.** `OperandTyper` returns null for a function binding
+   (`boundValue`, `case "function": return null;`). Every rule skips null, so D1 reaches
+   gcc. The fix is that the typer types a function value as its ADR-029 callback type.
+   `FunctionReference.ofValue` then stops being a second decider of "which function is
+   this value", and its callers read the type. Neither #1760 nor #2115, the two
+   references in the typer, ruled that a function value has no type. Both kept the
+   behavior that was there before them.
+2. **The place's type.** `ValuePositions` settles a destination (`IOperandType`) for every
+   place except a callback type and a `string<N>`. Rules for those read
+   `position.typeText` instead, so there are two sources for one fact. The destination is
+   settled for them too, and the `typeText` readers move to it.
+
+### `TypeFit`, the one decision
+
+`TypeFit` is a static class in `src/cnx/utils/`. It reads only its arguments, which makes
+it pure. Facts it needs that rules look up today through the context are put on
+`IOperandType` where the typer computes them: is it a struct and which one (header
+typedef and tag unified), is it a declared pointer or handle, is it a callback type and
+of which function.
+
+```ts
+TypeFit.judge(value: TFitValue, place: IOperandType): TFitVerdict
+```
+
+- `TFitValue` is a typed value (`IOperandType`, with its form, so a literal can be judged
+  by its value), or a reason the value has no type.
+- `TFitVerdict` is `same`, `converts`, or `rejected` with the code and the facts its
+  message names.
+- **Question 1, `same`:** equal identity. That means equal kind, the settled C name, equal
+  dimensions, equal `string<N>` capacity, and, for a callback, the same function. A
+  literal has no type, so it always goes to question 2. The five existing same-type tests
+  (E0971, E0428, E0880, E0940, E0866 elements) become this one test. Any case where they
+  disagree with it is reported on #1498 before it is changed.
+- **Question 2, `converts`:** ADR-024's conversions, in one table:
+  - widening within a category;
+  - a literal that fits;
+  - string capacity growth;
+  - an integer into a whole bitmap;
+  - a bitmap into an integer, converted as an unsigned integer of the bitmap's width;
+  - a plain function into a callback slot of its signature;
+  - a contextually typed struct or list literal.
+    Every other pair is `rejected`, and the row names the code: an existing code where one
+    already owns the pair, so no manifest row changes code; one new code for D1–D3 and
+    D9, the pairs between which no conversion exists.
+- **An unknown type is decided, never skipped:**
+  - **A header value cnx cannot read** (an unreadable macro, the three shapes #1788
+    defers) is `converts` with reason `left to C`. ADR-024 decides this: "Beside any
+    other operand it is left to C, as before".
+  - **A cnx value the typer did not type** is an internal invariant failure. It is a
+    compiler defect, and it fails loudly rather than passing.
+
+**Tests:** a table-driven unit test enumerates every (value kind, place kind) pair of the
+spec table, both questions and every unknown reason. A per-file coverage threshold of
+100% on `TypeFit.ts` in the vitest config makes the coverage claim a gate rather than a
+reading.
+
+### One judge for every landing site
+
+A single 2.1 step walks the `ValuePositions` sites. It asks `TypeFit.judge` once per value
+leaf, unwrapping ternaries and parentheses once (`NumberPointerConversion.landing` is the
+candidate for that one unwrapper), and reports the verdict. It runs before the
+constness steps, so a file-scope initializer gets its type question asked (E0909 today
+halts first).
+
+The type decisions in the rules listed on #1498 move into `TypeFit` one family at a time,
+and each family's own unwrapper and return loop is deleted with it.
+
+## Landing order (one PR; each step is a commit with the suite green)
+
+| Step | What lands                                                                                                                                                                                                                                                    |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | This plan and the measurement script, plus the failing fixtures for #1498's definition of done. Each `test-error` fixture has a separate compiling control fixture, because a `test-error` fixture is never compiled (how #1498 arose).                       |
+| 1    | The two total inputs: a function value typed as its callback type, and a settled destination for callback and `string<N>` places.                                                                                                                             |
+| 2    | `TypeFit`, its exhaustive table test and the 100% coverage gate. Then the one judging step, which closes D1–D9 and #1498's boxes.                                                                                                                             |
+| 3    | Migrate the existing families one at a time: struct (E0971), enum (E0428), string (E0914/E0923), integer (E0868/E0869/E0891/E0945), pointer and handle (E0969), array (E0866), callback (E0879/E0880). Each one deletes its own unwrapper and same-type test. |
+| 4    | The two codegen defects.                                                                                                                                                                                                                                      |
+| 5    | Re-run the measurement. Expect no HOLE in either mode. Every same-type control and every by-design row stays accepted.                                                                                                                                        |
+
+**Gate before Step 2's migration:** prototype the judging step and run the whole suite.
+Unifying changes which code wins where two rules overlap today (string, struct or handle
+→ enum: E0428 vs E0914/E0971/E0969), and that touches `.expected.error` files and the
+diagnostic manifest's `code-removed` gate. The count is measured and recorded on #1498
+before any snapshot moves.
