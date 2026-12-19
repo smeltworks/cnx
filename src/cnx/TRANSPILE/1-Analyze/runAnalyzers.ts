@@ -70,6 +70,7 @@ import SizeofAnalyzer from "./SizeofAnalyzer";
 import NullSpellingAnalyzer from "./NullSpellingAnalyzer";
 import StructLiteralAnalyzer from "./StructLiteralAnalyzer";
 import WholeArrayValueAnalyzer from "./WholeArrayValueAnalyzer";
+import TypeFitAnalyzer from "./TypeFitAnalyzer";
 import ConstAssignmentAnalyzer from "./ConstAssignmentAnalyzer";
 import type ISourceSite from "../../types/ISourceSite";
 import type ISourceSpan from "../../types/ISourceSpan";
@@ -222,6 +223,9 @@ function runAnalyzers(
   // ADR-034 (#2583): its judgment of each value written to a whole bitmap
   // also names the run-time ones 2.2 clamps, handed on with the positions
   const enumTypeSafety = new EnumTypeSafetyAnalyzer(context);
+  // #1498: whether every value it judged was typed is asked after the last
+  // step, once no step has rejected the file
+  const typeFit = new TypeFitAnalyzer(context);
 
   const steps: readonly TAnalyzerStep[] = [
     {
@@ -596,6 +600,13 @@ function runAnalyzers(
       run: () => new ArrayIndexBoundsAnalyzer(context).analyze(parsed.program),
     },
     {
+      // #1498: every value that lands in a place, in any scope, asked once
+      // whether its type fits the place's -- before the constness steps, so
+      // a file-scope initializer is asked its type question first
+      label: "a value's type fits its place (ADR-024, ADR-029, E0978)",
+      run: () => typeFit.analyze(parsed.program, positions()),
+    },
+    {
       // Before read-only enforcement: `atomic mut` is E0919 once, not E0899
       // asking for `atomic` to go and then for `mut` (#2155 review 8)
       label: "declaration modifiers (ADR-049, E0889/E0919)",
@@ -692,6 +703,8 @@ function runAnalyzers(
       break;
     }
   }
+
+  if (!halted) typeFit.assertEveryValueTyped();
 
   return {
     errors,

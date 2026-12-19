@@ -1428,6 +1428,42 @@ the fixture is in.
 | cast operand              | warn     |
 | range write               | warn     |
 
+<!-- MATRIX-SEVERITY code: E0978 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | warn     |
+| global variable    | same file               | warn     |
+| scope member       | same file               | warn     |
+| for header         | same file               | warn     |
+| top-level function | imported direct         | warn     |
+| scope method       | imported direct         | warn     |
+| global variable    | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| top-level function | imported transitive     | error    |
+| scope method       | imported transitive     | warn     |
+| global variable    | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| top-level function | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| global variable    | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| top-level function | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| global variable    | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     | Each `error` cell has a fixture; each `warn` cell is reachable and is an obligation not yet asserted. |
+
+E0978 is about the declaration of the array a whole value names, or of the
+value a cast converts: an array or a string has no conversion to one value,
+and a cast makes no string. A value lands wherever a declaration, an
+assignment, a return or an argument writes one, so every context is in reach,
+and an array is declared in an included file as readily as in this one.
+
 ## References
 
 ### Vulnerability Research

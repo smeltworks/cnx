@@ -1,0 +1,28 @@
+// test-error
+// test-adr: 029
+// #1498: a callback type takes only a function (ADR-029): a number, an
+// enum's member, a variable that is not a callback, or a list of callbacks
+// in a callback slot is no function. The controls stay silent: a function
+// of the slot's own type, and a variable of it.
+enum Mode {
+    IDLE,
+    RUN
+}
+
+u32 handler() {
+    return 1;
+}
+
+void call(handler h) {}
+
+void slots() {
+    mut u32 count <- 4;
+    handler fromNumber <- 5;
+    handler fromEnum <- Mode.RUN;
+    handler fromVariable <- count;
+    call(count);
+
+    handler good <- handler;
+    handler copy <- good;
+    call(copy);
+}

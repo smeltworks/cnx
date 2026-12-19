@@ -565,8 +565,28 @@ class OperandTyper {
         ops: start.ops,
         endsOnBitField: bitField,
       },
-      last: current.k === "value" ? current.t : null,
+      last: OperandTyper.chainValue(current, ctx),
     };
+  }
+
+  /**
+   * The value a chain ends on: a value's type, or a function's (#1498) when
+   * the chain names one with no call after it -- `global.f`, `Scope.f`, or a
+   * C or C++ header's function
+   */
+  private static chainValue(
+    current: TChainValue,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    if (current.k === "value") return current.t;
+    if (current.k === "function") {
+      return OperandTyper.functionValue(current.cName, ctx);
+    }
+    if (current.k === "foreignPath") {
+      const name = OperandTyper.foreignPathName(current, ctx);
+      return name === null ? null : OperandTyper.headerFunctionValue(name, ctx);
+    }
+    return null;
   }
 
   /**
@@ -982,7 +1002,23 @@ class OperandTyper {
     );
     const macro = OperandTyper.headerMacroType(binding, expr.name, ctx);
     if (macro) return macro;
-    return binding ? OperandTyper.boundValue(binding, ctx) : null;
+    if (binding === null) return null;
+    const bound = OperandTyper.boundValue(binding, ctx);
+    if (bound !== null || binding.kind !== "foreign") return bound;
+    return OperandTyper.headerFunctionValue(expr.name, ctx);
+  }
+
+  /**
+   * #1498: a C or C++ header's function named without a call after it --
+   * the function itself, which converts to no value of another type
+   */
+  private static headerFunctionValue(
+    name: string,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    return OperandTyper.headerNamesFunction(name, ctx)
+      ? { ...OperandTyper.plain(name), headerFunction: true }
+      : null;
   }
 
   private static positionOf(node: TExpression): {
@@ -1220,11 +1256,30 @@ class OperandTyper {
         ctx,
       );
     }
+    // #1498: a `string<N>` place has a type like any other; a bare `string`
+    // states no capacity, and stays unsettled
+    if (type.kind === "string") {
+      return type.capacity === null
+        ? null
+        : OperandTyper.fromType(
+            { kind: "string", capacity: Number(type.capacity) },
+            [],
+            ctx,
+          );
+    }
     // Whether the name is a cnx type this file sees is `declaresNamedType`
     // (#1668 review: the trio was spelled out here by hand)
     const cName = OperandTyper.writtenTypeName(type, ctx, at)?.name ?? null;
     if (cName !== null && OperandTyper.declaresNamedType(cName, ctx)) {
       return OperandTyper.fromType({ kind: "struct", name: cName }, [], ctx);
+    }
+    // #1498: a function named as a type is its ADR-029 callback type, by the
+    // symbol 1.4 settled the name to
+    if (
+      cName !== null &&
+      ctx.program.symbolByCName(cName)?.kind === "function"
+    ) {
+      return OperandTyper.functionValue(cName, ctx);
     }
     // A header's type, by the name the ladder resolved, never the spelling:
     // `global.uint8_t` is `uint8_t` (#2726 review)
@@ -1314,10 +1369,29 @@ class OperandTyper {
         );
         return t ? { ...t, binding } : null;
       }
-      case "scope":
       case "function":
+        return {
+          ...OperandTyper.functionValue(
+            binding.symbol.fullyQualifiedCName,
+            ctx,
+          ),
+          binding,
+        };
+      case "scope":
         return null;
     }
+  }
+
+  /**
+   * #1498: a function named without a call is a value of its ADR-029
+   * callback type -- the function itself is that type -- so every rule that
+   * types a value sees what it is, not an untyped value it skips
+   */
+  private static functionValue(
+    cName: string,
+    ctx: ITypingContext,
+  ): IOperandType {
+    return OperandTyper.fromType({ kind: "callback", name: cName }, [], ctx);
   }
 
   /**
@@ -1613,6 +1687,21 @@ class OperandTyper {
       ...ctx.symbolTable.getCppOverloads(name),
     ].some(
       (symbol) => symbol.kind === "function" || symbol.kind === "variable",
+    );
+  }
+
+  /** #1498: whether a header declares `name` as a function and not a variable */
+  private static headerNamesFunction(
+    name: string,
+    ctx: ITypingContext,
+  ): boolean {
+    const symbols = [
+      ...ctx.symbolTable.getCOverloads(name),
+      ...ctx.symbolTable.getCppOverloads(name),
+    ];
+    return (
+      symbols.some((symbol) => symbol.kind === "function") &&
+      !symbols.some((symbol) => symbol.kind === "variable")
     );
   }
 

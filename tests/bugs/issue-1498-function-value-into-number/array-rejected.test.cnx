@@ -1,0 +1,24 @@
+// test-error
+// test-adr: 024
+// #1498: a whole array converts to no single value, and a cast converts a
+// number (ADR-024): an array stored or cast where one value goes, a string
+// cast to a number, and anything cast to a string have no conversion. The
+// array's included declaration is reached through an include of an include.
+// The controls stay silent: one element, a string's own length, and a
+// number cast to a wider one.
+#include "relay.cnx"
+
+void values() {
+    u8[4] table <- [1, 2, 3, 4];
+    string<8> name <- "pump";
+    u32 whole <- table;
+    u32 included <- DEEP_TABLE;
+    u32 castWhole <- (u32)table;
+    u32 castString <- (u32)name;
+    string<16> castToString <- (string<16>)name;
+
+    u32 element <- table[0];
+    u32 chars <- name.value_char_count;
+    u8 small <- table[1];
+    u32 widened <- (u32)small;
+}

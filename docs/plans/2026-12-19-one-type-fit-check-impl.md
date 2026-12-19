@@ -19,6 +19,28 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   on #1498 (https://github.com/smeltworks/cnx/issues/1498#issuecomment-7873254008).
   This plan carries the second round, which adds positions, spellings and C++ mode.
 
+- **2026-12-19: where the code differs from the approved text below, and why.**
+  - `TypeFit.judge(value, place, landing)` takes a third argument, `"store"` or `"cast"`:
+    a cast converts only a number (ADR-024 Nesting), so the same pair can differ by it.
+  - The verdict has two kinds beyond `same` / `converts` / `noConversion`:
+    `decidedElsewhere`, a pair a rule that has not moved into `TypeFit` still decides
+    (Step 3 drains it; the unit table lists every such row), and `untypedValue`.
+  - An untyped cnx value is not an invariant failure at the moment it is judged. 2.1
+    stops at the first failing step, so a value that names nothing (`f.NotAField`) is
+    untyped in a file a later step rejects for exactly that. The invariant is asserted
+    once every step has run and none rejected the file.
+  - `TFitValue` has a `constant` kind, a compile-time number cnx gives no declared type:
+    a length property and a header's integer macro, which the typer leaves untyped by
+    design. It fills no callback slot and is otherwise judged as a literal is.
+  - A function is rejected in every place but a slot of its own callback type, not only a
+    number's: `Point p <- helper;` compiled with no diagnostic, a hole the matrix did not
+    have a struct place for.
+  - `safe_div`'s output decided "is a variable" twice, by name alone for its type and by
+    binding for E0885. Typing function values made the two disagree, so the binding test
+    is now the one decision (`SafeDivision.namesVariable`).
+  - Step 2 closes D1, D2, D3 and D9 (E0978). D4–D8 are still judged by the rules that own
+    them today and are not yet closed.
+
 ## Measured
 
 `2026-12-19-one-type-fit-check-measure.py` writes one program for each case. A case is a

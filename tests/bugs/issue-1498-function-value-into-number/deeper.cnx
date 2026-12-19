@@ -1,0 +1,5 @@
+u32 deepCount() {
+    return 3;
+}
+
+u8[4] DEEP_TABLE <- [1, 2, 3, 4];

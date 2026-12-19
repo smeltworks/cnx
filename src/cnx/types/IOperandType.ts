@@ -122,6 +122,11 @@ interface IOperandType {
    */
   readonly unreadHeaderType?: true;
   /**
+   * #1498: a C or C++ header's function named without a call after it --
+   * the function itself, which converts to no number. Absent otherwise
+   */
+  readonly headerFunction?: true;
+  /**
    * A header bit-field whose type says neither `signed` nor `unsigned`, so
    * the C compiler chooses whether it is signed (ADR-072 ruling 20)
    */

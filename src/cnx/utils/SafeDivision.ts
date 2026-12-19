@@ -21,6 +21,7 @@ import type TExpression from "../types/syntax/TExpression";
 import ExpressionShape from "./ExpressionShape";
 import OperandTyper from "./OperandTyper";
 import type ITypingContext from "../types/ITypingContext";
+import type ISourceSpan from "../types/ISourceSpan";
 
 type TSafeDivisionName = "safe_div" | "safe_mod";
 
@@ -85,7 +86,25 @@ class SafeDivision {
     // Only a variable is an output (E0885's own test): an expression has no
     // address to write to, so no type a value lands in
     const output = SafeDivision.outputVariableOf(args);
-    return output === null ? null : OperandTyper.typeOf(output.expression, ctx);
+    if (output === null) return null;
+    return SafeDivision.namesVariable(output.name, output.expression.span, ctx)
+      ? OperandTyper.typeOf(output.expression, ctx)
+      : null;
+  }
+
+  /**
+   * Whether the output's name binds to a variable -- a local, a parameter
+   * or a variable -- which has an address to write to. A function, a scope
+   * or a header's name does not, and is E0885 (#1498: once a function value
+   * had a type, the numerator and default landed in a callback type).
+   */
+  static namesVariable(
+    name: string,
+    at: ISourceSpan,
+    ctx: ITypingContext,
+  ): boolean {
+    const kind = ctx.program.bindValue(ctx.sourceFile, null, name, at)?.kind;
+    return kind === "local" || kind === "variable";
   }
 
   /** Whether argument `index` lands in the output's type: numerator, default */

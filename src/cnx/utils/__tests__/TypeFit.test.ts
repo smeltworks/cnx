@@ -1,0 +1,255 @@
+/**
+ * #1498: `TypeFit` is the one check of whether a value's type fits its
+ * place. Every (value kind, place kind) pair it distinguishes is a row here,
+ * so the coverage threshold on the file is a claim about the table, not a
+ * reading. The `decidedElsewhere` rows are the pairs other rules still own;
+ * the plan's Step 3 moves each into `TypeFit`, and this table shows it drain.
+ */
+import { describe, expect, it } from "vitest";
+import TypeFit from "../TypeFit";
+import type IOperandType from "../../types/IOperandType";
+import type TFitLanding from "../../types/TFitLanding";
+import type TFitValue from "../../types/TFitValue";
+import type TFitVerdict from "../../types/TFitVerdict";
+
+/** A `u32` variable, with `over` changed */
+const type = (over: Partial<IOperandType> = {}): IOperandType => ({
+  typeName: "u32",
+  cType: null,
+  dimensions: [],
+  category: "unsigned",
+  bitWidth: 32,
+  stringCapacity: null,
+  enumTypeName: null,
+  bitmapTypeName: null,
+  callbackTypeName: null,
+  overflow: null,
+  overflowBounds: null,
+  hasSideEffect: false,
+  volatileAccess: false,
+  signChosenByCompiler: false,
+  bitWidthUnread: false,
+  form: { kind: "declared" },
+  binding: null,
+  ...over,
+});
+
+const NONE = { category: "none", bitWidth: null } as const;
+const T = {
+  u32: type(),
+  wrapU32: type({ overflow: "wrap" }),
+  i8: type({ typeName: "i8", category: "signed", bitWidth: 8 }),
+  f32: type({ typeName: "f32", category: "floating" }),
+  bool: type({ typeName: "bool", category: "boolean", bitWidth: 1 }),
+  integerLiteral: type({
+    typeName: "int",
+    ...NONE,
+    form: { kind: "literal", literal: "integer", negated: false },
+  }),
+  u8Bits: type({
+    typeName: "u8",
+    bitWidth: 8,
+    form: { kind: "bitRange", width: 8 },
+  }),
+  u8: type({ typeName: "u8", bitWidth: 8 }),
+  u8x4: type({ typeName: "u8", bitWidth: 8, dimensions: [4] }),
+  u8x5: type({ typeName: "u8", bitWidth: 8, dimensions: [5] }),
+  string8: type({ typeName: "string<8>", ...NONE, stringCapacity: 8 }),
+  string16: type({ typeName: "string<16>", ...NONE, stringCapacity: 16 }),
+  point: type({ typeName: "Point", ...NONE }),
+  color: type({ typeName: "Color", category: "enum", enumTypeName: "Color" }),
+  flags: type({ typeName: "Flags", ...NONE, bitmapTypeName: "Flags" }),
+  helper: type({ typeName: "helper", ...NONE, callbackTypeName: "helper" }),
+  other: type({ typeName: "other", ...NONE, callbackTypeName: "other" }),
+  helperx2: type({
+    typeName: "helper",
+    ...NONE,
+    callbackTypeName: "helper",
+    dimensions: [2],
+  }),
+  sensorRead: type({ typeName: "sensor_read", ...NONE, headerFunction: true }),
+};
+
+const typed = (t: IOperandType): TFitValue => ({ kind: "typed", type: t });
+const SAME: TFitVerdict = { kind: "same" };
+const CONVERTS: TFitVerdict = { kind: "converts" };
+const ELSEWHERE: TFitVerdict = { kind: "decidedElsewhere" };
+const none = (
+  reason: Extract<TFitVerdict, { kind: "noConversion" }>["reason"],
+): TFitVerdict => ({ kind: "noConversion", reason });
+
+type TRow = [string, TFitValue, IOperandType, TFitLanding, TFitVerdict];
+
+describe("TypeFit.judge", () => {
+  const rows: TRow[] = [
+    // Question 1: the same type
+    ["u32 into u32", typed(T.u32), T.u32, "store", SAME],
+    ["overflow is not identity", typed(T.wrapU32), T.u32, "store", SAME],
+    ["string<8> into string<8>", typed(T.string8), T.string8, "store", SAME],
+    ["u8[4] into u8[4]", typed(T.u8x4), T.u8x4, "store", SAME],
+    ["struct into its struct", typed(T.point), T.point, "store", SAME],
+    ["enum into its enum", typed(T.color), T.color, "store", SAME],
+    ["bitmap into its bitmap", typed(T.flags), T.flags, "store", SAME],
+    ["function into its own type", typed(T.helper), T.helper, "store", SAME],
+    ["a cast to the value's type", typed(T.u32), T.u32, "cast", SAME],
+    // A literal and a bit range take the second question
+    [
+      "integer literal into u32",
+      typed(T.integerLiteral),
+      T.u32,
+      "store",
+      ELSEWHERE,
+    ],
+    ["bit range into u8", typed(T.u8Bits), T.u8, "store", ELSEWHERE],
+    // Question 2: no conversion exists
+    ["function into u32", typed(T.helper), T.u32, "store", none("function")],
+    ["function into bool", typed(T.helper), T.bool, "store", none("function")],
+    ["function into f32", typed(T.helper), T.f32, "store", none("function")],
+    [
+      "function into a bitmap",
+      typed(T.helper),
+      T.flags,
+      "store",
+      none("function"),
+    ],
+    [
+      "function into a struct",
+      typed(T.helper),
+      T.point,
+      "store",
+      none("function"),
+    ],
+    [
+      "function into an enum",
+      typed(T.helper),
+      T.color,
+      "store",
+      none("function"),
+    ],
+    [
+      "function into a string",
+      typed(T.helper),
+      T.string8,
+      "store",
+      none("function"),
+    ],
+    [
+      "header function into u32",
+      typed(T.sensorRead),
+      T.u32,
+      "store",
+      none("function"),
+    ],
+    ["function cast to u32", typed(T.helper), T.u32, "cast", none("function")],
+    [
+      "u32 into a callback",
+      typed(T.u32),
+      T.helper,
+      "store",
+      none("notFunction"),
+    ],
+    [
+      "literal into a callback",
+      typed(T.integerLiteral),
+      T.helper,
+      "store",
+      none("notFunction"),
+    ],
+    [
+      "enum into a callback",
+      typed(T.color),
+      T.helper,
+      "store",
+      none("notFunction"),
+    ],
+    [
+      "callback array into a callback",
+      typed(T.helperx2),
+      T.helper,
+      "store",
+      none("notFunction"),
+    ],
+    [
+      "constant into a callback",
+      { kind: "constant" },
+      T.helper,
+      "store",
+      none("notFunction"),
+    ],
+    ["array into u32", typed(T.u8x4), T.u32, "store", none("array")],
+    ["array into a bitmap", typed(T.u8x4), T.flags, "store", none("array")],
+    ["array cast to u32", typed(T.u8x4), T.u32, "cast", none("array")],
+    ["array cast to bool", typed(T.u8x4), T.bool, "cast", none("array")],
+    ["string cast to u32", typed(T.string8), T.u32, "cast", none("string")],
+    [
+      "u32 cast to a string",
+      typed(T.u32),
+      T.string16,
+      "cast",
+      none("toString"),
+    ],
+    [
+      "string cast to a string",
+      typed(T.string8),
+      T.string16,
+      "cast",
+      none("toString"),
+    ],
+    // Pairs other rules still decide (Step 3 drains these)
+    [
+      "another function's type (E0880)",
+      typed(T.helper),
+      T.other,
+      "store",
+      ELSEWHERE,
+    ],
+    [
+      "header function into a callback (E0879)",
+      typed(T.sensorRead),
+      T.helper,
+      "store",
+      ELSEWHERE,
+    ],
+    ["integer narrowing", typed(T.u32), T.i8, "store", ELSEWHERE],
+    ["integer cast", typed(T.u32), T.i8, "cast", ELSEWHERE],
+    ["array into bool", typed(T.u8x4), T.bool, "store", ELSEWHERE],
+    ["array of another size", typed(T.u8x4), T.u8x5, "store", ELSEWHERE],
+    ["u32 into a struct", typed(T.u32), T.point, "store", ELSEWHERE],
+    ["u32 into an enum", typed(T.u32), T.color, "store", ELSEWHERE],
+    ["u32 into a string", typed(T.u32), T.string8, "store", ELSEWHERE],
+    ["constant into u32", { kind: "constant" }, T.u32, "store", ELSEWHERE],
+    [
+      "struct literal",
+      { kind: "untypedLiteral", literal: "struct" },
+      T.point,
+      "store",
+      ELSEWHERE,
+    ],
+    [
+      "string literal",
+      { kind: "untypedLiteral", literal: "string" },
+      T.u32,
+      "store",
+      ELSEWHERE,
+    ],
+    // Values with no type: each a case decided, none skipped
+    [
+      "a header value cnx cannot read",
+      { kind: "leftToC" },
+      T.u32,
+      "store",
+      CONVERTS,
+    ],
+    [
+      "an untyped cnx value",
+      { kind: "cnxUntyped" },
+      T.u32,
+      "store",
+      { kind: "untypedValue" },
+    ],
+  ];
+
+  it.each(rows)("%s", (_name, value, place, landing, expected) => {
+    expect(TypeFit.judge(value, place, landing)).toEqual(expected);
+  });
+});

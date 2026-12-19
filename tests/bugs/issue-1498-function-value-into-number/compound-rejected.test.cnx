@@ -1,0 +1,14 @@
+// test-error
+// #1498: a function named without a call is a value of its ADR-029 callback
+// type, which is no number, so it is no operand of a compound assignment
+// (MISRA C:2012 Rule 10.1, E0925). The control beside it, a call's result,
+// stays silent.
+u32 localHelper() {
+    return 7;
+}
+
+void compound() {
+    mut u32 written <- 0;
+    written +<- localHelper();
+    written +<- localHelper;
+}

@@ -1,0 +1,249 @@
+/**
+ * #1498: the one judging step. Every value that lands in a place -- an
+ * initializer, an assignment's value, a compound assignment's, a return
+ * value, a struct field's, a list element, an argument -- and every cast's
+ * operand is asked `TypeFit.judge` once, whatever scope it is written in.
+ * Ternary arms and parentheses land where the value they make up lands.
+ *
+ * It reports E0978, the pairs between which no conversion exists. The pairs
+ * other rules still decide are theirs until they move into `TypeFit` (the
+ * #1498 plan's Step 3).
+ */
+
+import invariant from "../../utils/invariant";
+import BindingSite from "../../utils/BindingSite";
+import ExpressionNodes from "../../utils/ExpressionNodes";
+import OperandTyper from "../../utils/OperandTyper";
+import TypeFit from "../../utils/TypeFit";
+import NumberPointerConversion from "./helpers/NumberPointerConversion";
+import type IOperandType from "../../types/IOperandType";
+import type IValuePositions from "../../types/IValuePositions";
+import type IValueSite from "../../types/IValueSite";
+import type TFitValue from "../../types/TFitValue";
+import type TFitVerdict from "../../types/TFitVerdict";
+
+import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
+import type TExpression from "../../types/syntax/TExpression";
+import type IAnalysisContext from "./types/IAnalysisContext";
+import type ITypeFitError from "./types/ITypeFitError";
+
+/** How a message says the value lands */
+type TVerb = "assign" | "pass" | "return" | "cast";
+
+/** Why `TypeFit` found no conversion between a value and its place */
+type TNoConversion = Extract<TFitVerdict, { kind: "noConversion" }>["reason"];
+
+class TypeFitAnalyzer {
+  private readonly found: ITypeFitError[] = [];
+  private readonly untyped: TExpression[] = [];
+
+  public constructor(private readonly context: IAnalysisContext) {}
+
+  public analyze(
+    program: IProgramSyntax,
+    positions: IValuePositions,
+  ): ITypeFitError[] {
+    for (const [value, at] of positions.sites) {
+      if (!TypeFitAnalyzer.lands(value, at, positions)) continue;
+      const place = TypeFitAnalyzer.placeOf(value, at, positions);
+      if (place === null) continue;
+      const placeText = TypeFitAnalyzer.placeText(value, place, positions);
+      for (const leaf of NumberPointerConversion.landing(value)) {
+        this.judge(leaf, place, placeText, TypeFitAnalyzer.verbAt(at));
+      }
+    }
+    for (const node of ExpressionNodes.ofProgram(program)) {
+      if (node.kind !== "cast") continue;
+      const place = OperandTyper.typeOf(node, this.context);
+      if (place === null) continue;
+      for (const leaf of NumberPointerConversion.landing(node.operand)) {
+        this.judge(leaf, place, node.type.text, "cast");
+      }
+    }
+    return this.found;
+  }
+
+  /**
+   * Once every step has run and none rejected the file: a cnx value 2.1 did
+   * not type is a compiler defect, reported loudly. Asked only then, since
+   * in a rejected file the rule that rejects it explains it.
+   */
+  public assertEveryValueTyped(): void {
+    const first = this.untyped[0];
+    invariant(
+      first === undefined,
+      `2.1 types every cnx value that lands in a place (#1498): '${first?.written}'`,
+    );
+  }
+
+  /**
+   * Whether `value` is the whole value a site lands, not an operand inside
+   * one: a store's value, a compound assignment's, or an argument
+   */
+  private static lands(
+    value: TExpression,
+    at: IValueSite,
+    positions: IValuePositions,
+  ): boolean {
+    if (positions.stores.has(value)) return true;
+    const site = at.site;
+    if (site.kind === "assignment") return site.assignment.value === value;
+    if (site.kind !== "argument") return false;
+    const op = site.call.ops[site.op];
+    return op?.kind === "call" && op.arguments[site.argument] === value;
+  }
+
+  /**
+   * The type a value lands as: its site's destination, or one element of it
+   * for a value in a list. A null destination is a place 2.1 settles no type
+   * for -- a C callee's parameter, a bare `string`, a struct it cannot see
+   */
+  private static placeOf(
+    value: TExpression,
+    at: IValueSite,
+    positions: IValuePositions,
+  ): IOperandType | null {
+    const place = at.destination;
+    if (place === null) return null;
+    return positions.positions.get(value)?.inList
+      ? { ...place, dimensions: [] }
+      : place;
+  }
+
+  /**
+   * The place's type as its position writes it; for a value in a list, the
+   * element's, without the sizes the array's type writes after it
+   */
+  private static placeText(
+    value: TExpression,
+    place: IOperandType,
+    positions: IValuePositions,
+  ): string {
+    const position = positions.positions.get(value);
+    const written = position?.typeText ?? place.typeName ?? "";
+    return position?.inList ? written.replace(/(\[[^\]]*\])+$/, "") : written;
+  }
+
+  /** How a message says a site lands its value */
+  private static verbAt(at: IValueSite): TVerb {
+    if (at.site.kind === "argument") return "pass";
+    if (at.site.kind === "return") return "return";
+    return "assign";
+  }
+
+  private judge(
+    leaf: TExpression,
+    place: IOperandType,
+    placeText: string,
+    verb: TVerb,
+  ): void {
+    const verdict = TypeFit.judge(
+      this.fitValueOf(leaf),
+      place,
+      verb === "cast" ? "cast" : "store",
+    );
+    if (verdict.kind === "untypedValue") this.untyped.push(leaf);
+    if (verdict.kind === "noConversion") {
+      this.report(leaf, verdict.reason, placeText, verb);
+    }
+  }
+
+  /** What `TypeFit` judges for `leaf`: its type, or why it has none */
+  private fitValueOf(leaf: TExpression): TFitValue {
+    const type = OperandTyper.typeOf(leaf, this.context);
+    if (type !== null) return { kind: "typed", type };
+    if (leaf.kind === "structInitializer") {
+      return { kind: "untypedLiteral", literal: "struct" };
+    }
+    if (leaf.kind === "arrayInitializer") {
+      return { kind: "untypedLiteral", literal: "list" };
+    }
+    if (leaf.kind === "literal" && leaf.literalKind === "string") {
+      return { kind: "untypedLiteral", literal: "string" };
+    }
+    if (leaf.kind === "literal" && leaf.literalKind === "null") {
+      return { kind: "untypedLiteral", literal: "null" };
+    }
+    if (OperandTyper.rootOfTarget(leaf, this.context)?.kind === "foreign") {
+      return { kind: "leftToC" };
+    }
+    return this.isConstant(leaf)
+      ? { kind: "constant" }
+      : { kind: "cnxUntyped" };
+  }
+
+  /**
+   * Whether `leaf` is a number cnx gives no declared type: a chain whose
+   * last step reads a length property, as the typer recorded it, or a
+   * header's integer macro
+   */
+  private isConstant(leaf: TExpression): boolean {
+    if (OperandTyper.chainOf(leaf, this.context).steps.at(-1)?.property) {
+      return true;
+    }
+    return (
+      leaf.kind === "identifier" &&
+      this.context.program.headerMacro(this.context.sourceFile, leaf.name)
+        ?.kind === "integer"
+    );
+  }
+
+  /**
+   * Reports the pair in the author's own spelling: the value as written, and
+   * the place's type as its position or cast writes it
+   */
+  private report(
+    leaf: TExpression,
+    reason: TNoConversion,
+    placeText: string,
+    verb: TVerb,
+  ): void {
+    const text = TypeFitAnalyzer.TEXT[reason](leaf.written, placeText);
+    this.found.push({
+      code: "E0978",
+      span: leaf.span,
+      declaredAt: BindingSite.ofOperands([leaf], this.context),
+      message: `Cannot ${verb} ${text.what} ${verb === "assign" || verb === "cast" ? "to" : "as"} ${placeText}: ${text.why}`,
+      helpText: text.help,
+    });
+  }
+
+  /** What each pair's message says, by the reason `TypeFit` gave */
+  private static readonly TEXT: Readonly<
+    Record<
+      TNoConversion,
+      (
+        written: string,
+        place: string,
+      ) => { what: string; why: string; help: string }
+    >
+  > = {
+    function: (written) => ({
+      what: `function '${written}'`,
+      why: "a function is not a value of any other type (ADR-029)",
+      help: `Call it to use its result: ${written}()`,
+    }),
+    notFunction: (written, place) => ({
+      what: `'${written}'`,
+      why: "a callback type takes only a function (ADR-029)",
+      help: `Name a function whose signature is ${place}'s`,
+    }),
+    array: (written) => ({
+      what: `array '${written}'`,
+      why: "a whole array converts to no single value (ADR-024)",
+      help: `Name one element: ${written}[index]`,
+    }),
+    string: (written) => ({
+      what: `string '${written}'`,
+      why: "a cast converts a number, and a string is not one (ADR-024)",
+      help: `Read one character: ${written}[index]`,
+    }),
+    toString: (written) => ({
+      what: `'${written}'`,
+      why: "a cast converts a number, and makes no string (ADR-024, ADR-045)",
+      help: "Assign the value to a string<N> instead of casting it",
+    }),
+  };
+}
+
+export default TypeFitAnalyzer;

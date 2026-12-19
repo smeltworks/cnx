@@ -39,6 +39,16 @@ export default defineConfig({
         "src/cnx/PARSE/2-Parse/c/grammar/**", // Generated C parser
         "src/cnx/PARSE/2-Parse/cpp/grammar/**", // Generated C++ parser
       ],
+      // #1498: the one type-fit check is held to every line and branch, so
+      // a pair the table does not cover fails the unit run, not a reading
+      thresholds: {
+        "src/cnx/utils/TypeFit.ts": {
+          lines: 100,
+          branches: 100,
+          functions: 100,
+          statements: 100,
+        },
+      },
       reporter: ["text", "html", "lcov"],
       reportsDirectory: "./coverage",
     },
