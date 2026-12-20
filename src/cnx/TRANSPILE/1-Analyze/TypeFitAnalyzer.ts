@@ -17,6 +17,8 @@ import OperandTyper from "../../utils/OperandTyper";
 import TypeFit from "../../utils/TypeFit";
 import ExpressionShape from "../../utils/ExpressionShape";
 import ConversionText from "./helpers/ConversionText";
+import BitFieldText from "../../utils/BitFieldText";
+import CNX_TO_C_TYPE_MAP from "../../utils/constants/TypeMappings";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import ValuePositions from "./helpers/ValuePositions";
 import BareEnumMemberAnalyzer from "./BareEnumMemberAnalyzer";
@@ -44,8 +46,13 @@ type TNeedsCast = Extract<TFitVerdict, { kind: "needsCast" }>["reason"];
 interface ICastPair {
   readonly written: string;
   readonly value: IOperandType;
-  readonly place: IOperandType;
+  readonly verb: "assign" | "cast";
+  /** The place as the message names it: a type, or "a 4-bit field" */
   readonly placeText: string;
+  readonly intoBool: boolean;
+  readonly intoBitmap: boolean;
+  /** The integer that holds a bitmap value, or null for another value */
+  readonly holding: string | null;
 }
 
 class TypeFitAnalyzer {
@@ -175,7 +182,7 @@ class TypeFitAnalyzer {
     }
     // A cast is only asked for a typed value: only a type has a category
     if (verdict.kind === "needsCast" && value.kind === "typed") {
-      this.reportCast(leaf, verdict.reason, value.type, place, placeText);
+      this.reportCast(leaf, verdict.reason, value.type, place, placeText, verb);
     }
   }
 
@@ -287,12 +294,17 @@ class TypeFitAnalyzer {
     value: IOperandType,
     place: IOperandType,
     placeText: string,
+    verb: TVerb,
   ): void {
     const text = TypeFitAnalyzer.CAST_TEXT[reason]({
       written: leaf.written,
       value,
-      place,
-      placeText,
+      // The integer rule says "assign" for an argument and a return too
+      verb: verb === "cast" ? "cast" : "assign",
+      placeText: BitFieldText.placeName(placeText, place.bitWidth),
+      intoBool: place.category === "boolean",
+      intoBitmap: place.bitmapTypeName !== null,
+      holding: this.holdingType(value),
     });
     this.found.push({
       code: text.code,
@@ -301,6 +313,22 @@ class TypeFitAnalyzer {
       message: text.message,
       helpText: text.help,
     });
+  }
+
+  /**
+   * The cnx name of the unsigned integer that holds a bitmap value
+   * (ADR-034), from the backing type 1.3 gave it; null for any other value
+   */
+  private holdingType(value: IOperandType): string | null {
+    if (value.bitmapTypeName === null) return null;
+    const backing = this.context.symbols.bitmapBackingType.get(
+      value.bitmapTypeName,
+    );
+    return (
+      Object.keys(CNX_TO_C_TYPE_MAP).find(
+        (name) => name.startsWith("u") && CNX_TO_C_TYPE_MAP[name] === backing,
+      ) ?? null
+    );
   }
 
   /** The code and words of each conversion only a cast may make */
@@ -322,8 +350,8 @@ class TypeFitAnalyzer {
       ),
       help: ConversionText.categoryHelp(
         pair.value.category,
-        pair.value.bitmapTypeName !== null,
-        pair.place.bitmapTypeName !== null,
+        pair.holding !== null,
+        ConversionText.placeKind(pair.intoBool, pair.intoBitmap),
         `(${pair.placeText})value`,
       ),
     }),
@@ -338,20 +366,20 @@ class TypeFitAnalyzer {
     narrowing: (pair) => ({
       code: "E0869",
       message: ConversionText.narrowing(
-        "assign",
+        pair.verb,
         pair.value.typeName ?? "",
         pair.placeText,
       ),
-      help: `Use bit indexing to say which bits you mean: value[0, ${pair.place.bitWidth}]`,
+      help: ConversionText.fromBitmapHelp(pair.holding),
     }),
     signChange: (pair) => ({
       code: "E0869",
       message: ConversionText.signChange(
-        "assign",
+        pair.verb,
         pair.value.typeName ?? "",
         pair.placeText,
       ),
-      help: `Use bit indexing to reinterpret the bits explicitly: value[0, ${pair.value.bitWidth}]`,
+      help: ConversionText.fromBitmapHelp(pair.holding),
     }),
     floatNarrowing: (pair) => ({
       code: "E0959",

@@ -937,7 +937,7 @@ class IntegerConversionCheck {
     this.reportCategory(
       value,
       ConversionText.categoryName(t.category),
-      width < TYPE_WIDTH[target] ? BitFieldText.named(width) : target,
+      BitFieldText.placeName(target, width),
       help,
       declaredAt,
     );
@@ -1135,10 +1135,7 @@ class IntegerConversionCheck {
   ): void {
     const verb = kind === "cast" ? "cast" : "assign";
     const subject = kind === "cast" ? "expr" : "value";
-    const into =
-      targetWidth === TYPE_WIDTH[target]
-        ? target
-        : BitFieldText.named(targetWidth);
+    const into = BitFieldText.placeName(target, targetWidth);
 
     if (source.width > targetWidth) {
       this.found.push({

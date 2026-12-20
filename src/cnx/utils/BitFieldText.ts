@@ -3,7 +3,20 @@
  * field", "an 8-bit extraction". The article follows how the number is said, so 8, 11, 18 and 80
  * through 89 take "an" (#2484 review).
  */
+import TYPE_WIDTH from "../types/TYPE_WIDTH";
+
 class BitFieldText {
+  /**
+   * A place as a conversion's message names it: its integer type, or "a
+   * 4-bit field" when it holds fewer bits than that type
+   */
+  static placeName(target: string, width: number | null): string {
+    const full = TYPE_WIDTH[target];
+    return width === null || full === undefined || width >= full
+      ? target
+      : BitFieldText.named(width);
+  }
+
   static named(width: number, noun = "field"): string {
     return `${BitFieldText.article(width)} ${width}-bit ${noun}`;
   }

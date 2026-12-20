@@ -113,7 +113,12 @@ class TypeFit {
       // A cast converts a number (ADR-024): an array or a string is none
       if (value.dimensions.length > 0) return TypeFit.noConversion("array");
       if (value.stringCapacity !== null) return TypeFit.noConversion("string");
-      return DECIDED_ELSEWHERE;
+      // A bitmap cast to an integer is its holding integer's cast (ADR-034)
+      return !typed.evaluated &&
+        TypeFit.kindOf(value) === "bitmap" &&
+        (place.category === "signed" || place.category === "unsigned")
+        ? TypeFit.fromBitmap(value, place)
+        : DECIDED_ELSEWHERE;
     }
     // A whole array into a bool is E0945's, which judges it by category
     if (value.dimensions.length > 0 && place.category !== "boolean") {
@@ -199,6 +204,8 @@ class TypeFit {
     place: IOperandType,
   ): TFitVerdict {
     if (place.category === "boolean") return TypeFit.needsCast("category");
+    // A bit range's width is judged with the operands that fill it (#1754)
+    if (place.form.kind === "bitRange") return DECIDED_ELSEWHERE;
     // An integer whose width cnx does not read -- a header's -- is C's
     if (value.bitWidth === null || place.bitWidth === null) {
       return DECIDED_ELSEWHERE;

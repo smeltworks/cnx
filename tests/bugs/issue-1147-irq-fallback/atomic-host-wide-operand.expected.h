@@ -18,6 +18,7 @@ extern volatile uint8_t falling;
 extern volatile int8_t signed_up;
 extern volatile int8_t signed_down;
 extern volatile float sum;
+extern volatile float computed;
 extern uint8_t plain;
 extern uint32_t big;
 extern int32_t wide;

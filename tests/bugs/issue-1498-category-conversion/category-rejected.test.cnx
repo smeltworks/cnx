@@ -4,7 +4,8 @@
 // and a bitmap converts as the unsigned integer that holds it (ADR-034).
 // Each pair was accepted, and C then converted it silently. The controls
 // stay silent: an unsuffixed literal takes the place's type, an f32 widens
-// to an f64, a bitmap8 fits a u8, and a cast says the conversion.
+// to an f64, a bitmap8 fits a u8, a cast says the conversion, and a
+// bitmap's cast to an integer is judged as its holding integer's is.
 #include "conversions.cnx"
 
 f32 fromBool(bool flag) {
@@ -29,6 +30,9 @@ void rejected(bool flag, Color color, u32 count, f64 wide, Byte byte, Word word,
     bits <- flag;
     bits <- color;
     bits <- ratio;
+    bits.LOW <- word;
+    u8 castNarrowing <- (u8)word;
+    i16 castSign <- (i16)byte;
 }
 
 void controls(u32 count, f32 ratio, Byte byte) {
@@ -36,4 +40,7 @@ void controls(u32 count, f32 ratio, Byte byte) {
     f64 widened <- ratio;
     u8 holding <- byte;
     f32 converted <- (f32)count;
+    f32 fromBitmap <- (f32)byte;
+    u16 castWidened <- (u16)byte;
+    bool castTruth <- (bool)byte;
 }

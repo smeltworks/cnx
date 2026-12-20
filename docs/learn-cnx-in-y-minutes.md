@@ -371,6 +371,10 @@ u32 count <- 3;
 f32 scale <- 2.5;
 // f32 total <- count * scale;  // ERROR: integer and floating categories
 f32 total <- (f32)count * scale; // OK: 7.5
+// f32 ratio <- count;          // ERROR E0945: an integer alone is cast too
+f64 precise <- 0.1;
+// f32 rough <- precise;        // ERROR E0959: an f64 into an f32 rounds it
+f32 rough <- (f32)precise;      // OK: the cast rounds to the nearest f32
 
 // Float to integer (FORBIDDEN without a cast - the cast clamps to the range)
 // u32 whole <- total;          // ERROR: implicit float-to-integer conversion

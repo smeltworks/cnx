@@ -376,6 +376,20 @@ describe("TypeFit.judge", () => {
       ELSEWHERE,
     ],
     ["a bitmap into another", typed(T.byte), T.word, "store", ELSEWHERE],
+    // A bit range is filled operand by operand (#1754)
+    [
+      "a bitmap16 into an 8-bit range",
+      typed(T.word),
+      T.u8Bits,
+      "store",
+      ELSEWHERE,
+    ],
+    // A bitmap cast to an integer is its holding integer's cast
+    ["(u8)bitmap16", typed(T.word), T.u8, "cast", cast("narrowing")],
+    ["(i8)bitmap8", typed(T.byte), T.i8, "cast", cast("signChange")],
+    ["(u16)bitmap8", typed(T.byte), T.u16, "cast", CONVERTS],
+    ["(f32)bitmap8", typed(T.byte), T.f32, "cast", ELSEWHERE],
+    ["(u8)(bitmap16 + 1)", evaluated(T.word), T.u8, "cast", ELSEWHERE],
     ["integer narrowing", typed(T.u32), T.i8, "store", ELSEWHERE],
     ["integer cast", typed(T.u32), T.i8, "cast", ELSEWHERE],
     ["array into bool", typed(T.u8x4), T.bool, "store", ELSEWHERE],

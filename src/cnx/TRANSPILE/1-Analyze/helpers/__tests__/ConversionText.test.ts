@@ -5,30 +5,68 @@
 import { describe, expect, it } from "vitest";
 import ConversionText from "../ConversionText";
 
+// Each help is a route that compiles: applied literally, it is accepted
 describe("ConversionText.categoryHelp", () => {
   it.each([
-    ["a bitmap into a bool", "unsigned", true, false, "value != 0"],
-    ["a bool into a bitmap", "boolean", false, true, "(value = true) ? 1 : 0"],
-    ["an enum into a bitmap", "enum", false, true, "unsigned integer first"],
-    ["a bool into a float", "boolean", false, false, "(value = true) ? 1 : 0"],
-    ["an enum into a float", "enum", false, false, "the enum value"],
-    ["a character into a float", "character", false, false, "the character"],
+    ["a bitmap into a bool", "none", true, "bool", "value != 0"],
+    ["a bitmap into a float", "none", true, "number", "as a cast: (f32)value"],
+    [
+      "a bool into a bitmap",
+      "boolean",
+      false,
+      "bitmap",
+      "(value = true) ? 1 : 0",
+    ],
+    [
+      "an enum into a bitmap",
+      "enum",
+      false,
+      "bitmap",
+      "unsigned integer first",
+    ],
+    [
+      "a bool into a float",
+      "boolean",
+      false,
+      "number",
+      "(value = true) ? 1 : 0",
+    ],
+    ["an enum into a float", "enum", false, "number", "the enum value"],
+    ["a character into a float", "character", false, "number", "the character"],
     [
       "an integer into a float",
       "unsigned",
       false,
-      false,
+      "number",
       "as a cast: (f32)value",
     ],
-  ] as const)("%s", (_name, category, fromBitmap, intoBitmap, expected) => {
+  ] as const)("%s", (_name, category, fromBitmap, place, expected) => {
     expect(
-      ConversionText.categoryHelp(
-        category,
-        fromBitmap,
-        intoBitmap,
-        "(f32)value",
-      ),
+      ConversionText.categoryHelp(category, fromBitmap, place, "(f32)value"),
     ).toContain(expected);
+  });
+});
+
+describe("ConversionText.placeKind", () => {
+  it.each([
+    [true, false, "bool"],
+    [false, true, "bitmap"],
+    [false, false, "number"],
+  ] as const)("bool %s, bitmap %s is %s", (intoBool, intoBitmap, expected) => {
+    expect(ConversionText.placeKind(intoBool, intoBitmap)).toBe(expected);
+  });
+});
+
+describe("ConversionText.fromBitmapHelp", () => {
+  it("names the integer that holds the bitmap", () => {
+    expect(ConversionText.fromBitmapHelp("u16")).toContain(
+      "store it in u16 first",
+    );
+  });
+  it("describes it when 1.3 gave no holding integer", () => {
+    expect(ConversionText.fromBitmapHelp(null)).toContain(
+      "store it in the unsigned integer that holds it first",
+    );
   });
 });
 

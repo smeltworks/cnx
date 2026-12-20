@@ -44,29 +44,50 @@ class ConversionText {
     return INTO_NUMBER[category]?.(asNumber);
   }
 
+  /** Which of `categoryHelp`'s places a value lands in */
+  static placeKind(
+    intoBool: boolean,
+    intoBitmap: boolean,
+  ): "bool" | "bitmap" | "number" {
+    if (intoBool) return "bool";
+    return intoBitmap ? "bitmap" : "number";
+  }
+
   /**
-   * E0945's help for any pair: from a bitmap, which no bool or float takes;
-   * into a bitmap, which takes an integer cast, but from a bool, which
-   * names its number; and into a number, as `intoIntegerHelp` says, or by
-   * a cast for an integer into a float
+   * E0945's help for any pair, each a route that compiles: a bitmap into a
+   * bool says what makes it true; a value into a bitmap is an integer
+   * first, but a bool, which casts to none, names its number; any other
+   * pair is as `intoIntegerHelp` says, or a cast
    */
   static categoryHelp(
     category: TEssentialCategory,
     fromBitmap: boolean,
-    intoBitmap: boolean,
+    place: "bool" | "bitmap" | "number",
     asNumber: string,
   ): string {
-    if (fromBitmap) {
-      return "A bitmap converts only as the unsigned integer that holds it (ADR-034); say what makes it true, or read its integer: value != 0";
+    if (fromBitmap && place === "bool") {
+      return "A bitmap is not a bool (ADR-034); say what makes it true: value != 0";
     }
-    // A bool casts to no integer, so its help is the same into a bitmap
-    if (intoBitmap && category !== "boolean") {
+    if (place === "bitmap" && category !== "boolean") {
       return "A bitmap takes only an integer, which supplies each field's bits (ADR-034): cast the value to an unsigned integer first";
+    }
+    if (fromBitmap) {
+      return `Write the conversion as a cast: ${asNumber} (ADR-024)`;
     }
     return (
       ConversionText.intoIntegerHelp(category, asNumber) ??
       `Write the conversion as a cast: ${asNumber} (ADR-024)`
     );
+  }
+
+  /**
+   * E0869's help for a bitmap into a narrower or a signed integer: a bitmap
+   * takes no bit index, so it is stored in the integer that holds it, which
+   * the integer rules then convert
+   */
+  static fromBitmapHelp(holding: string | null): string {
+    const into = holding ?? "the unsigned integer that holds it";
+    return `A bitmap converts as the unsigned integer that holds it, and takes no bit index (ADR-034): store it in ${into} first, then convert that`;
   }
 
   /** E0945's name for a category, or for a bitmap, which ADR-034 names */
