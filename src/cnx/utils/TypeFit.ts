@@ -3,7 +3,6 @@ import OperandTyper from "./OperandTyper";
 import type IOperandType from "../types/IOperandType";
 import type TFitValue from "../types/TFitValue";
 import type TFitVerdict from "../types/TFitVerdict";
-import type TFitLanding from "../types/TFitLanding";
 import type TEssentialCategory from "../types/TEssentialCategory";
 import type IFitFacts from "../types/IFitFacts";
 import type IFitPair from "../types/IFitPair";
@@ -51,7 +50,6 @@ class TypeFit {
   static judge(
     value: TFitValue,
     place: IOperandType,
-    landing: TFitLanding,
     facts: IFitPair = NO_FACTS,
   ): TFitVerdict {
     // A variable C holds through a pointer is spelled as the type it points
@@ -64,9 +62,7 @@ class TypeFit {
     ) {
       return SAME;
     }
-    return (
-      TypeFit.heldPair(value, facts, landing) ?? TypeFit.byKind(value, place)
-    );
+    return TypeFit.heldPair(value, facts) ?? TypeFit.byKind(value, place);
   }
 
   /**
@@ -75,12 +71,8 @@ class TypeFit {
    * decided elsewhere -- for that parameter, by the rules that take an
    * object's address (ADR-046)
    */
-  static judgeHeld(
-    value: TFitValue,
-    facts: IFitPair,
-    landing: TFitLanding,
-  ): TFitVerdict {
-    return TypeFit.heldPair(value, facts, landing) ?? DECIDED_ELSEWHERE;
+  static judgeHeld(value: TFitValue, facts: IFitPair): TFitVerdict {
+    return TypeFit.heldPair(value, facts) ?? DECIDED_ELSEWHERE;
   }
 
   /**
@@ -93,13 +85,11 @@ class TypeFit {
   private static heldPair(
     value: TFitValue,
     facts: IFitPair,
-    landing: TFitLanding,
   ): TFitVerdict | null {
     // ADR-017: an enum's pairs are decided before a struct's, a string's or
     // a pointer's; a value whose enum kind cnx cannot tell -- a string, a
-    // name nothing resolves -- is left to them. A compound's operand is the
-    // operator's (E0857, E0925)
-    if (facts.place.enumType !== null && landing === "store") {
+    // name nothing resolves -- is left to them
+    if (facts.place.enumType !== null) {
       const intoEnum = TypeFit.enumPair(
         facts.value.enumValue,
         facts.place.enumType,

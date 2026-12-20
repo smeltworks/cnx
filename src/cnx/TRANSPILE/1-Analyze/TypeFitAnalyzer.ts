@@ -106,7 +106,6 @@ class TypeFitAnalyzer {
     const place = TypeFitAnalyzer.placeOf(value, at, positions);
     if (place === null) return;
     const placeText = TypeFitAnalyzer.placeText(value, place, positions);
-    const landing = TypeFitAnalyzer.isCompound(at) ? "compound" : "store";
     const placeFacts = FitInputs.placeFacts(
       place,
       {
@@ -122,7 +121,7 @@ class TypeFitAnalyzer {
         placeFacts,
         placeText,
         TypeFitAnalyzer.verbAt(at),
-        (fitValue, facts) => TypeFit.judge(fitValue, place, landing, facts),
+        (fitValue, facts) => TypeFit.judge(fitValue, place, facts),
       );
     }
   }
@@ -232,13 +231,6 @@ class TypeFitAnalyzer {
     const open = text.indexOf("[");
     const close = open < 0 ? -1 : text.indexOf("]", open);
     return close < 0 ? text : text.slice(0, open) + text.slice(close + 1);
-  }
-
-  /** Whether a site is a compound assignment's, `s +<- 1` */
-  private static isCompound(at: IValueSite): boolean {
-    return (
-      at.site.kind === "assignment" && at.site.assignment.compound !== null
-    );
   }
 
   /**

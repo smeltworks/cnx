@@ -166,11 +166,7 @@ class CPointerArgumentCheck {
       const facts = FitInputs.valueFacts(leaf, value, this.context);
       // The one type-fit check decides the pair (#1498). A struct or a
       // pointer for this parameter is the address rules' (E0970, E0895)
-      const verdict = TypeFit.judgeHeld(
-        value,
-        { value: facts, place },
-        "store",
-      );
+      const verdict = TypeFit.judgeHeld(value, { value: facts, place });
       return verdict.kind === "noConversion" &&
         verdict.reason === "numberAtPointer" &&
         facts.number !== null
