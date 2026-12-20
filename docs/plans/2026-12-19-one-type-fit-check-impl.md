@@ -38,8 +38,28 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   - `safe_div`'s output decided "is a variable" twice, by name alone for its type and by
     binding for E0885. Typing function values made the two disagree, so the binding test
     is now the one decision (`SafeDivision.namesVariable`).
-  - Step 2 closes D1, D2, D3 and D9 (E0978). D4–D8 are still judged by the rules that own
-    them today and are not yet closed.
+  - Step 2 closes D1, D2, D3 and D9 (E0978).
+- **2026-12-20: Step 3's first family, `9b8427dc4` and `092985326`.** `TypeFit` decides a
+  lone value's category into a float or a bitmap, and a bitmap's into an integer, a bool
+  or a float, cast included. That closes D4–D7 (E0945, E0959, E0891, E0869). D8 closed
+  with the literal-form name (E0971). Evidence:
+  `tests/bugs/issue-1498-category-conversion/`, with ten mutations of `TypeFit` each
+  reddening only the lines they target.
+  - A value an operator computes (`a + b`, `x << 1`, `-i`) is left to #1754, which
+    evaluates it at the destination's type operand by operand (ADR-024). So is a bit
+    range's width. A compound assignment of another category (`x +<- i`) is already
+    E0810.
+  - A ternary arm is judged as a lone value, E0945 or E0959 at each arm, as the
+    integer rule judges one today. ADR-024 makes an arm E0810, which #1754 lands for
+    every arm at once.
+  - `bitmap16` into `u8` was accepted on `main` too. ADR-034 makes a bitmap's value its
+    backing unsigned integer, so it narrows as a `u16` does: E0869.
+  - `float-int-conversion` kept compiling with casts written. The rejected pairs it
+    could have asserted are in the new fixture, beside its controls.
+- **2026-12-20: the struct family needs the pointer facts.** `StructConversion.structOf`
+  excludes a variable C holds through a pointer, and names a value by
+  `NumberPointerConversion`. So struct (E0971) and pointer (E0969) move together in the
+  next commit.
 
 ## Measured
 
