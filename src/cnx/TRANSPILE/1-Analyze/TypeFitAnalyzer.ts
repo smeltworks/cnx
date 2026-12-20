@@ -125,9 +125,16 @@ class TypeFitAnalyzer {
     const position = ValuePositions.at(positions.positions, value);
     let written = position.typeText ?? place.typeName ?? "";
     for (let list = 0; list < position.listDepth; list += 1) {
-      written = written.replace(/\[[^\]]*\]/, "");
+      written = TypeFitAnalyzer.withoutFirstSize(written);
     }
     return written;
+  }
+
+  /** `text` without its first `[...]`, or unchanged when it has none */
+  private static withoutFirstSize(text: string): string {
+    const open = text.indexOf("[");
+    const close = open < 0 ? -1 : text.indexOf("]", open);
+    return close < 0 ? text : text.slice(0, open) + text.slice(close + 1);
   }
 
   /** How a message says a site lands its value */
