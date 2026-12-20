@@ -70,65 +70,58 @@ class StructConversion {
   }
 
   /**
-   * E0971 for each value `value` lands as where the struct `typed` goes: one
-   * of another struct, a number, a string, or a handle. A struct or list
-   * literal is typed by the place itself, and a value cnx cannot type is
-   * not judged.
+   * E0971 for a value `name` names -- another struct, a number, a string, a
+   * pointer -- where the struct `struct` goes (`TypeFit` decides the pair)
    */
   static intoStruct(
-    value: TExpression,
-    typed: IOperandType,
+    leaf: TExpression,
+    struct: string,
+    name: string,
     context: IAnalysisContext,
-  ): IBaseAnalysisError[] {
-    const struct = StructConversion.structOf(typed, context);
-    if (struct === null) return [];
-    return NumberPointerConversion.landing(value).flatMap((leaf) => {
-      if (leaf.kind === "structInitializer") return [];
-      if (leaf.kind === "arrayInitializer") return [];
-      const given = OperandTyper.typeOf(leaf, context);
-      const source = StructConversion.structOf(given, context);
-      if (source === struct) return [];
-      const name =
-        source === null
-          ? StructConversion.otherName(leaf, given, context)
-          : `a struct ${source}`;
-      if (name === null) return [];
-      return [
-        {
-          code: "E0971",
-          span: leaf.span,
-          message: `'${leaf.written}' is ${name}, written where a struct ${struct} goes; a struct holds only a struct of its own type`,
-          helpText: INTO_HELP,
-          declaredAt: BindingSite.ofCName(struct, context),
-        },
-      ];
-    });
+  ): IBaseAnalysisError {
+    return {
+      code: "E0971",
+      span: leaf.span,
+      message: `'${leaf.written}' is ${name}, written where a struct ${struct} goes; a struct holds only a struct of its own type`,
+      helpText: INTO_HELP,
+      declaredAt: BindingSite.ofCName(struct, context),
+    };
   }
 
   /**
-   * E0971 for each struct `value` lands as where a `place` goes: a number,
-   * a bool, an enum, a bitmap or a handle, as the caller names it (`u32`,
-   * `Dev handle`)
+   * E0971 for the struct `struct` where a `place` goes: a number's type, or
+   * a pointer as `NumberPointerConversion` names it (`TypeFit` decides it)
    */
   static outOfStruct(
-    value: TExpression,
+    leaf: TExpression,
+    struct: string,
     place: string,
     context: IAnalysisContext,
-  ): IBaseAnalysisError[] {
-    return NumberPointerConversion.landing(value).flatMap((leaf) => {
-      const given = OperandTyper.typeOf(leaf, context);
-      const struct = StructConversion.structOf(given, context);
-      if (struct === null) return [];
-      return [
-        {
-          code: "E0971",
-          span: leaf.span,
-          message: `'${leaf.written}' is a struct ${struct}, written where a ${place} goes; a struct converts to no other type`,
-          helpText: OUT_OF_HELP,
-          declaredAt: BindingSite.ofCName(struct, context),
-        },
-      ];
-    });
+  ): IBaseAnalysisError {
+    return {
+      code: "E0971",
+      span: leaf.span,
+      message: `'${leaf.written}' is a struct ${struct}, written where a ${place} goes; a struct converts to no other type`,
+      helpText: OUT_OF_HELP,
+      declaredAt: BindingSite.ofCName(struct, context),
+    };
+  }
+
+  /**
+   * How a message names a value that is not the place's struct: another
+   * struct, a string, a pointer it holds, or a number; null when cnx cannot
+   * name it, and then no struct rule judges it
+   */
+  static valueName(
+    struct: string | null,
+    string: boolean,
+    pointer: string | null,
+    number: string | null,
+  ): string | null {
+    if (struct !== null) return `a struct ${struct}`;
+    if (string) return "a string";
+    if (pointer !== null) return `a ${pointer}`;
+    return number;
   }
 
   /** E0971 for a cast to a struct type, whatever it casts; null for any other cast */
@@ -172,18 +165,6 @@ class StructConversion {
       };
     }
     return null;
-  }
-
-  /** How a message names a value that is not a struct; null when cnx cannot type it */
-  private static otherName(
-    leaf: TExpression,
-    typed: IOperandType | null,
-    context: IAnalysisContext,
-  ): string | null {
-    if (OperandTyper.isStringValue(leaf, context) === true) return "a string";
-    const held = NumberPointerConversion.heldPointer(leaf, typed, context);
-    if (held !== null) return `a ${held.text}`;
-    return NumberPointerConversion.numberName(leaf, typed, context);
   }
 }
 

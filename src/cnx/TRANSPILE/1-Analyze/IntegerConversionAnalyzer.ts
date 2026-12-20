@@ -64,6 +64,7 @@
 
 import ConversionText from "./helpers/ConversionText";
 import BitFieldText from "../../utils/BitFieldText";
+import ScalarPlace from "./helpers/ScalarPlace";
 import type ISourceSite from "../../types/ISourceSite";
 import BindingSite from "../../utils/BindingSite";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
@@ -170,8 +171,6 @@ class IntegerConversionCheck {
   public checkDeclaration(declaration: IVariableDeclarationSyntax): void {
     if (!declaration.initializer) return;
     if (this.checkStringsAt(declaration.initializer)) return;
-    if (this.checkPointerAt(declaration.initializer)) return;
-    if (this.checkStructAt(declaration.initializer)) return;
     // The declared type as 2.1 settled it, so a C typedef is checked at the
     // integer it names, as an assignment to the variable is (#2721). A whole
     // array's elements are checked where each one lands (#1618).
@@ -298,8 +297,6 @@ class IntegerConversionCheck {
    */
   public checkAt(value: TExpression, declaredAt?: ISourceSite): void {
     if (this.checkStringsAt(value)) return;
-    if (this.checkPointerAt(value)) return;
-    if (this.checkStructAt(value)) return;
     // The type 2.1 settled for the site, so a C typedef is judged as the type
     // it names, as its u8 twin is (#2721)
     const landing = this.landingAt(value);
@@ -361,15 +358,8 @@ class IntegerConversionCheck {
       return;
     }
     if (window) return;
-    if (site.operator === "<-" && this.checkPointerAt(site.value)) return;
     const targetTyping = ValuePositions.assignedTo(this.sites, site);
     if (targetTyping === null) return;
-    if (
-      site.operator === "<-" &&
-      this.reportStructs(site.value, targetTyping)
-    ) {
-      return;
-    }
     const landing = IntegerConversionCheck.landingOf(targetTyping);
     const targetType = landing.type;
     if (targetType === "bool" && site.operator === "<-") {
@@ -686,118 +676,6 @@ class IntegerConversionCheck {
     return true;
   }
 
-  /**
-   * E0969 (ADR-024, ADR-046): a number where the value lands in a C handle,
-   * or a handle where it lands in a number. True when reported, so the value
-   * is not judged again as a number.
-   */
-  private checkPointerAt(value: TExpression): boolean {
-    const landing = this.landingAt(value);
-    return landing !== null && this.reportPointers(value, landing.typing);
-  }
-
-  /**
-   * E0971 (ADR-024): a value of another type where a struct goes, or a
-   * struct where a number or a handle goes. True when reported, so the value
-   * is not judged again as a number.
-   */
-  private checkStructAt(value: TExpression): boolean {
-    const landing = this.landingAt(value);
-    return landing !== null && this.reportStructs(value, landing.typing);
-  }
-
-  /** E0971 for each value `value` lands as in `destination`; true when any */
-  private reportStructs(
-    value: TExpression,
-    destination: IOperandType,
-  ): boolean {
-    const found = this.structErrors(value, destination);
-    this.found.push(...found);
-    return found.length > 0;
-  }
-
-  /** E0971 into a struct place, or out of a struct into a number or a handle */
-  private structErrors(
-    value: TExpression,
-    destination: IOperandType,
-  ): IIntegerConversionError[] {
-    if (StructConversion.structOf(destination, this.context) !== null) {
-      return StructConversion.intoStruct(value, destination, this.context);
-    }
-    const place = this.placeName(destination);
-    return place === null
-      ? []
-      : StructConversion.outOfStruct(value, place, this.context);
-  }
-
-  /**
-   * How a message names a place a struct does not convert to: `u32`,
-   * `Dev handle`, or `Full pointer` for a variable C holds through a pointer
-   */
-  private placeName(destination: IOperandType): string | null {
-    const pointer = NumberPointerConversion.pointerPlace(
-      destination,
-      this.context,
-    );
-    if (pointer !== null) return pointer.text;
-    return IntegerConversionCheck.isScalar(destination)
-      ? IntegerConversionCheck.landingOf(destination).type
-      : null;
-  }
-
-  /** E0969 for each value `value` lands as in `destination`; true when any */
-  private reportPointers(
-    value: TExpression,
-    destination: IOperandType,
-  ): boolean {
-    // A place C holds a pointer in is no number, whatever cnx spells it as
-    const pointer = NumberPointerConversion.pointerPlace(
-      destination,
-      this.context,
-    );
-    const numberType =
-      pointer === null && IntegerConversionCheck.isScalar(destination)
-        ? IntegerConversionCheck.landingOf(destination).type
-        : null;
-    if (pointer === null && numberType === null) return false;
-    const found = NumberPointerConversion.landing(value).flatMap((leaf) => {
-      const typed = OperandTyper.typeOf(leaf, this.context);
-      const number = NumberPointerConversion.numberName(
-        leaf,
-        typed,
-        this.context,
-      );
-      if (pointer !== null && number !== null) {
-        return [
-          NumberPointerConversion.numberAtPointer(
-            leaf,
-            number,
-            NumberPointerConversion.writtenAt(pointer.text),
-            BindingSite.ofCName(pointer.declared, this.context),
-            this.context,
-          ),
-        ];
-      }
-      const held =
-        numberType === null
-          ? null
-          : NumberPointerConversion.heldPointer(leaf, typed, this.context);
-      if (numberType !== null && held !== null) {
-        return [
-          NumberPointerConversion.handleAtNumber(
-            leaf,
-            held.text,
-            numberType,
-            BindingSite.ofCName(held.declared, this.context),
-          ),
-        ];
-      }
-      return [];
-    });
-    this.found.push(...found);
-    return found.length > 0;
-  }
-
   /** Whether the write lands one whole string<N>, by the copy's own rule */
   private writesWholeString(site: IAssignmentSyntax): boolean {
     return OperandTyper.stringCopyCapacity(site.target, this.context) !== null;
@@ -812,8 +690,7 @@ class IntegerConversionCheck {
     const landing = window
       ? this.landingInWindow(value)
       : this.landingAt(value);
-    const scalar =
-      landing !== null && IntegerConversionCheck.isScalar(landing.typing);
+    const scalar = landing !== null && ScalarPlace.is(landing.typing);
     // The message names the type as the author wrote it: a scope's enum by
     // its own name, not its C name
     const position = ValuePositions.at(this.positions, value);
@@ -828,21 +705,6 @@ class IntegerConversionCheck {
         "A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)",
     });
     return true;
-  }
-
-  /**
-   * Every cnx type that holds one value and is not a string: an integer, a
-   * float, a bool, an enum or a bitmap, as the destination 2.1 settled says
-   */
-  private static isScalar(typing: IOperandType): boolean {
-    const type = BitFieldIntegerType.of(typing);
-    return (
-      TypeCheckUtils.isInteger(type) ||
-      TypeCheckUtils.isFloat(type) ||
-      type === "bool" ||
-      typing.enumTypeName !== null ||
-      typing.bitmapTypeName !== null
-    );
   }
 
   /**
@@ -872,14 +734,11 @@ class IntegerConversionCheck {
   private checkCast(cast: Extract<TExpression, { kind: "cast" }>): void {
     const typing = OperandTyper.typeOf(cast, this.context);
     if (typing === null) return;
-    // ADR-024: no cast converts between a number and a pointer
-    if (this.reportPointers(cast.operand, typing)) return;
     const toStruct = StructConversion.castToStruct(cast, typing, this.context);
     if (toStruct !== null) {
       this.found.push(toStruct);
       return;
     }
-    if (this.reportStructs(cast.operand, typing)) return;
     const landing = IntegerConversionCheck.landingOf(typing);
     if (!TypeCheckUtils.isInteger(landing.type)) return;
     const source = this.conversionSource(cast.operand, false);

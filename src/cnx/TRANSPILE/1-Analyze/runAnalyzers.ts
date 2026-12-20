@@ -77,6 +77,7 @@ import type ISourceSpan from "../../types/ISourceSpan";
 import LoopAnalyzer from "./LoopAnalyzer";
 import SliceAssignmentAnalyzer from "./SliceAssignmentAnalyzer";
 import ControllingExpressionAnalyzer from "./ControllingExpressionAnalyzer";
+import SourceOrder from "../../utils/SourceOrder";
 import IntegerConversionAnalyzer from "./IntegerConversionAnalyzer";
 import WholeBitmapOperations from "./helpers/WholeBitmapOperations";
 import type IFileAnalysis from "./types/IFileAnalysis";
@@ -544,12 +545,19 @@ function runAnalyzers(
       run: () => new TypeNameValueAnalyzer(context).analyze(parsed.program),
     },
     {
-      label: "integer conversions (ADR-024, E0868/E0869/E0910)",
+      // #1498: every value that lands in a place, in any scope, is asked
+      // once whether its type fits the place's, in the step that judges its
+      // integer conversions, so neither rule's errors hide the other's
+      label:
+        "integer conversions and a value's type fitting its place (ADR-024, ADR-029, E0868/E0869/E0910/E0969/E0971/E0978)",
       run: () =>
-        new IntegerConversionAnalyzer(context).analyze(
-          parsed.program,
-          positions(),
-        ),
+        [
+          ...new IntegerConversionAnalyzer(context).analyze(
+            parsed.program,
+            positions(),
+          ),
+          ...typeFit.analyze(parsed.program, positions()),
+        ].sort(SourceOrder.bySpan),
     },
     {
       // After integer conversions: arithmetic that leaves its type's range
@@ -598,13 +606,6 @@ function runAnalyzers(
     {
       label: "constant array index bounds (ADR-036, E0854)",
       run: () => new ArrayIndexBoundsAnalyzer(context).analyze(parsed.program),
-    },
-    {
-      // #1498: every value that lands in a place, in any scope, asked once
-      // whether its type fits the place's -- before the constness steps, so
-      // a file-scope initializer is asked its type question first
-      label: "a value's type fits its place (ADR-024, ADR-029, E0978)",
-      run: () => typeFit.analyze(parsed.program, positions()),
     },
     {
       // Before read-only enforcement: `atomic mut` is E0919 once, not E0899

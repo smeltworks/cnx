@@ -4,10 +4,25 @@ import type TFitValue from "../types/TFitValue";
 import type TFitVerdict from "../types/TFitVerdict";
 import type TFitLanding from "../types/TFitLanding";
 import type TEssentialCategory from "../types/TEssentialCategory";
+import type IFitFacts from "../types/IFitFacts";
 
 const SAME: TFitVerdict = { kind: "same" };
 const CONVERTS: TFitVerdict = { kind: "converts" };
 const DECIDED_ELSEWHERE: TFitVerdict = { kind: "decidedElsewhere" };
+
+/** What 2.1 knows of a value and its place besides their types */
+interface IFitPair {
+  readonly value: IFitFacts;
+  readonly place: IFitFacts;
+}
+
+const NONE: IFitFacts = {
+  struct: null,
+  pointer: null,
+  number: null,
+  string: false,
+};
+const NO_FACTS: IFitPair = { value: NONE, place: NONE };
 
 /** A value's essential category, or a bitmap, which converts apart */
 type TValueKind = TEssentialCategory | "bitmap";
@@ -38,6 +53,70 @@ class TypeFit {
     value: TFitValue,
     place: IOperandType,
     landing: TFitLanding,
+    facts: IFitPair = NO_FACTS,
+  ): TFitVerdict {
+    // A variable C holds through a pointer is spelled as the type it points
+    // to (ADR-046, #895): the same spelling is not the same type unless
+    // both are held so, or neither is
+    if (
+      value.kind === "typed" &&
+      TypeFit.isSame(value.type, place) &&
+      (facts.value.pointer === null) === (facts.place.pointer === null)
+    ) {
+      return SAME;
+    }
+    return (
+      TypeFit.heldPair(value, facts, landing) ??
+      TypeFit.byKind(value, place, landing)
+    );
+  }
+
+  /**
+   * A struct's and a C pointer's pairs, from what 2.1 knows of each side
+   * (`IFitFacts`); null for a pair neither is in. A number and a C pointer
+   * never convert into each other (ADR-024, ADR-046: E0969), and a struct
+   * and any other type never do (ADR-024: E0971). A struct or list literal
+   * is typed by its place, and a cast to a struct is judged on the cast
+   */
+  private static heldPair(
+    value: TFitValue,
+    facts: IFitPair,
+    landing: TFitLanding,
+  ): TFitVerdict | null {
+    if (
+      value.kind === "untypedLiteral" &&
+      (value.literal === "struct" || value.literal === "list")
+    ) {
+      return null;
+    }
+    const from = facts.value;
+    const into = facts.place;
+    if (into.pointer !== null) {
+      if (from.number !== null) return TypeFit.noConversion("numberAtPointer");
+      return from.struct === null ? null : TypeFit.noConversion("outOfStruct");
+    }
+    if (into.number !== null && from.pointer !== null) {
+      return TypeFit.noConversion("pointerAtNumber");
+    }
+    if (into.struct !== null) {
+      if (landing === "cast" || from.struct === into.struct) return null;
+      const other =
+        from.struct !== null ||
+        from.number !== null ||
+        from.pointer !== null ||
+        from.string;
+      return other ? TypeFit.noConversion("intoStruct") : null;
+    }
+    return from.struct !== null && into.number !== null
+      ? TypeFit.noConversion("outOfStruct")
+      : null;
+  }
+
+  /** Each kind of value, past the pairs a struct or a C pointer is in */
+  private static byKind(
+    value: TFitValue,
+    place: IOperandType,
+    landing: TFitLanding,
   ): TFitVerdict {
     switch (value.kind) {
       case "leftToC":
@@ -54,9 +133,7 @@ class TypeFit {
       case "cnxUntyped":
         return { kind: "untypedValue" };
       case "typed":
-        return TypeFit.isSame(value.type, place)
-          ? SAME
-          : TypeFit.conversion(value, place, landing);
+        return TypeFit.conversion(value, place, landing);
     }
   }
 

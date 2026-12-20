@@ -8,10 +8,12 @@ type TFitVerdict =
   | { readonly kind: "same" }
   | { readonly kind: "converts" }
   /**
-   * E0978: between the two no conversion exists. `reason` says which pair:
+   * Between the two no conversion exists. `reason` says which pair. E0978:
    * a function where a value goes, a value that is not a function where a
    * callback type goes, a whole array where one value goes, a string cast to
-   * a number, or anything cast to a string
+   * a number, or anything cast to a string. E0969: a number where C holds a
+   * pointer, or a C pointer where a number goes. E0971: a value of another
+   * type where a struct goes, or a struct where a number or a pointer goes
    */
   | {
       readonly kind: "noConversion";
@@ -20,7 +22,11 @@ type TFitVerdict =
         | "notFunction"
         | "array"
         | "string"
-        | "toString";
+        | "toString"
+        | "numberAtPointer"
+        | "pointerAtNumber"
+        | "intoStruct"
+        | "outOfStruct";
     }
   /**
    * A conversion that exists, but only written as a cast (ADR-024): a lone

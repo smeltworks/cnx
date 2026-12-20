@@ -11,6 +11,7 @@ import type IOperandType from "../../types/IOperandType";
 import type TFitLanding from "../../types/TFitLanding";
 import type TFitValue from "../../types/TFitValue";
 import type TFitVerdict from "../../types/TFitVerdict";
+import type IFitFacts from "../../types/IFitFacts";
 
 /** A `u32` variable, with `over` changed */
 const type = (over: Partial<IOperandType> = {}): IOperandType => ({
@@ -138,6 +139,168 @@ const none = (
 ): TFitVerdict => ({ kind: "noConversion", reason });
 
 type TRow = [string, TFitValue, IOperandType, TFitLanding, TFitVerdict];
+
+/** What 2.1 knows of each side besides its type, with `over` changed */
+const facts = (
+  value: Partial<IFitFacts> = {},
+  place: Partial<IFitFacts> = {},
+) => ({
+  value: { struct: null, pointer: null, number: null, string: false, ...value },
+  place: { struct: null, pointer: null, number: null, string: false, ...place },
+});
+const DEV = { text: "Dev handle", declared: "Dev" };
+
+// E0969 and E0971: a struct's and a C pointer's pairs, from the facts
+describe("TypeFit.judge, a struct or a C pointer", () => {
+  it.each([
+    [
+      "a number where C holds a pointer",
+      typed(T.u32),
+      T.u32,
+      "store",
+      facts({ number: "an integer" }, { pointer: DEV }),
+      none("numberAtPointer"),
+    ],
+    [
+      "a struct where C holds a pointer",
+      typed(T.point),
+      T.u32,
+      "store",
+      facts({ struct: "Point" }, { pointer: DEV }),
+      none("outOfStruct"),
+    ],
+    [
+      "a function where C holds a pointer is the function's pair",
+      typed(T.helper),
+      T.u32,
+      "store",
+      facts({}, { pointer: DEV }),
+      none("function"),
+    ],
+    [
+      "a pointer where a number goes",
+      typed(T.u32),
+      T.u8,
+      "store",
+      facts({ pointer: DEV }, { number: "u8" }),
+      none("pointerAtNumber"),
+    ],
+    [
+      "a pointer cast to a number",
+      typed(T.u32),
+      T.u8,
+      "cast",
+      facts({ pointer: DEV }, { number: "u8" }),
+      none("pointerAtNumber"),
+    ],
+    [
+      "a held u8 into a u8 is not the same type",
+      typed(T.u8),
+      T.u8,
+      "store",
+      facts({ pointer: DEV }, { number: "u8" }),
+      none("pointerAtNumber"),
+    ],
+    [
+      "two held u8s are the same type",
+      typed(T.u8),
+      T.u8,
+      "store",
+      facts({ pointer: DEV }, { pointer: DEV }),
+      SAME,
+    ],
+    [
+      "a number where a struct goes",
+      typed(T.u32),
+      T.point,
+      "store",
+      facts({ number: "an integer" }, { struct: "Point" }),
+      none("intoStruct"),
+    ],
+    [
+      "a string where a struct goes",
+      { kind: "untypedLiteral", literal: "string" },
+      T.point,
+      "store",
+      facts({ string: true }, { struct: "Point" }),
+      none("intoStruct"),
+    ],
+    [
+      "a pointer where a struct goes",
+      typed(T.u32),
+      T.point,
+      "store",
+      facts({ pointer: DEV }, { struct: "Point" }),
+      none("intoStruct"),
+    ],
+    [
+      "another struct where a struct goes",
+      typed(T.u32),
+      T.point,
+      "store",
+      facts({ struct: "Other" }, { struct: "Point" }),
+      none("intoStruct"),
+    ],
+    [
+      "a header typedef into its tag is one struct",
+      typed(T.u32),
+      T.point,
+      "store",
+      facts({ struct: "Point" }, { struct: "Point" }),
+      ELSEWHERE,
+    ],
+    [
+      "a value cnx cannot name where a struct goes",
+      typed(T.u32),
+      T.point,
+      "store",
+      facts({}, { struct: "Point" }),
+      ELSEWHERE,
+    ],
+    [
+      "a cast to a struct is judged on the cast",
+      typed(T.u32),
+      T.point,
+      "cast",
+      facts({ number: "an integer" }, { struct: "Point" }),
+      ELSEWHERE,
+    ],
+    [
+      "a struct literal is typed by its place",
+      { kind: "untypedLiteral", literal: "struct" },
+      T.point,
+      "store",
+      facts({}, { struct: "Point" }),
+      ELSEWHERE,
+    ],
+    [
+      "a list literal is typed by its place",
+      { kind: "untypedLiteral", literal: "list" },
+      T.point,
+      "store",
+      facts({}, { struct: "Point" }),
+      ELSEWHERE,
+    ],
+    [
+      "a struct where a number goes",
+      typed(T.point),
+      T.u32,
+      "store",
+      facts({ struct: "Point" }, { number: "u32" }),
+      none("outOfStruct"),
+    ],
+    [
+      "a struct where neither a number nor a pointer goes",
+      typed(T.point),
+      T.color,
+      "store",
+      facts({ struct: "Point" }),
+      ELSEWHERE,
+    ],
+  ] as const)("%s", (_name, value, place, landing, given, expected) => {
+    expect(TypeFit.judge(value, place, landing, given)).toEqual(expected);
+  });
+});
 
 describe("TypeFit.judge", () => {
   const rows: TRow[] = [

@@ -8,3 +8,5 @@
        help: Write the conversion as a cast, which saturates: (u32)value (ADR-024)
 19:16 error[E0891]: Implicit conversion from floating f32 to integer u32
        help: Write the conversion as a cast, which saturates: (u32)value (ADR-024)
+23:19 error[E0945]: Cannot assign an unsigned integer value to f32 (MISRA C:2012 Rule 10.3): 'cast'
+       help: Write the conversion as a cast: (f32)value (ADR-024)

@@ -20,6 +20,10 @@ import ConversionText from "./helpers/ConversionText";
 import BitFieldText from "../../utils/BitFieldText";
 import CNX_TO_C_TYPE_MAP from "../../utils/constants/TypeMappings";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
+import StructConversion from "./helpers/StructConversion";
+import ScalarPlace from "./helpers/ScalarPlace";
+import type IFitFacts from "../../types/IFitFacts";
+import type IBaseAnalysisError from "./types/IBaseAnalysisError";
 import ValuePositions from "./helpers/ValuePositions";
 import BareEnumMemberAnalyzer from "./BareEnumMemberAnalyzer";
 import type IOperandType from "../../types/IOperandType";
@@ -37,7 +41,20 @@ import type ITypeFitError from "./types/ITypeFitError";
 type TVerb = "assign" | "pass" | "return" | "cast";
 
 /** Why `TypeFit` found no conversion between a value and its place */
-type TNoConversion = Extract<TFitVerdict, { kind: "noConversion" }>["reason"];
+type TAnyNoConversion = Extract<
+  TFitVerdict,
+  { kind: "noConversion" }
+>["reason"];
+
+/** The pairs a struct or a C pointer is in, E0969's and E0971's */
+type THeld =
+  | "numberAtPointer"
+  | "pointerAtNumber"
+  | "intoStruct"
+  | "outOfStruct";
+
+/** E0978's pairs: no conversion exists between the two */
+type TNoConversion = Exclude<TAnyNoConversion, THeld>;
 
 /** Why `TypeFit` found a conversion only a cast may make */
 type TNeedsCast = Extract<TFitVerdict, { kind: "needsCast" }>["reason"];
@@ -171,14 +188,26 @@ class TypeFitAnalyzer {
     verb: TVerb,
   ): void {
     const value = this.fitValueOf(leaf);
+    const facts = {
+      value: this.valueFacts(leaf, value),
+      place: this.placeFacts(place),
+    };
     const verdict = TypeFit.judge(
       value,
       place,
       verb === "cast" ? "cast" : "store",
+      facts,
     );
     if (verdict.kind === "untypedValue") this.untyped.push(leaf);
     if (verdict.kind === "noConversion") {
-      this.report(leaf, verdict.reason, placeText, verb);
+      const reason = verdict.reason;
+      if (TypeFitAnalyzer.isHeld(reason)) {
+        this.found.push(
+          TypeFitAnalyzer.HELD_TEXT[reason](leaf, facts, this.context),
+        );
+      } else {
+        this.report(leaf, reason, placeText, verb);
+      }
     }
     // A cast is only asked for a typed value: only a type has a category
     if (verdict.kind === "needsCast" && value.kind === "typed") {
@@ -268,6 +297,102 @@ class TypeFitAnalyzer {
    * Reports the pair in the author's own spelling: the value as written, and
    * the place's type as its position or cast writes it
    */
+  /**
+   * What 2.1 knows of a value besides its type: the struct it is, the C
+   * pointer it holds, the number it is, and whether it is a string, each
+   * as the rule that owns it answers (`StructConversion`,
+   * `NumberPointerConversion`)
+   */
+  private valueFacts(leaf: TExpression, value: TFitValue): IFitFacts {
+    const typed = value.kind === "typed" ? value.type : null;
+    const held = NumberPointerConversion.heldPointer(leaf, typed, this.context);
+    return {
+      struct: StructConversion.structOf(typed, this.context),
+      pointer:
+        held === null ? null : { text: held.text, declared: held.declared },
+      number: NumberPointerConversion.numberName(leaf, typed, this.context),
+      string: OperandTyper.isStringValue(leaf, this.context) === true,
+    };
+  }
+
+  /** What 2.1 knows of a place besides its type, as `valueFacts` says */
+  private placeFacts(place: IOperandType): IFitFacts {
+    return {
+      struct: StructConversion.structOf(place, this.context),
+      pointer: NumberPointerConversion.pointerPlace(place, this.context),
+      number: ScalarPlace.numberType(place),
+      string: false,
+    };
+  }
+
+  /**
+   * The E0969 and E0971 errors, each in the words its rule's other sites
+   * use. Each pair `TypeFit` gives the reason for carries the facts its
+   * message names, so a missing one is a defect in this file
+   */
+  private static readonly HELD_TEXT: Readonly<
+    Record<
+      THeld,
+      (
+        leaf: TExpression,
+        facts: { value: IFitFacts; place: IFitFacts },
+        context: IAnalysisContext,
+      ) => IBaseAnalysisError
+    >
+  > = {
+    numberAtPointer: (leaf, facts, context) => {
+      const pointer = TypeFitAnalyzer.given(facts.place.pointer);
+      return NumberPointerConversion.numberAtPointer(
+        leaf,
+        TypeFitAnalyzer.given(facts.value.number),
+        NumberPointerConversion.writtenAt(pointer.text),
+        BindingSite.ofCName(pointer.declared, context),
+        context,
+      );
+    },
+    pointerAtNumber: (leaf, facts, context) => {
+      const pointer = TypeFitAnalyzer.given(facts.value.pointer);
+      return NumberPointerConversion.handleAtNumber(
+        leaf,
+        pointer.text,
+        TypeFitAnalyzer.given(facts.place.number),
+        BindingSite.ofCName(pointer.declared, context),
+      );
+    },
+    intoStruct: (leaf, facts, context) =>
+      StructConversion.intoStruct(
+        leaf,
+        TypeFitAnalyzer.given(facts.place.struct),
+        TypeFitAnalyzer.given(
+          StructConversion.valueName(
+            facts.value.struct,
+            facts.value.string,
+            facts.value.pointer?.text ?? null,
+            facts.value.number,
+          ),
+        ),
+        context,
+      ),
+    outOfStruct: (leaf, facts, context) =>
+      StructConversion.outOfStruct(
+        leaf,
+        TypeFitAnalyzer.given(facts.value.struct),
+        facts.place.pointer?.text ?? TypeFitAnalyzer.given(facts.place.number),
+        context,
+      ),
+  };
+
+  /** Whether a reason is a struct's or a C pointer's pair, E0969 or E0971 */
+  private static isHeld(reason: TAnyNoConversion): reason is THeld {
+    return Object.hasOwn(TypeFitAnalyzer.HELD_TEXT, reason);
+  }
+
+  /** A fact the verdict's reason says is there */
+  private static given<T>(fact: T | null): T {
+    invariant(fact !== null, "TypeFit gave a reason its facts do not hold");
+    return fact;
+  }
+
   private report(
     leaf: TExpression,
     reason: TNoConversion,
