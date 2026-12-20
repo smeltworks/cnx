@@ -1251,6 +1251,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1491-cross-file-function-as-type/cross-file-callback.test.cnx`
 - `bugs/issue-1491-cross-file-function-as-type/cross-file-string-param.test.cnx`
 - `bugs/issue-1491-duplicate-typedef/two-consumers.test.cnx`
+- `bugs/issue-1498-function-pointer-typedef-alias/alias-call.test.cnx`
 - `bugs/issue-1544-cross-file-callback/cross-file-callback.test.cnx`
 - `bugs/issue-1552-cross-file-typedef-const/cross-file-typedef-const.test.cnx`
 - `bugs/issue-1562-fn-type-variable-header/cross-file-fn-type-variable.test.cnx`
@@ -1964,6 +1965,16 @@ Linked fixtures with no derivable context:
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-040 E0979
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-044
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -2311,6 +2322,16 @@ Linked fixtures with no derivable context:
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-046 E0908
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-046 E0979
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |

@@ -63,7 +63,10 @@ describe("UndeclaredTypeAnalyzer -- a built-in type a header declares too (E0979
     expect(error.message).toBe(
       "'ISR' is a built-in type of cnx, and vectors.h:4 declares 'ISR' too",
     );
-    expect(error.declaredAt).toMatchObject({ sourcePath: "vectors.h", line: 4 });
+    expect(error.declaredAt).toMatchObject({
+      sourcePath: "vectors.h",
+      line: 4,
+    });
   });
 
   // The controls: the built-in with no header declaring it, and a header
