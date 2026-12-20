@@ -15,6 +15,8 @@ import BindingSite from "../../utils/BindingSite";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import TypeFit from "../../utils/TypeFit";
+import CastConversion from "../../utils/CastConversion";
+import type IFitPair from "../../types/IFitPair";
 import ConversionText from "./helpers/ConversionText";
 import BitFieldText from "../../utils/BitFieldText";
 import CNX_TO_C_TYPE_MAP from "../../utils/constants/TypeMappings";
@@ -30,7 +32,7 @@ import type IOperandType from "../../types/IOperandType";
 import type IValuePositions from "../../types/IValuePositions";
 import type IValueSite from "../../types/IValueSite";
 import type TFitVerdict from "../../types/TFitVerdict";
-import type TFitLanding from "../../types/TFitLanding";
+import type TFitValue from "../../types/TFitValue";
 
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
@@ -57,7 +59,7 @@ type THeld =
   | "stringAtNumber";
 
 /** E0978's pairs: no conversion exists between the two */
-type TNoConversion = Exclude<TAnyNoConversion, THeld>;
+type TNoConversion = Exclude<TAnyNoConversion, THeld | "toStruct">;
 
 /** Why `TypeFit` found a conversion only a cast may make */
 type TNeedsCast = Extract<TFitVerdict, { kind: "needsCast" }>["reason"];
@@ -114,14 +116,22 @@ class TypeFitAnalyzer {
       this.context,
     );
     for (const leaf of NumberPointerConversion.landing(value)) {
-      this.judge(leaf, place, placeFacts, placeText, {
-        verb: TypeFitAnalyzer.verbAt(at),
-        landing,
-      });
+      this.judge(
+        leaf,
+        place,
+        placeFacts,
+        placeText,
+        TypeFitAnalyzer.verbAt(at),
+        (fitValue, facts) => TypeFit.judge(fitValue, place, landing, facts),
+      );
     }
   }
 
-  /** Each leaf of a cast's operand, against the type it casts to */
+  /**
+   * A cast, decided before the value it makes lands (`CastConversion`):
+   * each leaf of its operand against the type it casts to. A cast to a
+   * struct is one error, whatever it casts
+   */
   private judgeCast(node: Extract<TExpression, { kind: "cast" }>): void {
     const place = OperandTyper.typeOf(node, this.context);
     if (place === null) return;
@@ -131,10 +141,24 @@ class TypeFitAnalyzer {
       this.context,
     );
     for (const leaf of NumberPointerConversion.landing(node.operand)) {
-      this.judge(leaf, place, placeFacts, node.type.text, {
-        verb: "cast",
-        landing: "cast",
-      });
+      const reported = this.judge(
+        leaf,
+        place,
+        placeFacts,
+        node.type.text,
+        "cast",
+        (value, facts) => CastConversion.judge(value, place, facts),
+      );
+      if (reported === "toStruct") {
+        this.found.push(
+          StructConversion.castToStruct(
+            node,
+            TypeFitAnalyzer.given(placeFacts.struct),
+            this.context,
+          ),
+        );
+        return;
+      }
     }
   }
 
@@ -251,19 +275,20 @@ class TypeFitAnalyzer {
     place: IOperandType,
     placeFacts: IFitFacts,
     placeText: string,
-    how: { readonly verb: TVerb; readonly landing: TFitLanding },
-  ): void {
-    const verb = how.verb;
-    const landing = how.landing;
+    verb: TVerb,
+    decide: (value: TFitValue, facts: IFitPair) => TFitVerdict,
+  ): "toStruct" | null {
     const value = FitInputs.value(leaf, this.context);
     const facts = {
       value: FitInputs.valueFacts(leaf, value, this.context),
       place: placeFacts,
     };
-    const verdict = TypeFit.judge(value, place, landing, facts);
+    const verdict = decide(value, facts);
     if (verdict.kind === "untypedValue") this.untyped.push(leaf);
     if (verdict.kind === "noConversion") {
       const reason = verdict.reason;
+      // The cast's own error, which its caller words once per cast
+      if (reason === "toStruct") return reason;
       if (TypeFitAnalyzer.isHeld(reason)) {
         this.found.push(
           TypeFitAnalyzer.HELD_TEXT[reason](
@@ -281,6 +306,7 @@ class TypeFitAnalyzer {
     if (verdict.kind === "needsCast" && value.kind === "typed") {
       this.reportCast(leaf, verdict.reason, value.type, place, placeText, verb);
     }
+    return null;
   }
 
   /**
@@ -511,7 +537,9 @@ class TypeFitAnalyzer {
     string: (written) => ({
       what: `string '${written}'`,
       why: "a cast converts a number, and a string is not one (ADR-024)",
-      help: `Read one character: ${written}[index]`,
+      help: written.startsWith('"')
+        ? "Write the character as a character literal, as 'a'"
+        : `Read one character: ${written}[index]`,
     }),
     toString: (written) => ({
       what: `'${written}'`,

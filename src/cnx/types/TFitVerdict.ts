@@ -16,7 +16,7 @@ type TFitVerdict =
    * type where a struct goes, or a struct where a number or a pointer goes.
    * E0428: a value that is no member of the enum where the enum goes.
    * E0923: a value that is no string where a `string<N>` goes; E0914: a
-   * string where a number goes
+   * string where a number goes. E0971 too: any cast to a struct type
    */
   | {
       readonly kind: "noConversion";
@@ -32,6 +32,7 @@ type TFitVerdict =
         | "outOfStruct"
         | "intoEnum"
         | "intoString"
+        | "toStruct"
         | "stringAtNumber";
     }
   /**

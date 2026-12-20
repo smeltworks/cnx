@@ -638,11 +638,6 @@ class IntegerConversionCheck {
   private checkCast(cast: Extract<TExpression, { kind: "cast" }>): void {
     const typing = OperandTyper.typeOf(cast, this.context);
     if (typing === null) return;
-    const toStruct = StructConversion.castToStruct(cast, typing, this.context);
-    if (toStruct !== null) {
-      this.found.push(toStruct);
-      return;
-    }
     const landing = IntegerConversionCheck.landingOf(typing);
     if (!TypeCheckUtils.isInteger(landing.type)) return;
     const source = this.conversionSource(cast.operand, false);

@@ -11,154 +11,22 @@ import type IOperandType from "../../types/IOperandType";
 import type TFitLanding from "../../types/TFitLanding";
 import type TFitValue from "../../types/TFitValue";
 import type TFitVerdict from "../../types/TFitVerdict";
-import type IFitFacts from "../../types/IFitFacts";
 
-/** A `u32` variable, with `over` changed */
-const type = (over: Partial<IOperandType> = {}): IOperandType => ({
-  typeName: "u32",
-  cType: null,
-  dimensions: [],
-  category: "unsigned",
-  bitWidth: 32,
-  stringCapacity: null,
-  enumTypeName: null,
-  bitmapTypeName: null,
-  callbackTypeName: null,
-  overflow: null,
-  overflowBounds: null,
-  hasSideEffect: false,
-  volatileAccess: false,
-  signChosenByCompiler: false,
-  bitWidthUnread: false,
-  form: { kind: "declared" },
-  binding: null,
-  ...over,
-});
+import FitTable from "../__testUtils__/FitTable";
 
-const NONE = { category: "none", bitWidth: null } as const;
-const T = {
-  u32: type(),
-  wrapU32: type({ overflow: "wrap" }),
-  i8: type({ typeName: "i8", category: "signed", bitWidth: 8 }),
-  f32: type({ typeName: "f32", category: "floating" }),
-  bool: type({ typeName: "bool", category: "boolean", bitWidth: 1 }),
-  integerLiteral: type({
-    typeName: "int",
-    ...NONE,
-    form: {
-      kind: "literal",
-      literal: "integer",
-      negated: false,
-      suffixed: false,
-    },
-  }),
-  u32Literal: type({
-    form: {
-      kind: "literal",
-      literal: "integer",
-      negated: false,
-      suffixed: true,
-    },
-  }),
-  floatLiteral: type({
-    typeName: "f64",
-    category: "floating",
-    bitWidth: null,
-    form: {
-      kind: "literal",
-      literal: "float",
-      negated: false,
-      suffixed: false,
-    },
-  }),
-  f64Literal: type({
-    typeName: "f64",
-    category: "floating",
-    bitWidth: null,
-    form: { kind: "literal", literal: "float", negated: false, suffixed: true },
-  }),
-  f64: type({ typeName: "f64", category: "floating", bitWidth: null }),
-  u16: type({ typeName: "u16", bitWidth: 16 }),
-  i16: type({ typeName: "i16", category: "signed", bitWidth: 16 }),
-  char: type({ typeName: "char", category: "character", bitWidth: 8 }),
-  byte: type({ typeName: "Byte", bitWidth: 8, bitmapTypeName: "Byte" }),
-  word: type({ typeName: "Word", bitWidth: 16, bitmapTypeName: "Word" }),
-  untypedNumber: type({ typeName: "int", ...NONE }),
-  u8Bits: type({
-    typeName: "u8",
-    bitWidth: 8,
-    form: { kind: "bitRange", width: 8 },
-  }),
-  u8: type({ typeName: "u8", bitWidth: 8 }),
-  u8x4: type({ typeName: "u8", bitWidth: 8, dimensions: [4] }),
-  u8x5: type({ typeName: "u8", bitWidth: 8, dimensions: [5] }),
-  string8: type({ typeName: "string<8>", ...NONE, stringCapacity: 8 }),
-  string16: type({ typeName: "string<16>", ...NONE, stringCapacity: 16 }),
-  point: type({ typeName: "Point", ...NONE }),
-  color: type({ typeName: "Color", category: "enum", enumTypeName: "Color" }),
-  mode: type({ typeName: "Mode", category: "enum", enumTypeName: "Mode" }),
-  flags: type({ typeName: "Flags", ...NONE, bitmapTypeName: "Flags" }),
-  helper: type({ typeName: "helper", ...NONE, callbackTypeName: "helper" }),
-  other: type({ typeName: "other", ...NONE, callbackTypeName: "other" }),
-  helperArray: type({
-    typeName: "helper",
-    ...NONE,
-    callbackTypeName: "helper",
-    dimensions: [2],
-  }),
-  sensorRead: type({ typeName: "sensor_read", ...NONE, functionPointer: true }),
-  opFn: type({ typeName: "op_fn", ...NONE, functionPointer: true }),
-  isr: type({ typeName: "ISR", ...NONE, functionPointer: true }),
-  csiBytes: type({ typeName: "CsiBytes", ...NONE, unreadHeaderType: true }),
-  opFnArray: type({
-    typeName: "op_fn",
-    ...NONE,
-    functionPointer: true,
-    dimensions: [2],
-  }),
-};
-
-const typed = (t: IOperandType): TFitValue => ({
-  kind: "typed",
-  type: t,
-  evaluated: false,
-});
-/** A value an operator computes, `a + b`: the evaluation's (#1754) */
-const evaluated = (t: IOperandType): TFitValue => ({
-  kind: "typed",
-  type: t,
-  evaluated: true,
-});
-const cast = (
-  reason: Extract<TFitVerdict, { kind: "needsCast" }>["reason"],
-): TFitVerdict => ({ kind: "needsCast", reason });
-const SAME: TFitVerdict = { kind: "same" };
-const CONVERTS: TFitVerdict = { kind: "converts" };
-const ELSEWHERE: TFitVerdict = { kind: "decidedElsewhere" };
-const none = (
-  reason: Extract<TFitVerdict, { kind: "noConversion" }>["reason"],
-): TFitVerdict => ({ kind: "noConversion", reason });
+const T = FitTable.T;
+const typed = FitTable.typed;
+const evaluated = FitTable.evaluated;
+const cast = FitTable.cast;
+const SAME = FitTable.SAME;
+const CONVERTS = FitTable.CONVERTS;
+const ELSEWHERE = FitTable.ELSEWHERE;
+const none = FitTable.none;
+const facts = FitTable.facts;
+const DEV = FitTable.DEV;
+const type = FitTable.type;
 
 type TRow = [string, TFitValue, IOperandType, TFitLanding, TFitVerdict];
-
-const NO_FACT: IFitFacts = {
-  struct: null,
-  pointer: null,
-  number: null,
-  string: false,
-  enumValue: { kind: "unresolved" },
-  enumType: null,
-};
-
-/** What 2.1 knows of each side besides its type, with `over` changed */
-const facts = (
-  value: Partial<IFitFacts> = {},
-  place: Partial<IFitFacts> = {},
-) => ({
-  value: { ...NO_FACT, ...value },
-  place: { ...NO_FACT, ...place },
-});
-const DEV = { text: "Dev handle", declared: "Dev" };
 
 // E0969 and E0971: a struct's and a C pointer's pairs, from the facts
 describe("TypeFit.judge, a struct or a C pointer", () => {
@@ -192,14 +60,6 @@ describe("TypeFit.judge, a struct or a C pointer", () => {
       typed(T.u32),
       T.u8,
       "store",
-      facts({ pointer: DEV }, { number: "u8" }),
-      none("pointerAtNumber"),
-    ],
-    [
-      "a pointer cast to a number",
-      typed(T.u32),
-      T.u8,
-      "cast",
       facts({ pointer: DEV }, { number: "u8" }),
       none("pointerAtNumber"),
     ],
@@ -265,14 +125,6 @@ describe("TypeFit.judge, a struct or a C pointer", () => {
       T.point,
       "store",
       facts({}, { struct: "Point" }),
-      ELSEWHERE,
-    ],
-    [
-      "a cast to a struct is judged on the cast",
-      typed(T.u32),
-      T.point,
-      "cast",
-      facts({ number: "an integer" }, { struct: "Point" }),
       ELSEWHERE,
     ],
     [
@@ -365,13 +217,6 @@ describe("TypeFit.judge, an enum place", () => {
       facts({ enumValue: { kind: "integer" } }, MODE),
       ELSEWHERE,
     ],
-    [
-      "a cast to an enum is ADR-017's explicit conversion",
-      typed(T.u32),
-      "cast",
-      facts({ enumValue: { kind: "integer" } }, MODE),
-      ELSEWHERE,
-    ],
   ] as const)("%s", (_name, value, landing, given, expected) => {
     expect(TypeFit.judge(value, T.mode, landing, given)).toEqual(expected);
   });
@@ -436,14 +281,6 @@ describe("TypeFit.judge, a string", () => {
       facts({ string: true }),
       ELSEWHERE,
     ],
-    [
-      "a string cast to a number is the cast's pair",
-      typed(T.string8),
-      T.u32,
-      "cast",
-      facts({ string: true }, { number: "u32" }),
-      none("string"),
-    ],
   ] as const)("%s", (_name, value, place, landing, given, expected) => {
     expect(TypeFit.judge(value, place, landing, given)).toEqual(expected);
   });
@@ -478,7 +315,6 @@ describe("TypeFit.judge", () => {
     ["enum into its enum", typed(T.color), T.color, "store", SAME],
     ["bitmap into its bitmap", typed(T.flags), T.flags, "store", SAME],
     ["function into its own type", typed(T.helper), T.helper, "store", SAME],
-    ["a cast to the value's type", typed(T.u32), T.u32, "cast", SAME],
     // A literal and a bit range take the second question
     [
       "integer literal into u32",
@@ -570,7 +406,6 @@ describe("TypeFit.judge", () => {
       "store",
       none("function"),
     ],
-    ["function cast to u32", typed(T.helper), T.u32, "cast", none("function")],
     [
       "u32 into a callback",
       typed(T.u32),
@@ -617,23 +452,6 @@ describe("TypeFit.judge", () => {
     ["number into an ISR", typed(T.u32), T.isr, "store", none("notFunction")],
     ["array into u32", typed(T.u8x4), T.u32, "store", none("array")],
     ["array into a bitmap", typed(T.u8x4), T.flags, "store", none("array")],
-    ["array cast to u32", typed(T.u8x4), T.u32, "cast", none("array")],
-    ["array cast to bool", typed(T.u8x4), T.bool, "cast", none("array")],
-    ["string cast to u32", typed(T.string8), T.u32, "cast", none("string")],
-    [
-      "u32 cast to a string",
-      typed(T.u32),
-      T.string16,
-      "cast",
-      none("toString"),
-    ],
-    [
-      "string cast to a string",
-      typed(T.string8),
-      T.string16,
-      "cast",
-      none("toString"),
-    ],
     // Pairs other rules still decide (Step 3 drains these)
     [
       "another function's type (E0880)",
@@ -675,7 +493,6 @@ describe("TypeFit.judge", () => {
     ],
     ["u32 + u32 into f32", evaluated(T.u32), T.f32, "store", ELSEWHERE],
     ["f64 * f64 into f32", evaluated(T.f64), T.f32, "store", ELSEWHERE],
-    ["(f32)d", typed(T.f64), T.f32, "cast", ELSEWHERE],
     // ADR-034: a bitmap takes an integer, and converts as one that holds it
     [
       "f32 into a bitmap",
@@ -713,13 +530,7 @@ describe("TypeFit.judge", () => {
       ELSEWHERE,
     ],
     // A bitmap cast to an integer is its holding integer's cast
-    ["(u8)bitmap16", typed(T.word), T.u8, "cast", cast("narrowing")],
-    ["(i8)bitmap8", typed(T.byte), T.i8, "cast", cast("signChange")],
-    ["(u16)bitmap8", typed(T.byte), T.u16, "cast", CONVERTS],
-    ["(f32)bitmap8", typed(T.byte), T.f32, "cast", ELSEWHERE],
-    ["(u8)(bitmap16 + 1)", evaluated(T.word), T.u8, "cast", ELSEWHERE],
     ["integer narrowing", typed(T.u32), T.i8, "store", ELSEWHERE],
-    ["integer cast", typed(T.u32), T.i8, "cast", ELSEWHERE],
     ["array into bool", typed(T.u8x4), T.bool, "store", ELSEWHERE],
     ["array of another size", typed(T.u8x4), T.u8x5, "store", ELSEWHERE],
     ["u32 into a struct", typed(T.u32), T.point, "store", ELSEWHERE],

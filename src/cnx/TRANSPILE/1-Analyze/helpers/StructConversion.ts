@@ -124,14 +124,15 @@ class StructConversion {
     return number;
   }
 
-  /** E0971 for a cast to a struct type, whatever it casts; null for any other cast */
+  /**
+   * E0971 for a cast to the struct `struct`, whatever it casts
+   * (`CastConversion` decides it)
+   */
   static castToStruct(
     cast: Extract<TExpression, { kind: "cast" }>,
-    typed: IOperandType,
+    struct: string,
     context: IAnalysisContext,
-  ): IBaseAnalysisError | null {
-    const struct = StructConversion.structOf(typed, context);
-    if (struct === null) return null;
+  ): IBaseAnalysisError {
     return {
       code: "E0971",
       span: cast.span,

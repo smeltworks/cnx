@@ -1,0 +1,10 @@
+24:32 error[E0978]: Cannot cast string '"hi"' to f32: a cast converts a number, and a string is not one (ADR-024)
+       help: Write the character as a character literal, as 'a'
+25:44 error[E0978]: Cannot cast '"x"' to string<8>: a cast converts a number, and makes no string (ADR-024, ADR-045)
+       help: Assign the value to a string<N> instead of casting it
+26:31 error[E0978]: Cannot cast string 'name' to Mode: a cast converts a number, and a string is not one (ADR-024)
+       help: Read one character: name[index]
+27:30 error[E0978]: Cannot cast array 'table' to Mode: a whole array converts to no single value (ADR-024)
+       help: Name one element: table[index]
+28:30 error[E0971]: '(Point)helper' casts to the struct Point; a cast converts only between numbers
+       help: A cast converts a number (ADR-024); no cast makes a struct. Write its fields, as `{ x: 1, y: 2 }`.

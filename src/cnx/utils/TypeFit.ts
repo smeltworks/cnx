@@ -40,11 +40,11 @@ type TValueKind = TEssentialCategory | "bitmap";
  * An untyped value is a case the check decides, never a value it skips.
  *
  * The rules that still decide a pair themselves (the #1498 plan's Step 3)
- * get `decidedElsewhere`. This check decides the pairs no rule judged:
- * a function where no callback type goes, a value that is not a function
- * where one does, a whole array where one value goes, and a function, an
- * array or a string a cast makes a number or a string of (ADR-024 Nesting:
- * an operand the cast's type cannot take is an error there too).
+ * get `decidedElsewhere`.
+ *
+ * A cast is not a landing: it is decided first, by `CastConversion`, and
+ * the value it makes is a value of its type that lands like any other
+ * (ADR-024 Nesting; owner ruling 2026-12-20).
  */
 class TypeFit {
   static judge(
@@ -64,8 +64,7 @@ class TypeFit {
       return SAME;
     }
     return (
-      TypeFit.heldPair(value, facts, landing) ??
-      TypeFit.byKind(value, place, landing)
+      TypeFit.heldPair(value, facts, landing) ?? TypeFit.byKind(value, place)
     );
   }
 
@@ -97,9 +96,8 @@ class TypeFit {
   ): TFitVerdict | null {
     // ADR-017: an enum's pairs are decided before a struct's, a string's or
     // a pointer's; a value whose enum kind cnx cannot tell -- a string, a
-    // name nothing resolves -- is left to them. A cast to an enum is
-    // ADR-017's explicit conversion, judged as a cast, and a compound's
-    // operand is the operator's (E0857, E0925)
+    // name nothing resolves -- is left to them. A compound's operand is the
+    // operator's (E0857, E0925)
     if (facts.place.enumType !== null && landing === "store") {
       const intoEnum = TypeFit.enumPair(
         facts.value.enumValue,
@@ -107,21 +105,40 @@ class TypeFit {
       );
       if (intoEnum !== null) return intoEnum;
     }
-    const string = landing === "cast" ? null : TypeFit.stringPair(value, facts);
+    const string = TypeFit.stringPair(value, facts);
     if (string !== null) return string;
-    if (
-      value.kind === "untypedLiteral" &&
-      (value.literal === "struct" || value.literal === "list")
-    ) {
-      return null;
-    }
+    if (facts.place.struct === null) return TypeFit.heldValue(value, facts);
+    return TypeFit.isTypedByPlace(value)
+      ? null
+      : TypeFit.intoStructPair(facts.value, facts.place);
+  }
+
+  /**
+   * A C pointer's pairs and a struct value's, which a cast converts no more
+   * than a store does (ADR-024, ADR-046): a number where C holds a pointer
+   * and a pointer where a number goes (E0969), and a struct where a number
+   * or a pointer goes (E0971). Null for a pair neither is in. The place is
+   * no struct: what goes into a struct is its own pair
+   */
+  static heldValue(value: TFitValue, facts: IFitPair): TFitVerdict | null {
+    if (TypeFit.isTypedByPlace(value)) return null;
     const from = facts.value;
     const into = facts.place;
     if (into.pointer !== null) return TypeFit.atPointer(from);
     if (into.number !== null && from.pointer !== null) {
       return TypeFit.noConversion("pointerAtNumber");
     }
-    return TypeFit.structPair(from, into, landing);
+    return from.struct !== null && into.number !== null
+      ? TypeFit.noConversion("outOfStruct")
+      : null;
+  }
+
+  /** A struct or list literal, which the place it lands in types */
+  private static isTypedByPlace(value: TFitValue): boolean {
+    return (
+      value.kind === "untypedLiteral" &&
+      (value.literal === "struct" || value.literal === "list")
+    );
   }
 
   /**
@@ -167,35 +184,24 @@ class TypeFit {
   }
 
   /**
-   * E0971: a struct holds only a struct of its own type, and goes into no
-   * number. A cast to a struct is judged on the cast; a value cnx cannot
+   * E0971: a struct holds only a struct of its own type. A value cnx cannot
    * name is not judged
    */
-  private static structPair(
+  private static intoStructPair(
     from: IFitFacts,
     into: IFitFacts,
-    landing: TFitLanding,
   ): TFitVerdict | null {
-    if (into.struct !== null) {
-      if (landing === "cast" || from.struct === into.struct) return null;
-      const other =
-        from.struct !== null ||
-        from.number !== null ||
-        from.pointer !== null ||
-        from.string === true;
-      return other ? TypeFit.noConversion("intoStruct") : null;
-    }
-    return from.struct !== null && into.number !== null
-      ? TypeFit.noConversion("outOfStruct")
-      : null;
+    if (from.struct === into.struct) return null;
+    const other =
+      from.struct !== null ||
+      from.number !== null ||
+      from.pointer !== null ||
+      from.string === true;
+    return other ? TypeFit.noConversion("intoStruct") : null;
   }
 
   /** Each kind of value, past the pairs a struct or a C pointer is in */
-  private static byKind(
-    value: TFitValue,
-    place: IOperandType,
-    landing: TFitLanding,
-  ): TFitVerdict {
+  private static byKind(value: TFitValue, place: IOperandType): TFitVerdict {
     switch (value.kind) {
       case "leftToC":
         return CONVERTS;
@@ -211,7 +217,7 @@ class TypeFit {
       case "cnxUntyped":
         return { kind: "untypedValue" };
       case "typed":
-        return TypeFit.conversion(value, place, landing);
+        return TypeFit.conversion(value, place);
     }
   }
 
@@ -242,7 +248,6 @@ class TypeFit {
   private static conversion(
     typed: Extract<TFitValue, { kind: "typed" }>,
     place: IOperandType,
-    landing: TFitLanding,
   ): TFitVerdict {
     const value = typed.type;
     // A header's type cnx does not read -- a pointer typedef, a C++
@@ -260,29 +265,8 @@ class TypeFit {
     // ADR-029: a function is a value of its own callback type and no other
     if (FunctionOperand.isFunction(value))
       return TypeFit.noConversion("function");
-    if (landing === "cast" && place.stringCapacity !== null) {
-      return TypeFit.noConversion("toString");
-    }
-    if (!TypeFit.isScalarPlace(place)) return DECIDED_ELSEWHERE;
-    return landing === "cast"
-      ? TypeFit.castConversion(typed, place)
-      : TypeFit.storedConversion(typed, place);
-  }
-
-  /** A cast converts a number (ADR-024): an array or a string is none */
-  private static castConversion(
-    typed: Extract<TFitValue, { kind: "typed" }>,
-    place: IOperandType,
-  ): TFitVerdict {
-    const value = typed.type;
-    if (value.dimensions.length > 0) return TypeFit.noConversion("array");
-    if (value.stringCapacity !== null) return TypeFit.noConversion("string");
-    // A bitmap cast to an integer is its holding integer's cast (ADR-034)
-    return !typed.evaluated &&
-      TypeFit.kindOf(value) === "bitmap" &&
-      (place.category === "signed" || place.category === "unsigned")
-      ? TypeFit.fromBitmap(value, place)
-      : DECIDED_ELSEWHERE;
+    if (!TypeFit.holdsOneNumber(place)) return DECIDED_ELSEWHERE;
+    return TypeFit.storedConversion(typed, place);
   }
 
   /** A value stored, passed or returned into a place holding one number */
@@ -366,14 +350,12 @@ class TypeFit {
 
   /**
    * A bitmap converts as the unsigned integer that holds it (ADR-034): to
-   * an integer no narrower and unsigned, and to no bool. The place is a
+   * an integer no narrower and unsigned, and to no bool. A cast converts a
+   * bitmap so too (`CastConversion`). The place is a
    * bool's or an integer's: a float's and a bitmap's are asked first, and
    * an enum's or a character's is no place for one number
    */
-  private static fromBitmap(
-    value: IOperandType,
-    place: IOperandType,
-  ): TFitVerdict {
+  static fromBitmap(value: IOperandType, place: IOperandType): TFitVerdict {
     if (place.category === "boolean") return TypeFit.needsCast("category");
     // A bit range's width is judged with the operands that fill it (#1754)
     if (place.form.kind === "bitRange") return DECIDED_ELSEWHERE;
@@ -388,7 +370,7 @@ class TypeFit {
   }
 
   /** A type's essential category, or `bitmap`, which ADR-034 converts apart */
-  private static kindOf(type: IOperandType): TValueKind {
+  static kindOf(type: IOperandType): TValueKind {
     return type.bitmapTypeName === null ? type.category : "bitmap";
   }
 
@@ -402,7 +384,7 @@ class TypeFit {
    * A place for one number: an integer, a float, a bool or a whole bitmap.
    * An enum's, a struct's, a string's and a handle's are their own rules'.
    */
-  private static isScalarPlace(place: IOperandType): boolean {
+  static holdsOneNumber(place: IOperandType): boolean {
     if (place.dimensions.length > 0) return false;
     if (place.bitmapTypeName !== null) return true;
     return (

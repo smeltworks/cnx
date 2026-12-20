@@ -294,6 +294,28 @@ halts first).
 The type decisions in the rules listed on #1498 move into `TypeFit` one family at a time,
 and each family's own unwrapper and return loop is deleted with it.
 
+### A compound assignment, unfolded in 1.2 (Step 3a)
+
+`t op<- e` reaches every pass as ADR-024 states it, `t <- t op e`: the
+assignment's `value` is the binary `t op e`, evaluated at the target's type.
+What a compound means beyond its value is one fact on the assignment, the
+operator it was written with, read only where that meaning is the subject:
+
+- **The target is one location, read once and written once.** Render evaluates
+  it once (`buf[next()] +<- 1` calls `next()` once) and an `atomic` target
+  stays one read-modify-write (ADR-049).
+- **ADR-007's and ADR-035's E0857**: a compound on a target that is not one
+  storage location (a bit subscript, a slice, a whole array, a string) is
+  rejected, because no single location is read and written. That is a rule
+  about the target, so it stays.
+
+Every rule about the value -- its type, its operands' categories (E0810, E0925,
+E0807), its constness and initialization -- reads the unfolded `value` and
+does not branch on the operator. A compound's own codes for a value rule go:
+`b +<- 1` on a bool is the twin's E0807, not E0806. Before the change, each
+compound fixture is run beside its twin; after it, the two give the same
+diagnostics, except E0857 and the wording that names the operator written.
+
 ## Landing order (one PR; each step is a commit with the suite green)
 
 | Step | What lands                                                                                                                                                                                                                                                    |
