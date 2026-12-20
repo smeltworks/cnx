@@ -68,13 +68,23 @@ class ProgramAccesses {
     );
   }
 
-  /** Every expression node but a write's target, which 2.1 placed as one */
+  /**
+   * Every expression node but a write's target, which 2.1 placed as one. A
+   * compound's target is read too, since its value is `t op e` (ADR-024)
+   */
   static reads(
     program: IProgramSyntax,
     valuePositions: IValuePositions,
   ): readonly TExpression[] {
+    const compoundTargets = new Set(
+      ProgramAccesses.writes(program)
+        .filter((site) => site.compound !== null)
+        .map((site) => site.target),
+    );
     return ProgramAccesses.expressions(program).filter(
-      (expr) => valuePositions.sites.get(expr)?.site.kind !== "target",
+      (expr) =>
+        compoundTargets.has(expr) ||
+        valuePositions.sites.get(expr)?.site.kind !== "target",
     );
   }
 }

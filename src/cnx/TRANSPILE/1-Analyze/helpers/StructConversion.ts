@@ -71,7 +71,7 @@ class StructConversion {
 
   /**
    * E0971 for a value `name` names -- another struct, a number, a string, a
-   * pointer -- where the struct `struct` goes (`TypeFit` decides the pair)
+   * pointer -- where the struct `struct` goes (`ValidTypeAssignment` decides the pair)
    */
   static intoStruct(
     leaf: TExpression,
@@ -90,7 +90,7 @@ class StructConversion {
 
   /**
    * E0971 for the struct `struct` where a `place` goes: a number's type, or
-   * a pointer as `NumberPointerConversion` names it (`TypeFit` decides it)
+   * a pointer as `NumberPointerConversion` names it (`ValidTypeAssignment` decides it)
    */
   static outOfStruct(
     leaf: TExpression,
@@ -126,7 +126,7 @@ class StructConversion {
 
   /**
    * E0971 for a cast to the struct `struct`, whatever it casts
-   * (`CastConversion` decides it)
+   * (`ValidTypeCast` decides it)
    */
   static castToStruct(
     cast: Extract<TExpression, { kind: "cast" }>,

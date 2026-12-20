@@ -209,9 +209,9 @@ describe("E0969: a number for a C pointer parameter", () => {
     ]);
   });
 
-  // #1498: a pointer to a function takes a function, which the one type-fit
+  // #1498: a pointer to a function takes a function, which the one type-assignment
   // check decides for every place, a number among the rest
-  it("leaves a number for a pointer to a function to the type-fit check", async () => {
+  it("leaves a number for a pointer to a function to the type-assignment check", async () => {
     const found = await errorsOf("E0978", [
       "void f() {",
       "    on_done(0);",

@@ -113,10 +113,10 @@ class StatementLowering {
 
   /**
    * ADR-024: `t op<- e` is `t <- t op e`, evaluated at the target's type.
-   * The left operand reads the target: a node of its own, so a value
-   * position is never the target's, holding the target's own root and
-   * subscripts, since the one location is read and written and its
-   * subscripts are evaluated once. `e` is its right operand, whole:
+   * The left operand is the target itself: the one location is read and
+   * written, and its subscripts are evaluated once, so the operation holds
+   * the target's own node and every walk meets it once. `e` is its right
+   * operand, whole:
    * `t -<- a - b` is `t - (a - b)`, a level whose operand is a level
    */
   private static unfolded(
@@ -125,7 +125,7 @@ class StatementLowering {
     operand: TExpression,
   ): TExpression {
     const operator = COMPOUND_BINARY_OPERATORS[compound];
-    const read: TExpression = { ...target };
+    const read = target;
     return {
       kind: "binary",
       level: COMPOUND_LEVELS[compound],

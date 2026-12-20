@@ -176,10 +176,9 @@ class DeclarationParts {
 
   /**
    * An assignment's target and value. A compound's value is its operation,
-   * `t op e` (ADR-024), whose left operand reads the target through the
-   * target's own root and subscripts: judged, that operation is the whole
-   * assignment, so each subscript is judged once; written, the C keeps
-   * `t op= e`, so the target and `e`
+   * `t op e` (ADR-024), whose left operand is the target's own node: judged,
+   * that operation is the whole assignment, and holds the target once;
+   * written, the C keeps `t op= e`, so the target and `e`
    */
   private static assignment(
     site: IAssignmentSyntax,

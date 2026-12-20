@@ -1,34 +1,39 @@
 /**
- * #1498: `TypeFit` is the one check of whether a value's type fits its
+ * #1498: `ValidTypeAssignment` is the one check of whether a value's type fits its
  * place. Every (value kind, place kind) pair it distinguishes is a row here,
  * so the coverage threshold on the file is a claim about the table, not a
  * reading. The `decidedElsewhere` rows are the pairs other rules still own;
- * the plan's Step 3 moves each into `TypeFit`, and this table shows it drain.
+ * the plan's Step 3 moves each into `ValidTypeAssignment`, and this table shows it drain.
  */
 import { describe, expect, it } from "vitest";
-import TypeFit from "../TypeFit";
+import ValidTypeAssignment from "../ValidTypeAssignment";
 import type IOperandType from "../../types/IOperandType";
-import type TFitValue from "../../types/TFitValue";
-import type TFitVerdict from "../../types/TFitVerdict";
+import type TTypeAssignmentValue from "../../types/TTypeAssignmentValue";
+import type TTypeAssignmentVerdict from "../../types/TTypeAssignmentVerdict";
 
-import FitTable from "../__testUtils__/FitTable";
+import TypeAssignmentTable from "../__testUtils__/TypeAssignmentTable";
 
-const T = FitTable.T;
-const typed = FitTable.typed;
-const evaluated = FitTable.evaluated;
-const cast = FitTable.cast;
-const SAME = FitTable.SAME;
-const CONVERTS = FitTable.CONVERTS;
-const ELSEWHERE = FitTable.ELSEWHERE;
-const none = FitTable.none;
-const facts = FitTable.facts;
-const DEV = FitTable.DEV;
-const type = FitTable.type;
+const T = TypeAssignmentTable.T;
+const typed = TypeAssignmentTable.typed;
+const evaluated = TypeAssignmentTable.evaluated;
+const cast = TypeAssignmentTable.cast;
+const SAME = TypeAssignmentTable.SAME;
+const CONVERTS = TypeAssignmentTable.CONVERTS;
+const ELSEWHERE = TypeAssignmentTable.ELSEWHERE;
+const none = TypeAssignmentTable.none;
+const facts = TypeAssignmentTable.facts;
+const DEV = TypeAssignmentTable.DEV;
+const type = TypeAssignmentTable.type;
 
-type TRow = [string, TFitValue, IOperandType, TFitVerdict];
+type TRow = [
+  string,
+  TTypeAssignmentValue,
+  IOperandType,
+  TTypeAssignmentVerdict,
+];
 
 // E0969 and E0971: a struct's and a C pointer's pairs, from the facts
-describe("TypeFit.judge, a struct or a C pointer", () => {
+describe("ValidTypeAssignment.judge, a struct or a C pointer", () => {
   it.each([
     [
       "a number where C holds a pointer",
@@ -143,12 +148,12 @@ describe("TypeFit.judge, a struct or a C pointer", () => {
       ELSEWHERE,
     ],
   ] as const)("%s", (_name, value, place, given, expected) => {
-    expect(TypeFit.judge(value, place, given)).toEqual(expected);
+    expect(ValidTypeAssignment.judge(value, place, given)).toEqual(expected);
   });
 });
 
 // E0428: ADR-017's enum pair, from the value's kind and the place's enum
-describe("TypeFit.judge, an enum place", () => {
+describe("ValidTypeAssignment.judge, an enum place", () => {
   const MODE = { enumType: "Mode" };
   it.each([
     [
@@ -188,12 +193,12 @@ describe("TypeFit.judge, an enum place", () => {
       { kind: "untypedValue" },
     ],
   ] as const)("%s", (_name, value, given, expected) => {
-    expect(TypeFit.judge(value, T.mode, given)).toEqual(expected);
+    expect(ValidTypeAssignment.judge(value, T.mode, given)).toEqual(expected);
   });
 });
 
 // E0914 and E0923: ADR-045's string pair, from the string facts
-describe("TypeFit.judge, a string", () => {
+describe("ValidTypeAssignment.judge, a string", () => {
   it.each([
     [
       "a value cnx knows is no string where a string<N> goes",
@@ -252,12 +257,12 @@ describe("TypeFit.judge, a string", () => {
       ELSEWHERE,
     ],
   ] as const)("%s", (_name, value, place, given, expected) => {
-    expect(TypeFit.judge(value, place, given)).toEqual(expected);
+    expect(ValidTypeAssignment.judge(value, place, given)).toEqual(expected);
   });
 });
 
 // A C function's pointer parameter: 2.1 gives it no type, only its facts
-describe("TypeFit.judgeHeld", () => {
+describe("ValidTypeAssignment.judgeHeld", () => {
   it.each([
     [
       "a number for a pointer parameter",
@@ -270,11 +275,13 @@ describe("TypeFit.judgeHeld", () => {
       ELSEWHERE,
     ],
   ] as const)("%s", (_name, given, expected) => {
-    expect(TypeFit.judgeHeld(typed(T.u32), given)).toEqual(expected);
+    expect(ValidTypeAssignment.judgeHeld(typed(T.u32), given)).toEqual(
+      expected,
+    );
   });
 });
 
-describe("TypeFit.judge", () => {
+describe("ValidTypeAssignment.judge", () => {
   const rows: TRow[] = [
     // Question 1: the same type
     ["u32 into u32", typed(T.u32), T.u32, SAME],
@@ -442,6 +449,6 @@ describe("TypeFit.judge", () => {
   ];
 
   it.each(rows)("%s", (_name, value, place, expected) => {
-    expect(TypeFit.judge(value, place)).toEqual(expected);
+    expect(ValidTypeAssignment.judge(value, place)).toEqual(expected);
   });
 });

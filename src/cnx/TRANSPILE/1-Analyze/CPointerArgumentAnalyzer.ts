@@ -57,8 +57,8 @@ import type TStringPart from "../../types/TStringPart";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import type IBaseAnalysisError from "./types/IBaseAnalysisError";
-import FitInputs from "./helpers/FitInputs";
-import TypeFit from "../../utils/TypeFit";
+import TypeAssignmentInputs from "./helpers/TypeAssignmentInputs";
+import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type ICCallee from "./types/ICCallee";
 import type ICCalleeSignature from "./types/ICCalleeSignature";
@@ -148,7 +148,7 @@ class CPointerArgumentCheck {
    * is passed by its address; any other number reaches C as the pointer
    * itself, and `0` as its null pointer. The caller passes only an argument
    * that is no object. A pointer to a function takes a function, which the
-   * one type-fit check judges, a number among the rest (E0978, #1498).
+   * one type-assignment check judges, a number among the rest (E0978, #1498).
    */
   private rejectsNumber(
     arg: TExpression,
@@ -160,13 +160,16 @@ class CPointerArgumentCheck {
     if (pointer === null) return false;
     const where = `passed for parameter ${index + 1} of '${name}' (${pointer})`;
     const declaredAt = BindingSite.ofCName(name, this.context, "function");
-    const place = FitInputs.pointerParameter(pointer, name);
+    const place = TypeAssignmentInputs.pointerParameter(pointer, name);
     const found = NumberPointerConversion.landing(arg).flatMap((leaf) => {
-      const value = FitInputs.value(leaf, this.context);
-      const facts = FitInputs.valueFacts(leaf, value, this.context);
-      // The one type-fit check decides the pair (#1498). A struct or a
+      const value = TypeAssignmentInputs.value(leaf, this.context);
+      const facts = TypeAssignmentInputs.valueFacts(leaf, value, this.context);
+      // The one type-assignment check decides the pair (#1498). A struct or a
       // pointer for this parameter is the address rules' (E0970, E0895)
-      const verdict = TypeFit.judgeHeld(value, { value: facts, place });
+      const verdict = ValidTypeAssignment.judgeHeld(value, {
+        value: facts,
+        place,
+      });
       return verdict.kind === "noConversion" &&
         verdict.reason === "numberAtPointer" &&
         facts.number !== null

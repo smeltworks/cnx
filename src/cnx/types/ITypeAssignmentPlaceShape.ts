@@ -1,5 +1,5 @@
 /** How a value lands in a place, as far as `FitInputs.placeFacts` asks (#1498) */
-interface IFitPlaceShape {
+interface ITypeAssignmentPlaceShape {
   /**
    * Whether a whole `string<N>` is written: not one element of a list, and
    * not a string's characters (`s[0, 2] <-`)
@@ -9,4 +9,4 @@ interface IFitPlaceShape {
   readonly window: boolean;
 }
 
-export default IFitPlaceShape;
+export default ITypeAssignmentPlaceShape;

@@ -1,40 +1,59 @@
 /**
- * #1498: `CastConversion` decides a cast before the value it makes lands
+ * #1498: `ValidTypeCast` decides a cast before the value it makes lands
  * (owner ruling 2026-12-20). Every (value kind, cast type) pair it
- * distinguishes is a row here, written in `TypeFit`'s table vocabulary.
+ * distinguishes is a row here, written in `ValidTypeAssignment`'s table vocabulary.
  */
 import { describe, expect, it } from "vitest";
-import CastConversion from "../CastConversion";
-import FitTable from "../__testUtils__/FitTable";
-import type IFitPair from "../../types/IFitPair";
+import ValidTypeCast from "../ValidTypeCast";
+import TypeAssignmentTable from "../__testUtils__/TypeAssignmentTable";
+import type ITypeAssignmentPair from "../../types/ITypeAssignmentPair";
 import type IOperandType from "../../types/IOperandType";
-import type TFitValue from "../../types/TFitValue";
-import type TFitVerdict from "../../types/TFitVerdict";
+import type TTypeAssignmentValue from "../../types/TTypeAssignmentValue";
+import type TTypeAssignmentVerdict from "../../types/TTypeAssignmentVerdict";
 
-const T = FitTable.T;
-const typed = FitTable.typed;
-const evaluated = FitTable.evaluated;
-const cast = FitTable.cast;
-const CONVERTS = FitTable.CONVERTS;
-const ELSEWHERE = FitTable.ELSEWHERE;
-const none = FitTable.none;
-const facts = FitTable.facts;
-const DEV = FitTable.DEV;
+const T = TypeAssignmentTable.T;
+const typed = TypeAssignmentTable.typed;
+const evaluated = TypeAssignmentTable.evaluated;
+const cast = TypeAssignmentTable.cast;
+const CONVERTS = TypeAssignmentTable.CONVERTS;
+const ELSEWHERE = TypeAssignmentTable.ELSEWHERE;
+const none = TypeAssignmentTable.none;
+const facts = TypeAssignmentTable.facts;
+const DEV = TypeAssignmentTable.DEV;
 const MODE = { enumType: "Mode" };
-const UNTYPED: TFitVerdict = { kind: "untypedValue" };
-const STRING_LITERAL: TFitValue = { kind: "untypedLiteral", literal: "string" };
+const UNTYPED: TTypeAssignmentVerdict = { kind: "untypedValue" };
+const STRING_LITERAL: TTypeAssignmentValue = {
+  kind: "untypedLiteral",
+  literal: "string",
+};
 
 type TRow =
-  | readonly [string, TFitValue, IOperandType, TFitVerdict]
-  | readonly [string, TFitValue, IOperandType, IFitPair, TFitVerdict];
+  | readonly [
+      string,
+      TTypeAssignmentValue,
+      IOperandType,
+      TTypeAssignmentVerdict,
+    ]
+  | readonly [
+      string,
+      TTypeAssignmentValue,
+      IOperandType,
+      ITypeAssignmentPair,
+      TTypeAssignmentVerdict,
+    ];
 
 /** A row with no facts names none on either side */
 const withFacts = (
   row: TRow,
-): readonly [string, TFitValue, IOperandType, IFitPair, TFitVerdict] =>
-  row.length === 5 ? row : [row[0], row[1], row[2], facts(), row[3]];
+): readonly [
+  string,
+  TTypeAssignmentValue,
+  IOperandType,
+  ITypeAssignmentPair,
+  TTypeAssignmentVerdict,
+] => (row.length === 5 ? row : [row[0], row[1], row[2], facts(), row[3]]);
 
-describe("CastConversion.judge", () => {
+describe("ValidTypeCast.judge", () => {
   const rows: TRow[] = [
     [
       "a pointer cast to a number",
@@ -157,6 +176,6 @@ describe("CastConversion.judge", () => {
     ],
   ];
   it.each(rows.map(withFacts))("%s", (_name, value, into, given, expected) => {
-    expect(CastConversion.judge(value, into, given)).toEqual(expected);
+    expect(ValidTypeCast.judge(value, into, given)).toEqual(expected);
   });
 });

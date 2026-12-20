@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import TypeFitAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/TypeFitAnalyzer";
+import TypeAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/TypeAssignmentAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
- * #1498: the one type-fit check's analyzer. ADR-045's string pair -- E0914,
+ * #1498: the one type-assignment check's analyzer. ADR-045's string pair -- E0914,
  * a string where a number goes, and E0923, a value that is no string where a
  * `string<N>` goes -- moved here from the integer rule with these tests.
  */
@@ -13,7 +13,7 @@ const errors = (source: string) => {
   const { syntax, context } = testAnalysisContextFor(source, {
     cppMode: false,
   });
-  return new TypeFitAnalyzer(context).analyze(
+  return new TypeAssignmentAnalyzer(context).analyze(
     syntax,
     ValuePositions.of(syntax, context),
   );
@@ -22,7 +22,7 @@ const errors = (source: string) => {
 const inMain = (body: string): string =>
   `u32 wide <- 1000;\ni32 neg <- -5;\nu8 byte <- 7;\nu32 main() {\n${body}\n    return 0;\n}`;
 
-describe("TypeFitAnalyzer", () => {
+describe("TypeAssignmentAnalyzer", () => {
   describe("E0914 -- a string lands in no scalar (#1739)", () => {
     const codes = (source: string) => errors(source).map((e) => e.code);
 

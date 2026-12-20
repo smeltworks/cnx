@@ -1,12 +1,12 @@
 /**
- * The operand types and verdicts the tables of `TypeFit` and
- * `CastConversion` are written in (#1498): one vocabulary, so a row in one
+ * The operand types and verdicts the tables of `ValidTypeAssignment` and
+ * `ValidTypeCast` are written in (#1498): one vocabulary, so a row in one
  * table means what the same row means in the other.
  */
 import type IOperandType from "../../types/IOperandType";
-import type TFitValue from "../../types/TFitValue";
-import type TFitVerdict from "../../types/TFitVerdict";
-import type IFitFacts from "../../types/IFitFacts";
+import type TTypeAssignmentValue from "../../types/TTypeAssignmentValue";
+import type TTypeAssignmentVerdict from "../../types/TTypeAssignmentVerdict";
+import type ITypeAssignmentFacts from "../../types/ITypeAssignmentFacts";
 
 /** A `u32` variable, with `over` changed */
 const type = (over: Partial<IOperandType> = {}): IOperandType => ({
@@ -113,28 +113,28 @@ const T = {
   }),
 };
 
-const typed = (t: IOperandType): TFitValue => ({
+const typed = (t: IOperandType): TTypeAssignmentValue => ({
   kind: "typed",
   type: t,
   evaluated: false,
 });
 /** A value an operator computes, `a + b`: the evaluation's (#1754) */
-const evaluated = (t: IOperandType): TFitValue => ({
+const evaluated = (t: IOperandType): TTypeAssignmentValue => ({
   kind: "typed",
   type: t,
   evaluated: true,
 });
 const cast = (
-  reason: Extract<TFitVerdict, { kind: "needsCast" }>["reason"],
-): TFitVerdict => ({ kind: "needsCast", reason });
-const SAME: TFitVerdict = { kind: "same" };
-const CONVERTS: TFitVerdict = { kind: "converts" };
-const ELSEWHERE: TFitVerdict = { kind: "decidedElsewhere" };
+  reason: Extract<TTypeAssignmentVerdict, { kind: "needsCast" }>["reason"],
+): TTypeAssignmentVerdict => ({ kind: "needsCast", reason });
+const SAME: TTypeAssignmentVerdict = { kind: "same" };
+const CONVERTS: TTypeAssignmentVerdict = { kind: "converts" };
+const ELSEWHERE: TTypeAssignmentVerdict = { kind: "decidedElsewhere" };
 const none = (
-  reason: Extract<TFitVerdict, { kind: "noConversion" }>["reason"],
-): TFitVerdict => ({ kind: "noConversion", reason });
+  reason: Extract<TTypeAssignmentVerdict, { kind: "noConversion" }>["reason"],
+): TTypeAssignmentVerdict => ({ kind: "noConversion", reason });
 
-const NO_FACT: IFitFacts = {
+const NO_FACT: ITypeAssignmentFacts = {
   struct: null,
   pointer: null,
   number: null,
@@ -145,8 +145,8 @@ const NO_FACT: IFitFacts = {
 
 /** What 2.1 knows of each side besides its type, with `over` changed */
 const facts = (
-  value: Partial<IFitFacts> = {},
-  place: Partial<IFitFacts> = {},
+  value: Partial<ITypeAssignmentFacts> = {},
+  place: Partial<ITypeAssignmentFacts> = {},
 ) => ({
   value: { ...NO_FACT, ...value },
   place: { ...NO_FACT, ...place },
@@ -154,7 +154,7 @@ const facts = (
 const DEV = { text: "Dev handle", declared: "Dev" };
 
 /** The table vocabulary, as one default export */
-class FitTable {
+class TypeAssignmentTable {
   static readonly T = T;
   static readonly typed = typed;
   static readonly evaluated = evaluated;
@@ -168,4 +168,4 @@ class FitTable {
   static readonly type = type;
 }
 
-export default FitTable;
+export default TypeAssignmentTable;

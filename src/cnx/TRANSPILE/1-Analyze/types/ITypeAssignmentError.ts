@@ -10,6 +10,6 @@
  */
 import IBaseAnalysisError from "./IBaseAnalysisError";
 
-interface ITypeFitError extends IBaseAnalysisError {}
+interface ITypeAssignmentError extends IBaseAnalysisError {}
 
-export default ITypeFitError;
+export default ITypeAssignmentError;

@@ -1,10 +1,10 @@
 /**
- * `TypeFit`'s answer for one value landing in one place (#1498). It asks
+ * `ValidTypeAssignment`'s answer for one value landing in one place (#1498). It asks
  * two questions in order: is the value's type the place's type (`same`),
  * and only if not, may the value convert to it (`converts`), and if so whether only a cast
  * says it (`needsCast`) or no conversion exists (`noConversion`).
  */
-type TFitVerdict =
+type TTypeAssignmentVerdict =
   | { readonly kind: "same" }
   | { readonly kind: "converts" }
   /**
@@ -51,11 +51,11 @@ type TFitVerdict =
         | "floatNarrowing";
     }
   /**
-   * A pair a rule that has not moved into `TypeFit` yet still decides
+   * A pair a rule that has not moved into `ValidTypeAssignment` yet still decides
    * (the #1498 plan's Step 3): the judging step leaves it to that rule
    */
   | { readonly kind: "decidedElsewhere" }
   /** A cnx value with no type: a compiler defect, reported as one */
   | { readonly kind: "untypedValue" };
 
-export default TFitVerdict;
+export default TTypeAssignmentVerdict;

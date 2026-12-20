@@ -299,7 +299,7 @@ class EnumTypeSafetyCheck {
         break;
     }
     if (target.dimensions > 0) return;
-    // An enum's type pair is the one type-fit check's (E0428, #1498)
+    // An enum's type pair is the one type-assignment check's (E0428, #1498)
     if (target.bitmapType !== null) {
       this.checkWholeBitmap(target.bitmapType, value, placed);
     }

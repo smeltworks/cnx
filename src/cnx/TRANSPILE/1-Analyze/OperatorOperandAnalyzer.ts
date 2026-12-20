@@ -36,6 +36,7 @@
  * is reported under one code.
  */
 
+import CompoundAssignmentAnalyzer from "./CompoundAssignmentAnalyzer";
 import CompoundValue from "./helpers/CompoundValue";
 import type IValueSite from "../../types/IValueSite";
 import type IValuePositions from "../../types/IValuePositions";
@@ -191,6 +192,7 @@ class OperatorOperandCheck {
     level: TBinaryExpression,
     enumBeingDeclared: string | null,
   ): void {
+    if (this.targetRejectedElsewhere(level)) return;
     level.operators.forEach((operator, i) => {
       const admits = BINARY.get(operator);
       if (admits === undefined) return;
@@ -240,6 +242,29 @@ class OperatorOperandCheck {
         leftRejection !== null || rejection === "floatModulo" ? left : right;
       this.report(level, i, at, rejection);
     });
+  }
+
+  /**
+   * Whether `level` is a compound's operation whose target another rule
+   * rejects: E0857 for its shape, or E0977/E0886 for a length property
+   * (#2079 review round 2). No operand complaint can make that target
+   * writable, so it must not be the file's only diagnostic. A field typed by
+   * an enum reads as the enum (ADR-034, #2583), so it is this rule's E0925
+   */
+  private targetRejectedElsewhere(level: TBinaryExpression): boolean {
+    if (CompoundValue.of(level, this.sites) === null) return false;
+    const target = level.operands[0];
+    const enumField =
+      OperandTyper.chainOf(target, this.context).steps.at(-1)?.enumField ??
+      null;
+    return (
+      enumField === null &&
+      CompoundAssignmentAnalyzer.rejectsTarget(
+        target,
+        OperandTyper.typeOfTarget(target, this.context),
+        this.context,
+      )
+    );
   }
 
   /**

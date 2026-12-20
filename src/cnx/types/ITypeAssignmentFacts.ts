@@ -4,10 +4,10 @@ import type TEnumValueKind from "./TEnumValueKind";
  * What 2.1 knows of a value or a place besides its type, which a type does
  * not say (#1498): the struct it is, the C pointer it is or holds -- a
  * variable C holds through a pointer is spelled as its struct (ADR-046) --
- * and the number it is. `TypeFit` decides each pair from them; each fact is
+ * and the number it is. `ValidTypeAssignment` decides each pair from them; each fact is
  * answered once, by the rule that owns it.
  */
-interface IFitFacts {
+interface ITypeAssignmentFacts {
   /** The struct it is, by the name 2.1 settled; null for any other type */
   readonly struct: string | null;
   /** The C pointer it is or holds, as a message names it; null for none */
@@ -36,4 +36,4 @@ interface IFitFacts {
   readonly enumType: string | null;
 }
 
-export default IFitFacts;
+export default ITypeAssignmentFacts;

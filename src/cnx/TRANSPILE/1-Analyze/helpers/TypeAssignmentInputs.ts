@@ -5,25 +5,28 @@ import NumberPointerConversion from "./NumberPointerConversion";
 import ScalarPlace from "./ScalarPlace";
 import EnumValueResolver from "../EnumValueResolver";
 import StructConversion from "./StructConversion";
-import type IFitPlaceShape from "../../../types/IFitPlaceShape";
-import type IFitFacts from "../../../types/IFitFacts";
+import type ITypeAssignmentPlaceShape from "../../../types/ITypeAssignmentPlaceShape";
+import type ITypeAssignmentFacts from "../../../types/ITypeAssignmentFacts";
 import type IOperandType from "../../../types/IOperandType";
-import type TFitValue from "../../../types/TFitValue";
+import type TTypeAssignmentValue from "../../../types/TTypeAssignmentValue";
 import type TEnumValueKind from "../../../types/TEnumValueKind";
 import type TExpression from "../../../types/syntax/TExpression";
 import type IAnalysisContext from "../types/IAnalysisContext";
 
 /**
- * What `TypeFit` is given for a value and its place (#1498): the value as
- * `TFitValue`, and what 2.1 knows of each side besides its type
- * (`IFitFacts`). Every rule that asks `TypeFit` builds its inputs here, so
+ * What `ValidTypeAssignment` is given for a value and its place (#1498): the value as
+ * `TTypeAssignmentValue`, and what 2.1 knows of each side besides its type
+ * (`ITypeAssignmentFacts`). Every rule that asks `ValidTypeAssignment` builds its inputs here, so
  * one value is never described two ways.
  */
 const UNRESOLVED: TEnumValueKind = { kind: "unresolved" };
 
-class FitInputs {
-  /** What `TypeFit` judges for `leaf`: its type, or why it has none */
-  static value(leaf: TExpression, context: IAnalysisContext): TFitValue {
+class TypeAssignmentInputs {
+  /** What `ValidTypeAssignment` judges for `leaf`: its type, or why it has none */
+  static value(
+    leaf: TExpression,
+    context: IAnalysisContext,
+  ): TTypeAssignmentValue {
     const type = OperandTyper.typeOf(leaf, context);
     if (type !== null) {
       return {
@@ -44,15 +47,17 @@ class FitInputs {
     if (leaf.kind === "literal" && leaf.literalKind === "null") {
       return { kind: "untypedLiteral", literal: "null" };
     }
-    if (FitInputs.readsHeaderValue(leaf, context)) return { kind: "leftToC" };
+    if (TypeAssignmentInputs.readsHeaderValue(leaf, context))
+      return { kind: "leftToC" };
     if (
       leaf.kind === "identifier" &&
       BareEnumMemberAnalyzer.namesBareMember(leaf, context)
     ) {
       return { kind: "bareEnumMember" };
     }
-    if (FitInputs.isConstant(leaf, context)) return { kind: "constant" };
-    return FitInputs.namesHeaderMacro(leaf, context)
+    if (TypeAssignmentInputs.isConstant(leaf, context))
+      return { kind: "constant" };
+    return TypeAssignmentInputs.namesHeaderMacro(leaf, context)
       ? { kind: "leftToC" }
       : { kind: "cnxUntyped" };
   }
@@ -121,9 +126,9 @@ class FitInputs {
    */
   static valueFacts(
     leaf: TExpression,
-    value: TFitValue,
+    value: TTypeAssignmentValue,
     context: IAnalysisContext,
-  ): IFitFacts {
+  ): ITypeAssignmentFacts {
     const typed = value.kind === "typed" ? value.type : null;
     const held = NumberPointerConversion.heldPointer(leaf, typed, context);
     return {
@@ -132,7 +137,7 @@ class FitInputs {
         held === null ? null : { text: held.text, declared: held.declared },
       number: NumberPointerConversion.numberName(leaf, typed, context),
       string: OperandTyper.isStringValue(leaf, context),
-      enumValue: FitInputs.enumValue(leaf, typed, context),
+      enumValue: TypeAssignmentInputs.enumValue(leaf, typed, context),
       enumType: null,
     };
   }
@@ -146,9 +151,9 @@ class FitInputs {
    */
   static placeFacts(
     place: IOperandType,
-    how: IFitPlaceShape,
+    how: ITypeAssignmentPlaceShape,
     context: IAnalysisContext,
-  ): IFitFacts {
+  ): ITypeAssignmentFacts {
     return {
       struct: StructConversion.structOf(place, context),
       pointer: NumberPointerConversion.pointerPlace(place, context),
@@ -193,7 +198,10 @@ class FitInputs {
    * The facts of a C function's pointer parameter, which C takes an
    * object's address for: `where` says it as a message does (ADR-046)
    */
-  static pointerParameter(where: string, declared: string): IFitFacts {
+  static pointerParameter(
+    where: string,
+    declared: string,
+  ): ITypeAssignmentFacts {
     return {
       struct: null,
       pointer: { text: where, declared },
@@ -205,4 +213,4 @@ class FitInputs {
   }
 }
 
-export default FitInputs;
+export default TypeAssignmentInputs;

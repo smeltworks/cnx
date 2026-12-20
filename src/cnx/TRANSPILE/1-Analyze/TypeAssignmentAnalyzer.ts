@@ -1,50 +1,51 @@
 /**
- * #1498: the one judging step. Every value that lands in a place -- an
- * initializer, an assignment's value, a compound assignment's, a return
- * value, a struct field's, a list element, an argument -- and every cast's
- * operand is asked `TypeFit.judge` once, whatever scope it is written in.
- * Ternary arms and parentheses land where the value they make up lands.
+ * #1498: the one type-assignment step. Every value assigned to a place -- an
+ * initializer, an assignment's value (a compound's is its operation,
+ * ADR-024), a return value, a struct field's, a list element, an argument --
+ * is asked `ValidTypeAssignment.judge` once, whatever scope it is written
+ * in, and every cast's operand `ValidTypeCast.judge`, first. Ternary arms and
+ * parentheses land where the value they make up lands.
  *
  * It reports E0978, the pairs between which no conversion exists. The pairs
- * other rules still decide are theirs until they move into `TypeFit` (the
- * #1498 plan's Step 3).
+ * other rules still decide are theirs until they move into
+ * `ValidTypeAssignment` (the #1498 plan's Step 3).
  */
 
 import invariant from "../../utils/invariant";
 import BindingSite from "../../utils/BindingSite";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
-import TypeFit from "../../utils/TypeFit";
-import CastConversion from "../../utils/CastConversion";
-import type IFitPair from "../../types/IFitPair";
+import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
+import ValidTypeCast from "../../utils/ValidTypeCast";
+import type ITypeAssignmentPair from "../../types/ITypeAssignmentPair";
 import ConversionText from "./helpers/ConversionText";
 import BitFieldText from "../../utils/BitFieldText";
 import CNX_TO_C_TYPE_MAP from "../../utils/constants/TypeMappings";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
-import FitInputs from "./helpers/FitInputs";
+import TypeAssignmentInputs from "./helpers/TypeAssignmentInputs";
 import StructConversion from "./helpers/StructConversion";
 import EnumConversion from "./helpers/EnumConversion";
 import StringConversion from "./helpers/StringConversion";
-import type IFitFacts from "../../types/IFitFacts";
+import type ITypeAssignmentFacts from "../../types/ITypeAssignmentFacts";
 import type IBaseAnalysisError from "./types/IBaseAnalysisError";
 import ValuePositions from "./helpers/ValuePositions";
 import type IOperandType from "../../types/IOperandType";
 import type IValuePositions from "../../types/IValuePositions";
 import type IValueSite from "../../types/IValueSite";
-import type TFitVerdict from "../../types/TFitVerdict";
-import type TFitValue from "../../types/TFitValue";
+import type TTypeAssignmentVerdict from "../../types/TTypeAssignmentVerdict";
+import type TTypeAssignmentValue from "../../types/TTypeAssignmentValue";
 
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import type IAnalysisContext from "./types/IAnalysisContext";
-import type ITypeFitError from "./types/ITypeFitError";
+import type ITypeAssignmentError from "./types/ITypeAssignmentError";
 
 /** How a message says the value lands */
 type TVerb = "assign" | "pass" | "return" | "cast";
 
-/** Why `TypeFit` found no conversion between a value and its place */
+/** Why `ValidTypeAssignment` found no conversion between a value and its place */
 type TAnyNoConversion = Extract<
-  TFitVerdict,
+  TTypeAssignmentVerdict,
   { kind: "noConversion" }
 >["reason"];
 
@@ -61,8 +62,11 @@ type THeld =
 /** E0978's pairs: no conversion exists between the two */
 type TNoConversion = Exclude<TAnyNoConversion, THeld | "toStruct">;
 
-/** Why `TypeFit` found a conversion only a cast may make */
-type TNeedsCast = Extract<TFitVerdict, { kind: "needsCast" }>["reason"];
+/** Why `ValidTypeAssignment` found a conversion only a cast may make */
+type TNeedsCast = Extract<
+  TTypeAssignmentVerdict,
+  { kind: "needsCast" }
+>["reason"];
 
 /** A value and the place it lands in, as a message words them */
 interface ICastPair {
@@ -77,8 +81,8 @@ interface ICastPair {
   readonly holding: string | null;
 }
 
-class TypeFitAnalyzer {
-  private readonly found: ITypeFitError[] = [];
+class TypeAssignmentAnalyzer {
+  private readonly found: ITypeAssignmentError[] = [];
   private readonly untyped: TExpression[] = [];
 
   public constructor(private readonly context: IAnalysisContext) {}
@@ -86,7 +90,7 @@ class TypeFitAnalyzer {
   public analyze(
     program: IProgramSyntax,
     positions: IValuePositions,
-  ): ITypeFitError[] {
+  ): ITypeAssignmentError[] {
     for (const [value, at] of positions.sites) {
       this.judgeSite(value, at, positions);
     }
@@ -102,11 +106,11 @@ class TypeFitAnalyzer {
     at: IValueSite,
     positions: IValuePositions,
   ): void {
-    if (!TypeFitAnalyzer.lands(value, at, positions)) return;
-    const place = TypeFitAnalyzer.placeOf(value, at, positions);
+    if (!TypeAssignmentAnalyzer.lands(value, at, positions)) return;
+    const place = TypeAssignmentAnalyzer.placeOf(value, at, positions);
     if (place === null) return;
-    const placeText = TypeFitAnalyzer.placeText(value, place, positions);
-    const placeFacts = FitInputs.placeFacts(
+    const placeText = TypeAssignmentAnalyzer.placeText(value, place, positions);
+    const placeFacts = TypeAssignmentInputs.placeFacts(
       place,
       {
         wholeString: this.writesWholeString(value, at, positions),
@@ -115,44 +119,45 @@ class TypeFitAnalyzer {
       this.context,
     );
     for (const leaf of NumberPointerConversion.landing(value)) {
-      this.judge(
+      this.reportInvalidTypeAssignment(
         leaf,
         place,
         placeFacts,
         placeText,
-        TypeFitAnalyzer.verbAt(at),
-        (fitValue, facts) => TypeFit.judge(fitValue, place, facts),
+        TypeAssignmentAnalyzer.verbAt(at),
+        (leafValue, facts) =>
+          ValidTypeAssignment.judge(leafValue, place, facts),
       );
     }
   }
 
   /**
-   * A cast, decided before the value it makes lands (`CastConversion`):
+   * A cast, decided before the value it makes lands (`ValidTypeCast`):
    * each leaf of its operand against the type it casts to. A cast to a
    * struct is one error, whatever it casts
    */
   private judgeCast(node: Extract<TExpression, { kind: "cast" }>): void {
     const place = OperandTyper.typeOf(node, this.context);
     if (place === null) return;
-    const placeFacts = FitInputs.placeFacts(
+    const placeFacts = TypeAssignmentInputs.placeFacts(
       place,
       { wholeString: true, window: false },
       this.context,
     );
     for (const leaf of NumberPointerConversion.landing(node.operand)) {
-      const reported = this.judge(
+      const reported = this.reportInvalidTypeAssignment(
         leaf,
         place,
         placeFacts,
         node.type.text,
         "cast",
-        (value, facts) => CastConversion.judge(value, place, facts),
+        (value, facts) => ValidTypeCast.judge(value, place, facts),
       );
       if (reported === "toStruct") {
         this.found.push(
           StructConversion.castToStruct(
             node,
-            TypeFitAnalyzer.given(placeFacts.struct),
+            TypeAssignmentAnalyzer.given(placeFacts.struct),
             this.context,
           ),
         );
@@ -221,7 +226,7 @@ class TypeFitAnalyzer {
     const position = ValuePositions.at(positions.positions, value);
     let written = position.typeText ?? place.typeName ?? "";
     for (let list = 0; list < position.listDepth; list += 1) {
-      written = TypeFitAnalyzer.withoutFirstSize(written);
+      written = TypeAssignmentAnalyzer.withoutFirstSize(written);
     }
     return written;
   }
@@ -262,28 +267,37 @@ class TypeFitAnalyzer {
     return "assign";
   }
 
-  private judge(
+  /**
+   * Asks `judgeTypeAssignment` whether `leaf`'s type may be assigned to the
+   * place's, and reports the error its typeAssignmentVerdict names: no conversion, or one
+   * only a cast may make. A cast's operand is asked `ValidTypeCast.judge`,
+   * every other value `ValidTypeAssignment.judge`
+   */
+  private reportInvalidTypeAssignment(
     leaf: TExpression,
     place: IOperandType,
-    placeFacts: IFitFacts,
+    placeFacts: ITypeAssignmentFacts,
     placeText: string,
     verb: TVerb,
-    decide: (value: TFitValue, facts: IFitPair) => TFitVerdict,
+    judgeTypeAssignment: (
+      value: TTypeAssignmentValue,
+      facts: ITypeAssignmentPair,
+    ) => TTypeAssignmentVerdict,
   ): "toStruct" | null {
-    const value = FitInputs.value(leaf, this.context);
+    const value = TypeAssignmentInputs.value(leaf, this.context);
     const facts = {
-      value: FitInputs.valueFacts(leaf, value, this.context),
+      value: TypeAssignmentInputs.valueFacts(leaf, value, this.context),
       place: placeFacts,
     };
-    const verdict = decide(value, facts);
-    if (verdict.kind === "untypedValue") this.untyped.push(leaf);
-    if (verdict.kind === "noConversion") {
-      const reason = verdict.reason;
+    const typeAssignmentVerdict = judgeTypeAssignment(value, facts);
+    if (typeAssignmentVerdict.kind === "untypedValue") this.untyped.push(leaf);
+    if (typeAssignmentVerdict.kind === "noConversion") {
+      const reason = typeAssignmentVerdict.reason;
       // The cast's own error, which its caller words once per cast
       if (reason === "toStruct") return reason;
-      if (TypeFitAnalyzer.isHeld(reason)) {
+      if (TypeAssignmentAnalyzer.isHeld(reason)) {
         this.found.push(
-          TypeFitAnalyzer.HELD_TEXT[reason](
+          TypeAssignmentAnalyzer.HELD_TEXT[reason](
             leaf,
             facts,
             placeText,
@@ -295,15 +309,22 @@ class TypeFitAnalyzer {
       }
     }
     // A cast is only asked for a typed value: only a type has a category
-    if (verdict.kind === "needsCast" && value.kind === "typed") {
-      this.reportCast(leaf, verdict.reason, value.type, place, placeText, verb);
+    if (typeAssignmentVerdict.kind === "needsCast" && value.kind === "typed") {
+      this.reportCast(
+        leaf,
+        typeAssignmentVerdict.reason,
+        value.type,
+        place,
+        placeText,
+        verb,
+      );
     }
     return null;
   }
 
   /**
    * The E0428, E0914, E0923, E0969 and E0971 errors, each in the words its rule's other sites
-   * use. Each pair `TypeFit` gives the reason for carries the facts its
+   * use. Each pair `ValidTypeAssignment` gives the reason for carries the facts its
    * message names, so a missing one is a defect in this file
    */
   private static readonly HELD_TEXT: Readonly<
@@ -311,36 +332,36 @@ class TypeFitAnalyzer {
       THeld,
       (
         leaf: TExpression,
-        facts: { value: IFitFacts; place: IFitFacts },
+        facts: { value: ITypeAssignmentFacts; place: ITypeAssignmentFacts },
         placeText: string,
         context: IAnalysisContext,
       ) => IBaseAnalysisError
     >
   > = {
     numberAtPointer: (leaf, facts, _placeText, context) => {
-      const pointer = TypeFitAnalyzer.given(facts.place.pointer);
+      const pointer = TypeAssignmentAnalyzer.given(facts.place.pointer);
       return NumberPointerConversion.numberAtPointer(
         leaf,
-        TypeFitAnalyzer.given(facts.value.number),
+        TypeAssignmentAnalyzer.given(facts.value.number),
         NumberPointerConversion.writtenAt(pointer.text),
         BindingSite.ofCName(pointer.declared, context),
         context,
       );
     },
     pointerAtNumber: (leaf, facts, _placeText, context) => {
-      const pointer = TypeFitAnalyzer.given(facts.value.pointer);
+      const pointer = TypeAssignmentAnalyzer.given(facts.value.pointer);
       return NumberPointerConversion.handleAtNumber(
         leaf,
         pointer.text,
-        TypeFitAnalyzer.given(facts.place.number),
+        TypeAssignmentAnalyzer.given(facts.place.number),
         BindingSite.ofCName(pointer.declared, context),
       );
     },
     intoStruct: (leaf, facts, _placeText, context) =>
       StructConversion.intoStruct(
         leaf,
-        TypeFitAnalyzer.given(facts.place.struct),
-        TypeFitAnalyzer.given(
+        TypeAssignmentAnalyzer.given(facts.place.struct),
+        TypeAssignmentAnalyzer.given(
           StructConversion.valueName(
             facts.value.struct,
             facts.value.string === true,
@@ -358,26 +379,30 @@ class TypeFitAnalyzer {
       EnumConversion.intoEnum(
         leaf,
         facts.value.enumValue,
-        TypeFitAnalyzer.given(facts.place.enumType),
+        TypeAssignmentAnalyzer.given(facts.place.enumType),
         context,
       ),
     outOfStruct: (leaf, facts, _placeText, context) =>
       StructConversion.outOfStruct(
         leaf,
-        TypeFitAnalyzer.given(facts.value.struct),
-        facts.place.pointer?.text ?? TypeFitAnalyzer.given(facts.place.number),
+        TypeAssignmentAnalyzer.given(facts.value.struct),
+        facts.place.pointer?.text ??
+          TypeAssignmentAnalyzer.given(facts.place.number),
         context,
       ),
   };
 
   /** Whether a reason is a struct's or a C pointer's pair, E0969 or E0971 */
   private static isHeld(reason: TAnyNoConversion): reason is THeld {
-    return Object.hasOwn(TypeFitAnalyzer.HELD_TEXT, reason);
+    return Object.hasOwn(TypeAssignmentAnalyzer.HELD_TEXT, reason);
   }
 
   /** A fact the verdict's reason says is there */
   private static given<T>(fact: T | null): T {
-    invariant(fact !== null, "TypeFit gave a reason its facts do not hold");
+    invariant(
+      fact !== null,
+      "ValidTypeAssignment gave a reason its facts do not hold",
+    );
     return fact;
   }
 
@@ -387,7 +412,7 @@ class TypeFitAnalyzer {
     placeText: string,
     verb: TVerb,
   ): void {
-    const text = TypeFitAnalyzer.TEXT[reason](leaf.written, placeText);
+    const text = TypeAssignmentAnalyzer.TEXT[reason](leaf.written, placeText);
     this.found.push({
       code: "E0978",
       span: leaf.span,
@@ -409,7 +434,7 @@ class TypeFitAnalyzer {
     placeText: string,
     verb: TVerb,
   ): void {
-    const text = TypeFitAnalyzer.CAST_TEXT[reason]({
+    const text = TypeAssignmentAnalyzer.CAST_TEXT[reason]({
       written: leaf.written,
       value,
       // The integer rule says "assign" for an argument and a return too
@@ -501,7 +526,7 @@ class TypeFitAnalyzer {
     }),
   };
 
-  /** What each pair's message says, by the reason `TypeFit` gave */
+  /** What each pair's message says, by the reason `ValidTypeAssignment` gave */
   private static readonly TEXT: Readonly<
     Record<
       TNoConversion,
@@ -541,4 +566,4 @@ class TypeFitAnalyzer {
   };
 }
 
-export default TypeFitAnalyzer;
+export default TypeAssignmentAnalyzer;

@@ -1,11 +1,11 @@
 import type IOperandType from "./IOperandType";
 
 /**
- * What `TypeFit` judges (#1498): a value the typer typed, or the reason it
+ * What `ValidTypeAssignment` judges (#1498): a value the typer typed, or the reason it
  * has no type. An untyped value is a case the check decides, never a value
  * it skips (owner ruling, 2026-12-19).
  */
-type TFitValue =
+type TTypeAssignmentValue =
   | {
       readonly kind: "typed";
       readonly type: IOperandType;
@@ -48,4 +48,4 @@ type TFitValue =
    */
   | { readonly kind: "cnxUntyped" };
 
-export default TFitValue;
+export default TTypeAssignmentValue;

@@ -70,7 +70,7 @@ import SizeofAnalyzer from "./SizeofAnalyzer";
 import NullSpellingAnalyzer from "./NullSpellingAnalyzer";
 import StructLiteralAnalyzer from "./StructLiteralAnalyzer";
 import WholeArrayValueAnalyzer from "./WholeArrayValueAnalyzer";
-import TypeFitAnalyzer from "./TypeFitAnalyzer";
+import TypeAssignmentAnalyzer from "./TypeAssignmentAnalyzer";
 import ConstAssignmentAnalyzer from "./ConstAssignmentAnalyzer";
 import type ISourceSite from "../../types/ISourceSite";
 import type ISourceSpan from "../../types/ISourceSpan";
@@ -226,7 +226,7 @@ function runAnalyzers(
   const enumTypeSafety = new EnumTypeSafetyAnalyzer(context);
   // #1498: whether every value it judged was typed is asked after the last
   // step, once no step has rejected the file
-  const typeFit = new TypeFitAnalyzer(context);
+  const typeAssignments = new TypeAssignmentAnalyzer(context);
 
   const steps: readonly TAnalyzerStep[] = [
     {
@@ -517,7 +517,7 @@ function runAnalyzers(
             parsed.program,
             positions(),
           ),
-          ...typeFit.analyze(parsed.program, positions()),
+          ...typeAssignments.analyze(parsed.program, positions()),
         ].sort(SourceOrder.bySpan),
     },
     {
@@ -707,7 +707,7 @@ function runAnalyzers(
     }
   }
 
-  if (!halted) typeFit.assertEveryValueTyped();
+  if (!halted) typeAssignments.assertEveryValueTyped();
 
   return {
     errors,

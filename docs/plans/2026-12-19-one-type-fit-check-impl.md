@@ -20,16 +20,16 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   This plan carries the second round, which adds positions, spellings and C++ mode.
 
 - **2026-12-19: where the code differs from the approved text below, and why.**
-  - `TypeFit.judge(value, place, landing)` takes a third argument, `"store"` or `"cast"`:
+  - `ValidTypeAssignment.judge(value, place, landing)` takes a third argument, `"store"` or `"cast"`:
     a cast converts only a number (ADR-024 Nesting), so the same pair can differ by it.
   - The verdict has two kinds beyond `same` / `converts` / `noConversion`:
-    `decidedElsewhere`, a pair a rule that has not moved into `TypeFit` still decides
+    `decidedElsewhere`, a pair a rule that has not moved into `ValidTypeAssignment` still decides
     (Step 3 drains it; the unit table lists every such row), and `untypedValue`.
   - An untyped cnx value is not an invariant failure at the moment it is judged. 2.1
     stops at the first failing step, so a value that names nothing (`f.NotAField`) is
     untyped in a file a later step rejects for exactly that. The invariant is asserted
     once every step has run and none rejected the file.
-  - `TFitValue` has a `constant` kind, a compile-time number cnx gives no declared type:
+  - `TTypeAssignmentValue` has a `constant` kind, a compile-time number cnx gives no declared type:
     a length property and a header's integer macro, which the typer leaves untyped by
     design. It fills no callback slot and is otherwise judged as a literal is.
   - A function is rejected in every place but a slot of its own callback type, not only a
@@ -39,11 +39,11 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
     binding for E0885. Typing function values made the two disagree, so the binding test
     is now the one decision (`SafeDivision.namesVariable`).
   - Step 2 closes D1, D2, D3 and D9 (E0978).
-- **2026-12-20: Step 3's first family, `9b8427dc4` and `092985326`.** `TypeFit` decides a
+- **2026-12-20: Step 3's first family, `9b8427dc4` and `092985326`.** `ValidTypeAssignment` decides a
   lone value's category into a float or a bitmap, and a bitmap's into an integer, a bool
   or a float, cast included. That closes D4–D7 (E0945, E0959, E0891, E0869). D8 closed
   with the literal-form name (E0971). Evidence:
-  `tests/bugs/issue-1498-category-conversion/`, with ten mutations of `TypeFit` each
+  `tests/bugs/issue-1498-category-conversion/`, with ten mutations of `ValidTypeAssignment` each
   reddening only the lines they target.
   - A value an operator computes (`a + b`, `x << 1`, `-i`) is left to #1754, which
     evaluates it at the destination's type operand by operand (ADR-024). So is a bit
@@ -192,13 +192,13 @@ name a type`.
   integer. gcc: `makes pointer from integer`.
 
 - **2026-12-20: struct, pointer, C argument, enum and string moved, `4e6820125`,
-  `867b1dab4`, `6d7ec40ae` and the string commit.** `TypeFit` decides E0971, E0969 (a
+  `867b1dab4`, `6d7ec40ae` and the string commit.** `ValidTypeAssignment` decides E0971, E0969 (a
   C pointer parameter's number included), E0428, E0914 and E0923, and the old deciders
   are deleted. The enum, integer-conversion and type-fit rules run as one 2.1 step,
   sorted by position, so one rule's error no longer hides another's.
-  - The facts `TypeFit` reads beside the two types -- which struct, a pointer C holds,
+  - The facts `ValidTypeAssignment` reads beside the two types -- which struct, a pointer C holds,
     the number a place holds, whether a value is a string, an enum value's kind -- are
-    built per value in 2.1 (`FitInputs`), not on `IOperandType` as the Architecture
+    built per value in 2.1 (`TypeAssignmentInputs`), not on `IOperandType` as the Architecture
     below says. Moving them is the step after the order-of-operations change.
   - A function value where a `string<N>` goes reported E0923 alone before the step
     merge, then E0923 and E0978. Now E0978 alone, asserted by
@@ -208,7 +208,7 @@ name a type`.
   be unfolded so it is computed THEN assigned. By the time it gets to this point, it
   should no longer be a cast OR a compound assignment". ADR-024 already says both: `(T)e`
   is "then an operand of type `T`" (Nesting), and `t +<- e` is `t <- t + e`
-  (Destinations). So `TypeFit.judge` loses its third argument:
+  (Destinations). So `ValidTypeAssignment.judge` loses its third argument:
   - **A cast** is decided on its own, before the value it makes lands anywhere: a
     separate pure check of whether any conversion exists from its operand to `T`. It
     has a row for every value kind. On `main` and on this branch `(f32)"hi"` exits 0,
@@ -239,21 +239,21 @@ name a type`.
    `position.typeText` instead, so there are two sources for one fact. The destination is
    settled for them too, and the `typeText` readers move to it.
 
-### `TypeFit`, the one decision
+### `ValidTypeAssignment`, the one decision
 
-`TypeFit` is a static class in `src/cnx/utils/`. It reads only its arguments, which makes
+`ValidTypeAssignment` is a static class in `src/cnx/utils/`. It reads only its arguments, which makes
 it pure. Facts it needs that rules look up today through the context are put on
 `IOperandType` where the typer computes them: is it a struct and which one (header
 typedef and tag unified), is it a declared pointer or handle, is it a callback type and
 of which function.
 
 ```ts
-TypeFit.judge(value: TFitValue, place: IOperandType): TFitVerdict
+ValidTypeAssignment.judge(value: TTypeAssignmentValue, place: IOperandType): TTypeAssignmentVerdict
 ```
 
-- `TFitValue` is a typed value (`IOperandType`, with its form, so a literal can be judged
+- `TTypeAssignmentValue` is a typed value (`IOperandType`, with its form, so a literal can be judged
   by its value), or a reason the value has no type.
-- `TFitVerdict` is `same`, `converts`, or `rejected` with the code and the facts its
+- `TTypeAssignmentVerdict` is `same`, `converts`, or `rejected` with the code and the facts its
   message names.
 - **Question 1, `same`:** equal identity. That means equal kind, the settled C name, equal
   dimensions, equal `string<N>` capacity, and, for a callback, the same function. A
@@ -280,18 +280,18 @@ TypeFit.judge(value: TFitValue, place: IOperandType): TFitVerdict
 
 **Tests:** a table-driven unit test enumerates every (value kind, place kind) pair of the
 spec table, both questions and every unknown reason. A per-file coverage threshold of
-100% on `TypeFit.ts` in the vitest config makes the coverage claim a gate rather than a
+100% on `ValidTypeAssignment.ts` in the vitest config makes the coverage claim a gate rather than a
 reading.
 
 ### One judge for every landing site
 
-A single 2.1 step walks the `ValuePositions` sites. It asks `TypeFit.judge` once per value
+A single 2.1 step walks the `ValuePositions` sites. It asks `ValidTypeAssignment.judge` once per value
 leaf, unwrapping ternaries and parentheses once (`NumberPointerConversion.landing` is the
 candidate for that one unwrapper), and reports the verdict. It runs before the
 constness steps, so a file-scope initializer gets its type question asked (E0909 today
 halts first).
 
-The type decisions in the rules listed on #1498 move into `TypeFit` one family at a time,
+The type decisions in the rules listed on #1498 move into `ValidTypeAssignment` one family at a time,
 and each family's own unwrapper and return loop is deleted with it.
 
 ### A compound assignment, unfolded in 1.2 (Step 3a)
@@ -320,12 +320,15 @@ diagnostics, except E0857 and the wording that names the operator written.
 
 `IAssignmentSyntax.operator` goes. In its place:
 
-- `value` is the unfolded `t op e`, a binary whose left operand reads the
-  target: a node of its own, so a value position is never a target
-  position, holding the target's own root and subscripts, because the one
-  location is read and written and its subscripts are evaluated once. Its
-  right operand is `e` itself, with no synthetic parentheses, so a fact 2.1
-  keys on `e` is the fact render asks for.
+- `value` is the unfolded `t op e`, a binary whose left operand is the
+  target's own node, because the one location is read and written and its
+  subscripts are evaluated once. Its right operand is `e` itself, with no
+  synthetic parentheses, so a fact 2.1 keys on `e` is the fact render asks
+  for. A read of the target that is a second node -- first a second
+  lowering, then a copy holding the target's root and subscripts -- was
+  measured and dropped: each walk met the subscripts twice (E0854 and E0886
+  reported twice), or never met the target as a write (E0977 silent on
+  `x.memory_bit_length +<- 1`).
 - `compound` is null for `<-`, or `{ operator, binary, operand,
 operatorSpan }`: the operator written and `e`. Render reads it to emit
   `t op= e`, the single-evaluation temp and ADR-049's read-modify-write loop
@@ -337,10 +340,12 @@ operatorSpan }`: the operator written and `e`. Render reads it to emit
 - 2.2 and 2.3 read `e` through `WrittenOperand.of(site)`, and walk a
   declaration's parts as written (`DeclarationParts.of(..., "written")`:
   the target and `e`). 2.1 walks them as judged: a compound's parts are its
-  operation alone, whose read carries the target's root and subscripts, so
-  each subscript is judged once. Measured on the advisor's probes: E0854 and
-  E0886 in a compound's index each reported twice when the read was a
-  second lowering, once each now.
+  operation alone, which holds the target once. 2.1 places the target as a
+  target after the operation, and `ProgramAccesses.reads` counts a
+  compound's target as read, the one place that says a compound reads it.
+- A compound whose target E0857, E0977 or E0886 rejects gets no operand
+  complaint first (#2079 review round 2), but for a field typed by an enum,
+  whose compound is E0925 (ADR-034, #2583).
 - E0857 is a target rule, so its step runs before the operand steps (shift,
   Rule 10.1, Rule 10.4): a target that is no one location is reported once,
   and the operation built on it reaches no operand rule.
@@ -386,10 +391,10 @@ an rvalue. They belong to Step 4, with the rest of the 162.
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0    | This plan and the measurement script, plus the failing fixtures for #1498's definition of done. Each `test-error` fixture has a separate compiling control fixture, because a `test-error` fixture is never compiled (how #1498 arose).                       |
 | 1    | The two total inputs: a function value typed as its callback type, and a settled destination for callback and `string<N>` places.                                                                                                                             |
-| 2    | `TypeFit`, its exhaustive table test and the 100% coverage gate. Then the one judging step, which closes D1–D9 and #1498's boxes.                                                                                                                             |
+| 2    | `ValidTypeAssignment`, its exhaustive table test and the 100% coverage gate. Then the one judging step, which closes D1–D9 and #1498's boxes.                                                                                                                 |
 | 3    | Migrate the existing families one at a time: struct (E0971), enum (E0428), string (E0914/E0923), integer (E0868/E0869/E0891/E0945), pointer and handle (E0969), array (E0866), callback (E0879/E0880). Each one deletes its own unwrapper and same-type test. |
-| 3a   | Order of operations (owner ruling 2026-12-20): a cast's own check moves out of `TypeFit`, and 1.2 unfolds every compound assignment. `TypeFit.judge(value, place)` takes no landing argument.                                                                 |
-| 3b   | The facts `TypeFit` reads move onto `IOperandType`, where the typer computes them once. The measurement table must not change.                                                                                                                                |
+| 3a   | Order of operations (owner ruling 2026-12-20): a cast's own check moves out of `ValidTypeAssignment`, and 1.2 unfolds every compound assignment. `ValidTypeAssignment.judge(value, place)` takes no landing argument.                                         |
+| 3b   | The facts `ValidTypeAssignment` reads move onto `IOperandType`, where the typer computes them once. The measurement table must not change.                                                                                                                    |
 | 3c   | The remaining families: integer, array (E0866), callback (E0879/E0880).                                                                                                                                                                                       |
 | 4    | The two codegen defects.                                                                                                                                                                                                                                      |
 | 5    | Re-run the measurement. Expect no HOLE in either mode. Every same-type control and every by-design row stays accepted.                                                                                                                                        |

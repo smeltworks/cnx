@@ -536,12 +536,8 @@ describe("OperatorOperandAnalyzer -- operands outside the operator's set", () =>
     expect(run(body)).toEqual([]);
   });
 
-  // In 2.1 E0857 runs first and stops the file; alone, this rule judges the
-  // operation `row + 1`, whose target cannot be cast
-  it("judges a whole-array compound target as its operation", () => {
-    expect(run("row +<- 1;")).toEqual([
-      ["E0925", "Operator '+<-' is not valid on an array"],
-    ]);
+  it("leaves a whole-array compound target to E0857", () => {
+    expect(run("row +<- 1;")).toEqual([]);
   });
 
   describe("a compound operator on a field typed by an enum (ADR-034, #2583)", () => {
